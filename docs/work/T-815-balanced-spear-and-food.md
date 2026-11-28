@@ -26,7 +26,20 @@ Measure: the embark changes every sweep timeline that starts from Balanced. Pair
 - **The spear's place in the list: after the quiver.** With the spear listed second (after the axe) the one-seed `year_one` scenario lost two dwarves to infected badger bites; with each part alone (the food; the spear with the bars; the spear for the bars), and with the whole change listed with the spear last or after the quiver, it lost none. The wagon's list order sets the items' ids and so the timeline: this is one timeline's luck, not the loadout, and the sweep's pooled shifts are the measure. The spear is listed after the hunter's kit.
 - **Tests that held a timeline.** `bd_cistern_well`'s "pulled open and at once shut" sent the second pull up to 20 ticks after the first was done, by when its puller had gone off to other work and the gate stood open 160 ticks; it now sends it on the tick the first is done (20 ticks open, as before). `t675`'s per-step check that no animal stands on the map's edge became a check that no walk's target lies on one (08 § Tame behavior: a walk round a tree may cross an edge tile; the target never is one).
 
+## Measured (adopted)
+
+All on `1e44e43a` (the change, the spear listed second); the base is `3ea0aba9` (the T-813 merge) on a temporary branch, deleted after. The final commit lists the spear after the quiver, which moves only the wagon's spawn order, a timeline change as a shift is; it was not swept again.
+
+| Run | What | Figures | Verdict |
+|---|---|---|---|
+| 46128971164 | sweep, T-815 | living 1113.5, deaths 120.75, extinct 0.25, need deaths 0.25 (shifts 1122/120, 1034/154, 1164/110, 1134/99) | pass |
+| 46128973487 | sweep, base | living 1143.5, deaths 117.25, extinct 0, need deaths 0 (1126/139, 1177/111, 1140/111, 1131/108) | pass |
+| 46128975609 | defence seeds, T-815 | raids turned back 6.25 of 8 (≥ 5), a soldier killed 5.75 (≥ 4), dwarves killed by raids 1.25, living 26.56 | pass |
+| 46128979716 | instrument, T-815 | median 13, second-worst 10.25, sum 151.38, wildlife-free 9.5, no extinction, no need death | pass |
+
+Paired deaths +3.5 (within 8), living −30 (the tolerance is 80); the one extinction is `three-years-p4-3` at shift 150 (day 315), a seed whose base shifts end with 23 to 45. Adopted whole, so neither part was measured alone in the sweep.
+
 ## Done
 
-- [ ] Balanced's loadout changed in the catalog and spec, with the marks recorded.
-- [ ] Paired sweep and defence check recorded; D-252 removed from decisions.md.
+- [x] Balanced's loadout changed in the catalog and spec, with the marks recorded.
+- [x] Paired sweep and defence check recorded; D-252 removed from decisions.md.
