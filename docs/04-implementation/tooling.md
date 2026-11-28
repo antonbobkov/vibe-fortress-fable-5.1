@@ -58,7 +58,7 @@ GitHub Actions runs nothing on push. Both workflows start only on demand. Golden
 | Workflow | What it runs | Time |
 |---|---|---|
 | `.github/workflows/ci.yml` (Verification) | The six static checks and the build; `npm test` split into four parallel shards; `npm run test:e2e` | about 12 minutes |
-| `.github/workflows/measure.yml` (Measure), input `suite` | `sweep`, with input `shifts` (`0,50,100,150` by default): the twenty-seed file (`test/perf/three_years_seeds.test.ts`) once per seed and shift, the same commit played that many ticks later, one job each; then a verdict job pools the sweeps (`test/perf/three_years_sweep_verdict.test.ts`) and judges the change by testing-strategy.md § The twenty-seed sweep | about 40 minutes with free runners (80 jobs); longer behind other runs |
+| `.github/workflows/measure.yml` (Measure), input `suite` | `sweep`, with input `shifts` (`0,50,100,150` by default): the twenty-seed file (`test/perf/three_years_seeds.test.ts`) once per seed and shift, the same commit played that many ticks later, one job each; then a verdict job pools the sweeps (`test/perf/three_years_sweep_verdict.test.ts`) and judges the change by testing-strategy.md § The twenty-seed sweep, then pairs the sweep with master's drift reference and, with input `base=<run id>`, with that sweep (§ Pairing two sweeps). With input `rejudge=<run id>` it plays no seed and runs the verdict job alone over that run's results | about 40 minutes with free runners (80 jobs); longer behind other runs; `rejudge` about 2 minutes |
 | | `instrument`, with input `shifts` (`0,1,2,3,4,5,6,7` by default): the annual wildlife instrument (`test/perf/wildlife_year.test.ts`) once per shift, the same commit played that many ticks later, one job a shift; then a verdict job pools them (`test/perf/wildlife_year_verdict.test.ts`) and judges the change by testing-strategy.md § Annual wildlife survival | about 15 minutes with free runners |
 | | `three_years_main`: the long economy run (`test/perf/three_years_main.test.ts`) | about 8 minutes |
 | | `scenario`, with input `scenario=<id>`: one scenario from `test/scenarios`, such as `defence_year` or `pp_defence` | a few minutes |
@@ -95,7 +95,7 @@ Tests of ten minutes or more locally always run here; five to ten minutes by jud
 5. **Read the result.**
    - `gh run view <id> --log-failed` prints only the failed steps: the quickest way to see which test or assertion broke.
    - `gh run view <id> --log` prints everything. Vitest output on the runner is coloured; strip it with `sed 's/\x1b\[[0-9;]*m//g'` before you grep.
-   - `gh run download <id> -D <dir>` downloads every artifact, one folder each: `unit-1` to `unit-4` (each shard's log), `e2e` (its log, and Playwright's traces and report on a failure), `seed-<p0-1>-shift-<n>` (one seed at one shift: its result file `shift-<n>/three-years-<seed>.json` and its log), `sweep` (the sweep's verdict, `verdict.md` and `verdict.json`, with every seed's result file), `instrument-shift-<n>` (one instrument sample: its rows, `wildlife-year-shift-<n>.json`, and log), `instrument` (the verdict, `verdict.md` and `verdict.json`, with every sample's result file), `defence-<seed>-watch-<n>` (one `defence_year` seed at one cadence: its row and log), `defence` (the verdict and every row), `three_years_main`, or the scenario's id. `-n <name>` downloads one.
+   - `gh run download <id> -D <dir>` downloads every artifact, one folder each: `unit-1` to `unit-4` (each shard's log), `e2e` (its log, and Playwright's traces and report on a failure), `seed-<p0-1>-shift-<n>` (one seed at one shift: its result file `shift-<n>/three-years-<seed>.json` and its log), `sweep` (the sweep's verdict, `verdict.md` and `verdict.json`, with every seed's result file, and the paired comparisons `drift.md`/`drift.json` and, with `base`, `paired.md`/`paired.json`), `instrument-shift-<n>` (one instrument sample: its rows, `wildlife-year-shift-<n>.json`, and log), `instrument` (the verdict, `verdict.md` and `verdict.json`, with every sample's result file), `defence-<seed>-watch-<n>` (one `defence_year` seed at one cadence: its row and log), `defence` (the verdict and every row), `three_years_main`, or the scenario's id. `-n <name>` downloads one.
    - For the sweep, read the verdict job (`sweep-verdict`): its summary on the run's page has each sweep's row (alive at year 1, peril-0 grown, peril-0 with need deaths, living, deaths, extinct, need deaths), the pooled row, the reference, the bounds and the verdict, each seed's figures by shift, and the rows to commit when the change is accepted.
 6. **Read the outcome correctly.**
    - `ci.yml` passes only when all six jobs pass. The test count is the sum of the four shards' `Tests` lines.
@@ -107,7 +107,22 @@ Tests of ten minutes or more locally always run here; five to ten minutes by jud
 
 **Your own probe.** A probe or journal that writes files can run the same way. Commit it on your branch, then run it as a scenario, or add a step to `measure.yml` on your branch. Files a Measure job writes under `out/` become its artifact. Do not commit `reports/screenshots`.
 
-**Comparing two states.** Run the workflow once per branch or commit, wait for both, and compare the two results.
+**Comparing two states.** Run the workflow once per branch or commit, wait for both, and compare the two results. For two sweeps, pair them (§ Pairing two sweeps).
+
+### Pairing two sweeps
+
+`scripts/sweep-compare.mjs` (T-819) pairs two twenty-seed sweeps by seed and shift and prints what testing-strategy.md § Judging a change by its paired seed-shifts judges by. The maths is `scripts/lib/sweep-pairs.mjs`, tested by `test/unit/sweep-pairs.test.ts` on fixture sweeps (`test/fixtures/sweep-pairs/`, T-814's two).
+
+```
+npm run sweep:compare -- <base> <change>                 # e.g. 45911220303 46103268570 (9a13599a, then 7f37335f)
+npm run sweep:compare -- reference <run id>              # a sweep's distance from master's drift reference
+npm run sweep:compare -- <base> <change> --top 12 --md paired.md --json paired.json
+npm run sweep:compare -- --set-reference <run id> --note "<why>"   # renew the drift reference, by decision only
+```
+
+Each side is a Measure run id (its `sweep` artifact is downloaded with `gh` once, into `.vite/sweep-runs/<id>`; a run with no `sweep` artifact is read from its `seed-*` ones), a directory holding `shift-<n>/three-years-<seed>.json` files at any depth (a downloaded `sweep` artifact, or `gh run download <id>` of a whole run) or a `verdict.json`, a JSON file of either kind, or `reference` ([`reports/data/sweep-drift-reference.json`](../../reports/data/sweep-drift-reference.json)). Only seed-shifts both sides hold are paired; the rest are named. From a `verdict.json` alone a timeline counts as moved only when its year-1 or year-3 figures did, since the file holds no wealth or meals.
+
+It prints one table, a row for each shift (sums over the seeds), each peril and the pool (means over the shifts): timelines moved, deaths up / down / equal, deaths base → change, the paired deaths with its noise, the same for the living. Then the paired verdict (`pass`, `trace` or `cost`, with each figure in noises), and the largest movers by their change in deaths. It exits 0 whatever the verdict, and 1 on an input it cannot read. The `sweep` suite runs it in its verdict job, as a step that never fails the job: always against the reference (`drift.md`), and against `base` when given (`paired.md`); both go into the run's summary under the verdict. A sweep already run is paired again for nothing: `npm run sweep:compare` locally, or `-f rejudge=<run id> -f base=<run id>`, one job of about two minutes.
 
 ## Content authoring loop
 
