@@ -20,8 +20,39 @@ Decisions taken here:
 - **Measure in two steps.** First the script alone on master: it changes nothing while no builder's row is drawn, so its sweep must equal master's, seed for seed. Then the rows from T-813's `cda2cbc5` (the rows and the no-repeat rule, without the kept drink) on top, paired with master and the script over eight shifts (`-f shifts=0,50,100,150,200,250,300,350`). Adopt the rows if paired deaths are within 8 and the defence seeds pass, with the spec edits that T-806 lists.
 - The kept drink stays out: "The Thane's deepfire is drunk" is a keep (`fun-features.md`).
 
+Decided while building it:
+
+- **The answers live in `test/scenarios/three_years_builder_whims.ts`**, called from `answerTheThane` at every look. Each reads the standing whim's id and the fortress as it is, and sends no command while no builder's row stands, so master (which has none of these rows) plays as before.
+- **The statue** goes in a corner of the hearth hall (statues block a walk). The mason's `make_statue` is a single order, first in its list, while no statue is in stock.
+- **The fine table and chair.** A build takes whichever table it finds, so while the placed piece waits for its builder the poorer free tables (or chairs) are forbidden, and given back once it is built, gone, or the whim passes. The pieces go on free tiles of the dining hall clear of the lantern corners. The carpenter makes one at a time (`make_table_wood`, `make_chair_wood`, single orders first) until one of fine quality or better is free.
+- **The engraved bedroom** is the Thane's own bedroom (14's `bedroomOf`), its smoothed floors and border walls designated.
+- **The grander hall** is answered in the room inspector's order of work: rough stone smoothed and smoothed tiles engraved (the hall's day-224 engraving designated early), and once none is left to work (the hall cannot grow), a statue in a free corner, up to the four corners.
+- **The whim's designations go a step ahead of routine work** (priority 4, as the dining hall's last digs), and the ones already standing on those tiles are raised to it.
+- The engraving helper of the halls (day 224) moved into `three_years_fortress.ts` (`designateEngraveTiles`) unchanged, so both use one rule.
+- The restored tests were renamed `t816-builder-whims.test.ts` and `ui/t816-whim-lines.test.ts`. `fun-features.md` lost a stale duplicate of the deepfire row, and the keep's removal note no longer names the deleted branch.
+
+## Measured
+
+Eight shifts (0 to 350), twenty seeds, one run of 160 jobs each. The base is master `6978d449` (the T-815 merge); (a) is the script alone (`557e145e`), (b) the script with the rows (`58433af4`). Deaths and living are summed over the seeds and averaged over the shifts.
+
+| Code | Run | Living at year 3 | Dwarf deaths | Whims met | Mood |
+|---|---|---|---|---|---|
+| master `6978d449` | 46153178194 | 1112.12 | 126.00 | 51% (732 of 1437) | 61.38 |
+| (a) the script | 46153180738 | 1112.12 | 126.00 | 51% (732 of 1437) | 61.38 |
+| (b) the script and the rows | 46153381069 | 1116.12 | 133.88 | 63% (849 of 1358) | 61.74 |
+
+- **(a) equals master seed for seed**: 0 of 160 runs moved in deaths or living.
+- **(b) against (a)**, paired by seed and shift: deaths +0.39 a run (SD 6.64, t 0.75; 101 of 160 moved), +7.88 a sweep; living +0.20 a run (SD 14.72), +4.0 a sweep. The pair's noise on a sweep is about ±10.5 (one standard error). By shift the deaths move −18, +13, +50, +1, −11, −57, +21, +64: the timelines parting, not one direction.
+- The Thane is pleased more often than on master (63% of seasons against 51%), and drew the builder's rows evenly (statue 291, fine table and chair 237, grander hall 187, superior 135, engraved bedroom 123, against spirits 257 and fine meals 239).
+- Shifts 0 to 150 alone, as the sweep verdict pools them: (b) 1108.5 living and 132.5 deaths, on the verdict's bound (≤ 132.5); master 1115 and 121.
+- The defence seeds pass (run 46153383525): 5.75 of 8 raids turned back, a soldier killed in 5.63 of 8, 3.73 dwarf deaths a seed.
+
+## Decision
+
+**Adopted.** The paired deaths are within 8 (+7.88, well inside the pair's noise) and the defence seeds pass, so the five builder's rows, the `tier` and `engraved` kinds and the no-repeat rule are in the game, with T-806's spec text from `cda2cbc5`. With a player who answers them, the rows cost no lives that the timelines' parting does not explain, and the Thane is met more often. The kept drink stays out ("The Thane's deepfire is drunk" is a keep). Branch `t806-t807-wip` is deleted.
+
 ## Done
 
-- [ ] The script answers the four rows, with a unit test for each answer.
-- [ ] The script's sweep on master equals master's.
-- [ ] The rows measured over eight shifts with the script, and adopted or this file closed with the figures.
+- [x] The script answers the four rows, with a unit test for each answer (`test/unit/t816-sweep-builder-whims.test.ts`).
+- [x] The script's sweep on master equals master's (run 46153180738 against 46153178194).
+- [x] The rows measured over eight shifts with the script, and adopted (§ Measured, § Decision).

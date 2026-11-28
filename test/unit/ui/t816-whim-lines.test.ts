@@ -1,4 +1,4 @@
-/** T-813 (built in T-806): the Thane's line for a grander hall and an engraved bedroom; deepfire is counted, not kept. */
+/** T-816 (built in T-806, measured in T-813): the Thane's line for a grander hall and an engraved bedroom; deepfire is counted, not kept. */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '@core/commands';
 import { DAYS_PER_SEASON, TICKS_PER_DAY } from '@core/constants';
@@ -26,7 +26,7 @@ function fixture(seed: string) {
 
 const nb = (s: string): string => s.replace(/ /g, ' ');
 
-describe('T-813 the Thane\'s line', () => {
+describe('T-816 the Thane\'s line', () => {
   it('a grander hall names the tier now and the tier wished for', () => {
     expect(whimProgressText(strings, new TestWorld({ seed: 't806-l', world: 'flat-test', embark: 'none' }).game.registry, 'whim_hall_tier', 2, 3))
       .toBe('Decent now, Fine wished for');

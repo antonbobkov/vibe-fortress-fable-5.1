@@ -1,5 +1,5 @@
 /**
- * T-813 (built in T-806): the Thane wishes for the builder's things (a statue in the hall, a grander
+ * T-816 (built in T-806, measured in T-813): the Thane wishes for the builder's things (a statue in the hall, a grander
  * hall, an engraved bedroom, a fine table and chair, a superior work) and does not wish for the same
  * thing twice running while another is possible (`10` § The Thane's whim). A whim keeps nothing from
  * the fortress's throats.
@@ -57,7 +57,7 @@ function furniture(w: TestWorld, type: string, x: number, y: number, quality: nu
   return w.build(type, w.index(x, y, Z), 'oak', 0, item);
 }
 
-describe('T-813 the builder\'s whims', () => {
+describe('T-816 the builder\'s whims', () => {
   it('five rows, each of its kind', () => {
     const rows = whimRows(new TestWorld({ seed: 't806-rows', world: 'flat-test', embark: 'none' }).game.registry);
     expect(rows.find((r) => r.id === 'whim_statue_hall')).toMatchObject({ kind: 'room', item: 'statue', zone: 'hearth_hall', count: 1 });
@@ -163,7 +163,7 @@ describe('T-813 the builder\'s whims', () => {
   });
 });
 
-describe('T-813 the Thane\'s deepfire is drunk', () => {
+describe('T-816 the Thane\'s deepfire is drunk', () => {
   it('a standing whim for deepfire keeps nothing back: the thirsty drink the nearer deepfire', () => {
     const w = world('t813-drunk');
     const thane = dwarf(w, 12);
@@ -183,7 +183,7 @@ describe('T-813 the Thane\'s deepfire is drunk', () => {
   });
 });
 
-describe('T-813 no wish twice running', () => {
+describe('T-816 no wish twice running', () => {
   it('the whim just judged is not drawn again while another is possible', () => {
     const w = world('t806-repeat', SEASON - 5);
     const thane = dwarf(w, 12);
