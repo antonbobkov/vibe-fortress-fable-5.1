@@ -1,6 +1,6 @@
 # T-826 — Siege breakers P5: the Gloam powder crew
 
-**Source:** [Siege Breakers design](../../reports/designs/2026-11-28-siege-breakers.html), signed off by the owner on 2026-11-28 · **Size:** L · **Needs:** T-825 · **Status:** open
+**Source:** [Siege Breakers design](../../reports/designs/2026-11-28-siege-breakers.html), signed off by the owner on 2026-11-28 · **Size:** L · **Needs:** T-825, T-829 · **Status:** open
 
 ## Why
 
@@ -8,7 +8,7 @@ The owner's second request: "Gloam would come and start constructing/wiring a ch
 
 ## What to do
 
-- **Blocked until the owner signs off the companion design**, [Deep Powder and Sealed Vaults](../../reports/designs/2026-11-28-deep-powder-and-vaults.html). Its P1 builds the blast core that this phase uses.
+- The companion design, [Deep Powder and Sealed Vaults](../../reports/designs/2026-11-28-deep-powder-and-vaults.html), was signed off on 2026-11-28. Its P1 ([T-829](T-829-powder-blast-core.md)) builds the blast core that this phase uses; build on it, do not build a second blast.
 - Then: the crew (blaster and porter with a keg), choosing the face, packing, the fuse, the blast, misfires, drowned kegs, the keg as loot, the lines and the panel (design § 2a). Owner's answers: no cutting a lit fuse in v1; charges 3×3×3 and 5×5×3.
 - The script posts archers on the gate's fortifications once a crew is announced.
 - Arenas: an announced crew against archers on a fortification, against a moat, against a wet face.

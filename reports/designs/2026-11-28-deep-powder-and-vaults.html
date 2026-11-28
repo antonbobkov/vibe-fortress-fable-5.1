@@ -194,10 +194,13 @@
 </style>
 
 <main>
-  <div class="eyebrow">Deepholm · design proposal · 2026-11-28 · for sign-off</div>
+  <div class="eyebrow">Deepholm · design · 2026-11-28 · revision 4 · signed off</div>
   <h1>Deep Powder and Sealed Vaults</h1>
-  <p class="lede">Dwarves learn to make blasting powder from what the deep gives them: guano from the bat roosts, brimstone from beside the magma, and charcoal. A keg clears a 3×3×3 cube in one blast, with the same drawbacks the Gloam's charges have. Deep under the fortress lie vaults walled in wardstone, which only a blast or a deepsilver pick can open.</p>
-  <p class="meta">Owner's request: "Write a separate design for a way for dwarves to naturally make powder and explosives (with same drawbacks). Add locked vaults at high depths whose walls can only be broken by explosives or deepsilver picks." Its companion is <a href="https://claude.ai/artifact/DnNYUWMMd44pKws4K8Lorb">Siege Breakers</a>, revision 2, whose Gloam powder crew uses the same blast. Nothing here is built yet. No code, spec or backlog is changed.</p>
+  <p class="lede">Dwarves learn to make blasting powder from what the deep gives them: guano from the bat roosts, brimstone from beside the magma, and charcoal. A keg clears a 3×3×3 cube in one blast, with the same drawbacks the Gloam's charges have. Two more ways to blast, a runesmith's burst rune and a caravan's rare cask of blasting oil, each carry a different price. Nitre and brimstone also earn their keep without a single blast. Deep under the fortress lie vaults walled in wardstone, which only a blast or a deepsilver pick can open.</p>
+  <p class="meta">Owner's request: "Write a separate design for a way for dwarves to naturally make powder and explosives (with same drawbacks). Add locked vaults at high depths whose walls can only be broken by explosives or deepsilver picks." Its companion is <a href="https://claude.ai/artifact/DnNYUWMMd44pKws4K8Lorb">Siege Breakers</a>, revision 2, whose Gloam powder crew uses the same blast. <b>Revision 2</b> follows the owner's next ask: "have redundant ways to make explosions with different materials available in different locations (some purchasable from merchants, maybe rarely)" and "make new materials serve additional purpose aside from just making explosives". Of the ideas offered, the owner chose: the burst rune and caravan blasting oil beside black powder (§ 2a); nitre as fertiliser and meat cure, brimstone salve and fire ammunition (§ 2b). <b>Revision 3:</b> the owner dropped wardstone shards and wards ("no drops", so wardstone leaves nothing) and added brimstone as a fire stone for runecraft (§ 2b). Nothing here is built yet. No code, spec or backlog is changed.</p>
+  <div class="callout ask">
+    <p><b>Owner's sign-off (2026-11-28):</b> "Start implementing the design (it looks good). As before, don't treat it as a strict spec." The recommendations in § 9 are accepted, with one change to question 5: better metals make better picks, as they make better weapons. Every pick digs faster or slower by its metal (iron as today), and deepsilver is the best pick for all digging as well as the only one that cuts wardstone (T-828).</p>
+  </div>
 
   <h2><span class="num">1</span>What it is for</h2>
   <ul>
@@ -267,11 +270,40 @@
     <div class="step"><span><b>Grind blasting powder</b> at the alchemist (alchemy): 1 nitre, 1 brimstone, 1 charcoal</span><span class="arrow">→</span><span>3 units of <code>powder</code>, in a bag</span></div>
     <div class="step"><span><b>Fill a powder keg</b> at the alchemist: 5 powder and 1 <code>barrel</code></span><span class="arrow">→</span><span>1 <code>powder_keg</code> (<code>δ</code>), which the Gloam carry too</span></div>
   </div>
-  <p>Before a fortress can make powder, its only kegs are the ones a Gloam powder crew drops when it is shot down (companion design). That is a rare and lucky first keg.</p>
+  <p>Before a fortress can make powder, its only blasts are a keg that a Gloam powder crew drops when it is shot down (companion design), a burst rune if it has a runeforge, or a caravan's rare cask of blasting oil (§ 2a).</p>
+
+  <h2><span class="num">2a</span>Three ways to blast</h2>
+  <p>Each comes from a different place and fails in a different way, so a fortress picks the one its ground and its fears allow.</p>
+  <div class="table-wrap">
+  <table class="roles">
+    <thead><tr><th>Blast</th><th>Made or found</th><th>Shape and strength</th><th>Its price</th></tr></thead>
+    <tbody>
+      <tr><td><b>black powder</b><br><span class="tag">powder_keg · δ</span></td><td>The alchemist, from nitre, brimstone and charcoal (§ 2). A Gloam crew's dropped keg.</td><td>A cube: 3×3×3 for one keg, 5×5×3 for two or three, 7×7×5 for four or more.</td><td>Water spoils it; fire and heat set it off; it misfires (§ 4).</td></tr>
+      <tr><td><b>burst rune</b><br><span class="tag">burst_rune · a runed stone</span></td><td>The runesmith at the runeforge (<code>runesmithing</code>) inscribes a stone block with a ground glowstone. No powder, so no nitre or brimstone.</td><td>A <b>line</b>: 1 tile wide and 1 high, 5 tiles deep into the face, in the direction the rune is set. Through wardstone it opens a doorway and stops one tile in, so the vault's contents are untouched.</td><td>Each rune spent adds Deep pressure, as a worked deepsilver bar does (25 § Deepsilver), so the Hollow hears it. Water and fire do nothing to it. It never misfires, but a runesmith of skill under 3 spoils the stone half the time.</td></tr>
+      <tr><td><b>blasting oil</b><br><span class="tag">blasting_oil · a sealed cask</span></td><td>Only from caravans, very rarely: from Year 3, about 1 caravan in 6 carries one cask, at a high price. No recipe.</td><td>As two kegs: one cask gives 5×5×3, and casks join kegs in a chain.</td><td>Water cannot spoil it, but a jolt can set it off. A hauler carrying it who is hit, falls or is knocked down sets it off where they stand (a cask's full blast). The trade screen says so: <span class="line">Blasting oil: twice a keg's blast. It goes off if its carrier falls.</span> A caravan sometimes arrives a wagon short: <span class="line">The caravan lost a wagon to its own blasting oil on the road.</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="meta">Only black powder is a Gloam weapon. The burst rune needs runecraft the Gloam do not have, and blasting oil is too touchy to march with.</p>
+
+  <h2><span class="num">2b</span>Second uses</h2>
+  <p>Every new material does something besides blasting, and each ties into a system that already matters: food, infection, defence or magic. A fortress that never blasts still has reasons to dig brimstone and keep a nitre bed.</p>
+  <div class="table-wrap">
+  <table class="roles">
+    <thead><tr><th>Material</th><th>Use</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td><b>nitre</b></td><td>Strong fertiliser</td><td>Tagged <code>fertilizer</code> like dung and bone ash, and counts twice: a crop planted with nitre yields twice <code>FERTILIZER_YIELD_BONUS</code> (07 § Fertilizer). One bed's 3 nitre dress 3 plants, so it is a boost, not a farm.</td></tr>
+      <tr><td><b>nitre</b></td><td>Meat cure</td><td>Cures meat and fish at the kitchen as salt does (13 § cured forms; 12 § Smoke, salt and the smokehouse): one nitre for one cure. Cured meat never rots and is worth twice, which helps against food rot when there is no salt. Dwarves who like sausage get a cured-meat preference.</td></tr>
+      <tr><td><b>brimstone</b></td><td>Brimstone salve</td><td>A new alchemist recipe: 1 brimstone and 1 tallow make 2 salve. A medic who dresses a wound with salve halves its chance to become infected (17's infection), and a salved infected wound is cured in half the time. A hospital chest can hold it like other supplies.</td></tr>
+      <tr><td><b>brimstone</b></td><td>Fire arrows and bolts</td><td>A new recipe at the bowyer: 10 arrows or bolts and 1 brimstone make 10 fire ammunition. A hit sets the target's tile burning (05 § Fire) and adds a burn wound. It is the ranged answer to a ram crew, a powder crew's keg (which goes off: § 4) and a rockgnaw's driver. The cost: a miss that lands on a burnable floor starts a fire too, and archers shooting into a wooden gatehouse can burn it. The runeforge's ember ammunition does the same with a garnet and rune; brimstone's is the cheap kind with no magic.</td></tr>
+      <tr><td><b>brimstone</b></td><td>A fire stone for runecraft</td><td>Brimstone stands in for a fire gem as the stone that fixes a spell or enchantment (25 § Setting stones): an Emberbolt wand or staff, and the ember enchantments, as garnet gives them. It is a raw stone, not a cut gem, so its power is lower (about two thirds of garnet's) and it is cheap. A fortress with no garnets still gets fire magic, and a deep fortress has a second reason to mine beside the magma.</td></tr>
+    </tbody>
+  </table>
+  </div>
 
   <h2><span class="num">3</span>Blasting</h2>
   <ul>
-    <li><b>The order.</b> A new designation, <code>blast</code>, in the dig menu, on one wall or floor tile next to a reachable floor. The panel shows the cube before you confirm it. One keg gives 3×3×3, centred on the tile. Two or three kegs at one tile give a great charge, 5×5×3. Four or more give 7×7×5, the cap.</li>
+    <li><b>The order.</b> A new designation, <code>blast</code>, in the dig menu, on one wall or floor tile next to a reachable floor. The panel shows the cube before you confirm it. One keg gives 3×3×3, centred on the tile. Two or three kegs at one tile give a great charge, 5×5×3. Four or more give 7×7×5, the cap. A cask of blasting oil counts as two kegs. A burst rune is placed by the same order, with a direction, and shows its line instead of a cube.</li>
     <li><b>The work.</b> A miner (the <code>mining</code> labor and skill) brings the kegs and packs them: half a day, or a day for a great charge. Then the miner lays the fuse, lights it and walks out. For the fuse hour, the cube and a ring of 2 tiles are closed to the fortress's pathing, as a raised bridge's tile is. A dwarf inside walks out first, and the fuse waits until the zone is empty.</li>
     <li><b>The blast.</b> The same rules as the Gloam's (Siege Breakers § 2a). Every tile in the cube opens, and the lowest level becomes floor. That includes constructions, furniture, doors and the fortress's own traps. Fluids stay and flow. Deepsilver and the map's bottom level hold. Creatures in the cube take heavy wounds, and within 2 tiles they are knocked down. Burnables catch fire. Unsupported constructions collapse.</li>
     <li><b>The yield.</b> The cost of speed:
@@ -310,7 +342,7 @@
   <ul>
     <li><b>Where.</b> 1 vault at wealth 0 to 1, 2 at wealth 2 to 3, and 3 at wealth 4. Each lies at cavern two's depth or below, in solid rock, at least 3 tiles from any cavern and 8 from the map's edge. It is drawn on its own stream (<code>terrain.vaults</code>), so every other part of a map stays where it was. One vault in three lies within 6 tiles of the Sea of Fire.</li>
     <li><b>Shape.</b> A chamber 5×5 to 7×7 and 2 levels high, closed on all six sides by <b>wardstone</b> one tile thick. Wardstone is a new natural stone, drawn as <code>▓</code> in <code>ward_violet</code>.</li>
-    <li><b>Wardstone.</b> A dig on it is refused unless the miner carries a <b>deepsilver pick</b>: <span class="line">The pick rings off the wardstone.</span> With a deepsilver pick it takes 10 times as long as granite and drops nothing. Any blast clears it. It can be smoothed and engraved. It cannot be quarried into blocks, so it is never a building stone, and the player cannot wall the hearth with it against the Gloam's charges.</li>
+    <li><b>Wardstone.</b> A dig on it is refused unless the miner carries a <b>deepsilver pick</b>: <span class="line">The pick rings off the wardstone.</span> With a deepsilver pick it takes 10 times as long as granite and drops nothing. Any blast or burst rune clears it. It can be smoothed and engraved. It cannot be quarried into blocks, so it is never a building stone, and the player cannot wall the hearth with it against the Gloam's charges.</li>
     <li><b>Found when seen.</b> Like deepsilver, a wardstone wall is found the moment it is discovered: <span class="line">A wall of wardstone at (31,40,z22): something was sealed in here.</span> (note, once per vault). The Threats panel lists the vaults found, and their kind once the carving has been read (below).</li>
     <li><b>The carving.</b> A vault's outer wall bears a carving that tells its kind. Any dwarf with engraving skill 3 or more who reaches the wall reads it: <span class="line">The wardstone here is carved with a warning: what was shut in, the old folk shut in on purpose.</span> So the player knows what they are opening before they open it.</li>
   </ul>
@@ -325,11 +357,12 @@
     </tbody>
   </table>
   </div>
-  <h3>Powder or a deepsilver pick</h3>
+  <h3>Powder, a burst rune or a deepsilver pick</h3>
   <p>Each way in costs something different, and the choice is the fun.</p>
   <ul>
     <li><b>Powder</b> is cheap once the chain runs. It is loud, so cavern creatures wake. It destroys what the cube reaches inside the vault, and a misfire can land on the miner. A great charge into a drowned vault floods the dig.</li>
-    <li><b>A deepsilver pick</b> is quiet and exact: one tile at a time, and nothing inside is lost. But its 2 bars mean mining 2 deepsilver tiles, which wakes the Hollow, and it takes a long time against wardstone. The pick digs everything else at the speed of any other pick, so it is a key, not an upgrade.</li>
+    <li><b>A burst rune</b> opens a clean doorway and loses nothing inside, but the Hollow hears every rune, and a Hollow vault's own pressure comes on top of it.</li>
+    <li><b>A deepsilver pick</b> is quiet and exact: one tile at a time, and nothing inside is lost. But its 2 bars mean mining 2 deepsilver tiles, which wakes the Hollow, and it takes a long time against wardstone. It is also the fastest pick at any digging (T-828), so it is an upgrade with the Hollow as its price.</li>
   </ul>
 
   <h2><span class="num">6</span>Pacing</h2>
@@ -342,6 +375,8 @@
       <tr><td>First brimstone</td><td>Year 2 to 3</td><td>Reaching cavern two's magma (on a volcano map, Year 1)</td></tr>
       <tr><td>First keg</td><td>Year 2 to 3</td><td>An alchemist and a barrel; or a Gloam keg, rarely earlier</td></tr>
       <tr><td>First vault seen</td><td>Year 2 to 4</td><td>Digging at cavern two's depth</td></tr>
+      <tr><td>First burst rune</td><td>Year 2 to 3</td><td>A runeforge, glowstone, and a runesmith of skill 3</td></tr>
+      <tr><td>Blasting oil for sale</td><td>Year 3 onward, rarely</td><td>About 1 caravan in 6, one cask</td></tr>
       <tr><td>First deepsilver pick</td><td>Year 3 or later</td><td>Two deepsilver bars, and the Hollow they wake</td></tr>
     </tbody>
   </table>
@@ -350,6 +385,8 @@
   <h2><span class="num">7</span>Risks and measures</h2>
   <ul>
     <li><b>Blasting could replace digging.</b> Half the stone, half the ore, shattered gems, a season of nitre and a barrel for every 27 tiles keep it a tool for big open spaces. The economy fixture's dig and stone counts should not move, since the scripted player does not blast in v1.</li>
+    <li><b>Second uses reach the sweep.</b> Nitre fertiliser, nitre curing and brimstone salve change food and medicine for any fortress that makes them, which the three-year script does not in v1. If a later phase teaches the script to use them, that change is measured like any other.</li>
+    <li><b>Fire ammunition could burn the fortress's own gate.</b> That is its trade-off, kept with a line in the bowyer's recipe: "Sets what it hits alight, and what it misses too."</li>
     <li><b>Stockpile explosions could wreck a fortress.</b> A pile of 10 kegs beside the kitchen is a 7×7×5 blast. That is the trade-off the owner asked for, kept with a warning: powder off by default in stockpiles, the panel line and a hint. It goes to <code>docs/fun-features.md</code> as a keep candidate.</li>
     <li><b>The sweep</b> (<code>suite=sweep</code>) should not move, because the three-year script makes no powder and no vault is opened. That makes it a no-change check, judged against its paired base by T-819's rule. Vaults sit on their own stream, so map generation is otherwise unchanged. The map tests and the economy fixture prove it.</li>
     <li><b>Arenas</b>, in the combat-pace style with 24 trials per variant: misfire rates at skill 0, 5 and 10; a keg beside a fire and beside magma; a chain of 1, 3 and 10 kegs; a drowned face; a vault opened by each way.</li>
@@ -363,6 +400,8 @@
     <li><b>The misfire that opened the vault anyway.</b> A misfire at three fifths clears a slab that happens to reach the wardstone.</li>
     <li><b>The blast that found the cavern.</b> A great charge for a new hall reaches a cavern's rim, and the cavern's beasts come to see what woke them.</li>
     <li><b>The drowned vault floods the dig.</b> The treasure washes down the tunnel with the miners.</li>
+    <li><b>The hauler who tripped.</b> A dwarf carrying the caravan's blasting oil is knocked down by a startled goat on the stairs.</li>
+    <li><b>The fire arrow and the keg.</b> An archer's fire arrow hits the Gloam's keg mid-packing, and the powder crew's day ends early.</li>
     <li><b>The relic and the warden.</b> The fortress's richest item, and the hardest fight it has had.</li>
   </ul>
 
@@ -377,9 +416,13 @@
     <li>Vault kinds and weights: treasure 4, tomb 3, drowned 2, Hollow 1, with a carving that tells the kind?
       <span class="rec">Yes. The carving is what keeps the Hollow vault fair.</span></li>
     <li>Should a deepsilver pick be better at anything but wardstone?
-      <span class="rec">No. It is a key, and the Hollow is its price.</span></li>
+      <span class="rec">Owner's answer: yes. Better metals make better picks: iron digs as today, copper about ×0.85, bronze ×0.95, steel ×1.15 and deepsilver ×1.3 (T-828).</span></li>
     <li>Should caravans ever sell kegs or powder?
-      <span class="rec">Not in v1. Making it from the deep is the point, and a Gloam keg is the lucky early one.</span></li>
+      <span class="rec">Owner's choice: caravans sell blasting oil, very rarely, and no kegs or powder. Making powder from the deep stays the main road.</span></li>
+    <li>Should a burst rune add Deep pressure as one worked deepsilver bar, or less?
+      <span class="rec">As one bar, to start. It is the clean way into a vault, so its price should be felt. Tune it after the arenas.</span></li>
+    <li>Should brimstone set a fire spell at lower power than garnet?
+      <span class="rec">Yes, about two thirds. It is common where it is found and needs no cutting, so it is the cheap fire stone, and garnet stays the better one.</span></li>
     <li>Should a keg wired to a lever (a blast trap) come in v1?
       <span class="rec">As phase 5, after the rest is measured. It is a strong defence that also destroys the corridor it fires in.</span></li>
   </ol>
@@ -387,12 +430,13 @@
   <h2><span class="num">10</span>Rough phasing</h2>
   <p>Phase 1 here is also the blast core that Siege Breakers' powder crew (its P5) is built on, so the player can test blasts by their own hand before the Gloam use them. All of it comes after T-821 (master over the deaths bound), so that each phase is measured against a stable base.</p>
   <div class="phase"><span class="label">P1 · The blast core and the chain.</span> Nitre bed, brimstone placement, the two alchemist recipes, <code>powder</code> and <code>powder_keg</code>, the <code>blast</code> designation and its fuse zone, the blast rules and yields, the misfire. Arenas and a no-change sweep.</div>
-  <div class="phase"><span class="label">P2 · Hazards.</span> Wet powder, fire and heat, chains up to the cap, the stockpile setting, the panel warning and the hint.</div>
+  <div class="phase"><span class="label">P2 · Hazards and second uses.</span> Wet powder, fire and heat, chains up to the cap, the stockpile setting, the panel warning and the hint. Nitre as fertiliser and meat cure, brimstone salve, fire arrows and bolts, and brimstone as a fire stone at the runeforge.</div>
   <div class="phase"><span class="label">P3 · Wardstone and vaults.</span> The material, the vault stage on its own stream, found-when-seen, the carving, the deepsilver pick rule, and the treasure vault.</div>
   <div class="phase"><span class="label">P4 · The other vaults.</span> The tomb and its guardian, the drowned vault, and the Hollow vault. The six-year probe.</div>
-  <div class="phase"><span class="label">P5 · The blast trap.</span> A keg wired to a lever through a mechanism. Defence arenas, and the defence check (<code>suite=defence_seeds</code>).</div>
+  <div class="phase"><span class="label">P5 · The burst rune and blasting oil.</span> The rune at the runeforge, its line and its pressure; the caravan's cask, its jolt rule and the trade screen's line. Arenas for both.</div>
+  <div class="phase"><span class="label">P6 · The blast trap.</span> A keg wired to a lever through a mechanism. Defence arenas, and the defence check (<code>suite=defence_seeds</code>).</div>
 
   <div class="callout ask">
-    <p><b>To sign off:</b> answer or accept the seven recommendations in § 9. Say too whether this design's P1 should come before Siege Breakers' powder crew, as recommended.</p>
+    <p><b>Signed off.</b> The work is T-829 to T-834, with the pick speeds in T-828. This design's P1 (the blast core) comes before Siege Breakers' powder crew (T-826).</p>
   </div>
 </main>
