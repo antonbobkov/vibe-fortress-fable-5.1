@@ -1,0 +1,398 @@
+<title>Deep Powder and Vaults</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --fg: #23201c;
+    --muted: #6b645a;
+    --rule: #ddd5c8;
+    --panel: #fffdf9;
+    --panel-2: #efe9df;
+    --accent: #9a4a1c;
+    --accent-soft: #f3e2d6;
+    --ok: #3f6b3a;
+    --warn: #8a5a00;
+    --danger: #a3302a;
+    --code-bg: #ece5d9;
+    --sky: #e7eef2;
+    --soil: #c9a87c;
+    --rock: #8f8a82;
+    --rock-dark: #6f6a63;
+    --hall: #f2e6cf;
+    --tunnel: #3a2f25;
+    --hostile: #b8322a;
+    --label: #23201c;
+    --label-inv: #fffdf9;
+    --water: #6f9bb8;
+    --ward: #6e4f96;
+    --magma: #d2561e;
+    --brim: #c9b02a;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f;
+      --fg: #ebe5da;
+      --muted: #a69d8f;
+      --rule: #3a352c;
+      --panel: #1f1c16;
+      --panel-2: #29251d;
+      --accent: #e08a52;
+      --accent-soft: #3a2517;
+      --ok: #8cc083;
+      --warn: #e0b45a;
+      --danger: #f07b72;
+      --code-bg: #2c2820;
+      --sky: #1d2328;
+      --soil: #6e5838;
+      --rock: #4a4640;
+      --rock-dark: #3a3733;
+      --hall: #3b3324;
+      --tunnel: #0c0a07;
+      --hostile: #ff6b60;
+      --label: #ebe5da;
+      --label-inv: #17150f;
+      --water: #3e6a88;
+      --ward: #a184c9;
+      --magma: #e86a30;
+      --brim: #b9a232;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17150f;
+    --fg: #ebe5da;
+    --muted: #a69d8f;
+    --rule: #3a352c;
+    --panel: #1f1c16;
+    --panel-2: #29251d;
+    --accent: #e08a52;
+    --accent-soft: #3a2517;
+    --ok: #8cc083;
+    --warn: #e0b45a;
+    --danger: #f07b72;
+    --code-bg: #2c2820;
+    --sky: #1d2328;
+    --soil: #6e5838;
+    --rock: #4a4640;
+    --rock-dark: #3a3733;
+    --hall: #3b3324;
+    --tunnel: #0c0a07;
+    --hostile: #ff6b60;
+    --label: #ebe5da;
+    --label-inv: #17150f;
+    --water: #3e6a88;
+      --ward: #a184c9;
+      --magma: #e86a30;
+      --brim: #b9a232;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  main {
+    max-width: 820px;
+    margin: 0 auto;
+    padding-block: 40px 72px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2, h3, .label, th {
+    font-family: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 10px; letter-spacing: -0.01em; }
+  h2 {
+    font-size: 19px; margin: 44px 0 12px; padding-top: 14px;
+    border-top: 1px solid var(--rule);
+  }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); }
+  code {
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  .eyebrow { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; color: var(--fg); }
+  .meta { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+  .cite { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .callout {
+    background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 14px 16px; margin: 16px 0;
+  }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+  .ask { background: var(--accent-soft); border-left-color: var(--accent); }
+  .line {
+    font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px;
+    background: var(--panel-2); border-radius: 4px; padding: 2px 6px; display: inline;
+    overflow-wrap: anywhere;
+  }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); letter-spacing: 0.02em; }
+  tr:last-child td { border-bottom: 0; }
+  .roles td:first-child { min-width: 130px; }
+  .roles td { min-width: 150px; }
+  .pace td, .pace th { text-align: center; white-space: nowrap; }
+  .pace td:first-child, .pace th:first-child { text-align: left; }
+  .role-name { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; display: block; }
+  .tag { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+  .never { color: var(--muted); }
+  .early { color: var(--danger); font-weight: 600; }
+  .mid { color: var(--warn); font-weight: 600; }
+  .late { color: var(--ok); font-weight: 600; }
+  figure { margin: 18px 0 22px; }
+  figure svg { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 6px; background: var(--sky); }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .chain { display: grid; gap: 8px; margin: 14px 0 18px; }
+  .step { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; font-size: 14px; }
+  .step .arrow { font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--accent); }
+  .step b { font-weight: 600; }
+  ol.questions > li { margin-bottom: 14px; }
+  .rec { display: block; margin-top: 4px; color: var(--ok); }
+  .rec::before { content: "Recommended: "; font-weight: 600; }
+  .phase { margin-bottom: 10px; }
+  .phase .label { font-size: 13px; color: var(--accent); font-weight: 600; }
+  @media (max-width: 560px) {
+    h1 { font-size: 25px; }
+    .step { grid-template-columns: 1fr; gap: 2px; }
+    .step .arrow { transform: rotate(90deg); justify-self: start; }
+  }
+  .svg-sky { fill: var(--sky); }
+  .svg-soil { fill: var(--soil); }
+  .svg-rock { fill: var(--rock); }
+  .svg-rock-dark { fill: var(--rock-dark); }
+  .svg-hall { fill: var(--hall); }
+  .svg-water { fill: var(--water); }
+  .svg-tunnel { stroke: var(--tunnel); stroke-width: 9; stroke-linecap: round; fill: none; }
+  .svg-tunnel-plan { stroke: var(--hostile); stroke-width: 2; stroke-dasharray: 5 5; fill: none; }
+  .svg-hostile { fill: var(--hostile); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+  .svg-label { fill: var(--label); font-family: "IBM Plex Mono", monospace; font-size: 13px; }
+  .svg-small { fill: var(--label); font-family: "Inter", sans-serif; font-size: 12px; }
+  .svg-door { fill: var(--accent); }
+  .svg-line { stroke: var(--label); stroke-width: 1; fill: none; }
+  .svg-hearth { fill: var(--accent); font-family: "IBM Plex Mono", monospace; font-size: 20px; }
+  .svg-ward { fill: var(--ward); }
+  .svg-magma { fill: var(--magma); }
+  .svg-brim { fill: var(--brim); }
+</style>
+
+<main>
+  <div class="eyebrow">Deepholm · design proposal · 2026-11-28 · for sign-off</div>
+  <h1>Deep Powder and Sealed Vaults</h1>
+  <p class="lede">Dwarves learn to make blasting powder from what the deep gives them: guano from the bat roosts, brimstone from beside the magma, and charcoal. A keg clears a 3×3×3 cube in one blast, with the same drawbacks the Gloam's charges have. Deep under the fortress lie vaults walled in wardstone, which only a blast or a deepsilver pick can open.</p>
+  <p class="meta">Owner's request: "Write a separate design for a way for dwarves to naturally make powder and explosives (with same drawbacks). Add locked vaults at high depths whose walls can only be broken by explosives or deepsilver picks." Its companion is <a href="https://claude.ai/artifact/DnNYUWMMd44pKws4K8Lorb">Siege Breakers</a>, revision 2, whose Gloam powder crew uses the same blast. Nothing here is built yet. No code, spec or backlog is changed.</p>
+
+  <h2><span class="num">1</span>What it is for</h2>
+  <ul>
+    <li><b>Fast, wasteful digging.</b> A keg clears 27 tiles in half a day of packing and an hour's fuse. It loses half the stone and ore, and shatters gems. It is for opening a great hall or a long passage quickly, not for mining a vein.</li>
+    <li><b>The way into the deep vaults.</b> Wardstone turns every pick but deepsilver. Powder is the loud, cheap way in, and a deepsilver pick is the quiet, costly one.</li>
+    <li><b>Later, a weapon.</b> A keg wired to a lever can blow a bridge or a corridor full of Gloam, taking the corridor with it (phase 5, § 8).</li>
+  </ul>
+  <div class="callout">
+    <p><b>What already exists.</b> The alchemist and the <code>alchemy</code> skill (draughts, glowstone, quenching deepsilver). <code>charcoal</code> from the wood furnace. <code>dung</code>, <code>guano</code> and <code>potash</code> are fertilisers. Bat roosts are on the ceilings of caverns one and two <span class="cite">(03 § stage 6; 08 § Bat roosts)</span>. Magma pools lie in caverns two and three, and the Sea of Fire is at the bottom. A pick is forged from any 2 bars (<code>forge_pick</code>), so a deepsilver pick can be made today. Natural rock never collapses, but a construction left unsupported does <span class="cite">(03 § Support and collapse)</span>. The Sunken Halls trait already has a 5×5 vault sealed by plain rock <span class="cite">(03 § stage 10)</span>, which any pick opens.</p>
+  </div>
+
+  <h2><span class="num">2</span>Making powder</h2>
+  <figure>
+    <svg viewBox="0 0 800 380" role="img" aria-label="Cross-section of the deep. Bat roosts drop guano on the floor of cavern one. Brimstone lies in the walls beside a magma pool in cavern two. Below, near the Sea of Fire, a wardstone vault holds treasure. A keg is packed against one wall of the vault, and a miner with a deepsilver pick works another.">
+      <rect class="svg-sky" x="0" y="0" width="800" height="380"/>
+      <rect class="svg-rock" x="0" y="0" width="800" height="380"/>
+      <rect class="svg-rock-dark" x="0" y="250" width="800" height="130"/>
+      <!-- shaft -->
+      <rect class="svg-hall" x="60" y="0" width="22" height="300"/>
+      <text class="svg-small" x="92" y="20">the fortress's shaft</text>
+      <!-- cavern one with roosts -->
+      <path class="svg-hall" d="M120 60 C 200 30, 330 40, 420 70 L 420 110 C 320 120, 200 120, 120 105 Z"/>
+      <text class="svg-label" x="440" y="80">cavern one</text>
+      <text class="svg-label" x="210" y="62" font-size="16">ᴥ ᴥ</text>
+      <text class="svg-small" x="190" y="100">roost · guano</text>
+      <!-- nitre bed in the fortress -->
+      <rect x="86" y="120" width="44" height="16" fill="var(--soil)"/>
+      <text class="svg-small" x="140" y="133">nitre bed: guano or dung + potash, a season</text>
+      <!-- cavern two with magma pool and brimstone -->
+      <path class="svg-hall" d="M300 160 C 400 140, 560 150, 640 175 L 640 225 C 540 235, 400 235, 300 220 Z"/>
+      <text class="svg-label" x="655" y="190">cavern two</text>
+      <ellipse class="svg-magma" cx="470" cy="222" rx="60" ry="8"/>
+      <rect class="svg-brim" x="398" y="226" width="16" height="10"/>
+      <rect class="svg-brim" x="530" y="228" width="18" height="10"/>
+      <rect class="svg-brim" x="414" y="236" width="12" height="8"/>
+      <text class="svg-small" x="400" y="247" style="fill: var(--label)">brimstone beside the magma</text>
+      <!-- vault -->
+      <rect class="svg-ward" x="160" y="285" width="150" height="70"/>
+      <rect class="svg-hall" x="172" y="295" width="126" height="50"/>
+      <text class="svg-label" x="200" y="326">☼ vault</text>
+      <text class="svg-small" x="185" y="279">wardstone, one tile thick</text>
+      <!-- keg -->
+      <text class="svg-hostile" x="132" y="326" font-size="20" style="fill: var(--accent)">δ</text>
+      <rect x="112" y="290" width="66" height="60" fill="none" stroke="var(--hostile)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text class="svg-small" x="20" y="286">a keg: loud, quick</text>
+      <!-- deepsilver pick -->
+      <text class="svg-label" x="318" y="326" font-size="16">☺¶</text>
+      <text class="svg-small" x="350" y="322">a deepsilver pick: quiet, slow</text>
+      <!-- sea of fire -->
+      <rect class="svg-magma" x="0" y="362" width="800" height="18" opacity="0.85"/>
+      <text class="svg-small" x="600" y="356">the Sea of Fire</text>
+    </svg>
+    <figcaption>Where the three parts come from, and the two ways into a vault. Guano falls under the bat roosts and ripens to nitre in a bed. Brimstone lies in the rock beside magma. The vault's wardstone takes a keg or a deepsilver pick.</figcaption>
+  </figure>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Part</th><th>From</th><th>Where and when</th></tr></thead>
+    <tbody>
+      <tr><td><b>nitre</b><br><span class="tag">new item · bag · powder</span></td><td>A <b>nitre bed</b>, a new 2×2 building on a soil or mud floor out of the rain. A farmer fills it with 4 <code>dung</code> or <code>guano</code> and 1 <code>potash</code>. It ripens over one season, and an alchemist scrapes 3 nitre from it.</td><td>From Year 1 in principle: dung comes from pastured animals and guano from the roosts of caverns one and two. In practice the first nitre comes in Year 2.</td></tr>
+      <tr><td><b>brimstone</b><br><span class="tag">new mineral · yellow · cluster</span></td><td>Mined as an ore: each tile drops 1 <code>brimstone</code>. It is placed as clusters in any rock within 3 tiles of magma, at the Sea of Fire's rim, around magma pools in caverns two and three, and around a volcano's pipe.</td><td>Where the fortress first reaches magma, usually cavern two in Year 2 or 3. A volcano map has it on the surface. Brimstone does not wake the Hollow: it is not deepsilver.</td></tr>
+      <tr><td><b>charcoal</b></td><td>Existing: <code>charcoal_bar</code> from the wood furnace.</td><td>From Year 1.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="chain">
+    <div class="step"><span><b>Grind blasting powder</b> at the alchemist (alchemy): 1 nitre, 1 brimstone, 1 charcoal</span><span class="arrow">→</span><span>3 units of <code>powder</code>, in a bag</span></div>
+    <div class="step"><span><b>Fill a powder keg</b> at the alchemist: 5 powder and 1 <code>barrel</code></span><span class="arrow">→</span><span>1 <code>powder_keg</code> (<code>δ</code>), which the Gloam carry too</span></div>
+  </div>
+  <p>Before a fortress can make powder, its only kegs are the ones a Gloam powder crew drops when it is shot down (companion design). That is a rare and lucky first keg.</p>
+
+  <h2><span class="num">3</span>Blasting</h2>
+  <ul>
+    <li><b>The order.</b> A new designation, <code>blast</code>, in the dig menu, on one wall or floor tile next to a reachable floor. The panel shows the cube before you confirm it. One keg gives 3×3×3, centred on the tile. Two or three kegs at one tile give a great charge, 5×5×3. Four or more give 7×7×5, the cap.</li>
+    <li><b>The work.</b> A miner (the <code>mining</code> labor and skill) brings the kegs and packs them: half a day, or a day for a great charge. Then the miner lays the fuse, lights it and walks out. For the fuse hour, the cube and a ring of 2 tiles are closed to the fortress's pathing, as a raised bridge's tile is. A dwarf inside walks out first, and the fuse waits until the zone is empty.</li>
+    <li><b>The blast.</b> The same rules as the Gloam's (Siege Breakers § 2a). Every tile in the cube opens, and the lowest level becomes floor. That includes constructions, furniture, doors and the fortress's own traps. Fluids stay and flow. Deepsilver and the map's bottom level hold. Creatures in the cube take heavy wounds, and within 2 tiles they are knocked down. Burnables catch fire. Unsupported constructions collapse.</li>
+    <li><b>The yield.</b> The cost of speed:
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tile</th><th>Dug by pick</th><th>Blasted</th></tr></thead>
+        <tbody>
+          <tr><td>stone or soil</td><td>today's drop rate</td><td>half of it</td></tr>
+          <tr><td>ore</td><td>its full yield</td><td>half, rounded down; the ore is scattered</td></tr>
+          <tr><td>gem</td><td>one rough gem</td><td>1 in 2 shatters</td></tr>
+          <tr><td>wardstone</td><td>only a deepsilver pick; drops nothing</td><td>cleared; drops nothing</td></tr>
+          <tr><td>deepsilver</td><td>its yield, and the Hollow wakes</td><td>holds: "the pale metal holds"</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </li>
+    <li><b>Noise.</b> As for the Gloam's blast: a small "heard a great blast" thought for every dwarf, a larger one within 12 tiles, and cavern creatures within 30 tiles wake. A blast beside a cavern's rim opens it, with 03's existing <code>CavernBreached</code> line.</li>
+  </ul>
+
+  <h2><span class="num">4</span>The same drawbacks</h2>
+  <p>The Gloam's charges misfire, drown and go off in fire, and so do the dwarves'. The drawbacks are the same rules, read from the same constants, so that the player learns one thing.</p>
+  <div class="table-wrap">
+  <table class="roles">
+    <thead><tr><th>Drawback</th><th>Rule</th><th>What the player can do</th></tr></thead>
+    <tbody>
+      <tr><td><b>Misfire</b></td><td>Rolled once when packing starts. 1 in 8 at mining skill 0, falling evenly to 1 in 40 at skill 10 and above (the Gloam blaster is skill 0). It comes at a random point from a fifth to four fifths of the packing, at strength set by the progress: the face tile only below half, a 3×3×1 slab above it. Both are centred on the keg, where the miner stands.</td><td>Send the best miner. Use single kegs, since a great charge's longer packing gives a misfire more time to land on the dwarf. A downed miner is a medical case, not always a death.</td></tr>
+      <tr><td><b>Wet powder</b></td><td>Powder or a keg on a tile with any water, or carried through water a tile deep or more, spoils to <code>wet powder</code>, which is worthless. A keg packed next to water is drowned, and the charge fails. Rain does not wet a keg, but it does wet a bag of powder.</td><td>Store powder dry and indoors. Drain the face before blasting. A wet face is also the player's answer to a Gloam crew.</td></tr>
+      <tr><td><b>Fire and heat</b></td><td>Powder or a keg on a burning tile, within 2 tiles of fire, or on a tile hotter than <code>POWDER_IGNITE_C</code> (150 °C, which a tile beside magma reaches) goes off. A bag gives the misfire's small blast, and a keg the full cube. Kegs inside a blast's cube join it, so the blast grows toward the 7×7×5 cap.</td><td>Keep a powder stockpile away from the forge, the kitchen, the wood furnace and magma. The stockpile panel warns: <span class="line">Powder is stored within 2 tiles of a fire.</span> A hint says it once. The stockpile setting for powder is off by default in every stockpile.</td></tr>
+      <tr><td><b>It wrecks what it opens</b></td><td>The cube destroys every non-metal item and building in it. Metal items are thrown to the nearest floor.</td><td>Place the charge so that its cube reaches only the tiles you want gone: one tile into a vault, not its middle.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2><span class="num">5</span>Sealed vaults</h2>
+  <p>Deep vaults are what makes powder more than a fast shovel. They are rare, deep, and announced as soon as their wall is seen, so the player chooses when to open one and how.</p>
+  <ul>
+    <li><b>Where.</b> 1 vault at wealth 0 to 1, 2 at wealth 2 to 3, and 3 at wealth 4. Each lies at cavern two's depth or below, in solid rock, at least 3 tiles from any cavern and 8 from the map's edge. It is drawn on its own stream (<code>terrain.vaults</code>), so every other part of a map stays where it was. One vault in three lies within 6 tiles of the Sea of Fire.</li>
+    <li><b>Shape.</b> A chamber 5×5 to 7×7 and 2 levels high, closed on all six sides by <b>wardstone</b> one tile thick. Wardstone is a new natural stone, drawn as <code>▓</code> in <code>ward_violet</code>.</li>
+    <li><b>Wardstone.</b> A dig on it is refused unless the miner carries a <b>deepsilver pick</b>: <span class="line">The pick rings off the wardstone.</span> With a deepsilver pick it takes 10 times as long as granite and drops nothing. Any blast clears it. It can be smoothed and engraved. It cannot be quarried into blocks, so it is never a building stone, and the player cannot wall the hearth with it against the Gloam's charges.</li>
+    <li><b>Found when seen.</b> Like deepsilver, a wardstone wall is found the moment it is discovered: <span class="line">A wall of wardstone at (31,40,z22): something was sealed in here.</span> (note, once per vault). The Threats panel lists the vaults found, and their kind once the carving has been read (below).</li>
+    <li><b>The carving.</b> A vault's outer wall bears a carving that tells its kind. Any dwarf with engraving skill 3 or more who reaches the wall reads it: <span class="line">The wardstone here is carved with a warning: what was shut in, the old folk shut in on purpose.</span> So the player knows what they are opening before they open it.</li>
+  </ul>
+  <div class="table-wrap">
+  <table class="roles">
+    <thead><tr><th>Kind</th><th>Holds</th><th>On opening</th><th>Weight</th></tr></thead>
+    <tbody>
+      <tr><td><b>Treasure vault</b></td><td>4 to 8 deepsilver bars, or 2 to 3 deepsilver items, and a heap of cut gems and gold goods worth about a caravan's load.</td><td>Renown rises by 10. Under T-802, that brings the next danger sooner.</td><td>4</td></tr>
+      <tr><td><b>King's tomb</b></td><td>A stone coffin with a named relic (a masterwork weapon or crown of the old folk), and a sleeping guardian: a <code>blind_stalker</code> or, at cavern three's depth, a new <code>vault_warden</code>.</td><td>The guardian wakes. The relic is the fortress's richest item, and a dwarf who likes its kind is glad.</td><td>3</td></tr>
+      <tr><td><b>Drowned vault</b></td><td>Full of water at level 7, with its treasure under it.</td><td>The water pours into whatever opened it. A blast from below fills the tunnel. A deepsilver pick from above drains it more slowly.</td><td>2</td></tr>
+      <tr><td><b>Hollow vault</b></td><td>The richest deepsilver, sealed in by the old folk with what woke beside it.</td><td>The Deep gauge rises as if 6 deepsilver tiles had been mined, and a Hollow emergence comes up inside the vault. The carving warns of it.</td><td>1</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <h3>Powder or a deepsilver pick</h3>
+  <p>Each way in costs something different, and the choice is the fun.</p>
+  <ul>
+    <li><b>Powder</b> is cheap once the chain runs. It is loud, so cavern creatures wake. It destroys what the cube reaches inside the vault, and a misfire can land on the miner. A great charge into a drowned vault floods the dig.</li>
+    <li><b>A deepsilver pick</b> is quiet and exact: one tile at a time, and nothing inside is lost. But its 2 bars mean mining 2 deepsilver tiles, which wakes the Hollow, and it takes a long time against wardstone. The pick digs everything else at the speed of any other pick, so it is a key, not an upgrade.</li>
+  </ul>
+
+  <h2><span class="num">6</span>Pacing</h2>
+  <p>Powder comes when the fortress reaches magma, which is about when the Gloam's breakers start coming at perils 3 and 4. A fortress that never digs deep never makes powder, and never needs to.</p>
+  <div class="table-wrap">
+  <table class="pace">
+    <thead><tr><th>Step</th><th>Usually</th><th>What gates it</th></tr></thead>
+    <tbody>
+      <tr><td>First nitre</td><td>Year 2</td><td>A season's ripening, and dung or a roost</td></tr>
+      <tr><td>First brimstone</td><td>Year 2 to 3</td><td>Reaching cavern two's magma (on a volcano map, Year 1)</td></tr>
+      <tr><td>First keg</td><td>Year 2 to 3</td><td>An alchemist and a barrel; or a Gloam keg, rarely earlier</td></tr>
+      <tr><td>First vault seen</td><td>Year 2 to 4</td><td>Digging at cavern two's depth</td></tr>
+      <tr><td>First deepsilver pick</td><td>Year 3 or later</td><td>Two deepsilver bars, and the Hollow they wake</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2><span class="num">7</span>Risks and measures</h2>
+  <ul>
+    <li><b>Blasting could replace digging.</b> Half the stone, half the ore, shattered gems, a season of nitre and a barrel for every 27 tiles keep it a tool for big open spaces. The economy fixture's dig and stone counts should not move, since the scripted player does not blast in v1.</li>
+    <li><b>Stockpile explosions could wreck a fortress.</b> A pile of 10 kegs beside the kitchen is a 7×7×5 blast. That is the trade-off the owner asked for, kept with a warning: powder off by default in stockpiles, the panel line and a hint. It goes to <code>docs/fun-features.md</code> as a keep candidate.</li>
+    <li><b>The sweep</b> (<code>suite=sweep</code>) should not move, because the three-year script makes no powder and no vault is opened. That makes it a no-change check, judged against its paired base by T-819's rule. Vaults sit on their own stream, so map generation is otherwise unchanged. The map tests and the economy fixture prove it.</li>
+    <li><b>Arenas</b>, in the combat-pace style with 24 trials per variant: misfire rates at skill 0, 5 and 10; a keg beside a fire and beside magma; a chain of 1, 3 and 10 kegs; a drowned face; a vault opened by each way.</li>
+    <li><b>The six-year probe</b> at peril 2 (T-802's) opens a vault in Year 4 to measure what a treasure vault's renown brings.</li>
+    <li><b>Saves.</b> New items, minerals, buildings and terrain material are new content rows. A map saved before this has no vaults and keeps none, since vaults are placed at generation only.</li>
+  </ul>
+
+  <h2><span class="num">8</span>Characterful outcomes (candidates for fun-features)</h2>
+  <ul>
+    <li><b>The kitchen goes up.</b> A hauler puts a keg in the stockpile by the kitchen because the setting was turned on. The cook survives, and the dining hall does not.</li>
+    <li><b>The misfire that opened the vault anyway.</b> A misfire at three fifths clears a slab that happens to reach the wardstone.</li>
+    <li><b>The blast that found the cavern.</b> A great charge for a new hall reaches a cavern's rim, and the cavern's beasts come to see what woke them.</li>
+    <li><b>The drowned vault floods the dig.</b> The treasure washes down the tunnel with the miners.</li>
+    <li><b>The relic and the warden.</b> The fortress's richest item, and the hardest fight it has had.</li>
+  </ul>
+
+  <h2><span class="num">9</span>Open questions for the owner</h2>
+  <ol class="questions">
+    <li>Three parts for powder (nitre, brimstone, charcoal), or one deep mineral that grinds straight to powder?
+      <span class="rec">Three parts. Each comes from a different place (the roosts, the magma, the woods), so powder is a small project in itself. Brimstone alone gates it on depth.</span></li>
+    <li>Should blasting lose half the stone and ore, and shatter half the gems?
+      <span class="rec">Yes. Otherwise a keg is strictly better than a miner, and digging stops being a job.</span></li>
+    <li>Should stored powder go off near fire and heat, chains included?
+      <span class="rec">Yes, as the same drawback the Gloam's kegs have, kept with the warning, the hint and powder off by default in stockpiles.</span></li>
+    <li>Vault kinds and weights: treasure 4, tomb 3, drowned 2, Hollow 1, with a carving that tells the kind?
+      <span class="rec">Yes. The carving is what keeps the Hollow vault fair.</span></li>
+    <li>Should a deepsilver pick be better at anything but wardstone?
+      <span class="rec">No. It is a key, and the Hollow is its price.</span></li>
+    <li>Should caravans ever sell kegs or powder?
+      <span class="rec">Not in v1. Making it from the deep is the point, and a Gloam keg is the lucky early one.</span></li>
+    <li>Should a keg wired to a lever (a blast trap) come in v1?
+      <span class="rec">As phase 5, after the rest is measured. It is a strong defence that also destroys the corridor it fires in.</span></li>
+  </ol>
+
+  <h2><span class="num">10</span>Rough phasing</h2>
+  <p>Phase 1 here is also the blast core that Siege Breakers' powder crew (its P5) is built on, so the player can test blasts by their own hand before the Gloam use them. All of it comes after T-821 (master over the deaths bound), so that each phase is measured against a stable base.</p>
+  <div class="phase"><span class="label">P1 · The blast core and the chain.</span> Nitre bed, brimstone placement, the two alchemist recipes, <code>powder</code> and <code>powder_keg</code>, the <code>blast</code> designation and its fuse zone, the blast rules and yields, the misfire. Arenas and a no-change sweep.</div>
+  <div class="phase"><span class="label">P2 · Hazards.</span> Wet powder, fire and heat, chains up to the cap, the stockpile setting, the panel warning and the hint.</div>
+  <div class="phase"><span class="label">P3 · Wardstone and vaults.</span> The material, the vault stage on its own stream, found-when-seen, the carving, the deepsilver pick rule, and the treasure vault.</div>
+  <div class="phase"><span class="label">P4 · The other vaults.</span> The tomb and its guardian, the drowned vault, and the Hollow vault. The six-year probe.</div>
+  <div class="phase"><span class="label">P5 · The blast trap.</span> A keg wired to a lever through a mechanism. Defence arenas, and the defence check (<code>suite=defence_seeds</code>).</div>
+
+  <div class="callout ask">
+    <p><b>To sign off:</b> answer or accept the seven recommendations in § 9. Say too whether this design's P1 should come before Siege Breakers' powder crew, as recommended.</p>
+  </div>
+</main>

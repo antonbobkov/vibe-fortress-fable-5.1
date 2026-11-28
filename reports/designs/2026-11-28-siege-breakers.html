@@ -182,10 +182,14 @@
 </style>
 
 <main>
-  <div class="eyebrow">Deepholm · design proposal · 2026-11-28 · for sign-off</div>
+  <div class="eyebrow">Deepholm · design · 2026-11-28 · revision 3 · signed off</div>
   <h1>Siege Breakers</h1>
-  <p class="lede">Gloam raids and sieges bring specialists that open, break or dig through what the fortress hides behind. They come late at low peril and early at high peril, and each has a warning and something the player can build against it.</p>
+  <p class="lede">Gloam raids and sieges bring specialists that open, break, dig through or blow up what the fortress hides behind. They come late at low peril and early at high peril, and each has a warning and something the player can build against it.</p>
   <p class="meta">Owner's request: "For lock-in raids, let's add mechanic to break that. Opponent gets different units with different skills: lockpicking doors, breaking walls, digging through dirt and (most powerful) digging through rock. This would only come at high perils/later in the game." It fits the decision of 2026-11-28 that peril grows with renown (T-802). Nothing here is built yet. No code, spec or backlog is changed.</p>
+  <p class="meta"><b>Revision 2</b> adds the owner's second request: "Gloam would come and start constructing/wiring a charge. When done it takes out 3x3x3 area (or larger). Occasionally can detonate early for a weaker explosion and take out some gloams." The powder crew is the fifth role (§ 2, § 3). Its blast is the same blast the dwarves get in the companion design, <a href="https://claude.ai/artifact/8rUWKMvB4nVzPyXZva1HAR">Deep Powder and Sealed Vaults</a>.</p>
+  <div class="callout ask">
+    <p><b>Owner's sign-off (2026-11-28):</b> "Siege breakers design looks good, implement. Generally, treat it as guidelines, not a strict spec (change things as it makes sense during implementation)." The recommended answers in § 7 are accepted, with one change: the delver is <b>a beast the Gloam drive</b>, "a rock-gnawing thing", because it "adds a lot of character. The beast can also occasionally escape and attack gloams." Revision 3 makes that change (§ 2, the rockgnaw). The powder crew (P5) waits for the companion design's sign-off, since it is built on that design's blast.</p>
+  </div>
 
   <h2><span class="num">1</span>The problem</h2>
   <p>At perils 3 and 4, locking the doors under the Hearth alert is the only safe answer, and it is safe without fail. In playtest 4 (peril 4), four threats met behind locked doors killed no one. A siege of 27 stood at the gate for five days at "Morale: steady", never fought, and left with 51 goods. In playtest 6 (peril 3), a siege of 30 did the same. Every raid "looted", and the traps never mattered. In playtest 7 (peril 2, Years 4 to 6), the same raid of 16 came each spring and looted a locked-in fortress: "Fair and safe, but dull."</p>
@@ -194,7 +198,7 @@
   </div>
 
   <figure>
-    <svg viewBox="0 0 800 330" role="img" aria-label="Cross-section of a fortress. A Gloam party waits at the locked gate on the surface. A picklock and a trollkin ram work at the door, a sapper tunnels through the soil band, and a delver tunnels through rock toward the hall with the hearth.">
+    <svg viewBox="0 0 800 330" role="img" aria-label="Cross-section of a fortress. A Gloam party waits at the locked gate on the surface. A picklock and a trollkin ram work at the door, a sapper tunnels through the soil band, and a rockgnaw driven by a Gloam gnaws through rock toward the hall with the hearth.">
       <rect class="svg-sky" x="0" y="0" width="800" height="330"/>
       <rect class="svg-soil" x="0" y="110" width="800" height="60"/>
       <rect class="svg-rock" x="0" y="170" width="800" height="160"/>
@@ -229,22 +233,22 @@
       <path class="svg-tunnel-plan" d="M520 152 L540 150"/>
       <text class="svg-hostile" x="514" y="157" font-size="15">G</text>
       <text class="svg-small" x="300" y="188" style="fill: var(--label)">sapper: soil only</text>
-      <!-- delver tunnel through rock -->
+      <!-- rockgnaw tunnel through rock -->
       <path class="svg-tunnel" d="M230 116 L250 175 L300 240 L470 240"/>
       <path class="svg-tunnel-plan" d="M470 240 L580 230"/>
       <text class="svg-hostile" x="464" y="245" font-size="15">G</text>
-      <text class="svg-small" x="300" y="270">delver: through rock, heard as it comes</text>
+      <text class="svg-small" x="300" y="270">rockgnaw: through rock, heard as it comes</text>
       <!-- sound rings -->
       <circle cx="470" cy="240" r="16" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity="0.8"/>
       <circle cx="470" cy="240" r="28" fill="none" stroke="var(--accent)" stroke-width="1" opacity="0.5"/>
       <text class="svg-label" x="16" y="132" font-size="11">soil</text>
       <text class="svg-label" x="16" y="196" font-size="11">rock</text>
     </svg>
-    <figcaption>One siege and four answers to one locked gate. The picklock and the ram work at the door, the sapper tunnels under a moat cut only into soil, and the delver tunnels through rock toward the hearth, its goal, and is heard as it comes.</figcaption>
+    <figcaption>One siege and four answers to one locked gate. The picklock and the ram work at the door, the sapper tunnels under a moat cut only into soil, and the driven rockgnaw gnaws through rock toward the hearth, its goal, and is heard as it comes.</figcaption>
   </figure>
 
   <h2><span class="num">2</span>The breaker roles</h2>
-  <p>All four are Gloam, so the threat stays with the one raider civilisation. Each role is an extra member on top of the party's size, as the captain and hexers are. It walks with its party, and at the loiter tile it goes to work on whatever stands between the party and its goal, the hearth <span class="cite">(18 § Party AI)</span>. Each role is a content row with a first year per peril, so any one of them can be turned off without touching the others.</p>
+  <p>All five are Gloam, so the threat stays with the one raider civilisation. Each role is an extra member on top of the party's size, as the captain and hexers are. It walks with its party, and at the loiter tile it goes to work on whatever stands between the party and its goal, the hearth <span class="cite">(18 § Party AI)</span>. Each role is a content row with a first year per peril, so any one of them can be turned off without touching the others.</p>
 
   <div class="table-wrap">
   <table class="roles">
@@ -272,16 +276,69 @@
         <td>Peril 4 from Y3, peril 3 from Y4, peril 2 from Y5. Renown at least 40.</td>
       </tr>
       <tr>
-        <td><span class="role-name">gloam delver</span><span class="tag">G · iron pick (stolen) · rarest</span></td>
-        <td>The most powerful. It tunnels through <b>natural rock</b>, soil and ore toward the goal, 3 to 6 hours a tile depending on how hard the stone is (granite is slowest). It never digs constructions, deepsilver ("the Gloam do not break the pale metal") or fluids it knows about. Every stone it digs out lands in its tunnel, so the tunnel can be followed. At most one delver comes a year.</td>
-        <td>Sound the rock: the warning gives time to post a squad at the tunnel face. Put traps in its path once the line of the tunnel is known. Build a <b>second line inside</b>: a door locked on alert between the outer halls and the hearth hall <span class="cite">(T-518's second line)</span>. Constructed walls around the hearth hall stop it outright, which is costly but certain. Water or magma behind a thin wall is a trap of its own.</td>
-        <td>Siege warning: "…, with a delver. Listen to the rock." Then <span class="line">The rock rings below the hall: something is tunnelling toward it.</span> (alert, with direction and near or close). On breakthrough: <span class="line">The Gloam have dug into the brewery!</span> (danger, pauses, centres the view).</td>
+        <td><span class="role-name">rockgnaw and its driver</span><span class="tag">a blind burrowing beast · a Gloam driver with a goad · rarest</span></td>
+        <td>The most powerful. A <b>rockgnaw</b>, a blind beast with stone-grinding jaws, chained and goaded on by a Gloam <b>driver</b>, gnaws through <b>natural rock</b>, soil and ore toward the goal, 3 to 6 hours a tile depending on how hard the stone is (granite is slowest). The driver walks behind it in the tunnel. It never gnaws constructions, deepsilver ("the pale metal breaks its teeth") or into fluids the driver knows about. Every stone it grinds out lands in its tunnel as gravel, so the tunnel can be followed. At most one comes a year.<br><br><b>It does not love its masters.</b> Each day of work it has a small chance (about 1 in 6) to slip its chain. If the driver is killed, downed or flees, it slips its chain at once. A loose rockgnaw attacks the nearest creature, which is usually a Gloam, for a few hours, then burrows away into the deep and is gone. A rockgnaw that breaks through into the fortress still chained comes out first, and the party follows it.</td>
+        <td>Kill the driver: an archer at the tunnel's mouth, or a squad that reaches the driver behind the beast, turns the rockgnaw on its own party. Sound the rock: the warning gives time to post a squad at the tunnel face. Put traps in its path once the line of the tunnel is known. Build a <b>second line inside</b>: a door locked on alert between the outer halls and the hearth hall <span class="cite">(T-518's second line)</span>. Constructed walls around the hearth hall stop it outright, which is costly but certain. Water or magma behind a thin wall is a trap of its own.</td>
+        <td>Siege warning: "…, driving a rockgnaw. Listen to the rock." Then <span class="line">The rock rings below the hall: something is tunnelling toward it.</span> (alert, with direction and near or close). On breakthrough: <span class="line">The Gloam have dug into the brewery!</span> (danger, pauses, centres the view).</td>
         <td>Peril 4 from Y4, peril 3 from Y5, peril 2 from Y6, peril 1 from Y7, peril 0 from Y8. Renown at least 60. It comes with sieges, or with the year's largest raid where no siege comes.</td>
+      </tr>
+      <tr>
+        <td><span class="role-name">gloam powder crew</span><span class="tag">G ×2 · a blaster and a porter with a keg · loud</span></td>
+        <td>Carries a <b>powder keg</b> to the weakest face between the party and the hearth: a door, a built wall, a raised drawbridge or thin rock. It packs and wires the charge there (a day; a siege's great charge takes a day and a half), then lights an hour's fuse and steps back. The blast clears a <b>3×3×3</b> cube centred on the face, or <b>5×5×3</b> for a great charge: rock, soil, constructions, doors and bridges alike. Deepsilver holds. About <b>1 charge in 8 goes off early</b>, at strength set by how far the packing got, and kills or downs the crew and any Gloam beside them.</td>
+        <td>Shoot the crew while they pack: archers on fortifications that cover the outer faces, and every arrow that hits the blaster raises the misfire chance. Keep the faces out of reach (a channel or moat: the crew must stand next to the face). Keep them wet: a charge next to water is drowned and fails. Rock thicker than the blast, 2 tiles for a charge and 3 for a great one. A second line inside, and nothing precious against an outer wall. See § 3.</td>
+        <td>Warning: "…, with a powder crew." Then <span class="line">A Gloam powder crew is packing a charge against the north gate.</span> (alert; the keg shows on the map as <code>δ</code>). The panel: <span class="line">Charge at the north gate: half packed.</span> Then <span class="line">The fuse is lit at the north gate!</span> (danger, pauses). After: <span class="line">A blast has torn open the north gate!</span> or <span class="line">The Gloam charge went off early: 3 Gloam are dead.</span></td>
+        <td>Peril 4 from Autumn Y3, peril 3 from Y4, peril 2 from Y5, peril 1 from Y6, peril 0 from Y7. Renown at least 50. One crew to a party. A siege may bring two charges, one of them great.</td>
       </tr>
     </tbody>
   </table>
   </div>
-  <p class="meta">Names follow the content tables: species ids <code>gloam_picklock</code>, <code>gloam_sapper</code> and <code>gloam_delver</code>, all drawn as <code>G</code> in <code>hostile</code>. The ram is a role (<code>ram</code>) for two existing <code>trollkin</code>, not a new species. The Threats panel makeup row lists the new roles in creature-table order: <span class="line">9 warriors, 4 archers, 2 trollkin, a captain, a hexer, a picklock, 2 sappers</span>.</p>
+  <p class="meta">Names follow the content tables: species ids <code>gloam_picklock</code>, <code>gloam_sapper</code>, <code>gloam_driver</code> and <code>gloam_blaster</code>, all drawn as <code>G</code> in <code>hostile</code>. The <code>rockgnaw</code> is a new beast row with its own glyph; while chained it counts as a member of its party, and once loose it is a wild hostile. The porter is an ordinary <code>gloam</code> carrying the item <code>powder_keg</code>, which the dwarves make too (companion design). The ram is a role (<code>ram</code>) for two existing <code>trollkin</code>, not a new species. The Threats panel makeup row lists the new roles in creature-table order: <span class="line">9 warriors, 4 archers, 2 trollkin, a captain, a hexer, a picklock, 2 sappers, a powder crew</span>.</p>
+
+  <h2><span class="num">2a</span>The powder charge in detail</h2>
+  <figure>
+    <svg viewBox="0 0 800 300" role="img" aria-label="Side view of a gate cut into rock. A powder keg is packed against the gate door, with a blaster beside it and a fuse leading back to the porter. A dashed 3 by 3 square centred on the door shows the blast. Behind the door, rock two tiles thick between the gatehouse and the hall holds.">
+      <rect class="svg-sky" x="0" y="0" width="800" height="300"/>
+      <rect class="svg-rock" x="0" y="90" width="800" height="210"/>
+      <!-- approach floor on the surface level cut into the hillside -->
+      <rect class="svg-sky" x="0" y="150" width="380" height="50"/>
+      <!-- gatehouse -->
+      <rect class="svg-hall" x="400" y="150" width="120" height="50"/>
+      <rect class="svg-door" x="380" y="150" width="20" height="50"/>
+      <!-- inner wall 2 thick, then hall -->
+      <rect class="svg-hall" x="600" y="130" width="200" height="90"/>
+      <text class="svg-hearth" x="720" y="182">☼</text>
+      <text class="svg-label" x="640" y="240">hearth hall</text>
+      <!-- blast cube: tiles 50px; centred on the door tile -->
+      <rect x="330" y="115" width="120" height="120" fill="var(--hostile)" opacity="0.13"/>
+      <rect x="330" y="115" width="120" height="120" fill="none" stroke="var(--hostile)" stroke-width="2" stroke-dasharray="6 5"/>
+      <text class="svg-small" x="336" y="110">3×3×3 blast</text>
+      <!-- great charge -->
+      <rect x="290" y="75" width="200" height="200" fill="none" stroke="var(--hostile)" stroke-width="1" stroke-dasharray="2 5"/>
+      <text class="svg-small" x="292" y="292">great charge 5×5×3</text>
+      <!-- keg and crew -->
+      <text class="svg-hostile" x="358" y="186" font-size="20">δ</text>
+      <text class="svg-hostile" x="334" y="186" font-size="18">G</text>
+      <path d="M352 192 C 300 210, 240 200, 170 190" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 4"/>
+      <text class="svg-hostile" x="150" y="186" font-size="18">G</text>
+      <text class="svg-small" x="120" y="140">porter at the fuse's end</text>
+      <text class="svg-small" x="200" y="222">fuse: an hour</text>
+      <!-- archers above -->
+      <text class="svg-label" x="520" y="122">▲ ▲</text>
+      <text class="svg-small" x="560" y="122">archers on the wall above</text>
+      <text class="svg-small" x="524" y="262">2 tiles of rock</text>
+      <path class="svg-line" d="M560 250 L560 205"/>
+    </svg>
+    <figcaption>A charge packed against the gate door. The blast opens the door and the gatehouse beyond it, but two tiles of rock between the gatehouse and the hall hold against an ordinary charge. Archers above cover the face where the crew must stand for a day.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Choosing the face.</b> When the party reaches its loiter tile, the crew picks, once, the face on the party's route whose blast would open a path into the fortress with the fewest tiles. That might be a door, a built wall, a raised drawbridge's span, or rock of 1 tile (2 for a great charge) between the outside and a fortress room. The plan is kept unless the face becomes unreachable, so the warning's location stays true. With nothing in reach, the crew waits with the party.</li>
+    <li><b>Packing.</b> The blaster works the face from an adjacent tile: <code>CHARGE_PACK_TICKS</code> a day, 1.5 days for a great charge. Progress stays with the keg. If the blaster is killed, the porter takes over once; a keg left unattended is dropped and becomes loot. While it works, the party's loiter clock is held, as for the other breakers, for at most 3 more days.</li>
+    <li><b>The fuse.</b> When packing is done, the crew lights the fuse and walks at least 6 tiles away. The blast comes an hour later. In v1 a dwarf cannot cut the fuse; see question 7.</li>
+    <li><b>The blast.</b> Every tile in the cube becomes open, and the cube's lowest level becomes floor. That covers natural walls and floors, soil, constructions, doors, hatches, bridges, furniture and traps. Fluids in the cube stay and flow. Deepsilver (ore, bars and constructions) and the map's bottom level are untouched. A creature in the cube takes a heavy blunt wound to every part, which kills or downs most. Within 2 tiles of the cube a creature is knocked prone and takes a light wound. Burnable tiles and items in the cube catch fire. Every other item in the cube is destroyed, except metal items, which are thrown to the nearest floor. Rubble falls as stone, at the dig drop rate. Constructions left unsupported collapse under 03's existing rule, and creatures on them fall.</li>
+    <li><b>Early detonation.</b> Each charge rolls once when packing starts: 1 in 8 misfires. A misfire comes at a random point from a fifth to four fifths of the packing. Its strength follows the progress: under half packed it clears only the face tile and wounds within 1 tile; past half it clears a 3×3×1 slab. Either way it is centred on the keg, which is where the blaster stands. Each arrow or bolt that hits the blaster adds a further 1 in 6. Fire within 2 tiles of the keg sets it off at once.</li>
+    <li><b>Powder and water.</b> A keg packed next to water, or carried through water a tile deep or more, is drowned: the charge fails, and the line is <span class="line">The Gloam charge at the north gate has drowned.</span> Rain does not count, because the keg is sealed.</li>
+    <li><b>Noise.</b> The blast is heard by the whole map. Every dwarf gets a "heard a great blast" thought (small, negative), and dwarves within 12 tiles get a larger one. Cavern creatures within 30 tiles wake, so a blast near the caverns may bring something else to the breach.</li>
+  </ul>
 
   <h2><span class="num">3</span>The arms race</h2>
   <p>Each breaker defeats one kind of waiting, and each has an answer the player can build. No answer is "wait longer". Every answer costs something: bars, mechanisms, a mason's time, a squad's attention or a fight.</p>
@@ -289,8 +346,9 @@
     <div class="step"><span><b>Lock the doors</b> (today's answer)</span><span class="arrow">→</span><span>beaten by the <b>picklock</b>, which opens a wooden or stone door in half a day to a day</span></div>
     <div class="step"><span><b>Forge a metal door, build an airlock, chain a dog or set a cage</b></span><span class="arrow">→</span><span>beaten by the <b>ram</b>, which breaks even metal in two days</span></div>
     <div class="step"><span><b>Moat and drawbridge, a stair gate, a kill corridor, a drowning chamber</b></span><span class="arrow">→</span><span>beaten by the <b>sapper</b>, which goes under a moat cut only into soil and around a gate cut into soil</span></div>
-    <div class="step"><span><b>Gate and halls in rock, the moat dug to rock, constructions lining the soil</b></span><span class="arrow">→</span><span>beaten by the <b>delver</b>, which goes through rock, slowly and loudly</span></div>
-    <div class="step"><span><b>Sound the rock, then meet it: a squad at the tunnel face, traps in the tunnel, a second line inside, built walls around the hearth hall</b></span><span class="arrow">→</span><span>the squads finally have a fight they can choose and win</span></div>
+    <div class="step"><span><b>Gate and halls in rock, the moat dug to rock, constructions lining the soil</b></span><span class="arrow">→</span><span>beaten by the <b>rockgnaw</b>, which goes through rock, slowly and loudly</span></div>
+    <div class="step"><span><b>Sound the rock, then meet it: a squad at the tunnel face, traps in the tunnel, built walls around the hearth hall</b></span><span class="arrow">→</span><span>beaten by the <b>powder crew</b>, which blows through doors, built walls, a raised bridge or thin rock in a day and an hour</span></div>
+    <div class="step"><span><b>Archers covering the outer faces, faces kept out of reach or wet, rock thicker than the blast, a second line inside</b></span><span class="arrow">→</span><span>the squads finally have a fight they can choose and win</span></div>
   </div>
   <h3>Answers weighed</h3>
   <ul>
@@ -299,50 +357,56 @@
     <li><b>Guarded chokepoints and squads meeting a sapper:</b> yes, and this is the point. The breakers give the squads a target that is weak, alone and announced, rather than a raid of 16 in the open.</li>
     <li><b>Sounding the rock:</b> yes, and it is automatic in v1. Any dwarf within 12 tiles hears digging, and a dwarf with the mining labor hears it within 24. No new building is needed.</li>
     <li><b>Metal-clad or reinforced doors:</b> yes, using the existing materials. A metal door cannot be picked and takes the ram two days. Stone sits between wood and metal. No new building row is needed.</li>
-    <li><b>Smoothed or engraved walls being harder:</b> not as armour, because room quality and defence would pull the same job two ways. Instead, <b>a delver that reaches an engraved wall stops to deface it</b>. That buys a few hours and costs the engraving. It is a trade-off the owner may enjoy (see § 5).</li>
+    <li><b>Answers to the powder crew:</b> it is the one breaker that beats built walls, so its counters are about the face, not the wall. It must stand beside the face for a day, so archers on fortifications that see the outer faces are the main answer, and their hits make it misfire. A moat or channel in front of a face, or water beside it, takes the face away. Rock thicker than the blast holds. That gives a reason to keep the gate in a thick hillside rather than a thin wall, and to keep the hearth hall back from every outer face.</li>
+    <li><b>Smoothed or engraved walls being harder:</b> not as armour, because room quality and defence would pull the same job two ways. Instead, <b>a driver whose beast reaches an engraved wall stops to deface it</b>. That buys a few hours and costs the engraving. It is a trade-off the owner may enjoy (see § 5).</li>
   </ul>
 
   <h2><span class="num">4</span>Pacing</h2>
   <p>The table gives the first year in which a role can join a raid or siege. Low peril brings each breaker later, but it still comes. A fortress also needs the renown shown before a role joins, so a poor or failing fortress is never hit early. In line with T-802, <b>a fortress above renown 60 reads the row of the peril above</b>, so a rich fortress at peril 2 meets sappers on peril 3's calendar. <code>serene_vale</code> never sees breakers.</p>
   <div class="table-wrap">
   <table class="pace">
-    <thead><tr><th>Peril</th><th>Raids / sieges today</th><th>Picklock<br><span class="tag">renown ≥ 20</span></th><th>Ram<br><span class="tag">renown ≥ 30</span></th><th>Sapper<br><span class="tag">renown ≥ 40</span></th><th>Delver<br><span class="tag">renown ≥ 60, 1 a year</span></th></tr></thead>
+    <thead><tr><th>Peril</th><th>Raids / sieges today</th><th>Picklock<br><span class="tag">renown ≥ 20</span></th><th>Ram<br><span class="tag">renown ≥ 30</span></th><th>Sapper<br><span class="tag">renown ≥ 40</span></th><th>Rockgnaw<br><span class="tag">renown ≥ 60, 1 a year</span></th><th>Powder crew<br><span class="tag">renown ≥ 50</span></th></tr></thead>
     <tbody>
-      <tr><td>4</td><td>Y1 / Autumn Y2</td><td class="early">Spring Y2</td><td class="early">Autumn Y2</td><td class="early">Y3</td><td class="mid">Y4</td></tr>
-      <tr><td>3</td><td>Autumn Y1 / Y3</td><td class="early">Autumn Y2</td><td class="mid">Y3</td><td class="mid">Y4</td><td class="mid">Y5</td></tr>
-      <tr><td>2</td><td>Spring Y2 / by renown (T-802)</td><td class="mid">Y3</td><td class="mid">Y4*</td><td class="late">Y5</td><td class="late">Y6</td></tr>
-      <tr><td>1</td><td>Autumn Y2, small / never</td><td class="mid">Y4</td><td class="late">Y5*</td><td class="late">Y6</td><td class="late">Y7</td></tr>
-      <tr><td>0</td><td>never / never (raids only via T-802)</td><td class="late">Y5</td><td class="late">Y6*</td><td class="late">Y7</td><td class="late">Y8</td></tr>
+      <tr><td>4</td><td>Y1 / Autumn Y2</td><td class="early">Spring Y2</td><td class="early">Autumn Y2</td><td class="early">Y3</td><td class="mid">Y4</td><td class="mid">Autumn Y3</td></tr>
+      <tr><td>3</td><td>Autumn Y1 / Y3</td><td class="early">Autumn Y2</td><td class="mid">Y3</td><td class="mid">Y4</td><td class="mid">Y5</td><td class="mid">Y4</td></tr>
+      <tr><td>2</td><td>Spring Y2 / by renown (T-802)</td><td class="mid">Y3</td><td class="mid">Y4*</td><td class="late">Y5</td><td class="late">Y6</td><td class="late">Y5</td></tr>
+      <tr><td>1</td><td>Autumn Y2, small / never</td><td class="mid">Y4</td><td class="late">Y5*</td><td class="late">Y6</td><td class="late">Y7</td><td class="late">Y6</td></tr>
+      <tr><td>0</td><td>never / never (raids only via T-802)</td><td class="late">Y5</td><td class="late">Y6*</td><td class="late">Y7</td><td class="late">Y8</td><td class="late">Y7</td></tr>
     </tbody>
   </table>
   </div>
-  <p class="meta">* With the first siege that renown brings, or, where no siege comes, as one trollkin pair with a late raid. For scale, the economy fixture at peril 2 holds renown 12.8, 24.4 and 41.7 at the ends of Years 1 to 3, and playtest 7 passed 60 in Year 4 <span class="cite">(threat-schedules § Renown; T-802)</span>. "Late game" here means Year 4 onward. The Threats panel's schedule preview gets one row: <span class="line">Breakers: picklocks from Spring, Y3; sappers from Y5.</span></p>
+  <p class="meta">* With the first siege that renown brings, or, where no siege comes, as one trollkin pair with a late raid. For scale, the economy fixture at peril 2 holds renown 12.8, 24.4 and 41.7 at the ends of Years 1 to 3, and playtest 7 passed 60 in Year 4 <span class="cite">(threat-schedules § Renown; T-802)</span>. "Late game" here means Year 4 onward. The Threats panel's schedule preview gets one row: <span class="line">Breakers: picklocks from Spring, Y3; sappers and powder from Y5.</span></p>
 
   <h2><span class="num">5</span>Fairness and fun</h2>
   <h3>What keeps it from feeling like a cheat</h3>
   <ul>
     <li><b>Predictable target.</b> Every breaker works toward the party's existing goal, the hearth. A door breaker takes the door that <code>nearestReachable</code> already searched through, which is the gate the party stands at. A digger plans its route once, the cheapest by dig time from the loiter tile toward the hearth, and keeps it unless blocked. That way the direction in the warning stays true.</li>
-    <li><b>It takes time.</b> Picking takes half a day to a day. Ramming takes half a day to two days. A sapper digs about 10 soil tiles in a day, and a delver about 8 rock tiles in one to two days. A siege stays five days today <span class="cite">(<code>LOITER_DAYS_SIEGE</code>)</span>. Breaker work holds that clock while the breaker makes progress, for at most 3 more days, so a metal door or a tunnel the player blocked still sends the party home.</li>
+    <li><b>It takes time.</b> Picking takes half a day to a day. Ramming takes half a day to two days. A sapper digs about 10 soil tiles in a day, and a rockgnaw about 8 rock tiles in one to two days. A siege stays five days today <span class="cite">(<code>LOITER_DAYS_SIEGE</code>)</span>. Breaker work holds that clock while the breaker makes progress, for at most 3 more days, so a metal door or a tunnel the player blocked still sends the party home.</li>
     <li><b>Noise and warning.</b> Three warnings come in turn: the warning a day ahead names the roles; the first sound of work starts the alert; "close" or "the lock gives" is a danger line. A heard tunnel is drawn on the map. Nothing breaks in silently.</li>
-    <li><b>Caps.</b> A raid brings at most 1 picklock and a siege 2. A siege brings 1 ram crew. A party brings at most one kind of digger: up to 2 sappers or 1 delver. At most one delver comes a year. If the breaker is killed, caged, downed or put to flight, its work stops, and in v1 no one else takes it over. Breakers are weak fighters with high nerve thresholds, so they run early.</li>
+    <li><b>Caps.</b> A raid brings at most 1 picklock and a siege 2. A siege brings 1 ram crew. A party brings at most one kind of digger: up to 2 sappers or 1 rockgnaw. At most one rockgnaw comes a year. A party brings at most one powder crew, and a raid's crew carries one keg; a siege's carries two, used one after the other. A party never brings both a rockgnaw and a powder crew before Year 6. If the breaker is killed, caged, downed or put to flight, its work stops, and in v1 no one else takes it over. Breakers are weak fighters with high nerve thresholds, so they run early.</li>
     <li><b>Pathing stays honest.</b> Diggers never dig a tile they could not dig as a dwarf would: no constructions, no deepsilver, no tile next to fluid they have already seen. The terrain changes go through 03's terrain API like the Deep's emergence <span class="cite">(18 § The Deep)</span>.</li>
   </ul>
   <h3>Characterful outcomes (candidates for fun-features)</h3>
   <ul>
-    <li><b>The sapper digs into the brook.</b> Water it could not see behind the last wall floods its own tunnel. A delver that strikes the Sea of Fire's rim fills its tunnel with magma.</li>
-    <li><b>The delver opens a sealed cavern.</b> Playtest 7's cavern 1 held 13 monsters that never left their pocket in six years. A Gloam tunnel lets them out, and they meet the Gloam first.</li>
+    <li><b>The sapper digs into the brook.</b> Water it could not see behind the last wall floods its own tunnel. A rockgnaw that strikes the Sea of Fire's rim fills its tunnel with magma.</li>
+    <li><b>The rockgnaw opens a sealed cavern.</b> Playtest 7's cavern 1 held 13 monsters that never left their pocket in six years. A Gloam tunnel lets them out, and they meet the Gloam first.</li>
     <li><b>The picklock picks the wrong door.</b> It works the nearest locked door on its way, which may be the tomb's, the animal pen's (the cows walk out among the raiders) or the spider ranch's room.</li>
-    <li><b>The delver stops to deface an engraving.</b> <span class="line">A gloam delver has defaced an engraving of the Thane wishing for deepfire.</span> It buys hours and costs quality.</li>
-    <li><b>Trophies.</b> The ram is left behind as a log, and the delver's stolen iron pick is loot, so a poor fortress might get its second pick from the Gloam. A tunnel left behind belongs to the fortress: a sally port, or something to wall up.</li>
+    <li><b>The driver stops to deface an engraving.</b> <span class="line">A gloam driver has defaced an engraving of the Thane wishing for deepfire.</span> It buys hours and costs quality.</li>
+    <li><b>The charge that took the captain.</b> A misfire at three fifths packed clears a slab around the keg, and the captain was standing next to it. <span class="line">The Gloam charge went off early: the Gloam captain is dead.</span> The siege's morale breaks.</li>
+    <li><b>The blast that opened the brook.</b> A charge against the gate clears a cube that reaches the brook's bank, and the water pours into the gatehouse, onto the Gloam who were waiting to go in.</li>
+    <li><b>The keg left behind.</b> A crew shot down mid-packing drops its keg. It is the fortress's first powder, years before it could make its own (companion design).</li>
+    <li><b>The beast turns.</b> <span class="line">The rockgnaw has slipped its chain and turned on the Gloam!</span> The squad that came to meet it at the tunnel face finds the driver already dead.</li>
+    <li><b>Trophies.</b> The ram is left behind as a log, and a slain rockgnaw leaves its hide and its great teeth. A tunnel left behind belongs to the fortress: a sally port, or something to wall up.</li>
   </ul>
 
   <h2><span class="num">6</span>Risks and measures</h2>
   <ul>
     <li><b>One open door is a massacre.</b> T-518 lost 31 to 40 dwarves to one broken gate door. The breakers are slow and announced so that the player has time. The three-year script must answer each one as a player would: a second line inside, a metal gate door, the squad posted at a heard tunnel. Without that, the sweep measures neglect, not the rule.</li>
-    <li><b>The balance sweep</b> (<code>suite=sweep</code>, 20 seeds × 4 shifts): living at least 1046.63 and deaths at most 132.5, and each change paired within about 8 deaths of its base. Master is already drifting <span class="cite">(T-814: 108.5 → 121.75)</span>, so this work should follow T-814. Breakers add danger by design, so the deaths may need a reference moved <i>by decision</i>, as T-580 did. That is an owner call, made with the figures.</li>
+    <li><b>The balance sweep</b> (<code>suite=sweep</code>, 20 seeds × 4 shifts): living at least 1046.63 and deaths at most 132.5, and each change judged against its paired base by T-819's rule: its paired death rise, living loss and worse-over-better excess stay under twice their noise. Master is over the deaths bound today <span class="cite">(T-821: 151 against the drift reference)</span>, so this work should follow T-821. Breakers add danger by design, so the deaths may need a reference moved <i>by decision</i>, as T-580 did. That is an owner call, made with the figures.</li>
     <li><b>The defence check</b> (<code>suite=defence_seeds</code>, 8 seeds × 8 cadences): at least 5 of 8 seeds end every announced raid repelled or wiped, and on at least 4 of 8 a soldier kills a hostile. The kill count should <i>rise</i>, which is the purpose of the change.</li>
-    <li><b>Arenas per role</b>, in the combat-pace style with 24 trials per variant: the ram against wooden, stone and metal doors; the picklock against a dog, a candle and a cage; a sapper against a soil gate and a rock gate; a delver against a heard tunnel with and without a squad.</li>
-    <li><b>The long game.</b> The sweep plays three years, so delvers below peril 4 fall outside it. T-802's six-year probe at peril 2 covers Years 4 to 6. The wildlife instrument (<code>suite=instrument</code>, peril 0, Year 1) should not move at all, which makes it a no-change check.</li>
+    <li><b>Arenas per role</b>, in the combat-pace style with 24 trials per variant: the ram against wooden, stone and metal doors; the picklock against a dog, a candle and a cage; a sapper against a soil gate and a rock gate; a rockgnaw against a heard tunnel with and without a squad, and with its driver shot.</li>
+    <li><b>The long game.</b> The sweep plays three years, so rockgnaws below peril 4 fall outside it. T-802's six-year probe at peril 2 covers Years 4 to 6. The wildlife instrument (<code>suite=instrument</code>, peril 0, Year 1) should not move at all, which makes it a no-change check.</li>
+    <li><b>Blasts are the first breaker that destroys the fortress itself.</b> A great charge can clear 75 tiles: a gatehouse, its furniture, its traps. The arenas must show that an announced crew is killable by archers in its packing day at peril 3 and 4, and the sweep's script must post archers on the gate's fortifications once a crew is announced. If deaths rise beyond the noise, the first dials are the misfire chance and the packing time.</li>
     <li><b>Cost and saves.</b> A digger's route search runs once per breaker and is bounded. New party and hostile fields are optional, and missing means none, as earlier party fields were.</li>
   </ul>
 
@@ -353,24 +417,29 @@
     <li>Can a picklock open a <b>metal door</b> or a <b>hatch</b>?
       <span class="rec">Hatches yes, as doors. Metal doors no, since they are barred: they give the forge a defensive job, and the ram still breaks them, slowly.</span></li>
     <li>Should the diggers ever dig through <b>constructions</b>?
-      <span class="rec">No. Built walls and floors stop sappers and delvers, which gives the player one certain answer to digging and leaves walls to the ram.</span></li>
+      <span class="rec">No. Built walls and floors stop sappers and rockgnaws, which gives the player one certain answer to digging and leaves walls to the ram and the powder crew.</span></li>
     <li>How should the schedule scale at low peril?
       <span class="rec">As in the pacing table: a first year per peril, a renown floor per role, and T-802's renown-60 step to the next row. Peril 0 gets picklocks from Year 5 and nothing in serene_vale.</span></li>
     <li>Should the delver be a Gloam or a beast the Gloam drive (a rock-gnawing thing)?
-      <span class="rec">A Gloam with a stolen pick. That keeps one raider faction, makes the pick loot, and keeps it killable by a squad.</span></li>
+      <span class="rec">Owner's choice: a beast the Gloam drive, which can slip its chain and turn on them (the rockgnaw, § 2).</span></li>
     <li>Should breaker work extend a party's stay?
       <span class="rec">Yes, while it is making progress, for at most 3 more days. A blocked or killed breaker sends the party home on today's timer.</span></li>
+    <li>Can a dwarf <b>cut a lit fuse</b>?
+      <span class="rec">Not in v1. The fuse hour is for getting out of the cube. A "cut the fuse" order for a soldier is a good later addition, with a chance the charge goes off in their hands.</span></li>
+    <li>How big is a charge: 3×3×3 for a raid and 5×5×3 for a siege's great charge, or larger?
+      <span class="rec">Those two sizes. A 5×5×3 already clears 75 tiles. Bigger blasts come only from many kegs together, which the companion design caps at 7×7×5.</span></li>
   </ol>
 
   <h2><span class="num">8</span>Rough phasing</h2>
-  <p>This work comes after T-802 (peril grows with renown) and T-814 (master's drift), so that each phase is measured against a stable base. Each phase is measured and adopted on its own.</p>
+  <p>This work comes after T-802 (peril grows with renown) and T-821 (master over the deaths bound), so that each phase is measured against a stable base. Each phase is measured and adopted on its own.</p>
   <div class="phase"><span class="label">P1 · The purposeful ram.</span> Siege trollkin go to the gate door on purpose and work it, with break time by door and wall material, the warning and panel lines, the hint change, and the three-year script's metal gate and second line. Sweep and defence check. This is the smallest step, and it alone ends "the siege that only waits".</div>
   <div class="phase"><span class="label">P2 · The picklock.</span> The role row, the pick action and its noise line. Metal doors cannot be picked, and hatches can. Cage, dog and candle counters, with arenas.</div>
   <div class="phase"><span class="label">P3 · The breach framework and the sapper.</span> The digger route plan, tunnel progress, sounding, the map's dotted tunnel and the "Tunnel:" panel line. Breakthrough sends the party back to <code>approach</code>, which changes 18's rule that only a broken door does. The loiter clock is held while work progresses. The sapper is built on this framework.</div>
-  <div class="phase"><span class="label">P4 · The delver.</span> Rock digging on the same framework, one a year, plus the fun outcomes: fluids, sealed caverns and engravings. The six-year probe at peril 2 and peril 4.</div>
-  <div class="phase"><span class="label">P5 · Pacing and the script.</span> The pacing rows in <code>threat-schedules.md</code>, the schedule preview row, and the three-year script answering each breaker as a player would. A final sweep, defence check and instrument, and entries in <code>docs/fun-features.md</code>.</div>
+  <div class="phase"><span class="label">P4 · The rockgnaw.</span> The beast and its driver, rock gnawing on the same framework, one a year, slipping the chain, plus the fun outcomes: fluids, sealed caverns and engravings. The six-year probe at peril 2 and peril 4.</div>
+  <div class="phase"><span class="label">P5 · The powder crew.</span> Built on the blast core from the companion design's first phase, which the dwarves get first, so that blasts are tested by the player's own hand before the Gloam use them. Face choice, packing, the fuse, misfires, drowned kegs, the keg as loot, the warnings and the panel line. Arenas: an announced crew against archers on a fortification, against a moat, and against a wet face.</div>
+  <div class="phase"><span class="label">P6 · Pacing and the script.</span> The pacing rows in <code>threat-schedules.md</code>, the schedule preview row, and the three-year script answering each breaker as a player would. A final sweep, defence check and instrument, and entries in <code>docs/fun-features.md</code>.</div>
 
   <div class="callout ask">
-    <p><b>To sign off:</b> answer or accept the six recommendations in § 7, and say whether P1 alone should land first so that its effect on deaths can be seen before the rest is built.</p>
+    <p><b>To sign off:</b> answer or accept the eight recommendations in § 7, and say whether P1 alone should land first so that its effect on deaths can be seen before the rest is built.</p>
   </div>
 </main>
