@@ -14,7 +14,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WorkshopsReader } from '@systems/workshops';
 import { merchantPrice, requiredValue } from '@systems/trade/valuation';
-import { designateDig, onWagonSide, opensToHillside, siteTiles, type FortressState } from './three_years_fortress';
+import { designateDig, designateEngraveTiles, onWagonSide, opensToHillside, siteTiles, type FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
 import { note, stepThreeYears, threeYearsMeasurements } from './three_years_measurements';
@@ -62,6 +62,11 @@ export interface EconomyState {
   moving?: Record<string, { twin: number; type: string; orders: WorkOrder[]; worker: number; old?: number }>;
   /** T-588: what the fortress has set aside (forbidden) for the Thane's whim of the season, until just before it is judged. */
   thaneShare?: { whim: string; items: number[] };
+  /**
+   * T-816: a piece placed for the Thane's builder's whim and not yet built (`three_years_builder_whims.ts`),
+   * and the poorer items of its type set aside (forbidden) so its builder takes the fine one.
+   */
+  thanePieces?: { building: number; forbidden: number[] }[];
   /** T-664: the dwarf a remnant keeps on the founding woodcutter's trade while he is gone (`keepWoodcutter`). */
   remnantFeller?: number;
   /** T-664: a famine the player answers (`keepFoodFirst`): its first day and the dwarves given farming for it. */
@@ -2498,14 +2503,5 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   threeYearsMeasurements(w).fixture = { armedDay: state.economy.armedDay ?? null,
     specialists: { ...state.economy.specialists }, deepShaft: state.economy.deepShaft ? { ...state.economy.deepShaft } : null };
 
-  if (day >= 224) {
-    const tiles = [...state.hearthHallTiles, ...state.diningHallTiles];
-    const borders = new Set(tiles);
-    for (const t of tiles) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-      const n = w.map.offset(t, dx, dy, 0);
-      if (n >= 0 && w.map.kindAt(n) === TileKind.Wall) borders.add(n);
-    }
-    const engrave = [...borders].filter((t) => w.map.hasFlag(t, TileFlag.Smoothed) && !w.map.hasFlag(t, TileFlag.Engraved) && !terrain.designationAt(t));
-    if (engrave.length) command(w, { type: 'Designate', kind: 'engrave', tiles: engrave, priority: ROUTINE });
-  }
+  if (day >= 224) designateEngraveTiles(w, [...state.hearthHallTiles, ...state.diningHallTiles], ROUTINE);
 }
