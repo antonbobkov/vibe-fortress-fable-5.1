@@ -191,7 +191,7 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 |---|---|---|
 | `RENOWN_WEALTH_DIVISOR` | 2000 | Marks per renown point; measured, the economy fixture at peril 2 holds renown 12.8, 24.4 and 41.7 at the ends of years 1 to 3, most of it from wealth ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)) |
 | `RENOWN_POP_WEIGHT` | 0.2 | Renown per dwarf; measured with the divisor ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)) |
-| `RENOWN_PERIL_STEP` | 60 | Renown per step of the schedule peril (§ Schedule peril): playtest 7's peril-2 fortress passed it in Year 4; *unmeasured* beyond the six-year probe |
+| `RENOWN_PERIL_STEP` | 60 | Renown per step of the schedule peril (§ Schedule peril): playtest 7's peril-2 fortress passed it in Year 4. Measured over six years of the three-year script: the early game is unchanged, and a peril-2 fortress meets its first siege in Year 4 to 6 ([peril grows with renown](../../reports/audits/2026-11-28-peril-grows-with-renown.md)) |
 | `PERIL_MAX` | 4 | The highest peril; the schedule peril never reads a row above it |
 | `WARNING_DAYS` | 1 | Measured: every raid and siege of the peril-2 and peril-4 sweeps was announced one day ahead ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)) |
 | `PARTY_HISTORY_DAYS` | 1 | Days to retain an ended Party entity (*unmeasured*) |

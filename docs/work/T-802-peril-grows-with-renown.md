@@ -27,7 +27,17 @@ The rule is 18 § Schedule peril; these are the choices behind it.
 - **The player can read it.** A rise is an alert, `PerilRose` ("Word of the fortress's riches has spread. The Gloam will come as they do at peril 3: more often, and more of them."). The Threats panel's line under the peril names the next threshold or the step taken. The schedule preview gains a Sieges row, which it never had: peril 3 and 4 sieges were never previewed.
 - **Saves.** `renownStep` is saved only when it is above 0. A load reads that peril's rows, then the saved ticks. An older save loads at step 0 and steps on its next day, if its renown allows.
 
+## Measurements
+
+The full figures are in [the report](../../reports/audits/2026-11-28-peril-grows-with-renown.md).
+
+- **Three-year sweep, paired at `f1c62fc4`:** living 1065.5 → 1065.25, deaths 151.25 → 151.5. Runs 46139551323 (base) and 46191501816 (rule). Both are blocked against the reference by master's own drift (T-814).
+- **Defence check:** identical, 6.88 of 8 turned back and 6.00 with a soldier's kill, pass. Runs 46139553553 and 46191504240.
+- **Six years, Years 4 to 6:** deaths go from 13 to 113 over the three probes the rule changes. On `playtest-1126-p2` at peril 2, renown reaches 60 in Year 5 and the first siege (32, with 6 trollkin and 2 hexers) comes in Year 6. It wipes out the fortress: 80 deaths, 0 living. The same seed at peril 3 on master is also wiped, in Year 5. On `three-years-p2-3` at peril 2, a siege of 32 comes in Year 4, and deaths go from 3 to 9 (77 living, not 80). At peril 3 the fortress reads peril 4's rows from Year 4, and deaths go from 5 to 20 (73 living, not 78).
+
+This is a large late-game cost on one seed. It is the owner's rule working as asked: the sieges come later at peril 2, but they come. The three-year script has no answer to a peril-3 siege on that seed at any peril. Whether the step should come later or bring less is the owner's decision. The script's answer is [T-NEW-siege-wipes-the-script](T-NEW-siege-wipes-the-script.md).
+
 ## Done
 
 - [x] The owner's decision recorded here and in 18.
-- [ ] If adopted: the rule in 18 § Schedule, its sweep and defence figures before and after.
+- [x] The rule in 18 § Schedule peril, its sweep and defence figures before and after, and the six-year probe (above).
