@@ -57,7 +57,7 @@ And T-810's script change on its own base, the measurement T-810 made before pai
 ## Decided while doing it
 
 - **No rule is backed out, and the reference is kept.** T-810's script plays reasonably and paired as a pass on its own base; T-817 changes nothing outside peril 0; master `6978d449` passes its bounds and stands within one noise of the reference. Renewing the reference to `f1c62fc4`'s level would have fixed a high point of the noise as master's level; moving the bound is not needed.
-- **The lever bug is fixed in the script** (`settled`: the lever is pulled again only once the gate stands as the lever asks, `on` ⇔ `open`). A pull whose job was lost leaves the lever as it was, so it is still pulled again. It changes only timelines where a pull was done between two looks; the fix's paired sweep is below.
+- **The lever bug is fixed in the script** (`settled`: the lever is pulled again only once the gate stands as the lever asks, `on` ⇔ `open`). A pull whose job was lost leaves the lever as it was, so it is still pulled again. It changes only timelines where a pull was done between two looks. Its paired sweep (run 46187446464, `8468faa1`, against `a7d3ce9e`'s 46153029283): 0 of 80 timelines moved, so on this master no timeline hit the bug, and nothing else changed (121 deaths, 1115 living; drift +3.75, `pass`).
 - **Not fixed here:** the slow cistern build in the dry peril-4 fortress (`three-years-p4-5`, 145 to 166 days on every timeline). It is the same on the reference, so it is no part of this drift; it is worth its own task if a siege's thirst keeps showing among the largest movers.
 
 ## Done
