@@ -1,7 +1,7 @@
 /**
  * T-802: peril grows with renown (18 § Schedule peril). Renown at each multiple of
- * RENOWN_PERIL_STEP reads the schedule one peril higher; a step is lost only RENOWN_PERIL_FALL below
- * it; peril 4 has nothing above it and `serene_vale` never steps.
+ * RENOWN_PERIL_STEP reads the schedule one peril higher, and a step is kept whatever renown does
+ * afterwards; peril 4 has nothing above it and `serene_vale` never steps.
  */
 import { describe, expect, it } from 'vitest';
 import { contentRegistry } from '@content/loader';
@@ -13,7 +13,7 @@ import type { InitContext, TickContext } from '@core/system';
 import type { World } from '@core/world';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { ThreatsSystem } from '@systems/threats';
-import { RENOWN_PERIL_FALL, RENOWN_PERIL_STEP, RENOWN_WEALTH_DIVISOR } from '@systems/threats/constants';
+import { RENOWN_PERIL_STEP, RENOWN_WEALTH_DIVISOR } from '@systems/threats/constants';
 import { calculatePartyComposition } from '@systems/threats/parties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { attentionText } from '@ui/panels/threats';
@@ -50,12 +50,11 @@ describe('T-802 the schedule peril steps with renown', () => {
     expect(nextRenownStep(0, ['serene_vale'], 200, 0)).toBe(0);
   });
 
-  it('keeps a step until renown falls RENOWN_PERIL_FALL below its threshold', () => {
-    expect(nextRenownStep(2, [], RENOWN_PERIL_STEP - RENOWN_PERIL_FALL, 1)).toBe(1);
-    expect(nextRenownStep(2, [], RENOWN_PERIL_STEP - RENOWN_PERIL_FALL - 0.1, 1)).toBe(0);
-    expect(nextRenownStep(2, [], 2 * RENOWN_PERIL_STEP - 5, 2)).toBe(2);
-    expect(nextRenownStep(2, [], 2 * RENOWN_PERIL_STEP - 15, 2)).toBe(1);
-    expect(nextRenownStep(2, [], 5, 2)).toBe(0);
+  it('keeps a step however far renown falls afterwards', () => {
+    expect(nextRenownStep(2, [], 0, 1)).toBe(1);
+    expect(nextRenownStep(2, [], 5, 2)).toBe(2);
+    expect(nextRenownStep(2, [], 130, 1)).toBe(2);
+    expect(nextRenownStep(3, [], 0, 5)).toBe(1);
   });
 
   it('names the renown of the next step, or none', () => {
@@ -215,13 +214,15 @@ describe('T-802 the threats system steps on DayPassed', () => {
     const raid = (restored as unknown as { schedule: Map<string, ThreatScheduleEntry> }).schedule.get('raid');
     expect(raid?.max).toBe(20);
 
-    // A fall below 50 turns it back, without a line.
-    fortress.wealthCached = 49 * RENOWN_WEALTH_DIVISOR;
+    // A fall to 10 keeps the step and the siege, and says nothing more.
+    const siegeNext = (sys as unknown as { schedule: Map<string, ThreatScheduleEntry> }).schedule.get('siege')?.nextTick;
+    fortress.wealthCached = 10 * RENOWN_WEALTH_DIVISOR;
     day(Y4 + 2 * TICKS_PER_DAY);
-    expect(sys.reader().schedulePeril()).toBe(2);
-    expect(sys.reader().schedulePreview()['siege']).toBeNull();
+    expect(sys.reader().schedulePeril()).toBe(3);
+    expect(sys.reader().schedulePreview()['siege']).toEqual({ season: 'spring', year: 4 });
+    expect((sys as unknown as { schedule: Map<string, ThreatScheduleEntry> }).schedule.get('siege')?.nextTick).toBe(siegeNext);
     expect(events.filter((e) => e.type === 'PerilRose')).toHaveLength(1);
-    expect(sys.serialize().renownStep).toBeUndefined();
+    expect(sys.serialize().renownStep).toBe(1);
   });
 
   it('a serene vale and peril 4 do not step', () => {

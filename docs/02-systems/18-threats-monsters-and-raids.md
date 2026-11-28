@@ -42,17 +42,16 @@ Fixed by this design, by the schedule peril (§ Schedule peril; numbers in `03-c
 
 ### Schedule peril
 
-Peril sets how soon the stronger threats come, not whether they come. The schedule reads the rows of the **schedule peril**: the region's peril plus one step for each multiple of `RENOWN_PERIL_STEP` that renown has reached, never above peril 4. A settled, renowned fortress at peril 2 therefore meets peril 3's sieges and larger bands later than a fortress at peril 3 would, but it meets them; at renown 120 it reads peril 4's rows. A step is gained on the first `DayPassed` on which renown reaches its threshold and lost only once renown falls below the threshold by more than `RENOWN_PERIL_FALL`, so a renown that wavers about 60 does not turn the schedule back and forth; a fortress that loses its wealth or its people steps back down. `serene_vale` (peril fixed at 0) never steps; a plain peril 0 region does, to peril 1's small raids, and peril 4 has nothing above it.
+Peril sets how soon the stronger threats come, not whether they come. The schedule reads the rows of the **schedule peril**: the region's peril plus one step for each multiple of `RENOWN_PERIL_STEP` that renown has reached, never above peril 4. A settled, renowned fortress at peril 2 therefore meets peril 3's sieges and larger bands later than a fortress at peril 3 would, but it meets them; at renown 120 it reads peril 4's rows. A step is gained on the first `DayPassed` on which renown reaches its threshold, and it is kept: the Gloam do not forget a fortress they have heard of. Renown swings by a third within days (most of a settled fortress's wealth is food, eaten and cooked again, and a raid takes loot), so a step that fell back with it would turn sieges off before the first one came. A fortress that loses its wealth or its people still meets smaller parties, since their sizes follow the renown of the day. `serene_vale` (peril fixed at 0) never steps; a plain peril 0 region does, to peril 1's small raids, and peril 4 has nothing above it.
 
 On the day of a step every kind takes the new peril's row:
 
 - A kind already possible keeps the date it was first possible and its next roll; the rolls after it use the new interval, and every party after the step is sized by the new `base`, `perRenown` and `max`.
-- A kind that becomes possible (a siege reached from peril 2, an ambush from peril 1, a raid from peril 0, or a kind whose new row's `earliest` comes sooner than its old one) is first possible from the later of the new row's `earliest` and that day, and its first roll is 1 to `min(intervalMin, 20)` days later, as at embark. A kind that a fall had stopped and that comes back keeps a next roll that is still to come, so a renown that wavers cannot bring a second siege sooner than the first one's interval.
-- A kind the new rows do not have (a siege after a fall to peril 2) stops, and keeps its next roll for a later rise.
+- A kind that becomes possible (a siege reached from peril 2, an ambush from peril 1, a raid from peril 0, or a kind whose new row's `earliest` comes sooner than its old one) is first possible from the later of the new row's `earliest` and that day, and its first roll is 1 to `min(intervalMin, 20)` days later, as at embark.
 
 What a party brings by peril reads the schedule peril too: a siege's trollkin by the peril's formula (`threat-schedules.md`) and hexers by `HEXER_FIRST_YEAR` (25 § Hexers), so a peril-2 fortress lifted to peril 3 meets hexers from Year 3. A content row of a role that comes "from a year by peril, above a renown" reads the schedule peril the same way. The gear tier (§ Party composition) and the closed passes of winter (§ Schedule) are the region's: renown brings the Gloam sooner and in greater numbers, not better armed.
 
-A rise is announced, `PerilRose { peril }` (alert): "Word of the fortress's riches has spread. The Gloam will come as they do at peril 3: more often, and more of them." A fall is not announced. The Threats panel's line under the peril says what renown does to the schedule (§ Player-facing behavior).
+A rise is announced, `PerilRose { peril }` (alert): "Word of the fortress's riches has spread. The Gloam will come as they do at peril 3: more often, and more of them." The Threats panel's line under the peril says what renown does to the schedule (§ Player-facing behavior).
 
 ### Party composition
 
@@ -193,7 +192,6 @@ While the fortress alert is Calm (16 § Alerts), the danger line of `RaidArrived
 | `RENOWN_WEALTH_DIVISOR` | 2000 | Marks per renown point; measured, the economy fixture at peril 2 holds renown 12.8, 24.4 and 41.7 at the ends of years 1 to 3, most of it from wealth ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)) |
 | `RENOWN_POP_WEIGHT` | 0.2 | Renown per dwarf; measured with the divisor ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)) |
 | `RENOWN_PERIL_STEP` | 60 | Renown per step of the schedule peril (§ Schedule peril): playtest 7's peril-2 fortress passed it in Year 4; *unmeasured* beyond the six-year probe |
-| `RENOWN_PERIL_FALL` | 10 | How far below its threshold renown falls before a step is lost (*unmeasured*) |
 | `PERIL_MAX` | 4 | The highest peril; the schedule peril never reads a row above it |
 | `WARNING_DAYS` | 1 | Measured: every raid and siege of the peril-2 and peril-4 sweeps was announced one day ahead ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)) |
 | `PARTY_HISTORY_DAYS` | 1 | Days to retain an ended Party entity (*unmeasured*) |

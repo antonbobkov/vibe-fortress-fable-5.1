@@ -296,16 +296,15 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   }
 
   /**
-   * 18 § Schedule peril: on the day renown crosses a step, the schedule reads the rows of the new
-   * peril; a rise is announced (`PerilRose`), a fall is not.
+   * 18 § Schedule peril: on the day renown first reaches a step, the schedule reads the rows of the
+   * new peril, for good, and the rise is announced (`PerilRose`).
    */
   private stepSchedule(ctx: TickContext): void {
     const step = nextRenownStep(this.peril, this.traits, this.renownVal, this.renownStep);
-    if (step === this.renownStep) return;
-    const rose = step > this.renownStep;
+    if (step <= this.renownStep) return;
     this.renownStep = step;
     applyScheduleStep(this.schedule, ctx.registry, this.peril + step, this.traits, ctx.tick, this.rng);
-    if (rose) ctx.emit({ type: 'PerilRose', peril: this.peril + step });
+    ctx.emit({ type: 'PerilRose', peril: this.peril + step });
   }
 
   private processArrivalsAndSpawns(ctx: TickContext): void {

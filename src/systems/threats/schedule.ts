@@ -7,7 +7,7 @@
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
-import { PERIL_MAX, RENOWN_PERIL_FALL, RENOWN_PERIL_STEP, RENOWN_POP_WEIGHT, RENOWN_WEALTH_DIVISOR } from './constants';
+import { PERIL_MAX, RENOWN_PERIL_STEP, RENOWN_POP_WEIGHT, RENOWN_WEALTH_DIVISOR } from './constants';
 
 export interface ThreatScheduleRow {
   kind: string;
@@ -164,9 +164,9 @@ export function initScheduleAtEmbark(
 
 /**
  * 18 § Schedule peril: how many perils renown lifts the schedule above the region's. A step is
- * gained at each multiple of `RENOWN_PERIL_STEP` and lost only `RENOWN_PERIL_FALL` below it, so a
- * renown that wavers about a threshold does not turn the schedule back and forth. Peril 4 has no
- * row above it, and `serene_vale` (peril fixed at 0) never steps.
+ * gained at each multiple of `RENOWN_PERIL_STEP` and kept: the Gloam do not forget a fortress they
+ * have heard of, however its renown swings afterwards. Peril 4 has no row above it, and
+ * `serene_vale` (peril fixed at 0) never steps.
  */
 export function nextRenownStep(
   peril: number,
@@ -177,7 +177,6 @@ export function nextRenownStep(
   const cap = maxRenownStep(peril, traits);
   let step = Math.max(0, Math.min(current, cap));
   while (step < cap && renown >= (step + 1) * RENOWN_PERIL_STEP) step += 1;
-  while (step > 0 && renown < step * RENOWN_PERIL_STEP - RENOWN_PERIL_FALL) step -= 1;
   return step;
 }
 
@@ -226,9 +225,10 @@ export function setScheduleRows(
  * 18 § Schedule peril: moves the schedule to the rows of `schedulePeril` on the day renown steps.
  * A kind already possible keeps its first date and its next roll; the roll after it uses the new
  * interval. A kind that becomes possible is first possible from the later of its row's `earliest`
- * and today, and its first roll is drawn as at embark; one a fall had stopped keeps a next roll
- * still to come. A kind the new rows do not have stops (`earliestTick` -1) and keeps its next roll
- * for a later rise.
+ * and today, and its first roll is drawn as at embark; one that was stopped keeps a next roll
+ * still to come. A kind the new rows do not have stops (`earliestTick` -1) and keeps its next roll.
+ * Renown only raises the schedule peril, so the last two cases are for a caller that moves it
+ * down; the threats system never does.
  */
 export function applyScheduleStep(
   schedule: Map<string, ThreatScheduleEntry>,
