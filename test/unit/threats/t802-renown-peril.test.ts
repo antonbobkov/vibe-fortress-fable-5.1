@@ -18,6 +18,9 @@ import { calculatePartyComposition } from '@systems/threats/parties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { attentionText } from '@ui/panels/threats';
 import { Strings } from '@ui/strings';
+import { FLAT_TEST_LAYERS, FLAT_TEST_SPEC, HeadlessGame } from '@app/headless';
+import type { ItemsReader } from '@systems/items/reader';
+import { TestWorld } from '../../scenarios/test-world';
 import {
   applyScheduleStep,
   earliestTickFromRow,
@@ -139,6 +142,29 @@ describe('T-802 the Threats panel says what renown does to the schedule', () => 
   it('the rise is an alert naming the peril', () => {
     expect(strings.get('announce.peril_rose', { peril: 3 })).toBe(
       'Word of the fortress\'s riches has spread. The Gloam will come as they do at peril 3: more often, and more of them.');
+  });
+});
+
+describe('T-802 a stepped fortress', () => {
+  it('a peril-2 fortress whose gold lifts renown past 60 reads peril 3 on the next day, and says so once', () => {
+    const spec = { ...FLAT_TEST_SPEC, peril: 2, traits: [] } as LocalMapSpec;
+    const w = new TestWorld({ seed: 't802-stepped', world: 'flat-test', embark: 'none', surfaceWildlife: 'none', spec,
+      systems: HeadlessGame.standardSystems(spec, FLAT_TEST_LAYERS) });
+    const threats = w.readers.of<ThreatsReader>('18');
+    const items = w.readers.of<ItemsReader>('13');
+    w.spawnDwarf({ at: w.index(10, 10, 32) });
+    w.step(TICKS_PER_DAY + 1);
+    expect(threats.schedulePeril()).toBe(2);
+    expect(threats.schedulePreview()['siege']).toBeNull();
+    for (let n = 0; items.wealth() < 62 * RENOWN_WEALTH_DIVISOR && n < 400; n += 1) w.spawnItem('bar', 'gold', w.index(4 + (n % 30), 14 + Math.floor(n / 30), 32), 10);
+    expect(items.wealth()).toBeGreaterThanOrEqual(62 * RENOWN_WEALTH_DIVISOR);
+    w.step(TICKS_PER_DAY);
+    expect(threats.renown()).toBeGreaterThanOrEqual(60);
+    expect(threats.schedulePeril()).toBe(3);
+    expect(threats.schedulePreview()['siege']).not.toBeNull();
+    // The line goes out with the next tick's events, once: a later day does not repeat it.
+    w.step(TICKS_PER_DAY);
+    expect(w.events('PerilRose').map((e) => e['peril'])).toEqual([3]);
   });
 });
 
