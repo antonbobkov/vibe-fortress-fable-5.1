@@ -283,7 +283,9 @@ describe('T-M1-14 announcements', () => {
       StockpileFull: 'note',
       MiasmaSpread: 'alert',
       HearthLit: 'note',
-      DoorBroken: 'alert',
+      // T-822: 18 § Siege breakers (a broken door or wall is a danger line).
+      DoorBroken: 'danger',
+      WallBroken: 'danger',
       FortressShutOut: 'danger',
       AlertLocksHeld: 'note',
       AlertLocksCleared: 'note',
@@ -350,6 +352,7 @@ describe('T-M1-14 announcements', () => {
       PerilRose: 'alert',
       // T-504: 18 § Registrations (a raider that lost its nerve; a flight on blood is not announced).
       HostileFled: 'note',
+      RamDropped: 'note',
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',

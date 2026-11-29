@@ -33,7 +33,7 @@ import { capitalize, enchantedName, itemName, matchName, materialItemName, stock
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { overGrazed, pastureFeed } from './pasture';
-import { calmTail, raidArrival, raidEndedText, raidGone, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, type Stolen } from './raid-lines';
+import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
@@ -286,6 +286,14 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       if (typeof e['sizeBand'] === 'string') out['band'] = sizeWords(this.strings, e['sizeBand']);
       out['when'] = warningWhen(this.strings, readers, e);
+      // 18 § Siege breakers: ", with trollkin and a ram".
+      out['with'] = withWords(this.strings, String(e['kind'] ?? ''), Array.isArray(e['breakers']) ? (e['breakers'] as string[]) : []);
+    }
+    // 18 § Siege breakers: a broken door or wall by its side of the hearth and its material ("north door (granite)").
+    if (event.type === 'DoorBroken' || event.type === 'WallBroken') {
+      const kind = event.type === 'WallBroken' ? 'wall' : 'door';
+      out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
+        : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {
@@ -589,6 +597,10 @@ export class AnnouncementLog {
     if (event.type === 'ThreatWarning') {
       const which = fields['kind'] === 'siege' ? 'siege' : fields['kind'] === 'raid' ? String(fields['sizeBand']) : '';
       if (this.strings.has(`announce.threat_warning.${which}`)) key = `announce.threat_warning.${which}`;
+    }
+    // 18 § Siege breakers: a door broken at a known tile says which, and the ram's says so.
+    if (event.type === 'DoorBroken' && typeof fields['tile'] === 'number' && fields['tile'] >= 0) {
+      key = fields['by'] === 'ram' ? 'announce.door_broken_ram' : 'announce.door_broken_at';
     }
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       key = fields['cause'] === 'faded' ? 'announce.summon_faded'

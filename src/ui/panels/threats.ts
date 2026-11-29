@@ -18,7 +18,7 @@ import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { visibleHostileIds } from '../status';
 import { speciesPlural, withArticle } from '../messages';
-import { comingText, memberShown, partyActiveText, partyMakeupText } from '../raid-lines';
+import { breakerLines, comingText, memberShown, partyActiveText, partyMakeupText } from '../raid-lines';
 import { fortressLabels, reachesFortress } from '../cavern-reach';
 import { HOLLOW_AT_VEIN_RADIUS } from '../constants';
 
@@ -191,6 +191,14 @@ export function drawThreatsPanel(
         const makeup = partyMakeupText(ctx.strings, ctx.registry, ctx.readers, p);
         if (makeup !== '') {
           for (const part of wrapHang(ctx.strings.get('ui.threats.makeup', { list: makeup }), width, 2)) {
+            if (row >= rect.row + rect.rows) break;
+            label(s, col, row, part, { fg: t.bad, width, keys: false });
+            row += 1;
+          }
+        }
+        // 18 § Siege breakers: what each breaker is working, under the makeup.
+        for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {
+          for (const part of wrapHang(line, width, 2)) {
             if (row >= rect.row + rect.rows) break;
             label(s, col, row, part, { fg: t.bad, width, keys: false });
             row += 1;

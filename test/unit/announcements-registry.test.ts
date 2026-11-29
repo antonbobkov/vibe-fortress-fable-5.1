@@ -69,7 +69,8 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'MiasmaSpread', severity: 'alert', doc: '13' },
   // `14` § Registrations.
   { event: 'HearthLit', severity: 'note', doc: '14' },
-  { event: 'DoorBroken', severity: 'alert', doc: '14' },
+  { event: 'DoorBroken', severity: 'danger', doc: '14' },
+  { event: 'WallBroken', severity: 'danger', doc: '14' },
   { event: 'FortressShutOut', severity: 'danger', doc: '14' },
   { event: 'Buried', severity: 'note', doc: '14' },
   { event: 'RoomQualityChanged', severity: 'note', doc: '14' },
@@ -98,6 +99,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'DeepStirred', severity: 'danger', doc: '18' },
   { event: 'MonsterEmerged', severity: 'danger', doc: '18' },
   { event: 'RestlessRose', severity: 'alert', doc: '18' },
+  { event: 'RamDropped', severity: 'note', doc: '18' },
   // `19` § Registrations ("`TrapTriggered` (note; alert when a creature is caged)").
   { event: 'TrapTriggered', severity: 'note', doc: '19' },
   { event: 'CreatureCaged', severity: 'alert', doc: '19' },

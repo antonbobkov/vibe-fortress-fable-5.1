@@ -115,7 +115,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RoomQualityChanged` | `zoneId, tier` | 14 | 15, 10 (thane), ui |
 | `RoomAssigned` | `zoneId, dwarfId` | 14 | 10 |
 | `HearthLit` | `id` | 14 | 10, 15, 24 (milestone), ui |
-| `DoorBroken` | `id` | 14 | 18, 24 (hint), ui |
+| `DoorBroken` | `id, tile, material, by` | 14 | 18, 24 (hint), ui |
+| `WallBroken` | `id, tile, material` | 14 | 18, ui |
 | `FortressShutOut` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksHeld` | `id, doors[], tile` | 14 | ui |
 | `AlertLocksCleared` | `id, doors[], tile` | 14 | ui |
@@ -143,7 +144,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `NoDressing` | `id` | 17 | ui |
 | `Frostbitten` | `id` | 17 | ui |
 | `TreatmentDone` | `patientId, medicId, kind` | 17 | 10 (xp) |
-| `ThreatWarning` | `kind, civ, sizeBand, edge` | 18 | 24 (hint), ui |
+| `ThreatWarning` | `kind, civ, sizeBand, edge, breakers[]` | 18 | 24 (hint), ui |
 | `RaidArrived` | `partyId, kind, size, edge` | 18 | 15, 16, 20, 21, 25, ui |
 | `RaidEnded` | `partyId, outcome` | 18 | 15, 21, 24 (milestone), ui |
 | `ThiefSpotted` / `ThiefEscaped` | `id` / `id, partyId, itemId, ownerId, itemType, material, count` or `id, partyId, animalId, species` | 18 | 13 (wealth), 15, ui |
@@ -152,7 +153,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MonsterSpawned` / `MonsterEmerged` | `id, cavern` / `ids[], tile` | 18 | ui; 25 (`MonsterEmerged`: the `deep` draughts) |
 | `DeepStirred` | `level` | 18 | 15, 25 (the `deep` draughts), ui |
 | `HostileFled` | `id[, nerve, species]` | 18 | ui (a note when `nerve`: a raider that lost its nerve, 18 § Morale) |
-| `DoorBreakAttempt` | `id, doorId` | 18 | 14 |
+| `DoorBreakAttempt` | `id, doorId[, ram]` | 18 | 14 |
+| `RamDropped` | `partyId, id, tile` | 18 | ui |
 | `RestlessRose` | `count` | 18 | ui |
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |

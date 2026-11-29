@@ -30,6 +30,7 @@ import {
   PARTY_HISTORY_DAYS,
 } from './constants';
 import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
+import { breakersFor } from './breakers';
 import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
@@ -126,6 +127,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'TrapTriggered',
     'AttackResolved',
     'DoorBroken',
+    'WallBroken',
     'EntitiesMoved',
     'TilesChanged',
     'CavernBreached',
@@ -216,6 +218,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       severity: 'note',
       stringKey: 'announce.raid_ended',
     });
+    // 18 § Siege breakers: the ram crew lost a member and dropped its ram.
+    ctx.register.announcement('RamDropped', { severity: 'note', stringKey: 'announce.ram_dropped' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -285,6 +289,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     return out.sort((a, b) => a - b);
   }
 
+  /** 18 § Siege breakers: the breaker roles a party of `kind` brings at `tick` (`breakersFor`). */
+  private breakersFor(kind: string, tick: number): string[] {
+    const sieges = (this.schedule.get('siege')?.earliestTick ?? -1) >= 0;
+    // The schedule peril (§ Schedule peril), as trollkin and hexers read it.
+    return breakersFor(this.registry, kind, this.peril + this.renownStep, tick, this.renownVal, this.traits, sieges);
+  }
+
   private updateRenown(ctx: TickContext): void {
     let wealth = ctx.world.fortress.wealthCached;
     if (ctx.readers.has('13')) {
@@ -336,6 +347,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.peril,
         this.traits.includes('twilight_pass'),
         this.peril + this.renownStep,
+        a.breakers ?? this.breakersFor(a.kind, ctx.tick),
       );
       this.pendingSpawns.push(...pendingSpawns);
       const entry = this.schedule.get(a.kind);
@@ -411,6 +423,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
 
         if (entry.warningDays > 0) {
           const sizeBand = sizeBandOf(size);
+          // 18 § Siege breakers: the roles that come are fixed when the warning names them.
+          const breakers = this.breakersFor(kind, ctx.tick);
           // The edge as its id (`n`); the announcement words it (`ui.edge.side.<edge>`).
           ctx.emit({
             type: 'ThreatWarning',
@@ -418,6 +432,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             civ,
             sizeBand,
             edge,
+            breakers,
           });
 
           entry.pendingSpawnTick = ctx.tick + leadTicks + 1;
@@ -428,6 +443,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
             arrivalTick: entry.pendingSpawnTick,
             edge,
             warningEmitted: true,
+            ...(breakers.length > 0 ? { breakers } : {}),
           });
 
           // Roll next interval
@@ -557,7 +573,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         shakeByOwnFire(P);
         checkPartyCasualties(a.partyId, P, ctx);
       }
-    } else if (event.type === 'DoorBroken') {
+    } else if (event.type === 'DoorBroken' || event.type === 'WallBroken') {
       const doorId = event['id'] as EntityId;
       for (const m of ctx.world.entities.with(C.Hostile)) {
         const H = ctx.world.entities.get(m, C.Hostile);
@@ -566,7 +582,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
           H.breakingSince = 0;
         }
       }
-      // A broken door may open the way a failed walk could not take: the loiter rechecks the goal.
+      // A broken door or wall may open the way a failed walk could not take: the loiter rechecks the goal.
       for (const pId of ctx.world.entities.with(C.Party)) {
         const P = ctx.world.entities.get(pId, C.Party);
         if (P?.state === 'loiter' && P.walkUnreachable === true) P.walkUnreachable = false;

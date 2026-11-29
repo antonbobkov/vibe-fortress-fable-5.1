@@ -11,6 +11,7 @@ import type { DwarvesSystem } from '@systems/dwarves';
 import type { DefenseSystem } from '@systems/defense';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { FAILED_WALK_RETRY_TICKS, JOB_HOLD_TICKS } from '@systems/jobs/constants';
+import { loiterHeld } from '@systems/threats/breakers';
 
 /** The sampler looks at the board every 100 ticks, so an absence is seen up to that late. */
 const HELD_SAMPLE_TICKS = 100;
@@ -779,7 +780,8 @@ class Probe {
       const info = `party ${id} ${pt.civ} ${pt.purpose} state ${pt.state} since t${pt.stateSince} arrived t${pt.arrivedTick} members ${livingMembers.length}/${pt.members.length} size ${pt.size} loot ${pt.loot.length} goalUnreachable=${pt.goalUnreachable} walkUnreachable=${pt.walkUnreachable} outcome=${pt.outcome}`;
       if (pt.purpose !== 'caravan') {
         if (pt.state === 'loiter') {
-          const limit = (pt.purpose === 'siege' ? 5 : 2) * TICKS_PER_DAY;
+          // 18 § Siege breakers: breaker work holds the loiter clock (T-822).
+          const limit = (pt.purpose === 'siege' ? 5 : 2) * TICKS_PER_DAY + loiterHeld(pt);
           if (tick - pt.stateSince > limit + 400)
             this.hit(tick, 'party.loiter-past-limit', cls, info, `p${id}`);
         }

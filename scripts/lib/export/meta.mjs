@@ -1,6 +1,6 @@
 // docs/03-content/{embark-catalog,threat-schedules,caravan-goods}.md ->
 // embarkCatalog, embarkPresets, threatSchedules, partyCompositions, gearTiers, cavernSpawns,
-// deepThresholds, caravanGoods, preferences, reputationEvents.
+// deepThresholds, caravanGoods, preferences, reputationEvents, siegeBreakers.
 
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -286,6 +286,23 @@ export function exportPartyCompositions() {
     }
     return { kind, roles, captain: /^[1-9]/.test(plain(row.Captain)) };
   });
+}
+
+/**
+ * `threat-schedules.md` § Siege breakers: one row per role, its first season by peril (null for
+ * never) and its renown floor.
+ */
+export function exportSiegeBreakers() {
+  const tables = readTables(join(CONTENT_DIR, 'threat-schedules.md'));
+  const table = findTable(tables, 'Siege breakers', 'Role');
+  return asObjects(table).map((row) => ({
+    role: id(row.Role),
+    species: id(row.Species),
+    members: int(row.Members),
+    kinds: plain(row['Comes with']).split(',').map((s) => s.trim()).filter((s) => s !== ''),
+    from: [0, 1, 2, 3, 4].map((peril) => parseEarliest(row[`Peril ${peril}`])),
+    renown: int(row.Renown),
+  }));
 }
 
 /** Build a display-name -> item id map so the gear kits can name items in prose. */

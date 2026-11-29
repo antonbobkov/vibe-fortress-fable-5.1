@@ -55,6 +55,7 @@ All owned by 14; this system documents the patterns the design guarantees work, 
 
 - **The gate**: a drawbridge over a channel (a moat one tile wide, any depth, or filled with water) linked to a lever inside. Raised: no path. Hostiles loiter and retreat (18).
 - **The airlock**: two doors with `lock_on_alert`; civilians retreat behind them.
+- **Against a siege's ram** (18 § Siege breakers): a metal gate door, which the ram takes two days to break (a stone one a day, wood half a day); a second line locked on the alert below a stair, which the ram's trollkin cannot climb; a raised drawbridge or natural rock, which no ram breaks (built walls it breaks, in two to three days). The crew are two trollkin with no armour: down one and the ram is dropped.
 - **The kill corridor**: a 1-wide corridor lined with fortifications on both sides at the same level, crossbow squads stationed behind them, weapon traps along the floor. Ranged fire through fortifications from adjacent tiles (16). A raid's captain leads it, so the corridor's traps meet the captain first, and a raid that loses its captain before it has fought breaks (18 § Morale).
 - **The drowning chamber**: a corridor section with a floodgate on a water channel at one end, a plate or lever, and a drain floodgate at the other. Water at level ≥ `FLUID_DEEP_LEVEL` drowns non-aquatic creatures (17). Trollkin drown; wyrms do not (magma-safe species are not water-safe, but a wyrm's size lets it stand in water up to level 6: `size ≥ WADE_LARGE_SIZE` creatures are not submerged until level 7).
 - **The magma chamber**: the same with magma from a channel to a magma pool or the Sea; everything burns except magma-safe species; the corridor must be built of magma-safe materials.
@@ -120,7 +121,7 @@ Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building
 - Military panel: while the locks hold the fortress in, the Thirsty and Hungry lines count the dwarves the locked doors keep from the fortress's drink or food, sheltering civilians, civilians working under Watch behind a held lock and soldiers on duty alike, and name the squads of the soldiers among them; a squad's Station row says when the station is out of reach, and when the alert's locked doors are why (Calm opens them); a squad set `off` or `train` reads as the `active` the alert makes it (`ui-screens/panels.md` § Military).
 - Build menu › Traps: the four kinds; placing shows required items and counts available. Mode toggle in the trap panel. A ruin's armed old trap shows red on the map and says in its panel that it springs on anyone until a mode is chosen (14 § Wrecks).
 - Plate panel: trigger condition editor; links list.
-- Hints: "A drawbridge over a channel is the surest gate", "Cage traps catch anything smaller than a wyrm", "Trollkin break doors; walls and bridges hold".
+- Hints: "A drawbridge over a channel is the surest gate", "Cage traps catch anything smaller than a wyrm", "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold".
 
 ## Tuning constants
 

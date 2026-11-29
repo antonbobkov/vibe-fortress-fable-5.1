@@ -27,7 +27,7 @@ import { RackStore } from './racks';
 import { CandleStore } from './candles';
 import { TombKeeper } from './tombs';
 import { MOOD_BASELINE } from '@core/constants';
-import { DOOR_BREAK_TICKS } from './constants';
+import { breakTicksOf } from './breaking';
 import { LINK_DELAY_TICKS } from './constants';
 import type { Job } from '@systems/jobs';
 
@@ -170,7 +170,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     ctx.register.panel({ id: 'build', title: 'Build', hotkey: 'b' });
     ctx.register.panel({ id: 'zones', title: 'Zones', hotkey: 'z' });
     ctx.register.announcement('HearthLit', { severity: 'note', stringKey: 'announce.hearth_lit' });
-    ctx.register.announcement('DoorBroken', { severity: 'alert', stringKey: 'announce.door_broken' });
+    // 18 § Siege breakers (T-822): a broken door is a danger line, and so is a wall the ram breaks.
+    ctx.register.announcement('DoorBroken', { severity: 'danger', stringKey: 'announce.door_broken' });
+    ctx.register.announcement('WallBroken', { severity: 'danger', stringKey: 'announce.wall_broken' });
     ctx.register.announcement('FortressShutOut', { severity: 'danger', stringKey: 'announce.fortress_shut_out' });
     ctx.register.announcement('AlertLocksHeld', { severity: 'note', stringKey: 'announce.alert_locks_held' });
     ctx.register.announcement('AlertLocksCleared', { severity: 'note', stringKey: 'announce.alert_locks_cleared' });
@@ -220,7 +222,12 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       if (!readers.has('11')) return [];
       return readers.of<{ list(): readonly { readonly target: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[] }>('11').list()
         .filter((job) => job.data['holder'] === id).map((job) => job.target.ref);
-    }, racks, this.candlesRef, this.tombsRef);
+    }, racks, this.candlesRef, this.tombsRef, (id) => {
+      // 18 § Siege breakers: how far a breaker is through a building (the Threats panel's ram line).
+      const b = store.get(id);
+      const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, true, ctx.registry);
+      return need === 0 ? null : { done: this.doorBreakProgress.get(id) ?? 0, need };
+    });
   }
 
   override handle(event: GameEvent, _ctx: TickContext): void {
@@ -260,14 +267,25 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       this.tombsRef?.dayPassed((origin, buildingType) =>
         this.buildings.place({ type: 'PlaceBuilding', buildingType, origin, orientation: 0, materialChoice: 0 }).ok);
     } else if (event.type === 'DoorBreakAttempt') {
+      // 14 § Doors and hatches; 18 § Siege breakers (T-822): the time is set by the material, and a
+      // ram also breaks a built wall or fortification.
       const doorId = event['doorId'] as EntityId;
       const b = this.buildings.get(doorId);
-      if (b !== undefined && b.state === 'built') {
+      const ram = event['ram'] === true;
+      const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, ram, _ctx.registry);
+      if (b !== undefined && need > 0) {
         const progress = (this.doorBreakProgress.get(doorId) ?? 0) + 1;
-        if (progress >= DOOR_BREAK_TICKS) {
+        if (progress >= need) {
           this.doorBreakProgress.delete(doorId);
-          this.buildings.remove(doorId);
-          _ctx.emit({ type: 'DoorBroken', id: doorId });
+          const tile = b.footprint[0] ?? -1;
+          const material = _ctx.registry.table<{ id: string }>('materials').byIndex(b.material)?.id ?? '';
+          if (this.buildings.typeIdOf(doorId) === 'door') {
+            this.buildings.remove(doorId);
+            _ctx.emit({ type: 'DoorBroken', id: doorId, tile, material, by: ram ? 'ram' : 'breaker' });
+          } else if (_ctx.world.services.terrain.breakConstruction?.(tile) === true) {
+            // The construction's building goes on the `TilesChanged` that shows its tile changed (§ Constructions).
+            _ctx.emit({ type: 'WallBroken', id: doorId, tile, material });
+          }
         } else {
           this.doorBreakProgress.set(doorId, progress);
         }

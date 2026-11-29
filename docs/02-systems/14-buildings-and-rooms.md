@@ -110,7 +110,7 @@ A wall or floor built of `stone_block` of `ice` (cut by `harvest_ice`, 03 § Ice
   - Passability for 22's hook `blocksMovementAt(i, class, faction, mover)`: a locked door (or a `lock_on_alert` door that is locked) blocks everyone; otherwise it blocks `large` movers; with no faction (the connectivity labels) it passes; otherwise it blocks `wild` movers, `hostile:*` and `deep` movers without `opensDoors`, and tame movers at a `no_pets` door. The mover options carry `opensDoors` (species flag `O`) and `tame` (a `Tame` component).
   - A built door stands open while a creature is in its doorway and is closed otherwise; a closed or locked door blocks line of sight.
 - `hatch`: over stairs or a ramp top; modes `open` and `locked`; when locked blocks vertical movement and blocks fluid falling into the tile below. A hatch never blocks horizontal movement. A locked hatch on the open tile over a ramp removes the ramp's edges through that tile as well as a stairs edge.
-- Trollkin and other `breaksDoors` creatures destroy a locked door after `DOOR_BREAK_TICKS` adjacent to it (18 AI; this system removes the building and emits `DoorBroken`).
+- Trollkin and other `breaksDoors` creatures destroy a locked door adjacent to it (18 AI): each `DoorBreakAttempt` is a tick of work on the door, kept by door, and the door breaks after a time set by its material's class: `DOOR_BREAK_TICKS` (half a day) for wood and bone, `DOOR_BREAK_TICKS_STONE` (a day) for stone, glass and anything else, `DOOR_BREAK_TICKS_METAL` (two days) for metal, so a door forged at the forge (`forge_door`, 2 bars) is the gate that holds longest (T-822). This system removes the building and emits `DoorBroken { id, tile, material, by }` (`by` is `ram` when a siege's ram broke it, `breaker` otherwise). A ram (18 § Siege breakers, `DoorBreakAttempt` with `ram`) also breaks a built wall or fortification: `WALL_BREAK_TICKS` (two days) for wood and bone, `WALL_BREAK_TICKS_STONE` (two and a half) for stone and the rest, `WALL_BREAK_TICKS_METAL` (three) for metal; 03 breaks the tile (it becomes a floor of the tile below's material where that is a wall, else open, and its item drops as rubble), the building goes on the `TilesChanged`, and this system emits `WallBroken { id, tile, material }`. Natural rock, a raised drawbridge, a floodgate and a hatch are never broken. The reader's `breakProgress(id)` gives the work so far and the ticks needed (a ram's for a wall).
 
 ### Mechanisms and links
 
@@ -228,6 +228,7 @@ Each built building contributes `materialValue + type.valueBonus` (plus the link
 - `buildings.bedHolder(bedId)` ? a built bed's living patient, else its walking or sleeping dwarf, or 0
 - `buildings.mechanismState(id)` (`raised`, `open`, `locked` …)
 - `buildings.doorAt(i)`, `buildings.lockedHatchAt(i)`, `buildings.blocksSightAt(i)` — 22's hooks for passability, falling and line of sight; `buildings.doorOpen(id)` — a creature stands in the doorway (for drawing)
+- `buildings.breakProgress(id)` — a breaker's work at a door, built wall or fortification so far and the ticks it needs (a ram's, for a wall), or null for a building no breaker breaks (§ Doors and hatches; the Threats panel's ram line)
 - `buildings.zonesAt(i)` — every zone on a tile, ascending (a meeting area may lie over a hall); `buildings.zoneTileQualifies(type, i)` — the tile qualifies for the zone type (the zone tool's green)
 - `buildings.types()` — every building type row (the build menu); `buildings.inputTypes(match)` — the item types an input's `match` names, by id or tag
 - `buildings.ghost(typeId, origin, orientation, width?, height?, planned?)` — the build tool's ghost: the footprint, the failing tiles, the saplings and shrubs the builder clears, the trees the placement fells first, the reason `PlaceBuilding` would give (or null), and the `on` rule; `planned` is a set of tiles counted as planned floors (the tiles a drag places before this one, § Constructions, A span of floor)
@@ -252,11 +253,11 @@ Each built building contributes `materialValue + type.valueBonus` (plus the link
 
 ### Events emitted
 
-`BuildingPlaced { id, buildingType, tiles }`, `BuildingCompleted { id, buildingType, value }`, `BuildingRemoved { id, buildingType, value }`, `BuildingStateChanged { id, state }` (door mode, hatch mode, floodgate open/closed, bridge raised/lowered: consumed by 04, 22, 19), `ZoneChanged`, `RoomQualityChanged`, `RoomAssigned { zoneId, dwarfId }`, `HearthLit`, `DoorBroken { id }`, `FortressShutOut { id, doors[], tile }`, `AlertLocksHeld { id, doors[], tile }`, `AlertLocksCleared { id, doors[], tile }`, `Buried { dwarfId, coffinId, tombTier }`, `MechanismToggled { id, newState }`, and 16's `DamageDealt` (a drawbridge that is raised with creatures on it).
+`BuildingPlaced { id, buildingType, tiles }`, `BuildingCompleted { id, buildingType, value }`, `BuildingRemoved { id, buildingType, value }`, `BuildingStateChanged { id, state }` (door mode, hatch mode, floodgate open/closed, bridge raised/lowered: consumed by 04, 22, 19), `ZoneChanged`, `RoomQualityChanged`, `RoomAssigned { zoneId, dwarfId }`, `HearthLit`, `DoorBroken { id, tile, material, by }`, `WallBroken { id, tile, material }` (§ Doors and hatches: a ram's broken wall), `FortressShutOut { id, doors[], tile }`, `AlertLocksHeld { id, doors[], tile }`, `AlertLocksCleared { id, doors[], tile }`, `Buried { dwarfId, coffinId, tombTier }`, `MechanismToggled { id, newState }`, and 16's `DamageDealt` (a drawbridge that is raised with creatures on it).
 
 ### Registrations
 
-Job producer `buildings` (`build`, `deconstruct`, `pull_lever`, `link_mechanism`, `bury`); panel `build` and `zones`; inspector sections `building` (type, material, quality, state, mode, links, owner, workshop delegation to 12) and `zone › room` (tier, score breakdown, owner, requirements); overlay `zones`; announcements: `HearthLit` (note, with the line "The hearth is lit. This is a deepholm now."), `DoorBroken` (alert), `FortressShutOut` (danger), `AlertLocksHeld` (note, "The Lock on alert doors stay locked under Watch: [m] [1] Calm opens them."), `AlertLocksCleared` (note, "The Lock on alert doors are open: the alert is Calm."), `Buried` (note), `RoomQualityChanged` to grand or royal (note).
+Job producer `buildings` (`build`, `deconstruct`, `pull_lever`, `link_mechanism`, `bury`); panel `build` and `zones`; inspector sections `building` (type, material, quality, state, mode, links, owner, workshop delegation to 12) and `zone › room` (tier, score breakdown, owner, requirements); overlay `zones`; announcements: `HearthLit` (note, with the line "The hearth is lit. This is a deepholm now."), `DoorBroken` (danger: "The north door (granite) has been broken!", a ram's "The ram has broken the north door (granite)!"), `WallBroken` (danger, "The ram has broken through the east wall (granite)!"), `FortressShutOut` (danger), `AlertLocksHeld` (note, "The Lock on alert doors stay locked under Watch: [m] [1] Calm opens them."), `AlertLocksCleared` (note, "The Lock on alert doors are open: the alert is Calm."), `Buried` (note), `RoomQualityChanged` to grand or royal (note).
 
 ## Player-facing behavior
 
@@ -287,7 +288,9 @@ Job producer `buildings` (`build`, `deconstruct`, `pull_lever`, `link_mechanism`
 |---|---|---|
 | `LINK_DELAY_TICKS` | 100 | Between a trigger and the mechanism acting (*unmeasured*) |
 | `PLATE_RESET_TICKS` | 100 | *unmeasured* |
-| `DOOR_BREAK_TICKS` | 600 | Time a door-breaker needs (*unmeasured*) |
+| `DOOR_BREAK_TICKS` | 600 | Time a door-breaker needs at a wooden or bone door (*unmeasured*) |
+| `DOOR_BREAK_TICKS_STONE` / `DOOR_BREAK_TICKS_METAL` | 1200 / 2400 | At a stone door, and a metal one (T-822, the siege-breakers design; the ram arena) |
+| `WALL_BREAK_TICKS` / `WALL_BREAK_TICKS_STONE` / `WALL_BREAK_TICKS_METAL` | 2400 / 3000 / 3600 | A ram at a built wall or fortification of wood or bone, of stone and the rest, of metal (T-822) |
 | `BRIDGE_MAX` | 5 | Max bridge side (*unmeasured*) |
 | `BRIDGE_CRUSH_DAMAGE` | 60 | Damage units to a random part (17) (*unmeasured*) |
 | `WELL_DEPTH` | 10 | *unmeasured* |

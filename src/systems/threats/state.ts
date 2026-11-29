@@ -18,6 +18,8 @@ export interface PendingArrivalState {
   arrivalTick: number;
   edge: 'n' | 'e' | 's' | 'w';
   warningEmitted: boolean;
+  /** 18 § Siege breakers: the breaker roles its warning named; absent: none (or an older save, decided at arrival). */
+  breakers?: string[];
 }
 
 export interface PendingSpawnState {

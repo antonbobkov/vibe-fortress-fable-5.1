@@ -1135,6 +1135,15 @@ export const SCHEMAS: Record<string, TableSchema> = {
     captain: bool,
   }),
 
+  siegeBreakers: list({
+    role: nonEmptyStr,
+    species: speciesRef,
+    members: int,
+    kinds: arr(enumOf(['siege', 'raid']), 1),
+    from: arr(nullable(obj({ year: int, season: int, day: opt(int) })), 5),
+    renown: int,
+  }),
+
   gearTiers: list({
     tier: int,
     metal: nullable(ref('metals')),

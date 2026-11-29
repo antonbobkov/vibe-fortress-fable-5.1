@@ -36,6 +36,7 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
+import { loiterHeld, ramThink } from './breakers';
 
 interface FortressTarget {
   id: EntityId;
@@ -550,12 +551,11 @@ export function despawnMember(m: EntityId, partyId: EntityId, P: Party, ctx: Tic
   if (remainingAlive.length === 0) endParty(partyId, P, ctx);
 }
 
-function setHearthOrWagonGoal(
-  P: Party,
-  leaderPos: TileIndex,
-  buildingsReader: BuildingsReader | null,
-  ctx: TickContext,
-): void {
+/**
+ * 18 § Party AI, Approach: the tile a raid or siege makes for, reachable or not: the hearth, else
+ * the wagon, else the nearest built building, else the map's centre at the surface.
+ */
+export function hearthGoalTarget(leaderPos: TileIndex, buildingsReader: BuildingsReader | null, ctx: TickContext): TileIndex {
   const map = ctx.world.map;
   let targetTile = -1;
 
@@ -603,6 +603,17 @@ function setHearthOrWagonGoal(
     const cy = Math.floor(map.h / 2);
     targetTile = map.index(cx, cy, map.columnSurfaceZ(cx, cy));
   }
+  return targetTile;
+}
+
+function setHearthOrWagonGoal(
+  P: Party,
+  leaderPos: TileIndex,
+  buildingsReader: BuildingsReader | null,
+  ctx: TickContext,
+): void {
+  const map = ctx.world.map;
+  const targetTile = hearthGoalTarget(leaderPos, buildingsReader, ctx);
 
   let isReachable = ctx.readers.pathing.reachable(leaderPos, targetTile, 'walker');
   let chosenTile = targetTile;
@@ -1061,7 +1072,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         break;
       }
       const loiterDays = P.purpose === 'siege' ? LOITER_DAYS_SIEGE : LOITER_DAYS_RAID;
-      if (ctx.tick - P.stateSince >= loiterDays * TICKS_PER_DAY) {
+      // 18 § Siege breakers: breaker work that makes progress holds the clock, up to BREAKER_HOLD_DAYS.
+      if (ctx.tick - P.stateSince >= loiterDays * TICKS_PER_DAY + loiterHeld(P)) {
         P.state = 'retreat';
         P.stateSince = ctx.tick;
         P.outcome = P.loot.length > 0 ? 'looted' : 'withdrew';
@@ -1233,7 +1245,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     H.behaviorState = P?.state ?? 'approach';
   }
 
-  // 5. Break blocking doors; loot only in loiter.
+  // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose (18 § Siege breakers).
+  if (P !== undefined && ramThink(m, H, P, pos, ctx)) return;
   const creature = entities.get(m, C.Creature);
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;
