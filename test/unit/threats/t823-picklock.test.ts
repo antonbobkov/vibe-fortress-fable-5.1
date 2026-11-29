@@ -58,7 +58,7 @@ function party(w: TestWorld, id: EntityId): Party {
 }
 
 /** A hearth ringed in rock with one gate at (24, 20) of `material`, locked. */
-function gate(w: TestWorld, material: string, seed: string): EntityId {
+function gate(w: TestWorld, material: string): EntityId {
   w.build('hearth', w.index(24, 24, Z), 'granite');
   ring(w, 20, 28, [[24, 20]]);
   return lockedDoor(w, 24, 20, material);
@@ -103,7 +103,7 @@ describe('T-823 the picklock', () => {
 
   it('picks a locked oak gate in half a day and leaves it open, unbroken; the raid goes in', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't823-oak', embark: 'none' });
-    const doorId = gate(w, 'oak', 't823-oak');
+    const doorId = gate(w, 'oak');
     const { partyId } = raid(w);
     w.until((tw) => tw.events('LockPicked').length > 0, LOCK_PICK_TICKS + 900);
     const e = w.events('LockPicked')[0]!;
@@ -122,7 +122,7 @@ describe('T-823 the picklock', () => {
 
   it('takes a day at a stone lock, as ticks of work beside it', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't823-granite', embark: 'none' });
-    gate(w, 'granite', 't823-granite');
+    gate(w, 'granite');
     raid(w);
     const start = w.tick;
     w.until((tw) => tw.events('LockPicked').length > 0, LOCK_PICK_TICKS_STONE + 900);
@@ -132,7 +132,7 @@ describe('T-823 the picklock', () => {
 
   it('never picks a metal door', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't823-iron', embark: 'none' });
-    gate(w, 'iron', 't823-iron');
+    gate(w, 'iron');
     const { partyId } = raid(w);
     w.step(1500);
     expect(w.events('LockPicked').length).toBe(0);
@@ -175,7 +175,7 @@ describe('T-823 the picklock', () => {
 
   it('a dwarf behind the door hears it once and it goes on; a war dog barks and it runs', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't823-heard', embark: 'none' });
-    gate(w, 'oak', 't823-heard');
+    gate(w, 'oak');
     w.spawnDwarf({ at: w.index(24, 26, Z) });
     raid(w);
     w.until((tw) => tw.events('LockPicked').length > 0, LOCK_PICK_TICKS + 900);
@@ -184,7 +184,7 @@ describe('T-823 the picklock', () => {
     expect(w.events('LockPicked').length).toBe(1);
 
     const d = new TestWorld({ world: 'flat-test', seed: 't823-dog', embark: 'none' });
-    gate(d, 'oak', 't823-dog');
+    gate(d, 'oak');
     d.spawnTame('dog', d.index(24, 26, Z), { trained: 'war' });
     const { picklock } = raid(d);
     d.until((tw) => tw.events('LockPickHeard').length > 0, LOCK_PICK_TICKS + 900);
@@ -196,7 +196,7 @@ describe('T-823 the picklock', () => {
 
   it('seen at the lock in candle light, it runs', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't823-light', embark: 'none' });
-    gate(w, 'oak', 't823-light');
+    gate(w, 'oak');
     w.build('lantern', w.index(23, 21, Z), 'iron');
     // Nine tiles in: past the dark's hearing, inside the light's.
     w.spawnDwarf({ at: w.index(24, 29, Z) });
@@ -208,7 +208,7 @@ describe('T-823 the picklock', () => {
 
   it('may stop at a locked door it comes by on its way, and picks its own after', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't823-wrong', embark: 'none' });
-    const doorId = gate(w, 'oak', 't823-wrong');
+    const doorId = gate(w, 'oak');
     // Eight locked closets along the way from (24, 8) to the gate, their doors a tile off its line.
     const closets: EntityId[] = [];
     for (const y of [10, 12, 14, 16]) {

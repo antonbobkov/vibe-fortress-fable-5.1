@@ -95,6 +95,11 @@
     "text": "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest."
   },
   {
+    "id": "hint_picklock",
+    "trigger": "first LockPicked",
+    "text": "A picked lock is open, not broken: lock the door again. No picklock opens a metal door, and a war dog by the gate scares it off."
+  },
+  {
     "id": "hint_deep",
     "trigger": "first VeinFound deepsilver",
     "text": "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge."

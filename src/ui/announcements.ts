@@ -608,6 +608,10 @@ export class AnnouncementLog {
     if (event.type === 'DoorBroken' && typeof fields['tile'] === 'number' && fields['tile'] >= 0) {
       key = fields['by'] === 'ram' ? 'announce.door_broken_ram' : 'announce.door_broken_at';
     }
+    // 18 § Siege breakers, the picklock (T-823): a dog's bark and the candle light put it to flight.
+    if (event.type === 'LockPickHeard' && (fields['by'] === 'dog' || fields['by'] === 'light')) {
+      key = fields['by'] === 'dog' ? 'announce.lock_pick_heard_dog' : 'announce.lock_pick_heard_light';
+    }
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       key = fields['cause'] === 'faded' ? 'announce.summon_faded'
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';

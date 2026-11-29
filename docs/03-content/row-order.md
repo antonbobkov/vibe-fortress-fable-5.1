@@ -492,3 +492,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | blast_beside_me |
 | thoughts | lit_the_fuse |
 | creatures | gloam_picklock |
+| hints | hint_picklock |

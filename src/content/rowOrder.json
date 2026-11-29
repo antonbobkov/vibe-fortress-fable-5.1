@@ -1934,5 +1934,9 @@
   {
     "table": "creatures",
     "id": "gloam_picklock"
+  },
+  {
+    "table": "hints",
+    "id": "hint_picklock"
   }
 ]

@@ -1889,17 +1889,29 @@ function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
  * and the alert is Calm, takes down a gate door that is not metal once an iron door is to hand, so
  * that the gate is put up again of iron (`checkFortressDefense` places it again). The second line
  * below (`keepInnerLine`) stays of stone: the ram's trollkin cannot come down the stair to it.
+ * T-823: a raid named "with a picklock" in the Threats panel's Coming line starts the same answer,
+ * whatever the siege schedule says, since a metal lock is the one a picklock cannot open. Until the
+ * iron doors hang, a picked gate door is locked again by the mode upkeep below (step 2 and
+ * `keepInnerLine`), as a player who reads "The north door has been picked!" locks it again, and the
+ * war dogs at the watch's posts (`keepGateWatch`) bark at a picklock they hear.
  */
 function keepMetalGate(w: TestWorld, state: FortressState): void {
   const { phases } = state.economy;
   const buildings = w.readers.of<BuildingsReader>('14');
   const forge = state.placedIds['forge'] ?? 0;
+  // T-823: a player whose Threats panel says a raid comes "with a picklock" learns that a lock of
+  // wood or stone is picked and a metal one is not, and forges the gate's doors of iron from then on.
+  const threats = w.readers.of<ThreatsReader>('18');
+  if (!phases.has('picklocks seen') && threats.coming().some((c) => c.breakers?.includes('picklock') === true)) phases.add('picklocks seen');
   if (!phases.has('metal gate')) {
-    const preview = w.readers.of<ThreatsReader>('18').schedulePreview()['siege'];
-    if (preview === null || preview === undefined || forge === 0 || buildings.get(forge)?.state !== 'built') return;
-    const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
-    const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
-    if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
+    if (forge === 0 || buildings.get(forge)?.state !== 'built') return;
+    if (!phases.has('picklocks seen')) {
+      const preview = threats.schedulePreview()['siege'];
+      if (preview === null || preview === undefined) return;
+      const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
+      const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
+      if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
+    }
     phases.add('metal gate');
     if (command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } }).ok) {
       const at = (w.game.world.entities.get(forge, C.Workshop)?.orders.length ?? 1) - 1;
