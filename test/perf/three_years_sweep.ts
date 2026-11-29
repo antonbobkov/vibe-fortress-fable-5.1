@@ -97,15 +97,20 @@ export const SWEEP_TOLERANCE = { living: 80, deaths: 30 };
  */
 export const SWEEP_TRACE = { living: 65, deaths: 22.5 };
 
-// T-662: shifts 0, 50, 100 and 150 of master `f83df33f` (T-680), under T-652's fixed immigration rolls;
+// The owner's decision of 2026-11-29: the siege breakers add danger by design (the ram, T-822), so the
+// reference and the best figures move to shifts 0 to 150 of master `58dee237` (after T-822, T-828, T-829,
+// T-830 and T-839), Measure run 46286219414: 140.5 deaths and 1099.5 living, 23.25 deaths (2.15 noises)
+// over the drift reference 3ea0aba9, most of it at peril 4. Moved by decision, as T-580's row was; the
+// drift reference moves to the same run. Revisit after the breaker phases (T-827).
+// Before it, T-662: shifts 0, 50, 100 and 150 of master `f83df33f` (T-680), under T-652's fixed immigration rolls;
 // Measure run 45005780661. The best figures are the means of its eight shifts (0 to 350, runs
 // 45005780661 and 45005782771, the second pooling 1101.5 living and 106.75 deaths), as T-543 set them.
 // The row before, of `2e36fb6d` (T-580, run 44200076970), was 19.5/7/0/1010.5/137, best 987.75 and 131.88:
 // measured when each shift drew its own rolls, and 139 living and 29 deaths short of master's level since.
 /** The best accepted pooled figures, which set the bounds; a tolerated loss is not ratcheted down. */
-export const SWEEP_MEASURED: Pick<SweepFigures, 'living' | 'deaths'> = { living: 1126.63, deaths: 102.5 };
+export const SWEEP_MEASURED: Pick<SweepFigures, 'living' | 'deaths'> = { living: 1099.5, deaths: 140.5 };
 /** The latest accepted pooled row. */
-export const SWEEP_REFERENCE: SweepFigures = { alive: 20, grown: 7, hungry: 0, living: 1151.75, deaths: 98.25, extinct: 0, needDeaths: 0 };
+export const SWEEP_REFERENCE: SweepFigures = { alive: 20, grown: 7, hungry: 0, living: 1099.5, deaths: 140.5, extinct: 0.5, needDeaths: 1.25 };
 
 /** T-662: the guarded figures that are inside their bounds but further from the best figures than `SWEEP_TRACE`. */
 export function sweepTrace(pooled: SweepFigures, measured = SWEEP_MEASURED, trace = SWEEP_TRACE): string[] {
