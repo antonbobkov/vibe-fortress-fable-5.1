@@ -65,6 +65,13 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
     // A channel (25) is a launcher with no ammunition: it hunts nothing.
     return weaponId !== 0 && matchesTool(weaponId, 'ranged') && (registry === undefined || ammoOf(weaponId) !== null) ? weaponId : 0;
   };
+  /** The pick, axe or bucket the worker holds: its `toolId`, else a tool in the weapon slot (16 § Equipment); 0 for none. */
+  const heldTool = (workerId: EntityId, tool: Tool): EntityId => {
+    const held = entities.get(workerId, C.Worker)?.toolId ?? 0;
+    if (held !== 0 && matchesTool(held, tool) && reader.get(held)?.carriedBy === workerId) return held;
+    const weapon = entities.get(workerId, C.Equipment)?.weapon ?? 0;
+    return weapon !== 0 && matchesTool(weapon, tool) && reader.get(weapon)?.carriedBy === workerId ? weapon : 0;
+  };
   /** Ammunition in the quiver or carried; of the item id `kind`, or of any kind when it is null. */
   const holdsAmmo = (workerId: EntityId, kind: string | null): boolean => {
     const isAmmo = (id: EntityId): boolean => {
@@ -194,12 +201,9 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
         const launcher = heldLauncher(workerId);
         return launcher !== 0 && holdsAmmo(workerId, ammoOf(launcher));
       }
-      // A tool in the weapon slot is held too (16 § Equipment).
-      const held = entities.get(workerId, C.Worker)?.toolId ?? 0;
-      if (held !== 0 && matchesTool(held, tool) && reader.get(held)?.carriedBy === workerId) return true;
-      const weapon = entities.get(workerId, C.Equipment)?.weapon ?? 0;
-      return weapon !== 0 && matchesTool(weapon, tool) && reader.get(weapon)?.carriedBy === workerId;
+      return heldTool(workerId, tool) !== 0;
     },
+    heldTool: (workerId, tool) => (tool === 'ranged' ? heldLauncher(workerId) : heldTool(workerId, tool)),
     reserve: (itemId, jobId) => api.reserve(itemId, jobId),
     release: (itemId) => api.release(itemId),
     reservedFor: (itemId) => {

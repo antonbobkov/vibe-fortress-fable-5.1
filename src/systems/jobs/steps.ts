@@ -7,7 +7,8 @@
  * ```
  *
  * Work is counted as effort (D-055): `(100 + SKILL_TIME_BONUS_PERCENT × skill) × productivity`
- * per tick against `baseTicks × 100 × 100`, so a job takes exactly its documented time.
+ * per tick against `baseTicks × 100 × 100`, so a job takes exactly its documented time; a pick or an
+ * axe scales it by its metal's `toolMult` (T-828), iron's leaving it as it is.
  */
 
 import { C } from '@core/components';
@@ -21,6 +22,7 @@ import { effortPerTick, effortRequired, estDistance, progressOf } from './assign
 import type { JobBoard } from './board';
 import { dropHeldToolBeforeEquip } from './items-adapter';
 import { SKILL_TIME_BONUS_PERCENT } from './constants';
+import { IRON_TOOL_PERMILLE } from './tool-pace';
 import type { Job } from './state';
 
 /** The work time of a job in hundredths of a tick: the producer's, or the type's numeric `baseTicks`. */
@@ -187,10 +189,12 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
     }
     case 'working': {
       const required = effortRequired(workCentiTicks(board, job));
-      // 22 § Crowding: the crowd on the worker's tile slows the tick's work.
+      // 22 § Crowding: the crowd on the worker's tile slows the tick's work. T-828: a pick or an
+      // axe works at its metal's pace (iron's 1000 leaves the effort exactly as it was).
+      const own = effortPerTick(SKILL_TIME_BONUS_PERCENT, board.skillFor(workerId, job), board.productivity(workerId));
+      const paced = Math.floor((own * board.toolPermille(workerId, job)) / IRON_TOOL_PERMILLE);
       const done = (typeof job.data['effort'] === 'number' ? (job.data['effort'] as number) : 0) +
-        crowdEffort(effortPerTick(SKILL_TIME_BONUS_PERCENT, board.skillFor(workerId, job), board.productivity(workerId)),
-          movement?.crowdPercentAt(board.workerTile(workerId)) ?? 100);
+        crowdEffort(paced, movement?.crowdPercentAt(board.workerTile(workerId)) ?? 100);
       if (done >= required) {
         // F-17b: before the producer consumes, every delivered input must still be this job's.
         if (!board.revalidateDelivered(job)) {

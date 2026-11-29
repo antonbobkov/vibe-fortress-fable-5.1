@@ -2,7 +2,7 @@
 
 **Owner:** content (`jobTypes`) · **Depends on:** [`../02-systems/11-jobs-and-labor.md`](../02-systems/11-jobs-and-labor.md), [skills-and-professions.md](skills-and-professions.md)
 
-Every job type the game creates. Columns: `labor` required; `skill` used (— none; then no skill scaling and no xp); `target` kind; `workTile` where the worker stands (`adjacent` = an 8-neighbor on the same level, `at` = the target tile, `workshop` = the workshop's work tile, `entity` = adjacent to the entity); `baseTicks` before skill and productivity scaling (`—` when the producer computes it, e.g. from hardness or recipe); `tool`; `xp` on completion; `producer`; `interruptible` whether a critical need may interrupt it (`no` jobs are short enough to finish).
+Every job type the game creates. Columns: `labor` required; `skill` used (— none; then no skill scaling and no xp); `target` kind; `workTile` where the worker stands (`adjacent` = an 8-neighbor on the same level, `at` = the target tile, `workshop` = the workshop's work tile, `entity` = adjacent to the entity); `baseTicks` before skill and productivity scaling (`—` when the producer computes it, e.g. from hardness or recipe); `tool` (a pick or an axe works at its metal's `toolMult`, [minerals-and-metals.md](minerals-and-metals.md) § Metals: the times here are an iron one's); `xp` on completion; `producer`; `interruptible` whether a critical need may interrupt it (`no` jobs are short enough to finish).
 
 ## Terrain (producer `terrain`)
 

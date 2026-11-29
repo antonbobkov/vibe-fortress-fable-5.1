@@ -23,7 +23,7 @@ import type { MoraleReader } from '@systems/morale';
 import type { BuildingsReader } from '@systems/buildings';
 import type { FluidsReader } from '@systems/fluids';
 import type { ItemsReader } from '@systems/items';
-import type { JobsReader } from '@systems/jobs';
+import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
 import { bodyPartNames, permanentText } from '@systems/health';
@@ -1072,6 +1072,8 @@ function itemFields(s: Surface, pen: Pen, readers: ReaderSet, registry: Registry
   if (spell !== null) pen.wrapped('', spell, t.dim);
   const enchant = enchantLine(readers, strings, id);
   if (enchant !== null) pen.wrapped('', enchant, t.dim);
+  const pace = toolPaceLine(readers, registry, strings, id);
+  if (pace !== null) pen.wrapped('', pace, t.dim);
 }
 
 /** Milli-rune as the inspector shows it: "0.6", "1", "0.36". */
@@ -1201,6 +1203,22 @@ function spellText(strings: Strings, spell: SpellView): string {
       return strings.get('ui.look.spell', { ...base, effect });
     }
   }
+}
+
+/**
+ * T-828: how fast a pick or an axe works for its metal, against an iron one's: "Digs 15% faster
+ * than an iron pick." Null for any other item, and for one that works at iron's pace.
+ */
+export function toolPaceLine(readers: ReaderSet, registry: Registry, strings: Strings, itemId: EntityId): string | null {
+  const rec = readers.entities.get(itemId, C.Item);
+  if (rec === undefined) return null;
+  const category = registry.table<{ id: string; category: string }>('items').byIndex(rec.type)?.category ?? '';
+  const tool = category === 'tool/pick' ? 'pick' : category === 'tool/axe' ? 'axe' : null;
+  if (tool === null) return null;
+  const pace = toolPermilleOf(registry, rec.material);
+  if (pace === IRON_TOOL_PERMILLE) return null;
+  const n = Math.round(Math.abs(pace - IRON_TOOL_PERMILLE) / 10);
+  return strings.get(`ui.look.tool_pace.${tool}_${pace > IRON_TOOL_PERMILLE ? 'faster' : 'slower'}`, { n });
 }
 
 /**
