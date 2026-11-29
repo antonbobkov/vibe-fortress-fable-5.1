@@ -136,6 +136,33 @@ describe('T-822 the ram', () => {
     expect(party(w, partyId).breach?.['ram']?.targetId ?? 0).toBe(0);
   });
 
+  it('leaves a door alone whose both sides the party already holds', () => {
+    // A gatehouse: its north door open (the Gloam pass it, the ram's trollkin cannot), its south door
+    // locked, and an inner gate of rock with a locked door the crew cannot come to. Breaking the
+    // south door would gain nothing: outside and gatehouse are already the party's.
+    const w = new TestWorld({ world: 'flat-test', seed: 't822-held', embark: 'none' });
+    w.build('hearth', w.index(24, 24, Z), 'granite');
+    const square = (lo: number, hi: number, gaps: [number, number][]): void => {
+      for (let x = lo; x <= hi; x++) {
+        for (let y = lo; y <= hi; y++) {
+          if ((x !== lo && x !== hi && y !== lo && y !== hi) || gaps.some(([gx, gy]) => gx === x && gy === y)) continue;
+          natural(w)(w.index(x, y, Z));
+        }
+      }
+    };
+    square(18, 30, [[24, 18], [24, 30]]);
+    square(21, 27, [[24, 21]]);
+    w.build('door', w.index(24, 18, Z), 'granite');
+    for (const [x, y] of [[24, 30], [24, 21]] as const) {
+      const id = w.build('door', w.index(x, y, Z), 'granite');
+      w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: id, mode: 'locked' });
+    }
+    const { partyId } = siege(w);
+    w.step(1500);
+    expect(w.events('DoorBroken').length).toBe(0);
+    expect(party(w, partyId).breach?.['ram']?.targetId ?? 0).toBe(0);
+  });
+
   it('kill one of the crew and the ram drops, leaving a log', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't822-drop', embark: 'none' });
     w.build('hearth', w.index(24, 24, Z), 'granite');

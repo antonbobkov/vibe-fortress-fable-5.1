@@ -91,6 +91,21 @@ function faceAt(t: TileIndex, walls: boolean, buildings: BuildingsReader, ctx: T
   return null;
 }
 
+/** A face beside (on its level) a passable tile of a walker region other than the party's `want`. */
+function shutsAway(face: TileIndex, want: number, ctx: TickContext): boolean {
+  const map = ctx.world.map;
+  const z = map.zOf(face);
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const x = map.xOf(face) + dx, y = map.yOf(face) + dy;
+      if ((dx === 0 && dy === 0) || !map.inBounds(x, y, z)) continue;
+      const label = ctx.readers.pathing.labelOf(map.index(x, y, z), 'walker');
+      if (label !== 0 && label !== want) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * The face between a party and its goal that a breaker of `cls` standing at `crewPos` can work:
  * the search `nearestReachable` makes, outward from the goal over passable tiles and the faces in
@@ -120,7 +135,9 @@ export function planBreach(P: Party, crewPos: TileIndex, cls: MovementClass, wal
         const cur = frontier[k] as TileIndex;
         visited += 1;
         const face = cur === target ? null : faceAt(cur, pass, buildings, ctx);
-        if (face !== null) {
+        // A face worth breaking stands between the party and somewhere it cannot go: a gate door
+        // whose both sides the party already holds (the second door of a broken gatehouse) is not.
+        if (face !== null && shutsAway(cur, want, ctx)) {
           const z = map.zOf(cur);
           const stands: TileIndex[] = [];
           for (let dy = -1; dy <= 1; dy += 1) {
