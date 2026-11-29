@@ -21,6 +21,7 @@ import { itemName, withArticle } from './messages';
 import { raidArrival } from './raid-lines';
 import { foodAtHand } from './food-at-hand';
 import { starvingShutIn } from './shut-in';
+import { anyPowderPileNearFire } from './powder-warning';
 
 /** The string key the miserable line is filled from (`announce.mood_tier`, `_why`, `_many`, `_many_why`). */
 const MISERABLE_KEY = 'announce.mood_tier';
@@ -76,6 +77,8 @@ export interface HintFacts {
   spiderRanch?: boolean;
   /** 13 § Rot: the first food item of the fortress turned stale. */
   foodStale?: boolean;
+  /** 03 § Blasting, the hazards: a stockpile that takes powder lies within reach of a fire. */
+  powderNearFire?: boolean;
   /** 03 § Caverns: the first cavern was breached. */
   cavernBreached?: boolean;
   /** D-253: a panel's own letter acted where that letter also opens a panel (the screen shows it at once). */
@@ -135,6 +138,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_cellar': return f.cellarFailing === true;
     case 'hint_pallet': return f.palletMaterials === true;
     case 'hint_rack': return f.rackBuilt === true;
+    case 'hint_powder_fire': return f.powderNearFire === true;
     case 'hint_hive': return f.hiveShort === true;
     case 'hint_skylight': return f.skylightBuilt === true;
     case 'hint_spider_ranch': return f.spiderRanch === true;
@@ -477,6 +481,7 @@ export class HintEngine {
       }),
       palletMaterials: this.pending('hint_pallet'),
       rackBuilt: this.pending('hint_rack'),
+      powderNearFire: !this.ui.hintsShown.includes('hint_powder_fire') && anyPowderPileNearFire(readers),
       spiderRanch: this.pending('hint_spider_ranch'),
       hiveShort: readers.has('08') && readers.of<AnimalsReader>('08').hives()
         .some((id) => readers.of<AnimalsReader>('08').hiveFlowers(id) < HIVE_FLOWERS_MIN),

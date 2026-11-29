@@ -8,6 +8,7 @@ import { STOCKPILE_QUALITY_MIN, STOCKPILE_QUALITY_MAX } from '../constants';
 import { acceleratorLabel } from '../keymap';
 import { capitalize, stockpilePreset, stockpilePresetName, zoneEditorMessage, zoneName } from '../messages';
 import type { Surface } from '../surface';
+import { powderPileNearFire } from '../powder-warning';
 import { buildTree, button, dropdown, dropdownKey, label, list, nodeState, numberField, tree, toggleNode, visibleRows, type DropdownState, type ListState, type TreeNode, type TreeState } from '../widgets';
 import { accel, buildings, items, type PanelContext } from './context';
 
@@ -316,6 +317,8 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   label(s, col, row++, `${acceleratorLabel('p', ctx.shiftLetters)} ${strings.get('ui.stockpile.preset', { preset: value })}`, { width });
   // A new stockpile takes nothing until a preset or a category is chosen (13 § Stockpiles): say so.
   if (!editor.preset.open && sp.filter.categories.length === 0) label(s, col, row++, strings.get('ui.stockpile.empty'), { width, fg: s.theme.alert });
+  // 03 § Blasting, the hazards: powder here would go off.
+  if (!editor.preset.open && powderPileNearFire(ctx.readers, zoneId)) label(s, col, row++, strings.get('ui.stockpile.powder_near_fire'), { width, fg: s.theme.alert });
   if (editor.preset.open) {
     label(s, col, rect.row + rect.rows - 1, strings.get('ui.stockpile.preset_help'), { width, fg: s.theme.dim });
     return;

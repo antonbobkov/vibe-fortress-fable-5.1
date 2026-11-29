@@ -203,3 +203,11 @@ export const MISFIRE_EARLIEST_PERMILLE = 200;
 export const MISFIRE_LATEST_PERMILLE = 800;
 /** `03` § Blasting, the misfire: from this point of the packing it clears a 3×3×1 slab, before it the face tile. */
 export const MISFIRE_SLAB_PERMILLE = 500;
+/** `03` § Blasting, the hazards: powder, a keg or a charge on a tile this hot or hotter goes off (beside a magma pool, not two tiles from it). */
+export const POWDER_IGNITE_C = 100;
+/** `03` § Blasting, the hazards: powder this near a fire (a burning tile or a fire's building, Chebyshev, its level and the next) goes off. */
+export const POWDER_FIRE_RADIUS = 2;
+/** `03` § Blasting, the hazards: powder carried through water this deep or deeper is wet (past a wade). */
+export const POWDER_WET_CARRY_LEVEL = 4;
+/** `03` § Blasting, the hazards: the wet powder a drowned keg leaves (what filled it). */
+export const KEG_WET_POWDER = 5;

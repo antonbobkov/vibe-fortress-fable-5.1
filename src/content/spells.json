@@ -39,6 +39,16 @@
     "suffix": "of embers"
   },
   {
+    "id": "emberbolt_brimstone",
+    "name": "Emberbolt",
+    "stone": "brimstone",
+    "kind": "bolt",
+    "cost": 1,
+    "base": 12,
+    "type": "ember",
+    "suffix": "of embers"
+  },
+  {
     "id": "firebloom",
     "name": "Firebloom",
     "stone": "ruby",

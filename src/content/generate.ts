@@ -50,6 +50,8 @@ export interface MetalDef extends MaterialDef {
   tier: number;
   weaponMult: number;
   armorMult: number;
+  /** A pick or an axe of this metal works this much faster, in thousandths (T-828; iron 1000). */
+  toolMult: number;
   bluntBonus: number;
   /** A staff shod in this metal casts with this much power (`25-runecraft.md` § Channels). */
   runeMult: number;
@@ -186,12 +188,13 @@ export function withSuffix(name: string, suffix: string): string {
 const SLOT_WORDS: Readonly<Record<EnchantDef['slot'], string>> = { weapon: 'weapon', armor: 'armor', ammo: 'ammunition' };
 
 /**
- * The stone of a setting: 1 cut gem of a gem material, 1 bar of a metal, otherwise 1 of the item
- * the stone names (`workshops-and-recipes.md` § Runeforge).
+ * The stone of a setting: 1 cut gem of a gem material, 1 bar of a metal, 1 ore of an ore (raw
+ * brimstone), otherwise 1 of the item the stone names (`workshops-and-recipes.md` § Runeforge).
  */
 function stoneInput(stone: string, cls: string | undefined): RecipeDef['inputs'][number] {
   if (cls === 'gem') return { match: 'cut_gem', count: 1, material: stone };
   if (cls === 'metal') return { match: 'bar', count: 1, material: stone };
+  if (cls === 'ore') return { match: 'ore', count: 1, material: stone };
   return { match: stone, count: 1 };
 }
 
@@ -365,6 +368,7 @@ export function generatedRecipes(
   minerals: readonly MineralDef[],
   metals: readonly MetalDef[],
   spells: readonly SpellDef[] = [],
+  materialClass: (id: string) => string | undefined = () => 'gem',
 ): RecipeDef[] {
   const out: RecipeDef[] = [];
   for (const ore of minerals) {
@@ -426,15 +430,19 @@ export function generatedRecipes(
     generated: true,
   });
   // `25-runecraft.md` § Channels: one wand and one staff recipe per stone that carries a spell. The
-  // wand takes the wood of its log, the staff the metal of its bar; the gem is the stone.
+  // wand takes the wood of its log, the staff the metal of its bar; the gem (or the raw brimstone)
+  // is the stone. A suffix an earlier row has names its stone too: "Wand of embers (brimstone)".
+  const suffixes = new Set<string>();
   for (const spell of spells) {
-    const suffix = spell.suffix;
+    const suffix = suffixes.has(spell.suffix) ? `${spell.suffix} (${spell.stone.replace(/_/g, ' ')})` : spell.suffix;
+    suffixes.add(spell.suffix);
+    const stone = stoneInput(spell.stone, materialClass(spell.stone));
     out.push({
       id: `make_wand_${spell.stone}`,
       name: `Wand ${suffix}`,
       workshop: 'runeforge',
       skill: 'runesmithing',
-      inputs: [{ match: 'log', count: 1 }, { match: 'cut_gem', count: 1, material: spell.stone }],
+      inputs: [{ match: 'log', count: 1 }, { ...stone }],
       outputs: [{ item: 'wand', count: 1, material: { from: 'input', index: 0 }, stone: { from: 'input', index: 1 } }],
       baseTicks: 200,
       fuel: false,
@@ -447,7 +455,7 @@ export function generatedRecipes(
       name: `Staff ${suffix}`,
       workshop: 'runeforge',
       skill: 'runesmithing',
-      inputs: [{ match: 'log', count: 1 }, { match: 'cut_gem', count: 1, material: spell.stone }, { match: 'bar', count: 1 }],
+      inputs: [{ match: 'log', count: 1 }, { ...stone }, { match: 'bar', count: 1 }],
       outputs: [{ item: 'staff', count: 1, material: { from: 'input', index: 2 }, stone: { from: 'input', index: 1 } }],
       baseTicks: 300,
       fuel: false,
@@ -479,7 +487,7 @@ export function applyGenerated(data: Record<string, unknown>): void {
   const weapons = (data['weapons'] ?? []) as WeaponGenRow[];
   const armor = (data['armor'] ?? []) as ArmorGenRow[];
   const materialClasses = new Map((data['materials'] as MaterialDef[]).map((m) => [m.id, m.class as string]));
-  data['recipes'] = [...recipes, ...generatedRecipes(minerals, metals, spells),
+  data['recipes'] = [...recipes, ...generatedRecipes(minerals, metals, spells, (id) => materialClasses.get(id)),
     ...settingRecipes(enchants, weapons, armor, (id) => materialClasses.get(id),
       (workshop) => recipes.find((r) => r.workshop === workshop)?.skill)];
 

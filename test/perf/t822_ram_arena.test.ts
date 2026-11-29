@@ -5,7 +5,8 @@
  * granite or iron, or by a ring of built granite walls with no door. Nobody defends (the arena
  * measures how long each face holds), except in `<door>+marks`: two Skilled marksdwarves in iron mail
  * and helms with iron bolts, each behind a fortification in the ring two tiles either side of the
- * gate, shoot at the siege; it counts the trials in which the ram is dropped and the dwarves lost. A measurement, not a gate: it runs only with `T822_ARENA=1`
+ * gate, shoot at the siege; it counts the trials in which the ram is dropped, the dwarves lost, and the crew
+ * hurt, with the most blood each lost (T-839). A measurement, not a gate: it runs only with `T822_ARENA=1`
  * and writes one JSON row a trial to `T822_OUT` (default `.vite/t822-ram-arena.jsonl`).
  *
  * `T822_N` trials a variant (default 24, seeds 0 to N-1); `T822_KINDS` the variants (default
@@ -34,7 +35,7 @@ const Z = FLAT_TEST_SURFACE_Z;
 /** The longest a siege stays: its loiter and the most breaker work may add. */
 const STAY = (LOITER_DAYS_SIEGE + BREAKER_HOLD_DAYS) * TICKS_PER_DAY;
 
-interface Trial { kind: string; seed: number; broken: boolean; breakTicks: number | null; arrivedAtFace: number | null; dropped: boolean; marksLost: number; crewDead: number; outcome: string; ticks: number }
+interface Trial { kind: string; seed: number; broken: boolean; breakTicks: number | null; arrivedAtFace: number | null; dropped: boolean; marksLost: number; crewDead: number; crewHurt: number; crewBloodLost: number; outcome: string; ticks: number }
 
 function trial(variant: string, seed: number): Trial {
   const [kind, defence] = variant.split('+') as [string, string | undefined];
@@ -88,8 +89,15 @@ function trial(variant: string, seed: number): Trial {
   const start = w.tick;
   let atFace: number | null = null;
   let broke: number | null = null;
+  /** The most blood each of the crew had lost at any time (a dead one counts as hurt). */
+  const worst = new Map<EntityId, number>();
   while (w.tick - start < STAY + 2 * TICKS_PER_DAY) {
     w.step(10);
+    for (const id of crew) {
+      const b = entities.get(id, C.Body);
+      const lost = b === undefined ? (worst.has(id) ? (worst.get(id) as number) : 0) : b.maxBlood - b.blood;
+      worst.set(id, Math.max(worst.get(id) ?? 0, entities.alive(id) ? lost : Math.max(lost, 1)));
+    }
     const P = entities.get(partyId, C.Party);
     if (atFace === null && P?.breach?.['ram']?.working === true) atFace = w.tick - start;
     if (broke === null && (w.events('DoorBroken').length > 0 || w.events('WallBroken').length > 0)) broke = w.tick - start;
@@ -98,7 +106,8 @@ function trial(variant: string, seed: number): Trial {
   const P = entities.get(partyId, C.Party);
   return { kind: variant, seed, broken: broke !== null, breakTicks: broke, arrivedAtFace: atFace,
     dropped: w.events('RamDropped').length > 0, marksLost: marks.filter((id) => !standing(w, id)).length,
-    crewDead: crew.filter((id) => !entities.alive(id)).length, outcome: P?.state ?? 'gone', ticks: w.tick - start };
+    crewDead: crew.filter((id) => !entities.alive(id)).length,
+    crewHurt: crew.filter((id) => (worst.get(id) ?? 0) > 0).length, crewBloodLost: crew.reduce((sum, id) => sum + (worst.get(id) ?? 0), 0), outcome: P?.state ?? 'gone', ticks: w.tick - start };
 }
 
 describe.skipIf(!RUN)('T-822 the ram against doors and a wall', () => {

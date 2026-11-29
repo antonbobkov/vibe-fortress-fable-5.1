@@ -96,7 +96,9 @@ stepWorker(w, ctx):
       if at(w, t): job.state = 'working'; emit JobStarted
       else: r = walkTo(w, t, 'job'); if r == 'unreachable': release(w, job, 'unreachable')
     working:
-      job.effort += (100 + SKILL_TIME_BONUS_PERCENT * skill(w, job.type.skill)) * productivity(w)
+      e = (100 + SKILL_TIME_BONUS_PERCENT * skill(w, job.type.skill)) * productivity(w)
+      if job.tool in (pick, axe): e = floor(e * toolMult(material(heldTool(w, job.tool))) / 1000)   // its metal's; 1000 without a metal row
+      job.effort += crowded(e, w)                                            // 22 § Crowding
       needed = baseTicks(job) * 100 * 100
       job.progress = min(1000, floor(job.effort * 1000 / needed))
       if job.effort >= needed: run completing now

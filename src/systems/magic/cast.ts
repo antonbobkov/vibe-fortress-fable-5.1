@@ -40,7 +40,7 @@ import {
   VIAL_RUNE,
   VIALS_PER_DAY,
 } from './constants';
-import { wearsFleeImmune, wearsSlowImmune, wornDazeResist, type EnchantEffectView } from './enchant';
+import { itemEnchantEffects, wearsFleeImmune, wearsSlowImmune, wornDazeResist, type EnchantEffectView } from './enchant';
 import { MILLI, runeGear, runeMaxMilli, skillLevel } from './rune';
 import { answerCall, planCall } from './summon';
 
@@ -600,7 +600,7 @@ export function applyEnchantOnHit(
       addEffect(entities, defenderId, { kind: 'flee', value: 1, until: ctx.tick + e.ticks, sourceId: attackerId }, ctx.registry);
       ctx.emit({ type: 'PutToFlight', id: defenderId, sourceId: attackerId });
     } else if (e.kind === 'ignite') {
-      igniteOnHit(ctx, e.chance, attackerId, defenderId);
+      igniteOnHit(ctx, e.chance, attackerId, defenderId, weaponId);
     }
   }
 }
@@ -610,11 +610,33 @@ export function applyEnchantOnHit(
  * struck creature's tile can burn (05's `burnableTile`: a wooden floor, grass, a shrub), a `Mishap`
  * of kind `blaze` names the tile, and 05 lights it at its next tick as it lights a sanctum's fire.
  */
-function igniteOnHit(ctx: TickContext, chance: number, attackerId: EntityId, defenderId: EntityId): void {
+function igniteOnHit(ctx: TickContext, chance: number, attackerId: EntityId, defenderId: EntityId, weaponId: EntityId): void {
+  igniteTile(ctx, chance, attackerId, tileOf(ctx, defenderId), isAmmo(ctx, weaponId) ? 'fire_ammo' : 'blaze');
+}
+
+/** Whether the item is ammunition (`items.md` category `ammo`): a fire arrow's fire is told as its own. */
+function isAmmo(ctx: TickContext, itemId: EntityId): boolean {
+  const item = itemId === 0 ? undefined : ctx.world.entities.get(itemId, C.Item);
+  if (item === undefined) return false;
+  const category = ctx.registry.table<{ id: string; category: string }>('items').byIndex(item.type)?.category ?? '';
+  return category === 'ammo' || category.startsWith('ammo/');
+}
+
+/** One draw at `chance` percent; when it lands on a tile that can burn, a `Mishap` lights it (05). */
+function igniteTile(ctx: TickContext, chance: number, attackerId: EntityId, tile: TileIndex, kind: 'blaze' | 'fire_ammo'): void {
   if (ctx.world.rngFor('25').int(0, 99) >= chance) return;
-  const tile = tileOf(ctx, defenderId);
   if (tile < 0 || !ctx.readers.has('05') || !ctx.readers.of<MaterialsReader>('05').burnableTile(tile)) return;
-  ctx.emit({ type: 'Mishap', id: attackerId, kind: 'blaze', tile });
+  ctx.emit({ type: 'Mishap', id: attackerId, kind, tile });
+}
+
+/**
+ * `ignite` on ammunition that missed (`fire_tipped`): the ground it lands on is set alight, by the
+ * same draw, when it can burn. Plain ammunition draws nothing.
+ */
+export function igniteWhereItLands(ctx: TickContext, itemId: EntityId, attackerId: EntityId, tile: TileIndex): void {
+  if (itemId === 0) return;
+  const effects = itemEnchantEffects(ctx.world.entities, ctx.registry, itemId);
+  for (const e of effects) if (e.kind === 'ignite') igniteTile(ctx, e.chance, attackerId, tile, 'fire_ammo');
 }
 
 /**

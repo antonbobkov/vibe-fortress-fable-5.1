@@ -326,7 +326,8 @@ export function stageBattlefieldChannel(g: LocalGen): void {
   const materials = g.registry.table<{ id: string; class: string }>('materials');
   const woods = materials.ids().filter((id) => materials.byId(id)?.class === 'wood');
   const spells = g.registry.table<{ id: string; stone: string }>('spells');
-  const stones = spells.ids().map((id) => spells.byId(id)?.stone).filter((s): s is string => s !== undefined);
+  // A dead runecaster's stone is a cut gem: a spell whose stone is no gem (raw brimstone) is not drawn.
+  const stones = spells.ids().map((id) => spells.byId(id)?.stone).filter((s): s is string => s !== undefined && materials.byId(s)?.class === 'gem');
   if (woods.length === 0 || stones.length === 0) return;
   const material = st.pick(woods);
   const stone = st.pick(stones);

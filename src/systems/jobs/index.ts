@@ -35,6 +35,7 @@ export type { JobsReader, JobCounts } from './reader';
 export * from './assign';
 export { workCentiTicks, chooseStand } from './steps';
 export { itemSourceOf, toolFilter } from './items-adapter';
+export { IRON_TOOL_PERMILLE, PACED_TOOLS, toolPermilleOf } from './tool-pace';
 export type { Job, JobState, ItemFilter, Tool } from './state';
 
 export const JOBS_ID = '11';

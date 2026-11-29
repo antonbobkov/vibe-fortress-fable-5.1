@@ -1932,6 +1932,74 @@
     "id": "lit_the_fuse"
   },
   {
+    "table": "items",
+    "id": "wet_powder"
+  },
+  {
+    "table": "items",
+    "id": "salve"
+  },
+  {
+    "table": "recipes",
+    "id": "cure_meat_nitre"
+  },
+  {
+    "table": "recipes",
+    "id": "cure_fish_nitre"
+  },
+  {
+    "table": "recipes",
+    "id": "make_salve"
+  },
+  {
+    "table": "spells",
+    "id": "emberbolt_brimstone"
+  },
+  {
+    "table": "enchants",
+    "id": "ember_brimstone"
+  },
+  {
+    "table": "enchants",
+    "id": "emberward_brimstone"
+  },
+  {
+    "table": "enchants",
+    "id": "ember_ammo_brimstone"
+  },
+  {
+    "table": "enchants",
+    "id": "fire_tipped"
+  },
+  {
+    "table": "recipes",
+    "id": "make_wand_brimstone"
+  },
+  {
+    "table": "recipes",
+    "id": "make_staff_brimstone"
+  },
+  {
+    "table": "recipes",
+    "id": "set_weapon_ember_brimstone"
+  },
+  {
+    "table": "recipes",
+    "id": "set_armor_emberward_brimstone"
+  },
+  {
+    "table": "recipes",
+    "id": "set_ammo_ember_ammo_brimstone"
+  },
+  {
+    "table": "recipes",
+    "id": "set_ammo_fire_tipped"
+  },
+  {
+    "table": "hints",
+    "id": "hint_powder_fire"
+  },
+  {
     "table": "creatures",
     "id": "gloam_picklock"
   },

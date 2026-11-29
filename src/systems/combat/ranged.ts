@@ -16,7 +16,7 @@ import type { BodySlot, DamageType, EntityId, TileIndex } from '@core/types';
 import { grantXp } from '@systems/dwarves';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
-import { applyEnchantOnHit, applySpellOnHit, castAtTarget, castBolt } from '@systems/magic/cast';
+import { applyEnchantOnHit, applySpellOnHit, castAtTarget, castBolt, igniteWhereItLands } from '@systems/magic/cast';
 import { effectSum, itemEnchantEffects } from '@systems/magic/enchant';
 import {
   AMMO_BREAK_PERMILLE,
@@ -724,7 +724,8 @@ function advanceSingleProjectile(
 
   for (let s = 0; s < PROJECTILE_SPEED; s += 1) {
     if (progress >= proj.line.length) {
-      // Reached max range: drop or break
+      // Reached max range: drop or break; a fire arrow lights the ground it lands on.
+      igniteWhereItLands(ctx, proj.itemId, proj.shooterId, prevTile);
       if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, prevTile);
       entities.destroy(projId);
       return;
@@ -740,6 +741,7 @@ function advanceSingleProjectile(
 
     // Check if nextTile blocks projectile
     if (blocksProjectile(map, nextTile, proj.from, proj.to, buildingsReader)) {
+      igniteWhereItLands(ctx, proj.itemId, proj.shooterId, prevTile);
       if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, prevTile);
       entities.destroy(projId);
       return;
@@ -850,6 +852,7 @@ function advanceSingleProjectile(
 
   // If steps loop finished and reached end of line
   if (progress >= proj.line.length) {
+    igniteWhereItLands(ctx, proj.itemId, proj.shooterId, prevTile);
     if (proj.itemId !== 0) dropOrBreakAmmo(ctx, rng, proj.itemId, prevTile);
     entities.destroy(projId);
   }

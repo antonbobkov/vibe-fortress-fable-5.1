@@ -33,6 +33,7 @@ import {
 import { NO_ITEMS, type ItemSource, type JobSink, type JobSpec } from './producers';
 import type { Job, JobInput, JobsStateV1, Tool } from './state';
 import { stepWorker } from './steps';
+import { IRON_TOOL_PERMILLE, PACED_TOOLS, toolPermilleOf } from './tool-pace';
 import { applySetLabor } from './commands';
 
 export interface JobTypeRow {
@@ -221,6 +222,18 @@ export class JobBoard implements JobsApi, JobSink {
     if (s === 0) return 0;
     const skills = this.world.entities.get(workerId, C.Skills);
     return skills?.level[s] ?? 0;
+  }
+
+  /**
+   * T-828: the pace of the pick or axe the job needs, in thousandths: its metal's `toolMult` for the
+   * one the worker holds; iron's 1000 for a job with no such tool or an item seam that cannot say.
+   */
+  toolPermille(workerId: EntityId, job: Job): number {
+    const tool = job.tool;
+    if (tool === null || !PACED_TOOLS.has(tool) || this.items.heldTool === undefined) return IRON_TOOL_PERMILLE;
+    const item = this.items.heldTool(workerId, tool);
+    const material = item === 0 ? undefined : this.world.entities.get(item, C.Item)?.material;
+    return material === undefined ? IRON_TOOL_PERMILLE : toolPermilleOf(this.registry, material);
   }
 
   /** `dwarves.productivity(id)` (15 × 17) when 10 is present; 100 otherwise. */

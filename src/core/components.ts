@@ -87,6 +87,8 @@ export interface Wound {
   infectedSince: Tick;
   createdTick: Tick;
   curedAt?: Tick;
+  /** `17` § Infection: dressed with brimstone salve, rolled for infection at half the chance; absent: no. */
+  salved?: true;
 }
 
 export interface BodyPart {
@@ -590,6 +592,8 @@ export interface Crop {
   tile: TileIndex;
   /** Planted with fertilizer (`07` § Fertilizer): its harvest yields `FERTILIZER_YIELD_BONUS` more; absent: not. */
   fertilized?: true;
+  /** `07` § Fertilizer: planted with a strong fertilizer (nitre), which counts twice; absent: no. */
+  fertilizedTwice?: true;
 }
 
 export interface Merchant {
