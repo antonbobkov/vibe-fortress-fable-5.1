@@ -102,7 +102,7 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 |---|---|---|---|---|---|---|---|---|---|
 | `ram` | `trollkin` | 2 | siege, raid | year 6 spring | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
 
-The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. Peril 0 has no raids, so its column waits for the raids renown brings.
+The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. The pair take a warrior's kit by tier with no armour and no shield (18 § Siege breakers). Peril 0 has no raids, so its column waits for the raids renown brings.
 
 ## Hostile gear by tier
 
