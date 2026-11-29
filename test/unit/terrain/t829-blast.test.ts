@@ -27,7 +27,7 @@ import type { MoraleReader } from '@systems/morale';
 import { TestWorld } from '../../scenarios/test-world';
 
 const registry = contentRegistry();
-const materials = registry.table('materials');
+const materials = registry.table<{ id: string; class: string }>('materials');
 const Z = 25;
 
 function world(seed: string): TestWorld {
@@ -181,6 +181,9 @@ describe('T-829 the misfire', () => {
     expect(misfirePermille(5)).toBe(75);
     expect(misfirePermille(10)).toBe(MISFIRE_PERMILLE_SKILLED);
     expect(misfirePermille(15)).toBe(MISFIRE_PERMILLE_SKILLED);
+    // A great charge, packed for a day, misfires twice as often.
+    expect(misfirePermille(0, 2)).toBe(2 * MISFIRE_PERMILLE_UNSKILLED);
+    expect(misfirePermille(10, 4)).toBe(2 * MISFIRE_PERMILLE_SKILLED);
     const rng = new RngStream(829);
     for (let k = 0; k < 200; k += 1) {
       const at = rollMisfire(rng, 1000);

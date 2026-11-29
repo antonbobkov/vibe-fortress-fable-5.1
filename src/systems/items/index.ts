@@ -240,13 +240,17 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         if (v === null || bld === undefined || bld.state !== 'built') return null;
         const wants = v.holderWants(id);
         if (wants.length === 0) return null;
-        // An impassable holder (a drying rack) is searched from, and worked beside, a walkable tile next to it.
+        // An impassable holder (a drying rack, a nitre bed) is searched from, and worked beside, a walkable
+        // tile next to it: next to its origin first, then next to each other tile of its footprint.
         const passable = (i: TileIndex): boolean => !readers.has('pathing') || readers.pathing.passable(i, 'walker', { faction: 'fortress' });
         let tile = bld.origin;
         if (!passable(tile)) {
-          for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
-            const next = world.map.offset(bld.origin, dx, dy, 0);
-            if (next >= 0 && passable(next)) { tile = next; break; }
+          const footprint = new Set(bld.footprint);
+          search: for (const from of [bld.origin, ...bld.footprint.filter((t) => t !== bld.origin)]) {
+            for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+              const next = world.map.offset(from, dx, dy, 0);
+              if (next >= 0 && !footprint.has(next) && passable(next)) { tile = next; break search; }
+            }
           }
         }
         return { wants, tile };

@@ -106,7 +106,8 @@ describe('T-552 the rows', () => {
 
   it('the drying table, the rack, the smokehouse and its recipes, the salting at the kitchen', () => {
     const drying = registry.table<{ id: string }>('drying');
-    expect([...drying.ids()].sort()).toEqual(['dry_dung', 'dry_fish', 'dry_meat', 'dry_peat', 'salt_hide']);
+    // T-829: the nitre bed's row joins the rack's.
+    expect([...drying.ids()].sort()).toEqual(['dry_dung', 'dry_fish', 'dry_meat', 'dry_peat', 'ripen_nitre', 'salt_hide']);
     expect(drying.byId('dry_peat')).toMatchObject({ input: 'soil_load', material: 'peat', count: 1, output: { item: 'peat_brick', count: 1 }, days: 7 });
     expect(drying.byId('dry_dung')).toMatchObject({ input: 'dung', count: 3, output: { item: 'dung_cake', count: 1 }, days: 7 });
     expect(drying.byId('salt_hide')).toMatchObject({ input: 'raw_hide', with: { item: 'salt', count: 1 }, output: { item: 'salted_hide' }, days: 5 });

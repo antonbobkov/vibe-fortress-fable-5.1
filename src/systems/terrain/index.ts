@@ -242,7 +242,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         const key = charge.tile + 1;
         const inside = ctx.world.entities.with(C.Brain, C.Position).some((id) => {
           const p = ctx.world.entities.get(id, C.Position);
-          return p !== undefined && ctx.world.entities.alive(id) && core.closedZoneAt(map.index(p.x, p.y, p.z)) === key;
+          return p !== undefined && core.isFortressCreature(id) && core.closedZoneAt(map.index(p.x, p.y, p.z)) === key;
         });
         if (inside) continue;
         charge.litAt = ctx.tick;
@@ -263,7 +263,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     const skills = ctx.world.entities.get(worker, C.Skills);
     const table = ctx.registry.table('skills');
     const level = skills === undefined || !table.has('mining') ? 0 : ((skills.level[table.index('mining')] ?? 0) as number);
-    core.misfires.set(tile, rollMisfire(ctx.world.rngFor(BLAST_STREAM), misfirePermille(level)));
+    core.misfires.set(tile, rollMisfire(ctx.world.rngFor(BLAST_STREAM), misfirePermille(level, core.blastKegs.get(tile) ?? 1)));
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {

@@ -36,6 +36,7 @@ import {
   BLAST_SOIL_DROP_PERMILLE,
   BLAST_STONE_DROP_PERMILLE,
   BLAST_WOUND_PERCENT,
+  MISFIRE_WOUND_PERCENT,
   MISFIRE_EARLIEST_PERMILLE,
   MISFIRE_LATEST_PERMILLE,
   MISFIRE_PERMILLE_SKILLED,
@@ -160,12 +161,14 @@ function inBox(map: Map3D, box: BlastBox, i: TileIndex): boolean {
 }
 
 /**
- * § The same drawbacks, misfire: the chance (per mille) that a charge packed by a miner of this
- * mining skill misfires: 1 in 8 at skill 0, falling evenly to 1 in 40 at `MISFIRE_SKILL_CAP`.
+ * § Blasting, the misfire: the chance (per mille) that a charge of `kegs` packed by a miner of this
+ * mining skill misfires: 1 in 8 at skill 0, falling evenly to 1 in 40 at `MISFIRE_SKILL_CAP`; a
+ * great charge, packed for twice as long, has twice the chance.
  */
-export function misfirePermille(skill: number): number {
+export function misfirePermille(skill: number, kegs = 1): number {
   const s = Math.max(0, Math.min(MISFIRE_SKILL_CAP, Math.trunc(skill)));
-  return MISFIRE_PERMILLE_UNSKILLED - Math.trunc(((MISFIRE_PERMILLE_UNSKILLED - MISFIRE_PERMILLE_SKILLED) * s) / MISFIRE_SKILL_CAP);
+  const one = MISFIRE_PERMILLE_UNSKILLED - Math.trunc(((MISFIRE_PERMILLE_UNSKILLED - MISFIRE_PERMILLE_SKILLED) * s) / MISFIRE_SKILL_CAP);
+  return Math.min(1000, kegs >= BLAST_GREAT_KEGS ? one * 2 : one);
 }
 
 /**
@@ -196,14 +199,17 @@ function creaturesOn(core: TerrainCore, tiles: Iterable<TileIndex>): EntityId[] 
   return [...out].sort((a, b) => a - b);
 }
 
-/** A heavy blunt wound to every part: `BLAST_WOUND_PERCENT` of the part's hit points. */
-function woundHeavily(ctx: TickContext, id: EntityId): void {
+/**
+ * A heavy blunt wound to every part: `percent` of the part's hit points (`BLAST_WOUND_PERCENT`; a
+ * misfire's slab, `MISFIRE_WOUND_PERCENT`).
+ */
+function woundHeavily(ctx: TickContext, id: EntityId, percent: number): void {
   const body = ctx.world.entities.get(id, C.Body);
   if (body === undefined) return;
   body.parts.forEach((part, k) => {
     const slot = BODY_SLOTS[k];
     if (slot === undefined || part.destroyed) return;
-    const amount = Math.max(1, Math.ceil((part.maxHp * BLAST_WOUND_PERCENT) / 100));
+    const amount = Math.max(1, Math.ceil((part.maxHp * percent) / 100));
     ctx.emit({ type: 'DamageDealt', defenderId: id, part: slot, damageType: 'blunt', amount, attackerId: 0, weaponId: 0 });
   });
 }
@@ -292,7 +298,8 @@ export function detonate(core: TerrainCore, spec: BlastSpec, ctx: TickContext, r
     for (const t of boxTiles(map, ring)) if (!inBox(map, box, t)) around.push(t);
   }
   const knocked = creaturesOn(core, around).filter((id) => !inside.includes(id));
-  for (const id of inside) woundHeavily(ctx, id);
+  const percent = spec.shape.kind === 'slab' ? MISFIRE_WOUND_PERCENT : BLAST_WOUND_PERCENT;
+  for (const id of inside) woundHeavily(ctx, id, percent);
   for (const id of knocked) knockDown(ctx, rng, id);
 
   // Items: destroyed, but metal, which falls once the tiles are open.

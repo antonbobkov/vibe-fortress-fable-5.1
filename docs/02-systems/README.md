@@ -84,18 +84,19 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 
 **Purpose.** Generate the local map from a region and keep the map correct as dwarves dig, build and the world changes.
 
-**Owns.** Local map generation (surface heightmap and soil depth from the region; rock layers by geology; ore veins and gem clusters by wealth; three caverns with their flora and lakes; the Sea of Fire; rivers, brooks and lakes; volcano pipe if any; trait features such as buried battlefields). Tile mutation rules for dig, channel, stairs, ramps, smoothing, engraving, construction placement and removal, collapse of unsupported constructions, and discovery.
+**Owns.** Local map generation (surface heightmap and soil depth from the region; rock layers by geology; ore veins and gem clusters by wealth; three caverns with their flora and lakes; the Sea of Fire; rivers, brooks and lakes; volcano pipe if any; trait features such as buried battlefields). Tile mutation rules for dig, channel, stairs, ramps, smoothing, engraving, construction placement and removal, collapse of unsupported constructions, discovery, and blasting (a charge of powder kegs packed into a face, its fuse zone, its misfire, and the one blast every charge uses).
 
 **Key rules.**
 - Tile kinds and what each designation does to them: dig turns a wall into a floor; channel removes a floor (tile becomes open) and turns a wall below into a ramp; stairs and ramps are carved in place; smooth and engrave raise a tile's room value; remove construction returns its material.
 - Mining a wall yields a stone or ore item with a probability that depends on the material class; gems always drop.
+- A blast clears a cube by its kegs (3×3×3 to the 7×7×5 cap) standing on the charge's level, at half the stone and ore and with half the gems shattered; deepsilver holds. It wounds what is inside, knocks down what is near, and is heard by every dwarf.
 - Natural rock never collapses. A construction must have a supporting neighbor (wall, floor or construction) on at least one of its six faces; otherwise it collapses when its last support is removed.
 - Discovery: a tile becomes discovered when it is adjacent to a discovered walkable tile, when it is dug, or when it is on the surface.
 - Caverns are generated with noise-carved chambers and passages within the bands in `constants.md`, each with a floor type, lakes, fungal growth and a species list.
 
-**Reads.** 01 region data; content: materials, minerals, plants (for surface vegetation), regions traits. **Emits.** `TilesChanged`, `TilesDiscovered`, `VeinFound`, `CavernBreached`, `ConstructionCollapsed`, `MineralMined`.
+**Reads.** 01 region data; content: materials, minerals, plants (for surface vegetation), regions traits. **Emits.** `TilesChanged`, `TilesDiscovered`, `VeinFound`, `CavernBreached`, `ConstructionCollapsed`, `MineralMined`, `ChargePacked`, `FuseLit`, `ChargeMisfired`, `Blasted`.
 
-**Player touchpoints.** Designation menu (dig, channel, stairs, ramp, smooth, engrave, remove, chop, gather), priority setting, undo, the look cursor showing tile material and state.
+**Player touchpoints.** Designation menu (dig, channel, stairs, ramp, smooth, engrave, remove, chop, gather, blast), priority setting, undo, the look cursor showing tile material and state.
 
 ## 04 Fluids — [`04-fluids.md`](04-fluids.md)
 

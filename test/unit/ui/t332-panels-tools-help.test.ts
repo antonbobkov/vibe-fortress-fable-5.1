@@ -51,7 +51,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
       '[g] Gather       [h] Harvest',
       // T-559: cutting ice and setting a fire.
       '[f] Traffic      [q] Cut ice',
-      '[S-b] Set a fire',
+      '[S-b] Set a fire [S-k] Blast',
     ]);
     for (const row of rows) expect(row).not.toContain('»');
     expect(rows[7]).toBe('Priority [-] 5 [+]   (1 first)');

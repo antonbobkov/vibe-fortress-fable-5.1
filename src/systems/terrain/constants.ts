@@ -177,6 +177,8 @@ export const BLAST_CAP_HEIGHT = 5;
 export const BLAST_KNOCK_RADIUS = 2;
 /** `03` § Blasting: the blunt wound a blast gives every part of a creature inside, in percent of the part's hit points. */
 export const BLAST_WOUND_PERCENT = 70;
+/** `03` § Blasting, the misfire: the wound to every part of a creature in a misfire's slab, less than a charge's (a part-packed keg). */
+export const MISFIRE_WOUND_PERCENT = 35;
 /** `03` § Blasting: the light wound of a creature knocked down, in percent of one part's hit points. */
 export const BLAST_KNOCK_PERCENT = 15;
 /** `03` § Blasting: how long a creature knocked down stays down. */
