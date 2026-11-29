@@ -137,21 +137,13 @@ function smoothable(map: Map3D, i: TileIndex, facts: MaterialFacts): boolean {
 export function cutsWardstone(map: Map3D, i: TileIndex, kind: Designation, facts: MaterialFacts): boolean {
   if (facts.isWardstone === undefined || !map.validIndex(i)) return false;
   const ward = (t: TileIndex): boolean => !constructed(map, t) && facts.isWardstone?.(map.materialAt(t)) === true;
-  switch (kind) {
-    case Designation.Dig:
-    case Designation.StairsUp:
-    case Designation.StairsDown:
-    case Designation.StairsUpDown:
-    case Designation.Ramp:
-      return ward(i);
-    case Designation.Channel: {
-      if (ward(i)) return true;
-      const below = map.below(i);
-      return below >= 0 && map.kindAt(below) === TileKind.Wall && ward(below);
-    }
-    default:
-      return false;
+  if (kind === Designation.Channel) {
+    if (ward(i)) return true;
+    const below = map.below(i);
+    return below >= 0 && map.kindAt(below) === TileKind.Wall && ward(below);
   }
+  const carves = kind === Designation.Dig || kind === Designation.Ramp || isStairDesignation(kind);
+  return carves && ward(i);
 }
 
 /**
