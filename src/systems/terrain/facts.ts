@@ -77,6 +77,8 @@ export class TerrainFacts implements MaterialFacts {
   private readonly hardness: number[];
   private readonly names: string[];
   private readonly plants: (PlantRow | undefined)[];
+  /** `03` § Blasting, chains: the item types tagged `keg` (a powder keg), by type index. */
+  private readonly kegs = new Set<number>();
   readonly materialIds: readonly string[];
 
   constructor(registry: Registry) {
@@ -114,6 +116,10 @@ export class TerrainFacts implements MaterialFacts {
     // A tree, sapling or shrub tile carries the *material* index of its species (`07` § Concepts,
     // and stage 9 of local map generation writes `materialIndex(species)`), so the plant rows are
     // indexed by material index here, not by the `plants` table's own index (T-M4-02).
+    if (registry.hasTable('items')) {
+      const items = registry.table<{ id: string; tags?: readonly string[] }>('items');
+      for (let t = 1; t <= items.size; t += 1) if (items.byIndex(t)?.tags?.includes('keg') === true) this.kegs.add(t);
+    }
     this.plants = [];
     for (let p = 1; p <= plants.size; p += 1) {
       const row = plants.byIndex(p) as PlantRow;
@@ -136,6 +142,11 @@ export class TerrainFacts implements MaterialFacts {
   /** `03` § Blasting: a tile of this material holds against a blast (deepsilver, ore or metal). */
   holdsBlast(material: number): boolean {
     return this.holds[material] === true;
+  }
+
+  /** `03` § Blasting, chains: an item of this type is a powder keg (`items.md` tag `keg`), which joins a blast it lies in. */
+  isKeg(itemType: number): boolean {
+    return this.kegs.has(itemType);
   }
 
   /** `03` § Tile transitions: a dug tile of class `bone` drops a `fossil`, or a `tusk` when it is ivory (stage 9b). */

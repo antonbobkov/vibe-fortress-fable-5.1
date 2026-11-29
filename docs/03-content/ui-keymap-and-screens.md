@@ -787,6 +787,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_mood` | the first miserable line of the fortress, after it (`MoodTierChanged`) | "A miserable dwarf works slower and may sulk. The Mood panel [e] says what helps." |
 | `hint_quality` | the first item of fine quality or better made in the fortress (`ItemCrafted`), naming its maker and the item | "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Talented (13) can make a masterwork. Give a workshop one worker [w]." |
 | `hint_cap` | the living dwarves of the fortress reach its population cap (21), hourly | "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft." |
+| `hint_powder_fire` | a stockpile that takes blasting powder or kegs has a tile within 2 tiles of a fire (a burning tile, or a forge, furnace, kiln, kitchen, still, smokehouse or hearth), hourly | "Powder goes off near fire and heat. Keep its stockpile 3 tiles or more from forges, furnaces, kitchens, stills, the hearth, magma and burning ground; a powder keg goes up as a blast, and takes the kegs beside it." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 

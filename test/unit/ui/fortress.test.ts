@@ -279,8 +279,11 @@ describe('T-M1-14 announcements', () => {
       ChargePacked: 'note',
       FuseLit: 'alert',
       ChargeMisfired: 'alert',
-      Blasted: 'note',
+      // T-830: a charge's blast is a note, powder set off by fire an alert (the later row of the type).
+      Blasted: 'alert',
+      ChargeDrowned: 'alert',
       StockpileFull: 'note',
+      PowderSpoiled: 'note',
       MiasmaSpread: 'alert',
       HearthLit: 'note',
       DoorBroken: 'alert',

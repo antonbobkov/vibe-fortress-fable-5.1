@@ -56,9 +56,9 @@ export const CATEGORY_TREE: readonly string[] = [
   'textile/bone', 'textile/shell', 'textile/skull', 'textile/horn', 'textile/tusk', 'textile/feather', 'textile/straw', 'textile/reed',
   'medical', 'medical/splint', 'medical/bandage', 'medical/brightleaf', 'medical/glowcap', 'medical/vial', 'medical/draught',
   'medical/wyrmscale', 'medical/ichor', 'medical/venom', 'medical/gland',
-  'medical/soap',
+  'medical/soap', 'medical/salve',
   'farm', 'farm/bone_ash', 'farm/potash', 'farm/dung', 'farm/compost', 'farm/guano', 'farm/nitre',
-  'powder', 'powder/blasting', 'powder/keg',
+  'powder', 'powder/blasting', 'powder/keg', 'powder/wet',
   'refuse', 'refuse/corpse', 'refuse/skeleton', 'refuse/rotten', 'refuse/part',
 ];
 
@@ -97,6 +97,7 @@ export const STOCKPILE_PRESETS: Readonly<Record<string, { categories: readonly s
   farm: { categories: ['farm'], allowRot: false },
   refuse: { categories: ['refuse/skeleton', 'refuse/rotten', 'refuse/part'], allowRot: true },
   corpses: { categories: ['refuse/corpse'], allowRot: true },
+  powder: { categories: ['powder'], allowRot: false },
   everything: {
     categories: ['food', 'drink', 'seed', 'stone', 'ore', 'wood', 'bar', 'furniture', 'container', 'weapon', 'ammo', 'armor',
       'clothing', 'tool', 'craft', 'textile', 'medical', 'farm', 'refuse'],
@@ -119,7 +120,7 @@ export const STOCKPILE_PRESETS: Readonly<Record<string, { categories: readonly s
 export const COMPOST_CATEGORIES: readonly string[] = Object.freeze(['refuse/rotten', 'farm/dung']);
 
 /** 17 § Patients and hospitals: supplies a hospital's chests take whatever filter its record was made with. */
-const HOSPITAL_EXTRA_CATEGORIES: readonly string[] = Object.freeze(['medical/soap', 'medical/bandage', 'food/honey']);
+const HOSPITAL_EXTRA_CATEGORIES: readonly string[] = Object.freeze(['medical/soap', 'medical/bandage', 'food/honey', 'medical/salve']);
 
 /** A new stockpile's filter: nothing selected until the player picks (D-071). */
 export function emptyFilter(): StockpileFilter {

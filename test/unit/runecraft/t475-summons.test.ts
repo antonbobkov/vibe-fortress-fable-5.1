@@ -112,7 +112,9 @@ describe('T-475 content and constants', () => {
   it('the call row, the metals that pick a summon, and three summoned species numbered last', () => {
     const spells = registry.table<{ id: string; stone: string; kind: string; cost: number; range?: number; summon?: string }>('spells');
     expect(spells.byId('call')).toEqual({ id: 'call', name: 'Call', stone: 'glowstone', kind: 'call', cost: 3, suffix: 'of calling', summon: 'wisp' });
-    expect(spells.ids().at(-1)).toBe('call');
+    // T-830's brimstone Emberbolt numbers after it.
+    expect(spells.ids().at(-2)).toBe('call');
+    expect(spells.ids().at(-1)).toBe('emberbolt_brimstone');
     const metals = registry.table<{ id: string; summon?: string }>('metals');
     expect(['steel', 'silver', 'deepsilver', 'iron', 'copper'].map((m) => metals.byId(m)?.summon)).toEqual(['stone_warden', 'stone_warden', 'deep_shade', undefined, undefined]);
     const creatures = registry.table<{ id: string; size: number; speed: number; temper: string; attacks: { type: string; damage: number; size: number }[]; naturalArmor: number; flags: Record<string, unknown>; glyph: string; fg: string }>('creatures');

@@ -94,23 +94,23 @@ describe('T-M0-06 content: every table loads', () => {
       wood_furnace: 1,
       smelter: 27,
       forge: 41,
-      kitchen: 9,
+      kitchen: 11,
       still: 4,
       tannery: 1,
       leatherworks: 14,
       loom: 3,
       clothier: 10,
       farmers_workshop: 5,
-      bowyer: 5,
-      alchemist: 12,
-      runeforge: 40,
+      bowyer: 6,
+      alchemist: 13,
+      runeforge: 45,
       kiln: 12,
       smokehouse: 2,
     };
     for (const [workshop, count] of Object.entries(expected)) {
       expect((byWorkshop.get(workshop) ?? []).length, workshop).toBe(count);
     }
-    expect(registry.table('recipes').size).toBe(267);
+    expect(registry.table('recipes').size).toBe(276);
   });
 
   it('the content hash is a stable hex string', () => {
@@ -220,8 +220,8 @@ describe('T-M0-06 content: generated recipes', () => {
 
   it('18 ores + 6 alloys + 1 melt = 25 generated recipes at the smelter; 2 per spell and 1 per enchantment at the runeforge, and the fletching at the bowyer', () => {
     expect(recipes.where('generated:smelter', (r) => r.generated === true && r.workshop === 'smelter').length).toBe(25);
-    expect(recipes.where('generated:bowyer', (r) => r.generated === true && r.workshop === 'bowyer').map((r) => r.id)).toEqual(['set_ammo_fletched']);
-    expect(recipes.where('generated', (r) => r.generated === true).length).toBe(64);
+    expect(recipes.where('generated:bowyer', (r) => r.generated === true && r.workshop === 'bowyer').map((r) => r.id)).toEqual(['set_ammo_fletched', 'set_ammo_fire_tipped']);
+    expect(recipes.where('generated', (r) => r.generated === true).length).toBe(70);
   });
 });
 

@@ -62,7 +62,8 @@ export interface BlastRequest {
   readonly shape: { readonly kind: 'cube' } | { readonly kind: 'slab' } | { readonly kind: 'face'; readonly face: TileIndex };
   /** Kegs: one keg a cube, two or three a great charge, four the cap. */
   readonly strength: number;
-  readonly cause: 'charge' | 'misfire' | 'hostile';
+  /** `fire`: stored or carried powder, or a charge, set off by fire or heat (`03` § Blasting, the hazards). */
+  readonly cause: 'charge' | 'misfire' | 'hostile' | 'fire';
   readonly byId: EntityId;
 }
 
