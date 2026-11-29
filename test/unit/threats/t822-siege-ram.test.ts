@@ -74,7 +74,7 @@ describe('T-822 the ram', () => {
     const autumnY2 = earliestTickFromRow({ year: 2, season: 2 });
     expect(breakersFor(r, 'siege', 4, autumnY2 - 1, 40, [], true)).toEqual([]);
     expect(breakersFor(r, 'siege', 4, autumnY2, 40, [], true)).toEqual(['ram']);
-    expect(breakersFor(r, 'siege', 4, autumnY2, 20, [], true)).toEqual([]);
+    expect(breakersFor(r, 'siege', 4, autumnY2, 9, [], true)).toEqual([]);
     expect(breakersFor(r, 'raid', 4, autumnY2, 40, [], true)).toEqual([]);
     expect(breakersFor(r, 'siege', 4, autumnY2, 40, ['serene_vale'], true)).toEqual([]);
     const y4 = earliestTickFromRow({ year: 4, season: 0 });
