@@ -9,6 +9,7 @@
  * - `airlock`: an oak gate, then a second ring inside with an oak door, both locked.
  * - `cage`: the oak gate with an armed cage trap on the tile outside it.
  * - `dog`: the oak gate with a war dog posted two tiles inside it.
+ * - `soldier`: the oak gate with a squad of one dwarf posted on the tile inside it.
  * - `dwarf`: the oak gate with a dwarf at the hearth, six tiles in, in the dark.
  * - `candle`: as `dwarf`, with a lantern beside the gate inside, lighting it.
  *
@@ -34,7 +35,7 @@ import { makeSquad } from '../scenarios/wild-squad-arena';
 const RUN = process.env['T823_ARENA'] === '1';
 const OUT = process.env['T823_OUT'] ?? '.vite/t823-picklock-arena.jsonl';
 const N = Number(process.env['T823_N'] ?? 24);
-const KINDS = (process.env['T823_KINDS'] ?? 'oak,granite,iron,hatch,airlock,cage,dog,dwarf,candle').split(',');
+const KINDS = (process.env['T823_KINDS'] ?? 'oak,granite,iron,hatch,airlock,cage,dog,soldier,dwarf,candle').split(',');
 const Z = FLAT_TEST_SURFACE_Z;
 /** The longest a raid stays: its loiter and the most breaker work may add, with a day to spare. */
 const STAY = (LOITER_DAYS_RAID + BREAKER_HOLD_DAYS + 1) * TICKS_PER_DAY;
@@ -88,6 +89,10 @@ function trial(kind: string, seed: number): Trial {
       const dog = w.spawnTame('dog', w.index(24, 26, Z), { trained: 'war' });
       const squad = makeSquad(w, 'Kennel', [], false, w.index(24, 26, Z));
       w.game.world.applyCommand({ type: 'AssignAnimal', animalId: dog, squadId: squad });
+    }
+    if (kind === 'soldier') {
+      const at = w.index(24, 25, Z);
+      makeSquad(w, 'Gate', [w.spawnDwarf({ at })], false, at);
     }
     if (kind === 'dwarf' || kind === 'candle') w.spawnDwarf({ at: w.index(24, 30, Z) });
     if (kind === 'candle') w.build('lantern', w.index(23, 25, Z), 'iron');
