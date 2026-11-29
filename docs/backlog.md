@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-766 | [Lonely counts once: confirm the sweep's deaths and adopt](work/T-766-lonely-counts-once.md) | [T-763](archive/tasks/T-763-busy-first-week-misery.md) | — | open |
-| T-802 | [Peril grows with renown](work/T-802-peril-grows-with-renown.md) | [T-793](archive/tasks/T-793-late-game-idle.md) | — | open |
 | T-816 | [The sweep's player answers the builder's whims](work/T-816-sweep-answers-builder-whims.md) | [T-813](archive/tasks/T-813-builder-whims-without-deaths.md) | — | open |
 | T-818 | [the peril-0 smelter's open steel jobs lose their iron bar to the forge](work/T-818-peril0-steel-race.md) | [T-817](archive/tasks/T-817-three-years-main-alloy-steel.md) | — | open |
 | T-820 | [`year_one`'s "no dwarf dies" rests on one timeline](work/T-820-year-one-one-timeline.md) | [T-815](archive/tasks/T-815-balanced-spear-and-food.md) | — | open |
@@ -29,5 +28,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-832 | [Deep powder P4: the tomb, the drowned vault and the Hollow vault](work/T-832-vault-kinds.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-831 | open |
 | T-833 | [Deep powder P5: the burst rune and blasting oil](work/T-833-burst-rune-blasting-oil.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-829 | open |
 | T-834 | [Deep powder P6: the blast trap](work/T-834-blast-trap.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-830 | open |
+| T-835 | [The three-year script's fortress is wiped by its first peril-3 siege](work/T-835-siege-wipes-the-script.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | open |
+| T-836 | [Renown swings by a third within days](work/T-836-renown-swings-with-meals.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

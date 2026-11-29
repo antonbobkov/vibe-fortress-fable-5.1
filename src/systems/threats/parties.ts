@@ -283,6 +283,8 @@ export function spawnHostileMember(
 
 /**
  * Spawns a hostile party, emitting RaidArrived and scheduling member trickling over ARRIVAL_TICKS.
+ * The makeup (trollkin, hexers) reads the schedule peril (18 § Schedule peril); the gear tier reads
+ * the region's `peril`.
  */
 export function arriveParty(
   world: ThreatWorldLike,
@@ -296,6 +298,7 @@ export function arriveParty(
   renown: number,
   peril: number,
   isTwilightPass: boolean,
+  schedulePeril = peril,
   breakers: readonly string[] = [],
 ): { partyId: EntityId; pendingSpawns: PendingSpawnState[] } {
   const partyId = world.entities.create('party');
@@ -317,7 +320,7 @@ export function arriveParty(
     ...(breakers.length > 0 ? { breakers: breakers.slice() } : {}),
   });
 
-  const planned = calculatePartyComposition(kind, size, renown, peril, isTwilightPass, yearOf(currentTick), breakers);
+  const planned = calculatePartyComposition(kind, size, renown, schedulePeril, isTwilightPass, yearOf(currentTick), breakers);
   const tiles = findEdgeTiles(world.map, edge, planned.length);
 
   if (kind !== 'ambush') {

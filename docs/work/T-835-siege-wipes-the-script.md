@@ -1,0 +1,23 @@
+# T-835 — The three-year script's fortress is wiped by its first peril-3 siege
+
+**Source:** T-802 ([report](../../reports/audits/2026-11-28-peril-grows-with-renown.md), § Six years) · **Size:** M (a trace, then a script change or a balance call) · **Needs:** — · **Status:** open
+
+## Why
+
+On `playtest-1126-p2` the three-year script's fortress does not survive a peril-3 siege:
+
+- at peril 2 with T-802's rule, renown reaches 60 in Year 5, and the first siege (32 strong, with 6 trollkin and 2 hexers) comes in Year 6. The fortress goes from 80 to 0 living, with 80 dwarf deaths;
+- at peril 3 on master (`f1c62fc4`), a siege of 24 and the raids around it wipe it out in Year 5, with 43 deaths, from 43 living.
+
+On `three-years-p2-3` the same sieges cost 1 to 10 dwarves a year. The sweep plays three years and never meets these sieges at peril 2, so it does not see this.
+
+## What to do
+
+1. Trace the Year-6 siege on `playtest-1126-p2` at peril 2 (the T-802 probe: `test/scenarios/t802-probe.test.ts` on the branch `t802-tmp-probe-rule`, `-f suite=scenario -f scenario=t802a`, with `T802_TRACE=1` for the step and siege lines). Find how the siege gets in: trollkin breaking the gate (14 § Doors, `DOOR_BREAK_TICKS`), hexers, a door left open, or the alert. Find what the script does in answer (16 § Alerts, the squad).
+2. If the script lacks an answer a player would give (a second gate, a squad at the breach, traps on the approach), teach it one, as T-816 does for whims. If no reasonable answer exists, it is a balance finding for the owner: the trollkin formula, the siege row of peril 3, or T-802's step.
+3. Re-measure the six-year probe at peril 2 and peril 3.
+
+## Done
+
+- [ ] The trace and its finding recorded here.
+- [ ] The change, or the balance question put to the owner, with the six-year figures before and after.
