@@ -190,7 +190,7 @@
   {
     "id": "blasting_powder",
     "name": "blasting powder",
-    "class": "stone",
+    "class": "soil",
     "value": 4,
     "density": 90,
     "hardness": 100,
@@ -1261,7 +1261,7 @@
   {
     "id": "nitre",
     "name": "nitre",
-    "class": "stone",
+    "class": "soil",
     "value": 2,
     "density": 90,
     "hardness": 100,
