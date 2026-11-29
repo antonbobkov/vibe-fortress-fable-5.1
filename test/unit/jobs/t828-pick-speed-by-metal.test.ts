@@ -7,7 +7,12 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
 import { C } from '@core/components';
+import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
+import { RngStream, seedFor } from '@core/rng';
+import { contentRegistry } from '@content/loader';
+import { IMMIGRANT_TOOL_METAL } from '@systems/immigration/constants';
+import { guaranteedSize, planWave } from '@systems/immigration/waves';
 import type { EntityId } from '@core/types';
 import { IRON_TOOL_PERMILLE, toolPermilleOf } from '@systems/jobs';
 import { toolPaceLine } from '@ui/panels/look';
@@ -88,5 +93,30 @@ describe('T-828 a pick or an axe works at its metal\'s pace', () => {
     expect(line('pick', 'iron')).toBeNull();
     expect(line('axe', 'steel')).toBe('Chops 15% faster than an iron axe.');
     expect(line('helm', 'copper')).toBeNull();
+  });
+});
+
+describe('T-828 an immigrant brings an iron pick or axe', () => {
+  it('a miner or woodcutter arriving while the fortress is short of the tool carries an iron one (IMMIGRANT_TOOL_METAL)', () => {
+    const registry = contentRegistry();
+    let seed = '';
+    for (let n = 1; n <= 300 && seed === ''; n += 1) {
+      const candidate = `t828-tool-${n}`;
+      const rng = new RngStream(seedFor(candidate, '21'));
+      const size = guaranteedSize(rng, 80);
+      if (planWave(registry, rng, size, new Set(), new Set()).some((m) => m.profession === 'miner' || m.profession === 'woodcutter_carpenter')) seed = candidate;
+    }
+    expect(seed).not.toBe('');
+    const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', startTick: 28 * TICKS_PER_DAY - 2 });
+    for (let n = 0; n < 7; n += 1) w.spawnDwarf();
+    w.until((world) => world.events('ImmigrantsArrived').length > 0, 200);
+    w.step(12 * 20);
+    const ent = w.game.world.entities;
+    const items = w.game.registry.table<{ id: string }>('items');
+    const tools = ent.with(C.Item).filter((id) => ['pick', 'axe'].includes(items.byIndex(ent.get(id, C.Item)!.type)?.id ?? ''));
+    expect(tools.length, 'an immigrant brought a pick or an axe').toBeGreaterThan(0);
+    expect(IMMIGRANT_TOOL_METAL).toBe('iron');
+    const iron = w.game.registry.table('materials').index(IMMIGRANT_TOOL_METAL);
+    for (const id of tools) expect(ent.get(id, C.Item)!.material).toBe(iron);
   });
 });
