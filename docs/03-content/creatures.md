@@ -135,6 +135,8 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 
+The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, and when one falls the other drops it, leaving a log of oak.
+
 ## Summons (owned by 25)
 
 What a runecaster's Call brings ([25-runecraft.md](../02-systems/25-runecraft.md) § Summons). A summon is called war-trained, which adds 50% to its attacks and 1 to its armor, so the rows hold the lower numbers. `summoned` in the flags column marks a summoned species: it leaves no corpse, is never butchered, named, assigned or trained, gives no grief, and fades. `turns` marks the species that may come through the call turned. Every number is *unmeasured*.
