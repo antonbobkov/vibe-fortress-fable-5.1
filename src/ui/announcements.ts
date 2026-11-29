@@ -290,8 +290,10 @@ export class AnnouncementLog {
       out['with'] = withWords(this.strings, String(e['kind'] ?? ''), Array.isArray(e['breakers']) ? (e['breakers'] as string[]) : []);
     }
     // 18 § Siege breakers: a broken door or wall by its side of the hearth and its material ("north door (granite)").
-    if ((event.type === 'DoorBroken' || event.type === 'WallBroken') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
-      out['face'] = faceWords(this.strings, this.registry, readers, e['tile'], event.type === 'WallBroken' ? 'wall' : 'door', String(e['material'] ?? ''));
+    if (event.type === 'DoorBroken' || event.type === 'WallBroken') {
+      const kind = event.type === 'WallBroken' ? 'wall' : 'door';
+      out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
+        : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {

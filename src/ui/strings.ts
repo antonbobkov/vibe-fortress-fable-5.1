@@ -670,6 +670,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.breaker.with': ', with {list}',
   'ui.breaker.face_door': '{side} door',
   'ui.breaker.face_wall': '{side} wall',
+  'ui.breaker.face_door_unplaced': 'door',
+  'ui.breaker.face_wall_unplaced': 'wall',
   'ui.breaker.face_of': '{face} ({material})',
   'ui.threats.makeup': '  {list}',
   'ui.threats.band_few': 'a few {civ}',

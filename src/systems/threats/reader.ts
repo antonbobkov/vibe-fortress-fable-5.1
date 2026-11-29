@@ -123,7 +123,7 @@ export function makeThreatsReader(
     emergenceBase: () => getEmergenceBase?.() ?? -1,
     coming: () => (getPendingArrivals?.() ?? [])
       .filter((a) => a.warningEmitted)
-      .map((a) => ({ kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.size), edge: a.edge, arrivalTick: a.arrivalTick, breakers: a.breakers ?? [] }))
+      .map((a) => ({ kind: a.kind, civ: a.civ, sizeBand: sizeBandOf(a.size), edge: a.edge, arrivalTick: a.arrivalTick, ...(a.breakers !== undefined && a.breakers.length > 0 ? { breakers: a.breakers } : {}) }))
       .sort((a, b) => a.arrivalTick - b.arrivalTick),
   };
 }

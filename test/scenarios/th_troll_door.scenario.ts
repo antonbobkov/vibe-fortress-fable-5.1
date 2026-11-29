@@ -1,13 +1,13 @@
 /**
  * `th_troll_door` of `04-implementation/acceptance-tests.md` § 18 Threats:
- * "trollkin at a locked door | DoorBroken after DOOR_BREAK_TICKS"
+ * "trollkin at a locked door | DoorBroken after its material's break time"
  */
 
 import { expect } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
-import { DOOR_BREAK_TICKS } from '@systems/buildings/constants';
+import { DOOR_BREAK_TICKS_STONE } from '@systems/buildings/constants';
 import { spawnHostileMember } from '@systems/threats';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { Scenario } from './runner';
@@ -84,9 +84,9 @@ const scenario: Scenario = {
     w.step(1);
     expect(w.events('DoorBreakAttempt').length).toBeGreaterThan(0);
 
-    // 2. Step until DOOR_BREAK_TICKS has elapsed
-    // At tick 600, DoorBroken is emitted and the door building is removed
-    w.until((world) => world.events('DoorBroken').some((e) => e['id'] === doorBuildingId), DOOR_BREAK_TICKS + 10);
+    // 2. Step until DOOR_BREAK_TICKS_STONE has elapsed (a granite door, T-822)
+    // At tick 1200, DoorBroken is emitted and the door building is removed
+    w.until((world) => world.events('DoorBroken').some((e) => e['id'] === doorBuildingId), DOOR_BREAK_TICKS_STONE + 10);
 
     const doorBroken = w.events('DoorBroken').find((e) => e['id'] === doorBuildingId);
     expect(doorBroken).toBeDefined();
