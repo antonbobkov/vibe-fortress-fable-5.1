@@ -36,12 +36,15 @@ The owner asked for a way for dwarves to make powder and explosives, with the sa
 - **The keg's barrel.** "5 powder and 1 barrel" would take a barrel of ale; a recipe input "(empty)" now takes a container of its kind that holds nothing and uses it up.
 - **No pick to pack.** `pack_charge` is mining work with no tool, so a miner without a pick (one whose pick another took) still packs.
 - **The tool.** `[S-k]` in the designate panel (Shift, as setting a fire is), pressed again for one more keg up to four; one charge a box, on its first corner; `Kegs [-] n [+]  clears w×w×h`; the map shows the cube and the zone's ring under the pointer before the click. A packed charge has no glyph on the map yet (T-NEW below).
+- **Nitre and blasting powder are of class `soil`, not `stone`.** The first paired sweep (bf90828b against 4514d7af) moved 17 of 80 timelines; a trace sweep at shift 0 with no brimstone placed moved the same 5 by the same figures, so it was not the rock: the caravans' craft goods draw their material from every material of class `stone`, and the two new stone materials changed those draws (a nitre figurine). As `soil`, a loose earth, they are in no caravan pool.
 - **Content and names as the design gives them**, with materials `nitre` and `blasting_powder`, items `nitre`, `powder` ("blasting powder") and `powder_keg` (δ), the colour `brimstone_yellow`, and the job `pack_charge` (xp 12).
 
 ## Measured
 
 - Arena (`test/perf/t829_blast_arena.test.ts`, 24 trials a variant; [report](../../reports/audits/2026-11-28-t829-blast-arena.md)).
-- Paired sweep and instrument: see the report and the commit's `Gates:`.
+- Paired sweep against master `4514d7af` (run 46206157769): run 46231579553 at `47f712f1`, **0 of 80 timelines moved**, paired deaths 0, living 0, `pass`. The first sweep (17 of 80 moved) and its trace are in the report.
+- Annual instrument: run 46231581791, pooled median 13, worst 9.75, living 155.38, `pass`.
+- Arena: misfires 3, 2 and 2 of 24 at mining skill 0, 5 and 10; 5 of 24 for a great charge at skill 0; no dwarf in a fuse zone at a lighting in 120 trials; cubes of 27, 75 and 245 tiles; the yield at half the stone.
 
 ## Follow-ups (T-NEW)
 
