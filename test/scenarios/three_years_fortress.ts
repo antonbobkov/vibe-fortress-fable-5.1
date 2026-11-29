@@ -275,8 +275,6 @@ export interface FortressState {
    */
   innerDoorIds?: number[];
   innerRingAsked?: number;
-  /** T-823: the day the journal last noted the gate's doors. */
-  gateNotedDay?: number;
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
   siegeWarned?: boolean;
   squadId: number;
@@ -1870,64 +1868,18 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
   }
 }
 
-/**
- * T-822: the metal a gate door is forged of, against a siege's ram (two bars a door). T-823: or
- * whichever of the others the fortress has the bars for, since any metal door is barred to a
- * picklock and takes the ram two days: on the probe of `three-years-p2-5` (shift 100) the forge
- * was ordered iron doors on day 169 with no iron bar and five of steel, and the gate stood of
- * stone when the picklock came on day 225.
- */
+/** T-822: the metal a gate door is forged of, against a siege's ram (two bars a door). */
 const GATE_METAL = 'iron';
-const GATE_METALS: readonly string[] = [GATE_METAL, 'steel', 'bronze', 'copper'];
-
-/** T-823: the gate's metal to order: of GATE_METALS, the one with the most bars to hand (two at least), iron first; iron with none. */
-function gateMetal(w: TestWorld): string {
-  const items = w.readers.of<ItemsReader>('13');
-  const registry = w.game.registry;
-  const bar = registry.table('items').index('bar');
-  let best = GATE_METAL, most = 1;
-  for (const metal of GATE_METALS) {
-    const n = items.countAvailable({ type: bar, materialId: registry.table('materials').index(metal) });
-    if (n > most) { best = metal; most = n; }
-  }
-  return best;
-}
-
-/**
- * T-823: the metal doors the fortress holds that no built door hangs, a planned door's among them.
- * The gate's waiting door claims its metal door as it is placed, so the available count of T-822's
- * check drops to none while the door is on its way: on the first branch sweep the second gate door
- * of every swap was so cancelled and put up of stone (`three-years-p4-4`, shift 0: four stone gate
- * doors picked after the swap, 32 dead).
- */
-function metalDoorsToHand(w: TestWorld): number {
-  const ent = w.game.world.entities;
-  const registry = w.game.registry;
-  const door = registry.table('items').index('door');
-  const hung = new Set(w.readers.of<BuildingsReader>('14').byTag('door').map((id) => w.readers.of<BuildingsReader>('14').get(id))
-    .filter((b) => b?.state === 'built').map((b) => b!.itemId));
-  let n = 0;
-  for (const id of ent.with(C.Item)) {
-    const it = ent.get(id, C.Item)!;
-    if (it.type === door && gateMetalIndex(w, it.material) && !hung.has(id) && (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) === 0) n += 1;
-  }
-  return n;
-}
-
-/** T-823: a material index is one of the gate's metals. */
-function gateMetalIndex(w: TestWorld, material: unknown): boolean {
-  return typeof material === 'number' && GATE_METALS.some((m) => w.game.registry.table('materials').index(m) === material);
-}
 /** T-822: the days before sieges can first come that the forge makes the metal gate doors. */
 const METAL_GATE_LEAD_DAYS = 28;
 
-/** T-822: an iron door to hand for the gate (T-823: or one of the other gate metals), else 0 (any door). */
+/** T-822: an iron door to hand for the gate, else 0 (any door). */
 function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
   if (state.economy.phases.has('metal gate') !== true) return 0;
   const items = w.readers.of<ItemsReader>('13');
   const registry = w.game.registry;
-  const door = registry.table('items').index('door');
-  return GATE_METALS.find((m) => items.countAvailable({ type: door, materialId: registry.table('materials').index(m) }) > 0) ?? 0;
+  const metal = items.countAvailable({ type: registry.table('items').index('door'), materialId: registry.table('materials').index(GATE_METAL) });
+  return metal > 0 ? GATE_METAL : 0;
 }
 
 /**
@@ -1941,8 +1893,7 @@ function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
  * for a raid, a tile from both gate doors, and behind the second line for a siege, so a soldier
  * hears a lock being picked and the picklock runs; the war dogs at the watch's posts bark at one;
  * and a door picked all the same is locked again by the mode upkeep below (step 2 and
- * `keepInnerLine`), as a player who reads "The north door has been picked!" locks it again. The
- * metal gate is forged of whichever metal the fortress has the bars for, which no picklock opens.
+ * `keepInnerLine`), as a player who reads "The north door has been picked!" locks it again.
  */
 function keepMetalGate(w: TestWorld, state: FortressState): void {
   const { phases } = state.economy;
@@ -1955,53 +1906,37 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
     if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
     phases.add('metal gate');
-    // T-823: the journal says when the metal gate was ordered, and of what.
-    note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, metal: gateMetal(w) });
-    if (command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: gateMetal(w), priority: KIT_FIRST } }).ok) {
+    // T-823: the journal says when the metal gate was ordered.
+    note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
+    if (command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } }).ok) {
       const at = (w.game.world.entities.get(forge, C.Workshop)?.orders.length ?? 1) - 1;
       if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: forge, index: at, to: 0 });
     }
     return;
   }
   const metalDoors = gateDoorMaterial(w, state) !== 0;
-  // T-823: once a day, the journal says what the gate is made of (`three_years_gate`).
-  const today = Math.floor(w.tick / TICKS_PER_DAY) + 1;
-  if (state.gateNotedDay !== today) {
-    state.gateNotedDay = today;
-    const mats = w.game.registry.table<{ id: string }>('materials');
-    note('three_years_gate', { day: today, doors: [state.gateDoorId, state.gateDoorId2].map((id) => { const b = buildings.get(id); return b === undefined ? 'none' : `${b.state}:${mats.byIndex(Number(b.state === 'built' ? b.material : b.settings['materialChoice']))?.id ?? '?'}`; }),
-      toHand: metalDoorsToHand(w), available: metalDoors,
-      down: [state.gateDoorId, state.gateDoorId2].map((id) => { const j = w.readers.of<JobsReader>('11').byKey(`deconstruct:${id}`); return j === undefined ? '-' : `${j.state}${j.blockedReason !== undefined ? ':' + String(j.blockedReason) : ''}`; }) });
-  }
   // A gate door waiting for an iron door that is not to be had (a broken one the Gloam carried off
   // as loot) is put up of whatever door there is instead, and the forge makes two more.
   for (const id of [state.gateDoorId, state.gateDoorId2]) {
     const b = id === 0 ? undefined : buildings.get(id);
-    if (b?.state === 'planned' && gateMetalIndex(w, b.settings['materialChoice']) && !metalDoors && metalDoorsToHand(w) === 0) {
+    if (b?.state === 'planned' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors) {
       command(w, { type: 'CancelBuilding', buildingId: id });
       const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
       const doorRecipe = w.game.registry.table('recipes').index('forge_door');
       if (forge !== 0 && !orders.some((o) => o.recipe === doorRecipe)) {
-        command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: gateMetal(w), priority: KIT_FIRST } });
+        command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
       }
     }
   }
   if (w.game.world.fortress.alert !== 'calm' || !metalDoors) return;
   const ent = w.game.world.entities;
   if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
+  const metal = w.game.registry.table('materials').index(GATE_METAL);
   const doors = [state.gateDoorId, state.gateDoorId2];
-  // T-823: a door taken down whose job is gone while it still stands is taken down again; a mark
-  // kept for good would leave the gate's other door unswapped. (A job that stays open and unclaimed
-  // is not answered: T-NEW-stalled-gate-swap.)
-  for (const id of doors) {
-    if (phases.has(`gate down ${id}`) && buildings.get(id)?.state === 'built' && w.readers.of<JobsReader>('11').byKey(`deconstruct:${id}`) === undefined) {
-      phases.delete(`gate down ${id}`);
-    }
-  }
   // One door at a time, while the other stands, so the gate is never open on both sides.
   if (!doors.every((id) => id !== 0 && buildings.get(id)?.state === 'built') || doors.some((id) => phases.has(`gate down ${id}`))) return;
   for (const id of doors) {
-    if (gateMetalIndex(w, buildings.get(id)?.material)) continue;
+    if (buildings.get(id)?.material === metal) continue;
     if (command(w, { type: 'DeconstructBuilding', buildingId: id }).ok) {
       phases.add(`gate down ${id}`);
       note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: id });
