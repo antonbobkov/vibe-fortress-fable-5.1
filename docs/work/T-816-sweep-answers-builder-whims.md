@@ -46,10 +46,28 @@ Eight shifts (0 to 350), twenty seeds, one run of 160 jobs each. The base is mas
 - The Thane is pleased more often than on master (63% of seasons against 51%), and drew the builder's rows evenly (statue 291, fine table and chair 237, grander hall 187, superior 135, engraved bedroom 123, against spirits 257 and fine meals 239).
 - Shifts 0 to 150 alone, as the sweep verdict pools them: (b) 1108.5 living and 132.5 deaths, on the verdict's bound (≤ 132.5); master 1115 and 121.
 - The defence seeds pass (run 46153383525): 5.75 of 8 raids turned back, a soldier killed in 5.63 of 8, 3.73 dwarf deaths a seed.
+- **`npm run sweep:compare -- 46153180738 46153381069`** (T-819): verdict **trace**. Deaths +7.88 (± 10.5, 0.75 noises), living +4 (± 23.3); deaths rose in 59 seed-shifts and fell in 42, 1.69 noises, so the movers were traced before adopting.
+
+### The trace
+
+The four largest rises and the one steady signal (peril 0: +0.88 ± 0.4, every rise on one seed) were replayed locally on both sides with T-813's probe (`test/perf/t813_whim_trace_probe.test.ts`; each seed's death, what the dwarf was doing when first wounded, and by whom). Every replay matched its sweep figures.
+
+| Seed, shift | Deaths (a → b) | Play parts | What killed the extra dwarves |
+|---|---|---|---|
+| `p4-2` 350 | 4 → 41 | day 58 (spirits against fine table and chair) | lone creatures from day 267 (one killed 14 soldiers on duty on days 267 to 279), an ambush on day 318 |
+| `p4-3` 100 | 12 → 35 | day 86 (fine meals against a grander hall) | an ambush on day 181 (9, fleeing and on duty), a raid on day 306 (20, fleeing, drinking, on duty) |
+| `p4-5` 350 | 7 → 23 | day 58 (fine meals against a grander hall) | an ambush on day 182 (8) and a raid on day 186 (9) |
+| `p0-6` 50, 200 | 0 → 2, 0 → 2 | day 30 (the first draw) | a giant cave spider on the cavern level (z 21), killing soldiers sent on duty against it |
+
+- **No victim was doing anything for the Thane**: none was engraving, smoothing, building or hauling a statue or a table. They were fleeing, on duty, or eating, drinking or sleeping, as master's victims are (T-813).
+- **The timelines part at the first draw that differs**, one look of the script after it (days 30 to 86): the new rows and the no-repeat rule change which whim is drawn, so every later roll falls differently. The deaths come months later, in fights whose outcomes differ. On other seed-shifts it falls the other way: `p4-1` 250 lost 44 fewer, `p2-5` 250 22 fewer, `p4-2` 150 18 fewer.
+- **The rows bring no extra threats**: raids are unchanged (−0.03 a run, t −0.44), and so are immigrants (+0.58, t 0.59) and year-3 wealth (−294, t −0.19). Statues and fine furniture do not raise the fortress's wealth enough to draw more.
+- **`p0-6`**: on both sides the dwarves found between z 19 and z 23 are the same kind (miners digging the drifts, crafters, depot haulers, about 280 looks of three years each). No whim work goes down there. Which drift a miner digs when the spider comes up follows the timeline; on (a) the squad met it on one shift of eight, on (b) on five.
+- No script choice carries the excess, so nothing in the script is changed and the sweep is not run again.
 
 ## Decision
 
-**Adopted.** The paired deaths are within 8 (+7.88, well inside the pair's noise) and the defence seeds pass, so the five builder's rows, the `tier` and `engraved` kinds and the no-repeat rule are in the game, with T-806's spec text from `cda2cbc5`. With a player who answers them, the rows cost no lives that the timelines' parting does not explain, and the Thane is met more often. The kept drink stays out ("The Thane's deepfire is drunk" is a keep). Branch `t806-t807-wip` is deleted.
+**Adopted.** The paired deaths are within 8 (+7.88, 0.75 noises), the rise count's 1.69 noises was traced to timelines parting (§ The trace), and the defence seeds pass, so the five builder's rows, the `tier` and `engraved` kinds and the no-repeat rule are in the game, with T-806's spec text from `cda2cbc5`. With a player who answers them, the rows cost no lives that the timelines' parting does not explain, and the Thane is met more often. The kept drink stays out ("The Thane's deepfire is drunk" is a keep). Branch `t806-t807-wip` is deleted.
 
 ## Done
 
