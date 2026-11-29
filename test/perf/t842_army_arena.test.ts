@@ -6,9 +6,10 @@
  *
  * The fortress: a yard closed by a ring of rock on the flat test map, the hearth in it, ten civilians
  * standing for the rest of the fortress, and a gatehouse: a corridor three wide and four deep let into
- * the ring's north side, its iron gate locked at the inner end, its side walls arrow slits
- * (fortifications) with yard behind them. Ten iron bars lie outside the mouth, the stock a raid loots.
- * The party comes from the north edge, all at once.
+ * the ring's north side, its iron gate locked at the inner end, with arrow slits (fortifications) on
+ * either side and yard behind them: across a ditch one tile wide from the corridor (`T842_GATEHOUSE`
+ * `gallery`, the default), or in the corridor's own side walls (`slits`). Ten iron bars lie outside
+ * the mouth, the stock a raid loots. The party comes from the north edge, all at once.
  *
  * Armies (`T842_ARMIES`), 15 to 20% of 80 dwarves at most:
  * - `none`: the locked gate alone;
@@ -16,10 +17,17 @@
  * - `iron12`, `steel12`: twelve soldiers (15%) in two squads of six, Proficient (10, a year of drill,
  *   16 § Training) in the weapon, shield, dodge and armour, with axe, shield, helm, mail shirt and
  *   greaves of the metal;
- * - `steel12+marks`: the same and four Proficient marksdwarves in steel with steel crossbows and 40
- *   steel bolts each, one a squad, each behind a slit of the gatehouse (16, 20%).
+ * - `steel16`: sixteen such soldiers (20%);
+ * - `steel12+marks`, `iron12+marks`: twelve and four Proficient marksdwarves in helm, mail shirt and
+ *   greaves with crossbows and 40 bolts each, all of the metal, one a squad, each behind a slit of the
+ *   gatehouse (16, 20%); `steel10+6marks`: ten and six.
  * A suffix `@<skill>` sets the trained skill (`steel12@14`). Every melee squad is stationed at the
  * gatehouse mouth (`T842_POST=gate` stations it in the yard behind the gate instead).
+ *
+ * A row counts the party's end (`outcome`) and whether it broke on its morale or its losses before its
+ * loiter time was out (`broken`, with or without loot), the units of loot carried off, the dwarves dead
+ * a day after with no medic (and how many died after the party broke), raiders killed, the gate and
+ * the ram. `T842_TRACE=1` prints a line every 400 ticks and one for each death.
  *
  * Needs (hunger, thirst, rest) are held at zero: the arena measures the fight, not the larder. A trial
  * ends a day after the party is gone, or after 14 days. One JSON row a trial goes to `T842_OUT`
