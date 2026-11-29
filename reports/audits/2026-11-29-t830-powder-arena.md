@@ -11,7 +11,7 @@
 - **Brimstone salve.** A serious burn that no bandage covers, with a medic, cloth and no bucket to clean it, over 12 days: dressed without salve **20 of 24** were infected and **7** died; dressed with salve **12 of 24** and **2**. An infected cut cleaned with brightleaf was cured in **3.1 days** (20 of 24; 4 died first), with salve in **1.6** (23 of 24; 1 died).
 - **Fire arrows.** One fire bolt from a crossbow at a raider on a wooden floor: **23 of 24** hit, the floor caught in about two fires a trial (the hit's and the misses'), and **17** raiders took burns. On a stone floor, **0** fires and **0** burns. Plain bolts on wood: **0** fires.
 - **Brimstone Emberbolt.** An iron staff's six bolts at a goblin in a cell did **27.6** damage with brimstone against **45.5** with garnet (0.61, the two thirds of the rows' 12 against 18), at the same hit count (2.1 against 2.2).
-- **The three-year sweep and the instrument:** see § The sweep.
+- **The three-year sweep does not move: 0 of 80 timelines**, and the instrument passes with T-829's row. See § The sweep.
 
 ## What was run
 
@@ -30,4 +30,7 @@
 
 ## The sweep
 
-The three-year script makes no powder, nitre, salve or fire arrows, so the sweep is a no-change check, paired with a base sweep at master `0d01ece6` by T-819's rule. The figures are filled in by the commit that closes the task.
+The three-year script makes no powder, nitre, salve or fire arrows, so the sweep is a no-change check, paired with a base sweep at master `0d01ece6` by T-819's rule.
+
+- **Paired sweep:** base run 46243608083 at `0d01ece6`, change run 46247743763 at `945ef275` (the code; the later commits change tests and documents only): **0 of 80 timelines moved**, every seed-shift's deaths equal, deaths 132.5 → 132.5 and living 1,108.5 → 1,108.5 pooled, paired verdict **pass**.
+- **Annual instrument:** run 46247746461 at `945ef275`: pooled median 13, worst 9.75, second-worst 11.38, living 155.38, wildlife-free 9.63, no extinctions, starved years or need deaths; verdict **pass** (the same row as T-829's).

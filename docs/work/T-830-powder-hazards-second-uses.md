@@ -37,3 +37,13 @@ The same drawbacks as the Gloam's kegs, and reasons to make nitre and brimstone 
 - **Fire arrows are a setting, 25 at a time.** The bowyer's fire ammunition is the enchantment row `fire_tipped` (stone brimstone, no vials, workshop `bowyer`, `extra_damage` 3 ember and `ignite` at 100%), so it reuses the settings' machinery: 25 bolts or arrows and one brimstone, not the design's 10. A hit sets the target's tile alight when it can burn (05's `burnableTile`), and a miss sets alight the ground it lands on (the new `igniteWhereItLands`, from 16's three miss paths); the burn wound is the ember extra hit. `Mishap` has a new kind, `fire_ammo`, with its own line. A fire-ammo hit on a creature that carries powder does not set it off unless its tile burns (then the powder rule does): left for T-826's crew.
 - **Brimstone as a fire stone.** A stone of class `ore` is set as 1 `ore` of it (`stoneInput`), so wands, staffs and settings take raw brimstone. Rows at about two thirds of garnet: `emberbolt_brimstone` (base 12 against 18), `ember_brimstone` (5 against 8), `ember_ammo_brimstone` (4 against 6) and `emberward_brimstone` (67% of a fire through against 50%), with garnet's vials. A generated recipe whose suffix an earlier row has names its stone ("Wand of embers (brimstone)").
 - **No old battlefield holds a brimstone wand.** Stage 10 drew a dead runecaster's stone among every spell row's stone; a new row would have changed that draw on every `old_battlefield` map. The draw now takes the gem stones only, the same list as before.
+
+## Measured
+
+- Arena (`test/perf/t830_powder_arena.test.ts`, 24 trials a variant; [report](../../reports/audits/2026-11-29-t830-powder-arena.md)): a powder stockpile 2 tiles from a kitchen went off 24 of 24 times (the kitchen gone, hauler and cook down), 3 tiles off 0; a keg beside magma 24 of 24 (130 °C), two tiles off 0 (70 °C); chains of 1, 3 and 10 kegs cleared 27, 75 and 245 tiles; water at a lit fuse drowned 23 of 23 charges; a salved burn was infected 12 of 24 times against 20 (deaths 2 against 7), and salve cured an infection in 1.6 days against brightleaf's 3.1; a fire bolt on a wooden floor burned 17 of 24 targets and lit about two fires a shot, on stone none; brimstone's Emberbolt did 0.61 of garnet's damage.
+- Paired sweep against `0d01ece6` (run 46243608083): run 46247743763 at `945ef275`, **0 of 80 timelines moved**, paired deaths 0, living 0, `pass`.
+- Annual instrument: run 46247746461, pooled median 13, worst 9.75, living 155.38, `pass`.
+
+## Follow-ups (T-NEW)
+
+- [T-NEW: a fire hit sets off the powder its target carries](T-NEW-fire-hit-sets-off-carried-powder.md)
