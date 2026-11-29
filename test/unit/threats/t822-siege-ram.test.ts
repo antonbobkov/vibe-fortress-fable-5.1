@@ -80,8 +80,8 @@ describe('T-822 the ram', () => {
     const y4 = earliestTickFromRow({ year: 4, season: 0 });
     expect(breakersFor(r, 'raid', 2, y4, 40, [], false)).toEqual(['ram']);
     expect(breakersFor(r, 'raid', 2, y4 - 1, 40, [], false)).toEqual([]);
-    // Above renown 60 the peril above's column: peril 2 reads peril 3's, year 3.
-    expect(breakersFor(r, 'raid', 2, earliestTickFromRow({ year: 3, season: 0 }), 61, [], false)).toEqual(['ram']);
+    // The schedule peril's column: a peril-2 region stepped to 3 reads year 3.
+    expect(breakersFor(r, 'raid', 3, earliestTickFromRow({ year: 3, season: 0 }), 40, [], false)).toEqual(['ram']);
   });
 
   it('two of a siege\'s trollkin carry the ram; a raid brings the pair on top', () => {

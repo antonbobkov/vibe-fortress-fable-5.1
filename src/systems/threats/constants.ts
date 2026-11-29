@@ -79,8 +79,6 @@ export const RESTLESS_PER_NIGHT_MIN = 2;
 export const RESTLESS_PER_NIGHT_MAX = 8;
 /** 18 § Siege breakers: breaker work that makes progress holds a loiter clock for at most this many days more (T-822). */
 export const BREAKER_HOLD_DAYS = 3;
-/** 18 § Siege breakers: a fortress above this renown reads a breaker row's column of the peril above (as T-802). */
-export const BREAKER_RENOWN_STEP = 60;
 /** 18 § Siege breakers: a breaker that found no face it can reach looks again after this many ticks. */
 export const BREACH_REPLAN_TICKS = 600;
 /** 18 § Siege breakers: the most tiles a breaker's search for a face visits (from the goal outward). */

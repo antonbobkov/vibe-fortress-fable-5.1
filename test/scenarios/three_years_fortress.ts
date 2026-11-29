@@ -25,6 +25,7 @@ import type { CombatReader, SquadWithId } from '@systems/combat/reader';
 import { getSkill, weaponOf as wieldedWeapon } from '@systems/combat/melee';
 import { findAmmoForShooter } from '@systems/combat/ranged';
 import type { ItemsReader } from '@systems/items';
+import type { ThreatsReader } from '@systems/threats';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { AnimalsReader } from '@systems/animals';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -1850,10 +1851,64 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
   }
 }
 
+/** T-822: the metal a gate door is forged of, against a siege's ram (two bars a door). */
+const GATE_METAL = 'iron';
+/** T-822: the days before sieges can first come that the forge makes the metal gate doors. */
+const METAL_GATE_LEAD_DAYS = 28;
+
+/** T-822: an iron door to hand for the gate, else 0 (any door). */
+function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
+  if (state.economy.phases.has('metal gate') !== true) return 0;
+  const items = w.readers.of<ItemsReader>('13');
+  const registry = w.game.registry;
+  const metal = items.countAvailable({ type: registry.table('items').index('door'), materialId: registry.table('materials').index(GATE_METAL) });
+  return metal > 0 ? GATE_METAL : 0;
+}
+
+/**
+ * T-822: a player who sees sieges on the schedule (the Threats panel's Sieges row) and has read that
+ * the Gloam bring a ram forges the gate's two doors of metal, which the ram takes two days to break
+ * where a stone door takes one, a season ahead of the first siege; and while no threat is on the map
+ * and the alert is Calm, takes down a gate door that is not metal once an iron door is to hand, so
+ * that the gate is put up again of iron (`checkFortressDefense` places it again). The second line
+ * below (`keepInnerLine`) stays of stone: the ram's trollkin cannot come down the stair to it.
+ */
+function keepMetalGate(w: TestWorld, state: FortressState): void {
+  const { phases } = state.economy;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const forge = state.placedIds['forge'] ?? 0;
+  if (!phases.has('metal gate')) {
+    const preview = w.readers.of<ThreatsReader>('18').schedulePreview()['siege'];
+    if (preview === null || preview === undefined || forge === 0 || buildings.get(forge)?.state !== 'built') return;
+    const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
+    const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
+    if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
+    phases.add('metal gate');
+    if (command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } }).ok) {
+      const at = (w.game.world.entities.get(forge, C.Workshop)?.orders.length ?? 1) - 1;
+      if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: forge, index: at, to: 0 });
+    }
+    return;
+  }
+  if (w.game.world.fortress.alert !== 'calm' || gateDoorMaterial(w, state) === 0) return;
+  const ent = w.game.world.entities;
+  if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
+  const metal = w.game.registry.table('materials').index(GATE_METAL);
+  const doors = [state.gateDoorId, state.gateDoorId2];
+  // One door at a time, while the other stands, so the gate is never open on both sides.
+  if (!doors.every((id) => id !== 0 && buildings.get(id)?.state === 'built') || doors.some((id) => phases.has(`gate down ${id}`))) return;
+  for (const id of doors) {
+    if (buildings.get(id)?.material === metal) continue;
+    if (command(w, { type: 'DeconstructBuilding', buildingId: id }).ok) phases.add(`gate down ${id}`);
+    return;
+  }
+}
+
 export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   const { cx, cy } = state;
   const buildings = w.readers.of<BuildingsReader>('14');
   const bSystem = w.game.world.scheduler.byId('14') as BuildingsSystem;
+  keepMetalGate(w, state);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
   if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) state.gateDoorPlaced = false;
@@ -1877,7 +1932,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         buildingType: 'door',
         origin: doorTile,
         orientation: 0,
-        materialChoice: 0,
+        materialChoice: gateDoorMaterial(w, state),
         priority: BUILD,
       });
       if (rDoor.ok) {
@@ -1899,7 +1954,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         buildingType: 'door',
         origin: doorTile2,
         orientation: 0,
-        materialChoice: 0,
+        materialChoice: gateDoorMaterial(w, state),
         priority: BUILD,
       });
       if (rDoor2.ok) {

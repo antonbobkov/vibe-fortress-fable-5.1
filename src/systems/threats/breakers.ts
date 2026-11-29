@@ -14,7 +14,7 @@ import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import { RAM_BREAKS } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { chebyshevDist, hearthGoalTarget, positionOf } from './ai';
-import { ARRIVAL_TICKS, BREACH_REPLAN_TICKS, BREACH_SEARCH_LIMIT, BREAKER_HOLD_DAYS, BREAKER_RENOWN_STEP } from './constants';
+import { ARRIVAL_TICKS, BREACH_REPLAN_TICKS, BREACH_SEARCH_LIMIT, BREAKER_HOLD_DAYS } from './constants';
 import { earliestTickFromRow } from './schedule';
 
 /** A `siegeBreakers` row (`threat-schedules.md` § Siege breakers). */
@@ -34,15 +34,16 @@ const RAM_LOG = { item: 'log', material: 'oak' } as const;
 
 /**
  * The breaker roles that join a party of `kind` warned of (or arriving) at `tick`: those whose
- * row's first season for the peril has come and whose renown floor the fortress has reached. A
- * fortress above `BREAKER_RENOWN_STEP` reads the column of the peril above; `serene_vale` never
- * sees breakers; a role that comes with a raid comes only where the peril has no sieges.
+ * row's first season for the schedule peril (18 § Schedule peril: the region's peril and the steps
+ * renown has taken it, as trollkin and hexers read it) has come and whose renown floor the fortress
+ * has reached. `serene_vale` never sees breakers; a role that comes with a raid comes only while
+ * the schedule brings no sieges (`sieges`).
  */
-export function breakersFor(registry: Registry, kind: string, peril: number, tick: number, renown: number,
+export function breakersFor(registry: Registry, kind: string, schedulePeril: number, tick: number, renown: number,
   traits: readonly string[], sieges: boolean): string[] {
   if (traits.includes('serene_vale') || (kind !== 'siege' && kind !== 'raid')) return [];
   if (kind === 'raid' && sieges) return [];
-  const column = Math.min(4, Math.max(0, peril + (renown > BREAKER_RENOWN_STEP ? 1 : 0)));
+  const column = Math.min(4, Math.max(0, schedulePeril));
   const rows = breakerRows(registry);
   const out: string[] = [];
   for (const row of rows) {

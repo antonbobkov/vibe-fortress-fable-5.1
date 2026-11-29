@@ -64,7 +64,8 @@ export function comingText(strings: Strings, registry: Registry, coming: ComingP
   const civ = civWords(registry, coming.civ);
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, now);
-  const comes = withWords(strings, coming.kind, coming.breakers ?? []);
+  // The Coming line names only what the warning added to its kind: a siege's trollkin go unsaid.
+  const comes = withWords(strings, 'coming', coming.breakers ?? []);
   if (coming.kind === 'siege') return strings.get('ui.threats.coming_siege', { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when });
   return strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, with: comes, when });
 }

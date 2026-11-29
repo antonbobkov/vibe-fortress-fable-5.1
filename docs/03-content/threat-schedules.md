@@ -85,13 +85,13 @@ Fractions of `size` by role; the remainder after rounding goes to warriors. A ca
 
 ## Siege breakers
 
-Specialists that open, break or dig through what the fortress hides behind ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; [design](../../reports/designs/2026-11-28-siege-breakers.html)). Each role is a row, so any one can be turned off alone. A role joins a party of a kind it comes with when the party is warned of (or arrives, for a party with no warning) on or after the first season its peril's column names, and the fortress's renown is at least the row's floor. A fortress above renown `BREAKER_RENOWN_STEP` (60) reads the column of the peril above. `serene_vale` never sees breakers. A role that comes with a raid comes only at a peril whose siege row is `—`, as the late raid that stands in for the siege that never comes.
+Specialists that open, break or dig through what the fortress hides behind ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; [design](../../reports/designs/2026-11-28-siege-breakers.html)). Each role is a row, so any one can be turned off alone. A role joins a party of a kind it comes with when the party is warned of (or arrives, for a party with no warning) on or after the first season its peril's column names, and the fortress's renown is at least the row's floor. The column read is the schedule peril (the region's, stepped by renown, [18](../02-systems/18-threats-monsters-and-raids.md) § Schedule peril), as trollkin and hexers read it. `serene_vale` never sees breakers. A role that comes with a raid comes only while the schedule brings no sieges, as the late raid that stands in for the siege that has not come.
 
 | Role | Species | Members | Comes with | Peril 0 | Peril 1 | Peril 2 | Peril 3 | Peril 4 | Renown |
 |---|---|---|---|---|---|---|---|---|---|
 | `ram` | `trollkin` | 2 | siege, raid | year 6 spring | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 30 |
 
-The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. Peril 0 has no raids today, so its column waits for raids that renown brings (T-802).
+The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. Peril 0 has no raids, so its column waits for the raids renown brings.
 
 ## Hostile gear by tier
 
