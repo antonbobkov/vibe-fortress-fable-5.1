@@ -9,8 +9,9 @@
  * Variants (`T833_VARIANTS`, comma-separated, default all):
  *   line / line_deep     — a miner of skill 0 sets a burst rune facing east in granite; or with deepsilver 3 tiles in
  *   spoil0 / spoil2 / spoil3 — a runesmith of that skill inscribes one burst rune at a runeforge
- *   oil_haul / oil_ambush — a hauler brings a cask to a Powder stockpile; or, cask in its arms, a Gloam warrior steps up beside it
+ *   oil_haul / oil_ambush — a hauler brings a cask to a Powder stockpile; or, cask in its arms, a bear steps up beside it
  *   oil_knock            — a dwarf holding a cask stands 3 tiles from a one-keg blast (in its knock-down ring)
+ *   oil_fall             — a dwarf holding a cask stands on a floor that gives way: it falls a level
  *   chain_oil / chain_oil2 — a cask (two casks) and a keg side by side, the first set off by heat
  *   caravans             — a fortress's caravans of Years 1 to 8, three a year, on its `20.oil` stream
  */
@@ -30,7 +31,7 @@ import { TestWorld } from '../scenarios/test-world';
 
 const RUN = process.env['T833_ARENA'] === '1';
 const N = Number(process.env['T833_N'] ?? 24);
-const ALL = ['line', 'line_deep', 'spoil0', 'spoil2', 'spoil3', 'oil_haul', 'oil_ambush', 'oil_knock', 'chain_oil', 'chain_oil2', 'caravans'];
+const ALL = ['line', 'line_deep', 'spoil0', 'spoil2', 'spoil3', 'oil_haul', 'oil_ambush', 'oil_knock', 'oil_fall', 'chain_oil', 'chain_oil2', 'caravans'];
 const VARIANTS = (process.env['T833_VARIANTS'] ?? ALL.join(',')).split(',');
 const Z = 25;
 const registry = contentRegistry();
@@ -126,7 +127,7 @@ function spoil(i: number, skill: number): Row {
   };
 }
 
-/** A hauler brings a cask across the room to a Powder stockpile; for `oil_ambush` it holds the cask when a Gloam warrior steps up beside it. */
+/** A hauler brings a cask across the room to a Powder stockpile; for `oil_ambush` it holds the cask when a bear steps up beside it. */
 function haul(i: number, ambush: boolean): Row {
   const w = world(`t833-haul-${ambush ? 'ambush' : 'plain'}-${i}`);
   room(w, 30, 40, 22, 9);
@@ -134,9 +135,9 @@ function haul(i: number, ambush: boolean): Row {
   w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: pile, filter: 'powder' });
   const cask = w.spawnItem('blasting_oil', 'blasting_oil', w.index(50, 44, Z));
   const hauler = w.spawnDwarf({ at: w.index(49, 45, Z) });
-  // The ambush: the hauler already has the cask in its arms when a Gloam warrior steps up beside it.
+  // The ambush: the hauler already has the cask in its arms when a bear steps up beside it.
   if (ambush) w.game.world.services.items!.attachToCarrier(cask, hauler);
-  const foe = ambush ? w.spawnCreature('gloam_warrior', w.index(47, 45, Z), 'hostile:gloam') : 0;
+  const foe = ambush ? w.spawnCreature('bear', w.index(47, 45, Z), 'wild') : 0;
   const stored = (): boolean => w.game.world.entities.with(C.Item).some((id) => {
     const it = w.game.world.entities.get(id, C.Item);
     const p = w.game.world.entities.get(id, C.Position);
@@ -167,6 +168,29 @@ function knock(i: number): Row {
   return {
     blasts: blasts.length, second: blasts[1]?.['cause'] === 'jolt', secondKegs: Number(blasts[1]?.['kegs'] ?? 0),
     cleared: blasts.reduce((a, b) => a + (Array.isArray(b['tiles']) ? (b['tiles'] as unknown[]).length : 0), 0), holder: fate(w, holder),
+  };
+}
+
+/** A dwarf holding a cask stands on a floor that gives way into the hall below: it falls a level. */
+function fall(i: number): Row {
+  const w = world(`t833-fall-${i}`);
+  room(w, 30, 40, 20, 9);
+  w.digRoom(30, 40, Z - 1, 20, 9);
+  const at = w.index(43, 44, Z);
+  const holder = w.spawnDwarf({ at });
+  w.setLabor(holder, 'hauling', false);
+  const cask = w.spawnItem('blasting_oil', 'blasting_oil', at);
+  w.game.world.services.items!.attachToCarrier(cask, holder);
+  w.step(2);
+  // The floor gives way under it (as a blast or a collapse opens it): it falls, as 22's movement drops it.
+  w.game.world.services.terrain.setKind(at, TileKind.Open, 0);
+  w.game.world.services.movement!.fall(holder, ctxOf(w));
+  runUntil(w, (v) => v.events('Blasted').length > 0, 50);
+  w.step(30);
+  const b = w.events('Blasted')[0];
+  return {
+    fell: w.events('Fell').some((e) => e['id'] === holder), blasted: b !== undefined, jolt: b?.['cause'] === 'jolt',
+    kegs: Number(b?.['kegs'] ?? 0), holder: fate(w, holder),
   };
 }
 
@@ -211,6 +235,7 @@ function trial(v: string, i: number): Row {
     case 'oil_haul': return haul(i, false);
     case 'oil_ambush': return haul(i, true);
     case 'oil_knock': return knock(i);
+    case 'oil_fall': return fall(i);
     case 'chain_oil': return chainOil(i, 1);
     case 'chain_oil2': return chainOil(i, 2);
     case 'caravans': return caravans(i);
