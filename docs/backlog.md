@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-766 | [Lonely counts once: confirm the sweep's deaths and adopt](work/T-766-lonely-counts-once.md) | [T-763](archive/tasks/T-763-busy-first-week-misery.md) | — | open |
-| T-816 | [The sweep's player answers the builder's whims](work/T-816-sweep-answers-builder-whims.md) | [T-813](archive/tasks/T-813-builder-whims-without-deaths.md) | — | open |
 | T-818 | [the peril-0 smelter's open steel jobs lose their iron bar to the forge](work/T-818-peril0-steel-race.md) | [T-817](archive/tasks/T-817-three-years-main-alloy-steel.md) | — | open |
 | T-820 | [`year_one`'s "no dwarf dies" rests on one timeline](work/T-820-year-one-one-timeline.md) | [T-815](archive/tasks/T-815-balanced-spear-and-food.md) | — | open |
 | T-822 | [Siege breakers P1: the purposeful ram](work/T-822-siege-breakers-ram.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | — | open |
