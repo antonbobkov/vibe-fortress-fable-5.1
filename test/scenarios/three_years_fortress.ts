@@ -1890,7 +1890,21 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     }
     return;
   }
-  if (w.game.world.fortress.alert !== 'calm' || gateDoorMaterial(w, state) === 0) return;
+  const metalDoors = gateDoorMaterial(w, state) !== 0;
+  // A gate door waiting for an iron door that is not to be had (a broken one the Gloam carried off
+  // as loot) is put up of whatever door there is instead, and the forge makes two more.
+  for (const id of [state.gateDoorId, state.gateDoorId2]) {
+    const b = id === 0 ? undefined : buildings.get(id);
+    if (b?.state === 'planned' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors) {
+      command(w, { type: 'CancelBuilding', buildingId: id });
+      const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
+      const doorRecipe = w.game.registry.table('recipes').index('forge_door');
+      if (forge !== 0 && !orders.some((o) => o.recipe === doorRecipe)) {
+        command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
+      }
+    }
+  }
+  if (w.game.world.fortress.alert !== 'calm' || !metalDoors) return;
   const ent = w.game.world.entities;
   if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
   const metal = w.game.registry.table('materials').index(GATE_METAL);

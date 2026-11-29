@@ -236,8 +236,13 @@ export function ramThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx:
   const lead = crew[0] as EntityId;
   const plans = (P.breach ??= {});
   let plan = plans[RAM_ROLE];
-  const gone = plan !== undefined && plan.targetId !== 0 && ctx.readers.has('14') &&
-    ctx.readers.of<BuildingsReader>('14').get(plan.targetId)?.state !== 'built';
+  // A plan is made again when its face is gone, or when it no longer shuts the party out of
+  // anywhere: a plan made on the tick a gate fell reads the labels from before it fell, and would
+  // send the crew round to the gatehouse's other door.
+  const leaderAt = positionOf(P.leaderId, ctx);
+  const want = ctx.readers.pathing.labelOf(leaderAt >= 0 ? leaderAt : pos, 'walker');
+  const gone = plan !== undefined && plan.targetId !== 0 && ((ctx.readers.has('14') &&
+    ctx.readers.of<BuildingsReader>('14').get(plan.targetId)?.state !== 'built') || !shutsAway(plan.tile, want, ctx));
   if (m === lead && (plan === undefined || gone || (plan.targetId === 0 && ctx.tick - plan.plannedTick >= BREACH_REPLAN_TICKS))) {
     const cls = entities.get(m, C.Motion)?.movementClass ?? 'large';
     const found = planBreach(P, pos, cls, true, ctx);
