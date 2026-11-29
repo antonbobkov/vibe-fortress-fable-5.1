@@ -43,7 +43,7 @@ A workshop built of logs may be built of stone blocks instead, two blocks a log,
 
 ## Recipe columns
 
-`inputs` as `count × (item | tag | class)` with material constraints in parentheses (a `fuel` input is fuel taken into the product, steel's carbon, on top of the fuel the job burns); `outputs` as `count × item (material source)`; `skill`; `ticks` base; `fuel`; `Q` quality-bearing; `xp`; `spoilable`, in a table that has the column, a batch a low-skill worker can spoil. `from_input` means the output takes the material of the first input; `container` means an empty container of that class is an input and holds the output. Parenthesised constraints are data: "(a or b)" and "(a, b)" list the allowed materials; "(brewable species)" and "(magma-safe metal)" name a material property; "(same material)" makes every unit of the input share one material; "(matching thread material)" and "(matching cloth material)" take the next stage of the input's material (`materials.md` § Cloth and fiber); a work order's material filter constrains only the input the first output takes its material from. An input that may be cloth takes none of the dressings the fortress keeps ([12](../02-systems/12-workshops-and-professions.md) § Cloth kept for dressings): `make_bed` then takes raw wool, and an input that is only cloth waits.
+`inputs` as `count × (item | tag | class)` with material constraints in parentheses (a `fuel` input is fuel taken into the product, steel's carbon, on top of the fuel the job burns); `outputs` as `count × item (material source)`; `skill`; `ticks` base; `fuel`; `Q` quality-bearing; `xp`; `spoilable`, in a table that has the column, a batch a low-skill worker can spoil. `from_input` means the output takes the material of the first input; `container` means an empty container of that class is an input and holds the output; "(empty)" on an input takes a container of its kind that holds nothing, and uses it up (a powder keg's barrel). Parenthesised constraints are data: "(a or b)" and "(a, b)" list the allowed materials; "(brewable species)" and "(magma-safe metal)" name a material property; "(same material)" makes every unit of the input share one material; "(matching thread material)" and "(matching cloth material)" take the next stage of the input's material (`materials.md` § Cloth and fiber); a work order's material filter constrains only the input the first output takes its material from. An input that may be cloth takes none of the dressings the fortress keeps ([12](../02-systems/12-workshops-and-professions.md) § Cloth kept for dressings): `make_bed` then takes raw wool, and an input that is only cloth waits.
 
 ## Carpenter (`carpentry`)
 
@@ -265,10 +265,14 @@ A feast is a stack of 20 servings of the first of its six ingredients, seasoned 
 | `grind_glowstone` | Grind glowstone | 1 rough_gem (glowstone) | 4 rune_vial (rune) | 200 | no | 8 |
 | `quench_deepsilver` | Quench deepsilver | 1 bar (deepsilver) | 12 rune_vial (rune) | 250 | no | 12 |
 | `render_ichor` | Render ichor | 1 hollow_ichor | 6 rune_vial (rune) | 200 | no | 10 |
+| `grind_powder` | Grind blasting powder | 1 nitre + 1 ore (brimstone) + 1 charcoal_bar | 3 powder (`blasting_powder`) | 200 | no | 8 |
+| `fill_powder_keg` | Fill a powder keg | 5 powder + 1 barrel (empty) | 1 powder_keg (`blasting_powder`) | 100 | no | 5 |
 
 One lamp over eight tiles grows 0.83 glowcap a day, which is 0.42 vials a day (*unmeasured*). A year is 112 days, so four lamps give 1.7 vials a day and 190 a year.
 
 Quenching a deepsilver bar wakes the Hollow as mining a tile of it does ([25](../02-systems/25-runecraft.md) § Deepsilver).
+
+Blasting powder is ground from a nitre (a nitre bed's, [14](../02-systems/14-buildings-and-rooms.md) § The nitre bed), a brimstone ore (dug beside magma) and a charcoal; a powder keg is five powder sealed in an empty barrel, which it uses up. A miner packs kegs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting).
 
 ### Draughts
 
@@ -421,7 +425,7 @@ Every smokehouse recipe burns a fuel: a coal or charcoal bar, or two half fuels.
 
 ## Recipe counts
 
-Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 9, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching), kiln 12, smokehouse 2, laboratory 10 (6 of them draughts), runeforge 2 (and generated: 2 per spell = 16, and 1 per enchantment with no workshop = 22). Total 265.
+Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 9, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching), kiln 12, smokehouse 2, laboratory 12 (6 of them draughts), runeforge 2 (and generated: 2 per spell = 16, and 1 per enchantment with no workshop = 22). Total 267.
 
 ## Time arithmetic
 

@@ -19,6 +19,8 @@ import type { TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { acceleratorLabel } from '../keymap';
 import { UNDO_BATCHES_MAX } from '../constants';
+import { BLAST_CAP_KEGS } from '@systems/terrain/constants';
+import { cubeSize } from '@systems/terrain/blast';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { keyCells, label } from '../widgets';
@@ -51,6 +53,8 @@ export const DESIGNATE_KINDS: readonly DesignateKind[] = [
   // 24 § Designations: cut ice from frozen water, and set a fire on purpose (`ui-keymap-and-screens.md` § Designate panel).
   { key: 'q', id: 'harvest_ice', designation: Designation.HarvestIce },
   { key: 'b', id: 'ignite', designation: Designation.Ignite },
+  // 03 § Blasting: a charge of powder kegs on one tile; chosen again, one more keg (up to the cap).
+  { key: 'k', id: 'blast', designation: Designation.Blast },
 ];
 
 /**
@@ -399,6 +403,7 @@ export const DESIGNATION_IDS: Readonly<Partial<Record<Designation, string>>> = {
   [Designation.Gather]: 'gather',
   [Designation.HarvestIce]: 'harvest_ice',
   [Designation.Ignite]: 'ignite',
+  [Designation.Blast]: 'blast',
 };
 
 /**
@@ -426,6 +431,8 @@ export class DesignateTool {
   kind: string | null = null;
   priority = PRIORITY_DEFAULT;
   traffic: TrafficMode = 'restricted';
+  /** 03 § Blasting: the kegs of the next charge, 1 to `BLAST_CAP_KEGS`. */
+  kegs = 1;
   /** `Delete`: the rectangle clears designations instead. */
   clearing = false;
   /** The first corner of a rectangle in progress (drag or `Enter`). */
@@ -456,11 +463,17 @@ export class DesignateTool {
       const order: TrafficMode[] = ['restricted', 'forbidden', 'normal'];
       this.traffic = order[(order.indexOf(this.traffic) + 1) % order.length] as TrafficMode;
     }
+    if (kind.designation === Designation.Blast && this.kind === kind.id) this.setKegs(this.kegs % BLAST_CAP_KEGS + 1);
     this.kind = kind.id;
     this.clearing = false;
     this.anchor = null;
     this.end = null;
     return true;
+  }
+
+  /** 03 § Blasting: the kegs of the next charge, within 1 and `BLAST_CAP_KEGS`. */
+  setKegs(n: number): void {
+    this.kegs = Math.max(1, Math.min(BLAST_CAP_KEGS, n));
   }
 
   setPriority(p: number): void {
@@ -526,6 +539,17 @@ export class DesignateTool {
     // `command-catalog.md`: `DesignateHarvest { tiles[] }` is 07's, which marks the ripe crops.
     if (kind.designation === Designation.Harvest) return { ...none, commands: [{ type: 'DesignateHarvest', tiles: boxTiles(map, a, b) }] };
     const designation = kind.designation as Designation;
+    // 03 § Blasting: one charge a box, on its first corner's tile, of the tool's kegs.
+    if (designation === Designation.Blast) {
+      const at = map.inBounds(a.x, a.y, a.z) ? map.index(a.x, a.y, a.z) : -1;
+      if (at < 0) return none;
+      if (discovered(at) && !ctx.precondition(at, designation)) {
+        skips.add(skipReason(map, at, designation));
+        return { ...none, skipped: skips.list() };
+      }
+      return { commands: [{ type: 'Designate', tiles: [at], kind: kind.id, priority: this.priority, kegs: this.kegs }], designated: 1, skipped: [], already: 0,
+        reprioritized: this.reprioritizedIn(map, [at]) };
+    }
     const tiles: TileIndex[] = [];
     for (const i of boxTiles(map, a, b)) {
       if (!discovered(i) || ctx.precondition(i, designation)) tiles.push(i);
@@ -586,7 +610,7 @@ export class DesignateTool {
 
 /** The panel body (the title row is the sidebar's). */
 /** The designation letters kept on `Shift` by default (`ui-keymap-and-screens.md` § Designate panel). */
-const DESIGNATE_SHIFT: ReadonlySet<string> = new Set(['b']);
+const DESIGNATE_SHIFT: ReadonlySet<string> = new Set(['b', 'k']);
 
 export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, strings: Strings, reprioritize?: () => void, undo?: () => void, clear?: () => void): void {
   const t = s.theme;
@@ -619,6 +643,17 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
     if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority + 1));
   }
   row += 1;
+  // 03 § Blasting: the blast tool's kegs, `[-] n [+]`, and the cube they clear.
+  if (tool.kind === 'blast') {
+    const size = cubeSize(tool.kegs);
+    const kegText = strings.get('ui.tool.designate.kegs', { n: tool.kegs, w: size.width, h: size.height });
+    label(s, rect.col + 1, row, kegText, { width: rect.cols - 2 });
+    for (const cell of keyCells(s, kegText)) {
+      if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs - 1));
+      if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs + 1));
+    }
+    row += 1;
+  }
   // `[Ctrl+Z] undo last` and `[Del] clear rect` are two buttons that do what the keys do.
   const undoText = strings.get('ui.tool.designate.undo_only');
   const undoWidth = label(s, rect.col + 1, row, undoText);

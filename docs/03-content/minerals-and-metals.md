@@ -75,6 +75,7 @@ Columns: `hosts` are the layer materials a vein or cluster may start in; `shape`
 | `bog_iron` | bog iron | `peat` | cluster | 3 | 2 | 1 `iron` | 4 | `limonite_yellow` | the wetland's iron, half a hematite's |
 | `giant_bone` | giant bone | `sandstone`, `shale`, `limestone`, `siltstone`, `chalk`, `conglomerate` | cluster | 3 | 2 | — | 3 | `bone_white` | class `bone`, density 140, hardness 70, melts at 1600 (magma-safe); a dug tile always drops a `fossil` |
 | `star_iron` | star iron | — | cluster | 0 | 0 | 3 `star_steel` | 30 | `star_silver` | placed only by `starfall` (03 stage 10), one boulder a map; smelted without flux |
+| `brimstone` | brimstone | any rock within 3 of magma | cluster | 4 | 2 | — | 6 | `brimstone_yellow` | placed after the volcano (03 stage 8b), beside the Sea of Fire, a cavern's magma pool or a volcano's pipe; no smelt recipe (no yields); the laboratory grinds it into blasting powder |
 
 `bismuth` is a metal used only in `bismuth_bronze` (below); it is not a bar players use directly.
 

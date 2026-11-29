@@ -47,6 +47,8 @@ export enum Designation {
   Harvest = 12,
   HarvestIce = 13,
   Ignite = 14,
+  /** `03` § Blasting: a charge of powder kegs packed into the tile. */
+  Blast = 15,
 }
 
 /** `data-model.md` § Flags. Bit 15 is reserved. */

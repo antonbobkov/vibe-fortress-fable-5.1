@@ -803,6 +803,36 @@
     "xp": 6
   },
   {
+    "id": "fill_powder_keg",
+    "name": "Fill a powder keg",
+    "workshop": "alchemist",
+    "skill": "alchemy",
+    "inputs": [
+      {
+        "match": "powder",
+        "count": 5
+      },
+      {
+        "match": "barrel",
+        "count": 1,
+        "empty": true
+      }
+    ],
+    "outputs": [
+      {
+        "item": "powder_keg",
+        "count": 1,
+        "material": {
+          "fixed": "blasting_powder"
+        }
+      }
+    ],
+    "baseTicks": 100,
+    "fuel": false,
+    "quality": false,
+    "xp": 5
+  },
+  {
     "id": "fire_bricks",
     "name": "Bricks",
     "workshop": "kiln",
@@ -1928,6 +1958,40 @@
         "count": 4,
         "material": {
           "fixed": "rune"
+        }
+      }
+    ],
+    "baseTicks": 200,
+    "fuel": false,
+    "quality": false,
+    "xp": 8
+  },
+  {
+    "id": "grind_powder",
+    "name": "Grind blasting powder",
+    "workshop": "alchemist",
+    "skill": "alchemy",
+    "inputs": [
+      {
+        "match": "nitre",
+        "count": 1
+      },
+      {
+        "match": "ore",
+        "count": 1,
+        "material": "brimstone"
+      },
+      {
+        "match": "charcoal_bar",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "powder",
+        "count": 3,
+        "material": {
+          "fixed": "blasting_powder"
         }
       }
     ],

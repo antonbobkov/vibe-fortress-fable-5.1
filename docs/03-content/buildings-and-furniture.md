@@ -80,9 +80,12 @@ A pallet and a straw pallet are laid from their materials, not from an item: the
 | `wagon` | wagon | 3×3 | placed at embark only | — | — | — | container | yes | 0 | pattern `wagon` | — |
 | `rune_circle` | rune circle | 1×1 | floor | 3 `stone_block` + 1 `rune_vial` | masonry | 200 | rune_circle | no | 20 | `○` `rune_cyan` | — |
 | `drying_rack` | drying rack | 1×1 | floor | 2 `log`, `stone_block` or `bone_pile` | construction | 60 | rack | no | 3 | `╤` material | 5 units of its drying rows |
+| `nitre_bed` | nitre bed | 2×2 | a soil floor, or a muddy floor, under a roof | 2 `log` or `stone_block` | construction | 100 | rack | no | 3 | `≈` `salt_white` | 4 units of its drying rows |
 | `candle_stand` | candle stand | 1×1 | floor | 1 `stone_block` or `bar` | construction | 40 | light | no | 2 | `ì` material | 5 `candle` |
 
 A candle stand is built of its block or bar (returned when it is taken apart) and is impassable. It wants 5 candles, counted in units (a stack of candles is brought whole), burns the first and lights its 3×3 while it holds one; the candles it holds add their value to its room as furniture does ([14](../02-systems/14-buildings-and-rooms.md) § Candle stands and lanterns). A lantern is placed from its item, links it, and lights its 3×3 forever.
+
+A nitre bed is built of its materials as a drying rack is, on soil or mud under a roof. Its `wants` are the input of its own drying row (`ripen_nitre`: dung or guano, 4 units in all) and the potash that row takes ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed).
 
 A drying rack is built of its materials (consumed, and returned when it is taken apart) and is impassable. Its `wants` are the inputs of the drying rows its setting takes ([items.md](items.md) § Drying), 5 units in all, and the salt a hide it holds needs ([14](../02-systems/14-buildings-and-rooms.md) § The drying rack).
 

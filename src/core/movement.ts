@@ -128,11 +128,15 @@ export class MovementHelper implements MovementApi {
   moverOf(id: EntityId): MoverOptions {
     const creature = this.entities.get<{ faction: string; sizeClass: number; species: number }>(id, C.Creature);
     if (creature === undefined) return {};
+    // 03 § Blasting: a mover standing in a fuse zone may walk through it and out.
+    const hooks = this.pathing.graph.hooks;
+    const zone = hooks.closedZonesActive() ? hooks.closedZoneAt(this.tileOf(id)) : 0;
     return {
       faction: creature.faction,
       size: creature.sizeClass,
       opensDoors: this.speciesOpensDoors(creature.species),
       tame: this.entities.has(id, C.Tame),
+      ...(zone === 0 ? {} : { zone }),
     };
   }
 

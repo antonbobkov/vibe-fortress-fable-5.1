@@ -7,7 +7,8 @@
       "item": "dung_cake",
       "count": 1
     },
-    "days": 7
+    "days": 7,
+    "holder": "drying_rack"
   },
   {
     "id": "dry_fish",
@@ -17,7 +18,8 @@
       "item": "cured_fish",
       "count": 1
     },
-    "days": 5
+    "days": 5,
+    "holder": "drying_rack"
   },
   {
     "id": "dry_meat",
@@ -27,7 +29,8 @@
       "item": "cured_meat",
       "count": 1
     },
-    "days": 7
+    "days": 7,
+    "holder": "drying_rack"
   },
   {
     "id": "dry_peat",
@@ -38,7 +41,28 @@
       "item": "peat_brick",
       "count": 1
     },
-    "days": 7
+    "days": 7,
+    "holder": "drying_rack"
+  },
+  {
+    "id": "ripen_nitre",
+    "input": "dung",
+    "alsoInput": [
+      "guano"
+    ],
+    "count": 4,
+    "with": {
+      "item": "potash",
+      "count": 1
+    },
+    "output": {
+      "item": "nitre",
+      "count": 3,
+      "material": "nitre"
+    },
+    "days": 28,
+    "holder": "nitre_bed",
+    "roof": true
   },
   {
     "id": "salt_hide",
@@ -52,6 +76,7 @@
       "item": "salted_hide",
       "count": 1
     },
-    "days": 5
+    "days": 5,
+    "holder": "drying_rack"
   }
 ]

@@ -23,6 +23,7 @@ interface MaterialRow {
 interface MineralRow {
   readonly id: string;
   readonly deepsilver?: boolean;
+  readonly yields?: readonly { readonly metal: string }[];
 }
 
 interface PlantRow {
@@ -70,6 +71,7 @@ export class TerrainFacts implements MaterialFacts {
   private readonly classes: MaterialClass[];
   private readonly metal: boolean[];
   private readonly deepsilver: boolean[];
+  private readonly holds: boolean[];
   private readonly soilDrop: boolean[];
   private readonly burnables: boolean[];
   private readonly hardness: number[];
@@ -84,6 +86,7 @@ export class TerrainFacts implements MaterialFacts {
     this.classes = [];
     this.metal = [];
     this.deepsilver = [];
+    this.holds = [];
     this.soilDrop = [];
     this.burnables = [];
     this.hardness = [];
@@ -101,6 +104,13 @@ export class TerrainFacts implements MaterialFacts {
       ids[m] = row.id;
     }
     this.materialIds = ids;
+    // `03` § Blasting: "the pale metal holds": deepsilver ore, and the metal a deepsilver mineral yields (bars, constructions).
+    for (let m = 1; m <= materials.size; m += 1) if (this.deepsilver[m] === true) this.holds[m] = true;
+    for (let k = 1; k <= minerals.size; k += 1) {
+      const row = minerals.byIndex(k);
+      if (row?.deepsilver !== true) continue;
+      for (const y of row.yields ?? []) if (materials.has(y.metal)) this.holds[materials.index(y.metal)] = true;
+    }
     // A tree, sapling or shrub tile carries the *material* index of its species (`07` § Concepts,
     // and stage 9 of local map generation writes `materialIndex(species)`), so the plant rows are
     // indexed by material index here, not by the `plants` table's own index (T-M4-02).
@@ -121,6 +131,11 @@ export class TerrainFacts implements MaterialFacts {
 
   isDeepsilver(material: number): boolean {
     return this.deepsilver[material] === true;
+  }
+
+  /** `03` § Blasting: a tile of this material holds against a blast (deepsilver, ore or metal). */
+  holdsBlast(material: number): boolean {
+    return this.holds[material] === true;
   }
 
   /** `03` § Tile transitions: a dug tile of class `bone` drops a `fossil`, or a `tusk` when it is ivory (stage 9b). */

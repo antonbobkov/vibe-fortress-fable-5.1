@@ -15,12 +15,22 @@ import { RACK_CAPACITY } from './constants';
 export interface DryingRow {
   readonly id: string;
   readonly input: string;
+  /** Other item types the row takes as its input (the nitre bed's guano beside its dung). */
+  readonly alsoInput?: readonly string[];
   readonly material?: string;
   readonly count: number;
   readonly with?: { readonly item: string; readonly count: number };
-  readonly output: { readonly item: string; readonly count: number };
+  /** The output; of its own `material` when it names one, else of its input's. */
+  readonly output: { readonly item: string; readonly count: number; readonly material?: string };
   readonly days: number;
+  /** The building the row is worked on (absent: the drying rack). */
+  readonly holder?: string;
+  /** The row gains no day outdoors (the nitre bed: out of the rain). */
+  readonly roof?: boolean;
 }
+
+/** A row's holder when it names none. */
+const DEFAULT_HOLDER = 'drying_rack';
 
 /** One concrete want of a building that holds items, as 13 hauls to it (13 § Buildings that want items). */
 export interface HolderWantView {
@@ -94,11 +104,28 @@ export class RackStore {
     }).sort((a, b) => a - b);
   }
 
-  /** The drying rows a rack takes (`SetRackDrying`; every row by default), in table order. */
+  /** The drying rows the building may take: those whose holder it is, in table order. */
+  rowsOf(b: Building): DryingRow[] {
+    const id = this.store.row(b.type).id;
+    return this.rows().filter((r) => (r.holder ?? DEFAULT_HOLDER) === id);
+  }
+
+  /** The drying rows a rack takes (`SetRackDrying`; every row of its own by default), in table order. */
   enabled(b: Building): DryingRow[] {
     const chosen = b.settings[DRYING_SETTING];
-    const rows = this.rows();
+    const rows = this.rowsOf(b);
     return Array.isArray(chosen) ? rows.filter((r) => chosen.includes(r.id)) : rows;
+  }
+
+  /** The units a rack holds over its rows: its row's `wants` count (`RACK_CAPACITY` when it names none). */
+  private capacity(b: Building): number {
+    const want = this.store.row(b.type).wants?.find((w) => w.match === DRYING_MATCH);
+    return want?.count ?? RACK_CAPACITY;
+  }
+
+  /** The item types a row takes as its input. */
+  private inputTypes(r: DryingRow): number[] {
+    return [r.input, ...(r.alsoInput ?? [])].map((t) => this.itemType(t)).filter((t) => t !== 0);
   }
 
   private itemType(id: string): number {
@@ -115,7 +142,7 @@ export class RackStore {
   rowFor(b: Building, itemId: EntityId): DryingRow | undefined {
     const it = this.store.host.entities.get(itemId, C.Item);
     if (it === undefined) return undefined;
-    return this.enabled(b).find((r) => this.itemType(r.input) === it.type &&
+    return this.enabled(b).find((r) => this.inputTypes(r).includes(it.type) &&
       (r.material === undefined || this.materialIndex(r.material) === it.material));
   }
 
@@ -140,17 +167,19 @@ export class RackStore {
     if (b === undefined || b.state !== 'built' || !this.isRack(b)) return [];
     const held = this.store.heldOf(b);
     const out: HolderWantView[] = [];
+    const capacity = this.capacity(b);
     for (const row of this.enabled(b)) {
-      const type = this.itemType(row.input);
-      if (type === 0) continue;
-      out.push({ types: [type], count: RACK_CAPACITY, pool: DRYING_POOL, units: true,
+      const types = this.inputTypes(row);
+      if (types.length === 0) continue;
+      out.push({ types, count: capacity, pool: DRYING_POOL, units: true,
         ...(row.material === undefined ? {} : { materials: [this.materialIndex(row.material)] }) });
     }
     for (const row of this.enabled(b)) {
       if (row.with === undefined) continue;
       const inputs = held.filter((it) => this.rowFor(b, it)?.id === row.id).reduce((n, it) => n + this.units(it), 0);
       const type = this.itemType(row.with.item);
-      if (inputs > 0 && type !== 0) out.push({ types: [type], count: inputs * row.with.count, units: true });
+      // `with.count` for each group of `count` units it holds or is filling (a hide's salt; a nitre bed's potash).
+      if (inputs > 0 && type !== 0) out.push({ types: [type], count: Math.ceil(inputs / row.count) * row.with.count, units: true });
     }
     return out;
   }
@@ -173,7 +202,7 @@ export class RackStore {
     const b = typeof id === 'number' ? this.store.get(id) : undefined;
     if (b === undefined || b.state !== 'built' || !this.isRack(b)) return reject('not_found');
     const rows = cmd['rows'];
-    const all = this.rows();
+    const all = this.rowsOf(b);
     if (!Array.isArray(rows) || rows.some((r) => typeof r !== 'string' || !all.some((row) => row.id === r))) return reject('bad_setting');
     const chosen = all.filter((row) => rows.includes(row.id)).map((row) => row.id);
     const settings = { ...b.settings };
@@ -245,8 +274,10 @@ export class RackStore {
     const before = new Map(b.dryDays ?? []);
     const days = new Map<EntityId, number>();
     for (const it of held) {
-      if (this.rowFor(b, it) === undefined) continue;
-      days.set(it, (before.get(it) ?? 0) + gain);
+      const row = this.rowFor(b, it);
+      if (row === undefined) continue;
+      // A row marked `roof` gains no day outdoors.
+      days.set(it, (before.get(it) ?? 0) + (outdoor && row.roof === true ? 0 : gain));
     }
     const items = ctx.world.services.items;
     for (const row of this.enabled(b)) {
@@ -267,7 +298,8 @@ export class RackStore {
         }
       }
       if (groups <= 0) continue;
-      const material = this.store.host.entities.get(dry[0] as EntityId, C.Item)?.material ?? 0;
+      const material = row.output.material !== undefined ? this.materialIndex(row.output.material)
+        : (this.store.host.entities.get(dry[0] as EntityId, C.Item)?.material ?? 0);
       let need = groups * row.count;
       for (const it of dry) {
         if (need <= 0) break;

@@ -236,7 +236,7 @@ Each built building contributes `materialValue + type.valueBonus` (plus the link
 - `buildings.wants(id)` — each want of a built building with its `count`, the `held` items that answer it and those `coming` (13's hauls to it); `buildings.held(id)` — the living items it holds; `buildings.withWants()` — the built buildings whose type has wants, ascending (§ Building wants)
 - `buildings.seatHasMug(chairId)` — a table beside the chair holds a mug for it (§ Mugs at the table)
 - `buildings.restPercent(id)` — the percent a built `sleep` building rests at (`MADE_UP_REST_PERCENT` made up), 0 for anything else; `buildings.bedding(id)` — `none`, `soft` or `feather` (§ Beds)
-- `buildings.holderWants(id)` — the wants 13 hauls to a built building that holds items, as item types, counts, materials and shared pools (§ Building wants, § The drying rack); `buildings.dryingRows()` — every drying row; `buildings.rackDrying(id)` — the rows a rack takes; `buildings.rackItems(id)` — a rack's held items with their row, days and days left
+- `buildings.holderWants(id)` — the wants 13 hauls to a built building that holds items, as item types, counts, materials and shared pools (§ Building wants, § The drying rack); `buildings.dryingRows()` — every drying row; `buildings.rackDrying(id)` — the rows a rack takes; `buildings.rackRows(id)` — the rows it may take, those it is the holder of (a drying rack's, a nitre bed's); `buildings.rackItems(id)` — a rack's held items with their row, days and days left
 
 ### Commands
 

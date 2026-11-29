@@ -444,6 +444,19 @@
     "interruptible": false
   },
   {
+    "id": "pack_charge",
+    "name": "Pack a charge",
+    "labor": "mining",
+    "skill": "mining",
+    "target": "tile",
+    "workTile": "adjacent",
+    "baseTicks": "BLAST_PACK_TICKS, BLAST_GREAT_PACK_TICKS for two kegs or more",
+    "tool": null,
+    "xp": 12,
+    "producer": "terrain",
+    "interruptible": true
+  },
+  {
     "id": "plant",
     "name": "Plant seed",
     "labor": "farming",

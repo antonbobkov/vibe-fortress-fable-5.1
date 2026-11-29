@@ -20,6 +20,8 @@ export const WATER_FLEE_ACTIVITY = 'Leaving the water';
 
 /** The activity text of a dwarf put to flight by Dread or a fearsome blow (a `flee` effect, 25 § Effects). */
 export const DREAD_FLEE_ACTIVITY = 'Fleeing in dread';
+/** `03` § Blasting: the activity of a dwarf walking out of a packed charge's fuse zone. */
+export const BLAST_FLEE_ACTIVITY = 'Leaving the blast zone';
 
 /**
  * Whether a dwarf at `tile` must leave the water it stands in (`10` § Behavior selection): deep water

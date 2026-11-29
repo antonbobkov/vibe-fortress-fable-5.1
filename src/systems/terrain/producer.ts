@@ -19,6 +19,9 @@ import type { Job, JobSink, JobsReader } from '@systems/jobs';
 import type { TerrainCore } from './api';
 import type { DesignationWork } from './reader';
 import {
+  BLAST_GREAT_KEGS,
+  BLAST_GREAT_PACK_TICKS,
+  BLAST_PACK_TICKS,
   CHANNEL_BASE_TICKS,
   CHOP_BASE_TICKS,
   DIG_BASE_TICKS,
@@ -49,10 +52,13 @@ export const JOB_TYPE_OF: Readonly<Partial<Record<Designation, string>>> = Objec
   [Designation.Gather]: 'gather',
   [Designation.HarvestIce]: 'harvest_ice',
   [Designation.Ignite]: 'ignite',
+  [Designation.Blast]: 'pack_charge',
 });
 
 /** `03` § Setting a fire: the item an `ignite` job fetches and spends. */
 const FIREBRAND = 'firebrand';
+/** `03` § Blasting: the item a `pack_charge` job fetches and packs. */
+export const POWDER_KEG = 'powder_keg';
 
 /** The job states in which a worker holds the job. */
 const ASSIGNED_STATES: ReadonlySet<string> = new Set(['claimed', 'fetching', 'travelling', 'working', 'completing']);
@@ -100,6 +106,8 @@ export function workCentiTicksFor(kind: Designation, hardness: number): number {
       return ICE_HARVEST_TICKS * 100;
     case Designation.Ignite:
       return IGNITE_TICKS * 100;
+    case Designation.Blast:
+      return BLAST_PACK_TICKS * 100;
     case Designation.None:
     case Designation.Harvest:
       return 100;
@@ -182,6 +190,7 @@ export class TerrainProducer implements JobProducer {
     let dropped = false;
     const items = ctx.registry.table('items');
     const firebrandType = items.has(FIREBRAND) ? items.index(FIREBRAND) : 0;
+    const kegType = items.has(POWDER_KEG) ? items.index(POWDER_KEG) : 0;
     for (const tile of this.core.designated.slice()) {
       const kind = map.designationAt(tile);
       const type = JOB_TYPE_OF[kind];
@@ -200,6 +209,19 @@ export class TerrainProducer implements JobProducer {
       if (this.standBlocked(tile)) {
         this.core.clearDesignation(tile);
         dropped = true;
+        continue;
+      }
+      // `03` § Blasting: a `pack_charge` job fetches its charge's kegs and packs them.
+      if (kind === Designation.Blast) {
+        const kegs = this.core.blastKegs.get(tile) ?? 1;
+        sink.create(key, {
+          type,
+          priority: map.designationPriorityAt(tile),
+          target: { kind: 'tile', ref: tile },
+          workTile: workTileOf(kind, map.kindAt(tile)),
+          inputs: [{ filter: { type: kegType }, count: kegs }],
+          data: { designation: kind, kegs, inputUnits: true },
+        });
         continue;
       }
       // `03` § Setting a fire: an `ignite` job fetches one firebrand, which it spends.
@@ -260,6 +282,11 @@ export class TerrainProducer implements JobProducer {
   workCentiTicks(jobIn: unknown): number {
     const job = jobIn as Job;
     const tile = job.target.ref;
+    // `03` § Blasting: half a day to pack one keg, a day for a great charge, whatever the rock.
+    if (designationOfJob(job) === Designation.Blast) {
+      const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : 1;
+      return (kegs >= BLAST_GREAT_KEGS ? BLAST_GREAT_PACK_TICKS : BLAST_PACK_TICKS) * 100;
+    }
     return workCentiTicksFor(designationOfJob(job), this.core.host.facts.hardnessOf(this.map.materialAt(tile)));
   }
 
@@ -337,6 +364,10 @@ export class TerrainProducer implements JobProducer {
     }
     if (kind === Designation.Ignite) {
       this.lightFire(job, ctx);
+      return;
+    }
+    if (kind === Designation.Blast) {
+      this.layCharge(job, ctx);
       return;
     }
     const wasTree = map.kindAt(tile) === TileKind.Tree;
@@ -442,6 +473,30 @@ export class TerrainProducer implements JobProducer {
       }
     }
     ctx.emit({ type: 'TileIgnited', tile, dwarfId: job.workerId });
+  }
+
+  /**
+   * `03` § Blasting: the kegs are packed. They are spent, the designation goes, and the charge is
+   * laid with its fuse zone closed; 03's tick lights the fuse once no dwarf stands in the zone.
+   */
+  private layCharge(job: Job, ctx: TickContext): void {
+    const tile = job.target.ref;
+    const core = this.core;
+    const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : (core.blastKegs.get(tile) ?? 1);
+    core.clearDesignation(tile);
+    core.blastKegs.delete(tile);
+    core.misfires.delete(tile);
+    const items = ctx.world.services.items;
+    let material = 0;
+    for (const input of job.inputs) {
+      for (const id of input.delivered) {
+        material = ctx.world.entities.get(id, C.Item)?.material ?? material;
+        if (items !== null) items.destroy(id, 'packed');
+        else ctx.world.entities.destroy(id);
+      }
+    }
+    core.layCharge({ tile, kegs, byId: job.workerId, material, litAt: -1 });
+    ctx.emit({ type: 'ChargePacked', tile, dwarfId: job.workerId, kegs });
   }
 
   /** 14 § Placement step 4 through the terrain API: uproot a sapling or shrub, dropping a ripe shrub's product. */

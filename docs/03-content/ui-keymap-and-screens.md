@@ -145,6 +145,7 @@ The keys of a rectangle dragged with no tool (§ Mouse); `Delete` is the Map con
 | `[h]` | harvest |
 | `[q]` | harvest ice |
 | `[S-b]` | ignite (set a fire) |
+| `[S-k]` | blast (again: one more keg, up to four) |
 | `[f]` | traffic (again: the next traffic mode) |
 | `[p]` | give the tool's priority to the last box drawn |
 

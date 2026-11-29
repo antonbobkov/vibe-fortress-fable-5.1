@@ -15,7 +15,10 @@ import type { FortressState } from '@core/components';
 import type { TileIndex } from '@core/types';
 import type { TerrainCore } from './api';
 import { DESIGNATION_NAMES, TERRAIN_DESIGNATIONS, precondition } from './rules/transitions';
-import { ICE_RECUT_DAYS } from './constants';
+import { BLAST_CAP_KEGS, ICE_RECUT_DAYS } from './constants';
+
+/** `03` § Blasting: the item a charge is packed from, given back when it is taken up. */
+const POWDER_KEG = 'powder_keg';
 
 /** The traffic modes of `SetTraffic`. */
 export type TrafficMode = 'normal' | 'restricted' | 'forbidden';
@@ -107,7 +110,18 @@ export function applyDesignate(host: CommandHost, cmd: Command): CommandResult {
   if (!ok.ok) return ok;
   // `03` § Setting a fire: the first `ignite` of a fortress waits for `ConfirmIgnite`.
   if (kind === Designation.Ignite && chosen.length > 0 && host.fortress.igniteConfirmed !== true) return reject('ignite_unconfirmed');
-  for (const tile of chosen) host.core.setDesignation(tile, kind, priority);
+  // `03` § Blasting: a charge of 1 to `BLAST_CAP_KEGS` kegs (absent: 1), on a tile with no charge laid.
+  let kegs = 1;
+  if (kind === Designation.Blast) {
+    const raw = cmd['kegs'];
+    if (raw !== undefined && (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1 || raw > BLAST_CAP_KEGS)) return reject('out_of_range');
+    kegs = typeof raw === 'number' ? raw : 1;
+    if (chosen.some((tile) => host.core.chargeAt(tile) !== undefined)) return reject('precondition_failed');
+  }
+  for (const tile of chosen) {
+    host.core.setDesignation(tile, kind, priority);
+    if (kind === Designation.Blast) host.core.blastKegs.set(tile, kegs);
+  }
   return OK;
 }
 
@@ -156,6 +170,12 @@ export function applyUndo(host: CommandHost, cmd: Command): CommandResult {
   if (tiles === 'bad') return reject('out_of_bounds');
   let kept = 0;
   for (const tile of tiles) {
+    // `03` § Blasting: a charge packed but not yet lit is taken up again, and its kegs come back.
+    const charge = host.core.chargeAt(tile);
+    if (charge !== undefined && charge.litAt < 0) {
+      host.core.removeCharge(tile);
+      host.core.drop(POWDER_KEG, charge.material, charge.kegs, host.core.besideTile(tile), 'unpacked');
+    }
     if (map.designationAt(tile) === Designation.None) continue;
     if (host.progressOf(tile) > 0) {
       kept += 1;

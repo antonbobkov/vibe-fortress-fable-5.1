@@ -60,6 +60,19 @@
     "color": "limonite_yellow"
   },
   {
+    "id": "brimstone",
+    "name": "brimstone",
+    "class": "ore",
+    "hosts": [],
+    "nearMagma": 3,
+    "shape": "cluster",
+    "count": 400,
+    "radius": 2,
+    "yields": [],
+    "value": 6,
+    "color": "brimstone_yellow"
+  },
+  {
     "id": "cassiterite",
     "name": "cassiterite",
     "class": "ore",

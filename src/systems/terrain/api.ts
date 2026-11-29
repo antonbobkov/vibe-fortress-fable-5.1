@@ -13,8 +13,10 @@ import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_
 import { Designation, TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
-import type { CoreServices, TerrainApi } from '@core/system';
+import type { RngStream } from '@core/rng';
+import type { CoreServices, TerrainApi, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
+import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
 import { constructionItem, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
@@ -64,6 +66,22 @@ export interface TerrainHost {
   entitiesAt(i: TileIndex): readonly EntityId[];
   /** `ctx.spawn.item` for a dropped item, by content ids (T-M1-11). */
   spawnItem?(type: string, material: number | string, count: number, tile: TileIndex): void;
+  /** `03` § Blasting: the stream every blast rolls on (`03.blast`), asked for only when one goes off. */
+  blastRng?(): RngStream;
+}
+
+/**
+ * `03` § Blasting, § State: a charge packed and waiting for its fuse. Its zone is closed from the
+ * packing until the blast; `litAt` is the tick the fuse was lit, -1 while it waits for the zone to clear.
+ */
+export interface Charge {
+  readonly tile: TileIndex;
+  readonly kegs: number;
+  /** The miner who packed it. */
+  readonly byId: EntityId;
+  /** The kegs' material, for the kegs given back when the charge is taken up. */
+  readonly material: number;
+  litAt: number;
 }
 
 /** The live state of 03: designations, engravings, the forbidden set, breaches and found veins. */
@@ -91,6 +109,14 @@ export class TerrainCore implements TerrainApi {
   readonly iceCut = new Map<TileIndex, number>();
   /** Drops recorded for the M2 item system (and read by tests). */
   readonly drops: IntendedDrop[] = [];
+  /** `03` § State `blastKegs`: the kegs of each `blast` designation (1 when absent). */
+  readonly blastKegs = new Map<TileIndex, number>();
+  /** `03` § State `misfires`: each charge being packed whose roll is made: the progress it goes off at, 0 for none. */
+  readonly misfires = new Map<TileIndex, number>();
+  /** `03` § State `charges`: the charges packed and waiting for their blast, in the order they were packed. */
+  readonly charges: Charge[] = [];
+  /** The fuse zones: tile → the key of the charge whose zone holds it (its tile + 1). */
+  private readonly zones = new Map<TileIndex, number>();
 
   private changed: TileIndex[] = [];
   private discovered: TileIndex[] = [];
@@ -160,6 +186,10 @@ export class TerrainCore implements TerrainApi {
   clearDesignation(i: TileIndex): void {
     this.check(i);
     if (this.map.designationAt(i) === Designation.None) return;
+    if (this.map.designationAt(i) === Designation.Blast) {
+      this.blastKegs.delete(i);
+      this.misfires.delete(i);
+    }
     this.map.setDesignation(i, Designation.None, 0);
     sortedRemove(this.designated, i);
     this.changed.push(i);
@@ -484,6 +514,72 @@ export class TerrainCore implements TerrainApi {
       return true;
     }
     return false;
+  }
+
+  // ---------- blasting ----------
+
+  /** `03` § Blasting: set off a blast (the entry point a hostile charge calls too). */
+  blast(spec: BlastSpec, ctx: TickContext): BlastOutcome {
+    const rng = this.host.blastRng?.();
+    if (rng === undefined) throw new Error('03 terrain: no blast stream');
+    return detonate(this, spec, ctx, rng);
+  }
+
+  /** The key of the charge whose fuse zone holds the tile, or 0 (22's `closedZoneAt`). */
+  closedZoneAt(i: TileIndex): number {
+    return this.zones.size === 0 ? 0 : (this.zones.get(i) ?? 0);
+  }
+
+  /** Whether any fuse zone is closed. */
+  closedZonesActive(): boolean {
+    return this.zones.size > 0;
+  }
+
+  /** The charge laid on a tile, if any. */
+  chargeAt(tile: TileIndex): Charge | undefined {
+    return this.charges.find((c) => c.tile === tile);
+  }
+
+  /** `03` § Blasting: lay a packed charge; its zone closes to the fortress. */
+  layCharge(charge: Charge): void {
+    this.charges.push(charge);
+    this.closeZone(charge);
+  }
+
+  /** Take a charge away (its blast went off, or the player took it up); its zone opens. */
+  removeCharge(tile: TileIndex): Charge | undefined {
+    const k = this.charges.findIndex((c) => c.tile === tile);
+    if (k < 0) return undefined;
+    const [charge] = this.charges.splice(k, 1);
+    this.rebuildZones();
+    return charge;
+  }
+
+  /** A walkable tile beside a face (its 8 neighbours on its level, in order), or the face's landing tile. */
+  besideTile(tile: TileIndex): TileIndex {
+    for (const n of this.map.neighbors8(tile)) if (isSolidBottomed(this.map.kindAt(n)) && this.map.kindAt(n) !== TileKind.Wall) return n;
+    return this.landingTile(tile);
+  }
+
+  /** The tiles of a charge's fuse zone, ascending. */
+  zoneOf(charge: Charge): TileIndex[] {
+    return fuseZone(this.map, charge.tile, charge.kegs);
+  }
+
+  private closeZone(charge: Charge): void {
+    const key = charge.tile + 1;
+    for (const t of this.zoneOf(charge)) {
+      if (!this.zones.has(t)) this.zones.set(t, key);
+      // 22: the paths through the zone are dropped from the path cache, as for a forbidden tile.
+      this.map.markChunkDirty(t, true, true);
+    }
+  }
+
+  /** Every zone from the charges, in their order (an older charge keeps a tile two zones share). */
+  rebuildZones(): void {
+    for (const t of Array.from(this.zones.keys()).sort((x, y) => x - y)) this.map.markChunkDirty(t, true, true);
+    this.zones.clear();
+    for (const c of this.charges) this.closeZone(c);
   }
 
   // ---------- traffic ----------

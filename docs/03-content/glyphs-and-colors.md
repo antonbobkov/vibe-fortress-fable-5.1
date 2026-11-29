@@ -152,7 +152,7 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `zone_sanctum` | #1E363A |
 | `zone_compost` | #33301A |
 
-A `harvest_ice` designation takes `des_dig` (it is a miner's work) and an `ignite` designation `des_remove`; harvest takes `des_gather`.
+A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `ignite` and a `blast` designation `des_remove`; harvest takes `des_gather`.
 
 ### Material and nature colors
 
@@ -255,7 +255,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work) and an `ignit
 | `dung_brown` | #5C4A30 |  |  | `star_silver` | #D8E4F0 |  |
 | `honey_amber` | #D49A2A |  |  | `wax_yellow` | #E8D27A |  |
 | `soap_white` | #EEF0F2 |  |  | `reindeer_brown` | #8A6A4A |  |
-| `camel_tan` | #C8A472 |  |  |  |  |  |
+| `camel_tan` | #C8A472 |  |  | `brimstone_yellow` | #C9B02A |  |
 
 ## Glyphs by thing
 

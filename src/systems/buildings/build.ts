@@ -534,6 +534,45 @@ export class BuildingStore {
   /** Tiles named by `MagmaContact`, waiting for 14's tick (D-098). */
   readonly magmaPending: TileIndex[] = [];
 
+  /**
+   * 03 § Blasting: a blast destroys every building on its tiles, planned or built (furniture, doors,
+   * workshops, traps; a construction is terrain, gone with its tile). What it linked and held is not
+   * given back: a metal item falls to the floor, any other is destroyed.
+   */
+  blasted(tiles: readonly TileIndex[]): void {
+    const ids = new Set<EntityId>();
+    for (const t of tiles) {
+      if (!this.map.validIndex(t)) continue;
+      const id = this.map.buildingAtTile(t);
+      if (id !== 0) ids.add(id);
+    }
+    const items = this.host.services.items;
+    for (const id of [...ids].sort((a, b) => a - b)) {
+      const b = this.get(id);
+      if (b === undefined || this.row(b.type).category === 'construction') continue;
+      const kept = [b.itemId, ...this.heldOf(b)].filter((it) => it !== 0);
+      const anchor = this.anchorOf(b);
+      this.remove(id);
+      for (const it of kept) {
+        const item = this.host.entities.get(it, C.Item);
+        if (item === undefined) continue;
+        if (this.materials[item.material]?.class !== 'metal') items?.destroy(it, 'blasted');
+        else items?.dropAt(it, this.landingOf(anchor));
+      }
+    }
+  }
+
+  /** Where a thing dropped on a tile comes to rest: the tile, or the first solid-bottomed tile below it. */
+  private landingOf(tile: TileIndex): TileIndex {
+    let cur = tile;
+    while (this.map.validIndex(cur) && this.map.kindAt(cur) === TileKind.Open) {
+      const below = this.map.below(cur);
+      if (below < 0) break;
+      cur = below;
+    }
+    return cur;
+  }
+
   magmaTouched(tile: TileIndex): void {
     if (!this.magmaPending.includes(tile)) this.magmaPending.push(tile);
   }

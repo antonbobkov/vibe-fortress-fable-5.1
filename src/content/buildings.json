@@ -1281,6 +1281,39 @@
     "glyph": "∩"
   },
   {
+    "id": "nitre_bed",
+    "name": "nitre bed",
+    "category": "special",
+    "footprint": {
+      "w": 2,
+      "h": 2,
+      "rotatable": false
+    },
+    "on": "a soil floor, or a muddy floor, under a roof",
+    "inputs": [
+      {
+        "match": "log|stone_block",
+        "count": 2
+      }
+    ],
+    "labor": "construction",
+    "buildTicks": 100,
+    "tags": [
+      "rack"
+    ],
+    "roomValue": 0,
+    "passable": false,
+    "blocksFluid": false,
+    "value": 3,
+    "wants": [
+      {
+        "match": "drying",
+        "count": 4
+      }
+    ],
+    "glyph": "≈"
+  },
+  {
     "id": "pallet",
     "name": "cloth pallet",
     "category": "furniture",

@@ -11,6 +11,7 @@ import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
+import { BLAST_NEAR_RADIUS } from '@systems/terrain/constants';
 import type { ItemsReader } from '@systems/items';
 
 /** `15` § Thoughts: the metal of `forged_the_star`. */
@@ -177,6 +178,8 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'held_a_feast': return s(event, 'recipeId') === FEAST_RECIPE;
     case 'thane_pleased': return event['met'] === true;
     case 'thane_grumbled': return event['met'] === false;
+    // 03 § Blasting: the miner whose packed charge went off as it should.
+    case 'lit_the_fuse': return s(event, 'cause') === 'charge';
     default: return true;
   }
 }
@@ -186,6 +189,14 @@ export const FEAST_RECIPE = 'cook_feast';
 
 /** 12 § Smoke, salt and the smokehouse: the recipes whose batch a dwarf nearby smells. */
 export const SMOKEHOUSE_RECIPES: readonly string[] = ['smoke_meat', 'smoke_fish'];
+
+/** Whether a dwarf stands within `radius` (Chebyshev, any level) of the tile. */
+function withinOf(ctx: TickContext, id: EntityId, tile: number, radius: number): boolean {
+  const map = ctx.world.map;
+  const p = ctx.world.entities.get(id, C.Position);
+  if (p === undefined || !map.validIndex(tile)) return false;
+  return Math.max(Math.abs(p.x - map.xOf(tile)), Math.abs(p.y - map.yOf(tile)), Math.abs(p.z - map.zOf(tile))) <= radius;
+}
 
 /** The fortress dwarves standing within `radius` (Chebyshev) of the tile on its level, ascending. */
 export function dwarvesNear(ctx: TickContext, tile: number, radius: number): EntityId[] {
@@ -228,6 +239,12 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (def.id === 'smoky_hall') return dwarvesNear(ctx, n(event, 'tile'), SMOKE_RADIUS);
   if (def.id === 'smelled_smokehouse') return dwarvesNear(ctx, workshopCentre(ctx, n(event, 'workshopId')), SMOKE_RADIUS).filter((id) => id !== n(event, 'crafterId'));
   const all = dwarves.list();
+  // 03 § Blasting: a blast is heard by everyone; within `BLAST_NEAR_RADIUS` it is right beside them.
+  if (def.id === 'heard_a_blast' || def.id === 'blast_beside_me') {
+    const near = def.id === 'blast_beside_me';
+    return all.filter((id) => withinOf(ctx, id, n(event, 'tile'), BLAST_NEAR_RADIUS) === near);
+  }
+  if (def.id === 'lit_the_fuse') return all.includes(n(event, 'byId')) ? [n(event, 'byId')] : [];
   const dead = n(event, 'id') || n(event, 'dwarfId');
   if (def.id === 'dwarf_died' || def.id === 'child_died') return all.filter((id) => id !== dead);
   if (['hearth_lit', 'new_hearth_hall_tier', 'raid_arrived', 'raid_repelled', 'caravan_arrived',

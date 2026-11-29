@@ -175,6 +175,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `deep_stirred_dread` | "Something below has noticed us." | −4 | 48 | halflife | 1 | fear | `DeepStirred` (everyone) |
 | `summon_turned` | "Something came through that was not called." | −4 | 48 | halflife | 1 | fear | `SummonTurned` (everyone) |
 | `put_to_flight` | "Fear took my legs, and I ran." | −2 | 12 | halflife | 1 | fear | `PutToFlight` |
+| `heard_a_blast` | "Heard a great blast. The whole hall shook." | −1 | 12 | halflife | 1 | fear | `Blasted` farther than `BLAST_NEAR_RADIUS` (everyone) |
+| `blast_beside_me` | "A blast went off right beside me. My ears are still ringing." | −4 | 24 | halflife | 1 | fear | `Blasted` within `BLAST_NEAR_RADIUS` |
 | `argued` | "Had an argument." | −5 | 48 | halflife | 1 | social | sulk argument, both |
 
 ### Pride and relief
@@ -197,6 +199,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `eased` | "The draught quieted me." | +8 | 72 | linear | 1 | none | `DraughtDrunk` of a calming draught; half, +4, for one within 7 days of the last |
 | `dosed_again` | "Another draught. I am tired of draughts." | −4 | 72 | halflife | 1 | none | `DraughtDrunk` of a calming draught within 7 days of the last |
 | `saw_the_star` | "Stood where the star fell." | +3 | 168 | linear | 1 | pride | `CraterEntered` the dwarf |
+| `lit_the_fuse` | "Lit the fuse and walked away. Did not look back." | +3 | 48 | linear | 1 | pride | `Blasted` of a packed charge, its miner |
 | `stood_in_the_ribs` | "Stood inside the ribs of something enormous." | +2 | 72 | linear | 1 | pride | `RibsEntered` the dwarf |
 
 ## Announcement flags

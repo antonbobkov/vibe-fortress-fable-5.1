@@ -12,6 +12,7 @@ import type { TickContext, WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { CAVERN_BANDS } from '@systems/terrain/api';
+import { BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { PathingReader } from '@core/readers';
 import type { BuildingsReader } from '@systems/buildings/reader';
@@ -232,6 +233,27 @@ export function wakeCavernMonsters(
         world.emit({ type: 'MonsterSpawned', id, cavern: tier });
       }
     }
+  }
+}
+
+/**
+ * 03 § Blasting, noise: a blast wakes every sleeping cavern creature within `BLAST_WAKE_RADIUS`
+ * tiles of it (any level), as a breach of its cavern would.
+ */
+export function wakeNearBlast(world: WorldLike, tile: TileIndex, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+  const map = world.map;
+  if (!map.validIndex(tile)) return;
+  const x = map.xOf(tile);
+  const y = map.yOf(tile);
+  const z = map.zOf(tile);
+  for (const [id, info] of [...monsterInfo].sort((a, b) => a[0] - b[0])) {
+    if (!world.entities.alive(id)) continue;
+    const H = world.entities.get(id, C.Hostile);
+    const p = world.entities.get(id, C.Position);
+    if (H === undefined || H.behaviorState !== 'asleep' || p === undefined) continue;
+    if (Math.max(Math.abs(p.x - x), Math.abs(p.y - y), Math.abs(p.z - z)) > BLAST_WAKE_RADIUS) continue;
+    H.behaviorState = 'wander';
+    world.emit({ type: 'MonsterSpawned', id, cavern: info.tier });
   }
 }
 

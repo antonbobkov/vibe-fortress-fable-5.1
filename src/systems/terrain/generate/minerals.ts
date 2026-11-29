@@ -34,6 +34,8 @@ interface MineralRow {
   readonly radius?: number;
   readonly deepsilver?: boolean;
   readonly tags?: readonly string[];
+  /** Placed in rock within this many tiles of magma, after the volcano (stage 8b). */
+  readonly nearMagma?: number;
 }
 
 interface GemRow {
@@ -231,7 +233,7 @@ export function stageMinerals(g: LocalGen): void {
     }
   };
   for (const id of minerals.ids()) {
-    if (minerals.byId(id)?.deepsilver === true || appended.has(id)) continue;
+    if (minerals.byId(id)?.deepsilver === true || minerals.byId(id)?.nearMagma !== undefined || appended.has(id)) continue;
     placeOre(id, st);
   }
 
@@ -285,7 +287,56 @@ export function stageMinerals(g: LocalGen): void {
 
   // The minerals added after version 1, each on `terrain.minerals.<id>`.
   for (const id of minerals.ids()) {
-    if (minerals.byId(id)?.deepsilver === true || !appended.has(id)) continue;
+    if (minerals.byId(id)?.deepsilver === true || minerals.byId(id)?.nearMagma !== undefined || !appended.has(id)) continue;
     placeOre(id, stageStream(g.s, `terrain.minerals.${id}`));
+  }
+}
+
+/**
+ * Stage 8b, after the volcano: the minerals placed beside magma (a row with `nearMagma`, brimstone),
+ * each on its own stream (`terrain.minerals.<id>`), so every other mineral of a map lies where it
+ * did. A cluster starts in rock (a natural wall of class `stone` or `obsidian`) within `nearMagma`
+ * tiles of magma, drawn uniformly among those tiles in index order; the clusters alternate between
+ * the magma above the Sea of Fire (a cavern's pool, a volcano's pipe), first, and the Sea's rim, so
+ * a fortress that reaches cavern two's magma finds brimstone there. A map without such magma above
+ * the Sea draws every cluster at the rim.
+ */
+export function stageNearMagmaMinerals(g: LocalGen): void {
+  const map = g.map;
+  const materials = g.registry.table<{ id: string; class: string }>('materials');
+  const minerals = g.registry.table<MineralRow>('minerals');
+  const rows = minerals.ids().map((id) => minerals.byId(id) as MineralRow).filter((m) => m.nearMagma !== undefined && m.count > 0);
+  if (rows.length === 0) return;
+  const mult = g.registry.derived<readonly WealthRow[]>('wealthMultipliers').find((w) => w.wealth === g.spec.wealth);
+  if (mult === undefined) throw new RangeError(`no wealth multiplier row for wealth ${g.spec.wealth}`);
+  const rock = (i: TileIndex): boolean => {
+    if (map.kindAt(i) !== TileKind.Wall) return false;
+    const cls = materials.byIndex(map.materialAt(i))?.class;
+    return cls === 'stone' || cls === 'obsidian';
+  };
+  for (const m of rows) {
+    const st = stageStream(g.s, `terrain.minerals.${m.id}`);
+    const r = m.nearMagma as number;
+    const near = nearMagma(map, r, map.d - 1 - r);
+    const upper: TileIndex[] = [];
+    const rim: TileIndex[] = [];
+    for (let i = 0; i < map.tileCount; i += 1) {
+      if (near[i] !== 1 || !rock(i)) continue;
+      (map.zOf(i) > MAGMA_SEA_TOP_Z + 1 + r ? upper : rim).push(i);
+    }
+    const expected = expectedOreCount(m, mult.ore, g.spec.traits);
+    const record = { mineral: m.id, expected, placed: 0 };
+    g.veins.push(record);
+    const material = materials.index(m.id);
+    const ok: TilePredicate = (i) => near[i] === 1 && rock(i);
+    const count = rollCount(st, expected);
+    for (let k = 0; k < count; k += 1) {
+      const pool = k % 2 === 0 && upper.length > 0 ? upper : rim.length > 0 ? rim : upper;
+      if (pool.length === 0) break;
+      const start = pool[st.int(0, pool.length - 1)] as TileIndex;
+      if (!ok(start)) continue;
+      record.placed += 1;
+      paintBall(map, start, m.radius ?? 1, material, ok);
+    }
   }
 }
