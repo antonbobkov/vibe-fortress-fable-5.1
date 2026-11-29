@@ -26,8 +26,6 @@ import { getSkill, weaponOf as wieldedWeapon } from '@systems/combat/melee';
 import { findAmmoForShooter } from '@systems/combat/ranged';
 import type { ItemsReader } from '@systems/items';
 import type { ThreatsReader } from '@systems/threats';
-import { breakerRow } from '@systems/threats/breakers';
-import { earliestTickFromRow } from '@systems/threats/schedule';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { AnimalsReader } from '@systems/animals';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -277,8 +275,6 @@ export interface FortressState {
    */
   innerDoorIds?: number[];
   innerRingAsked?: number;
-  /** T-823: the squad a war dog is posted to behind the second line, once picklocks are named; absent before. */
-  innerWatchId?: number;
   /** T-823: the day the journal last noted the gate's doors. */
   gateNotedDay?: number;
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
@@ -1925,26 +1921,6 @@ function gateMetalIndex(w: TestWorld, material: unknown): boolean {
 /** T-822: the days before sieges can first come that the forge makes the metal gate doors. */
 const METAL_GATE_LEAD_DAYS = 28;
 
-/**
- * T-823: the days ahead of the picklock's first season that the gate is forged of iron: two seasons,
- * since a peril-2 raid may come on the first day of Year 3 (`three-years-p2-5`, shift 100, day 225),
- * and with one season's lead its gate was still of stone.
- */
-const PICKLOCK_LEAD_DAYS = 56;
-
-/**
- * T-823: picklocks can come within PICKLOCK_LEAD_DAYS: the first season of the `siegeBreakers`
- * picklock row at the schedule peril, as the Threats panel's schedule preview will say it (T-827);
- * a player who has read that row forges the gate ahead, as T-822's did for sieges. On the
- * first branch probes the first picklock was named a day before its raid, too late for any forge: at
- * peril 2 (`three-years-p2-2`, shift 100) the one raid of Year 3 picked the stone gate and six died.
- */
-function picklocksDue(w: TestWorld): boolean {
-  const row = breakerRow(w.game.registry, 'picklock');
-  const from = row?.from[Math.min(4, Math.max(0, w.readers.of<ThreatsReader>('18').schedulePeril()))] ?? null;
-  return from !== null && w.tick >= earliestTickFromRow(from) - PICKLOCK_LEAD_DAYS * TICKS_PER_DAY;
-}
-
 /** T-822: an iron door to hand for the gate (T-823: or one of the other gate metals), else 0 (any door). */
 function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
   if (state.economy.phases.has('metal gate') !== true) return 0;
@@ -1961,35 +1937,26 @@ function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
  * and the alert is Calm, takes down a gate door that is not metal once an iron door is to hand, so
  * that the gate is put up again of iron (`checkFortressDefense` places it again). The second line
  * below (`keepInnerLine`) stays of stone: the ram's trollkin cannot come down the stair to it.
- * T-823: picklocks due within a season (`picklocksDue`), or a raid named "with a picklock" in the
- * Threats panel's Coming line, start the same answer whatever the siege schedule says, since a
- * metal lock is the one a picklock cannot open (and `keepGateWatch` posts a war dog behind the
- * second line). Until the
- * iron doors hang, a picked gate door is locked again by the mode upkeep below (step 2 and
- * `keepInnerLine`), as a player who reads "The north door has been picked!" locks it again, and the
- * war dogs at the watch's posts (`keepGateWatch`) bark at a picklock they hear.
+ * T-823: against a picklock the script needs nothing new. Its squad stands at the gatehouse stair
+ * for a raid, a tile from both gate doors, and behind the second line for a siege, so a soldier
+ * hears a lock being picked and the picklock runs; the war dogs at the watch's posts bark at one;
+ * and a door picked all the same is locked again by the mode upkeep below (step 2 and
+ * `keepInnerLine`), as a player who reads "The north door has been picked!" locks it again. The
+ * metal gate is forged of whichever metal the fortress has the bars for, which no picklock opens.
  */
 function keepMetalGate(w: TestWorld, state: FortressState): void {
   const { phases } = state.economy;
   const buildings = w.readers.of<BuildingsReader>('14');
   const forge = state.placedIds['forge'] ?? 0;
-  // T-823: a player whose Threats panel says a raid comes "with a picklock" learns that a lock of
-  // wood or stone is picked and a metal one is not, and forges the gate's doors of iron from then on.
-  const threats = w.readers.of<ThreatsReader>('18');
-  if (!phases.has('picklocks seen') && (threats.coming().some((c) => c.breakers?.includes('picklock') === true) || picklocksDue(w))) phases.add('picklocks seen');
   if (!phases.has('metal gate')) {
-    if (forge === 0 || buildings.get(forge)?.state !== 'built') return;
-    if (!phases.has('picklocks seen')) {
-      const preview = threats.schedulePreview()['siege'];
-      if (preview === null || preview === undefined) return;
-      const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
-      const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
-      if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
-    }
+    const preview = w.readers.of<ThreatsReader>('18').schedulePreview()['siege'];
+    if (preview === null || preview === undefined || forge === 0 || buildings.get(forge)?.state !== 'built') return;
+    const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
+    const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
+    if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
     phases.add('metal gate');
-    // T-823: the journal says when the iron gate was ordered, and why.
-    note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, why: phases.has('picklocks seen') ? 'picklocks' : 'sieges',
-      metal: gateMetal(w) });
+    // T-823: the journal says when the metal gate was ordered, and of what.
+    note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, metal: gateMetal(w) });
     if (command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: gateMetal(w), priority: KIT_FIRST } }).ok) {
       const at = (w.game.world.entities.get(forge, C.Workshop)?.orders.length ?? 1) - 1;
       if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: forge, index: at, to: 0 });
@@ -2023,10 +1990,9 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   const ent = w.game.world.entities;
   if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
   const doors = [state.gateDoorId, state.gateDoorId2];
-  // T-823: a door taken down whose job is gone while it still stands (dropped under an alert) is
-  // taken down again. Otherwise its mark stays for good and the gate's other door is never swapped:
-  // on the probe of `three-years-p4-6` (shift 100) the north door, marked on day 77, stood of slate
-  // through Year 2 and a picklock picked it on day 144.
+  // T-823: a door taken down whose job is gone while it still stands is taken down again; a mark
+  // kept for good would leave the gate's other door unswapped. (A job that stays open and unclaimed
+  // is not answered: T-NEW-stalled-gate-swap.)
   for (const id of doors) {
     if (phases.has(`gate down ${id}`) && buildings.get(id)?.state === 'built' && w.readers.of<JobsReader>('11').byKey(`deconstruct:${id}`) === undefined) {
       phases.delete(`gate down ${id}`);
@@ -2636,26 +2602,6 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
     }
   }
   const posted = (squadId: number): number => dogs.filter((id) => animals.assignedTo(id) === squadId).length;
-  // T-823: once a raid has been named "with a picklock", a war dog is posted behind the second line,
-  // where the picklock must come to pick its doors once it is past the gate; it barks at a lock
-  // picked within 8 tiles and the picklock runs. It is the first dog posted: one is taken from the
-  // gate's watch when none is free, and that post has a watchman again.
-  if (phases.has('picklocks seen') && innerLineBuilt(w, state) && dogs.length > 0) {
-    if (state.innerWatchId === undefined && command(w, { type: 'CreateSquad', name: 'Inner Watch' }).ok) {
-      const squadId = combat.squads().find((sq) => sq.name === 'Inner Watch')?.id;
-      if (squadId !== undefined && command(w, { type: 'SetSquadStation', squadId, tile: behindTheLine(w, state) }, ['bad_placement']).ok) {
-        command(w, { type: 'SetSquadMode', squadId, mode: 'active' });
-        state.innerWatchId = squadId;
-      }
-    }
-    const inner = state.innerWatchId ?? 0;
-    const war = dogs.filter((id) => ent.alive(id) && ent.get(id, C.Tame)?.trained === 'war');
-    if (inner !== 0 && !war.some((id) => animals.assignedTo(id) === inner)) {
-      const free = war.find((id) => animals.assignedTo(id) === 0)
-        ?? [...war].sort((a, b) => posted(animals.assignedTo(b)) - posted(animals.assignedTo(a)) || a - b)[0];
-      if (free !== undefined) command(w, { type: 'AssignAnimal', animalId: free, squadId: inner });
-    }
-  }
   for (const id of dogs) {
     if (ent.get(id, C.Tame)?.trained !== 'war' || animals.assignedTo(id) !== 0 || watch.length === 0) continue;
     const to = [...watch].sort((a, b) => posted(a.squadId) - posted(b.squadId))[0]!;
