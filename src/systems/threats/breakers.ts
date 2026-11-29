@@ -108,9 +108,9 @@ function shutsAway(face: TileIndex, want: number, ctx: TickContext): boolean {
 
 /**
  * The face between a party and its goal that a breaker of `cls` standing at `crewPos` can work:
- * the search `nearestReachable` makes, outward from the goal over passable tiles and the faces in
- * the way, until a face has beside it, on its level, a tile of the party's region that the
- * breaker can reach. Doors first (the door the party stands at); built walls only where no door
+ * a search outward from the goal along a walker's steps and through the faces in the way, until a
+ * face that shuts the party out of somewhere has beside it, on its level, a tile of the party's
+ * region that the breaker can reach. Doors first (the door the party stands at); built walls only where no door
  * serves. Null when none is found within `BREACH_SEARCH_LIMIT` tiles.
  */
 export function planBreach(P: Party, crewPos: TileIndex, cls: MovementClass, walls: boolean, ctx: TickContext): Omit<BreachPlan, 'plannedTick' | 'working'> | null {
@@ -153,7 +153,22 @@ export function planBreach(P: Party, crewPos: TileIndex, cls: MovementClass, wal
             (map.xOf(b) === map.xOf(cur) || map.yOf(b) === map.yOf(cur) ? 0 : 1) || a - b);
           if (stands.length > 0) return { targetId: face.id, tile: cur, stands, kind: face.kind };
         }
-        const neighbours = map.neighbors26(cur);
+        // The ways a walker could take on: its edges (stairs and ramps among them), and the faces
+        // beside it on its level; from a face (or the goal, which may stand on a building), every
+        // tile beside it on its level. Not the 26 neighbours `nearestReachable` searches: through a
+        // hall's ceiling they reach the surface above it, and the faces of the open ground.
+        const neighbours: TileIndex[] = [];
+        const open = cur !== target && face === null && pathing.passable(cur, 'walker');
+        if (open) for (const [to] of pathing.edges(cur, 'walker')) neighbours.push(to);
+        const cz = map.zOf(cur);
+        for (let dy = -1; dy <= 1; dy += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const x = map.xOf(cur) + dx, y = map.yOf(cur) + dy;
+            if ((dx === 0 && dy === 0) || !map.inBounds(x, y, cz)) continue;
+            const t = map.index(x, y, cz);
+            if (!open || faceAt(t, pass, buildings, ctx) !== null) neighbours.push(t);
+          }
+        }
         neighbours.sort((a, b) => a - b);
         for (const j of neighbours) {
           if (seen.has(j)) continue;
