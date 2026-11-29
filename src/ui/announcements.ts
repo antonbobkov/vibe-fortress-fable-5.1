@@ -295,6 +295,12 @@ export class AnnouncementLog {
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
+    // 18 § Siege breakers, the picklock (T-823): the lock by its side of the hearth and its material.
+    if (event.type === 'LockPicked' || event.type === 'LockPickHeard') {
+      const kind = e['kind'] === 'hatch' ? 'hatch' : 'door';
+      out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
+        : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
+    }
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {
       const species = typeof speciesOf === 'number' ? speciesOf : readers.entities.get(Number(e['id']), C.Creature)?.species;

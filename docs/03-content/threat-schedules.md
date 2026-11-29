@@ -96,27 +96,30 @@ Fractions of `size` by role; the remainder after rounding goes to warriors. A ca
 
 ## Siege breakers
 
-Specialists that open, break or dig through what the fortress hides behind ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; [design](../../reports/designs/2026-11-28-siege-breakers.html)). Each role is a row, so any one can be turned off alone. A role joins a party of a kind it comes with when the party is warned of (or arrives, for a party with no warning) on or after the first season its peril's column names, and the fortress's renown is at least the row's floor. The column read is the schedule peril (the region's, stepped by renown, [18](../02-systems/18-threats-monsters-and-raids.md) § Schedule peril), as trollkin and hexers read it. `serene_vale` never sees breakers. A role that comes with a raid comes only while the schedule brings no sieges, as the late raid that stands in for the siege that has not come.
+Specialists that open, break or dig through what the fortress hides behind ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; [design](../../reports/designs/2026-11-28-siege-breakers.html)). Each role is a row, so any one can be turned off alone. A role joins a party of a kind it comes with when the party is warned of (or arrives, for a party with no warning) on or after the first season its peril's column names, and the fortress's renown is at least the row's floor. The column read is the schedule peril (the region's, stepped by renown, [18](../02-systems/18-threats-monsters-and-raids.md) § Schedule peril), as trollkin and hexers read it. `serene_vale` never sees breakers. A role that comes with a raid comes with every raid; one that comes with a late raid comes with a raid only while the schedule brings no sieges, as the late raid that stands in for the siege that has not come.
 
 | Role | Species | Members | Comes with | Peril 0 | Peril 1 | Peril 2 | Peril 3 | Peril 4 | Renown |
 |---|---|---|---|---|---|---|---|---|---|
-| `ram` | `trollkin` | 2 | siege, raid | year 6 spring | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
+| `ram` | `trollkin` | 2 | siege, late raid | year 6 spring | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
+| `picklock` | `gloam_picklock` | 1 | raid, siege | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | year 2 spring | 10 |
 
 The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. Peril 0 has no raids, so its column waits for the raids renown brings.
+
+The picklock (T-823): one `gloam_picklock` on top of the party's size, with a raid or a siege, the first breaker a fortress meets (a season before the ram at peril 4, with the same floor). Its floor is the ram's, not the design's 20: at peril 4 the fortresses of the balance sweep stand at renown 5 to 13 at the end of year 1 and 3 to 29 at the end of year 2 (T-822's sweep, run 46229540560), so a floor of 20 would bring the ram first and the picklock only in year 3.
 
 ## Hostile gear by tier
 
 `tier = min(peril, 3)` for warriors and archers; sieges `+1`; captains `+1`; tier 0 exists only for restless dead and bandits.
 
-| Tier | Metal | Warrior kit | Archer kit | Captain extra | Hexer kit | Dread hexer kit |
-|---|---|---|---|---|---|---|
-| 0 | wood/rusted iron (poor) | club or rusted short sword, cap | — | — | — | — |
-| 1 | copper | short sword or mace (50/50), cap, leather jerkin, buckler 50% | bow, 30 wooden arrows, dagger, cap, jerkin | helm, mail shirt | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin |
-| 2 | bronze | short sword, axe or mace, cap, leather jerkin, shield 50%, leggings | bow, 30 bone arrows, dagger, cap, jerkin | helm, mail shirt, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin |
-| 3 | iron | axe, mace or spear, helm 50%, mail shirt 50% else jerkin, shield 60%, leggings | bow, 30 iron arrows, short sword, cap, jerkin | helm, mail shirt, greaves, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin |
-| 4 | steel | axe, warhammer or spear, helm, mail shirt, shield 70%, greaves, gauntlets 50% | bow, 30 steel arrows, short sword, helm, mail shirt | helm, breastplate, greaves, gauntlets, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin |
+| Tier | Metal | Warrior kit | Archer kit | Captain extra | Hexer kit | Dread hexer kit | Picklock kit |
+|---|---|---|---|---|---|---|---|
+| 0 | wood/rusted iron (poor) | club or rusted short sword, cap | — | — | — | — | — |
+| 1 | copper | short sword or mace (50/50), cap, leather jerkin, buckler 50% | bow, 30 wooden arrows, dagger, cap, jerkin | helm, mail shirt | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
+| 2 | bronze | short sword, axe or mace, cap, leather jerkin, shield 50%, leggings | bow, 30 bone arrows, dagger, cap, jerkin | helm, mail shirt, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
+| 3 | iron | axe, mace or spear, helm 50%, mail shirt 50% else jerkin, shield 60%, leggings | bow, 30 iron arrows, short sword, cap, jerkin | helm, mail shirt, greaves, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
+| 4 | steel | axe, warhammer or spear, helm, mail shirt, shield 70%, greaves, gauntlets 50% | bow, 30 steel arrows, short sword, helm, mail shirt | helm, breastplate, greaves, gauntlets, shield | wand (stone amethyst), dagger, cap, leather jerkin | wand (stone sapphire), dagger, cap, leather jerkin | dagger, cap, leather jerkin |
 
-Quality: common; captains fine. Restless dead carry a rusted (poor) iron weapon with 30% chance. A bow, a club and a wand are of wood (oak); a cap, a jerkin, leggings, boots and a quiver of leather; the rest of the tier's metal. `(stone amethyst)` sets that stone in the item when it is made, as a runeforge sets a channel's: a hexer's wand is a wand of frost (Frostbind), a dread hexer's a wand of dread (Dread). A hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` (18 § Tuning constants) takes the dread hexer kit, every other hexer the hexer kit. A hexer holds no other stone, and its kit is taken whole, with no roll.
+Quality: common; captains fine. A picklock ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers) takes its kit whole, with no roll, as a hexer does. Restless dead carry a rusted (poor) iron weapon with 30% chance. A bow, a club and a wand are of wood (oak); a cap, a jerkin, leggings, boots and a quiver of leather; the rest of the tier's metal. `(stone amethyst)` sets that stone in the item when it is made, as a runeforge sets a channel's: a hexer's wand is a wand of frost (Frostbind), a dread hexer's a wand of dread (Dread). A hexer whose entity id is a multiple of `DREAD_HEXER_EVERY` (18 § Tuning constants) takes the dread hexer kit, every other hexer the hexer kit. A hexer holds no other stone, and its kit is taken whole, with no roll.
 
 ## Cavern monsters
 

@@ -20,7 +20,8 @@
       "archer": [],
       "captain": [],
       "hexer": [],
-      "hexerDread": []
+      "hexerDread": [],
+      "picklock": []
     }
   },
   {
@@ -103,6 +104,20 @@
           "chance": 1000,
           "stone": "sapphire"
         },
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
+      ],
+      "picklock": [
         {
           "item": "dagger",
           "chance": 1000
@@ -210,6 +225,20 @@
           "chance": 1000,
           "stone": "sapphire"
         },
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
+      ],
+      "picklock": [
         {
           "item": "dagger",
           "chance": 1000
@@ -333,6 +362,20 @@
           "item": "leather_jerkin",
           "chance": 1000
         }
+      ],
+      "picklock": [
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
       ]
     }
   },
@@ -444,6 +487,20 @@
           "chance": 1000,
           "stone": "sapphire"
         },
+        {
+          "item": "dagger",
+          "chance": 1000
+        },
+        {
+          "item": "cap",
+          "chance": 1000
+        },
+        {
+          "item": "leather_jerkin",
+          "chance": 1000
+        }
+      ],
+      "picklock": [
         {
           "item": "dagger",
           "chance": 1000

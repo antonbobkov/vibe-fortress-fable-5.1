@@ -1930,5 +1930,9 @@
   {
     "table": "thoughts",
     "id": "lit_the_fuse"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_picklock"
   }
 ]

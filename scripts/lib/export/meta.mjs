@@ -299,7 +299,8 @@ export function exportSiegeBreakers() {
     role: id(row.Role),
     species: id(row.Species),
     members: int(row.Members),
-    kinds: plain(row['Comes with']).split(',').map((s) => s.trim()).filter((s) => s !== ''),
+    // "late raid": with a raid only while the schedule brings no sieges (`late_raid`).
+    kinds: plain(row['Comes with']).split(',').map((s) => s.trim().replace(/\s+/g, '_')).filter((s) => s !== ''),
     from: [0, 1, 2, 3, 4].map((peril) => parseEarliest(row[`Peril ${peril}`])),
     renown: int(row.Renown),
   }));
@@ -379,6 +380,7 @@ export function exportGearTiers(items) {
       captain: parseKit(row['Captain extra'], names),
       hexer: parseKit(row['Hexer kit'], names),
       hexerDread: parseKit(row['Dread hexer kit'], names),
+      picklock: parseKit(row['Picklock kit'], names),
     },
   }));
 }

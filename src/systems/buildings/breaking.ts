@@ -1,6 +1,7 @@
 /**
  * 14 § Doors and hatches, breaking; 18 § Siege breakers, the ram (T-822): how long a door, a built
- * wall or a fortification holds against a breaker, by its material's class.
+ * wall or a fortification holds against a breaker, by its material's class; and the picklock
+ * (T-823): how long a lock holds against picking.
  */
 
 import type { Building } from '@core/components';
@@ -9,6 +10,8 @@ import {
   DOOR_BREAK_TICKS,
   DOOR_BREAK_TICKS_METAL,
   DOOR_BREAK_TICKS_STONE,
+  LOCK_PICK_TICKS,
+  LOCK_PICK_TICKS_STONE,
   WALL_BREAK_TICKS,
   WALL_BREAK_TICKS_METAL,
   WALL_BREAK_TICKS_STONE,
@@ -30,4 +33,17 @@ export function breakTicksOf(b: Pick<Building, 'type' | 'material'>, ram: boolea
   if (cls === 'wood' || cls === 'bone') return door ? DOOR_BREAK_TICKS : WALL_BREAK_TICKS;
   if (cls === 'metal') return door ? DOOR_BREAK_TICKS_METAL : WALL_BREAK_TICKS_METAL;
   return door ? DOOR_BREAK_TICKS_STONE : WALL_BREAK_TICKS_STONE;
+}
+
+/**
+ * 18 § Siege breakers, the picklock (T-823): ticks of picking the lock of a built door or hatch
+ * takes, or 0 when it cannot be picked: a metal one is barred, and nothing else has a lock. Wood
+ * and bone half a day, stone, glass and every other class a day.
+ */
+export function pickTicksOf(b: Pick<Building, 'type' | 'material'>, registry: Registry): number {
+  const typeId = registry.table<{ id: string }>('buildings').byIndex(b.type)?.id ?? '';
+  if (typeId !== 'door' && typeId !== 'hatch') return 0;
+  const cls = registry.table<{ id: string; class?: string }>('materials').byIndex(b.material)?.class ?? '';
+  if (cls === 'metal') return 0;
+  return cls === 'wood' || cls === 'bone' ? LOCK_PICK_TICKS : LOCK_PICK_TICKS_STONE;
 }

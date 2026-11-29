@@ -20,6 +20,10 @@ export const WALL_BREAK_TICKS = 2400;
 export const WALL_BREAK_TICKS_STONE = 3000;
 /** T-822: at a built wall or fortification of metal (three days). */
 export const WALL_BREAK_TICKS_METAL = 3600;
+/** T-823: a picklock at the lock of a wooden or bone door or hatch (half a day). */
+export const LOCK_PICK_TICKS = 600;
+/** T-823: at a lock of stone, glass or anything else but metal (a day); a metal lock is barred. */
+export const LOCK_PICK_TICKS_STONE = 1200;
 /** Max bridge side. */
 export const BRIDGE_MAX = 5;
 /** Damage units to a random part (17). */

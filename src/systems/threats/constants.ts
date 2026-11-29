@@ -87,3 +87,9 @@ export const BREAKER_HOLD_DAYS = 3;
 export const BREACH_REPLAN_TICKS = 600;
 /** 18 § Siege breakers: the most tiles a breaker's search for a face visits (from the goal outward). */
 export const BREACH_SEARCH_LIMIT = 20000;
+/** 18 § Siege breakers, the picklock (T-823): a fortress dwarf or guard animal this near its lock (on its level or one either side) hears it at work. */
+export const PICK_HEAR_RADIUS = 8;
+/** 18 § Siege breakers, the picklock: one locked door in this many that it comes by on its way it picks instead of its own (by its id and the door's; no draw). */
+export const WRONG_DOOR_ODDS = 3;
+/** 18 § Siege breakers, the picklock: after a lock gives, it looks for the next this soon. */
+export const PICK_REPLAN_TICKS = 10;

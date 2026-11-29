@@ -71,17 +71,19 @@ describe('T-822 the ram', () => {
   it('comes by its row: a first season per peril, a renown floor, raids only where no siege comes', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't822-row', embark: 'none' });
     const r = w.game.registry;
+    // T-823: the picklock has its own row; only the ram's is read here.
+    const ram = (...args: Parameters<typeof breakersFor>): string[] => breakersFor(...args).filter((role) => role === 'ram');
     const autumnY2 = earliestTickFromRow({ year: 2, season: 2 });
-    expect(breakersFor(r, 'siege', 4, autumnY2 - 1, 40, [], true)).toEqual([]);
-    expect(breakersFor(r, 'siege', 4, autumnY2, 40, [], true)).toEqual(['ram']);
-    expect(breakersFor(r, 'siege', 4, autumnY2, 9, [], true)).toEqual([]);
-    expect(breakersFor(r, 'raid', 4, autumnY2, 40, [], true)).toEqual([]);
-    expect(breakersFor(r, 'siege', 4, autumnY2, 40, ['serene_vale'], true)).toEqual([]);
+    expect(ram(r, 'siege', 4, autumnY2 - 1, 40, [], true)).toEqual([]);
+    expect(ram(r, 'siege', 4, autumnY2, 40, [], true)).toEqual(['ram']);
+    expect(ram(r, 'siege', 4, autumnY2, 9, [], true)).toEqual([]);
+    expect(ram(r, 'raid', 4, autumnY2, 40, [], true)).toEqual([]);
+    expect(ram(r, 'siege', 4, autumnY2, 40, ['serene_vale'], true)).toEqual([]);
     const y4 = earliestTickFromRow({ year: 4, season: 0 });
-    expect(breakersFor(r, 'raid', 2, y4, 40, [], false)).toEqual(['ram']);
-    expect(breakersFor(r, 'raid', 2, y4 - 1, 40, [], false)).toEqual([]);
+    expect(ram(r, 'raid', 2, y4, 40, [], false)).toEqual(['ram']);
+    expect(ram(r, 'raid', 2, y4 - 1, 40, [], false)).toEqual([]);
     // The schedule peril's column: a peril-2 region stepped to 3 reads year 3.
-    expect(breakersFor(r, 'raid', 3, earliestTickFromRow({ year: 3, season: 0 }), 40, [], false)).toEqual(['ram']);
+    expect(ram(r, 'raid', 3, earliestTickFromRow({ year: 3, season: 0 }), 40, [], false)).toEqual(['ram']);
   });
 
   it('two of a siege\'s trollkin carry the ram; a raid brings the pair on top', () => {
