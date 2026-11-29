@@ -395,8 +395,14 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
   // water stands full under the well (or, a day open, stands there at all: a frozen brook sends no
   // more), the lever is pulled to shut the floodgate. The gate follows each pull
   // `LINK_DELAY_TICKS` later (14); it is read, not the count of pulls, so a pull whose job was lost
-  // is pulled again.
+  // is pulled again. T-821: and the lever is pulled again only once the gate stands as the lever asks
+  // (`settled`): a pull done between two looks was never seen pending, so the script pulled again at
+  // every look until the gate moved, each pull toggling the lever. In `three-years-p4-1` at shift 100
+  // (T-817's sweep) six shut pulls in 100 ticks, under a raid with the sheltering dwarves beside the
+  // lever, left the floodgate open after `filled`; the well went down over the open cistern, and the
+  // water came up the well into the hall and drowned 39 dwarves.
   const gate = work.floodgateId === 0 ? '' : b.mechanismState(work.floodgateId);
+  const settled = work.leverId !== 0 && (b.mechanismState(work.leverId) === 'on') === (gate === 'open');
   if (gate === 'open' && work.openedAt < 0) work.openedAt = w.tick;
   if (gate === 'closed' && work.openedAt >= 0) { work.openTicks += w.tick - work.openedAt; work.openedAt = -1; work.shutAt = w.tick; }
   const filled = [...plan.cistern, ...plan.tunnel.slice(plan.gate + 1)].map((c) => at(c, L));
@@ -407,7 +413,7 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
     const pending = w.readers.of<JobsReader>('11').list().some((job) => job.key.startsWith(`pull_lever:${work.leverId}:`));
     if (pending) work.pulledAt = -1;
     else if (work.pulledAt < 0) work.pulledAt = w.tick;
-    const reached = work.pulledAt >= 0 && w.tick - work.pulledAt > LINK_DELAY_TICKS;
+    const reached = settled && work.pulledAt >= 0 && w.tick - work.pulledAt > LINK_DELAY_TICKS;
     const columnShut = kind(plan.w, L + 1) === TileKind.Ramp;
     const full = underWell >= FLUID_MAX_LEVEL || (underWell > 0 && work.openedAt >= 0 && w.tick - work.openedAt >= TICKS_PER_DAY);
     if (reached && gate === 'closed' && work.pulls > 0 && underWell > 0) {
