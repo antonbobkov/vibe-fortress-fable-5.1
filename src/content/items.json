@@ -1732,7 +1732,11 @@
     "materials": "any",
     "glyph": ":",
     "fg": "salt_white",
-    "quality": false
+    "quality": false,
+    "tags": [
+      "fertilizer",
+      "strong_fertilizer"
+    ]
   },
   {
     "id": "ore",
@@ -1879,7 +1883,10 @@
     "materials": "any",
     "glyph": ":",
     "fg": "charcoal_gray",
-    "quality": false
+    "quality": false,
+    "tags": [
+      "powder"
+    ]
   },
   {
     "id": "powder_keg",
@@ -1893,7 +1900,11 @@
     "materials": "any",
     "glyph": "δ",
     "fg": "charcoal_gray",
-    "quality": false
+    "quality": false,
+    "tags": [
+      "powder",
+      "keg"
+    ]
   },
   {
     "id": "quick_draught",
@@ -2135,6 +2146,21 @@
     "weight": "light",
     "materials": "any",
     "glyph": "≈",
+    "quality": false
+  },
+  {
+    "id": "salve",
+    "name": "brimstone salve",
+    "plural": "brimstone salve",
+    "category": "medical/salve",
+    "mult": 2000,
+    "stack": 20,
+    "container": "bag",
+    "rotDays": 0,
+    "weight": "light",
+    "materials": "any",
+    "glyph": "▪",
+    "fg": "brimstone_yellow",
     "quality": false
   },
   {
@@ -2723,6 +2749,24 @@
     ],
     "glyph": "╨",
     "quality": true
+  },
+  {
+    "id": "wet_powder",
+    "name": "wet powder",
+    "plural": "wet powder",
+    "category": "powder/wet",
+    "mult": 0,
+    "stack": 10,
+    "container": "bag",
+    "rotDays": 0,
+    "weight": "light",
+    "materials": "any",
+    "glyph": ":",
+    "fg": "ash_gray",
+    "quality": false,
+    "tags": [
+      "wet_powder"
+    ]
   },
   {
     "id": "wood_block",

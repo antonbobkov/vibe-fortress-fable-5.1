@@ -45,6 +45,7 @@ import {
   MISFIRE_SLAB_PERMILLE,
 } from './constants';
 import { burnableTile } from './rules/transitions';
+import type { ItemsReader } from '@systems/items';
 
 /** The rng stream every blast and misfire roll draws on, so digging draws the same numbers as before. */
 export const BLAST_STREAM = '03.blast';
@@ -69,6 +70,9 @@ export type BlastSpec = BlastRequest;
 
 /** What a blast did, for its tests and arenas. */
 export interface BlastOutcome {
+  /** Its strength after the chain (kegs), and the kegs that joined it from its tiles. */
+  readonly kegs?: number;
+  readonly chained?: number;
   /** The tiles it cleared, ascending. */
   readonly cleared: readonly TileIndex[];
   /** Creatures wounded heavily (inside) and knocked down (around it). */
@@ -272,16 +276,82 @@ function blastItems(core: TerrainCore, ctx: TickContext, tiles: readonly TileInd
 }
 
 /**
+ * § Blasting, chains: the powder kegs a blast's tiles hold join it. Kegs lying on its tiles, kegs
+ * carried by a creature standing on them and charges packed in them add their kegs to its strength,
+ * and the blast becomes a cube of that strength centred where it was (a misfire's slab and a bag's
+ * face with them, from no kegs of their own); the grown cube is looked at again, until it holds no
+ * more or it reaches `BLAST_CAP_KEGS`. A charge that joins is taken up (its zone opens); the kegs
+ * that join stay where they are and go with the blast's items. Returns the blast as it goes off.
+ */
+export function joinChain(core: TerrainCore, spec: BlastSpec, ctx: TickContext): { spec: BlastSpec; chained: number } {
+  const map = core.host.map;
+  const facts = core.host.facts;
+  const entities = ctx.world.entities;
+  const carried = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
+  const seen = new Set<EntityId>();
+  const base = spec.shape.kind === 'cube' ? spec.strength : 0;
+  let chained = 0;
+  let current = spec;
+  const kegsOf = (id: EntityId): number => {
+    const item = entities.get(id, C.Item);
+    return item !== undefined && facts.isKeg(item.type) ? Math.max(1, item.count) : 0;
+  };
+  for (;;) {
+    let joined = 0;
+    const tiles = blastTiles(map, current);
+    for (const t of tiles) {
+      for (const id of core.host.entitiesAt(t)) {
+        const kind = core.host.entities.kind(id);
+        if (kind === 'item' && !seen.has(id)) {
+          const n = kegsOf(id);
+          if (n > 0) { seen.add(id); joined += n; }
+        } else if (kind === 'creature' && carried !== null) {
+          for (const c of carried.carriedItems(id)) {
+            if (seen.has(c)) continue;
+            const n = kegsOf(c);
+            if (n > 0) { seen.add(c); joined += n; }
+          }
+        }
+      }
+      const charge = core.chargeAt(t);
+      if (charge !== undefined) {
+        core.removeCharge(t);
+        joined += charge.kegs;
+      }
+    }
+    if (joined === 0) break;
+    chained += joined;
+    const strength = Math.min(BLAST_CAP_KEGS, base + chained);
+    const grown: BlastSpec = { ...spec, shape: { kind: 'cube' }, strength };
+    const before = current.shape.kind === 'cube' ? current.strength : -1;
+    current = grown;
+    // At the cap the cube grows no more; one last look takes up the charges it holds.
+    if (before >= BLAST_CAP_KEGS) break;
+  }
+  // Carried kegs that joined go with the blast: they are taken from their carriers' hands.
+  const items = ctx.world.services.items;
+  for (const id of seen) {
+    const item = entities.get(id, C.Item);
+    if (item !== undefined && item.carriedBy !== 0) {
+      if (items !== null) items.destroy(id, 'blasted');
+      else entities.destroy(id);
+    }
+  }
+  return { spec: current, chained };
+}
+
+/**
  * Set off a blast (§ Blasting). Every tile of the shape opens and its lowest level becomes floor,
  * except deepsilver and the map's bottom level; fluids stay and flow (04 reads `TilesChanged`).
  * Creatures inside take heavy wounds, those within `BLAST_KNOCK_RADIUS` are knocked down; items
  * are destroyed but metal, which falls; the rock is half lost; burnable ground left catches fire;
  * a breach opens a cavern; unsupported constructions collapse. Emits `Blasted`.
  */
-export function detonate(core: TerrainCore, spec: BlastSpec, ctx: TickContext, rng: RngStream): BlastOutcome {
+export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext, rng: RngStream): BlastOutcome {
   const map = core.host.map;
   const facts = core.host.facts;
-  if (!map.validIndex(spec.centre)) return { cleared: [], wounded: [], knocked: [], drops: {} };
+  if (!map.validIndex(request.centre)) return { cleared: [], wounded: [], knocked: [], drops: {} };
+  const { spec, chained } = joinChain(core, request, ctx);
   const tiles = blastTiles(map, spec).filter((t) => !holdsBlast(core, t));
   const box = blastBox(map, spec);
   const bottom = box === null ? map.zOf(spec.centre) : box.z0;
@@ -389,5 +459,5 @@ export function detonate(core: TerrainCore, spec: BlastSpec, ctx: TickContext, r
   }
 
   ctx.emit({ type: 'Blasted', tile: spec.centre, tiles: tiles.slice(), kegs: spec.strength, cause: spec.cause, byId: spec.byId });
-  return { cleared: tiles, wounded: inside, knocked, drops };
+  return { cleared: tiles, wounded: inside, knocked, drops, kegs: spec.strength, chained };
 }

@@ -50,4 +50,5 @@ export const HOSPITAL_DEFAULT_SUPPLIES: Readonly<Record<string, number>> = Objec
   buckets: 2,
   honey: 0,
   soap: 0,
+  salve: 0,
 });

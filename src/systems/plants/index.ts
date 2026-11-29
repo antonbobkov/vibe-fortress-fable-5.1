@@ -163,7 +163,7 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
       rng: ctx.rng,
       cropAtTile: this.cropAtTile,
       plots: () => this.plotIndex,
-      plantCrop: (c, tile, plant, zoneId, fertilized) => this.plantCrop(c, tile, plant, zoneId, fertilized),
+      plantCrop: (c, tile, plant, zoneId, fertilized, strong) => this.plantCrop(c, tile, plant, zoneId, fertilized, strong),
       removeCrop: (id) => this.removeCrop(id),
       announceNeedsSeeds: (c, zoneId, plant) => this.announceNeedsSeeds(c, zoneId, plant),
       renewAsh: (tile, tick) => this.renewAsh(tile, tick),
@@ -420,9 +420,9 @@ export class PlantsSystem extends BaseSystem<PlantsStateV1> {
   // ---------- crops ----------
 
   /** `plant` completion: the `Crop` entity at stage 0, and `CropPlanted`. */
-  plantCrop(ctx: TickContext, tile: TileIndex, plant: number, zoneId: EntityId, fertilized = false): EntityId {
+  plantCrop(ctx: TickContext, tile: TileIndex, plant: number, zoneId: EntityId, fertilized = false, strong = false): EntityId {
     const id = ctx.world.entities.create('crop');
-    ctx.world.entities.add(id, C.Crop, { plotZoneId: zoneId, plant, stage: 0, growth: 0, tile, ...(fertilized ? { fertilized: true as const } : {}) });
+    ctx.world.entities.add(id, C.Crop, { plotZoneId: zoneId, plant, stage: 0, growth: 0, tile, ...(fertilized ? { fertilized: true as const } : {}), ...(fertilized && strong ? { fertilizedTwice: true as const } : {}) });
     this.cropAtTile.set(tile, id);
     ctx.emit({ type: 'CropPlanted', tile, species: this.facts.row(plant)?.id ?? '' });
     return id;

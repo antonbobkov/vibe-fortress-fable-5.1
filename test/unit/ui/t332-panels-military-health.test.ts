@@ -180,13 +180,13 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(fgOfText(s, 7, 'Beds:')).toBe(hexOf(theme.alert));
     expect(rows[9]).toBe('Traction: 0  Chests: 0');
     expect(rows[10]).toBe('Supplies (current / wanted):');
-    expect(rows.slice(11, 20).map((row) => row.replace(/ +\[-\]\[\+\]$/, ''))).toEqual([
+    expect(rows.slice(11, 21).map((row) => row.replace(/ +\[-\]\[\+\]$/, ''))).toEqual([
       'Cloth: 0/10', 'Bandages: 0/0', 'Thread: 0/5', 'Splints: 0/4', 'Crutches: 0/2', 'Brightleaf: 0/6', 'Buckets: 0/2', 'Honey: 0/0',
-      'Soap: 0/0',
+      'Soap: 0/0', 'Brimstone salve: 0/0',
     ]);
-    for (const row of rows.slice(11, 20)) expect(row).toMatch(/\[-\]\[\+\]$/);
-    expect(rows[20]).toBe('Patients:');
-    expect(rows[21]).toContain(`${patientName}: suture`);
+    for (const row of rows.slice(11, 21)) expect(row).toMatch(/\[-\]\[\+\]$/);
+    expect(rows[21]).toBe('Patients:');
+    expect(rows[22]).toContain(`${patientName}: suture`);
     expect(rows[31]).toBe('[x] remove zone  [e] resize');
   });
 

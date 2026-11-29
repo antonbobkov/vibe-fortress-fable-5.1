@@ -74,7 +74,7 @@ A pallet and a straw pallet are laid from their materials, not from an item: the
 
 | id | name | footprint | on | inputs | labor | ticks | tags | pass | value | glyph | wants |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `hearth` | hearth | 1×1 | floor, indoors or outdoors | 3 `stone_block` + 1 `log` | masonry | 200 | hearth, light | no | 50 | `☼` `hearth_orange` | — |
+| `hearth` | hearth | 1×1 | floor, indoors or outdoors | 3 `stone_block` + 1 `log` | masonry | 200 | hearth, light, fire | no | 50 | `☼` `hearth_orange` | — |
 | `trade_depot` | trade depot | 3×3 | floor; reachable from an edge | 3 `log` or 3 `stone_block` | construction | 300 | depot, container | yes | 20 | pattern `depot` | — |
 | `well` | well | 1×1 | open tile with water within `WELL_DEPTH` below | 1 `bucket` + 1 `chain` or `rope` + 1 `mechanism` + 1 `stone_block` | mechanics | 150 | well | yes | 15 | `○` `well_blue` | — |
 | `wagon` | wagon | 3×3 | placed at embark only | — | — | — | container | yes | 0 | pattern `wagon` | — |

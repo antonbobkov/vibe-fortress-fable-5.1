@@ -730,7 +730,9 @@
     ],
     "labor": "masonry",
     "buildTicks": 300,
-    "tags": [],
+    "tags": [
+      "fire"
+    ],
     "roomValue": 0,
     "passable": true,
     "blocksFluid": false,
@@ -821,7 +823,8 @@
     "buildTicks": 200,
     "tags": [
       "hearth",
-      "light"
+      "light",
+      "fire"
     ],
     "roomValue": 0,
     "passable": false,
@@ -905,7 +908,9 @@
     ],
     "labor": "masonry",
     "buildTicks": 250,
-    "tags": [],
+    "tags": [
+      "fire"
+    ],
     "roomValue": 0,
     "passable": true,
     "blocksFluid": false,
@@ -936,7 +941,9 @@
     ],
     "labor": "construction",
     "buildTicks": 200,
-    "tags": [],
+    "tags": [
+      "fire"
+    ],
     "roomValue": 0,
     "passable": true,
     "blocksFluid": false,
@@ -1081,7 +1088,8 @@
     "labor": "masonry",
     "buildTicks": 350,
     "tags": [
-      "magma"
+      "magma",
+      "fire"
     ],
     "roomValue": 0,
     "passable": true,
@@ -1118,7 +1126,8 @@
     "labor": "masonry",
     "buildTicks": 300,
     "tags": [
-      "magma"
+      "magma",
+      "fire"
     ],
     "roomValue": 0,
     "passable": true,
@@ -1155,7 +1164,8 @@
     "labor": "masonry",
     "buildTicks": 350,
     "tags": [
-      "magma"
+      "magma",
+      "fire"
     ],
     "roomValue": 0,
     "passable": true,
@@ -1510,7 +1520,9 @@
     ],
     "labor": "masonry",
     "buildTicks": 300,
-    "tags": [],
+    "tags": [
+      "fire"
+    ],
     "roomValue": 0,
     "passable": true,
     "blocksFluid": false,
@@ -1543,7 +1555,9 @@
     ],
     "labor": "masonry",
     "buildTicks": 250,
-    "tags": [],
+    "tags": [
+      "fire"
+    ],
     "roomValue": 0,
     "passable": true,
     "blocksFluid": false,
@@ -1705,7 +1719,9 @@
     ],
     "labor": "construction",
     "buildTicks": 200,
-    "tags": [],
+    "tags": [
+      "fire"
+    ],
     "roomValue": 0,
     "passable": true,
     "blocksFluid": false,
@@ -2055,7 +2071,9 @@
     ],
     "labor": "masonry",
     "buildTicks": 250,
-    "tags": [],
+    "tags": [
+      "fire"
+    ],
     "roomValue": 0,
     "passable": true,
     "blocksFluid": false,

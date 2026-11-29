@@ -58,7 +58,8 @@ interface Creature { species: Idx<SpeciesDef>; name: string; sex: 0|1; ageTicks:
                      faction: Faction; sizeClass: number /* species.size */; bodyPlan: Idx<BodyPlanDef> }
 interface Wound { type: WoundType; severity: Severity; bleed: Fixed; pain: number; healRemaining: number;
                   bandaged: boolean; sutured: boolean; splinted: boolean; cleaned: boolean; dressed: boolean;
-                  infected: boolean; infectedSince: Tick; createdTick: Tick }
+                  infected: boolean; infectedSince: Tick; createdTick: Tick;
+                  salved?: true /* dressed with brimstone salve: half the infection chance (17 § Infection); absent: no */ }
 interface BodyPart { hp: number; maxHp: number; wounds: Wound[]; destroyed: boolean }
 interface Body { parts: BodyPart[]; /* length 6, BodySlot order */ blood: number; maxBlood: number;
                  pain: number; conscious: boolean; permanent: string[]; diagnosed: boolean }
@@ -148,7 +149,8 @@ interface Projectile { itemId: EntityId; from: TileIndex; to: TileIndex; progres
                        spell?: Idx<SpellDef> /* a bolt's spell (25); absent: a missile */;
                        spellPower?: number /* the casting channel's power in thousandths */ }
 interface Crop { plotZoneId: EntityId; plant: Idx<PlantDef>; stage: 0|1|2|3; growth: number; tile: TileIndex;
-                 fertilized?: true /* planted with fertilizer (07 § Fertilizer); absent: not */ }
+                 fertilized?: true /* planted with fertilizer (07 § Fertilizer); absent: not */,
+                 fertilizedTwice?: true /* planted with a strong fertilizer, nitre (07 § Fertilizer); absent: not */ }
 interface Merchant { partyId: EntityId; goods: EntityId[] }
 interface Rune { current: number /* milli-rune; max and regen are derived, never stored */;
                  vialsToday?: number /* vials drunk today, cleared on DayPassed */; nextDreadTick?: Tick /* Dread waits until this tick */;

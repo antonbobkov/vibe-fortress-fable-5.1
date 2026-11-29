@@ -653,7 +653,9 @@ export function handleDailyInfection(
     for (const part of b.parts) {
       for (const w of part.wounds) {
         if (!washed && exposed(w) && !w.infected && ctx.tick - w.createdTick >= TICKS_PER_DAY) {
-          const permille = (inMiasma || sleptOnFloor) ? INFECTION_PERMILLE * 2 : INFECTION_PERMILLE;
+          const base = (inMiasma || sleptOnFloor) ? INFECTION_PERMILLE * 2 : INFECTION_PERMILLE;
+          // 17 § Infection: a wound dressed with brimstone salve, half the chance.
+          const permille = w.salved === true ? Math.floor(base / 2) : base;
           if (rng.int(0, 999) < permille) {
             w.infected = true;
             w.infectedSince = ctx.tick;

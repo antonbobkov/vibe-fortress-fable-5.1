@@ -258,5 +258,10 @@
     "id": "hint_cap",
     "trigger": "the living dwarves of the fortress reach its population cap (21), hourly",
     "text": "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft."
+  },
+  {
+    "id": "hint_powder_fire",
+    "trigger": "a stockpile that takes blasting powder or kegs has a tile within 2 tiles of a fire (a burning tile, or a forge, furnace, kiln, kitchen, still, smokehouse or hearth), hourly",
+    "text": "Powder goes off near fire and heat. Keep its stockpile 3 tiles or more from forges, furnaces, kitchens, stills, the hearth, magma and burning ground; a powder keg goes up as a blast, and takes the kegs beside it."
   }
 ]
