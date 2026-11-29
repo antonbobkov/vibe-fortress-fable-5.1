@@ -4,7 +4,7 @@
 
 ## Workshops
 
-All are 3×3. `inputs` to build; `fuel` whether its fuel recipes consume a fuel bar; `magma` whether a magma variant exists; `tags` any function tags.
+All are 3×3. `inputs` to build; `fuel` whether its fuel recipes consume a fuel bar; `magma` whether a magma variant exists; `tags` any function tags. `fire` marks a workshop with a fire in it (a furnace, a forge, a kitchen's hearth, a still's), which sets off powder near it ([03](../02-systems/03-terrain-and-mining.md) § Blasting, the hazards); a magma variant has it too.
 
 | id | name | inputs | labor | ticks | fuel | magma | glyph pattern | tags |
 |---|---|---|---|---|---|---|---|---|
@@ -13,11 +13,11 @@ All are 3×3. `inputs` to build; `fuel` whether its fuel recipes consume a fuel 
 | `craftdwarf` | craftsdwarf's workshop | 1 `raw_stone` + 1 `log` | construction | 200 | no | no | `craftdwarf` |
 | `jeweler` | jeweler's workshop | 2 `stone_block` | masonry | 200 | no | no | `jeweler` |
 | `mechanic` | mechanic's workshop | 2 `raw_stone` | masonry | 200 | no | no | `mechanic` |
-| `wood_furnace` | wood furnace | 3 `raw_stone` or `stone_block` (fireproof: not peat) | masonry | 250 | no | no | `furnace` |
-| `smelter` | smelter | 3 `raw_stone` or `stone_block` | masonry | 300 | yes | `magma_smelter` | `smelter` |
-| `forge` | forge | 1 `anvil` + 3 `stone_block` | masonry | 300 | yes | `magma_forge` | `forge` |
-| `kitchen` | kitchen | 1 `table` + 1 `raw_stone` | construction | 200 | no | no | `kitchen` |
-| `still` | still | 1 `barrel` + 1 `raw_stone` | construction | 200 | no | no | `still` |
+| `wood_furnace` | wood furnace | 3 `raw_stone` or `stone_block` (fireproof: not peat) | masonry | 250 | no | no | `furnace` | `fire` |
+| `smelter` | smelter | 3 `raw_stone` or `stone_block` | masonry | 300 | yes | `magma_smelter` | `smelter` | `fire` |
+| `forge` | forge | 1 `anvil` + 3 `stone_block` | masonry | 300 | yes | `magma_forge` | `forge` | `fire` |
+| `kitchen` | kitchen | 1 `table` + 1 `raw_stone` | construction | 200 | no | no | `kitchen` | `fire` |
+| `still` | still | 1 `barrel` + 1 `raw_stone` | construction | 200 | no | no | `still` | `fire` |
 | `tannery` | tannery | 2 `log` + 1 `bucket` | carpentry | 200 | no | no | `tannery` |
 | `leatherworks` | leatherworks | 1 `table` + 1 `log` | carpentry | 200 | no | no | `leatherworks` |
 | `loom` | loom | 2 `log` | carpentry | 200 | no | no | `loom` |
@@ -28,8 +28,8 @@ All are 3×3. `inputs` to build; `fuel` whether its fuel recipes consume a fuel 
 | `bowyer` | bowyer's workshop | 2 `log` | carpentry | 200 | no | no | `bowyer` | |
 | `alchemist` | laboratory | 1 `table` + 2 `stone_block` + 1 `bucket` | construction | 250 | no | no | `alchemist` | `rune_work` |
 | `runeforge` | runeforge | 1 `anvil` + 3 `stone_block` + 1 `cut_gem` | masonry | 300 | no | no | `runeforge` | `rune_work` |
-| `kiln` | kiln | 3 `stone_block` | masonry | 250 | yes | `magma_kiln` | `kiln` | |
-| `smokehouse` | smokehouse | 3 `stone_block` | masonry | 250 | yes | no | `smokehouse` | |
+| `kiln` | kiln | 3 `stone_block` | masonry | 250 | yes | `magma_kiln` | `kiln` | `fire` |
+| `smokehouse` | smokehouse | 3 `stone_block` | masonry | 250 | yes | no | `smokehouse` | `fire` |
 
 Magma variants require `MAGMA_POWER_LEVEL` magma directly below at least one footprint tile at build time and at every job start, and every input must be magma-safe (the anvil is iron or steel; blocks must be magma-safe stone or obsidian).
 
@@ -241,10 +241,12 @@ Wooden crossbows, bows and shields are made at the bowyer and carpenter. Leather
 | `crush_halite` | Crush rock salt | 1 ore (halite) | 5 salt (`salt`) | 60 | no | 3 |
 | `salt_meat` | Salt meat | 5 raw_meat (same material) + 1 salt | 5 cured_meat (from_input) | 100 | no | 5 |
 | `salt_fish` | Salt fish | 5 raw_fish (same material) + 1 salt | 5 cured_fish (from_input) | 100 | no | 5 |
+| `cure_meat_nitre` | Cure meat with nitre | 5 raw_meat (same material) + 1 nitre | 5 cured_meat (from_input) | 100 | no | 5 |
+| `cure_fish_nitre` | Cure fish with nitre | 5 raw_fish (same material) + 1 nitre | 5 cured_fish (from_input) | 100 | no | 5 |
 | `make_soap` | Soap | 1 tallow + 1 potash | 2 soap (`soap`) | 100 | no | 4 |
 | `cook_feast` | Feast | 1 salt or honey or plant_food (salt, honey, wyrmtongue) + 6 ingredient (distinct stacks) | 20 feast (a stack of servings; from input 2) | 400 | yes | 20 |
 
-A feast is a stack of 20 servings of the first of its six ingredients, seasoned with salt, honey or wyrmtongue; the seasoning is named first so that the six ingredients are fetched from what is left ([12](../02-systems/12-workshops-and-professions.md) § Feasts). Ingredients: the items tagged `ingredient` ([items.md](items.md) § Meal ingredients), which leaves out meals, tallow and milk. Each recipe consumes one unit from each input stack. A meal with salt among its ingredients is salted: "salted boar stew", and `ate_salted_meal` beside its own thought ([12](../02-systems/12-workshops-and-professions.md) § Smoke, salt and the smokehouse). Salting meat or fish burns no fuel: the desert's way of keeping meat.
+A feast is a stack of 20 servings of the first of its six ingredients, seasoned with salt, honey or wyrmtongue; the seasoning is named first so that the six ingredients are fetched from what is left ([12](../02-systems/12-workshops-and-professions.md) § Feasts). Ingredients: the items tagged `ingredient` ([items.md](items.md) § Meal ingredients), which leaves out meals, tallow and milk. Each recipe consumes one unit from each input stack. A meal with salt among its ingredients is salted: "salted boar stew", and `ate_salted_meal` beside its own thought ([12](../02-systems/12-workshops-and-professions.md) § Smoke, salt and the smokehouse). Salting meat or fish burns no fuel: the desert's way of keeping meat. Nitre from a nitre bed cures it as salt does, one for five, for a fortress with no salt.
 
 ## Still (`brewing`)
 
@@ -267,12 +269,13 @@ A feast is a stack of 20 servings of the first of its six ingredients, seasoned 
 | `render_ichor` | Render ichor | 1 hollow_ichor | 6 rune_vial (rune) | 200 | no | 10 |
 | `grind_powder` | Grind blasting powder | 1 nitre + 1 ore (brimstone) + 1 charcoal_bar | 3 powder (`blasting_powder`) | 200 | no | 8 |
 | `fill_powder_keg` | Fill a powder keg | 5 powder + 1 barrel (empty) | 1 powder_keg (`blasting_powder`) | 100 | no | 5 |
+| `make_salve` | Grind brimstone salve | 1 ore (brimstone) + 1 tallow | 2 salve (`brimstone`) | 120 | no | 6 |
 
 One lamp over eight tiles grows 0.83 glowcap a day, which is 0.42 vials a day (*unmeasured*). A year is 112 days, so four lamps give 1.7 vials a day and 190 a year.
 
 Quenching a deepsilver bar wakes the Hollow as mining a tile of it does ([25](../02-systems/25-runecraft.md) § Deepsilver).
 
-Blasting powder is ground from a nitre (a nitre bed's, [14](../02-systems/14-buildings-and-rooms.md) § The nitre bed), a brimstone ore (dug beside magma) and a charcoal; a powder keg is five powder sealed in an empty barrel, which it uses up. A miner packs kegs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting).
+Blasting powder is ground from a nitre (a nitre bed's, [14](../02-systems/14-buildings-and-rooms.md) § The nitre bed), a brimstone ore (dug beside magma) and a charcoal; a powder keg is five powder sealed in an empty barrel, which it uses up. A miner packs kegs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting). Brimstone salve is brimstone ground into tallow, a medicine against infection ([17](../02-systems/17-health-and-medicine.md) § Infection).
 
 ### Draughts
 
@@ -425,7 +428,7 @@ Every smokehouse recipe burns a fuel: a coal or charcoal bar, or two half fuels.
 
 ## Recipe counts
 
-Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 9, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching), kiln 12, smokehouse 2, laboratory 12 (6 of them draughts), runeforge 2 (and generated: 2 per spell = 16, and 1 per enchantment with no workshop = 22). Total 267.
+Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 2 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 276.
 
 ## Time arithmetic
 

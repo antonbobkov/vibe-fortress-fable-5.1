@@ -35,6 +35,7 @@ import type { Engraving, TerrainStateV1, VaultState } from './state';
 import type { VaultRecord } from './generate/vaults';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
+import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
 import { FUSE_TICKS, VAULT_CARVING_SKILL } from './constants';
 import { TICKS_PER_HOUR } from '@core/constants';
 import { jobKey } from './producer';
@@ -43,9 +44,10 @@ import { C } from '@core/components';
 
 export { TerrainCore, cavernAt, CAVERN_BANDS, type Charge, type IntendedDrop } from './api';
 export {
-  BLAST_STREAM, blastBox, blastTiles, cubeSize, detonate, fuseZone, holdsBlast, misfirePermille, misfireShape, rollMisfire,
+  BLAST_STREAM, blastBox, blastTiles, cubeSize, detonate, joinChain, fuseZone, holdsBlast, misfirePermille, misfireShape, rollMisfire,
   type BlastOutcome, type BlastShape, type BlastSpec,
 } from './blast';
+export { FIRE_BUILDING_TAG, chargeDrowned, fireTiles, nearFire, powderIgnitesAt, powderWetAt, tooHot } from './powder';
 export { TerrainFacts } from './facts';
 export { TerrainProducer, JOB_TYPE_OF, jobKey, workTileOf, workCentiTicksFor } from './producer';
 export { rollQuality } from './rules/engrave';
@@ -185,6 +187,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('FuseLit', { severity: 'alert', stringKey: 'announce.fuse_lit' });
     ctx.register.announcement('ChargeMisfired', { severity: 'alert', stringKey: 'announce.charge_misfired' });
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
+    // § Blasting, the hazards: powder or a charge set off by fire or heat, and a charge that water reached.
+    ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.powder_ignited', oneOf: { field: 'cause', values: ['fire'] } });
+    ctx.register.announcement('ChargeDrowned', { severity: 'alert', stringKey: 'announce.charge_drowned' });
     // `03` § Sealed vaults: a vault's wardstone seen, its carving read (by kind), and its opening (by kind).
     ctx.register.announcement('VaultFound', { severity: 'note', stringKey: 'announce.vault_found' });
     ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind', oneOf: { field: 'kind', values: ['treasure'] } });
@@ -248,7 +253,21 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   private burnFuses(ctx: TickContext): void {
     const core = this.core;
     const map = core.host.map;
+    const fires = fireTiles(ctx.readers);
     for (const charge of core.charges.slice()) {
+      if (core.chargeAt(charge.tile) !== charge) continue;
+      // § Blasting, the hazards: water beside the face drowns the charge, lit or not; a fire near it,
+      // or the heat, sets it off at once.
+      if (chargeDrowned(ctx.readers, map, charge.tile)) {
+        core.removeCharge(charge.tile);
+        ctx.emit({ type: 'ChargeDrowned', tile: charge.tile, dwarfId: charge.byId, kegs: charge.kegs });
+        continue;
+      }
+      if (powderIgnitesAt(ctx.readers, map, charge.tile, fires)) {
+        core.removeCharge(charge.tile);
+        core.blast({ centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: 'fire', byId: charge.byId }, ctx);
+        continue;
+      }
       if (charge.litAt < 0) {
         const key = charge.tile + 1;
         const inside = ctx.world.entities.with(C.Brain, C.Position).some((id) => {

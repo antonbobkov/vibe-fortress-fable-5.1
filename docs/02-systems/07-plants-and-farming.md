@@ -68,7 +68,7 @@ A stage is `stageDays × HOURS_PER_DAY × BASE_GROWTH` units long; when the accu
 ### Fertilizer
 
 - Farm plot setting `fertilize` (boolean under `Zone.settings.fertilize`, absent or false: off; set by `SetZoneSetting` and the plot panel). While it is on, each `plant` job takes one item tagged `fertilizer` (`dung`, `compost`, `bone_ash`, and any later item with the tag) as a second input when one is available, and plants without one when none is: the job does not wait. The hourly scan counts the fertilizer to be had (not forbidden, reserved, owned or carried) and gives that many of the plot's new `plant` jobs the second input. A `plant` job that has one, has no worker and is blocked for want of an input while no fertilizer is to be had is cancelled (`no_fertilizer`) and made again without it on the next scan. A job made while the setting was on keeps its input when it is turned off.
-- The crop records that it was planted with fertilizer (`Crop.fertilized`), and its harvest yields `FERTILIZER_YIELD_BONUS` more of its `yieldItem`, beyond the skill cap too. Fertilizer adds to the yield, not to growth: a fertilized plot of ten by ten takes a hundred fertilizer a cycle and gives about a hundred more plants.
+- The crop records that it was planted with fertilizer (`Crop.fertilized`), and its harvest yields `FERTILIZER_YIELD_BONUS` more of its `yieldItem`, beyond the skill cap too. A fertilizer also tagged `strong_fertilizer` (`nitre`, from a nitre bed, 14 § The nitre bed) counts twice: the crop records it (`Crop.fertilizedTwice`) and yields twice `FERTILIZER_YIELD_BONUS` more. A bed's 3 nitre dress 3 plants, a boost and not a farm; the plant job takes whichever fertilizer the search finds first, so a fortress that wants its nitre for powder keeps the plot's setting off. Fertilizer adds to the yield, not to growth: a fertilized plot of ten by ten takes a hundred fertilizer a cycle and gives about a hundred more plants.
 
 ### Seeds
 
@@ -108,7 +108,7 @@ Seeds come from: harvest (always `SEEDS_PER_HARVEST`), gathering wild shrubs of 
 
 ## State
 
-- `crops`: entities with `Crop`; index `cropAtTile: Map<TileIndex, EntityId>`. `Crop.fertilized` is true for a crop planted with fertilizer (absent: false).
+- `crops`: entities with `Crop`; index `cropAtTile: Map<TileIndex, EntityId>`. `Crop.fertilized` is true for a crop planted with fertilizer (absent: false), and `Crop.fertilizedTwice` for one planted with a strong fertilizer (absent: false).
 - `plots`: zone ids indexed here. `SetPlotCrop` is applied by 07 and stores four plant indices (0 = none) in the zone's `crop_per_season` setting; it rejects a light mismatch. This system stores `plotIndex` and `needsSeedsAnnounced`, not a second copy of the zone's choices.
 - `saplings: Map<TileIndex, plantedTick>`, `shrubTimers: Map<TileIndex, matureTick>`, `bareSoil: SortedSet<TileIndex>`, `ashTiles: Map<TileIndex, clearTick>`.
 - Rng stream.

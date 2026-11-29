@@ -672,6 +672,68 @@
     "xp": 3
   },
   {
+    "id": "cure_fish_nitre",
+    "name": "Cure fish with nitre",
+    "workshop": "kitchen",
+    "skill": "cooking",
+    "inputs": [
+      {
+        "match": "raw_fish",
+        "count": 5,
+        "sameMaterial": true
+      },
+      {
+        "match": "nitre",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "cured_fish",
+        "count": 5,
+        "material": {
+          "from": "input",
+          "index": 0
+        }
+      }
+    ],
+    "baseTicks": 100,
+    "fuel": false,
+    "quality": false,
+    "xp": 5
+  },
+  {
+    "id": "cure_meat_nitre",
+    "name": "Cure meat with nitre",
+    "workshop": "kitchen",
+    "skill": "cooking",
+    "inputs": [
+      {
+        "match": "raw_meat",
+        "count": 5,
+        "sameMaterial": true
+      },
+      {
+        "match": "nitre",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "cured_meat",
+        "count": 5,
+        "material": {
+          "from": "input",
+          "index": 0
+        }
+      }
+    ],
+    "baseTicks": 100,
+    "fuel": false,
+    "quality": false,
+    "xp": 5
+  },
+  {
     "id": "cut_bone_blocks",
     "name": "Bone blocks",
     "workshop": "mason",
@@ -4137,6 +4199,36 @@
     "fuel": false,
     "quality": true,
     "xp": 12
+  },
+  {
+    "id": "make_salve",
+    "name": "Grind brimstone salve",
+    "workshop": "alchemist",
+    "skill": "alchemy",
+    "inputs": [
+      {
+        "match": "ore",
+        "count": 1,
+        "material": "brimstone"
+      },
+      {
+        "match": "tallow",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "salve",
+        "count": 2,
+        "material": {
+          "fixed": "brimstone"
+        }
+      }
+    ],
+    "baseTicks": 120,
+    "fuel": false,
+    "quality": false,
+    "xp": 6
   },
   {
     "id": "make_scale_shirt",

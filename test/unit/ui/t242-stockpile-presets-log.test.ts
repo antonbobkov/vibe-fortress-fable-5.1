@@ -7,8 +7,8 @@ import { TestWorld } from '../../scenarios/test-world';
 import { registry, strings } from './ui-fixture';
 
 describe('T-242 stockpile presets and announcement formatting', () => {
-  it('preset list offers exactly fourteen presets in 13 order without hospital', () => {
-    expect(PRESET_ORDER).toHaveLength(14);
+  it('preset list offers exactly fifteen presets in 13 order without hospital', () => {
+    expect(PRESET_ORDER).toHaveLength(15);
     expect(PRESET_ORDER).not.toContain('hospital');
     expect(PRESET_ORDER).toEqual([
       'food',
@@ -24,6 +24,7 @@ describe('T-242 stockpile presets and announcement formatting', () => {
       'farm',
       'refuse',
       'corpses',
+      'powder',
       'everything',
     ]);
   });
@@ -38,7 +39,7 @@ describe('T-242 stockpile presets and announcement formatting', () => {
       shiftLetters: new Set<string>(),
     };
     const options = editor.presetOptions(ctx as never);
-    expect(options).toHaveLength(14);
+    expect(options).toHaveLength(15);
     for (const opt of options) {
       expect(strings.has(`ui.stockpile.preset.${opt.id}`)).toBe(true);
       expect(opt.label).not.toMatch(/^ui\./);

@@ -1024,6 +1024,7 @@ function drawHospitalSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: Panel
     { key: 'buckets', item: 'bucket' },
     { key: 'honey', item: 'honey' },
     { key: 'soap', item: 'soap' },
+    { key: 'salve', item: 'salve' },
   ];
 
   // 17: with no bandage or cloth to be had anywhere in the fortress, no bleeding wound can be bandaged.

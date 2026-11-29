@@ -500,6 +500,7 @@ export function stepSquads(
   losFn: (from: TileIndex, to: TileIndex) => boolean,
   patrolIndices: Map<EntityId, number>,
   holdPosts: Map<EntityId, TileIndex> = new Map(),
+  breakerInShot: (m: EntityId, tile: TileIndex) => EntityId = () => 0,
 ): void {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
@@ -549,6 +550,19 @@ export function stepSquads(
       // A soldier serving a need, fleeing, retreating or in hospital is not the squad's to move
       // or to give a target, a kill target included; the squad resumes control on its return to duty.
       if (!followsSquad(entities, m)) continue;
+
+      // § Targeting, a breaker at work (T-839): with no kill order, a soldier whose launcher reaches
+      // a hostile breaking a door or wall shoots it first, leaving a held target that is not one
+      // and not at arm's length.
+      if (currentOrder?.kind !== 'kill') {
+        const held = targets.targetOf(m);
+        const heldPos = held === 0 ? undefined : entities.get(held, C.Position);
+        const atArm = heldPos !== undefined && heldPos.z === posM.z && Math.max(Math.abs(heldPos.x - posM.x), Math.abs(heldPos.y - posM.y)) <= 1;
+        if ((held === 0 || (entities.get(held, C.Hostile)?.breakingDoorId ?? 0) === 0) && !atArm) {
+          const breaker = breakerInShot(m, tileM);
+          if (breaker !== 0) targets.setTarget(m, breaker);
+        }
+      }
 
       // If already has an active target, keep engaging. A `hold` soldier with no kill order notes its
       // post: 16's attack step walks it back there while it cannot strike the target (§ Squads, T-502).

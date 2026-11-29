@@ -270,7 +270,7 @@ export function exportBuildings() {
       const wid = plain(row.id);
       const variantOf = id(row['variant of']);
       out.push(
-        buildingRow({ ...row, pass: 'yes', fluid: 'no', room: '0', value: '0', tags: 'magma' }, 'workshop', {
+        buildingRow({ ...row, pass: 'yes', fluid: 'no', room: '0', value: '0', tags: 'magma, fire' }, 'workshop', {
           footprint: { w: 3, h: 3, rotatable: false },
           // A magma variant draws its base workshop's pattern.
           pattern: variantOf ?? undefined,

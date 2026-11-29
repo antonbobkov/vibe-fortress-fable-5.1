@@ -29,7 +29,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ChargePacked` | `tile, dwarfId, kegs` | 03 (a `pack_charge` job done: the charge laid, its fuse zone closed) | ui |
 | `FuseLit` | `tile, dwarfId` | 03 (no dwarf left in a packed charge's zone) | ui |
 | `ChargeMisfired` | `tile, dwarfId, slab` | 03 (a charge went off while it was packed) | ui |
-| `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
+| `ChargeDrowned` | `tile, dwarfId, kegs` | 03 (water reached a packed charge's face; it will not go off) | ui |
+| `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
 | `VaultFound` | `vault, tile` | 03 (the first wardstone tile of a sealed vault discovered, once per vault) | ui |
 | `VaultCarvingRead` | `vault, kind, dwarfId, tile` | 03 (a dwarf of engraving skill `VAULT_CARVING_SKILL` or more beside a found vault's wardstone, once per vault) | ui |
 | `VaultOpened` | `vault, kind, tile` | 03 (the first chamber tile of a found vault discovered: what it holds is laid) | 18 (a treasure vault's renown), ui |
@@ -104,6 +105,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 11, 12, 15 |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
 | `ItemRotStage` / `ItemRotted` | `id, stage` / `id` | 13 | ui (none) |
+| `PowderSpoiled` | `tile, itemType, count` | 13 (water or rain spoiled blasting powder or a keg to wet powder) | ui |
 | `ItemAged` | `id, stage` | 13 (a stage gained in a working cellar) | ui (none) |
 | `MiasmaSpread` | `tiles[]` | 13 | 17 (infection modifier), ui |
 | `StocksChanged` | `types[]` | 13 | 11, 12, ui |

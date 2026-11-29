@@ -1533,6 +1533,8 @@ const BLAST_UNPLACED: Readonly<Record<string, string>> = {
   FuseLit: 'announce.fuse_lit_unplaced',
   ChargeMisfired: 'announce.charge_misfired_unplaced',
   Blasted: 'announce.blasted_unplaced',
+  ChargeDrowned: 'announce.charge_drowned_unplaced',
+  PowderSpoiled: 'announce.powder_spoiled_unplaced',
 };
 
 const PLACE_KEYS = ['defenderId', 'attackerId', 'victimId', 'id', 'creatureId', 'itemId', 'dwarfId', 'animalId', 'hunterId', 'targetId',

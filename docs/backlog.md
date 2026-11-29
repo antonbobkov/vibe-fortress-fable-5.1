@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-825 | [Siege breakers P4: the rockgnaw and its driver](work/T-825-siege-breakers-rockgnaw.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-824 | open |
 | T-826 | [Siege breakers P5: the Gloam powder crew](work/T-826-siege-breakers-powder-crew.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825, T-829 | open |
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |
-| T-830 | [Deep powder P2: hazards and second uses](work/T-830-powder-hazards-second-uses.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-829 | open |
 | T-831 | [Deep powder P3: wardstone and the sealed vaults](work/T-831-sealed-vaults.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-829 | open |
 | T-832 | [Deep powder P4: the tomb, the drowned vault and the Hollow vault](work/T-832-vault-kinds.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-831 | open |
 | T-833 | [Deep powder P5: the burst rune and blasting oil](work/T-833-burst-rune-blasting-oil.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-829 | open |
@@ -28,6 +27,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-836 | [Renown swings by a third within days](work/T-836-renown-swings-with-meals.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | open |
 | T-837 | [Show packed charges and their fuse on the map](work/T-837-charge-on-map.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
 | T-838 | [The minerals exporter never tags coal `fuel`](work/T-838-coal-fuel-tag.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
-| T-839 | [Marksdwarves shoot the ram crew](work/T-839-shoot-the-ram.md) | [T-822](archive/tasks/T-822-siege-breakers-ram.md) | — | open |
+| T-840 | [A fire hit sets off the powder its target carries](work/T-840-fire-hit-sets-off-carried-powder.md) | [T-830](archive/tasks/T-830-powder-hazards-second-uses.md) | — | open |
+| T-841 | [A dropped ram should slow the door](work/T-841-dropped-ram-door.md) | [T-839](archive/tasks/T-839-shoot-the-ram.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

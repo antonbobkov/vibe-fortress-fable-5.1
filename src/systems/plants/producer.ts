@@ -47,6 +47,9 @@ export function harvestKey(tile: TileIndex): string {
 /** `07` § Fertilizer: the second input of a `plant` job on a plot with `fertilize` on. */
 export const FERTILIZER_FILTER: ItemFilter = Object.freeze({ tag: 'fertilizer' });
 
+/** `07` § Fertilizer: the item tag of a fertilizer that counts twice (`items.md`: nitre). */
+export const STRONG_FERTILIZER_TAG = 'strong_fertilizer';
+
 /** Whether a `plant` job takes fertilizer: its second input. */
 function takesFertilizer(job: Job): boolean {
   return job.inputs.length > 1 && job.inputs[1]?.filter.tag === FERTILIZER_FILTER.tag;
@@ -63,7 +66,7 @@ export interface PlantsProducerHost {
   /** Farm plot zone ids, ascending. */
   plots(): readonly EntityId[];
   /** Create the crop entity at stage 0 and emit `CropPlanted`. */
-  plantCrop(ctx: TickContext, tile: TileIndex, plant: number, zoneId: EntityId, fertilized?: boolean): EntityId;
+  plantCrop(ctx: TickContext, tile: TileIndex, plant: number, zoneId: EntityId, fertilized?: boolean, strong?: boolean): EntityId;
   /** Remove a crop entity (no event). */
   removeCrop(id: EntityId): void;
   /** `PlotNeedsSeeds` once per plot per season. */
@@ -238,6 +241,12 @@ export class PlantsProducer implements JobProducer {
     if (typeof plant !== 'number' || typeof zone !== 'number') return;
     if (this.host.cropAtTile.has(tile)) return;
     const api = ctx.world.services.items;
+    // `07` § Fertilizer: a fertilizer tagged `strong_fertilizer` (nitre) counts twice; read before it is used up.
+    const types = ctx.registry.table<{ id: string; tags?: readonly string[] }>('items');
+    const strong = takesFertilizer(job) && (job.inputs[1]?.delivered ?? []).some((it) => {
+      const item = ctx.world.entities.get(it, C.Item);
+      return item !== undefined && types.byIndex(item.type)?.tags?.includes(STRONG_FERTILIZER_TAG) === true;
+    });
     for (const input of job.inputs) {
       for (const it of input.delivered) {
         if (ctx.world.entities.alive(it)) api?.consume(it, 1);
@@ -245,7 +254,7 @@ export class PlantsProducer implements JobProducer {
     }
     // `07` § Fertilizer: the crop records that it was planted with fertilizer.
     const fertilized = takesFertilizer(job) && (job.inputs[1]?.delivered.length ?? 0) > 0;
-    this.host.plantCrop(ctx, tile, plant, zone, fertilized);
+    this.host.plantCrop(ctx, tile, plant, zone, fertilized, strong);
   }
 
   /**
@@ -267,7 +276,8 @@ export class PlantsProducer implements JobProducer {
       : 0;
     const [lo, hi] = row.yield ?? [1, 1];
     // `07` § Fertilizer: a fertilized crop yields `FERTILIZER_YIELD_BONUS` more, beyond the skill cap too.
-    const count = harvestCount(row, this.host.rng.int(lo, hi), skill) + (crop.fertilized === true ? FERTILIZER_YIELD_BONUS : 0);
+    const bonus = crop.fertilized !== true ? 0 : crop.fertilizedTwice === true ? FERTILIZER_YIELD_BONUS * 2 : FERTILIZER_YIELD_BONUS;
+    const count = harvestCount(row, this.host.rng.int(lo, hi), skill) + bonus;
     const quality = rollQuality(skill, this.host.rng);
     const yieldItem = facts.yieldItemOf(crop.plant);
     if (yieldItem !== 0 && count > 0) ctx.spawn.item(yieldItem, facts.yieldMaterialOf(crop.plant), tile, count, quality);
