@@ -99,8 +99,8 @@ export class MagicSystem extends BaseSystem<MagicStateV1> implements MagicHost, 
     ctx.register.inspector('zone', { id: SANCTUM, order: 40 });
     ctx.register.inspector('item', { id: 'stone', order: 20 });
     // One line per kind; a scorched circle and a fire are alerts, and so is a `blaze` hit's fire.
-    for (const kind of ['singed', 'blackout', 'surge', 'wisp_loose', 'scorched_circle', 'fire', 'blaze']) {
-      const severity = kind === 'scorched_circle' || kind === 'fire' || kind === 'blaze' ? 'alert' : 'note';
+    for (const kind of ['singed', 'blackout', 'surge', 'wisp_loose', 'scorched_circle', 'fire', 'blaze', 'fire_ammo']) {
+      const severity = kind === 'scorched_circle' || kind === 'fire' || kind === 'blaze' || kind === 'fire_ammo' ? 'alert' : 'note';
       ctx.register.announcement('Mishap', { severity, stringKey: `announce.mishap_${kind}`, oneOf: { field: 'kind', values: [kind] } });
     }
     ctx.register.announcement('FirstRunecaster', { severity: 'note', stringKey: 'announce.first_runecaster' });

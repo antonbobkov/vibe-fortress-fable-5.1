@@ -103,6 +103,36 @@
     ]
   },
   {
+    "id": "ember_ammo_brimstone",
+    "slot": "ammo",
+    "stone": "brimstone",
+    "vials": 4,
+    "suffix": "of embers",
+    "effects": [
+      {
+        "kind": "extra_damage",
+        "value": 4,
+        "type": "ember",
+        "scales": "value"
+      }
+    ]
+  },
+  {
+    "id": "ember_brimstone",
+    "slot": "weapon",
+    "stone": "brimstone",
+    "vials": 6,
+    "suffix": "of embers",
+    "effects": [
+      {
+        "kind": "extra_damage",
+        "value": 5,
+        "type": "ember",
+        "scales": "value"
+      }
+    ]
+  },
+  {
     "id": "ember_gland",
     "slot": "weapon",
     "stone": "ember_gland",
@@ -132,6 +162,20 @@
     ]
   },
   {
+    "id": "emberward_brimstone",
+    "slot": "armor",
+    "stone": "brimstone",
+    "vials": 6,
+    "suffix": "of embers warded",
+    "effects": [
+      {
+        "kind": "fire_percent",
+        "value": 67,
+        "scales": "none"
+      }
+    ]
+  },
+  {
     "id": "fearsome",
     "slot": "weapon",
     "stone": "sapphire",
@@ -146,6 +190,28 @@
         "scales": "none"
       }
     ]
+  },
+  {
+    "id": "fire_tipped",
+    "slot": "ammo",
+    "stone": "brimstone",
+    "vials": 0,
+    "suffix": "fire",
+    "effects": [
+      {
+        "kind": "extra_damage",
+        "value": 3,
+        "type": "ember",
+        "scales": "value"
+      },
+      {
+        "kind": "ignite",
+        "value": 1,
+        "chance": 100,
+        "scales": "value"
+      }
+    ],
+    "workshop": "bowyer"
   },
   {
     "id": "fletched",

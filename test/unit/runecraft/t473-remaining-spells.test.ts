@@ -131,8 +131,8 @@ describe('T-473 content and constants', () => {
     expect(spells.byId('dread')).toMatchObject({ stone: 'sapphire', kind: 'dread', cost: 2, range: 4, ticks: 400 });
     expect(spells.byId('firebloom')).toMatchObject({ stone: 'ruby', kind: 'burst', cost: 3, range: 8, base: 14, type: 'ember' });
     expect(spells.byId('daze')).toMatchObject({ stone: 'diamond', kind: 'single', cost: 3, range: 6, ticks: 150 });
-    // T-475's `call` numbers after them.
-    expect(spells.ids().slice(-6, -1)).toEqual(['ward', 'mend', 'dread', 'firebloom', 'daze']);
+    // T-475's `call` numbers after them, and T-830's brimstone Emberbolt after it.
+    expect(spells.ids().slice(-7, -2)).toEqual(['ward', 'mend', 'dread', 'firebloom', 'daze']);
     const recipes = registry.table<{ id: string }>('recipes').ids();
     // T-471's rows number after these ten.
     const at = recipes.indexOf('make_wand_quartz');

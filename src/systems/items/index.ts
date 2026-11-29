@@ -34,6 +34,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { C, ItemFlag } from '@core/components';
 import type { MaterialsReader } from '@systems/materials/reader';
 import { RotQueue } from './rot';
+import { PowderHazards } from './powder';
 import { cellarDay, judgeCellar, type CellarHost } from './cellar';
 import { compostHour } from './compost';
 import { ItemFacts } from './facts';
@@ -111,6 +112,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   private entitiesAt: (i: TileIndex) => readonly number[] = () => [];
   private wealthLastEmitted = 0;
   private rotRef: RotQueue | null = null;
+  private powderRef: PowderHazards | null = null;
   private cellarRef: CellarHost | null = null;
   private readonly pendingDeaths = new Map<number, ItemsStateV1['pendingDeaths'][number]>();
 
@@ -194,6 +196,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       stockpileAt: (i) => store.stockpileAt(i),
     });
     this.rotRef = new RotQueue(core, store, (tile) => readers.of<MaterialsReader>('05').temperatureAt(tile));
+    this.powderRef = new PowderHazards(core);
     this.readerRef = makeReader(core, readers.entities, this.search, store, () => this.hauling.wants.length,
       (tile) => this.rotRef?.miasma.has(tile) ?? false,
       (tick) => world.entities.with(C.Corpse, C.Item).some((id) => {
@@ -271,6 +274,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     ctx.register.panel({ id: 'stocks', title: 'Stocks', hotkey: 's' });
     ctx.register.announcement('StockpileFull', { severity: 'note', stringKey: 'announce.stockpile_full' });
     ctx.register.announcement('MiasmaSpread', { severity: 'alert', stringKey: 'announce.miasma' });
+    // 03 § Blasting, the hazards: water or rain spoiled powder or a keg.
+    ctx.register.announcement('PowderSpoiled', { severity: 'note', stringKey: 'announce.powder_spoiled' });
     // `13` § Registrations: job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`).
     ctx.register.jobProducer({
       id: 'items',
@@ -292,6 +297,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     }
     this.pendingDeaths.clear();
     this.rotRef?.tick(ctx);
+    // 13 § Items and hazards: powder that fire or heat reaches goes off, and water spoils it.
+    this.powderRef?.tick(ctx);
     this.hauling.tick(ctx);
     const types = core.counts.takeDirty();
     if (types.length > 0) ctx.emit({ type: 'StocksChanged', types });

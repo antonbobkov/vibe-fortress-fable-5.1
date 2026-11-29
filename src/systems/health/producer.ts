@@ -60,6 +60,10 @@ const BUCKET_FILTER = { category: 'container/bucket' } as const;
 
 /** 17 § Patients and hospitals: the soap `wash_patient` takes. */
 const SOAP_FILTER = { category: 'medical/soap' } as const;
+/** 17 § Infection: the brimstone salve a medic cleans an infection with, before brightleaf, and dresses a burn with. */
+const SALVE_FILTER = { category: 'medical/salve' } as const;
+/** The infection cure's input: a salve or a brightleaf. */
+const CURE_CATEGORIES: readonly string[] = ['medical/brightleaf', 'medical/salve'];
 
 /** The treatments a wound asks for (`woundTreatmentNeeds`). */
 const WOUND_TREATMENTS = ['stop_bleeding', 'set_bone', 'suture', 'clean_wound', 'dress_burn'];
@@ -87,7 +91,7 @@ export class HealthProducer implements JobProducer {
     if (this.typeIdOf(job) !== 'clean_wound') return true;
     const body = this.host.entities.get(job.target.ref, C.Body);
     const infected = body?.parts.some(part => part.wounds.some(wound => wound.infected && needsCleaning(wound))) ?? false;
-    return !infected || job.inputs.some(input => input.filter.category === 'medical/brightleaf' && input.count >= 1);
+    return !infected || job.inputs.some(input => CURE_CATEGORIES.includes(String(input.filter.category)) && input.count >= 1);
   }
 
   workCentiTicks(jobIn: unknown): number | undefined {
@@ -160,6 +164,13 @@ export class HealthProducer implements JobProducer {
     const soapToHave = (): number => {
       soapLeft ??= items === null || !ctx.registry.table('items').has('soap') ? 0 : items.countAvailable(SOAP_FILTER);
       return soapLeft;
+    };
+    // 17 § Infection: brimstone salve, while one is to be had, one a job: it cures an infection in place of
+    // brightleaf, and dresses a serious burn with the dressing.
+    let salveLeft: number | null = null;
+    const salveToHave = (): number => {
+      salveLeft ??= items === null ? 0 : items.countAvailable(SALVE_FILTER);
+      return salveLeft;
     };
     // T-664: a patient is fed raw food when no meal is to be had; the meals are counted once a pass.
     let mealsOut: boolean | undefined;
@@ -408,10 +419,13 @@ export class HealthProducer implements JobProducer {
             break;
           case 'clean_wound': {
             const anyInfected = b.parts.some((p) => p.wounds.some((w) => w.infected && needsCleaning(w)));
+            // A salve cures it in half the time, and is taken before brightleaf while one is to be had.
+            const salve = anyInfected && salveToHave() > 0;
+            if (salve) salveLeft = salveToHave() - 1;
             const inputs: { filter: Record<string, unknown>; count: number }[] = anyInfected
               ? [
                   {
-                    filter: {
+                    filter: salve ? { ...SALVE_FILTER } : {
                       category: 'medical/brightleaf',
                     },
                     count: 1,
@@ -431,7 +445,7 @@ export class HealthProducer implements JobProducer {
               priority: 3,
               inputs,
               ...(honey ? { tool: null } : {}),
-              data: { patient: patientId, inputUnits: true, excludeWorker: patientId, ...(honey ? { honey: true } : {}) },
+              data: { patient: patientId, inputUnits: true, excludeWorker: patientId, ...(honey ? { honey: true } : {}), ...(salve ? { salve: true } : {}) },
             });
             break;
           }
@@ -446,15 +460,20 @@ export class HealthProducer implements JobProducer {
             }
             if (honey) honeyLeft -= 1;
             const bandage = !honey && takeBandage();
+            // 17 § Infection: a serious burn dressed while a salve is to be had takes one with its dressing,
+            // and is rolled for infection at half the chance. A honeyed burn is cleaned; a light one never rolled.
+            const salve = !honey && !lightDressing && salveToHave() > 0;
+            if (salve) salveLeft = salveToHave() - 1;
             sink.create(key, {
               type: 'dress_burn',
               target: { kind: 'entity', ref: patientId },
               workTile: 'adjacent',
               priority: lightDressing ? 4 : 3,
-              inputs: [{ filter: honey ? { ...HONEY_FILTER } : dressingFilter(bandage), count: 1 }],
+              inputs: [{ filter: honey ? { ...HONEY_FILTER } : dressingFilter(bandage), count: 1 }, ...(salve ? [{ filter: { ...SALVE_FILTER }, count: 1 }] : [])],
               data: {
                 patient: patientId, inputUnits: true, excludeWorker: patientId,
                 ...(honey ? { honey: true } : {}), ...(bandage ? { bandage: true } : {}), ...(lightDressing ? { light: true } : {}),
+                ...(salve ? { salve: true } : {}),
               },
             });
             break;
@@ -707,7 +726,9 @@ export class HealthProducer implements JobProducer {
           if (targetWound) {
             targetWound.cleaned = true;
             if (targetWound.infected) {
-              targetWound.curedAt = ctx.tick + INFECTION_CURE_DAYS * TICKS_PER_DAY;
+              // 17 § Infection: a salve cures it in half the time.
+              const days = INFECTION_CURE_DAYS * TICKS_PER_DAY;
+              targetWound.curedAt = ctx.tick + (job.data['salve'] === true ? Math.floor(days / 2) : days);
             }
           }
         }
@@ -726,6 +747,8 @@ export class HealthProducer implements JobProducer {
             w.pain = Math.floor(w.pain / 2);
             // 17 § Patients and hospitals: a burn dressed with honey is cleaned too, never rolled for infection.
             if (job.data['honey'] === true) w.cleaned = true;
+            // 17 § Infection: a burn dressed with salve takes infection at half the chance.
+            if (job.data['salve'] === true) w.salved = true;
           }
         }
         ctx.emit({ type: 'TreatmentDone', patientId, medicId: job.workerId, kind: 'dress_burn' });
