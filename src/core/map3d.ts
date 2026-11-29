@@ -196,6 +196,13 @@ export class Map3D {
   glassMaterials: Uint8Array = new Uint8Array(0);
 
   /**
+   * 1 at the index of every material of class `ward` (wardstone, `materials.md`), set once by the game
+   * from the registry; empty on a bare map. A sealed vault's chamber lies in a cavern's band but is no
+   * part of the cavern: 08's and 18's cavern scans skip its floors through {@link isVaultStoneAt}.
+   */
+  vaultMaterials: Uint8Array = new Uint8Array(0);
+
+  /**
    * Maps smaller than the standard size are used by tests and by the hand-built fixtures of
    * `testing-strategy.md`; the chunk grid is rounded up so a partial chunk still exists. At
    * the specified `LOCAL_MAP_W` / `LOCAL_MAP_H` this is exactly the formula in `data-model.md`.
@@ -361,6 +368,11 @@ export class Map3D {
       if (this.kind[this.index(x, y, z)] !== TileKind.Open) return z;
     }
     return -1;
+  }
+
+  /** A tile of wardstone, a sealed vault's (03 § Sealed vaults). */
+  isVaultStoneAt(i: TileIndex): boolean {
+    return this.vaultMaterials[this.material[i] ?? 0] === 1;
   }
 
   /**

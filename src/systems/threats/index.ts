@@ -28,6 +28,7 @@ import {
   THREATS_PHASE,
   WARNING_DAYS,
   PARTY_HISTORY_DAYS,
+  RENOWN_TREASURE_VAULT,
 } from './constants';
 import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
 import { breakersFor } from './breakers';
@@ -132,6 +133,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'TilesChanged',
     'CavernBreached',
     'Blasted',
+    'VaultOpened',
     'DeepsilverMined',
     'DeepsilverWorked',
     'SummonTurned',
@@ -146,6 +148,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private renownVal = 0;
   /** 18 § Schedule peril: the perils renown lifts the schedule above the region's. */
   private renownStep = 0;
+  /** 18 § Renown: renown earned by deeds (a treasure vault opened), kept on top of wealth and population. */
+  private renownEarned = 0;
   private deepsilverTiles: number[] = [];
   private pendingArrivals: PendingArrivalState[] = [];
   private pendingSpawns: PendingSpawnState[] = [];
@@ -183,6 +187,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
 
     this.schedule = initScheduleAtEmbark(ctx.registry, this.peril, this.traits, this.rng);
     this.renownStep = 0;
+    this.renownEarned = 0;
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -305,7 +310,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
 
     // F-17c (`18` § Renown): the population term is the dwarf population (`10`, `21`), so tame
     // animals, pets and livestock add nothing.
-    this.renownVal = calculateRenown(wealth, dwarfPopulation(ctx));
+    this.renownVal = calculateRenown(wealth, dwarfPopulation(ctx)) + this.renownEarned;
   }
 
   /**
@@ -480,6 +485,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       wakeCavernMonsters(ctx.world, tier, this.monsterInfo);
     } else if (event.type === 'Blasted') {
       wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo);
+    } else if (event.type === 'VaultOpened') {
+      // 18 § Renown: a treasure vault's riches are talked of: renown rises by `RENOWN_TREASURE_VAULT`, for good.
+      if (event['kind'] === 'treasure') {
+        this.renownEarned += RENOWN_TREASURE_VAULT;
+        this.updateRenown(ctx);
+      }
     } else if (event.type === 'EntitiesMoved') {
       const moves = event['moves'] as [EntityId, TileIndex, TileIndex][];
       handleWebEntangle(ctx, moves);
@@ -649,6 +660,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       schedule: schedEntries,
       renown: this.renownVal,
       ...(this.renownStep > 0 ? { renownStep: this.renownStep } : {}),
+      ...(this.renownEarned > 0 ? { renownEarned: this.renownEarned } : {}),
       deepsilverTiles: [...this.deepsilverTiles],
       cavernSpawnCounts,
       // A web gathered (09) is gone from the map; only the webs still spun are kept.
@@ -676,6 +688,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
 
     // The rows of the saved schedule peril, then the saved ticks over them.
     this.renownStep = state.renownStep ?? 0;
+    this.renownEarned = state.renownEarned ?? 0;
     setScheduleRows(this.schedule, ctx.registry, this.peril + this.renownStep, this.traits);
     for (const [k, s] of state.schedule) {
       const entry = this.schedule.get(k);

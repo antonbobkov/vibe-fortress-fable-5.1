@@ -508,3 +508,5 @@ Every new row of every table goes at the end of this table, including generated 
 | recipes | set_ammo_ember_ammo_brimstone |
 | recipes | set_ammo_fire_tipped |
 | hints | hint_powder_fire |
+| palette | ward_violet |
+| materials | wardstone |

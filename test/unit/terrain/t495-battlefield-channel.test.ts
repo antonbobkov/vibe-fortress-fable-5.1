@@ -7,7 +7,7 @@ import { FLAT_TEST_SPEC, FLAT_TEST_SURFACE_Z, HeadlessGame } from '@app/headless
 import { C } from '@core/components';
 import { StateHasher } from '@core/serialize';
 import type { EntityId, TileIndex } from '@core/types';
-import { contentRegistry } from '@content/loader';
+import { contentRegistry, loadContent, rawTables } from '@content/loader';
 import type { CombatReader, SquadWithId } from '@systems/combat';
 import type { ItemsReader } from '@systems/items';
 import type { MagicReader } from '@systems/magic';
@@ -55,12 +55,18 @@ describe('T-495 an old channel on an old battlefield', () => {
   it('the ordinary arms, the bones and the tiles are as before the channel pass', () => {
     // Measured with the code before this pass: the trait stage's spawns and the tiles of this map.
     const { map, result } = battlefield('traits', ['old_battlefield', 'gemsprings', 'sunken_halls']);
+    // T-831: stage 10a's vaults, on their own stream, change only their own tiles: the map without them is the one measured.
+    const wealths = rawTables()['wealthMultipliers'] as { sealedVaults: number }[];
+    const noVaults = loadContent({ overrides: { wealthMultipliers: wealths.map((r) => ({ ...r, sealedVaults: 0 })) } });
+    const plain = generateLocalMap({ ...FLAT_TEST_SPEC, seed: 'traits', traits: ['old_battlefield', 'gemsprings', 'sunken_halls'] }, noVaults).map;
+    expect(new StateHasher().array(plain.kind).array(plain.material).array(plain.fluid).array(plain.flags).digest()).toBe('4a672c9a1eb6e37c');
     expect(result.spawns.filter((s) => s.type === 'wand')).toHaveLength(1);
     const arms = result.spawns.filter((s) => !CHANNELS.includes(s.type));
     expect(new StateHasher().value(arms).digest()).toBe('e395cceab7c5cb88');
     const tiles = new StateHasher().array(map.kind).array(map.material).array(map.fluid).array(map.flags).digest();
-    // T-829: stage 8b's brimstone, on its own stream, changed the rock beside the magma (2d4839cf6e636e1f before it).
-    expect(tiles).toBe('4a672c9a1eb6e37c');
+    // T-829: stage 8b's brimstone, on its own stream, changed the rock beside the magma (2d4839cf6e636e1f before it);
+    // T-831: stage 10a's vaults their own tiles (4a672c9a1eb6e37c before them).
+    expect(tiles).toBe('d1d56662513dd58e');
   });
 
   it('no other map holds a channel', () => {

@@ -31,11 +31,13 @@ import { TerrainFacts } from './facts';
 import { TerrainProducer } from './producer';
 import { makeReader, type TerrainReader } from './reader';
 import { cutsUnderBuilding, precondition } from './rules/transitions';
-import type { Engraving, TerrainStateV1 } from './state';
+import type { Engraving, TerrainStateV1, VaultState } from './state';
+import type { VaultRecord } from './generate/vaults';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
-import { FUSE_TICKS } from './constants';
+import { FUSE_TICKS, VAULT_CARVING_SKILL } from './constants';
+import { TICKS_PER_HOUR } from '@core/constants';
 import { jobKey } from './producer';
 import type { JobsReader } from '@systems/jobs';
 import { C } from '@core/components';
@@ -49,7 +51,7 @@ export { FIRE_BUILDING_TAG, chargeDrowned, fireTiles, nearFire, powderIgnitesAt,
 export { TerrainFacts } from './facts';
 export { TerrainProducer, JOB_TYPE_OF, jobKey, workTileOf, workCentiTicksFor } from './producer';
 export { rollQuality } from './rules/engrave';
-export { UNKNOWN_ROCK, type DesignationWork, type TerrainReader, type TileInspection } from './reader';
+export { UNKNOWN_ROCK, type DesignationWork, type TerrainReader, type TileInspection, type VaultSeen } from './reader';
 export { designationOf, stairwellTiles, type TrafficMode } from './commands';
 export * from './rules/transitions';
 
@@ -69,6 +71,8 @@ export interface TerrainOptions {
   readonly giantSkulls?: readonly (readonly TileIndex[])[];
   /** A boneyard map's cages (`LocalMapResult.boneyards`). */
   readonly boneyards?: readonly (readonly TileIndex[])[];
+  /** The map's sealed vaults (`LocalMapResult.vaults`, 03 § Sealed vaults). */
+  readonly vaults?: readonly VaultRecord[];
 }
 
 type Move = readonly [EntityId, TileIndex, TileIndex];
@@ -146,9 +150,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       emit: (event) => world.emit(event),
       entitiesAt: (i) => ctx.readers.entities.at(i),
       // `03` § Digging as a job: "spawn the item on the tile" through the spawn API (T-M1-11).
-      spawnItem: (type, material, count, tile) => {
+      spawnItem: (type, material, count, tile, quality) => {
         const m = typeof material === 'number' ? material : materials.has(material) ? materials.index(material) : 0;
-        world.services.spawn.item(items.index(type), m, tile, count);
+        if (quality === undefined) world.services.spawn.item(items.index(type), m, tile, count);
+        else world.services.spawn.item(items.index(type), m, tile, count, quality);
       },
       blastRng: () => world.rngFor(BLAST_STREAM),
     });
@@ -156,6 +161,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     core.craterTiles.push(...[...(this.options.craterTiles ?? [])].sort((a, b) => a - b));
     for (const group of this.options.giantSkulls ?? []) if (group.length > 0) core.giantSkulls.push([...group].sort((a, b) => a - b));
     for (const cage of this.options.boneyards ?? []) core.boneyards.push([...cage].sort((a, b) => a - b));
+    for (const v of this.options.vaults ?? []) core.vaults.push(vaultState(v));
     world.services.terrain = core;
     this.commandHost = { core, fortress: world.fortress, progressOf: (tile) => this.progressOf(tile), now: () => world.calendar.tick };
     this.readerRef = makeReader(core, () => this.specValue, (tile) => this.progressOf(tile), (tile) => this.producer?.workOf(tile) ?? null);
@@ -184,6 +190,10 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // § Blasting, the hazards: powder or a charge set off by fire or heat, and a charge that water reached.
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.powder_ignited', oneOf: { field: 'cause', values: ['fire'] } });
     ctx.register.announcement('ChargeDrowned', { severity: 'alert', stringKey: 'announce.charge_drowned' });
+    // `03` § Sealed vaults: a vault's wardstone seen, its carving read (by kind), and its opening (by kind).
+    ctx.register.announcement('VaultFound', { severity: 'note', stringKey: 'announce.vault_found' });
+    ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind', oneOf: { field: 'kind', values: ['treasure'] } });
+    ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind', oneOf: { field: 'kind', values: ['treasure'] } });
   }
 
   /**
@@ -194,6 +204,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     const core = this.core;
     if (core.misfires.size > 0) this.checkMisfires(ctx);
     if (core.charges.length > 0) this.burnFuses(ctx);
+    if (core.vaults.length > 0) this.watchVaults(ctx);
     if (this.pendingMoves.length === 0) return;
     const moves = this.pendingMoves;
     this.pendingMoves = [];
@@ -271,6 +282,44 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         core.blast({ centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: 'charge', byId: charge.byId }, ctx);
       }
     }
+  }
+
+  /**
+   * `03` § Sealed vaults: a found vault whose chamber has a discovered tile is open; and once an hour
+   * a dwarf of engraving skill `VAULT_CARVING_SKILL` or more standing beside a found vault's shell
+   * (within a tile of it, inside or out) reads its carving, the lowest entity id first.
+   */
+  private watchVaults(ctx: TickContext): void {
+    const core = this.core;
+    core.vaults.forEach((v, k) => {
+      if (v.opened || v.openAt < 0) return;
+      // A chamber seen before its wardstone (a blast that cleared the whole face) finds the vault too.
+      if (v.seenAt < 0) {
+        v.seenAt = v.openAt;
+        ctx.emit({ type: 'VaultFound', vault: k, tile: v.openAt });
+      }
+      core.openVault(k, v.openAt);
+    });
+    if (ctx.tick % TICKS_PER_HOUR !== 0) return;
+    const unread = core.vaults.some((v) => v.seenAt >= 0 && !v.read);
+    if (!unread) return;
+    const skills = ctx.registry.table('skills');
+    if (!skills.has('engraving')) return;
+    const engraving = skills.index('engraving');
+    const readers = ctx.world.entities.with(C.Skills, C.Position)
+      .filter((id) => core.isFortressCreature(id) && ((ctx.world.entities.get(id, C.Skills)?.level[engraving] ?? 0) as number) >= VAULT_CARVING_SKILL)
+      .sort((a, b) => a - b);
+    if (readers.length === 0) return;
+    core.vaults.forEach((v, k) => {
+      if (v.seenAt < 0 || v.read) return;
+      for (const id of readers) {
+        const p = ctx.world.entities.get(id, C.Position);
+        if (p === undefined || p.x < v.x0 - 1 || p.x > v.x1 + 1 || p.y < v.y0 - 1 || p.y > v.y1 + 1 || p.z < v.z0 - 1 || p.z > v.z1 + 1) continue;
+        v.read = true;
+        ctx.emit({ type: 'VaultCarvingRead', vault: k, kind: v.kind, dwarfId: id, tile: v.seenAt });
+        return;
+      }
+    });
   }
 
   /** `03` § Blasting, the misfire: rolled once, when the packing first starts, by the miner's mining skill. */
@@ -372,6 +421,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.blastKegs.size > 0 ? { blastKegs: Array.from(core.blastKegs).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.misfires.size > 0 ? { misfires: Array.from(core.misfires).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.charges.length > 0 ? { charges: core.charges.map((c) => ({ ...c })) } : {}),
+      ...(core.vaults.length > 0 ? { vaults: core.vaults.map((v) => ({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice() })) } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
       producerCurrent: this.producer?.current ?? false,
@@ -413,6 +463,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const [tile, at] of state.misfires ?? []) core.misfires.set(tile, at);
     core.charges.length = 0;
     for (const c of state.charges ?? []) core.charges.push({ ...c });
+    core.vaults.length = 0;
+    for (const v of state.vaults ?? []) core.vaults.push({ ...v, contents: v.contents.map((c) => ({ ...c })), blasted: v.blasted.slice() });
     core.rebuildZones();
     this.layerStack = state.layerStack.map((l) => ({ ...l }));
     this.bigDigCounter = state.bigDigCounter;
@@ -427,4 +479,12 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     if (this.registryMaterials === null) throw new Error('03 terrain: used before init');
     return this.registryMaterials(id);
   }
+}
+
+/** A vault generation laid, as 03 keeps it: not yet seen, read or opened. */
+export function vaultState(v: VaultRecord): VaultState {
+  return {
+    kind: v.kind, x0: v.x0, y0: v.y0, z0: v.z0, x1: v.x1, y1: v.y1, z1: v.z1,
+    contents: v.contents.map((c) => ({ ...c })), seenAt: -1, read: false, openAt: -1, opened: false, blasted: [],
+  };
 }

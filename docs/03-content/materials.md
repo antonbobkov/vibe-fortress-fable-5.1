@@ -122,6 +122,14 @@ Guano is dropped by the bat roosts of caverns one and two ([08](../02-systems/08
 
 Nitre ripens in a nitre bed from dung or guano and potash ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed). Both are of class `soil`, a loose earth, so no caravan's pool of stone goods draws them (a nitre figurine). Blasting powder is ground from one nitre, one brimstone (an ore, [minerals-and-metals.md](minerals-and-metals.md) § Ores) and one charcoal; five of it fill a powder keg, which a miner packs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting).
 
+## Wardstone
+
+| id | name | class | value | density | hardness | color | meltsAtC | notes |
+|---|---|---|---|---|---|---|---|---|
+| `wardstone` | wardstone | ward | 3 | 300 | 1500 | `ward_violet` | 1600 | the sealed vaults' shell; magma-safe |
+
+Wardstone is the stone the old folk sealed their vaults with ([03](../02-systems/03-terrain-and-mining.md) § Sealed vaults). It is of class `ward`, a natural stone of its own, so nothing that draws on stone draws it: no caravan good, no block, no quarry. Every pick but a deepsilver one rings off it, and with a deepsilver pick it takes ten times as long as granite (hardness 1500 against 150). Dug or blasted, it drops nothing; any blast clears it. It can be smoothed and engraved as stone can.
+
 ## Hive products
 
 | id | name | class | value | density | hardness | color | meltsAtC | burnTicks | notes |
