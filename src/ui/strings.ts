@@ -2631,6 +2631,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.ram_dropped': 'The ram is dropped: one of the trollkin carrying it is down.',
   'announce.lock_pick_heard': 'Someone is working at the lock of the {face}.',
   'announce.lock_pick_heard_dog': 'A dog barks at the {face}: someone was working at its lock, and runs.',
+  'announce.lock_pick_heard_soldier': 'A soldier hears someone at the lock of the {face} and raises the cry: the picklock runs.',
   'announce.lock_pick_heard_light': 'A Gloam picklock is seen at the lock of the {face} in the candle light, and runs.',
   'announce.lock_picked': 'The {face} has been picked!',
   'announce.fortress_shut_out': 'Every dwarf is outside the locked gate ({doors}). Set the alert back to Calm [m] [1] to open it.',

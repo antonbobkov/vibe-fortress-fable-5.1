@@ -279,6 +279,8 @@ export interface FortressState {
   innerRingAsked?: number;
   /** T-823: the squad a war dog is posted to behind the second line, once picklocks are named; absent before. */
   innerWatchId?: number;
+  /** T-823: the day the journal last noted the gate's doors. */
+  gateNotedDay?: number;
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
   siegeWarned?: boolean;
   squadId: number;
@@ -1895,6 +1897,27 @@ function gateMetal(w: TestWorld): string {
   return best;
 }
 
+/**
+ * T-823: the metal doors the fortress holds that no built door hangs, a planned door's among them.
+ * The gate's waiting door claims its metal door as it is placed, so the available count of T-822's
+ * check drops to none while the door is on its way: on the first branch sweep the second gate door
+ * of every swap was so cancelled and put up of stone (`three-years-p4-4`, shift 0: four stone gate
+ * doors picked after the swap, 32 dead).
+ */
+function metalDoorsToHand(w: TestWorld): number {
+  const ent = w.game.world.entities;
+  const registry = w.game.registry;
+  const door = registry.table('items').index('door');
+  const hung = new Set(w.readers.of<BuildingsReader>('14').byTag('door').map((id) => w.readers.of<BuildingsReader>('14').get(id))
+    .filter((b) => b?.state === 'built').map((b) => b!.itemId));
+  let n = 0;
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (it.type === door && gateMetalIndex(w, it.material) && !hung.has(id) && (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) === 0) n += 1;
+  }
+  return n;
+}
+
 /** T-823: a material index is one of the gate's metals. */
 function gateMetalIndex(w: TestWorld, material: unknown): boolean {
   return typeof material === 'number' && GATE_METALS.some((m) => w.game.registry.table('materials').index(m) === material);
@@ -1974,11 +1997,20 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     return;
   }
   const metalDoors = gateDoorMaterial(w, state) !== 0;
+  // T-823: once a day, the journal says what the gate is made of (`three_years_gate`).
+  const today = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+  if (state.gateNotedDay !== today) {
+    state.gateNotedDay = today;
+    const mats = w.game.registry.table<{ id: string }>('materials');
+    note('three_years_gate', { day: today, doors: [state.gateDoorId, state.gateDoorId2].map((id) => { const b = buildings.get(id); return b === undefined ? 'none' : `${b.state}:${mats.byIndex(Number(b.state === 'built' ? b.material : b.settings['materialChoice']))?.id ?? '?'}`; }),
+      toHand: metalDoorsToHand(w), available: metalDoors,
+      down: [state.gateDoorId, state.gateDoorId2].map((id) => { const j = w.readers.of<JobsReader>('11').byKey(`deconstruct:${id}`); return j === undefined ? '-' : `${j.state}${j.blockedReason !== undefined ? ':' + String(j.blockedReason) : ''}`; }) });
+  }
   // A gate door waiting for an iron door that is not to be had (a broken one the Gloam carried off
   // as loot) is put up of whatever door there is instead, and the forge makes two more.
   for (const id of [state.gateDoorId, state.gateDoorId2]) {
     const b = id === 0 ? undefined : buildings.get(id);
-    if (b?.state === 'planned' && gateMetalIndex(w, b.settings['materialChoice']) && !metalDoors) {
+    if (b?.state === 'planned' && gateMetalIndex(w, b.settings['materialChoice']) && !metalDoors && metalDoorsToHand(w) === 0) {
       command(w, { type: 'CancelBuilding', buildingId: id });
       const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
       const doorRecipe = w.game.registry.table('recipes').index('forge_door');
@@ -1991,6 +2023,15 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   const ent = w.game.world.entities;
   if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
   const doors = [state.gateDoorId, state.gateDoorId2];
+  // T-823: a door taken down whose job is gone while it still stands (dropped under an alert) is
+  // taken down again. Otherwise its mark stays for good and the gate's other door is never swapped:
+  // on the probe of `three-years-p4-6` (shift 100) the north door, marked on day 77, stood of slate
+  // through Year 2 and a picklock picked it on day 144.
+  for (const id of doors) {
+    if (phases.has(`gate down ${id}`) && buildings.get(id)?.state === 'built' && w.readers.of<JobsReader>('11').byKey(`deconstruct:${id}`) === undefined) {
+      phases.delete(`gate down ${id}`);
+    }
+  }
   // One door at a time, while the other stands, so the gate is never open on both sides.
   if (!doors.every((id) => id !== 0 && buildings.get(id)?.state === 'built') || doors.some((id) => phases.has(`gate down ${id}`))) return;
   for (const id of doors) {

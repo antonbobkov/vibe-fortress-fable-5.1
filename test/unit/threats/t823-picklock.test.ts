@@ -18,6 +18,7 @@ import { breakersFor } from '@systems/threats/breakers';
 import { calculatePartyComposition, spawnHostileMember } from '@systems/threats/parties';
 import { earliestTickFromRow } from '@systems/threats/schedule';
 import { TestWorld } from '../../scenarios/test-world';
+import { makeSquad } from '../../scenarios/wild-squad-arena';
 
 const Z = FLAT_TEST_SURFACE_Z;
 
@@ -208,6 +209,18 @@ describe('T-823 the picklock', () => {
     expect(d.game.world.entities.get(picklock, C.Hostile)?.nerveLost).toBe(true);
     d.step(LOCK_PICK_TICKS);
     expect(d.events('LockPicked').length).toBe(0);
+  });
+
+  it('a soldier posted inside the gate hears it and raises the cry, and it runs', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't823-soldier', embark: 'none' });
+    gate(w, 'oak');
+    const at = w.index(24, 23, Z);
+    const id = w.spawnDwarf({ at });
+    makeSquad(w, 'Gate', [id], false, at);
+    const { picklock } = raid(w);
+    w.until((tw) => tw.events('LockPickHeard').length > 0, LOCK_PICK_TICKS + 900);
+    expect(w.events('LockPickHeard')[0]?.['by']).toBe('soldier');
+    expect(w.game.world.entities.get(picklock, C.Hostile)?.nerveLost).toBe(true);
   });
 
   it('seen at the lock in candle light, it runs', () => {

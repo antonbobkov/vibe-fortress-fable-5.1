@@ -177,7 +177,8 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
         raids.push({ day, kind: String(e['kind'] ?? 'raid'), size: Number(e['size'] ?? 0), partyId: Number(e['partyId'] ?? 0) });
       } else if (e.type === 'LockPicked' || e.type === 'LockPickHeard' || (e.type === 'DoorBroken' && e['by'] === 'ram')) {
         const what = e.type === 'LockPicked' ? `${e['wrong'] === true ? 'wrong' : 'picked'}:${String(e['material'])}` : e.type === 'LockPickHeard' ? `heard:${String(e['by'])}` : 'rammed';
-        breakerLog.push({ day, what, partyId: Number(e['partyId'] ?? 0) });
+        const tile = Number(e['tile'] ?? -1);
+        breakerLog.push({ day, what: tile >= 0 ? `${what}@${w.map.xOf(tile)},${w.map.yOf(tile)},${w.map.zOf(tile)}` : what, partyId: Number(e['partyId'] ?? 0) });
       } else if (e.type === 'RaidEnded') {
         const r = raids.find((x) => x.partyId === Number(e['partyId']) && !x.outcome);
         if (r) r.outcome = String(e['outcome']);

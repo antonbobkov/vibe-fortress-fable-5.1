@@ -494,8 +494,9 @@ function wrongDoorBeside(m: EntityId, pos: TileIndex, plan: BreachPlan, want: nu
  * lock, on its level or one either side, hears it at work; farther by `CANDLE_SPOT_BONUS` when the
  * lock, the picklock or the listener stands in comfort light (a candle at the gate, as with
  * thieves). A guard animal barks and the picklock loses its nerve and runs (`LockPickHeard` by
- * `dog`); a dwarf who hears it in the light sees it at the lock, and it runs too (`light`); a dwarf
- * in the dark only hears it, once a lock (`dwarf`, the alert line). True when it ran.
+ * `dog`); a soldier (a squad's dwarf) raises the cry, and it runs (`soldier`); a dwarf who hears it
+ * in the light sees it at the lock, and it runs too (`light`); a civilian in the dark only hears
+ * it, once a lock (`dwarf`, the alert line). True when it ran.
  */
 function listen(m: EntityId, H: Hostile, P: Party, plan: BreachPlan, b: BuildingView, pos: TileIndex,
   ctx: TickContext, targets: readonly FortressTarget[], buildings: BuildingsReader): boolean {
@@ -505,16 +506,18 @@ function listen(m: EntityId, H: Hostile, P: Party, plan: BreachPlan, b: Building
   const lit = (): boolean => (litHere ??= buildings.comfortLightAt(plan.tile) || buildings.comfortLightAt(pos));
   let dwarf: FortressTarget | null = null;
   let dog: FortressTarget | null = null;
+  let soldier: FortressTarget | null = null;
   for (const t of targets) {
     if ((!t.dwarf && !t.guard) || Math.abs(t.z - lz) > 1 || t.id === m) continue;
     const d = Math.max(Math.abs(t.x - lx), Math.abs(t.y - ly));
     if (d > PICK_HEAR_RADIUS + CANDLE_SPOT_BONUS) continue;
     if (d > PICK_HEAR_RADIUS && !lit() && !buildings.comfortLightAt(t.tile)) continue;
     if (t.guard) { dog = t; break; }
+    if (t.soldier) soldier ??= t;
     dwarf ??= t;
   }
   if (dog === null && dwarf === null) return false;
-  const by = dog !== null ? 'dog' : lit() ? 'light' : 'dwarf';
+  const by = dog !== null ? 'dog' : soldier !== null ? 'soldier' : lit() ? 'light' : 'dwarf';
   if (by === 'dwarf' && plan.heard === true) return false;
   plan.heard = true;
   ctx.emit({ type: 'LockPickHeard', partyId: H.partyId, id: m, doorId: plan.targetId, tile: plan.tile, kind: plan.kind,
