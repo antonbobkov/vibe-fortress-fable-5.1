@@ -91,6 +91,8 @@ An ore with no yields (`halite`, `giant_bone`) has no smelt recipe. A row's note
 | 3 | 1.5 | 1.5 | 2 | 2 |
 | 4 | 2.2 | 2.2 | 3 | 3 |
 
+`Sealed vaults` is how many vaults of wardstone stage 10a lays on the map ([03](../02-systems/03-terrain-and-mining.md) § Sealed vaults); a vault holds deepsilver bars or items, so a poor site still has a little of the pale metal shut away.
+
 Trait adjustments: `ironheart` sets `hematite` count to 12 and `magnetite` to 6 regardless of wealth; `gemsprings` doubles gem clusters and places half of them within 6 levels of the surface; `wyrm_roost` adds one deepsilver vein next to the wyrm chamber; `glasslands` adds one `native_copper` vein and halves coal.
 
 ## Gems

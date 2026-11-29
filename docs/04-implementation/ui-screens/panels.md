@@ -595,6 +595,12 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 │ 1: open at (84,73,z22)              │
 │    4 monsters, 1 can reach the halls│
 │ 2: sealed                           │
+│ ── Sealed vaults ───────────────── │
+│ (31,40,z12): a treasure vault,      │
+│   opened                            │
+│ (62,18,z9): its carving unread      │
+│ An engraver of skill 3 beside the   │
+│ wardstone reads what a vault holds. │
 │ ── The Deep ────────────────────── │
 │ Pressure ▓▓▓▓▓▓░░░░ 60 / 150        │
 │   (level 1)                         │
@@ -605,6 +611,8 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 ```
 
 Under the peril line, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always.
+
+The Sealed vaults section shows once a vault's wardstone has been seen (03 § Sealed vaults): a row a vault found, in the order generation laid them, at the tile first seen, "(31,40,z12): its carving unread" (dim) until an engraver of skill 3 has read its carving or it is opened, then its kind, "a treasure vault, sealed" or "… opened"; a click on a row centres the view on its tile. While a vault's kind is unknown a dim line wraps under the rows: "An engraver of skill 3 beside the wardstone reads what a vault holds. Only a deepsilver pick or a blast opens one."
 
 The Deep section shows once deepsilver has been found (18 § Player-facing behavior). Its pressure line ("Pressure ▓▓▓▓▓▓░░░░ 60 / 150 (level 1)") and the Deep's quote for its level wrap rather than cut. Under them, the Hollow-born on the map are named by species as the Active line names hostiles (one hiding and not yet spotted is left out), in the bad colour: "3 hollow crawlers at the vein" while every one stands within `HOLLOW_AT_VEIN_RADIUS` of the emergence base (18's `threats.emergenceBase()`, on its level or two above or below), else "… in the halls"; a click centres on the first. A breached cavern's row counts that cavern's own monsters, never the Hollow-born.
 
