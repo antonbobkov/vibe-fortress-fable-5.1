@@ -478,6 +478,11 @@ export interface Party {
   breach?: Record<string, BreachPlan>;
   /** 18 § Siege breakers: breaker work held the loiter that began at `since` for `ticks`; absent: none. */
   loiterHold?: { since: Tick; ticks: number };
+  /**
+   * 18 § Siege breakers, the picklock (T-823): a lock was picked during the loiter that began at
+   * `since`, with `hold` ticks held; the party's next loiter goes on with that clock. Absent: none.
+   */
+  loiterResume?: { since: Tick; hold: number };
 }
 
 /**

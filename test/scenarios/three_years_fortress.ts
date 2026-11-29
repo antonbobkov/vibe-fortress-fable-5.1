@@ -275,6 +275,8 @@ export interface FortressState {
    */
   innerDoorIds?: number[];
   innerRingAsked?: number;
+  /** T-823: the squad a war dog is posted to behind the second line, once picklocks are named; absent before. */
+  innerWatchId?: number;
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
   siegeWarned?: boolean;
   squadId: number;
@@ -2539,6 +2541,26 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
     }
   }
   const posted = (squadId: number): number => dogs.filter((id) => animals.assignedTo(id) === squadId).length;
+  // T-823: once a raid has been named "with a picklock", a war dog is posted behind the second line,
+  // where the picklock must come to pick its doors once it is past the gate; it barks at a lock
+  // picked within 8 tiles and the picklock runs. It is the first dog posted: one is taken from the
+  // gate's watch when none is free, and that post has a watchman again.
+  if (phases.has('picklocks seen') && innerLineBuilt(w, state) && dogs.length > 0) {
+    if (state.innerWatchId === undefined && command(w, { type: 'CreateSquad', name: 'Inner Watch' }).ok) {
+      const squadId = combat.squads().find((sq) => sq.name === 'Inner Watch')?.id;
+      if (squadId !== undefined && command(w, { type: 'SetSquadStation', squadId, tile: behindTheLine(w, state) }, ['bad_placement']).ok) {
+        command(w, { type: 'SetSquadMode', squadId, mode: 'active' });
+        state.innerWatchId = squadId;
+      }
+    }
+    const inner = state.innerWatchId ?? 0;
+    const war = dogs.filter((id) => ent.alive(id) && ent.get(id, C.Tame)?.trained === 'war');
+    if (inner !== 0 && !war.some((id) => animals.assignedTo(id) === inner)) {
+      const free = war.find((id) => animals.assignedTo(id) === 0)
+        ?? [...war].sort((a, b) => posted(animals.assignedTo(b)) - posted(animals.assignedTo(a)) || a - b)[0];
+      if (free !== undefined) command(w, { type: 'AssignAnimal', animalId: free, squadId: inner });
+    }
+  }
   for (const id of dogs) {
     if (ent.get(id, C.Tame)?.trained !== 'war' || animals.assignedTo(id) !== 0 || watch.length === 0) continue;
     const to = [...watch].sort((a, b) => posted(a.squadId) - posted(b.squadId))[0]!;

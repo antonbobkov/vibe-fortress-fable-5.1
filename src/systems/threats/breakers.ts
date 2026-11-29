@@ -88,6 +88,20 @@ export function holdLoiter(P: Party): void {
   P.loiterHold.ticks = Math.min(BREAKER_HOLD_DAYS * TICKS_PER_DAY, P.loiterHold.ticks + 1);
 }
 
+/**
+ * 18 § Siege breakers, the picklock (T-823): a picked lock buys its party no new stay. The loiter
+ * after the loiter in which a lock gave (at a second line, or at the gate locked again) goes on
+ * with that loiter's clock and hold, so a raid's loiters at its locks last at most its one loiter
+ * and the hold. Called at each loiter think.
+ */
+export function resumeLoiter(P: Party): void {
+  const resume = P.loiterResume;
+  if (resume === undefined || P.state !== 'loiter' || P.stateSince <= resume.since) return;
+  P.stateSince = resume.since;
+  P.loiterHold = { since: resume.since, ticks: resume.hold };
+  delete P.loiterResume;
+}
+
 /** The ticks breaker work has added to the current loiter's time. */
 export function loiterHeld(P: Party): number {
   return P.loiterHold !== undefined && P.loiterHold.since === P.stateSince ? P.loiterHold.ticks : 0;
@@ -431,6 +445,8 @@ export function picklockThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex,
   ctx.emit({ type: 'LockPicked', partyId: H.partyId, id: m, doorId: plan.targetId, tile: plan.tile, kind: plan.kind,
     material: materialId(b, ctx.registry), ...(plan.wrong === true ? { wrong: true } : {}) });
   plans[PICKLOCK_ROLE] = noFace(plan.kind, ctx.tick - BREACH_REPLAN_TICKS + PICK_REPLAN_TICKS);
+  // The next loiter goes on with this one's clock (`resumeLoiter`).
+  if (P.state === 'loiter') P.loiterResume = { since: P.stateSince, hold: loiterHeld(P) };
   // An open lock may open the way a failed walk could not take: the loiter rechecks the goal.
   if (P.walkUnreachable === true) P.walkUnreachable = false;
   return true;

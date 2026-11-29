@@ -36,7 +36,7 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
-import { loiterHeld, picklockThink, ramThink } from './breakers';
+import { loiterHeld, picklockThink, ramThink, resumeLoiter } from './breakers';
 
 export interface FortressTarget {
   id: EntityId;
@@ -1051,6 +1051,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       break;
     }
     case 'loiter': {
+      // 18 § Siege breakers: after a picked lock the loiter goes on with the clock it had.
+      resumeLoiter(P);
       // If a broken door makes the goal reachable, the party returns to approach.
       if (P.goalUnreachable && !P.walkUnreachable) {
         chooseGoal(P, ctx);

@@ -107,6 +107,8 @@ export interface ThreeYearsSeedResult {
   readonly raidsList: readonly { day: number; kind: string; size: number; partyId: number; outcome?: string }[];
   readonly hallSpirit: { y1: number; y2: number; y3: number };
   readonly renown: { y1: number; y2: number; y3: number };
+  /** T-823: what the siege breakers did, by day: a lock picked (`picked`, `wrong`), heard (`heard:<by>`), a door broken by a ram. */
+  readonly breakerLog: readonly { day: number; what: string; partyId: number }[];
   readonly mealsPerDwarfDay: string;
   readonly drinksPerDwarfDay: string;
   readonly parties: PartyFigures;
@@ -155,6 +157,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   let whimsMet = 0;
   let whimsMissed = 0;
   const sulks: Record<string, number> = {};
+  const breakerLog: { day: number; what: string; partyId: number }[] = [];
 
   const dwarfSpecies = w.game.registry.table('creatures').index('dwarf');
   const partyWatch = new PartyWatch(w);
@@ -172,6 +175,9 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
         waves.push({ day, count: Number(e['count'] ?? 0), guaranteed: e['guaranteed'] === true });
       } else if (e.type === 'RaidArrived') {
         raids.push({ day, kind: String(e['kind'] ?? 'raid'), size: Number(e['size'] ?? 0), partyId: Number(e['partyId'] ?? 0) });
+      } else if (e.type === 'LockPicked' || e.type === 'LockPickHeard' || (e.type === 'DoorBroken' && e['by'] === 'ram')) {
+        const what = e.type === 'LockPicked' ? (e['wrong'] === true ? 'wrong' : 'picked') : e.type === 'LockPickHeard' ? `heard:${String(e['by'])}` : 'rammed';
+        breakerLog.push({ day, what, partyId: Number(e['partyId'] ?? 0) });
       } else if (e.type === 'RaidEnded') {
         const r = raids.find((x) => x.partyId === Number(e['partyId']) && !x.outcome);
         if (r) r.outcome = String(e['outcome']);
@@ -338,6 +344,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     raidsList: raids.map(({ day, kind, size, partyId, outcome }) => ({ day, kind, size, partyId, outcome: outcome ?? 'active' })),
     hallSpirit: { y1: y1Spirit, y2: y2Spirit, y3: y3Spirit },
     renown: { y1: y1Renown, y2: y2Renown, y3: y3Renown },
+    breakerLog,
     mealsPerDwarfDay,
     drinksPerDwarfDay,
     crowds: { doors: crowdWatch.doors, hall: crowdWatch.hall, stations: crowdWatch.stations, fighting: crowdWatch.fighting },

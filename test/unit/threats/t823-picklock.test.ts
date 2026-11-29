@@ -120,6 +120,22 @@ describe('T-823 the picklock', () => {
     expect(party(w, partyId).goalUnreachable).not.toBe(true);
   });
 
+  it('locked again, the gate keeps the raid on the clock it had: a picked lock buys no new stay', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't823-relock', embark: 'none' });
+    const doorId = gate(w, 'oak');
+    const { partyId } = raid(w);
+    w.until((tw) => party(tw, partyId).state === 'loiter', 600);
+    const since = party(w, partyId).stateSince;
+    w.until((tw) => tw.events('LockPicked').length > 0, LOCK_PICK_TICKS + 900);
+    // The raid makes for the hearth; the player locks the gate again before it is through.
+    w.until((tw) => party(tw, partyId).state === 'approach', 200);
+    expect(party(w, partyId).state).toBe('approach');
+    w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: doorId, mode: 'locked' });
+    w.until((tw) => party(tw, partyId).state === 'loiter' && party(tw, partyId).stateSince <= since, 600);
+    expect(party(w, partyId).stateSince).toBe(since);
+    expect(party(w, partyId).loiterResume).toBeUndefined();
+  });
+
   it('takes a day at a stone lock, as ticks of work beside it', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't823-granite', embark: 'none' });
     gate(w, 'granite');
