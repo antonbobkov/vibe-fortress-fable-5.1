@@ -106,7 +106,7 @@ A wall or floor built of `stone_block` of `ice` (cut by `harvest_ice`, 03 § Ice
   - Passability for 22's hook `blocksMovementAt(i, class, faction, mover)`: a locked door (or a `lock_on_alert` door that is locked) blocks everyone; otherwise it blocks `large` movers; with no faction (the connectivity labels) it passes; otherwise it blocks `wild` movers, `hostile:*` and `deep` movers without `opensDoors`, and tame movers at a `no_pets` door. The mover options carry `opensDoors` (species flag `O`) and `tame` (a `Tame` component).
   - A built door stands open while a creature is in its doorway and is closed otherwise; a closed or locked door blocks line of sight.
 - `hatch`: over stairs or a ramp top; modes `open` and `locked`; when locked blocks vertical movement and blocks fluid falling into the tile below. A hatch never blocks horizontal movement. A locked hatch on the open tile over a ramp removes the ramp's edges through that tile as well as a stairs edge.
-- Trollkin and other `breaksDoors` creatures destroy a locked door after `DOOR_BREAK_TICKS` adjacent to it (18 AI; this system removes the building and emits `DoorBroken`).
+- Trollkin and other `breaksDoors` creatures destroy a locked door adjacent to it (18 AI): each `DoorBreakAttempt` is a tick of work on the door, kept by door, and the door breaks after a time set by its material's class: `DOOR_BREAK_TICKS` (half a day) for wood and bone, `DOOR_BREAK_TICKS_STONE` (a day) for stone, glass and anything else, `DOOR_BREAK_TICKS_METAL` (two days) for metal, so a door forged at the forge (`forge_door`, 2 bars) is the gate that holds longest (T-822). This system removes the building and emits `DoorBroken { id, tile, material, by }` (`by` is `ram` when a siege's ram broke it, `breaker` otherwise). A ram (18 § Siege breakers, `DoorBreakAttempt` with `ram`) also breaks a built wall or fortification: `WALL_BREAK_TICKS` (two days) for wood and bone, `WALL_BREAK_TICKS_STONE` (two and a half) for stone and the rest, `WALL_BREAK_TICKS_METAL` (three) for metal; 03 breaks the tile (it becomes a floor of the tile below's material where that is a wall, else open, and its item drops as rubble), the building goes on the `TilesChanged`, and this system emits `WallBroken { id, tile, material }`. Natural rock, a raised drawbridge, a floodgate and a hatch are never broken. The reader's `breakProgress(id)` gives the work so far and the ticks needed (a ram's for a wall).
 
 ### Mechanisms and links
 
@@ -283,7 +283,9 @@ Job producer `buildings` (`build`, `deconstruct`, `pull_lever`, `link_mechanism`
 |---|---|---|
 | `LINK_DELAY_TICKS` | 100 | Between a trigger and the mechanism acting (*unmeasured*) |
 | `PLATE_RESET_TICKS` | 100 | *unmeasured* |
-| `DOOR_BREAK_TICKS` | 600 | Time a door-breaker needs (*unmeasured*) |
+| `DOOR_BREAK_TICKS` | 600 | Time a door-breaker needs at a wooden or bone door (*unmeasured*) |
+| `DOOR_BREAK_TICKS_STONE` / `DOOR_BREAK_TICKS_METAL` | 1200 / 2400 | At a stone door, and a metal one (T-822, the siege-breakers design; the ram arena) |
+| `WALL_BREAK_TICKS` / `WALL_BREAK_TICKS_STONE` / `WALL_BREAK_TICKS_METAL` | 2400 / 3000 / 3600 | A ram at a built wall or fortification of wood or bone, of stone and the rest, of metal (T-822) |
 | `BRIDGE_MAX` | 5 | Max bridge side (*unmeasured*) |
 | `BRIDGE_CRUSH_DAMAGE` | 60 | Damage units to a random part (17) (*unmeasured*) |
 | `WELL_DEPTH` | 10 | *unmeasured* |

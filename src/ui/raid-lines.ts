@@ -8,6 +8,7 @@ import { dayIndexOf } from '@core/calendar';
 import { C, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import type { ComingParty, ThreatsReader } from '@systems/threats';
 import type { Said } from './announcements';
@@ -63,8 +64,70 @@ export function comingText(strings: Strings, registry: Registry, coming: ComingP
   const civ = civWords(registry, coming.civ);
   const edge = strings.has(`ui.edge.${coming.edge}`) ? strings.get(`ui.edge.${coming.edge}`) : coming.edge;
   const when = whenWords(strings, coming.arrivalTick, now);
-  if (coming.kind === 'siege') return strings.get('ui.threats.coming_siege', { civ, band: sizeWords(strings, coming.sizeBand), edge, when });
-  return strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, when });
+  const comes = withWords(strings, coming.kind, coming.breakers ?? []);
+  if (coming.kind === 'siege') return strings.get('ui.threats.coming_siege', { civ, band: sizeWords(strings, coming.sizeBand), edge, with: comes, when });
+  return strings.get('ui.threats.coming', { party: strings.get(`ui.threats.band_${coming.sizeBand}`, { civ }), edge, with: comes, when });
+}
+
+/**
+ * 18 § Siege breakers: what a warned party brings besides its raiders, as the warning and the
+ * Coming line say it: ", with trollkin" for a siege, ", with trollkin and a ram" for a party with a
+ * ram, and nothing for a party with neither.
+ */
+export function withWords(strings: Strings, kind: string, breakers: readonly string[]): string {
+  const parts: string[] = [];
+  if (kind === 'siege' || breakers.includes('ram')) parts.push(strings.get('ui.breaker.trollkin'));
+  for (const role of breakers) if (strings.has(`ui.breaker.${role}`)) parts.push(strings.get(`ui.breaker.${role}`));
+  if (parts.length === 0) return '';
+  const list = parts.length === 1 ? parts[0] as string
+    : strings.get('announce.list_and', { list: parts.slice(0, -1).join(', '), last: parts[parts.length - 1] as string });
+  return strings.get('ui.breaker.with', { list });
+}
+
+/**
+ * 18 § Siege breakers: a face a breaker works, by its side of the hearth and its material: "north
+ * door (granite)", "east wall (oak)". The side is the hearth's compass point toward the face (the
+ * map's centre with no hearth); `kind` is `door` or `wall`.
+ */
+export function faceWords(strings: Strings, registry: Registry, readers: ReaderSet, tile: number, kind: string, material: string): string {
+  const map = readers.map;
+  const b = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  const hearth = b === null ? 0 : b.hearth();
+  const at = hearth === 0 ? undefined : b?.get(hearth)?.footprint[0];
+  const h = at === undefined ? { x: Math.floor(map.w / 2), y: Math.floor(map.h / 2) } : map.unpack(at);
+  const f = map.unpack(tile);
+  const dx = f.x - h.x, dy = f.y - h.y;
+  const side = Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 'n' : 's') : (dx > 0 ? 'e' : 'w');
+  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : 'ui.breaker.face_door', { side: strings.get(`ui.edge.${side}`) });
+  const name = registry.hasTable('materials') ? registry.table<NamedRow>('materials').byId(material)?.name : undefined;
+  return name === undefined ? what : strings.get('ui.breaker.face_of', { face: what, material: name.toLowerCase() });
+}
+
+/**
+ * 18 § Siege breakers: the Threats panel's lines for a party's breakers, under its makeup: "Ram at
+ * the north door (granite): 40% broken.", "Ram making for the north door (granite).", "Ram
+ * dropped." One line a role; none for a role with no plan yet.
+ */
+export function breakerLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string[] {
+  const out: string[] = [];
+  if (party.state === 'retreat') return out;
+  const b = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  for (const role of party.breakers ?? []) {
+    const plan = party.breach?.[role];
+    if (plan === undefined) continue;
+    if (plan.dropped === true) {
+      out.push(strings.get(`ui.threats.${role}_dropped`));
+      continue;
+    }
+    const target = plan.targetId === 0 || b === null ? undefined : b.get(plan.targetId);
+    if (target === undefined || plan.tile < 0) continue;
+    const material = registry.table<{ id: string }>('materials').byIndex(target.material)?.id ?? '';
+    const face = faceWords(strings, registry, readers, plan.tile, plan.kind, material);
+    const progress = b?.breakProgress(plan.targetId) ?? null;
+    if (!plan.working && (progress === null || progress.done === 0)) out.push(strings.get(`ui.threats.${role}_making_for`, { face }));
+    else out.push(strings.get(`ui.threats.${role}_at`, { face, percent: progress === null ? 0 : Math.min(99, Math.floor((progress.done * 100) / progress.need)) }));
+  }
+  return out;
 }
 
 /** A party by its purpose in a line: "Gloam raid", "Gloam siege", "bandit raid", "ambush", "thief", "restless dead". */

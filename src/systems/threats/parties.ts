@@ -30,6 +30,9 @@ export interface ThreatWorldLike {
   map: Map3D;
 }
 
+/** 18 § Siege breakers: the trollkin who carry a ram. */
+const RAM_CREW = 2;
+
 export interface PlannedMember {
   role: string;
   species: string;
@@ -59,6 +62,7 @@ export function calculatePartyComposition(
   peril: number,
   isTwilightPass = false,
   year = 1,
+  breakers: readonly string[] = [],
 ): PlannedMember[] {
   const members: PlannedMember[] = [];
 
@@ -101,6 +105,10 @@ export function calculatePartyComposition(
       members.push({ role: 'warriors', species: 'gloam_warrior', isCaptain: false });
     }
     pushHexers(members, kind, peril, year);
+    // 18 § Siege breakers: where no siege comes, a late raid brings the ram's trollkin pair on top, last.
+    if (breakers.includes('ram')) {
+      for (let i = 0; i < RAM_CREW; i++) members.push({ role: 'ram', species: 'trollkin', isCaptain: false });
+    }
     return members;
   }
 
@@ -115,8 +123,10 @@ export function calculatePartyComposition(
     for (let i = 0; i < captainCount; i++) {
       members.push({ role: 'captain', species: 'gloam_captain', isCaptain: true });
     }
+    // 18 § Siege breakers: two of the siege's trollkin carry its ram.
+    const ram = breakers.includes('ram') ? Math.min(RAM_CREW, trollkinCount) : 0;
     for (let i = 0; i < trollkinCount; i++) {
-      members.push({ role: 'warriors', species: 'trollkin', isCaptain: false });
+      members.push({ role: i < ram ? 'ram' : 'warriors', species: 'trollkin', isCaptain: false });
     }
     for (let i = 0; i < archersCount; i++) {
       members.push({ role: 'archers', species: 'gloam_archer', isCaptain: false });
@@ -286,6 +296,7 @@ export function arriveParty(
   renown: number,
   peril: number,
   isTwilightPass: boolean,
+  breakers: readonly string[] = [],
 ): { partyId: EntityId; pendingSpawns: PendingSpawnState[] } {
   const partyId = world.entities.create('party');
   world.entities.add(partyId, C.Party, {
@@ -303,9 +314,10 @@ export function arriveParty(
     size,
     ...(MORALE_START[kind] !== undefined ? { morale: MORALE_START[kind] } : {}),
     ...(kind === 'ambush' ? { ambushSprung: false } : {}),
+    ...(breakers.length > 0 ? { breakers: breakers.slice() } : {}),
   });
 
-  const planned = calculatePartyComposition(kind, size, renown, peril, isTwilightPass, yearOf(currentTick));
+  const planned = calculatePartyComposition(kind, size, renown, peril, isTwilightPass, yearOf(currentTick), breakers);
   const tiles = findEdgeTiles(world.map, edge, planned.length);
 
   if (kind !== 'ambush') {

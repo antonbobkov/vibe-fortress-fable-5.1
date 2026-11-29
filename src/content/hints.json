@@ -92,7 +92,7 @@
   {
     "id": "hint_troll",
     "trigger": "first DoorBroken",
-    "text": "Trollkin break doors. Walls and raised bridges hold."
+    "text": "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest."
   },
   {
     "id": "hint_deep",

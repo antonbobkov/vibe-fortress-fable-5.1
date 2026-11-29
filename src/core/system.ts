@@ -42,6 +42,13 @@ export interface TerrainApi {
    */
   clearPlant?(i: TileIndex, ripe: boolean): void;
   /**
+   * `18` § Siege breakers, the ram (T-822): break a constructed wall or fortification. It becomes a
+   * floor of the tile below's material where that is a wall, else open; its item drops as rubble
+   * and creatures on an open tile fall. False, changing nothing, for any other tile. Optional as
+   * the M0 core has no items.
+   */
+  breakConstruction?(i: TileIndex): boolean;
+  /**
    * Emit the tick's batched events (`TilesChanged`, and 03's `TilesDiscovered`). The world calls
    * this once after step 2 of the tick (`tick-order.md`), so tiles changed by any system through
    * the API land in the same tick's batch.

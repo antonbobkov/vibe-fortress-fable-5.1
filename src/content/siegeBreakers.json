@@ -1,0 +1,34 @@
+[
+  {
+    "role": "ram",
+    "species": "trollkin",
+    "members": 2,
+    "kinds": [
+      "siege",
+      "raid"
+    ],
+    "from": [
+      {
+        "year": 6,
+        "season": 0
+      },
+      {
+        "year": 5,
+        "season": 0
+      },
+      {
+        "year": 4,
+        "season": 0
+      },
+      {
+        "year": 3,
+        "season": 0
+      },
+      {
+        "year": 2,
+        "season": 2
+      }
+    ],
+    "renown": 30
+  }
+]

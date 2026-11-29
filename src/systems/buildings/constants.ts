@@ -8,8 +8,18 @@ export const LINK_DELAY_TICKS = 100;
 /** Work at each end of a mechanism link (`jobs.md`). */
 export const LINK_WORK_TICKS = 150;
 export const PLATE_RESET_TICKS = 100;
-/** Time a door-breaker needs. */
+/** Time a door-breaker needs at a wooden or bone door (half a day). */
 export const DOOR_BREAK_TICKS = 600;
+/** T-822: at a door of stone or glass (a day). */
+export const DOOR_BREAK_TICKS_STONE = 1200;
+/** T-822: at a metal door (two days). */
+export const DOOR_BREAK_TICKS_METAL = 2400;
+/** T-822: a ram at a built wall or fortification of wood or bone (two days). */
+export const WALL_BREAK_TICKS = 2400;
+/** T-822: at a built wall or fortification of stone, glass or anything else (two and a half days). */
+export const WALL_BREAK_TICKS_STONE = 3000;
+/** T-822: at a built wall or fortification of metal (three days). */
+export const WALL_BREAK_TICKS_METAL = 3600;
 /** Max bridge side. */
 export const BRIDGE_MAX = 5;
 /** Damage units to a random part (17). */

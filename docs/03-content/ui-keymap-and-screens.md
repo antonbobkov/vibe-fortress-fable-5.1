@@ -705,10 +705,10 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 | `announce.list_and` | "{list} and {last}" |
 | `announce.immigrants_counted` | "{count} dwarves have come to join the hall. [u] lists them." |
 | `announce.immigrants_counted_children` | "{count} dwarves have come to join the hall, {children\|of them a child\|of them children}. [u] lists them." |
-| `announce.threat_warning.few` | "A few {civ} raiders have been seen at {edge}. They will come {when}." |
-| `announce.threat_warning.band` | "A band of {civ} raiders has been seen at {edge}. They will come {when}." |
-| `announce.threat_warning.horde` | "A horde of {civ} raiders has been seen at {edge}. They will come {when}." |
-| `announce.threat_warning.siege` | "A {civ} siege, {band}, has been seen at {edge}, with trollkin. They will come {when}." |
+| `announce.threat_warning.few` | "A few {civ} raiders have been seen at {edge}{with}. They will come {when}." |
+| `announce.threat_warning.band` | "A band of {civ} raiders has been seen at {edge}{with}. They will come {when}." |
+| `announce.threat_warning.horde` | "A horde of {civ} raiders has been seen at {edge}{with}. They will come {when}." |
+| `announce.threat_warning.siege` | "A {civ} siege, {band}, has been seen at {edge}{with}. They will come {when}." |
 | `ui.threats.size.few` | "a few" |
 | `ui.threats.size.band` | "a band" |
 | `ui.threats.size.horde` | "a horde" |
@@ -752,7 +752,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_immigration` | first `ImmigrationSkipped` | "Immigrants come at the turn of the season when hall spirit is Content. Good rooms, meals and drink raise it." |
 | `hint_gate` | first raid ended | "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it." |
 | `hint_cage` | first cage trap built | "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed at a kennel or sold." |
-| `hint_troll` | first `DoorBroken` | "Trollkin break doors. Walls and raised bridges hold." |
+| `hint_troll` | first `DoorBroken` | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
 | `hint_deep` | first `VeinFound` deepsilver | "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge." |
 | `hint_magma` | first cavern 2 breach | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
 | `hint_deep_cavern` | first cavern 3 breach | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |

@@ -157,6 +157,11 @@ export interface BuildingsReader {
   rackDrying(id: EntityId): string[];
   /** A rack's held items with their drying row, days and days left (14 § The drying rack). */
   rackItems(id: EntityId): RackItemView[];
+  /**
+   * 18 § Siege breakers (T-822): a breaker's work at a door, built wall or fortification so far and
+   * the ticks it needs in all (a ram's, for a wall); null for a building no breaker breaks.
+   */
+  breakProgress(id: EntityId): { done: number; need: number } | null;
 }
 
 /** The four cardinal steps on a level. */
@@ -168,7 +173,8 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
   coming: (id: EntityId) => readonly EntityId[] = () => [],
   racks: RackStore | null = null,
   candles: CandleStore | null = null,
-  tombs: TombKeeper | null = null): BuildingsReader {
+  tombs: TombKeeper | null = null,
+  breaking: ((id: EntityId) => { done: number; need: number } | null) | null = null): BuildingsReader {
   let wantsCache: { revision: number; ids: EntityId[] } | null = null;
   const view = (id: EntityId): ZoneView | undefined => {
     const z = zones.zone(id);
@@ -321,5 +327,6 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       return racks === null || !racks.isRack(b) ? [] : racks.enabled(b).map((r) => r.id);
     },
     rackItems: (id) => racks?.view(id) ?? [],
+    breakProgress: (id) => breaking?.(id) ?? null,
   };
 }

@@ -472,6 +472,29 @@ export interface Party {
   foughtSince?: Tick;
   /** 18 § Engage: the party stalled in engage; sight no longer brings it back to the fight. Absent: no. */
   stalled?: boolean;
+  /** 18 § Siege breakers: the breaker roles the party came with (`siegeBreakers` rows), as its warning named them; absent: none. */
+  breakers?: string[];
+  /** 18 § Siege breakers: each breaker role's plan (the face it works and where it stands); absent: none made yet. */
+  breach?: Record<string, BreachPlan>;
+  /** 18 § Siege breakers: breaker work held the loiter that began at `since` for `ticks`; absent: none. */
+  loiterHold?: { since: Tick; ticks: number };
+}
+
+/**
+ * 18 § Siege breakers: what a breaker role means to break. `targetId` 0 is no face found (tried
+ * again after `BREACH_REPLAN_TICKS`); `dropped` is a ram whose crew lost a member, which no one works again.
+ */
+export interface BreachPlan {
+  targetId: EntityId;
+  /** The face's tile, or -1. */
+  tile: TileIndex;
+  /** The tiles beside the face its crew stands on, first the lead's. */
+  stands: TileIndex[];
+  kind: 'door' | 'wall';
+  plannedTick: Tick;
+  /** The breaker worked the face on its last think. */
+  working: boolean;
+  dropped?: boolean;
 }
 
 export interface Hostile {

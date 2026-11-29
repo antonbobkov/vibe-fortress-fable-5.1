@@ -124,6 +124,35 @@ export class TerrainCore implements TerrainApi {
     this.settle();
   }
 
+  /**
+   * `18` § Siege breakers, the ram (T-822): a constructed wall or fortification broken. It becomes
+   * a floor of the tile below's material where that is a wall (natural or built), else open, as
+   * 03's `remove` leaves a floor over natural rock; its item drops on it as rubble, creatures on an
+   * open tile fall, and its neighbours' support is checked.
+   */
+  breakConstruction(i: TileIndex): boolean {
+    this.check(i);
+    const map = this.map;
+    const kind = map.kindAt(i);
+    if (!map.hasFlag(i, TileFlag.Constructed) || (kind !== TileKind.Wall && kind !== TileKind.Fortification)) return false;
+    const material = map.materialAt(i);
+    const item = this.constructionItemAt(i, material);
+    const below = map.below(i);
+    const floor = below >= 0 && map.kindAt(below) === TileKind.Wall;
+    this.write(i, floor ? TileKind.Floor : TileKind.Open, floor ? map.materialAt(below) : 0, 0,
+      TileFlag.Constructed | TileFlag.Smoothed | TileFlag.Engraved);
+    this.drop(item, material, 1, floor ? i : this.landingTile(i), 'broken');
+    const movement = this.host.services.movement;
+    if (!floor && movement !== null) {
+      for (const id of this.host.entitiesAt(i).slice()) {
+        if (this.host.entities.kind(id) !== 'creature') continue;
+        movement.fall(id, { tick: this.host.tick(), emit: (e) => this.host.emit(e) });
+      }
+    }
+    this.settle();
+    return true;
+  }
+
   /** Installed by 03's job producer, whose stream rolls a shrub's product. */
   plantClearer: ((i: TileIndex, ripe: boolean) => void) | null = null;
 
