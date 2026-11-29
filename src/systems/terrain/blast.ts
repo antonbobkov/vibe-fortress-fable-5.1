@@ -1,8 +1,8 @@
 /**
  * The blast: `02-systems/03-terrain-and-mining.md` § Blasting. One module for every blast the game
  * has: a fortress charge when its fuse burns down, a charge that misfires while it is packed, and
- * (later phases) a hostile powder crew's charge, a burst rune's line and the blasting oil a hauler
- * drops. Its rules read one set of constants (`./constants`), so the player learns one thing.
+ * (later) a hostile powder crew's charge, a burst rune's line and the blasting oil whose carrier
+ * is jolted. Its rules read one set of constants (`./constants`), so the player learns one thing.
  *
  * A blast is a {@link BlastSpec}: where it is centred, its shape and its strength (kegs). The shape
  * gives the tiles it clears; every tile but deepsilver and the map's bottom level opens, the lowest
@@ -17,7 +17,7 @@
 import { C } from '@core/components';
 import { TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import type { RngStream } from '@core/rng';
-import type { BlastRequest, TickContext } from '@core/system';
+import type { BlastDirection, BlastRequest, TickContext } from '@core/system';
 import { BODY_SLOTS, type EntityId, type TileIndex } from '@core/types';
 import type { TerrainCore } from './api';
 import {
@@ -36,6 +36,7 @@ import {
   BLAST_SOIL_DROP_PERMILLE,
   BLAST_STONE_DROP_PERMILLE,
   BLAST_WOUND_PERCENT,
+  BURST_RUNE_LENGTH,
   MISFIRE_WOUND_PERCENT,
   MISFIRE_EARLIEST_PERMILLE,
   MISFIRE_LATEST_PERMILLE,
@@ -53,8 +54,8 @@ export const BLAST_STREAM = '03.blast';
 /**
  * The shape of a blast. `cube`: a box sized by the strength (§ Blasting's table). `slab`: a misfire
  * past half packed, 3×3×1 on the keg's level. `face`: a misfire under half packed, the face tile
- * alone, which knocks down what stands within 1 tile of the keg and wounds no one heavily. Later
- * shapes (a burst rune's `line`) join this union, in the core's `BlastRequest`.
+ * alone, which knocks down what stands within 1 tile of the keg and wounds no one heavily. `line`:
+ * a burst rune's, 1×1 and `length` tiles deep from the face, in its direction on its level.
  */
 export type BlastShape = BlastRequest['shape'];
 
@@ -82,6 +83,46 @@ export interface BlastOutcome {
   readonly drops: Readonly<Record<string, number>>;
 }
 
+/** The step of a burst rune's line, by its direction: north is toward y 0. */
+const LINE_STEP: Readonly<Record<BlastDirection, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+
+/** The directions a burst rune is set in, in the order the tool turns through them. */
+export const BLAST_DIRECTIONS: readonly BlastDirection[] = ['n', 'e', 's', 'w'];
+
+/**
+ * What a burst rune's line does at a tile it reaches: `go` clears it and runs on; `last` clears it and
+ * stops there (wardstone: the line opens a doorway one tile in); `halt` stops before it (a tile that
+ * holds: deepsilver, the map's bottom level).
+ */
+export type LineStop = (i: TileIndex) => 'go' | 'last' | 'halt';
+
+/**
+ * § Blasting, the burst rune: the tiles of a line from `centre`, `length` deep in `dir` on its level,
+ * in the order it runs, clipped to the map and cut where `stop` says.
+ */
+export function lineTiles(map: Map3D, centre: TileIndex, dir: BlastDirection, length: number, stop?: LineStop): TileIndex[] {
+  const out: TileIndex[] = [];
+  const [dx, dy] = LINE_STEP[dir];
+  const z = map.zOf(centre);
+  for (let k = 0; k < length; k += 1) {
+    const x = map.xOf(centre) + dx * k;
+    const y = map.yOf(centre) + dy * k;
+    if (!map.inBounds(x, y, z)) break;
+    const t = map.index(x, y, z);
+    const at = stop === undefined ? 'go' : stop(t);
+    if (at === 'halt') break;
+    out.push(t);
+    if (at === 'last') break;
+  }
+  return out;
+}
+
+/** § Blasting, the burst rune: where its line stops in the live map (03's facts). */
+export function lineStop(core: TerrainCore): LineStop {
+  const map = core.host.map;
+  return (i) => holdsBlast(core, i) ? 'halt' : map.kindAt(i) !== TileKind.Open && core.host.facts.stopsLine(map.materialAt(i)) ? 'last' : 'go';
+}
+
 /** A box of tiles, inclusive. */
 export interface BlastBox {
   readonly x0: number;
@@ -104,8 +145,9 @@ export function cubeSize(kegs: number): { readonly width: number; readonly heigh
  * (the lowest level of the box is the centre's), so a charge packed beside a passage leaves a hall
  * level with it. Null for a `face` blast, which clears one tile.
  */
-export function blastBox(map: Map3D, spec: BlastSpec): BlastBox | null {
+export function blastBox(map: Map3D, spec: BlastSpec, stop?: LineStop): BlastBox | null {
   if (spec.shape.kind === 'face') return null;
+  if (spec.shape.kind === 'line') return boxOf(map, lineTiles(map, spec.centre, spec.shape.dir, spec.shape.length, stop), spec.centre);
   const size = spec.shape.kind === 'slab' ? { width: 3, height: 1 } : cubeSize(spec.strength);
   const half = (size.width - 1) >> 1;
   const x = map.xOf(spec.centre);
@@ -121,6 +163,15 @@ export function blastBox(map: Map3D, spec: BlastSpec): BlastBox | null {
   };
 }
 
+/** The box around some tiles (the centre's own when there are none). */
+function boxOf(map: Map3D, tiles: readonly TileIndex[], centre: TileIndex): BlastBox {
+  const all = tiles.length > 0 ? tiles : [centre];
+  const xs = all.map((t) => map.xOf(t));
+  const ys = all.map((t) => map.yOf(t));
+  const zs = all.map((t) => map.zOf(t));
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z0: Math.min(...zs), z1: Math.max(...zs) };
+}
+
 function boxTiles(map: Map3D, box: BlastBox): TileIndex[] {
   const out: TileIndex[] = [];
   for (let z = box.z0; z <= box.z1; z += 1) {
@@ -129,9 +180,10 @@ function boxTiles(map: Map3D, box: BlastBox): TileIndex[] {
   return out;
 }
 
-/** The tiles a blast clears, ascending. */
-export function blastTiles(map: Map3D, spec: BlastSpec): TileIndex[] {
+/** The tiles a blast clears, ascending (a line cut where `stop` says). */
+export function blastTiles(map: Map3D, spec: BlastSpec, stop?: LineStop): TileIndex[] {
   if (spec.shape.kind === 'face') return map.validIndex(spec.shape.face) ? [spec.shape.face] : [];
+  if (spec.shape.kind === 'line') return lineTiles(map, spec.centre, spec.shape.dir, spec.shape.length, stop).sort((a, b) => a - b);
   const box = blastBox(map, spec);
   return box === null ? [] : boxTiles(map, box);
 }
@@ -152,8 +204,9 @@ export function grownBox(map: Map3D, box: BlastBox, ring: number): BlastBox {
  * § Blasting, the fuse: a charge's closed zone, its cube and a ring of `BLAST_KNOCK_RADIUS` tiles
  * around it every way (what the blast knocks down), ascending.
  */
-export function fuseZone(map: Map3D, centre: TileIndex, kegs: number): TileIndex[] {
-  const box = blastBox(map, { centre, shape: { kind: 'cube' }, strength: kegs, cause: 'charge', byId: 0 });
+export function fuseZone(map: Map3D, centre: TileIndex, kegs: number, rune?: BlastDirection): TileIndex[] {
+  const shape: BlastShape = rune === undefined ? { kind: 'cube' } : { kind: 'line', dir: rune, length: BURST_RUNE_LENGTH };
+  const box = blastBox(map, { centre, shape, strength: kegs, cause: 'charge', byId: 0 });
   return box === null ? [] : boxTiles(map, grownBox(map, box, BLAST_KNOCK_RADIUS));
 }
 
@@ -292,13 +345,14 @@ export function joinChain(core: TerrainCore, spec: BlastSpec, ctx: TickContext):
   const base = spec.shape.kind === 'cube' ? spec.strength : 0;
   let chained = 0;
   let current = spec;
+  const stop = lineStop(core);
   const kegsOf = (id: EntityId): number => {
     const item = entities.get(id, C.Item);
-    return item !== undefined && facts.isKeg(item.type) ? Math.max(1, item.count) : 0;
+    return item === undefined ? 0 : facts.kegsOf(item.type) * Math.max(1, item.count);
   };
   for (;;) {
     let joined = 0;
-    const tiles = blastTiles(map, current);
+    const tiles = blastTiles(map, current, stop);
     for (const t of tiles) {
       for (const id of core.host.entitiesAt(t)) {
         const kind = core.host.entities.kind(id);
@@ -352,8 +406,9 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
   const facts = core.host.facts;
   if (!map.validIndex(request.centre)) return { cleared: [], wounded: [], knocked: [], drops: {} };
   const { spec, chained } = joinChain(core, request, ctx);
-  const tiles = blastTiles(map, spec).filter((t) => !holdsBlast(core, t));
-  const box = blastBox(map, spec);
+  const stop = lineStop(core);
+  const tiles = blastTiles(map, spec, stop).filter((t) => !holdsBlast(core, t));
+  const box = blastBox(map, spec, stop);
   const bottom = box === null ? map.zOf(spec.centre) : box.z0;
 
   // Creatures: heavy wounds inside, knocked down around. A face misfire wounds no one heavily: it
@@ -459,5 +514,17 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
   }
 
   ctx.emit({ type: 'Blasted', tile: spec.centre, tiles: tiles.slice(), kegs: spec.strength, cause: spec.cause, byId: spec.byId });
+  // § Blasting, the burst rune: each rune spent wakes the Hollow as one worked deepsilver bar does
+  // (25 § Deepsilver: one unit of deepsilver's `runePressure`), with the rune's face as its tile.
+  if (spec.cause === 'rune') {
+    const amount = runePressureOfOneBar(ctx);
+    if (amount > 0) ctx.emit({ type: 'DeepsilverWorked', amount, tile: spec.centre });
+  }
   return { cleared: tiles, wounded: inside, knocked, drops, kegs: spec.strength, chained };
+}
+
+/** 25 § Deepsilver: what one worked deepsilver bar raises the Deep's pressure by (the metal's `runePressure`). */
+export function runePressureOfOneBar(ctx: TickContext): number {
+  const metals = ctx.registry.hasTable('metals') ? ctx.registry.table<{ id: string; runePressure?: number }>('metals') : null;
+  return metals?.byId('deepsilver')?.runePressure ?? 0;
 }

@@ -287,9 +287,14 @@ export class TradeSessionScreen implements Screen {
         const scarce = side === 'merchant' && row.members.some((member) => this.trade().isScarce(member.id));
         // 17 § Player-facing behavior: cloth or bandages while the hospitals hold fewer dressings than they want.
         const wanted = side === 'merchant' && row.members.some((member) => hospitalWantsItem(this.host, member.id));
-        const mark = scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
+        // 03 § Blasting, blasting oil: the merchants say what a cask does, ahead of any other mark.
+        const oil = side === 'merchant' && this.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(row.type)?.tags?.includes('oil') === true;
+        const mark = oil ? 'ui.trade.blasting_oil' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
         const scarceCol = col + 2 + drawn + 2;
-        if (mark !== null && scarceCol < col + width - 1) label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
+        if (mark !== null && scarceCol < col + width - 1) {
+          label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
+          if (oil) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
+        }
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');
         const plus = cells.find((c) => c.key === '+');

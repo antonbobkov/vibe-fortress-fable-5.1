@@ -1998,5 +1998,21 @@
   {
     "table": "hints",
     "id": "hint_powder_fire"
+  },
+  {
+    "table": "materials",
+    "id": "blasting_oil"
+  },
+  {
+    "table": "items",
+    "id": "blasting_oil"
+  },
+  {
+    "table": "items",
+    "id": "burst_rune"
+  },
+  {
+    "table": "recipes",
+    "id": "inscribe_burst_rune"
   }
 ]

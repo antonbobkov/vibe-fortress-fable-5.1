@@ -493,6 +493,8 @@ export function exportRecipes() {
           // § Forge: "all `Q` yes unless noted": "(no quality)" in the outputs is the note.
           quality: /no quality/.test(plain(row.outputs)) ? false : isBlank(row.Q) ? defaultQuality : /^yes/i.test(plain(row.Q)),
           spoilable: /^yes/i.test(plain(row.spoilable ?? '')) ? true : undefined,
+          // § Runeforge `spoils`: "under skill 3" spoils the stone below that skill.
+          spoilsUnder: /under skill (\d+)/.exec(plain(row.spoils ?? ''))?.[1] === undefined ? undefined : Number(/under skill (\d+)/.exec(plain(row.spoils ?? ''))?.[1]),
           container: container ?? outContainer?.[1],
           xp: int(row.xp),
         }),

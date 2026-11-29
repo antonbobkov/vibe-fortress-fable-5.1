@@ -265,6 +265,25 @@
     "containerClass": "bin"
   },
   {
+    "id": "blasting_oil",
+    "name": "cask of blasting oil",
+    "plural": "casks of blasting oil",
+    "category": "powder/oil",
+    "mult": 30000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "δ",
+    "fg": "honey_amber",
+    "quality": false,
+    "tags": [
+      "oil",
+      "keg"
+    ]
+  },
+  {
     "id": "bolt",
     "name": "bolt",
     "category": "ammo",
@@ -446,6 +465,20 @@
     "tags": [
       "armor"
     ]
+  },
+  {
+    "id": "burst_rune",
+    "name": "burst rune",
+    "category": "powder/rune",
+    "mult": 10000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "▪",
+    "fg": "rune_cyan",
+    "quality": false
   },
   {
     "id": "cabinet",

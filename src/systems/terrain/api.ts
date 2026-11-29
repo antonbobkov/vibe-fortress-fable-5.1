@@ -14,9 +14,10 @@ import { Designation, TileFlag, TileKind, isSolidBottomed, type Map3D } from '@c
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
-import type { CoreServices, TerrainApi, TickContext } from '@core/system';
+import type { BlastDirection, CoreServices, TerrainApi, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
+import { BLAST_CAP_KEGS, OIL_KEGS } from './constants';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
 import { constructionItem, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
@@ -70,13 +71,27 @@ export interface TerrainHost {
   blastRng?(): RngStream;
 }
 
+/** `03` § Blasting: the items a charge is packed from: powder kegs, casks of blasting oil, a burst rune. */
+export const POWDER_KEG_ITEM = 'powder_keg';
+export const BLASTING_OIL = 'blasting_oil';
+export const BURST_RUNE = 'burst_rune';
+
+/** `03` § State `blastCharges`: a `blast` designation packed with blasting oil, or with a burst rune set in a direction. */
+export type BlastCharge = { readonly charge: 'oil' } | { readonly charge: 'rune'; readonly dir: BlastDirection };
+
 /**
  * `03` § Blasting, § State: a charge packed and waiting for its fuse. Its zone is closed from the
  * packing until the blast; `litAt` is the tick the fuse was lit, -1 while it waits for the zone to clear.
  */
 export interface Charge {
   readonly tile: TileIndex;
+  /** Its strength in kegs (a cask of blasting oil counts `OIL_KEGS`; a burst rune 0). */
   readonly kegs: number;
+  /** What was packed, when it is not powder kegs: `blasting_oil` casks or a `burst_rune`, and how many. */
+  readonly item?: string;
+  readonly count?: number;
+  /** A burst rune's direction: its blast is a line, not a cube. */
+  readonly rune?: BlastDirection;
   /** The miner who packed it. */
   readonly byId: EntityId;
   /** The kegs' material, for the kegs given back when the charge is taken up. */
@@ -109,8 +124,10 @@ export class TerrainCore implements TerrainApi {
   readonly iceCut = new Map<TileIndex, number>();
   /** Drops recorded for the M2 item system (and read by tests). */
   readonly drops: IntendedDrop[] = [];
-  /** `03` § State `blastKegs`: the kegs of each `blast` designation (1 when absent). */
+  /** `03` § State `blastKegs`: the kegs (or casks) of each `blast` designation (1 when absent). */
   readonly blastKegs = new Map<TileIndex, number>();
+  /** `03` § State `blastCharges`: a `blast` designation charged with blasting oil or a burst rune (powder kegs when absent). */
+  readonly blastCharges = new Map<TileIndex, BlastCharge>();
   /** `03` § State `misfires`: each charge being packed whose roll is made: the progress it goes off at, 0 for none. */
   readonly misfires = new Map<TileIndex, number>();
   /** `03` § State `charges`: the charges packed and waiting for their blast, in the order they were packed. */
@@ -217,6 +234,7 @@ export class TerrainCore implements TerrainApi {
     if (this.map.designationAt(i) === Designation.None) return;
     if (this.map.designationAt(i) === Designation.Blast) {
       this.blastKegs.delete(i);
+      this.blastCharges.delete(i);
       this.misfires.delete(i);
     }
     this.map.setDesignation(i, Designation.None, 0);
@@ -569,6 +587,18 @@ export class TerrainCore implements TerrainApi {
     return this.charges.find((c) => c.tile === tile);
   }
 
+  /**
+   * `03` § Blasting: what a `blast` designation packs: the item, how many of it, its strength in kegs
+   * (a cask `OIL_KEGS`, a rune 0) and a rune's direction.
+   */
+  chargeSpec(tile: TileIndex): { item: string; count: number; strength: number; rune?: BlastDirection } {
+    const count = this.blastKegs.get(tile) ?? 1;
+    const charge = this.blastCharges.get(tile);
+    if (charge?.charge === 'rune') return { item: BURST_RUNE, count: 1, strength: 0, rune: charge.dir };
+    if (charge?.charge === 'oil') return { item: BLASTING_OIL, count, strength: Math.min(BLAST_CAP_KEGS, count * OIL_KEGS) };
+    return { item: POWDER_KEG_ITEM, count, strength: count };
+  }
+
   /** `03` § Blasting: lay a packed charge; its zone closes to the fortress. */
   layCharge(charge: Charge): void {
     this.charges.push(charge);
@@ -592,7 +622,7 @@ export class TerrainCore implements TerrainApi {
 
   /** The tiles of a charge's fuse zone, ascending. */
   zoneOf(charge: Charge): TileIndex[] {
-    return fuseZone(this.map, charge.tile, charge.kegs);
+    return fuseZone(this.map, charge.tile, charge.kegs, charge.rune);
   }
 
   private closeZone(charge: Charge): void {

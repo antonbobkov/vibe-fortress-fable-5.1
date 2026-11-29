@@ -941,6 +941,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     transform: opt(bool),
     enchant: opt(ref('enchants')),
     spoilable: opt(bool),
+    // workshops-and-recipes.md § Runeforge `spoils`: under this skill the stone spoils (25 § The burst rune).
+    spoilsUnder: opt(int),
   }),
 
   // items.md § Drying: what a drying rack turns its items into (14 § The drying rack).

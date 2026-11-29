@@ -119,8 +119,9 @@ Guano is dropped by the bat roosts of caverns one and two ([08](../02-systems/08
 |---|---|---|---|---|---|---|---|---|
 | `nitre` | nitre | soil | 2 | 90 | | `salt_white` | | scraped from a nitre bed |
 | `blasting_powder` | blasting powder | soil | 4 | 90 | | `charcoal_gray` | | ground at the laboratory from nitre, brimstone and charcoal; packed into kegs |
+| `blasting_oil` | blasting oil | soil | 10 | 120 | | `honey_amber` | | sold by caravans only, a cask at a time; no recipe |
 
-Nitre ripens in a nitre bed from dung or guano and potash ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed). Both are of class `soil`, a loose earth, so no caravan's pool of stone goods draws them (a nitre figurine). Blasting powder is ground from one nitre, one brimstone (an ore, [minerals-and-metals.md](minerals-and-metals.md) § Ores) and one charcoal; five of it fill a powder keg, which a miner packs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting).
+Nitre ripens in a nitre bed from dung or guano and potash ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed). Both are of class `soil`, a loose earth, so no caravan's pool of stone goods draws them (a nitre figurine). Blasting oil is of class `soil` with them, for the same reason; a caravan brings it outside its draw ([20](../02-systems/20-trade-and-caravans.md) § Blasting oil). Blasting powder is ground from one nitre, one brimstone (an ore, [minerals-and-metals.md](minerals-and-metals.md) § Ores) and one charcoal; five of it fill a powder keg, which a miner packs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting).
 
 ## Hive products
 

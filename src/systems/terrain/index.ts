@@ -17,7 +17,7 @@ import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { Designation } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
-import { TerrainCore } from './api';
+import { TerrainCore, type BlastCharge } from './api';
 import {
   applyConfirmDeepsilver, applyConfirmIgnite,
   applyDesignate,
@@ -35,15 +35,15 @@ import type { Engraving, TerrainStateV1 } from './state';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
-import { FUSE_TICKS } from './constants';
+import { BURST_RUNE_LENGTH, FUSE_TICKS } from './constants';
 import { jobKey } from './producer';
 import type { JobsReader } from '@systems/jobs';
 import { C } from '@core/components';
 
-export { TerrainCore, cavernAt, CAVERN_BANDS, type Charge, type IntendedDrop } from './api';
+export { TerrainCore, cavernAt, CAVERN_BANDS, BLASTING_OIL, BURST_RUNE, POWDER_KEG_ITEM, type BlastCharge, type Charge, type IntendedDrop } from './api';
 export {
-  BLAST_STREAM, blastBox, blastTiles, cubeSize, detonate, joinChain, fuseZone, holdsBlast, misfirePermille, misfireShape, rollMisfire,
-  type BlastOutcome, type BlastShape, type BlastSpec,
+  BLAST_DIRECTIONS, BLAST_STREAM, blastBox, blastTiles, cubeSize, detonate, joinChain, fuseZone, holdsBlast, lineStop, lineTiles, misfirePermille, misfireShape, rollMisfire, runePressureOfOneBar,
+  type BlastOutcome, type BlastShape, type BlastSpec, type LineStop,
 } from './blast';
 export { FIRE_BUILDING_TAG, chargeDrowned, fireTiles, nearFire, powderIgnitesAt, powderWetAt, tooHot } from './powder';
 export { TerrainFacts } from './facts';
@@ -184,6 +184,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // § Blasting, the hazards: powder or a charge set off by fire or heat, and a charge that water reached.
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.powder_ignited', oneOf: { field: 'cause', values: ['fire'] } });
     ctx.register.announcement('ChargeDrowned', { severity: 'alert', stringKey: 'announce.charge_drowned' });
+    // § Blasting, the burst rune and blasting oil: a rune's line, and oil set off by a jolt to its carrier.
+    ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.rune_burst', oneOf: { field: 'cause', values: ['rune'] } });
+    ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.oil_jolted', oneOf: { field: 'cause', values: ['jolt'] } });
   }
 
   /**
@@ -246,13 +249,13 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const charge of core.charges.slice()) {
       if (core.chargeAt(charge.tile) !== charge) continue;
       // § Blasting, the hazards: water beside the face drowns the charge, lit or not; a fire near it,
-      // or the heat, sets it off at once.
-      if (chargeDrowned(ctx.readers, map, charge.tile)) {
+      // or the heat, sets it off at once. Blasting oil does not drown; a burst rune heeds neither.
+      if (charge.rune === undefined && charge.item === undefined && chargeDrowned(ctx.readers, map, charge.tile)) {
         core.removeCharge(charge.tile);
         ctx.emit({ type: 'ChargeDrowned', tile: charge.tile, dwarfId: charge.byId, kegs: charge.kegs });
         continue;
       }
-      if (powderIgnitesAt(ctx.readers, map, charge.tile, fires)) {
+      if (charge.rune === undefined && powderIgnitesAt(ctx.readers, map, charge.tile, fires)) {
         core.removeCharge(charge.tile);
         core.blast({ centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: 'fire', byId: charge.byId }, ctx);
         continue;
@@ -268,16 +271,22 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         ctx.emit({ type: 'FuseLit', tile: charge.tile, dwarfId: charge.byId });
       } else if (ctx.tick - charge.litAt >= FUSE_TICKS) {
         core.removeCharge(charge.tile);
-        core.blast({ centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: 'charge', byId: charge.byId }, ctx);
+        core.blast(charge.rune === undefined
+          ? { centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: 'charge', byId: charge.byId }
+          : { centre: charge.tile, shape: { kind: 'line', dir: charge.rune, length: BURST_RUNE_LENGTH }, strength: 0, cause: 'rune', byId: charge.byId }, ctx);
       }
     }
   }
 
-  /** `03` § Blasting, the misfire: rolled once, when the packing first starts, by the miner's mining skill. */
+  /**
+   * `03` § Blasting, the misfire: rolled once, when the packing first starts, by the miner's mining
+   * skill. Powder kegs only: blasting oil and a burst rune never misfire, and draw nothing.
+   */
   private rollCharge(event: GameEvent, ctx: TickContext): void {
     const core = this.core;
     const tile = event['target'] as TileIndex;
     if (!core.host.map.validIndex(tile) || core.host.map.designationAt(tile) !== Designation.Blast || core.misfires.has(tile)) return;
+    if (core.blastCharges.has(tile)) return;
     const worker = event['workerId'] as EntityId;
     const skills = ctx.world.entities.get(worker, C.Skills);
     const table = ctx.registry.table('skills');
@@ -370,6 +379,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.boneyardsEntered.some((e) => e) ? { boneyardsEntered: core.boneyards.map((_, b) => core.boneyardsEntered[b] === true) } : {}),
       ...(core.iceCut.size > 0 ? { iceCut: Array.from(core.iceCut).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.blastKegs.size > 0 ? { blastKegs: Array.from(core.blastKegs).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(core.blastCharges.size > 0 ? { blastCharges: Array.from(core.blastCharges).sort((a, b) => a[0] - b[0]).map(([t, c]): [TileIndex, BlastCharge] => [t, { ...c }]) } : {}),
       ...(core.misfires.size > 0 ? { misfires: Array.from(core.misfires).sort((a, b) => a[0] - b[0]) } : {}),
       ...(core.charges.length > 0 ? { charges: core.charges.map((c) => ({ ...c })) } : {}),
       spec: this.specValue,
@@ -409,6 +419,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const [tile, at] of state.iceCut ?? []) core.iceCut.set(tile, at);
     core.blastKegs.clear();
     for (const [tile, kegs] of state.blastKegs ?? []) core.blastKegs.set(tile, kegs);
+    core.blastCharges.clear();
+    for (const [tile, charge] of state.blastCharges ?? []) core.blastCharges.set(tile, { ...charge });
     core.misfires.clear();
     for (const [tile, at] of state.misfires ?? []) core.misfires.set(tile, at);
     core.charges.length = 0;
