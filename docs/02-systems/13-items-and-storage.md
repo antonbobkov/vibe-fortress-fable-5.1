@@ -54,6 +54,10 @@ An item that does not come from the fortress (a hostile's gear, its corpse, what
 
 Fortress wealth is maintained incrementally: `+value` on `ItemCreated` (fortress faction), `−value` on `ItemDestroyed`, `±` on quality change (none in version 1) and on a set stone (`items.setEnchant`), `+` when a hostile's loot is recovered, `−` when a thief escapes, plus building values from 14 (`BuildingCompleted` adds its material value plus a per-type bonus; `BuildingRemoved` subtracts). `WealthChanged` is emitted at the items cadence when the cached value differs from the last emitted by more than `WEALTH_EVENT_STEP`.
 
+### Portable value
+
+What raiders can carry off: an item's value weighted by its value per unit of carry weight, `portable(item) = value × min(1, value / (cap × weight))`, where `weight` is the item's count times the weight of one unit of its type's weight class (`WEIGHT_UNITS_LIGHT`, `WEIGHT_UNITS_MEDIUM`, `WEIGHT_UNITS_HEAVY`; [items.md](../03-content/items.md) `weight`) and `cap` the marks a unit of weight at which an item counts in full (18's `RENOWN_PORTABLE_CAP`). A gold mug (120 marks, light) counts in full; a granite block (3 marks, medium) counts 3 × 3 / 60 = 0.15; a pine log or a granite table, a few hundredths of its value. It is not rounded. Fortress portable wealth (`items.portableWealth(cap)`) sums it over the items wealth counts, less furniture installed as a building (`Installed`), with food and drink (the categories under `food` and `drink`) apart; it is a scan of every item, taken when read, and not kept.
+
 ### Placement and pickup
 
 - A count above an item type's stack size creates several stacks at the requested place and returns the first id.
@@ -210,6 +214,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.findItem`, `items.findItems`, `items.countAvailable`, `items.count(typeId)`
 - `items.stockpileAt(i)`, `items.stockpileAccepts(stockpileId, itemId)`, `items.freeSlots(stockpileId)`
 - `items.wealth()`, `items.wantsHaulingCount()`
+- `items.portableWealth(cap)` — `{ goods, food }`: the items wealth counts, less furniture installed as a building, each at its portable value with `cap` marks a unit of weight (§ Portable value), food and drink apart; a scan of every item, read once a day by 18's renown
 - `items.haulState(id)` — where an item stands with hauling (T-681): `job` (a haul or dump job holds it), `container` (in the wants set, waiting for a wanted container), `wants` (in the set, its job to come), `no_stockpile` (in `noHome`: no stockpile accepts it), `full` (in `noHome`: the stockpiles that accept it have no room), `none` (it wants no hauling). Presentation only: the wagon's panel and the hover line read it (24 § Building panel)
 - `items.def(typeId)`, `items.categoryOf(typeId)`
 - `items.tileOf(id)` — the tile an item is on, directly or through its container or carrier; −1 when nowhere
@@ -281,6 +286,7 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`); pane
 | `AGED_VALUE_PERCENT` | 150 | An aged item's value, percent of its young value (*unmeasured*) |
 | `VINTAGE_VALUE_PERCENT` | 250 | A vintage item's value, percent of its young value (*unmeasured*) |
 | `COMPOST_DAYS_ROTTEN` / `COMPOST_DAYS_DUNG` | 14 / 7 | Days rotten food or dung lies on a compost heap before it turns to compost (*unmeasured*) |
+| `WEIGHT_UNITS_LIGHT` / `WEIGHT_UNITS_MEDIUM` / `WEIGHT_UNITS_HEAVY` | 1 / 3 / 10 | The carry weight of one unit of a type of each weight class, for portable value (§ Portable value); set with 18's `RENOWN_PORTABLE_CAP`, which is measured |
 
 Rot days per type, stack sizes and value multipliers are content.
 

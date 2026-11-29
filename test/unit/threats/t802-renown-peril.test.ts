@@ -13,7 +13,7 @@ import type { InitContext, TickContext } from '@core/system';
 import type { World } from '@core/world';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { ThreatsSystem } from '@systems/threats';
-import { RENOWN_PERIL_STEP, RENOWN_WEALTH_DIVISOR } from '@systems/threats/constants';
+import { RENOWN_GOODS_DIVISOR, RENOWN_PERIL_STEP, RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
 import { calculatePartyComposition } from '@systems/threats/parties';
 import type { ThreatsReader } from '@systems/threats/reader';
 import { attentionText } from '@ui/panels/threats';
@@ -145,7 +145,7 @@ describe('T-802 the Threats panel says what renown does to the schedule', () => 
 });
 
 describe('T-802 a stepped fortress', () => {
-  it('a peril-2 fortress whose gold lifts renown past 60 reads peril 3 on the next day, and says so once', () => {
+  it('a peril-2 fortress whose gems lift renown past 60 reads peril 3 on that day, and says so once', () => {
     const spec = { ...FLAT_TEST_SPEC, peril: 2, traits: [] } as LocalMapSpec;
     const w = new TestWorld({ seed: 't802-stepped', world: 'flat-test', embark: 'none', surfaceWildlife: 'none', spec,
       systems: HeadlessGame.standardSystems(spec, FLAT_TEST_LAYERS) });
@@ -155,9 +155,16 @@ describe('T-802 a stepped fortress', () => {
     w.step(TICKS_PER_DAY + 1);
     expect(threats.schedulePeril()).toBe(2);
     expect(threats.schedulePreview()['siege']).toBeNull();
-    for (let n = 0; items.wealth() < 62 * RENOWN_WEALTH_DIVISOR && n < 400; n += 1) w.spawnItem('bar', 'gold', w.index(4 + (n % 30), 14 + Math.floor(n / 30), 32), 10);
-    expect(items.wealth()).toBeGreaterThanOrEqual(62 * RENOWN_WEALTH_DIVISOR);
-    w.step(TICKS_PER_DAY);
+    // Renown is a season's mean (18 § Renown): goods worth four times the step bring it there in days.
+    const goods = (): number => items.portableWealth(RENOWN_PORTABLE_CAP).goods;
+    for (let n = 0; goods() < 4 * 62 * RENOWN_GOODS_DIVISOR && n < 400; n += 1) w.spawnItem('cut_gem', 'diamond', w.index(4 + (n % 30), 14 + Math.floor(n / 30), 32), 5);
+    expect(goods()).toBeGreaterThanOrEqual(4 * 62 * RENOWN_GOODS_DIVISOR);
+    let days = 0;
+    for (; days < 20 && threats.schedulePeril() === 2; days += 1) {
+      expect(threats.renown()).toBeLessThan(60);
+      w.step(TICKS_PER_DAY);
+    }
+    expect(days).toBeGreaterThan(1);
     expect(threats.renown()).toBeGreaterThanOrEqual(60);
     expect(threats.schedulePeril()).toBe(3);
     expect(threats.schedulePreview()['siege']).not.toBeNull();
@@ -192,13 +199,16 @@ describe('T-802 the threats system steps on DayPassed', () => {
   };
 
   it('a renown of 60 at peril 2 announces the rise, reads peril 3 and previews sieges; a load keeps it', () => {
-    const { sys, events, day, init, fortress } = make(2, [], 59 * RENOWN_WEALTH_DIVISOR);
+    const { sys, events, day, init, fortress } = make(2, [], 59 * RENOWN_GOODS_DIVISOR);
     day(Y4);
     expect(sys.reader().schedulePeril()).toBe(2);
     expect(sys.reader().nextPerilRenown()).toBe(60);
     expect(sys.reader().schedulePreview()['siege']).toBeNull();
-    fortress.wealthCached = 61 * RENOWN_WEALTH_DIVISOR;
+    // Renown is a season's mean (18 § Renown): a day of 100 lifts a mean of 59 past 60.
+    fortress.wealthCached = 100 * RENOWN_GOODS_DIVISOR;
     day(Y4 + TICKS_PER_DAY);
+    expect(sys.reader().renown()).toBeGreaterThanOrEqual(60);
+    expect(sys.reader().renown()).toBeLessThan(70);
     expect(events.filter((e) => e.type === 'PerilRose')).toEqual([{ type: 'PerilRose', peril: 3 }]);
     expect(sys.reader().schedulePeril()).toBe(3);
     expect(sys.reader().nextPerilRenown()).toBe(120);
@@ -216,7 +226,7 @@ describe('T-802 the threats system steps on DayPassed', () => {
 
     // A fall to 10 keeps the step and the siege, and says nothing more.
     const siegeNext = (sys as unknown as { schedule: Map<string, ThreatScheduleEntry> }).schedule.get('siege')?.nextTick;
-    fortress.wealthCached = 10 * RENOWN_WEALTH_DIVISOR;
+    fortress.wealthCached = 10 * RENOWN_GOODS_DIVISOR;
     day(Y4 + 2 * TICKS_PER_DAY);
     expect(sys.reader().schedulePeril()).toBe(3);
     expect(sys.reader().schedulePreview()['siege']).toEqual({ season: 'spring', year: 4 });
@@ -227,7 +237,7 @@ describe('T-802 the threats system steps on DayPassed', () => {
 
   it('a serene vale and peril 4 do not step', () => {
     for (const [peril, traits] of [[0, ['serene_vale']], [4, []]] as const) {
-      const { sys, events, day } = make(peril, [...traits], 200 * RENOWN_WEALTH_DIVISOR);
+      const { sys, events, day } = make(peril, [...traits], 200 * RENOWN_GOODS_DIVISOR);
       day(Y4);
       expect(sys.reader().schedulePeril()).toBe(peril);
       expect(sys.reader().nextPerilRenown()).toBeNull();
@@ -236,7 +246,7 @@ describe('T-802 the threats system steps on DayPassed', () => {
   });
 
   it('a siege read by a peril 2 region never comes in winter, the passes being closed', () => {
-    const { sys, events, day } = make(2, [], 70 * RENOWN_WEALTH_DIVISOR);
+    const { sys, events, day } = make(2, [], 70 * RENOWN_GOODS_DIVISOR);
     day(Y4);
     const siege = (sys as unknown as { schedule: Map<string, ThreatScheduleEntry> }).schedule.get('siege')!;
     const winter = Y4 + 3 * 28 * TICKS_PER_DAY;

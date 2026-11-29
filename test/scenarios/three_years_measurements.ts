@@ -9,7 +9,6 @@ import { ItemCore, type ItemsReader } from '@systems/items';
 import { itemValue } from '@systems/items/value';
 import type { MoraleReader } from '@systems/morale/reader';
 import type { ThreatsReader } from '@systems/threats/reader';
-import { RENOWN_POP_WEIGHT, RENOWN_WEALTH_DIVISOR } from '@systems/threats/constants';
 import type { ImmigrationReader } from '@systems/immigration/reader';
 import { IMMIGRATION_PERMILLE, REP_PERMILLE_PER_POINT } from '@systems/immigration/constants';
 import { seasonRoll } from '@systems/immigration/waves';
@@ -62,7 +61,8 @@ export interface WealthSnapshot {
   meanEndurance: number;
   renown: number;
   fortressCreatures: number;
-  renownWealthEquivalent: number;
+  /** 18 § Renown: what renown is made of, its smoothed goods, trade and people, and its deeds. */
+  renownParts: { goods: number; trade: number; people: number; deeds: number };
   spirit: number;
   marks: Record<string, number>;
   counts: Record<string, number>;
@@ -374,11 +374,10 @@ export class ThreeYearsMeasurements {
     const skills = w.game.registry.table('skills');
     const skillMaxima = Object.fromEntries(skills.ids().map((id) => [id, Math.max(0, ...dwarves.map((d) => ent.get(d, C.Skills)?.level[skills.index(id)] ?? 0))]));
     const renown = w.readers.of<ThreatsReader>('18').renown();
+    const renownParts = { ...w.readers.of<ThreatsReader>('18').renownParts() };
     const fortressCreatures = ent.with(C.Creature).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress').length;
-    // Formula-equivalent wealth, using snapshot dwarf population; updates and snapshots can differ.
-    const renownWealthEquivalent = (renown - this.population() * RENOWN_POP_WEIGHT) * RENOWN_WEALTH_DIVISOR;
     return { day: Math.floor(w.tick / TICKS_PER_DAY), wealth: items.wealth(), population: this.population(), meanEndurance,
-      renown, fortressCreatures, renownWealthEquivalent, spirit: w.readers.of<MoraleReader>('15').hallSpirit(),
+      renown, fortressCreatures, renownParts, spirit: w.readers.of<MoraleReader>('15').hallSpirit(),
       marks, counts, qualities, craftQualities, craftQualityValueDelta, skillMaxima, recipes: { ...this.recipes }, smoothed, engraved };
   }
 }
