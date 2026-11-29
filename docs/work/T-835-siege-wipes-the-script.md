@@ -1,6 +1,6 @@
 # T-835 — The three-year script's fortress is wiped by its first peril-3 siege
 
-**Source:** T-802 ([report](../../reports/audits/2026-11-28-peril-grows-with-renown.md), § Six years) · **Size:** M (a trace, then a script change or a balance call) · **Needs:** — · **Status:** open
+**Source:** T-802 ([report](../../reports/audits/2026-11-28-peril-grows-with-renown.md), § Six years) · **Size:** L (a trace, then the script grows its army with wealth, then the reference moves) · **Needs:** T-842 · **Status:** open
 
 ## Why
 
@@ -10,6 +10,10 @@ On `playtest-1126-p2` the three-year script's fortress does not survive a peril-
 - at peril 3 on master (`f1c62fc4`), a siege of 24 and the raids around it wipe it out in Year 5, with 43 deaths, from 43 living.
 
 On `three-years-p2-3` the same sieges cost 1 to 10 dwarves a year. The sweep plays three years and never meets these sieges at peril 2, so it does not see this.
+
+## Owner's decision (2026-11-29)
+
+"The scripted player should grow army with wealth (and benchmark targets should reflect that)." The owner expects raids to grow with wealth, and a fortress that invests in its army to repel them. So the answer here is not only a siege answer: the three-year script grows its military as the fortress grows, as a sensible player would (more squads, steel when it has it, training, archers on the gate's fortifications), scaled to its wealth or renown. Then the sweep's reference is set again from the new script's figures, by decision, so the benchmark measures a fortress that arms itself (balance.md § Three-year sweep; `SWEEP_REFERENCE`, the drift reference). Coordinate with T-842 (the army against the raid it draws), whose arena tells what army is enough.
 
 ## What to do
 
