@@ -371,7 +371,12 @@ export class HeadlessGame {
     this.terrain = (systems.find((s) => s instanceof TerrainSystem) as TerrainSystem | undefined) ?? null;
     this.world.init({ loading: options.loading === true });
     const terrain = this.terrain;
-    if (terrain !== null) this.pathing.graph.hooks.forbidden = (i) => terrain.core.isForbidden(i);
+    if (terrain !== null) {
+      this.pathing.graph.hooks.forbidden = (i) => terrain.core.isForbidden(i);
+      // 03 § Blasting: a packed charge's fuse zone is closed to the fortress, but to those inside.
+      this.pathing.graph.hooks.closedZoneAt = (i) => terrain.core.closedZoneAt(i);
+      this.pathing.graph.hooks.closedZonesActive = () => terrain.core.closedZonesActive();
+    }
     // 14's buildings block movement through 22's hook (T-M2-05), besides any hook the caller gave.
     const buildings = systems.find((s) => s instanceof BuildingsSystem) as BuildingsSystem | undefined;
     if (buildings !== undefined) {

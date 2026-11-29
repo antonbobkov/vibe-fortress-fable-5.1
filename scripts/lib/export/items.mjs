@@ -58,7 +58,7 @@ const FUEL_ITEMS = new Set(['coal_bar', 'charcoal_bar']);
 const ITEM_SECTIONS = [
   'Food', 'Drink', 'Seeds', 'Stone, ore, gems', 'Wood and bars',
   'Furniture (items that become buildings when placed)', 'Containers', 'Tools', 'Crafts and gems',
-  'Textiles and animal parts', 'Clothing', 'Medical and herbs', 'Farm goods', 'Refuse',
+  'Textiles and animal parts', 'Clothing', 'Medical and herbs', 'Farm goods', 'Powder', 'Refuse',
 ];
 
 function itemRow(row) {
@@ -328,14 +328,21 @@ export function exportDrying() {
   return byId(
     asObjects(findTable(tables, 'Drying', 'days')).map((row) => {
       const material = /\(([a-z_]+)\)/.exec(plain(row.input));
+      // items.md § Drying: "`dung` or `guano`" takes either type; "3 `nitre` (of `nitre`)" names its material.
+      const inputs = ticked(row.input);
+      const ofMaterial = /\(of `?([a-z_]+)`?\)/.exec(String(row.output));
+      const output = counted(row.output);
       return compact({
         id: id(row.id),
         input: id(row.input),
+        alsoInput: inputs.length > 1 ? inputs.slice(1) : undefined,
         material: material === null ? undefined : material[1],
         count: int(row.count, 1),
         with: isBlank(row.with) ? undefined : counted(row.with),
-        output: counted(row.output),
+        output: ofMaterial === null ? output : { ...output, material: ofMaterial[1] },
         days: int(row.days),
+        holder: isBlank(row.holder) ? undefined : id(row.holder),
+        roof: plain(row.roof ?? '') === 'yes' ? true : undefined,
       });
     }),
   );

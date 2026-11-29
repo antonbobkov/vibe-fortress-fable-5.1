@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_LAYERS, FLAT_TEST_SPEC, HeadlessGame, regionSpec } from '@app/headless';
 import { roundTrip } from '@app/game-save';
-import { contentRegistry } from '@content/loader';
+import { contentRegistry, loadContent, rawTables } from '@content/loader';
 import { C } from '@core/components';
 import type { Item } from '@core/components';
 import { LOCAL_MAP_Z } from '@core/constants';
@@ -32,6 +32,8 @@ import { onlyMiner, rect, stairShaft } from '../scenarios/m1-helpers';
 import { TestWorld } from '../scenarios/test-world';
 
 const registry = contentRegistry();
+/** T-829: the content without stage 8b's brimstone, whose rock beside magma the BEFORE hashes predate. */
+const beforeBrimstone = loadContent({ overrides: { minerals: (rawTables()['minerals'] as { id: string; count: number }[]).map((m) => (m.id === 'brimstone' ? { ...m, count: 0 } : m)) } });
 const materials = registry.table('materials');
 const BONE = materials.index('giant_bone');
 const IVORY = materials.index('ivory');
@@ -87,7 +89,7 @@ describe('T-557 stage 9b draws on its own stream, only in the four biomes', () =
     const four = FOUR.includes(biome);
     it(`${biome} at relief ${relief}: ${four ? 'the map moves' : 'the map is the map it was'}`, () => {
       const s = spec(biome, Number(relief) as 0 | 2);
-      const { map, result } = generateLocalMap(s, registry);
+      const { map, result } = generateLocalMap(s, beforeBrimstone);
       if (four) expect(hashOf(map, result)).not.toBe(BEFORE[key]);
       else {
         expect(hashOf(map, result)).toBe(BEFORE[key]);

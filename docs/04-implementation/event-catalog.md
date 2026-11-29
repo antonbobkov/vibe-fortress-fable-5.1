@@ -26,6 +26,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CavernBreached` | `cavern, tile` | 03 | 08, 18, 24 (milestone), ui |
 | `ConstructionCollapsed` | `tiles[]` | 03 | 14, 13, ui |
 | `TreeFelled` | `tile, species` | 03 | 07, ui (none) |
+| `ChargePacked` | `tile, dwarfId, kegs` | 03 (a `pack_charge` job done: the charge laid, its fuse zone closed) | ui |
+| `FuseLit` | `tile, dwarfId` | 03 (no dwarf left in a packed charge's zone) | ui |
+| `ChargeMisfired` | `tile, dwarfId, slab` | 03 (a charge went off while it was packed) | ui |
+| `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
 | `CreatureSubmerged` | `id, tile` | 04 | 17 |
@@ -122,7 +126,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `SulkHappened` | `id, kind` | 15 | 10, 13 (hoard), 14 (broken furniture), ui |
 | `HallSpiritChanged` | `value, tier` | 15 | 21, ui |
 | `AttackResolved` | `attackerId, defenderId, part, damageType, amount, outcome` | 16 | 08, 13, 18, 20, 25, ui (combat log) |
-| `DamageDealt` | `defenderId, part, damageType, amount, attackerId, weaponId` | 16, 19, 25 | 17 |
+| `DamageDealt` | `defenderId, part, damageType, amount, attackerId, weaponId` | 16, 19, 25, 03 (a blast's wounds) | 17 |
 | `ProjectileFired` | `shooterId, targetId, itemId` | 16 | 09 |
 | `CreatureFled` | `id, from` | 16 | 18 |
 | `ThreatNearby` | `id, hostileId` | 16 | 10, 11, 15, 25 (the `fire` draughts) |
@@ -169,7 +173,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Fell` | `id, levels, landedOn` | core movement helper | 17 |
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
 | `Mishap` | `id, kind, buildingId, tile` | 25 | 05 (a mishap with a tile: `fire`, `blaze`), 14 (`scorched_circle`), 15, ui |
-| `CreatureStunned` | `id, until` | 25 | 11, 17 |
+| `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast) | 11, 17 |
 | `FirstRunecaster` | `id` | 25 | 15, 24 (legend), ui |
 | `SpellCast` | `casterId, spellId, targetId, tile, burned` | 25 (casts ride 16's loop; a firebloom's bloom) | ui (a bloom that burned a fortress creature) |
 | `SpellBloomed` | `casterId, tile` | 25 (a firebloom's bloom) | ui (the compositor's flash) |

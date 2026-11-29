@@ -79,6 +79,7 @@ import {
   spinSpiderWebs,
   stepCavernMonsters,
   wakeCavernMonsters,
+  wakeNearBlast,
 } from './caverns';
 import {
   type DeepState,
@@ -128,6 +129,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     'EntitiesMoved',
     'TilesChanged',
     'CavernBreached',
+    'Blasted',
     'DeepsilverMined',
     'DeepsilverWorked',
     'SummonTurned',
@@ -460,6 +462,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;
       wakeCavernMonsters(ctx.world, tier, this.monsterInfo);
+    } else if (event.type === 'Blasted') {
+      wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo);
     } else if (event.type === 'EntitiesMoved') {
       const moves = event['moves'] as [EntityId, TileIndex, TileIndex][];
       handleWebEntangle(ctx, moves);

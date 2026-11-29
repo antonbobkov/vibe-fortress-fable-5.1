@@ -59,7 +59,8 @@ describe('T-495 an old channel on an old battlefield', () => {
     const arms = result.spawns.filter((s) => !CHANNELS.includes(s.type));
     expect(new StateHasher().value(arms).digest()).toBe('e395cceab7c5cb88');
     const tiles = new StateHasher().array(map.kind).array(map.material).array(map.fluid).array(map.flags).digest();
-    expect(tiles).toBe('2d4839cf6e636e1f');
+    // T-829: stage 8b's brimstone, on its own stream, changed the rock beside the magma (2d4839cf6e636e1f before it).
+    expect(tiles).toBe('4a672c9a1eb6e37c');
   });
 
   it('no other map holds a channel', () => {

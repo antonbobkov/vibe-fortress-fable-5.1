@@ -51,7 +51,7 @@ The kiln is built of 3 `stone_block` (bricks are blocks) with `masonry`, and eve
 
 ### Recipes (content) and derived recipes
 
-A recipe row has `id`, `name`, `workshop`, `inputs`, `outputs`, `skill`, `baseTicks`, `fuel`, `quality` and optional `container`, as defined in [Content rows](../04-implementation/schemas/content-rows.md). Input `match` accepts ids, tags and alternatives. `materials` restricts material ids; `materialProperty` selects brewable plants or magma-safe metals; `sameMaterial` requires every unit to share a material. Outputs using `stage: 'next'` take the input material's `nextStage`, falling back to that input when no next stage exists. An empty container input holds the output.
+A recipe row has `id`, `name`, `workshop`, `inputs`, `outputs`, `skill`, `baseTicks`, `fuel`, `quality` and optional `container`, as defined in [Content rows](../04-implementation/schemas/content-rows.md). Input `match` accepts ids, tags and alternatives. `materials` restricts material ids; `materialProperty` selects brewable plants or magma-safe metals; `sameMaterial` requires every unit to share a material; `empty` takes a container of the input's own class that holds nothing, and uses it up (a powder keg's barrel). Outputs using `stage: 'next'` take the input material's `nextStage`, falling back to that input when no next stage exists. An empty container input holds the output.
 
 Fuel inputs use the item tag `fuel`. An input with `flagged: 'melt'` takes one whole marked item, including its stack, instead of counted units. Automatic melting selects workshop types whose recipes have such an input; recipe operation reads these constraints from data.
 

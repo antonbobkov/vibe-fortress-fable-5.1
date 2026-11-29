@@ -604,6 +604,8 @@ export class AnnouncementLog {
     // A breach that names no cavern or place keeps the plain line.
     if (event.type === 'CavernBreached' && (typeof fields['cavern'] !== 'number' || params['x'] === undefined)) key = 'announce.cavern_breached_unplaced';
     if (event.type === 'AnimalStarving') key = this.animalStarvingKey(creatureId, readers, params);
+    // 03 § Blasting: a charge's lines name its tile; one with no tile keeps the plain line.
+    if (BLAST_UNPLACED[event.type] !== undefined && params['x'] === undefined) key = BLAST_UNPLACED[event.type] as string;
     // 03 § Discovery: a vein seen when its tiles were discovered has no finder.
     if (event.type === 'VeinFound' && fields['finderId'] === 0 && params['x'] !== undefined) key = 'announce.vein_seen';
     // 03 § Digging as a job: an engraved masterwork is a tile, named by the room it is in.
@@ -1510,6 +1512,14 @@ export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | unde
  * blow's, the victim's, the subject's (a creature, then an item), then whoever else it names, then the
  * building (T-679).
  */
+/** 03 § Blasting: the charge's lines name its tile; these are the lines for one with no tile. */
+const BLAST_UNPLACED: Readonly<Record<string, string>> = {
+  ChargePacked: 'announce.charge_packed_unplaced',
+  FuseLit: 'announce.fuse_lit_unplaced',
+  ChargeMisfired: 'announce.charge_misfired_unplaced',
+  Blasted: 'announce.blasted_unplaced',
+};
+
 const PLACE_KEYS = ['defenderId', 'attackerId', 'victimId', 'id', 'creatureId', 'itemId', 'dwarfId', 'animalId', 'hunterId', 'targetId',
   'killerId', 'thaneId', 'minerId', 'finderId', 'casterId', 'crafterId', 'smithId', 'coffinId', 'cageItemId', 'trapId', 'buildingId'] as const;
 

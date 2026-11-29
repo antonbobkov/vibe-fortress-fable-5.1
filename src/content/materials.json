@@ -188,6 +188,18 @@
     ]
   },
   {
+    "id": "blasting_powder",
+    "name": "blasting powder",
+    "class": "soil",
+    "value": 4,
+    "density": 90,
+    "hardness": 100,
+    "color": "charcoal_gray",
+    "meltsAtC": 1300,
+    "burnable": false,
+    "burnTicks": 0
+  },
+  {
     "id": "bog_iron",
     "name": "bog iron",
     "class": "ore",
@@ -233,6 +245,18 @@
     "hardness": 90,
     "color": "brick_red",
     "meltsAtC": 1400,
+    "burnable": false,
+    "burnTicks": 0
+  },
+  {
+    "id": "brimstone",
+    "name": "brimstone",
+    "class": "ore",
+    "value": 6,
+    "density": 100,
+    "hardness": 100,
+    "color": "brimstone_yellow",
+    "meltsAtC": 1300,
     "burnable": false,
     "burnTicks": 0
   },
@@ -1233,6 +1257,18 @@
     "burnable": true,
     "burnTicks": 300,
     "nextStage": "nettle_cloth"
+  },
+  {
+    "id": "nitre",
+    "name": "nitre",
+    "class": "soil",
+    "value": 2,
+    "density": 90,
+    "hardness": 100,
+    "color": "salt_white",
+    "meltsAtC": 1300,
+    "burnable": false,
+    "burnTicks": 0
   },
   {
     "id": "oak",

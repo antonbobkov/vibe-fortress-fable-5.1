@@ -155,6 +155,8 @@ export interface BuildingsReader {
   dryingRows(): readonly DryingRow[];
   /** The drying rows a rack takes (its `SetRackDrying` setting; every row by default); [] for anything else. */
   rackDrying(id: EntityId): string[];
+  /** The drying rows a rack may take: those it is the holder of (a drying rack's, a nitre bed's), in table order. */
+  rackRows(id: EntityId): readonly DryingRow[];
   /** A rack's held items with their drying row, days and days left (14 § The drying rack). */
   rackItems(id: EntityId): RackItemView[];
 }
@@ -321,5 +323,9 @@ export function makeReader(zones: ZoneStore, buildings: BuildingStore, rooms: Ro
       return racks === null || !racks.isRack(b) ? [] : racks.enabled(b).map((r) => r.id);
     },
     rackItems: (id) => racks?.view(id) ?? [],
+    rackRows: (id) => {
+      const b = buildings.get(id);
+      return racks === null || !racks.isRack(b) ? [] : racks.rowsOf(b);
+    },
   };
 }

@@ -19,7 +19,7 @@ import { hourOf } from '@core/calendar';
 import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, IDLE_TICKS, LEISURE_MARK, NEED_DEFER_PRIORITY, THREAT_RADIUS } from './constants';
 import { CRITICAL, NEED_NAMES, WANT, type NeedName } from './needs';
 import { Activities } from './activities';
-import { avoidsFire, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
+import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
 import { PRIORITY_MAX, TICKS_PER_YEAR } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
@@ -580,7 +580,7 @@ function fleeFire(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bo
   if (here < 0) return false;
   // A `flee` with no threat held is a flight from fire or water (or a dread's, below): a flight from a
   // hostile ends when its threat does.
-  const fleeing = b.behavior === 'flee' && host.threatOf(id) === 0 && b.activity !== DREAD_FLEE_ACTIVITY;
+  const fleeing = b.behavior === 'flee' && host.threatOf(id) === 0 && b.activity !== DREAD_FLEE_ACTIVITY && b.activity !== BLAST_FLEE_ACTIVITY;
   const burning = fireDanger(ctx, here);
   const drowning = !burning && waterDanger(ctx.world.map, here, movement.walkTarget(id) >= 0);
   const danger = burning || drowning;
@@ -618,6 +618,67 @@ function fleeFire(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): bo
   b.targetTile = refuge;
   movement.walkTo(id, refuge, 'flee', ctx);
   return true;
+}
+
+/**
+ * `10` § Behavior selection step 1, a blast: a dwarf standing in a packed charge's fuse zone (03 §
+ * Blasting) drops what it is doing, as from a fire, and walks to the nearest tile outside the zone,
+ * the zone open to it while it stands inside; it selects again there. A dwarf with no way out stays,
+ * and the fuse waits for it. Returns whether the dwarf spent this tick on the walk.
+ */
+function fleeBlast(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): boolean {
+  const movement = ctx.world.services.movement;
+  if (movement === null || !ctx.readers.has('03')) return false;
+  const terrain = ctx.readers.of<{ fuseZoneAt(i: TileIndex): number }>('03');
+  const here = movement.tileOf(id);
+  if (here < 0) return false;
+  const zone = terrain.fuseZoneAt(here);
+  const fleeing = b.behavior === 'flee' && b.activity === BLAST_FLEE_ACTIVITY;
+  if (zone === 0) {
+    if (!fleeing) return false;
+    b.behavior = 'idle';
+    b.activity = NO_JOB;
+    b.behaviorUntil = ctx.tick;
+    b.targetTile = here;
+    return false;
+  }
+  if (fleeing && b.targetTile >= 0 && terrain.fuseZoneAt(b.targetTile) === 0 && movement.walkTo(id, b.targetTile, 'flee', ctx) !== 'unreachable') return true;
+  const refuge = zoneExit(ctx, id, here, zone, terrain);
+  if (refuge < 0) return false;
+  if (!fleeing) {
+    host.activities.cancel(ctx, id);
+    host.setCombatTarget(id, 0);
+    if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
+  }
+  movement.stopWalking(id);
+  b.behavior = 'flee';
+  b.activity = BLAST_FLEE_ACTIVITY;
+  b.targetTile = refuge;
+  movement.walkTo(id, refuge, 'flee', ctx);
+  return true;
+}
+
+/** The nearest tile outside a fuse zone, by legal steps through it (breadth first, ties by index), or -1. */
+function zoneExit(ctx: TickContext, id: EntityId, from: TileIndex, zone: number, terrain: { fuseZoneAt(i: TileIndex): number }): TileIndex {
+  const creature = ctx.world.entities.get(id, C.Creature);
+  const mover = { faction: creature?.faction, size: creature?.sizeClass, zone };
+  let frontier = [from];
+  const seen = new Set([from]);
+  let visited = 0;
+  while (frontier.length > 0 && visited < CIVILIAN_FLEE_NODE_LIMIT) {
+    const next: TileIndex[] = [];
+    for (const tile of frontier) {
+      visited += 1;
+      if (tile !== from && terrain.fuseZoneAt(tile) === 0) return tile;
+      for (const [to] of ctx.readers.pathing.edges(tile, 'walker', mover)) {
+        if (seen.has(to)) continue;
+        seen.add(to);
+        next.push(to);
+      }
+    }
+    frontier = next.sort((a, b) => a - b);
+  }
+  return -1;
 }
 
 /**
@@ -671,6 +732,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
   const movement = ctx.world.services.movement;
   const interrupted = host.takeInterrupt(id);
   if (fleeFire(host, ctx, id, b)) { write(ctx, id, b); return; }
+  if (fleeBlast(host, ctx, id, b)) { write(ctx, id, b); return; }
   if (fleeDread(host, ctx, id, b)) { write(ctx, id, b); return; }
   // Alert/shelter changes interrupt even a running activity or job; flee still wins in select. An errand
   // to eat or drink at a critical need is not one of them: the critical need overrides the retreat (step 2), and

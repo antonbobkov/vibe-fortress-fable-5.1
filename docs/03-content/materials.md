@@ -113,6 +113,15 @@ Made at the kiln from clay, sand, logs and bones ([workshops-and-recipes.md](wor
 
 Guano is dropped by the bat roosts of caverns one and two ([08](../02-systems/08-animals-and-domestication.md) § Bat roosts). Dung is dropped by pastured grazers ([08](../02-systems/08-animals-and-domestication.md) § Dung) and burns as peat does; three of it dry on a rack into a dung cake, a smoky half fuel ([items.md](items.md) § Wood and bars).
 
+## Powder
+
+| id | name | class | value | density | hardness | color | meltsAtC | notes |
+|---|---|---|---|---|---|---|---|---|
+| `nitre` | nitre | soil | 2 | 90 | | `salt_white` | | scraped from a nitre bed |
+| `blasting_powder` | blasting powder | soil | 4 | 90 | | `charcoal_gray` | | ground at the laboratory from nitre, brimstone and charcoal; packed into kegs |
+
+Nitre ripens in a nitre bed from dung or guano and potash ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed). Both are of class `soil`, a loose earth, so no caravan's pool of stone goods draws them (a nitre figurine). Blasting powder is ground from one nitre, one brimstone (an ore, [minerals-and-metals.md](minerals-and-metals.md) § Ores) and one charcoal; five of it fill a powder keg, which a miner packs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting).
+
 ## Hive products
 
 | id | name | class | value | density | hardness | color | meltsAtC | burnTicks | notes |
@@ -171,7 +180,7 @@ Gems melt at 1600 °C or above (magma-safe).
 
 Ids fixed here; properties in [minerals-and-metals.md](minerals-and-metals.md).
 
-Ores: `hematite`, `magnetite`, `limonite`, `malachite`, `native_copper`, `cassiterite`, `galena`, `sphalerite`, `tetrahedrite`, `native_gold`, `native_silver`, `native_platinum`, `bismuthinite`, `bituminous_coal`, `lignite`, `deepsilver_ore`, `halite`, `bog_iron`, `star_iron`, and the fossil `giant_bone` (class `bone`).
+Ores: `hematite`, `magnetite`, `limonite`, `malachite`, `native_copper`, `cassiterite`, `galena`, `sphalerite`, `tetrahedrite`, `native_gold`, `native_silver`, `native_platinum`, `bismuthinite`, `bituminous_coal`, `lignite`, `deepsilver_ore`, `halite`, `bog_iron`, `star_iron`, `brimstone`, and the fossil `giant_bone` (class `bone`).
 
 Metals: `copper`, `tin`, `bronze`, `iron`, `steel`, `silver`, `gold`, `lead`, `zinc`, `brass`, `platinum`, `electrum`, `bismuth_bronze`, `deepsilver`, `pewter`, `star_steel`.
 

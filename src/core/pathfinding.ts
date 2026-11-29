@@ -54,6 +54,13 @@ export interface TerrainHooks {
   blocksSightAt(i: TileIndex): boolean;
   /** 03 terrain's forbidden-tile set, which blocks fortress creatures. Arrives with T-M1-07. */
   forbidden(i: TileIndex): boolean;
+  /**
+   * 03 § Blasting: the charge whose fuse zone holds the tile (a key above 0), or 0. A fuse zone is
+   * closed to fortress creatures that are not already inside it, so those inside walk out.
+   */
+  closedZoneAt(i: TileIndex): number;
+  /** Whether any fuse zone is closed now; the movers' zone lookup is skipped while none is. */
+  closedZonesActive(): boolean;
 }
 
 export const DEFAULT_TERRAIN_HOOKS: TerrainHooks = Object.freeze({
@@ -62,6 +69,8 @@ export const DEFAULT_TERRAIN_HOOKS: TerrainHooks = Object.freeze({
   lockedHatchAt: (): boolean => false,
   blocksSightAt: (): boolean => false,
   forbidden: (): boolean => false,
+  closedZoneAt: (): number => 0,
+  closedZonesActive: (): boolean => false,
 });
 
 /** The per-creature facts `passable` needs beyond the movement class. */
@@ -76,6 +85,8 @@ export interface MoverOptions {
   readonly opensDoors?: boolean | undefined;
   /** A tame animal (a `Tame` component): a `no_pets` door stops it. D-074. */
   readonly tame?: boolean | undefined;
+  /** 03 § Blasting: the fuse zone the mover stands in (its charge's key), which it may walk through and out of. */
+  readonly zone?: number | undefined;
 }
 
 /*
@@ -168,6 +179,11 @@ export class TileGraph implements ConnectivityGraph {
     // before the class-specific answers so that no class slips past them.
     if (map.hasFlag(i, F_BURNING)) return false;
     if (mover.faction === FORTRESS && this.hooks.forbidden(i)) return false;
+    // 03 § Blasting: a fuse zone is closed to the fortress, except to those already inside it.
+    if (mover.faction === FORTRESS) {
+      const zone = this.hooks.closedZoneAt(i);
+      if (zone !== 0 && zone !== mover.zone) return false;
+    }
     // Frozen water is ice (04 § Freezing and thawing: "A frozen river is walkable", 06); D-099.
     const level = map.fluidFrozenAt(i) ? 0 : map.fluidLevelAt(i);
     const magma = map.fluidTypeAt(i) === MAGMA;
@@ -934,6 +950,8 @@ export class Pathfinder {
   }
 
   private cacheStore(r: PathRequest, path: readonly TileIndex[]): void {
+    // 03 § Blasting: a path out of a fuse zone is that mover's alone (the zone is closed to others).
+    if (r.mover.zone !== undefined) return;
     const chunks = new Set<ChunkIndex>([this.map.chunkOf(r.from)]);
     for (let k = 0; k < path.length; k += 1) chunks.add(this.map.chunkOf(path[k] as TileIndex));
     const key = this.cacheKey(r.from, r.to, r.cls);
@@ -952,7 +970,7 @@ export class Pathfinder {
    * tile when it lies on that run. Returns the spliced path, or null when there is no usable entry.
    */
   private cacheLookup(r: PathRequest): TileIndex[] | null {
-    if (!this.cacheEnabled) return null;
+    if (!this.cacheEnabled || r.mover.zone !== undefined) return null;
     const entry = this.cache.get(this.cacheKey(r.from, r.to, r.cls));
     if (entry === undefined || entry.path.length === 0) return null;
     // Refresh the LRU order.

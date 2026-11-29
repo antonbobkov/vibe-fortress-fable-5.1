@@ -66,6 +66,11 @@ const DEFAULT_MATERIALS: Readonly<Record<string, string>> = Object.freeze({
   giant_skull: 'giant_bone',
   // T-562: the feather the bowyer fletches with.
   feather: 'feather',
+  // T-829: the laboratory's powder and kegs.
+  nitre: 'nitre',
+  powder: 'blasting_powder',
+  charcoal_bar: 'charcoal',
+  barrel: 'oak',
 });
 
 const INGREDIENTS = [
@@ -203,12 +208,12 @@ describe('F-06 every recipe through the real loop', () => {
   });
   const reader = refWorld.readers.of<WorkshopsReader>('12');
 
-  it('the recipe count over all types is 265', () => {
+  it('the recipe count over all types is 267', () => {
     let total = 0;
     for (const type of WORKSHOP_TYPES) {
       total += reader.recipesFor(type).length;
     }
-    expect(total).toBe(265);
+    expect(total).toBe(267);
   });
 
   for (const workshopType of WORKSHOP_TYPES) {

@@ -96,6 +96,7 @@ export function exportMaterials() {
     const burn = isBlank(row.burnTicks) ? 0 : int(row.burnTicks);
     out.push(material(row, burn > 0 ? { burnable: true, burnTicks: burn } : {}));
   }
+  for (const row of asObjects(findTable(tables, 'Powder'))) out.push(material(row, {}));
   // materials.md § Hive products: honey, and beeswax that burns as cloth does.
   for (const row of asObjects(findTable(tables, 'Hive products'))) {
     const burn = isBlank(row.burnTicks) ? 0 : int(row.burnTicks);
@@ -293,6 +294,7 @@ export function exportMinerals() {
       const density = /density\s+(\d+)/.exec(notes);
       const hardness = /hardness\s+(\d+)/.exec(notes);
       const melts = /melts at\s+(\d+)/.exec(notes);
+      const nearMagma = isDeepsilver ? null : /within\s+(\d+)\s+of magma/.exec(plain(row.hosts));
       return compact({
         id: plain(row.id),
         name: plain(row.name),
@@ -300,7 +302,9 @@ export function exportMinerals() {
         density: density === null ? undefined : Number(density[1]),
         hardness: hardness === null ? undefined : Number(hardness[1]),
         meltsAtC: melts === null ? undefined : Number(melts[1]),
-        hosts: isDeepsilver ? [] : idList(row.hosts),
+        hosts: isDeepsilver || nearMagma !== null ? [] : idList(row.hosts),
+        // minerals-and-metals.md § Ores: "any rock within 3 of magma" (brimstone, 03 stage 8b).
+        nearMagma: nearMagma === null ? undefined : Number(nearMagma[1]),
         shape,
         // content-rows.md: count is the expected number per standard map at wealth 2, x100.
         count: Math.round((isBlank(row.count) || /see below/.test(plain(row.count)) ? 0 : Number(plain(row.count))) * 100),

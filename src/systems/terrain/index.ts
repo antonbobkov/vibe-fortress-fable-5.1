@@ -33,8 +33,17 @@ import { makeReader, type TerrainReader } from './reader';
 import { cutsUnderBuilding, precondition } from './rules/transitions';
 import type { Engraving, TerrainStateV1 } from './state';
 import type { StackLayer } from './generate/common';
+import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
+import { FUSE_TICKS } from './constants';
+import { jobKey } from './producer';
+import type { JobsReader } from '@systems/jobs';
+import { C } from '@core/components';
 
-export { TerrainCore, cavernAt, CAVERN_BANDS, type IntendedDrop } from './api';
+export { TerrainCore, cavernAt, CAVERN_BANDS, type Charge, type IntendedDrop } from './api';
+export {
+  BLAST_STREAM, blastBox, blastTiles, cubeSize, detonate, fuseZone, holdsBlast, misfirePermille, misfireShape, rollMisfire,
+  type BlastOutcome, type BlastShape, type BlastSpec,
+} from './blast';
 export { TerrainFacts } from './facts';
 export { TerrainProducer, JOB_TYPE_OF, jobKey, workTileOf, workCentiTicksFor } from './producer';
 export { rollQuality } from './rules/engrave';
@@ -76,7 +85,7 @@ const COMMAND_HANDLERS: Partial<Record<CommandType, (host: CommandHost, cmd: Com
 export class TerrainSystem extends BaseSystem<TerrainStateV1> {
   readonly id = TERRAIN_ID;
   readonly order = 3;
-  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered'];
+  override readonly subscribes: readonly EventType[] = ['JobCompleted', 'JobCancelled', 'JobStarted', 'EntitiesMoved', 'BuildingPlaced', 'BuildingCompleted', 'RibsEntered'];
   override readonly ownsCommands: readonly CommandType[] = [
     'Designate',
     'UndoDesignation',
@@ -139,6 +148,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
         const m = typeof material === 'number' ? material : materials.has(material) ? materials.index(material) : 0;
         world.services.spawn.item(items.index(type), m, tile, count);
       },
+      blastRng: () => world.rngFor(BLAST_STREAM),
     });
     this.coreRef = core;
     core.craterTiles.push(...[...(this.options.craterTiles ?? [])].sort((a, b) => a - b));
@@ -164,21 +174,96 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('ConstructionCollapsed', { severity: 'alert', stringKey: 'announce.construction_collapsed' });
     // "`FossilFound`: note, string key `announce.first_fossil`".
     ctx.register.announcement('FossilFound', { severity: 'note', stringKey: 'announce.first_fossil' });
+    // `03` § Registrations, blasting: the charge packed, its fuse lit, a misfire, and the blast of a charge.
+    ctx.register.announcement('ChargePacked', { severity: 'note', stringKey: 'announce.charge_packed' });
+    ctx.register.announcement('FuseLit', { severity: 'alert', stringKey: 'announce.fuse_lit' });
+    ctx.register.announcement('ChargeMisfired', { severity: 'alert', stringKey: 'announce.charge_misfired' });
+    ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
   }
 
   /**
    * `tick-order.md` 03: "discovery from last tick's EntitiesMoved". A fortress creature entering a
    * tile whose neighbours are not all discovered discovers them (`03` § Discovery).
    */
-  override tick(_ctx: TickContext): void {
+  override tick(ctx: TickContext): void {
+    const core = this.core;
+    if (core.misfires.size > 0) this.checkMisfires(ctx);
+    if (core.charges.length > 0) this.burnFuses(ctx);
     if (this.pendingMoves.length === 0) return;
     const moves = this.pendingMoves;
     this.pendingMoves = [];
-    const core = this.core;
     for (const [id, , to] of moves) {
       if (to < 0 || !core.isFortressCreature(id)) continue;
       if (!core.allDiscoveredAround(to)) core.discoverAround(to);
     }
+  }
+
+  /**
+   * `03` § Blasting, the misfire: a charge whose roll came up goes off when its packing reaches the
+   * rolled point: the face tile under half packed, a 3×3×1 slab past it, centred on the keg, where
+   * the miner stands. The kegs are spent and the designation goes.
+   */
+  private checkMisfires(ctx: TickContext): void {
+    const core = this.core;
+    if (!ctx.readers.has('11')) return;
+    const jobs = ctx.readers.of<JobsReader>('11');
+    for (const [tile, at] of [...core.misfires].sort((a, b) => a[0] - b[0])) {
+      if (at <= 0) continue;
+      const job = jobs.byKey(jobKey(Designation.Blast, tile));
+      if (job === undefined || job.state !== 'working' || job.progress < at) continue;
+      const worker = job.workerId;
+      const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : (core.blastKegs.get(tile) ?? 1);
+      const centre = ctx.world.services.movement?.tileOf(worker) ?? -1;
+      const items = ctx.world.services.items;
+      for (const input of job.inputs) {
+        for (const id of input.delivered) {
+          if (!ctx.world.entities.alive(id)) continue;
+          if (items !== null) items.destroy(id, 'misfired');
+          else ctx.world.entities.destroy(id);
+        }
+      }
+      core.clearDesignation(tile);
+      ctx.jobs.cancel(job.id, 'misfire');
+      const shape = misfireShape(job.progress, tile);
+      ctx.emit({ type: 'ChargeMisfired', tile, dwarfId: worker, slab: shape.kind === 'slab' });
+      core.blast({ centre: centre >= 0 ? centre : core.besideTile(tile), shape, strength: kegs, cause: 'misfire', byId: worker }, ctx);
+    }
+  }
+
+  /**
+   * `03` § Blasting, the fuse: a packed charge's fuse is lit once no dwarf stands in its zone, and an
+   * hour later the charge blows. Its zone stays closed to the fortress until then.
+   */
+  private burnFuses(ctx: TickContext): void {
+    const core = this.core;
+    const map = core.host.map;
+    for (const charge of core.charges.slice()) {
+      if (charge.litAt < 0) {
+        const key = charge.tile + 1;
+        const inside = ctx.world.entities.with(C.Brain, C.Position).some((id) => {
+          const p = ctx.world.entities.get(id, C.Position);
+          return p !== undefined && core.isFortressCreature(id) && core.closedZoneAt(map.index(p.x, p.y, p.z)) === key;
+        });
+        if (inside) continue;
+        charge.litAt = ctx.tick;
+        ctx.emit({ type: 'FuseLit', tile: charge.tile, dwarfId: charge.byId });
+      } else if (ctx.tick - charge.litAt >= FUSE_TICKS) {
+        core.removeCharge(charge.tile);
+        core.blast({ centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: 'charge', byId: charge.byId }, ctx);
+      }
+    }
+  }
+
+  /** `03` § Blasting, the misfire: rolled once, when the packing first starts, by the miner's mining skill. */
+  private rollCharge(event: GameEvent, ctx: TickContext): void {
+    const core = this.core;
+    const tile = event['target'] as TileIndex;
+    if (!core.host.map.validIndex(tile) || core.host.map.designationAt(tile) !== Designation.Blast || core.misfires.has(tile)) return;
+    const worker = event['workerId'] as EntityId;
+    const skills = ctx.world.entities.get(worker, C.Skills);
+    const table = ctx.registry.table('skills');
+    const level = skills === undefined || !table.has('mining') ? 0 : ((skills.level[table.index('mining')] ?? 0) as number);
+    core.misfires.set(tile, rollMisfire(ctx.world.rngFor(BLAST_STREAM), misfirePermille(level, core.blastKegs.get(tile) ?? 1)));
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
@@ -189,6 +274,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       this.clearCutsUnder(event['tiles'] as readonly TileIndex[]);
     } else if (event.type === 'BuildingCompleted') {
       this.clearBlockedDesignations(event['id'] as EntityId, ctx);
+    } else if (event.type === 'JobStarted' && event['jobType'] === 'pack_charge') {
+      this.rollCharge(event, ctx);
     } else if (event.type === 'RibsEntered') {
       // `03` § State: 10 found the first dwarf in this boneyard's ribs; the record is marked.
       const b = Number(event['boneyard']);
@@ -263,6 +350,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       ...(core.boneyards.length > 0 ? { boneyards: core.boneyards.map((b) => b.slice()) } : {}),
       ...(core.boneyardsEntered.some((e) => e) ? { boneyardsEntered: core.boneyards.map((_, b) => core.boneyardsEntered[b] === true) } : {}),
       ...(core.iceCut.size > 0 ? { iceCut: Array.from(core.iceCut).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(core.blastKegs.size > 0 ? { blastKegs: Array.from(core.blastKegs).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(core.misfires.size > 0 ? { misfires: Array.from(core.misfires).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(core.charges.length > 0 ? { charges: core.charges.map((c) => ({ ...c })) } : {}),
       spec: this.specValue,
       pendingMoves: this.pendingMoves.map((m) => [m[0], m[1], m[2]] as [EntityId, TileIndex, TileIndex]),
       producerCurrent: this.producer?.current ?? false,
@@ -298,6 +388,13 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const entered of state.boneyardsEntered ?? []) core.boneyardsEntered.push(entered === true);
     core.iceCut.clear();
     for (const [tile, at] of state.iceCut ?? []) core.iceCut.set(tile, at);
+    core.blastKegs.clear();
+    for (const [tile, kegs] of state.blastKegs ?? []) core.blastKegs.set(tile, kegs);
+    core.misfires.clear();
+    for (const [tile, at] of state.misfires ?? []) core.misfires.set(tile, at);
+    core.charges.length = 0;
+    for (const c of state.charges ?? []) core.charges.push({ ...c });
+    core.rebuildZones();
     this.layerStack = state.layerStack.map((l) => ({ ...l }));
     this.bigDigCounter = state.bigDigCounter;
     this.specValue = state.spec;

@@ -61,6 +61,7 @@ function fixture(def: ThoughtDef): GameEvent | null {
   if (id === 'held_a_feast') e.recipeId = 'cook_feast';
   if (id === 'thane_pleased') e.met = true;
   if (id === 'thane_grumbled') e.met = false;
+  if (id === 'lit_the_fuse') e.cause = 'charge';
   if (id === 'smelled_smokehouse') e.recipeId = 'smoke_meat';
   if (id === 'drank_strong_drink') { e.material = registry.table('materials').index('deepfire'); e.group = 'spirits'; }
   if (id === 'drank_aged_drink') e.aged = 1;

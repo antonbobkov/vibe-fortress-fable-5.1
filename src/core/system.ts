@@ -47,6 +47,23 @@ export interface TerrainApi {
    * the API land in the same tick's batch.
    */
   flush?(emit: (event: GameEvent) => void): void;
+  /**
+   * `03` § Blasting: set off a blast centred on a tile, of a shape and a strength (kegs). The one
+   * entry point every blast uses: a fortress charge, a misfire, a hostile powder crew's charge.
+   * Optional as the M0 core implementation has none.
+   */
+  blast?(spec: BlastRequest, ctx: TickContext): unknown;
+}
+
+/** `03` § Blasting: what a blast is asked for; 03's `BlastSpec` is this shape. */
+export interface BlastRequest {
+  readonly centre: TileIndex;
+  /** `cube` sized by the strength; a misfire's `slab` or `face` (with its face tile). */
+  readonly shape: { readonly kind: 'cube' } | { readonly kind: 'slab' } | { readonly kind: 'face'; readonly face: TileIndex };
+  /** Kegs: one keg a cube, two or three a great charge, four the cap. */
+  readonly strength: number;
+  readonly cause: 'charge' | 'misfire' | 'hostile';
+  readonly byId: EntityId;
 }
 
 /** `11 jobs`. The real implementation arrives with T-M1-08 (`src/systems/jobs`). */

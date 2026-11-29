@@ -476,7 +476,7 @@ export class BuildingPanel {
     out.push({ id: 'rack:dries', text: s.get('ui.building.rack_dries'), tone: 'dim', help: s.get('ui.building.rack_help') });
     const on = reader.rackDrying(this.id);
     const types = ctx.registry.table<{ id: string; name: string }>('items');
-    for (const row of reader.dryingRows()) {
+    for (const row of reader.rackRows(this.id)) {
       const enabled = on.includes(row.id);
       const output = types.byId(row.output.item)?.name ?? row.output.item;
       const input = types.byId(row.input)?.name ?? row.input;

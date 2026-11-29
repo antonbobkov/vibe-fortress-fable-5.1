@@ -47,10 +47,11 @@ function tiles(w: TestWorld, z: fc.Arbitrary<number> = fc.integer(Z_RANGE)): fc.
 const priority = fc.integer({ min: PRIORITY_MIN, max: PRIORITY_MAX });
 
 /**
- * The terrain designations of 03 (`harvest` is 07's, M4). `harvest_ice` and `ignite` (T-559) are
- * left out: an `ignite` waits for `ConfirmIgnite`, and the M1 draws stay the ones they were.
+ * The terrain designations of 03 (`harvest` is 07's, M4). `harvest_ice` and `ignite` (T-559) and
+ * `blast` (T-829) are left out: an `ignite` waits for `ConfirmIgnite`, a `blast` for kegs nobody has,
+ * and the M1 draws stay the ones they were.
  */
-const TERRAIN_KINDS = Object.keys(DESIGNATION_NAMES).filter((k) => k !== 'harvest' && k !== 'harvest_ice' && k !== 'ignite');
+const TERRAIN_KINDS = Object.keys(DESIGNATION_NAMES).filter((k) => k !== 'harvest' && k !== 'harvest_ice' && k !== 'ignite' && k !== 'blast');
 
 /**
  * `Designate` (03, M1): a kind, the tiles that pass its precondition or are undiscovered in the

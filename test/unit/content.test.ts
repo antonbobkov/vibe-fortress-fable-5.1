@@ -102,7 +102,7 @@ describe('T-M0-06 content: every table loads', () => {
       clothier: 10,
       farmers_workshop: 5,
       bowyer: 5,
-      alchemist: 10,
+      alchemist: 12,
       runeforge: 40,
       kiln: 12,
       smokehouse: 2,
@@ -110,7 +110,7 @@ describe('T-M0-06 content: every table loads', () => {
     for (const [workshop, count] of Object.entries(expected)) {
       expect((byWorkshop.get(workshop) ?? []).length, workshop).toBe(count);
     }
-    expect(registry.table('recipes').size).toBe(265);
+    expect(registry.table('recipes').size).toBe(267);
   });
 
   it('the content hash is a stable hex string', () => {
@@ -152,7 +152,7 @@ describe('T-M0-06 content: generated recipes', () => {
 
   it('one smelting recipe per ore with yields, none for a row without', () => {
     const minerals = registry.table<MineralDef>('minerals');
-    expect(minerals.size).toBe(20);
+    expect(minerals.size).toBe(21);
     for (const ore of minerals.ids()) {
       if ((minerals.byId(ore)?.yields ?? []).length === 0) {
         expect(recipes.byId(`smelt_${ore}`), ore).toBeUndefined();

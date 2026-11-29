@@ -56,6 +56,12 @@ export interface TerrainStateV1 {
   boneyardsEntered?: boolean[];
   /** `03` § Ice harvesting: each cut tile of frozen water and the tick it was cut, ascending. Absent while none waits. */
   iceCut?: [TileIndex, number][];
+  /** `03` § Blasting: the kegs of each `blast` designation, ascending. Absent while none is designated. */
+  blastKegs?: [TileIndex, number][];
+  /** `03` § Blasting: each charge being packed whose misfire roll is made, and the progress it goes off at (0: none). */
+  misfires?: [TileIndex, number][];
+  /** `03` § Blasting: the charges packed and waiting for their blast, in the order they were packed. Absent while none waits. */
+  charges?: { tile: TileIndex; kegs: number; byId: EntityId; material: number; litAt: number }[];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
   spec: LocalMapSpec | null;
   /** `EntitiesMoved` batches handled but not yet ticked (discovery runs next tick; D-082). */

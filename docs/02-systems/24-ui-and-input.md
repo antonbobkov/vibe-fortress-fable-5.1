@@ -92,7 +92,7 @@ Panel conventions:
 - Clicking a location reference (a job target, an announcement) centers the map.
 - Numbers are shown with units; percentages as `71%`; marks as `1,250 ☼`.
 - Opening Designate chooses Dig when no designation tool is chosen; `[d]` is its Dig accelerator, so `d d` digs whatever tool was chosen (D-253).
-- The designation menu has `Cut ice` (`harvest_ice`, `[q]`) and `Set a fire` (`ignite`, `[S-b]`) after Traffic; their tints are dig's and remove's (`glyphs-and-colors.md` § Designation and zone tints).
+- The designation menu has `Cut ice` (`harvest_ice`, `[q]`), `Set a fire` (`ignite`, `[S-b]`) and `Blast` (`blast`, `[S-k]`) after Traffic; their tints are dig's, remove's and remove's (`glyphs-and-colors.md` § Designation and zone tints). The blast tool places one charge a box, on its first corner's tile, of the kegs the panel's `Kegs [-] n [+]` line sets (`[S-k]` again: one more keg, round from the cap to one), and shows under the pointer, before the click, the cube the kegs clear and the ring of its fuse zone on the current level (03 § Blasting).
 - New squads use the first unused UI preset name; choosing their members is a separate action.
 - Help and Debug use the global keymap bindings (`?` and `F12` by default). Debug is a sidebar panel, not a screen.
 - The stockpile inspector's materials checklist (`[v]`) lists Any, the material classes, then Flux stone, a material tag (13 § Stockpiles, T-665): checked, flux stone is taken whatever the classes allow, and toggling it leaves the classes as they are. The settings' `Materials` line names the classes and then the tag (`Materials [Metal, Flux stone]`).

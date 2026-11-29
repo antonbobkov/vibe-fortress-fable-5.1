@@ -39,7 +39,8 @@ tool/      pick  axe  fishing_rod  crutch  candle  firebrand  quiver
 craft/     figurine  ring  amulet  mug  totem
 textile/   fiber  thread  cloth  wool  hide  leather  bone  shell  skull  horn  tusk  feather  straw  reed
 medical/   splint  bandage  brightleaf  glowcap  vial  draught  wyrmscale  ichor  venom  gland  soap
-farm/      bone_ash  potash  dung  compost  guano
+farm/      bone_ash  potash  dung  compost  guano  nitre
+powder/    blasting  keg
 refuse/    corpse  skeleton  rotten  part
 ```
 
@@ -113,7 +114,7 @@ Maintained incrementally, sorted by item id:
 
 A building row may have `wants` (`buildings-and-furniture.md`): item matches with counts (a bed: 1 `bedding` and 1 `pillow`). A built building with wants is a slot for those items, as a hospital's chest is for its supplies (14 § Building wants).
 
-- At the items tick, before the stockpile hauls and within `HAUL_JOBS_PER_TICK`, each built building with wants (14's `buildings.withWants()`, ascending), for each want not met by the items it holds and those on their way, gets a `haul_to_stockpile` job (labor `hauling`, priority `HAUL_PRIORITY`, keyed by the item as any haul is) for the nearest available item that answers it (§ Searching, from the building's tile), worked from a tile beside the building; the job's `data.holder` names the building. An item that has a haul job already is passed over. A want is looked at only while an item of its types is available, and what is on its way is read from the haul jobs only then.
+- At the items tick, before the stockpile hauls and within `HAUL_JOBS_PER_TICK`, each built building with wants (14's `buildings.withWants()`, ascending), for each want not met by the items it holds and those on their way, gets a `haul_to_stockpile` job (labor `hauling`, priority `HAUL_PRIORITY`, keyed by the item as any haul is) for the nearest available item that answers it (§ Searching, from the building's tile, or, for an impassable building, from the first walkable tile beside its origin, then beside each other tile of its footprint in order: a nitre bed in a room's corner), worked from a tile beside the building; the job's `data.holder` names the building. An item that has a haul job already is passed over. A want is looked at only while an item of its types is available, and what is on its way is read from the haul jobs only then.
 - On delivery the item is *held* by the building (`Building.held`, 14): flagged `installed`, off every search and count of available stock, still in the totals and in wealth. If the building is gone, not built, or has meanwhile been given as many as it wants, the item stays where it was brought and finds another home.
 - A held item leaves the building only when the player takes it out (`ReleaseHeld { buildingId }`, which releases every held item to the building's tile) or when the building is taken apart or removed (its held items drop on its tile, unflagged). Later rows that consume what they hold say so.
 - A want counts units, not items (a candle stand's 5 candles: a stack is brought whole, so the last may take it over), and wants may share one count (a drying rack's: up to `RACK_CAPACITY` units over all its drying rows, a stack brought whole, so the last may take it over), and may name the material it takes (a rack's peat load is of `peat`): 14's `buildings.holderWants(id)` gives them as item types, counts and materials.

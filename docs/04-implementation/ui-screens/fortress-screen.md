@@ -319,7 +319,7 @@ Sections come from the inspector registry in this order: identity, activity, nee
 │ [x] Remove       [t] Chop trees       │
 │ [g] Gather       [h] Harvest            │
 │ [f] Traffic    [q] Cut ice            │
-│ [S-b] Set a fire                        │
+│ [S-b] Set a fire [S-k] Blast            │
 │ Priority [-] 5 [+]   (1 first)          │
 │ [Ctrl+Z] undo  [Del] clear              │
 │ [p] last box to priority 5            │
@@ -328,6 +328,8 @@ Sections come from the inspector registry in this order: identity, activity, nee
 ```
 
 The captions are short so that none is cut at the 36-column sidebar; the tool's full name stays in the status row ("Remove construction · priority 5 (normal)", "Gather plants", "Traffic (restricted)"), and the priority with its band (11 § Concepts: 1–3 urgent, 4–6 normal, 7–9 whenever). The footer is two whole lines ("[Ctrl+Z] undo  [Del] clear" and "Click 2 corners; [<] [>] levels.", the z-level keys named as they are bound; `Enter` sets a corner too).
+
+With Blast chosen, a line under the priority sets its kegs and names the cube they clear: `Kegs [-] 1 [+]  clears 3×3×3`; the map shows that cube (`▒` on the ghost's red) and its fuse zone's ring (`∙`) under the pointer on the current level.
 
 `d` opens the panel with Dig chosen (`d` again closes it). The letters that open panels take `Shift` here (`panels.md`).
 
