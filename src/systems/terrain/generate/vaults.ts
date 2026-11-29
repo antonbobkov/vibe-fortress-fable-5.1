@@ -14,6 +14,7 @@
 
 import { CAVERN_2_Z_MAX, MAGMA_SEA_TOP_Z } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
+import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TileIndex } from '@core/types';
 import {
@@ -30,6 +31,7 @@ import {
   VAULT_HEIGHT,
   VAULT_ITEMS_MAX,
   VAULT_ITEMS_MIN,
+  VAULT_ITEMS_QUALITY,
   VAULT_NEAR_SEA,
   VAULT_NEAR_SEA_PERMILLE,
   VAULT_SIZE_MAX,
@@ -139,9 +141,10 @@ export class Blocked {
  * The shells that fit a chamber `sx` × `sy`, in index order of their low corner (z, then y, then x):
  * the shell (the chamber and one tile every way) from `VAULT_EDGE_MARGIN` inside the edges, its top at
  * cavern two's depth or below, and the shell grown by `clearance` every way all natural dry rock.
- * `nearSea` keeps those whose floor shell lies within `VAULT_NEAR_SEA` levels of the Sea of Fire.
+ * `nearSea` true keeps those whose floor shell lies within `VAULT_NEAR_SEA` levels of the Sea of Fire,
+ * false those farther, and null every one.
  */
-export function vaultSites(map: Map3D, blocked: Blocked, sx: number, sy: number, nearSea: boolean, clearance = VAULT_CLEARANCE): [number, number, number][] {
+export function vaultSites(map: Map3D, blocked: Blocked, sx: number, sy: number, nearSea: boolean | null, clearance = VAULT_CLEARANCE): [number, number, number][] {
   const out: [number, number, number][] = [];
   const c = clearance;
   const dx = sx + 1;
@@ -150,7 +153,7 @@ export function vaultSites(map: Map3D, blocked: Blocked, sx: number, sy: number,
   const zLow = c;
   const zHigh = Math.min(VAULT_Z_TOP - dz, blocked.zTop - c - dz);
   for (let z0 = zLow; z0 <= zHigh; z0 += 1) {
-    if (nearSea && z0 - MAGMA_SEA_TOP_Z > VAULT_NEAR_SEA) continue;
+    if (nearSea !== null && (z0 - MAGMA_SEA_TOP_Z <= VAULT_NEAR_SEA) !== nearSea) continue;
     for (let y0 = VAULT_EDGE_MARGIN; y0 + dy <= map.h - 1 - VAULT_EDGE_MARGIN; y0 += 1) {
       for (let x0 = VAULT_EDGE_MARGIN; x0 + dx <= map.w - 1 - VAULT_EDGE_MARGIN; x0 += 1) {
         if (blocked.sum(x0 - c, y0 - c, z0 - c, x0 + dx + c, y0 + dy + c, z0 + dz + c) === 0) out.push([x0, y0, z0]);
@@ -173,7 +176,7 @@ export function vaultKindOf(roll: number): VaultKind {
 const VAULT_KIND_TOTAL = VAULT_KINDS.reduce((sum, [, w]) => sum + w, 0);
 
 /** What a treasure vault holds, on the chamber's floor tiles (design § 5): deepsilver, cut gems and gold goods. */
-function treasure(g: LocalGen, st: RngStream, floors: readonly TileIndex[]): VaultContent[] {
+export function drawTreasure(registry: Registry, st: RngStream, floors: readonly TileIndex[]): VaultContent[] {
   const out: VaultContent[] = [];
   const spot = (): TileIndex => floors[st.int(0, floors.length - 1)] as TileIndex;
   if (st.chance(500)) {
@@ -181,9 +184,10 @@ function treasure(g: LocalGen, st: RngStream, floors: readonly TileIndex[]): Vau
     out.push({ type: 'bar', material: 'deepsilver', count: bars, quality: 0, tile: spot() });
   } else {
     const n = st.int(VAULT_ITEMS_MIN, VAULT_ITEMS_MAX);
-    for (let k = 0; k < n; k += 1) out.push({ type: st.pick(VAULT_DEEPSILVER_ITEMS), material: 'deepsilver', count: 1, quality: VAULT_GOODS_QUALITY, tile: spot() });
+    // Ordinary quality: a deepsilver breastplate is already worth more than eight bars.
+    for (let k = 0; k < n; k += 1) out.push({ type: st.pick(VAULT_DEEPSILVER_ITEMS), material: 'deepsilver', count: 1, quality: VAULT_ITEMS_QUALITY, tile: spot() });
   }
-  const gems = g.registry.table<{ id: string }>('gems').ids().filter((id) => !NOT_JEWELS.has(id));
+  const gems = registry.table<{ id: string }>('gems').ids().filter((id) => !NOT_JEWELS.has(id));
   const nGems = st.int(VAULT_GEMS_MIN, VAULT_GEMS_MAX);
   for (let k = 0; k < nGems; k += 1) out.push({ type: 'cut_gem', material: st.pick(gems), count: 1, quality: VAULT_GOODS_QUALITY, tile: spot() });
   const nGold = st.int(VAULT_GOLD_MIN, VAULT_GOLD_MAX);
@@ -193,8 +197,8 @@ function treasure(g: LocalGen, st: RngStream, floors: readonly TileIndex[]): Vau
 
 /**
  * Stage 10a. The count is the wealth row's `sealedVaults`. Each vault draws, in order: its kind, its
- * chamber's width and length, whether it lies near the Sea of Fire (`VAULT_NEAR_SEA_PERMILLE`; with
- * no such place, anywhere), its place among the shells that fit (uniformly, in index order; with
+ * chamber's width and length, whether it lies near the Sea of Fire or farther from it
+ * (`VAULT_NEAR_SEA_PERMILLE`; with no such place, anywhere), its place among the shells that fit (uniformly, in index order; with
  * none of its size, a 5 × 5 chamber is tried, and with none of that the vault is not laid), and
  * what it holds. The shell is a `wall` of wardstone, the chamber's lowest level a wardstone `floor`
  * and its upper level `open`; every tile's flags are cleared.
@@ -223,12 +227,13 @@ export function stageVaults(g: LocalGen): void {
     for (let c = VAULT_CLEARANCE; c >= VAULT_CLEARANCE_MIN && sites.length === 0; c -= 1) {
       w = sx;
       h = sy;
-      if (nearSea) sites = vaultSites(map, blocked, w, h, true, c);
-      if (sites.length === 0) sites = vaultSites(map, blocked, w, h, false, c);
+      // Near the Sea of Fire or farther from it, as drawn; with no such place, anywhere.
+      sites = vaultSites(map, blocked, w, h, nearSea, c);
+      if (sites.length === 0) sites = vaultSites(map, blocked, w, h, null, c);
       if (sites.length === 0 && (w !== VAULT_SIZE_MIN || h !== VAULT_SIZE_MIN)) {
         w = VAULT_SIZE_MIN;
         h = VAULT_SIZE_MIN;
-        sites = vaultSites(map, blocked, w, h, false, c);
+        sites = vaultSites(map, blocked, w, h, null, c);
       }
     }
     const site = sites.length === 0 ? null : (sites[st.int(0, sites.length - 1)] as [number, number, number]);
@@ -254,7 +259,7 @@ export function stageVaults(g: LocalGen): void {
         }
       }
     }
-    const contents = kind === 'treasure' ? treasure(g, st, floors) : [];
+    const contents = kind === 'treasure' ? drawTreasure(g.registry, st, floors) : [];
     g.vaults.push({ kind, x0, y0, z0, x1, y1, z1, contents });
   }
 }

@@ -223,6 +223,8 @@ export const VAULT_BARS_MIN = 4;
 export const VAULT_BARS_MAX = 8;
 export const VAULT_ITEMS_MIN = 2;
 export const VAULT_ITEMS_MAX = 3;
+/** `03` § Sealed vaults: the quality of a treasure vault's deepsilver items (ordinary: a breastplate is worth more than the bars). */
+export const VAULT_ITEMS_QUALITY = 1;
 export const VAULT_GEMS_MIN = 6;
 export const VAULT_GEMS_MAX = 10;
 export const VAULT_GOLD_MIN = 4;
