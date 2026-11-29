@@ -187,8 +187,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.blasted', oneOf: { field: 'cause', values: ['charge'] } });
     // `03` § Sealed vaults: a vault's wardstone seen, its carving read (by kind), and its opening (by kind).
     ctx.register.announcement('VaultFound', { severity: 'note', stringKey: 'announce.vault_found' });
-    ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind' });
-    ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind' });
+    ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind', oneOf: { field: 'kind', values: ['treasure'] } });
+    ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind', oneOf: { field: 'kind', values: ['treasure'] } });
   }
 
   /**

@@ -33,7 +33,11 @@ import { TestWorld } from '../scenarios/test-world';
 
 const registry = contentRegistry();
 /** T-829: the content without stage 8b's brimstone, whose rock beside magma the BEFORE hashes predate. */
-const beforeBrimstone = loadContent({ overrides: { minerals: (rawTables()['minerals'] as { id: string; count: number }[]).map((m) => (m.id === 'brimstone' ? { ...m, count: 0 } : m)) } });
+// T-829's brimstone and T-831's sealed vaults turned off: the maps as they were measured.
+const beforeBrimstone = loadContent({ overrides: {
+  minerals: (rawTables()['minerals'] as { id: string; count: number }[]).map((m) => (m.id === 'brimstone' ? { ...m, count: 0 } : m)),
+  wealthMultipliers: (rawTables()['wealthMultipliers'] as { sealedVaults: number }[]).map((r) => ({ ...r, sealedVaults: 0 })),
+} });
 const materials = registry.table('materials');
 const BONE = materials.index('giant_bone');
 const IVORY = materials.index('ivory');
