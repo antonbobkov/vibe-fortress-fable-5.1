@@ -10,7 +10,7 @@ import { roundTrip } from '@app/game-save';
 import { FLAT_TEST_SPEC } from '@app/headless';
 import { contentRegistry, loadContent, rawTables } from '@content/loader';
 import { C } from '@core/components';
-import { CAVERN_2_Z_MAX } from '@core/constants';
+import { CAVERN_2_Z_MAX, CAVERN_2_Z_MIN } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { TickContext } from '@core/system';
@@ -21,6 +21,7 @@ import { DIG_BASE_TICKS, VAULT_CLEARANCE_MIN, VAULT_EDGE_MARGIN, VAULT_SIZE_MAX,
 import { vaultState, type BlastSpec, type TerrainSystem } from '@systems/terrain';
 import type { JobsReader } from '@systems/jobs';
 import type { ThreatsSystem } from '@systems/threats';
+import { getWalkableCavernTiles } from '@systems/threats/caverns';
 import { jobBlockText } from '@ui/messages';
 import { TestWorld } from '../../scenarios/test-world';
 import { strings } from '../ui/ui-fixture';
@@ -313,6 +314,35 @@ describe('T-831 wardstone', () => {
     const job = w.readers.of<JobsReader>('11').list().find((j) => j.target.ref === above);
     expect(job?.data['toolMaterial']).toBe(materials.index('deepsilver'));
     expect(map.designationAt(above)).toBe(Designation.Channel);
+  });
+});
+
+describe('T-831 a vault is no cavern', () => {
+  it('its chamber in a cavern band is in no cavern scan, and opening it breaches no cavern', () => {
+    const spec = { ...FLAT_TEST_SPEC, seed: 't831-band', wealth: 4, deepness: 128 };
+    const { map, result } = generateLocalMap(spec, registry);
+    map.vaultMaterials = new Uint8Array(materials.size + 1);
+    map.vaultMaterials[WARD] = 1;
+    const chamber = new Set<number>();
+    for (const v of result.vaults) for (let z = v.z0 + 1; z < v.z1; z += 1) for (let y = v.y0 + 1; y < v.y1; y += 1) for (let x = v.x0 + 1; x < v.x1; x += 1) chamber.add(map.index(x, y, z));
+    expect([...chamber].some((t) => map.zOf(t) >= CAVERN_2_Z_MIN)).toBe(true);
+    for (const tier of [2, 3]) expect(getWalkableCavernTiles(map, undefined, tier).filter((t) => chamber.has(t))).toEqual([]);
+    // A vault laid by hand in cavern two's band; its west face dug: no CavernBreached.
+    const w = world('t831-no-breach');
+    const [x0, y0, z0, x1, y1, z1] = [50, 40, CAVERN_2_Z_MIN, 56, 46, CAVERN_2_Z_MIN + 3];
+    for (let z = z0; z <= z1; z += 1) for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) {
+      const shell = x === x0 || x === x1 || y === y0 || y === y1 || z === z0 || z === z1;
+      w.carve(w.index(x, y, z), shell ? TileKind.Wall : z === z0 + 1 ? TileKind.Floor : TileKind.Open, shell || z === z0 + 1 ? WARD : 0);
+    }
+    const core = terrainOf(w).core;
+    core.vaults.push(vaultState({ kind: 'treasure', x0, y0, z0, x1, y1, z1, contents: [] }));
+    const face = w.index(50, 43, z0 + 1);
+    w.carve(face, TileKind.Floor);
+    expect(core.checkBreach(face)).toBe(0);
+    core.discoverAround(face);
+    w.step(3);
+    expect(w.events('CavernBreached')).toEqual([]);
+    expect(w.events('VaultOpened').length).toBe(1);
   });
 });
 

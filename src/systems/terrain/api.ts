@@ -454,6 +454,8 @@ export class TerrainCore implements TerrainApi {
       const cavern = cavernAt(map.zOf(n));
       if (cavern === 0 || this.cavernBreached[cavern - 1] === true) continue;
       if (map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n))) continue;
+      // `03` § Sealed vaults: opening a vault's chamber breaches no cavern.
+      if (this.vaults.length > 0 && this.vaultAt(n) >= 0) continue;
       this.cavernBreached[cavern - 1] = true;
       this.host.emit({ type: 'CavernBreached', cavern, tile: n });
       this.discoverCavern(n, cavern);

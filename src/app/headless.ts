@@ -75,6 +75,15 @@ export const FLAT_TEST_SOIL = 'loam';
 /** The shell of the Sea of Fire (`local-map-generation.md` § 3). */
 export const FLAT_TEST_MAGMA_SHELL = 'basalt';
 
+/** 1 at every material of the class (`Map3D.vaultMaterials`: `ward`, 03 § Sealed vaults). */
+export function classMaterialMask(registry: Registry, cls: string): Uint8Array {
+  const materials = registry.table<{ id: string; class: string }>('materials');
+  const ids = materials.ids();
+  const mask = new Uint8Array(ids.length + 1);
+  for (const id of ids) if (materials.byId(id)?.class === cls) mask[materials.index(id)] = 1;
+  return mask;
+}
+
 /** `Map3D.glassMaterials`: 1 at every material of class `glass` (`14` § Constructions, Glass). */
 export function glassMaterialMask(registry: Registry): Uint8Array {
   const materials = registry.table<{ id: string; class: string }>('materials');
@@ -330,6 +339,7 @@ export class HeadlessGame {
     }
     this.local = local;
     map.glassMaterials = glassMaterialMask(this.registry);
+    map.vaultMaterials = classMaterialMask(this.registry, 'ward');
     const worldOptions: WorldOptions = {
       seed: options.seed,
       registry: this.registry,
