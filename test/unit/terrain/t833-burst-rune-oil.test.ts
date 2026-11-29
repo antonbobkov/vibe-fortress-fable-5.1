@@ -19,6 +19,7 @@ import { TerrainFacts, lineTiles, type BlastSpec, type TerrainSystem } from '@sy
 import { RUNE_SPOIL_PERMILLE } from '@systems/magic/constants';
 import { OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_WAGON_LOST_PERMILLE, blastingOilGood, rollBlastingOil } from '@systems/trade';
 import type { ThreatsReader } from '@systems/threats/reader';
+import type { MoraleReader } from '@systems/morale';
 import { itemValue } from '@systems/items/value';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -174,13 +175,16 @@ describe('T-833 setting a burst rune', () => {
   });
 
   it('a rune\'s line opens a passage 5 deep, and taking up an unlit rune gives it back', () => {
-    const { w, face } = setup('t833-line-open', 'burst_rune', 'granite');
+    const { w, face, miner } = setup('t833-line-open', 'burst_rune', 'granite');
     expect(w.game.world.applyCommand({ type: 'Designate', tiles: [face], kind: 'blast', priority: 3, charge: 'rune', direction: 'e' }).ok).toBe(true);
     w.until((v) => v.events('Blasted').length > 0, BURST_RUNE_SET_TICKS * 3 + 600 + FUSE_TICKS);
     expect(w.events('Blasted')[0]).toMatchObject({ cause: 'rune', tile: face });
     for (let x = 48; x < 48 + BURST_RUNE_LENGTH; x += 1) expect(w.map.kindAt(w.index(x, 44, Z))).toBe(TileKind.Floor);
     expect(w.map.kindAt(w.index(48 + BURST_RUNE_LENGTH, 44, Z))).toBe(TileKind.Wall);
     expect(w.events('DeepsilverWorked').length).toBe(1);
+    // The miner who set it is proud of it, as of a charge.
+    w.step(20);
+    expect(w.readers.of<MoraleReader>('15').thoughts(miner).some((t) => t.id === 'lit_the_fuse')).toBe(true);
     const { w: w2, face: f2 } = setup('t833-undo', 'burst_rune', 'granite');
     expect(w2.game.world.applyCommand({ type: 'Designate', tiles: [f2], kind: 'blast', priority: 3, charge: 'rune', direction: 'e' }).ok).toBe(true);
     w2.until((v) => v.events('ChargePacked').length > 0, BURST_RUNE_SET_TICKS * 3 + 600);
