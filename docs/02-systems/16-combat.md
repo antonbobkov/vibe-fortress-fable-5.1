@@ -87,8 +87,11 @@ distance = Chebyshev(shooter, target) + z difference × 2
 hit = 40 + skill(shooter, launcherSkill) × 3 − distance × 2 + (size(target) − 60) / 4 − skill(target, 'dodge') × 2 + (target unconscious ? 40 : 0)
     + to_hit of the ammunition's enchantment            // 25 § Enchantments in combat
 hit = clamp(3, 95, hit)
+if the target stands behind a fortification (cover, below): hit = floor(hit × FORTIFICATION_COVER_PERCENT / 100)
 spawn Projectile { itemId: one unit of ammunition (13 split), from, to, speed: PROJECTILE_SPEED, shooterId, hitRoll }
 ```
+
+**Cover.** A missile shot in through a fortification is hard to aim: when the shot's ray, on one level, passes a fortification that stands beside the target and not beside the shooter, the target is behind it and the shot hits at `FORTIFICATION_COVER_PERCENT` of its chance (`behindFortification` in `combat/ranged.ts`). A shooter at the same slit from the other side has no cover from it, nor it from the shooter: two creatures either side of one fortification shoot at each other as in the open. So marksdwarves behind a gatehouse's arrow slits trade shots with a siege's archers at four to one in their favour, and a channel's bolt or a hexer's frost through the slit is held off the same way (T-842). The cover is the missile's only; a fortification does not stop a blow, and nothing reaches a creature behind it in melee anyway.
 
 Perception, targeting, spotting and kiting use 22's `lineOfSight`, which a glass wall does not block (14 § Constructions, Glass); firing uses 22's `lineOfFire`, which it does: the shot above, the clear-shot search of the held shot below, a channel's bolt, burst or single and the reach of a spell's effect (25), and 09's hunting shot. So an archer behind a glass wall sees the raid and holds it as a target but cannot shoot it, and the raid sees the hall; a civilian with a launcher does nothing, and any other shooter walks to find a line of fire.
 
@@ -258,6 +261,7 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 | `CREATURE_ATTRIBUTE_DEFAULT` | 50 | Baseline attribute value when Attributes component is absent; measured in the goblins and trollkin of the arenas ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)) |
 | `CREATURE_BASE_SKILL` | 2 | Baseline combat skill level when Skills component is absent; measured, two goblins at it down a mailed Novice dwarf in 48 of 60 duels ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)) |
 | `CARELESS_SHOT_PERCENT` | 50 | Chance at skill 0 that a shooter fires through an ally on its line (§ Ranged resolution, Held shot) (*unmeasured*) |
+| `FORTIFICATION_COVER_PERCENT` | 25 | The share of its chance a missile keeps against a creature behind a fortification (§ Ranged resolution, Cover); measured in T-842's army arena, where four marksdwarves behind the slits of a gatehouse face a siege's archers ([army against the raid](../../reports/audits/2026-11-29-t842-army-against-the-raid.md)) |
 | `CARELESS_SAFE_SKILL` | 10 | Shooting skill (Proficient) from which a shooter is never careless; the chance falls evenly to it (*unmeasured*) |
 | `HOSTILE_SKILL_PER_TIER` | 2 | Combat skill per gear tier for spawned hostile party members; measured, a peril-2 raid of ten (skill 6) downs a squad of three Novices in the open in 21 of 24 trials, and at 1 a tier in 22 of 24 ([combat pace](../../reports/audits/2026-10-21-combat-pace.md)) |
 

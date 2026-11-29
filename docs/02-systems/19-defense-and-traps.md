@@ -81,7 +81,7 @@ All owned by 14; this system documents the patterns the design guarantees work, 
 
 ### Fortifications and ranged defense
 
-Fortifications are constructions (03, 14) and their firing rules are in 16. This system adds the `overlook` rule reference: a fortification one level above an approach lets ranged soldiers fire down. The hint system mentions both.
+Fortifications are constructions (03, 14) and their firing rules are in 16. This system adds the `overlook` rule reference: a fortification one level above an approach lets ranged soldiers fire down. The hint system mentions both. A creature behind a fortification has cover: a missile shot in at it through the fortification hits at a quarter of its chance (16 § Ranged resolution, Cover), so marksdwarves at the slits outlast the archers they trade shots with.
 
 ## State
 
