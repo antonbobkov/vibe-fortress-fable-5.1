@@ -129,8 +129,8 @@ A basket is a container of class `bin` that holds 15 items, woven of reeds at th
 
 | id | name | category | mult | stack | container | weight | glyph | fg | materials | notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `pick` | pick | tool/pick | 6 | 1 | — | medium | `¶` | material | metal (copper or better) | also a weapon of class `pick` |
-| `axe` | axe | tool/axe | 8 | 1 | — | medium | `Ρ` | material | metal | also a weapon of class `axe` (the same item as the battle axe) |
+| `pick` | pick | tool/pick | 6 | 1 | — | medium | `¶` | material | metal (copper or better) | also a weapon of class `pick`; digs at its metal's `toolMult` (copper 0.85 of iron's pace, deepsilver 1.30) |
+| `axe` | axe | tool/axe | 8 | 1 | — | medium | `Ρ` | material | metal | also a weapon of class `axe` (the same item as the battle axe); chops at its metal's `toolMult` |
 | `fishing_rod` | fishing rod | tool/fishing_rod | 3 | 1 | — | light | `⌠` | material | wood | not required for fishing in version 1; trade good |
 | `crutch` | crutch | tool/crutch | 3 | 1 | — | light | `⌡` | material | wood, bone, metal | |
 | `splint` | splint | medical/splint | 2 | 5 | — | light | `‖` | material | wood, bone, metal | |

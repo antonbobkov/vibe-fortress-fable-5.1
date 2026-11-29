@@ -580,6 +580,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     density: int,
     weaponMult: fixed,
     armorMult: fixed,
+    toolMult: fixed,
     bluntBonus: int,
     runeMult: fixed,
     runePressure: opt(int),

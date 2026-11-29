@@ -388,6 +388,7 @@ export function exportMetals() {
         density: int(row.density),
         weaponMult: fixed(row.weaponMult),
         armorMult: fixed(row.armorMult),
+        toolMult: fixed(row.toolMult),
         bluntBonus: percent(row.bluntBonus),
         runeMult: fixed(row.runeMult),
         runePressure: isBlank(row.runePressure) ? undefined : int(row.runePressure),

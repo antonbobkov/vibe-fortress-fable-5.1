@@ -19,6 +19,8 @@ export const FAMILY_PERMILLE = 300;
 export const CHILDREN_MAX = 2;
 export const PET_PERMILLE = 150;
 export const TOOL_STOCK_MIN = 2;
+/** 21 § Composition, step 6: the metal of the pick or axe an immigrant brings when the fortress is short. */
+export const IMMIGRANT_TOOL_METAL = 'iron';
 export const ARRIVAL_INTERVAL_TICKS = 20;
 export const FINE_INDEX = 2;
 export const POPULATION_CAP_MIN = 20;

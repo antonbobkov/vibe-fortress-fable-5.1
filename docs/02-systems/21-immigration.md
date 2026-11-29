@@ -41,7 +41,7 @@ with `hallSpiritTierIndex` 0..4 for Miserable..Ecstatic and `FINE_INDEX = 2`. A 
 3. Skills: primary skill `rng.int(PRIMARY_MIN, PRIMARY_MAX)`, a related secondary skill `rng.int(1, 3)`. Attributes and personality rolled as in 02. Age `rng.int(EMBARK_AGE_MIN, EMBARK_AGE_MAX)`.
 4. Families: with `FAMILY_PERMILLE` an immigrant comes with a spouse (another adult drawn the same way, the two are friends from the start and `spouse` in relationships) and `rng.int(0, CHILDREN_MAX)` children (age `rng.int(3, ADULT_AGE_YEARS − 1)`, children under the ordinary child rules of 10); family members count toward `size`. The wave plan keeps each child's parent by index.
 5. Pets: with `PET_PERMILLE` a family brings a `dog` or `cat` (tame, pet of one member).
-6. Equipment: clothing in all three slots; a tool for the profession (`pick` for a miner, `axe` for a woodcutter or carpenter, `crossbow` with `AMMO_FETCH` bolts for a hunter) if the fortress has fewer than `TOOL_STOCK_MIN` of that tool, made of the first compatible material in registry order; nothing else.
+6. Equipment: clothing in all three slots; a tool for the profession (`pick` for a miner, `axe` for a woodcutter or carpenter, `crossbow` with `AMMO_FETCH` bolts for a hunter) if the fortress has fewer than `TOOL_STOCK_MIN` of that tool: a pick or an axe of `IMMIGRANT_TOOL_METAL`, a crossbow and its bolts of the first compatible material in registry order; nothing else.
 7. Names from the names table; no duplicates with living dwarves.
 
 ### Arrival
@@ -116,6 +116,7 @@ Panel `population` (population, cap editor, hall spirit, eligibility reasons, la
 | `CHILDREN_MAX` | 2 | *unmeasured* |
 | `PET_PERMILLE` | 150 | *unmeasured* |
 | `TOOL_STOCK_MIN` | 2 | *unmeasured* |
+| `IMMIGRANT_TOOL_METAL` | `iron` | the ordinary tool, at the documented work times |
 | `ARRIVAL_INTERVAL_TICKS` | 20 | *unmeasured* |
 
 ## Extension points

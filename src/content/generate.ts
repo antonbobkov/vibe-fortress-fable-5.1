@@ -50,6 +50,8 @@ export interface MetalDef extends MaterialDef {
   tier: number;
   weaponMult: number;
   armorMult: number;
+  /** A pick or an axe of this metal works this much faster, in thousandths (T-828; iron 1000). */
+  toolMult: number;
   bluntBonus: number;
   /** A staff shod in this metal casts with this much power (`25-runecraft.md` § Channels). */
   runeMult: number;

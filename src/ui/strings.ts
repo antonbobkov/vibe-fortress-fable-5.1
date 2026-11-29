@@ -2307,6 +2307,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.effect.ward': 'ward {value} ({ticks} ticks)',
   'ui.look.effect.slow': 'slowed {value}% ({ticks} ticks)',
   'ui.look.effect.flee': 'dread ({ticks} ticks)',
+  // T-828: a pick's or an axe's pace for its metal, against an iron one's.
+  'ui.look.tool_pace.pick_faster': 'Digs {n}% faster than an iron pick.',
+  'ui.look.tool_pace.pick_slower': 'Digs {n}% slower than an iron pick.',
+  'ui.look.tool_pace.axe_faster': 'Chops {n}% faster than an iron axe.',
+  'ui.look.tool_pace.axe_slower': 'Chops {n}% slower than an iron axe.',
   // 25 § Setting stones: what an enchanted item does, one sentence per effect kind, at its tier.
   'ui.look.enchant.damage_percent': '+{value}% damage.',
   'ui.look.enchant.vs_deep_percent': '+{value}% damage against the Hollow-born.',

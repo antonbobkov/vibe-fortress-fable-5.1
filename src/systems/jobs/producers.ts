@@ -50,6 +50,8 @@ export interface ItemSource {
   findTool(tool: Tool, from: TileIndex): EntityId;
   /** The worker already carries the tool in the weapon slot; for `ranged`, a launcher and its own ammunition. */
   hasTool(workerId: EntityId, tool: Tool): boolean;
+  /** The item the worker holds as that tool (its `toolId`, else its weapon slot), or 0 (T-828: a pick's metal sets its pace). */
+  heldTool?(workerId: EntityId, tool: Tool): EntityId;
   /**
    * What a worker must still fetch to hunt: a free launcher (0 when it holds one) and a free stack of
    * that launcher's ammunition (0 when it holds some). Null when it cannot have both.

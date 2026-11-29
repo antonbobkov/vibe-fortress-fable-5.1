@@ -23,7 +23,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import { findEdgeTiles } from '@systems/threats/parties';
 import { ARRIVAL_SPREAD } from '@systems/threats/constants';
 import { AMMO_FETCH } from '@systems/foraging/constants';
-import { ARRIVAL_INTERVAL_TICKS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WEALTH_PER_WAVE } from './constants';
+import { ARRIVAL_INTERVAL_TICKS, IMMIGRATION_PERMILLE, IMMIGRATION_SPIRIT_MIN, POPULATION_CAP_MAX, POPULATION_CAP_MIN, REP_PERMILLE_PER_POINT, TOOL_STOCK_MIN, WEALTH_PER_WAVE, IMMIGRANT_TOOL_METAL } from './constants';
 import type { ImmigrationReader, WealthBar } from './reader';
 import type { ImmigrationStateV1, PendingWave, PlannedImmigrant } from './state';
 import { coverage, guaranteedSize, planWave, seasonRoll, waveSize } from './waves';
@@ -208,7 +208,9 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     const tool = member.profession === 'miner' ? 'pick' : member.profession === 'woodcutter_carpenter' ? 'axe'
       : member.profession === 'hunter' ? 'crossbow' : '';
     if (!tool || ctx.readers.of<ItemsReader>('13').count(tool) >= TOOL_STOCK_MIN) return;
-    const material = this.materialFor(ctx, tool);
+    // A pick or an axe is iron, the ordinary tool; a crossbow is of the first compatible material.
+    const materials = ctx.registry.table('materials');
+    const material = (tool === 'pick' || tool === 'axe') && materials.has(IMMIGRANT_TOOL_METAL) ? materials.index(IMMIGRANT_TOOL_METAL) : this.materialFor(ctx, tool);
     if (!material) return;
     const itemId = ctx.spawn.item(ctx.registry.table('items').index(tool), material, member.tile);
     ctx.world.services.items?.attachToCarrier(itemId, id);

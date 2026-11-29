@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-825 | [Siege breakers P4: the rockgnaw and its driver](work/T-825-siege-breakers-rockgnaw.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-824 | open |
 | T-826 | [Siege breakers P5: the Gloam powder crew](work/T-826-siege-breakers-powder-crew.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825, T-829 | open |
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |
-| T-828 | [Better metals make better picks](work/T-828-pick-speed-by-metal.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | — | open |
 | T-830 | [Deep powder P2: hazards and second uses](work/T-830-powder-hazards-second-uses.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-829 | open |
 | T-831 | [Deep powder P3: wardstone and the sealed vaults](work/T-831-sealed-vaults.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-829 | open |
 | T-832 | [Deep powder P4: the tomb, the drowned vault and the Hollow vault](work/T-832-vault-kinds.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-831 | open |
