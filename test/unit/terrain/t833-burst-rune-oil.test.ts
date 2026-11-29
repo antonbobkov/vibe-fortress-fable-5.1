@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { contentRegistry, loadContent, rawTables } from '@content/loader';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
@@ -257,6 +257,29 @@ describe('T-833 blasting oil', () => {
       expect(blasted[0]).toMatchObject({ cause: 'jolt', kegs: OIL_KEGS, tile: at, byId: hauler });
       expect(w.game.world.entities.alive(cask)).toBe(false);
     }
+  });
+
+  it("a merchant's cask is sealed until bought: fire and a jolt to its carrier leave it be", () => {
+    const w = world('t833-oil-merchant');
+    w.digRoom(30, 30, Z, 20, 10);
+    for (let i = 29; i <= 50; i += 1) for (let j = 29; j <= 40; j += 1) w.discover(w.index(i, j, Z));
+    w.buildUnchecked('kitchen', w.index(31, 31, Z), 'granite');
+    const items = w.game.world.services.items!;
+    const near = w.spawnItem('blasting_oil', 'blasting_oil', w.index(35, 32, Z));
+    items.setFlag(near, ItemFlag.Merchant, true);
+    const mule = w.spawnDwarf({ at: w.index(45, 36, Z) });
+    const carried = w.spawnItem('blasting_oil', 'blasting_oil', w.index(45, 36, Z));
+    items.attachToCarrier(carried, mule);
+    items.setFlag(carried, ItemFlag.Merchant, true);
+    ctxOf(w).emit({ type: 'DamageDealt', defenderId: mule, part: 'head', damageType: 'blunt', amount: 1, attackerId: 0, weaponId: 0 });
+    w.step(20);
+    expect(w.events('Blasted')).toEqual([]);
+    expect(w.game.world.entities.alive(near)).toBe(true);
+    expect(w.game.world.entities.alive(carried)).toBe(true);
+    // Bought, it is the fortress's to worry about.
+    items.setFlag(near, ItemFlag.Merchant, false);
+    w.step(20);
+    expect(w.events('Blasted').map((e) => e['cause'])).toEqual(['fire']);
   });
 
   it('a charge of casks: one cask packs as a great charge (5×5×3); more than two casks are refused', () => {

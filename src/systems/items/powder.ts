@@ -6,11 +6,12 @@
  * `terrain.blast`, whose chain takes the kegs around it; one that water reaches spoils to wet powder
  * (`PowderSpoiled`). Blasting oil (tagged `oil`) goes off in fire and heat as a keg of `OIL_KEGS`
  * kegs a cask, water does not spoil it, and it goes off when its carrier is jolted: hit, fallen or
- * knocked down ({@link PowderHazards.jolt}). A fortress with no powder or oil looks at nothing here
- * and draws nothing.
+ * knocked down ({@link PowderHazards.jolt}). A merchant's cask, not yet bought, is sealed in its
+ * wagon: neither fire nor a jolt sets it off (20 § Party, blasting oil; the caravan's own mishap is
+ * the wagon-short roll). A fortress with no powder or oil looks at nothing here and draws nothing.
  */
 
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { fireTiles, powderIgnitesAt, powderWetAt } from '@systems/terrain/powder';
@@ -56,6 +57,7 @@ export class PowderHazards {
       if (tile < 0) continue;
       const keg = facts.hasTag(item.type, KEG_TAG);
       const oil = facts.hasTag(item.type, OIL_TAG);
+      if (oil && (item.flags & ItemFlag.Merchant) !== 0) continue;
       if (powderIgnitesAt(ctx.readers, map, tile, fires)) ignite.push({ id, tile, keg, count: item.count * (oil ? OIL_KEGS : 1) });
       else if (!oil && powderWetAt(ctx.readers, map, tile, keg, item.carriedBy !== 0)) wet.push({ id, tile, keg });
     }
@@ -83,7 +85,7 @@ export class PowderHazards {
     if (this.oilTypes.length === 0 || !core.hasTypes(this.oilTypes)) return;
     const casks = core.idsOfTypes(this.oilTypes).filter((id) => {
       const item = core.get(id);
-      if (item === undefined) return false;
+      if (item === undefined || (item.flags & ItemFlag.Merchant) !== 0) return false;
       if (item.carriedBy === carrier || item.containerId === carrier) return true;
       // In a container its carrier holds (a bag on a pack animal).
       const holder = item.containerId === 0 ? undefined : core.get(item.containerId);
