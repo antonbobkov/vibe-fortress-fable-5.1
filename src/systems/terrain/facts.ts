@@ -71,6 +71,7 @@ export class TerrainFacts implements MaterialFacts {
   private readonly classes: MaterialClass[];
   private readonly metal: boolean[];
   private readonly deepsilver: boolean[];
+  private readonly ward: boolean[];
   private readonly holds: boolean[];
   private readonly soilDrop: boolean[];
   private readonly burnables: boolean[];
@@ -86,6 +87,7 @@ export class TerrainFacts implements MaterialFacts {
     this.classes = [];
     this.metal = [];
     this.deepsilver = [];
+    this.ward = [];
     this.holds = [];
     this.soilDrop = [];
     this.burnables = [];
@@ -97,6 +99,7 @@ export class TerrainFacts implements MaterialFacts {
       this.classes[m] = classOfRow(row.class);
       this.metal[m] = row.class === 'metal';
       this.deepsilver[m] = minerals.byId(row.id)?.deepsilver === true;
+      this.ward[m] = row.class === 'ward';
       this.soilDrop[m] = row.class === 'soil' && row.tags?.includes('soil_drop') === true;
       this.hardness[m] = row.hardness;
       this.burnables[m] = row.burnable === true;
@@ -131,6 +134,11 @@ export class TerrainFacts implements MaterialFacts {
 
   isDeepsilver(material: number): boolean {
     return this.deepsilver[material] === true;
+  }
+
+  /** `materials.md` § Wardstone: the sealed vaults' stone, of class `ward` (03 § Sealed vaults). */
+  isWardstone(material: number): boolean {
+    return this.ward[material] === true;
   }
 
   /** `03` § Blasting: a tile of this material holds against a blast (deepsilver, ore or metal). */

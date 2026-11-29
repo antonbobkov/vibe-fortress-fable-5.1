@@ -1930,5 +1930,13 @@
   {
     "table": "thoughts",
     "id": "lit_the_fuse"
+  },
+  {
+    "table": "palette",
+    "id": "ward_violet"
+  },
+  {
+    "table": "materials",
+    "id": "wardstone"
   }
 ]

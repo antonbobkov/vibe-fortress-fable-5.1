@@ -33,7 +33,7 @@ import {
   SMOOTH_BASE_TICKS,
   SOIL_DROP_PERMILLE,
 } from './constants';
-import { clearPlantTransition, iceDesignationHolds, precondition, transition, type TransitionRolls } from './rules/transitions';
+import { clearPlantTransition, cutsWardstone, iceDesignationHolds, precondition, transition, type TransitionRolls } from './rules/transitions';
 import { rollQuality } from './rules/engrave';
 import { GIANT_BONE } from './generate/boneyards';
 
@@ -59,6 +59,9 @@ export const JOB_TYPE_OF: Readonly<Partial<Record<Designation, string>>> = Objec
 const FIREBRAND = 'firebrand';
 /** `03` § Blasting: the item a `pack_charge` job fetches and packs. */
 export const POWDER_KEG = 'powder_keg';
+
+/** `03` § Sealed vaults: the metal of the only pick that cuts wardstone. */
+export const WARD_PICK_METAL = 'deepsilver';
 
 /** The job states in which a worker holds the job. */
 const ASSIGNED_STATES: ReadonlySet<string> = new Set(['claimed', 'fetching', 'travelling', 'working', 'completing']);
@@ -191,6 +194,8 @@ export class TerrainProducer implements JobProducer {
     const items = ctx.registry.table('items');
     const firebrandType = items.has(FIREBRAND) ? items.index(FIREBRAND) : 0;
     const kegType = items.has(POWDER_KEG) ? items.index(POWDER_KEG) : 0;
+    const materials = ctx.registry.table('materials');
+    const wardPick = materials.has(WARD_PICK_METAL) ? materials.index(WARD_PICK_METAL) : 0;
     for (const tile of this.core.designated.slice()) {
       const kind = map.designationAt(tile);
       const type = JOB_TYPE_OF[kind];
@@ -226,13 +231,15 @@ export class TerrainProducer implements JobProducer {
       }
       // `03` § Setting a fire: an `ignite` job fetches one firebrand, which it spends.
       const firebrand = kind === Designation.Ignite ? firebrandType : 0;
+      // `03` § Sealed vaults: every pick but a deepsilver one rings off wardstone (11's `toolMaterial`).
+      const ward = wardPick !== 0 && cutsWardstone(map, tile, kind, this.core.host.facts);
       sink.create(key, {
         type,
         priority: map.designationPriorityAt(tile),
         target: { kind: 'tile', ref: tile },
         workTile: workTileOf(kind, map.kindAt(tile)),
         ...(firebrand === 0 ? {} : { inputs: [{ filter: { type: firebrand }, count: 1 }] }),
-        data: firebrand === 0 ? { designation: kind } : { designation: kind, inputUnits: true },
+        data: firebrand === 0 ? { designation: kind, ...(ward ? { toolMaterial: wardPick } : {}) } : { designation: kind, inputUnits: true },
       });
     }
     // The dropped designations had no job: nothing is left for a rescan to do.

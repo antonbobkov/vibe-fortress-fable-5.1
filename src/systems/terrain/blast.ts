@@ -348,6 +348,8 @@ export function detonate(core: TerrainCore, spec: BlastSpec, ctx: TickContext, r
     core.engravings.delete(c.tile);
     core.clearDesignation(c.tile);
   }
+  // `03` § Sealed vaults: what lay in a shut chamber's cleared tiles is lost when it opens (but metal).
+  core.noteBlast(tiles);
   core.writeMany(changes);
   if (stone) core.rockDug = true;
 

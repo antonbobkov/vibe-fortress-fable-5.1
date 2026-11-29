@@ -832,6 +832,12 @@ export function jobBlockText(env: MessageEnv, job: BlockedJob): { short: string;
     }
   }
   if (reason === 'no_tool') {
+    // 03 § Sealed vaults: a pick job on wardstone waits for a deepsilver pick.
+    const ward = typeof job.data?.['toolMaterial'] === 'number';
+    if (ward) {
+      const tool = s.get('ui.jobs.tool.ward_pick');
+      return { short: s.get('ui.jobs.reason.no_tool', { tool }), long: s.get('ui.jobs.reason_long.ward_pick') };
+    }
     const tool = s.has(`ui.jobs.tool.${job.tool ?? ''}`) ? s.get(`ui.jobs.tool.${job.tool ?? ''}`) : s.get('ui.jobs.tool.any');
     const short = s.get('ui.jobs.reason.no_tool', { tool });
     return { short, long: s.get('ui.jobs.reason_long.no_tool', { tool }) };

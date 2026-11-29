@@ -256,6 +256,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | `honey_amber` | #D49A2A |  |  | `wax_yellow` | #E8D27A |  |
 | `soap_white` | #EEF0F2 |  |  | `reindeer_brown` | #8A6A4A |  |
 | `camel_tan` | #C8A472 |  |  | `brimstone_yellow` | #C9B02A |  |
+| `ward_violet` | #7A5AA8 |  |  |  |  |  |
 
 ## Glyphs by thing
 
@@ -264,7 +265,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | Thing | Glyph | fg | bg |
 |---|---|---|---|
 | undiscovered | ` ` | — | `undiscovered` |
-| rough wall | `▒` | material | `black` |
+| rough wall | `▒` (`▓` of class `ward`: wardstone) | material | `black` |
 | smoothed wall | `█` | material | `black` |
 | engraved wall | `☼` | material | `black` |
 | constructed wall (block) | `█` | material | `black` |

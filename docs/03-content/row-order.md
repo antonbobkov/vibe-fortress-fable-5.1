@@ -491,3 +491,5 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | heard_a_blast |
 | thoughts | blast_beside_me |
 | thoughts | lit_the_fuse |
+| palette | ward_violet |
+| materials | wardstone |

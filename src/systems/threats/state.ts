@@ -38,6 +38,8 @@ export interface ThreatsStateV1 {
   renown: number;
   /** 18 § Schedule peril: the perils renown lifts the schedule (absent: 0). */
   renownStep?: number;
+  /** 18 § Renown: renown earned by deeds, kept on top of wealth and population (a treasure vault opened, 03 § Sealed vaults). Absent: 0. */
+  renownEarned?: number;
   deepsilverTiles: TileIndex[];
   cavernSpawnCounts: [number, number][];
   webs: [TileIndex, EntityId][];

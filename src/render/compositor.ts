@@ -37,6 +37,7 @@ import {
   GLYPH_RAMP,
   GLYPH_ROUGH_FLOOR,
   GLYPH_ROUGH_WALL,
+  GLYPH_WARD_WALL,
   GLYPH_SAPLING,
   GLYPH_SMOOTH_FLOOR,
   GLYPH_SOLID_WALL,
@@ -223,6 +224,8 @@ export class Compositor {
   private readonly rockMaterial: Uint8Array;
   /** Materials of class `bone` (`giant_bone`, `ivory`): a boulder of one draws `•` (23 § Compositor). */
   private readonly boneMaterial: Uint8Array;
+  /** Materials of class `ward` (wardstone): a rough wall of it is `▓`. */
+  private readonly wardMaterial: Uint8Array;
   private readonly boneGlyph: number;
   /** Each stockpile's fullness this frame (the `stockpile usage` overlay). */
   private readonly usage = new Map<EntityId, number>();
@@ -314,6 +317,10 @@ export class Compositor {
       if ((materials.byId(id) as MaterialColorRow & { class?: string }).class === 'bone') this.boneMaterial[materials.index(id)] = 1;
     }
     this.boneGlyph = indexOf('•');
+    this.wardMaterial = new Uint8Array(ids.length + 1);
+    for (const id of ids) {
+      if ((materials.byId(id) as MaterialColorRow & { class?: string }).class === 'ward') this.wardMaterial[materials.index(id)] = 1;
+    }
   }
 
   /** The biome of the map in view, for step 2's surface variety. */
@@ -500,7 +507,7 @@ export class Compositor {
         if ((flags & TileFlag.Smoothed) !== 0) {
           return { glyph: GLYPH_SOLID_WALL, fg: material, bg: this.black };
         }
-        return { glyph: GLYPH_ROUGH_WALL, fg: material, bg: this.black };
+        return { glyph: this.wardMaterial[map.materialAt(i)] === 1 ? GLYPH_WARD_WALL : GLYPH_ROUGH_WALL, fg: material, bg: this.black };
       case TileKind.Floor:
         if ((flags & TileFlag.Constructed) !== 0 && map.isGlass(i)) return this.glassFloorCell(map, i, material);
         return this.floorCell(map, i, flags, material);

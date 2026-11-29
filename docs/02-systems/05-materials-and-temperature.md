@@ -8,7 +8,7 @@ Be the one place that knows what matter is and how hot it is. Provide material p
 
 ## Concepts
 
-- **Material**: a row of the materials table with a class and properties. Classes: `stone`, `soil`, `ore`, `gem`, `metal`, `wood`, `plant`, `leather`, `cloth`, `bone`, `shell`, `glass`, `ice`, `meat`, `liquid`, `obsidian` (stone but magma-safe and sharp).
+- **Material**: a row of the materials table with a class and properties. Classes: `stone`, `soil`, `ore`, `gem`, `metal`, `wood`, `plant`, `leather`, `cloth`, `bone`, `shell`, `glass`, `ice`, `meat`, `liquid`, `obsidian` (stone but magma-safe and sharp), `ward` (wardstone, the sealed vaults' shell: a natural stone nothing that draws on stone draws, [03](03-terrain-and-mining.md) § Sealed vaults).
 - **Property**: `value` (marks per unit), `density`, `hardness` (dig time and weapon quality), `sharpness` (edge damage), `meltsAtC`, `burnable`, `burnTicks`, `magmaSafe` (derived: `meltsAtC > MAGMA_C`), `color`, `glyph`.
 - **Temperature**: an integer in °C computed for a tile from its environment. Not stored per tile except for overrides.
 - **Source**: a tile with a `tempOverride` contribution: magma (+), warm springs (+), fire (+), snow (−, weak).

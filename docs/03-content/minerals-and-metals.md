@@ -83,13 +83,13 @@ An ore with no yields (`halite`, `giant_bone`) has no smelt recipe. A row's note
 
 ### Wealth multiplier
 
-| Wealth | Ore count multiplier | Gem count multiplier | Deepsilver veins |
-|---|---|---|---|
-| 0 | 0.4 | 0.3 | 0 |
-| 1 | 0.7 | 0.6 | 0 |
-| 2 | 1.0 | 1.0 | 1 |
-| 3 | 1.5 | 1.5 | 2 |
-| 4 | 2.2 | 2.2 | 3 |
+| Wealth | Ore count multiplier | Gem count multiplier | Deepsilver veins | Sealed vaults |
+|---|---|---|---|---|
+| 0 | 0.4 | 0.3 | 0 | 1 |
+| 1 | 0.7 | 0.6 | 0 | 1 |
+| 2 | 1.0 | 1.0 | 1 | 2 |
+| 3 | 1.5 | 1.5 | 2 | 2 |
+| 4 | 2.2 | 2.2 | 3 | 3 |
 
 Trait adjustments: `ironheart` sets `hematite` count to 12 and `magnetite` to 6 regardless of wealth; `gemsprings` doubles gem clusters and places half of them within 6 levels of the surface; `wyrm_roost` adds one deepsilver vein next to the wyrm chamber; `glasslands` adds one `native_copper` vein and halves coal.
 

@@ -46,8 +46,8 @@ export interface ItemSource {
   findUnits?(filter: ItemFilter, n: number, from: TileIndex, split?: boolean, allowed?: (tile: TileIndex) => boolean): EntityId[];
   /** Current units in an item id; used by jobs whose input count denotes units. */
   countOf?(itemId: EntityId): number;
-  /** A free tool of the kind (`tag: pick`, `axe`, …) near `from`, or 0. */
-  findTool(tool: Tool, from: TileIndex): EntityId;
+  /** A free tool of the kind (`tag: pick`, `axe`, …) near `from`, of that material when one is given (03's wardstone: a deepsilver pick), or 0. */
+  findTool(tool: Tool, from: TileIndex, material?: number): EntityId;
   /** The worker already carries the tool in the weapon slot; for `ranged`, a launcher and its own ammunition. */
   hasTool(workerId: EntityId, tool: Tool): boolean;
   /** The item the worker holds as that tool (its `toolId`, else its weapon slot), or 0 (T-828: a pick's metal sets its pace). */
