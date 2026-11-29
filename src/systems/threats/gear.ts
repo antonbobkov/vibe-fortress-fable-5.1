@@ -143,6 +143,9 @@ export function equipHostileCreature(
     let matIdx = metalMat;
     const wDef = weaponsTable.byId(kitItem.item);
     const aDef = armorTable.byId(kitItem.item);
+    // 18 § Siege breakers (T-839): the ram's crew carry the ram, unarmoured, with no shield. The kit
+    // is still rolled, so the draws are those of any warrior.
+    if (role === 'ram' && aDef !== undefined) continue;
 
     if (kitItem.item === 'bow' || kitItem.item === 'club' || kitItem.item === 'wand') {
       matIdx = woodMat;

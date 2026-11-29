@@ -218,6 +218,52 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return this.line(from, to, false);
   }
 
+  /**
+   * § Targeting, a breaker at work (T-839): the nearest hostile breaking a door or wall
+   * (`Hostile.breakingDoorId` set) that the soldier's launcher, with ammunition for it, reaches
+   * from where it stands, in range and line of fire (distance, then id), or 0.
+   */
+  breakerInShot(ctx: TickContext, id: EntityId, tileA: TileIndex, breakers: readonly EntityId[]): EntityId {
+    if (breakers.length === 0) return 0;
+    const entities = ctx.world.entities;
+    const launcher = weaponOf(entities, ctx.registry, id)?.weaponDef.launcher;
+    if (launcher?.ammo === undefined) return 0;
+    const carried = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13').carriedItems(id) : undefined;
+    if (findAmmoForShooter(entities, ctx.registry, id, launcher.ammo, carried) === 0) return 0;
+    const map = ctx.world.map;
+    const range = launcher.range ?? 12;
+    const a = map.unpack(tileA);
+    let best = 0;
+    let bestDist = Infinity;
+    for (const other of breakers) {
+      const p = entities.get(other, C.Position);
+      if (p === undefined) continue;
+      const dist = Math.max(Math.abs(a.x - p.x), Math.abs(a.y - p.y)) + Math.abs(a.z - p.z) * 2;
+      if (dist > range || dist > bestDist || (dist === bestDist && other > best)) continue;
+      if (!isCreatureHostile(entities, id, other, (e) => this.targets.targetOf(e))) continue;
+      if (!this.lineOfFire(tileA, map.index(p.x, p.y, p.z))) continue;
+      best = other;
+      bestDist = dist;
+    }
+    return best;
+  }
+
+  /** The breakers on the map, awake and not stealthed, by id (§ Targeting, T-839). */
+  private breakersAtWork(ctx: TickContext): EntityId[] {
+    const entities = ctx.world.entities;
+    const out: EntityId[] = [];
+    for (const id of entities.with(C.Hostile)) {
+      const h = entities.get(id, C.Hostile);
+      if (h === undefined || h.stealthed || !entities.alive(id)) continue;
+      // A breaker: one breaking a door or wall now, or one of a breaker role its party came with
+      // (the ram's crew while they carry it), on the way to its face too.
+      if (h.breakingDoorId === 0 && !(entities.get(h.partyId, C.Party)?.breakers ?? []).includes(h.role)) continue;
+      if (entities.get(id, C.Body)?.conscious === false || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
+      out.push(id);
+    }
+    return out.sort((x, y) => x - y);
+  }
+
   private line(from: TileIndex, to: TileIndex, throughGlass: boolean): boolean {
     if (this.world === null) return false;
     const bReader = this.initCtx?.readers.has('14')
@@ -413,6 +459,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     advanceProjectiles(ctx, this.rng);
 
     // Step squads: updates duty, order execution, perception scans, and positioning
+    const breakers = this.breakersAtWork(ctx);
     stepSquads(
       ctx,
       this.alertState,
@@ -420,6 +467,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       (from, to) => this.lineOfSight(from, to),
       this.patrolIndices,
       this.holdPosts,
+      (m, tile) => this.breakerInShot(ctx, m, tile, breakers),
     );
 
     // Step barracks & archery range training
