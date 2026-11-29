@@ -186,6 +186,8 @@ function burn(i: number, salve: boolean): Row {
   w.step(1);
   const burns = w.game.world.entities.get(patient, C.Body)?.parts.flatMap((p) => p.wounds).filter((x) => x.type === 'burn') ?? [];
   const serious = burns.filter((x) => x.severity !== 'light').length;
+  // A scorch that does not bleed: no bandage covers it, so only its dressing and the cleaning stand between it and infection.
+  for (const x of burns) x.bleed = 0;
   w.step(12 * TICKS_PER_DAY);
   const infected = w.events('InfectionStarted').some((e) => e['id'] === patient);
   const salved = burns.some((x) => x.salved === true);

@@ -62,7 +62,7 @@ Generated at load from the minerals and metals tables:
 - `melt_<class>`: a marked metal item → `floor(stackCount × itemBarValue × MELT_RETURN_PERCENT / 100)` bars of its metal, fuel, no quality.
 - `forge_<weapon|armor|tool>`: bars → the item; bar counts per item type; material from input; quality.
 
-Authored beside them at the smelter: `make_steel_shell`, 1 iron bar + 3 `shell_piece` of any shell material (`chitin` included) + 1 fuel → 1 steel, and `make_steel_bone_ash`, 1 iron bar + 1 `bone_ash` + 1 fuel → 1 steel, both fuel and no quality as the alloy: shells and bone ash from the kiln stand in for the flux stone. At the kitchen, `crush_halite` crushes 1 `ore` of halite (rock salt) into 5 `salt`, and `make_soap` boils 1 tallow and 1 `potash` into 2 `soap` (a hospital supply, 17 § Patients and hospitals).
+Authored beside them at the smelter: `make_steel_shell`, 1 iron bar + 3 `shell_piece` of any shell material (`chitin` included) + 1 fuel → 1 steel, and `make_steel_bone_ash`, 1 iron bar + 1 `bone_ash` + 1 fuel → 1 steel, both fuel and no quality as the alloy: shells and bone ash from the kiln stand in for the flux stone. At the kitchen, `crush_halite` crushes 1 `ore` of halite (rock salt) into 5 `salt`, and `make_soap` boils 1 tallow and 1 `potash` into 2 `soap` (a hospital supply, 17 § Patients and hospitals). At the laboratory, `make_salve` grinds 1 `ore` of brimstone and 1 tallow into 2 brimstone `salve` (17 § Infection).
 
 Melting takes the whole marked stack. Its bar cost comes from the weapon or armor row, else the matching metal recipe's bar inputs divided by its output units, else one bar. Explicit work orders run first; `autoMeltMarked` starts only when none starts and the smelter is idle.
 
@@ -156,7 +156,7 @@ A recipe that stands in for a regular one when its input is missing (shells for 
 ### Smoke, salt and the smokehouse
 
 - Workshop `smokehouse`: 3 `stone_block`, masonry, skill `cooking`, fuel. `smoke_meat`: 5 raw meat (one material) and a fuel → 5 `cured_meat` of that material; `smoke_fish` the same for raw fish → `cured_fish`. On the completion of either, every fortress dwarf within `SMOKE_RADIUS` (Chebyshev, same level) of the smokehouse's centre who is not its worker gets `smelled_smokehouse` ("Smells of smoked {meat}. Hungry now.", `{meat}` the species of the meat: the thought's `detail`) from 15, and `SMOKEHOUSE_HUNGER` hunger from 10.
-- Kitchen: `salt_meat` (5 raw meat of one material + 1 salt → 5 cured meat, no fuel) and `salt_fish` (the same for fish), beside `crush_halite`. Cured meat and fish never rot and are worth twice the raw (13 § Curing); they are ingredients.
+- Kitchen: `salt_meat` (5 raw meat of one material + 1 salt → 5 cured meat, no fuel) and `salt_fish` (the same for fish), beside `crush_halite`; `cure_meat_nitre` and `cure_fish_nitre` are the same with a nitre (a nitre bed's, 14) in place of the salt, for a fortress with no salt. Cured meat and fish never rot and are worth twice the raw (13 § Curing); they are ingredients.
 - `salt` carries the tag `seasoning`, so a meal with it records it in `Item.seasoned` (§ Operation). `workshops.mealName` puts "salted" before the name of a salted meal ("salted boar stew"), and 15 gives `ate_salted_meal` on a `MealEaten` seasoned with salt, beside the meal's own thought: a salted meal is worth a thought a tier up, an easy meal's +2 becoming +3.
 
 ### Feasts
