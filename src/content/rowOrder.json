@@ -1846,5 +1846,89 @@
   {
     "table": "hints",
     "id": "hint_quality"
+  },
+  {
+    "table": "whims",
+    "id": "whim_statue_hall"
+  },
+  {
+    "table": "whims",
+    "id": "whim_hall_tier"
+  },
+  {
+    "table": "whims",
+    "id": "whim_engraved_room"
+  },
+  {
+    "table": "whims",
+    "id": "whim_fine_furniture"
+  },
+  {
+    "table": "whims",
+    "id": "whim_superior"
+  },
+  {
+    "table": "palette",
+    "id": "brimstone_yellow"
+  },
+  {
+    "table": "materials",
+    "id": "nitre"
+  },
+  {
+    "table": "materials",
+    "id": "blasting_powder"
+  },
+  {
+    "table": "materials",
+    "id": "brimstone"
+  },
+  {
+    "table": "minerals",
+    "id": "brimstone"
+  },
+  {
+    "table": "items",
+    "id": "nitre"
+  },
+  {
+    "table": "items",
+    "id": "powder"
+  },
+  {
+    "table": "items",
+    "id": "powder_keg"
+  },
+  {
+    "table": "jobTypes",
+    "id": "pack_charge"
+  },
+  {
+    "table": "buildings",
+    "id": "nitre_bed"
+  },
+  {
+    "table": "recipes",
+    "id": "grind_powder"
+  },
+  {
+    "table": "recipes",
+    "id": "fill_powder_keg"
+  },
+  {
+    "table": "drying",
+    "id": "ripen_nitre"
+  },
+  {
+    "table": "thoughts",
+    "id": "heard_a_blast"
+  },
+  {
+    "table": "thoughts",
+    "id": "blast_beside_me"
+  },
+  {
+    "table": "thoughts",
+    "id": "lit_the_fuse"
   }
 ]

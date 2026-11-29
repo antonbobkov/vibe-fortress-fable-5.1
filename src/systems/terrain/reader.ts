@@ -62,6 +62,12 @@ export interface TerrainReader {
   inspect(i: TileIndex): TileInspection;
   /** Where a designated tile's work stands (23 § Animation's blink), or null with no designation. */
   designationWork(i: TileIndex): DesignationWork | null;
+  /** `03` § Blasting: the kegs of a tile's `blast` designation (1 when it names none), 0 without one. */
+  blastKegsAt(i: TileIndex): number;
+  /** `03` § Blasting: the charges packed and waiting for their blast (copies, in the order they were packed). */
+  charges(): { readonly tile: TileIndex; readonly kegs: number; readonly byId: EntityId; readonly litAt: number }[];
+  /** `03` § Blasting: the key of the charge whose fuse zone holds the tile (its tile + 1), or 0. */
+  fuseZoneAt(i: TileIndex): number;
 }
 
 /** `queued`: its job is open or not made yet; `assigned`: a worker holds it; `blocked`: its job is blocked, or ice waits to refreeze. */
@@ -112,6 +118,9 @@ export function makeReader(
     forbiddenTiles: () => core.forbidden.slice(),
     intendedDrops: () => core.drops.slice(),
     designationWork: (i) => workOf(i),
+    blastKegsAt: (i) => (map.designationAt(i) === Designation.Blast ? (core.blastKegs.get(i) ?? 1) : 0),
+    charges: () => core.charges.map((c) => ({ tile: c.tile, kegs: c.kegs, byId: c.byId, litAt: c.litAt })),
+    fuseZoneAt: (i) => core.closedZoneAt(i),
     inspect: (i) => {
       const discovered = map.hasFlag(i, TileFlag.Discovered);
       const kind = map.kindAt(i);

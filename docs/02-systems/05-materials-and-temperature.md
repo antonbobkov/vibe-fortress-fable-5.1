@@ -77,7 +77,7 @@ Fire is a hazard of magma, lightning and carelessness, and since Making Do a too
 
 ### Fire on purpose
 
-- `TileIgnited { tile, dwarfId }` (03's `ignite` job) queues the tile for ignition at the next materials tick, as a `LightningStrike` does, and it burns by every rule of § Fire: spread, rain, ash, dwarves stepping off burning ground. A tile that stopped being burnable before the tick does not ignite.
+- `TileIgnited { tile, dwarfId }` (03's `ignite` job, or a blast's burnable ground with `dwarfId` 0, 03 § Blasting) queues the tile for ignition at the next materials tick, as a `LightningStrike` does, and it burns by every rule of § Fire: spread, rain, ash, dwarves stepping off burning ground. A tile that stopped being burnable before the tick does not ignite.
 - The announcement is the ordinary `FireStarted` alert.
 
 ### Ice constructions

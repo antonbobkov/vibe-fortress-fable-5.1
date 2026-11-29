@@ -1037,6 +1037,23 @@ export function designateSmoothTiles(w: TestWorld, tiles: readonly number[], pri
   }
 }
 
+/** The tiles and the walls around them (the eight neighbours), as a room's border counts them. */
+export function withBorderWalls(w: TestWorld, tiles: readonly number[]): number[] {
+  const borders = new Set(tiles);
+  for (const t of tiles) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+    const n = w.map.offset(t, dx, dy, 0);
+    if (n >= 0 && w.map.kindAt(n) === TileKind.Wall) borders.add(n);
+  }
+  return [...borders];
+}
+
+/** Designates for engraving the smoothed, unengraved tiles of `tiles` and the walls around them that have no designation. */
+export function designateEngraveTiles(w: TestWorld, tiles: readonly number[], priority: number = ROUTINE): void {
+  const terrain = w.readers.of<TerrainReader>('03');
+  const engrave = withBorderWalls(w, tiles).filter((t) => w.map.hasFlag(t, TileFlag.Smoothed) && !w.map.hasFlag(t, TileFlag.Engraved) && !terrain.designationAt(t));
+  if (engrave.length) command(w, { type: 'Designate', kind: 'engrave', tiles: engrave, priority });
+}
+
 /**
  * T-488: a hearth, table or chair of the halls that is gone (a miserable dwarf breaks the nearest
  * poor chair or table, 15 � Sulks) is placed again where it stood, as a player replaces it; the

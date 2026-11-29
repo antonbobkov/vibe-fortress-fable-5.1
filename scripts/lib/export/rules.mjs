@@ -419,6 +419,7 @@ function recipeInputs(cell) {
 
     const distinct = /distinct/.test(note) ? true : undefined;
     const sameMaterial = /same material/.test(note) ? true : undefined;
+    const empty = /\bempty\b/.test(note) ? true : undefined;
     let materialProperty;
     if (/brewable species/.test(note)) materialProperty = 'brewable';
     else if (/magma-safe metal/.test(note)) materialProperty = 'magma_safe';
@@ -433,7 +434,7 @@ function recipeInputs(cell) {
     else if (materialProperty === undefined) {
       const materialIds = Array.from(note.matchAll(/`?\b([a-z][a-z_]{2,})\b`?/g)).map((x) => x[1]);
       const filtered = materialIds.filter(
-        (x) => !['distinct', 'stacks', 'species', 'brewable', 'metal', 'safe', 'magma', 'or', 'same', 'material'].includes(x),
+        (x) => !['distinct', 'stacks', 'species', 'brewable', 'metal', 'safe', 'magma', 'or', 'same', 'material', 'empty'].includes(x),
       );
       if (filtered.length === 1) {
         material = filtered[0];
@@ -450,6 +451,7 @@ function recipeInputs(cell) {
         materials,
         materialProperty,
         sameMaterial,
+        empty,
         distinct,
       }),
     );

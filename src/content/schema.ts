@@ -556,6 +556,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
     value: int,
     color: colorRef,
     deepsilver: opt(bool),
+    // minerals-and-metals.md § Ores: placed in any rock within this many tiles of magma (brimstone).
+    nearMagma: opt(int),
   }),
 
   gems: rows({
@@ -909,6 +911,8 @@ export const SCHEMAS: Record<string, TableSchema> = {
         materials: opt(arr(materialRef)),
         materialProperty: opt(enumOf(['magma_safe', 'brewable', 'ale_or_wine'])),
         sameMaterial: opt(bool),
+        // workshops-and-recipes.md § Recipe columns: "(empty)" takes a container that holds nothing.
+        empty: opt(bool),
         flagged: opt(enumOf(['melt'])),
         distinct: opt(bool),
       }),
@@ -942,11 +946,14 @@ export const SCHEMAS: Record<string, TableSchema> = {
   drying: rows({
     id: nonEmptyStr,
     input: itemRef,
+    alsoInput: opt(arr(itemRef)),
     material: opt(materialRef),
     count: int,
     with: opt(obj({ item: itemRef, count: int })),
-    output: obj({ item: itemRef, count: int }),
+    output: obj({ item: itemRef, count: int, material: opt(materialRef) }),
     days: int,
+    holder: opt(nonEmptyStr),
+    roof: opt(bool),
   }),
 
   draughts: rows({
@@ -1054,8 +1061,9 @@ export const SCHEMAS: Record<string, TableSchema> = {
   // personality-and-thoughts.md § Whims: what the Thane may wish for in a season (10 § The Thane's whim).
   whims: rows({
     id: nonEmptyStr,
-    kind: enumOf(['stock', 'room']),
-    item: ref('items', { allowWords: ['any'] }),
+    kind: enumOf(['stock', 'room', 'tier', 'engraved']),
+    item: opt(ref('items', { allowWords: ['any'] })),
+    also: opt(ref('items')),
     material: opt(materialRef),
     quality: opt(int),
     bedding: opt(enumOf(['feather'])),

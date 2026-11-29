@@ -31,6 +31,8 @@ export interface RecipeRow {
     readonly materials?: readonly string[];
     readonly materialProperty?: 'magma_safe' | 'brewable' | 'ale_or_wine';
     readonly sameMaterial?: boolean;
+    /** "(empty)": a container that holds nothing (a powder keg's barrel). */
+    readonly empty?: boolean;
     readonly flagged?: 'melt';
     readonly distinct?: boolean;
   }[];
@@ -82,6 +84,11 @@ export function recipeInputFilter(registry: Registry, input: RecipeRow['inputs']
     filter.requiredFlags = ItemFlag.Melt;
   }
 
+  // § Recipe columns: "(empty)" takes a container of the input's own class that holds nothing.
+  if (input.empty === true && filter.type !== undefined) {
+    const cls = (items.byIndex(filter.type) as { containerClass?: string } | undefined)?.containerClass;
+    if (cls !== undefined) filter.emptyContainer = cls;
+  }
   if (input.materials !== undefined) {
     filter.materialIds = input.materials.filter((id) => materials.has(id)).map((id) => materials.index(id));
   }

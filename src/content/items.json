@@ -1720,6 +1720,21 @@
     "quality": false
   },
   {
+    "id": "nitre",
+    "name": "nitre",
+    "plural": "nitre",
+    "category": "farm/nitre",
+    "mult": 1000,
+    "stack": 10,
+    "container": "bag",
+    "rotDays": 0,
+    "weight": "light",
+    "materials": "any",
+    "glyph": ":",
+    "fg": "salt_white",
+    "quality": false
+  },
+  {
     "id": "ore",
     "name": "ore",
     "category": "ore",
@@ -1849,6 +1864,35 @@
     "materials": "any",
     "glyph": ":",
     "fg": "ash_gray",
+    "quality": false
+  },
+  {
+    "id": "powder",
+    "name": "blasting powder",
+    "plural": "blasting powder",
+    "category": "powder/blasting",
+    "mult": 1000,
+    "stack": 10,
+    "container": "bag",
+    "rotDays": 0,
+    "weight": "light",
+    "materials": "any",
+    "glyph": ":",
+    "fg": "charcoal_gray",
+    "quality": false
+  },
+  {
+    "id": "powder_keg",
+    "name": "powder keg",
+    "category": "powder/keg",
+    "mult": 6000,
+    "stack": 1,
+    "container": "none",
+    "rotDays": 0,
+    "weight": "medium",
+    "materials": "any",
+    "glyph": "δ",
+    "fg": "charcoal_gray",
     "quality": false
   },
   {

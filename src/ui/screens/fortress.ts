@@ -26,6 +26,8 @@ import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
 import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, type KeyContext, type Keymap } from '../keymap';
+import { cubeSize } from '@systems/terrain/blast';
+import { BLAST_KNOCK_RADIUS } from '@systems/terrain/constants';
 import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
@@ -780,6 +782,7 @@ export class FortressScreen implements Screen {
     this.drawRoomBorder(surface, layout.map);
     this.drawDepotGaps(surface, layout.map);
     this.drawGhost(surface, layout.map);
+    this.drawBlastPreview(surface, layout.map);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings);
     // A pinned danger line is dismissed by a click on it, as by the first key.
@@ -873,6 +876,36 @@ export class FortressScreen implements Screen {
       if (surface.isMapCursor(map.col + col, map.row + row)) continue;
       const ok = this.zones.tileOk(this.ctx, type, i, this.zones.resizing ? this.zones.selected : 0);
       surface.put(map.col + col, map.row + row, surface.glyphs.index(ok ? '▒' : 'x'), t.black, ok ? t.good : t.bad);
+    }
+  }
+
+  /**
+   * 03 § Blasting: the blast tool shows the cube its kegs clear (▒ on the ghost's red) and the ring
+   * of its fuse zone (∙) on the current level, under the pointer before the click.
+   */
+  private drawBlastPreview(surface: Surface, map: Rect): void {
+    if (this.tool.kind !== 'blast' || this.tool.anchor !== null) return;
+    const p = this.aimPoint();
+    if (p === null) return;
+    const m = this.host.readers.map;
+    const { width, height } = cubeSize(this.tool.kegs);
+    if (this.ui.z < p.z - BLAST_KNOCK_RADIUS || this.ui.z > p.z + height - 1 + BLAST_KNOCK_RADIUS) return;
+    const inCube = this.ui.z >= p.z && this.ui.z <= p.z + height - 1;
+    const half = (width - 1) >> 1;
+    const reach = half + BLAST_KNOCK_RADIUS;
+    const t = surface.theme;
+    for (let dy = -reach; dy <= reach; dy += 1) {
+      for (let dx = -reach; dx <= reach; dx += 1) {
+        const x = p.x + dx;
+        const y = p.y + dy;
+        if (!m.inBounds(x, y, this.ui.z)) continue;
+        const col = x - this.ui.camX;
+        const r = y - this.ui.camY;
+        if (col < 0 || r < 0 || col >= map.cols || r >= map.rows) continue;
+        if (surface.isMapCursor(map.col + col, map.row + r)) continue;
+        const cube = inCube && Math.abs(dx) <= half && Math.abs(dy) <= half;
+        surface.put(map.col + col, map.row + r, surface.glyphs.index(cube ? '▒' : '∙'), cube ? t.black : t.ghostBad, cube ? t.ghostBad : t.black);
+      }
     }
   }
 

@@ -141,6 +141,7 @@ export const DESIGNATION_TINTS: Readonly<Partial<Record<Designation, string>>> =
   [Designation.Harvest]: 'des_gather',
   [Designation.HarvestIce]: 'des_dig',
   [Designation.Ignite]: 'des_remove',
+  [Designation.Blast]: 'des_remove',
 });
 
 interface SpeciesRow {

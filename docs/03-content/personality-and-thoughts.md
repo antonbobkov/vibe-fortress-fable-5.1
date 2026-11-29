@@ -175,6 +175,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `deep_stirred_dread` | "Something below has noticed us." | −4 | 48 | halflife | 1 | fear | `DeepStirred` (everyone) |
 | `summon_turned` | "Something came through that was not called." | −4 | 48 | halflife | 1 | fear | `SummonTurned` (everyone) |
 | `put_to_flight` | "Fear took my legs, and I ran." | −2 | 12 | halflife | 1 | fear | `PutToFlight` |
+| `heard_a_blast` | "Heard a great blast. The whole hall shook." | −1 | 12 | halflife | 1 | fear | `Blasted` farther than `BLAST_NEAR_RADIUS` (everyone) |
+| `blast_beside_me` | "A blast went off right beside me. My ears are still ringing." | −4 | 24 | halflife | 1 | fear | `Blasted` within `BLAST_NEAR_RADIUS` |
 | `argued` | "Had an argument." | −5 | 48 | halflife | 1 | social | sulk argument, both |
 
 ### Pride and relief
@@ -197,6 +199,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `eased` | "The draught quieted me." | +8 | 72 | linear | 1 | none | `DraughtDrunk` of a calming draught; half, +4, for one within 7 days of the last |
 | `dosed_again` | "Another draught. I am tired of draughts." | −4 | 72 | halflife | 1 | none | `DraughtDrunk` of a calming draught within 7 days of the last |
 | `saw_the_star` | "Stood where the star fell." | +3 | 168 | linear | 1 | pride | `CraterEntered` the dwarf |
+| `lit_the_fuse` | "Lit the fuse and walked away. Did not look back." | +3 | 48 | linear | 1 | pride | `Blasted` of a packed charge, its miner |
 | `stood_in_the_ribs` | "Stood inside the ribs of something enormous." | +2 | 72 | linear | 1 | pride | `RibsEntered` the dwarf |
 
 ## Announcement flags
@@ -209,7 +212,7 @@ A dwarf with every need met, no bedroom (−2), unclothed (−3) and three death
 
 ## Whims
 
-What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § The Thane's whim). `kind` `stock`: at least `count` units of the item type, of the material when one is named, of the quality when one is named, in stock at the season's end; `room`: `count` built buildings of the type, of the material when one is named, inside a zone of the zone type (the Thane's own when it says so; a featherbed is a bed made up with feather bedding and a feather pillow, 14 § Beds). `text` fills `{whim}` in the whim's announcements. A row is possible when its item type is in the content and the fortress has one such item in stock, or a built workshop with a recipe that makes that type (of the named material, when the recipe fixes its output's material) from inputs at hand: in stock, or made one step away from what is in stock; `any` item is possible with any built workshop that makes quality goods from inputs at hand. A row of a quality also takes a dwarf skilled enough to roll it, and the featherbed a bedding and a pillow of feathers at hand ([10](../02-systems/10-dwarves.md) § The Thane's whim).
+What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § The Thane's whim). `kind` `stock`: at least `count` units of the item type, of the material when one is named, of the quality or better when one is named, in stock at the season's end; `room`: `count` built buildings of the type (and of the second type, when the row names two), of the material when one is named, whose item is of the quality or better when one is named, inside a zone of the zone type (the Thane's own when it says so; a featherbed is a bed made up with feather bedding and a feather pillow, 14 § Beds); `tier`: the zone (the hearth hall) one room tier above its tier at the draw; `engraved`: every smoothed tile of the Thane's own zone (its floors and the walls on its border) engraved. `text` fills `{whim}` in the whim's announcements. A row is possible when its item type is in the content and the fortress has one such item in stock, or a built workshop with a recipe that makes that type (of the named material, when the recipe fixes its output's material) from inputs at hand: in stock, or made one step away from what is in stock; `any` item is possible with any built workshop that makes quality goods from inputs at hand. A row of a quality also takes a dwarf skilled enough to roll it, and the featherbed a bedding and a pillow of feathers at hand. A `tier` row is possible while the hearth is built and its hall is below royal; an `engraved` row while the Thane owns a bedroom with a smoothed tile not yet engraved ([10](../02-systems/10-dwarves.md) § The Thane's whim).
 
 | id | kind | what | count | text |
 |---|---|---|---|---|
@@ -221,3 +224,8 @@ What the Thane may wish for in a season ([10](../02-systems/10-dwarves.md) § Th
 | `whim_spirits` | stock | `drink` of `deepfire` | 10 | "something strong" |
 | `whim_masterwork` | stock | any item of masterwork quality | 1 | "a masterwork, any masterwork" |
 | `whim_featherbed` | room | `bed` made up with feathers in the Thane's `bedroom` | 1 | "a featherbed" |
+| `whim_statue_hall` | room | `statue` in a `hearth_hall` | 1 | "a statue in the hall" |
+| `whim_hall_tier` | tier | the `hearth_hall` one tier above its tier at the draw | 1 | "a grander hearth hall" |
+| `whim_engraved_room` | engraved | every smoothed tile of the Thane's `bedroom` engraved | 1 | "an engraved bedroom" |
+| `whim_fine_furniture` | room | `table` and `chair` of fine quality in a `dining_hall` | 1 | "a fine table and chair in the dining hall" |
+| `whim_superior` | stock | any item of superior quality | 1 | "something superior, of anyone's make" |

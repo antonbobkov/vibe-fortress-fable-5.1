@@ -234,6 +234,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'traffic (again: the next traffic mode)': 'traffic',
   'harvest ice': 'harvest_ice',
   'ignite (set a fire)': 'ignite',
+  'blast (again: one more keg, up to four)': 'blast',
   "give the tool's priority to the last batch": 'reprioritize',
   "give the tool's priority to the last box drawn": 'reprioritize',
   constructions: 'construction',

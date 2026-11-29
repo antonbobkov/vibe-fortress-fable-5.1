@@ -29,6 +29,8 @@ export interface MaterialFacts {
   burnable?(material: number): boolean;
   /** A plant species whose `plants` row is tagged `fireproof` (the salt crust). Absent: none. */
   fireproof?(material: number): boolean;
+  /** `03` § Blasting: a material a blast leaves standing (deepsilver). Absent: none. */
+  holdsBlast?(material: number): boolean;
 }
 
 /** An item a transition owes the world: `type` and `material` are content ids. */
@@ -69,6 +71,7 @@ export const TERRAIN_DESIGNATIONS: readonly Designation[] = [
   Designation.Gather,
   Designation.HarvestIce,
   Designation.Ignite,
+  Designation.Blast,
 ];
 
 /** The names the UI and scenarios use for designation kinds (`data-model.md` § Designations). */
@@ -87,6 +90,7 @@ export const DESIGNATION_NAMES: Readonly<Record<string, Designation>> = Object.f
   harvest: Designation.Harvest,
   harvest_ice: Designation.HarvestIce,
   ignite: Designation.Ignite,
+  blast: Designation.Blast,
 });
 
 /** The kinds a `remove` or the support rule treats as constructions (`03` § Support and collapse). */
@@ -253,6 +257,10 @@ export function precondition(map: Map3D, i: TileIndex, kind: Designation, facts:
     case Designation.Ignite:
       // `03` § Setting a fire: a tile 05 calls burnable, not wet, not under snow, not already burning.
       return burnableTile(map, i, facts) && !map.hasFlag(i, TileFlag.Wet) && !map.hasFlag(i, TileFlag.Snow) && !map.hasFlag(i, TileFlag.Burning);
+    case Designation.Blast:
+      // `03` § Blasting: a charge is packed into any tile but open air, above the map's bottom level,
+      // and not into deepsilver, which a blast does not move.
+      return k !== TileKind.Open && map.zOf(i) > 0 && facts.holdsBlast?.(map.materialAt(i)) !== true;
     case Designation.None:
     case Designation.Harvest:
       return false;
@@ -442,7 +450,9 @@ export function transition(
     case Designation.Harvest:
     case Designation.HarvestIce:
     case Designation.Ignite:
-      // `harvest_ice` and `ignite` change no tile here: 03's producer drops the block or emits `TileIgnited`.
+    case Designation.Blast:
+      // `harvest_ice`, `ignite` and `blast` change no tile here: 03's producer drops the block, emits
+      // `TileIgnited`, or lays the charge whose fuse sets off the blast (`./blast`).
       break;
     default:
       break;

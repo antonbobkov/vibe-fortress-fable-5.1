@@ -272,6 +272,23 @@
     "announce": false
   },
   {
+    "id": "blast_beside_me",
+    "name": "blast beside me",
+    "text": "A blast went off right beside me. My ears are still ringing.",
+    "value": {
+      "formula": "−4"
+    },
+    "hours": 24,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "Blasted",
+      "target": "within BLAST_NEAR_RADIUS"
+    },
+    "announce": false
+  },
+  {
     "id": "bored",
     "name": "bored",
     "text": "Nothing lifts my spirits.",
@@ -758,6 +775,23 @@
     "announce": false
   },
   {
+    "id": "heard_a_blast",
+    "name": "heard a blast",
+    "text": "Heard a great blast. The whole hall shook.",
+    "value": {
+      "formula": "−1"
+    },
+    "hours": 12,
+    "decay": "halflife",
+    "cap": 1,
+    "group": "fear",
+    "trigger": {
+      "event": "Blasted",
+      "target": "farther than BLAST_NEAR_RADIUS (everyone)"
+    },
+    "announce": false
+  },
+  {
     "id": "hearth_lit",
     "name": "hearth lit",
     "text": "The hearth is lit. This is home now.",
@@ -924,6 +958,21 @@
       "target": "self"
     },
     "announce": true
+  },
+  {
+    "id": "lit_the_fuse",
+    "name": "lit the fuse",
+    "text": "Lit the fuse and walked away. Did not look back.",
+    "value": 3,
+    "hours": 48,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "Blasted",
+      "target": "of a packed charge, its miner"
+    },
+    "announce": false
   },
   {
     "id": "lonely",

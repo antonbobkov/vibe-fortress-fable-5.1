@@ -301,6 +301,11 @@
   },
   {
     "context": "designate_panel",
+    "key": "[S-k]",
+    "action": "blast (again: one more keg, up to four)"
+  },
+  {
+    "context": "designate_panel",
     "key": "[f]",
     "action": "traffic (again: the next traffic mode)"
   },

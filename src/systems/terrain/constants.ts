@@ -155,3 +155,51 @@ export const ICE_RECUT_DAYS = 3;
 export const ICE_HARVEST_TICKS = 80;
 /** `03` § Setting a fire: the work of lighting a tile with a firebrand (*unmeasured*). */
 export const IGNITE_TICKS = 30;
+
+/** `03` § Blasting: a miner's work packing one keg into a charge, at skill 0: half a day. */
+export const BLAST_PACK_TICKS = 600;
+/** `03` § Blasting: the packing of a great charge (`BLAST_GREAT_KEGS` kegs or more): a day. */
+export const BLAST_GREAT_PACK_TICKS = 1200;
+/** `03` § Blasting: the fuse, an hour from its lighting to the blast. */
+export const FUSE_TICKS = 50;
+/** `03` § Blasting: one keg clears a cube `BLAST_ONE_WIDTH` square and `BLAST_ONE_HEIGHT` high. */
+export const BLAST_ONE_WIDTH = 3;
+export const BLAST_ONE_HEIGHT = 3;
+/** `03` § Blasting: a great charge, from this many kegs. */
+export const BLAST_GREAT_KEGS = 2;
+export const BLAST_GREAT_WIDTH = 5;
+export const BLAST_GREAT_HEIGHT = 3;
+/** `03` § Blasting: the cap, from this many kegs; a charge holds no more. */
+export const BLAST_CAP_KEGS = 4;
+export const BLAST_CAP_WIDTH = 7;
+export const BLAST_CAP_HEIGHT = 5;
+/** `03` § Blasting: a creature within this many tiles of the cube is knocked down; the fuse zone is the cube and this ring. */
+export const BLAST_KNOCK_RADIUS = 2;
+/** `03` § Blasting: the blunt wound a blast gives every part of a creature inside, in percent of the part's hit points. */
+export const BLAST_WOUND_PERCENT = 70;
+/** `03` § Blasting, the misfire: the wound to every part of a creature in a misfire's slab, less than a charge's (a part-packed keg). */
+export const MISFIRE_WOUND_PERCENT = 35;
+/** `03` § Blasting: the light wound of a creature knocked down, in percent of one part's hit points. */
+export const BLAST_KNOCK_PERCENT = 15;
+/** `03` § Blasting: how long a creature knocked down stays down. */
+export const BLAST_KNOCK_TICKS = 50;
+/** `03` § Blasting: a dwarf within this many tiles of a blast thinks `blast_beside_me`; one farther, `heard_a_blast`. */
+export const BLAST_NEAR_RADIUS = 12;
+/** `03` § Blasting: sleeping cavern creatures within this many tiles of a blast wake. */
+export const BLAST_WAKE_RADIUS = 30;
+/** `03` § Blasting, the yield: a blasted stone tile drops a stone this often, half of `MINING_STONE_DROP_PERMILLE`. */
+export const BLAST_STONE_DROP_PERMILLE = 150;
+/** `03` § Blasting, the yield: a blasted soil tile tagged `soil_drop` drops a load this often, half of `SOIL_DROP_PERMILLE`. */
+export const BLAST_SOIL_DROP_PERMILLE = 250;
+/** `03` § Blasting, the yield: a blasted gem shatters this often. */
+export const BLAST_GEM_SHATTER_PERMILLE = 500;
+/** `03` § Blasting, the misfire: 1 in 8 at mining skill 0. */
+export const MISFIRE_PERMILLE_UNSKILLED = 125;
+/** `03` § Blasting, the misfire: 1 in 40 at mining skill `MISFIRE_SKILL_CAP` and above. */
+export const MISFIRE_PERMILLE_SKILLED = 25;
+export const MISFIRE_SKILL_CAP = 10;
+/** `03` § Blasting, the misfire: it comes between these points of the packing (per mille). */
+export const MISFIRE_EARLIEST_PERMILLE = 200;
+export const MISFIRE_LATEST_PERMILLE = 800;
+/** `03` § Blasting, the misfire: from this point of the packing it clears a 3×3×1 slab, before it the face tile. */
+export const MISFIRE_SLAB_PERMILLE = 500;

@@ -235,20 +235,31 @@ What each draught does when drunk ([25](../02-systems/25-runecraft.md) § Draugh
 | `dung` | dung | farm/dung | 1 | 10 | bag | 0 | light | `%` | `dung_brown` | `fertilizer` |
 | `compost` | compost | farm/compost | 1 | 10 | bag | 0 | light | `%` | `loam_brown` | `fertilizer` |
 | `guano` | guano | farm/guano | 1 | 10 | bag | 0 | light | `:` | `dung_brown` | `fertilizer` |
+| `nitre` | nitre | farm/nitre | 1 | 10 | bag | 0 | light | `:` | `salt_white` | |
 
 Bone ash and potash are burned at the kiln: bone ash, of `bone`, from bone piles or a crushed fossil; potash, of `potash`, from a log. Bone ash stands in for the flux stone in steel (`make_steel_bone_ash`); potash doubles a glass batch. Dung, of `dung`, is dropped by pastured grazers ([08](../02-systems/08-animals-and-domestication.md) § Dung); three of it dry to a dung cake on a rack. Compost, of `compost`, is rotten food or dung turned on a compost heap ([13](../02-systems/13-items-and-storage.md) § The compost heap). Guano, of `guano`, falls from the bat roosts of caverns one and two ([08](../02-systems/08-animals-and-domestication.md) § Bat roosts); it is not composted. An item tagged `fertilizer` is what a fertilized farm plot plants with ([07](../02-systems/07-plants-and-farming.md) § Fertilizer).
 
+## Powder
+
+| id | name | category | mult | stack | container | rotDays | weight | glyph | fg | tags |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `powder` | blasting powder | powder/blasting | 1 | 10 | bag | 0 | light | `:` | `charcoal_gray` | |
+| `powder_keg` | powder keg | powder/keg | 6 | 1 | none | 0 | medium | `δ` | `charcoal_gray` | |
+
+Blasting powder, of `blasting_powder`, is ground at the laboratory from one nitre, one brimstone ore and one charcoal, three at a time; five of it and an empty barrel fill a powder keg, of the same material ([workshops-and-recipes.md](workshops-and-recipes.md) § Laboratory). A miner packs kegs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting). Nitre, of `nitre`, ripens in a nitre bed ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed).
+
 ## Drying
 
-What a drying rack turns its items into ([14](../02-systems/14-buildings-and-rooms.md) § The drying rack). `count` units are dried together; `with` is a second input held on the same rack and consumed with them. Days are under a roof; outdoors a clear day counts twice and a wet one not at all.
+What a drying rack, or a nitre bed, turns its items into ([14](../02-systems/14-buildings-and-rooms.md) § The drying rack, § The nitre bed). `count` units are dried together, of any of the input's item types; `with` is a second input held on the same building, `count` of it for each group, and consumed with them. `holder` is the building the row is worked on. Days are under a roof; outdoors a clear day counts twice and a wet one not at all, and a row marked `roof` gains no day outdoors. An output named `of` a material is of that material; any other takes its input's.
 
-| id | input | count | with | output | days |
-|---|---|---|---|---|---|
-| `dry_peat` | `soil_load` (peat) | 1 | — | 1 `peat_brick` | 7 |
-| `dry_dung` | `dung` | 3 | — | 1 `dung_cake` | 7 |
-| `dry_fish` | `raw_fish` | 1 | — | 1 `cured_fish` (its material) | 5 |
-| `dry_meat` | `raw_meat` | 1 | — | 1 `cured_meat` (its material) | 7 |
-| `salt_hide` | `raw_hide` | 1 | 1 `salt` | 1 `salted_hide` (its material) | 5 |
+| id | input | count | with | output | days | holder | roof |
+|---|---|---|---|---|---|---|---|
+| `dry_peat` | `soil_load` (peat) | 1 | — | 1 `peat_brick` | 7 | `drying_rack` | — |
+| `dry_dung` | `dung` | 3 | — | 1 `dung_cake` | 7 | `drying_rack` | — |
+| `dry_fish` | `raw_fish` | 1 | — | 1 `cured_fish` (its material) | 5 | `drying_rack` | — |
+| `dry_meat` | `raw_meat` | 1 | — | 1 `cured_meat` (its material) | 7 | `drying_rack` | — |
+| `salt_hide` | `raw_hide` | 1 | 1 `salt` | 1 `salted_hide` (its material) | 5 | `drying_rack` | — |
+| `ripen_nitre` | `dung` or `guano` | 4 | 1 `potash` | 3 `nitre` (of `nitre`) | 28 | `nitre_bed` | yes |
 
 ## Refuse
 
@@ -295,6 +306,8 @@ More than one of an item is named by its name with an `s`, and a name that alrea
 | `dung` | dung |
 | `compost` | compost |
 | `guano` | guano |
+| `nitre` | nitre |
+| `powder` | blasting powder |
 | `rotten` | rotten food |
 
 ## Wagon

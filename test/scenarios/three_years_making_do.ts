@@ -27,6 +27,8 @@
  * they are hauled to no barrel, and rot (T-588's probe: 23 set aside on day 143 of `three-years-p2-1`,
  * 5 left on day 157); the kitchen keeps them in stock instead. In the first year that is all: a batch
  * of spirits costs twenty drink and a bar of fuel, and fine meals feed as many per ingredient as easy ones.
+ * The builder's whims (a statue, a fine table and chair, an engraved bedroom, a grander hall) are
+ * answered in `three_years_builder_whims.ts` (T-816).
  */
 import { C, ItemFlag } from '@core/components';
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
@@ -36,6 +38,7 @@ import type { ItemsReader } from '@systems/items';
 import type { PlantsReader } from '@systems/plants';
 import type { TradeReader } from '@systems/trade/reader';
 import { command } from './script-commands';
+import { answerTheBuilder } from './three_years_builder_whims';
 import { BED_CLOTH_KEPT, BUILD, owned, placeEconomyBuilding, ROUTINE } from './three_years_economy';
 import { siteTiles, standingOrders, type FortressState, type StandingOrder } from './three_years_fortress';
 import type { TestWorld } from './test-world';
@@ -165,7 +168,7 @@ function moveLast(w: TestWorld, workshopId: number, to: number): void {
 }
 
 /** The fortress's own items of a type (and material) that nothing holds: not forbidden, reserved, owned, installed or carried. */
-function freeItems(w: TestWorld, typeId: string, materialId?: string): { id: number; count: number }[] {
+export function freeItems(w: TestWorld, typeId: string, materialId?: string): { id: number; count: number }[] {
   const ent = w.game.world.entities;
   const type = w.game.registry.table('items').index(typeId);
   const material = materialId === undefined ? -1 : w.game.registry.table('materials').index(materialId);
@@ -179,7 +182,7 @@ function freeItems(w: TestWorld, typeId: string, materialId?: string): { id: num
   return out.sort((a, b) => a.id - b.id);
 }
 
-function forbid(w: TestWorld, ids: readonly number[], on: boolean): void {
+export function forbid(w: TestWorld, ids: readonly number[], on: boolean): void {
   for (const itemId of ids) if (w.game.world.entities.alive(itemId)) command(w, { type: 'ForbidItem', itemId, on }, ['not_found']);
 }
 
@@ -259,6 +262,8 @@ function answerTheThane(w: TestWorld, state: FortressState): void {
       else phases.delete('fine meals first');
     }
   }
+  // T-816: the builder's whims: a statue, a fine table and chair, an engraved bedroom, a grander hall.
+  answerTheBuilder(w, state, w.readers.of<DwarvesReader>('10').whim()?.id ?? null);
 }
 
 export function checkMakingDo(w: TestWorld, state: FortressState, day: number): void {

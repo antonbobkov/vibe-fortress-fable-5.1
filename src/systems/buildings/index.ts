@@ -49,6 +49,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
   override readonly phase = 9;
   override readonly subscribes: readonly EventType[] = [
     'TilesChanged',
+    'Blasted',
     'AlertChanged',
     'DayPassed',
     'MagmaContact',
@@ -241,6 +242,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       rooms.markTiles(tiles);
     } else if (event.type === 'AlertChanged') {
       this.buildings.onAlertChanged();
+    } else if (event.type === 'Blasted') {
+      // 03 § Blasting: the blast takes the buildings on its tiles with it.
+      this.buildings.blasted(event['tiles'] as readonly TileIndex[]);
     } else if (event.type === 'MagmaContact') {
       // 14 § Events consumed: "`MagmaContact` (destroy non-magma-safe buildings)", at 14's next tick.
       this.buildings.magmaTouched(event['tile'] as TileIndex);

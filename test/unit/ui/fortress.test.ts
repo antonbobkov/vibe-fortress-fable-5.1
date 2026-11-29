@@ -275,6 +275,11 @@ describe('T-M1-14 announcements', () => {
       DeepsilverMined: 'danger',
       ConstructionCollapsed: 'alert',
       FossilFound: 'note',
+      // T-829: 03 § Registrations, blasting.
+      ChargePacked: 'note',
+      FuseLit: 'alert',
+      ChargeMisfired: 'alert',
+      Blasted: 'note',
       StockpileFull: 'note',
       MiasmaSpread: 'alert',
       HearthLit: 'note',

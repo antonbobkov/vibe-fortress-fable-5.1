@@ -18,7 +18,7 @@ import { fillWater, stageRivers } from './rivers';
 import { stageColumns } from './layers';
 import { stageSea } from './sea';
 import { stageCaverns, stageRoosts } from './caverns';
-import { stageMinerals } from './minerals';
+import { stageMinerals, stageNearMagmaMinerals } from './minerals';
 import { stageVolcano } from './volcano';
 import { stageConversions, stageRarePatches, stageVegetation } from './vegetation';
 import { stageBoulders, stageRamps, stageSnow } from './surface';
@@ -160,7 +160,11 @@ export function generateLocal(
       stageRoosts(g);
     },
     minerals: () => stageMinerals(g),
-    volcano: () => stageVolcano(g),
+    volcano: () => {
+      stageVolcano(g);
+      // 03 § Local map generation, stage 8b: the minerals beside magma (brimstone), each on its own stream.
+      stageNearMagmaMinerals(g);
+    },
     vegetation: () => {
       stageRamps(g);
       stageBoulders(g);
