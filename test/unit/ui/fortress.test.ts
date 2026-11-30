@@ -312,6 +312,8 @@ describe('T-M1-14 announcements', () => {
       WorkshopBlocked: 'alert',
       // T-657: 12 § Registrations (an order skipped as out of reach).
       WorkOrderSkipped: 'note',
+      // T-833: 12 § Registrations (a burst rune's stone spoiled under skill 3).
+      RecipeSpoiled: 'note',
       FishPoolDepleted: 'note',
       MoodTierChanged: 'note',
       SulkHappened: 'alert',
@@ -331,6 +333,8 @@ describe('T-M1-14 announcements', () => {
       TrapTriggered: 'note',
       CaravanArrived: 'alert',
       CaravanWaiting: 'alert',
+      // T-833: 20 § Registrations (a caravan a wagon short).
+      CaravanOilLost: 'note',
       CaravanAtDepot: 'note',
       CaravanDeparted: 'note',
         CaravanLost: 'alert',

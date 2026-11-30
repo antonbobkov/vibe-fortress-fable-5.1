@@ -8,7 +8,7 @@
  */
 
 import type { Registry } from '@core/registry';
-import { TREE_LOGS_MAX, TREE_LOGS_MIN } from './constants';
+import { OIL_KEGS, RUNE_STOP_MATERIALS, TREE_LOGS_MAX, TREE_LOGS_MIN } from './constants';
 import type { MaterialClass, MaterialFacts } from './rules/transitions';
 
 interface MaterialRow {
@@ -80,6 +80,10 @@ export class TerrainFacts implements MaterialFacts {
   private readonly plants: (PlantRow | undefined)[];
   /** `03` § Blasting, chains: the item types tagged `keg` (a powder keg), by type index. */
   private readonly kegs = new Set<number>();
+  /** `03` § Blasting, blasting oil: the keg types also tagged `oil`, which count `OIL_KEGS` each. */
+  private readonly oils = new Set<number>();
+  /** `03` § Blasting, the burst rune: the materials a rune's line clears and stops in (wardstone). */
+  private readonly lineStops: boolean[] = [];
   readonly materialIds: readonly string[];
 
   constructor(registry: Registry) {
@@ -109,6 +113,8 @@ export class TerrainFacts implements MaterialFacts {
       ids[m] = row.id;
     }
     this.materialIds = ids;
+    // `03` § Blasting, the burst rune: wardstone stops its line one tile in (absent before the vaults).
+    for (const id of RUNE_STOP_MATERIALS) if (materials.has(id)) this.lineStops[materials.index(id)] = true;
     // `03` § Blasting: "the pale metal holds": deepsilver ore, and the metal a deepsilver mineral yields (bars, constructions).
     for (let m = 1; m <= materials.size; m += 1) if (this.deepsilver[m] === true) this.holds[m] = true;
     for (let k = 1; k <= minerals.size; k += 1) {
@@ -121,7 +127,12 @@ export class TerrainFacts implements MaterialFacts {
     // indexed by material index here, not by the `plants` table's own index (T-M4-02).
     if (registry.hasTable('items')) {
       const items = registry.table<{ id: string; tags?: readonly string[] }>('items');
-      for (let t = 1; t <= items.size; t += 1) if (items.byIndex(t)?.tags?.includes('keg') === true) this.kegs.add(t);
+      for (let t = 1; t <= items.size; t += 1) {
+        const tags = items.byIndex(t)?.tags;
+        if (tags?.includes('keg') !== true) continue;
+        this.kegs.add(t);
+        if (tags.includes('oil')) this.oils.add(t);
+      }
     }
     this.plants = [];
     for (let p = 1; p <= plants.size; p += 1) {
@@ -155,6 +166,16 @@ export class TerrainFacts implements MaterialFacts {
   /** `03` § Blasting, chains: an item of this type is a powder keg (`items.md` tag `keg`), which joins a blast it lies in. */
   isKeg(itemType: number): boolean {
     return this.kegs.has(itemType);
+  }
+
+  /** `03` § Blasting: the kegs one item of this type counts in a blast: a keg 1, a cask of blasting oil `OIL_KEGS`, else 0. */
+  kegsOf(itemType: number): number {
+    return this.oils.has(itemType) ? OIL_KEGS : this.kegs.has(itemType) ? 1 : 0;
+  }
+
+  /** `03` § Blasting, the burst rune: a tile of this material ends a rune's line, cleared (wardstone). */
+  stopsLine(material: number): boolean {
+    return this.lineStops[material] === true;
   }
 
   /** `03` § Tile transitions: a dug tile of class `bone` drops a `fossil`, or a `tusk` when it is ivory (stage 9b). */

@@ -40,7 +40,7 @@ craft/     figurine  ring  amulet  mug  totem
 textile/   fiber  thread  cloth  wool  hide  leather  bone  shell  skull  horn  tusk  feather  straw  reed
 medical/   splint  bandage  brightleaf  glowcap  vial  draught  wyrmscale  ichor  venom  gland  soap  salve
 farm/      bone_ash  potash  dung  compost  guano  nitre
-powder/    blasting  keg  wet
+powder/    blasting  keg  wet  oil  rune
 refuse/    corpse  skeleton  rotten  part
 ```
 
@@ -192,6 +192,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - Burning tiles (05): burnable items destroyed after `ITEM_BURN_TICKS`.
 - Items in deep water are fine (nothing floats or sinks in version 1), except powder.
 - **Powder** (03 § Blasting, the hazards): each items tick, while any item tagged `powder` exists, every such stack, lying, in a container or carried, is looked at in id order. One that fire or heat reaches goes off: it is destroyed (`ignited`) and a keg blasts as a `cube` of its kegs centred on its tile, a bag of powder as a `face` blast on its tile (a misfire's small blast), `cause` `fire`, through `terrain.blast`, whose chain takes the kegs in its cube. One that water reaches instead spoils: it is destroyed (`wet`) and as many units of the item tagged `wet_powder` (a keg, `KEG_WET_POWDER` a keg) take its place, in its container or on its tile (a carried one's carrier's), with `PowderSpoiled { tile, itemType, count }`. A fortress with no powder looks at nothing.
+- **Blasting oil** (03 § Blasting, blasting oil): an item tagged `oil` is looked at with the powder. Fire and heat set it off as a keg of `OIL_KEGS` kegs a cask; water never spoils it. On `DamageDealt` with an amount (its `defenderId`), `Fell`, `CreatureStunned` or `CreatureUnconscious` (their `id`), every cask that creature carries, in its hands, in its own `Container` (a pack animal's load) or in a container it holds, is destroyed (`jolted`) and blasts as a `cube` of their kegs on the creature's tile, `cause` `jolt`, `byId` the carrier, through `terrain.blast`. A merchant's cask (`Merchant`, not yet bought) is passed over by both rules. A fortress with no oil looks at nothing. A burst rune carries no tag here: nothing happens to it.
 - A collapsing construction (03) drops items to the tile below.
 
 ## State
@@ -233,7 +234,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 
 ### Events consumed
 
-`CreatureDied` (release the creature's item ownership; drop a pack animal's load, § Containers in play; create corpse), `DayPassed` (judge the cellars and age what lies in the working ones), `HourPassed` (the compost heaps), `ZoneChanged` (stockpiles, hospitals and compost heaps), `MagmaContact`, `ItemMelted`, `FireStarted`/`FireSpread` (burn timers), `TilesChanged` (items on tiles that became open fall; hauls to a stockpile or dump tile nobody can stand on any more are cancelled, § Stockpiles), `BuildingCompleted`/`BuildingRemoved` (wealth; a building that blocks walkers on a stockpile tile cancels the hauls to it, § Stockpiles), `ThiefEscaped` (wealth), `AttackResolved` (a pot or a clay jug its defender carries breaks, § Containers in play), `TemperatureTick` (rot speed sampling for the head bucket), `SeasonChanged` and `IceMelted` (every rot speed read again).
+`CreatureDied` (release the creature's item ownership; drop a pack animal's load, § Containers in play; create corpse), `DayPassed` (judge the cellars and age what lies in the working ones), `HourPassed` (the compost heaps), `ZoneChanged` (stockpiles, hospitals and compost heaps), `MagmaContact`, `ItemMelted`, `FireStarted`/`FireSpread` (burn timers), `TilesChanged` (items on tiles that became open fall; hauls to a stockpile or dump tile nobody can stand on any more are cancelled, § Stockpiles), `BuildingCompleted`/`BuildingRemoved` (wealth; a building that blocks walkers on a stockpile tile cancels the hauls to it, § Stockpiles), `ThiefEscaped` (wealth), `AttackResolved` (a pot or a clay jug its defender carries breaks, § Containers in play), `TemperatureTick` (rot speed sampling for the head bucket), `SeasonChanged` and `IceMelted` (every rot speed read again), `DamageDealt`, `Fell`, `CreatureStunned` and `CreatureUnconscious` (a jolt sets off the blasting oil its creature carries, § Items and hazards).
 
 ### Events emitted
 
@@ -245,7 +246,7 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`); pane
 
 ## Player-facing behavior
 
-- Zones menu › Stockpile: drag, then a filter editor with the category tree (checkboxes with tri-state for partial subtrees), material classes and the flux stone tag, quality range, container counts, priority, source links. Presets: Food, Drink, Seeds, Stone, Ore and bars, Wood, Furniture, Weapons and armor, Cloth and leather, Crafts and gems, Farm goods, Refuse, Corpses, Powder, Everything. A stockpile that takes blasting powder or kegs and has a tile within `POWDER_FIRE_RADIUS` of a fire (03 § Blasting, the hazards) says so in the alert colour under its preset: "Powder is stored within 2 tiles of a fire."; the hint `hint_powder_fire` says it once.
+- Zones menu › Stockpile: drag, then a filter editor with the category tree (checkboxes with tri-state for partial subtrees), material classes and the flux stone tag, quality range, container counts, priority, source links. Presets: Food, Drink, Seeds, Stone, Ore and bars, Wood, Furniture, Weapons and armor, Cloth and leather, Crafts and gems, Farm goods, Refuse, Corpses, Powder, Everything. A stockpile that takes blasting powder, kegs or blasting oil and has a tile within `POWDER_FIRE_RADIUS` of a fire (03 § Blasting, the hazards) says so in the alert colour under its preset: "Powder is stored within 2 tiles of a fire."; the hint `hint_powder_fire` says it once.
   - The preset is a dropdown opened with its button or `[p]`; arrows choose, `Enter` applies, and accelerator letters jump to matching names (`Shift` for a panel letter the inspector does not bind). In the tree, `↑↓` selects, `→` expands, `←` collapses or selects the parent, and `Space` toggles the selected subtree. Clicking a name expands it; clicking its checkbox toggles it.
   - `q` focuses the wanted barrel count; `↑↓` or `Tab` moves through barrels, bags, bins, priority, minimum quality and maximum quality. `←→` or `+/-` changes the selected value, as do the mouse minus and plus buttons. Counts are non-negative, priority is 1–9 and quality is 0–5 with minimum no greater than maximum. A refused adjustment says why in the status row and changes nothing.
   - `g` returns to the category tree. `v` opens the material-class checklist; arrows select and `Space` toggles, as does a click. The Any row switches between all classes and none. `Esc` returns without another change. All these actions are buttons or fields as well as keys, and are listed in Help. Truncated values have full-text tooltips.

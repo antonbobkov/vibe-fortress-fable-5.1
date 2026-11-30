@@ -56,6 +56,8 @@ export const DRAUGHT_REST_DAYS = 3;
 export const CALM_REST_DAYS = 7;
 /** A spoilable batch spoils at this per mille, less 10 per level of the worker's skill. */
 export const ALCHEMY_MISHAP_PERMILLE = 100;
+/** 25 § The burst rune: a runesmith under the recipe's `spoilsUnder` skill spoils the stone this often. */
+export const RUNE_SPOIL_PERMILLE = 500;
 /** A summon fades this long after its call: one day. */
 export const SUMMON_TICKS = 1200;
 /** Summons one caster has alive at most; a Call is not cast at this many. */

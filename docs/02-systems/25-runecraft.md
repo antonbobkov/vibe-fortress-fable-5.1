@@ -386,6 +386,12 @@ Working deepsilver wakes the Hollow as mining it does. In `WorkshopOperator.comp
 
 The deepsilver confirmation (`c_deepsilver`) says so: "Working it at the runeforge or the laboratory wakes the Hollow too."
 
+### The burst rune
+
+The runeforge's `inscribe_burst_rune` ([workshops-and-recipes.md](../03-content/workshops-and-recipes.md) § Runeforge): 1 `stone_block` + 1 `rough_gem` of glowstone, which the runesmith grinds into the block as it cuts the rune, make 1 `burst_rune` of the block's stone, 200 ticks, no quality, xp 10, no fuel. The recipe's `spoils` column, `under skill 3`, is the content's `spoilsUnder: 3`: in `WorkshopOperator.complete`, after the inputs are consumed, a worker whose `runesmithing` is under it draws once on 12's stream, `chance(RUNE_SPOIL_PERMILLE)`, and when it lands nothing is made: the stone and the glowstone are spent, the order counts the job done, and `RecipeSpoiled { workshopId, dwarfId, recipeId }` is a note ("Urist's hand slipped at the runeforge. The stone is spoiled and nothing came of it."). Only such a recipe draws, and from skill 3 it does not. No vial is burned: the glowstone is the rune.
+
+A miner sets the rune in a face by the `blast` designation, with a direction, and an hour after its fuse is lit it cuts a line 1×1×`BURST_RUNE_LENGTH` into the rock, stopping one tile into wardstone ([03](03-terrain-and-mining.md) § Blasting, the burst rune). It never misfires, and fire and water do nothing to it. Each rune spent wakes the Hollow as one worked deepsilver bar does: 03 emits `DeepsilverWorked { amount, tile }` with deepsilver's `runePressure` (10) and the rune's face, which 18 handles as above. So the clean way into a vault has the Hollow as its price.
+
 ### Hexers
 
 `gloam_hexer` ([creatures.md](../03-content/creatures.md) § Gloam): humanoid, size 50, speed 0.165, punch `blunt` 5 size 3, faction `hostile:gloam`, opens doors, flees below 50% blood, `G` in `hostile`. Role `hexer`.
@@ -522,6 +528,7 @@ All *unmeasured* unless the row says what was measured. They are in `src/systems
 | `DRAUGHT_TICKS` | 1200 | One day, times the quality multiplier |
 | `DRAUGHT_REST_DAYS` / `CALM_REST_DAYS` | 3 / 7 | Any draught's rest; a calming draught within the second of the last eases by half and gives `dosed_again` |
 | `ALCHEMY_MISHAP_PERMILLE` | 100 | Per job, less 10 per level |
+| `RUNE_SPOIL_PERMILLE` | 500 | A runesmith under a recipe's `spoilsUnder` skill (the burst rune's 3) spoils the stone this often |
 | `SUMMON_TICKS` / `MAX_SUMMONS_PER_CASTER` / `SHADE_TURN_PERMILLE` | 1200 / 2 / 50 | A summon's day; summons a caster holds; turning per mille. Measured: 50 turned in 1,000 castings of a deepsilver staff |
 | `DEEP_DRAUGHT_LEVEL` | 2 | The Deep's level from which its stirring and emergences make soldiers drink the `deep` draughts |
 | `HEXER_RUNE` | 20 | A hexer's rune at arrival; measured: in the open it never spent it, at peril 4 its party wins as often with it as without, within noise ([hexers measured](../../reports/audits/2026-11-04-t479-hexers.md)) |

@@ -2063,6 +2063,38 @@
     "xp": 8
   },
   {
+    "id": "inscribe_burst_rune",
+    "name": "Burst rune",
+    "workshop": "runeforge",
+    "skill": "runesmithing",
+    "inputs": [
+      {
+        "match": "stone_block",
+        "count": 1
+      },
+      {
+        "match": "rough_gem",
+        "count": 1,
+        "material": "glowstone"
+      }
+    ],
+    "outputs": [
+      {
+        "item": "burst_rune",
+        "count": 1,
+        "material": {
+          "from": "input",
+          "index": 0
+        }
+      }
+    ],
+    "baseTicks": 200,
+    "fuel": false,
+    "quality": false,
+    "spoilsUnder": 3,
+    "xp": 10
+  },
+  {
     "id": "knap_dagger_bone",
     "name": "Bone dagger",
     "workshop": "craftdwarf",

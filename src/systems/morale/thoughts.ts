@@ -179,7 +179,8 @@ export function eventPredicate(def: ThoughtDef, event: GameEvent, registry: Regi
     case 'thane_pleased': return event['met'] === true;
     case 'thane_grumbled': return event['met'] === false;
     // 03 § Blasting: the miner whose packed charge went off as it should.
-    case 'lit_the_fuse': return s(event, 'cause') === 'charge';
+    // A charge's or a burst rune's blast (T-833): its miner set it and walked out of the zone.
+    case 'lit_the_fuse': return s(event, 'cause') === 'charge' || s(event, 'cause') === 'rune';
     default: return true;
   }
 }
