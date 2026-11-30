@@ -179,7 +179,9 @@ const BEFORE: Record<string, readonly [string, number, number, number, number]> 
   duel: ['2e94c497e8bbe24a', 41, 21, 0, 0],
   troll: ['20a4bbdecd25d7e0', 29, 19, 0, 0],
   crossbow: ['c3cec44ff5f33305', 32, 13, 3, 0],
-  walled: ['7232968a30fb6baf', 14, 3, 14, 0],
+  // T-842: the goblin stands behind the fortification it is shot through, so it has cover (16 § Ranged
+  // resolution, Cover) and every bolt misses; before cover, ['7232968a30fb6baf', 14, 3, 14, 0].
+  walled: ['b5cd7ffeab6fe364', 25, 0, 25, 0],
   wyrm: ['1a7e77e72b87f694', 23, 11, 1, 1],
   warDog: ['66a5954cd59c9e72', 14, 6, 0, 0],
 };
