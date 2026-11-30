@@ -754,6 +754,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_gate` | first raid ended | "A drawbridge over a channel is the surest gate. Build a lever inside [b], click it, press [i] and click the bridge; [y] pulls it." |
 | `hint_cage` | first cage trap built | "Cage traps catch anything smaller than a wyrm. Caged beasts can be tamed at a kennel or sold." |
 | `hint_troll` | first `DoorBroken` | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
+| `hint_picklock` | first `LockPicked` | "A picked lock is open, not broken: lock the door again. No picklock opens a metal door, and a war dog by the gate scares it off." |
 | `hint_deep` | first `VeinFound` deepsilver | "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge." |
 | `hint_magma` | first cavern 2 breach | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
 | `hint_deep_cavern` | first cavern 3 breach | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |

@@ -34,7 +34,7 @@ export interface HintFacts {
   hearthMissing: boolean; hasDiningHall: boolean; bedrooms: number; containersMissing: boolean;
   fuelBlocked: boolean; barrelBlocked: boolean; hunterReady: boolean; farmRejected: boolean; harvested: boolean;
   bareRoomDays: number; threatWarned: boolean; depotMissing: boolean; seriousWound: boolean;
-  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; doorBroken: boolean;
+  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; doorBroken: boolean; lockPicked: boolean;
   deepsilverFound: boolean; cavernTwoBreached: boolean;
   haulingPressure?: boolean;
   /** The third cavern was breached (the way to deepsilver). */
@@ -122,6 +122,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_gate': return f.raidEnded;
     case 'hint_cage': return f.cageTrapBuilt;
     case 'hint_troll': return f.doorBroken;
+    case 'hint_picklock': return f.lockPicked;
     case 'hint_deep': return f.deepsilverFound;
     case 'hint_magma': return f.cavernTwoBreached;
     case 'hint_deep_cavern': return f.cavernThreeBreached === true;
@@ -277,6 +278,8 @@ export class HintEngine {
     // 14 § Beds: someone slept on the floor with a pallet's materials (cloth, wool, straw or reeds) in stock.
     if (event.type === 'Slept' && fields['onFloor'] === true && this.palletMaterials(readers)) this.markId('hint_pallet');
     if (event.type === 'DoorBroken') this.markId('hint_troll');
+    // 18 § Siege breakers, the picklock (T-823): the first lock it picks.
+    if (event.type === 'LockPicked') this.markId('hint_picklock');
     if (event.type === 'CavernBreached' && fields['cavern'] === 2) this.markId('hint_magma');
     // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there.
     if (event.type === 'CavernBreached' && fields['cavern'] === 3) this.markId('hint_deep_cavern');
@@ -459,7 +462,7 @@ export class HintEngine {
       threatWarned: this.pending('hint_alert'), depotMissing: (buildings?.depots().length ?? 0) === 0,
       seriousWound: this.pending('hint_hospital') && zones('hospital').length === 0,
       immigrationSkipped: this.pending('hint_immigration'), raidEnded: this.pending('hint_gate'),
-      cageTrapBuilt: this.pending('hint_cage'), doorBroken: this.pending('hint_troll'),
+      cageTrapBuilt: this.pending('hint_cage'), doorBroken: this.pending('hint_troll'), lockPicked: this.pending('hint_picklock'),
       deepsilverFound: this.pending('hint_deep'), cavernTwoBreached: this.pending('hint_magma'),
       cavernThreeBreached: this.pending('hint_deep_cavern'),
       glowcapSeeds,

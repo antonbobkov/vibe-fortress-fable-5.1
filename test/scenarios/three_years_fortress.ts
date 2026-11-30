@@ -1889,6 +1889,11 @@ function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
  * and the alert is Calm, takes down a gate door that is not metal once an iron door is to hand, so
  * that the gate is put up again of iron (`checkFortressDefense` places it again). The second line
  * below (`keepInnerLine`) stays of stone: the ram's trollkin cannot come down the stair to it.
+ * T-823: against a picklock the script needs nothing new. Its squad stands at the gatehouse stair
+ * for a raid, a tile from both gate doors, and behind the second line for a siege, so a soldier
+ * hears a lock being picked and the picklock runs; the war dogs at the watch's posts bark at one;
+ * and a door picked all the same is locked again by the mode upkeep below (step 2 and
+ * `keepInnerLine`), as a player who reads "The north door has been picked!" locks it again.
  */
 function keepMetalGate(w: TestWorld, state: FortressState): void {
   const { phases } = state.economy;
@@ -1901,6 +1906,8 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
     if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
     phases.add('metal gate');
+    // T-823: the journal says when the metal gate was ordered.
+    note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
     if (command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } }).ok) {
       const at = (w.game.world.entities.get(forge, C.Workshop)?.orders.length ?? 1) - 1;
       if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: forge, index: at, to: 0 });
@@ -1930,7 +1937,10 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   if (!doors.every((id) => id !== 0 && buildings.get(id)?.state === 'built') || doors.some((id) => phases.has(`gate down ${id}`))) return;
   for (const id of doors) {
     if (buildings.get(id)?.material === metal) continue;
-    if (command(w, { type: 'DeconstructBuilding', buildingId: id }).ok) phases.add(`gate down ${id}`);
+    if (command(w, { type: 'DeconstructBuilding', buildingId: id }).ok) {
+      phases.add(`gate down ${id}`);
+      note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: id });
+    }
     return;
   }
 }

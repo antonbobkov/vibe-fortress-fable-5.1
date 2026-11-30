@@ -241,6 +241,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     });
     // 18 § Siege breakers: the ram crew lost a member and dropped its ram.
     ctx.register.announcement('RamDropped', { severity: 'note', stringKey: 'announce.ram_dropped' });
+    // 18 § Siege breakers, the picklock (T-823): heard at a lock (by a dwarf, or a dog that barks, or
+    // seen in candle light), and the lock that gives.
+    ctx.register.announcement('LockPickHeard', { severity: 'alert', stringKey: 'announce.lock_pick_heard' });
+    ctx.register.announcement('LockPicked', { severity: 'danger', stringKey: 'announce.lock_picked' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
