@@ -198,6 +198,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     // § Blasting, the burst rune and blasting oil: a rune's line, and oil set off by a jolt to its carrier.
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.rune_burst', oneOf: { field: 'cause', values: ['rune'] } });
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.oil_jolted', oneOf: { field: 'cause', values: ['jolt'] } });
+    // 19 § Trap kinds: a blast trap set off by its lever or plate.
+    ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.blast_trap', oneOf: { field: 'cause', values: ['trap'] } });
   }
 
   /**

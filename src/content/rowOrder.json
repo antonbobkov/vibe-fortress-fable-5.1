@@ -2046,5 +2046,9 @@
   {
     "table": "items",
     "id": "crown"
+  },
+  {
+    "table": "buildings",
+    "id": "blast_trap"
   }
 ]
