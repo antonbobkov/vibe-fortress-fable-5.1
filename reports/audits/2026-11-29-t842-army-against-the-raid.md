@@ -161,8 +161,15 @@ At **peril 4** the same army breaks 19 of 24 sieges of 53 and loses 6.5 a siege.
 
 Cover only acts where a creature stands beside a fortification. The three-year script builds none; the defence fortress's kill corridor has slits on one side.
 
-| Check | Base `58dee237` | T-842 | Paired |
+| Check | Base `58dee237` | T-842 `b2f7fd61` | Paired |
 |---|---|---|---|
-| Sweep | run 46286219414 | run 46310212843 | (pending) |
-| Defence check | run 46309744819 | run 46310215461 | (pending) |
-| Instrument | run 46309751713 | run 46310218253 | (pending) |
+| Sweep | run 46286219414 | run 46310212843 | **pass**: 0 of 80 timelines moved; deaths 140.5 and living 1099.5 on both sides |
+| Defence check | run 46309744819: pass, 5.75 of 8 turned back, a soldier's kill in 5.63 | run 46310215461: **pass**, 5.75 and 5.50 | 1 of 64 seed-cadences moved |
+| Instrument | run 46309751713: pass | run 46310218253: **pass** | identical in every figure |
+
+- **Sweep.** Neither run passes its own verdict job: both exceed the old deaths bound of 132.5, which is master's own drift. Master `7e3d5738` has since moved the reference to `58dee237`'s run, and T-842's figures equal that run's to the timeline.
+- **Defence check.** The one seed-cadence that moved is `defence-year-6` at cadence 40, where the kill corridor's fortifications give cover and the timelines part.
+  - The raid there was still repelled, with its captain caged. But its cell reads "3 dead" where it read none, it killed one dwarf where it had killed none, and the soldiers' kills fell from 1 to 0.
+  - The seed later lost its fortress to a spirit collapse (41 living to 6).
+  - The pooled means moved by 0.13 kills and 0.55 living a seed.
+- **T-470's walled arena** (`test/unit/runecraft/t470-no-channel-equivalence.test.ts`) shoots a crossbow at a goblin through the fortification beside it. That goblin is now behind cover, so its pinned digest moved: 25 shots and no hit, where before 14 shots hit 3 times.
