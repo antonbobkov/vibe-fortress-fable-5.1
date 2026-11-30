@@ -21,6 +21,7 @@ import { effectSum, itemEnchantEffects } from '@systems/magic/enchant';
 import {
   AMMO_BREAK_PERMILLE,
   BLUNT_THROUGH_PERCENT,
+  FORTIFICATION_COVER_PERCENT,
   MIN_ATTACK_COOLDOWN,
   PROJECTILE_SPEED,
 } from './constants';
@@ -125,6 +126,25 @@ export function chebyshevBetween(map: Map3D, a: TileIndex, b: TileIndex): number
 export function hasAdjacentFortification(map: Map3D, tile: TileIndex): boolean {
   for (const n of map.neighbors8(tile)) {
     if (map.kindAt(n) === TileKind.Fortification) return true;
+  }
+  return false;
+}
+
+/**
+ * 16 § Ranged resolution, Cover (T-842): whether a shot from `from` to `to` on one level comes in
+ * through a fortification that stands beside the target and not beside the shooter, so the target
+ * stands behind it. Two creatures at the same slit, one either side, have no cover from each other.
+ */
+export function behindFortification(map: Map3D, from: TileIndex, to: TileIndex): boolean {
+  if (map.zOf(from) !== map.zOf(to)) return false;
+  const line = bresenham2D(map.xOf(from), map.yOf(from), map.xOf(to), map.yOf(to));
+  const z = map.zOf(from);
+  for (let i = 1; i < line.length - 1; i += 1) {
+    const pt = line[i];
+    if (pt === undefined) continue;
+    const tile = map.index(pt.x, pt.y, z);
+    if (map.kindAt(tile) !== TileKind.Fortification) continue;
+    if (chebyshevBetween(map, tile, to) <= 1 && chebyshevBetween(map, tile, from) > 1) return true;
   }
   return false;
 }
@@ -626,7 +646,9 @@ export function fireRanged(
 
   // Compute hit chance and roll; enchanted ammunition adds its `to_hit` (25 § Enchantments in combat).
   const toHit = effectSum(itemEnchantEffects(entities, registry, projectileItemId), 'to_hit');
-  const hit = calculateRangedHit(entities, registry, shooterId, targetId, weaponSkill, distance, toHit);
+  const open = calculateRangedHit(entities, registry, shooterId, targetId, weaponSkill, distance, toHit);
+  // 16 § Ranged resolution, Cover: a target behind a fortification is hard to hit through it.
+  const hit = behindFortification(map, fromTile, toTile) ? Math.floor((open * FORTIFICATION_COVER_PERCENT) / 100) : open;
   const roll = rng.int(0, 99);
   const hitSucceeded = roll < hit;
 

@@ -249,8 +249,12 @@ Bone ash and potash are burned at the kiln: bone ash, of `bone`, from bone piles
 | `powder` | blasting powder | powder/blasting | 1 | 10 | bag | 0 | light | `:` | `charcoal_gray` | `powder` |
 | `powder_keg` | powder keg | powder/keg | 6 | 1 | none | 0 | medium | `δ` | `charcoal_gray` | `powder`, `keg` |
 | `wet_powder` | wet powder | powder/wet | 0 | 10 | bag | 0 | light | `:` | `ash_gray` | `wet_powder` |
+| `blasting_oil` | cask of blasting oil | powder/oil | 30 | 1 | none | 0 | medium | `δ` | `honey_amber` | `oil`, `keg` |
+| `burst_rune` | burst rune | powder/rune | 10 | 1 | none | 0 | medium | `▪` | `rune_cyan` | |
 
 Blasting powder, of `blasting_powder`, is ground at the laboratory from one nitre, one brimstone ore and one charcoal, three at a time; five of it and an empty barrel fill a powder keg, of the same material ([workshops-and-recipes.md](workshops-and-recipes.md) § Laboratory). A miner packs kegs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting). An item tagged `powder` spoils in water and goes off in fire or heat, and one tagged `keg` blasts as a keg and joins a blast it lies in (03 § Blasting, the hazards); spoiled, it is wet powder, of the same material and worth nothing, a keg's five units with its barrel lost. Nitre, of `nitre`, ripens in a nitre bed ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed).
+
+A cask of blasting oil, of `blasting_oil`, comes only from caravans, rarely ([20](../02-systems/20-trade-and-caravans.md) § Blasting oil); there is no recipe. It is tagged `keg` and `oil`: it blasts and chains as `OIL_KEGS` kegs a cask, water does not spoil it, fire and heat set it off as they do a keg, and a jolt to whoever carries it, a hit, a fall or a knock-down, sets it off where they stand (03 § Blasting, blasting oil). A burst rune is a stone block, of its stone, inscribed at the runeforge with a glowstone ([workshops-and-recipes.md](workshops-and-recipes.md) § Runeforge); a miner sets it in a face as a charge (03 § Blasting, the burst rune). Neither fire nor water does anything to it, so it carries no `powder` tag. Both are under `powder` in the stockpile tree, so no stockpile takes them until the player chooses the Powder preset or ticks them.
 
 ## Drying
 
@@ -312,6 +316,7 @@ More than one of an item is named by its name with an `s`, and a name that alrea
 | `guano` | guano |
 | `nitre` | nitre |
 | `powder` | blasting powder |
+| `blasting_oil` | casks of blasting oil |
 | `wet_powder` | wet powder |
 | `salve` | brimstone salve |
 | `rotten` | rotten food |

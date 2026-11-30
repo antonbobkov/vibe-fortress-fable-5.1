@@ -10,6 +10,8 @@ import type { RngState } from '@core/rng';
 import type { EntityId, Priority, Quality, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
 import type { VaultContent, VaultKind } from './generate/vaults';
+import type { BlastDirection } from '@core/system';
+import type { BlastCharge } from './api';
 
 export interface DesignationEntry {
   tile: TileIndex;
@@ -85,10 +87,12 @@ export interface TerrainStateV1 {
   iceCut?: [TileIndex, number][];
   /** `03` § Blasting: the kegs of each `blast` designation, ascending. Absent while none is designated. */
   blastKegs?: [TileIndex, number][];
+  /** `03` § Blasting: each `blast` designation charged with blasting oil or a burst rune (and its direction), ascending. Absent while none is. */
+  blastCharges?: [TileIndex, BlastCharge][];
   /** `03` § Blasting: each charge being packed whose misfire roll is made, and the progress it goes off at (0: none). */
   misfires?: [TileIndex, number][];
   /** `03` § Blasting: the charges packed and waiting for their blast, in the order they were packed. Absent while none waits. */
-  charges?: { tile: TileIndex; kegs: number; byId: EntityId; material: number; litAt: number }[];
+  charges?: { tile: TileIndex; kegs: number; byId: EntityId; material: number; litAt: number; item?: string; count?: number; rune?: BlastDirection }[];
   /** `03` § Sealed vaults: the map's vaults, in the order generation laid them. Absent on a map with none (and in older saves). */
   vaults?: VaultState[];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */

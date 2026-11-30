@@ -72,5 +72,17 @@ export const NEVER_SOLD_ITEMS: readonly string[] = ['wyrmscale', 'hollow_ichor',
 export const NEVER_SOLD_MATERIALS: readonly string[] = ['star_steel', 'silk_cloth', 'wyrmscale', 'hollow_ichor'];
 /** 20 § Trading: the metal a merchant asks about ("Where did you get this?"), once a session. */
 export const STAR_STEEL = 'star_steel';
+/**
+ * 20 § Blasting oil: from this year, a caravan carries one cask of blasting oil with
+ * `OIL_CARAVAN_PERMILLE` (about one in six), on its own stream `OIL_STREAM`; of those, one in
+ * `1000 / OIL_WAGON_LOST_PERMILLE` lost the cask's wagon on the road and arrives without it.
+ */
+export const OIL_FROM_YEAR = 3;
+export const OIL_CARAVAN_PERMILLE = 167;
+export const OIL_WAGON_LOST_PERMILLE = 250;
+export const OIL_STREAM = '20.oil';
+/** The item a caravan's cask of blasting oil is. */
+export const BLASTING_OIL_ITEM = 'blasting_oil';
+
 /** The reputation at which deepsilver is drawn and may be requested. */
 export const DEEPSILVER_SALE_REP = 75;

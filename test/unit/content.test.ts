@@ -103,14 +103,14 @@ describe('T-M0-06 content: every table loads', () => {
       farmers_workshop: 5,
       bowyer: 6,
       alchemist: 13,
-      runeforge: 45,
+      runeforge: 46,
       kiln: 12,
       smokehouse: 2,
     };
     for (const [workshop, count] of Object.entries(expected)) {
       expect((byWorkshop.get(workshop) ?? []).length, workshop).toBe(count);
     }
-    expect(registry.table('recipes').size).toBe(276);
+    expect(registry.table('recipes').size).toBe(277);
   });
 
   it('the content hash is a stable hex string', () => {

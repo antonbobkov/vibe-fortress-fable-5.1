@@ -100,7 +100,9 @@ interface CombatState { stateVersion: 1; alert: Alert; engagements: [EntityId, T
 interface HealthState { stateVersion: 1; wounded: EntityId[]; hospitals: EntityId[]; patientJobs: [EntityId, string[]][]; pendingTreatments?: [EntityId, string[]][]; stunnedUntil?: [EntityId, Tick][]; frostbiteAlerted?: number; rng: RngState }   // frostbiteAlerted: the season (year × 4 + season) of the last Frostbitten alert, omitted when none; pendingTreatments: failed still-needed wound treatment kinds, independent of Patient; targets sorted by id, unique kinds sorted lexically; stunnedUntil: creatures held unconscious by a stun and the tick it ends, sorted by id; each omitted when empty, absent in older saves means none
 
 interface ThreatsState { stateVersion: 1; schedule: [string, { nextTick: Tick; earliestTick: Tick; pendingSpawnTick: Tick }][]; renown: Fixed;
-  renownEarned?: number /* 18 § Renown: renown earned by deeds (a treasure vault opened, RENOWN_TREASURE_VAULT), kept on top of wealth and population; omitted at 0, absent in older saves means 0 */;
+  renownEarned?: number /* 18 § Renown: renown earned by deeds (a treasure vault opened, RENOWN_TREASURE_VAULT), kept on top of goods, trade and people; omitted at 0, absent in older saves means 0 */;
+  renownParts?: { goods: number; trade: number; people: number } /* 18 § Renown: the smoothed parts; omitted before the first day, absent in older saves: the next day's parts start the mean */;
+  trades?: [number, number][] /* 18 § Renown: [day, marks] of each trade of the last RENOWN_TRADE_DAYS, oldest first; omitted when none */;
   renownStep?: number /* 18 § Schedule peril: the perils renown lifts the schedule; omitted at 0, absent in older saves means 0; a load reads that peril's rows, then the saved ticks */;
   deepsilverTiles: TileIndex[]; cavernSpawnCounts: [Idx<SpeciesDef>, number][]; webs: [TileIndex, EntityId][]; namedCaptains: [string, EntityId][]; rng: RngState }
 

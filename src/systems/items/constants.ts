@@ -44,6 +44,12 @@ export const VINTAGE_VALUE_PERCENT = 250;
 export const COMPOST_DAYS_ROTTEN = 14;
 /** 13 § The compost heap: days dung lies on a heap before it turns to compost. */
 export const COMPOST_DAYS_DUNG = 7;
+/** 13 § Portable value: the carry weight of one unit of a `light` item type. */
+export const WEIGHT_UNITS_LIGHT = 1;
+/** 13 § Portable value: the carry weight of one unit of a `medium` item type. */
+export const WEIGHT_UNITS_MEDIUM = 3;
+/** 13 § Portable value: the carry weight of one unit of a `heavy` item type. */
+export const WEIGHT_UNITS_HEAVY = 10;
 
 /**
  * `12-workshops-and-professions.md` § Quality, "Value multiplier" column, in permille, by quality

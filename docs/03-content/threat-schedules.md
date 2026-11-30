@@ -4,16 +4,16 @@
 
 ## Renown
 
-`renown = wealth / RENOWN_WEALTH_DIVISOR + population × RENOWN_POP_WEIGHT` = `wealth / 2000 + population × 0.2`.
+Renown is the season's mean ([18 § Renown](../02-systems/18-threats-monsters-and-raids.md); exponential, span `RENOWN_SMOOTH_DAYS` = 28) of the day's goods, trade and people, plus renown earned by deeds:
 
-| Typical fortress | Wealth | Population | Renown |
-|---|---|---|---|
-| End of year 1 | 6,000 | 13 | 5.6 |
-| End of year 2 | 18,000 | 28 | 14.6 |
-| End of year 3 | 40,000 | 45 | 29 |
-| End of year 5 | 120,000 | 70 | 74 |
+`goods = (portable non-food + portable food × RENOWN_FOOD_PERCENT / 100) / RENOWN_GOODS_DIVISOR` = `(non-food + food × 0.10) / 700`, each item at its portable value with `RENOWN_PORTABLE_CAP` = 20 marks a unit of weight; `trade = marks traded in the last 112 days / RENOWN_TRADE_DIVISOR` = `/ 400`; `people = dwarves × RENOWN_POP_WEIGHT` = `× 0.2`.
 
-The economy fixture at peril 2 runs a year ahead of this table: renown 12.8, 24.4 and 41.7 at the ends of years 1 to 3, from wealth two to three times the first row's ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)).
+Measured over six years of the three-year script at peril 2 ([renown from portable wealth](../../reports/audits/2026-11-29-renown-from-portable-wealth.md)), at each year's end:
+
+| Seed | Year 1 | Year 2 | Year 3 | Year 4 | Renown 60 |
+|---|---|---|---|---|---|
+| `playtest-1126-p2` | 9 | 31 (goods 16, trade 8, people 7) | 53 (goods 33, trade 7, people 13) | — (the Year 4 siege leaves no one) | day 376, Year 4 |
+| `three-years-p2-3` | 14 | 44 (goods 23, trade 11, people 11) | 52 (goods 30, trade 6, people 16) | 66 (goods 43, trade 7, people 16) | day 388, Year 4 |
 
 ## Schedule by peril
 

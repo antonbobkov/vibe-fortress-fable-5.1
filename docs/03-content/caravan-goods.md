@@ -51,6 +51,8 @@ Extra goods sit outside the draw by weight. After the budget is spent, each roll
 | Glowstone | `rough_gem` | glowstone | 1–2 | 500 | — |
 | Rune vials | `rune_vial` ×5 | rune | 1 | 400 | ≥ 50 |
 
+Blasting oil is in no list: from year 3 any civilization's caravan may bring one cask on top of its goods, on a stream of its own ([20](../02-systems/20-trade-and-caravans.md) § Party, blasting oil).
+
 ## Hillfolk (summer, from year 1)
 
 Merchants: humans. Guards: humans with iron spears, caps, leather jerkins, bucklers. Pack animals: mules.

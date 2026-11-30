@@ -4,30 +4,38 @@
  * fortress has any item tagged `powder`: a stack that a fire or the heat reaches goes off (a keg as a
  * cube of its kegs, a bag of powder as a misfire's face blast on its tile), through 03's one
  * `terrain.blast`, whose chain takes the kegs around it; one that water reaches spoils to wet powder
- * (`PowderSpoiled`). A fortress with no powder looks at nothing here and draws nothing.
+ * (`PowderSpoiled`). Blasting oil (tagged `oil`) goes off in fire and heat as a keg of `OIL_KEGS`
+ * kegs a cask, water does not spoil it, and it goes off when its carrier is jolted: hit, fallen or
+ * knocked down ({@link PowderHazards.jolt}). A merchant's cask, not yet bought, is sealed in its
+ * wagon: neither fire nor a jolt sets it off (20 § Party, blasting oil; the caravan's own mishap is
+ * the wagon-short roll). A fortress with no powder or oil looks at nothing here and draws nothing.
  */
 
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { fireTiles, powderIgnitesAt, powderWetAt } from '@systems/terrain/powder';
-import { KEG_WET_POWDER } from '@systems/terrain/constants';
+import { KEG_WET_POWDER, OIL_KEGS } from '@systems/terrain/constants';
 import type { ItemCore } from './api';
 
 /** The item tags of powder (`items.md` § Powder): `powder` spoils and goes off, `keg` blasts as a keg, `wet_powder` is what it spoils to. */
 const POWDER_TAG = 'powder';
 const KEG_TAG = 'keg';
 const WET_TAG = 'wet_powder';
+/** `items.md` § Powder: blasting oil, a keg of `OIL_KEGS` that water does not spoil and a jolt sets off. */
+const OIL_TAG = 'oil';
 
 export class PowderHazards {
   private readonly powderTypes: number[] = [];
+  private readonly oilTypes: number[] = [];
   private readonly wetType: number;
 
   constructor(private readonly core: ItemCore) {
     const facts = core.host.facts;
     let wet = 0;
     for (let t = 1; t <= facts.typeCount; t += 1) {
-      if (facts.hasTag(t, POWDER_TAG)) this.powderTypes.push(t);
+      if (facts.hasTag(t, POWDER_TAG) || facts.hasTag(t, OIL_TAG)) this.powderTypes.push(t);
+      if (facts.hasTag(t, OIL_TAG)) this.oilTypes.push(t);
       if (wet === 0 && facts.hasTag(t, WET_TAG)) wet = t;
     }
     this.wetType = wet;
@@ -48,8 +56,10 @@ export class PowderHazards {
       const tile = core.tileOf(id);
       if (tile < 0) continue;
       const keg = facts.hasTag(item.type, KEG_TAG);
-      if (powderIgnitesAt(ctx.readers, map, tile, fires)) ignite.push({ id, tile, keg, count: item.count });
-      else if (powderWetAt(ctx.readers, map, tile, keg, item.carriedBy !== 0)) wet.push({ id, tile, keg });
+      const oil = facts.hasTag(item.type, OIL_TAG);
+      if (oil && (item.flags & ItemFlag.Merchant) !== 0) continue;
+      if (powderIgnitesAt(ctx.readers, map, tile, fires)) ignite.push({ id, tile, keg, count: item.count * (oil ? OIL_KEGS : 1) });
+      else if (!oil && powderWetAt(ctx.readers, map, tile, keg, item.carriedBy !== 0)) wet.push({ id, tile, keg });
     }
     const items = ctx.world.services.items;
     const terrain = ctx.world.services.terrain;
@@ -63,6 +73,36 @@ export class PowderHazards {
         : { centre: g.tile, shape: { kind: 'face', face: g.tile }, strength: 0, cause: 'fire', byId: 0 }, ctx);
     }
     for (const w of wet) this.spoil(ctx, w.id, w.tile, w.keg);
+  }
+
+  /**
+   * § Blasting, blasting oil: a creature carrying it (in its hands, or a pack animal's load) was hit,
+   * fell or was knocked down, so each cask it carries goes off where it stands: a cube of `OIL_KEGS`
+   * kegs a cask, `cause` `jolt`, through 03's one blast. A fortress with no oil looks at nothing.
+   */
+  jolt(ctx: TickContext, carrier: EntityId): void {
+    const core = this.core;
+    if (this.oilTypes.length === 0 || !core.hasTypes(this.oilTypes)) return;
+    const casks = core.idsOfTypes(this.oilTypes).filter((id) => {
+      const item = core.get(id);
+      if (item === undefined || (item.flags & ItemFlag.Merchant) !== 0) return false;
+      if (item.carriedBy === carrier || item.containerId === carrier) return true;
+      // In a container its carrier holds (a bag on a pack animal).
+      const holder = item.containerId === 0 ? undefined : core.get(item.containerId);
+      return holder !== undefined && (holder.carriedBy === carrier || holder.containerId === carrier);
+    }).sort((a, b) => a - b);
+    if (casks.length === 0) return;
+    const tile = ctx.world.services.movement?.tileOf(carrier) ?? -1;
+    const at = tile >= 0 ? tile : core.tileOf(casks[0] as EntityId);
+    if (at < 0) return;
+    let kegs = 0;
+    const items = ctx.world.services.items;
+    for (const id of casks) {
+      kegs += Math.max(1, core.get(id)?.count ?? 1) * OIL_KEGS;
+      if (items !== null) items.destroy(id, 'jolted');
+      else ctx.world.entities.destroy(id);
+    }
+    ctx.world.services.terrain.blast?.({ centre: at, shape: { kind: 'cube' }, strength: kegs, cause: 'jolt', byId: carrier }, ctx);
   }
 
   /** Wet powder in place of the powder: as many units (a keg, `KEG_WET_POWDER`), in its container or on its tile. */

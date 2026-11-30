@@ -2016,6 +2016,22 @@
     "id": "hint_picklock"
   },
   {
+    "table": "materials",
+    "id": "blasting_oil"
+  },
+  {
+    "table": "items",
+    "id": "blasting_oil"
+  },
+  {
+    "table": "items",
+    "id": "burst_rune"
+  },
+  {
+    "table": "recipes",
+    "id": "inscribe_burst_rune"
+  },
+  {
     "table": "creatures",
     "id": "gloam_sapper"
   },

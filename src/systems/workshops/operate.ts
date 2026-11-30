@@ -15,7 +15,7 @@ import { MAGMA_C } from '@systems/fluids/constants';
 import { rollQuality } from './quality';
 import { grantXp } from '@systems/dwarves/skills';
 import { jobXp } from '@systems/dwarves/rules/skills';
-import { ALCHEMY_MISHAP_PERMILLE } from '@systems/magic/constants';
+import { ALCHEMY_MISHAP_PERMILLE, RUNE_SPOIL_PERMILLE } from '@systems/magic/constants';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { distillable } from './spirits';
 
@@ -59,6 +59,8 @@ export interface RecipeRow {
   readonly enchant?: string;
   /** A batch a low-skill worker can spoil (`25` § Draughts). */
   readonly spoilable?: boolean;
+  /** Under this skill the work spoils `RUNE_SPOIL_PERMILLE` of the time, and nothing is made (`25` § The burst rune). */
+  readonly spoilsUnder?: number;
 }
 
 interface BuildingRow { readonly id: string; readonly category: string; readonly tags: readonly string[]; readonly magmaVariantOf?: string; readonly workTile?: number; readonly outputTile?: number }
@@ -1062,6 +1064,13 @@ export class WorkshopOperator {
     pressure.emit(ctx);
     const skills = ctx.world.entities.get(job.workerId, C.Skills);
     const skill = skills?.level[ctx.registry.table('skills').index(recipe.skill)] ?? 0;
+    // 25 § The burst rune: a worker under the recipe's `spoilsUnder` skill spoils the stone
+    // `RUNE_SPOIL_PERMILLE` of the time: the inputs are spent and nothing is made. Only such a recipe draws.
+    if (recipe.spoilsUnder !== undefined && skill < recipe.spoilsUnder && this.ctx.rng.chance(RUNE_SPOIL_PERMILLE)) {
+      ctx.emit({ type: 'RecipeSpoiled', workshopId: id, dwarfId: job.workerId, recipeId: recipe.id });
+      this.finishOrder(job, ctx, recipe, id, ws);
+      return;
+    }
     const quality = recipe.quality ? rollQuality(skill, this.ctx.rng) : 1;
     const outAt = this.outputTile(b);
     const itemTable = ctx.registry.table<ItemRow>('items');

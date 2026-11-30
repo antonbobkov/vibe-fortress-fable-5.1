@@ -294,10 +294,13 @@ Each brews two draughts ([items.md](items.md) § Draughts). `spoilable`: an alch
 
 No fuel. Authored:
 
-| id | name | inputs | outputs | ticks | Q | xp |
-|---|---|---|---|---|---|---|
-| `make_rune_robe` | Runed robe | 3 cloth (sporecloth_cloth) + 2 rune_vial | 1 rune_robe (from_input) | 250 | yes | 12 |
-| `make_circlet` | Circlet | 1 bar (silver, gold, electrum, platinum or deepsilver) + 1 cut_gem + 2 rune_vial | 1 circlet (from_input) | 220 | yes | 10 |
+| id | name | inputs | outputs | ticks | Q | xp | spoils |
+|---|---|---|---|---|---|---|---|
+| `make_rune_robe` | Runed robe | 3 cloth (sporecloth_cloth) + 2 rune_vial | 1 rune_robe (from_input) | 250 | yes | 12 | — |
+| `make_circlet` | Circlet | 1 bar (silver, gold, electrum, platinum or deepsilver) + 1 cut_gem + 2 rune_vial | 1 circlet (from_input) | 220 | yes | 10 | — |
+| `inscribe_burst_rune` | Burst rune | 1 stone_block + 1 rough_gem (glowstone) | 1 burst_rune (from_input) | 200 | no | 10 | under skill 3 |
+
+The burst rune is a stone block inscribed with a glowstone the runesmith grinds into it: a blast in a line, set in a face by a miner ([03](../02-systems/03-terrain-and-mining.md) § Blasting, the burst rune). `spoils`: a runesmith under that `runesmithing` skill spoils the stone `RUNE_SPOIL_PERMILLE` of the time, and the job ends with its inputs spent and nothing made (`RecipeSpoiled`, [12](../02-systems/12-workshops-and-professions.md) § Operation).
 
 Generated per row of `spells` ([weapons-and-armor.md](weapons-and-armor.md) § Spells): `make_wand_<stone>` is 1 log + 1 cut_gem (the stone) → 1 wand of the log's wood, 200 ticks, `Q` yes, xp 10; `make_staff_<stone>` is 1 log + 1 cut_gem (the stone) + 1 bar → 1 staff of the bar's metal, 300 ticks, `Q` yes, xp 12. The output's stone is the gem's material. A work order's material filter picks the wand's wood and the staff's metal.
 
@@ -428,7 +431,7 @@ Every smokehouse recipe burns a fuel: a coal or charcoal bar, or two half fuels.
 
 ## Recipe counts
 
-Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 2 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 276.
+Carpenter 29, mason 22, craftsdwarf 26, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277.
 
 ## Time arithmetic
 
