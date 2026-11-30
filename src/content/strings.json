@@ -183,6 +183,7 @@
   "hint.hint_rune_metal": "Iron drinks the rune: a runecaster in mail recovers slowly.",
   "hint.hint_runeforge": "The runeforge burns vials, not coal.",
   "hint.hint_sanctum": "Build the sanctum in stone.",
+  "hint.hint_sapper": "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after.",
   "hint.hint_seeds": "Harvest returns one seed. Brewing and cooking do not.",
   "hint.hint_shelter": "Wild beasts will come. Dig a hall into rock, put a door on it, click the door and choose Lock on alert. Make a squad in [m] and arm it with iron spears: clubs lose to boars. Order a kill when a beast comes.",
   "hint.hint_skylight": "A glass floor is a skylight: crops below grow in every season, as warm as the rock around them.",

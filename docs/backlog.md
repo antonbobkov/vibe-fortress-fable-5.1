@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-766 | [Lonely counts once: confirm the sweep's deaths and adopt](work/T-766-lonely-counts-once.md) | [T-763](archive/tasks/T-763-busy-first-week-misery.md) | — | open |
 | T-818 | [the peril-0 smelter's open steel jobs lose their iron bar to the forge](work/T-818-peril0-steel-race.md) | [T-817](archive/tasks/T-817-three-years-main-alloy-steel.md) | — | open |
 | T-820 | [`year_one`'s "no dwarf dies" rests on one timeline](work/T-820-year-one-one-timeline.md) | [T-815](archive/tasks/T-815-balanced-spear-and-food.md) | — | open |
-| T-824 | [Siege breakers P3: the breach framework and the sapper](work/T-824-siege-breakers-sapper.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-822 | open |
 | T-825 | [Siege breakers P4: the rockgnaw and its driver](work/T-825-siege-breakers-rockgnaw.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-824 | open |
 | T-826 | [Siege breakers P5: the Gloam powder crew](work/T-826-siege-breakers-powder-crew.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825, T-829 | open |
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |

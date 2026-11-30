@@ -34,6 +34,7 @@ import {
   GLYPH_GRASS,
   GLYPH_NONE,
   GLYPH_PAVED_FLOOR,
+  GLYPH_PEBBLE,
   GLYPH_RAMP,
   GLYPH_ROUGH_FLOOR,
   GLYPH_ROUGH_WALL,
@@ -64,6 +65,7 @@ import type { CombatReader } from '@systems/combat';
 import { blend, brighten } from './palette';
 import { DESIGNATION_PULSE_FACTOR, ZONE_TINT_ALPHA } from './constants';
 import type { TerrainReader } from '@systems/terrain';
+import type { ThreatsReader } from '@systems/threats';
 import { wearsLight } from '@systems/magic/enchant';
 import { WORLD_CURSOR_COLOR } from './world-map';
 
@@ -205,6 +207,8 @@ export class Compositor {
   private readonly stations = new Set<TileIndex>();
   private readonly patrols = new Set<TileIndex>();
   private readonly projectiles = new Map<TileIndex, EntityId>();
+  /** 18 § Siege breakers (T-824): heard tunnels' tiles this frame, 2 dug and 1 still to dig. */
+  private readonly tunnels = new Map<TileIndex, number>();
   private readonly tints = new Map<Designation, Rgb>();
   /** The frame's readers and overlays, set by {@link compose} for the layer functions. */
   private frameReaders: ReaderSet | null = null;
@@ -365,6 +369,7 @@ export class Compositor {
     this.patrols.clear();
     this.indexProjectiles(readers);
     this.indexGlow(readers);
+    this.indexTunnels(readers);
     if (this.frameOverlays.includes(OVERLAY_SQUAD_STATIONS) && readers.has('16')) {
       for (const squad of readers.of<CombatReader>('16').squads()) {
         if (squad.station !== null) this.stations.add(squad.station);
@@ -414,7 +419,7 @@ export class Compositor {
     }
     // Step 1: undiscovered tiles show nothing but the overlays the player placed.
     if ((map.flagsAt(i) & TileFlag.Discovered) === 0) {
-      return this.overlays({ glyph: GLYPH_NONE, fg: this.undiscovered, bg: this.undiscovered }, i, x, y, true, false);
+      return this.tunnelOver(this.overlays({ glyph: GLYPH_NONE, fg: this.undiscovered, bg: this.undiscovered }, i, x, y, true, false), i);
     }
 
     // Step 2: the terrain base, and the look-down through open tiles.
@@ -442,6 +447,7 @@ export class Compositor {
     // does not dim it a second time (D-103).
     cell = this.overlays(cell, i, x, y, false, creature !== null);
     if (!sky) cell = this.lighting(cell, i);
+    if (creature === null) cell = this.tunnelOver(cell, i);
     return this.bloomUntil.size === 0 ? cell : this.bloomOver(cell, map, x, y, z);
   }
 
@@ -802,6 +808,33 @@ export class Compositor {
         if ((this.glowTiles.get(tile) ?? 0) < strength) this.glowTiles.set(tile, strength);
       }
     }
+  }
+
+  /**
+   * 18 § Siege breakers, digging heard (T-824): every heard tunnel's tiles, 2 for those dug and 1
+   * for the rest of its planned way, to its mouth in the fortress.
+   */
+  private indexTunnels(readers: ReaderSet): void {
+    this.tunnels.clear();
+    if (!readers.has('18')) return;
+    const threats = readers.of<ThreatsReader>('18');
+    for (const id of threats.activeParties()) {
+      for (const plan of Object.values(threats.party(id)?.breach ?? {})) {
+        if (plan.route === undefined || plan.heard !== true) continue;
+        const step = plan.step ?? 1;
+        for (let k = 1; k < plan.route.length; k += 1) {
+          const t = plan.route[k] as TileIndex;
+          this.tunnels.set(t, Math.max(this.tunnels.get(t) ?? 0, k < step ? 2 : 1));
+        }
+      }
+    }
+  }
+
+  /** 23 § Compositor (T-824): a heard tunnel's dotted line, `·` in `hostile`, dimmer where it is still to be dug; over undiscovered rock too. */
+  private tunnelOver(cell: Cell, i: TileIndex): Cell {
+    const v = this.tunnels.get(i);
+    if (v === undefined) return cell;
+    return { glyph: GLYPH_PEBBLE, fg: v === 2 ? this.combatColors.hostile : blend(this.combatColors.hostile, cell.bg, 0.5), bg: cell.bg };
   }
 
   private indexProjectiles(readers: ReaderSet): void {

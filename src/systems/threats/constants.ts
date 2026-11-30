@@ -107,3 +107,17 @@ export const PICK_HEAR_RADIUS = 8;
 export const WRONG_DOOR_ODDS = 3;
 /** 18 § Siege breakers, the picklock: after a lock gives, it looks for the next this soon. */
 export const PICK_REPLAN_TICKS = 10;
+/** 18 § Siege breakers, the sapper (T-824): ticks of digging a tile of soil, or a stair through a floor (two hours). */
+export const SAPPER_DIG_TICKS = 100;
+/** 18 § Siege breakers, the sapper: the most levels its tunnel goes below or above the level it starts on (under a moat cut into soil). */
+export const SAPPER_DEPTH = 2;
+/** 18 § Siege breakers, the sapper: how far from its party's loiter tile (Chebyshev, on the party's own ground) its tunnel may start. */
+export const SAPPER_START_RADIUS = 8;
+/** 18 § Siege breakers, the sapper: the most tiles a tunnel plans to dig (a siege's stay and hold, at a tile each two hours, with room to spare). */
+export const TUNNEL_MAX_TILES = 60;
+/** 18 § Siege breakers, digging heard: a conscious fortress dwarf this near the tunnel's face (in every direction) hears it. */
+export const TUNNEL_HEAR_RADIUS = 12;
+/** 18 § Siege breakers, digging heard: a dwarf with the mining labor hears it this far. */
+export const TUNNEL_HEAR_RADIUS_MINER = 24;
+/** 18 § Siege breakers, digging heard: a tunnel with this many tiles or fewer left to dig is close (the danger line). */
+export const TUNNEL_CLOSE_TILES = 4;

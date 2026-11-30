@@ -366,6 +366,10 @@ describe('T-M1-14 announcements', () => {
       // T-823: 18 § Siege breakers, the picklock.
       LockPickHeard: 'alert',
       LockPicked: 'danger',
+      // T-824: 18 § Siege breakers, diggers.
+      TunnelHeard: 'alert',
+      TunnelClose: 'danger',
+      TunnelBroke: 'danger',
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',

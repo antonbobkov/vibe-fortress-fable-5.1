@@ -2030,5 +2030,13 @@
   {
     "table": "recipes",
     "id": "inscribe_burst_rune"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_sapper"
+  },
+  {
+    "table": "hints",
+    "id": "hint_sapper"
   }
 ]
