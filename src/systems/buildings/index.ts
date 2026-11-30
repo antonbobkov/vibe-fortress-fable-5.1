@@ -55,6 +55,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     'MagmaContact',
     'SulkHappened',
     'DoorBreakAttempt',
+    'LockPicked',
     'MechanismTriggered',
     'CorpseCreated',
     'CreatureDied',
@@ -289,6 +290,15 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
         } else {
           this.doorBreakProgress.set(doorId, progress);
         }
+      }
+    } else if (event.type === 'LockPicked') {
+      // 14 § Doors and hatches; 18 § Siege breakers, the picklock (T-823): the lock is open, not
+      // broken. The door (or hatch) is set `open`, as by hand, and can be locked again.
+      const id = event['doorId'] as EntityId;
+      const b = this.buildings.get(id);
+      const tag = this.buildings.typeIdOf(id) === 'hatch' ? 'hatch' : 'door';
+      if (b !== undefined && b.state === 'built' && b.mode !== 'open' && b.mode !== 'no_pets') {
+        this.buildings.setMode({ type: tag === 'hatch' ? 'SetHatchMode' : 'SetDoorMode', buildingId: id, mode: 'open' }, tag);
       }
     } else if (event.type === 'MechanismTriggered') {
       const source = this.buildings.get(event['sourceId'] as EntityId);

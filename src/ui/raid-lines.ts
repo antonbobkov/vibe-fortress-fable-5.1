@@ -8,6 +8,7 @@ import { dayIndexOf } from '@core/calendar';
 import { C, type Party } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
 import type { ComingParty, ThreatsReader } from '@systems/threats';
@@ -88,7 +89,7 @@ export function withWords(strings: Strings, kind: string, breakers: readonly str
 /**
  * 18 § Siege breakers: a face a breaker works, by its side of the hearth and its material: "north
  * door (granite)", "east wall (oak)". The side is the hearth's compass point toward the face (the
- * map's centre with no hearth); `kind` is `door` or `wall`.
+ * map's centre with no hearth); `kind` is `door`, `wall` or `hatch` (the picklock's, T-823).
  */
 export function faceWords(strings: Strings, registry: Registry, readers: ReaderSet, tile: number, kind: string, material: string): string {
   const map = readers.map;
@@ -99,7 +100,7 @@ export function faceWords(strings: Strings, registry: Registry, readers: ReaderS
   const f = map.unpack(tile);
   const dx = f.x - h.x, dy = f.y - h.y;
   const side = Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 'n' : 's') : (dx > 0 ? 'e' : 'w');
-  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : 'ui.breaker.face_door', { side: strings.get(`ui.edge.${side}`) });
+  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : 'ui.breaker.face_door', { side: strings.get(`ui.edge.${side}`) });
   const name = registry.hasTable('materials') ? registry.table<NamedRow>('materials').byId(material)?.name : undefined;
   return name === undefined ? what : strings.get('ui.breaker.face_of', { face: what, material: name.toLowerCase() });
 }
@@ -107,7 +108,8 @@ export function faceWords(strings: Strings, registry: Registry, readers: ReaderS
 /**
  * 18 § Siege breakers: the Threats panel's lines for a party's breakers, under its makeup: "Ram at
  * the north door (granite): 40% broken.", "Ram making for the north door (granite).", "Ram
- * dropped." One line a role; none for a role with no plan yet.
+ * dropped."; "Picklock at the north door (oak): 40% picked.", "Picklock out of it: …". One line a
+ * role; none for a role with no plan yet.
  */
 export function breakerLines(strings: Strings, registry: Registry, readers: ReaderSet, party: Party): string[] {
   const out: string[] = [];
@@ -116,7 +118,8 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
   for (const role of party.breakers ?? []) {
     const plan = party.breach?.[role];
     if (plan === undefined) continue;
-    if (plan.dropped === true) {
+    // T-823: the picklock is out of it once no picklock of the party stands (dead, caged, running).
+    if (plan.dropped === true || (role === 'picklock' && !picklockStands(readers, party))) {
       out.push(strings.get(`ui.threats.${role}_dropped`));
       continue;
     }
@@ -124,11 +127,21 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
     if (target === undefined || plan.tile < 0) continue;
     const material = registry.table<{ id: string }>('materials').byIndex(target.material)?.id ?? '';
     const face = faceWords(strings, registry, readers, plan.tile, plan.kind, material);
-    const progress = b?.breakProgress(plan.targetId) ?? null;
+    const progress = role === 'picklock' ? { done: plan.done ?? 0, need: Math.max(1, pickTicksOf(target, registry)) }
+      : b?.breakProgress(plan.targetId) ?? null;
     if (!plan.working && (progress === null || progress.done === 0)) out.push(strings.get(`ui.threats.${role}_making_for`, { face }));
     else out.push(strings.get(`ui.threats.${role}_at`, { face, percent: progress === null ? 0 : Math.min(99, Math.floor((progress.done * 100) / progress.need)) }));
   }
   return out;
+}
+
+/** A picklock of the party is alive, awake, out of a cage and not running (18 § Siege breakers, T-823). */
+function picklockStands(readers: ReaderSet, party: Party): boolean {
+  return party.members.some((m) => {
+    const h = readers.entities.get(m, C.Hostile);
+    if (h?.role !== 'picklock' || h.nerveLost === true || h.behaviorState === 'flee' || !readers.entities.alive(m)) return false;
+    return (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && readers.entities.get(m, C.Body)?.conscious !== false;
+  });
 }
 
 /** A party by its purpose in a line: "Gloam raid", "Gloam siege", "bandit raid", "ambush", "thief", "restless dead". */
