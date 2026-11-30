@@ -1013,14 +1013,19 @@ export class BuildingStore {
     }
   }
 
-  /** A wall waits for creatures and for space to clear leftover items. */
+  /**
+   * A wall waits for creatures and for space to clear leftover items; a fortification, which a walker
+   * cannot stand on either, waits for creatures (T-835: one finished under a dwarf left it standing in it).
+   */
   private canComplete(job: JobLike): boolean {
     const id = job.data['building'];
     if (typeof id !== 'number' || !job.key.startsWith('build:')) return true;
     const b = this.get(id);
     if (b === undefined) return true;
-    if (CONSTRUCTION_KIND[this.row(b.type).id] !== TileKind.Wall) return true;
+    const kind = CONSTRUCTION_KIND[this.row(b.type).id];
+    if (kind !== TileKind.Wall && kind !== TileKind.Fortification) return true;
     if (b.footprint.some((t) => this.host.creaturesAt(t).length !== 0)) return false;
+    if (kind !== TileKind.Wall) return true;
     const { delivered, take } = this.buildInputs(job);
     return this.wallItemMoves(b, delivered, take) !== null;
   }

@@ -288,13 +288,22 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
   const open = new Set(closed ? [] : g.opening);
   const walls = g.walls.filter((t) => !open.has(t));
   const slits = g.slits.filter((t) => !open.has(t));
-  const stands = g.stands.filter((t) => !open.has(t));
   for (const t of g.room) place(t, 'room');
   // The way in is dug in a hillside before the stair is, and built only once it is.
   for (const t of g.opening) if (!closed && rock.has(t) && rockAt(w, t) && w.map.designationAt(t) === 0) command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: [t] }, ['precondition_failed']);
   for (const t of walls) place(t, 'wall');
   for (const t of slits) place(t, 'fortification');
-  for (const t of stands) place(t, 'candle_stand');
+  // The stands go up from the middle outward, each once those nearer the middle stand: a stand finished
+  // under a dwarf moves it to a free tile beside it (14), and beside the gate's walls the middle ones
+  // have none but the stands not yet built (the first paired sweep left a hauler standing in one).
+  const middle = (g.stands.length - 1) / 2;
+  const byMiddle = [...g.stands.keys()].sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b);
+  for (const i of byMiddle) {
+    const t = g.stands[i]!;
+    if (open.has(t)) continue;
+    const nearer = byMiddle.filter((j) => Math.abs(j - middle) < Math.abs(i - middle) && !open.has(g.stands[j]!));
+    if (nearer.every((j) => builtAt(g.stands[j]!, 'candle_stand'))) place(t, 'candle_stand');
+  }
   const shell = walls.every((t) => builtAt(t, 'wall')) && slits.every((t) => builtAt(t, 'fortification')) &&
     [...g.room, ...g.opening].every(dug);
   if (g.phase === 'build') {

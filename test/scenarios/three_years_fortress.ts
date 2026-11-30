@@ -1645,10 +1645,10 @@ function behindTheLine(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'h
 }
 
 /**
- * T-835: under the alert, fortress dwarves stand between the gate and the second line (the stair's
- * shaft, the cave farm and the coal drifts off it, or the stair's foot) while the gate holds: both its
- * doors stand, and no hostile is below the surface but in the halls' own reach. Then the second line is
- * opened to let them in, and locks on the alert again once they are through. On `playtest-1126-p2` at
+ * T-835: under a threat's warning, before its party comes, fortress dwarves stand between the gate and
+ * the second line (the stair's shaft, the cave farm and the coal drifts off it, or the stair's foot)
+ * while both gate doors stand. Then the second line is opened to let them in, and locks on the alert
+ * again once they are through or the party comes. On `playtest-1126-p2` at
  * peril 2 the line locked on its grace with a third of the fortress at work in the cave farm and the
  * shaft, and the siege of Year 5 killed 24 of them there, and two at the stair's foot, when the gate fell.
  */
@@ -1659,10 +1659,10 @@ function shutBetween(w: TestWorld, state: FortressState): boolean {
   const ent = w.game.world.entities;
   const foot = w.index(state.cx + 6, state.cy + 6, state.hallZ);
   const between = (q: { x: number; y: number; z: number }): boolean => (q.z > state.hallZ && q.z < state.z) || w.index(q.x, q.y, q.z) === foot;
-  for (const id of ent.with(C.Hostile)) {
-    const q = ent.get(id, C.Position);
-    if (q !== undefined && ent.alive(id) && q.z < state.z && q.z >= state.hallZ) return false;
-  }
+  // Only before the party comes, under its warning: with a raid or a siege at the gate an open line
+  // let a broken gate's siege into the halls (the first paired sweep: `three-years-p4-4` at shift 100
+  // lost 23 to the siege of day 184, where the base, its line locked on the dwarves in the shaft, lost 1).
+  if (threatOnMap(w)) return false;
   return ent.with(C.Labors).some((id) => {
     if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') return false;
     const q = ent.get(id, C.Position);

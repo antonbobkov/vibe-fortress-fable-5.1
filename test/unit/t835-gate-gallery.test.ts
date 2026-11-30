@@ -62,6 +62,9 @@ describe('T-835 the three-year script\'s gate gallery', () => {
     const g = host.gallery!;
     expect(g.side).toBe(1);
     const typeAt = (x: number, y: number): string | undefined => buildings.get(buildings.at(w.index(x, y, Z)))?.typeId;
+    // The stands go up from the middle outward, the next ones once the nearer stand.
+    expect([-3, -2, -1, 0, 1, 2, 3].map((dy) => typeAt(sx + 2, sy + dy))).toEqual([undefined, undefined, undefined, 'candle_stand', undefined, undefined, undefined]);
+    for (let round = 0; round < 3; round += 1) { finishAll(w); keepGallery(w, host, true, true); }
     for (let y = sy - 3; y <= sy + 3; y += 1) expect(typeAt(sx + 2, y), `a candle stand at ${y - sy}`).toBe('candle_stand');
     for (let y = sy - 2; y <= sy + 2; y += 1) expect(typeAt(sx + 3, y), `a slit at ${y - sy}`).toBe('fortification');
     expect(typeAt(sx + 4, sy + 4), 'the last wall waits for the stair').toBeUndefined();
