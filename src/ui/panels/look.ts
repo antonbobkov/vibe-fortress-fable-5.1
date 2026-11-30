@@ -1268,7 +1268,7 @@ function channelName(readers: ReaderSet, registry: Registry, id: EntityId): stri
 }
 
 interface ItemsReaderLike {
-  get(id: EntityId): { type: number; material: number; quality: number; count: number; flags: number; containerId: EntityId; age?: 1 | 2 } | undefined;
+  get(id: EntityId): { type: number; material: number; quality: number; count: number; flags: number; containerId: EntityId; age?: 1 | 2; name?: string } | undefined;
   value(id: EntityId): number;
   def(type: number): { name: string; quality: boolean; category?: string } | undefined;
   inContainer(id: EntityId): EntityId[];
@@ -1327,7 +1327,9 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   const meal = has(readers, '12') ? readers.of<{ mealName(itemId: EntityId): string | null }>('12').mealName(id) : null;
   const suffix = has(readers, '25') ? readers.of<MagicReader>('25').spellOf(id)?.suffix : undefined;
   const name = enchantedName(readers, id, meal ?? materialItemName(material, def ?? { name: '' }));
-  return `${rec.count} ${suffix === undefined ? name : `${name} ${suffix}`}`.trim();
+  const full = suffix === undefined ? name : `${name} ${suffix}`;
+  // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer").
+  return `${rec.count} ${rec.name === undefined ? full : strings.get('ui.item.named', { name: rec.name, item: full })}`.trim();
 }
 
 interface BuildingsReaderLike {

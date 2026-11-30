@@ -2558,6 +2558,49 @@
     "fg": "hostile"
   },
   {
+    "id": "vault_warden",
+    "name": "vault warden",
+    "plan": "humanoid",
+    "size": 150,
+    "speed": 150,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "glaive",
+        "type": "edge",
+        "damage": 30,
+        "size": 6
+      },
+      {
+        "name": "slam",
+        "type": "blunt",
+        "damage": 22,
+        "size": 7
+      }
+    ],
+    "naturalArmor": 10,
+    "fleeBloodPercent": null,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "breaksDoors": true,
+      "magmaSafe": true,
+      "trainable": "none"
+    },
+    "factionDefault": "wild",
+    "perception": 12,
+    "glyph": "V",
+    "fg": "ward_violet"
+  },
+  {
     "id": "wild_horse",
     "name": "wild horse",
     "plan": "quadruped",

@@ -128,7 +128,7 @@ describe('T-831 stage 10a: the sealed vaults', () => {
         expect(v.y0).toBeGreaterThanOrEqual(VAULT_EDGE_MARGIN);
         expect(v.x1).toBeLessThanOrEqual(map.w - 1 - VAULT_EDGE_MARGIN);
         expect(v.y1).toBeLessThanOrEqual(map.h - 1 - VAULT_EDGE_MARGIN);
-        expect(v.kind).toBe('treasure');
+        expect(['treasure', 'tomb', 'drowned', 'hollow']).toContain(v.kind);
         for (let z = v.z0 - VAULT_CLEARANCE_MIN; z <= v.z1 + VAULT_CLEARANCE_MIN; z += 1) {
           for (let y = v.y0 - VAULT_CLEARANCE_MIN; y <= v.y1 + VAULT_CLEARANCE_MIN; y += 1) {
             for (let x = v.x0 - VAULT_CLEARANCE_MIN; x <= v.x1 + VAULT_CLEARANCE_MIN; x += 1) {
@@ -149,9 +149,10 @@ describe('T-831 stage 10a: the sealed vaults', () => {
             }
           }
         }
-        // A treasure vault: deepsilver (bars or items), cut gems and gold goods, on its floor.
-        expect(v.contents.some((c) => c.material === 'deepsilver')).toBe(true);
-        expect(v.contents.some((c) => c.type === 'cut_gem')).toBe(true);
+        // A treasure vault (and a drowned or Hollow one): deepsilver (bars or items), cut gems and gold
+        // goods, on its floor; a king's tomb's are T-832's (test/unit/terrain/t832-vault-kinds.test.ts).
+        if (v.kind !== 'tomb') expect(v.contents.some((c) => c.material === 'deepsilver')).toBe(true);
+        if (v.kind !== 'tomb') expect(v.contents.some((c) => c.type === 'cut_gem')).toBe(true);
         expect(v.contents.some((c) => c.material === 'gold')).toBe(true);
         for (const c of v.contents) expect(map.kindAt(c.tile)).toBe(TileKind.Floor);
       }
@@ -193,10 +194,10 @@ describe('T-831 stage 10a: the sealed vaults', () => {
     }
   });
 
-  it('draws its kind from the design weights; a kind not built yet is a treasure vault', () => {
+  it('draws its kind from the design weights: treasure 4, tomb 3, drowned 2, Hollow 1', () => {
     const total = VAULT_KINDS.reduce((s, [, w]) => s + w, 0);
     expect(total).toBe(10);
-    for (let r = 0; r < total; r += 1) expect(vaultKindOf(r)).toBe('treasure');
+    expect(Array.from({ length: total }, (_, r) => vaultKindOf(r)).join(' ')).toBe('treasure treasure treasure treasure tomb tomb tomb drowned drowned hollow');
   });
 });
 

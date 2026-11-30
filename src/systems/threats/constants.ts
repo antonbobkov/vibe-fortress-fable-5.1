@@ -12,6 +12,10 @@ export const RENOWN_POP_WEIGHT = 0.2;
 export const RENOWN_PERIL_STEP = 60;
 /** 18 § Renown: what opening a treasure vault adds to renown, for good (03 § Sealed vaults). */
 export const RENOWN_TREASURE_VAULT = 10;
+/** 18 § The Deep: a Hollow vault opened raises the pressure as this many deepsilver tiles mined would (03 § Sealed vaults). */
+export const VAULT_HOLLOW_TILES = 6;
+/** 18 § Cavern monsters, a king's tomb's guardian: it hunts fortress creatures this near its tomb (Chebyshev, every level), and walks home without one. */
+export const VAULT_GUARDIAN_REACH = 12;
 /** The highest peril: the schedule never reads a row above it. */
 export const PERIL_MAX = 4;
 /** `threat-schedules.md`: Hillfolk bandits appear only below reputation 50. */

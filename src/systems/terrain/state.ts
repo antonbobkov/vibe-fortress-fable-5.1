@@ -58,6 +58,8 @@ export interface VaultState {
   opened: boolean;
   /** The chamber's tiles a blast cleared before it opened, ascending: what lay there that is not metal is lost. */
   blasted: TileIndex[];
+  /** A king's tomb's sleeping guardian, a species id, woken when it opens (18); absent for the other kinds. */
+  guardian?: string;
 }
 
 export interface TerrainStateV1 {

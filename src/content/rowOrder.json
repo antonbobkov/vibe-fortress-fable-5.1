@@ -2030,5 +2030,13 @@
   {
     "table": "recipes",
     "id": "inscribe_burst_rune"
+  },
+  {
+    "table": "creatures",
+    "id": "vault_warden"
+  },
+  {
+    "table": "items",
+    "id": "crown"
   }
 ]

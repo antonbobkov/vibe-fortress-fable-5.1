@@ -345,6 +345,11 @@ export class AnnouncementLog {
       out['y'] = at.y;
       out['z'] = at.z;
     }
+    // 03 § Sealed vaults: a king's tomb's relic by its material and type ("deepsilver warhammer").
+    if (event.type === 'VaultOpened' && typeof e['relicType'] === 'string') {
+      const material = this.registry.table<NamedRow>('materials').byId(String(e['relicMaterial'] ?? ''))?.name ?? '';
+      out['relicItem'] = materialItemName(material, this.registry.table<NamedRow>('items').byId(e['relicType']) ?? { name: '' });
+    }
     if (event.type === 'IceMelted') out['place'] = this.icePlace(readers, (e['tiles'] as readonly TileIndex[] | undefined) ?? []);
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
     // A workshop waiting for an empty container names the container class (12 § Operation 3).
