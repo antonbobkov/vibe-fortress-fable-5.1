@@ -176,6 +176,17 @@ describe('T-825 the rockgnaw', () => {
     expect(entities.alive(gnaw)).toBe(false);
   });
 
+  it('gnaws in only from outside: a party already under a roof sets it to no tunnel, so a second line holds', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't825-inside', embark: 'none' });
+    rockFort(w);
+    // The ground the raid stands on is roofed: the party is in the fortress already.
+    for (let x = 12; x <= 36; x++) for (let y = 0; y <= 19; y++) w.map.setFlag(w.index(x, y, Z), TileFlag.Outdoor, false);
+    const { partyId } = steadyRaid(w);
+    w.step(1500);
+    expect(w.events('TunnelBroke').length).toBe(0);
+    expect(party(w, partyId).breach?.['rockgnaw']?.route).toBeUndefined();
+  });
+
   it('slips its chain on about one day in six of work, by its id and the day', () => {
     let slips = 0;
     const n = 6000;

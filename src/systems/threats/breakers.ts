@@ -1150,6 +1150,12 @@ export function rockgnawThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex,
     ctx.world.services.movement?.walkTo(m, P.goalTile, 'combat', ctx);
     return true;
   }
+  // It gnaws in from outside: a party already in the fortress (through a broken gate or an old
+  // tunnel) does not set it to a new tunnel, so a second line holds against it (design § 2).
+  if (plan?.route === undefined) {
+    const leaderAt = positionOf(P.leaderId, ctx);
+    if (!ctx.world.map.hasFlag(leaderAt >= 0 ? leaderAt : pos, TileFlag.Outdoor)) return false;
+  }
   return digThink(m, H, P, pos, ROCKGNAW_ROLE, ROCKGNAW_DIGS, ctx, targets, (p, face) => gnawAtFace(m, H, P, pos, p, face, ctx));
 }
 
