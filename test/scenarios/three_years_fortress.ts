@@ -359,6 +359,8 @@ export interface FortressState {
   galleryLooked?: number;
   /** T-835: the squad each soldier stood down for an ambush came from, to put it back there. */
   stoodDownFrom?: Record<number, number>;
+  /** T-835: the second line stands open under the alert to let in the dwarves shut between it and the gate. */
+  lettingIn?: boolean;
   /** T-835: the alert (by its raising tick) under which the army last sallied against a raid (journal only). */
   sallyAlert?: number;
 }
@@ -1640,6 +1642,32 @@ function behindTheLine(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'h
   return w.index(state.cx + 6, state.cy + 8, state.hallZ);
 }
 
+/**
+ * T-835: under the alert, fortress dwarves stand between the gate and the second line (the stair's
+ * shaft, the cave farm and the coal drifts off it, or the stair's foot) while the gate holds: both its
+ * doors stand, and no hostile is below the surface but in the halls' own reach. Then the second line is
+ * opened to let them in, and locks on the alert again once they are through. On `playtest-1126-p2` at
+ * peril 2 the line locked on its grace with a third of the fortress at work in the cave farm and the
+ * shaft, and the siege of Year 5 killed 24 of them there, and two at the stair's foot, when the gate fell.
+ */
+function shutBetween(w: TestWorld, state: FortressState): boolean {
+  if (w.game.world.fortress.alert !== 'hearth' || !innerLineBuilt(w, state)) return false;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  if (![state.gateDoorId, state.gateDoorId2].every((id) => id !== 0 && buildings.get(id)?.state === 'built')) return false;
+  const ent = w.game.world.entities;
+  const foot = w.index(state.cx + 6, state.cy + 6, state.hallZ);
+  const between = (q: { x: number; y: number; z: number }): boolean => (q.z > state.hallZ && q.z < state.z) || w.index(q.x, q.y, q.z) === foot;
+  for (const id of ent.with(C.Hostile)) {
+    const q = ent.get(id, C.Position);
+    if (q !== undefined && ent.alive(id) && q.z < state.z && q.z >= state.hallZ) return false;
+  }
+  return ent.with(C.Labors).some((id) => {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') return false;
+    const q = ent.get(id, C.Position);
+    return q !== undefined && between(q);
+  });
+}
+
 /** T-518: every door of the second line stands built. */
 export function innerLineBuilt(w: TestWorld, state: FortressState): boolean {
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -1686,6 +1714,11 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
       note('three_years_line_corner', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, corner: [dx, dy] });
     }
   }
+  const letIn = shutBetween(w, state);
+  if (letIn !== (state.lettingIn === true)) {
+    state.lettingIn = letIn;
+    note('three_years_let_in', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, open: letIn });
+  }
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;
     const b = id === 0 ? undefined : buildings.get(id);
@@ -1695,8 +1728,8 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
         command(w, { type: 'PlaceBuilding', buildingType: 'door', origin, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok) {
         ids[k] = bSystem.lastPlacedBuilding;
       }
-    } else if (b.state === 'built' && b.mode !== (state.looking !== undefined ? 'open' : 'lock_on_alert')) {
-      command(w, { type: 'SetDoorMode', buildingId: id, mode: state.looking !== undefined ? 'open' : 'lock_on_alert' });
+    } else if (b.state === 'built' && b.mode !== (state.looking !== undefined || letIn ? 'open' : 'lock_on_alert')) {
+      command(w, { type: 'SetDoorMode', buildingId: id, mode: state.looking !== undefined || letIn ? 'open' : 'lock_on_alert' });
     }
   }
   const waiting = [...ids, state.gateDoorId, state.gateDoorId2].filter((id) => id !== 0 && buildings.get(id)?.state === 'planned').length;
