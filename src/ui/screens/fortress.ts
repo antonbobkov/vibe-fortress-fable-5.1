@@ -782,6 +782,7 @@ export class FortressScreen implements Screen {
     this.drawRoomBorder(surface, layout.map);
     this.drawDepotGaps(surface, layout.map);
     this.drawGhost(surface, layout.map);
+    this.drawFuseZones(surface, layout.map);
     this.drawBlastPreview(surface, layout.map);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings);
@@ -876,6 +877,45 @@ export class FortressScreen implements Screen {
       if (surface.isMapCursor(map.col + col, map.row + row)) continue;
       const ok = this.zones.tileOk(this.ctx, type, i, this.zones.resizing ? this.zones.selected : 0);
       surface.put(map.col + col, map.row + row, surface.glyphs.index(ok ? '▒' : 'x'), t.black, ok ? t.good : t.bad);
+    }
+  }
+
+  /**
+   * 03 § Blasting: a packed charge's fuse zone, as the blast tool's ring (`∙` on black in the ghost's
+   * red), on the current level: every charge's while Designate is open, and one charge's while Look
+   * lists its face. The face keeps the keg the map draws there, and a creature the map shows, or the
+   * cursor, keeps its cell.
+   */
+  private drawFuseZones(surface: Surface, map: Rect): void {
+    const readers = this.host.readers;
+    if (!readers.has('03') || !this.ui.sidebar) return;
+    const terrain = readers.of<TerrainReader>('03');
+    const charges = terrain.charges();
+    if (charges.length === 0) return;
+    let key = 0;
+    if (this.ui.panel === 'look' && this.lookAt.kind === 'tile') {
+      const tile = this.lookTile();
+      key = charges.some((c) => c.tile === tile) ? (tile as TileIndex) + 1 : 0;
+      if (key === 0) return;
+    } else if (this.ui.panel !== 'designate') {
+      return;
+    }
+    const faces = new Set(charges.map((c) => c.tile));
+    const m = readers.map;
+    const t = surface.theme;
+    const dot = surface.glyphs.index('∙');
+    for (let r = 0; r < map.rows; r += 1) {
+      for (let col = 0; col < map.cols; col += 1) {
+        const x = this.ui.camX + col;
+        const y = this.ui.camY + r;
+        if (!m.inBounds(x, y, this.ui.z)) continue;
+        const i = m.index(x, y, this.ui.z);
+        const zone = terrain.fuseZoneAt(i);
+        if (zone === 0 || (key !== 0 && zone !== key) || faces.has(i)) continue;
+        if (surface.isMapCursor(map.col + col, map.row + r)) continue;
+        if (readers.entities.at(i).some((id) => readers.entities.has(id, C.Creature) && creatureShown(readers, id))) continue;
+        surface.put(map.col + col, map.row + r, dot, t.ghostBad, t.black);
+      }
     }
   }
 

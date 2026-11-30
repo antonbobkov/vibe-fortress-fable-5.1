@@ -32,7 +32,7 @@ import { TerrainProducer } from './producer';
 import { makeReader, type TerrainReader } from './reader';
 import { cutsUnderBuilding, precondition } from './rules/transitions';
 import type { Engraving, TerrainStateV1, VaultState } from './state';
-import type { VaultRecord } from './generate/vaults';
+import { VAULT_KINDS, type VaultRecord } from './generate/vaults';
 import type { StackLayer } from './generate/common';
 import { BLAST_STREAM, misfirePermille, misfireShape, rollMisfire } from './blast';
 import { chargeDrowned, fireTiles, powderIgnitesAt } from './powder';
@@ -51,7 +51,7 @@ export { FIRE_BUILDING_TAG, chargeDrowned, fireTiles, nearFire, powderIgnitesAt,
 export { TerrainFacts } from './facts';
 export { TerrainProducer, JOB_TYPE_OF, jobKey, workTileOf, workCentiTicksFor } from './producer';
 export { rollQuality } from './rules/engrave';
-export { UNKNOWN_ROCK, type DesignationWork, type TerrainReader, type TileInspection, type VaultSeen } from './reader';
+export { UNKNOWN_ROCK, type ChargeSeen, type DesignationWork, type TerrainReader, type TileInspection, type VaultSeen } from './reader';
 export { designationOf, stairwellTiles, type TrafficMode } from './commands';
 export * from './rules/transitions';
 
@@ -152,8 +152,8 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       // `03` § Digging as a job: "spawn the item on the tile" through the spawn API (T-M1-11).
       spawnItem: (type, material, count, tile, quality) => {
         const m = typeof material === 'number' ? material : materials.has(material) ? materials.index(material) : 0;
-        if (quality === undefined) world.services.spawn.item(items.index(type), m, tile, count);
-        else world.services.spawn.item(items.index(type), m, tile, count, quality);
+        if (quality === undefined) return world.services.spawn.item(items.index(type), m, tile, count);
+        return world.services.spawn.item(items.index(type), m, tile, count, quality);
       },
       blastRng: () => world.rngFor(BLAST_STREAM),
     });
@@ -192,11 +192,14 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     ctx.register.announcement('ChargeDrowned', { severity: 'alert', stringKey: 'announce.charge_drowned' });
     // `03` § Sealed vaults: a vault's wardstone seen, its carving read (by kind), and its opening (by kind).
     ctx.register.announcement('VaultFound', { severity: 'note', stringKey: 'announce.vault_found' });
-    ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind', oneOf: { field: 'kind', values: ['treasure'] } });
-    ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind', oneOf: { field: 'kind', values: ['treasure'] } });
+    const kinds = VAULT_KINDS.map(([kind]) => kind);
+    ctx.register.announcement('VaultCarvingRead', { severity: 'note', stringKey: 'announce.vault_read', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
+    ctx.register.announcement('VaultOpened', { severity: 'alert', stringKey: 'announce.vault_opened', keyField: 'kind', oneOf: { field: 'kind', values: kinds } });
     // § Blasting, the burst rune and blasting oil: a rune's line, and oil set off by a jolt to its carrier.
     ctx.register.announcement('Blasted', { severity: 'note', stringKey: 'announce.rune_burst', oneOf: { field: 'cause', values: ['rune'] } });
     ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.oil_jolted', oneOf: { field: 'cause', values: ['jolt'] } });
+    // 19 § Trap kinds: a blast trap set off by its lever or plate.
+    ctx.register.announcement('Blasted', { severity: 'alert', stringKey: 'announce.blast_trap', oneOf: { field: 'cause', values: ['trap'] } });
   }
 
   /**
@@ -498,5 +501,6 @@ export function vaultState(v: VaultRecord): VaultState {
   return {
     kind: v.kind, x0: v.x0, y0: v.y0, z0: v.z0, x1: v.x1, y1: v.y1, z1: v.z1,
     contents: v.contents.map((c) => ({ ...c })), seenAt: -1, read: false, openAt: -1, opened: false, blasted: [],
+    ...(v.guardian === undefined ? {} : { guardian: v.guardian }),
   };
 }

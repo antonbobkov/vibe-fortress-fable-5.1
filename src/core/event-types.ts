@@ -263,7 +263,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, string>> = Object.freeze({
   Blasted: "tile, tiles[], kegs, cause, byId",
   VaultFound: "vault, tile",
   VaultCarvingRead: "vault, kind, dwarfId, tile",
-  VaultOpened: "vault, kind, tile",
+  VaultOpened: "vault, kind, tile, centre, species, relic, relicType, relicMaterial",
   FluidsChanged: "chunks[]",
   ObsidianFormed: "tile",
   CreatureSubmerged: "id, tile",

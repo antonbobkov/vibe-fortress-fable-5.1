@@ -11,7 +11,7 @@ import type { RngStream } from '@core/rng';
 import type { TickContext, WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { PERCEPTION_RADIUS } from '@systems/combat/constants';
-import { CAVERN_BANDS } from '@systems/terrain/api';
+import { CAVERN_BANDS, cavernAt } from '@systems/terrain/api';
 import { BLAST_WAKE_RADIUS } from '@systems/terrain/constants';
 import type { TerrainReader } from '@systems/terrain/reader';
 import type { PathingReader } from '@core/readers';
@@ -20,8 +20,10 @@ import { SEASON_NAMES, seasonOf } from '@core/calendar';
 import {
   CAVE_RETURN_TICKS,
   CAVE_SEEK_RADIUS,
+  MONSTER_WAKE_RADIUS,
   RESTLESS_PER_NIGHT_MAX,
   RESTLESS_PER_NIGHT_MIN,
+  VAULT_GUARDIAN_REACH,
   WEB_TICKS,
 } from './constants';
 import { findAdjacentLockedDoor } from './ai';
@@ -83,7 +85,6 @@ export function spawnInitialCavernMonsters(
   world: WorldLike,
   registry: Registry,
   rng: RngStream,
-  traits: readonly string[],
   monsterInfo: Map<EntityId, CavernMonsterInfo>,
   webs: Map<TileIndex, EntityId>,
   pathing?: PathingReader,
@@ -198,28 +199,129 @@ export function spawnInitialCavernMonsters(
             monsterInfo.set(id, { tier, species: r.species, lairTile: tile, noTargetTicks: 0 });
           }
         }
-      } else if (r.species === 'magma_wyrm') {
-        // "1 with wyrm_roost, else 0"
-        if (traits.includes('wyrm_roost')) {
-          const tile = tiles[rng.int(0, tiles.length - 1)] ?? tiles[0] ?? 0;
-          const spIdx = speciesTable.index(r.species);
-          const id = world.services.spawn.creature(spIdx, tile, 'hostile:cavern');
-          if (id !== 0) {
-            world.entities.add(id, C.Hostile, {
-              partyId: 0,
-              role: 'cavern_monster',
-              behaviorState: 'asleep',
-              stealthed: false,
-              spotted: false,
-              breakingDoorId: 0,
-              breakingSince: 0,
-            });
-            monsterInfo.set(id, { tier, species: r.species, lairTile: tile, noTargetTicks: 0 });
-          }
-        }
       }
+      // `magma_wyrm`, "1 with wyrm_roost, else 0": the roost's wyrm is its spawn list's creature,
+      // asleep in its chamber (`spawnTraitCreatures`), not one at a random tile of the band.
     }
   }
+}
+
+/** A creature entry of the local map's spawn list (`LocalMapResult.spawns`, 03 stage 10). */
+export interface TraitCreature {
+  readonly kind: 'item' | 'creature';
+  readonly type: string;
+  readonly tile: TileIndex;
+  readonly asleep?: boolean;
+}
+
+/**
+ * 18 § Cavern monsters, the spawn list's creatures: each creature entry of the local map's spawn list
+ * lies at its tile, asleep when the entry says so (`wyrm_roost`'s wyrm, `sunken_halls`' blind stalker),
+ * in list order, after the caverns' initial spawns, drawing nothing. One whose tile lies in a cavern
+ * band is a monster of that cavern; one elsewhere is a guardian of no cavern whose home is its tile,
+ * as a king's tomb's. Stealth is the species'. Returns the ids spawned.
+ */
+export function spawnTraitCreatures(
+  world: WorldLike,
+  registry: Registry,
+  spawns: readonly TraitCreature[],
+  monsterInfo: Map<EntityId, CavernMonsterInfo>,
+): EntityId[] {
+  const table = registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures');
+  const out: EntityId[] = [];
+  for (const s of spawns) {
+    if (s.kind !== 'creature' || !table.has(s.type) || !world.map.validIndex(s.tile)) continue;
+    const species = table.index(s.type);
+    const id = world.services.spawn.creature(species, s.tile, 'hostile:cavern');
+    if (id === 0) continue;
+    const tier = cavernAt(world.map.zOf(s.tile));
+    world.entities.add(id, C.Hostile, {
+      partyId: 0,
+      role: 'cavern_monster',
+      behaviorState: s.asleep === true ? 'asleep' : 'wander',
+      stealthed: table.byIndex(species)?.flags?.stealth === true,
+      spotted: false,
+      breakingDoorId: 0,
+      breakingSince: 0,
+      ...(tier === 0 ? { home: s.tile } : {}),
+    });
+    monsterInfo.set(id, { tier, species: s.type, lairTile: s.tile, noTargetTicks: 0 });
+    out.push(id);
+  }
+  return out;
+}
+
+/**
+ * 18 § Cavern monsters, a king's tomb's guardian (03 § Sealed vaults): when the tomb opens its guardian
+ * wakes, a cavern monster of no cavern (tier 0, so no cavern counts it, wakes it or respawns it) whose
+ * home is the tomb's middle tile, where it rises. It is awake at once. Returns its id, or 0.
+ */
+export function spawnVaultGuardian(
+  world: WorldLike,
+  registry: Registry,
+  species: string,
+  tile: TileIndex,
+  monsterInfo: Map<EntityId, CavernMonsterInfo>,
+): EntityId {
+  const table = registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures');
+  if (!table.has(species)) return 0;
+  const id = world.services.spawn.creature(table.index(species), tile, 'hostile:cavern');
+  if (id === 0) return 0;
+  world.entities.add(id, C.Hostile, {
+    partyId: 0,
+    role: 'cavern_monster',
+    behaviorState: 'wander',
+    stealthed: false,
+    spotted: false,
+    breakingDoorId: 0,
+    breakingSince: 0,
+    home: tile,
+  });
+  monsterInfo.set(id, { tier: 0, species, lairTile: tile, noTargetTicks: 0 });
+  return id;
+}
+
+/**
+ * A guardian's step with no target (18 § Cavern monsters): the nearest fortress creature it can walk
+ * to within `VAULT_GUARDIAN_REACH` of its tomb is its target (taken when in perception, else walked
+ * to); with none, it walks home and keeps to it.
+ */
+function stepGuardian(
+  ctx: TickContext,
+  m: EntityId,
+  info: CavernMonsterInfo,
+  H: { behaviorState: string },
+  pos: { x: number; y: number; z: number },
+  fortress: Map<number, { id: EntityId; pos: { x: number; y: number; z: number } }[]>,
+): void {
+  const map = ctx.world.map;
+  const movement = ctx.world.services.movement;
+  const myTile = map.index(pos.x, pos.y, pos.z);
+  const hx = map.xOf(info.lairTile);
+  const hy = map.yOf(info.lairTile);
+  const hz = map.zOf(info.lairTile);
+  let best = 0;
+  let bestDist = Infinity;
+  let bestPos: { x: number; y: number; z: number } | null = null;
+  for (const { id, pos: c } of fortress.get(ctx.readers.pathing.labelOf(myTile, 'walker')) ?? []) {
+    if (Math.max(Math.abs(c.x - hx), Math.abs(c.y - hy), Math.abs(c.z - hz)) > VAULT_GUARDIAN_REACH) continue;
+    const d = Math.max(Math.abs(c.x - pos.x), Math.abs(c.y - pos.y), Math.abs(c.z - pos.z));
+    if (d < bestDist) { bestDist = d; best = id; bestPos = c; }
+  }
+  if (best !== 0 && bestPos !== null) {
+    info.noTargetTicks = 0;
+    const near = Math.max(Math.abs(bestPos.x - pos.x), Math.abs(bestPos.y - pos.y)) <= PERCEPTION_RADIUS && Math.abs(bestPos.z - pos.z) <= 2;
+    if (near) ctx.world.services.combat?.setTarget(m, best);
+    else movement?.walkTo(m, map.index(bestPos.x, bestPos.y, bestPos.z), 'wander', ctx);
+    H.behaviorState = 'seek';
+    return;
+  }
+  if (myTile === info.lairTile) {
+    H.behaviorState = 'wander';
+    return;
+  }
+  H.behaviorState = 'return';
+  movement?.walkTo(m, info.lairTile, 'wander', ctx);
 }
 
 /**
@@ -259,12 +361,14 @@ export function wakeNearBlast(world: WorldLike, tile: TileIndex, monsterInfo: Ma
     if (H === undefined || H.behaviorState !== 'asleep' || p === undefined) continue;
     if (Math.max(Math.abs(p.x - x), Math.abs(p.y - y), Math.abs(p.z - z)) > BLAST_WAKE_RADIUS) continue;
     H.behaviorState = 'wander';
-    world.emit({ type: 'MonsterSpawned', id, cavern: info.tier });
+    // A guardian is of no cavern: it wakes with no line.
+    if (info.tier > 0) world.emit({ type: 'MonsterSpawned', id, cavern: info.tier });
   }
 }
 
 /**
- * Checks if a dwarf enters within 12 tiles of a sleeping monster (e.g. wyrm_roost or sunken_halls).
+ * 18 § Cavern monsters: a sleeping cavern monster (a guardian too) wakes when a dwarf comes within
+ * `MONSTER_WAKE_RADIUS` of it (Chebyshev, any level, through rock), with no line.
  */
 export function checkProximityWake(
   ctx: TickContext,
@@ -290,7 +394,7 @@ export function checkProximityWake(
         Math.abs(dPos.y - mPos.y),
         Math.abs(dPos.z - mPos.z),
       );
-      if (dist <= 12) {
+      if (dist <= MONSTER_WAKE_RADIUS) {
         H.behaviorState = 'wander';
         break;
       }
@@ -780,6 +884,12 @@ export function stepCavernMonsters(
 
     // 2. No target
     info.noTargetTicks += 1;
+
+    // A king's tomb's guardian keeps to its tomb.
+    if (info.tier === 0) {
+      stepGuardian(ctx, m, info, H, pos, fortress);
+      continue;
+    }
 
     // 3. Aggressive seek check:
     // Fortress creatures within CAVE_SEEK_RADIUS (30) of any cavern tile

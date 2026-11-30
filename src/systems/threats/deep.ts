@@ -14,6 +14,7 @@ import {
   DEEP_THRESHOLDS,
   EMERGENCE_TILES,
   HOLLOW_WAVE_DAYS,
+  VAULT_HOLLOW_TILES,
 } from './constants';
 import { TerrainFacts } from '@systems/terrain/facts';
 import { findAdjacentLockedDoor } from './ai';
@@ -186,7 +187,9 @@ export function triggerDeepEmergence(
   const baseTile = findEmergenceBaseTile(map, deepsilverTiles);
   if (baseTile < 0) return [];
   const facts = new TerrainFacts(ctx.registry);
-  const { cracked, spawn } = findCrackTiles(map, baseTile, EMERGENCE_TILES, (t) => ctx.readers.map.isWalkable(t, 'walker'), (m) => facts.isDeepsilver(m));
+  // The Hollow break neither the pale metal nor the old folk's wardstone (03 § Sealed vaults).
+  const { cracked, spawn } = findCrackTiles(map, baseTile, EMERGENCE_TILES, (t) => ctx.readers.map.isWalkable(t, 'walker'),
+    (m) => facts.isDeepsilver(m) || facts.isWardstone(m));
 
   // "The rock cracks": each cracked wall becomes what digging makes (03 § Tile transitions), a floor of
   // its own material, the tile below kept; nothing drops.
@@ -329,6 +332,30 @@ export function addDeepPressure(
       deepState.hollowWaveIndex = 1;
     }
   }
+}
+
+/**
+ * 18 § The Deep, a Hollow vault opened (03 § Sealed vaults): its chamber's middle tile becomes the
+ * most recent emergence base, and the pressure rises by `VAULT_HOLLOW_TILES` deepsilver tiles' worth,
+ * so the emergence of each threshold it crosses comes up inside the vault. When it crosses none, the
+ * vault brings an emergence of its own there all the same: the row of the Deep's level then (level
+ * 1's when the Deep has not stirred).
+ */
+export function openHollowVault(
+  centre: TileIndex,
+  ctx: TickContext,
+  deepsilverTiles: TileIndex[],
+  deepState: DeepState,
+  hollowBorn: Set<EntityId>,
+): void {
+  if (!ctx.world.map.validIndex(centre)) return;
+  deepsilverTiles.push(centre);
+  const level = deepState.level;
+  addDeepPressure(VAULT_HOLLOW_TILES * DEEP_PRESSURE_PER_TILE, ctx, deepsilverTiles, deepState, hollowBorn);
+  if (deepState.level > level) return;
+  const thresholds = ctx.registry.derived<readonly DeepThresholdRow[]>('deepThresholds');
+  const row = thresholds.find((r) => r.level === Math.max(1, deepState.level));
+  if (row !== undefined) triggerDeepEmergence(ctx, deepsilverTiles, row.emergence, hollowBorn);
 }
 
 /**

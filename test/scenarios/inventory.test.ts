@@ -134,6 +134,7 @@ const exceptions: Readonly<Record<'commands' | 'events' | 'jobs' | 'buildings', 
     train_animal: { test: 'test/unit/animals/taming.test.ts', reason: 'A trainer completes the commanded dog training job at a kennel.' },
   },
   buildings: {
+    blast_trap: { test: 'test/unit/defense/t834-blast-trap.test.ts', reason: 'A mechanic builds a blast trap from a mechanism and a powder keg through the stepped build job; a stepped lever pull sets it off after the link delay as a blast, and water and heat reach it through the stepped defense tick.' },
     nitre_bed: { test: 'test/unit/t829-powder-chain.test.ts', reason: 'A nitre bed is refused on rock and outdoors, built on soil under a roof, and filled by haulers through the stepped wants pass; its days and nitre follow DayPassed.' },
     straw_pallet: { test: 'test/unit/t551-making-do-beds.test.ts', reason: 'A child lays a straw pallet of three straw through the stepped build job, with no skill and no experience.' },
     stone_bed: { test: 'test/unit/t551-making-do-beds.test.ts', reason: 'A built stone bed rests at 95 and wants nothing; both mason recipes run in recipe-smoke.' },

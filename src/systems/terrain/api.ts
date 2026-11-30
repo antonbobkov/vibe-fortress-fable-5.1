@@ -10,14 +10,15 @@
 
 import { C } from '@core/components';
 import { CAVERN_1_Z_MAX, CAVERN_1_Z_MIN, CAVERN_2_Z_MAX, CAVERN_2_Z_MIN, CAVERN_3_Z_MAX, CAVERN_3_Z_MIN } from '@core/constants';
-import { Designation, TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
+import { Designation, FluidType, Map3D, TileFlag, TileKind, isSolidBottomed } from '@core/map3d';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import type { BlastDirection, CoreServices, TerrainApi, TickContext } from '@core/system';
 import type { EntityId, Priority, TileIndex } from '@core/types';
 import { detonate, fuseZone, type BlastOutcome, type BlastSpec } from './blast';
-import { BLAST_CAP_KEGS, OIL_KEGS } from './constants';
+import { BLAST_CAP_KEGS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
+import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
 import { constructionItem, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
@@ -66,7 +67,7 @@ export interface TerrainHost {
   /** Entities standing on a tile (the spatial index). */
   entitiesAt(i: TileIndex): readonly EntityId[];
   /** `ctx.spawn.item` for a dropped item, by content ids (T-M1-11); `quality` absent is the spawn API's. */
-  spawnItem?(type: string, material: number | string, count: number, tile: TileIndex, quality?: number): void;
+  spawnItem?(type: string, material: number | string, count: number, tile: TileIndex, quality?: number): EntityId | void;
   /** `03` § Blasting: the stream every blast rolls on (`03.blast`), asked for only when one goes off. */
   blastRng?(): RngStream;
 }
@@ -435,9 +436,9 @@ export class TerrainCore implements TerrainApi {
    * An item 03 owes the world. The spawn API creates it once items exist (M2, T-M1-11's stub
    * records it); until then 03 records it here.
    */
-  drop(type: string, material: number | string, count: number, tile: TileIndex, reason: string, quality?: number): void {
+  drop(type: string, material: number | string, count: number, tile: TileIndex, reason: string, quality?: number): EntityId {
     this.drops.push({ type, material, count, tile, tick: this.host.tick(), reason });
-    this.host.spawnItem?.(type, material, count, tile, quality);
+    return this.host.spawnItem?.(type, material, count, tile, quality) ?? 0;
   }
 
   // ---------- discovery ----------
@@ -609,9 +610,12 @@ export class TerrainCore implements TerrainApi {
   }
 
   /**
-   * `03` § Sealed vaults: the vault is open. What it holds is laid on its tiles (on the first floor
-   * below one a blast opened), except what is not metal on a tile a blast cleared while it was shut:
-   * the cube destroyed it. Emits `VaultOpened`.
+   * `03` § Sealed vaults: the vault is open. A drowned vault's chamber fills with water at
+   * `VAULT_WATER_LEVEL`, which 04 lets out through whatever opened it. What it holds is laid on its
+   * tiles (on the first floor below one a blast opened), except what is not metal on a tile a blast
+   * cleared while it was shut: the cube destroyed it; a relic takes its name. Emits `VaultOpened`,
+   * with the chamber's middle floor tile (`centre`), a king's tomb's guardian (`species`) and its
+   * relic (`relic`, `relicType`, `relicMaterial`).
    */
   openVault(index: number, tile: TileIndex): void {
     const v = this.vaults[index];
@@ -619,15 +623,42 @@ export class TerrainCore implements TerrainApi {
     v.opened = true;
     const map = this.map;
     const materials = this.host.facts;
+    if (v.kind === 'drowned') this.floodChamber(v);
+    let relic: VaultContent | null = null;
     for (const c of v.contents) {
       const m = materials.materialIds.indexOf(c.material);
       if (sortedIndexOf(v.blasted, c.tile) >= 0 && !(m > 0 && materials.isMetal(m))) continue;
       const at = isSolidBottomed(map.kindAt(c.tile)) ? c.tile : this.landingTile(c.tile);
-      this.drop(c.type, c.material, c.count, at, 'vault', c.quality);
+      const id = this.drop(c.type, c.material, c.count, at, 'vault', c.quality);
+      if (c.name === undefined) continue;
+      relic = c;
+      const item = id === 0 ? undefined : this.host.entities.get(id, C.Item);
+      if (item !== undefined) this.host.entities.add(id, C.Item, { ...item, name: c.name });
     }
     v.contents = [];
     v.blasted = [];
-    this.host.emit({ type: 'VaultOpened', vault: index, kind: v.kind, tile });
+    const centre = map.index((v.x0 + v.x1) >> 1, (v.y0 + v.y1) >> 1, v.z0 + 1);
+    this.host.emit({
+      type: 'VaultOpened', vault: index, kind: v.kind, tile, centre,
+      ...(v.guardian === undefined ? {} : { species: v.guardian }),
+      ...(relic === null || relic.name === undefined ? {} : { relic: relic.name, relicType: relic.type, relicMaterial: relic.material }),
+    });
+  }
+
+  /** `03` § Sealed vaults, the drowned vault: every open tile of the chamber holds water at `VAULT_WATER_LEVEL`; 04 is told by `TilesChanged`. */
+  private floodChamber(v: VaultState): void {
+    const map = this.map;
+    const water = Map3D.packFluid(VAULT_WATER_LEVEL, FluidType.Water);
+    for (let z = v.z0 + 1; z < v.z1; z += 1) {
+      for (let y = v.y0 + 1; y < v.y1; y += 1) {
+        for (let x = v.x0 + 1; x < v.x1; x += 1) {
+          const i = map.index(x, y, z);
+          if (map.kindAt(i) === TileKind.Wall) continue;
+          map.fluid[i] = water;
+          this.markChanged(i);
+        }
+      }
+    }
   }
 
   // ---------- blasting ----------

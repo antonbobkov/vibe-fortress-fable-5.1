@@ -2041,6 +2041,18 @@
   },
   {
     "table": "creatures",
+    "id": "vault_warden"
+  },
+  {
+    "table": "items",
+    "id": "crown"
+  },
+  {
+    "table": "buildings",
+    "id": "blast_trap"
+  },
+  {
+    "table": "creatures",
     "id": "gloam_driver"
   },
   {

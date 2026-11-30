@@ -83,6 +83,9 @@ import {
   handleRestlessDeadHour,
   handleWebEntangle,
   spawnInitialCavernMonsters,
+  spawnTraitCreatures,
+  type TraitCreature,
+  spawnVaultGuardian,
   spinSpiderWebs,
   stepCavernMonsters,
   wakeCavernMonsters,
@@ -96,6 +99,7 @@ import {
   handleDeepsilverWorked,
   spawnedHollowBorn,
   nextDeepThreshold,
+  openHollowVault,
   stepHollowBorn,
 } from './deep';
 
@@ -180,7 +184,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     hollowWaveIndex: 0,
   };
 
-  constructor(private readonly options: { spec?: LocalMapSpec } = {}) {
+  /**
+   * `spawns`: the local map's spawn list (`LocalMapResult.spawns`), whose creature entries 18 lays
+   * at generation (§ Cavern monsters, the spawn list's creatures); absent, none.
+   */
+  constructor(private readonly options: { spec?: LocalMapSpec; spawns?: readonly TraitCreature[] } = {}) {
     super();
   }
 
@@ -303,11 +311,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         ctx.world,
         ctx.registry,
         this.rng,
-        this.traits,
         this.monsterInfo,
         this.webs,
         pathing,
       );
+      spawnTraitCreatures(ctx.world, ctx.registry, this.options.spawns ?? [], this.monsterInfo);
     }
   }
 
@@ -535,6 +543,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         this.renownEarned += RENOWN_TREASURE_VAULT;
         this.renownVal = renownTotal(this.renownParts, this.renownEarned);
       }
+      const centre = typeof event['centre'] === 'number' ? event['centre'] : event['tile'] as TileIndex;
+      // 18 § Cavern monsters: a king's tomb's guardian wakes on its tomb.
+      if (event['kind'] === 'tomb' && typeof event['species'] === 'string') spawnVaultGuardian(ctx.world, ctx.registry, event['species'], centre, this.monsterInfo);
+      // 18 § The Deep: a Hollow vault's pressure, and the Hollow coming up inside it.
+      if (event['kind'] === 'hollow') openHollowVault(centre, ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
     } else if (event.type === 'TradeCompleted') {
       // 18 § Renown: traders talk of what the fortress traded, both ways, for `RENOWN_TRADE_DAYS`.
       const marks = (event['givenValue'] as number) + (event['receivedValue'] as number);
@@ -765,10 +778,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (pos && c) {
           const tier = cavernAt(pos.z);
           const spRow = spTable.byIndex(c.species);
+          // A king's tomb's guardian is of no cavern, and keeps its tomb.
           this.monsterInfo.set(id, {
-            tier: tier > 0 ? tier : 1,
+            tier: H.home !== undefined ? 0 : tier > 0 ? tier : 1,
             species: spRow?.id ?? '',
-            lairTile: ctx.world.map.index(pos.x, pos.y, pos.z),
+            lairTile: H.home ?? ctx.world.map.index(pos.x, pos.y, pos.z),
             noTargetTicks: 0,
           });
         }

@@ -15,18 +15,19 @@ import type { DefenseReader } from './reader';
 import { retreatTile } from './retreat';
 import type { DefenseStateV1, PlateRecord, TrapKind, TrapRecord } from './state';
 import { triggerTrap } from './traps';
+import { blastTrapHazards, blastTrapLoad, fireBlastTrap } from './blast-trap';
 import { SPOT_RADIUS_DOG } from '@systems/threats/constants';
 
 export type { DefenseReader } from './reader';
 export type { TrapKind, TrapMode } from './state';
 export * from './constants';
 
-const TRAP_KINDS: readonly TrapKind[] = ['stone_fall', 'spike', 'cage', 'weapon'];
+const TRAP_KINDS: readonly TrapKind[] = ['stone_fall', 'spike', 'cage', 'weapon', 'blast'];
 
 export class DefenseSystem extends BaseSystem<DefenseStateV1> {
   readonly id = '19';
   readonly order = 19;
-  override readonly subscribes: readonly EventType[] = ['EntitiesMoved', 'BuildingCompleted', 'BuildingRemoved', 'BuildingStateChanged', 'FluidsChanged', 'JobCompleted', 'AlertChanged', 'CreatureDied'];
+  override readonly subscribes: readonly EventType[] = ['EntitiesMoved', 'BuildingCompleted', 'BuildingRemoved', 'BuildingStateChanged', 'FluidsChanged', 'JobCompleted', 'AlertChanged', 'CreatureDied', 'MechanismToggled'];
   override readonly ownsCommands: readonly CommandType[] = ['SetTrapMode', 'PullLever'];
   readonly traps = new Map<EntityId, TrapRecord>();
   readonly trapTiles = new Map<TileIndex, EntityId>();
@@ -47,6 +48,8 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       produce: (tick) => this.produce(tick),
       onComplete: (job, tick) => this.completeJob(job as { key: string; target: { ref: number }; inputs: { delivered: EntityId[] }[] }, tick),
     });
+    // A blast trap set off with no dry powder in it (§ Trap kinds) says so, ahead of the plain line.
+    ctx.register.announcement('TrapTriggered', { severity: 'alert', stringKey: 'announce.blast_trap_dud', oneOf: { field: 'outcome', values: ['dud'] } });
     ctx.register.announcement('TrapTriggered', { severity: 'note', stringKey: 'announce.trap_triggered' });
     ctx.register.announcement('TrapJammed', { severity: 'alert', stringKey: 'announce.trap_jammed' });
     ctx.register.announcement('TrapSpent', { severity: 'note', stringKey: 'announce.trap_spent' });
@@ -60,6 +63,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
       trapAt: (tile) => this.trapTiles.get(tile) ?? 0,
       trapState: (id) => this.traps.get(id)?.state ?? null,
       trapMode: (id) => this.traps.get(id)?.mode ?? null,
+      trapLoadAt: (tile) => (this.world === null ? [] : blastTrapLoad({ world: this.world as TickContext['world'] }, this.traps.get(this.trapTiles.get(tile) ?? 0))),
       retreatTile: (id) => this.retreatOf(id),
       plateActive: (id) => this.plates.get(id)?.lastState ?? false,
       stationOf: (animalId) => this.world?.entities.get(animalId, C.Tame)?.assignedTo ?? 0,
@@ -130,6 +134,13 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
         if (trapId !== undefined && record !== undefined) triggerTrap(ctx, trapId, id, record);
       }
     }
+    if (event.type === 'MechanismToggled' && event['newState'] === 'fired') {
+      // § Trap kinds, the blast trap: its lever or plate set it off (14 applied the link).
+      const id = event['id'] as EntityId;
+      const record = this.traps.get(id);
+      if (record !== undefined) fireBlastTrap(ctx, id, record, 'trap');
+      return;
+    }
     if (event.type === 'JobCompleted' && event['jobType'] === 'pull_lever') {
       const id = event['target'];
       const b = typeof id === 'number' ? ctx.world.entities.get(id, C.Building) : undefined;
@@ -145,6 +156,7 @@ export class DefenseSystem extends BaseSystem<DefenseStateV1> {
 
   override tick(ctx: TickContext): void {
     for (const id of Array.from(this.plates.keys()).sort((a, b) => a - b)) updatePlate(ctx, id, this.plates.get(id) as PlateRecord);
+    blastTrapHazards(ctx, this.traps);
     this.chains.clear();
     const buildings = ctx.readers.of<BuildingsReader>('14');
     for (const animalId of ctx.world.entities.with(C.Tame)) {
