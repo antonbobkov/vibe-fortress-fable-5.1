@@ -17,3 +17,8 @@ The question was whether a dropped ram should save a gate the marksdwarves canno
 - Leave it: the gate falls a day later, which gives a player that day to answer at the gate (a squad posted inside, a second line).
 
 Re-run the ram arena's `iron+marks` (`T822_ARENA=1 T822_KINDS=iron+marks`) and report gates broken against rams dropped; sweep paired with its base.
+
+## Decisions made in the work
+
+- **The face is the crew's plan's building when the ram is dropped**, the face it was working or walking to. It is kept on each of the crew (`Hostile.leftFaceId`, saved; absent in older saves, where a survivor goes on as before) and the door-breaking step skips that one door for them. The survivor then follows its party like any trollkin (it leaves the face when its leader stands elsewhere) and breaks any other locked door it stands beside: the rule is "its work stops", not "it never breaks a door". A ram dropped before the crew had planned a face leaves none.
+- **The ram's work on the face is kept.** Another of the siege's trollkin that comes to the gate goes on from it at one strike a tick (`RAM_STRIKES` unchanged), as the design's "no one else takes it over" is about the breaker's purpose, not a door that forgets its damage. A unit test covers both: the survivor beside the door adds nothing, a plain trollkin beside it adds a strike a tick.

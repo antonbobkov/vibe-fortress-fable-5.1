@@ -140,7 +140,8 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;
                     breakingDoorId: EntityId; breakingSince: Tick;
                     retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
-                    home?: TileIndex /* a king's tomb's guardian's tomb (18 § Cavern monsters); absent: every other hostile */ }
+                    home?: TileIndex /* a king's tomb's guardian's tomb (18 § Cavern monsters); absent: every other hostile */;
+                    leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;
                  petOf: EntityId; noBreed: boolean;
