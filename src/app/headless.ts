@@ -472,7 +472,7 @@ export class HeadlessGame {
   static standardSystems(
     spec: LocalMapSpec,
     layerStack: readonly StackLayer[],
-    local: Pick<LocalMapResult, 'sinks' | 'warmSprings'> & Partial<Pick<LocalMapResult, 'craterTiles' | 'giantSkulls' | 'boneyards' | 'roosts' | 'vaults'>> | null = null,
+    local: Pick<LocalMapResult, 'sinks' | 'warmSprings'> & Partial<Pick<LocalMapResult, 'craterTiles' | 'giantSkulls' | 'boneyards' | 'roosts' | 'vaults' | 'spawns'>> | null = null,
   ): GameSystem[] {
     return [
       new TerrainSystem({ spec, layerStack, craterTiles: local?.craterTiles ?? [], giantSkulls: local?.giantSkulls ?? [], boneyards: local?.boneyards ?? [], vaults: local?.vaults ?? [] }),
@@ -490,7 +490,7 @@ export class HeadlessGame {
       new MoraleSystem(),
       new CombatSystem(),
       new HealthSystem(),
-      new ThreatsSystem({ spec }),
+      new ThreatsSystem({ spec, spawns: local?.spawns ?? [] }),
       new DefenseSystem(),
         new TradeSystem(spec),
         new ImmigrationSystem(spec),

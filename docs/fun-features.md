@@ -144,6 +144,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The misfire that opened the vault anyway | A keg that misfires against a vault's wardstone still opens it: all 12 misfires in the arena reached the wall (T-832) | 03 § Blasting, the misfire; § Sealed vaults | Kept |
 | The relic and the warden | A king's tomb deep enough holds a vault warden over its relic, the fortress's richest item: three steel spearmen bring it down in about 350 ticks and lose one of their own in more than half the fights (T-832 arena) | 03 § Sealed vaults, the king's tomb; [18](02-systems/18-threats-monsters-and-raids.md) § Cavern monsters | Kept |
 | The miner who took the stalker with him | A lone miner who opens a tomb with a deepsilver pick fights its blind stalker with the pick in his hands, and in the arena neither walked away (T-832) | 18 § Cavern monsters, a king's tomb's guardian | Kept |
+| The stalker that heard you coming | A dwarf who walks over the hill above the sunken halls, or down their corridor, wakes the blind stalker sealed in the vault below through the rock; it stands awake in the dark at its vault, waiting, until someone digs the seal (T-847) | [18](02-systems/18-threats-monsters-and-raids.md) § Cavern monsters, the spawn list's creatures | Kept |
 
 ## Declined
 
