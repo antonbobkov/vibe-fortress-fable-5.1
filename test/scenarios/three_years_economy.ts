@@ -19,6 +19,7 @@ import type { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
 import { note, stepThreeYears, threeYearsMeasurements } from './three_years_measurements';
 import { checkMakingDo, keepThanesShare, makingDoPurchases, makingDoWant } from './three_years_making_do';
+import { galleryReserved } from './three_years_army';
 
 export interface EconomyState {
   lastDay: number;
@@ -730,6 +731,8 @@ export function keptClear(w: TestWorld, state: FortressState, tile: number): boo
   if (near(state.cx + 6, Math.min(w.map.h - 3, state.cy + 15), SHAFT_CLEARANCE)) return true;
   const deep = state.economy.deepShaft;
   if (deep !== undefined && near(deep.x, deep.y, SHAFT_CLEARANCE)) return true;
+  // T-835: the gate's gallery, where raids come.
+  if (galleryReserved(w, state, tile)) return true;
   // T-663: the cistern's feed opens the ground by the brook.
   return isKeptOff(w, tile);
 }

@@ -37,6 +37,7 @@ import { ambushFromDay, armingSquad, assignBroker, BUILD, dedicate, specialistCa
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
+import { galleryPost, keepGallery, type Gallery } from './three_years_army';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -352,6 +353,12 @@ export interface FortressState {
   cistern?: CisternWork | null;
   /** T-663: false where the script does not bring water inside (the defence fortress); on by default. */
   waterInside?: boolean;
+  /** T-835: the gate's gallery for the marksdwarves (three_years_army.ts; null where no site fits, undefined until planned). */
+  gallery?: Gallery | null;
+  /** T-835: the squad each soldier stood down for an ambush came from, to put it back there. */
+  stoodDownFrom?: Record<number, number>;
+  /** T-835: the alert (by its raising tick) under which the army last sallied against a raid (journal only). */
+  sallyAlert?: number;
 }
 
 
@@ -2021,6 +2028,10 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     }
   }
   keepInnerLine(w, state);
+  // T-835: the gallery, once the marksdwarves have a squad and the gate and the second line stand.
+  if (state.economy.phases.has('gate walls') && innerLineBuilt(w, state)) {
+    keepGallery(w, state, (state.strong?.marksSquadId ?? 0) !== 0, w.game.world.fortress.alert === 'calm' && !threatOnMap(w));
+  }
 
   // 3. The squad stands from the first day, with the spears from the wagon and the woodcutter's axe.
   const ent = w.game.world.entities;
@@ -2273,6 +2284,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
           targets: huntable.map((id) => speciesName(w, id)) });
       }
       if (withWeapons.length < members.length) command(w, { type: 'SetSquadMembers', squadId: state.squadId, members: withWeapons });
+      // T-835: the second squad's members who are not so armed shelter too, and are put back once the alert is down.
+      keepSecondFit(w, state, (id) => (metalHunt ? armedInMetal(w, id) : combat.weaponOf(id) !== 0));
     }
     // T-601: the squad that fights an ambush musters as a hunt in metal does, until AMBUSH_SOLDIERS
     // of its soldiers in steel stand at the post, and only its soldiers in steel and its
@@ -2285,25 +2298,37 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       const fit = members.filter((id) => ambushKit(w, id) !== '');
       note('three_years_ambush_fight', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, size: ambushSize, bar: ambushBar(strength!).bar, ...strength });
       if (fit.length < members.length) command(w, { type: 'SetSquadMembers', squadId: state.squadId, members: fit });
+      keepSecondFit(w, state, (id) => ambushKit(w, id) !== '');
     }
     const mustering = (muster || ambushMuster) && state.mustered !== true;
     const fought = fights && state.mustered === true ? sprungAmbushersOutside(w, gatehouseStairsTile) : [];
-    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}`;
+    // T-835: a raid at the gate that the army in steel outnumbers by half or more is met in the field.
+    // Once out, it stays out for the alert: the gate is locked behind it.
+    const sallying = raid && atGate && !siege && !ambushOnly && intruders.length === 0 && indoors.length === 0 &&
+      (state.sallyAlert === state.alertSince || armySallies(w, state));
+    if (sallying && state.sallyAlert !== state.alertSince) {
+      state.sallyAlert = state.alertSince;
+      note('three_years_sally', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, steel: armySteel(w, state) });
+    }
+    const sallied = sallying ? raidersOutside(w, gatehouseStairsTile) : [];
+    const gallery = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
+    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {
       state.answered = answer;
-      command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'cancel' } });
+      for (const id of meleeSquads(state)) command(w, { type: 'SquadOrder', squadId: id, order: { kind: 'cancel' } });
       // A raid is met at the gate. A thief or a beast is hunted down, the nearest first, by a
       // squad whose every member holds a weapon; an unarmed squad waits below with everybody else.
       // A hostile indoors is hunted first and by any squad: below is where it is.
       // T-518: below is behind the second line once it stands, and a siege, whose trollkin break
       // doors, is waited for there: a squad in the gatehouse, locked between the gate and the
       // vestibule, has no drink and no way back, and a siege outnumbers it at a broken gate.
-      const hunted = raid || mustering ? [...indoors, ...ambushIn, ...fought] : armed ? huntable : indoors;
-      for (const targetId of hunted) command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'kill', targetId } });
+      const hunted = raid || mustering ? [...indoors, ...ambushIn, ...fought, ...sallied] : armed ? huntable : indoors;
+      for (const squadId of meleeSquads(state)) for (const targetId of hunted) command(w, { type: 'SquadOrder', squadId, order: { kind: 'kill', targetId } });
       const below = line ? behindTheLine(w, state) : w.index(cx + 6, cy + 6, state.hallZ);
       const outdoors = (raid && !(siege && line) && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
-      const post = outdoors || !w.readers.pathing.passable(below, 'walker') ? gatehouseStairsTile : below;
-      command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'station', tile: post } });
+      // T-835: a sally stands outside the north door, where the raid comes to the gate.
+      const post = sallying ? w.index(cx + 6, cy + 4, state.z) : outdoors || !w.readers.pathing.passable(below, 'walker') ? gatehouseStairsTile : below;
+      for (const squadId of meleeSquads(state)) command(w, { type: 'SquadOrder', squadId, order: { kind: 'station', tile: post } });
       // T-603: the marksdwarves go with a squad that fights an ambush, and are sent after the same
       // members; under any other alert they wait in their barracks, below.
       const marks = state.strong?.marksSquadId ?? 0;
@@ -2312,6 +2337,9 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         if (fights) {
           for (const targetId of fought) command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'kill', targetId } });
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gatehouseStairsTile } });
+        } else if (gallery !== 0) {
+          // T-835: under a raid's, a siege's or an ambush's alert they stand at the gallery's slits.
+          command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gallery } });
         }
       }
     }
@@ -2360,7 +2388,7 @@ const WATCH_LEAD_DAYS = 42;
 /** T-603: the squads' orders are cancelled as the alert comes down, the marksdwarves' too. */
 function cancelSquadOrders(w: TestWorld, state: FortressState): void {
   state.ambushFought = false;
-  for (const squadId of [state.squadId, state.strong?.marksSquadId ?? 0]) {
+  for (const squadId of [...meleeSquads(state), state.strong?.marksSquadId ?? 0]) {
     if (squadId !== 0) command(w, { type: 'SquadOrder', squadId, order: { kind: 'cancel' } });
   }
 }
@@ -2539,8 +2567,12 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
   const posted = (squadId: number): number => dogs.filter((id) => animals.assignedTo(id) === squadId).length;
   for (const id of dogs) {
     if (ent.get(id, C.Tame)?.trained !== 'war' || animals.assignedTo(id) !== 0 || watch.length === 0) continue;
-    const to = [...watch].sort((a, b) => posted(a.squadId) - posted(b.squadId))[0]!;
-    command(w, { type: 'AssignAnimal', animalId: id, squadId: to.squadId });
+    // T-835 (T-823's answer to the picklock): once each watch post has its dog, the next war dog is
+    // posted behind the second line, where it hears a picklock at the inner doors and barks.
+    const line = watch.every((wt) => posted(wt.squadId) > 0) ? lineDogSquad(w, state) : 0;
+    const to = line !== 0 && posted(line) === 0 ? line : [...watch].sort((a, b) => posted(a.squadId) - posted(b.squadId))[0]!.squadId;
+    command(w, { type: 'AssignAnimal', animalId: id, squadId: to });
+    if (to === line) note('three_years_line_dog', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, dog: id });
   }
   // The north door and the south one; each post is the tile outside its door.
   for (const [i, [doorId, dy]] of doors.entries()) {
@@ -2588,29 +2620,129 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
   }
 }
 
-/** T-575: the squad's members and the soldiers stood down from it who are alive and hold a weapon. */
+/**
+ * T-835: the squad of the war dog behind the second line, made the first time a spare war dog is
+ * to hand once the line stands, where raids come: a squad with no dwarf, stationed in the south
+ * corridor two tiles from the stair's foot, within a picklock's hearing of every inner door (18 §
+ * Siege breakers: a dog hears it within 8 tiles). T-823's probe of `p4-4` turned the 32-death siege
+ * after a broken gate into 5 with one. 0 where none is wanted.
+ */
+function lineDogSquad(w: TestWorld, state: FortressState): number {
+  const strong = state.strong;
+  if (state.strongSquad !== true || strong === undefined || !innerLineBuilt(w, state)) return 0;
+  if ((strong.lineDogSquadId ?? 0) !== 0) return strong.lineDogSquadId!;
+  const combat = w.readers.of<CombatReader>('16');
+  if (!command(w, { type: 'CreateSquad', name: 'Line Dog' }, ['squad_limit']).ok) return 0;
+  const squadId = combat.squads().find((sq) => sq.name === 'Line Dog')?.id ?? 0;
+  if (squadId === 0) return 0;
+  strong.lineDogSquadId = squadId;
+  command(w, { type: 'SetSquadStation', squadId, tile: behindTheLine(w, state) }, ['bad_placement', 'out_of_bounds']);
+  command(w, { type: 'SetSquadMode', squadId, mode: 'active' });
+  return squadId;
+}
+
+/** T-835: the squads of soldiers (not the marksdwarves): the first squad and, once the army passes six, the second. */
+function meleeSquads(state: FortressState): number[] {
+  return [state.squadId, state.strong?.secondSquadId ?? 0].filter((id) => id !== 0);
+}
+
+/** T-575: the squads' members and the soldiers stood down from them who are alive and hold a weapon. */
 function armedSoldiers(w: TestWorld, state: FortressState, adults: readonly number[]): number {
   const combat = w.readers.of<CombatReader>('16');
-  const members = combat.squads().find((sq) => sq.id === state.squadId)?.members ?? [];
+  const members = meleeSquads(state).flatMap((sid) => combat.squads().find((sq) => sq.id === sid)?.members ?? []);
   return [...new Set([...members, ...(state.stoodDown ?? [])])].filter((id) => adults.includes(id) && combat.weaponOf(id) !== 0).length;
 }
 
-/** T-575: the squad's members leave it for the alert, as civilians, and are kept to be put back. */
+/** T-575: the squads' members leave them for the alert, as civilians, and are kept to be put back. */
 function standDown(w: TestWorld, state: FortressState): void {
-  const members = w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === state.squadId)?.members ?? [];
-  if (members.length === 0) return;
-  state.stoodDown = [...new Set([...(state.stoodDown ?? []), ...members])];
-  command(w, { type: 'SetSquadMembers', squadId: state.squadId, members: [] });
+  for (const sid of meleeSquads(state)) {
+    const members = w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === sid)?.members ?? [];
+    if (members.length === 0) continue;
+    state.stoodDown = [...new Set([...(state.stoodDown ?? []), ...members])];
+    const from = (state.stoodDownFrom ??= {});
+    for (const id of members) from[id] = sid;
+    command(w, { type: 'SetSquadMembers', squadId: sid, members: [] });
+  }
 }
 
-/** T-575: the soldiers stood down who are still alive are put back in the squad, with its members. */
+/** T-575: the soldiers stood down who are still alive are put back in their squads (T-835: each in the one it left), with their members. */
 function standUp(w: TestWorld, state: FortressState, adults: readonly number[]): void {
   const down = state.stoodDown ?? [];
   if (down.length === 0) return;
   state.stoodDown = [];
-  const members = w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === state.squadId)?.members ?? [];
-  const back = [...new Set([...members, ...down])].filter((id) => adults.includes(id));
-  if (back.length !== members.length) command(w, { type: 'SetSquadMembers', squadId: state.squadId, members: back });
+  const from = state.stoodDownFrom ?? {};
+  state.stoodDownFrom = {};
+  const squads = meleeSquads(state);
+  for (const sid of squads) {
+    const members = w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === sid)?.members ?? [];
+    const home = (id: number): number => (squads.includes(from[id] ?? 0) ? from[id]! : state.squadId);
+    const back = [...new Set([...members, ...down.filter((id) => home(id) === sid)])].filter((id) => adults.includes(id));
+    if (back.length !== members.length) command(w, { type: 'SetSquadMembers', squadId: sid, members: back });
+  }
+}
+
+/** T-835: the second squad's members who fail `fit` leave it for the alert, as a hunt's or an ambush fight's unfit do from the first. */
+function keepSecondFit(w: TestWorld, state: FortressState, fit: (id: number) => boolean): void {
+  const sid = state.strong?.secondSquadId ?? 0;
+  if (sid === 0) return;
+  const members = w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === sid)?.members ?? [];
+  const kept = members.filter(fit);
+  if (kept.length === members.length) return;
+  const out = members.filter((id) => !kept.includes(id));
+  state.stoodDown = [...new Set([...(state.stoodDown ?? []), ...out])];
+  const from = (state.stoodDownFrom ??= {});
+  for (const id of out) from[id] = sid;
+  command(w, { type: 'SetSquadMembers', squadId: sid, members: kept });
+}
+
+/** T-835: a hostile party (anything but a caravan) is on the map. */
+function threatOnMap(w: TestWorld): boolean {
+  const ent = w.game.world.entities;
+  return ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; });
+}
+
+/** T-835: the army's soldiers in steel at Proficient (T-601's `ambushKit`). */
+function armySteel(w: TestWorld, state: FortressState): number {
+  const combat = w.readers.of<CombatReader>('16');
+  const ent = w.game.world.entities;
+  const members = meleeSquads(state).flatMap((sid) => combat.squads().find((sq) => sq.id === sid)?.members ?? []);
+  return members.filter((id) => ent.alive(id) && ambushKit(w, id) === 'steel').length;
+}
+
+/**
+ * T-835: the army meets a raid in the field when its soldiers in steel at Proficient are at least
+ * SALLY_STEEL and at least half the raid's members alive and still to come. T-842's arena: twelve such
+ * soldiers against a raid of 22 (0.55) broke every one for 0.7 dead; against 26 iron-armed (0.46),
+ * every one for 4 dead; the sweep's three Novice spears lost all three every time.
+ */
+export const SALLY_STEEL = 6;
+function armySallies(w: TestWorld, state: FortressState): boolean {
+  const ent = w.game.world.entities;
+  let raiders = 0;
+  for (const pId of ent.with(C.Party)) {
+    const p = ent.get(pId, C.Party);
+    if (!p || p.purpose !== 'raid' || p.state === 'gone' || p.state === 'retreat') continue;
+    raiders += p.members.filter((m) => ent.alive(m)).length + Math.max(0, p.size - p.members.length);
+  }
+  const steel = armySteel(w, state);
+  return raiders > 0 && steel >= SALLY_STEEL && 2 * steel >= raiders;
+}
+
+/** T-835: the living members of every raid on the map that stand outdoors, the nearest to `from` first. */
+function raidersOutside(w: TestWorld, from: number): number[] {
+  const ent = w.game.world.entities;
+  const fx = w.map.xOf(from), fy = w.map.yOf(from);
+  const found: { id: number; d: number }[] = [];
+  for (const pId of ent.with(C.Party)) {
+    const p = ent.get(pId, C.Party);
+    if (!p || p.purpose !== 'raid' || p.state === 'gone' || p.state === 'retreat') continue;
+    for (const id of p.members) {
+      const q = ent.get(id, C.Position);
+      if (!ent.alive(id) || q === undefined || ent.get(id, C.Hostile)?.stealthed === true || !w.map.hasFlag(w.index(q.x, q.y, q.z), TileFlag.Outdoor)) continue;
+      found.push({ id, d: Math.max(Math.abs(q.x - fx), Math.abs(q.y - fy)) });
+    }
+  }
+  return found.sort((a, b) => a.d - b.d || a.id - b.id).map((f) => f.id);
 }
 
 /**
@@ -2714,6 +2846,38 @@ export const STRONG_PLAN: StrongPlan = { day: DAYS_PER_YEAR, adults: 24, marksAd
  */
 export const STRONG_SOLDIERS = AMBUSH_SOLDIERS + 1;
 
+/**
+ * T-835, the owner's decision of 2026-11-29 ("The scripted player should grow army with wealth"): the
+ * army a fortress keeps grows with its adults, toward what T-842's arena found enough against the
+ * raid and the siege a renown-60 fortress draws: 15% soldiers (twelve of 80, in two squads of six)
+ * and four marksdwarves (20% with the twelve). Soldiers come in pairs, so that each has a sparring
+ * partner (STRONG_SOLDIERS), from the first squad's six to ARMY_MAX_SOLDIERS; a marksdwarf for each
+ * ARMY_ADULTS_PER_MARK adults, from AMBUSH_MARKS to ARMY_MAX_MARKS. Adults stand for wealth: renown is
+ * wealth and population together (18 § Renown), and the dwarves are what an army is drawn from.
+ */
+export const ARMY_SOLDIER_PERCENT = 15;
+export const ARMY_MAX_SOLDIERS = 12;
+export const ARMY_ADULTS_PER_MARK = 20;
+export const ARMY_MAX_MARKS = 4;
+
+/** T-835: the soldiers and marksdwarves a fortress of `adults` keeps (`ARMY_SOLDIER_PERCENT`). */
+export function armyPlan(adults: number): { soldiers: number; marks: number } {
+  const soldiers = Math.min(ARMY_MAX_SOLDIERS, Math.max(STRONG_SOLDIERS, 2 * Math.round((adults * ARMY_SOLDIER_PERCENT) / 200)));
+  const marks = Math.min(ARMY_MAX_MARKS, Math.max(AMBUSH_MARKS, Math.round(adults / ARMY_ADULTS_PER_MARK)));
+  return { soldiers, marks };
+}
+
+/** T-835: the marksdwarves' squad forms this many days before the first siege the schedule shows, to man the gallery. */
+export const MARKS_SIEGE_LEAD_DAYS = 56;
+
+/** T-822, T-835: the first day sieges can come, as the Threats panel's schedule preview gives it, or null where none come. */
+function siegeFirstDay(w: TestWorld): number | null {
+  const preview = w.readers.of<ThreatsReader>('18').schedulePreview()['siege'];
+  if (preview === null || preview === undefined) return null;
+  const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
+  return (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * (DAYS_PER_YEAR / 4);
+}
+
 /** T-603: the barracks is a block of rock this size, dug this many days before the squad trains. */
 export const BARRACKS_W = 4;
 export const BARRACKS_H = 5;
@@ -2752,6 +2916,12 @@ export interface StrongSquad {
   since?: number;
   /** The marksdwarves' squad (0 before). */
   marksSquadId: number;
+  /** T-835: the second squad of soldiers, once the army passes six (0 or undefined before). */
+  secondSquadId?: number;
+  /** T-835: the squad of the war dog posted behind the second line (0 or undefined before). */
+  lineDogSquadId?: number;
+  /** T-835: the batches of iron bolts ordered for the marksdwarves. */
+  boltsOrdered?: number;
   /** The soldiers and marksdwarves taken from civilian work. */
   trained: number[];
   /** The last day the roster and the forge were looked at. */
@@ -2762,7 +2932,7 @@ export interface StrongSquad {
 function fielded(w: TestWorld, state: FortressState): number[] {
   const squads = w.readers.of<CombatReader>('16').squads();
   const members = (id: number): number[] => (id === 0 ? [] : squads.find((sq) => sq.id === id)?.members ?? []);
-  return [...new Set([...members(state.squadId), ...(state.stoodDown ?? []), ...members(state.strong?.marksSquadId ?? 0)])];
+  return [...new Set([...members(state.squadId), ...members(state.strong?.secondSquadId ?? 0), ...(state.stoodDown ?? []), ...members(state.strong?.marksSquadId ?? 0)])];
 }
 
 /** T-603: the skill a dwarf has in the weapon it holds (0 with none). */
@@ -2926,8 +3096,11 @@ function keepStrongSquad(w: TestWorld, state: FortressState, adults: readonly nu
   const eligible = (id: number): boolean => adults.includes(id) && !founders.has(id) && !Object.values(economy.specialists).includes(id) &&
     id !== economy.broker?.id && id !== economy.brewer && !watchmen.has(id);
   const squadOf = (id: number): SquadWithId | undefined => combat.squads().find((sq) => sq.id === id);
-  // The marksdwarves' squad, once the fortress can spare two more.
-  if (strong.marksSquadId === 0 && adults.length >= plan.marksAdults && command(w, { type: 'CreateSquad', name: 'Bolts' }).ok) {
+  // The marksdwarves' squad, once the fortress can spare two more, or (T-835) a season or two before
+  // the first siege the Threats panel's schedule shows: the gallery is where a siege is met.
+  const siegeDay = siegeFirstDay(w);
+  const marksWanted = adults.length >= plan.marksAdults || (siegeDay !== null && day >= siegeDay - MARKS_SIEGE_LEAD_DAYS);
+  if (strong.marksSquadId === 0 && marksWanted && command(w, { type: 'CreateSquad', name: 'Bolts' }).ok) {
     strong.marksSquadId = combat.squads().find((sq) => sq.name === 'Bolts')?.id ?? 0;
     command(w, { type: 'SetSquadEquipment', squadId: strong.marksSquadId, equipment: { weaponClass: 'crossbow', armor: 'any', ranged: true } });
     command(w, { type: 'SetSquadMode', squadId: strong.marksSquadId, mode: 'off' });
@@ -2942,15 +3115,31 @@ function keepStrongSquad(w: TestWorld, state: FortressState, adults: readonly nu
   const score = (skills: readonly string[]) => (id: number): number =>
     skills.reduce((n, sk) => n + dwarves.skill(id, sk), 0) * 1000 + dwarves.attribute(id, 'agi') + dwarves.attribute(id, 'end');
   const marksNow = marksSquad?.members ?? [];
-  const soldiers = pickSquad(main?.members ?? [], pool, STRONG_SOLDIERS, score(['sword', 'shield', 'dodge', 'armor_use']), new Set(marksNow));
-  const marks = marksSquad ? pickSquad(marksNow, pool, AMBUSH_MARKS, score(['crossbow', 'dodge']), new Set(soldiers)) : [];
+  // T-835: the army grows with the fortress (`armyPlan`): a second squad of soldiers past the first six.
+  const army = armyPlan(adults.length);
+  const secondSize = army.soldiers - STRONG_SOLDIERS;
+  if ((strong.secondSquadId ?? 0) === 0 && secondSize > 0 && command(w, { type: 'CreateSquad', name: 'Shields' }, ['squad_limit']).ok) {
+    strong.secondSquadId = combat.squads().find((sq) => sq.name === 'Shields')?.id ?? 0;
+    command(w, { type: 'SetSquadEquipment', squadId: strong.secondSquadId, equipment: { weaponClass: 'sword', armor: 'any' } });
+    command(w, { type: 'SetSquadMode', squadId: strong.secondSquadId, mode: 'off' });
+    note('three_years_army', { day: day + 1, adults: adults.length, ...army });
+  }
+  const second = (strong.secondSquadId ?? 0) === 0 ? undefined : squadOf(strong.secondSquadId!);
+  const secondNow = second?.members ?? [];
+  const meleeScore = score(['sword', 'shield', 'dodge', 'armor_use']);
+  const soldiers = pickSquad(main?.members ?? [], pool, STRONG_SOLDIERS, meleeScore, new Set([...marksNow, ...secondNow]));
+  const marks = marksSquad ? pickSquad(marksNow, pool, army.marks, score(['crossbow', 'dodge']), new Set([...soldiers, ...secondNow])) : [];
+  const seconds = second ? pickSquad(secondNow, pool, Math.max(0, secondSize), meleeScore, new Set([...soldiers, ...marks])) : [];
   if (main && (soldiers.length !== main.members.length || soldiers.some((id) => !main.members.includes(id)))) {
     command(w, { type: 'SetSquadMembers', squadId: state.squadId, members: soldiers });
   }
   if (marksSquad && (marks.length !== marksSquad.members.length || marks.some((id) => !marksSquad.members.includes(id)))) {
     command(w, { type: 'SetSquadMembers', squadId: strong.marksSquadId, members: marks });
   }
-  strong.trained = [...soldiers, ...marks];
+  if (second && (seconds.length !== second.members.length || seconds.some((id) => !second.members.includes(id)))) {
+    command(w, { type: 'SetSquadMembers', squadId: strong.secondSquadId!, members: seconds });
+  }
+  strong.trained = [...soldiers, ...seconds, ...marks];
   // A soldier keeps no pick or axe (11 § Assignment): it leaves them to the miners and woodcutters.
   for (const id of strong.trained) for (const labor of ['mining', 'woodcutting']) {
     if (jobs.laborEnabled(id, labor)) command(w, { type: 'SetLabor', dwarfId: id, labor, on: false });
@@ -2965,7 +3154,9 @@ function keepStrongSquad(w: TestWorld, state: FortressState, adults: readonly nu
   if (mainNow && mainNow.mode !== mode(soldiers)) command(w, { type: 'SetSquadMode', squadId: state.squadId, mode: mode(soldiers) });
   const marksNowSquad = strong.marksSquadId === 0 ? undefined : squadOf(strong.marksSquadId);
   if (marksNowSquad && marksNowSquad.mode !== mode(marks)) command(w, { type: 'SetSquadMode', squadId: strong.marksSquadId, mode: mode(marks) });
-  keepStrongKit(w, state, soldiers, marks);
+  const secondSquadNow = (strong.secondSquadId ?? 0) === 0 ? undefined : squadOf(strong.secondSquadId!);
+  if (secondSquadNow && secondSquadNow.mode !== mode(seconds)) command(w, { type: 'SetSquadMode', squadId: strong.secondSquadId!, mode: mode(seconds) });
+  keepStrongKit(w, state, [...soldiers, ...seconds], marks);
   return true;
 }
 
@@ -3002,13 +3193,30 @@ function keepStrongKit(w: TestWorld, state: FortressState, soldiers: readonly nu
       return eq === undefined ? 0 : slot === 'weapon' ? eq.weapon : slot === 'shield' ? eq.shield : eq.armor[slot];
     };
     const inSteel = (item: number): boolean => item !== 0 && ent.alive(item) && ent.get(item, C.Item)?.material === steel;
-    const standing = [...new Set([...soldiers, ...(state.stoodDown ?? [])])].slice(0, AMBUSH_SOLDIERS);
-    let owed = standing.length < AMBUSH_SOLDIERS;
+    const all = [...new Set([...soldiers, ...(state.stoodDown ?? [])])];
+    const standing = all.slice(0, AMBUSH_SOLDIERS);
+    let owed = standing.length < AMBUSH_SOLDIERS || STEEL_KIT.some(([, , slot]) => standing.some((id) => !inSteel(slotOf(id, slot))));
+    // T-835: once the first five are in steel, the rest of the army is put in steel as it comes.
+    const steelFor = owed ? standing : all;
     for (const [recipeId, type, slot] of STEEL_KIT) {
-      const lacking = standing.filter((id) => !inSteel(slotOf(id, slot))).length;
-      if (lacking > 0) owed = true;
+      const lacking = steelFor.filter((id) => !inSteel(slotOf(id, slot))).length;
+      if (lacking > 0 && steelFor === standing) owed = true;
       const want = lacking - steelStock(w, type);
       if (want > 0 && !hasOrder(forge, recipeId, steel) && add(forge, { recipeId, mode: 'once', remaining: want, materialFilter: 'steel' })) first(forge);
+    }
+    // T-835: meanwhile the soldiers past the first five, and the marksdwarves, wear iron: a piece of
+    // metal in every slot (T-842: iron marksdwarves at the gallery do nearly as well as steel ones).
+    // While the steel is owed, only from iron to spare, as the steel is smelted from it.
+    const metal = (item: number): boolean => item !== 0 && ent.alive(item) && reg.table<{ id: string; class: string }>('materials').byIndex(ent.get(item, C.Item)?.material ?? -1)?.class === 'metal';
+    const ironIdx = materials.index('iron');
+    const spareIron = !owed || w.readers.of<ItemsReader>('13').countAvailable({ type: reg.table('items').index('bar'), materialId: ironIdx }) >= IRON_KIT_SPARE;
+    if (spareIron) {
+      for (const [recipeId, type, slot] of STEEL_KIT) {
+        const wearers = [...all.slice(AMBUSH_SOLDIERS), ...(slot === 'weapon' || slot === 'shield' ? [] : marks)];
+        const lacking = wearers.filter((id) => !metal(slotOf(id, slot))).length;
+        const want = lacking - metalStock(w, type);
+        if (want > 0 && !hasOrder(forge, recipeId, ironIdx) && add(forge, { recipeId, mode: 'once', remaining: want, materialFilter: 'iron' })) first(forge);
+      }
     }
     // T-603, T-616: while the kits are owed the forge makes no other goods of iron or steel, crafts
     // for the caravans nor the standing armour and weapons: the iron goes to the smelter's steel, and
@@ -3031,8 +3239,11 @@ function keepStrongKit(w: TestWorld, state: FortressState, soldiers: readonly nu
     }
     const crossbows = marks.filter((id) => wieldedWeapon(ent, reg, id)?.weaponDef.id !== 'crossbow').length - w.readers.of<ItemsReader>('13').available('crossbow');
     if (crossbows > 0 && !hasOrder(forge, 'forge_crossbow') && add(forge, { recipeId: 'forge_crossbow', mode: 'once', remaining: crossbows, materialFilter: 'iron' })) first(forge);
-    if (marks.length > 0 && !phases.has('marks bolts') && add(forge, { recipeId: 'forge_bolts', mode: 'once', remaining: AMBUSH_MARKS, materialFilter: 'iron' })) {
+    // A batch of iron bolts (25) for each marksdwarf (T-835: as the marksdwarves grow).
+    const batches = strong.boltsOrdered ?? (phases.has('marks bolts') ? AMBUSH_MARKS : 0);
+    if (marks.length > batches && add(forge, { recipeId: 'forge_bolts', mode: 'once', remaining: marks.length - batches, materialFilter: 'iron' })) {
       phases.add('marks bolts');
+      strong.boltsOrdered = marks.length;
       first(forge);
     }
   }
@@ -3172,6 +3383,23 @@ function trackSquad(w: TestWorld, state: FortressState): void {
       marks: (marks?.members ?? []).map((id) => `${skillOf(id)}${ambushKit(w, id) === 'marks' ? 'B' : ''}`), steelBars: steelStock(w, 'bar'),
       cloth: strength.cloth, bar: now.bar });
   }
+}
+
+/** T-835: the iron bars that stay in stock for the steel while the first five's steel is owed, before the army's iron kits are forged. */
+const IRON_KIT_SPARE = 20;
+
+/** T-835: available units of `type` of any metal (fortress stock, not owned or claimed). */
+function metalStock(w: TestWorld, type: string): number {
+  const ent = w.game.world.entities;
+  const t = w.game.registry.table('items').index(type);
+  const materials = w.game.registry.table<{ id: string; class: string }>('materials');
+  let n = 0;
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (it.type !== t || materials.byIndex(it.material)?.class !== 'metal' || it.carriedBy || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Owned | ItemFlag.Forbidden | ItemFlag.Reserved)) !== 0) continue;
+    n += it.count;
+  }
+  return n;
 }
 
 /** T-603: available units of `type` in steel (fortress stock, not owned or claimed). */
