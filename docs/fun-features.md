@@ -125,6 +125,7 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The hauler who carried it past the forge | Carried powder goes off within 2 tiles of a fire too, so a hauler whose path runs past a forge, a still or the hearth with a keg in his arms is the blast's centre (T-830) | 03 § Blasting, the hazards | Kept: route powder away from the fires, or keep the laboratory far from them |
 | Ten kegs, one blast | A stockpile of ten kegs set off at one end chains to the 7×7×5 cap and leaves the kegs outside the cap's cube lying in the rubble, to go off with the next fire (T-830) | 03 § Blasting, chains | Kept |
 | The wet face | Water let in beside a packed charge drowns it, its fuse lit or not: the cheap answer to a powder crew at the gate, and the way a careless channel ruins a day's packing (T-830) | 03 § Blasting, the hazards | Kept |
+| The Gloam want what they can carry | A hall of granite statues and a stockpile of stone blocks draw no raid; a chest of gold mugs and cut gems does. A fortress can be rich and quiet if its riches are heavy (T-836) | 18 § Renown; 13 § Portable value | Kept: the owner's rule (renown from portable wealth) |
 | The archers burn the gatehouse | A fire bolt that misses lights the ground it lands on: on a wooden floor the arena's single shots started about two fires each, and the archers' own wooden gatehouse burns as readily as the raiders' (T-830) | 25 § Enchantments in combat, `ignite` | Kept: "Sets what it hits alight, and what it misses too." |
 
 ## Declined
