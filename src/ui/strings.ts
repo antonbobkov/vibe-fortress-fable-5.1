@@ -2308,6 +2308,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.moss': 'moss',
   'ui.look.designation': 'Designated: {kind}, priority {priority}',
   'ui.look.wardstone': 'Wardstone: every pick but a deepsilver one rings off it; any blast clears it.',
+  // 03 § Blasting: a packed charge's line in the tile list.
+  'ui.look.charge.kegs': 'A charge of {n|keg|kegs}',
+  'ui.look.charge.oil': 'A charge of {n|cask|casks} of blasting oil',
+  'ui.look.charge.rune': 'A burst rune facing {dir}',
+  'ui.look.charge.waits': '{charge}; the fuse waits for the zone to clear.',
+  'ui.look.charge.lit': '{charge}; the fuse is lit.',
   'ui.look.forbidden': 'Traffic: forbidden',
   'ui.look.restricted': 'Traffic: restricted',
   'ui.look.activity': 'Activity: {activity}',

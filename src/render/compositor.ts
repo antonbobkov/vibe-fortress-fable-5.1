@@ -209,6 +209,10 @@ export class Compositor {
   private readonly projectiles = new Map<TileIndex, EntityId>();
   /** 18 § Siege breakers (T-824): heard tunnels' tiles this frame, 2 dug and 1 still to dig. */
   private readonly tunnels = new Map<TileIndex, number>();
+  /** 03 § Blasting (T-837): the packed charges this frame, by face tile, drawn as what was packed. */
+  private readonly charges = new Map<TileIndex, { glyph: number; fg: Rgb }>();
+  /** What each packed item draws as: its items row's glyph and colour, by item id. */
+  private readonly packedLooks = new Map<string, { glyph: number; fg: Rgb }>();
   private readonly tints = new Map<Designation, Rgb>();
   /** The frame's readers and overlays, set by {@link compose} for the layer functions. */
   private frameReaders: ReaderSet | null = null;
@@ -370,6 +374,7 @@ export class Compositor {
     this.indexProjectiles(readers);
     this.indexGlow(readers);
     this.indexTunnels(readers);
+    this.indexCharges(readers);
     if (this.frameOverlays.includes(OVERLAY_SQUAD_STATIONS) && readers.has('16')) {
       for (const squad of readers.of<CombatReader>('16').squads()) {
         if (squad.station !== null) this.stations.add(squad.station);
@@ -416,6 +421,7 @@ export class Compositor {
       this.setFrameBiome(readers);
       this.animFrame = 0;
       this.indexProjectiles(readers);
+      this.indexCharges(readers);
     }
     // Step 1: undiscovered tiles show nothing but the overlays the player placed.
     if ((map.flagsAt(i) & TileFlag.Discovered) === 0) {
@@ -436,7 +442,7 @@ export class Compositor {
     // Steps 3 to 7, each the layer of a system that arrives later.
     cell = this.fluidOver(cell, i);
     cell = this.buildingOver(cell, i);
-    cell = this.itemOver(cell, i);
+    cell = this.chargeOver(this.itemOver(cell, i), i);
     const creature = this.topCreature(i);
     if (this.glowTiles.size > 0) cell = this.glowOver(cell, i);
     cell = this.creatureOver(cell, i);
@@ -490,7 +496,7 @@ export class Compositor {
     let cell = this.cropOver(this.terrainCell(map, j), j);
     cell = this.fluidOver(cell, j);
     cell = this.buildingOver(cell, j);
-    cell = this.itemOver(cell, j);
+    cell = this.chargeOver(this.itemOver(cell, j), j);
     cell = this.creatureOver(cell, j);
     return cell;
   }
@@ -835,6 +841,35 @@ export class Compositor {
     const v = this.tunnels.get(i);
     if (v === undefined) return cell;
     return { glyph: GLYPH_PEBBLE, fg: v === 2 ? this.combatColors.hostile : blend(this.combatColors.hostile, cell.bg, 0.5), bg: cell.bg };
+  }
+
+  /** 03 § Blasting: the charges packed and waiting, each by its face, as the item packed there draws. */
+  private indexCharges(readers: ReaderSet): void {
+    this.charges.clear();
+    if (!readers.has('03')) return;
+    for (const charge of readers.of<TerrainReader>('03').charges()) this.charges.set(charge.tile, this.packedLook(charge.item));
+  }
+
+  /** An item packed as a charge draws its items row's glyph in its row's colour (a powder keg `δ` in `charcoal_gray`). */
+  private packedLook(item: string): { glyph: number; fg: Rgb } {
+    let look = this.packedLooks.get(item);
+    if (look === undefined) {
+      const items = this.registry.table<{ id: string; glyph?: string; fg?: string }>('items');
+      const row = items.has(item) ? items.byId(item) : undefined;
+      look = {
+        glyph: this.glyphOf(Array.from(row?.glyph ?? '?')[0] ?? '?'),
+        fg: row?.fg !== undefined && this.palette.has(row.fg) ? this.palette.color(row.fg) : this.noMaterial,
+      };
+      this.packedLooks.set(item, look);
+    }
+    return look;
+  }
+
+  /** Step 5 (T-837): a packed charge's face shows what was packed, over the items there, under a creature. */
+  private chargeOver(cell: Cell, i: TileIndex): Cell {
+    if (this.charges.size === 0) return cell;
+    const look = this.charges.get(i);
+    return look === undefined ? cell : { glyph: look.glyph, fg: look.fg, bg: cell.bg };
   }
 
   private indexProjectiles(readers: ReaderSet): void {

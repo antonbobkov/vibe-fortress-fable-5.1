@@ -26,6 +26,8 @@ import type { ItemsReader } from '@systems/items';
 import { IRON_TOOL_PERMILLE, toolPermilleOf, type JobsReader } from '@systems/jobs';
 import type { MagicReader, SpellView } from '@systems/magic';
 import type { PlantsReader } from '@systems/plants';
+import type { ChargeSeen } from '@systems/terrain';
+import { BLASTING_OIL } from '@systems/terrain/api';
 import { bodyPartNames, permanentText } from '@systems/health';
 import { DREAD_MAX_TARGETS, FIREBLOOM_DELAY_TICKS, FROSTBIND_SLOW_PERCENT, MAX_SUMMONS_PER_CASTER, METAL_RUNE_PENALTY_PERCENT, VIALS_PER_DAY } from '@systems/magic/constants';
 import { dwarfHelpsText, helpedThought, moodTierName, thoughtText, weighedThoughts } from './mood';
@@ -56,6 +58,8 @@ interface TerrainReaderLike {
   inspect(i: TileIndex): TileInspection;
   /** 03 § Sealed vaults: the tile is wardstone. */
   isWardstone?(i: TileIndex): boolean;
+  /** 03 § Blasting: the charges packed and waiting. */
+  charges?(): readonly ChargeSeen[];
 }
 
 interface DwarvesReaderLike {
@@ -550,7 +554,20 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
   return rows;
 }
 
-/** The tile's own lines under its list: the fluid, the designation and the traffic. */
+/**
+ * 03 § Blasting: a packed charge's line, what was packed and where its fuse stands: "A charge of 2
+ * kegs; the fuse waits for the zone to clear." or "…; the fuse is lit."
+ */
+export function chargeLine(strings: Strings, charge: ChargeSeen): string {
+  const what = charge.rune !== undefined
+    ? strings.get('ui.look.charge.rune', { dir: strings.get(`ui.tool.designate.facing.${charge.rune}`) })
+    : charge.item === BLASTING_OIL
+      ? strings.get('ui.look.charge.oil', { n: charge.count })
+      : strings.get('ui.look.charge.kegs', { n: charge.count });
+  return strings.get(charge.litAt >= 0 ? 'ui.look.charge.lit' : 'ui.look.charge.waits', { charge: what });
+}
+
+/** The tile's own lines under its list: the fluid, the charge, the designation and the traffic. */
 function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[] {
   const out: string[] = [];
   const fluid = fluidText(readers, strings, i);
@@ -560,6 +577,8 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
     const info = terrain.inspect(i);
     // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
     if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone'));
+    const charge = terrain.charges?.().find((c) => c.tile === i);
+    if (charge !== undefined) out.push(chargeLine(strings, charge));
     if (info.designation !== null) {
       const kind = strings.get(`ui.tool.designate.${DESIGNATION_IDS[info.designation.kind] ?? ''}`);
       out.push(strings.get('ui.look.designation', { kind, priority: priorityWithWord(strings, info.designation.priority) }));

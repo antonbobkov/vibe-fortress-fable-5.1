@@ -51,7 +51,7 @@ export { FIRE_BUILDING_TAG, chargeDrowned, fireTiles, nearFire, powderIgnitesAt,
 export { TerrainFacts } from './facts';
 export { TerrainProducer, JOB_TYPE_OF, jobKey, workTileOf, workCentiTicksFor } from './producer';
 export { rollQuality } from './rules/engrave';
-export { UNKNOWN_ROCK, type DesignationWork, type TerrainReader, type TileInspection, type VaultSeen } from './reader';
+export { UNKNOWN_ROCK, type ChargeSeen, type DesignationWork, type TerrainReader, type TileInspection, type VaultSeen } from './reader';
 export { designationOf, stairwellTiles, type TrafficMode } from './commands';
 export * from './rules/transitions';
 
