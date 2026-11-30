@@ -4,7 +4,7 @@
 
 ## Why
 
-T-841 made a breaker without a ram take twice the ram's time at a door (`RAM_STRIKES`, 14 § Doors and hatches), so the crew's survivor of a dropped ram needs four days at an iron door the ram had not begun. A siege loiters five days (`LOITER_DAYS_SIEGE`), so the survivor still has time. In the ram arena's `iron+marks` (24 sieges against an iron gate, two Skilled marksdwarves behind fortifications) the ram was dropped in 16 sieges, 8 of them after the crew had begun the gate; those 8 gates all still broke, on average about 1,170 ticks (a day) later than before (a mean of 2,620 ticks after arrival → 3,790, from 2,690 to 4,530). The other 8 dropped rams were in sieges that went home on morale, before and after. "Kill one of the crew and the ram is dropped" slows the gate, but in the arena it saves none.
+T-841 made a breaker without a ram take twice the ram's time at a door (`RAM_STRIKES`, 14 § Doors and hatches), so the crew's survivor of a dropped ram needs four days at an iron door the ram had not begun. A siege loiters five days (`LOITER_DAYS_SIEGE`), so the survivor still has time. In the ram arena's `iron+marks` (24 sieges against an iron gate, two Skilled marksdwarves behind fortifications) the ram was dropped in 16 sieges, 8 of them after the crew had begun the gate; those 8 gates all still broke, on average about 1,170 ticks (a day) later than before (a mean of 2,620 ticks after arrival → 3,790, from 2,690 to 4,530). The other 8 dropped rams were in sieges that retreated (casualties or morale) before the gate fell, before and after. "Kill one of the crew and the ram is dropped" slows the gate, but in the arena it saves none.
 
 ## What to do
 
