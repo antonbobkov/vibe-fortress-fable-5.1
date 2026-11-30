@@ -13,11 +13,12 @@ import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { RngStream } from '@core/rng';
+import { RngStream, seedFor } from '@core/rng';
+import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { BLAST_PACK_TICKS, BURST_RUNE_LENGTH, BURST_RUNE_SET_TICKS, FUSE_TICKS, OIL_KEGS } from '@systems/terrain/constants';
 import { TerrainFacts, lineTiles, type BlastSpec, type TerrainSystem } from '@systems/terrain';
 import { RUNE_SPOIL_PERMILLE } from '@systems/magic/constants';
-import { OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_WAGON_LOST_PERMILLE, blastingOilGood, rollBlastingOil } from '@systems/trade';
+import { OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_STREAM, OIL_WAGON_LOST_PERMILLE, blastingOilGood, rollBlastingOil } from '@systems/trade';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { MoraleReader } from '@systems/morale';
 import { itemValue } from '@systems/items/value';
@@ -326,3 +327,53 @@ describe('T-833 the caravan\'s cask', () => {
     expect(good.value).toBeGreaterThan(10 * keg);
   });
 });
+
+describe('T-833 stepped: the runeforge spoils, the caravan arrives a wagon short or with its cask', () => {
+  it('a runesmith of skill 0 spoils some of six burst runes and makes the rest (RecipeSpoiled)', () => {
+    const w = world('t833-spoil-stepped');
+    w.digRoom(10, 10, Z, 12, 12);
+    for (let x = 9; x <= 22; x += 1) for (let y = 9; y <= 22; y += 1) w.discover(w.index(x, y, Z));
+    const ws = w.build('runeforge', w.index(12, 12, Z), 'granite');
+    const smith = w.spawnDwarf({ at: w.index(16, 16, Z), skills: { runesmithing: 0 } });
+    w.setLabor(smith, 'smithing');
+    w.spawnItem('stone_block', 'granite', w.index(17, 15, Z), 6);
+    w.spawnItem('rough_gem', 'glowstone', w.index(17, 16, Z), 6);
+    w.step(1);
+    expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: ws, order: { recipeId: 'inscribe_burst_rune', mode: 'once', remaining: 6, priority: 5 } }).ok).toBe(true);
+    w.until((v) => v.events('ItemCrafted').length + v.events('RecipeSpoiled').length >= 6, 20000);
+    const spoiled = w.events('RecipeSpoiled');
+    expect(spoiled.length).toBeGreaterThan(0);
+    expect(spoiled[0]).toMatchObject({ workshopId: ws, dwarfId: smith, recipeId: 'inscribe_burst_rune' });
+    expect(count(w, 'burst_rune')).toBe(6 - spoiled.length);
+  });
+
+  /** A world whose `20.oil` stream's first roll from Year 3 is `want`, a caravan due, and the calendar at Year 3. */
+  function caravanWorld(want: 'carried' | 'lost'): TestWorld {
+    let seed = '';
+    for (let k = 0; seed === '' && k < 200; k += 1) {
+      const rng = new RngStream(seedFor(`t833-caravan-${k}`, OIL_STREAM));
+      if (rollBlastingOil(OIL_FROM_YEAR, () => rng) === want) seed = `t833-caravan-${k}`;
+    }
+    const w = world(seed);
+    const at = (OIL_FROM_YEAR - 1) * DAYS_PER_YEAR * TICKS_PER_DAY + 40 * TICKS_PER_DAY;
+    w.game.world.calendar.setTick(at);
+    const schedule = (w.game.world.scheduler.byId('20') as unknown as { scheduleState: Record<string, { nextArrivalTick: number }> }).scheduleState;
+    for (const civ of Object.keys(schedule)) schedule[civ]!.nextArrivalTick = civ === 'hillfolk' ? at + 2 : at + 100 * TICKS_PER_DAY;
+    return w;
+  }
+
+  it('from Year 3 a caravan brings a cask, sealed (Merchant), or arrives a wagon short with CaravanOilLost', () => {
+    const lost = caravanWorld('lost');
+    lost.until((v) => v.events('CaravanArrived').length > 0, 2 * TICKS_PER_DAY);
+    expect(lost.events('CaravanOilLost')).toEqual([expect.objectContaining({ civ: 'hillfolk' })]);
+    expect(count(lost, 'blasting_oil')).toBe(0);
+    const carried = caravanWorld('carried');
+    carried.until((v) => v.events('CaravanArrived').length > 0, 2 * TICKS_PER_DAY);
+    expect(carried.events('CaravanOilLost')).toEqual([]);
+    const oil = registry.table('items').index('blasting_oil');
+    const casks = carried.game.world.entities.with(C.Item).filter((id) => carried.game.world.entities.get(id, C.Item)?.type === oil);
+    expect(casks.length).toBe(1);
+    expect((carried.game.world.entities.get(casks[0]!, C.Item)!.flags & ItemFlag.Merchant) !== 0).toBe(true);
+  });
+});
+
