@@ -101,6 +101,42 @@ describe('T-835 the three-year script\'s gate gallery', () => {
     expect(behindFortification(w.map, room, outside)).toBe(false);
   });
 
+  it('digs the gallery into the hillside where the gate lies in a cut, its way in a slit and the stand before it', () => {
+    const { w, host } = site('t835-hillside');
+    // The hill east of the gate: natural rock at the surface level from two columns out.
+    for (let y = sy - 6; y <= sy + 7; y += 1) for (let x = sx + 2; x <= sx + 9; x += 1) w.carve(w.index(x, y, Z), TileKind.Wall);
+    w.step(1);
+    keepGallery(w, host, true, true);
+    const g = host.gallery!;
+    expect(g.side).toBe(1);
+    expect(g.rock.length).toBeGreaterThan(20);
+    expect(g.opening, 'a slit and its stand, since the last wall is the hill').toEqual([w.index(sx + 3, sy + 2, Z), w.index(sx + 2, sy + 2, Z)]);
+    expect(w.map.designationAt(w.index(sx + 4, sy, Z)), 'the room is dug').not.toBe(0);
+    expect(w.map.designationAt(w.index(sx + 5, sy, Z)), 'the back wall is the hill').toBe(0);
+    // Dug, the slits and stands go up, all but the way in.
+    for (let y = sy - 3; y <= sy + 3; y += 1) for (const x of [sx + 2, sx + 3, sx + 4]) {
+      const t = w.index(x, y, Z);
+      if (w.map.designationAt(t) !== 0) w.carve(t, TileKind.Floor);
+    }
+    w.step(1);
+    keepGallery(w, host, true, true);
+    finishAll(w);
+    keepGallery(w, host, true, true);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.at(w.index(sx + 3, sy + 2, Z)), 'the way in stays open').toBe(0);
+    expect(g.phase).toBe('stair');
+    w.carve(w.index(sx + 4, sy + 3, Z), TileKind.StairsDown);
+    for (let z = HALL_Z + 1; z < Z; z += 1) w.carve(w.index(sx + 4, sy + 3, z), TileKind.StairsUpDown);
+    w.carve(w.index(sx + 4, sy + 3, HALL_Z), TileKind.StairsUp);
+    keepGallery(w, host, true, true);
+    finishAll(w);
+    keepGallery(w, host, true, true);
+    expect(g.phase).toBe('done');
+    w.step(2);
+    expect(w.reachable(w.index(sx, sy - 4, Z), w.index(sx + 4, sy, Z)), 'nobody outside reaches the room').toBe(false);
+    expect(w.reachable(w.index(sx + 4, sy - 2, Z), w.index(sx + 4, sy, HALL_Z)), 'the room reaches the hearth hall').toBe(true);
+  });
+
   it('grows the army with the fortress toward twelve soldiers and four marksdwarves', () => {
     expect(armyPlan(20)).toEqual({ soldiers: 6, marks: 2 });
     expect(armyPlan(40)).toEqual({ soldiers: 6, marks: 2 });
