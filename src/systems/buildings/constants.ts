@@ -8,12 +8,14 @@ export const LINK_DELAY_TICKS = 100;
 /** Work at each end of a mechanism link (`jobs.md`). */
 export const LINK_WORK_TICKS = 150;
 export const PLATE_RESET_TICKS = 100;
-/** Time a door-breaker needs at a wooden or bone door (half a day). */
+/** Time a ram needs at a wooden or bone door (half a day); a breaker without one takes `RAM_STRIKES` times as long. */
 export const DOOR_BREAK_TICKS = 600;
 /** T-822: at a door of stone or glass (a day). */
 export const DOOR_BREAK_TICKS_STONE = 1200;
 /** T-822: at a metal door (two days). */
 export const DOOR_BREAK_TICKS_METAL = 2400;
+/** T-841: a ram's strike counts as this many strikes of a breaker without one (a lone trollkin, a troll). */
+export const RAM_STRIKES = 2;
 /** T-822: a ram at a built wall or fortification of wood or bone (two days). */
 export const WALL_BREAK_TICKS = 2400;
 /** T-822: at a built wall or fortification of stone, glass or anything else (two and a half days). */

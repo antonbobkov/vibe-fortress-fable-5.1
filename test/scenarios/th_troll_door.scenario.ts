@@ -7,7 +7,7 @@ import { expect } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
-import { DOOR_BREAK_TICKS_STONE } from '@systems/buildings/constants';
+import { DOOR_BREAK_TICKS_STONE, RAM_STRIKES } from '@systems/buildings/constants';
 import { spawnHostileMember } from '@systems/threats';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { Scenario } from './runner';
@@ -84,9 +84,12 @@ const scenario: Scenario = {
     w.step(1);
     expect(w.events('DoorBreakAttempt').length).toBeGreaterThan(0);
 
-    // 2. Step until DOOR_BREAK_TICKS_STONE has elapsed (a granite door, T-822)
-    // At tick 1200, DoorBroken is emitted and the door building is removed
-    w.until((world) => world.events('DoorBroken').some((e) => e['id'] === doorBuildingId), DOOR_BREAK_TICKS_STONE + 10);
+    // 2. Step until a granite door's time without a ram has elapsed (T-822, T-841): the ram's
+    // DOOR_BREAK_TICKS_STONE, RAM_STRIKES times over. Not broken at the ram's time.
+    w.step(DOOR_BREAK_TICKS_STONE);
+    expect(w.events('DoorBroken').some((e) => e['id'] === doorBuildingId)).toBe(false);
+    expect(buildings.doorAt(doorTile)).toBe(true);
+    w.until((world) => world.events('DoorBroken').some((e) => e['id'] === doorBuildingId), DOOR_BREAK_TICKS_STONE * (RAM_STRIKES - 1) + 10);
 
     const doorBroken = w.events('DoorBroken').find((e) => e['id'] === doorBuildingId);
     expect(doorBroken).toBeDefined();
