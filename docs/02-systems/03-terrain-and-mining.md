@@ -223,8 +223,8 @@ The soil drop's stream `03.soil_drop` and the blast's `03.blast` are saved in th
 - `terrain.designationWork(i)` — where a designated tile's work stands: `queued` (its job is open, or it has none yet), `assigned` (a worker holds its job), `blocked` (its job is blocked, or it is a `harvest_ice` designation waiting for its water to freeze), or null with no designation (the map's blink, 23 § Animation)
 - `terrain.intendedDrops()` — the items mining owes the world while no item system is present to take them (a copy)
 - `terrain.blastKegsAt(i)` — the kegs of a tile's `blast` designation, 0 without one (§ Blasting)
-- `terrain.charges()` — the charges packed and waiting for their blast: tile, kegs, miner and the tick the fuse was lit (-1 before), copies
-- `terrain.fuseZoneAt(i)` — the key of the charge whose fuse zone holds the tile (its tile + 1), or 0; 10 and 22 read it
+- `terrain.charges()` — the charges packed and waiting for their blast: tile, kegs, miner, the tick the fuse was lit (-1 before), the item packed and how many (`powder_keg` and the kegs for powder) and a rune's direction, copies; 23 draws them and 24's Look names them
+- `terrain.fuseZoneAt(i)` — the key of the charge whose fuse zone holds the tile (its tile + 1), or 0; 10 and 22 read it, and 24 draws the zone
 
 ### Terrain API (mutation, called by other systems)
 

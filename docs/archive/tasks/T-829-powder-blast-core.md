@@ -50,5 +50,5 @@ The owner asked for a way for dwarves to make powder and explosives, with the sa
 
 ## Follow-ups (T-NEW)
 
-- [T-NEW: show packed charges and their fuse on the map](../../work/T-837-charge-on-map.md)
+- [T-NEW: show packed charges and their fuse on the map](T-837-charge-on-map.md)
 - [T-NEW: the minerals exporter never tags coal `fuel`](../../work/T-838-coal-fuel-tag.md)
