@@ -18,6 +18,7 @@ import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { C } from '@core/components';
 import type { SiegeBreakerRow } from '@systems/threats/breakers';
 import type { ThreatsReader } from '@systems/threats/reader';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress,
   threeYearsWorld } from '../scenarios/three_years_fortress';
 
@@ -74,6 +75,23 @@ function drive(SEED: string, PERIL: number, GNAW: boolean): void {
         lines.push({ day, type: e.type, fields: { kind: r['kind'], breakers: r['breakers'] } });
       }
       if (watched.has(e.type)) lines.push({ day, type: e.type, fields: r });
+      // `T825_TRACE=1`: each dwarf's death (where, by what, and the squad's answer then), and where a
+      // tunnel broke in (beside the hearth's region, or before the second line).
+      if (process.env['T825_TRACE'] === '1') {
+        const xyz = (t: unknown): string => (typeof t === 'number' && t >= 0 ? `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}` : '?');
+        if (e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) {
+          const killer = Number(r['killerId']);
+          lines.push({ day, type: 'DwarfDied', fields: { at: xyz(r['tile']), cause: r['cause'], killerRole: ent.get(killer, C.Hostile)?.role ?? null,
+            killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered } });
+        }
+        if (e.type === 'TunnelBroke') {
+          const hearth = w.readers.of<BuildingsReader>('14').hearth();
+          const ht = hearth === 0 ? -1 : (w.readers.of<BuildingsReader>('14').get(hearth)?.footprint[0] ?? -1);
+          const into = Number(r['into']);
+          lines.push({ day, type: 'TunnelInto', fields: { into: xyz(into), hearth: xyz(ht), withHearth: ht >= 0 && w.readers.pathing.labelOf(into, 'walker') === w.readers.pathing.labelOf(ht, 'walker'),
+            zone: w.readers.of<BuildingsReader>('14').zoneAt(into), answered: state.answered } });
+        }
+      }
       if (e.type === 'CreatureDied' && (r['faction'] === 'hostile:feral' || ent.get(Number(r['killerId']), C.Hostile)?.role === 'rockgnaw')) {
         lines.push({ day, type: 'GnawDeath', fields: { id: r['id'], killerId: r['killerId'], faction: r['faction'], species: r['species'] } });
       }
