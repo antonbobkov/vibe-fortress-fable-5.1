@@ -80,10 +80,8 @@ Tests of ten minutes or more locally always run here; five to ten minutes by jud
    gh workflow run measure.yml --ref <branch> -f suite=instrument                # the annual wildlife instrument: eight shifts and the verdict
    gh workflow run measure.yml --ref <branch> -f suite=three_years_main          # the long economy run
    gh workflow run measure.yml --ref <branch> -f suite=scenario -f scenario=defence_year
-   gh workflow run measure.yml --ref <branch> -f suite=arena -f scenario=<test/perf file without .test.ts> [-f probe_seeds='"a","b"']
+   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/<arena>.test.ts -f perf_env="<ARENA_FLAG>=1 <OUT>=out/arena.jsonl"   # an arena or a probe
    ```
-
-   An arena runs with `ARENA=1`, its variants in `ARENA_VARIANTS` (one job a variant given in `probe_seeds`; none, one job of the arena's own) and its rows to `ARENA_OUT`, the job's artifact `arena-<variant>` (`arena-all`).
 
    GitHub's API sometimes answers a start with HTTP 500 or 502. Wait a few seconds and run the same command again; nothing was started.
 3. **Find the run id.** `gh run list --workflow <ci.yml|measure.yml> --branch <branch> -L 1` prints it with its status. Check that its commit is the one you pushed: `gh run view <id> --json headSha -q .headSha`.

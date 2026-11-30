@@ -29,6 +29,14 @@ export interface SchedulePreview {
   readonly year: number;
 }
 
+/** 18 § Renown: what renown is made of. Goods, trade and people are their season's means; deeds are kept as earned. */
+export interface RenownBreakdown {
+  readonly goods: number;
+  readonly trade: number;
+  readonly people: number;
+  readonly deeds: number;
+}
+
 /** A warned party's size band (18 § Arrival and warning): fewer than 6, 6 to 15, more. */
 export type SizeBand = 'few' | 'band' | 'horde';
 
@@ -47,6 +55,8 @@ export interface ThreatsReader {
   isStealthed(id: EntityId): boolean;
   isSpotted(id: EntityId): boolean;
   renown(): number;
+  /** 18 § Renown: what renown is made of, its smoothed goods, trade and people, and its deeds. */
+  renownParts(): RenownBreakdown;
   /** Per kind, the season and year it is first possible in, or `null` for a kind that never comes; never the exact next date. */
   schedulePreview(): Readonly<Record<string, SchedulePreview | null>>;
   /** 18 § Schedule peril: the peril whose rows the schedule reads, the region's plus renown's steps. */
@@ -80,6 +90,7 @@ export function makeThreatsReader(
   getHollowBorn?: () => EntityId[],
   getEmergenceBase?: () => TileIndex,
   getNextPerilRenown?: () => number | null,
+  getRenownParts?: () => RenownBreakdown,
 ): ThreatsReader {
   return {
     activeParties: () => {
@@ -105,6 +116,7 @@ export function makeThreatsReader(
     isStealthed: (id: EntityId) => entities.get(id, C.Hostile)?.stealthed === true,
     isSpotted: (id: EntityId) => entities.get(id, C.Hostile)?.spotted === true,
     renown: getRenown,
+    renownParts: () => getRenownParts?.() ?? { goods: getRenown(), trade: 0, people: 0, deeds: 0 },
     schedulePreview: () => {
       const preview: Record<string, SchedulePreview | null> = {};
       for (const [kind, entry] of getSchedule()) {

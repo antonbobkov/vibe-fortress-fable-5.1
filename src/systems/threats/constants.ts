@@ -6,12 +6,28 @@
 export const THREATS_CADENCE = 50;
 export const THREATS_PHASE = 31;
 
-export const RENOWN_WEALTH_DIVISOR = 2000;
+/** 18 § Renown: marks a unit of carry weight at which an item counts in full toward renown (13 § Portable value). */
+export const RENOWN_PORTABLE_CAP = 20;
+/** 18 § Renown: marks of portable wealth per renown point. */
+export const RENOWN_GOODS_DIVISOR = 700;
+/** 18 § Renown: food's and drink's share of their portable value, percent. */
+export const RENOWN_FOOD_PERCENT = 10;
+/** 18 § Renown: renown per dwarf. */
 export const RENOWN_POP_WEIGHT = 0.2;
+/** 18 § Renown: marks traded with caravans per renown point. */
+export const RENOWN_TRADE_DIVISOR = 400;
+/** 18 § Renown: days a trade is talked of. */
+export const RENOWN_TRADE_DAYS = 112;
+/** 18 § Renown: the span in days of the exponential mean that smooths renown's daily sum. */
+export const RENOWN_SMOOTH_DAYS = 28;
 /** 18 § Schedule peril: each multiple of this renown reads the schedule one peril higher (unmeasured). */
 export const RENOWN_PERIL_STEP = 60;
 /** 18 § Renown: what opening a treasure vault adds to renown, for good (03 § Sealed vaults). */
 export const RENOWN_TREASURE_VAULT = 10;
+/** 18 § The Deep: a Hollow vault opened raises the pressure as this many deepsilver tiles mined would (03 § Sealed vaults). */
+export const VAULT_HOLLOW_TILES = 6;
+/** 18 § Cavern monsters, a king's tomb's guardian: it hunts fortress creatures this near its tomb (Chebyshev, every level), and walks home without one. */
+export const VAULT_GUARDIAN_REACH = 12;
 /** The highest peril: the schedule never reads a row above it. */
 export const PERIL_MAX = 4;
 /** `threat-schedules.md`: Hillfolk bandits appear only below reputation 50. */
@@ -95,3 +111,17 @@ export const PICK_HEAR_RADIUS = 8;
 export const WRONG_DOOR_ODDS = 3;
 /** 18 § Siege breakers, the picklock: after a lock gives, it looks for the next this soon. */
 export const PICK_REPLAN_TICKS = 10;
+/** 18 § Siege breakers, the sapper (T-824): ticks of digging a tile of soil, or a stair through a floor (two hours). */
+export const SAPPER_DIG_TICKS = 100;
+/** 18 § Siege breakers, the sapper: the most levels its tunnel goes below or above the level it starts on (under a moat cut into soil). */
+export const SAPPER_DEPTH = 2;
+/** 18 § Siege breakers, the sapper: how far from its party's loiter tile (Chebyshev, on the party's own ground) its tunnel may start. */
+export const SAPPER_START_RADIUS = 8;
+/** 18 § Siege breakers, the sapper: the most tiles a tunnel plans to dig (a siege's stay and hold, at a tile each two hours, with room to spare). */
+export const TUNNEL_MAX_TILES = 60;
+/** 18 § Siege breakers, digging heard: a conscious fortress dwarf this near the tunnel's face (in every direction) hears it. */
+export const TUNNEL_HEAR_RADIUS = 12;
+/** 18 § Siege breakers, digging heard: a dwarf with the mining labor hears it this far. */
+export const TUNNEL_HEAR_RADIUS_MINER = 24;
+/** 18 § Siege breakers, digging heard: a tunnel with this many tiles or fewer left to dig is close (the danger line). */
+export const TUNNEL_CLOSE_TILES = 4;

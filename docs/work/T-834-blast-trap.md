@@ -29,4 +29,4 @@ A keg wired to a lever is a strong defence that also destroys the corridor it fi
 - **A spent trap set off is a dud, and says so** (`TrapTriggered { creatureId: 0, kind: 'blast', outcome: 'dud' }`, an alert: "A blast trap was set off, but it holds no dry powder. Nothing happened."). A trap whose keg another blast took this tick is spent silently, so two traps on one lever tell one blast and no dud.
 - **Chains reach it.** A trap's keg is installed, on no tile, so 03's chain asks 19 (`defense.trapLoadAt`) for the kegs of an armed blast trap on each tile it looks at, and spends them.
 - **The same glyph as the other traps** (`^` `trap_gray`): the map draws every trap alike today.
-- **Measure gained an `arena` suite** (`-f suite=arena -f scenario=<file> [-f probe_seeds=<variants>]`), since arenas now run on GitHub (tooling.md § Running tests on GitHub).
+- **The arena ran on GitHub** through an `arena` suite this branch added to Measure; master's `perf` suite (T-824) does the same, so the branch takes master's workflow and the arena runs as `-f suite=perf -f file=test/perf/t834_blast_trap_arena.test.ts -f perf_env="T834_ARENA=1 ARENA_OUT=out/arena.jsonl"`.

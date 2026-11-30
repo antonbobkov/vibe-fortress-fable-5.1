@@ -5,7 +5,7 @@
  * `.vite/t834-blast-trap-arena.jsonl`), and a summary line a variant to the log.
  *
  *   ARENA=1 ARENA_VARIANTS=keg npx vitest run -c vitest.perf.config.ts test/perf/t834_blast_trap_arena.test.ts
- *   gh workflow run measure.yml --ref <branch> -f suite=arena -f scenario=t834_blast_trap_arena -f probe_seeds='"gate","keg"'
+ *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t834_blast_trap_arena.test.ts -f perf_env="T834_ARENA=1 ARENA_OUT=out/arena.jsonl"
  *
  * The gate variants: a yard closed by a wall on the flat test map (x 38..56, y 40..54), its iron gate
  * locked at (47,40), and a corridor one tile wide running north from the gate to (47,31) between two

@@ -28,6 +28,8 @@ import {
   THREATS_PHASE,
   WARNING_DAYS,
   PARTY_HISTORY_DAYS,
+  RENOWN_PORTABLE_CAP,
+  RENOWN_TRADE_DAYS,
   RENOWN_TREASURE_VAULT,
 } from './constants';
 import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
@@ -37,11 +39,14 @@ import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
   applyScheduleStep,
   calculatePartySize,
-  calculateRenown,
   initScheduleAtEmbark,
   nextRenownStep,
   renownForNextStep,
+  renownSample,
+  renownTotal,
   setScheduleRows,
+  smoothRenown,
+  type RenownParts,
   type ThreatScheduleEntry,
 } from './schedule';
 import {
@@ -78,6 +83,7 @@ import {
   handleRestlessDeadHour,
   handleWebEntangle,
   spawnInitialCavernMonsters,
+  spawnVaultGuardian,
   spinSpiderWebs,
   stepCavernMonsters,
   wakeCavernMonsters,
@@ -91,6 +97,7 @@ import {
   handleDeepsilverWorked,
   spawnedHollowBorn,
   nextDeepThreshold,
+  openHollowVault,
   stepHollowBorn,
 } from './deep';
 
@@ -120,8 +127,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override readonly subscribes: readonly EventType[] = [
     'DayPassed',
     'HourPassed',
-    'WealthChanged',
-    'ImmigrantsArrived',
+    'TradeCompleted',
     'WeatherChanged',
     'CreatureDied',
     'CreatureUnconscious',
@@ -150,6 +156,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private renownStep = 0;
   /** 18 § Renown: renown earned by deeds (a treasure vault opened), kept on top of wealth and population. */
   private renownEarned = 0;
+  /** 18 § Renown: the smoothed parts; null until the first day's parts start the mean. */
+  private renownParts: RenownParts | null = null;
+  /** 18 § Renown: `[day, marks]` of each trade within `RENOWN_TRADE_DAYS`. */
+  private trades: [number, number][] = [];
   private deepsilverTiles: number[] = [];
   private pendingArrivals: PendingArrivalState[] = [];
   private pendingSpawns: PendingSpawnState[] = [];
@@ -188,6 +198,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.schedule = initScheduleAtEmbark(ctx.registry, this.peril, this.traits, this.rng);
     this.renownStep = 0;
     this.renownEarned = 0;
+    this.renownParts = null;
+    this.trades = [];
 
     this.deepState.pressure = ctx.world.fortress?.deepPressure ?? 0;
     this.deepState.level = ctx.world.fortress?.deepLevel ?? 0;
@@ -205,6 +217,12 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       () => Array.from(this.hollowBorn).filter((id) => ctx.world.entities.alive(id)).sort((a, b) => a - b),
       () => findEmergenceBaseTile(ctx.world.map, this.deepsilverTiles),
       () => renownForNextStep(this.peril, this.traits, this.renownStep),
+      () => ({
+        goods: this.renownParts?.goods ?? 0,
+        trade: this.renownParts?.trade ?? 0,
+        people: this.renownParts?.people ?? 0,
+        deeds: this.renownEarned,
+      }),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
@@ -229,6 +247,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // seen in candle light), and the lock that gives.
     ctx.register.announcement('LockPickHeard', { severity: 'alert', stringKey: 'announce.lock_pick_heard' });
     ctx.register.announcement('LockPicked', { severity: 'danger', stringKey: 'announce.lock_picked' });
+    // 18 § Siege breakers, the sapper (T-824): digging heard, heard close, and the tunnel's breakthrough.
+    ctx.register.announcement('TunnelHeard', { severity: 'alert', stringKey: 'announce.tunnel_heard' });
+    ctx.register.announcement('TunnelClose', { severity: 'danger', stringKey: 'announce.tunnel_close' });
+    ctx.register.announcement('TunnelBroke', { severity: 'danger', stringKey: 'announce.tunnel_broke' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -305,16 +327,22 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     return breakersFor(this.registry, kind, this.peril + this.renownStep, tick, this.renownVal, this.traits, sieges);
   }
 
+  /**
+   * 18 § Renown, once a day: the day's goods, trade and people, folded into their season's
+   * exponential mean, plus renown earned by deeds.
+   */
   private updateRenown(ctx: TickContext): void {
-    let wealth = ctx.world.fortress.wealthCached;
-    if (ctx.readers.has('13')) {
-      const items = ctx.readers.of<ItemsReader>('13');
-      wealth = items.wealth();
-    }
-
+    const day = Math.floor(ctx.tick / TICKS_PER_DAY);
+    while (this.trades.length > 0 && (this.trades[0] as [number, number])[0] <= day - RENOWN_TRADE_DAYS) this.trades.shift();
+    const traded = this.trades.reduce((sum, [, marks]) => sum + marks, 0);
+    // Without 13 (a threats-only world) the cached wealth stands for the goods.
+    const portable = ctx.readers.has('13')
+      ? ctx.readers.of<ItemsReader>('13').portableWealth(RENOWN_PORTABLE_CAP)
+      : { goods: ctx.world.fortress.wealthCached, food: 0 };
     // F-17c (`18` § Renown): the population term is the dwarf population (`10`, `21`), so tame
     // animals, pets and livestock add nothing.
-    this.renownVal = calculateRenown(wealth, dwarfPopulation(ctx)) + this.renownEarned;
+    this.renownParts = smoothRenown(this.renownParts, renownSample(portable, traded, dwarfPopulation(ctx)));
+    this.renownVal = renownTotal(this.renownParts, this.renownEarned);
   }
 
   /**
@@ -493,19 +521,25 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       // 18 § Renown: a treasure vault's riches are talked of: renown rises by `RENOWN_TREASURE_VAULT`, for good.
       if (event['kind'] === 'treasure') {
         this.renownEarned += RENOWN_TREASURE_VAULT;
-        this.updateRenown(ctx);
+        this.renownVal = renownTotal(this.renownParts, this.renownEarned);
       }
+      const centre = typeof event['centre'] === 'number' ? event['centre'] : event['tile'] as TileIndex;
+      // 18 § Cavern monsters: a king's tomb's guardian wakes on its tomb.
+      if (event['kind'] === 'tomb' && typeof event['species'] === 'string') spawnVaultGuardian(ctx.world, ctx.registry, event['species'], centre, this.monsterInfo);
+      // 18 § The Deep: a Hollow vault's pressure, and the Hollow coming up inside it.
+      if (event['kind'] === 'hollow') openHollowVault(centre, ctx, this.deepsilverTiles, this.deepState, this.hollowBorn);
+    } else if (event.type === 'TradeCompleted') {
+      // 18 § Renown: traders talk of what the fortress traded, both ways, for `RENOWN_TRADE_DAYS`.
+      const marks = (event['givenValue'] as number) + (event['receivedValue'] as number);
+      if (marks > 0) this.trades.push([Math.floor(ctx.tick / TICKS_PER_DAY), marks]);
     } else if (event.type === 'EntitiesMoved') {
       const moves = event['moves'] as [EntityId, TileIndex, TileIndex][];
       handleWebEntangle(ctx, moves);
-    } else if (event.type === 'WealthChanged' || event.type === 'ImmigrantsArrived') {
-      this.updateRenown(ctx);
     } else if (event.type === 'CreatureDied' || event.type === 'CreatureUnconscious') {
       const cId = event['id'] as EntityId;
       if (event.type === 'CreatureDied') {
         this.monsterInfo.delete(cId);
         this.hollowBorn.delete(cId);
-        if (event['species'] === ctx.registry.table('creatures').index('dwarf')) this.updateRenown(ctx);
       }
       let partyId = 0;
       const H = ctx.world.entities.get(cId, C.Hostile);
@@ -665,6 +699,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       renown: this.renownVal,
       ...(this.renownStep > 0 ? { renownStep: this.renownStep } : {}),
       ...(this.renownEarned > 0 ? { renownEarned: this.renownEarned } : {}),
+      ...(this.renownParts !== null ? { renownParts: { ...this.renownParts } } : {}),
+      ...(this.trades.length > 0 ? { trades: this.trades.map(([d, m]): [number, number] => [d, m]) } : {}),
       deepsilverTiles: [...this.deepsilverTiles],
       cavernSpawnCounts,
       // A web gathered (09) is gone from the map; only the webs still spun are kept.
@@ -693,6 +729,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // The rows of the saved schedule peril, then the saved ticks over them.
     this.renownStep = state.renownStep ?? 0;
     this.renownEarned = state.renownEarned ?? 0;
+    this.renownParts = state.renownParts ? { ...state.renownParts } : null;
+    this.trades = (state.trades ?? []).map(([d, m]): [number, number] => [d, m]);
     setScheduleRows(this.schedule, ctx.registry, this.peril + this.renownStep, this.traits);
     for (const [k, s] of state.schedule) {
       const entry = this.schedule.get(k);
@@ -718,10 +756,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (pos && c) {
           const tier = cavernAt(pos.z);
           const spRow = spTable.byIndex(c.species);
+          // A king's tomb's guardian is of no cavern, and keeps its tomb.
           this.monsterInfo.set(id, {
-            tier: tier > 0 ? tier : 1,
+            tier: H.home !== undefined ? 0 : tier > 0 ? tier : 1,
             species: spRow?.id ?? '',
-            lairTile: ctx.world.map.index(pos.x, pos.y, pos.z),
+            lairTile: H.home ?? ctx.world.map.index(pos.x, pos.y, pos.z),
             noTargetTicks: 0,
           });
         }

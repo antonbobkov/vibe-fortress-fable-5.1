@@ -9,4 +9,4 @@ In T-834's arena a raid of 22 (and a siege of 42) at a locked gate at the end of
 ## What to do
 
 - Read 18 § Party AI (loiter) and 22 § Crowding: why the loiterers settle on one tile rather than spreading over the tiles near the leader.
-- Decide (owner's view, since the trap's strength is a kept trade-off): leave it as a fun feature ("the Gloam queue politely"), or have loitering members spread over free tiles within a few of the leader. If changed, re-run `t834_blast_trap_arena` (`-f suite=arena -f scenario=t834_blast_trap_arena`), the paired sweep and the defence check.
+- Decide (owner's view, since the trap's strength is a kept trade-off): leave it as a fun feature ("the Gloam queue politely"), or have loitering members spread over free tiles within a few of the leader. If changed, re-run `t834_blast_trap_arena` (`-f suite=perf -f file=test/perf/t834_blast_trap_arena.test.ts -f perf_env="T834_ARENA=1 ARENA_OUT=out/arena.jsonl"`), the paired sweep and the defence check.

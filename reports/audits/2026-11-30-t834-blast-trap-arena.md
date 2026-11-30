@@ -13,7 +13,7 @@
 
 ## What was run
 
-`test/perf/t834_blast_trap_arena.test.ts` on GitHub (Measure run 46382722819, `-f suite=arena -f scenario=t834_blast_trap_arena`, at `365f9efe`), 24 trials a variant on seeds `t834-<variant>-<i>`, the flat test map through the real tick loop. One JSON row a trial is in [the data](../data/2026-11-30-t834-blast-trap-arena.jsonl).
+`test/perf/t834_blast_trap_arena.test.ts` on GitHub (Measure run 46382722819, the branch's `arena` suite, at `365f9efe`; on master's workflow the same is `-f suite=perf -f file=test/perf/t834_blast_trap_arena.test.ts -f perf_env="T834_ARENA=1 ARENA_OUT=out/arena.jsonl"`), 24 trials a variant on seeds `t834-<variant>-<i>`, the flat test map through the real tick loop. One JSON row a trial is in [the data](../data/2026-11-30-t834-blast-trap-arena.jsonl).
 
 The gate: a yard closed by a wall (x 38..56, y 40..54), its iron gate locked at (47,40), a corridor one wide running north from it to (47,31) between two walls, ten iron bars and six civilians in the yard, a lever at (47,46) with a dwarf beside it. The party is the threats system's own make for a fortress of renown 60 in a peril-2 region (schedule peril 3, Year 5), as T-842's arena: a raid of 22, a siege of 42 with its ram, from the north edge. The player's hand: one pull, when half the party still standing is in the cube, after a quarter of a day of loitering, or when the gate is struck (in practice the gathering crowd, 490 to 635 ticks after the party arrives).
 

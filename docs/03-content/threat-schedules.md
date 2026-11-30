@@ -4,16 +4,16 @@
 
 ## Renown
 
-`renown = wealth / RENOWN_WEALTH_DIVISOR + population × RENOWN_POP_WEIGHT` = `wealth / 2000 + population × 0.2`.
+Renown is the season's mean ([18 § Renown](../02-systems/18-threats-monsters-and-raids.md); exponential, span `RENOWN_SMOOTH_DAYS` = 28) of the day's goods, trade and people, plus renown earned by deeds:
 
-| Typical fortress | Wealth | Population | Renown |
-|---|---|---|---|
-| End of year 1 | 6,000 | 13 | 5.6 |
-| End of year 2 | 18,000 | 28 | 14.6 |
-| End of year 3 | 40,000 | 45 | 29 |
-| End of year 5 | 120,000 | 70 | 74 |
+`goods = (portable non-food + portable food × RENOWN_FOOD_PERCENT / 100) / RENOWN_GOODS_DIVISOR` = `(non-food + food × 0.10) / 700`, each item at its portable value with `RENOWN_PORTABLE_CAP` = 20 marks a unit of weight; `trade = marks traded in the last 112 days / RENOWN_TRADE_DIVISOR` = `/ 400`; `people = dwarves × RENOWN_POP_WEIGHT` = `× 0.2`.
 
-The economy fixture at peril 2 runs a year ahead of this table: renown 12.8, 24.4 and 41.7 at the ends of years 1 to 3, from wealth two to three times the first row's ([raid sizes and renown](../../reports/audits/2026-10-21-raid-sizes-and-renown.md)).
+Measured over six years of the three-year script at peril 2 ([renown from portable wealth](../../reports/audits/2026-11-29-renown-from-portable-wealth.md)), at each year's end:
+
+| Seed | Year 1 | Year 2 | Year 3 | Year 4 | Renown 60 |
+|---|---|---|---|---|---|
+| `playtest-1126-p2` | 9 | 31 (goods 16, trade 8, people 7) | 53 (goods 33, trade 7, people 13) | — (the Year 4 siege leaves no one) | day 376, Year 4 |
+| `three-years-p2-3` | 14 | 44 (goods 23, trade 11, people 11) | 52 (goods 30, trade 6, people 16) | 66 (goods 43, trade 7, people 16) | day 388, Year 4 |
 
 ## Schedule by peril
 
@@ -102,10 +102,13 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 |---|---|---|---|---|---|---|---|---|---|
 | `ram` | `trollkin` | 2 | siege, late raid | year 6 spring | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
 | `picklock` | `gloam_picklock` | 1 | raid, siege | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | year 2 spring | 10 |
+| `sapper` | `gloam_sapper` | 2 | raid, siege | year 7 spring | year 6 spring | year 5 spring | year 4 spring | year 3 spring | 20 |
 
 The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. The pair take a warrior's kit by tier with no armour and no shield (18 § Siege breakers). Peril 0 has no raids, so its column waits for the raids renown brings.
 
 The picklock (T-823): one `gloam_picklock` on top of the party's size, with a raid or a siege, the first breaker a fortress meets (a season before the ram at peril 4, with the same floor). Its floor is the ram's, not the design's 20: at peril 4 the fortresses of the balance sweep stand at renown 5 to 13 at the end of year 1 and 3 to 29 at the end of year 2 (T-822's sweep, run 46229540560), so a floor of 20 would bring the ram first and the picklock only in year 3.
+
+The sapper (T-824): two `gloam_sapper` on top of the party's size, after its picklock, with a raid or a siege: the first digger (18 § Siege breakers). Its floor is twice the picklock's and the ram's, not the design's 40: at peril 4 the sweep's fortresses stand at renown 3 to 27 at the end of year 2 and 2 to 48 at the end of year 3 (T-823's sweep, run 46303524079), so a floor of 40 would bring it to almost none of them in the three years, and 20 brings it in year 3 to a fortress doing as well as most there. It takes the picklock's kit.
 
 ## Hostile gear by tier
 

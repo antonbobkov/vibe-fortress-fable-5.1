@@ -175,8 +175,11 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
         waves.push({ day, count: Number(e['count'] ?? 0), guaranteed: e['guaranteed'] === true });
       } else if (e.type === 'RaidArrived') {
         raids.push({ day, kind: String(e['kind'] ?? 'raid'), size: Number(e['size'] ?? 0), partyId: Number(e['partyId'] ?? 0) });
-      } else if (e.type === 'LockPicked' || e.type === 'LockPickHeard' || (e.type === 'DoorBroken' && e['by'] === 'ram')) {
-        const what = e.type === 'LockPicked' ? `${e['wrong'] === true ? 'wrong' : 'picked'}:${String(e['material'])}` : e.type === 'LockPickHeard' ? `heard:${String(e['by'])}` : 'rammed';
+      } else if (e.type === 'LockPicked' || e.type === 'LockPickHeard' || (e.type === 'DoorBroken' && e['by'] === 'ram') ||
+        e.type === 'TunnelHeard' || e.type === 'TunnelClose' || e.type === 'TunnelBroke') {
+        // T-824: a sapper's tunnel heard (by a dwarf or a miner), heard close, and broken through.
+        const what = e.type === 'LockPicked' ? `${e['wrong'] === true ? 'wrong' : 'picked'}:${String(e['material'])}` : e.type === 'LockPickHeard' ? `heard:${String(e['by'])}`
+          : e.type === 'TunnelHeard' ? `tunnel-heard:${String(e['by'])}` : e.type === 'TunnelClose' ? `tunnel-close:${String(e['left'])}` : e.type === 'TunnelBroke' ? 'tunnel-broke' : 'rammed';
         const tile = Number(e['tile'] ?? -1);
         breakerLog.push({ day, what: tile >= 0 ? `${what}@${w.map.xOf(tile)},${w.map.yOf(tile)},${w.map.zOf(tile)}` : what, partyId: Number(e['partyId'] ?? 0) });
       } else if (e.type === 'RaidEnded') {

@@ -33,7 +33,7 @@ import { capitalize, enchantedName, itemName, matchName, materialItemName, stock
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { overGrazed, pastureFeed } from './pasture';
-import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
@@ -146,6 +146,14 @@ export interface Announced {
   /** A standing alert folded into its line of the day before (T-741): it neither flashes the strip nor pauses. */
   readonly folded?: true;
 }
+
+/** 18 § Siege breakers, diggers (T-824): a tunnel's lines with no tile to give a side. */
+const TUNNEL_UNPLACED: Readonly<Record<string, string>> = {
+  'announce.tunnel_heard': 'announce.tunnel_heard_unplaced',
+  'announce.tunnel_heard_miner': 'announce.tunnel_heard_miner_unplaced',
+  'announce.tunnel_close': 'announce.tunnel_close_unplaced',
+  'announce.tunnel_broke': 'announce.tunnel_broke_unplaced',
+};
 
 export class AnnouncementLog {
   /** The fortress's engagement line while its blows keep coming (presentation state, not saved). */
@@ -301,6 +309,13 @@ export class AnnouncementLog {
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
+    // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
+    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+      out['side'] = sideWords(this.strings, readers, e['tile']);
+      const into = e['into'];
+      const zone = event.type === 'TunnelBroke' && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
+      out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
+    }
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {
       const species = typeof speciesOf === 'number' ? speciesOf : readers.entities.get(Number(e['id']), C.Creature)?.species;
@@ -344,6 +359,11 @@ export class AnnouncementLog {
       out['x'] = at.x;
       out['y'] = at.y;
       out['z'] = at.z;
+    }
+    // 03 § Sealed vaults: a king's tomb's relic by its material and type ("deepsilver warhammer").
+    if (event.type === 'VaultOpened' && typeof e['relicType'] === 'string') {
+      const material = this.registry.table<NamedRow>('materials').byId(String(e['relicMaterial'] ?? ''))?.name ?? '';
+      out['relicItem'] = materialItemName(material, this.registry.table<NamedRow>('items').byId(e['relicType']) ?? { name: '' });
     }
     if (event.type === 'IceMelted') out['place'] = this.icePlace(readers, (e['tiles'] as readonly TileIndex[] | undefined) ?? []);
     if (event.type === 'PlotNeedsSeeds') out['plot'] = zoneName({ readers, strings: this.strings }, Number(e['zoneId'])) || this.strings.get('ui.zone.type.farm_plot');
@@ -612,6 +632,8 @@ export class AnnouncementLog {
     if (event.type === 'LockPickHeard' && (fields['by'] === 'dog' || fields['by'] === 'light' || fields['by'] === 'soldier')) {
       key = fields['by'] === 'dog' ? 'announce.lock_pick_heard_dog' : fields['by'] === 'soldier' ? 'announce.lock_pick_heard_soldier' : 'announce.lock_pick_heard_light';
     }
+    // 18 § Siege breakers, the sapper (T-824): a miner hears farther; a breakthrough into a room names it.
+    if (event.type === 'TunnelHeard' && fields['by'] === 'miner') key = 'announce.tunnel_heard_miner';
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       key = fields['cause'] === 'faded' ? 'announce.summon_faded'
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
@@ -635,6 +657,9 @@ export class AnnouncementLog {
     if (event.type === 'VeinFound' && fields['finderId'] === 0 && params['x'] !== undefined) key = 'announce.vein_seen';
     // 03 § Digging as a job: an engraved masterwork is a tile, named by the room it is in.
     if (event.type === 'MasterworkCreated' && typeof fields['tile'] === 'number') key = params['place'] === '' ? 'announce.masterwork_engraved_unplaced' : 'announce.masterwork_engraved';
+    if (event.type === 'TunnelBroke' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_broke_into';
+    // A tunnel line with no tile keeps a line with no side.
+    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;

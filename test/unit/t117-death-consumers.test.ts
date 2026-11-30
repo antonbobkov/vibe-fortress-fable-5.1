@@ -7,9 +7,9 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat';
 import type { MoraleReader } from '@systems/morale';
 import type { ImmigrationReader } from '@systems/immigration';
-import type { ItemsReader } from '@systems/items';
+import { TICKS_PER_DAY } from '@core/constants';
 import type { ThreatsReader } from '@systems/threats';
-import { RENOWN_POP_WEIGHT, RENOWN_WEALTH_DIVISOR } from '@systems/threats/constants';
+import { RENOWN_POP_WEIGHT } from '@systems/threats/constants';
 import { AnnouncementLog } from '@ui/announcements';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../scenarios/test-world';
@@ -57,7 +57,9 @@ describe('T-117 dwarf death uses CreatureDied for every consumer', () => {
     expect(morale.thoughts(friend).map((t) => t.id)).toEqual(expect.arrayContaining(['dwarf_died', 'friend_died']));
     expect(morale.thoughts(friend).some((t) => t.id === 'child_died')).toBe(false);
     expect(immigration.eligibility().reasons).not.toContain('cap');
-    expect(w.readers.of<ThreatsReader>('18').renown()).toBeCloseTo(w.readers.of<ItemsReader>('13').wealth() / RENOWN_WEALTH_DIVISOR + 19 * RENOWN_POP_WEIGHT, 6);
+    // Renown is taken once a day (18 § Renown): the first day's people are the nineteen left.
+    w.step(TICKS_PER_DAY);
+    expect(w.readers.of<ThreatsReader>('18').renownParts().people).toBeCloseTo(19 * RENOWN_POP_WEIGHT, 6);
   });
 
   it('a real child death grants child grief and remains a named danger announcement after the entity is removed', () => {
