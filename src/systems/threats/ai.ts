@@ -36,7 +36,7 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
-import { loiterHeld, picklockThink, ramThink, resumeLoiter } from './breakers';
+import { loiterHeld, picklockThink, ramThink, resumeLoiter, sapperThink } from './breakers';
 
 export interface FortressTarget {
   id: EntityId;
@@ -1250,9 +1250,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     H.behaviorState = P?.state ?? 'approach';
   }
 
-  // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose, and the
-  // picklock its lock (18 § Siege breakers).
-  if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets))) return;
+  // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose, the
+  // picklock its lock and the sapper its tunnel (18 § Siege breakers).
+  if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets) || sapperThink(m, H, P, pos, ctx, targets))) return;
   const creature = entities.get(m, C.Creature);
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;

@@ -516,3 +516,5 @@ Every new row of every table goes at the end of this table, including generated 
 | items | blasting_oil |
 | items | burst_rune |
 | recipes | inscribe_burst_rune |
+| creatures | gloam_sapper |
+| hints | hint_sapper |

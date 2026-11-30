@@ -5,7 +5,9 @@
  */
 
 import { dayIndexOf } from '@core/calendar';
-import { C, type Party } from '@core/components';
+import { C, type BreachPlan, type Party } from '@core/components';
+import { TileKind } from '@core/map3d';
+import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { pickTicksOf } from '@systems/buildings/breaking';
@@ -92,6 +94,16 @@ export function withWords(strings: Strings, kind: string, breakers: readonly str
  * map's centre with no hearth); `kind` is `door`, `wall` or `hatch` (the picklock's, T-823).
  */
 export function faceWords(strings: Strings, registry: Registry, readers: ReaderSet, tile: number, kind: string, material: string): string {
+  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : 'ui.breaker.face_door', { side: sideWords(strings, readers, tile) });
+  const name = registry.hasTable('materials') ? registry.table<NamedRow>('materials').byId(material)?.name : undefined;
+  return name === undefined ? what : strings.get('ui.breaker.face_of', { face: what, material: name.toLowerCase() });
+}
+
+/**
+ * 18 § Siege breakers: the hearth's compass point toward a tile, "north" (the map's centre with no
+ * hearth): the side of a face, or of a tunnel (T-824).
+ */
+export function sideWords(strings: Strings, readers: ReaderSet, tile: number): string {
   const map = readers.map;
   const b = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
   const hearth = b === null ? 0 : b.hearth();
@@ -100,9 +112,25 @@ export function faceWords(strings: Strings, registry: Registry, readers: ReaderS
   const f = map.unpack(tile);
   const dx = f.x - h.x, dy = f.y - h.y;
   const side = Math.abs(dy) >= Math.abs(dx) ? (dy < 0 ? 'n' : 's') : (dx > 0 ? 'e' : 'w');
-  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : 'ui.breaker.face_door', { side: strings.get(`ui.edge.${side}`) });
-  const name = registry.hasTable('materials') ? registry.table<NamedRow>('materials').byId(material)?.name : undefined;
-  return name === undefined ? what : strings.get('ui.breaker.face_of', { face: what, material: name.toLowerCase() });
+  return strings.get(`ui.edge.${side}`);
+}
+
+/**
+ * 18 § Siege breakers, the sapper (T-824): the Threats panel's tunnel line, once the tunnel has been
+ * heard: "Tunnel: east, near, heading for the hearth.", "Tunnel: east, close, …" (`TUNNEL_CLOSE_TILES`
+ * or fewer tiles left), "Tunnel open: east of the hearth." Null before it is heard.
+ */
+function tunnelLine(strings: Strings, readers: ReaderSet, plan: BreachPlan): string | null {
+  const route = plan.route;
+  if (route === undefined || route.length < 2 || plan.heard !== true) return null;
+  const side = sideWords(strings, readers, route[Math.min(route.length - 1, Math.max(1, plan.step ?? 1))] as number);
+  if (plan.broke === true) return strings.get('ui.threats.tunnel_open', { side });
+  let left = 0;
+  for (let i = Math.max(1, plan.step ?? 1); i < route.length; i += 1) {
+    const a = route[i - 1] as number, t = route[i] as number;
+    if (readers.map.kindAt(t) === TileKind.Wall || readers.map.unpack(a).z !== readers.map.unpack(t).z) left += 1;
+  }
+  return strings.get('ui.threats.tunnel', { side, near: strings.get(left <= TUNNEL_CLOSE_TILES ? 'ui.threats.tunnel_close' : 'ui.threats.tunnel_near') });
 }
 
 /**
@@ -118,9 +146,15 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
   for (const role of party.breakers ?? []) {
     const plan = party.breach?.[role];
     if (plan === undefined) continue;
-    // T-823: the picklock is out of it once no picklock of the party stands (dead, caged, running).
-    if (plan.dropped === true || (role === 'picklock' && !picklockStands(readers, party))) {
+    // T-823: the picklock is out of it once no picklock of the party stands (dead, caged, running);
+    // T-824: the sappers so too, before their tunnel is through.
+    if (plan.dropped === true || ((role === 'picklock' || (role === 'sapper' && plan.broke !== true)) && !roleStands(readers, party, role))) {
       out.push(strings.get(`ui.threats.${role}_dropped`));
+      continue;
+    }
+    if (plan.kind === 'tunnel' || plan.route !== undefined) {
+      const line = tunnelLine(strings, readers, plan);
+      if (line !== null) out.push(line);
       continue;
     }
     const target = plan.targetId === 0 || b === null ? undefined : b.get(plan.targetId);
@@ -135,11 +169,11 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
   return out;
 }
 
-/** A picklock of the party is alive, awake, out of a cage and not running (18 § Siege breakers, T-823). */
-function picklockStands(readers: ReaderSet, party: Party): boolean {
+/** A member of the role (a picklock, a sapper) is alive, awake, out of a cage and not running (18 § Siege breakers, T-823). */
+function roleStands(readers: ReaderSet, party: Party, role: string): boolean {
   return party.members.some((m) => {
     const h = readers.entities.get(m, C.Hostile);
-    if (h?.role !== 'picklock' || h.nerveLost === true || h.behaviorState === 'flee' || !readers.entities.alive(m)) return false;
+    if (h?.role !== role || h.nerveLost === true || h.behaviorState === 'flee' || !readers.entities.alive(m)) return false;
     return (readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0 && readers.entities.get(m, C.Body)?.conscious !== false;
   });
 }

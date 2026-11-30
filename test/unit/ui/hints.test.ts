@@ -47,6 +47,7 @@ const positive: Record<string, Partial<HintFacts>> = {
   hint_cage: { cageTrapBuilt: true },
   hint_troll: { doorBroken: true },
   hint_picklock: { lockPicked: true },
+  hint_sapper: { tunnelBroke: true },
   hint_deep: { deepsilverFound: true },
   hint_magma: { cavernTwoBreached: true },
   hint_deep_cavern: { cavernThreeBreached: true },
@@ -77,7 +78,7 @@ const positive: Record<string, Partial<HintFacts>> = {
 describe('T-M4-16 year-one hints', () => {
   it('has an exact positive and negative predicate fixture for every authored hint', () => {
     const rows = contentRegistry().table('hints').ids();
-    expect(rows).toHaveLength(54);
+    expect(rows).toHaveLength(55);
     expect(rows.slice().sort()).toEqual(Object.keys(positive).sort());
     for (const id of rows) {
       expect(hintPredicate(id, base), `${id} baseline`).toBe(false);
@@ -93,7 +94,7 @@ describe('T-M4-16 year-one hints', () => {
     const ui = defaultUiState(32);
     const log = new AnnouncementLog(new Strings(registry), registry);
     const hints = new HintEngine(registry, ui, log);
-    expect(hints.registered).toHaveLength(54);
+    expect(hints.registered).toHaveLength(55);
     expect(hints.show('hint_dig', 1, false)).toBe(false);
     expect(ui.hintsShown).toEqual([]);
     expect(hints.show('hint_dig', 1)).toBe(true);

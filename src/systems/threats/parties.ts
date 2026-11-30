@@ -32,6 +32,8 @@ export interface ThreatWorldLike {
 
 /** 18 § Siege breakers: the trollkin who carry a ram. */
 const RAM_CREW = 2;
+/** 18 § Siege breakers (T-824): the sappers a party brings (the `sapper` row's Members). */
+const SAPPER_CREW = 2;
 
 export interface PlannedMember {
   role: string;
@@ -110,6 +112,7 @@ export function calculatePartyComposition(
       for (let i = 0; i < RAM_CREW; i++) members.push({ role: 'ram', species: 'trollkin', isCaptain: false });
     }
     pushPicklock(members, breakers);
+    pushSappers(members, breakers);
     return members;
   }
 
@@ -137,10 +140,17 @@ export function calculatePartyComposition(
     }
     pushHexers(members, kind, peril, year);
     pushPicklock(members, breakers);
+    pushSappers(members, breakers);
     return members;
   }
 
   return members;
+}
+
+/** 18 § Siege breakers (T-824): a party's sappers come on top of its size, after its picklock. */
+function pushSappers(members: PlannedMember[], breakers: readonly string[]): void {
+  if (!breakers.includes('sapper')) return;
+  for (let i = 0; i < SAPPER_CREW; i++) members.push({ role: 'sapper', species: 'gloam_sapper', isCaptain: false });
 }
 
 /** 18 § Siege breakers (T-823): a party's picklock comes on top of its size, last, after its hexers and a ram's pair. */

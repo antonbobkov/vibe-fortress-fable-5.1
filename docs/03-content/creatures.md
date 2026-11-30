@@ -130,6 +130,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `gloam_captain` | gloam captain | humanoid | 60 | 0.165 | walker | punch blunt 6 size 3 | 0 | 30 | O | best gear tier + 1, helm, mail, shield | `G` | `hostile_bright` |
 | `gloam_hexer` | gloam hexer | humanoid | 50 | 0.165 | walker | punch blunt 5 size 3 | 0 | 50 | O | wand of frost, dagger, cap, jerkin | `G` | `hostile` |
 | `gloam_picklock` | gloam picklock | humanoid | 45 | 0.18 | walker | dagger (carried) | 0 | 70 | O | dagger, cap, leather jerkin | `G` | `hostile` |
+| `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | club | `T` | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | club or dagger, cap, jerkin | `B` | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N; collapses at dawn; not butcherable | rusted weapon 30% | `Z` | `undead_gray` |
@@ -139,6 +140,8 @@ Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 
 The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, and when one falls the other drops it, leaving a log of oak.
 
 The picklock (`gloam_picklock`, role `picklock`, T-823; 18 § Siege breakers) is small (45, so a cage trap takes it), weak and quick to run (flee 70: its nerve is 50 to 69, so it runs once its party is shaken). It picks the lock of a door or hatch that is not metal, slowly and quietly; a war or hunting dog that hears it at work barks, and it runs.
+
+The sapper (`gloam_sapper`, role `sapper`, T-824; 18 § Siege breakers) is a weak fighter (flee 60: its nerve is 40 to 59). Two come with a party; the first that stands digs a tunnel through soil toward the hearth, about two hours a tile, and the other takes it over if it falls. It never digs rock, anything built, deepsilver or wardstone.
 
 ## Summons (owned by 25)
 
