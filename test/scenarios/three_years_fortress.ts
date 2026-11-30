@@ -2334,13 +2334,18 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       const below = line ? behindTheLine(w, state) : w.index(cx + 6, cy + 6, state.hallZ);
       const outdoors = (raid && !(siege && line) && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
       // T-824: a raid whose sappers' tunnel has been heard is met at its mouth, where the Gloam come
-      // out of a tunnel one tile wide, if the squad can walk there.
-      const atMouth = raid && mouth >= 0 && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
+      // out of a tunnel one tile wide, if the squad can walk there. A siege is still waited for
+      // behind the second line, unless its tunnel comes out behind it.
+      const mouthBehind = line && mouth >= 0 && w.readers.pathing.labelOf(mouth, 'walker') === insideLabel;
+      const atMouth = raid && mouth >= 0 && (!siege || !line || mouthBehind) && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
         const q = ent.get(id, C.Position);
         return q !== undefined && w.readers.pathing.reachable(w.index(q.x, q.y, q.z), mouth, 'walker');
       });
-      const post = atMouth ? mouth : outdoors || !w.readers.pathing.passable(below, 'walker') ? gatehouseStairsTile : below;
-      command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'station', tile: post } });
+      const post = outdoors || !w.readers.pathing.passable(below, 'walker') ? gatehouseStairsTile : below;
+      // A mouth on a tile a station cannot stand on is met from the usual post.
+      if (!atMouth || !command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'station', tile: mouth } }, ['bad_placement', 'out_of_bounds']).ok) {
+        command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'station', tile: post } });
+      }
       // T-603: the marksdwarves go with a squad that fights an ambush, and are sent after the same
       // members; under any other alert they wait in their barracks, below.
       const marks = state.strong?.marksSquadId ?? 0;
