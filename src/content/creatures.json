@@ -2561,7 +2561,7 @@
     "id": "vault_warden",
     "name": "vault warden",
     "plan": "humanoid",
-    "size": 150,
+    "size": 200,
     "speed": 150,
     "diet": "none",
     "temper": "aggressive",
@@ -2574,17 +2574,17 @@
       {
         "name": "glaive",
         "type": "edge",
-        "damage": 30,
-        "size": 6
+        "damage": 36,
+        "size": 7
       },
       {
         "name": "slam",
         "type": "blunt",
-        "damage": 22,
-        "size": 7
+        "damage": 28,
+        "size": 8
       }
     ],
-    "naturalArmor": 10,
+    "naturalArmor": 14,
     "fleeBloodPercent": null,
     "group": [
       1,
