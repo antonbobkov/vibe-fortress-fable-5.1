@@ -2867,11 +2867,18 @@ function meleeSquads(state: FortressState): number[] {
   return [state.squadId, state.strong?.secondSquadId ?? 0].filter((id) => id !== 0);
 }
 
-/** T-575: the squads' members and the soldiers stood down from them who are alive and hold a weapon. */
+/**
+ * T-575: the first squad's members and the soldiers stood down from it who are alive and hold a weapon.
+ * T-835: the second squad does not count: counted, it sent the peril-2 squads to meet ambushes at the
+ * gate that T-575's rule shelters from, and the sweep's ambush deaths there rose from 32 to 44 a sweep
+ * (runs 46422900343 and 46463478322). It stands down with the first.
+ */
 function armedSoldiers(w: TestWorld, state: FortressState, adults: readonly number[]): number {
   const combat = w.readers.of<CombatReader>('16');
-  const members = meleeSquads(state).flatMap((sid) => combat.squads().find((sq) => sq.id === sid)?.members ?? []);
-  return [...new Set([...members, ...(state.stoodDown ?? [])])].filter((id) => adults.includes(id) && combat.weaponOf(id) !== 0).length;
+  const members = combat.squads().find((sq) => sq.id === state.squadId)?.members ?? [];
+  const from = state.stoodDownFrom ?? {};
+  const down = (state.stoodDown ?? []).filter((id) => (from[id] ?? state.squadId) === state.squadId);
+  return [...new Set([...members, ...down])].filter((id) => adults.includes(id) && combat.weaponOf(id) !== 0).length;
 }
 
 /** T-575: the squads' members leave them for the alert, as civilians, and are kept to be put back. */

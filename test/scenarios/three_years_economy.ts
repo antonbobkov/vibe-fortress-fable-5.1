@@ -2031,7 +2031,9 @@ function checkCaveStrips(w: TestWorld, state: FortressState): void {
     .reduce((sum, z) => sum + (buildings.zone(z)?.tiles.filter((t) => plants.cropAt(t) === 0).length ?? 0), 0);
   const caveSeed = CAVE_CROPS.reduce((sum, sp) => sum + (stock.get(sp) ?? 0), 0);
   if (caveSeed - empty < CAVE_STRIP_SEED) return;
-  // T-835: not through the walls that line the soil against sappers.
+  // T-835: no new strip once the soil at the gate's foot is lined against sappers: a strip beyond the
+  // lining's walls would be cut off from the farm.
+  if (state.soilLining === true) return;
   const tiles = caveStripTiles(w, state, plans.length).filter((t) => !w.map.hasFlag(t, TileFlag.Constructed));
   plans.push({ tiles, zoneId: tiles.length === 0 ? 0 : -1 });
   if (tiles.length > 0) command(w, { type: 'Designate', kind: 'dig', priority: ROUTINE, tiles });
