@@ -1,5 +1,5 @@
 /**
- * T-842: the army against the raid it draws. A fortress of 80 dwarves and 88,000 marks (renown 60,
+ * T-842: the army against the raid it draws. A fortress of 80 dwarves at renown 60 (
  * 18 § Renown: the step at which a peril-2 fortress first reads peril 3's rows, 18 § Schedule peril)
  * meets the raid or the siege that renown draws, at region peril 2 (schedule peril 3) and 4, made by
  * the threats system's own composition (`calculatePartyComposition`, `calculateGearTier`).
@@ -63,7 +63,7 @@ const POST = process.env['T842_POST'] ?? 'mouth';
 const TRACE = process.env['T842_TRACE'] === '1';
 const Z = FLAT_TEST_SURFACE_Z;
 
-/** The fortress: 80 dwarves and 88,000 marks, renown 44 + 16 = 60. */
+/** The fortress: 80 dwarves (people 16) and the goods and trade of a settled fortress, renown 60 (18 § Renown). */
 export const RENOWN = 60;
 export const POPULATION = 80;
 const CIVILIANS = 10;
