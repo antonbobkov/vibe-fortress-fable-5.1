@@ -36,7 +36,7 @@ ammo/
 armor/     head  body  arms  legs  feet  shield
 clothing/  body  legs  feet
 tool/      pick  axe  fishing_rod  crutch  candle  firebrand  quiver
-craft/     figurine  ring  amulet  mug  totem
+craft/     figurine  ring  amulet  mug  totem  crown
 textile/   fiber  thread  cloth  wool  hide  leather  bone  shell  skull  horn  tusk  feather  straw  reed
 medical/   splint  bandage  brightleaf  glowcap  vial  draught  wyrmscale  ichor  venom  gland  soap  salve
 farm/      bone_ash  potash  dung  compost  guano  nitre
