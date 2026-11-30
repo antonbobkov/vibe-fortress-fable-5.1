@@ -9,13 +9,13 @@ export const THREATS_PHASE = 31;
 /** 18 § Renown: marks a unit of carry weight at which an item counts in full toward renown (13 § Portable value). */
 export const RENOWN_PORTABLE_CAP = 20;
 /** 18 § Renown: marks of portable wealth per renown point. */
-export const RENOWN_GOODS_DIVISOR = 1000;
+export const RENOWN_GOODS_DIVISOR = 700;
 /** 18 § Renown: food's and drink's share of their portable value, percent. */
 export const RENOWN_FOOD_PERCENT = 10;
 /** 18 § Renown: renown per dwarf. */
 export const RENOWN_POP_WEIGHT = 0.2;
 /** 18 § Renown: marks traded with caravans per renown point. */
-export const RENOWN_TRADE_DIVISOR = 500;
+export const RENOWN_TRADE_DIVISOR = 400;
 /** 18 § Renown: days a trade is talked of. */
 export const RENOWN_TRADE_DAYS = 112;
 /** 18 § Renown: the span in days of the exponential mean that smooths renown's daily sum. */
