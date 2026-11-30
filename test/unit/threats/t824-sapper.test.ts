@@ -15,6 +15,9 @@ import { breakersFor } from '@systems/threats/breakers';
 import { SAPPER_DIG_TICKS } from '@systems/threats/constants';
 import { calculatePartyComposition, spawnHostileMember } from '@systems/threats/parties';
 import { earliestTickFromRow } from '@systems/threats/schedule';
+import { AnnouncementLog } from '@ui/announcements';
+import { breakerLines } from '@ui/raid-lines';
+import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
 const Z = FLAT_TEST_SURFACE_Z;
@@ -208,5 +211,25 @@ describe('T-824 the sapper', () => {
       const t = Number(e['tile']);
       expect(w.map.unpack(t).y === 20 && w.map.unpack(t).z === Z).toBe(false);
     }
+  });
+
+  it('says where the heard tunnel is, in the Threats panel and the log', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't824-lines', embark: 'none' });
+    fort(w, 'granite');
+    w.spawnDwarf({ at: w.index(24, 25, Z) });
+    const { partyId } = raid(w);
+    const strings = new Strings(w.game.registry);
+    w.until((tw) => tw.events('TunnelClose').length > 0, 3000);
+    const lines = breakerLines(strings, w.game.registry, w.readers, party(w, partyId));
+    expect(lines).toEqual(['Tunnel: north, close, heading for the hearth.']);
+    const log = new AnnouncementLog(strings, w.game.registry);
+    log.register(w.game.world.registrations.announcements);
+    const close = log.announce(w.events('TunnelClose')[0]!, w.readers, w.tick);
+    expect(close?.line.text).toBe('The digging north of the hearth is close: the Gloam will break through soon!');
+    expect(close?.severity).toBe('danger');
+    w.until((tw) => tw.events('TunnelBroke').length > 0, 3000);
+    const broke = log.announce(w.events('TunnelBroke')[0]!, w.readers, w.tick);
+    expect(broke?.line.text).toBe('The Gloam have tunnelled in, north of the hearth!');
+    expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['Tunnel open: north of the hearth.']);
   });
 });

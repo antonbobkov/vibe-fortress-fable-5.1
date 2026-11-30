@@ -671,25 +671,25 @@ class TileHeap {
     let i = items.length - 1;
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (!this.less(items[i]!, items[parent]!)) break;
-      [items[i], items[parent]] = [items[parent]!, items[i]!];
+      if (!this.less((items[i] as [number, TileIndex]), (items[parent] as [number, TileIndex]))) break;
+      [items[i], items[parent]] = [(items[parent] as [number, TileIndex]), (items[i] as [number, TileIndex])];
       i = parent;
     }
   }
   pop(): [number, TileIndex] {
     const items = this.items;
-    const top = items[0]!;
-    const last = items.pop()!;
+    const top = (items[0] as [number, TileIndex]);
+    const last = (items.pop() as [number, TileIndex]);
     if (items.length > 0) {
       items[0] = last;
       let i = 0;
       for (;;) {
         const l = 2 * i + 1, r = l + 1;
         let m = i;
-        if (l < items.length && this.less(items[l]!, items[m]!)) m = l;
-        if (r < items.length && this.less(items[r]!, items[m]!)) m = r;
+        if (l < items.length && this.less((items[l] as [number, TileIndex]), (items[m] as [number, TileIndex]))) m = l;
+        if (r < items.length && this.less((items[r] as [number, TileIndex]), (items[m] as [number, TileIndex]))) m = r;
         if (m === i) break;
-        [items[i], items[m]] = [items[m]!, items[i]!];
+        [items[i], items[m]] = [(items[m] as [number, TileIndex]), (items[i] as [number, TileIndex])];
         i = m;
       }
     }
@@ -775,13 +775,13 @@ export function planTunnel(P: Party, seed: TileIndex, kind: DiggerKind, ctx: Tic
   if (end < 0) return null;
   const route: TileIndex[] = [end];
   for (let t = end; prev.has(t);) {
-    t = prev.get(t)!;
+    t = (prev.get(t) as TileIndex);
     route.push(t);
   }
   route.reverse();
   // The route starts on the last tile of the party's ground: the walk there is the digger's own.
   let first = 0;
-  for (let i = 1; i < route.length; i += 1) if (!moveWorks(route[i - 1]!, route[i]!, map) && ground(route[i]!)) first = i;
+  for (let i = 1; i < route.length; i += 1) if (!moveWorks((route[i - 1] as TileIndex), (route[i] as TileIndex), map) && ground((route[i] as TileIndex))) first = i;
   return route.slice(first);
 }
 
@@ -789,7 +789,7 @@ export function planTunnel(P: Party, seed: TileIndex, kind: DiggerKind, ctx: Tic
 function workLeft(plan: BreachPlan, map: Map3D): number {
   const route = plan.route ?? [];
   let left = 0;
-  for (let i = Math.max(1, plan.step ?? 1); i < route.length; i += 1) if (moveWorks(route[i - 1]!, route[i]!, map)) left += 1;
+  for (let i = Math.max(1, plan.step ?? 1); i < route.length; i += 1) if (moveWorks((route[i - 1] as TileIndex), (route[i] as TileIndex), map)) left += 1;
   return left;
 }
 
@@ -826,7 +826,7 @@ function tunnelHolds(plan: BreachPlan, want: number, kind: DiggerKind, ctx: Tick
   const end = route[route.length - 1];
   if (end === undefined || !ctx.readers.pathing.passable(end, 'walker')) return false;
   if (step >= route.length) return true;
-  const next = route[step]!;
+  const next = (route[step] as TileIndex);
   if (ctx.readers.pathing.labelOf(end, 'walker') === want) return false;
   const map = ctx.world.map;
   return map.kindAt(next) !== TileKind.Wall ? !map.hasFlag(next, TileFlag.Constructed) : diggable(next, kind, ctx);
@@ -904,7 +904,7 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
   // Dug through: once the fortress's ground is the party's, the party goes in, back to `approach`
   // (a tunnel into the hearth's own hall has opened the goal already, through 03's TilesChanged).
   if (plan?.route !== undefined && (plan.step ?? 1) >= plan.route.length) {
-    const end = plan.route[plan.route.length - 1]!;
+    const end = (plan.route[plan.route.length - 1] as TileIndex);
     if (pathing.labelOf(end, 'walker') === want && want !== 0) {
       plan.broke = true;
       plan.working = false;
@@ -938,11 +938,11 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
   if (route === undefined) return false;
   let step = plan.step ?? 1;
   // A tile already open (dug by the fortress, say) needs no work.
-  while (step < route.length && !moveWorks(route[step - 1]!, route[step]!, map)) step += 1;
+  while (step < route.length && !moveWorks((route[step - 1] as TileIndex), (route[step] as TileIndex), map)) step += 1;
   plan.step = step;
   if (step >= route.length) return false;
-  const stand = route[step - 1]!;
-  const face = route[step]!;
+  const stand = (route[step - 1] as TileIndex);
+  const face = (route[step] as TileIndex);
   plan.tile = face;
   if (pos !== stand) {
     plan.working = false;
@@ -959,8 +959,8 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
   cutTunnel(stand, face, ctx);
   plan.done = 0;
   plan.step = step + 1;
-  while (plan.step < route.length && !moveWorks(route[plan.step - 1]!, route[plan.step]!, map)) plan.step += 1;
-  if (plan.step < route.length) plan.tile = route[plan.step]!;
+  while (plan.step < route.length && !moveWorks((route[plan.step - 1] as TileIndex), (route[plan.step] as TileIndex), map)) plan.step += 1;
+  if (plan.step < route.length) plan.tile = (route[plan.step] as TileIndex);
   else plan.plannedTick = ctx.tick;
   return true;
 }

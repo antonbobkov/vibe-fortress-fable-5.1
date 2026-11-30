@@ -147,6 +147,14 @@ export interface Announced {
   readonly folded?: true;
 }
 
+/** 18 § Siege breakers, diggers (T-824): a tunnel's lines with no tile to give a side. */
+const TUNNEL_UNPLACED: Readonly<Record<string, string>> = {
+  'announce.tunnel_heard': 'announce.tunnel_heard_unplaced',
+  'announce.tunnel_heard_miner': 'announce.tunnel_heard_miner_unplaced',
+  'announce.tunnel_close': 'announce.tunnel_close_unplaced',
+  'announce.tunnel_broke': 'announce.tunnel_broke_unplaced',
+};
+
 export class AnnouncementLog {
   /** The fortress's engagement line while its blows keep coming (presentation state, not saved). */
   private engagement: Engagement | null = null;
@@ -645,6 +653,8 @@ export class AnnouncementLog {
     // 03 § Digging as a job: an engraved masterwork is a tile, named by the room it is in.
     if (event.type === 'MasterworkCreated' && typeof fields['tile'] === 'number') key = params['place'] === '' ? 'announce.masterwork_engraved_unplaced' : 'announce.masterwork_engraved';
     if (event.type === 'TunnelBroke' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_broke_into';
+    // A tunnel line with no tile keeps a line with no side.
+    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;

@@ -162,6 +162,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RamDropped` | `partyId, id, tile` | 18 | ui |
 | `LockPickHeard` | `partyId, id, doorId, tile, kind, material, by` | 18 | ui |
 | `LockPicked` | `partyId, id, doorId, tile, kind, material[, wrong]` | 18 | 14, ui |
+| `TunnelHeard` | `partyId, id, tile, into, by` | 18 | ui |
+| `TunnelClose` | `partyId, id, tile, into, left, by` | 18 | ui |
+| `TunnelBroke` | `partyId, id, tile, into` | 18 | ui |
 | `RestlessRose` | `count` | 18 | ui |
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |

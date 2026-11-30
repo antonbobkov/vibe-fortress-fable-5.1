@@ -169,6 +169,7 @@ The old folk sealed vaults deep in the rock (stage 10a), each closed on all six 
 - 04 calls `terrain.setKind` for obsidian, ice and thaw.
 - 14 calls `terrain.setKind` for constructions and `terrain.setFlag(constructed)`.
 - 05 calls `terrain.setKind` when a burning tree or wooden construction burns away, and when an ice construction melts.
+- 18 calls `terrain.setKind` when the Deep cracks the rock (18 § The Deep) and when a digger digs its tunnel: a wall becomes a floor of its material, and a stair cut between levels makes both tiles stairs, dropping nothing (18 § Siege breakers, diggers).
 - Every such call goes through the same support and discovery updates as designation work.
 
 ## State
