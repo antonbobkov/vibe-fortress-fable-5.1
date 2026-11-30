@@ -21,14 +21,14 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-832 | [Deep powder P4: the tomb, the drowned vault and the Hollow vault](work/T-832-vault-kinds.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-831 | open |
 | T-833 | [Deep powder P5: the burst rune and blasting oil](work/T-833-burst-rune-blasting-oil.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-829 | open |
 | T-834 | [Deep powder P6: the blast trap](work/T-834-blast-trap.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-830 | open |
-| T-835 | [The three-year script's fortress is wiped by its first peril-3 siege](work/T-835-siege-wipes-the-script.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | T-842 | open |
+| T-835 | [The three-year script's fortress is wiped by its first peril-3 siege](work/T-835-siege-wipes-the-script.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | in progress (t835-script-army) |
 | T-836 | [Renown from portable wealth, dwarves and trade](work/T-836-renown-swings-with-meals.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | open |
 | T-837 | [Show packed charges and their fuse on the map](work/T-837-charge-on-map.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
 | T-838 | [The minerals exporter never tags coal `fuel`](work/T-838-coal-fuel-tag.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
 | T-840 | [A fire hit sets off the powder its target carries](work/T-840-fire-hit-sets-off-carried-powder.md) | [T-830](archive/tasks/T-830-powder-hazards-second-uses.md) | — | open |
 | T-841 | [A dropped ram should slow the door](work/T-841-dropped-ram-door.md) | [T-839](archive/tasks/T-839-shoot-the-ram.md) | — | open |
-| T-842 | [The army against the raid it draws](work/T-842-army-against-the-raid-it-draws.md) | the owner, 2026-11-29; [T-839](archive/tasks/T-839-shoot-the-ram.md) | — | open |
 | T-843 | [A blocked job's retry searches from a stand tile no one can reach](work/T-843-retry-origin-cut-off.md) | [T-831](archive/tasks/T-831-sealed-vaults.md) | — | open |
 | T-844 | [The three-year script's gate swap stalls on an unclaimed deconstruct job](work/T-844-stalled-gate-swap.md) | [T-823](archive/tasks/T-823-siege-breakers-picklock.md) | — | open |
+| T-845 | [A squad behind a gate meets the breach one at a time](work/T-845-breach-one-at-a-time.md) | [T-842](archive/tasks/T-842-army-against-the-raid-it-draws.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
