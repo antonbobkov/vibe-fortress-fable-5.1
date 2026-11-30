@@ -42,6 +42,11 @@ export interface CavernSpawnRow {
   respawnPermille: number;
 }
 
+/** A floor of wardstone: a sealed vault's chamber (03 § Sealed vaults), which no cavern scan counts. */
+function vaultFloor(map: Map3D, i: TileIndex): boolean {
+  return typeof map.isVaultStoneAt === 'function' && map.isVaultStoneAt(i);
+}
+
 /**
  * Returns all walkable floor tiles in the given cavern tier band.
  */
@@ -59,7 +64,8 @@ export function getWalkableCavernTiles(
       for (let x = 0; x < map.w; x++) {
         const i = map.index(x, y, z);
         const fluid = typeof map.fluidLevelAt === 'function' ? map.fluidLevelAt(i) : 0;
-        if (map.kindAt(i) === TileKind.Floor && fluid === 0) {
+        // 03 § Sealed vaults: a vault's chamber lies in the band but is no part of the cavern.
+        if (map.kindAt(i) === TileKind.Floor && fluid === 0 && !vaultFloor(map, i)) {
           if (!pathing || pathing.passable(i, 'walker')) {
             out.push(i);
           }
@@ -659,7 +665,7 @@ function findNearestWalkableTileInBand(
         const y = myY + dy;
         if (!map.inBounds(x, y, z)) continue;
         const i = map.index(x, y, z);
-        if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0) {
+        if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i)) {
           if (!pathing || pathing.passable(i, 'walker')) {
             const dist = Math.abs(dx) + Math.abs(dy);
             if (dist < bestDist) {
@@ -698,7 +704,7 @@ function pickRandomCavernTileInBand(
       const y = myY + dy;
       if (!map.inBounds(x, y, myZ)) continue;
       const i = map.index(x, y, myZ);
-      if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0) {
+      if (map.kindAt(i) === TileKind.Floor && map.fluidLevelAt(i) === 0 && !vaultFloor(map, i)) {
         if (!pathing || pathing.passable(i, 'walker')) {
           candidates.push(i);
         }

@@ -68,6 +68,21 @@ export interface TerrainReader {
   charges(): { readonly tile: TileIndex; readonly kegs: number; readonly byId: EntityId; readonly litAt: number }[];
   /** `03` § Blasting: the key of the charge whose fuse zone holds the tile (its tile + 1), or 0. */
   fuseZoneAt(i: TileIndex): number;
+  /**
+   * `03` § Sealed vaults: the vaults found (their wardstone seen), in the order generation laid them:
+   * where first seen, the kind once its carving is read (null before), and whether it is open.
+   */
+  vaultsFound(): VaultSeen[];
+  /** `03` § Sealed vaults: the tile is wardstone (the look cursor's line). */
+  isWardstone(i: TileIndex): boolean;
+}
+
+/** A found vault as the Threats panel lists it (`03` § Sealed vaults). */
+export interface VaultSeen {
+  readonly index: number;
+  readonly tile: TileIndex;
+  readonly kind: string | null;
+  readonly opened: boolean;
 }
 
 /** `queued`: its job is open or not made yet; `assigned`: a worker holds it; `blocked`: its job is blocked, or ice waits to refreeze. */
@@ -121,6 +136,8 @@ export function makeReader(
     blastKegsAt: (i) => (map.designationAt(i) === Designation.Blast ? (core.blastKegs.get(i) ?? 1) : 0),
     charges: () => core.charges.map((c) => ({ tile: c.tile, kegs: c.kegs, byId: c.byId, litAt: c.litAt })),
     fuseZoneAt: (i) => core.closedZoneAt(i),
+    vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened }]),
+    isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),
     inspect: (i) => {
       const discovered = map.hasFlag(i, TileFlag.Discovered);
       const kind = map.kindAt(i);

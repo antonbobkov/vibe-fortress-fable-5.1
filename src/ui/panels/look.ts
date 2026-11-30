@@ -54,6 +54,8 @@ interface TileInspection {
 
 interface TerrainReaderLike {
   inspect(i: TileIndex): TileInspection;
+  /** 03 § Sealed vaults: the tile is wardstone. */
+  isWardstone?(i: TileIndex): boolean;
 }
 
 interface DwarvesReaderLike {
@@ -554,7 +556,10 @@ function tileLines(readers: ReaderSet, strings: Strings, i: TileIndex): string[]
   const fluid = fluidText(readers, strings, i);
   if (fluid !== '') out.push(capitalize(fluid));
   if (has(readers, '03')) {
-    const info = readers.of<TerrainReaderLike>('03').inspect(i);
+    const terrain = readers.of<TerrainReaderLike>('03');
+    const info = terrain.inspect(i);
+    // 03 § Sealed vaults: what wardstone is, on any discovered tile of it.
+    if (info.discovered && terrain.isWardstone?.(i) === true) out.push(strings.get('ui.look.wardstone'));
     if (info.designation !== null) {
       const kind = strings.get(`ui.tool.designate.${DESIGNATION_IDS[info.designation.kind] ?? ''}`);
       out.push(strings.get('ui.look.designation', { kind, priority: priorityWithWord(strings, info.designation.priority) }));

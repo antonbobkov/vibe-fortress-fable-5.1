@@ -129,6 +129,20 @@ generateLocal(spec: LocalMapSpec, map: Map3D, registry, progress): void
     each crater Floor (not Ramp) in column order: if st.chance(CRATER_WYRMTONGUE_PERMILLE): Shrub of wild_wyrmtongue
     tile (c, zf - 1) = Boulder of star_iron; craterTiles = the crater's tiles at zf, ascending
     a spawn-list entry above zf in a crater column moves down to its floor
+  // 03 stage 10a: the sealed vaults, after the crater, before the ruins
+  vt = stream(S, 'terrain.vaults'); n = the wealth row's sealedVaults
+  repeat n times:
+    kind = vaultKindOf(vt.int(0, total weight - 1))   // a kind not built yet is a treasure vault
+    sx = vt.int(VAULT_SIZE_MIN, VAULT_SIZE_MAX); sy = vt.int(VAULT_SIZE_MIN, VAULT_SIZE_MAX); nearSea = vt.chance(VAULT_NEAR_SEA_PERMILLE)
+    for c = VAULT_CLEARANCE down to VAULT_CLEARANCE_MIN, until some place fits:
+      places = shell corners (z, y, x order) of a shell (sx+2) x (sy+2) x (VAULT_HEIGHT+2), VAULT_EDGE_MARGIN inside every edge, top z <= CAVERN_2_Z_MAX,
+        the shell grown by c every way all natural dry Wall and no earlier vault's shell; near the Sea (floor shell z - MAGMA_SEA_TOP_Z <= VAULT_NEAR_SEA) or farther, as drawn
+      none: every place; none: a 5 x 5 chamber; none: next c
+    none at all: no vault (its draws are made)
+    corner = places[vt.int(0, places.length - 1)]; shell = Wall of wardstone; chamber floor level = Floor of wardstone, upper level = Open; flags and fluid cleared
+    contents (treasure): vt.chance(500) ? one stack of vt.int(VAULT_BARS_MIN, VAULT_BARS_MAX) deepsilver bars : vt.int(VAULT_ITEMS_MIN, VAULT_ITEMS_MAX) deepsilver axe/helm/breastplate (vt.pick);
+      vt.int(VAULT_GEMS_MIN, VAULT_GEMS_MAX) cut gems of vt.pick(gems but glowstone); vt.int(VAULT_GOLD_MIN, VAULT_GOLD_MAX) gold ring/amulet/figurine; each on vt.pick(chamber floor tiles)
+    vaults.push({ kind, shell, contents })   // not spawned: laid when the vault opens
   // 9. discovery, outdoor, lit
   for x,y: top = highest non-Open z; for z: outdoor = z >= top ... (outdoor is true for tiles at or above the surface: the surface Floor tile and open tiles above it)
   discovered = outdoor tiles and their 26 neighbors; lit = outdoor or within LIGHT_SPREAD horizontally of an outdoor open tile on the same level with no wall between

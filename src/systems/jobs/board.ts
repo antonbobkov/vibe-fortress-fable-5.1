@@ -225,6 +225,20 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   /**
+   * Whether the worker holds the job's tool: `hasTool`, and, for a job that names its tool's
+   * material (`toolMaterial`: 03's wardstone, which only a deepsilver pick cuts), one of that material.
+   */
+  holdsJobTool(workerId: EntityId, job: Job): boolean {
+    const tool = job.tool;
+    if (tool === null) return true;
+    if (!this.items.hasTool(workerId, tool)) return false;
+    const material = jobToolMaterial(job);
+    if (material === undefined) return true;
+    const item = this.items.heldTool?.(workerId, tool) ?? 0;
+    return item !== 0 && this.world.entities.get(item, C.Item)?.material === material;
+  }
+
+  /**
    * T-828: the pace of the pick or axe the job needs, in thousandths: its metal's `toolMult` for the
    * one the worker holds; iron's 1000 for a job with no such tool or an item seam that cannot say.
    */
@@ -767,7 +781,10 @@ export class JobBoard implements JobsApi, JobSink {
     if (job.blockedReason === 'no_tool') {
       const tool = job.tool;
       if (tool !== null && job.data['toolToFetch'] === undefined) {
-        if (!this.toolOnHand(tool) && this.items.findTool(tool, from) === 0) {
+        const material = jobToolMaterial(job);
+        // A tool of a named material is looked for from every stand tile: a wardstone face's first may lie in its sealed vault.
+        if (material !== undefined ? !this.workers().some((w) => this.holdsJobTool(w, job)) && !this.standTiles(job).some((t) => this.items.findTool(tool, t, material) !== 0)
+          : !this.toolOnHand(tool) && this.items.findTool(tool, from) === 0) {
           return false;
         }
       }
@@ -1052,7 +1069,7 @@ export class JobBoard implements JobsApi, JobSink {
           availability = { plain: false, tools: [], restricted: [] };
           byLabor.set(labor, availability);
         }
-        if (job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined) {
+        if (job.data['assignedWorker'] !== undefined || job.data['minSkill'] !== undefined || job.data['toolMaterial'] !== undefined) {
           availability.restricted.push(job);
         } else if (job.tool === null) {
           availability.plain = true;
@@ -1212,7 +1229,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (!inside(anchor) && !(job.workTile === 'adjacent' && map.neighbors8(anchor).some((t) => map.zOf(t) === map.zOf(anchor) && inside(t)))) return false;
     const stands = this.standTiles(job);
     if (stands.length === 0 || !stands.every(inside)) return false;
-    if (job.tool !== null && !this.items.hasTool(workerId, job.tool)) return false;
+    if (job.tool !== null && !this.holdsJobTool(workerId, job)) return false;
     for (const input of job.inputs) {
       for (const id of input.reserved) {
         if (input.delivered.includes(id)) continue;
@@ -1352,23 +1369,24 @@ export class JobBoard implements JobsApi, JobSink {
    */
   private toolHeldElsewhere(job: Job, workerId: EntityId, labor: number, cached = true): boolean {
     const tool = job.tool;
-    if (tool === null || this.items.hasTool(workerId, tool)) return false;
-    const holders = this.workers().some((o) => o !== workerId && this.laborEnabled(o, labor) && this.items.hasTool(o, tool));
+    if (tool === null || this.holdsJobTool(workerId, job)) return false;
+    const holders = this.workers().some((o) => o !== workerId && this.laborEnabled(o, labor) && this.holdsJobTool(o, job));
     if (!holders) return false;
+    const material = jobToolMaterial(job);
     if (!cached) {
       const from = this.workerTile(workerId);
-      return !(from >= 0 && this.items.findTool(tool, from) !== 0);
+      return !(from >= 0 && this.items.findTool(tool, from, material) !== 0);
     }
     const cache = this.freeToolCache;
     if (cache.tick !== this.now) {
       cache.tick = this.now;
       cache.found.clear();
     }
-    const key = `${workerId}:${String(tool)}`;
+    const key = `${workerId}:${String(tool)}:${material ?? ''}`;
     let free = cache.found.get(key);
     if (free === undefined) {
       const from = this.workerTile(workerId);
-      free = from >= 0 && this.items.findTool(tool, from) !== 0;
+      free = from >= 0 && this.items.findTool(tool, from, material) !== 0;
       cache.found.set(key, free);
     }
     return !free;
@@ -1458,8 +1476,8 @@ export class JobBoard implements JobsApi, JobSink {
           job.data['ammoToFetch'] = ammo;
         }
       }
-    } else if (job.tool !== null && !this.items.hasTool(workerId, job.tool) && job.data['toolToFetch'] === undefined) {
-      const tool = this.items.findTool(job.tool, from);
+    } else if (job.tool !== null && !this.holdsJobTool(workerId, job) && job.data['toolToFetch'] === undefined) {
+      const tool = this.items.findTool(job.tool, from, jobToolMaterial(job));
       if (tool === 0) {
         this.unclaim(job, 'no_tool');
         return false;
@@ -1645,4 +1663,10 @@ function structuredCopy(job: Job): Job {
     inputs: job.inputs.map((i) => ({ filter: { ...i.filter }, count: i.count, ...(i.wholeItem === true ? { wholeItem: true as const } : {}), reserved: i.reserved.slice(), delivered: i.delivered.slice() })),
     data: { ...job.data },
   };
+}
+
+/** The material a job's tool must be of (`job.data.toolMaterial`, 03's wardstone: a deepsilver pick), or undefined for any. */
+export function jobToolMaterial(job: Job): number | undefined {
+  const m = job.data['toolMaterial'];
+  return typeof m === 'number' && m > 0 ? m : undefined;
 }

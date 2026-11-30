@@ -195,7 +195,7 @@ function describe(v: unknown): string {
 
 export const MATERIAL_CLASSES = [
   'stone', 'soil', 'ore', 'gem', 'metal', 'wood', 'plant', 'leather', 'cloth', 'bone', 'shell',
-  'glass', 'ice', 'meat', 'liquid', 'obsidian',
+  'glass', 'ice', 'meat', 'liquid', 'obsidian', 'ward',
 ] as const;
 
 /** `02-systems/02-embark-and-loadout.md` § What a site has and lacks: the goods that are words, not materials. */
@@ -608,7 +608,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     layers: arr(obj({ material: materialRef, min: int, max: int }), 1),
   }),
 
-  wealthMultipliers: list({ wealth: int, ore: fixed, gem: fixed, deepsilverVeins: int }),
+  wealthMultipliers: list({ wealth: int, ore: fixed, gem: fixed, deepsilverVeins: int, sealedVaults: int }),
 
   fluxStones: { shape: 'list', row: materialRef },
 

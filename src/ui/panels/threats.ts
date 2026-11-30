@@ -8,7 +8,7 @@ import { C } from '@core/components';
 import type { AnimalsReader } from '@systems/animals';
 import { NEAR_DWARF_RADIUS } from '@systems/animals/constants';
 import type { SchedulePreview, ThreatsReader } from '@systems/threats';
-import type { TerrainReader } from '@systems/terrain';
+import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import type { Surface } from '../surface';
 import { label, separator, wrapHang, wrapLabel } from '../widgets';
 import type { Strings } from '../strings';
@@ -273,6 +273,27 @@ export function drawThreatsPanel(
     row += 1;
   }
 
+  // 03 § Sealed vaults: the vaults found, where, and their kind once an engraver has read the carving.
+  const vaults = terrain?.vaultsFound() ?? [];
+  if (vaults.length > 0 && row < rect.row + rect.rows) {
+    separator(s, col, row, width, ctx.strings.get('ui.threats.vaults'));
+    row += 1;
+    for (const v of vaults) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, vaultText(ctx, v), { fg: v.kind === null ? t.dim : t.text, width });
+      const tile = v.tile;
+      s.hit({ col, row, cols: width, rows: 1 }, () => ctx.focusOn(tile));
+      row += 1;
+    }
+    if (vaults.some((v) => v.kind === null) && row < rect.row + rect.rows) {
+      for (const part of wrapHang(ctx.strings.get('ui.threats.vault_hint'), width, 0)) {
+        if (row >= rect.row + rect.rows) break;
+        label(s, col, row, part, { fg: t.dim, width, keys: false });
+        row += 1;
+      }
+    }
+  }
+
   // The Deep
   const deepsilverFound = deepFound || (threats !== null && (threats.deepPressure() > 0 || threats.deepLevel() > 0));
 
@@ -310,6 +331,15 @@ export function drawThreatsPanel(
       }
     }
   }
+}
+
+/** A found vault's row (03 § Sealed vaults): "(31,40,z12): a treasure vault, opened", "(31,40,z12): its carving unread". */
+export function vaultText(ctx: PanelContext, v: VaultSeen): string {
+  const at = ctx.readers.map.unpack(v.tile);
+  const place = { x: at.x, y: at.y, z: at.z };
+  if (v.kind === null) return ctx.strings.get('ui.threats.vault_unread', place);
+  const kind = ctx.strings.get(`ui.threats.vault_kind.${v.kind}`);
+  return ctx.strings.get(v.opened ? 'ui.threats.vault_opened' : 'ui.threats.vault_sealed', { ...place, kind });
 }
 
 /**

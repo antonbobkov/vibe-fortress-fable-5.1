@@ -1022,6 +1022,10 @@
     "hex": "#1A4448"
   },
   {
+    "id": "ward_violet",
+    "hex": "#7A5AA8"
+  },
+  {
     "id": "water_1",
     "hex": "#60C0FF",
     "alt": "#68D0FF"

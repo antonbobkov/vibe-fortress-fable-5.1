@@ -18,3 +18,8 @@ The other three vault kinds and their surprises (design § 5).
 - The three-year script makes no powder in v1, so the balance sweep should not move. Prove it with a sweep paired with a base sweep at the same commit (`npm run sweep:compare`, T-819's rule), plus the instrument. Anything that does move needs its largest movers traced before it is adopted.
 - Prove the mechanics in arenas (the combat-pace style, 24 trials per variant) and unit tests.
 - Log funny outcomes in `docs/fun-features.md` (keep goofy mechanics; trade-offs are fine).
+
+## From T-831
+
+- Stage 10a already draws each vault's kind from these weights (`VAULT_KINDS` in `terrain/generate/vaults.ts`); a kind not in `VAULT_KINDS_BUILT` reads as a treasure vault, so adding one there changes no vault's place or size. Its contents are drawn after the place, on `terrain.vaults`, and laid when it opens (`openVault` in `terrain/api.ts`): a kind's contents, its guardian, its water and its pressure belong there.
+- Its strings are keyed by kind: `announce.vault_read.<kind>`, `announce.vault_opened.<kind>`, `ui.threats.vault_kind.<kind>`. 18 adds renown only for `treasure` (`RENOWN_TREASURE_VAULT`).

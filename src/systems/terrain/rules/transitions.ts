@@ -31,6 +31,8 @@ export interface MaterialFacts {
   fireproof?(material: number): boolean;
   /** `03` § Blasting: a material a blast leaves standing (deepsilver). Absent: none. */
   holdsBlast?(material: number): boolean;
+  /** `03` § Sealed vaults: wardstone (class `ward`), which only a deepsilver pick cuts and which smooths as stone. Absent: none. */
+  isWardstone?(material: number): boolean;
 }
 
 /** An item a transition owes the world: `type` and `material` are content ids. */
@@ -118,12 +120,30 @@ function constructed(map: Map3D, i: TileIndex): boolean {
   return map.hasFlag(i, TileFlag.Constructed);
 }
 
-/** `smooth`: "natural `wall` or `floor` of stone" (material class `stone`). */
+/** `smooth`: "natural `wall` or `floor` of stone" (material class `stone`), or of wardstone (`03` § Sealed vaults). */
 function smoothable(map: Map3D, i: TileIndex, facts: MaterialFacts): boolean {
   const kind = map.kindAt(i);
   if (kind !== TileKind.Wall && kind !== TileKind.Floor) return false;
   if (constructed(map, i) || map.hasFlag(i, TileFlag.Smoothed)) return false;
-  return facts.classOf(map.materialAt(i)) === 'stone';
+  const material = map.materialAt(i);
+  return facts.classOf(material) === 'stone' || facts.isWardstone?.(material) === true;
+}
+
+/**
+ * `03` § Sealed vaults: a pick's work on this tile cuts natural wardstone, so only a deepsilver pick
+ * does it: dig, stairs or a ramp carved from it, a channel through a wardstone floor, or a channel
+ * that would carve the wardstone wall beneath into a ramp.
+ */
+export function cutsWardstone(map: Map3D, i: TileIndex, kind: Designation, facts: MaterialFacts): boolean {
+  if (facts.isWardstone === undefined || !map.validIndex(i)) return false;
+  const ward = (t: TileIndex): boolean => !constructed(map, t) && facts.isWardstone?.(map.materialAt(t)) === true;
+  if (kind === Designation.Channel) {
+    if (ward(i)) return true;
+    const below = map.below(i);
+    return below >= 0 && map.kindAt(below) === TileKind.Wall && ward(below);
+  }
+  const carves = kind === Designation.Dig || kind === Designation.Ramp || isStairDesignation(kind);
+  return carves && ward(i);
 }
 
 /**

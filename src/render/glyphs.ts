@@ -15,6 +15,8 @@ export const GLYPH_SPACE_CHAR = 32;
 
 /** `▒` rough wall, and a constructed wall of logs or raw stone. */
 export const GLYPH_ROUGH_WALL = 177;
+/** `▓` a rough wall of wardstone (class `ward`, 03 § Sealed vaults). */
+export const GLYPH_WARD_WALL = 178;
 /** `█` smoothed wall, and every constructed block wall. */
 export const GLYPH_SOLID_WALL = 219;
 /** `☼` engraved wall and engraved floor. */
