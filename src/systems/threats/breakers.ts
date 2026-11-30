@@ -16,7 +16,7 @@ import { pickTicksOf, RAM_BREAKS } from '@systems/buildings/breaking';
 import { CANDLE_SPOT_BONUS } from '@systems/buildings/constants';
 import type { BuildingsReader, BuildingView } from '@systems/buildings/reader';
 import { TerrainFacts } from '@systems/terrain/facts';
-import { chebyshevDist, chooseGoal, fortressTargets, hearthGoalTarget, loseNerve, positionOf, type FortressTarget } from './ai';
+import { chebyshevDist, fortressTargets, hearthGoalTarget, loseNerve, positionOf, type FortressTarget } from './ai';
 import {
   ARRIVAL_TICKS,
   BREACH_REPLAN_TICKS,
@@ -901,25 +901,6 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
   const map = ctx.world.map;
   const pathing = ctx.readers.pathing;
   const want = partyLabel(P, pos, ctx);
-  // Dug through: once the fortress's ground is the party's, the party goes in, back to `approach`
-  // (a tunnel into the hearth's own hall has opened the goal already, through 03's TilesChanged).
-  if (plan?.route !== undefined && (plan.step ?? 1) >= plan.route.length) {
-    const end = (plan.route[plan.route.length - 1] as TileIndex);
-    if (pathing.labelOf(end, 'walker') === want && want !== 0) {
-      plan.broke = true;
-      plan.working = false;
-      ctx.emit({ type: 'TunnelBroke', partyId: H.partyId, id: m, tile: plan.route[plan.route.length - 2] ?? end, into: end });
-      P.walkUnreachable = false;
-      if (P.state === 'loiter' || P.state === 'approach') {
-        P.state = 'approach';
-        P.stateSince = ctx.tick;
-        delete P.goalIdleSince;
-        chooseGoal(P, ctx);
-      }
-      return false;
-    }
-    if (P.goalUnreachable === true && ctx.tick - plan.plannedTick < BREACH_REPLAN_TICKS) return false;
-  }
   if (P.goalUnreachable !== true) {
     if (plan !== undefined) plan.working = false;
     return false;
@@ -940,7 +921,10 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
   // A tile already open (dug by the fortress, say) needs no work.
   while (step < route.length && !moveWorks((route[step - 1] as TileIndex), (route[step] as TileIndex), map)) step += 1;
   plan.step = step;
-  if (step >= route.length) return false;
+  if (step >= route.length) {
+    breakThrough(m, H, P, plan, route, ctx);
+    return false;
+  }
   const stand = (route[step - 1] as TileIndex);
   const face = (route[step] as TileIndex);
   plan.tile = face;
@@ -960,7 +944,29 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
   plan.done = 0;
   plan.step = step + 1;
   while (plan.step < route.length && !moveWorks((route[plan.step - 1] as TileIndex), (route[plan.step] as TileIndex), map)) plan.step += 1;
-  if (plan.step < route.length) plan.tile = (route[plan.step] as TileIndex);
-  else plan.plannedTick = ctx.tick;
+  if (plan.step < route.length) {
+    plan.tile = (route[plan.step] as TileIndex);
+    return true;
+  }
+  breakThrough(m, H, P, plan, route, ctx);
   return true;
+}
+
+/**
+ * 18 § Siege breakers, diggers: the last tile is dug and the tunnel is open onto the fortress's
+ * ground. `TunnelBroke`; the party goes back to `approach` (its goal is chosen again once 22's
+ * labels have joined the two, on 03's `TilesChanged`), and a failed walk is tried again.
+ */
+function breakThrough(m: EntityId, H: Hostile, P: Party, plan: BreachPlan, route: readonly TileIndex[], ctx: TickContext): void {
+  const end = route[route.length - 1] as TileIndex;
+  plan.broke = true;
+  plan.working = false;
+  plan.plannedTick = ctx.tick;
+  ctx.emit({ type: 'TunnelBroke', partyId: H.partyId, id: m, tile: route[route.length - 2] ?? end, into: end });
+  P.walkUnreachable = false;
+  if (P.state === 'loiter' || P.state === 'approach') {
+    P.state = 'approach';
+    P.stateSince = ctx.tick;
+    delete P.goalIdleSince;
+  }
 }
