@@ -295,6 +295,12 @@ export class AnnouncementLog {
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
+    // 18 § Siege breakers, the picklock (T-823): the lock by its side of the hearth and its material.
+    if (event.type === 'LockPicked' || event.type === 'LockPickHeard') {
+      const kind = e['kind'] === 'hatch' ? 'hatch' : 'door';
+      out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
+        : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
+    }
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {
       const species = typeof speciesOf === 'number' ? speciesOf : readers.entities.get(Number(e['id']), C.Creature)?.species;
@@ -601,6 +607,10 @@ export class AnnouncementLog {
     // 18 § Siege breakers: a door broken at a known tile says which, and the ram's says so.
     if (event.type === 'DoorBroken' && typeof fields['tile'] === 'number' && fields['tile'] >= 0) {
       key = fields['by'] === 'ram' ? 'announce.door_broken_ram' : 'announce.door_broken_at';
+    }
+    // 18 § Siege breakers, the picklock (T-823): a dog's bark and the candle light put it to flight.
+    if (event.type === 'LockPickHeard' && (fields['by'] === 'dog' || fields['by'] === 'light' || fields['by'] === 'soldier')) {
+      key = fields['by'] === 'dog' ? 'announce.lock_pick_heard_dog' : fields['by'] === 'soldier' ? 'announce.lock_pick_heard_soldier' : 'announce.lock_pick_heard_light';
     }
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       key = fields['cause'] === 'faded' ? 'announce.summon_faded'

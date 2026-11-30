@@ -36,9 +36,9 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
-import { loiterHeld, ramThink } from './breakers';
+import { loiterHeld, picklockThink, ramThink, resumeLoiter } from './breakers';
 
-interface FortressTarget {
+export interface FortressTarget {
   id: EntityId;
   x: number;
   y: number;
@@ -46,10 +46,13 @@ interface FortressTarget {
   tile: TileIndex;
   soldier: boolean;
   spotRadius: number;
+  /** A dwarf (it has labors), and a tame animal trained for war or hunting (18 § Stealth's spotter; the picklock's listeners, T-823). */
+  dwarf: boolean;
+  guard: boolean;
 }
 
 /** One stable, ascending-id view for every hostile thinking on this tick. */
-function fortressTargets(ctx: TickContext): FortressTarget[] {
+export function fortressTargets(ctx: TickContext): FortressTarget[] {
   const entities = ctx.world.entities;
   const map = ctx.world.map;
   const species = ctx.registry.table<{ id: string; trainable?: string; flags?: Readonly<Record<string, unknown>> }>('creatures');
@@ -67,7 +70,7 @@ function fortressTargets(ctx: TickContext): FortressTarget[] {
     const trainable = row?.trainable ?? row?.flags?.['trainable'];
     const guard = trained !== undefined && trained !== 'none' && (trainable === 'both' || trainable === trained);
     out.push({ id, x: p.x, y: p.y, z: p.z, tile: map.index(p.x, p.y, p.z),
-      soldier: entities.has(id, C.Soldier),
+      soldier: entities.has(id, C.Soldier), dwarf: entities.has(id, C.Labors), guard,
       // 25 § Enchantments in combat: an enchanted piece worn adds its `spot_radius`; § Effects: a
       // `spot_radius` effect (a draught) sees as far as the larger of that and its own value.
       spotRadius: Math.max(entities.has(id, C.Attributes) ? SPOT_RADIUS + wornSpotRadius(entities, ctx.registry, id) : guard ? SPOT_RADIUS_DOG : 0,
@@ -1048,6 +1051,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
       break;
     }
     case 'loiter': {
+      // 18 § Siege breakers: after a picked lock the loiter goes on with the clock it had.
+      resumeLoiter(P);
       // If a broken door makes the goal reachable, the party returns to approach.
       if (P.goalUnreachable && !P.walkUnreachable) {
         chooseGoal(P, ctx);
@@ -1128,7 +1133,7 @@ function keepHeldTarget(m: EntityId, pos: TileIndex, found: EntityId, isArcher: 
  * 18 § Morale, Nerve: the raider runs for its edge and leaves the map; it drops the loot it holds
  * on its tile, and its flight costs its party morale again (counted when the flight begins).
  */
-function loseNerve(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): void {
+export function loseNerve(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): void {
   H.nerveLost = true;
   const entities = ctx.world.entities;
   for (const lootId of P.loot.slice()) {
@@ -1245,8 +1250,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     H.behaviorState = P?.state ?? 'approach';
   }
 
-  // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose (18 § Siege breakers).
-  if (P !== undefined && ramThink(m, H, P, pos, ctx)) return;
+  // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose, and the
+  // picklock its lock (18 § Siege breakers).
+  if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets))) return;
   const creature = entities.get(m, C.Creature);
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;

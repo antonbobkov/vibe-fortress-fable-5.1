@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-766 | [Lonely counts once: confirm the sweep's deaths and adopt](work/T-766-lonely-counts-once.md) | [T-763](archive/tasks/T-763-busy-first-week-misery.md) | — | open |
 | T-818 | [the peril-0 smelter's open steel jobs lose their iron bar to the forge](work/T-818-peril0-steel-race.md) | [T-817](archive/tasks/T-817-three-years-main-alloy-steel.md) | — | open |
 | T-820 | [`year_one`'s "no dwarf dies" rests on one timeline](work/T-820-year-one-one-timeline.md) | [T-815](archive/tasks/T-815-balanced-spear-and-food.md) | — | open |
-| T-823 | [Siege breakers P2: the picklock](work/T-823-siege-breakers-picklock.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | — | open |
 | T-824 | [Siege breakers P3: the breach framework and the sapper](work/T-824-siege-breakers-sapper.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-822 | open |
 | T-825 | [Siege breakers P4: the rockgnaw and its driver](work/T-825-siege-breakers-rockgnaw.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-824 | open |
 | T-826 | [Siege breakers P5: the Gloam powder crew](work/T-826-siege-breakers-powder-crew.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825, T-829 | open |
@@ -30,5 +29,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-841 | [A dropped ram should slow the door](work/T-841-dropped-ram-door.md) | [T-839](archive/tasks/T-839-shoot-the-ram.md) | — | open |
 | T-842 | [The army against the raid it draws](work/T-842-army-against-the-raid-it-draws.md) | the owner, 2026-11-29; [T-839](archive/tasks/T-839-shoot-the-ram.md) | — | open |
 | T-843 | [A blocked job's retry searches from a stand tile no one can reach](work/T-843-retry-origin-cut-off.md) | [T-831](archive/tasks/T-831-sealed-vaults.md) | — | open |
+| T-844 | [The three-year script's gate swap stalls on an unclaimed deconstruct job](work/T-844-stalled-gate-swap.md) | [T-823](archive/tasks/T-823-siege-breakers-picklock.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

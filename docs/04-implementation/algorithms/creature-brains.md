@@ -218,6 +218,7 @@ memberThink(m): P = party(m); H = Hostile[m]
   target = nearest fortress creature within perception (archers prefer soldiers; reachability by m's own movement class); keep combat.targetOf(m) instead while it is still a valid choice no farther than target (an archer still trades a non-soldier for a soldier); if target: combat.setTarget(m, target); a reachable target takes an approaching or (non-archer) loitering party that has not stalled into engage; return
   if combat.targetOf(m) != 0: return        // a held target survives losing sight of it; 16 drops it
   if m is of a ram crew and the goal is unreachable: walk to the plan's face, and its lead emits DoorBreakAttempt { ram } each tick both stand beside it (18 § Siege breakers); return
+  if m is the picklock and the goal is unreachable: walk to the plan's lock (stopping at a wrong door it comes by), and beside it pick a tick; heard by a guard animal or in candle light, lose its nerve; when the lock gives, emit LockPicked (18 § Siege breakers, T-823); return
   if P.state in {engage, loiter}: if breaksDoors(m) and adjacent locked door on the way to the goal: emit DoorBreakAttempt each tick (14 counts the door material's break time); return
                                   if item within LOOT_RADIUS unattended and m carries nothing: pick up (P.loot.push); return
   if m == P.leaderId: walkTo(P.goalTile, 'combat') else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile, sharing leader's path)

@@ -1140,7 +1140,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     role: nonEmptyStr,
     species: speciesRef,
     members: int,
-    kinds: arr(enumOf(['siege', 'raid']), 1),
+    kinds: arr(enumOf(['siege', 'raid', 'late_raid']), 1),
     from: arr(nullable(obj({ year: int, season: int, day: opt(int) })), 5),
     renown: int,
   }),
