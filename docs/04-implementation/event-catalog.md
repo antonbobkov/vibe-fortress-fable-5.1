@@ -161,6 +161,8 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `HostileFled` | `id[, nerve, species]` | 18 | ui (a note when `nerve`: a raider that lost its nerve, 18 § Morale) |
 | `DoorBreakAttempt` | `id, doorId[, ram]` | 18 | 14 |
 | `RamDropped` | `partyId, id, tile` | 18 | ui |
+| `LockPickHeard` | `partyId, id, doorId, tile, kind, material, by` | 18 | ui |
+| `LockPicked` | `partyId, id, doorId, tile, kind, material[, wrong]` | 18 | 14, ui |
 | `RestlessRose` | `count` | 18 | ui |
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |

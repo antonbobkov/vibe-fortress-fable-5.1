@@ -2008,6 +2008,14 @@
     "id": "wardstone"
   },
   {
+    "table": "creatures",
+    "id": "gloam_picklock"
+  },
+  {
+    "table": "hints",
+    "id": "hint_picklock"
+  },
+  {
     "table": "materials",
     "id": "blasting_oil"
   },

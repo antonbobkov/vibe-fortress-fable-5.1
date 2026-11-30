@@ -510,6 +510,8 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_powder_fire |
 | palette | ward_violet |
 | materials | wardstone |
+| creatures | gloam_picklock |
+| hints | hint_picklock |
 | materials | blasting_oil |
 | items | blasting_oil |
 | items | burst_rune |

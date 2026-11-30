@@ -480,6 +480,11 @@ export interface Party {
   breach?: Record<string, BreachPlan>;
   /** 18 § Siege breakers: breaker work held the loiter that began at `since` for `ticks`; absent: none. */
   loiterHold?: { since: Tick; ticks: number };
+  /**
+   * 18 § Siege breakers, the picklock (T-823): a lock was picked during the loiter that began at
+   * `since`, with `hold` ticks held; the party's next loiter goes on with that clock. Absent: none.
+   */
+  loiterResume?: { since: Tick; hold: number };
 }
 
 /**
@@ -490,13 +495,20 @@ export interface BreachPlan {
   targetId: EntityId;
   /** The face's tile, or -1. */
   tile: TileIndex;
-  /** The tiles beside the face its crew stands on, first the lead's. */
+  /** The tiles beside the face its crew stands on, first the lead's (a hatch's own tile among them). */
   stands: TileIndex[];
-  kind: 'door' | 'wall';
+  /** `hatch`: a locked hatch, which only the picklock works (T-823). */
+  kind: 'door' | 'wall' | 'hatch';
   plannedTick: Tick;
   /** The breaker worked the face on its last think. */
   working: boolean;
   dropped?: boolean;
+  /** The picklock (T-823): ticks of picking done at this face's lock; absent: none. */
+  done?: number;
+  /** The picklock: a fortress dwarf has heard it at this lock (said once a lock); absent: no. */
+  heard?: boolean;
+  /** The picklock: a door it came by on its way, not the one between its party and the goal; absent: no. */
+  wrong?: boolean;
 }
 
 export interface Hostile {

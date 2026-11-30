@@ -5,7 +5,7 @@
     "members": 2,
     "kinds": [
       "siege",
-      "raid"
+      "late_raid"
     ],
     "from": [
       {
@@ -27,6 +27,38 @@
       {
         "year": 2,
         "season": 2
+      }
+    ],
+    "renown": 10
+  },
+  {
+    "role": "picklock",
+    "species": "gloam_picklock",
+    "members": 1,
+    "kinds": [
+      "raid",
+      "siege"
+    ],
+    "from": [
+      {
+        "year": 5,
+        "season": 0
+      },
+      {
+        "year": 4,
+        "season": 0
+      },
+      {
+        "year": 3,
+        "season": 0
+      },
+      {
+        "year": 2,
+        "season": 2
+      },
+      {
+        "year": 2,
+        "season": 0
       }
     ],
     "renown": 10

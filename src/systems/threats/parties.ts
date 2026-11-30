@@ -109,6 +109,7 @@ export function calculatePartyComposition(
     if (breakers.includes('ram')) {
       for (let i = 0; i < RAM_CREW; i++) members.push({ role: 'ram', species: 'trollkin', isCaptain: false });
     }
+    pushPicklock(members, breakers);
     return members;
   }
 
@@ -135,10 +136,16 @@ export function calculatePartyComposition(
       members.push({ role: 'warriors', species: 'gloam_warrior', isCaptain: false });
     }
     pushHexers(members, kind, peril, year);
+    pushPicklock(members, breakers);
     return members;
   }
 
   return members;
+}
+
+/** 18 § Siege breakers (T-823): a party's picklock comes on top of its size, last, after its hexers and a ram's pair. */
+function pushPicklock(members: PlannedMember[], breakers: readonly string[]): void {
+  if (breakers.includes('picklock')) members.push({ role: 'picklock', species: 'gloam_picklock', isCaptain: false });
 }
 
 /** Hexers come last, so every other member arrives on the tile and draws the gear it did before. */

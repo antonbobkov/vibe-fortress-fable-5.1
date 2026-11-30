@@ -1320,6 +1320,36 @@
     "fg": "hostile"
   },
   {
+    "id": "gloam_picklock",
+    "name": "gloam picklock",
+    "plan": "humanoid",
+    "size": 45,
+    "speed": 180,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 70,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "opensDoors": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:gloam",
+    "perception": 12,
+    "gear": "dagger, cap, leather jerkin",
+    "glyph": "G",
+    "fg": "hostile"
+  },
+  {
     "id": "gloam_snatcher",
     "name": "gloam snatcher",
     "plan": "humanoid",
