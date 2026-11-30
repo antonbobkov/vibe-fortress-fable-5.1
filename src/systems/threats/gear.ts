@@ -126,8 +126,8 @@ export function equipHostileCreature(
   } else if (role === 'hexer') {
     // 25 § Hexers: the kit is chosen by the hexer's id, so the choice draws nothing.
     kitItemsToRoll.push(...((carriesDread(creatureId) ? tierRow.kits.hexerDread : tierRow.kits.hexer) ?? []));
-  } else if (role === 'picklock') {
-    // 18 § Siege breakers (T-823): a dagger, a cap and a jerkin, whole, with no roll.
+  } else if (role === 'picklock' || role === 'sapper') {
+    // 18 § Siege breakers (T-823, T-824): a dagger, a cap and a jerkin, whole, with no roll.
     kitItemsToRoll.push(...(tierRow.kits.picklock ?? []));
   } else {
     kitItemsToRoll.push(...tierRow.kits.warrior);
@@ -137,7 +137,7 @@ export function equipHostileCreature(
   }
 
   // 25 § Hexers: a hexer's kit is fixed and draws nothing, so 18's stream runs as it would without hexers.
-  const fixedKit = role === 'hexer' || role === 'picklock';
+  const fixedKit = role === 'hexer' || role === 'picklock' || role === 'sapper';
   for (const kitItem of kitItemsToRoll) {
     if (!fixedKit && rng.int(1, 1000) > kitItem.chance) continue;
 

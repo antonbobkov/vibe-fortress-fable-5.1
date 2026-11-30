@@ -275,6 +275,8 @@ export interface FortressState {
    */
   innerDoorIds?: number[];
   innerRingAsked?: number;
+  /** T-824: the tunnels sappers dug through (the last tile dug, beside the fortress's), walled up after. */
+  tunnels?: { tile: number; into: number; walled: boolean }[];
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
   siegeWarned?: boolean;
   squadId: number;
@@ -1945,11 +1947,34 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   }
 }
 
+/**
+ * T-824: a tunnel the Gloam's sappers dug into the fortress stays open to the next raid, so once
+ * the alert is Calm and no threat party is on the map, a built wall goes up on the last tile they
+ * dug, beside the fortress's own ground, as a player walls it up. Built walls also stop the next
+ * sapper there (18 § Siege breakers). A tile a wall cannot stand on (a stair) is let be.
+ */
+function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
+  const tunnels = state.tunnels ?? [];
+  if (tunnels.every((t) => t.walled) || w.game.world.fortress.alert !== 'calm') return;
+  const ent = w.game.world.entities;
+  if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  for (const t of tunnels) {
+    if (t.walled) continue;
+    t.walled = true;
+    if (t.tile < 0 || buildings.at(t.tile) !== 0 || buildings.ghost('wall', t.tile, 0).reason !== null) continue;
+    if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t.tile, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok) {
+      note('three_years_tunnel_walled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, tile: t.tile });
+    }
+  }
+}
+
 export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   const { cx, cy } = state;
   const buildings = w.readers.of<BuildingsReader>('14');
   const bSystem = w.game.world.scheduler.byId('14') as BuildingsSystem;
   keepMetalGate(w, state);
+  keepTunnelsWalled(w, state);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
   if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) state.gateDoorPlaced = false;
@@ -2076,6 +2101,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   // T-575: an ambush, and how many it is: those of its members alive and those still to arrive.
   let atGate = false;
   let ambushSize = 0;
+  let mouth = -1;
   for (const pId of ent.with(C.Party)) {
     const p = ent.get(pId, C.Party);
     if (!p || !hostilePurposes.has(p.purpose) || p.state === 'gone' || p.state === 'retreat') continue;
@@ -2087,6 +2113,9 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     if (p.purpose === 'thief') intruders.push(...p.members.filter((m) => ent.alive(m) && ent.get(m, C.Hostile)?.stealthed !== true));
     else raid = true;
     if (p.purpose === 'siege') siege = true;
+    // T-824: a heard tunnel's mouth, the fortress tile it breaks into, as the map's dotted line shows it.
+    const dig = p.breach?.['sapper'];
+    if (mouth < 0 && dig?.heard === true && dig.route !== undefined && dig.route.length > 1) mouth = dig.route[dig.route.length - 1]!;
     if (p.purpose === 'ambush') ambushSize += p.members.filter((m) => ent.alive(m)).length + Math.max(0, p.size - p.members.length);
     else if (p.purpose !== 'thief') atGate = true;
   }
@@ -2097,6 +2126,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   countAmbushes(w, state, seen.slice(state.eventsRead ?? seen.length));
   watchThirst(w, state, seen.slice(state.eventsRead ?? seen.length));
   for (let i = state.eventsRead ?? seen.length; i < seen.length; i += 1) {
+    // T-824: a tunnel that broke through is walled up once the Gloam are gone (`keepTunnelsWalled`).
+    if (seen[i]!.type === 'TunnelBroke') (state.tunnels ??= []).push({ tile: Number(seen[i]!['tile']), into: Number(seen[i]!['into']), walled: false });
     if (seen[i]!.type === 'ThreatWarning') {
       state.warnedUntil = w.tick + WARNED_TICKS;
       state.siegeWarned = seen[i]!['kind'] === 'siege';
@@ -2288,7 +2319,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     }
     const mustering = (muster || ambushMuster) && state.mustered !== true;
     const fought = fights && state.mustered === true ? sprungAmbushersOutside(w, gatehouseStairsTile) : [];
-    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}`;
+    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}`;
     if (state.squadId !== 0 && state.answered !== answer) {
       state.answered = answer;
       command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'cancel' } });
@@ -2302,7 +2333,13 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       for (const targetId of hunted) command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'kill', targetId } });
       const below = line ? behindTheLine(w, state) : w.index(cx + 6, cy + 6, state.hallZ);
       const outdoors = (raid && !(siege && line) && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
-      const post = outdoors || !w.readers.pathing.passable(below, 'walker') ? gatehouseStairsTile : below;
+      // T-824: a raid whose sappers' tunnel has been heard is met at its mouth, where the Gloam come
+      // out of a tunnel one tile wide, if the squad can walk there.
+      const atMouth = raid && mouth >= 0 && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
+        const q = ent.get(id, C.Position);
+        return q !== undefined && w.readers.pathing.reachable(w.index(q.x, q.y, q.z), mouth, 'walker');
+      });
+      const post = atMouth ? mouth : outdoors || !w.readers.pathing.passable(below, 'walker') ? gatehouseStairsTile : below;
       command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'station', tile: post } });
       // T-603: the marksdwarves go with a squad that fights an ambush, and are sent after the same
       // members; under any other alert they wait in their barracks, below.

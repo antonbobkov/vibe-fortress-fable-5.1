@@ -497,8 +497,8 @@ export interface BreachPlan {
   tile: TileIndex;
   /** The tiles beside the face its crew stands on, first the lead's (a hatch's own tile among them). */
   stands: TileIndex[];
-  /** `hatch`: a locked hatch, which only the picklock works (T-823). */
-  kind: 'door' | 'wall' | 'hatch';
+  /** `hatch`: a locked hatch, which only the picklock works (T-823). `tunnel`: a digger's route (T-824). */
+  kind: 'door' | 'wall' | 'hatch' | 'tunnel';
   plannedTick: Tick;
   /** The breaker worked the face on its last think. */
   working: boolean;
@@ -509,6 +509,18 @@ export interface BreachPlan {
   heard?: boolean;
   /** The picklock: a door it came by on its way, not the one between its party and the goal; absent: no. */
   wrong?: boolean;
+  /**
+   * A digger (T-824): its tunnel, planned once. `route[0]` is the tile of its party's ground it
+   * starts from, the last the tile of the fortress it breaks into; each tile between is dug (or a
+   * stair cut) from the one before. Absent: not a digger.
+   */
+  route?: TileIndex[];
+  /** A digger: the index in `route` of the tile it works next (1 at the start); `route.length - 1` once dug through. */
+  step?: number;
+  /** A digger: its tunnel has been heard close (`TunnelClose`, said once); absent: no. */
+  close?: boolean;
+  /** A digger: its tunnel broke through (`TunnelBroke`, said once); absent: no. */
+  broke?: boolean;
 }
 
 export interface Hostile {

@@ -229,6 +229,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // seen in candle light), and the lock that gives.
     ctx.register.announcement('LockPickHeard', { severity: 'alert', stringKey: 'announce.lock_pick_heard' });
     ctx.register.announcement('LockPicked', { severity: 'danger', stringKey: 'announce.lock_picked' });
+    // 18 § Siege breakers, the sapper (T-824): digging heard, heard close, and the tunnel's breakthrough.
+    ctx.register.announcement('TunnelHeard', { severity: 'alert', stringKey: 'announce.tunnel_heard' });
+    ctx.register.announcement('TunnelClose', { severity: 'danger', stringKey: 'announce.tunnel_close' });
+    ctx.register.announcement('TunnelBroke', { severity: 'danger', stringKey: 'announce.tunnel_broke' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',

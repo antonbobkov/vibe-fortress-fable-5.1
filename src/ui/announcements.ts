@@ -33,7 +33,7 @@ import { capitalize, enchantedName, itemName, matchName, materialItemName, stock
 import { markFigure } from './panels/context';
 import { moodTierName } from './panels/mood';
 import { overGrazed, pastureFeed } from './pasture';
-import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
+import { calmTail, faceWords, raidArrival, raidEndedText, raidGone, sideWords, sizeWords, stolenGoodsText, stolenOf, theftKey, warningWhen, withWords, type Stolen } from './raid-lines';
 import { ShutInWatch, shutAway } from './shut-in';
 import { fortressLabels, reachesFortress } from './cavern-reach';
 import type { Strings } from './strings';
@@ -300,6 +300,13 @@ export class AnnouncementLog {
       const kind = e['kind'] === 'hatch' ? 'hatch' : 'door';
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
+    }
+    // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
+    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+      out['side'] = sideWords(this.strings, readers, e['tile']);
+      const into = e['into'];
+      const zone = event.type === 'TunnelBroke' && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
+      out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
     }
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
     if (event.type === 'HostileFled') {
@@ -612,6 +619,8 @@ export class AnnouncementLog {
     if (event.type === 'LockPickHeard' && (fields['by'] === 'dog' || fields['by'] === 'light' || fields['by'] === 'soldier')) {
       key = fields['by'] === 'dog' ? 'announce.lock_pick_heard_dog' : fields['by'] === 'soldier' ? 'announce.lock_pick_heard_soldier' : 'announce.lock_pick_heard_light';
     }
+    // 18 § Siege breakers, the sapper (T-824): a miner hears farther; a breakthrough into a room names it.
+    if (event.type === 'TunnelHeard' && fields['by'] === 'miner') key = 'announce.tunnel_heard_miner';
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
       key = fields['cause'] === 'faded' ? 'announce.summon_faded'
         : petDeath ? 'announce.pet_died' : 'announce.creature_died';
@@ -635,6 +644,7 @@ export class AnnouncementLog {
     if (event.type === 'VeinFound' && fields['finderId'] === 0 && params['x'] !== undefined) key = 'announce.vein_seen';
     // 03 § Digging as a job: an engraved masterwork is a tile, named by the room it is in.
     if (event.type === 'MasterworkCreated' && typeof fields['tile'] === 'number') key = params['place'] === '' ? 'announce.masterwork_engraved_unplaced' : 'announce.masterwork_engraved';
+    if (event.type === 'TunnelBroke' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_broke_into';
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;

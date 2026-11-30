@@ -512,3 +512,5 @@ Every new row of every table goes at the end of this table, including generated 
 | materials | wardstone |
 | creatures | gloam_picklock |
 | hints | hint_picklock |
+| creatures | gloam_sapper |
+| hints | hint_sapper |

@@ -2014,5 +2014,13 @@
   {
     "table": "hints",
     "id": "hint_picklock"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_sapper"
+  },
+  {
+    "table": "hints",
+    "id": "hint_sapper"
   }
 ]
