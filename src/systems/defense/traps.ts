@@ -28,7 +28,8 @@ function corpseCount(ctx: TickContext, tile: TileIndex): number {
 }
 
 export function triggerTrap(ctx: TickContext, trapId: EntityId, creatureId: EntityId, trap: TrapRecord): void {
-  if (trap.state !== 'armed' || !trapTargets(ctx, creatureId, trap.mode)) return;
+  // A blast trap goes off only by its link (§ Trap kinds), never underfoot.
+  if (trap.kind === 'blast' || trap.state !== 'armed' || !trapTargets(ctx, creatureId, trap.mode)) return;
   const entities = ctx.world.entities;
   const building = entities.get(trapId, C.Building);
   if (building?.state !== 'built') return;

@@ -1,7 +1,7 @@
 import type { EntityId, TileIndex } from '@core/types';
 import type { RngState } from '@core/rng';
 
-export type TrapKind = 'stone_fall' | 'spike' | 'cage' | 'weapon';
+export type TrapKind = 'stone_fall' | 'spike' | 'cage' | 'weapon' | 'blast';
 /** `anyone`: a ruin's old trap, which no faction owns (19 § Trap targeting); the player cannot set it. */
 export type TrapMode = 'enemies' | 'all' | 'anyone';
 export type TrapStatus = 'armed' | 'spent' | 'jammed';

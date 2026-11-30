@@ -520,3 +520,4 @@ Every new row of every table goes at the end of this table, including generated 
 | hints | hint_sapper |
 | creatures | vault_warden |
 | items | crown |
+| buildings | blast_trap |
