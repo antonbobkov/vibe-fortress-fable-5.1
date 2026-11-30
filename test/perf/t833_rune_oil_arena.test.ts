@@ -7,7 +7,8 @@
  *   T833_ARENA=1 npx vitest run -c vitest.perf.config.ts test/perf/t833_rune_oil_arena.test.ts
  *
  * Variants (`T833_VARIANTS`, comma-separated, default all):
- *   line / line_deep     — a miner of skill 0 sets a burst rune facing east in granite; or with deepsilver 3 tiles in
+ *   line / line_deep / line_ward — a miner of skill 0 sets a burst rune facing east in granite; with deepsilver 3 tiles
+ *                          in; or with a vault's wardstone wall 3 tiles in and a deepsilver bar just inside
  *   spoil0 / spoil2 / spoil3 — a runesmith of that skill inscribes one burst rune at a runeforge
  *   oil_haul / oil_ambush — a hauler brings a cask to a Powder stockpile; or, cask in its arms, a bear steps up beside it
  *   oil_knock            — a dwarf holding a cask stands 3 tiles from a one-keg blast (in its knock-down ring)
@@ -31,7 +32,7 @@ import { TestWorld } from '../scenarios/test-world';
 
 const RUN = process.env['T833_ARENA'] === '1';
 const N = Number(process.env['T833_N'] ?? 24);
-const ALL = ['line', 'line_deep', 'spoil0', 'spoil2', 'spoil3', 'oil_haul', 'oil_ambush', 'oil_knock', 'oil_fall', 'chain_oil', 'chain_oil2', 'caravans'];
+const ALL = ['line', 'line_deep', 'line_ward', 'spoil0', 'spoil2', 'spoil3', 'oil_haul', 'oil_ambush', 'oil_knock', 'oil_fall', 'chain_oil', 'chain_oil2', 'caravans'];
 const VARIANTS = (process.env['T833_VARIANTS'] ?? ALL.join(',')).split(',');
 const Z = 25;
 const registry = contentRegistry();
@@ -78,8 +79,8 @@ function ctxOf(w: TestWorld): TickContext {
 }
 
 /** A miner of skill 0 sets a rune facing east in the room's east wall; deepsilver 3 tiles in for `line_deep`. */
-function line(i: number, deep: boolean): Row {
-  const w = world(`t833-line-${deep ? 'deep' : 'plain'}-${i}`);
+function line(i: number, deep: boolean, ward = false): Row {
+  const w = world(`t833-line-${ward ? 'ward' : deep ? 'deep' : 'plain'}-${i}`);
   room(w, 30, 40, 18, 9);
   const miner = w.spawnDwarf({ at: w.index(32, 44, Z), skills: { mining: 0 } });
   w.setLabor(miner, 'mining');
@@ -88,6 +89,13 @@ function line(i: number, deep: boolean): Row {
   w.spawnItem('burst_rune', 'granite', w.index(31, 41, Z));
   const face = w.index(48, 44, Z);
   if (deep) w.carve(w.index(51, 44, Z), TileKind.Wall, materials.index('deepsilver_ore'));
+  // A vault's wall 3 tiles in, its chamber behind, a deepsilver bar lying 1 tile inside.
+  let bar = 0;
+  if (ward) {
+    w.carve(w.index(51, 44, Z), TileKind.Wall, materials.index('wardstone'));
+    for (let x = 52; x <= 54; x += 1) w.carve(w.index(x, 44, Z), TileKind.Floor, materials.index('granite'));
+    bar = w.spawnItem('bar', 'deepsilver', w.index(52, 44, Z));
+  }
   w.step(1);
   const threats = w.readers.of<ThreatsReader>('18');
   const before = threats.deepPressure();
@@ -106,6 +114,7 @@ function line(i: number, deep: boolean): Row {
     blasted: b !== undefined, misfired: w.events('ChargeMisfired').length > 0, setTicks: packedAt < 0 ? -1 : packedAt - start,
     cleared: Array.isArray(b?.['tiles']) ? (b['tiles'] as unknown[]).length : 0, floors,
     pressure: threats.deepPressure() - before, miner: fate(w, miner), bystander: fate(w, by),
+    ...(ward ? { wallOpen: w.map.kindAt(w.index(51, 44, Z)) === TileKind.Floor, insideKept: w.game.world.entities.alive(bar) } : {}),
   };
 }
 
@@ -229,6 +238,7 @@ function trial(v: string, i: number): Row {
   switch (v) {
     case 'line': return line(i, false);
     case 'line_deep': return line(i, true);
+    case 'line_ward': return line(i, false, true);
     case 'spoil0': return spoil(i, 0);
     case 'spoil2': return spoil(i, 2);
     case 'spoil3': return spoil(i, 3);
