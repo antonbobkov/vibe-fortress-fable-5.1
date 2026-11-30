@@ -83,6 +83,8 @@ import {
   handleRestlessDeadHour,
   handleWebEntangle,
   spawnInitialCavernMonsters,
+  spawnTraitCreatures,
+  type TraitCreature,
   spawnVaultGuardian,
   spinSpiderWebs,
   stepCavernMonsters,
@@ -180,7 +182,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     hollowWaveIndex: 0,
   };
 
-  constructor(private readonly options: { spec?: LocalMapSpec } = {}) {
+  /**
+   * `spawns`: the local map's spawn list (`LocalMapResult.spawns`), whose creature entries 18 lays
+   * at generation (§ Cavern monsters, the spawn list's creatures); absent, none.
+   */
+  constructor(private readonly options: { spec?: LocalMapSpec; spawns?: readonly TraitCreature[] } = {}) {
     super();
   }
 
@@ -298,11 +304,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         ctx.world,
         ctx.registry,
         this.rng,
-        this.traits,
         this.monsterInfo,
         this.webs,
         pathing,
       );
+      spawnTraitCreatures(ctx.world, ctx.registry, this.options.spawns ?? [], this.monsterInfo);
     }
   }
 
