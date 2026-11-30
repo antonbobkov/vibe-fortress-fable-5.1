@@ -300,15 +300,22 @@ export function breakerStanding(entities: TickContext['world']['entities'], part
 
 /**
  * The ram crew lost a member (dead, down, caged or running): the ram is dropped where `m` stands,
- * a log of it is left behind, and the crew are trollkin like any other from now on.
+ * a log of it is left behind, and the crew are trollkin like any other from now on, but for the
+ * face they were working or making for: its work stops, and the survivor leaves it and does not
+ * strike it again (T-852; the design's rule that no one takes a breaker's work over).
  */
 function dropRam(m: EntityId, P: Party, crew: readonly EntityId[], pos: TileIndex, ctx: TickContext): void {
   const entities = ctx.world.entities;
+  const plan = P.breach?.[RAM_ROLE];
+  const face = plan?.targetId ?? 0;
   for (const id of crew) {
     const H = entities.get(id, C.Hostile);
-    if (H !== undefined) { H.role = 'warriors'; H.breakingDoorId = 0; }
+    if (H !== undefined) {
+      H.role = 'warriors';
+      H.breakingDoorId = 0;
+      if (face !== 0) H.leftFaceId = face;
+    }
   }
-  const plan = P.breach?.[RAM_ROLE];
   (P.breach ??= {})[RAM_ROLE] = { targetId: 0, tile: -1, stands: [], kind: plan?.kind ?? 'door', plannedTick: ctx.tick, working: false, dropped: true };
   const items = ctx.registry.table<{ id: string }>('items').index(RAM_LOG.item);
   const material = ctx.registry.table<{ id: string }>('materials').index(RAM_LOG.material);

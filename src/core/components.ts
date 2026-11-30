@@ -541,6 +541,12 @@ export interface Hostile {
   retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
   /** 18 § Cavern monsters: a king's tomb's guardian's tomb, the tile it keeps to; absent for every other hostile. */
   home?: TileIndex;
+  /**
+   * 18 § Siege breakers, the ram (T-852): the face (a door's building) this member of a ram crew was
+   * working or making for when the ram was dropped; it leaves it and does not strike it again. Absent:
+   * none (every other hostile, and older saves).
+   */
+  leftFaceId?: EntityId;
 }
 
 export interface Tame {
