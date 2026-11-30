@@ -5,7 +5,7 @@ import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { behindFortification, lineOfSightRanged } from '@systems/combat/ranged';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z, armyPlan } from '../scenarios/three_years_fortress';
-import { galleryPost, galleryReserved, keepGallery, type GalleryHost } from '../scenarios/three_years_army';
+import { galleryHatch, galleryPost, galleryReserved, keepGallery, keepGalleryHatch, type GalleryHost } from '../scenarios/three_years_army';
 
 /**
  * T-835: the three-year script's gate gallery. Beside the gatehouse it puts a row of candle stands,
@@ -86,6 +86,17 @@ describe('T-835 the three-year script\'s gate gallery', () => {
     keepGallery(w, host, true, true);
     expect(g.phase).toBe('done');
     expect(galleryPost(host)).toBe(w.index(sx + 4, sy, Z));
+    // A hatch over the stair, locked while the marksdwarves hold the gallery.
+    w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
+    keepGallery(w, host, true, true);
+    expect(typeAt(sx + 4, sy + 3)).toBe('hatch');
+    finishAll(w);
+    const hatch = galleryHatch(w, host);
+    expect(hatch).not.toBe(0);
+    keepGalleryHatch(w, host, true, [], w.tick);
+    expect(buildings.get(hatch)?.mode).toBe('locked');
+    keepGalleryHatch(w, host, false, [], w.tick);
+    expect(buildings.get(hatch)?.mode).toBe('open');
     w.step(2);
 
     const room = w.index(sx + 4, sy - 2, Z);

@@ -37,6 +37,7 @@ import type { TestWorld } from './test-world';
 import { command } from './script-commands';
 import { note } from './three_years_measurements';
 import { KIT_FIRST } from './three_years_economy';
+import { C } from '@core/components';
 
 /** The part of the fortress's state the gallery reads. */
 export interface GalleryHost {
@@ -333,4 +334,41 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
       note('three_years_gallery', { day, closed: true });
     }
   }
+  // A hatch over the stair's top, which the script locks while the marksdwarves hold the gallery
+  // (`keepGalleryHatch`). A locked hatch is no breaker's face but the picklock's, and the search for one
+  // does not pass it (18 § Siege breakers): without it, once a siege had broken the gate and found the
+  // second line below a stair, its ram took the gallery's built wall as the face, broke in and came down
+  // the stair into the halls (the second paired sweep, `three-years-p4-5` at shift 50: 28 killed).
+  if (g.phase === 'done' && w.map.kindAt(g.stair) === TileKind.StairsDown && buildings.at(g.stair) === 0 && buildings.ghost('hatch', g.stair, 0).reason === null) {
+    command(w, { type: 'PlaceBuilding', buildingType: 'hatch', origin: g.stair, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied', 'no_material']);
+  }
+}
+
+/** T-835: the gallery's hatch, built, or 0. */
+export function galleryHatch(w: TestWorld, host: GalleryHost): number {
+  const g = host.gallery;
+  if (g === undefined || g === null || g.phase !== 'done') return 0;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const id = buildings.at(g.stair);
+  const b = buildings.get(id);
+  return b?.typeId === 'hatch' && b.state === 'built' ? id : 0;
+}
+
+/**
+ * T-835: the gallery's hatch is locked under a raid's, a siege's, a warning's or an ambush's alert
+ * once the marksdwarves stand in the room (or `GALLERY_HATCH_TICKS` after the alert rose), and open
+ * otherwise: the marksdwarves hold the gallery shut in, as the fortress holds its halls.
+ */
+export const GALLERY_HATCH_TICKS = 600;
+export function keepGalleryHatch(w: TestWorld, host: GalleryHost, manned: boolean, marks: readonly number[], since: number): void {
+  const id = galleryHatch(w, host);
+  if (id === 0) return;
+  const g = host.gallery!;
+  const room = new Set(g.room);
+  const ent = w.game.world.entities;
+  const inRoom = marks.every((m) => { const q = ent.get(m, C.Position); return q !== undefined && room.has(w.index(q.x, q.y, q.z)); });
+  const lock = manned && (inRoom || w.tick - since >= GALLERY_HATCH_TICKS);
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const mode = lock ? 'locked' : 'open';
+  if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetHatchMode', buildingId: id, mode }, ['occupied']);
 }

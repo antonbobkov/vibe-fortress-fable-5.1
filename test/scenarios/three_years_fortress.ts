@@ -37,7 +37,7 @@ import { ambushFromDay, armingSquad, assignBroker, BUILD, dedicate, specialistCa
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
-import { galleryPost, galleryReserved, keepGallery, type Gallery } from './three_years_army';
+import { galleryHatch, galleryPost, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -365,6 +365,8 @@ export interface FortressState {
   galleryLooked?: number;
   /** T-835: the squad each soldier stood down for an ambush came from, to put it back there. */
   stoodDownFrom?: Record<number, number>;
+  /** T-835: the marksdwarves are posted at the gallery under the current alert. */
+  galleryManned?: boolean;
   /** T-835: the second line stands open under the alert to let in the dwarves shut between it and the gate. */
   lettingIn?: boolean;
   /** T-835: the alert (by its raising tick) under which the journal last noted the line opened (journal only). */
@@ -1986,11 +1988,17 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     return;
   }
   const metalDoors = gateDoorMaterial(w, state) !== 0;
+  // T-835 (T-844's second fault): an iron door claimed by a planned gate door is no longer to hand,
+  // so the check counts every iron door the fortress has that no door stands built of.
+  const ironIdx = w.game.registry.table('materials').index(GATE_METAL);
+  const ironDoors = w.readers.of<ItemsReader>('13').countMatching({ type: w.game.registry.table('items').index('door'), materialId: ironIdx });
+  const builtIron = buildings.byType('door').filter((id) => { const d = buildings.get(id); return d?.state === 'built' && d.material === ironIdx; }).length;
+  const claimed = ironDoors > builtIron;
   // A gate door waiting for an iron door that is not to be had (a broken one the Gloam carried off
   // as loot) is put up of whatever door there is instead, and the forge makes two more.
   for (const id of [state.gateDoorId, state.gateDoorId2]) {
     const b = id === 0 ? undefined : buildings.get(id);
-    if (b?.state === 'planned' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors) {
+    if (b?.state === 'planned' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors && !claimed) {
       command(w, { type: 'CancelBuilding', buildingId: id });
       const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
       const doorRecipe = w.game.registry.table('recipes').index('forge_door');
@@ -2106,7 +2114,9 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     }
     // The open ground over the farm is paved.
     const above = map.offset(t, 0, 0, 1);
-    if (map.zOf(t) === state.z - 1 && above >= 0 && map.kindAt(above) === TileKind.Floor && !map.hasFlag(above, TileFlag.Constructed) &&
+    // Never the gate's own ground, where its walls and doors are placed again.
+    const byGate = Math.max(Math.abs(map.xOf(t) - gx), Math.abs(map.yOf(t) - gy)) <= 2;
+    if (map.zOf(t) === state.z - 1 && !byGate && above >= 0 && map.kindAt(above) === TileKind.Floor && !map.hasFlag(above, TileFlag.Constructed) &&
         buildings.at(above) === 0 && buildings.zoneAt(above) === 0 && !galleryReserved(w, state, above) && buildings.ghost('paved_floor', above, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: above, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) paved += 1;
   }
@@ -2199,6 +2209,17 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   // T-835: the gallery, once the marksdwarves have a squad and the gate and the second line stand.
   if (state.economy.phases.has('gate walls') && innerLineBuilt(w, state)) {
     keepGallery(w, state, (state.strong?.marksSquadId ?? 0) !== 0, w.game.world.fortress.alert === 'calm' && !threatOnMap(w));
+    // T-835: the gallery's hatch, made at the mason's, locks once the marksdwarves hold the gallery and opens when they leave it.
+    const g = state.gallery;
+    if (g !== undefined && g !== null && g.phase === 'done' && galleryHatch(w, state) === 0 && !state.economy.phases.has('gallery hatch') && owned(w, 'hatch') === 0) {
+      const mason = state.placedIds['mason'] ?? 0;
+      if (mason !== 0 && buildings.get(mason)?.state === 'built' &&
+          command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_hatch_stone', mode: 'once', remaining: 1, priority: KIT_FIRST } }).ok) {
+        state.economy.phases.add('gallery hatch');
+      }
+    }
+    const marksIds = (state.strong?.marksSquadId ?? 0) === 0 ? [] : w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === state.strong!.marksSquadId)?.members ?? [];
+    keepGalleryHatch(w, state, w.game.world.fortress.alert === 'hearth' && state.galleryManned === true, marksIds, state.alertSince);
   }
 
   // 3. The squad stands from the first day, with the spears from the wagon and the woodcutter's axe.
@@ -2492,6 +2513,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     }
     const sallied = sallying ? raidersOutside(w, gatehouseStairsTile) : [];
     const gallery = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
+    state.galleryManned = gallery !== 0;
     const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {
       state.answered = answer;
@@ -2537,7 +2559,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gatehouseStairsTile } });
         } else if (gallery !== 0) {
           // T-835: under a raid's, a siege's or an ambush's alert they stand at the gallery's slits.
-          command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gallery } });
+          command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gallery } }, ['bad_placement']);
         }
       }
     }
@@ -2586,6 +2608,7 @@ const WATCH_LEAD_DAYS = 42;
 /** T-603: the squads' orders are cancelled as the alert comes down, the marksdwarves' too. */
 function cancelSquadOrders(w: TestWorld, state: FortressState): void {
   state.ambushFought = false;
+  state.galleryManned = false;
   for (const squadId of [...meleeSquads(state), state.strong?.marksSquadId ?? 0]) {
     if (squadId !== 0) command(w, { type: 'SquadOrder', squadId, order: { kind: 'cancel' } });
   }
