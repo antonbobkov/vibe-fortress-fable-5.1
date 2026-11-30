@@ -2339,12 +2339,17 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       const hunted = raid || mustering ? [...indoors, ...ambushIn, ...fought] : armed ? huntable : indoors;
       for (const targetId of hunted) command(w, { type: 'SquadOrder', squadId: state.squadId, order: { kind: 'kill', targetId } });
       const below = line ? behindTheLine(w, state) : w.index(cx + 6, cy + 6, state.hallZ);
-      const outdoors = (raid && !(siege && line) && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
-      // T-824: a raid whose sappers' tunnel has been heard is met at its mouth, where the Gloam come
-      // out of a tunnel one tile wide, if the squad can walk there. A siege is still waited for
-      // behind the second line, unless its tunnel comes out behind it.
+      // T-824: a heard tunnel is met at its mouth, where the Gloam come out of a tunnel one tile
+      // wide, if the mouth is behind the second line (or there is none) and the squad can walk
+      // there. A tunnel that comes out in front of the second line (the cave farm, the stair
+      // shaft) is waited for behind the line, as a siege is: on the first sweep (run 46351031525)
+      // the three-year tunnels were all one tile from the open ground into the cave farm, a hole
+      // beside the gate, and a squad posted at it went out through it to a raid of twenty in the
+      // open (6 to 7 dead at each breakthrough, the sapper arena's soil+squad).
       const mouthBehind = line && mouth >= 0 && w.readers.pathing.labelOf(mouth, 'walker') === insideLabel;
-      const atMouth = raid && mouth >= 0 && (!siege || !line || mouthBehind) && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
+      const tunnelFront = mouth >= 0 && line && !mouthBehind;
+      const outdoors = (raid && !(siege && line) && !tunnelFront && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
+      const atMouth = raid && mouth >= 0 && !tunnelFront && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
         const q = ent.get(id, C.Position);
         return q !== undefined && w.readers.pathing.reachable(w.index(q.x, q.y, q.z), mouth, 'walker');
       });
