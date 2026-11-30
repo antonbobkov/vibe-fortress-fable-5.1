@@ -361,6 +361,8 @@ export interface FortressState {
   stoodDownFrom?: Record<number, number>;
   /** T-835: the second line stands open under the alert to let in the dwarves shut between it and the gate. */
   lettingIn?: boolean;
+  /** T-835: the alert (by its raising tick) under which the journal last noted the line opened (journal only). */
+  letInAlert?: number;
   /** T-835: the alert (by its raising tick) under which the army last sallied against a raid (journal only). */
   sallyAlert?: number;
 }
@@ -1717,7 +1719,11 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   const letIn = shutBetween(w, state);
   if (letIn !== (state.lettingIn === true)) {
     state.lettingIn = letIn;
-    note('three_years_let_in', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, open: letIn });
+    // The journal notes it once an alert (it opens and shuts as the dwarves come down the shaft).
+    if (letIn && state.letInAlert !== state.alertSince) {
+      state.letInAlert = state.alertSince;
+      note('three_years_let_in', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
+    }
   }
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;
