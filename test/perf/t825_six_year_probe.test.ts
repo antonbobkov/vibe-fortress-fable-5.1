@@ -6,7 +6,8 @@
  * A measurement, not a gate: it runs only with `T825_PROBE=1`. `T825_SEED` (default
  * `three-years-p2-3`), `T825_PERIL` (default 2), `T825_YEARS` (default 6), `T825_GNAW=0` turns the
  * rockgnaw's row off (the base at the same commit: its renown floor out of reach); `T825_CASES`
- * (`seed:peril:gnaw;…`) plays several, one after the other. It writes
+ * (`seed:peril:gnaw;…`) plays several, one after the other; `T825_FROM_YEAR` and `T825_FLOOR` set
+ * the row's first year (every peril) and floor, a stress of the script's answer. It writes
  * `out/t825/<seed>-p<peril>-g<gnaw>.json`.
  *
  *   T825_PROBE=1 T825_SEED=three-years-p4-1 T825_PERIL=4 npx vitest run -c vitest.perf.config.ts test/perf/t825_six_year_probe.test.ts
@@ -35,13 +36,21 @@ interface YearRow {
   renownMax: number; rockgnaws: number;
 }
 
+let ORIGINAL: { renown: number; from: ({ year: number; season: number } | null)[] } | undefined;
+
 function drive(SEED: string, PERIL: number, GNAW: boolean): void {
   mkdirSync(OUT, { recursive: true });
   const w = threeYearsWorld(SEED, PERIL);
-  if (!GNAW) {
-    // The base: the rockgnaw's row stands, its floor out of reach.
-    const row = w.game.registry.derived<readonly SiegeBreakerRow[]>('siegeBreakers').find((r) => r.role === 'rockgnaw');
-    if (row !== undefined) (row as { renown: number }).renown = 1e9;
+  // The row is the content module's own object, shared by every world of the process: each case
+  // sets it from what it was. The base: the row stands, its floor out of reach. `T825_FROM_YEAR`
+  // and `T825_FLOOR` (a stress, not the shipped pacing): every peril's first year, and the floor.
+  const row = w.game.registry.derived<readonly SiegeBreakerRow[]>('siegeBreakers').find((r) => r.role === 'rockgnaw') as
+    { renown: number; from: ({ year: number; season: number } | null)[] } | undefined;
+  if (row !== undefined) {
+    ORIGINAL ??= { renown: row.renown, from: row.from.slice() };
+    row.renown = !GNAW ? 1e9 : process.env['T825_FLOOR'] !== undefined ? Number(process.env['T825_FLOOR']) : ORIGINAL.renown;
+    const year = process.env['T825_FROM_YEAR'];
+    row.from = year === undefined ? ORIGINAL.from.slice() : ORIGINAL.from.map((f) => (f === null ? null : { year: Number(year), season: 0 }));
   }
   const state = setupThreeYearsFortress(w);
   const rows: YearRow[] = [];
