@@ -276,7 +276,7 @@ export interface FortressState {
   innerDoorIds?: number[];
   innerRingAsked?: number;
   /** T-824: the tunnels sappers dug through (the last tile dug, beside the fortress's), walled up after. */
-  tunnels?: { tile: number; into: number; walled: boolean }[];
+  tunnels?: { tile: number; into: number; route: number[]; walled: boolean }[];
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
   siegeWarned?: boolean;
   squadId: number;
@@ -1949,9 +1949,9 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
 
 /**
  * T-824: a tunnel the Gloam's sappers dug into the fortress stays open to the next raid, so once
- * the alert is Calm and no threat party is on the map, a built wall goes up on the last tile they
- * dug, beside the fortress's own ground, as a player walls it up. Built walls also stop the next
- * sapper there (18 § Siege breakers). A tile a wall cannot stand on (a stair) is let be.
+ * the alert is Calm and no threat party is on the map, a built wall goes up in it, as a player walls
+ * it up: on the tunnel's floor tile nearest the fortress, or, where the tunnel is all stairs, on the
+ * tile of the fortress it broke into. Built walls also stop the next sapper there (18 § Siege breakers).
  */
 function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
   const tunnels = state.tunnels ?? [];
@@ -1959,12 +1959,16 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
   const ent = w.game.world.entities;
   if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
   const buildings = w.readers.of<BuildingsReader>('14');
+  const wallable = (t: number): boolean => t >= 0 && w.map.kindAt(t) === TileKind.Floor && buildings.at(t) === 0 && buildings.ghost('wall', t, 0).reason === null;
   for (const t of tunnels) {
     if (t.walled) continue;
     t.walled = true;
-    if (t.tile < 0 || buildings.at(t.tile) !== 0 || buildings.ghost('wall', t.tile, 0).reason !== null) continue;
-    if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t.tile, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok) {
-      note('three_years_tunnel_walled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, tile: t.tile });
+    const dug = t.route.slice(1, -1).reverse();
+    const at = dug.find(wallable) ?? (wallable(t.into) ? t.into : -1);
+    if (at >= 0 && command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: at, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok) {
+      note('three_years_tunnel_walled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, tile: [w.map.xOf(at), w.map.yOf(at), w.map.zOf(at)] });
+    } else {
+      note('three_years_tunnel_walled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, failed: true });
     }
   }
 }
@@ -2127,7 +2131,10 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   watchThirst(w, state, seen.slice(state.eventsRead ?? seen.length));
   for (let i = state.eventsRead ?? seen.length; i < seen.length; i += 1) {
     // T-824: a tunnel that broke through is walled up once the Gloam are gone (`keepTunnelsWalled`).
-    if (seen[i]!.type === 'TunnelBroke') (state.tunnels ??= []).push({ tile: Number(seen[i]!['tile']), into: Number(seen[i]!['into']), walled: false });
+    if (seen[i]!.type === 'TunnelBroke') {
+      const route = ent.get(Number(seen[i]!['partyId']), C.Party)?.breach?.['sapper']?.route ?? [];
+      (state.tunnels ??= []).push({ tile: Number(seen[i]!['tile']), into: Number(seen[i]!['into']), route: [...route], walled: false });
+    }
     if (seen[i]!.type === 'ThreatWarning') {
       state.warnedUntil = w.tick + WARNED_TICKS;
       state.siegeWarned = seen[i]!['kind'] === 'siege';
