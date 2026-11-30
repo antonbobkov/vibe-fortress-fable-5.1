@@ -33,7 +33,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat, a burst rune's line, blasting oil whose carrier was jolted) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
 | `VaultFound` | `vault, tile` | 03 (the first wardstone tile of a sealed vault discovered, once per vault) | ui |
 | `VaultCarvingRead` | `vault, kind, dwarfId, tile` | 03 (a dwarf of engraving skill `VAULT_CARVING_SKILL` or more beside a found vault's wardstone, once per vault) | ui |
-| `VaultOpened` | `vault, kind, tile` | 03 (the first chamber tile of a found vault discovered: what it holds is laid) | 18 (a treasure vault's renown), ui |
+| `VaultOpened` | `vault, kind, tile, centre, species, relic, relicType, relicMaterial` | 03 (the first chamber tile of a found vault discovered: what it holds is laid, a drowned vault's water let in; `centre` the chamber's middle floor tile; a king's tomb's alone carry `species`, its guardian, and `relic`, `relicType`, `relicMaterial`) | 18 (a treasure vault's renown, a tomb's guardian, a Hollow vault's pressure and emergence), ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
 | `CreatureSubmerged` | `id, tile` | 04 | 17 |

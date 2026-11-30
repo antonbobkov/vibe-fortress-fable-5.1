@@ -241,6 +241,16 @@ export const VAULT_GOLD_MAX = 8;
 export const VAULT_GOODS_QUALITY = 2;
 /** `03` § Sealed vaults, the carving: the engraving skill a dwarf needs to read it. */
 export const VAULT_CARVING_SKILL = 3;
+/** `03` § Sealed vaults, the king's tomb: the chance its relic is a weapon of deepsilver (else a crown of gold). */
+export const VAULT_RELIC_WEAPON_PERMILLE = 500;
+/** `03` § Sealed vaults, the king's tomb: its relic's quality (masterwork) and its coffin's (superior). */
+export const VAULT_RELIC_QUALITY = 5;
+export const VAULT_COFFIN_QUALITY = 3;
+/** `03` § Sealed vaults, the Hollow vault: the deepsilver bars it holds beyond a treasure vault's. */
+export const VAULT_HOLLOW_BARS_MIN = 6;
+export const VAULT_HOLLOW_BARS_MAX = 10;
+/** `03` § Sealed vaults, the drowned vault: the level of the water in its chamber when it opens. */
+export const VAULT_WATER_LEVEL = 7;
 /** `03` § Blasting, the burst rune: its line, this many tiles from the face on its level. */
 export const BURST_RUNE_LENGTH = 5;
 /** `03` § Blasting, the burst rune: a miner's setting of a rune in the face at skill 0, a quarter of a day (*unmeasured*). */

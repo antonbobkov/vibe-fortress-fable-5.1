@@ -2038,5 +2038,13 @@
   {
     "table": "hints",
     "id": "hint_sapper"
+  },
+  {
+    "table": "creatures",
+    "id": "vault_warden"
+  },
+  {
+    "table": "items",
+    "id": "crown"
   }
 ]

@@ -96,7 +96,8 @@ interface Item { type: Idx<ItemTypeDef>; material: Idx<MaterialDef>; quality: Qu
                  stuffing?: Idx<MaterialDef> /* a `stuffed` item's stuffing, the material of its last input (12 § Operation); absent: none */;
                  cellarDays?: number /* days aged in a working cellar toward the next stage (13 § Aging in a cellar); absent: 0 */;
                  age?: 1|2 /* aged, vintage; absent: young */;
-                 compostAt?: Tick /* the tick it turns to compost on a compost heap (13 § The compost heap); absent: no count */ }
+                 compostAt?: Tick /* the tick it turns to compost on a compost heap (13 § The compost heap); absent: no count */;
+                 name?: string /* its own name: a king's tomb's relic (03 § Sealed vaults); absent: none */ }
 interface ItemEnchant { id: Idx<EnchantDef>; tier: Quality /* the setting's quality roll; scales the row's numbers */ }
 interface Container { contents: EntityId[]; capacity: number; classId: 'barrel'|'bag'|'bin'|'chest'|'bucket'|'cage'|'wagon' }
 interface Corpse { species: Idx<SpeciesDef>; diedTick: Tick; wornItems: EntityId[]; dwarfName: string | null; juvenile?: boolean }
@@ -138,7 +139,8 @@ interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush
                   arrivedTick: Tick; stateSince: Tick; loot: EntityId[]; edge: Edge; size: number; escapedLootCount?: number; captainIds?: EntityId[]; animalCarriers?: Record<EntityId, EntityId>; goalIdleSince?: Tick; ambushSprung?: boolean; blowSince?: Tick; foughtSince?: Tick; stalled?: boolean }
 interface Hostile { partyId: EntityId; role: string; behaviorState: string; stealthed: boolean; spotted: boolean;
                     breakingDoorId: EntityId; breakingSince: Tick;
-                    retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick } }
+                    retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
+                    home?: TileIndex /* a king's tomb's guardian's tomb (18 § Cavern monsters); absent: every other hostile */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;
                  petOf: EntityId; noBreed: boolean;

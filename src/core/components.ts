@@ -277,6 +277,8 @@ export interface Item {
   stuffing?: Idx<'MaterialDef'>;
   /** The tick it turns to compost on a compost heap (`13` § The compost heap); absent: no count. */
   compostAt?: Tick;
+  /** Its own name: a king's tomb's relic (`03` § Sealed vaults); absent: none. */
+  name?: string;
 }
 
 /** An item's enchantment: the `enchants` row and the runesmith's quality roll, which scales its numbers. */
@@ -537,6 +539,8 @@ export interface Hostile {
   nerveLost?: boolean;
   /** Stable exit and progress clock for the current retreat; absent in older saves. */
   retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
+  /** 18 § Cavern monsters: a king's tomb's guardian's tomb, the tile it keeps to; absent for every other hostile. */
+  home?: TileIndex;
 }
 
 export interface Tame {

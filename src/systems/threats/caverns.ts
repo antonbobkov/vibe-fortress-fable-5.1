@@ -22,6 +22,7 @@ import {
   CAVE_SEEK_RADIUS,
   RESTLESS_PER_NIGHT_MAX,
   RESTLESS_PER_NIGHT_MIN,
+  VAULT_GUARDIAN_REACH,
   WEB_TICKS,
 } from './constants';
 import { findAdjacentLockedDoor } from './ai';
@@ -220,6 +221,79 @@ export function spawnInitialCavernMonsters(
       }
     }
   }
+}
+
+/**
+ * 18 § Cavern monsters, a king's tomb's guardian (03 § Sealed vaults): when the tomb opens its guardian
+ * wakes, a cavern monster of no cavern (tier 0, so no cavern counts it, wakes it or respawns it) whose
+ * home is the tomb's middle tile, where it rises. It is awake at once. Returns its id, or 0.
+ */
+export function spawnVaultGuardian(
+  world: WorldLike,
+  registry: Registry,
+  species: string,
+  tile: TileIndex,
+  monsterInfo: Map<EntityId, CavernMonsterInfo>,
+): EntityId {
+  const table = registry.table<{ id: string; flags?: { stealth?: boolean } }>('creatures');
+  if (!table.has(species)) return 0;
+  const id = world.services.spawn.creature(table.index(species), tile, 'hostile:cavern');
+  if (id === 0) return 0;
+  world.entities.add(id, C.Hostile, {
+    partyId: 0,
+    role: 'cavern_monster',
+    behaviorState: 'wander',
+    stealthed: false,
+    spotted: false,
+    breakingDoorId: 0,
+    breakingSince: 0,
+    home: tile,
+  });
+  monsterInfo.set(id, { tier: 0, species, lairTile: tile, noTargetTicks: 0 });
+  return id;
+}
+
+/**
+ * A guardian's step with no target (18 § Cavern monsters): the nearest fortress creature it can walk
+ * to within `VAULT_GUARDIAN_REACH` of its tomb is its target (taken when in perception, else walked
+ * to); with none, it walks home and keeps to it.
+ */
+function stepGuardian(
+  ctx: TickContext,
+  m: EntityId,
+  info: CavernMonsterInfo,
+  H: { behaviorState: string },
+  pos: { x: number; y: number; z: number },
+  fortress: Map<number, { id: EntityId; pos: { x: number; y: number; z: number } }[]>,
+): void {
+  const map = ctx.world.map;
+  const movement = ctx.world.services.movement;
+  const myTile = map.index(pos.x, pos.y, pos.z);
+  const hx = map.xOf(info.lairTile);
+  const hy = map.yOf(info.lairTile);
+  const hz = map.zOf(info.lairTile);
+  let best = 0;
+  let bestDist = Infinity;
+  let bestPos: { x: number; y: number; z: number } | null = null;
+  for (const { id, pos: c } of fortress.get(ctx.readers.pathing.labelOf(myTile, 'walker')) ?? []) {
+    if (Math.max(Math.abs(c.x - hx), Math.abs(c.y - hy), Math.abs(c.z - hz)) > VAULT_GUARDIAN_REACH) continue;
+    const d = Math.max(Math.abs(c.x - pos.x), Math.abs(c.y - pos.y), Math.abs(c.z - pos.z));
+    if (d < bestDist) { bestDist = d; best = id; bestPos = c; }
+  }
+  if (best !== 0 && bestPos !== null) {
+    info.noTargetTicks = 0;
+    const near = Math.max(Math.abs(bestPos.x - pos.x), Math.abs(bestPos.y - pos.y)) <= PERCEPTION_RADIUS && Math.abs(bestPos.z - pos.z) <= 2;
+    if (near) ctx.world.services.combat?.setTarget(m, best);
+    else movement?.walkTo(m, map.index(bestPos.x, bestPos.y, bestPos.z), 'wander', ctx);
+    H.behaviorState = 'seek';
+    return;
+  }
+  if (myTile === info.lairTile) {
+    H.behaviorState = 'wander';
+    return;
+  }
+  H.behaviorState = 'return';
+  movement?.walkTo(m, info.lairTile, 'wander', ctx);
 }
 
 /**
@@ -780,6 +854,12 @@ export function stepCavernMonsters(
 
     // 2. No target
     info.noTargetTicks += 1;
+
+    // A king's tomb's guardian keeps to its tomb.
+    if (info.tier === 0) {
+      stepGuardian(ctx, m, info, H, pos, fortress);
+      continue;
+    }
 
     // 3. Aggressive seek check:
     // Fortress creatures within CAVE_SEEK_RADIUS (30) of any cavern tile
