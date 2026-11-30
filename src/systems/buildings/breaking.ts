@@ -21,9 +21,10 @@ import {
 export const RAM_BREAKS: ReadonlySet<string> = new Set(['wall', 'fortification']);
 
 /**
- * Ticks of a breaker's work a built building takes to break, or 0 when it cannot be broken: a door
- * by any breaker, a built wall or fortification by a ram only. Wood and bone break soonest, metal
- * last; stone, glass and every other class between.
+ * Ticks of a ram's work a built building takes to break, or 0 when it cannot be broken: a door by
+ * any breaker, a built wall or fortification by a ram only. Wood and bone break soonest, metal
+ * last; stone, glass and every other class between. A breaker without a ram takes `RAM_STRIKES`
+ * times as long at a door (T-841; 14 keeps the work).
  */
 export function breakTicksOf(b: Pick<Building, 'type' | 'material'>, ram: boolean, registry: Registry): number {
   const typeId = registry.table<{ id: string }>('buildings').byIndex(b.type)?.id ?? '';

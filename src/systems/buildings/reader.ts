@@ -161,7 +161,8 @@ export interface BuildingsReader {
   rackItems(id: EntityId): RackItemView[];
   /**
    * 18 § Siege breakers (T-822): a breaker's work at a door, built wall or fortification so far and
-   * the ticks it needs in all (a ram's, for a wall); null for a building no breaker breaks.
+   * the work it needs in all, in strikes without a ram (a ram's strike counts `RAM_STRIKES`, T-841);
+   * null for a building no breaker breaks.
    */
   breakProgress(id: EntityId): { done: number; need: number } | null;
 }

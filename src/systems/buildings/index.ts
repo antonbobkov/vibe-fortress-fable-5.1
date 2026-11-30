@@ -28,7 +28,7 @@ import { CandleStore } from './candles';
 import { TombKeeper } from './tombs';
 import { MOOD_BASELINE } from '@core/constants';
 import { breakTicksOf } from './breaking';
-import { LINK_DELAY_TICKS } from './constants';
+import { LINK_DELAY_TICKS, RAM_STRIKES } from './constants';
 import type { Job } from '@systems/jobs';
 
 export { ZoneStore, settingKey, type ZoneTypeRow } from './zones';
@@ -226,7 +226,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     }, racks, this.candlesRef, this.tombsRef, (id) => {
       // 18 § Siege breakers: how far a breaker is through a building (the Threats panel's ram line).
       const b = store.get(id);
-      const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, true, ctx.registry);
+      const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, true, ctx.registry) * RAM_STRIKES;
       return need === 0 ? null : { done: this.doorBreakProgress.get(id) ?? 0, need };
     });
   }
@@ -269,13 +269,14 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
         this.buildings.place({ type: 'PlaceBuilding', buildingType, origin, orientation: 0, materialChoice: 0 }).ok);
     } else if (event.type === 'DoorBreakAttempt') {
       // 14 § Doors and hatches; 18 § Siege breakers (T-822): the time is set by the material, and a
-      // ram also breaks a built wall or fortification.
+      // ram also breaks a built wall or fortification. Work is kept in strikes without a ram: a
+      // ram's strike counts RAM_STRIKES of them (T-841), so a lone trollkin takes twice the ram's time.
       const doorId = event['doorId'] as EntityId;
       const b = this.buildings.get(doorId);
       const ram = event['ram'] === true;
-      const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, ram, _ctx.registry);
+      const need = b === undefined || b.state !== 'built' ? 0 : breakTicksOf(b, ram, _ctx.registry) * RAM_STRIKES;
       if (b !== undefined && need > 0) {
-        const progress = (this.doorBreakProgress.get(doorId) ?? 0) + 1;
+        const progress = (this.doorBreakProgress.get(doorId) ?? 0) + (ram ? RAM_STRIKES : 1);
         if (progress >= need) {
           this.doorBreakProgress.delete(doorId);
           const tile = b.footprint[0] ?? -1;

@@ -15,6 +15,7 @@ import { chooseGoal, findUnattendedItemWithinRadius, memberThink, pickUpLoot, st
 import { spawnHostileMember } from '@systems/threats/parties';
 import { arriveParty } from '@systems/threats';
 import type { BuildingsReader } from '@systems/buildings/reader';
+import { DOOR_BREAK_TICKS_STONE, RAM_STRIKES } from '@systems/buildings/constants';
 
 type PartyPurpose = 'thief' | 'bandits' | 'ambush' | 'raid' | 'siege' | 'restless' | 'caravan';
 
@@ -641,12 +642,12 @@ describe('F-13 raid loitering and door breaking', () => {
     }, 1000);
     expect(party.state).toBe('loiter');
 
-    // Wait for door to be broken
+    // Wait for door to be broken: a granite door, by a trollkin without a ram (T-841)
     w.until((world) => {
       const buildings = world.readers.of<BuildingsReader>('14');
       const b = buildings.get(doorId);
       return b === undefined || b.state !== 'built';
-    }, 1500);
+    }, DOOR_BREAK_TICKS_STONE * RAM_STRIKES + 300);
 
     // After door breaks, goal becomes reachable, party returns to 'approach'
     w.until((world) => {
