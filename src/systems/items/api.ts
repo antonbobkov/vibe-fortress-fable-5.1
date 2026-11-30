@@ -18,7 +18,7 @@ import type { ItemsApi, SpatialWriter } from '@core/system';
 import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { StockCounts, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
-import { itemValue } from './value';
+import { itemValue, portableValue, weightUnits } from './value';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
 const FEATHER_STUFFING = 'feather';
@@ -914,4 +914,27 @@ export class ItemCore implements ItemsApi {
       });
     return { rows, wealth };
   }
+
+  /**
+   * 13 § Portable value: the fortress's items (as wealth counts them, less the furniture installed
+   * as a building) at their portable value with `cap` marks a unit of weight, food and drink apart.
+   */
+  portableWealth(cap: number): { goods: number; food: number } {
+    let goods = 0;
+    let food = 0;
+    for (const id of this.entities.with(C.Item)) {
+      const it = this.item(id);
+      if (!this.counted(it) || (it.flags & ItemFlag.Installed) !== 0) continue;
+      const row = this.host.facts.row(it.type);
+      const value = portableValue(this.valueOf(it), weightUnits(row.weight) * it.count, cap);
+      if (isFoodCategory(row.category)) food += value;
+      else goods += value;
+    }
+    return { goods, food };
+  }
+}
+
+/** 13 § Portable value: food and drink, the categories under `food` and `drink`. */
+function isFoodCategory(category: string): boolean {
+  return category === 'drink' || category.startsWith('drink/') || category === 'food' || category.startsWith('food/');
 }

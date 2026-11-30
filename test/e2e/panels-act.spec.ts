@@ -491,9 +491,9 @@ test('panels-act', async ({ page }) => {
   await expect.poll(panel).toBe('threats');
   const renown = await page.evaluate(() => {
     const h = (window as unknown as { __deepholm: PanelsActHook }).__deepholm;
-    return h.readers.of<ThreatsReader>('18').renown().toFixed(1);
+    return Math.round(h.readers.of<ThreatsReader>('18').renown());
   });
-  expect(await textOf(page)).toContain(`Renown ${renown}`);
+  expect(await textOf(page)).toContain(`Renown ${renown}:`);
   await page.keyboard.press('Escape');
   await expect.poll(panel).toBeNull();
 

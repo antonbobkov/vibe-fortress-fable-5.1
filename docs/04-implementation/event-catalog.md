@@ -111,7 +111,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MiasmaSpread` | `tiles[]` | 13 | 17 (infection modifier), ui |
 | `StocksChanged` | `types[]` | 13 | 11, 12, ui |
 | `StockpileFull` | `id` | 13 | ui |
-| `WealthChanged` | `wealth` | 13 | 18, 20, 21 |
+| `WealthChanged` | `wealth` | 13 | 20, 21 |
 | `CorpseCreated` | `itemId, creatureId` | 13 | 08, 09, 14, 15 |
 | `BuildingPlaced` | `id, buildingType, tiles[]` | 14 | 03, 12, 13, 19, 20, 22, 24 (milestones), ui |
 | `BuildingCompleted` | `id, buildingType, value` | 14 | 12, 13, 19, 20, 22, 24 (milestones), ui |
@@ -174,11 +174,11 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (attacked → nothing; reputation in 20), ui |
-| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), ui |
+| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
 | `TradeMissed` | `civ, depotId, traderId` | 20 | ui (an alert: the stay ended with a trade request waiting) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
-| `ImmigrantsArrived` | `ids[], count, children, guaranteed` | 21 | 11, 15, 18 (renown), ui |
+| `ImmigrantsArrived` | `ids[], count, children, guaranteed` | 21 | 11, 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper | 17 |

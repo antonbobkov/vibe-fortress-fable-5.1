@@ -67,6 +67,11 @@ export interface ItemsReader {
   stockedTypes(): number[];
   /** Fortress wealth: items plus buildings (13 § Value). */
   wealth(): number;
+  /**
+   * 13 § Portable value: the items wealth counts, less installed furniture, each at its portable
+   * value with `cap` marks a unit of weight; food and drink apart. A scan of every item.
+   */
+  portableWealth(cap: number): { goods: number; food: number };
   /** The item type row. */
   def(typeId: string | number): ItemTypeRow | undefined;
   /** The category path of a type (`food/meat/raw`). */
@@ -149,6 +154,7 @@ export function makeReader(
     },
     stockedTypes: () => core.counts.types(),
     wealth: () => core.wealth + core.buildingWealth,
+    portableWealth: (cap) => core.portableWealth(cap),
     def: (typeId) => facts.types[typeOf(typeId)],
     categoryOf: (typeId) => facts.types[typeOf(typeId)]?.category ?? '',
     room: (id) => core.room(id),

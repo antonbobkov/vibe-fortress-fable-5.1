@@ -54,6 +54,10 @@ An item that does not come from the fortress (a hostile's gear, its corpse, what
 
 Fortress wealth is maintained incrementally: `+value` on `ItemCreated` (fortress faction), `−value` on `ItemDestroyed`, `±` on quality change (none in version 1) and on a set stone (`items.setEnchant`), `+` when a hostile's loot is recovered, `−` when a thief escapes, plus building values from 14 (`BuildingCompleted` adds its material value plus a per-type bonus; `BuildingRemoved` subtracts). `WealthChanged` is emitted at the items cadence when the cached value differs from the last emitted by more than `WEALTH_EVENT_STEP`.
 
+### Portable value
+
+What raiders can carry off: an item's value weighted by its value per unit of carry weight, `portable(item) = value × min(1, value / (cap × weight))`, where `weight` is the item's count times the weight of one unit of its type's weight class (`WEIGHT_UNITS_LIGHT`, `WEIGHT_UNITS_MEDIUM`, `WEIGHT_UNITS_HEAVY`; [items.md](../03-content/items.md) `weight`) and `cap` the marks a unit of weight at which an item counts in full (18's `RENOWN_PORTABLE_CAP`). A gold mug (120 marks, light) counts in full; a granite block (3 marks, medium) counts 3 × 3 / 60 = 0.15; a pine log or a granite table, a few hundredths of its value. It is not rounded. Fortress portable wealth (`items.portableWealth(cap)`) sums it over the items wealth counts, less furniture installed as a building (`Installed`), with food and drink (the categories under `food` and `drink`) apart; it is a scan of every item, taken when read, and not kept.
+
 ### Placement and pickup
 
 - A count above an item type's stack size creates several stacks at the requested place and returns the first id.
@@ -162,7 +166,7 @@ The reader tells how long a perishable item keeps: `items.rotOutlook(id)` is its
 - A stockpile zone has the setting `cellar` (`SetStockpileCellar { zoneId, on }`; a hospital has none, and the command refuses it with `not_found`; `on` that is not a boolean is `bad_setting`). A stockpile is a *working cellar* when the setting is on, every tile is dark (no `lit` flag, and in no comfort light: 14's `buildings.comfortLightAt`: the built hearth's square, a built lamp's 3×3, a burning candle stand's or a lantern's 3×3) and every tile's temperature (05's `temperatureAt`) is from `CELLAR_MIN_C` to `CELLAR_MAX_C`. The judgement is cached on the record: `cellarOk`, or the first reason it fails, in this order: `lit`, `too_warm` with the warmest tile's temperature in `cellarC`, `too_cold` with the coldest's. It is made on each `DayPassed`, and at once when the setting is turned on, so the inspector and the hint know before the next day; turning it off clears the judgement. No rng.
 - On each `DayPassed`, after the judgement, every item in a working cellar that can age gains one cellar day (`Item.cellarDays`), in ascending id order: the items lying on its tiles and the contents of the containers there. What can age: a stack of `drink` in a container of class `barrel` of a `wood` material, and `cheese` (in a container or not). When its cellar days reach `DAYS_PER_YEAR` for a barrel whose material carries the tag `fine_cask` (oak) or for cheese, or twice that for any other wood, it gains one stage (`Item.age`: absent young, 1 aged, 2 vintage), its cellar days return to 0 and the system emits `ItemAged { id, stage }` (no announcement). A drink in a pot, a metal barrel or no barrel never ages, and vintage is the last stage. A cellar that stops working (a warm week, a lamp, a candle stand lit beside it) only pauses: the days stay with the item, and with it when it leaves the cellar.
 - The stage is part of the value (§ Value: wealth is re-accounted on the change of stage). An aged or vintage cheese leaves the rot queue and rots no more. The name says the stage before the material: "a barrel of aged bellwine", "a wheel of vintage cheese" (24). Stacks merge only at the same stage, and a merged stack keeps the fewer cellar days of the two; a split part keeps both.
-- Wealth from a cellar raises renown, and renown sizes raids (18): a fortress that hoards vintage is worth raiding, and a thief takes the most valuable thing it can reach.
+- Wealth from a cellar is food and drink, which renown counts at a tenth (18 § Renown): a cellar of vintage draws little more attention than a larder, but a thief still takes the most valuable thing it can reach.
 
 ### The compost heap
 
@@ -211,6 +215,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.findItem`, `items.findItems`, `items.countAvailable`, `items.count(typeId)`
 - `items.stockpileAt(i)`, `items.stockpileAccepts(stockpileId, itemId)`, `items.freeSlots(stockpileId)`
 - `items.wealth()`, `items.wantsHaulingCount()`
+- `items.portableWealth(cap)` — `{ goods, food }`: the items wealth counts, less furniture installed as a building, each at its portable value with `cap` marks a unit of weight (§ Portable value), food and drink apart; a scan of every item, read once a day by 18's renown
 - `items.haulState(id)` — where an item stands with hauling (T-681): `job` (a haul or dump job holds it), `container` (in the wants set, waiting for a wanted container), `wants` (in the set, its job to come), `no_stockpile` (in `noHome`: no stockpile accepts it), `full` (in `noHome`: the stockpiles that accept it have no room), `none` (it wants no hauling). Presentation only: the wagon's panel and the hover line read it (24 § Building panel)
 - `items.def(typeId)`, `items.categoryOf(typeId)`
 - `items.tileOf(id)` — the tile an item is on, directly or through its container or carrier; −1 when nowhere
@@ -282,6 +287,7 @@ Job producer `items` (`haul_to_stockpile`, `haul_to_dump`, `strip_corpse`); pane
 | `AGED_VALUE_PERCENT` | 150 | An aged item's value, percent of its young value (*unmeasured*) |
 | `VINTAGE_VALUE_PERCENT` | 250 | A vintage item's value, percent of its young value (*unmeasured*) |
 | `COMPOST_DAYS_ROTTEN` / `COMPOST_DAYS_DUNG` | 14 / 7 | Days rotten food or dung lies on a compost heap before it turns to compost (*unmeasured*) |
+| `WEIGHT_UNITS_LIGHT` / `WEIGHT_UNITS_MEDIUM` / `WEIGHT_UNITS_HEAVY` | 1 / 3 / 10 | The carry weight of one unit of a type of each weight class, for portable value (§ Portable value); set with 18's `RENOWN_PORTABLE_CAP`, which is measured |
 
 Rot days per type, stack sizes and value multipliers are content.
 

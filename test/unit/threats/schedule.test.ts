@@ -14,6 +14,7 @@ import type { InitContext, TickContext } from '@core/system';
 import type { World } from '@core/world';
 import type { LocalMapSpec } from '@systems/embark/spec';
 import { ThreatsSystem } from '@systems/threats';
+import { RENOWN_FOOD_PERCENT, RENOWN_GOODS_DIVISOR, RENOWN_POP_WEIGHT, RENOWN_TRADE_DIVISOR } from '@systems/threats/constants';
 import {
   calculateGearTier,
   assignHostileSkills,
@@ -24,8 +25,9 @@ import {
 } from '@systems/threats/parties';
 import {
   calculatePartySize,
-  calculateRenown,
   earliestTickFromRow,
+  renownSample,
+  renownTotal,
   initScheduleAtEmbark,
   type ThreatScheduleEntry,
 } from '@systems/threats/schedule';
@@ -34,13 +36,13 @@ describe('Threats schedule and renown (T-M6-08)', () => {
   const registry = contentRegistry();
 
   describe('size formula caps', () => {
-    it('computes renown from wealth and population per the formula', () => {
-      // renown = wealth / 2000 + population * 0.2
-      expect(calculateRenown(0, 0)).toBe(0);
-      expect(calculateRenown(6000, 13)).toBeCloseTo(5.6, 2);
-      expect(calculateRenown(18000, 28)).toBeCloseTo(14.6, 2);
-      expect(calculateRenown(40000, 45)).toBeCloseTo(29.0, 2);
-      expect(calculateRenown(120000, 70)).toBeCloseTo(74.0, 2);
+    it('computes a day\'s renown from portable goods, food, trade and dwarves per the formula', () => {
+      const day = renownSample({ goods: 30 * RENOWN_GOODS_DIVISOR, food: 100 * RENOWN_GOODS_DIVISOR }, 6 * RENOWN_TRADE_DIVISOR, 60);
+      expect(day.goods).toBeCloseTo(30 + RENOWN_FOOD_PERCENT, 6);
+      expect(day.trade).toBeCloseTo(6, 6);
+      expect(day.people).toBeCloseTo(60 * RENOWN_POP_WEIGHT, 6);
+      expect(renownTotal(day, 10)).toBeCloseTo(30 + RENOWN_FOOD_PERCENT + 6 + 60 * RENOWN_POP_WEIGHT + 10, 6);
+      expect(renownTotal(null, 10)).toBe(10);
     });
 
     it('scales size with renown and respects base and max caps', () => {

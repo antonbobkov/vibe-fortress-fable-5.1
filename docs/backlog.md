@@ -21,7 +21,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-832 | [Deep powder P4: the tomb, the drowned vault and the Hollow vault](work/T-832-vault-kinds.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-831 | open |
 | T-834 | [Deep powder P6: the blast trap](work/T-834-blast-trap.md) | [Deep Powder](../reports/designs/2026-11-28-deep-powder-and-vaults.html) | T-830 | open |
 | T-835 | [The three-year script's fortress is wiped by its first peril-3 siege](work/T-835-siege-wipes-the-script.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | in progress (t835-script-army) |
-| T-836 | [Renown from portable wealth, dwarves and trade](work/T-836-renown-swings-with-meals.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | open |
 | T-837 | [Show packed charges and their fuse on the map](work/T-837-charge-on-map.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
 | T-838 | [The minerals exporter never tags coal `fuel`](work/T-838-coal-fuel-tag.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
 | T-840 | [A fire hit sets off the powder its target carries](work/T-840-fire-hit-sets-off-carried-powder.md) | [T-830](archive/tasks/T-830-powder-hazards-second-uses.md) | — | open |

@@ -7,7 +7,10 @@
 import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
-import { PERIL_MAX, RENOWN_PERIL_STEP, RENOWN_POP_WEIGHT, RENOWN_WEALTH_DIVISOR } from './constants';
+import {
+  PERIL_MAX, RENOWN_FOOD_PERCENT, RENOWN_GOODS_DIVISOR, RENOWN_PERIL_STEP, RENOWN_POP_WEIGHT, RENOWN_SMOOTH_DAYS,
+  RENOWN_TRADE_DIVISOR,
+} from './constants';
 
 export interface ThreatScheduleRow {
   kind: string;
@@ -36,12 +39,43 @@ export interface ThreatScheduleEntry {
   pendingSpawnTick: number;
 }
 
+/** 18 § Renown: the three parts of renown (deeds are kept apart, unsmoothed). */
+export interface RenownParts {
+  goods: number;
+  trade: number;
+  people: number;
+}
+
 /**
- * Calculates fortress renown score:
- * `renown = wealth / RENOWN_WEALTH_DIVISOR + population × RENOWN_POP_WEIGHT`
+ * 18 § Renown: one day's parts. `portable` is the fortress's portable wealth (13 § Portable value,
+ * at `RENOWN_PORTABLE_CAP`), food and drink apart; `traded` the marks traded with caravans in the
+ * last `RENOWN_TRADE_DAYS`; `population` the dwarves.
  */
-export function calculateRenown(wealth: number, population: number): number {
-  return wealth / RENOWN_WEALTH_DIVISOR + population * RENOWN_POP_WEIGHT;
+export function renownSample(portable: { goods: number; food: number }, traded: number, population: number): RenownParts {
+  return {
+    goods: (portable.goods + (portable.food * RENOWN_FOOD_PERCENT) / 100) / RENOWN_GOODS_DIVISOR,
+    trade: traded / RENOWN_TRADE_DIVISOR,
+    people: population * RENOWN_POP_WEIGHT,
+  };
+}
+
+/**
+ * 18 § Renown: the exponential mean of the daily parts over a span of `RENOWN_SMOOTH_DAYS`
+ * (weight `2 / (span + 1)` on the new day); the first day's parts start it.
+ */
+export function smoothRenown(prev: RenownParts | null, day: RenownParts): RenownParts {
+  if (prev === null) return { ...day };
+  const a = 2 / (RENOWN_SMOOTH_DAYS + 1);
+  return {
+    goods: prev.goods + (day.goods - prev.goods) * a,
+    trade: prev.trade + (day.trade - prev.trade) * a,
+    people: prev.people + (day.people - prev.people) * a,
+  };
+}
+
+/** 18 § Renown: the smoothed parts plus renown earned by deeds. */
+export function renownTotal(parts: RenownParts | null, earned: number): number {
+  return (parts === null ? 0 : parts.goods + parts.trade + parts.people) + earned;
 }
 
 /**

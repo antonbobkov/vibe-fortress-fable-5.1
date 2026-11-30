@@ -38,7 +38,18 @@ function shortSchedule(strings: Strings, value: SchedulePreview | null | undefin
 }
 
 /**
- * The line under the peril (18 § Schedule peril): what renown has made of the schedule, and the
+ * The renown line (18 § Renown): renown and what it is made of, in whole points, "Renown 48: goods 30,
+ * trade 6, people 12"; deeds are named once there are any.
+ */
+export function renownText(strings: Strings, threats: ThreatsReader | null): string {
+  const renown = Math.round(threats?.renown() ?? 0);
+  const p = threats?.renownParts() ?? { goods: 0, trade: 0, people: 0, deeds: 0 };
+  const parts = { renown, goods: Math.round(p.goods), trade: Math.round(p.trade), people: Math.round(p.people), deeds: Math.round(p.deeds) };
+  return strings.get(p.deeds > 0 ? 'ui.threats.renown_deeds' : 'ui.threats.renown', parts);
+}
+
+/**
+ * The line under the renown (18 § Schedule peril): what renown has made of the schedule, and the
  * renown at which it next reads a higher peril; the plain line where renown cannot move it.
  */
 export function attentionText(strings: Strings, peril: number, threats: ThreatsReader | null): string {
@@ -147,8 +158,9 @@ export function drawThreatsPanel(
   const terrain = ctx.readers.has('03') ? ctx.readers.of<TerrainReader>('03') : null;
 
   const peril = terrain?.spec()?.peril ?? 0;
-  const renown = threats ? threats.renown() : 0;
-  label(s, col, row, ctx.strings.get('ui.threats.peril', { peril, renown: renown.toFixed(1) }), { fg: t.value, width });
+  label(s, col, row, ctx.strings.get('ui.threats.peril', { peril }), { fg: t.value, width });
+  row += 1;
+  row += wrapLabel(s, col, row, renownText(ctx.strings, threats), { fg: t.value, width }) - 1;
   row += 1;
   row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats), { fg: t.dim, width }) - 1;
   row += 1;

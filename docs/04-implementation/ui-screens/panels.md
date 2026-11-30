@@ -581,7 +581,9 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 
 ```
 │ Threats                        [x]  │
-│ Peril 2 · Renown 14.6               │
+│ Peril 2                             │
+│ Renown 48: goods 30, trade 6,       │
+│ people 12                           │
 │ Active: none                        │
 │ Coming: a horde of Gloam from the   │
 │   north, tomorrow.                  │
@@ -610,7 +612,7 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 │ 3 hollow crawlers at the vein       │
 ```
 
-Under the peril line, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always.
+Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always.
 
 The Sealed vaults section shows once a vault's wardstone has been seen (03 § Sealed vaults): a row a vault found, in the order generation laid them, at the tile first seen, "(31,40,z12): its carving unread" (dim) until an engraver of skill 3 has read its carving or it is opened, then its kind, "a treasure vault, sealed" or "… opened"; a click on a row centres the view on its tile. While a vault's kind is unknown a dim line wraps under the rows: "An engraver of skill 3 beside the wardstone reads what a vault holds. Only a deepsilver pick or a blast opens one."
 
