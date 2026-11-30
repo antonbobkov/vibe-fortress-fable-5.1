@@ -20,7 +20,9 @@ import type { Rect } from '@render/cellbuffer';
 import { acceleratorLabel } from '../keymap';
 import { UNDO_BATCHES_MAX } from '../constants';
 import { BLAST_CAP_KEGS } from '@systems/terrain/constants';
-import { cubeSize } from '@systems/terrain/blast';
+import { BLAST_DIRECTIONS, cubeSize } from '@systems/terrain/blast';
+import { BURST_RUNE_LENGTH, OIL_KEGS } from '@systems/terrain/constants';
+import type { BlastDirection } from '@core/system';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { keyCells, label } from '../widgets';
@@ -426,13 +428,21 @@ export interface DesignateContext {
   precondition(i: TileIndex, kind: Designation): boolean;
 }
 
+/** 03 § Blasting: what a charge is packed from, in the order the tool cycles through them. */
+export type BlastChargeKind = 'keg' | 'oil' | 'rune';
+export const BLAST_CHARGE_KINDS: readonly BlastChargeKind[] = ['keg', 'oil', 'rune'];
+
 export class DesignateTool {
   /** The chosen row's id, or `null` when the panel is open with no tool. */
   kind: string | null = null;
   priority = PRIORITY_DEFAULT;
   traffic: TrafficMode = 'restricted';
-  /** 03 § Blasting: the kegs of the next charge, 1 to `BLAST_CAP_KEGS`. */
+  /** 03 § Blasting: the kegs (or casks of oil) of the next charge, 1 to `BLAST_CAP_KEGS` (casks: to `BLAST_CAP_KEGS / OIL_KEGS`). */
   kegs = 1;
+  /** 03 § Blasting: what the next charge is packed from: powder kegs, blasting oil or a burst rune. */
+  charge: BlastChargeKind = 'keg';
+  /** 03 § Blasting, the burst rune: the direction the next rune's line runs. */
+  facing: BlastDirection = 'n';
   /** `Delete`: the rectangle clears designations instead. */
   clearing = false;
   /** The first corner of a rectangle in progress (drag or `Enter`). */
@@ -463,7 +473,7 @@ export class DesignateTool {
       const order: TrafficMode[] = ['restricted', 'forbidden', 'normal'];
       this.traffic = order[(order.indexOf(this.traffic) + 1) % order.length] as TrafficMode;
     }
-    if (kind.designation === Designation.Blast && this.kind === kind.id) this.setKegs(this.kegs % BLAST_CAP_KEGS + 1);
+    if (kind.designation === Designation.Blast && this.kind === kind.id) this.setKegs(this.kegs % this.mostKegs() + 1);
     this.kind = kind.id;
     this.clearing = false;
     this.anchor = null;
@@ -471,9 +481,32 @@ export class DesignateTool {
     return true;
   }
 
-  /** 03 § Blasting: the kegs of the next charge, within 1 and `BLAST_CAP_KEGS`. */
+  /** 03 § Blasting: the kegs of the next charge, within 1 and `BLAST_CAP_KEGS` (casks of oil, `BLAST_CAP_KEGS / OIL_KEGS`; a rune, 1). */
   setKegs(n: number): void {
-    this.kegs = Math.max(1, Math.min(BLAST_CAP_KEGS, n));
+    this.kegs = Math.max(1, Math.min(this.mostKegs(), n));
+  }
+
+  /** The most kegs (casks) a charge of the tool's kind holds. */
+  mostKegs(): number {
+    return this.charge === 'oil' ? Math.floor(BLAST_CAP_KEGS / OIL_KEGS) : this.charge === 'rune' ? 1 : BLAST_CAP_KEGS;
+  }
+
+  /** 03 § Blasting: the next (`step` 1) or previous (-1) kind of charge: powder kegs, blasting oil, a burst rune. */
+  cycleCharge(step: number): void {
+    const k = BLAST_CHARGE_KINDS.indexOf(this.charge);
+    this.charge = BLAST_CHARGE_KINDS[(k + step + BLAST_CHARGE_KINDS.length) % BLAST_CHARGE_KINDS.length] as BlastChargeKind;
+    this.setKegs(this.kegs);
+  }
+
+  /** 03 § Blasting, the burst rune: turn the direction of its line, a quarter each step. */
+  turn(step: number): void {
+    const k = BLAST_DIRECTIONS.indexOf(this.facing);
+    this.facing = BLAST_DIRECTIONS[(k + step + BLAST_DIRECTIONS.length) % BLAST_DIRECTIONS.length] as BlastDirection;
+  }
+
+  /** The strength in kegs of the tool's next charge (a cask counts `OIL_KEGS`, a rune 0). */
+  strength(): number {
+    return this.charge === 'oil' ? this.kegs * OIL_KEGS : this.charge === 'rune' ? 0 : this.kegs;
   }
 
   setPriority(p: number): void {
@@ -547,7 +580,8 @@ export class DesignateTool {
         skips.add(skipReason(map, at, designation));
         return { ...none, skipped: skips.list() };
       }
-      return { commands: [{ type: 'Designate', tiles: [at], kind: kind.id, priority: this.priority, kegs: this.kegs }], designated: 1, skipped: [], already: 0,
+      const charge = this.charge === 'keg' ? { kegs: this.kegs } : this.charge === 'oil' ? { charge: 'oil', kegs: this.kegs } : { charge: 'rune', direction: this.facing };
+      return { commands: [{ type: 'Designate', tiles: [at], kind: kind.id, priority: this.priority, ...charge }], designated: 1, skipped: [], already: 0,
         reprioritized: this.reprioritizedIn(map, [at]) };
     }
     const tiles: TileIndex[] = [];
@@ -643,14 +677,31 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
     if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority + 1));
   }
   row += 1;
-  // 03 § Blasting: the blast tool's kegs, `[-] n [+]`, and the cube they clear.
+  // 03 § Blasting: the blast tool's charge, `[<] powder kegs [>]`; its kegs or casks, `[-] n [+]`, and the
+  // cube they clear; or a burst rune's facing, `[<] north [>]`, and its line.
   if (tool.kind === 'blast') {
-    const size = cubeSize(tool.kegs);
-    const kegText = strings.get('ui.tool.designate.kegs', { n: tool.kegs, w: size.width, h: size.height });
-    label(s, rect.col + 1, row, kegText, { width: rect.cols - 2 });
-    for (const cell of keyCells(s, kegText)) {
-      if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs - 1));
-      if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs + 1));
+    const chargeText = strings.get('ui.tool.designate.charge', { name: strings.get(`ui.tool.designate.charge.${tool.charge}`) });
+    label(s, rect.col + 1, row, chargeText, { width: rect.cols - 2 });
+    for (const cell of keyCells(s, chargeText)) {
+      if (cell.key === '<') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.cycleCharge(-1));
+      if (cell.key === '>') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.cycleCharge(1));
+    }
+    row += 1;
+    if (tool.charge === 'rune') {
+      const facingText = strings.get('ui.tool.designate.facing', { dir: strings.get(`ui.tool.designate.facing.${tool.facing}`), n: BURST_RUNE_LENGTH });
+      label(s, rect.col + 1, row, facingText, { width: rect.cols - 2 });
+      for (const cell of keyCells(s, facingText)) {
+        if (cell.key === '<') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.turn(-1));
+        if (cell.key === '>') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.turn(1));
+      }
+    } else {
+      const size = cubeSize(tool.strength());
+      const kegText = strings.get(tool.charge === 'oil' ? 'ui.tool.designate.casks' : 'ui.tool.designate.kegs', { n: tool.kegs, w: size.width, h: size.height });
+      label(s, rect.col + 1, row, kegText, { width: rect.cols - 2 });
+      for (const cell of keyCells(s, kegText)) {
+        if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs - 1));
+        if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setKegs(tool.kegs + 1));
+      }
     }
     row += 1;
   }

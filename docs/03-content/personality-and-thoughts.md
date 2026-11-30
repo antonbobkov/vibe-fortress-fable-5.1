@@ -199,7 +199,7 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `eased` | "The draught quieted me." | +8 | 72 | linear | 1 | none | `DraughtDrunk` of a calming draught; half, +4, for one within 7 days of the last |
 | `dosed_again` | "Another draught. I am tired of draughts." | −4 | 72 | halflife | 1 | none | `DraughtDrunk` of a calming draught within 7 days of the last |
 | `saw_the_star` | "Stood where the star fell." | +3 | 168 | linear | 1 | pride | `CraterEntered` the dwarf |
-| `lit_the_fuse` | "Lit the fuse and walked away. Did not look back." | +3 | 48 | linear | 1 | pride | `Blasted` of a packed charge, its miner |
+| `lit_the_fuse` | "Lit the fuse and walked away. Did not look back." | +3 | 48 | linear | 1 | pride | `Blasted` of a packed charge or a burst rune, its miner |
 | `stood_in_the_ribs` | "Stood inside the ribs of something enormous." | +2 | 72 | linear | 1 | pride | `RibsEntered` the dwarf |
 
 ## Announcement flags

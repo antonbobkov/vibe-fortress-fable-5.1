@@ -188,6 +188,18 @@
     ]
   },
   {
+    "id": "blasting_oil",
+    "name": "blasting oil",
+    "class": "soil",
+    "value": 10,
+    "density": 120,
+    "hardness": 100,
+    "color": "honey_amber",
+    "meltsAtC": 1300,
+    "burnable": false,
+    "burnTicks": 0
+  },
+  {
     "id": "blasting_powder",
     "name": "blasting powder",
     "class": "soil",

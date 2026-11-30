@@ -1,5 +1,5 @@
 /** Caravan cargo from the authored `caravanGoods` table. */
-import { CARAVAN_BUNDLE_UNITS, CARAVAN_GOOD_VALUE_MIN, CARAVAN_VALUE_BASE, CARAVAN_VALUE_PER_RENOWN, CARAVAN_VALUE_PER_REP, DEEPSILVER_SALE_REP, NEVER_SOLD_ITEMS, NEVER_SOLD_MATERIALS, REQUEST_SHARE } from './constants';
+import { BLASTING_OIL_ITEM, OIL_CARAVAN_PERMILLE, OIL_FROM_YEAR, OIL_WAGON_LOST_PERMILLE, CARAVAN_BUNDLE_UNITS, CARAVAN_GOOD_VALUE_MIN, CARAVAN_VALUE_BASE, CARAVAN_VALUE_PER_RENOWN, CARAVAN_VALUE_PER_REP, DEEPSILVER_SALE_REP, NEVER_SOLD_ITEMS, NEVER_SOLD_MATERIALS, REQUEST_SHARE } from './constants';
 import type { TradeRequest } from './state';
 import type { Civ } from '@core/types';
 import type { Registry } from '@core/registry';
@@ -244,4 +244,30 @@ export function generateGoods(registry: Registry, civ: Civ, renown: number, repu
     if (good) result.push({ ...good, extra: true });
   }
   return result;
+}
+
+/**
+ * 20 § Blasting oil: whether this caravan brings a cask (`carried`), lost it with its wagon on the road
+ * (`lost`) or has none. From `OIL_FROM_YEAR` it draws on `oilRng`, its own stream (`OIL_STREAM`), so the
+ * goods of `generateGoods` and every other stream are drawn as they were; before it, it asks for no
+ * stream and draws nothing.
+ */
+export function rollBlastingOil(year: number, oilRng: () => RngStream): 'none' | 'carried' | 'lost' {
+  if (year < OIL_FROM_YEAR) return 'none';
+  const rng = oilRng();
+  if (!rng.chance(OIL_CARAVAN_PERMILLE)) return 'none';
+  return rng.chance(OIL_WAGON_LOST_PERMILLE) ? 'lost' : 'carried';
+}
+
+/** 20 § Blasting oil: the cask, one `blasting_oil` of its material, an extra good on top of the budget (no pack animal). */
+export function blastingOilGood(registry: Registry): PlannedGood | null {
+  const types = registry.table<ItemRow>('items');
+  const materials = registry.table<MaterialRow>('materials');
+  if (!types.has(BLASTING_OIL_ITEM) || !materials.has(BLASTING_OIL_ITEM)) return null;
+  const row = types.byId(BLASTING_OIL_ITEM) as ItemRow;
+  const mat = materials.byId(BLASTING_OIL_ITEM) as MaterialRow;
+  return {
+    type: types.index(BLASTING_OIL_ITEM), material: materials.index(BLASTING_OIL_ITEM), count: 1,
+    value: itemValue(mat.value, row.mult, 1, row.quality, 1), extra: true,
+  };
 }

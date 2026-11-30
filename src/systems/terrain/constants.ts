@@ -241,3 +241,11 @@ export const VAULT_GOLD_MAX = 8;
 export const VAULT_GOODS_QUALITY = 2;
 /** `03` § Sealed vaults, the carving: the engraving skill a dwarf needs to read it. */
 export const VAULT_CARVING_SKILL = 3;
+/** `03` § Blasting, the burst rune: its line, this many tiles from the face on its level. */
+export const BURST_RUNE_LENGTH = 5;
+/** `03` § Blasting, the burst rune: a miner's setting of a rune in the face at skill 0, a quarter of a day (*unmeasured*). */
+export const BURST_RUNE_SET_TICKS = 300;
+/** `03` § Blasting, the burst rune: the materials its line clears and stops in, one tile in (wardstone, when the map has it). */
+export const RUNE_STOP_MATERIALS: readonly string[] = ['wardstone'];
+/** `03` § Blasting, blasting oil: the kegs one cask counts, in a charge, a chain and a jolt. */
+export const OIL_KEGS = 2;

@@ -43,6 +43,8 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     ctx.register.announcement('WorkshopBlocked', { severity: 'alert', stringKey: 'announce.workshop_blocked', oneOf: { field: 'reason', values: ['no_magma'] } });
     ctx.register.announcement('WorkshopBlocked', { severity: 'alert', stringKey: 'announce.workshop_no_container', oneOf: { field: 'reason', values: ['no_empty_container'] } });
     ctx.register.announcement('WorkOrderSkipped', { severity: 'note', stringKey: 'announce.order_skipped' });
+    // 25 § The burst rune: a runesmith under skill 3 spoiled the stone.
+    ctx.register.announcement('RecipeSpoiled', { severity: 'note', stringKey: 'announce.recipe_spoiled' });
   }
 
   override tick(_ctx: TickContext): void {

@@ -970,7 +970,7 @@
     "group": "pride",
     "trigger": {
       "event": "Blasted",
-      "target": "of a packed charge, its miner"
+      "target": "of a packed charge or a burst rune, its miner"
     },
     "announce": false
   },

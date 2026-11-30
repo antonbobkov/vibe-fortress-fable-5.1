@@ -30,7 +30,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `FuseLit` | `tile, dwarfId` | 03 (no dwarf left in a packed charge's zone) | ui |
 | `ChargeMisfired` | `tile, dwarfId, slab` | 03 (a charge went off while it was packed) | ui |
 | `ChargeDrowned` | `tile, dwarfId, kegs` | 03 (water reached a packed charge's face; it will not go off) | ui |
-| `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
+| `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat, a burst rune's line, blasting oil whose carrier was jolted) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
 | `VaultFound` | `vault, tile` | 03 (the first wardstone tile of a sealed vault discovered, once per vault) | ui |
 | `VaultCarvingRead` | `vault, kind, dwarfId, tile` | 03 (a dwarf of engraving skill `VAULT_CARVING_SKILL` or more beside a found vault's wardstone, once per vault) | ui |
 | `VaultOpened` | `vault, kind, tile` | 03 (the first chamber tile of a found vault discovered: what it holds is laid) | 18 (a treasure vault's renown), ui |
@@ -98,9 +98,10 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `WorkOrderCompleted` | `workshopId, recipeId` | 12 | ui (none) |
 | `StoneSet` | `itemId, enchantId, tier, smithId` | 12 | 24 (legend), ui (a masterwork setting: 25's announcement) |
 | `SmokyFuelBurned` | `workshopId, tile` | 12, 10 | 05 (smoke), 15 (`smoky_hall`) |
-| `DeepsilverWorked` | `amount, tile` | 12 (a `rune_work` building consumed a metal with `runePressure`) | 18 |
+| `DeepsilverWorked` | `amount, tile` | 12 (a `rune_work` building consumed a metal with `runePressure`), 03 (a burst rune spent, as one bar) | 18 |
 | `WorkshopBlocked` / `WorkshopIdle` | `workshopId, reason[, container, input]` / `workshopId` | 12 | ui |
 | `WorkOrderSkipped` | `workshopId, recipeId, input` | 12 (an order skipped as out of reach, once until an order of its kind starts) | ui |
+| `RecipeSpoiled` | `workshopId, dwarfId, recipeId` | 12 (a worker under a recipe's `spoilsUnder` skill spoiled the work: a burst rune's stone; inputs spent, nothing made) | ui |
 | `ItemCreated` | `id, itemType, material, count` | 13 | 11, 12, 16, 17 |
 | `ItemDestroyed` | `id, itemType, reason, crafterId` | 13 | 11, 12, 15 |
 | `ItemMerged` | `id, into, count` | 13 (`items.merge`: stack `id` joined stack `into` and is gone, with no `ItemDestroyed`) | 11, ui |
@@ -110,7 +111,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MiasmaSpread` | `tiles[]` | 13 | 17 (infection modifier), ui |
 | `StocksChanged` | `types[]` | 13 | 11, 12, ui |
 | `StockpileFull` | `id` | 13 | ui |
-| `WealthChanged` | `wealth` | 13 | 18, 20, 21 |
+| `WealthChanged` | `wealth` | 13 | 20, 21 |
 | `CorpseCreated` | `itemId, creatureId` | 13 | 08, 09, 14, 15 |
 | `BuildingPlaced` | `id, buildingType, tiles[]` | 14 | 03, 12, 13, 19, 20, 22, 24 (milestones), ui |
 | `BuildingCompleted` | `id, buildingType, value` | 14 | 12, 13, 19, 20, 22, 24 (milestones), ui |
@@ -170,13 +171,14 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `MechanismTriggered` | `sourceId, on` | 19 | 14 |
 | `CaravanArrived` | `civ[, …]` | 20 | 15, ui |
 | `CaravanWaiting` | `civ, partyId, edge, reason[, depotId, tile, depotSide]` | 20 | ui |
+| `CaravanOilLost` | `civ, partyId` | 20 (the caravan arrived a wagon short: its cask of blasting oil went off on the road) | ui |
 | `CaravanAtDepot` | `civ, partyId, depotId` | 20 | ui |
 | `CaravanDeparted` / `CaravanLost` / `CaravanAttacked` | `civ[, …]` | 20 | 18 (attacked → nothing; reputation in 20), ui |
-| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), ui |
+| `TradeCompleted` / `TradeRefused` / `GiftGiven` | `civ, givenValue, receivedValue` / `shortfall` / `civ, value` | 20 | 10 (xp), 18 (renown), ui |
 | `TradeMissed` | `civ, depotId, traderId` | 20 | ui (an alert: the stay ended with a trade request waiting) |
 | `DepotGoodsReturned` | `depotId, count` | 20 | ui (a note: a caravan's departure took the goods left at a depot back to stock) |
 | `ReputationChanged` | `civ, delta, reason` | 20 | 21 (Mountainhome), ui |
-| `ImmigrantsArrived` | `ids[], count, children, guaranteed` | 21 | 11, 15, 18 (renown), ui |
+| `ImmigrantsArrived` | `ids[], count, children, guaranteed` | 21 | 11, 15, ui |
 | `ImmigrationSkipped` | `reason[, wealth, need]` | 21 | ui (`wealth` and `need`, the fortress's wealth and the bar, with reason `wealth`) |
 | `EntitiesMoved` | `moves: [id, from, to][]` | core movement helper | 03, 04, 18, 19 |
 | `Fell` | `id, levels, landedOn` | core movement helper | 17 |

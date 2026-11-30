@@ -6,8 +6,20 @@
 export const THREATS_CADENCE = 50;
 export const THREATS_PHASE = 31;
 
-export const RENOWN_WEALTH_DIVISOR = 2000;
+/** 18 § Renown: marks a unit of carry weight at which an item counts in full toward renown (13 § Portable value). */
+export const RENOWN_PORTABLE_CAP = 20;
+/** 18 § Renown: marks of portable wealth per renown point. */
+export const RENOWN_GOODS_DIVISOR = 700;
+/** 18 § Renown: food's and drink's share of their portable value, percent. */
+export const RENOWN_FOOD_PERCENT = 10;
+/** 18 § Renown: renown per dwarf. */
 export const RENOWN_POP_WEIGHT = 0.2;
+/** 18 § Renown: marks traded with caravans per renown point. */
+export const RENOWN_TRADE_DIVISOR = 400;
+/** 18 § Renown: days a trade is talked of. */
+export const RENOWN_TRADE_DAYS = 112;
+/** 18 § Renown: the span in days of the exponential mean that smooths renown's daily sum. */
+export const RENOWN_SMOOTH_DAYS = 28;
 /** 18 § Schedule peril: each multiple of this renown reads the schedule one peril higher (unmeasured). */
 export const RENOWN_PERIL_STEP = 60;
 /** 18 § Renown: what opening a treasure vault adds to renown, for good (03 § Sealed vaults). */

@@ -9,8 +9,8 @@ import type { BuildingsReader } from '@systems/buildings';
 import { categoryUnder, type ItemsReader } from '@systems/items';
 import { fireTiles, nearFire } from '@systems/terrain/powder';
 
-/** The powder a stockpile can take: the categories of `items.md` § Powder that go off (not wet powder). */
-const POWDER_NODES: readonly string[] = ['powder/blasting', 'powder/keg'];
+/** The powder a stockpile can take: the categories of `items.md` § Powder that go off in fire (not wet powder, not a burst rune). */
+const POWDER_NODES: readonly string[] = ['powder/blasting', 'powder/keg', 'powder/oil'];
 
 /** Whether a filter's selected nodes take blasting powder or kegs. */
 export function takesPowder(categories: readonly string[]): boolean {

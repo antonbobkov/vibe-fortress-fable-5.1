@@ -1,4 +1,4 @@
-# T-NEW — A squad behind a gate meets the breach one at a time
+# T-845 — A squad behind a gate meets the breach one at a time
 
 **Source:** T-842 ([report](../../reports/audits/2026-11-29-t842-army-against-the-raid.md), § Why the army lost the siege, 2) · **Size:** M (a design call, then a rule and its arena) · **Needs:** — · **Status:** open
 

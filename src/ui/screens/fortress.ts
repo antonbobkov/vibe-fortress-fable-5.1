@@ -27,7 +27,7 @@ import { HintEngine, type HintRow } from '../hints';
 import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, type KeyContext, type Keymap } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
-import { BLAST_KNOCK_RADIUS } from '@systems/terrain/constants';
+import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
@@ -880,30 +880,37 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * 03 § Blasting: the blast tool shows the cube its kegs clear (▒ on the ghost's red) and the ring
-   * of its fuse zone (∙) on the current level, under the pointer before the click.
+   * 03 § Blasting: the blast tool shows the cube its kegs clear (▒ on the ghost's red), or a burst
+   * rune's line, and the ring of its fuse zone (∙) on the current level, under the pointer before the click.
    */
   private drawBlastPreview(surface: Surface, map: Rect): void {
     if (this.tool.kind !== 'blast' || this.tool.anchor !== null) return;
     const p = this.aimPoint();
     if (p === null) return;
     const m = this.host.readers.map;
-    const { width, height } = cubeSize(this.tool.kegs);
-    if (this.ui.z < p.z - BLAST_KNOCK_RADIUS || this.ui.z > p.z + height - 1 + BLAST_KNOCK_RADIUS) return;
-    const inCube = this.ui.z >= p.z && this.ui.z <= p.z + height - 1;
-    const half = (width - 1) >> 1;
-    const reach = half + BLAST_KNOCK_RADIUS;
+    let box: { x0: number; x1: number; y0: number; y1: number; height: number };
+    if (this.tool.charge === 'rune') {
+      const step = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[this.tool.facing];
+      const far = BURST_RUNE_LENGTH - 1;
+      const ex = p.x + (step[0] ?? 0) * far;
+      const ey = p.y + (step[1] ?? 0) * far;
+      box = { x0: Math.min(p.x, ex), x1: Math.max(p.x, ex), y0: Math.min(p.y, ey), y1: Math.max(p.y, ey), height: 1 };
+    } else {
+      const { width, height } = cubeSize(this.tool.strength());
+      const half = (width - 1) >> 1;
+      box = { x0: p.x - half, x1: p.x + half, y0: p.y - half, y1: p.y + half, height };
+    }
+    if (this.ui.z < p.z - BLAST_KNOCK_RADIUS || this.ui.z > p.z + box.height - 1 + BLAST_KNOCK_RADIUS) return;
+    const inCube = this.ui.z >= p.z && this.ui.z <= p.z + box.height - 1;
     const t = surface.theme;
-    for (let dy = -reach; dy <= reach; dy += 1) {
-      for (let dx = -reach; dx <= reach; dx += 1) {
-        const x = p.x + dx;
-        const y = p.y + dy;
+    for (let y = box.y0 - BLAST_KNOCK_RADIUS; y <= box.y1 + BLAST_KNOCK_RADIUS; y += 1) {
+      for (let x = box.x0 - BLAST_KNOCK_RADIUS; x <= box.x1 + BLAST_KNOCK_RADIUS; x += 1) {
         if (!m.inBounds(x, y, this.ui.z)) continue;
         const col = x - this.ui.camX;
         const r = y - this.ui.camY;
         if (col < 0 || r < 0 || col >= map.cols || r >= map.rows) continue;
         if (surface.isMapCursor(map.col + col, map.row + r)) continue;
-        const cube = inCube && Math.abs(dx) <= half && Math.abs(dy) <= half;
+        const cube = inCube && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
         surface.put(map.col + col, map.row + r, surface.glyphs.index(cube ? '▒' : '∙'), cube ? t.black : t.ghostBad, cube ? t.ghostBad : t.black);
       }
     }

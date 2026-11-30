@@ -62,15 +62,25 @@ export interface TerrainApi {
   blast?(spec: BlastRequest, ctx: TickContext): unknown;
 }
 
+/** `03` § Blasting, the burst rune: the direction its line runs, on its level. */
+export type BlastDirection = 'n' | 'e' | 's' | 'w';
+
 /** `03` § Blasting: what a blast is asked for; 03's `BlastSpec` is this shape. */
 export interface BlastRequest {
   readonly centre: TileIndex;
-  /** `cube` sized by the strength; a misfire's `slab` or `face` (with its face tile). */
-  readonly shape: { readonly kind: 'cube' } | { readonly kind: 'slab' } | { readonly kind: 'face'; readonly face: TileIndex };
-  /** Kegs: one keg a cube, two or three a great charge, four the cap. */
+  /**
+   * `cube` sized by the strength; a misfire's `slab` or `face` (with its face tile); a burst rune's
+   * `line`, `length` tiles from the centre in a direction on its level (`03` § Blasting, the burst rune).
+   */
+  readonly shape: { readonly kind: 'cube' } | { readonly kind: 'slab' } | { readonly kind: 'face'; readonly face: TileIndex }
+    | { readonly kind: 'line'; readonly dir: BlastDirection; readonly length: number };
+  /** Kegs: one keg a cube, two or three a great charge, four the cap; a cask of blasting oil counts two; a rune's line 0. */
   readonly strength: number;
-  /** `fire`: stored or carried powder, or a charge, set off by fire or heat (`03` § Blasting, the hazards). */
-  readonly cause: 'charge' | 'misfire' | 'hostile' | 'fire';
+  /**
+   * `fire`: stored or carried powder, or a charge, set off by fire or heat (`03` § Blasting, the hazards);
+   * `rune`: a burst rune's line; `jolt`: blasting oil whose carrier was hit, fell or was knocked down.
+   */
+  readonly cause: 'charge' | 'misfire' | 'hostile' | 'fire' | 'rune' | 'jolt';
   readonly byId: EntityId;
 }
 

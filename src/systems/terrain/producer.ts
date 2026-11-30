@@ -21,6 +21,7 @@ import type { DesignationWork } from './reader';
 import {
   BLAST_GREAT_KEGS,
   BLAST_GREAT_PACK_TICKS,
+  BURST_RUNE_SET_TICKS,
   BLAST_PACK_TICKS,
   CHANNEL_BASE_TICKS,
   CHOP_BASE_TICKS,
@@ -216,16 +217,17 @@ export class TerrainProducer implements JobProducer {
         dropped = true;
         continue;
       }
-      // `03` § Blasting: a `pack_charge` job fetches its charge's kegs and packs them.
+      // `03` § Blasting: a `pack_charge` job fetches its charge's kegs (casks, rune) and packs them.
       if (kind === Designation.Blast) {
-        const kegs = this.core.blastKegs.get(tile) ?? 1;
+        const charge = this.core.chargeSpec(tile);
+        const itemType = charge.item === POWDER_KEG ? kegType : items.has(charge.item) ? items.index(charge.item) : 0;
         sink.create(key, {
           type,
           priority: map.designationPriorityAt(tile),
           target: { kind: 'tile', ref: tile },
           workTile: workTileOf(kind, map.kindAt(tile)),
-          inputs: [{ filter: { type: kegType }, count: kegs }],
-          data: { designation: kind, kegs, inputUnits: true },
+          inputs: [{ filter: { type: itemType }, count: charge.count }],
+          data: { designation: kind, kegs: charge.strength, ...(charge.rune === undefined ? {} : { rune: charge.rune }), inputUnits: true },
         });
         continue;
       }
@@ -289,8 +291,10 @@ export class TerrainProducer implements JobProducer {
   workCentiTicks(jobIn: unknown): number {
     const job = jobIn as Job;
     const tile = job.target.ref;
-    // `03` § Blasting: half a day to pack one keg, a day for a great charge, whatever the rock.
+    // `03` § Blasting: half a day to pack one keg, a day for a great charge (a cask of oil is one),
+    // a quarter of a day to set a burst rune, whatever the rock.
     if (designationOfJob(job) === Designation.Blast) {
+      if (typeof job.data['rune'] === 'string') return BURST_RUNE_SET_TICKS * 100;
       const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : 1;
       return (kegs >= BLAST_GREAT_KEGS ? BLAST_GREAT_PACK_TICKS : BLAST_PACK_TICKS) * 100;
     }
@@ -489,7 +493,8 @@ export class TerrainProducer implements JobProducer {
   private layCharge(job: Job, ctx: TickContext): void {
     const tile = job.target.ref;
     const core = this.core;
-    const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : (core.blastKegs.get(tile) ?? 1);
+    const spec = core.chargeSpec(tile);
+    const kegs = typeof job.data['kegs'] === 'number' ? job.data['kegs'] : spec.strength;
     core.clearDesignation(tile);
     core.blastKegs.delete(tile);
     core.misfires.delete(tile);
@@ -502,7 +507,11 @@ export class TerrainProducer implements JobProducer {
         else ctx.world.entities.destroy(id);
       }
     }
-    core.layCharge({ tile, kegs, byId: job.workerId, material, litAt: -1 });
+    core.layCharge({
+      tile, kegs, byId: job.workerId, material, litAt: -1,
+      ...(spec.item === POWDER_KEG ? {} : { item: spec.item, count: spec.count }),
+      ...(spec.rune === undefined ? {} : { rune: spec.rune }),
+    });
     ctx.emit({ type: 'ChargePacked', tile, dwarfId: job.workerId, kegs });
   }
 

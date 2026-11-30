@@ -204,7 +204,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
 
 /** The documented field list of each command. */
 export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.freeze({
-  Designate: "tiles[], kind, priority, kegs?",
+  Designate: "tiles[], kind, priority, kegs?, charge?, direction?",
   UndoDesignation: "tiles[]",
   SetDesignationPriority: "tiles[], priority",
   SetTraffic: "tiles[], mode",

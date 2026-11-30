@@ -1,5 +1,7 @@
 # T-842 — The army against the raid it draws
 
+**Closed:** 2026-11-29, in b2f7fd61, 560e7518, a0b9b1b8, 58847c12.
+
 **Source:** the owner's question and decision of 2026-11-29 ("Generally I would expect stronger attacks/raids as fortress is more wealthy. But then would it also have a much stronger army? Should strong army be able to repel large raids easier?" — then "yes, do the suggested checks"); the T-822 and T-839 ram arenas · **Size:** M (arenas, then tuning if the army loses) · **Needs:** — · **Status:** open
 
 ## Why
@@ -21,7 +23,7 @@ Tuning moves the sweep and the defence check: measure as T-819 says, and report 
 
 ## Done
 
-- [x] The arena, its variants and its figures in a report under `reports/audits/` ([army against the raid](../../reports/audits/2026-11-29-t842-army-against-the-raid.md)).
+- [x] The arena, its variants and its figures in a report under `reports/audits/` ([army against the raid](../../../reports/audits/2026-11-29-t842-army-against-the-raid.md)).
 - [x] Any tuning, with its arena and paired sweep figures.
 
 ## Decisions made in the work
@@ -45,7 +47,7 @@ Tuning moves the sweep and the defence check: measure as T-819 says, and report 
   - That is the age the arena already assumes, and skill does not change a siege: at Adept the squad behind the gate still dies whole at a peril-4 breach.
 - **Not tuned: metal values.** At peril 4 both sides are in steel, so a change by metal helps the siege's steel as much as the dwarves'.
 - **Not tuned: morale.** A siege's morale rises 5 for each dwarf it fells, more than a raider's death costs a party of 42. Lowering that weakens the raids, which the owner ruled out; the marksdwarves break sieges at half their number instead.
-- **Not done here: the breach.** Soldiers walk into a broken gate's doorway one at a time (16's `pursue`) and die there. The owner declined door-holding (fun-features § Declined), so what a squad should do at a breach is [T-NEW-breach-one-at-a-time](T-NEW-breach-one-at-a-time.md).
+- **Not done here: the breach.** Soldiers walk into a broken gate's doorway one at a time (16's `pursue`) and die there. The owner declined door-holding (fun-features § Declined), so what a squad should do at a breach is [T-845-breach-one-at-a-time](../../work/T-845-breach-one-at-a-time.md).
 - **The army that is enough, for T-835:**
   - **Raids:** twelve soldiers (15%) in steel, Proficient or better, meet raids in the field.
   - **Sieges:** sieges are met behind the locked gate by four marksdwarves (20% with the twelve) at a gatehouse whose slits no raider can stand beside, with the squad as the reserve.

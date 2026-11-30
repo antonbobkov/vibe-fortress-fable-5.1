@@ -58,7 +58,7 @@ export const CATEGORY_TREE: readonly string[] = [
   'medical/wyrmscale', 'medical/ichor', 'medical/venom', 'medical/gland',
   'medical/soap', 'medical/salve',
   'farm', 'farm/bone_ash', 'farm/potash', 'farm/dung', 'farm/compost', 'farm/guano', 'farm/nitre',
-  'powder', 'powder/blasting', 'powder/keg', 'powder/wet',
+  'powder', 'powder/blasting', 'powder/keg', 'powder/wet', 'powder/oil', 'powder/rune',
   'refuse', 'refuse/corpse', 'refuse/skeleton', 'refuse/rotten', 'refuse/part',
 ];
 

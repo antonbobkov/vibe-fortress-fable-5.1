@@ -1,6 +1,6 @@
 # T-842: the army against the raid it draws
 
-**Task:** T-842 · **Date:** 2026-11-29 · **Code:** master `58dee237` (base); branch `t842-army-vs-raid` · **Source:** [the T-842 work file](../../docs/work/T-842-army-against-the-raid-it-draws.md), the owner's question of 2026-11-29; the ram arenas of T-822 and T-839
+**Task:** T-842 · **Date:** 2026-11-29 · **Code:** master `58dee237` (base); branch `t842-army-vs-raid` · **Source:** [the T-842 work file](../../docs/archive/tasks/T-842-army-against-the-raid-it-draws.md), the owner's question of 2026-11-29; the ram arenas of T-822 and T-839
 
 ## The question
 
@@ -140,7 +140,7 @@ Skill helps in the open but does not change the siege: at Adept the squad behind
   - A siege breaks once half of it is down, and the marksdwarves get it there.
 - **The doorway.**
   - Soldiers walking one at a time into a breached gate is how `pursue` works, and the owner declined having a soldier hold a door tile (fun-features § Declined).
-  - What a squad should do at a breach is a question of its own: [T-NEW-breach-one-at-a-time](../../docs/work/T-NEW-breach-one-at-a-time.md).
+  - What a squad should do at a breach is a question of its own: [T-845-breach-one-at-a-time](../../docs/work/T-845-breach-one-at-a-time.md).
 
 ## What army is enough (for T-835)
 
