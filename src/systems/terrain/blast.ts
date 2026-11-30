@@ -14,7 +14,7 @@
  * {@link detonate} is the entry point; 03's terrain API exposes it as `blast(spec, ctx)`.
  */
 
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { TileFlag, TileKind, isSolidBottomed, type Map3D } from '@core/map3d';
 import type { RngStream } from '@core/rng';
 import type { BlastDirection, BlastRequest, TickContext } from '@core/system';
@@ -334,13 +334,16 @@ function blastItems(core: TerrainCore, ctx: TickContext, tiles: readonly TileInd
  * and the blast becomes a cube of that strength centred where it was (a misfire's slab and a bag's
  * face with them, from no kegs of their own); the grown cube is looked at again, until it holds no
  * more or it reaches `BLAST_CAP_KEGS`. A charge that joins is taken up (its zone opens); the kegs
- * that join stay where they are and go with the blast's items. Returns the blast as it goes off.
+ * that join stay where they are and go with the blast's items. The kegs of a blast trap on its tiles
+ * (19's `trapLoadAt`) join too, and are spent. Returns the blast as it goes off.
  */
 export function joinChain(core: TerrainCore, spec: BlastSpec, ctx: TickContext): { spec: BlastSpec; chained: number } {
   const map = core.host.map;
   const facts = core.host.facts;
   const entities = ctx.world.entities;
   const carried = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
+  // 19 § Trap kinds, the blast trap: the kegs a blast trap on a tile holds (installed, so on no tile).
+  const traps = ctx.readers.has('19') ? ctx.readers.of<{ trapLoadAt?(tile: TileIndex): EntityId[] }>('19') : null;
   const seen = new Set<EntityId>();
   const base = spec.shape.kind === 'cube' ? spec.strength : 0;
   let chained = 0;
@@ -367,6 +370,11 @@ export function joinChain(core: TerrainCore, spec: BlastSpec, ctx: TickContext):
           }
         }
       }
+      for (const id of traps?.trapLoadAt?.(t) ?? []) {
+        if (seen.has(id)) continue;
+        const n = kegsOf(id);
+        if (n > 0) { seen.add(id); joined += n; }
+      }
       const charge = core.chargeAt(t);
       if (charge !== undefined) {
         core.removeCharge(t);
@@ -382,11 +390,12 @@ export function joinChain(core: TerrainCore, spec: BlastSpec, ctx: TickContext):
     // At the cap the cube grows no more; one last look takes up the charges it holds.
     if (before >= BLAST_CAP_KEGS) break;
   }
-  // Carried kegs that joined go with the blast: they are taken from their carriers' hands.
+  // Carried kegs that joined go with the blast: they are taken from their carriers' hands; so do a
+  // blast trap's, which lie on no tile for the blast's items to take.
   const items = ctx.world.services.items;
   for (const id of seen) {
     const item = entities.get(id, C.Item);
-    if (item !== undefined && item.carriedBy !== 0) {
+    if (item !== undefined && (item.carriedBy !== 0 || (item.flags & ItemFlag.Installed) !== 0)) {
       if (items !== null) items.destroy(id, 'blasted');
       else entities.destroy(id);
     }

@@ -69,6 +69,7 @@ A pallet and a straw pallet are laid from their materials, not from an item: the
 | `spike_trap` | spike trap | 1 `mechanism` + 1–3 `spike` or `spear` | mechanics | 100 | trap:spike | yes | `^` `trap_gray` |
 | `cage_trap` | cage trap | 1 `mechanism` + 1 empty `cage` | mechanics | 80 | trap:cage | yes | `^` `trap_gray` |
 | `weapon_trap` | weapon trap | 1 `mechanism` + 1–3 melee weapons | mechanics | 100 | trap:weapon | yes | `^` `trap_gray` |
+| `blast_trap` | blast trap | 1 `mechanism` + 1 `keg` | mechanics | 100 | trap:blast | yes | `^` `trap_gray` |
 
 ## Special
 

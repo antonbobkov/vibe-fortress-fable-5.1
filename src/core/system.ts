@@ -78,9 +78,10 @@ export interface BlastRequest {
   readonly strength: number;
   /**
    * `fire`: stored or carried powder, or a charge, set off by fire or heat (`03` § Blasting, the hazards);
-   * `rune`: a burst rune's line; `jolt`: blasting oil whose carrier was hit, fell or was knocked down.
+   * `rune`: a burst rune's line; `jolt`: blasting oil whose carrier was hit, fell or was knocked down;
+   * `trap`: a blast trap set off by its lever or plate (19 § Trap kinds).
    */
-  readonly cause: 'charge' | 'misfire' | 'hostile' | 'fire' | 'rune' | 'jolt';
+  readonly cause: 'charge' | 'misfire' | 'hostile' | 'fire' | 'rune' | 'jolt' | 'trap';
   readonly byId: EntityId;
 }
 

@@ -407,7 +407,7 @@ The panel is a list: `↑` `↓` move the cursor over the lines that act, `Enter
 - **Coffin**: `Kept for anyone` / `Kept for Urist` / `Holds a body`, and `[w] keep for…` (`AssignCoffin`).
 - Every built building: `Look at the tile` and `[x] take apart` (after `c_deconstruct_building`).
 
-`[i] link to…` replaces the list with the buildings that can be linked, and the status bar reads `Link Lever #1: click a door, hatch, floodgate, drawbridge, spike trap or cage · [Esc] cancel`:
+`[i] link to…` replaces the list with the buildings that can be linked, and the status bar reads `Link Lever #1: click a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage · [Esc] cancel`:
 
 ```
 │ Link Lever #1 to:                   │

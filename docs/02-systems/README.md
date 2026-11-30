@@ -355,7 +355,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 
 **Purpose.** Let the map be a weapon.
 
-**Owns.** Trap buildings and their trigger rules (stone-fall, spike, cage, weapon); mechanism links (lever or pressure plate to door, hatch, bridge, floodgate, spike trap); bridge and floodgate state and their effects on tiles and fluids; the hearth alert's civilian response; war animal stations; fortification firing rules used by 16.
+**Owns.** Trap buildings and their trigger rules (stone-fall, spike, cage, weapon, blast); mechanism links (lever or pressure plate to door, hatch, bridge, floodgate, spike trap, blast trap); bridge and floodgate state and their effects on tiles and fluids; the hearth alert's civilian response; war animal stations; fortification firing rules used by 16.
 
 **Key rules.**
 - Traps trigger on hostiles and on non-fortress creatures unless a dwarf resets them; traps are re-armed by a mechanic job; cage traps hold one creature; weapon traps use loaded weapons and can jam.

@@ -111,7 +111,7 @@ Every document uses these terms with exactly these meanings. When a later wave i
 - **Siege** — a large raid with trollkin, peril ≥ 3, year ≥ 3.
 - **Hollow-born** — the creatures of the Deep that come when deepsilver is mined.
 - **Deep pressure** — the gauge raised by mining deepsilver, or working it at a runeforge or laboratory; thresholds release Hollow-born.
-- **Trap** — a building that triggers on a hostile stepping on it: stone-fall, spike, cage, weapon.
+- **Trap** — a building that triggers on a hostile stepping on it: stone-fall, spike, cage, weapon; or, set off only by its lever or plate, a blast trap (a keg wired through a mechanism).
 - **Captain** — the leader a raid or siege arrives with. A party that has lost every captain it came with goes home once it is out of a fight.
 - **Hexer** — a gloam caster in a late raid or siege: a wand of frost or of dread, and rune that never comes back.
 - **Held shot** — a shooter does not fire while one of its own stands on the line to its target; it picks another target or waits, unless it is *careless* this time (a chance that falls with shooting skill to none at Proficient).
