@@ -355,6 +355,8 @@ export interface FortressState {
   waterInside?: boolean;
   /** T-835: the gate's gallery for the marksdwarves (three_years_army.ts; null where no site fits, undefined until planned). */
   gallery?: Gallery | null;
+  /** T-835: the day a gallery site was last looked for. */
+  galleryLooked?: number;
   /** T-835: the squad each soldier stood down for an ambush came from, to put it back there. */
   stoodDownFrom?: Record<number, number>;
   /** T-835: the alert (by its raising tick) under which the army last sallied against a raid (journal only). */
@@ -1672,6 +1674,17 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
     state.innerRingAsked = w.tick;
     designateDig(w, ring, ROUTINE);
     return;
+  }
+  // T-835: the four corners of the stair's foot stay solid. A walker steps diagonally between two
+  // doors (22 § Movement: only a wall, tree, boulder or fortification beside a diagonal stops it), so a
+  // dug corner lets a siege past the locked line: on `playtest-1126-p2` at peril 3 one was floor, and the
+  // siege of Year 5 walked from the stair's foot into the halls past four locked doors. A dug corner is walled.
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    const corner = w.index(sx + dx, sy + dy, z);
+    if (map.kindAt(corner) === TileKind.Floor && buildings.at(corner) === 0 && buildings.ghost('wall', corner, 0).reason === null) {
+      command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: corner, orientation: 0, materialChoice: 0, priority: KIT_FIRST });
+      note('three_years_line_corner', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, corner: [dx, dy] });
+    }
   }
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;
