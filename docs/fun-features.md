@@ -135,6 +135,10 @@ Worth doing, at more cost. Each would be its own task with a measurement.
 | The blast that set off the next one | A cask's carrier standing in another blast's knock-down ring is knocked down, so its oil goes off as a second blast where it stands: a one-keg blast and a cask three tiles off cleared 102 tiles, not 27 (T-833) | 03 § Blasting, blasting oil | Kept: keep haulers with oil away from the blasting |
 | A wagon short | One caravan in four that rolled a cask of blasting oil arrives without it: "The caravan lost a wagon to its own blasting oil on the road." (T-833) | 20 § Party, blasting oil | Kept |
 | A rune toward the powder store | A burst rune's line takes in the kegs it reaches, so a rune cut toward a powder stockpile goes off as their cube, not as a neat passage (T-833) | 03 § Blasting, the burst rune | Kept: the one rule of chains |
+| The trap that opened the gate | A blast trap set right beside the gate catches only the raid's leader and blows the gate it was meant to guard: the raid walks in over the rubble (T-834 arena: 23 of 24 looted) | [19](02-systems/19-defense-and-traps.md) § Trap kinds, the blast trap at the gate | Kept: placement is the player's judgement |
+| The Gloam queue politely | A raid at a locked gate waits on one tile behind its leader, so one keg under that tile takes 21 of 22 (T-834) | 18 § Party AI; 19 § the blast trap at the gate | Owner's call: [T-NEW: the crowd at the gate](work/T-NEW-crowd-at-the-gate.md) |
+| A dud | Water reached the blast trap; the lever is pulled as the raid gathers, and "A blast trap was set off, but it holds no dry powder. Nothing happened." | 19 § Trap kinds | Kept: powder's one rule |
+| Two traps, one bang | Two blast traps side by side on one lever go off as one chain of two kegs, 5×5×3, not twice | 03 § Blasting, chains; 19 § Trap kinds | Kept: the one rule of chains |
 
 ## Declined
 
