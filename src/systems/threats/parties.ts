@@ -34,6 +34,11 @@ export interface ThreatWorldLike {
 const RAM_CREW = 2;
 /** 18 § Siege breakers (T-824): the sappers a party brings (the `sapper` row's Members). */
 const SAPPER_CREW = 2;
+/** 18 § Siege breakers (T-825): the rockgnaw and its driver. */
+const ROCKGNAW_CREW: readonly PlannedMember[] = [
+  { role: 'driver', species: 'gloam_driver', isCaptain: false },
+  { role: 'rockgnaw', species: 'rockgnaw', isCaptain: false },
+];
 
 export interface PlannedMember {
   role: string;
@@ -113,6 +118,7 @@ export function calculatePartyComposition(
     }
     pushPicklock(members, breakers);
     pushSappers(members, breakers);
+    pushRockgnaw(members, breakers);
     return members;
   }
 
@@ -141,6 +147,7 @@ export function calculatePartyComposition(
     pushHexers(members, kind, peril, year);
     pushPicklock(members, breakers);
     pushSappers(members, breakers);
+    pushRockgnaw(members, breakers);
     return members;
   }
 
@@ -151,6 +158,11 @@ export function calculatePartyComposition(
 function pushSappers(members: PlannedMember[], breakers: readonly string[]): void {
   if (!breakers.includes('sapper')) return;
   for (let i = 0; i < SAPPER_CREW; i++) members.push({ role: 'sapper', species: 'gloam_sapper', isCaptain: false });
+}
+
+/** 18 § Siege breakers (T-825): a party's rockgnaw and its driver come on top of its size, last, the driver first. */
+function pushRockgnaw(members: PlannedMember[], breakers: readonly string[]): void {
+  if (breakers.includes('rockgnaw')) members.push(...ROCKGNAW_CREW.map((m) => ({ ...m })));
 }
 
 /** 18 § Siege breakers (T-823): a party's picklock comes on top of its size, last, after its hexers and a ram's pair. */

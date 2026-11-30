@@ -36,7 +36,7 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
-import { loiterHeld, picklockThink, ramThink, resumeLoiter, sapperThink } from './breakers';
+import { driverThink, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
 
 export interface FortressTarget {
   id: EntityId;
@@ -1162,6 +1162,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const pos = positionOf(m, ctx);
   if (pos < 0) return;
 
+  // 0. The rockgnaw (18 § Siege breakers, T-825): loose, it is nobody's; chained, it slips its chain
+  // once its driver falls or runs.
+  if (rockgnawChain(m, H, P, pos, ctx)) return;
+
   // 1. Stealth and spotting
   if (H.stealthed && checkSpotted(m, pos, ctx, targets)) {
     H.stealthed = false;
@@ -1251,8 +1255,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose, the
-  // picklock its lock and the sapper its tunnel (18 § Siege breakers).
-  if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets) || sapperThink(m, H, P, pos, ctx, targets))) return;
+  // picklock its lock, the sapper and the rockgnaw their tunnels, and the driver goads its beast
+  // (18 § Siege breakers).
+  if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets) || sapperThink(m, H, P, pos, ctx, targets) ||
+    rockgnawThink(m, H, P, pos, ctx, targets) || driverThink(m, H, P, pos, ctx))) return;
   const creature = entities.get(m, C.Creature);
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;

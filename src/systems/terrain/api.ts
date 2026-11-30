@@ -175,6 +175,14 @@ export class TerrainCore implements TerrainApi {
    * 03's `remove` leaves a floor over natural rock; its item drops on it as rubble, creatures on an
    * open tile fall, and its neighbours' support is checked.
    */
+  defaceEngraving(i: TileIndex): boolean {
+    this.check(i);
+    if (!this.map.hasFlag(i, TileFlag.Engraved) && !this.engravings.has(i)) return false;
+    this.engravings.delete(i);
+    if (this.map.hasFlag(i, TileFlag.Engraved)) this.setFlag(i, TileFlag.Engraved, false);
+    return true;
+  }
+
   breakConstruction(i: TileIndex): boolean {
     this.check(i);
     const map = this.map;

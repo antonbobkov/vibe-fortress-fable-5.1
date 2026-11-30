@@ -518,3 +518,7 @@ Every new row of every table goes at the end of this table, including generated 
 | recipes | inscribe_burst_rune |
 | creatures | gloam_sapper |
 | hints | hint_sapper |
+| creatures | gloam_driver |
+| creatures | rockgnaw |
+| materials | rockgnaw_hide |
+| hints | hint_rockgnaw |

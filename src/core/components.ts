@@ -521,6 +521,12 @@ export interface BreachPlan {
   close?: boolean;
   /** A digger: its tunnel broke through (`TunnelBroke`, said once); absent: no. */
   broke?: boolean;
+  /** The rockgnaw (T-825): the day (`tick / TICKS_PER_DAY`) of its last stroke, on whose first stroke the chain was tried; absent: none yet. */
+  slipDay?: number;
+  /** The rockgnaw: ticks its driver has spent defacing the engraved wall before it; absent: none. */
+  defacing?: number;
+  /** The rockgnaw: it slipped its chain (`RockgnawLoose`) and is no longer its party's; absent: no. */
+  loose?: boolean;
 }
 
 export interface Hostile {
@@ -537,6 +543,8 @@ export interface Hostile {
   nerveLost?: boolean;
   /** Stable exit and progress clock for the current retreat; absent in older saves. */
   retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
+  /** 18 § Siege breakers, the rockgnaw (T-825): the tick it slipped its chain; it is nobody's now (`partyId` 0). Absent: chained, or not a rockgnaw. */
+  loose?: Tick;
 }
 
 export interface Tame {

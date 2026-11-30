@@ -147,12 +147,27 @@ export interface Announced {
   readonly folded?: true;
 }
 
+/** 18 § Siege breakers, the rockgnaw (T-825): its tunnel's lines, where the rock rings. */
+const TUNNEL_ROCK: Readonly<Record<string, string>> = {
+  'announce.tunnel_heard': 'announce.tunnel_heard_rock',
+  'announce.tunnel_heard_miner': 'announce.tunnel_heard_miner_rock',
+  'announce.tunnel_close': 'announce.tunnel_close_rock',
+  'announce.tunnel_broke': 'announce.tunnel_broke_rock',
+  'announce.tunnel_broke_into': 'announce.tunnel_broke_into_rock',
+};
+
 /** 18 § Siege breakers, diggers (T-824): a tunnel's lines with no tile to give a side. */
 const TUNNEL_UNPLACED: Readonly<Record<string, string>> = {
   'announce.tunnel_heard': 'announce.tunnel_heard_unplaced',
   'announce.tunnel_heard_miner': 'announce.tunnel_heard_miner_unplaced',
   'announce.tunnel_close': 'announce.tunnel_close_unplaced',
   'announce.tunnel_broke': 'announce.tunnel_broke_unplaced',
+  // T-825: the rockgnaw's.
+  'announce.tunnel_heard_rock': 'announce.tunnel_heard_rock_unplaced',
+  'announce.tunnel_heard_miner_rock': 'announce.tunnel_heard_miner_rock_unplaced',
+  'announce.tunnel_close_rock': 'announce.tunnel_close_rock_unplaced',
+  'announce.tunnel_broke_rock': 'announce.tunnel_broke_rock_unplaced',
+  'announce.engraving_defaced': 'announce.engraving_defaced_unplaced',
 };
 
 export class AnnouncementLog {
@@ -310,10 +325,11 @@ export class AnnouncementLog {
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
     }
     // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
-    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
+    // T-825: the engraving a rockgnaw's driver defaced, by the room it faced, else its side.
+    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof e['tile'] === 'number' && e['tile'] >= 0) {
       out['side'] = sideWords(this.strings, readers, e['tile']);
-      const into = e['into'];
-      const zone = event.type === 'TunnelBroke' && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
+      const into = event.type === 'EngravingDefaced' ? engravedRoomTile(readers, e['tile']) : e['into'];
+      const zone = (event.type === 'TunnelBroke' || event.type === 'EngravingDefaced') && typeof into === 'number' && into >= 0 && readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(into) : 0;
       out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
     }
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs."
@@ -653,8 +669,13 @@ export class AnnouncementLog {
     // 03 § Digging as a job: an engraved masterwork is a tile, named by the room it is in.
     if (event.type === 'MasterworkCreated' && typeof fields['tile'] === 'number') key = params['place'] === '' ? 'announce.masterwork_engraved_unplaced' : 'announce.masterwork_engraved';
     if (event.type === 'TunnelBroke' && typeof params['place'] === 'string' && params['place'] !== '') key = 'announce.tunnel_broke_into';
+    // 18 § Siege breakers, the rockgnaw (T-825): the rock rings; its tunnel's lines are its own.
+    const tunnel = event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke';
+    if (tunnel && fields['digger'] === 'rockgnaw') key = TUNNEL_ROCK[key] ?? key;
+    if (event.type === 'RockgnawLoose' && fields['cause'] === 'driver') key = 'announce.rockgnaw_loose_driver';
+    if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
     // A tunnel line with no tile keeps a line with no side.
-    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
+    if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;
@@ -1497,6 +1518,23 @@ export function inHalls(readers: ReaderSet, tile: TileIndex | undefined): boolea
   if (map.isOutdoor(tile)) return false;
   const z = map.unpack(tile).z;
   return !CAVERN_BANDS.some(([lo, hi]) => z >= lo && z <= hi);
+}
+
+/**
+ * 18 § Siege breakers, the rockgnaw (T-825): the room an engraved wall faces, a zoned tile beside it
+ * on its level (the four sides first), or -1.
+ */
+function engravedRoomTile(readers: ReaderSet, tile: TileIndex): TileIndex {
+  if (!readers.has('14')) return -1;
+  const b = readers.of<BuildingsReader>('14');
+  const map = readers.map;
+  const { x, y, z } = map.unpack(tile);
+  for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+    if (!map.inBounds(x + dx, y + dy, z)) continue;
+    const t = map.index(x + dx, y + dy, z);
+    if (b.zoneAt(t) !== 0) return t;
+  }
+  return -1;
 }
 
 /** A zone's first tile, for a line about the zone. */

@@ -2,7 +2,7 @@
  * Threats, Monsters & Raids system: `02-systems/18-threats-monsters-and-raids.md`.
  */
 
-import { seasonOf } from '@core/calendar';
+import { seasonOf, yearOf } from '@core/calendar';
 import { C } from '@core/components';
 import type { CommandType } from '@core/command-types';
 import type { EventType } from '@core/event-types';
@@ -33,7 +33,7 @@ import {
   RENOWN_TREASURE_VAULT,
 } from './constants';
 import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
-import { breakersFor } from './breakers';
+import { breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
@@ -154,6 +154,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   private renownStep = 0;
   /** 18 § Renown: renown earned by deeds (a treasure vault opened), kept on top of wealth and population. */
   private renownEarned = 0;
+  /** 18 § Siege breakers, the rockgnaw (T-825): the year a party was last named with one (at most one a year); 0: none yet. */
+  private rockgnawYear = 0;
   /** 18 § Renown: the smoothed parts; null until the first day's parts start the mean. */
   private renownParts: RenownParts | null = null;
   /** 18 § Renown: `[day, marks]` of each trade within `RENOWN_TRADE_DAYS`. */
@@ -196,6 +198,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.schedule = initScheduleAtEmbark(ctx.registry, this.peril, this.traits, this.rng);
     this.renownStep = 0;
     this.renownEarned = 0;
+    this.rockgnawYear = 0;
     this.renownParts = null;
     this.trades = [];
 
@@ -249,6 +252,10 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('TunnelHeard', { severity: 'alert', stringKey: 'announce.tunnel_heard' });
     ctx.register.announcement('TunnelClose', { severity: 'danger', stringKey: 'announce.tunnel_close' });
     ctx.register.announcement('TunnelBroke', { severity: 'danger', stringKey: 'announce.tunnel_broke' });
+    // 18 § Siege breakers, the rockgnaw (T-825): it slips its chain, burrows away, and its driver defaces an engraving.
+    ctx.register.announcement('RockgnawLoose', { severity: 'alert', stringKey: 'announce.rockgnaw_loose' });
+    ctx.register.announcement('RockgnawGone', { severity: 'note', stringKey: 'announce.rockgnaw_gone' });
+    ctx.register.announcement('EngravingDefaced', { severity: 'alert', stringKey: 'announce.engraving_defaced' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -318,11 +325,18 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     return out.sort((a, b) => a - b);
   }
 
-  /** 18 § Siege breakers: the breaker roles a party of `kind` brings at `tick` (`breakersFor`). */
+  /**
+   * 18 § Siege breakers: the breaker roles a party of `kind` brings at `tick` (`breakersFor`). A
+   * rockgnaw comes at most once a year: the first party named with one marks its year (T-825).
+   */
   private breakersFor(kind: string, tick: number): string[] {
     const sieges = (this.schedule.get('siege')?.earliestTick ?? -1) >= 0;
+    const year = yearOf(tick);
     // The schedule peril (§ Schedule peril), as trollkin and hexers read it.
-    return breakersFor(this.registry, kind, this.peril + this.renownStep, tick, this.renownVal, this.traits, sieges);
+    const out = breakersFor(this.registry, kind, this.peril + this.renownStep, tick, this.renownVal, this.traits, sieges,
+      this.rockgnawYear === year ? [ROCKGNAW_ROLE] : []);
+    if (out.includes(ROCKGNAW_ROLE)) this.rockgnawYear = year;
+    return out;
   }
 
   /**
@@ -692,6 +706,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       renown: this.renownVal,
       ...(this.renownStep > 0 ? { renownStep: this.renownStep } : {}),
       ...(this.renownEarned > 0 ? { renownEarned: this.renownEarned } : {}),
+      ...(this.rockgnawYear > 0 ? { rockgnawYear: this.rockgnawYear } : {}),
       ...(this.renownParts !== null ? { renownParts: { ...this.renownParts } } : {}),
       ...(this.trades.length > 0 ? { trades: this.trades.map(([d, m]): [number, number] => [d, m]) } : {}),
       deepsilverTiles: [...this.deepsilverTiles],
@@ -722,6 +737,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     // The rows of the saved schedule peril, then the saved ticks over them.
     this.renownStep = state.renownStep ?? 0;
     this.renownEarned = state.renownEarned ?? 0;
+    this.rockgnawYear = state.rockgnawYear ?? 0;
     this.renownParts = state.renownParts ? { ...state.renownParts } : null;
     this.trades = (state.trades ?? []).map(([d, m]): [number, number] => [d, m]);
     setScheduleRows(this.schedule, ctx.registry, this.peril + this.renownStep, this.traits);

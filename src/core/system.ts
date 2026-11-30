@@ -49,6 +49,12 @@ export interface TerrainApi {
    */
   breakConstruction?(i: TileIndex): boolean;
   /**
+   * `18` § Siege breakers, the rockgnaw (T-825): a Gloam driver defaces the engraving on `i`. The
+   * engraving is gone and the tile is a smoothed wall again. False, changing nothing, where there is
+   * none. Optional as the M0 core has no engravings.
+   */
+  defaceEngraving?(i: TileIndex): boolean;
+  /**
    * Emit the tick's batched events (`TilesChanged`, and 03's `TilesDiscovered`). The world calls
    * this once after step 2 of the tick (`tick-order.md`), so tiles changed by any system through
    * the API land in the same tick's batch.
