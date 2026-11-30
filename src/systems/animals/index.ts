@@ -1192,6 +1192,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
           for (let x = 0; x < map.w; x += 1) {
             const i = map.index(x, y, z);
             if (map.kindAt(i) !== TileKind.Floor || map.fluidLevelAt(i) > 0) continue;
+            // 03 § Sealed vaults: a vault's chamber lies in the band but is no part of the cavern.
+            if (map.isVaultStoneAt(i)) continue;
             if (!this.readers.pathing.passable(i, 'walker')) continue;
             out.push(i);
           }

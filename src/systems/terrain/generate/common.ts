@@ -9,6 +9,7 @@ import type { Registry } from '@core/registry';
 import { RngStream } from '@core/rng';
 import type { TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
+import type { VaultRecord } from './vaults';
 
 /** One layer of the rolled rock stack. */
 export interface StackLayer {
@@ -91,6 +92,8 @@ export interface LocalGen {
   readonly boneyards: TileIndex[][];
   /** After stage 6: the bat roosts' drop tiles in caverns one and two, ascending. */
   readonly roosts: TileIndex[];
+  /** Stage 10a: the sealed vaults, in the order they were laid. */
+  readonly vaults: VaultRecord[];
   /** Centre column of the volcano pipe, or -1. */
   volcano: number;
 }

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
-import { contentRegistry, loadContent, rawTables } from '@content/loader';
+import { contentRegistry } from '@content/loader';
 import { C, ItemFlag } from '@core/components';
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
@@ -90,18 +90,20 @@ describe('T-833 the burst rune\'s line', () => {
     expect(lineTiles(w.map, w.index(40, 50, Z), 'e', 5, (i) => (i === stopAt ? 'last' : 'go'))).toEqual([40, 41, 42].map((x) => w.index(x, 50, Z)));
   });
 
-  it('wardstone, when the content has it, stops a line one tile in', () => {
-    const raw = rawTables();
-    const rows = raw['materials'] as { id: string }[];
-    const granite = rows.find((r) => r.id === 'granite')!;
-    const withWard = loadContent({ overrides: { materials: [...rows, { ...granite, id: 'wardstone', name: 'wardstone' }] } });
-    const facts = new TerrainFacts(withWard);
-    const mats = withWard.table('materials');
-    expect(facts.stopsLine(mats.index('wardstone'))).toBe(true);
-    expect(facts.stopsLine(mats.index('granite'))).toBe(false);
-    // Without it (today's content) nothing stops a line.
-    const plain = new TerrainFacts(registry);
-    for (let m = 1; m <= materials.size; m += 1) expect(plain.stopsLine(m)).toBe(false);
+  it('wardstone stops a line one tile in: the wall tile is cleared, the vault behind it untouched', () => {
+    const w = world('t833-ward');
+    const ward = materials.index('wardstone');
+    // A wardstone wall one tile thick three tiles into the face, and a chamber behind it.
+    w.carve(w.index(43, 40, Z), TileKind.Wall, ward);
+    w.carve(w.index(44, 40, Z), TileKind.Floor, materials.index('granite'));
+    const out = terrainOf(w).core.blast(rune(w.index(40, 40, Z), 'e'), ctxOf(w));
+    w.step(1);
+    expect(out.cleared).toEqual([40, 41, 42, 43].map((x) => w.index(x, 40, Z)));
+    expect(w.map.kindAt(w.index(43, 40, Z))).toBe(TileKind.Floor);
+    expect(w.map.kindAt(w.index(45, 40, Z))).toBe(TileKind.Wall);
+    // Only wardstone stops a line.
+    const facts = new TerrainFacts(registry);
+    for (let m = 1; m <= materials.size; m += 1) expect(facts.stopsLine(m), materials.byIndex(m)?.id).toBe(m === ward);
   });
 
   it('wounds what stands in its line, knocks down what is near, and adds one deepsilver bar of Deep pressure', () => {

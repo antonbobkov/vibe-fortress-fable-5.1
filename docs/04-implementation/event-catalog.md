@@ -31,6 +31,9 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `ChargeMisfired` | `tile, dwarfId, slab` | 03 (a charge went off while it was packed) | ui |
 | `ChargeDrowned` | `tile, dwarfId, kegs` | 03 (water reached a packed charge's face; it will not go off) | ui |
 | `Blasted` | `tile, tiles[], kegs, cause, byId` | 03 (a blast: a charge's fuse burned down, a misfire, a hostile's charge, powder set off by fire or heat, a burst rune's line, blasting oil whose carrier was jolted) | 14 (removes the buildings on its tiles), 15, 18 (wakes cavern creatures), ui |
+| `VaultFound` | `vault, tile` | 03 (the first wardstone tile of a sealed vault discovered, once per vault) | ui |
+| `VaultCarvingRead` | `vault, kind, dwarfId, tile` | 03 (a dwarf of engraving skill `VAULT_CARVING_SKILL` or more beside a found vault's wardstone, once per vault) | ui |
+| `VaultOpened` | `vault, kind, tile` | 03 (the first chamber tile of a found vault discovered: what it holds is laid) | 18 (a treasure vault's renown), ui |
 | `FluidsChanged` | `chunks[]` | 04 | 05, 09, 11, 19, 22, 23 |
 | `ObsidianFormed` | `tile` | 04 | ui |
 | `CreatureSubmerged` | `id, tile` | 04 | 17 |

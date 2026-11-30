@@ -2000,6 +2000,14 @@
     "id": "hint_powder_fire"
   },
   {
+    "table": "palette",
+    "id": "ward_violet"
+  },
+  {
+    "table": "materials",
+    "id": "wardstone"
+  },
+  {
     "table": "materials",
     "id": "blasting_oil"
   },

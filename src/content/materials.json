@@ -1868,6 +1868,18 @@
     "sharpness": 400
   },
   {
+    "id": "wardstone",
+    "name": "wardstone",
+    "class": "ward",
+    "value": 3,
+    "density": 300,
+    "hardness": 1500,
+    "color": "ward_violet",
+    "meltsAtC": 1600,
+    "burnable": false,
+    "burnTicks": 0
+  },
+  {
     "id": "willow",
     "name": "willow",
     "class": "wood",

@@ -173,10 +173,11 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
       return out;
     },
     countOf: (itemId) => reader.get(itemId)?.count ?? 0,
-    findTool: (tool, from) => {
+    findTool: (tool, from, material) => {
       // A ranged tool is a launcher with its own ammunition; ammunition is never the tool.
       if (tool === 'ranged') return freeKit(0, from)?.launcher ?? 0;
-      return reader.findItem(toolFilter(tool), from, 'walker', { reservable: true });
+      const filter = material === undefined ? toolFilter(tool) : { ...toolFilter(tool), materialId: material };
+      return reader.findItem(filter, from, 'walker', { reservable: true });
     },
     findRangedKit: (workerId, from) => {
       const held = heldLauncher(workerId);

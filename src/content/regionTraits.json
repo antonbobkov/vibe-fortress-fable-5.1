@@ -199,7 +199,7 @@
     "freq": 70,
     "companion": true,
     "hooks": {
-      "03": "the hall template (entrance, 6 rooms 3×3, stairwell 2 levels, vault 5×5 sealed by walls) with 12 common furniture items and, in the vault, VAULT_TREASURE deepsilver items (1 axe, 1 helm, 1 breastplate) and one sleeping blind_stalker"
+      "03": "the hall template (entrance, 6 rooms 3×3, stairwell 2 levels, vault 5×5 sealed by plain rock, not wardstone) with 12 common furniture items and, in the vault, VAULT_TREASURE deepsilver items (1 axe, 1 helm, 1 breastplate) and one sleeping blind_stalker"
     }
   },
   {

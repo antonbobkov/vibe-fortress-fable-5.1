@@ -282,6 +282,9 @@ describe('T-M1-14 announcements', () => {
       // T-830: a charge's blast is a note, powder set off by fire an alert (the later row of the type).
       Blasted: 'alert',
       ChargeDrowned: 'alert',
+      VaultFound: 'note',
+      VaultCarvingRead: 'note',
+      VaultOpened: 'alert',
       StockpileFull: 'note',
       PowderSpoiled: 'note',
       MiasmaSpread: 'alert',

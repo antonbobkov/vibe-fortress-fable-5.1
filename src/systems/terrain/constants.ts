@@ -211,6 +211,36 @@ export const POWDER_FIRE_RADIUS = 2;
 export const POWDER_WET_CARRY_LEVEL = 4;
 /** `03` § Blasting, the hazards: the wet powder a drowned keg leaves (what filled it). */
 export const KEG_WET_POWDER = 5;
+
+/** `03` § Sealed vaults: a vault's chamber is this many tiles across each way, drawn for its width and its length. */
+export const VAULT_SIZE_MIN = 5;
+export const VAULT_SIZE_MAX = 7;
+/** `03` § Sealed vaults: the chamber's levels (its floor and the open level above it). */
+export const VAULT_HEIGHT = 2;
+/** `03` § Sealed vaults: the least distance, every way, from the shell to anything but natural dry rock (a cavern, magma, water, another vault). */
+export const VAULT_CLEARANCE = 3;
+/** `03` § Sealed vaults: where no place is `VAULT_CLEARANCE` clear, the clearance falls a tile at a time to this. */
+export const VAULT_CLEARANCE_MIN = 1;
+/** `03` § Sealed vaults: the least distance of the shell from the map's edge. */
+export const VAULT_EDGE_MARGIN = 8;
+/** `03` § Sealed vaults: the chance a vault is drawn among the places within `VAULT_NEAR_SEA` levels of the Sea of Fire. */
+export const VAULT_NEAR_SEA_PERMILLE = 333;
+export const VAULT_NEAR_SEA = 6;
+/** `03` § Sealed vaults, the treasure vault: deepsilver bars, or deepsilver items, and the old folk's goods. */
+export const VAULT_BARS_MIN = 4;
+export const VAULT_BARS_MAX = 8;
+export const VAULT_ITEMS_MIN = 2;
+export const VAULT_ITEMS_MAX = 3;
+/** `03` § Sealed vaults: the quality of a treasure vault's deepsilver items (ordinary: a breastplate is worth more than the bars). */
+export const VAULT_ITEMS_QUALITY = 1;
+export const VAULT_GEMS_MIN = 6;
+export const VAULT_GEMS_MAX = 10;
+export const VAULT_GOLD_MIN = 4;
+export const VAULT_GOLD_MAX = 8;
+/** `03` § Sealed vaults: the quality of the old folk's goods (fine). */
+export const VAULT_GOODS_QUALITY = 2;
+/** `03` § Sealed vaults, the carving: the engraving skill a dwarf needs to read it. */
+export const VAULT_CARVING_SKILL = 3;
 /** `03` § Blasting, the burst rune: its line, this many tiles from the face on its level. */
 export const BURST_RUNE_LENGTH = 5;
 /** `03` § Blasting, the burst rune: a miner's setting of a rune in the face at skill 0, a quarter of a day (*unmeasured*). */

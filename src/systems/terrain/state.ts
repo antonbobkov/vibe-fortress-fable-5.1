@@ -9,6 +9,7 @@ import type { Designation } from '@core/map3d';
 import type { RngState } from '@core/rng';
 import type { EntityId, Priority, Quality, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
+import type { VaultContent, VaultKind } from './generate/vaults';
 import type { BlastDirection } from '@core/system';
 import type { BlastCharge } from './api';
 
@@ -31,6 +32,32 @@ export interface PendingTerrain {
   changed: TileIndex[];
   discovered: TileIndex[];
   litDirty: number[];
+}
+
+/**
+ * `03` § Sealed vaults, § State `vaults`: a vault generation laid (its kind, its shell inclusive and
+ * what it holds), and how far the fortress has come with it.
+ */
+export interface VaultState {
+  kind: VaultKind;
+  x0: number;
+  y0: number;
+  z0: number;
+  x1: number;
+  y1: number;
+  z1: number;
+  /** What it holds, laid when it opens; emptied then. */
+  contents: VaultContent[];
+  /** Its wardstone has been seen (`VaultFound`): the first tile seen, else -1. */
+  seenAt: TileIndex;
+  /** An engraver has read its carving (`VaultCarvingRead`): the kind is known. */
+  read: boolean;
+  /** The first chamber tile discovered while it was shut, ascending (it opens on 03's next tick), else -1. */
+  openAt: TileIndex;
+  /** Its chamber has been opened (`VaultOpened`). */
+  opened: boolean;
+  /** The chamber's tiles a blast cleared before it opened, ascending: what lay there that is not metal is lost. */
+  blasted: TileIndex[];
 }
 
 export interface TerrainStateV1 {
@@ -66,6 +93,8 @@ export interface TerrainStateV1 {
   misfires?: [TileIndex, number][];
   /** `03` § Blasting: the charges packed and waiting for their blast, in the order they were packed. Absent while none waits. */
   charges?: { tile: TileIndex; kegs: number; byId: EntityId; material: number; litAt: number; item?: string; count?: number; rune?: BlastDirection }[];
+  /** `03` § Sealed vaults: the map's vaults, in the order generation laid them. Absent on a map with none (and in older saves). */
+  vaults?: VaultState[];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
   spec: LocalMapSpec | null;
   /** `EntitiesMoved` batches handled but not yet ticked (discovery runs next tick; D-082). */

@@ -29,7 +29,7 @@ import {
  */
 const DEFAULT_DENSITY = 100;
 const DEFAULT_HARDNESS = 100;
-const MINERAL_CLASSES = new Set(['stone', 'soil', 'ore', 'gem', 'metal', 'ice', 'obsidian', 'glass']);
+const MINERAL_CLASSES = new Set(['stone', 'soil', 'ore', 'gem', 'metal', 'ice', 'obsidian', 'glass', 'ward']);
 const ORGANIC_MELTS_AT_C = 300; // materials.md: wood and cloth burn at 300 C
 const MINERAL_MELTS_AT_C = 1300; // the value shared by all but four stones
 
@@ -97,6 +97,8 @@ export function exportMaterials() {
     out.push(material(row, burn > 0 ? { burnable: true, burnTicks: burn } : {}));
   }
   for (const row of asObjects(findTable(tables, 'Powder'))) out.push(material(row, {}));
+  // materials.md § Wardstone: the sealed vaults' shell (03 § Sealed vaults).
+  for (const row of asObjects(findTable(tables, 'Wardstone'))) out.push(material(row, {}));
   // materials.md § Hive products: honey, and beeswax that burns as cloth does.
   for (const row of asObjects(findTable(tables, 'Hive products'))) {
     const burn = isBlank(row.burnTicks) ? 0 : int(row.burnTicks);
@@ -439,6 +441,8 @@ export function exportWealthMultipliers() {
     ore: fixed(row['Ore count multiplier']),
     gem: fixed(row['Gem count multiplier']),
     deepsilverVeins: int(row['Deepsilver veins']),
+    // 03 § Sealed vaults: the vaults stage 10c lays at this wealth.
+    sealedVaults: int(row['Sealed vaults']),
   }));
 }
 

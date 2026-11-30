@@ -21,7 +21,7 @@ import { BLAST_CAP_KEGS, OIL_KEGS } from './constants';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
 import { constructionItem, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
-import { sortedIndexOf, sortedInsert, sortedRemove, type PendingTerrain } from './state';
+import { sortedIndexOf, sortedInsert, sortedRemove, type PendingTerrain, type VaultState } from './state';
 
 /** The cavern bands of `constants.md`, index 1-3. */
 export const CAVERN_BANDS: readonly (readonly [number, number])[] = [
@@ -65,8 +65,8 @@ export interface TerrainHost {
   emit(event: GameEvent): void;
   /** Entities standing on a tile (the spatial index). */
   entitiesAt(i: TileIndex): readonly EntityId[];
-  /** `ctx.spawn.item` for a dropped item, by content ids (T-M1-11). */
-  spawnItem?(type: string, material: number | string, count: number, tile: TileIndex): void;
+  /** `ctx.spawn.item` for a dropped item, by content ids (T-M1-11); `quality` absent is the spawn API's. */
+  spawnItem?(type: string, material: number | string, count: number, tile: TileIndex, quality?: number): void;
   /** `03` § Blasting: the stream every blast rolls on (`03.blast`), asked for only when one goes off. */
   blastRng?(): RngStream;
 }
@@ -132,6 +132,8 @@ export class TerrainCore implements TerrainApi {
   readonly misfires = new Map<TileIndex, number>();
   /** `03` § State `charges`: the charges packed and waiting for their blast, in the order they were packed. */
   readonly charges: Charge[] = [];
+  /** `03` § State `vaults`: the map's sealed vaults, in the order generation laid them. */
+  readonly vaults: VaultState[] = [];
   /** The fuse zones: tile → the key of the charge whose zone holds it (its tile + 1). */
   private readonly zones = new Map<TileIndex, number>();
 
@@ -425,9 +427,9 @@ export class TerrainCore implements TerrainApi {
    * An item 03 owes the world. The spawn API creates it once items exist (M2, T-M1-11's stub
    * records it); until then 03 records it here.
    */
-  drop(type: string, material: number | string, count: number, tile: TileIndex, reason: string): void {
+  drop(type: string, material: number | string, count: number, tile: TileIndex, reason: string, quality?: number): void {
     this.drops.push({ type, material, count, tile, tick: this.host.tick(), reason });
-    this.host.spawnItem?.(type, material, count, tile);
+    this.host.spawnItem?.(type, material, count, tile, quality);
   }
 
   // ---------- discovery ----------
@@ -470,6 +472,8 @@ export class TerrainCore implements TerrainApi {
       const cavern = cavernAt(map.zOf(n));
       if (cavern === 0 || this.cavernBreached[cavern - 1] === true) continue;
       if (map.hasFlag(n, TileFlag.Discovered) || isRock(map.kindAt(n))) continue;
+      // `03` § Sealed vaults: opening a vault's chamber breaches no cavern.
+      if (this.vaults.length > 0 && this.vaultAt(n) >= 0) continue;
       this.cavernBreached[cavern - 1] = true;
       this.host.emit({ type: 'CavernBreached', cavern, tile: n });
       this.discoverCavern(n, cavern);
@@ -561,6 +565,61 @@ export class TerrainCore implements TerrainApi {
       return true;
     }
     return false;
+  }
+
+  // ---------- sealed vaults ----------
+
+  /** `03` § Sealed vaults: the vault whose shell or chamber holds the tile, or -1. */
+  vaultAt(i: TileIndex): number {
+    if (this.vaults.length === 0) return -1;
+    const map = this.map;
+    const x = map.xOf(i);
+    const y = map.yOf(i);
+    const z = map.zOf(i);
+    for (let v = 0; v < this.vaults.length; v += 1) {
+      const r = this.vaults[v] as VaultState;
+      if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 && z >= r.z0 && z <= r.z1) return v;
+    }
+    return -1;
+  }
+
+  /** Whether the tile lies in a vault's chamber (inside its shell). */
+  inChamber(v: VaultState, i: TileIndex): boolean {
+    const map = this.map;
+    const x = map.xOf(i);
+    const y = map.yOf(i);
+    const z = map.zOf(i);
+    return x > v.x0 && x < v.x1 && y > v.y0 && y < v.y1 && z > v.z0 && z < v.z1;
+  }
+
+  /** `03` § Sealed vaults: a blast's cleared tiles inside a shut vault's chamber are noted, so what lay there is lost when it opens. */
+  noteBlast(tiles: readonly TileIndex[]): void {
+    for (const v of this.vaults) {
+      if (v.opened) continue;
+      for (const t of tiles) if (this.inChamber(v, t)) sortedInsert(v.blasted, t);
+    }
+  }
+
+  /**
+   * `03` § Sealed vaults: the vault is open. What it holds is laid on its tiles (on the first floor
+   * below one a blast opened), except what is not metal on a tile a blast cleared while it was shut:
+   * the cube destroyed it. Emits `VaultOpened`.
+   */
+  openVault(index: number, tile: TileIndex): void {
+    const v = this.vaults[index];
+    if (v === undefined || v.opened) return;
+    v.opened = true;
+    const map = this.map;
+    const materials = this.host.facts;
+    for (const c of v.contents) {
+      const m = materials.materialIds.indexOf(c.material);
+      if (sortedIndexOf(v.blasted, c.tile) >= 0 && !(m > 0 && materials.isMetal(m))) continue;
+      const at = isSolidBottomed(map.kindAt(c.tile)) ? c.tile : this.landingTile(c.tile);
+      this.drop(c.type, c.material, c.count, at, 'vault', c.quality);
+    }
+    v.contents = [];
+    v.blasted = [];
+    this.host.emit({ type: 'VaultOpened', vault: index, kind: v.kind, tile });
   }
 
   // ---------- blasting ----------
@@ -711,6 +770,18 @@ export class TerrainCore implements TerrainApi {
       const facts = this.host.facts;
       for (const t of tiles) {
         const material = this.map.materialAt(t);
+        // `03` § Sealed vaults: wardstone seen is a vault found, once per vault.
+        // A chamber tile discovered opens its vault on 03's next tick (`openAt`, saved).
+        const v = this.vaults.length === 0 ? -1 : this.vaultAt(t);
+        const vault = this.vaults[v];
+        if (vault !== undefined) {
+          if (!vault.opened && vault.openAt < 0 && this.inChamber(vault, t)) vault.openAt = t;
+          if (vault.seenAt < 0 && facts.isWardstone(material) && isRock(this.map.kindAt(t))) {
+            vault.seenAt = t;
+            emit({ type: 'VaultFound', vault: v, tile: t });
+          }
+          continue;
+        }
         if (!facts.isDeepsilver(material) || !isRock(this.map.kindAt(t))) continue;
         if (this.findVein(t)) emit({ type: 'VeinFound', material: facts.materialId(material), tile: t, finderId: 0 });
       }
