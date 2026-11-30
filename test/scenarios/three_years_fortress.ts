@@ -1907,11 +1907,17 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   const buildings = w.readers.of<BuildingsReader>('14');
   const forge = state.placedIds['forge'] ?? 0;
   if (!phases.has('metal gate')) {
-    const preview = w.readers.of<ThreatsReader>('18').schedulePreview()['siege'];
-    if (preview === null || preview === undefined || forge === 0 || buildings.get(forge)?.state !== 'built') return;
-    const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
-    const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
-    if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
+    if (forge === 0 || buildings.get(forge)?.state !== 'built') return;
+    // T-835: or once the army forms where raids come: every raid brings a picklock (T-823), and a
+    // metal lock is barred. On `playtest-1126-p2` at peril 2 the swap began with the renown step on
+    // day 448 and a picklock opened the north door, still of slate, for the siege of day 469.
+    if (state.strong?.since === undefined) {
+      const preview = w.readers.of<ThreatsReader>('18').schedulePreview()['siege'];
+      if (preview === null || preview === undefined) return;
+      const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(preview.season);
+      const firstDay = (preview.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * 28;
+      if (Math.floor(w.tick / TICKS_PER_DAY) < firstDay - METAL_GATE_LEAD_DAYS) return;
+    }
     phases.add('metal gate');
     // T-823: the journal says when the metal gate was ordered.
     note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
@@ -1935,18 +1941,20 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
       }
     }
   }
-  if (w.game.world.fortress.alert !== 'calm' || !metalDoors) return;
-  const ent = w.game.world.entities;
-  if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
+  if (w.game.world.fortress.alert !== 'calm' || threatOnMap(w)) return;
   const metal = w.game.registry.table('materials').index(GATE_METAL);
   const doors = [state.gateDoorId, state.gateDoorId2];
   // One door at a time, while the other stands, so the gate is never open on both sides.
   if (!doors.every((id) => id !== 0 && buildings.get(id)?.state === 'built') || doors.some((id) => phases.has(`gate down ${id}`))) return;
   for (const id of doors) {
-    if (buildings.get(id)?.material === metal) continue;
+    // T-835: a door a breaker has worked at is put up again: the work is kept by the door (14 § Doors
+    // and hatches), and on `playtest-1126-p2` at peril 3 the iron gate door a raid's trollkin had
+    // struck broke an hour after the next siege came. Its own door comes back to put up again.
+    const worn = (buildings.breakProgress(id)?.done ?? 0) > 0;
+    if (!worn && (buildings.get(id)?.material === metal || !metalDoors)) continue;
     if (command(w, { type: 'DeconstructBuilding', buildingId: id }).ok) {
       phases.add(`gate down ${id}`);
-      note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: id });
+      note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: id, ...(worn ? { worn: true } : {}) });
     }
     return;
   }
@@ -2114,7 +2122,10 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     }
   }
   state.eventsRead = seen.length;
-  if (raid) state.warnedUntil = -1;
+  // T-835: a siege's warning read while a raid is on the map is kept until the siege comes: on
+  // `playtest-1126-p2` at peril 3 the raid's party cleared it, the alert came down after the look, and
+  // the siege arrived 180 ticks later on the open gate and second line.
+  if (raid && (siege || state.siegeWarned !== true || w.tick >= (state.warnedUntil ?? -1))) state.warnedUntil = -1;
   else if (w.tick < (state.warnedUntil ?? -1)) {
     raid = true;
     atGate = true;
