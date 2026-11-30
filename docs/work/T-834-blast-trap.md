@@ -30,3 +30,15 @@ A keg wired to a lever is a strong defence that also destroys the corridor it fi
 - **Chains reach it.** A trap's keg is installed, on no tile, so 03's chain asks 19 (`defense.trapLoadAt`) for the kegs of an armed blast trap on each tile it looks at, and spends them.
 - **The same glyph as the other traps** (`^` `trap_gray`): the map draws every trap alike today.
 - **The arena ran on GitHub** through an `arena` suite this branch added to Measure; master's `perf` suite (T-824) does the same, so the branch takes master's workflow and the arena runs as `-f suite=perf -f file=test/perf/t834_blast_trap_arena.test.ts -f perf_env="T834_ARENA=1 ARENA_OUT=out/arena.jsonl"`.
+
+## Measured
+
+- Arena (`test/perf/t834_blast_trap_arena.test.ts`, 24 trials a variant, Measure run 46382722819; [report](../../reports/audits/2026-11-30-t834-blast-trap-arena.md)): a peril-2 raid of 22 and siege of 42 at a locked gate wait in a crowd on one tile; one keg's trap under it, pulled when half stand in its cube, kills 21 of 22 and 34 of 42, every party broken (24 of 24); a cask kills the same 21 and takes 10 wall tiles against 6; beside the gate the trap catches the leader, blows the gate, and the raid loots 18 units and kills 5.8 of 6 civilians (23 of 24); on a plate at the corridor's mouth it fires on the vanguard and kills none. Without a trap the raid withdraws with nothing and the siege breaks the gate and kills every civilian. A forge 2 tiles off sets the trap off 24 of 24, 3 tiles off 0; water spoils it 24 of 24 and the pull is a dud; two traps on one lever make one blast of 2 kegs, 24 of 24.
+- Paired sweep against master `05ed2f68` (run 46355251879): run 46381846505 at `682f3526`, **0 of 80 timelines moved**, paired deaths 0, living 0, `pass`.
+- Annual instrument: run 46381850108, pooled median 13, worst 9.75, living 154.88, `pass`.
+- Defence check (`defence_seeds`): run 46381854222, turned back 5.75 of 8 (rule 5), a soldier killed 5.50 (rule 4), `pass`.
+- CI: run 46431020814 at `1e7ae7f7` (before the merge with master `21647342`): 5,268 unit tests and 47 e2e passed.
+
+## Follow-ups (T-NEW)
+
+- [T-NEW: the crowd at the gate](T-NEW-crowd-at-the-gate.md)

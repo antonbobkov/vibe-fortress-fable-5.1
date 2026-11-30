@@ -38,4 +38,5 @@ The trap does what the design asked: a strong defence that destroys the corridor
 ## The gates
 
 - **Paired sweep** (run 46381846505 at `682f3526`, paired with master `05ed2f68`'s run 46355251879): **0 of 80** timelines moved, paired deaths 0 (± 0), living 0 (± 0), verdict **pass**; pooled 139 deaths, 1,078.25 living.
-- **Annual instrument** and **defence check**: in the work file.
+- **Annual instrument** (run 46381850108): pooled median 13, worst 9.75, living 154.88, verdict **pass**.
+- **Defence check** (run 46381854222, eight seeds at eight cadences): raids turned back 5.75 of 8 (rule 5), a soldier killed 5.50 (rule 4), verdict **pass**.
