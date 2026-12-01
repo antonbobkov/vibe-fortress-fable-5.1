@@ -1176,6 +1176,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.skill.makes_always': '{tier} always',
   'ui.item.aged': 'aged',
   'ui.item.named': '{name}, {item}',
+  // 13 § Corpses: a corpse by whose it is, its species' name or a dwarf's ("wolf corpse", "corpse of Ketil Ironvein").
+  'ui.item.corpse': '{whose} corpse',
+  'ui.item.corpse_of': 'corpse of {whose}',
   'ui.item.vintage': 'vintage',
   'ui.item.age_note': '{stage}, {n} years in the cellar',
   'ui.item.age_note_one': '{stage}, 1 year in the cellar',
@@ -1293,6 +1296,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.state.loiter': 'waiting',
   'ui.units.state.retreat': 'leaving',
   'ui.units.state.seek': 'searching',
+  // 18 § Siege breakers: a breaker at its work, by its role (`ui.units.work.<role>`), and any other hostile at a door it breaks.
+  'ui.units.work.picklock': 'picking a lock',
+  'ui.units.work.ram': 'ramming a door',
+  'ui.units.work.sapper': 'digging a tunnel',
+  'ui.units.work.door': 'breaking a door',
   'ui.units.actions1': '[Enter] inspect  [l] labors',
   'ui.units.actions2': '[c] center  [i] idle',
   'ui.units.title_idle': '{title} · idle ({n})',

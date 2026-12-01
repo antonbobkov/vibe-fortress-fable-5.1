@@ -17,7 +17,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-825 | [Siege breakers P4: the rockgnaw and its driver](work/T-825-siege-breakers-rockgnaw.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-824 | open |
 | T-826 | [Siege breakers P5: the Gloam powder crew](work/T-826-siege-breakers-powder-crew.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825, T-829 | open |
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |
-| T-835 | [The three-year script's fortress is wiped by its first peril-3 siege](work/T-835-siege-wipes-the-script.md) | [T-802](archive/tasks/T-802-peril-grows-with-renown.md) | — | in progress (t835-script-army) |
 | T-838 | [The minerals exporter never tags coal `fuel`](work/T-838-coal-fuel-tag.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
 | T-840 | [A fire hit sets off the powder its target carries](work/T-840-fire-hit-sets-off-carried-powder.md) | [T-830](archive/tasks/T-830-powder-hazards-second-uses.md) | — | open |
 | T-843 | [A blocked job's retry searches from a stand tile no one can reach](work/T-843-retry-origin-cut-off.md) | [T-831](archive/tasks/T-831-sealed-vaults.md) | — | open |
@@ -28,6 +27,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-849 | [A cavern's sleepers wake unannounced when a dwarf comes within 12, through rock](work/T-849-proximity-wake.md) | [T-847](archive/tasks/T-847-sunken-halls-stalker.md) | — | open |
 | T-850 | [The crowd at the gate: a party waits on one tile](work/T-850-crowd-at-the-gate.md) | [T-834](archive/tasks/T-834-blast-trap.md) | — | open |
 | T-851 | [The burst rune draws `?` on the map](work/T-851-burst-rune-glyph.md) | [T-837](archive/tasks/T-837-charge-on-map.md) | — | open |
-| T-853 | [Three look-panel slips met while taking screenshots](work/T-853-look-panel-nits.md) | screenshots of 2026-11-30 | — | open |
+| T-854 | [A walker steps diagonally between two locked doors](work/T-854-diagonal-past-locked-doors.md) | [T-835](archive/tasks/T-835-siege-wipes-the-script.md) | — | open |
+| T-855 | [The gate gallery's builders meet the ambushes, and two stuck jobs on `three-years-p2-3`](work/T-855-gallery-building-in-ambush-country.md) | [T-835](archive/tasks/T-835-siege-wipes-the-script.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
