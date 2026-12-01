@@ -139,7 +139,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 
-The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, and when one falls the other drops it, leaving a log of oak.
+The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, a door in half the time a trollkin alone takes, and when one falls the other drops it, leaving a log of oak.
 
 The picklock (`gloam_picklock`, role `picklock`, T-823; 18 § Siege breakers) is small (45, so a cage trap takes it), weak and quick to run (flee 70: its nerve is 50 to 69, so it runs once its party is shaken). It picks the lock of a door or hatch that is not metal, slowly and quietly; a war or hunting dog that hears it at work barks, and it runs.
 
