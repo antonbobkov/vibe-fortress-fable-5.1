@@ -565,6 +565,8 @@ export interface DiggerKind {
   readonly digTicks: number;
   /** Ticks to dig the tile `t` (its material), when they differ by tile. */
   readonly ticksOf?: (t: TileIndex, ctx: TickContext) => number;
+  /** The party's ground a tunnel may start from (and the tile it is planned from); every tile of it when absent. */
+  readonly startsOn?: (t: TileIndex, ctx: TickContext) => boolean;
 }
 
 export const SAPPER_DIGS: DiggerKind = { classes: ['soil'], digTicks: SAPPER_DIG_TICKS };
@@ -578,6 +580,8 @@ export const ROCKGNAW_DIGS: DiggerKind = {
   digTicks: ROCKGNAW_TICKS_MAX,
   ticksOf: (t, ctx) => Math.min(ROCKGNAW_TICKS_MAX, Math.max(ROCKGNAW_TICKS_MIN,
     ROCKGNAW_TICKS_PER_HARDNESS * terrainFacts(ctx.registry).hardnessOf(ctx.world.map.materialAt(t)))),
+  // It is driven in from the open: a party already in the fortress does not set it to a tunnel.
+  startsOn: (t, ctx) => ctx.world.map.hasFlag(t, TileFlag.Outdoor),
 };
 
 /** Ticks a digger of `kind` takes over the tile `t`. */
@@ -747,7 +751,7 @@ export function planTunnel(P: Party, seed: TileIndex, kind: DiggerKind, ctx: Tic
   const map = ctx.world.map;
   const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
   const want = pathing.labelOf(seed, 'walker');
-  if (want === 0) return null;
+  if (want === 0 || (kind.startsOn !== undefined && !kind.startsOn(seed, ctx))) return null;
   const leaderPos = positionOf(P.leaderId, ctx);
   const goal = hearthGoalTarget(leaderPos >= 0 ? leaderPos : seed, buildings, ctx);
   if (pathing.labelOf(goal, 'walker') === want) return null;
@@ -755,7 +759,7 @@ export function planTunnel(P: Party, seed: TileIndex, kind: DiggerKind, ctx: Tic
   if (fortress.size === 0) return null;
   const z0 = map.zOf(seed);
   const ground = (t: TileIndex): boolean => pathing.passable(t, 'walker') && pathing.labelOf(t, 'walker') === want &&
-    chebyshevDist(t, seed, map) <= SAPPER_START_RADIUS && map.zOf(t) === z0;
+    chebyshevDist(t, seed, map) <= SAPPER_START_RADIUS && map.zOf(t) === z0 && (kind.startsOn === undefined || kind.startsOn(t, ctx));
   const inside = (t: TileIndex): boolean => pathing.passable(t, 'walker') && fortress.has(pathing.labelOf(t, 'walker'));
   const maxCost = TUNNEL_MAX_TILES * kind.digTicks + SAPPER_START_RADIUS * 4;
   const cost = new Map<TileIndex, number>([[seed, 0]]);
@@ -1150,12 +1154,8 @@ export function rockgnawThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex,
     ctx.world.services.movement?.walkTo(m, P.goalTile, 'combat', ctx);
     return true;
   }
-  // It gnaws in from outside: a party already in the fortress (through a broken gate or an old
-  // tunnel) does not set it to a new tunnel, so a second line holds against it (design § 2).
-  if (plan?.route === undefined) {
-    const leaderAt = positionOf(P.leaderId, ctx);
-    if (!ctx.world.map.hasFlag(leaderAt >= 0 ? leaderAt : pos, TileFlag.Outdoor)) return false;
-  }
+  // It gnaws in from outside (`ROCKGNAW_DIGS.startsOn`): a party that loiters in the fortress,
+  // through a broken gate or an old tunnel, plans no tunnel, so a second line holds against it.
   return digThink(m, H, P, pos, ROCKGNAW_ROLE, ROCKGNAW_DIGS, ctx, targets, (p, face) => gnawAtFace(m, H, P, pos, p, face, ctx));
 }
 
