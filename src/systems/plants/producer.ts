@@ -28,7 +28,7 @@ import type { ItemFilter, Job, JobSink, JobsReader } from '@systems/jobs';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { rollQuality } from '@systems/terrain/rules/engrave';
-import { FERTILIZER_YIELD_BONUS, HARVEST_TICKS, PLANT_TICKS, SEEDS_PER_HARVEST } from './constants';
+import { CROP_DROWN_LEVEL, FERTILIZER_YIELD_BONUS, HARVEST_TICKS, PLANT_TICKS, SEEDS_PER_HARVEST } from './constants';
 import type { PlantFacts } from './facts';
 import { harvestCount, isMature, stageLength } from './growth';
 import { cropsOf, fertilizeOf, isAshTile } from './plots';
@@ -138,7 +138,7 @@ export class PlantsProducer implements JobProducer {
         const tile = job.target.ref;
         const zone = typeof job.data['zone'] === 'number' ? (job.data['zone'] as EntityId) : 0;
         const stillInPlot = this.buildings()?.zoneAt(tile) === zone;
-        if (this.host.cropAtTile.has(tile) || !stillInPlot || this.underBuilding(tile)) sink.cancel(job.id, 'target_invalid');
+        if (this.host.cropAtTile.has(tile) || !stillInPlot || this.underBuilding(tile) || this.flooded(tile)) sink.cancel(job.id, 'target_invalid');
         // `07` § Fertilizer: the job does not wait for fertilizer; it is made again without it.
         else if (takesFertilizer(job) && job.workerId === 0 && job.blockedReason === 'missing_input' && this.fertilizer() <= 0) sink.cancel(job.id, 'no_fertilizer');
       } else if (job.key.startsWith('harvest:')) {
@@ -153,6 +153,11 @@ export class PlantsProducer implements JobProducer {
     const buildings = this.buildings();
     const id = buildings === null ? 0 : buildings.at(tile);
     return id !== 0 && buildings?.get(id)?.state === 'built';
+  }
+
+  /** `07` § Farm plots: nor is one under water as deep as drowns a crop, which no dwarf can stand in to plant. */
+  private flooded(tile: TileIndex): boolean {
+    return this.host.map.fluidLevelAt(tile) >= CROP_DROWN_LEVEL;
   }
 
   private plantJobs(ctx: TickContext, sink: JobSink): void {
@@ -171,7 +176,7 @@ export class PlantsProducer implements JobProducer {
       const ashOnly = this.facts.ashOnly(plant);
       const fertilize = fertilizeOf(zone.settings);
       for (const tile of zone.tiles) {
-        if (this.host.cropAtTile.has(tile) || this.underBuilding(tile)) continue;
+        if (this.host.cropAtTile.has(tile) || this.underBuilding(tile) || this.flooded(tile)) continue;
         // `07` § Ash: wyrmtongue is sown only on an ash tile; every other crop never on one with `ash`.
         if (ashOnly ? !isAshTile(this.host.map, tile, this.facts.ashSoil) : this.host.map.hasFlag(tile, TileFlag.Ash)) continue;
         const key = plantKey(tile);
