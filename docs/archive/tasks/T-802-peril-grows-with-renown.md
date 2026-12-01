@@ -37,7 +37,7 @@ The full figures are in [the report](../../../reports/audits/2026-11-28-peril-gr
 - **Defence check:** identical, 6.88 of 8 turned back and 6.00 with a soldier's kill, pass. Runs 46139553553 and 46191504240.
 - **Six years, Years 4 to 6:** deaths go from 13 to 113 over the three probes the rule changes. On `playtest-1126-p2` at peril 2, renown reaches 60 in Year 5 and the first siege (32, with 6 trollkin and 2 hexers) comes in Year 6. It wipes out the fortress: 80 deaths, 0 living. The same seed at peril 3 on master is also wiped, in Year 5. On `three-years-p2-3` at peril 2, a siege of 32 comes in Year 4, and deaths go from 3 to 9 (77 living, not 80). At peril 3 the fortress reads peril 4's rows from Year 4, and deaths go from 5 to 20 (73 living, not 78).
 
-This is a large late-game cost on one seed. It is the owner's rule working as asked: the sieges come later at peril 2, but they come. The three-year script has no answer to a peril-3 siege on that seed at any peril. Whether the step should come later or bring less is the owner's decision. The script's answer is [T-835-siege-wipes-the-script](../../work/T-835-siege-wipes-the-script.md).
+This is a large late-game cost on one seed. It is the owner's rule working as asked: the sieges come later at peril 2, but they come. The three-year script has no answer to a peril-3 siege on that seed at any peril. Whether the step should come later or bring less is the owner's decision. The script's answer is [T-835-siege-wipes-the-script](T-835-siege-wipes-the-script.md).
 
 ## Done
 

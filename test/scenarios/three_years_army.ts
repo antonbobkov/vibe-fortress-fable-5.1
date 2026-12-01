@@ -1,0 +1,374 @@
+/**
+ * T-835: the gate's gallery, where the three-year script's marksdwarves meet a raid or a siege at
+ * the gate. T-842's arena found that four marksdwarves behind fortifications that no raider can
+ * stand beside break nearly every siege of their tier: a fortification gives cover from a missile
+ * shot in through it only to a creature beside it whose shooter is not (16 § Ranged resolution,
+ * Cover). So the slits stand back from the way the raiders walk, across a "ditch" no raider can
+ * stand on. Here the ditch is a row of candle stands: impassable furniture that stops no missile
+ * (14 § Candle stands; 22's `blocksSightAt` is doors, bridges and floodgates only), a stone block
+ * each, and light at the gate when a candle is to hand (18 § Siege breakers: a picklock seen at the
+ * lock runs). A pick's channel would do it too, but over the cave farm, which lies under the east
+ * side of the gate, it opens the farm to the sky.
+ *
+ * The gallery stands beside the gatehouse, east of it (west where the east has no room), its
+ * columns outward from the gate's: the candle stands, the slits, a one-wide room where the
+ * marksdwarves stand, each beside a slit, and its back wall. Where the gate lies in a cut between
+ * hills, the gallery is dug into the hillside, and its walls are the hill's own rock. A stairwell
+ * joins the room to the halls behind the second line; its column passes only natural rock, so it
+ * opens no other level. The stair is dug top down (03 § Designations: a stair's worker stands on it
+ * or above it) while the room still has a way in from outside (its last wall, or in the hillside a
+ * slit and the stand before it), which is closed once the stair is dug, so nobody is walled in.
+ *
+ *     x:  gx  gx+1 gx+2 gx+3 gx+4 gx+5       (east; the west mirrors it)
+ *  gy-3   .    .    c    W    W    W
+ *  gy-2   o    .    c    F    m    W        o  the tile outside the north door
+ *  gy-1   D    W    c    F    m    W        D  a gate door, W a wall, F a fortification
+ *  gy     S    W    c    F    m    W        S  the gate's stair, m a marksdwarf's tile
+ *  gy+1   D    W    c    F    m    W        c  a candle stand
+ *  gy+2   o    .    c    F    m    W        s  the gallery's stair down to the halls
+ *  gy+3   .    .    c    W    s    W
+ *  gy+4             .    W    G    W        G  the last wall, put up once the stair is dug
+ */
+import { TileFlag, TileKind } from '@core/map3d';
+import { blocksProjectile, bresenham2D } from '@systems/combat/ranged';
+import type { BuildingsReader } from '@systems/buildings';
+import { TICKS_PER_DAY } from '@core/constants';
+import type { TestWorld } from './test-world';
+import { command } from './script-commands';
+import { note } from './three_years_measurements';
+import { KIT_FIRST } from './three_years_economy';
+import { C } from '@core/components';
+
+/** The part of the fortress's state the gallery reads. */
+export interface GalleryHost {
+  readonly cx: number;
+  readonly cy: number;
+  readonly z: number;
+  readonly hallZ: number;
+  readonly hearthHallTiles: readonly number[];
+  readonly diningHallTiles: readonly number[];
+  strongSquad?: boolean;
+  gallery?: Gallery | null;
+  /** The day a site was last looked for. */
+  galleryLooked?: number;
+}
+
+/** T-835: where no site fits, one is looked for again this many days later (a tree felled, a workshop moved below). */
+const GALLERY_LOOK_DAYS = 7;
+/**
+ * T-835: the zones the gallery's ground is taken from, as a player moves a stockpile's edge or a
+ * meeting area aside: the general stockpile lies west of the gate, the meeting area south, the
+ * gatherers' zone over every shrub. A farm plot, a pasture and the wagon are not moved.
+ */
+const GIVEN_UP_ZONES: readonly string[] = ['gather', 'stockpile', 'meeting_area'];
+
+/** T-835: the room must see a gate door's outside tile within this range (the crossbow's, weapons-and-armor.md). */
+const GALLERY_RANGE = 12;
+/**
+ * T-835: the sites tried after the two beside the gate: rows along, columns of open ground between,
+ * then north or south of the gate (`across`) and aside from its column; the sight of a door's outside
+ * tile from the room decides whether one serves.
+ */
+const GALLERY_PLACES: readonly (readonly [number, number, boolean])[] = [
+  ...[[0, 1], [0, -1], [0, 2], [0, -2], [1, 0], [1, 1], [1, -1], [0, 3], [0, -3], [2, 0], [1, 2], [1, -2], [2, 1], [2, -1]].map(([g, s]) => [g!, s!, false] as const),
+  ...[0, 1, 2].flatMap((g) => [4, -4, 5, -5, 6, -6].map((s) => [g, s, true] as const)),
+];
+
+export interface Gallery {
+  /** 1 east of the gate, -1 west (south and north, `across`). */
+  readonly side: 1 | -1;
+  readonly across?: boolean;
+  readonly walls: readonly number[];
+  readonly slits: readonly number[];
+  readonly stands: readonly number[];
+  /** The room's tiles, the stair's among them. */
+  readonly room: readonly number[];
+  /** The stair's surface tile, and the wall put up last. */
+  readonly stair: number;
+  readonly last: number;
+  /** The tiles left open as the way in until the stair is dug: the last wall, or a slit and its stand. */
+  readonly opening: readonly number[];
+  /** The tiles of natural rock: a wall that stands already, or ground to dig before a slit, a stand or the room. */
+  readonly rock: readonly number[];
+  /** Where the marksdwarves are stationed: the room's middle tile. */
+  readonly post: number;
+  /** `build`: the walls, slits and stands; `stair`: the stairwell; `close`: the way in; `done`. */
+  phase: 'build' | 'stair' | 'close' | 'done';
+  /** The day the stairwell was asked for, to ask again should it be lost. */
+  stairAsked?: number;
+}
+
+/**
+ * The gallery's tiles on the surface for a side, by kind: `gap` columns of open ground between the
+ * gate's walls and the candle stands, its middle `shift` rows south of the gate's stair.
+ */
+function layout(w: TestWorld, host: GalleryHost, side: 1 | -1, gap = 0, shift = 0, across = false): { walls: number[]; slits: number[]; stands: number[]; room: number[]; last: number; post: number } | null {
+  const cx = host.cx + 6, cy = host.cy + 6, z = host.z;
+  // `dx` columns out from the gate (rows, `across`: south or north of it), `y` along it.
+  const gy = across ? cx + shift : cy + shift;
+  const at = (dx: number, y: number): number => {
+    const out = side * (dx + gap);
+    const x = across ? y : cx + out;
+    const yy = across ? cy + out : y;
+    return x < 1 || x > w.map.w - 2 || yy < 1 || yy > w.map.h - 2 ? -1 : w.index(x, yy, z);
+  };
+  const stands: number[] = [], slits: number[] = [], room: number[] = [], walls: number[] = [];
+  for (let y = gy - 3; y <= gy + 3; y += 1) stands.push(at(2, y));
+  for (let y = gy - 2; y <= gy + 2; y += 1) slits.push(at(3, y));
+  for (let y = gy - 2; y <= gy + 3; y += 1) room.push(at(4, y));
+  walls.push(at(3, gy - 3), at(4, gy - 3), at(3, gy + 3), at(3, gy + 4));
+  for (let y = gy - 3; y <= gy + 4; y += 1) walls.push(at(5, y));
+  const last = at(4, gy + 4);
+  walls.push(last);
+  if ([...stands, ...slits, ...room, ...walls].some((t) => t < 0)) return null;
+  return { walls, slits, stands, room, last, post: at(4, gy) };
+}
+
+/** Natural rock at the surface level: a hill's side, which stands as a wall or is dug for the room. */
+function rockAt(w: TestWorld, t: number): boolean {
+  return w.map.kindAt(t) === TileKind.Wall && !w.map.hasFlag(t, TileFlag.Constructed);
+}
+
+/** The stair's column below a room tile passes natural rock only, and its foot opens on a hall behind the second line. */
+function stairFits(w: TestWorld, host: GalleryHost, t: number): boolean {
+  const map = w.map;
+  const x = map.xOf(t), y = map.yOf(t);
+  for (let z = host.hallZ + 1; z < host.z; z += 1) {
+    const u = w.index(x, y, z);
+    if (map.kindAt(u) !== TileKind.Wall || map.hasFlag(u, TileFlag.Constructed) || map.designationAt(u) !== 0) return false;
+    if (map.neighbors8(u).some((n) => map.kindAt(n) !== TileKind.Wall)) return false;
+  }
+  const foot = w.index(x, y, host.hallZ);
+  const halls = new Set([...host.hearthHallTiles, ...host.diningHallTiles]);
+  if (map.kindAt(foot) !== TileKind.Wall || map.hasFlag(foot, TileFlag.Constructed) || map.designationAt(foot) !== 0) return false;
+  return [[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => halls.has(w.index(x + dx!, y + dy!, host.hallZ)));
+}
+
+/** A clear line from `from` to `to` on the surface, the gallery's own stands and slits counted as built (dug, in a hillside). */
+function seesOnceBuilt(w: TestWorld, buildings: BuildingsReader, from: number, to: number, own: ReadonlySet<number>): boolean {
+  const map = w.map;
+  if (Math.max(Math.abs(map.xOf(to) - map.xOf(from)), Math.abs(map.yOf(to) - map.yOf(from))) > GALLERY_RANGE) return false;
+  const line = bresenham2D(map.xOf(from), map.yOf(from), map.xOf(to), map.yOf(to));
+  for (let i = 1; i < line.length - 1; i += 1) {
+    const t = map.index(line[i]!.x, line[i]!.y, map.zOf(from));
+    if (own.has(t)) continue;
+    if (blocksProjectile(map, t, from, to, buildings)) return false;
+  }
+  return true;
+}
+
+/** T-835: a gallery site, or why there is none: open ground or the hill's rock, no building, no zone it may not take. */
+export function siteOn(w: TestWorld, host: GalleryHost, side: 1 | -1, gap = 0, shift = 0, across = false): Gallery | string {
+  const l = layout(w, host, side, gap, shift, across);
+  if (l === null) return 'map edge';
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const all = [...l.walls, ...l.slits, ...l.stands, ...l.room];
+  // Never on the gate's own tiles or the tile outside a door, where the gate is reached.
+  const gate = new Set<number>();
+  for (let dy = -2; dy <= 2; dy += 1) for (let dx = -1; dx <= 1; dx += 1) gate.add(w.index(host.cx + 6 + dx, host.cy + 6 + dy, host.z));
+  for (const t of all) {
+    if (gate.has(t)) return 'the gate';
+    const kind = w.map.kindAt(t);
+    if (!rockAt(w, t) && ![TileKind.Floor, TileKind.Shrub, TileKind.Sapling, TileKind.Tree, TileKind.Boulder].includes(kind)) return `ground ${kind} at ${w.map.xOf(t)},${w.map.yOf(t)}`;
+    if (rockAt(w, t) && w.map.designationAt(t) !== 0) return `dig at ${w.map.xOf(t)},${w.map.yOf(t)}`;
+    if (buildings.at(t) !== 0) return `${buildings.get(buildings.at(t))?.typeId ?? 'building'} at ${w.map.xOf(t)},${w.map.yOf(t)}`;
+    const zone = buildings.zoneAt(t);
+    if (zone !== 0 && !GIVEN_UP_ZONES.includes(buildings.zone(zone)?.type ?? '')) return `${buildings.zone(zone)?.type ?? 'zone'} at ${w.map.xOf(t)},${w.map.yOf(t)}`;
+  }
+  // From the room the slits look out on the tile outside a gate door, where a breaker or a picklock stands.
+  const gx = host.cx + 6, gy = host.cy + 6;
+  const doorsOut = [w.index(gx, gy - 2, host.z), w.index(gx, gy + 2, host.z)];
+  const own = new Set([...l.stands, ...l.slits]);
+  if (!l.room.some((t) => doorsOut.some((d) => seesOnceBuilt(w, buildings, t, d, own)))) return 'no sight of the gate';
+  // The stair at the room's south end first, then north, so that the room's middle is the marksdwarves'.
+  const order = [...l.room].reverse();
+  const stair = order.find((t) => stairFits(w, host, t));
+  if (stair === undefined) return 'no stair through natural rock';
+  const rock = all.filter((t) => rockAt(w, t));
+  // The way in while the stair is dug: the last wall's gap; in a hillside, the slit by the stair's end and the stand before it.
+  const opening = !rockAt(w, l.last) ? [l.last] : l.room.indexOf(stair) >= 3 ? [l.slits[4]!, l.stands[5]!] : [l.slits[0]!, l.stands[1]!];
+  if (opening.length > 1) {
+    // The stand's own outside must be ground a walker reaches.
+    const outside = w.map.neighbors8(opening[1]!).filter((n) => !all.includes(n) && !rockAt(w, n));
+    if (outside.length === 0) return 'no way in';
+  }
+  return { side, across, ...l, stair, opening, rock, phase: 'build' };
+}
+
+/**
+ * T-835: the gallery's site is kept from workshops from the first day where raids come
+ * (`keptClear`), on both sides of the gate, until one side is chosen.
+ */
+export function galleryReserved(w: TestWorld, host: GalleryHost, tile: number): boolean {
+  if (host.strongSquad !== true || w.map.zOf(tile) !== host.z) return false;
+  const g = host.gallery;
+  // Once planned, its own tiles; before, the two sites beside the gate.
+  if (g !== undefined && g !== null) return [...g.walls, ...g.slits, ...g.stands, ...g.room].includes(tile);
+  const x = w.map.xOf(tile), y = w.map.yOf(tile), gx = host.cx + 6, gy = host.cy + 6;
+  if (g === null || y < gy - 3 || y > gy + 4) return false;
+  return [1, -1].some((s) => { const d = (x - gx) * s; return d >= 2 && d <= 5; });
+}
+
+/** T-835: the tile where the marksdwarves stand at the slits, once the gallery is joined to the halls; else 0. */
+export function galleryPost(host: GalleryHost): number {
+  const g = host.gallery;
+  return g !== undefined && g !== null && (g.phase === 'close' || g.phase === 'done') ? g.post : 0;
+}
+
+/** T-835: the first site that serves, beside the gate first (east, then west), or why none does. */
+function findSite(w: TestWorld, host: GalleryHost): Gallery | string {
+  const east = siteOn(w, host, 1);
+  if (typeof east !== 'string') return east;
+  const west = siteOn(w, host, -1);
+  if (typeof west !== 'string') return west;
+  for (const [gap, shift, across] of GALLERY_PLACES) {
+    for (const side of [1, -1] as const) {
+      const there = siteOn(w, host, side, gap, shift, across);
+      if (typeof there !== 'string') return there;
+    }
+  }
+  return `east: ${east}; west: ${west}`;
+}
+
+/**
+ * T-835: the gallery, planned once `wanted` (the marksdwarves have a squad, or a siege is near) and
+ * the gate stands, then built, joined to the halls and closed; a wall, slit or stand that is gone
+ * (burnt, broken by a ram) is placed again. Placing again on any look.
+ */
+export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, calm: boolean): void {
+  if (host.strongSquad !== true) return;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+  if (host.gallery === undefined || (host.gallery === null && day - (host.galleryLooked ?? 0) >= GALLERY_LOOK_DAYS)) {
+    if (!wanted) return;
+    const g = findSite(w, host);
+    const first = host.gallery === undefined;
+    host.gallery = typeof g === 'string' ? null : g;
+    host.galleryLooked = day;
+    if (typeof g === 'string') {
+      if (first) note('three_years_gallery', { day, site: 'none', why: g });
+      return;
+    }
+    note('three_years_gallery', { day, side: g.side > 0 ? (g.across ? 'south' : 'east') : g.across ? 'north' : 'west', stair: [w.map.xOf(g.stair), w.map.yOf(g.stair)],
+      post: [w.map.xOf(g.post) - host.cx - 6, w.map.yOf(g.post) - host.cy - 6], rock: g.rock.length });
+    // Its ground leaves the zones it lay in.
+    const all = new Set([...g.walls, ...g.slits, ...g.stands, ...g.room]);
+    const zones = new Set([...all].map((t) => buildings.zoneAt(t)).filter((z) => z !== 0));
+    for (const id of zones) {
+      const keep = (buildings.zone(id)?.tiles ?? []).filter((t) => !all.has(t));
+      if (keep.length > 0) command(w, { type: 'ResizeZone', zoneId: id, tiles: keep }, ['bad_zone_tiles']);
+      else command(w, { type: 'RemoveZone', zoneId: id });
+    }
+  }
+  const g = host.gallery;
+  if (g === null) return;
+  const rock = new Set(g.rock);
+  const builtAt = (t: number, type: string): boolean => {
+    if (type === 'wall' && rock.has(t) && rockAt(w, t)) return true;
+    const b = buildings.get(buildings.at(t));
+    return b?.typeId === type && b.state === 'built';
+  };
+  const dug = (t: number): boolean => w.map.kindAt(t) !== TileKind.Wall || !rock.has(t);
+  const place = (t: number, type: string): void => {
+    if (buildings.at(t) !== 0) return;
+    // A hill's rock stands as the wall; for anything else it is dug first, a tree felled, a boulder dug.
+    if (rock.has(t) && rockAt(w, t)) {
+      if (type !== 'wall' && w.map.designationAt(t) === 0) command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: [t] }, ['precondition_failed']);
+      return;
+    }
+    if (w.map.kindAt(t) === TileKind.Tree || w.map.kindAt(t) === TileKind.Boulder) {
+      const kind = w.map.kindAt(t) === TileKind.Tree ? 'chop' : 'dig';
+      if (w.map.designationAt(t) === 0) command(w, { type: 'Designate', kind, priority: KIT_FIRST, tiles: [t] }, ['precondition_failed']);
+      return;
+    }
+    if (type === 'room') return;
+    if (buildings.ghost(type, t, 0).reason !== null) return;
+    command(w, { type: 'PlaceBuilding', buildingType: type, origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']);
+  };
+  const closed = g.phase === 'close' || g.phase === 'done';
+  const open = new Set(closed ? [] : g.opening);
+  const walls = g.walls.filter((t) => !open.has(t));
+  const slits = g.slits.filter((t) => !open.has(t));
+  for (const t of g.room) place(t, 'room');
+  // The way in is dug in a hillside before the stair is, and built only once it is.
+  for (const t of g.opening) if (!closed && rock.has(t) && rockAt(w, t) && w.map.designationAt(t) === 0) command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: [t] }, ['precondition_failed']);
+  for (const t of walls) place(t, 'wall');
+  for (const t of slits) place(t, 'fortification');
+  // The stands go up from the middle outward, each once those nearer the middle stand: a stand finished
+  // under a dwarf moves it to a free tile beside it (14), and beside the gate's walls the middle ones
+  // have none but the stands not yet built (the first paired sweep left a hauler standing in one).
+  const middle = (g.stands.length - 1) / 2;
+  const byMiddle = [...g.stands.keys()].sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b);
+  for (const i of byMiddle) {
+    const t = g.stands[i]!;
+    if (open.has(t)) continue;
+    const nearer = byMiddle.filter((j) => Math.abs(j - middle) < Math.abs(i - middle) && !open.has(g.stands[j]!));
+    if (nearer.every((j) => builtAt(g.stands[j]!, 'candle_stand'))) place(t, 'candle_stand');
+  }
+  const shell = walls.every((t) => builtAt(t, 'wall')) && slits.every((t) => builtAt(t, 'fortification')) &&
+    [...g.room, ...g.opening].every(dug);
+  if (g.phase === 'build') {
+    if (shell) g.phase = 'stair';
+    else return;
+  }
+  if (g.phase === 'stair') {
+    const column: number[] = [];
+    for (let z = host.z; z >= host.hallZ; z -= 1) column.push(w.index(w.map.xOf(g.stair), w.map.yOf(g.stair), z));
+    const done = column.every((t, i) => w.map.kindAt(t) === (i === 0 ? TileKind.StairsDown : i === column.length - 1 ? TileKind.StairsUp : TileKind.StairsUpDown));
+    if (done) {
+      g.phase = 'close';
+      note('three_years_gallery', { day, joined: true });
+    } else if (calm && (g.stairAsked === undefined || day - g.stairAsked >= 2) && column.every((t) => w.map.designationAt(t) === 0)) {
+      // Asked for while calm, as the room opens to the halls once its foot is dug and its way in is not closed.
+      g.stairAsked = day;
+      command(w, { type: 'DesignateStairwell', x: w.map.xOf(g.stair), y: w.map.yOf(g.stair), zTop: host.z, zBottom: host.hallZ, priority: KIT_FIRST }, ['precondition_failed']);
+      return;
+    } else return;
+  }
+  if (g.phase === 'close') {
+    const [first, second] = g.opening;
+    place(first!, g.opening.length > 1 ? 'fortification' : 'wall');
+    if (second !== undefined) place(second, 'candle_stand');
+    if (builtAt(first!, g.opening.length > 1 ? 'fortification' : 'wall') && (second === undefined || builtAt(second, 'candle_stand'))) {
+      g.phase = 'done';
+      note('three_years_gallery', { day, closed: true });
+    }
+  }
+  // A hatch over the stair's top, which the script locks while the marksdwarves hold the gallery
+  // (`keepGalleryHatch`). A locked hatch is no breaker's face but the picklock's, and the search for one
+  // does not pass it (18 § Siege breakers): without it, once a siege had broken the gate and found the
+  // second line below a stair, its ram took the gallery's built wall as the face, broke in and came down
+  // the stair into the halls (the second paired sweep, `three-years-p4-5` at shift 50: 28 killed).
+  if (g.phase === 'done' && w.map.kindAt(g.stair) === TileKind.StairsDown && buildings.at(g.stair) === 0 && buildings.ghost('hatch', g.stair, 0).reason === null) {
+    command(w, { type: 'PlaceBuilding', buildingType: 'hatch', origin: g.stair, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied', 'no_material']);
+  }
+}
+
+/** T-835: the gallery's hatch, built, or 0. */
+export function galleryHatch(w: TestWorld, host: GalleryHost): number {
+  const g = host.gallery;
+  if (g === undefined || g === null || g.phase !== 'done') return 0;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const id = buildings.at(g.stair);
+  const b = buildings.get(id);
+  return b?.typeId === 'hatch' && b.state === 'built' ? id : 0;
+}
+
+/**
+ * T-835: the gallery's hatch is locked under a raid's, a siege's, a warning's or an ambush's alert
+ * once the marksdwarves stand in the room (or `GALLERY_HATCH_TICKS` after the alert rose), and open
+ * otherwise: the marksdwarves hold the gallery shut in, as the fortress holds its halls.
+ */
+export const GALLERY_HATCH_TICKS = 600;
+export function keepGalleryHatch(w: TestWorld, host: GalleryHost, manned: boolean, marks: readonly number[], since: number): void {
+  const id = galleryHatch(w, host);
+  if (id === 0) return;
+  const g = host.gallery!;
+  const room = new Set(g.room);
+  const ent = w.game.world.entities;
+  const inRoom = marks.every((m) => { const q = ent.get(m, C.Position); return q !== undefined && room.has(w.index(q.x, q.y, q.z)); });
+  const lock = manned && (inRoom || w.tick - since >= GALLERY_HATCH_TICKS);
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const mode = lock ? 'locked' : 'open';
+  if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetHatchMode', buildingId: id, mode }, ['occupied']);
+}
