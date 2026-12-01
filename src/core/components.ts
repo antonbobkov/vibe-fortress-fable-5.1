@@ -550,6 +550,17 @@ export interface Hostile {
   /** 18 § Cavern monsters: a king's tomb's guardian's tomb, the tile it keeps to; absent for every other hostile. */
   home?: TileIndex;
   /**
+   * 18 § Cavern monsters: a creature of the local map's spawn list (the roost's wyrm, the halls' stalker),
+   * which wakes when a dwarf comes within `MONSTER_WAKE_RADIUS`. Absent: no (a cavern's own sleepers, and
+   * an older save's, where a sleeping guardian counts as yes).
+   */
+  wakesNear?: boolean;
+  /**
+   * 18 § Cavern monsters: a cavern monster that woke before its cavern was breached, with no line; the
+   * breach announces it. Absent: no.
+   */
+  unheralded?: boolean;
+  /**
    * 18 § Siege breakers, the ram (T-852): the face (a door's building) this member of a ram crew was
    * working or making for when the ram was dropped; it leaves it and does not strike it again. Absent:
    * none (every other hostile, and older saves).
