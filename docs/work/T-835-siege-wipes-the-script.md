@@ -27,7 +27,7 @@ On `three-years-p2-3` the same sieges cost 1 to 10 dwarves a year. The sweep pla
 
 ## Trace (2026-11-29)
 
-The six-year probe is T-802's with a trace (`test/scenarios/t835-probe.test.ts` on the branches `t835-tmp-probe-base` and `t835-tmp-probe-rule`, not merged; `-f suite=scenario -f scenario=t835a` for peril 2, `t835c` for peril 3). Every 300 ticks while a raid or a siege is on the map it logs the party, the gate's and the second line's doors with their lock state, the squads and the marksdwarves' places, and every death with its tile and killer. Base: this branch's start, `2b1dff53` (T-842 on master with T-823, the picklock), runs 46345534294, 46345537723, 46350042540 and 46350152838.
+The six-year probe is T-802's with a trace (`test/perf/t835_six_year_probe.test.ts`, run by measure.yml's perf suite with `T835_PROBE=1` and `perf_filter` `t835a` for peril 2, `t835c` for peril 3; the runs here were of it as a scenario on temporary branches, since deleted). Every 300 ticks while a raid or a siege is on the map it logs the party, the gate's and the second line's doors with their lock state, the squads and the marksdwarves' places, and every death with its tile and killer. Base: this branch's start, `2b1dff53` (T-842 on master with T-823, the picklock), runs 46345534294, 46345537723, 46350042540 and 46350152838.
 
 | `playtest-1126-p2` | Year 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
@@ -111,7 +111,7 @@ By peril (pooled over the four shifts):
 - **No new cave strip once the soil is lined.** A strip dug beyond the lining's walls would be cut off from the farm.
 - **T-844 folded in only in part.** The metal gate's timing (above) is what the trace needed. Its second fault, the planned iron door cancelled because it had claimed the one iron door, is answered: the check counts every iron door the fortress has that no door stands built of. Its stalled deconstruct job was not seen in these runs and is left to T-844, as is the order for iron only.
 - **T-841 left alone.** The gates in the six-year runs broke to several trollkin, not to a dropped ram.
-- **The six-year probe stays off master** (`t835-tmp-probe-*` branches), as T-802's did: an `(M probe)` scenario runs hours and would join the scenario suite.
+- **The six-year probe is kept as a perf probe** (`test/perf/t835_six_year_probe.test.ts`, gated by `T835_PROBE=1`), not a scenario: a scenario of hours would join the scenario suite, and T-824's perf suite runs it on Actions.
 - **The six-year figures are of the script before master's T-836** (renown from portable wealth), base and change on the same master; the sweep and the reference are of the script on T-836, as the coordinator asked.
 
 ## Done
