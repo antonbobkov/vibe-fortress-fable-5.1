@@ -149,6 +149,9 @@ describe('T-826 the Gloam powder crew', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't826-blast', embark: 'none' });
     rockFort(w);
     const gate = w.index(24, 20, Z);
+    // A stair down inside the gate, as a gatehouse's to the halls: the blast leaves its way down.
+    w.carve(w.index(24, 21, Z), TileKind.StairsDown, material(w, 'granite'));
+    w.carve(w.index(24, 21, Z - 1), TileKind.StairsUp, material(w, 'granite'));
     const { partyId, blaster, porter } = crewWhose(w, gate, true);
     w.until((tw) => tw.events('PowderPacking').length > 0, 1500);
     const packing = w.events('PowderPacking')[0]!;
@@ -182,6 +185,8 @@ describe('T-826 the Gloam powder crew', () => {
     w.step(2);
     expect(w.map.kindAt(gate)).toBe(TileKind.Floor);
     expect(w.map.kindAt(w.index(23, 20, Z))).toBe(TileKind.Floor);
+    expect(w.map.kindAt(w.index(24, 21, Z))).toBe(TileKind.StairsDown);
+    expect(w.map.kindAt(w.index(24, 21, Z + 1))).toBe(TileKind.Open);
     expect(w.readers.pathing.reachable(w.index(24, 15, Z), w.index(24, 23, Z), 'walker')).toBe(true);
     expect(w.game.world.entities.alive(blaster)).toBe(true);
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['The charge has blown the north door (iron) open.']);
