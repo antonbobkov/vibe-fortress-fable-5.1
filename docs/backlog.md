@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |
 | T-838 | [The minerals exporter never tags coal `fuel`](work/T-838-coal-fuel-tag.md) | [T-829](archive/tasks/T-829-powder-blast-core.md) | — | open |
 | T-840 | [A fire hit sets off the powder its target carries](work/T-840-fire-hit-sets-off-carried-powder.md) | [T-830](archive/tasks/T-830-powder-hazards-second-uses.md) | — | open |
-| T-843 | [A blocked job's retry searches from a stand tile no one can reach](work/T-843-retry-origin-cut-off.md) | [T-831](archive/tasks/T-831-sealed-vaults.md) | — | open |
 | T-844 | [The three-year script's gate swap stalls on an unclaimed deconstruct job](work/T-844-stalled-gate-swap.md) | [T-823](archive/tasks/T-823-siege-breakers-picklock.md) | — | open |
 | T-845 | [A squad behind a gate meets the breach one at a time](work/T-845-breach-one-at-a-time.md) | [T-842](archive/tasks/T-842-army-against-the-raid-it-draws.md) | — | open |
 | T-846 | [The three-year script's "gate doors built" witness fails when breakers take the gate late in Year 3](work/T-846-gate-doors-witness.md) | [T-833](archive/tasks/T-833-burst-rune-blasting-oil.md) | — | open |
