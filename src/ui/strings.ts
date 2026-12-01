@@ -1303,6 +1303,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.units.work.picklock': 'picking a lock',
   'ui.units.work.ram': 'ramming a door',
   'ui.units.work.sapper': 'digging a tunnel',
+  // T-825: the rockgnaw at its tunnel, its driver goading it, and the beast loose.
+  'ui.units.work.rockgnaw': 'gnawing a tunnel',
+  'ui.units.work.driver': 'driving the rockgnaw',
+  'ui.units.state.loose': 'loose',
   'ui.units.work.door': 'breaking a door',
   'ui.units.actions1': '[Enter] inspect  [l] labors',
   'ui.units.actions2': '[c] center  [i] idle',

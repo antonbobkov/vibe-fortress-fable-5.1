@@ -17,6 +17,7 @@ import { calculatePartyComposition, spawnHostileMember } from '@systems/threats/
 import { earliestTickFromRow } from '@systems/threats/schedule';
 import { AnnouncementLog } from '@ui/announcements';
 import { breakerLines } from '@ui/raid-lines';
+import { hostileStateWords } from '@ui/panels/units-all';
 import { Strings } from '@ui/strings';
 import { TestWorld } from '../../scenarios/test-world';
 
@@ -221,7 +222,7 @@ describe('T-825 the rockgnaw', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't825-lines', embark: 'none' });
     rockFort(w);
     w.spawnDwarf({ at: w.index(24, 25, Z) });
-    const { partyId } = steadyRaid(w);
+    const { partyId, gnaw, driver } = steadyRaid(w);
     const strings = new Strings(w.game.registry);
     w.until((tw) => tw.events('TunnelClose').length > 0, 3000);
     expect(breakerLines(strings, w.game.registry, w.readers, party(w, partyId))).toEqual(['Tunnel: north, close, heading for the hearth.']);
@@ -229,6 +230,10 @@ describe('T-825 the rockgnaw', () => {
     log.register(w.game.world.registrations.announcements);
     const close = log.announce(w.events('TunnelClose')[0]!, w.readers, w.tick);
     expect(close?.line.text).toBe('The gnawing north of the hearth is close: the rockgnaw will break through soon!');
+    // Look says what each is at (T-853's words).
+    w.step(5);
+    expect(hostileStateWords(w.readers, strings, gnaw)).toBe('gnawing a tunnel');
+    expect(hostileStateWords(w.readers, strings, driver)).toBe('driving the rockgnaw');
     w.until((tw) => tw.events('TunnelBroke').length > 0, 3000);
     const broke = log.announce(w.events('TunnelBroke')[0]!, w.readers, w.tick);
     expect(broke?.line.text).toBe('The rockgnaw has gnawed through, north of the hearth, and the Gloam come behind it!');
