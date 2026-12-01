@@ -16,6 +16,7 @@ import { describe, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { C } from '@core/components';
+import { TileFlag } from '@core/map3d';
 import type { SiegeBreakerRow } from '@systems/threats/breakers';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { BuildingsReader } from '@systems/buildings/reader';
@@ -90,6 +91,17 @@ function drive(SEED: string, PERIL: number, GNAW: boolean): void {
           const into = Number(r['into']);
           lines.push({ day, type: 'TunnelInto', fields: { into: xyz(into), hearth: xyz(ht), withHearth: ht >= 0 && w.readers.pathing.labelOf(into, 'walker') === w.readers.pathing.labelOf(ht, 'walker'),
             zone: w.readers.of<BuildingsReader>('14').zoneAt(into), answered: state.answered } });
+        }
+        // Where the rockgnaw's party stood when its tunnel was first heard: its leader, the
+        // tunnel's start, each with its Outdoor flag and its column's surface.
+        if ((e.type === 'TunnelHeard' || e.type === 'TunnelClose') && r['digger'] === 'rockgnaw') {
+          const P = ent.get(Number(r['partyId']), C.Party);
+          const lp = P === undefined ? undefined : ent.get(P.leaderId, C.Position);
+          const leader = lp === undefined ? -1 : w.map.index(lp.x, lp.y, lp.z);
+          const start = P?.breach?.['rockgnaw']?.route?.[0] ?? -1;
+          const where = (t: number): Record<string, unknown> => (t < 0 ? {} : { at: xyz(t), outdoor: w.map.hasFlag(t, TileFlag.Outdoor),
+            surface: w.map.columnSurfaceZ(w.map.xOf(t), w.map.yOf(t)), kind: w.map.kindAt(t) });
+          lines.push({ day, type: 'GnawStart', fields: { state: P?.state, goal: xyz(P?.goalTile ?? -1), leader: where(leader), start: where(start) } });
         }
       }
       if (e.type === 'CreatureDied' && (r['faction'] === 'hostile:feral' || ent.get(Number(r['killerId']), C.Hostile)?.role === 'rockgnaw')) {
