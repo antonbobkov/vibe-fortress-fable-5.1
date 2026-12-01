@@ -13,3 +13,9 @@ So `expectedOreCount`'s `glasslands` rule ("fuel minerals at half", 03 stage 7) 
 - Write the regex as `/\bfuel\b/` (a real word boundary) and re-export; check `bituminous_coal` and `lignite` get `tags: ['fuel']` and `burnable: true`.
 - The fix moves glasslands maps (half the coal) and any map where coal ore meets fire. Measure: the world-hash golden, the T-495 tile hash, and a paired sweep (T-819's rule).
 - Decide from the measure whether coal ore tiles should burn at all (05 § Fire); if not, keep `burnable` off for ores and keep only the tag.
+
+## Decision
+
+Coal ore does not burn. 05 § Fire burns natural ground only outdoors and only trees, shrubs, grass and peat ("Fire never burns underground except on wooden constructions and items"), so a coal seam was never meant to catch; and a burnable ore material would only have let a coal ore *item* burn on a burning tile, while the coal bars it smelts to are the fuel and already burn. So the minerals keep the tag `fuel` (glasslands halves them) and the exporter writes every mineral material `burnable: false`. Written into 05 § Fire and minerals-and-metals.md § Ores.
+
+No sweep or instrument map has the `glasslands` trait, and the tag has no other reader, so the sweep and the instrument are expected not to move.
