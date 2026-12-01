@@ -246,7 +246,8 @@ export class TileGraph implements ConnectivityGraph {
 
   /**
    * `22` § Edges: a tile a diagonal step may not cut past for the connectivity labels (no mover): a
-   * solid kind, or a door that blocks the class (a locked one; any for `large`).
+   * solid kind, or a building that blocks the class on its tile (a locked door, and any door for
+   * `large`; a raised drawbridge, a closed floodgate, an impassable building or tile).
    */
   cornerBlocks(i: TileIndex, cls: MovementClass): boolean {
     return this.cornerBlocksFor(i, cls, NO_MOVER);
@@ -254,12 +255,12 @@ export class TileGraph implements ConnectivityGraph {
 
   /**
    * `22` § Edges: a tile a diagonal step past it may not cut, for this mover: `wall`, `tree`,
-   * `boulder`, `fortification`, or a built door the mover may not pass.
+   * `boulder`, `fortification`, or a building that blocks the mover on its own tile (a door it may
+   * not pass, a raised drawbridge, a closed floodgate, an impassable building or workshop tile).
    */
   cornerBlocksFor(i: TileIndex, cls: MovementClass, mover: MoverOptions = NO_MOVER): boolean {
     if (isSolidObstacle(this.map.kindAt(i))) return true;
-    const hooks = this.hooks;
-    return hooks.doorAt(i) && hooks.blocksMovementAt(i, cls, mover.faction, mover);
+    return this.hooks.blocksMovementAt(i, cls, mover.faction, mover);
   }
 
   /**
@@ -668,6 +669,9 @@ function isSettled(r: PathRequest): boolean {
   return r.state === 'ready' || r.state === 'failed';
 }
 
+/** The fields of a path cache key: chunk, target, class, faction and the mover's flags. */
+const CACHE_KEY_PARTS = 5;
+
 interface CacheEntry {
   readonly path: readonly TileIndex[];
   readonly chunks: readonly ChunkIndex[];
@@ -974,8 +978,15 @@ export class Pathfinder {
 
   // ---------- the path cache ----------
 
-  private cacheKey(from: TileIndex, to: TileIndex, cls: MovementClass): string {
-    return `${this.map.chunkOf(from)}|${to}|${cls}`;
+  /**
+   * `22` § Path cache: the key is the requester's chunk, the target, the class and the mover's facts
+   * that passability and cost read (its faction, `magmaSafe`, `opensDoors`, `tame`, and for `large`
+   * whether it wades), so a route is served only to a mover that may walk every step of it.
+   */
+  private cacheKey(from: TileIndex, to: TileIndex, cls: MovementClass, mover: MoverOptions): string {
+    const wades = cls === 'large' && (mover.size ?? 0) >= LARGE_SIZE;
+    const flags = `${mover.magmaSafe === true ? 'm' : ''}${mover.opensDoors === true ? 'o' : ''}${mover.tame === true ? 't' : ''}${wades ? 'w' : ''}`;
+    return `${this.map.chunkOf(from)}|${to}|${cls}|${mover.faction ?? ''}|${flags}`;
   }
 
   private cacheStore(r: PathRequest, path: readonly TileIndex[]): void {
@@ -994,7 +1005,7 @@ export class Pathfinder {
       chunks.add(map.chunkOf(map.index(map.xOf(t), map.yOf(p), z)));
       chunks.add(map.chunkOf(map.index(map.xOf(p), map.yOf(t), z)));
     }
-    const key = this.cacheKey(r.from, r.to, r.cls);
+    const key = this.cacheKey(r.from, r.to, r.cls, r.mover);
     this.cache.delete(key);
     this.cache.set(key, { path: path.slice(), chunks: Array.from(chunks).sort((a, b) => a - b) });
     while (this.cache.size > PATH_CACHE_SIZE) {
@@ -1011,10 +1022,10 @@ export class Pathfinder {
    */
   private cacheLookup(r: PathRequest): TileIndex[] | null {
     if (!this.cacheEnabled || r.mover.zone !== undefined) return null;
-    const entry = this.cache.get(this.cacheKey(r.from, r.to, r.cls));
+    const key = this.cacheKey(r.from, r.to, r.cls, r.mover);
+    const entry = this.cache.get(key);
     if (entry === undefined || entry.path.length === 0) return null;
     // Refresh the LRU order.
-    const key = this.cacheKey(r.from, r.to, r.cls);
     this.cache.delete(key);
     this.cache.set(key, entry);
     // T-574: the route is joined at its tile nearest the requester, among the tiles of its leading run
@@ -1151,6 +1162,8 @@ export class Pathfinder {
     }
     for (let k = 0; k < state.cache.length; k += 1) {
       const e = state.cache[k] as { key: string; path: TileIndex[]; chunks: ChunkIndex[] };
+      // An older save's key has no mover facts; its route is dropped rather than served to anyone.
+      if (e.key.split('|').length !== CACHE_KEY_PARTS) continue;
       this.cache.set(e.key, { path: e.path.slice(), chunks: e.chunks.slice() });
     }
   }
@@ -1245,6 +1258,7 @@ export class PathingCore {
         this.connectivity.nearestReachable(from, target, cls, limit),
       labelOf: (i, cls) => this.connectivity.label(i, cls),
       passable: (i, cls, mover) => this.graph.passable(i, cls, mover),
+      cornerBlocks: (i, cls, mover) => this.graph.cornerBlocksFor(i, cls, mover),
       cost: (i, cls, mover) => this.graph.cost(i, cls, mover),
       edges: (i, cls, mover) => this.graph.edges(i, cls, mover),
       lineOfSight: (a, b) => this.graph.lineOfSight(a, b),
@@ -1266,6 +1280,8 @@ export interface PathingCoreReader {
   nearestReachable(from: TileIndex, target: TileIndex, cls: MovementClass, limit: number): TileIndex;
   labelOf(i: TileIndex, cls: MovementClass): number;
   passable(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;
+  /** `22` § Edges: a diagonal step past the tile is refused (a solid kind, or a building that blocks the mover there). */
+  cornerBlocks(i: TileIndex, cls: MovementClass, mover?: MoverOptions): boolean;
   cost(i: TileIndex, cls: MovementClass, mover?: MoverOptions): number;
   /** A fresh copy of legal next steps, including stairs and ramps. */
   edges(i: TileIndex, cls: MovementClass, mover?: MoverOptions): [TileIndex, number][];

@@ -35,9 +35,9 @@ export interface ConnectivityGraph {
   passable(i: TileIndex, cls: MovementClass): boolean;
   /**
    * `22` § Edges: a tile a diagonal step may not cut past (`wall`, `tree`, `boulder`,
-   * `fortification`, or a door that blocks the class with no mover: a locked one, any for
-   * `large`). A diagonal between two passable tiles exists when neither of its two corner tiles is
-   * one.
+   * `fortification`, or a building that blocks the class on its tile with no mover: a locked door,
+   * any door for `large`, a raised drawbridge, a closed floodgate, an impassable building). A
+   * diagonal between two passable tiles exists when neither of its two corner tiles is one.
    */
   cornerBlocks(i: TileIndex, cls: MovementClass): boolean;
   /** Only the stairs and ramp edges (every one of them leaves the tile's chunk). */
