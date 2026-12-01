@@ -11,3 +11,16 @@ A blocked job's retry looks for its inputs and its tool from its first stand til
 - Search from the first stand tile that shares a label with a worker who has the job's labor (or from each until one finds it), for every blocked job's retry and for `jobs.unfoundInput`.
 - A unit test: a dig beside an unbreached cavern floor, no worker holding a pick, a free pick in the hall: the job unblocks.
 - This changes when blocked jobs reopen, so it gets a paired sweep and the instrument.
+
+## Decisions made in the work
+
+- **The first reached stand tile, not each in turn.** The retry origin is the job's first stand tile in index order that shares a walker label, and the pocket of the forbidden set, with a worker who has the job's labor; with none, its first stand tile as before, and with no stand tile its anchor. One search per input, as before, so a retry costs what it did.
+- **A job whose labor its producer decides (`build`, labor 0) counts every worker,** as `openProblem` already lets such a job through.
+- **The tool of a named material uses the same origin.** T-831's search from every stand tile is gone: it could unblock a job for a deepsilver pick that lay where no worker reaches, only for the claim to block it again.
+
+## Measurements
+
+- **Unit** (`test/unit/jobs/t843-retry-origin.test.ts`): the dig beside an unbreached cavern floor, no pick held, unblocks when a pick is laid in the hall and is dug; on the base the job stays blocked.
+- **Paired sweep** against a base sweep at `cdb29e67` (run 46556953802, temporary branch `t843-base`): at `a06af5c3` (run 46556957619) **0 of 80 timelines moved**, deaths and living equal in every seed-shift, `pass`. Both sweeps' absolute verdicts read `blocked` on dwarf deaths (186.5 against the reference's bound of 170.5): the base's own figure, which T-835's new reference addresses.
+- **Instrument** (run 46556961270, `a06af5c3`): **pass**, pooled median 13, worst 9.25, second-worst 11, living 154.75, wildlife-free 9.88, none extinct, no starved year.
+- **CI** (run 46556966031): `npm test` and e2e (47 passed) green.

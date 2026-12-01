@@ -25,7 +25,8 @@ export interface JobsReader {
   blockedReason(id: number): string | null;
   /**
    * The index of the first input a job still needs whose units its blocked retry does not find from
-   * the job's first stand tile (§ Blocked jobs: labels only, no path search), or -1 when every one is
+   * the job's retry origin, its first stand tile a worker with its labor reaches (§ Blocked jobs: labels
+   * only, no path search), or -1 when every one is
    * found or there is no such job. An input counted available but not found is out of reach.
    */
   unfoundInput(id: number): number;
