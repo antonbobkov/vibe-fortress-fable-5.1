@@ -13,6 +13,8 @@
  *   (fortifications) across a ditch one tile wide from it: the gate's fortifications, which see where
  *   the crew must stand. They shoot breakers first (16 § Targeting).
  * - `siege+marks`: as `marks`, the crew a siege's, with two kegs: a great charge, packed a day and a half.
+ * - `marks+fire`: as `marks`, with fire bolts (`fire_tipped`): a hit on the porter sets off the keg it
+ *   carries where it stands (T-840).
  * - `moat`: the corridor's last tile, before the gate, is a channel: the crew has nowhere to stand.
  * - `wet`: water stands in the yard inside the gate, beside the face: the charge drowns.
  *
@@ -40,7 +42,7 @@ import { equip, makeSquad, standing } from '../scenarios/wild-squad-arena';
 const RUN = process.env['T826_ARENA'] === '1';
 const OUT = process.env['T826_OUT'] ?? '.vite/t826-powder-arena.jsonl';
 const N = Number(process.env['T826_N'] ?? 24);
-const KINDS = (process.env['T826_KINDS'] ?? 'none,marks,siege+marks,moat,wet').split(',');
+const KINDS = (process.env['T826_KINDS'] ?? 'none,marks,siege+marks,marks+fire,moat,wet').split(',');
 const Z = FLAT_TEST_SURFACE_Z;
 /** The longest a siege stays: its loiter and the most breaker work may add, with a day to spare. */
 const STAY = (LOITER_DAYS_SIEGE + BREAKER_HOLD_DAYS + 1) * TICKS_PER_DAY;
@@ -48,7 +50,7 @@ const STAY = (LOITER_DAYS_SIEGE + BREAKER_HOLD_DAYS + 1) * TICKS_PER_DAY;
 const GATE = { x: 24, y: 24 };
 
 interface Trial {
-  kind: string; seed: number; packStart: number | null; lit: number | null; blown: number | null; misfired: number | null;
+  kind: string; seed: number; fireBlasts: number; packStart: number | null; lit: number | null; blown: number | null; misfired: number | null;
   slab: boolean | null; caught: number | null; drowned: number | null; face: string | null; gateOpen: boolean;
   blaster: string; porter: string; packerHits: number; kegLoot: number; raidersDead: number; marksDead: number;
   civilianDead: boolean; outcome: string; ticks: number;
@@ -99,6 +101,11 @@ function trial(kind: string, seed: number): Trial {
     const tile = w.index(p.x, p.y, p.z);
     equip(w, id, tile, { weapon: ['crossbow', 'oak'], head: ['helm', 'iron'], body: ['mail_shirt', 'iron'] });
     const quiver = w.spawnItem('bolt', 'iron', tile, 40, 1);
+    // T-840: fire bolts (`fire_tipped`): a hit on the porter sets its keg off where it stands.
+    if (kind.includes('fire')) {
+      const it = entities.get(quiver, C.Item)!;
+      entities.add(quiver, C.Item, { ...it, enchant: { id: w.game.registry.table('enchants').index('fire_tipped'), tier: 1 } });
+    }
     w.items.attachToCarrier(quiver, id);
     w.items.setOwner(quiver, id);
     entities.add(id, C.Equipment, { ...entities.get(id, C.Equipment)!, quiver });
@@ -159,7 +166,7 @@ function trial(kind: string, seed: number): Trial {
   const misfired = w.events('PowderMisfired')[0];
   const packing = w.events('PowderPacking')[0];
   return {
-    kind, seed, packStart: seen['PowderPacking'] ?? null, lit: seen['PowderFuseLit'] ?? null, blown: seen['PowderBlown'] ?? null,
+    kind, seed, fireBlasts: w.events('Blasted').filter((e) => e['cause'] === 'fire').length, packStart: seen['PowderPacking'] ?? null, lit: seen['PowderFuseLit'] ?? null, blown: seen['PowderBlown'] ?? null,
     misfired: seen['PowderMisfired'] ?? null, slab: misfired === undefined ? null : misfired['slab'] === true,
     caught: misfired === undefined ? null : Number(misfired['caught']), drowned: seen['PowderDrowned'] ?? null,
     face: packing === undefined ? null : `${String(packing['kind'])}:${String(packing['material'])}`,
