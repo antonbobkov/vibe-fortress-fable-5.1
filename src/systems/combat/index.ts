@@ -57,6 +57,7 @@ import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, ru
 import { allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { stepFled } from './fled';
+import { doorwayStep, type DoorwayWait } from './doorway';
 
 export type { CombatReader, SquadWithId } from './reader';
 export * from './constants';
@@ -108,6 +109,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'LimbLost',
     'ZoneChanged',
     'AttackResolved',
+    'DoorBroken',
   ];
 
   private releaseDestroyObserver: (() => void) | null = null;
@@ -123,6 +125,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
   /** This tick's posts of `hold` soldiers that hold a target (§ Squads); rebuilt by every squad step, not saved. */
   private readonly holdPosts = new Map<EntityId, TileIndex>();
   private readonly sessionEnds = new Map<EntityId, number>();
+  /** § Squads, At a doorway: each soldier's wait beside a doorway (saved). */
+  private readonly doorwayWaits = new Map<EntityId, DoorwayWait>();
+  /** § Squads, At a doorway: the tiles where a door was broken, which stay doorways (saved). */
+  private readonly breaches = new Set<TileIndex>();
   private daysCount = 0;
   /** Event dispatch sees all items created by the previous tick before any ItemCreated handler. */
   private lastItemReequipTick = -1;
@@ -479,6 +485,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // § Targeting: a fight that harms no one is counted from the tick a creature takes up its target.
     this.targets.refreshHarmless(tick);
 
+    // § Squads, At a doorway: the waits a soldier keeps this tick; the rest are dropped after the loop.
+    const atDoorway = new Set<EntityId>();
     for (const id of this.targets.allWithTarget()) {
       if (entities.get(id, C.Creature)?.cagedIn) { this.targets.clearTarget(id); continue; }
       if (!entities.alive(id)) {
@@ -667,6 +675,16 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
             continue;
           }
 
+          // § Squads, At a doorway: a soldier does not step onto a doorway with a hostile beside it on
+          // the far side; it waits on its own side and strikes what comes beside it.
+          if (soldier?.onDuty === true && ctx.world.services.movement !== null) {
+            const squad = soldier.squadId === 0 ? undefined : entities.get(soldier.squadId, C.Squad);
+            const step = doorwayStep(ctx, id, tileA, ctx.world.services.movement.nextStep(id), squad?.orders[0]?.kind === 'kill',
+              this.breaches, this.doorwayWaits, atDoorway, (e) => this.targets.targetOf(e));
+            if (step.kind === 'strike') this.targets.setTarget(id, step.id);
+            if (step.kind !== 'go') continue;
+          }
+
           const outcome = ctx.world.services.movement?.walkTo(id, tileT, 'combat', ctx);
           if (outcome === 'unreachable') {
             if (!this.targets.unreachableSince.has(id)) this.targets.unreachableSince.set(id, tick);
@@ -691,12 +709,20 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       }
     }
 
+    for (const id of [...this.doorwayWaits.keys()]) if (!atDoorway.has(id)) this.doorwayWaits.delete(id);
+
     threatScan(ctx, this.threatThrottles, (e: EntityId) => this.targets.targetOf(e));
   }
 
   override handle(event: GameEvent, ctx: TickContext): void {
     if (event.type === 'ItemDestroyed') {
       clearDestroyedEquipment(ctx.world.entities, event['id'] as EntityId);
+      return;
+    }
+    if (event.type === 'DoorBroken') {
+      // § Squads, At a doorway: the tile of a broken door stays a doorway.
+      const tile = event['tile'];
+      if (typeof tile === 'number' && tile >= 0) this.breaches.add(tile);
       return;
     }
     if (event.type === 'LimbLost') {
@@ -857,6 +883,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
       engagements: this.targetManager ? Array.from(this.targetManager.engagements.entries()) : [],
       ...(this.targetManager?.unreachableSince.size ? { unreachableSince: Array.from(this.targetManager.unreachableSince) } : {}),
+      ...(this.doorwayWaits.size > 0 ? { doorwayWaits: Array.from(this.doorwayWaits).sort((a, b) => a[0] - b[0]).map(([id, w]): [EntityId, TileIndex, number] => [id, w.tile, w.since]) } : {}),
+      ...(this.breaches.size > 0 ? { breaches: Array.from(this.breaches).sort((a, b) => a - b) } : {}),
       ...(this.targetManager?.harmless.size ? { harmless: Array.from(this.targetManager.harmless).sort((a, b) => a[0] - b[0]).map(([id, e]): [EntityId, EntityId, number] => [id, e.target, e.since]) } : {}),
     };
   }
@@ -866,6 +894,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     this.threatThrottles.clear();
     for (const [id, tick] of state.threatThrottles ?? []) this.threatThrottles.set(id, tick);
     this.alertState = state.alert ?? 'calm';
+    this.doorwayWaits.clear();
+    for (const [id, tile, since] of state.doorwayWaits ?? []) this.doorwayWaits.set(id, { tile, since });
+    this.breaches.clear();
+    for (const tile of state.breaches ?? []) this.breaches.add(tile);
     if (this.world) this.world.fortress.alert = this.alertState;
     if (this.targetManager !== null) {
       this.targetManager.targets.clear();

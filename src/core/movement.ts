@@ -242,6 +242,22 @@ export class MovementHelper implements MovementApi {
     return this.walks.get(id)?.target ?? -1;
   }
 
+  /**
+   * The tile a mover's walk steps onto next, or -1: the next step of the path it follows, or, for a
+   * walk whose path is found but not yet followed, that path's first step (16 § Squads, At a doorway).
+   */
+  nextStep(id: EntityId): TileIndex {
+    const m = this.entities.get<Motion>(id, C.Motion);
+    if (m !== undefined && m.pathId !== 0) {
+      const path = this.pathing.pathfinder.path(m.pathId);
+      return path !== null && m.stepIndex < path.length ? path[m.stepIndex] as TileIndex : -1;
+    }
+    const walk = this.walks.get(id);
+    if (walk === undefined || walk.following) return -1;
+    const path = this.pathing.pathfinder.path(walk.request);
+    return path !== null && path.length > 0 ? path[0] as TileIndex : -1;
+  }
+
   private request(id: EntityId, from: TileIndex, to: TileIndex, urgency: PathUrgency): number {
     const m = this.entities.get<Motion>(id, C.Motion);
     return this.pathing.pathfinder.requestPath(id, from, to, m?.movementClass ?? 'walker', urgency, {}, this.moverOf(id));

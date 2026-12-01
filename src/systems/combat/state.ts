@@ -2,7 +2,7 @@
  * Combat system saved state: `02-systems/16-combat.md` § State.
  */
 
-import type { Alert, EntityId, Tick } from '@core/types';
+import type { Alert, EntityId, Tick, TileIndex } from '@core/types';
 
 export interface CombatStateV1 {
   version: 1;
@@ -14,4 +14,8 @@ export interface CombatStateV1 {
   harmless?: [EntityId, EntityId, Tick][];
   unreachableSince?: [EntityId, Tick][];
   threatThrottles?: [EntityId, Tick][];
+  /** § Squads, At a doorway: each soldier waiting beside a doorway, the doorway's tile and the tick it began; absent when none. */
+  doorwayWaits?: [EntityId, TileIndex, Tick][];
+  /** § Squads, At a doorway: the tiles where a door was broken; absent when none. */
+  breaches?: TileIndex[];
 }

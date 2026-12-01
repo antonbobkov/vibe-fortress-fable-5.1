@@ -15,3 +15,16 @@ The marksdwarves at a gallery's slits are T-842's answer, and they make the brea
   - soldiers that do not step onto a door's tile while a hostile stands beside it on the far side;
   - or leave it, and let the gallery be the answer.
 - If a rule changes, re-run T-842's arena: `T842_ARENA=1 T842_POST=gate T842_THREATS=p2-siege,p4-siege T842_ARMIES=steel12,steel12+marks`. Also run the sweep paired with its base, and the defence check.
+
+## Decision (the orchestrator, 2026-12-01)
+
+The second option is the default rule: **a soldier does not step onto a door's tile while a hostile stands beside that door on the far side.** It waits beside the doorway on its own side and strikes what comes through, so raiders meet the squad one at a time. It must not become a stalemate: a kill order sends it on, and so does a short, spec'd time with nothing coming through. It must not stop the T-603 sally or a soldier walking out of a gate with no hostile beside it. The `hold` command is added only if wiring it is cheap and natural.
+
+As built (16 § Squads, At a doorway):
+
+- **A doorway** is a built door's tile, or a tile where a door was broken. A broken door is removed (14), so without the second half the rule would never reach the breach it is for. Combat keeps the broken doors' tiles from `DoorBroken` (saved, `CombatState.breaches`).
+- **The far side** is the tiles beside the doorway, on its level, that are not beside the soldier. A hostile there counts while conscious, not stealthed and not caged.
+- The step a soldier is about to take comes from a new movement-helper read, `nextStep(id)` (22), so the rule applies only when the walk really goes through the doorway. Positioning (station, patrol, follow) never waits.
+- **Waiting**: the soldier keeps its target and stands. A hostile that comes beside it (the one in the doorway included) becomes its target, lowest id first.
+- **No stalemate**: it goes on when no hostile stands beyond, under its squad's kill order, or after `DOORWAY_WAIT_TICKS` = 100 (two hours, *unmeasured*) at that doorway with nothing beside it. A fight beside it starts the count again. The wait is saved (`CombatState.doorwayWaits`).
+- **`hold` as a player command: not done here.** It needs a squad-level stance field, a command, a military-panel key and line, strings, keymap and panel docs, and e2e coverage, which is a task of its own: [T-NEW-squad-hold-command](T-NEW-squad-hold-command.md).
