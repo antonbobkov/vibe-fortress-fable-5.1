@@ -111,6 +111,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `blind_stalker` | blind stalker | humanoid | 65 | 0.18 | aggressive | walker | claw edge 14 size 3; bite edge 10 size 3 | 2 | 25 | 1–2 | 2 (3, cap 6, daily 60‰) | S N | `S` | `hostile` |
 | `troll` | troll | humanoid | 140 | 0.135 | aggressive | large | slam blunt 26 size 8; bite edge 14 size 5 | 4 | 30 | 1–2 | 2 (2, cap 4, daily 40‰) | D B | `T` | `hostile` |
 | `magma_wyrm` | magma wyrm | serpent | 220 | 0.12 | aggressive | large | bite edge 45 size 9; tail blunt 30 size 8; fire breath burn 40 ranged 6 size 10 | 12 | — | 1 | 3 (1 in `wyrm_roost`, else 0; cap 1; no respawn; the Deep may send one) | M D | `W` | `wyrm_red` |
+| `vault_warden` | vault warden | humanoid | 200 | 0.15 | aggressive | walker | glaive edge 36 size 7; slam blunt 28 size 8 | 14 | — | 1 | — (a king's tomb's guardian at cavern three's depth or below, [03](../02-systems/03-terrain-and-mining.md) § Sealed vaults; no cavern spawns it) | D M | `V` | `ward_violet` |
 
 ## Hollow-born (faction `deep`; never flee; never loot)
 
@@ -137,7 +138,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 
 Gear tiers: `hostile gear tier = min(peril, 3)` metal tier (1 copper, 2 bronze, 3 iron), sieges +1 (steel at peril 4). Captains +1.
 
-The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, and when one falls the other drops it, leaving a log of oak.
+The ram ([18](../02-systems/18-threats-monsters-and-raids.md) § Siege breakers; `threat-schedules.md` § Siege breakers) is a role (`ram`) for two `trollkin`, not a species: drawn as `T` like any trollkin; while both stand it breaks doors and built walls in a time set by their material, a door in half the time a trollkin alone takes, and when one falls the other drops it, leaving a log of oak.
 
 The picklock (`gloam_picklock`, role `picklock`, T-823; 18 § Siege breakers) is small (45, so a cage trap takes it), weak and quick to run (flee 70: its nerve is 50 to 69, so it runs once its party is shaken). It picks the lock of a door or hatch that is not metal, slowly and quietly; a war or hunting dog that hears it at work barks, and it runs.
 

@@ -12,7 +12,7 @@
  * no more items than before.
  */
 
-import { CAVERN_2_Z_MAX, MAGMA_SEA_TOP_Z } from '@core/constants';
+import { CAVERN_2_Z_MAX, CAVERN_3_Z_MAX, MAGMA_SEA_TOP_Z } from '@core/constants';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
@@ -22,6 +22,7 @@ import {
   VAULT_BARS_MIN,
   VAULT_CLEARANCE,
   VAULT_CLEARANCE_MIN,
+  VAULT_COFFIN_QUALITY,
   VAULT_EDGE_MARGIN,
   VAULT_GEMS_MAX,
   VAULT_GEMS_MIN,
@@ -29,11 +30,15 @@ import {
   VAULT_GOLD_MIN,
   VAULT_GOODS_QUALITY,
   VAULT_HEIGHT,
+  VAULT_HOLLOW_BARS_MAX,
+  VAULT_HOLLOW_BARS_MIN,
   VAULT_ITEMS_MAX,
   VAULT_ITEMS_MIN,
   VAULT_ITEMS_QUALITY,
   VAULT_NEAR_SEA,
   VAULT_NEAR_SEA_PERMILLE,
+  VAULT_RELIC_QUALITY,
+  VAULT_RELIC_WEAPON_PERMILLE,
   VAULT_SIZE_MAX,
   VAULT_SIZE_MIN,
 } from '../constants';
@@ -42,11 +47,7 @@ import { materialIndex, stageStream, type LocalGen } from './common';
 /** The wardstone material (`materials.md` § Wardstone). */
 export const WARDSTONE = 'wardstone';
 
-/**
- * The kinds of vault (design § 5) and their weights. Only the treasure vault is built (T-831); a kind
- * not built yet is drawn as a treasure vault, so the draw stays the same once T-832 builds the rest
- * and a map's vaults lie where they did.
- */
+/** The kinds of vault (design § 5) and their weights. */
 export const VAULT_KINDS: readonly (readonly [VaultKind, number])[] = [
   ['treasure', 4],
   ['tomb', 3],
@@ -56,19 +57,23 @@ export const VAULT_KINDS: readonly (readonly [VaultKind, number])[] = [
 
 export type VaultKind = 'treasure' | 'tomb' | 'drowned' | 'hollow';
 
-/** The kinds built so far. */
-export const VAULT_KINDS_BUILT: ReadonlySet<VaultKind> = new Set<VaultKind>(['treasure']);
+/** The kinds built; a kind not in it is drawn as a treasure vault, so a map's draws stay the same as kinds are built. */
+export const VAULT_KINDS_BUILT: ReadonlySet<VaultKind> = new Set<VaultKind>(['treasure', 'tomb', 'drowned', 'hollow']);
 
-/** One thing a vault holds, laid on its tile when the vault opens. */
+/** One thing a vault holds, laid on its tile when the vault opens; `name`, a king's tomb's relic's. */
 export interface VaultContent {
   readonly type: string;
   readonly material: string;
   readonly count: number;
   readonly quality: number;
   readonly tile: TileIndex;
+  readonly name?: string;
 }
 
-/** A sealed vault as generation leaves it: its kind, its shell (inclusive) and what it holds. */
+/**
+ * A sealed vault as generation leaves it: its kind, its shell (inclusive), what it holds, and a king's
+ * tomb's sleeping guardian (a species id), which wakes when it opens.
+ */
 export interface VaultRecord {
   readonly kind: VaultKind;
   readonly x0: number;
@@ -78,12 +83,23 @@ export interface VaultRecord {
   readonly y1: number;
   readonly z1: number;
   readonly contents: readonly VaultContent[];
+  readonly guardian?: string;
 }
 
 /** The deepsilver items a treasure vault may hold instead of bars (the sunken halls' vault's). */
 export const VAULT_DEEPSILVER_ITEMS: readonly string[] = ['axe', 'helm', 'breastplate'];
 /** The old folk's gold goods. */
 export const VAULT_GOLD_GOODS: readonly string[] = ['ring', 'amulet', 'figurine'];
+/** A king's tomb's relic: a masterwork deepsilver weapon, or a masterwork gold crown. */
+export const VAULT_RELIC_WEAPONS: readonly string[] = ['great_axe', 'warhammer', 'short_sword', 'maul', 'pike'];
+export const VAULT_RELIC_WEAPON_MATERIAL = 'deepsilver';
+export const VAULT_RELIC_CROWN = 'crown';
+export const VAULT_RELIC_CROWN_MATERIAL = 'gold';
+/** A king's tomb's coffin, of the stone round the vault. */
+export const VAULT_COFFIN = 'coffin';
+/** A king's tomb's guardian; at cavern three's depth or below, the vault warden. */
+export const VAULT_GUARDIAN = 'blind_stalker';
+export const VAULT_GUARDIAN_DEEP = 'vault_warden';
 /** The gem rows a vault's cut gems are not drawn from: glowstone is the alchemist's, not a jewel. */
 const NOT_JEWELS: ReadonlySet<string> = new Set(['glowstone']);
 
@@ -195,12 +211,70 @@ export function drawTreasure(registry: Registry, st: RngStream, floors: readonly
   return out;
 }
 
+/** The chamber's middle floor tile: a king's tomb's coffin, its guardian's bed, a Hollow vault's rising. */
+export function chamberCentre(map: Map3D, r: { readonly x0: number; readonly y0: number; readonly z0: number; readonly x1: number; readonly y1: number }): TileIndex {
+  return map.index((r.x0 + r.x1) >> 1, (r.y0 + r.y1) >> 1, r.z0 + 1);
+}
+
+/** The stone a king's tomb's coffin is cut from: the first of the rock beside the shell's four walls (west, east, north, south) that is stone, else the first stone. */
+export function coffinStone(map: Map3D, registry: Registry, r: { readonly x0: number; readonly y0: number; readonly z0: number; readonly x1: number; readonly y1: number }): string {
+  const materials = registry.table<{ id: string; class: string }>('materials');
+  const cx = (r.x0 + r.x1) >> 1;
+  const cy = (r.y0 + r.y1) >> 1;
+  const z = r.z0 + 1;
+  for (const [x, y] of [[r.x0 - 1, cy], [r.x1 + 1, cy], [cx, r.y0 - 1], [cx, r.y1 + 1]] as const) {
+    if (!map.inBounds(x, y, z)) continue;
+    const row = materials.byIndex(map.materialAt(map.index(x, y, z)));
+    if (row?.class === 'stone') return row.id;
+  }
+  return materials.ids().find((id) => materials.byId(id)?.class === 'stone') ?? '';
+}
+
+/**
+ * What a vault of `kind` holds, from the treasure drawn for it (design § 5). The draws, on the vaults'
+ * stream after every vault is placed and its treasure drawn:
+ * - a treasure vault and a drowned vault hold the treasure (the drowned vault's lies under its water);
+ * - a king's tomb holds a coffin on the chamber's middle tile, of the stone round the vault, with its
+ *   relic on it: a masterwork deepsilver weapon (`VAULT_RELIC_WEAPON_PERMILLE`, among
+ *   `VAULT_RELIC_WEAPONS`) or a masterwork gold crown, named by two words of the hall names; and of
+ *   the treasure, its gold goods, laid with the king (draws: the weapon or crown, the weapon, the two words);
+ * - a Hollow vault holds the treasure and a stack of `VAULT_HOLLOW_BARS_MIN`–`VAULT_HOLLOW_BARS_MAX`
+ *   deepsilver bars more (draws: the count, its tile).
+ */
+export function kindContents(map: Map3D, registry: Registry, st: RngStream, kind: VaultKind, treasure: readonly VaultContent[],
+  floors: readonly TileIndex[], r: { readonly x0: number; readonly y0: number; readonly z0: number; readonly x1: number; readonly y1: number }): VaultContent[] {
+  if (kind === 'tomb') {
+    const centre = chamberCentre(map, r);
+    const weapon = st.chance(VAULT_RELIC_WEAPON_PERMILLE);
+    const type = weapon ? st.pick(VAULT_RELIC_WEAPONS) : VAULT_RELIC_CROWN;
+    const names = registry.derived<{ hallFirst: readonly string[]; hallSecond: readonly string[] }>('names');
+    const name = `${st.pick(names.hallFirst)}${st.pick(names.hallSecond)}`;
+    return [
+      { type: VAULT_COFFIN, material: coffinStone(map, registry, r), count: 1, quality: VAULT_COFFIN_QUALITY, tile: centre },
+      { type, material: weapon ? VAULT_RELIC_WEAPON_MATERIAL : VAULT_RELIC_CROWN_MATERIAL, count: 1, quality: VAULT_RELIC_QUALITY, tile: centre, name },
+      ...treasure.filter((c) => VAULT_GOLD_GOODS.includes(c.type)),
+    ];
+  }
+  if (kind === 'hollow') {
+    const bars = st.int(VAULT_HOLLOW_BARS_MIN, VAULT_HOLLOW_BARS_MAX);
+    const tile = floors[st.int(0, floors.length - 1)] as TileIndex;
+    return [...treasure, { type: 'bar', material: 'deepsilver', count: bars, quality: 0, tile }];
+  }
+  return [...treasure];
+}
+
+/** A king's tomb's guardian by its depth: the vault warden when its floor lies at cavern three's depth or below, else a blind stalker. */
+export function guardianOf(z0: number): string {
+  return z0 + 1 <= CAVERN_3_Z_MAX ? VAULT_GUARDIAN_DEEP : VAULT_GUARDIAN;
+}
+
 /**
  * Stage 10a. The count is the wealth row's `sealedVaults`. Each vault draws, in order: its kind, its
  * chamber's width and length, whether it lies near the Sea of Fire or farther from it
  * (`VAULT_NEAR_SEA_PERMILLE`; with no such place, anywhere), its place among the shells that fit (uniformly, in index order; with
  * none of its size, a 5 × 5 chamber is tried, and with none of that the vault is not laid), and
- * what it holds. The shell is a `wall` of wardstone, the chamber's lowest level a wardstone `floor`
+ * a treasure. After the last vault, each vault's kind makes what it holds of its treasure, in the
+ * order they were laid (`kindContents`), so a vault's kind moves no vault's place. The shell is a `wall` of wardstone, the chamber's lowest level a wardstone `floor`
  * and its upper level `open`; every tile's flags are cleared.
  */
 export function stageVaults(g: LocalGen): void {
@@ -214,6 +288,7 @@ export function stageVaults(g: LocalGen): void {
   const st = stageStream(g.s, 'terrain.vaults');
   const taken = new Uint8Array(map.tileCount);
   const zTop = Math.min(map.d - 1, VAULT_Z_TOP + VAULT_CLEARANCE);
+  const laid: { kind: VaultKind; x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; treasure: VaultContent[]; floors: TileIndex[] }[] = [];
   for (let v = 0; v < count; v += 1) {
     const kind = vaultKindOf(st.int(0, VAULT_KIND_TOTAL - 1));
     const sx = st.int(VAULT_SIZE_MIN, VAULT_SIZE_MAX);
@@ -259,8 +334,13 @@ export function stageVaults(g: LocalGen): void {
         }
       }
     }
-    const contents = kind === 'treasure' ? drawTreasure(g.registry, st, floors) : [];
-    g.vaults.push({ kind, x0, y0, z0, x1, y1, z1, contents });
+    // Every vault draws a treasure here, whatever its kind, so each vault's draws come before the next one's place.
+    laid.push({ kind, x0, y0, z0, x1, y1, z1, treasure: drawTreasure(g.registry, st, floors), floors });
+  }
+  for (const r of laid) {
+    const contents = kindContents(map, g.registry, st, r.kind, r.treasure, r.floors, r);
+    const { kind, x0, y0, z0, x1, y1, z1 } = r;
+    g.vaults.push({ kind, x0, y0, z0, x1, y1, z1, contents, ...(kind === 'tomb' ? { guardian: guardianOf(z0) } : {}) });
   }
 }
 

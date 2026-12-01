@@ -22,15 +22,16 @@ composeMapCell(i, x, y, z):
     for k in 1..LEVELS_VISIBLE_BELOW: j = idx(x,y,z-k); if z-k < 0: break
       if kind[j] != Open or level(fluid[j]) > 0: c = dim(fullCell(j), k); break
     else: c = { ' ', -, outdoor(i) ? (daylight ? sky_day : sky_night) : abyss }
-  c = fluidOver(c, i); c = buildingOver(c, i); c = itemOver(c, i); c = creatureOver(c, i); c = projectileOver(c, i)
+  c = fluidOver(c, i); c = buildingOver(c, i); c = itemOver(c, i); c = chargeOver(c, i); c = creatureOver(c, i); c = projectileOver(c, i)
   c = overlays(c, i); c = lighting(c, i)
   return c
-fullCell(j) = creatureOver(itemOver(buildingOver(fluidOver(terrainCell(j), j), j), j), j)   // levels below show everything, dimmed
+fullCell(j) = creatureOver(chargeOver(itemOver(buildingOver(fluidOver(terrainCell(j), j), j), j), j), j)   // levels below show everything, dimmed
 terrainCell(i): per the glyph table: kind, flags (Smoothed, Engraved, Constructed, Grass, Mud, Snow, Ash), material color, moss vs grass by outdoor
 fluidOver(c, i): f = fluid[i]; if level(f) == 0 or frozen(f): return c
    glyph = level <= 2 ? '~' : '≈'; if active(i) and animPhase odd: glyph = other; fg = ramp[type][band(level)]; bg = type bg; return { glyph, fg, bg }
 buildingOver(c, i): b = buildingAt.get(i); if not b: return c; d = def(b.type); glyph = pattern? pattern[tileOffset] : stateGlyph(b); fg = planned ? text_dim : colorOf(b); bg = c.bg (hearth: pulse); return
 itemOver(c, i): items = spatial.at(i).items (excluding those inside containers on the tile); if empty: return c; top = corpses first, then max value; return { glyphOf(top), colorOf(top), items.length > 1 ? tint(c.bg) : c.bg }
+chargeOver(c, i): ch = terrain.charges() indexed by face once per frame; if no ch at i: return c; row = items row of ch.item; return { row.glyph, row.fg, c.bg }
 creatureOver(c, i): cs = spatial.at(i).creatures.filter(drawable: not stealthed); if empty: return c; top = by priority dwarf > hostile > tame > wild; glyph = unconscious and blink ? '_' : glyph(top); fg = stateColor(top); bg = flash(top) ? red : c.bg
 overlays(c, i): for ov in activeOverlays (fixed order): c = ov.apply(c, i)    // designation tint bg; zone tint blend; digits replace glyph only if no creature; temperature bg ramp; jobs highlight; stations
 lighting(c, i): if outdoor(i): if not daylight: c = dim(c, storm ? 2 : 1); if fog: c = dim(c, 1); return c

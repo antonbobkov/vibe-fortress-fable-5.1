@@ -265,7 +265,7 @@ export const SQUAD_NAME_MAX_CHARS = 32;
  * The function tags a lever or a plate can be linked to (14 § Mechanisms; `LinkMechanism` refuses
  * any other target with `not_linkable`). The building panel lists and names only these (U-05).
  */
-export const LINKABLE_TAGS: readonly string[] = Object.freeze(['door', 'hatch', 'floodgate', 'bridge', 'trap:spike', 'cage']);
+export const LINKABLE_TAGS: readonly string[] = Object.freeze(['door', 'hatch', 'floodgate', 'bridge', 'trap:spike', 'trap:blast', 'cage']);
 
 /** A pressure plate's smallest creature size changes by this much per `←` `→` (a dwarf is 60; U-05). */
 export const PLATE_SIZE_STEP = 10;

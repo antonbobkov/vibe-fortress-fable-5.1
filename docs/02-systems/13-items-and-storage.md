@@ -9,7 +9,7 @@ Track every object in the fortress: what it is, what it is made of, how good it 
 ## Concepts
 
 - **Item type**: a row of `items.md` with a three-level category path (`food/meat/raw`), a value multiplier, stacking rules, the container class it wants in a stockpile, a rot time, tags, and a glyph.
-- **Item**: an entity with `Item { type, material, quality, wear, count, containerId, ownerId, flags }` and a `Position` when it lies on the ground. Items in a container have no `Position`; items carried have `Item.carriedBy` naming their creature, corpse or in-flight projectile, and no `Position`.
+- **Item**: an entity with `Item { type, material, quality, wear, count, containerId, ownerId, flags }` and a `Position` when it lies on the ground. A relic of a king's tomb (03 § Sealed vaults) carries its own name, `Item.name`, which the look panel says before its material and type ("Grimsong, deepsilver warhammer"). Items in a container have no `Position`; items carried have `Item.carriedBy` naming their creature, corpse or in-flight projectile, and no `Position`.
 - **Stack**: one entity with `count > 1` for stackable types (ammunition, seeds, meals, bars, blocks, coins). Stacks split when part of one is taken and merge when identical stacks meet in a stockpile slot: same type, material, quality, stone (a channel's gem, 25), enchantment (25 § Setting stones: the same row at the same tier), flags and owner. A split keeps the stone and the enchantment.
 - **Container**: an item with `Container { contents, capacity }`. Classes: `barrel` (drink, liquids, food; a `pot` is a barrel that holds 10), `bag` (seeds, flour, powders), `bin` (crafts, cloth, leather, bars, ammunition), `chest` (personal items, hospital supplies), `bucket` (one unit of water or milk). A cage is not a container: it holds one creature, named by the cage item's `occupantId` (0 when it is empty).
 - **Stockpile**: a zone with a filter, container wants, a priority, and optional source links.
@@ -36,7 +36,7 @@ ammo/
 armor/     head  body  arms  legs  feet  shield
 clothing/  body  legs  feet
 tool/      pick  axe  fishing_rod  crutch  candle  firebrand  quiver
-craft/     figurine  ring  amulet  mug  totem
+craft/     figurine  ring  amulet  mug  totem  crown
 textile/   fiber  thread  cloth  wool  hide  leather  bone  shell  skull  horn  tusk  feather  straw  reed
 medical/   splint  bandage  brightleaf  glowcap  vial  draught  wyrmscale  ichor  venom  gland  soap  salve
 farm/      bone_ash  potash  dung  compost  guano  nitre

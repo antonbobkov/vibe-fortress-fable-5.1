@@ -100,7 +100,8 @@ function itemRow(row) {
     fg: plain(row.fg) === 'material' ? undefined : id(row.fg),
     edible: category.startsWith('food/') && !NOT_EDIBLE.has(iid) ? true : undefined,
     drinkable: category === 'drink' ? true : undefined,
-    quality: false, // set from the recipes that produce it
+    // Set from the recipes that produce it, or by the row's own words (a type no recipe makes, a tomb's crown).
+    quality: /quality-bearing/.test(`${notes} ${plain(row.materials ?? '')}`),
     slot: isBlank(row.slot) ? undefined : plain(row.slot).split(' ')[0],
     capacity,
     containerClass,

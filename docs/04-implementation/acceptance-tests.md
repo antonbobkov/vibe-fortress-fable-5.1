@@ -273,7 +273,7 @@ A loaded ranged soldier on duty steps to a legal adjacent tile at its keep dista
 | `th_loiter` | raid with the gate up | party loiters; `RaidEnded { withdrew }` after 2 days |
 | `th_retreat` | raid loses half its members | `RaidEnded { repelled }`; `raid_repelled` thought |
 | `th_thief` | snatcher, unattended barrel outdoors, no dogs | `ThiefEscaped` within a day; with a war-trained dog within 10 tiles: `ThiefSpotted` before pickup ≥ 80% of runs |
-| `th_troll_door` | trollkin at a locked door | `DoorBroken` after its material's break time (`DOOR_BREAK_TICKS_STONE` for granite) |
+| `th_troll_door` | trollkin at a locked door | `DoorBroken` after its material's break time without a ram (`DOOR_BREAK_TICKS_STONE` × `RAM_STRIKES` for granite), not at the ram's |
 | `th_deep` | mine 5 deepsilver tiles | `DeepStirred { 1 }`; 3 `hollow_crawler` emerge adjacent to the last mined tile |
 | `th_restless` | `old_battlefield`, autumn night | `RestlessRose`; all collapse at dawn |
 | `descent` | standard-size igneous map, descend to Cavern 1, Cavern 2, deepsilver, magma sea | CavernBreached 1 and 2; shaft sealed by doors; squad on duty; DeepsilverMined ≥ 5; DeepStirred 1; MonsterEmerged; surface smelt and forge; channel over magma; magma_smelter, magma_forge, magma_kiln built; magma work orders without fuel; no dwarf burned; magma fluid total unchanged |

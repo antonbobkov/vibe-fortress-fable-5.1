@@ -224,22 +224,22 @@ describe('U-05 the building panel (M4)', () => {
     // Nothing to link to yet.
     f.screen.key(press('i'));
     expect(f.screen.building.linking).toBe(false);
-    expect(notice(f)).toBe('Nothing to link to yet: build a door, hatch, floodgate, drawbridge, spike trap or cage first.');
+    expect(notice(f)).toBe('Nothing to link to yet: build a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage first.');
     const bridge = f.w.build('drawbridge', f.w.index(34, 30, z));
     const gate = door(f, 36, 30);
     f.w.step(1);
     f.screen.key(press('i'));
     expect(f.screen.building.linking).toBe(true);
     f.later();
-    expect(f.screen.statusRow2()).toBe('Link Lever #1: click a door, hatch, floodgate, drawbridge, spike trap or cage · [Esc] cancel');
+    expect(f.screen.statusRow2()).toBe('Link Lever #1: click a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage · [Esc] cancel');
     expect(panel(f).text).toContain('Link Lever #1 to:');
     expect(panel(f).text).toContain('Drawbridge #1: lowered');
     expect(panel(f).text).toContain('Door #1: open');
     // Bare ground, a table and the lever itself: each says why, and the flow goes on.
     click(f, 20, 20);
-    expect(notice(f)).toBe('Nothing to link there: click a door, hatch, floodgate, drawbridge, spike trap or cage.');
+    expect(notice(f)).toBe('Nothing to link there: click a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage.');
     click(f, 32, 30);
-    expect(notice(f)).toBe('Table #1 cannot be linked: only a door, hatch, floodgate, drawbridge, spike trap or cage.');
+    expect(notice(f)).toBe('Table #1 cannot be linked: only a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage.');
     click(f, 30, 30);
     expect(notice(f)).toBe('Lever #1 cannot be linked to itself.');
     expect(f.screen.building.linking).toBe(true);
@@ -504,7 +504,7 @@ describe('U-05 the building panel (M4)', () => {
     const f = setup('u05-rejections');
     const ctx = f.screen.ctx;
     const cases: readonly [Command, string, string][] = [
-      [{ type: 'LinkMechanism', sourceId: 1, targetId: 2 }, 'not_linkable', 'only a finished lever or plate links, and only to a door, hatch, floodgate, drawbridge, spike trap or cage'],
+      [{ type: 'LinkMechanism', sourceId: 1, targetId: 2 }, 'not_linkable', 'only a finished lever or plate links, and only to a door, hatch, floodgate, drawbridge, spike trap, blast trap or cage'],
       [{ type: 'LinkMechanism', sourceId: 1, targetId: 2 }, 'assigned', 'that link exists or is being made already'],
       [{ type: 'UnlinkMechanism', sourceId: 1, targetId: 2 }, 'not_linkable', 'those two are not linked'],
       [{ type: 'SetDoorMode', buildingId: 1, mode: 'x' }, 'bad_setting', 'a door has no such mode'],

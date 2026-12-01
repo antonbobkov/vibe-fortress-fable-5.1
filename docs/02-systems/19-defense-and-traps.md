@@ -8,10 +8,11 @@ Let the map be a weapon. Own the behavior of traps, the detection side of mechan
 
 ## Concepts
 
-- **Trap**: a building with a `trap:<kind>` tag: `stone_fall`, `spike`, `cage`, `weapon`.
+- **Trap**: a building with a `trap:<kind>` tag: `stone_fall`, `spike`, `cage`, `weapon`, `blast`.
 - **Armed / spent / jammed**: trap states.
 - **Trigger**: an entity entering a trap or plate tile, or a fluid condition on a plate.
 - **Mechanism trigger**: the event this system sends to 14 when a plate condition changes or a lever job completes.
+- **Blast trap**: a powder keg or a cask of blasting oil wired through a mechanism, set off by its link (§ Trap kinds).
 - **Retreat tile**: where a civilian goes on hearth alert.
 - **Station**: a chain building or a squad station tile where a war animal waits.
 
@@ -29,8 +30,11 @@ Every trap has a `mode`: `enemies` (default) or `all`. Under `enemies`, a trap t
 | `spike` | 1 mechanism, 1–3 spears or spikes, a link | Only when *extended* by a linked lever or plate: each spike attacks every creature on the tile with `pierce` at `TRAP_SKILL` (16 resolution, no dodge for surprised targets; a spike item has no weapon row, so it attacks with 16's unarmed base damage, while installed spears use their weapon row); a lever can extend and retract repeatedly; a plate extends on trigger and retracts on reset | never spent; spikes do not break |
 | `cage` | 1 mechanism, 1 empty cage | If `size(creature) ≤ CAGE_MAX_SIZE`: the creature is removed from the map into the cage item (`CreatureCaged`); the cage item stays on the trap tile until hauled; larger creatures, and a summon (25 § Summons), which would fade in the cage, trigger nothing and walk over | `spent`; `rearm_trap` with a new empty (unoccupied) cage |
 | `weapon` | 1 mechanism, 1–3 weapons | Each weapon attacks the creature as in 16 at `TRAP_SKILL`; with `TRAP_JAM_PERMILLE` × (corpses on the tile + 1) the trap jams | `armed` unless jammed; `clean_trap` job (labor `cleaning`) unjams; corpses stay under ordinary refuse hauling or burial |
+| `blast` | 1 mechanism, 1 item tagged `keg` (a powder keg, or a cask of blasting oil) | Never on a creature's step: only when a linked lever or plate sends it a signal (below) | Gone with its own blast; a trap whose keg water spoiled is `spent`, and `rearm_trap` brings a new keg |
 
 A trap's load is installed, not consumed (14 § Placement): it is the trap's `loaded` items (`TrapRecord.loaded`); the stone that falls and the cage that catches leave it, and a rearm installs a new one. When the trap is removed (`BuildingRemoved`, taken apart or destroyed), its loaded items are dropped on its tile, so a trap taken apart gives back its mechanism (14) and what it is loaded with then, once: a stone-fall trap that has fallen gives back no stone, one rearmed since gives back the new stone.
+
+**The blast trap** is the fortress's own charge, laid ahead of time: a keg in a corridor, a gate or under a bridge, wired to a lever or a pressure plate. Any signal its link sends sets it off, `on` or `off` (a lever pulled either way, a plate's first edge), after 14's `LINK_DELAY_TICKS`, as a door locks or a bridge rises. It goes off as 03's one blast (03 § Blasting): a `cube` of its kegs (a powder keg 1, a cask of blasting oil `OIL_KEGS`) centred on its tile and standing on its level, `cause` `trap`, `byId` 0, with the blast's wounds inside, its knock-down in the ring of `BLAST_KNOCK_RADIUS`, and every tile, building and item in the cube gone. So the corridor it fires in is a hall 3 wide and open two levels up afterwards, and the trap goes with it; a door or bridge in the cube goes too, and a lever or a soldier within the ring is knocked down. Its keg is spent when it goes off. Two blast traps whose cubes reach each other, or one that another blast reaches, join that blast's chain (03 § Blasting, chains: its keg is taken in and spent), so two traps on one lever side by side go off once, as two kegs. The trap's hazards are powder's (03 § Blasting, the hazards), checked each tick while the fortress has an armed blast trap: a fire within `POWDER_FIRE_RADIUS` or a tile at `POWDER_IGNITE_C` sets it off at once (`cause` `fire`); water at level 1 or more on its tile spoils a powder keg in it, which is destroyed (`wet`) and leaves `KEG_WET_POWDER` wet powder on the tile (`PowderSpoiled`), and the trap is `spent` (`TrapSpent`). A cask of blasting oil is not spoiled. A spent blast trap set off by its link does nothing but say so (`TrapTriggered { trapId, creatureId: 0, kind: 'blast', outcome: 'dud' }`). Taken apart, it gives back its keg, as any trap gives back its load.
 
 `TrapTriggered { trapId, creatureId, kind, outcome }` is emitted for every trigger. A trap tile is walkable; dwarves cross their own traps safely under `enemies`.
 
@@ -55,7 +59,7 @@ All owned by 14; this system documents the patterns the design guarantees work, 
 
 - **The gate**: a drawbridge over a channel (a moat one tile wide, any depth, or filled with water) linked to a lever inside. Raised: no path. Hostiles loiter and retreat (18).
 - **The airlock**: two doors with `lock_on_alert`; civilians retreat behind them.
-- **Against a siege's ram** (18 § Siege breakers): a metal gate door, which the ram takes two days to break (a stone one a day, wood half a day); a second line locked on the alert below a stair, which the ram's trollkin cannot climb; a raised drawbridge or natural rock, which no ram breaks (built walls it breaks, in two to three days). The crew are two trollkin with no armour: down one and the ram is dropped. Marksdwarves shoot the crew before any other foe they can hit (16 § Targeting), so the gate wants a fortification that sees the tiles before it: one set in the gate's own wall two tiles aside sees the approach, but not the crew at the door, and a gallery across from the gate or a corridor the crew must walk sees both. A dropped ram saves a built wall; at a door the other trollkin still beside it goes on breaking it as any trollkin does.
+- **Against a siege's ram** (18 § Siege breakers): a metal gate door, which the ram takes two days to break (a stone one a day, wood half a day); a second line locked on the alert below a stair, which the ram's trollkin cannot climb; a raised drawbridge or natural rock, which no ram breaks (built walls it breaks, in two to three days). The crew are two trollkin with no armour: down one and the ram is dropped. Marksdwarves shoot the crew before any other foe they can hit (16 § Targeting), so the gate wants a fortification that sees the tiles before it: one set in the gate's own wall two tiles aside sees the approach, but not the crew at the door, and a gallery across from the gate or a corridor the crew must walk sees both. A dropped ram saves a built wall; at a door the other trollkin still beside it goes on breaking it as any trollkin does, at half the ram's rate (a day at wood, two at stone, four at metal for the work the ram had not done).
 - **Against a picklock** (18 § Siege breakers, T-823): a metal door, whose lock is barred; an airlock, so it picks twice (half a day for each lock of wood, a day for stone); a cage trap on the tile outside the gate, where it stands to work (it is size 45); a war dog posted inside the gate, which hears it within 8 tiles and barks, and it runs; a soldier posted there, who raises the cry; a candle stand or lantern lighting the gate, so that a dwarf who hears it within 10 tiles sees it at the lock, and it runs. A dwarf who only hears it in the dark gives the alert ("Someone is working at the lock of the north door.") and time to lock the door again once it is picked.
 - **Against a sapper** (18 § Siege breakers, diggers, T-824): it digs soil only, so a gate and halls cut into rock hold, and so does a moat dug through the soil down to the rock (it goes under a moat cut only into soil, within two levels of where it starts); it never digs anything built, so built walls with a paved floor inside them (no stair can be cut up through a built floor) hold too; and it never digs beside water it can see. Its tunnel is heard (any dwarf within 12 tiles, a miner within 24) and then drawn on the map to the tile it will break into: a squad posted there meets the party coming out of a tunnel one tile wide, one at a time, and the sappers are weak fighters. A tunnel that broke through stays open to the next raid until it is walled up.
 - **The kill corridor**: a 1-wide corridor lined with fortifications on both sides at the same level, crossbow squads stationed behind them, weapon traps along the floor. Ranged fire through fortifications from adjacent tiles (16). A raider standing in the corridor beside a fortification shoots back through it at the open odds (16 § Ranged resolution, Cover), so the corridor's traps and blades do the work there. A **gallery**, whose fortifications stand back across a ditch from the way the raiders walk, gives the marksdwarves behind it cover from every shot: four of them there break a siege of 42 nearly every time ([balance.md](../03-content/balance.md) § Combat pace). A siege's ram crew, big, slow and unarmoured, is shot first as it walks the corridor (16 § Targeting). A raid's captain leads it, so the corridor's traps meet the captain first, and a raid that loses its captain before it has fought breaks (18 § Morale).
@@ -63,6 +67,7 @@ All owned by 14; this system documents the patterns the design guarantees work, 
 - **The magma chamber**: the same with magma from a channel to a magma pool or the Sea; everything burns except magma-safe species; the corridor must be built of magma-safe materials.
 - **The pit**: a drawbridge over a shaft of 3+ levels; retracting it drops whatever stands on it (`Fell` damage, 17) into a room whose only exit is a locked hatch. Fallen hostiles can be shot from fortifications above.
 - **The cavern seal**: a wall or a locked door at the breach; trolls break doors, so a wall or a raised bridge is the reliable seal.
+- **The blast trap at the gate**: a blast trap in a corridor outside a locked gate, linked to a lever inside. A party at a locked gate waits for its leader in a crowd a few tiles behind it; a trap under the crowd, pulled once it has gathered, kills nearly all of it with one keg ([balance.md](../03-content/balance.md) § Combat pace, the blast trap). The price is the corridor: afterwards it is a hall three wide, open to the sky or the level above, where the next party walks in abreast; a trap beside the gate takes the gate with it and catches only the leader, and the party walks in. A plate linked to it fires on the first raider to step on it, `LINK_DELAY_TICKS` later, before the rest have gathered: a plate catches the vanguard, a lever the crowd.
 
 ### War animals
 
@@ -87,7 +92,7 @@ Fortifications are constructions (03, 14) and their firing rules are in 16. This
 
 ## State
 
-- `traps: Map<EntityId, { kind, mode: enemies | all | anyone, state: armed | spent | jammed, loaded: EntityId[] }>` (a trap registers with its building's mode: `all`, `anyone` for a ruin's armed trap, else `enemies`), `trapTiles: Map<TileIndex, trapId>`.
+- `traps: Map<EntityId, { kind, mode: enemies | all | anyone, state: armed | spent | jammed, loaded: EntityId[] }>` (`kind` one of the five of § Trap kinds) (a trap registers with its building's mode: `all`, `anyone` for a ruin's armed trap, else `enemies`), `trapTiles: Map<TileIndex, trapId>`.
 - `plates: Map<EntityId, { lastState: boolean, lastEdgeTick }>`.
 - `chains: Map<chainId, animalId>`.
 - Rng stream (jams).
@@ -97,6 +102,7 @@ Fortifications are constructions (03, 14) and their firing rules are in 16. This
 ### Reader
 
 - `defense.trapAt(i)`, `defense.trapState(id)`, `defense.trapMode(id)`
+- `defense.trapLoadAt(i)` — the items an armed blast trap on the tile holds ([] for none); 03's chain reads it
 - `defense.retreatTile(dwarfId)`
 - `defense.plateActive(id)`
 - `defense.stationOf(animalId)`
@@ -107,21 +113,21 @@ Fortifications are constructions (03, 14) and their firing rules are in 16. This
 
 ### Events consumed
 
-`EntitiesMoved` (batched, from the movement helper), `FluidsChanged`, `JobCompleted` (rearm, clean, pull_lever), `BuildingCompleted` and `BuildingRemoved` (trap registry), `AlertChanged`, `CreatureDied` (corpses on weapon traps).
+`EntitiesMoved` (batched, from the movement helper), `FluidsChanged`, `JobCompleted` (rearm, clean, pull_lever), `BuildingCompleted` and `BuildingRemoved` (trap registry), `AlertChanged`, `CreatureDied` (corpses on weapon traps), `MechanismToggled` (`newState` `fired`: 14 applied a link's signal to a blast trap).
 
 ### Events emitted
 
-`TrapTriggered`, `TrapSpent { trapId }`, `TrapJammed { trapId }`, `TrapRearmed { trapId }`, `CreatureCaged { creatureId, cageItemId }`, `MechanismTriggered { sourceId, on }`, and two events that other systems own: 16's `DamageDealt` (a stone-fall trap's hit) and 18's `ThiefSpotted` (a chained animal spots a stealthed hostile within `SPOT_RADIUS_DOG`).
+`TrapTriggered`, `TrapSpent { trapId }`, `TrapJammed { trapId }`, `TrapRearmed { trapId }`, `CreatureCaged { creatureId, cageItemId }`, `MechanismTriggered { sourceId, on }`, and three events that other systems own: 16's `DamageDealt` (a stone-fall trap's hit), 18's `ThiefSpotted` (a chained animal spots a stealthed hostile within `SPOT_RADIUS_DOG`) and 13's `PowderSpoiled` (a blast trap's keg spoiled by water). A blast trap's blast is 03's, through the terrain API's `blast(spec, ctx)`, and 03 announces it.
 
 ### Registrations
 
-Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building › trap` (kind, mode, state, loaded items) and `building › plate`; announcements: `TrapTriggered` (note; alert when a creature is caged: "The cage trap has caught a trollkin"), `TrapJammed` (alert), `TrapSpent` (note).
+Job producer `defense` (`rearm_trap`, `clean_trap`); inspector section `building › trap` (kind, mode, state, loaded items) and `building › plate`; announcements: `TrapTriggered` (note; alert when a creature is caged: "The cage trap has caught a trollkin"; alert for a spent blast trap set off, `outcome` `dud`: `announce.blast_trap_dud`, "A blast trap was set off, but it holds no dry powder. Nothing happened."), `TrapJammed` (alert), `TrapSpent` (note). A blast trap going off is told by 03's `Blasted` line of `cause` `trap`.
 
 ## Player-facing behavior
 
 - Military panel: under a `hearth` alert, while some civilian has no retreat tile (10's `dwarves.unsheltered()`), the alert line says how many, in the alert colour, that they keep working, and that a hearth hall or a room behind a door gives them one (`ui-screens/panels.md` § Military); 10 shows such a dwarf, when it is idle, as "Idle (no shelter)".
 - Military panel: while the locks hold the fortress in, the Thirsty and Hungry lines count the dwarves the locked doors keep from the fortress's drink or food, sheltering civilians, civilians working under Watch behind a held lock and soldiers on duty alike, and name the squads of the soldiers among them; a squad's Station row says when the station is out of reach, and when the alert's locked doors are why (Calm opens them); a squad set `off` or `train` reads as the `active` the alert makes it (`ui-screens/panels.md` § Military).
-- Build menu › Traps: the four kinds; placing shows required items and counts available. Mode toggle in the trap panel. A ruin's armed old trap shows red on the map and says in its panel that it springs on anyone until a mode is chosen (14 § Wrecks).
+- Build menu › Traps: the five kinds; placing shows required items and counts available. Mode toggle in the trap panel. A ruin's armed old trap shows red on the map and says in its panel that it springs on anyone until a mode is chosen (14 § Wrecks).
 - Plate panel: trigger condition editor; links list.
 - Hints: "A drawbridge over a channel is the surest gate", "Cage traps catch anything smaller than a wyrm", "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold".
 

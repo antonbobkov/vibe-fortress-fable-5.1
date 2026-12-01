@@ -7,7 +7,8 @@
 import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { EntityId, Priority, TileIndex } from '@core/types';
 import type { LocalMapSpec } from '@systems/embark';
-import type { IntendedDrop, TerrainCore } from './api';
+import { POWDER_KEG_ITEM, type IntendedDrop, type TerrainCore } from './api';
+import type { BlastDirection } from '@core/system';
 import type { MaterialClass } from './rules/transitions';
 import type { DesignationEntry } from './state';
 
@@ -64,8 +65,12 @@ export interface TerrainReader {
   designationWork(i: TileIndex): DesignationWork | null;
   /** `03` § Blasting: the kegs of a tile's `blast` designation (1 when it names none), 0 without one. */
   blastKegsAt(i: TileIndex): number;
-  /** `03` § Blasting: the charges packed and waiting for their blast (copies, in the order they were packed). */
-  charges(): { readonly tile: TileIndex; readonly kegs: number; readonly byId: EntityId; readonly litAt: number }[];
+  /**
+   * `03` § Blasting: the charges packed and waiting for their blast (copies, in the order they were
+   * packed): `kegs` its strength, `item` and `count` what was packed (powder kegs, casks of oil, a
+   * burst rune), `rune` a rune's direction.
+   */
+  charges(): ChargeSeen[];
   /** `03` § Blasting: the key of the charge whose fuse zone holds the tile (its tile + 1), or 0. */
   fuseZoneAt(i: TileIndex): number;
   /**
@@ -75,6 +80,17 @@ export interface TerrainReader {
   vaultsFound(): VaultSeen[];
   /** `03` § Sealed vaults: the tile is wardstone (the look cursor's line). */
   isWardstone(i: TileIndex): boolean;
+}
+
+/** A packed charge as the map and the look panel show it (`03` § Blasting). */
+export interface ChargeSeen {
+  readonly tile: TileIndex;
+  readonly kegs: number;
+  readonly byId: EntityId;
+  readonly litAt: number;
+  readonly item: string;
+  readonly count: number;
+  readonly rune?: BlastDirection;
 }
 
 /** A found vault as the Threats panel lists it (`03` § Sealed vaults). */
@@ -134,7 +150,10 @@ export function makeReader(
     intendedDrops: () => core.drops.slice(),
     designationWork: (i) => workOf(i),
     blastKegsAt: (i) => (map.designationAt(i) === Designation.Blast ? (core.blastKegs.get(i) ?? 1) : 0),
-    charges: () => core.charges.map((c) => ({ tile: c.tile, kegs: c.kegs, byId: c.byId, litAt: c.litAt })),
+    charges: () => core.charges.map((c) => ({
+      tile: c.tile, kegs: c.kegs, byId: c.byId, litAt: c.litAt, item: c.item ?? POWDER_KEG_ITEM, count: c.count ?? c.kegs,
+      ...(c.rune === undefined ? {} : { rune: c.rune }),
+    })),
     fuseZoneAt: (i) => core.closedZoneAt(i),
     vaultsFound: () => core.vaults.flatMap((v, index) => v.seenAt < 0 ? [] : [{ index, tile: v.seenAt, kind: v.read || v.opened ? v.kind : null, opened: v.opened }]),
     isWardstone: (i) => map.validIndex(i) && facts.isWardstone(map.materialAt(i)),

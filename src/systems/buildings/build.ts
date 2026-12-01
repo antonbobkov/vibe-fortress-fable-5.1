@@ -163,6 +163,9 @@ export function mayBeOfBlocks(row: BuildingRow): boolean {
 }
 
 /** 14 § Special buildings: a lamp is a placed statue of glowstone. */
+/** 14 § Mechanisms and links: the tags of the buildings a lever or a plate links to. */
+export const LINK_TARGET_TAGS: readonly string[] = Object.freeze(['door', 'hatch', 'floodgate', 'bridge', 'trap:spike', 'trap:blast', 'cage']);
+
 export const LAMP_BUILDING = 'statue';
 export const LAMP_MATERIAL = 'glowstone';
 
@@ -1464,7 +1467,7 @@ export class BuildingStore {
     return OK;
   }
 
-  /** A link is worked at the target, then the source, consuming one mechanism. */
+  /** A link is worked at the target, then the source, consuming one mechanism. The targets are {@link LINK_TARGET_TAGS}. */
   link(cmd: Command, ctx: TickContext): CommandResult {
     const sourceId = cmd['sourceId'];
     const targetId = cmd['targetId'];
@@ -1476,7 +1479,7 @@ export class BuildingStore {
     const targetTags = this.row(target.type).tags;
     if (sourceId === targetId || source.state !== 'built' || target.state !== 'built' ||
       !sourceTags.some((tag) => tag === 'lever' || tag === 'plate') ||
-      !targetTags.some((tag) => ['door', 'hatch', 'floodgate', 'bridge', 'trap:spike', 'cage'].includes(tag))) return reject('not_linkable');
+      !targetTags.some((tag) => LINK_TARGET_TAGS.includes(tag))) return reject('not_linkable');
     if (source.linkedIds.includes(targetId) || ctx.jobs.exists(linkKey(sourceId, targetId, 'target')) ||
       ctx.jobs.exists(linkKey(sourceId, targetId, 'source'))) return reject('assigned');
     ctx.jobs.create(linkKey(sourceId, targetId, 'target'), {
@@ -1574,6 +1577,10 @@ export class BuildingStore {
       state = on ? 'extended' : 'retracted';
     } else if (tags.includes('cage') && on) {
       this.releaseCage({ type: 'ReleaseCage', cageBuildingId: id });
+      return;
+    } else if (tags.includes('trap:blast')) {
+      // 19 § Trap kinds: any signal from its lever or plate sets a blast trap off; 19 fires it.
+      this.host.emit({ type: 'MechanismToggled', id, newState: 'fired' });
       return;
     } else return;
     for (const tile of b.footprint) this.map.markChunkDirty(tile, true, true);

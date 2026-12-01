@@ -154,6 +154,37 @@
     "glyph": "∩"
   },
   {
+    "id": "blast_trap",
+    "name": "blast trap",
+    "category": "trap",
+    "footprint": {
+      "w": 1,
+      "h": 1,
+      "rotatable": false
+    },
+    "on": "",
+    "inputs": [
+      {
+        "match": "mechanism",
+        "count": 1
+      },
+      {
+        "match": "keg",
+        "count": 1
+      }
+    ],
+    "labor": "mechanics",
+    "buildTicks": 100,
+    "tags": [
+      "trap:blast"
+    ],
+    "roomValue": 0,
+    "passable": true,
+    "blocksFluid": false,
+    "value": 0,
+    "glyph": "^"
+  },
+  {
     "id": "bowyer",
     "name": "bowyer's workshop",
     "category": "workshop",

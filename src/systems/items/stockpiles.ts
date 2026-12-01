@@ -51,7 +51,7 @@ export const CATEGORY_TREE: readonly string[] = [
   'armor', 'armor/head', 'armor/body', 'armor/arms', 'armor/legs', 'armor/feet', 'armor/shield',
   'clothing', 'clothing/body', 'clothing/legs', 'clothing/feet',
   'tool', 'tool/pick', 'tool/axe', 'tool/fishing_rod', 'tool/crutch', 'tool/candle', 'tool/firebrand', 'tool/quiver',
-  'craft', 'craft/figurine', 'craft/ring', 'craft/amulet', 'craft/mug', 'craft/totem',
+  'craft', 'craft/figurine', 'craft/ring', 'craft/amulet', 'craft/mug', 'craft/totem', 'craft/crown',
   'textile', 'textile/fiber', 'textile/thread', 'textile/cloth', 'textile/wool', 'textile/hide', 'textile/leather',
   'textile/bone', 'textile/shell', 'textile/skull', 'textile/horn', 'textile/tusk', 'textile/feather', 'textile/straw', 'textile/reed',
   'medical', 'medical/splint', 'medical/bandage', 'medical/brightleaf', 'medical/glowcap', 'medical/vial', 'medical/draught',
