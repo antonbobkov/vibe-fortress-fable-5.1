@@ -268,6 +268,8 @@ export interface FortressState {
   gateDoorPlaced: boolean;
   /** T-426: the tick a gate wall was first seen missing after the walls stood, or 0. */
   gateWallLostTick: number;
+  /** T-826: the tick a gate door was last found gone (broken or blown), for the T-156 witness's grace; absent: never. */
+  gateDoorLostTick?: number;
   gateDoorId2: number;
   gateDoorPlaced2: boolean;
   /**
@@ -2155,8 +2157,9 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   keepSoilLined(w, state);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
-  if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) state.gateDoorPlaced = false;
-  if (state.gateDoorPlaced2 && state.gateDoorId2 !== 0 && buildings.get(state.gateDoorId2) === undefined) state.gateDoorPlaced2 = false;
+  // T-826: and one a Gloam charge blew away; the T-156 witness gives it the walls' time to go up again.
+  if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) { state.gateDoorPlaced = false; state.gateDoorLostTick = w.tick; }
+  if (state.gateDoorPlaced2 && state.gateDoorId2 !== 0 && buildings.get(state.gateDoorId2) === undefined) { state.gateDoorPlaced2 = false; state.gateDoorLostTick = w.tick; }
 
   // Open the underground route before enclosing its only surface entrance. Otherwise a
   // civilian can occupy the still-undug stair tile and prevent the miners reaching it.
@@ -3835,7 +3838,9 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   // T-426: a wall that burnt within GATE_WALL_REBUILD_TICKS of the end may still be going up.
   const rebuilding = state.gateWallLostTick !== 0 && w.tick - state.gateWallLostTick < GATE_WALL_REBUILD_TICKS;
   if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
-  if (!built(state.gateDoorId) || !built(state.gateDoorId2)) missing.push('gate doors built');
+  // T-826: a gate door lost within GATE_WALL_REBUILD_TICKS of the end (a Gloam charge at the gate) may still be going up.
+  const doorRebuilding = state.gateDoorLostTick !== undefined && w.tick - state.gateDoorLostTick < GATE_WALL_REBUILD_TICKS;
+  if (!doorRebuilding && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
   const rooms = (type: string): number => buildings.zonesOfType(type).filter((id) => buildings.roomScore(id)?.requirementsMet === true).length;
   const regrown = state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < ROOMS_WITNESS_DAYS * TICKS_PER_DAY;
   if (fortressAdults(w) >= ROOMS_WITNESS_POPULATION && !regrown) {
