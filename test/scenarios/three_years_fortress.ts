@@ -1887,6 +1887,9 @@ function noteThirst(w: TestWorld, state: FortressState, phase: string): void {
   if (phase !== 'look') { seen.maxOut = 0; seen.waterOut = 0; seen.waterIn = 0; }
 }
 
+/** T-855: by ambush party, each dwarf on the surface when it sprang: where it stood and what it was doing (journal only). */
+const ambushTrace = new WeakMap<FortressState, Map<number, Map<number, string>>>();
+
 /**
  * T-575: the census of sprung ambushes, read from the events the script has not read yet. Each is
  * noted (`three_years_ambush`) when its party is gone; it changes nothing in the game.
@@ -1899,11 +1902,31 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
   const onSurface = (): number => fortress().filter((id) => (ent.get(id, C.Position)?.z ?? -1) >= state.z).length;
   const squad = fielded(w, state);
   const dwarf = w.game.registry.table('creatures').index('dwarf');
+  // T-855: what each dwarf on the surface was doing when an ambush sprang, and where each fell (journal only).
+  const jobs = w.readers.of<JobsReader>('11');
+  const buildingsR = w.readers.of<BuildingsReader>('14');
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const rel = (t: number): string => (t >= 0 && w.map.validIndex(t) ? `${w.map.xOf(t) - gx},${w.map.yOf(t) - gy},${w.map.zOf(t) - state.z}` : '-');
+  const doing = (id: number): string => {
+    const j = jobs.forWorker(id);
+    if (j === undefined) { const b = ent.get(id, C.Brain); return b === undefined ? '-' : `${b.behavior}/${b.activity}`; }
+    const what = j.target.kind === 'building' ? buildingsR.get(j.target.ref) : undefined;
+    const anchor = typeof j.data['anchorTile'] === 'number' ? j.data['anchorTile'] as number : what !== undefined ? what.origin
+      : j.target.kind === 'tile' ? j.target.ref : -1;
+    return `${jobs.typeOf(j.id) ?? '?'}${what !== undefined ? `:${what.typeId}` : ''}@${rel(anchor)}`;
+  };
+  const traceAt = (id: number): string => { const q = ent.get(id, C.Position); return q === undefined ? '-' : rel(w.index(q.x, q.y, q.z)); };
   for (const e of events) {
     if (e.type === 'AmbushSprung') {
       const party = Number(e['partyId']);
       const p = ent.get(party, C.Party);
       if (!p || counts.some((c) => c.party === party)) continue;
+      const out = fortress().filter((id) => (ent.get(id, C.Position)?.z ?? -1) >= state.z);
+      const seenAt = new Map(out.map((id) => [id, `${traceAt(id)} ${doing(id)}`]));
+      (ambushTrace.get(state) ?? ambushTrace.set(state, new Map()).get(state)!).set(party, seenAt);
+      note('three_years_ambush_out', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, party, tick: w.tick, at: rel(Number(e['tile'] ?? -1)),
+        gallery: state.gallery === undefined ? 'none' : state.gallery === null ? 'no site' : state.gallery.phase,
+        out: out.map((id) => `${squad.includes(id) ? 'S ' : ''}${seenAt.get(id)!}`) });
       counts.push({ party, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, size: p.size, outdoors: onSurface(),
         armed: squad.filter((id) => combat.weaponOf(id) !== 0).length, deaths: 0, soldiers: 0, fell: 0, outsideAtLock: -1, squad: [...squad],
         strength: ambushSquad(w, state), tick: w.tick, alertUp: w.game.world.fortress.alert !== 'calm',
@@ -1914,6 +1937,8 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
         if (e['faction'] === 'fortress' && e['species'] === dwarf) {
           c.deaths += 1;
           if (c.squad.includes(id)) c.soldiers += 1;
+          note('three_years_ambush_death', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, party: c.party, after: w.tick - (c.tick ?? w.tick),
+            at: rel(Number(e['tile'] ?? -1)), soldier: c.squad.includes(id), cause: e['cause'], sprung: ambushTrace.get(state)?.get(c.party)?.get(id) ?? 'below' });
         } else if (ent.get(c.party, C.Party)?.members.includes(id) === true) c.fell += 1;
       }
     } else if (e.type === 'BuildingStateChanged' && e['state'] === 'locked' && [state.gateDoorId, state.gateDoorId2].includes(Number(e['id']))) {
@@ -1925,6 +1950,7 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
     const p = ent.get(c.party, C.Party);
     if (p !== undefined && p.state !== 'gone') continue;
     const { squad: _seen, ...row } = c;
+    ambushTrace.get(state)?.delete(c.party);
     note('three_years_ambush', { ...row, ended: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
     const toll = (state.ambushToll ??= {})[c.answer ?? 'unanswered'] ??= { ambushes: 0, deaths: 0, soldiers: 0, fell: 0 };
     toll.ambushes += 1;
