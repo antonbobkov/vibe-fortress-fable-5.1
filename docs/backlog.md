@@ -24,7 +24,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-849 | [A cavern's sleepers wake unannounced when a dwarf comes within 12, through rock](work/T-849-proximity-wake.md) | [T-847](archive/tasks/T-847-sunken-halls-stalker.md) | — | open |
 | T-850 | [The crowd at the gate: a party waits on one tile](work/T-850-crowd-at-the-gate.md) | [T-834](archive/tasks/T-834-blast-trap.md) | — | open |
 | T-855 | [The gate gallery's builders meet the ambushes, and two stuck jobs on `three-years-p2-3`](work/T-855-gallery-building-in-ambush-country.md) | [T-835](archive/tasks/T-835-siege-wipes-the-script.md) | — | open |
-| T-856 | [An item lying on a floor ignores its row's own colour](work/T-856-floor-item-row-colour.md) | [T-851](archive/tasks/T-851-burst-rune-glyph.md) | — | open |
 | T-857 | [The path cache hands one mover's route to another](work/T-857-path-cache-ignores-the-mover.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 | T-858 | [A walker steps diagonally past a raised drawbridge or a closed floodgate](work/T-858-diagonal-past-other-blocking-buildings.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 
