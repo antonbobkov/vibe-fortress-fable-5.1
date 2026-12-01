@@ -499,8 +499,11 @@ export interface BreachPlan {
   tile: TileIndex;
   /** The tiles beside the face its crew stands on, first the lead's (a hatch's own tile among them). */
   stands: TileIndex[];
-  /** `hatch`: a locked hatch, which only the picklock works (T-823). `tunnel`: a digger's route (T-824). */
-  kind: 'door' | 'wall' | 'hatch' | 'tunnel';
+  /**
+   * `hatch`: a locked hatch, which only the picklock works (T-823). `tunnel`: a digger's route (T-824).
+   * `rock`: thin natural rock a powder charge is packed against (T-826).
+   */
+  kind: 'door' | 'wall' | 'hatch' | 'tunnel' | 'rock';
   plannedTick: Tick;
   /** The breaker worked the face on its last think. */
   working: boolean;
@@ -529,6 +532,22 @@ export interface BreachPlan {
   defacing?: number;
   /** The rockgnaw: it slipped its chain (`RockgnawLoose`) and is no longer its party's; absent: no. */
   loose?: boolean;
+  /** The powder crew (T-826): the kegs of its charge (one, or a great charge's two); absent: not a powder plan. */
+  kegs?: number;
+  /** The powder crew: the face's material (a door's, a wall's, the rock's), for its lines once the face is gone. */
+  material?: number;
+  /** The powder crew: the ticks of packing at which the charge goes off early, rolled when packing starts; 0: it holds; absent: not yet rolled. */
+  misfireAt?: number;
+  /** The powder crew: the tick its fuse was lit (the charge laid with 03); absent: not yet. */
+  litAt?: Tick;
+  /** The powder crew: the tile its party steps back to while the fuse burns. */
+  safe?: TileIndex;
+  /** The powder crew: how its charge ended (blown, gone off early, drowned); absent: not yet. */
+  outcome?: 'blown' | 'misfired' | 'drowned';
+  /** The powder crew: the member packing it (the blaster, or the porter once the blaster has fallen); absent: none yet. */
+  packerId?: EntityId;
+  /** The powder crew: the last tick a blow on its packer was rolled for (one roll a tick). */
+  hitTick?: Tick;
 }
 
 export interface Hostile {

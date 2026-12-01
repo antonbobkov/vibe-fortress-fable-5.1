@@ -2066,5 +2066,9 @@
   {
     "table": "hints",
     "id": "hint_rockgnaw"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_blaster"
   }
 ]

@@ -169,6 +169,11 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `RockgnawLoose` | `partyId, id, tile, cause` | 18 | ui |
 | `RockgnawGone` | `id, tile` | 18 | ui |
 | `EngravingDefaced` | `partyId, id, tile` | 18 | ui |
+| `PowderPacking` | `partyId, id, tile, kind, material, kegs` | 18 (a Gloam powder crew began packing its charge) | ui |
+| `PowderFuseLit` | `partyId, id, tile, kind, material, kegs` | 18 (the charge is laid with 03, its fuse lit) | ui |
+| `PowderBlown` | `partyId, tile, kind, material` | 18 (a blast took the lit charge's face) | ui |
+| `PowderMisfired` | `partyId, id, tile, kind, material, caught, slab` | 18 (the charge went off early, centred on the packer) | ui |
+| `PowderDrowned` | `partyId, tile, kind, material` | 18 (water beside the face; the charge fails) | ui |
 | `RestlessRose` | `count` | 18 | ui |
 | `PerilRose` | `peril` | 18 | ui |
 | `WebSpun` | `tiles[]` | 18 | 03 (flag), 23 |
@@ -190,6 +195,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Fell` | `id, levels, landedOn` | core movement helper | 17 |
 | `AttuneSession` | `id, xp, mishap` | 25 | 15 |
 | `Mishap` | `id, kind, buildingId, tile` | 25 | 05 (a mishap with a tile: `fire`, `blaze`), 14 (`scorched_circle`), 15, ui |
+| `FireHit` | `id, attackerId, tile` | 25 (an `ignite` effect landed on a creature: a `fire_tipped` hit, a `blaze` blow) | 13 (the powder it carries goes off, 03 § Blasting, the hazards) |
 | `CreatureStunned` | `id, until` | 25, 03 (knocked down by a blast) | 11, 17 |
 | `FirstRunecaster` | `id` | 25 | 15, 24 (legend), ui |
 | `SpellCast` | `casterId, spellId, targetId, tile, burned` | 25 (casts ride 16's loop; a firebloom's bloom) | ui (a bloom that burned a fortress creature) |

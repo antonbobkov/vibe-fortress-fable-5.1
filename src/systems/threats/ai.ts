@@ -37,6 +37,7 @@ import {
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
 import { driverThink, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
+import { powderStepBack, powderThink } from './powder';
 
 export interface FortressTarget {
   id: EntityId;
@@ -1224,6 +1225,9 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
     }
   }
 
+  // 3c. A Gloam powder crew's fuse burns (18 § Siege breakers, T-826): its party steps back from the face.
+  if (P !== undefined && P.state !== 'retreat' && powderStepBack(m, P, pos, ctx)) return;
+
   // 4. Combat targeting (except stealthed thieves)
   if (!H.stealthed) {
     const isLoitering = P?.state === 'loiter';
@@ -1255,10 +1259,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose, the
-  // picklock its lock, the sapper and the rockgnaw their tunnels, and the driver goads its beast
-  // (18 § Siege breakers).
+  // picklock its lock, the sapper and the rockgnaw their tunnels, the driver goads its beast, and
+  // the powder crew packs its charge (18 § Siege breakers).
   if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets) || sapperThink(m, H, P, pos, ctx, targets) ||
-    rockgnawThink(m, H, P, pos, ctx, targets) || driverThink(m, H, P, pos, ctx))) return;
+    rockgnawThink(m, H, P, pos, ctx, targets) || driverThink(m, H, P, pos, ctx) || powderThink(m, H, P, pos, ctx))) return;
   const creature = entities.get(m, C.Creature);
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;

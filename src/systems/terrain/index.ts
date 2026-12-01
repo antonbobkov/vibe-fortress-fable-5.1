@@ -263,8 +263,9 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
     for (const charge of core.charges.slice()) {
       if (core.chargeAt(charge.tile) !== charge) continue;
       // § Blasting, the hazards: water beside the face drowns the charge, lit or not; a fire near it,
-      // or the heat, sets it off at once. Blasting oil does not drown; a burst rune heeds neither.
-      if (charge.rune === undefined && charge.item === undefined && chargeDrowned(ctx.readers, map, charge.tile)) {
+      // or the heat, sets it off at once. Blasting oil does not drown; a burst rune heeds neither. A
+      // Gloam crew's charge is watched for water by 18, which tells its line (18 § Siege breakers).
+      if (charge.hostile !== true && charge.rune === undefined && charge.item === undefined && chargeDrowned(ctx.readers, map, charge.tile)) {
         core.removeCharge(charge.tile);
         ctx.emit({ type: 'ChargeDrowned', tile: charge.tile, dwarfId: charge.byId, kegs: charge.kegs });
         continue;
@@ -286,7 +287,7 @@ export class TerrainSystem extends BaseSystem<TerrainStateV1> {
       } else if (ctx.tick - charge.litAt >= FUSE_TICKS) {
         core.removeCharge(charge.tile);
         core.blast(charge.rune === undefined
-          ? { centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: 'charge', byId: charge.byId }
+          ? { centre: charge.tile, shape: { kind: 'cube' }, strength: charge.kegs, cause: charge.hostile === true ? 'hostile' : 'charge', byId: charge.byId }
           : { centre: charge.tile, shape: { kind: 'line', dir: charge.rune, length: BURST_RUNE_LENGTH }, strength: 0, cause: 'rune', byId: charge.byId }, ctx);
       }
     }

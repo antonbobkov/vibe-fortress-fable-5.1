@@ -98,6 +98,11 @@ export interface Charge {
   /** The kegs' material, for the kegs given back when the charge is taken up. */
   readonly material: number;
   litAt: number;
+  /**
+   * A Gloam powder crew's (`18` § Siege breakers): laid with its fuse lit; it blasts with `cause`
+   * `hostile`, and 18 watches it for water. Absent: the fortress's.
+   */
+  readonly hostile?: true;
 }
 
 /** The live state of 03: designations, engravings, the forbidden set, breaches and found veins. */

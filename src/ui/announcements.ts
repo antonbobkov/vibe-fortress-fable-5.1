@@ -147,6 +147,9 @@ export interface Announced {
   readonly folded?: true;
 }
 
+/** 18 § Siege breakers, the powder crew (T-826): its lines, each naming its face. */
+const POWDER_EVENTS: readonly string[] = ['PowderPacking', 'PowderFuseLit', 'PowderBlown', 'PowderMisfired', 'PowderDrowned'];
+
 /** 18 § Siege breakers, the rockgnaw (T-825): its tunnel's lines, where the rock rings. */
 const TUNNEL_ROCK: Readonly<Record<string, string>> = {
   'announce.tunnel_heard': 'announce.tunnel_heard_rock',
@@ -323,6 +326,13 @@ export class AnnouncementLog {
       const kind = e['kind'] === 'hatch' ? 'hatch' : 'door';
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
+    }
+    // 18 § Siege breakers, the powder crew (T-826): its face by its side of the hearth and its material.
+    if (POWDER_EVENTS.includes(event.type)) {
+      const kind = e['kind'] === 'wall' ? 'wall' : e['kind'] === 'rock' ? 'rock' : 'door';
+      out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
+        : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
+      if (event.type === 'PowderMisfired') out['caught'] = String(e['caught'] ?? 0);
     }
     // 18 § Siege breakers, the sapper (T-824): a tunnel by its side of the hearth, and the room it broke into.
     // T-825: the engraving a rockgnaw's driver defaced, by the room it faced, else its side.
@@ -678,6 +688,8 @@ export class AnnouncementLog {
     const tunnel = event.type === 'TunnelHeard' || event.type === 'TunnelClose' || event.type === 'TunnelBroke';
     if (tunnel && fields['digger'] === 'rockgnaw') key = TUNNEL_ROCK[key] ?? key;
     if (event.type === 'RockgnawLoose' && fields['cause'] === 'driver') key = 'announce.rockgnaw_loose_driver';
+    // 18 § Siege breakers, the powder crew (T-826): an early blast that caught more than its packer counts them.
+    if (event.type === 'PowderMisfired' && Number(fields['caught'] ?? 0) > 1) key = 'announce.powder_misfired_many';
     if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;

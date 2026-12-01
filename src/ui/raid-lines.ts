@@ -8,6 +8,7 @@ import { dayIndexOf } from '@core/calendar';
 import { C, type BreachPlan, type Party } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
+import { packTicks } from '@systems/threats/powder';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { pickTicksOf } from '@systems/buildings/breaking';
@@ -91,10 +92,11 @@ export function withWords(strings: Strings, kind: string, breakers: readonly str
 /**
  * 18 § Siege breakers: a face a breaker works, by its side of the hearth and its material: "north
  * door (granite)", "east wall (oak)". The side is the hearth's compass point toward the face (the
- * map's centre with no hearth); `kind` is `door`, `wall` or `hatch` (the picklock's, T-823).
+ * map's centre with no hearth); `kind` is `door`, `wall`, `hatch` (the picklock's, T-823) or
+ * `rock` (thin rock a powder charge is packed against, T-826).
  */
 export function faceWords(strings: Strings, registry: Registry, readers: ReaderSet, tile: number, kind: string, material: string): string {
-  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : 'ui.breaker.face_door', { side: sideWords(strings, readers, tile) });
+  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : kind === 'rock' ? 'ui.breaker.face_rock' : 'ui.breaker.face_door', { side: sideWords(strings, readers, tile) });
   const name = registry.hasTable('materials') ? registry.table<NamedRow>('materials').byId(material)?.name : undefined;
   return name === undefined ? what : strings.get('ui.breaker.face_of', { face: what, material: name.toLowerCase() });
 }
@@ -153,6 +155,12 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
       out.push(strings.get('ui.threats.rockgnaw_loose'));
       continue;
     }
+    // T-826: the powder crew's charge.
+    if (role === 'powder') {
+      const line = powderLine(strings, registry, readers, party, plan);
+      if (line !== null) out.push(line);
+      continue;
+    }
     const digger = role === 'sapper' || role === 'rockgnaw';
     if (plan.dropped === true || ((role === 'picklock' || (digger && plan.broke !== true)) && !roleStands(readers, party, role))) {
       out.push(strings.get(`ui.threats.${role}_dropped`));
@@ -173,6 +181,29 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
     else out.push(strings.get(`ui.threats.${role}_at`, { face, percent: progress === null ? 0 : Math.min(99, Math.floor((progress.done * 100) / progress.need)) }));
   }
   return out;
+}
+
+/**
+ * 18 § Siege breakers, the powder crew (T-826): the Threats panel's line for its charge: "Powder crew
+ * making for the north door (iron).", "Charge at the north door (iron): 40% packed.", "The fuse is lit
+ * at the north door (iron)!", and after it, the blast, an early blast or a drowned charge; "Powder
+ * crew out of it: caged, fallen or fled." once its keg is down. Null before it has a face.
+ */
+function powderLine(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, plan: BreachPlan): string | null {
+  if (plan.outcome !== undefined) {
+    const material = plan.material === undefined ? '' : registry.table<{ id: string }>('materials').byIndex(plan.material)?.id ?? '';
+    return strings.get(`ui.threats.powder_${plan.outcome}`, { face: plan.tile < 0 ? '' : faceWords(strings, registry, readers, plan.tile, plan.kind, material) });
+  }
+  if (plan.dropped === true) return strings.get('ui.threats.powder_dropped');
+  if (plan.tile < 0) return null;
+  const material = plan.material === undefined ? '' : registry.table<{ id: string }>('materials').byIndex(plan.material)?.id ?? '';
+  const face = faceWords(strings, registry, readers, plan.tile, plan.kind, material);
+  if (plan.litAt !== undefined) return strings.get('ui.threats.powder_lit', { face });
+  if (!roleStands(readers, party, 'blaster') && !roleStands(readers, party, 'porter')) return strings.get('ui.threats.powder_dropped');
+  const need = packTicks(plan.kegs ?? 1);
+  const done = plan.done ?? 0;
+  if (done === 0) return strings.get('ui.threats.powder_making_for', { face });
+  return strings.get('ui.threats.powder_at', { face, percent: Math.min(99, Math.floor((done * 100) / need)) });
 }
 
 /** A member of the role (a picklock, a sapper) is alive, awake, out of a cage and not running (18 § Siege breakers, T-823). */

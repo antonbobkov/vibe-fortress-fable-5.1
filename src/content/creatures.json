@@ -1246,6 +1246,36 @@
     "fg": "hostile"
   },
   {
+    "id": "gloam_blaster",
+    "name": "gloam blaster",
+    "plan": "humanoid",
+    "size": 50,
+    "speed": 165,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 60,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "opensDoors": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:gloam",
+    "perception": 12,
+    "gear": "dagger, cap, leather jerkin",
+    "glyph": "G",
+    "fg": "hostile"
+  },
+  {
     "id": "gloam_captain",
     "name": "gloam captain",
     "plan": "humanoid",

@@ -2053,6 +2053,23 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
   }
 }
 
+/**
+ * T-826: a Gloam powder crew's charge, its fuse lit and not yet gone off, whose blast or knock-down
+ * reaches `tile` (Chebyshev, with a tile to spare, on the charge's levels).
+ */
+function fuseNear(w: TestWorld, tile: number): boolean {
+  const ent = w.game.world.entities;
+  const x = w.map.xOf(tile), y = w.map.yOf(tile), z = w.map.zOf(tile);
+  for (const pId of ent.with(C.Party)) {
+    const plan = ent.get(pId, C.Party)?.breach?.['powder'];
+    if (plan?.litAt === undefined || plan.outcome !== undefined || plan.tile < 0) continue;
+    const reach = ((plan.kegs ?? 1) >= 2 ? 2 : 1) + 3;
+    const dz = z - w.map.zOf(plan.tile);
+    if (dz >= -2 && dz <= 4 && Math.max(Math.abs(x - w.map.xOf(plan.tile)), Math.abs(y - w.map.yOf(plan.tile))) <= reach) return true;
+  }
+  return false;
+}
+
 /** T-835: the days before sappers can first come that the script lines the soil at the gate's foot. */
 const SAPPER_LEAD_DAYS = 28;
 
@@ -2520,7 +2537,10 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       note('three_years_sally', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, steel: armySteel(w, state) });
     }
     const sallied = sallying ? raidersOutside(w, gatehouseStairsTile) : [];
-    const gallery = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
+    // T-826: a Gloam charge's fuse lit near the gallery: the marksdwarves leave it (its hatch opens) and
+    // wait below until the blast, as a player who reads "The fuse is lit at the north door!" would.
+    const galleryAt = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
+    const gallery = galleryAt !== 0 && fuseNear(w, galleryAt) ? 0 : galleryAt;
     state.galleryManned = gallery !== 0;
     const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {

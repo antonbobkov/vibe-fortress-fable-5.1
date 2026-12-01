@@ -525,3 +525,4 @@ Every new row of every table goes at the end of this table, including generated 
 | creatures | rockgnaw |
 | materials | rockgnaw_hide |
 | hints | hint_rockgnaw |
+| creatures | gloam_blaster |

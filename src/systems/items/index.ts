@@ -90,7 +90,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   override readonly cadence = 10;
   override readonly phase = 1;
   override readonly subscribes: readonly EventType[] = ['TilesChanged', 'BuildingCompleted', 'BuildingRemoved', 'ZoneChanged', 'ItemMelted', 'CreatureDied', 'CorpseCreated', 'SeasonChanged', 'ThiefEscaped', 'AttackResolved', 'DayPassed', 'HourPassed', 'IceMelted',
-    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious'];
+    'DamageDealt', 'Fell', 'CreatureStunned', 'CreatureUnconscious', 'FireHit'];
   override readonly ownsCommands: readonly CommandType[] = [
     'ForbidItem',
     'ClaimItem',
@@ -360,6 +360,12 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
   override handle(event: GameEvent, ctx: TickContext): void {
     const core = this.core;
     // 03 § Blasting, blasting oil: a carrier hit, fallen or knocked down sets off the casks it carries.
+    // 03 § Blasting, the hazards: a fire hit (`ignite`) sets off the powder its target carries.
+    if (event.type === 'FireHit') {
+      const carrier = event['id'];
+      if (typeof carrier === 'number' && carrier !== 0) this.powderRef?.fireHit(ctx, carrier);
+      return;
+    }
     if (event.type === 'DamageDealt' || event.type === 'Fell' || event.type === 'CreatureStunned' || event.type === 'CreatureUnconscious') {
       if (event.type === 'DamageDealt' && !(Number(event['amount']) > 0)) return;
       const carrier = event.type === 'DamageDealt' ? event['defenderId'] : event['id'];

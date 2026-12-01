@@ -143,3 +143,19 @@ export const ROCKGNAW_LOOSE_RADIUS = 8;
 export const ROCKGNAW_DRIVE_RADIUS = 2;
 /** 18 § Siege breakers, the rockgnaw: ticks its driver spends defacing an engraved wall the beast has come to (three hours). */
 export const DEFACE_TICKS = 150;
+/** 18 § Siege breakers, the powder crew (T-826): ticks of packing a charge of one keg (a day). */
+export const POWDER_PACK_TICKS = 1200;
+/** 18 § Siege breakers, the powder crew: ticks of packing a great charge (`BLAST_GREAT_KEGS` kegs: a day and a half). */
+export const POWDER_GREAT_PACK_TICKS = 1800;
+/** 18 § Siege breakers, the powder crew: the kegs a raid's porter carries; a siege's carries `POWDER_KEGS_SIEGE`, a great charge. */
+export const POWDER_KEGS_RAID = 1;
+export const POWDER_KEGS_SIEGE = 2;
+/** 18 § Siege breakers, the powder crew: with its fuse lit, the crew and its party step back at least this far (Chebyshev) from the face. */
+export const POWDER_STEP_BACK = 6;
+/** 18 § Siege breakers, the powder crew: each blow that hits its packer at work sets the charge off early one time in this many (by its id and the tick; no draw). */
+export const POWDER_HIT_MISFIRE_ODDS = 6;
+/** 18 § Siege breakers, the powder crew: the most tiles of rock a charge's face may be, and a great charge's (the cube's reach past the face). */
+export const POWDER_ROCK_TILES = 1;
+export const POWDER_ROCK_TILES_GREAT = 2;
+/** 18 § Siege breakers, the powder crew: before this year a party that brings a rockgnaw brings no powder crew. */
+export const POWDER_WITH_ROCKGNAW_YEAR = 6;

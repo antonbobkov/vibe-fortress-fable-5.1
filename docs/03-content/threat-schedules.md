@@ -104,6 +104,7 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 | `picklock` | `gloam_picklock` | 1 | raid, siege | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | year 2 spring | 10 |
 | `sapper` | `gloam_sapper` | 2 | raid, siege | year 7 spring | year 6 spring | year 5 spring | year 4 spring | year 3 spring | 20 |
 | `rockgnaw` | `rockgnaw` | 1 | siege, late raid | year 8 spring | year 7 spring | year 6 spring | year 5 spring | year 4 spring | 30 |
+| `powder` | `gloam_blaster` | 2 | raid, siege | year 7 spring | year 6 spring | year 5 spring | year 4 spring | year 3 autumn | 25 |
 
 The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. The pair take a warrior's kit by tier with no armour and no shield (18 § Siege breakers). Peril 0 has no raids, so its column waits for the raids renown brings.
 
@@ -112,6 +113,8 @@ The picklock (T-823): one `gloam_picklock` on top of the party's size, with a ra
 The sapper (T-824): two `gloam_sapper` on top of the party's size, after its picklock, with a raid or a siege: the first digger (18 § Siege breakers). Its floor is twice the picklock's and the ram's, not the design's 40: at peril 4 the sweep's fortresses stand at renown 3 to 27 at the end of year 2 and 2 to 48 at the end of year 3 (T-823's sweep, run 46303524079), so a floor of 40 would bring it to almost none of them in the three years, and 20 brings it in year 3 to a fortress doing as well as most there. It takes the picklock's kit.
 
 The rockgnaw (T-825): one `rockgnaw` and its `gloam_driver` on top of the party's size, after its picklock, with a siege, or with a raid while the schedule brings no sieges (the design's "the year's largest raid where no siege comes"); at most one a year (the first party warned of in a year that brings one), and a party that brings it brings no sappers (one kind of digger to a party). The driver takes the picklock's kit; the beast none. Its floor is half the design's 60, as the sapper's is half its 40: renown is reckoned from portable wealth since T-836, and the six-year probe's fortresses are what a floor must be read against (T-825 § Measurements).
+
+The powder crew (T-826): a `gloam_blaster` and a porter (a `gloam_warrior` of role `porter`) on top of the party's size, last, with a raid or a siege; the porter carries the charge's powder kegs, one with a raid and two (a great charge) with a siege. Both take the picklock's kit, whole, with no roll. A party that brings a rockgnaw brings no powder crew before year 6 (`POWDER_WITH_ROCKGNAW_YEAR`). Its floor is half the design's 50, as the sapper's and the rockgnaw's are half theirs: it comes in the sweep's third year at peril 4 to a fortress doing as well as most there (renown 2 to 48 at the end of year 3).
 
 ## Hostile gear by tier
 

@@ -94,7 +94,7 @@ export interface TerrainStateV1 {
   /** `03` § Blasting: each charge being packed whose misfire roll is made, and the progress it goes off at (0: none). */
   misfires?: [TileIndex, number][];
   /** `03` § Blasting: the charges packed and waiting for their blast, in the order they were packed. Absent while none waits. */
-  charges?: { tile: TileIndex; kegs: number; byId: EntityId; material: number; litAt: number; item?: string; count?: number; rune?: BlastDirection }[];
+  charges?: { tile: TileIndex; kegs: number; byId: EntityId; material: number; litAt: number; item?: string; count?: number; rune?: BlastDirection; hostile?: true }[];
   /** `03` § Sealed vaults: the map's vaults, in the order generation laid them. Absent on a map with none (and in older saves). */
   vaults?: VaultState[];
   /** The `LocalMapSpec` of the map, for the legend and regeneration in tests (`03` § State). */
