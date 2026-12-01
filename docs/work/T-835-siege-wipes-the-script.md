@@ -118,3 +118,4 @@ By peril (pooled over the four shifts):
 
 - [x] The trace and its finding recorded here (§ Trace).
 - [x] The change, with the six-year figures before and after (§ The six years after).
+- [x] The script grows its army with the fortress (§ Decisions made in the work), and the sweep's reference and drift reference follow it by the owner's decision (§ Measurements).
