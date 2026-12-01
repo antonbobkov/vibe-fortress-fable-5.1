@@ -331,6 +331,30 @@ export function ageNote(strings: Strings, registry: Registry, item: { readonly t
 }
 
 /**
+ * 13 § Corpses: whose a corpse is, in words: the dwarf's name for a dwarf's, else its species' name
+ * ("gloam warrior", "the Hollow Maw"); null for an item that is no corpse. A corpse is made in a
+ * stand-in material (`skull_bone`), so neither this nor {@link corpseName} reads its material.
+ */
+export function corpseWhose(env: MessageEnv, id: EntityId): string | null {
+  const corpse = env.readers.entities.get(id, C.Corpse);
+  if (corpse === undefined) return null;
+  if (corpse.dwarfName !== null && corpse.dwarfName !== '') return corpse.dwarfName;
+  return env.registry.table<NamedRow>('creatures').byIndex(corpse.species)?.name ?? env.strings.get('ui.creature.unknown');
+}
+
+/**
+ * 13 § Corpses: a corpse's name, after whose it is: "gloam warrior corpse", "wolf corpse"; "corpse
+ * of Ketil Ironvein" for a dwarf's, and so for a creature whose species' name is a proper name, one
+ * with a capital in it ("corpse of the Hollow Maw"). Null for an item that is no corpse.
+ */
+export function corpseName(env: MessageEnv, id: EntityId): string | null {
+  const whose = corpseWhose(env, id);
+  if (whose === null) return null;
+  const proper = whose !== whose.toLowerCase();
+  return env.strings.get(proper ? 'ui.item.corpse_of' : 'ui.item.corpse', { whose });
+}
+
+/**
  * An item's name with its enchantment's suffix (`25` § Setting stones): a suffix that begins with
  * "of" follows the name ("iron axe of embers"), any other goes before it ("keen iron axe").
  */
@@ -1200,7 +1224,7 @@ export function stackName(env: MessageEnv, id: EntityId): string {
   if (it === undefined) return '';
   const meal = env.readers.has('12') ? env.readers.of<{ mealName(itemId: EntityId): string | null }>('12').mealName(id) : null;
   const material = env.registry.table<NamedRow>('materials').byIndex(it.material)?.name ?? '';
-  return `${it.count} ${meal ?? materialItemName(material, items.def(it.type) ?? { name: '' }, it.count)}`;
+  return `${it.count} ${corpseName(env, id) ?? meal ?? materialItemName(material, items.def(it.type) ?? { name: '' }, it.count)}`;
 }
 
 /**

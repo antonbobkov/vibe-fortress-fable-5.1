@@ -1,5 +1,7 @@
 # T-853 — Three look-panel slips met while taking screenshots
 
+**Closed:** 2026-11-30, in 861ce4e5.
+
 **Source:** the daily email's screenshots of 2026-11-30 (T-837, T-834, T-823 scenes) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
