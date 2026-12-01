@@ -50,7 +50,7 @@ The gate sits on a ridge four tiles wide, with lower ground on both sides. How t
   - Members of the siege walked through the south door before it locked, down the shaft to the stair's foot. Then a breaker broke the south door, of iron, 1,070 ticks after the siege came.
   - Behind four locked doors of the second line the siege killed 64 dwarves in the halls within two days, and 15 more at the gate and in the shaft: the foot's south-east corner was floor. 81 dead, none left.
 - **The squad** took no part: its six soldiers stood behind the second line as the script waits for a siege, and were killed there with the civilians. The two marksdwarves had no slit to stand at.
-- **The answer is the script's, not the balance's.** Each way in is one a player closes: a metal gate before the raids that bring a picklock, a warning kept, a second line that lets its own people in and has no open corner, and marksdwarves at a gallery for the siege (T-842). The follow-up for the corner, which a player who does not see it cannot know of, is [T-854-diagonal-past-locked-doors](../../work/T-854-diagonal-past-locked-doors.md).
+- **The answer is the script's, not the balance's.** Each way in is one a player closes: a metal gate before the raids that bring a picklock, a warning kept, a second line that lets its own people in and has no open corner, and marksdwarves at a gallery for the siege (T-842). The follow-up for the corner, which a player who does not see it cannot know of, is [T-854-diagonal-past-locked-doors](T-854-diagonal-past-locked-doors.md).
 
 ### The six years after (the script at `4d56c729`, runs 46356530826 and 46356533665)
 

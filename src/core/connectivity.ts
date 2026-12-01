@@ -35,10 +35,11 @@ export interface ConnectivityGraph {
   passable(i: TileIndex, cls: MovementClass): boolean;
   /**
    * `22` § Edges: a tile a diagonal step may not cut past (`wall`, `tree`, `boulder`,
-   * `fortification`). A diagonal between two passable tiles exists when neither of its two corner
-   * tiles is one.
+   * `fortification`, or a door that blocks the class with no mover: a locked one, any for
+   * `large`). A diagonal between two passable tiles exists when neither of its two corner tiles is
+   * one.
    */
-  cornerBlocks(i: TileIndex): boolean;
+  cornerBlocks(i: TileIndex, cls: MovementClass): boolean;
   /** Only the stairs and ramp edges (every one of them leaves the tile's chunk). */
   forEachVerticalLink(i: TileIndex, cls: MovementClass, fn: (to: TileIndex) => void): void;
   /** `22` § Connectivity labels, `nearestReachable`: a built door stands on the tile, locked or not. */
@@ -242,7 +243,7 @@ export class Connectivity {
       for (let lx = 0; lx < pw; lx += 1) {
         local[row + lx] = 0;
         pass[ly * SIZE + lx] = graph.passable(row + lx, cls) ? 1 : 0;
-        solid[ly * SIZE + lx] = graph.cornerBlocks(row + lx) ? 1 : 0;
+        solid[ly * SIZE + lx] = graph.cornerBlocks(row + lx, cls) ? 1 : 0;
       }
     }
     let count = 0;
@@ -304,7 +305,7 @@ export class Connectivity {
           const j = map.index(nx, ny, z);
           if (map.chunkOf(j) === c) continue;
           if (!graph.passable(j, cls)) continue;
-          if (dx !== 0 && dy !== 0 && (graph.cornerBlocks(map.index(nx, y, z)) || graph.cornerBlocks(map.index(x, ny, z)))) continue;
+          if (dx !== 0 && dy !== 0 && (graph.cornerBlocks(map.index(nx, y, z), cls) || graph.cornerBlocks(map.index(x, ny, z), cls))) continue;
           out.push(i, j);
         }
       }
