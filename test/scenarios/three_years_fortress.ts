@@ -38,6 +38,7 @@ import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears,
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
 import { galleryHatch, galleryPost, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
+import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -2132,6 +2133,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   const { cx, cy } = state;
   const buildings = w.readers.of<BuildingsReader>('14');
   const bSystem = w.game.world.scheduler.byId('14') as BuildingsSystem;
+  if (GATE_JOURNAL) journalGate(w, state);
   keepMetalGate(w, state);
   keepTunnelsWalled(w, state);
   keepSoilLined(w, state);
