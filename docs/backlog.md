@@ -22,7 +22,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-846 | [The three-year script's "gate doors built" witness fails when breakers take the gate late in Year 3](work/T-846-gate-doors-witness.md) | [T-833](archive/tasks/T-833-burst-rune-blasting-oil.md) | — | open |
 | T-848 | [A dwarf who likes a relic's kind is glad of it](work/T-848-dwarf-likes.md) | [T-832](archive/tasks/T-832-vault-kinds.md) | — | open |
 | T-849 | [A cavern's sleepers wake unannounced when a dwarf comes within 12, through rock](work/T-849-proximity-wake.md) | [T-847](archive/tasks/T-847-sunken-halls-stalker.md) | — | open |
-| T-850 | [The crowd at the gate: a party waits on one tile](work/T-850-crowd-at-the-gate.md) | [T-834](archive/tasks/T-834-blast-trap.md) | — | open |
 | T-857 | [The path cache hands one mover's route to another](work/T-857-path-cache-ignores-the-mover.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 | T-858 | [A walker steps diagonally past a raised drawbridge or a closed floodgate](work/T-858-diagonal-past-other-blocking-buildings.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 | T-859 | [A job's input shut behind forbidden traffic is claimed and given back for ever](work/T-859-input-behind-forbidden-traffic.md) | [T-855](archive/tasks/T-855-gallery-building-in-ambush-country.md) | — | open |
