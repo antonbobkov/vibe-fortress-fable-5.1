@@ -20,7 +20,7 @@ retryBlocked(n): for job in blocked (creation order, cursor-resumed): if job.ret
                    else: job.retryTick = tick + BLOCKED_RETRY_TICKS
                    n--; if n==0: break
 reasonGone(job): no_worker → a worker has the labor; unreachable → a worker with the labor shares a label with a stand tile;
-                 missing_input → every input's still-needed units are found (same search as claim, from the job's retry origin: its first stand tile joined to a worker with its labor, else its first stand tile, else its anchor);
+                 missing_input → every input's still-needed units are found (same search as claim, pockets of the forbidden set too, from the job's retry origin: its first stand tile joined to a worker with its labor, else its first stand tile, else its anchor);
                  no_tool → a worker carries the tool, or findTool succeeds from that tile (for 'ranged': a free launcher with free ammunition of its kind), or some worker can complete a ranged kit; any other reason → true
 ```
 
@@ -55,7 +55,7 @@ claim(w, job):
   for input in job.inputs:
      needed = input.count - delivered amount (units for unit-counted inputs, entities otherwise)
      found = unit input ? find required units in as few stacks as possible (split a partial stack) : items.findItems(input.filter, needed, inputOrigin(job, w), 'walker', {reservable:true})
-             // either search excludes job.data.unreachableItem, which the claim then deletes
+             // either search excludes job.data.unreachableItem, which the claim then deletes, and an item in another pocket of the forbidden set from inputOrigin (allowedTile)
      if found amount < needed: unclaim(job, 'missing_input'); return
      for it in found: items.setFlag(it, Reserved, true); Item[it].reservedBy = job.id; input.reserved.push(it); emit ItemReserved
   if job.tool == 'ranged' and not hasTool(w, 'ranged'):          // hasTool: a launcher and ammunition of its kind, held

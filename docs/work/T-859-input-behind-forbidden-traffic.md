@@ -12,6 +12,10 @@ T-176's invariant reports each as `job.unreachable-with-path` (the stand tiles a
 
 T-855 removed the script's cause (the kennel's corners open once it stands). A player can still shut items in a room by forbidding its doorway.
 
+## Decision
+
+The owner, 2026-12-01: the first option. The claim's input search and a blocked job's retry pass by an item in a different pocket of the forbidden set from the search's origin, so the job waits `missing_input` until the player lifts the traffic, as T-489's anchor waits. T-176's invariant is not taught to excuse the cycle. The check reads the board's `pocketOf`, found once per relabel, so it costs a map read per candidate item, and nothing when no forbidden tile closes a pocket.
+
 ## What to do
 
 - In the claim's input search and in a blocked job's retry (`inputFound`, `retryOrigin`), pass by an item whose tile lies in a different pocket of the forbidden set from the search's origin, as the stand tiles are joined; the job then waits `missing_input` until the player lifts the traffic, as T-489's anchor does.
