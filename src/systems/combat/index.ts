@@ -21,6 +21,7 @@ import type { ItemsReader } from '@systems/items';
 import {
   COMBAT_CADENCE,
   COMBAT_PHASE,
+  DOORWAY_PLACE_TILES,
   FLEE_BLOOD_PERCENT,
   PERCEPTION_RADIUS,
   REEQUIP_CHECK_DAYS,
@@ -57,7 +58,7 @@ import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, ru
 import { allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
 import { CASTER_HOLD_DISTANCE } from '@systems/magic/constants';
 import { stepFled } from './fled';
-import { doorwayStep, type DoorwayWait } from './doorway';
+import { doorwayStep, keepWaits, type DoorwayWait } from './doorway';
 
 export type { CombatReader, SquadWithId } from './reader';
 export * from './constants';
@@ -485,8 +486,6 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     // § Targeting: a fight that harms no one is counted from the tick a creature takes up its target.
     this.targets.refreshHarmless(tick);
 
-    // § Squads, At a doorway: the waits a soldier keeps this tick; the rest are dropped after the loop.
-    const atDoorway = new Set<EntityId>();
     for (const id of this.targets.allWithTarget()) {
       if (entities.get(id, C.Creature)?.cagedIn) { this.targets.clearTarget(id); continue; }
       if (!entities.alive(id)) {
@@ -677,12 +676,18 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
 
           // § Squads, At a doorway: a soldier does not step onto a doorway with a hostile beside it on
           // the far side; it waits on its own side and strikes what comes beside it.
-          if (soldier?.onDuty === true && ctx.world.services.movement !== null) {
+          const movement = ctx.world.services.movement;
+          if (soldier?.onDuty === true && movement !== null) {
             const squad = soldier.squadId === 0 ? undefined : entities.get(soldier.squadId, C.Squad);
-            const step = doorwayStep(ctx, id, tileA, ctx.world.services.movement.nextStep(id), squad?.orders[0]?.kind === 'kill',
-              this.breaches, this.doorwayWaits, atDoorway, (e) => this.targets.targetOf(e));
-            if (step.kind === 'strike') this.targets.setTarget(id, step.id);
-            if (step.kind !== 'go') continue;
+            const step = doorwayStep(ctx, { id, at: tileA, target, ahead: movement.stepsAhead(id, DOORWAY_PLACE_TILES + 1),
+              killOrder: squad?.orders[0]?.kind === 'kill' }, this.breaches, this.doorwayWaits, (e) => this.targets.targetOf(e));
+            if (step.kind === 'take') { this.targets.setTarget(id, step.id); continue; }
+            if (step.kind === 'wait') {
+              // It stands at its place beside the doorway, keeping its target.
+              if (step.place !== tileA) movement.walkTo(id, step.place, 'combat', ctx);
+              else movement.stopWalking(id);
+              continue;
+            }
           }
 
           const outcome = ctx.world.services.movement?.walkTo(id, tileT, 'combat', ctx);
@@ -709,7 +714,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       }
     }
 
-    for (const id of [...this.doorwayWaits.keys()]) if (!atDoorway.has(id)) this.doorwayWaits.delete(id);
+    keepWaits(ctx, this.doorwayWaits, this.breaches, (e) => this.targets.targetOf(e));
 
     threatScan(ctx, this.threatThrottles, (e: EntityId) => this.targets.targetOf(e));
   }

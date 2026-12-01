@@ -44,6 +44,8 @@ export const FORTIFICATION_COVER_PERCENT = 25;
  * nothing coming through, before it steps through after all.
  */
 export const DOORWAY_WAIT_TICKS = 100;
+/** 16 § Squads, At a doorway: soldiers waiting at a doorway take places within this many tiles of it. */
+export const DOORWAY_PLACE_TILES = 2;
 /** The shooting skill from which a shooter is never careless; the chance falls evenly to it. */
 export const CARELESS_SAFE_SKILL = 10;
 

@@ -145,8 +145,8 @@ export interface MovementApi {
   stopWalking(id: EntityId): void;
   /** The target of a mover's current walk, or -1. */
   walkTarget(id: EntityId): TileIndex;
-  /** The tile a mover's walk steps onto next (the first of a found path not yet followed), or -1. */
-  nextStep(id: EntityId): TileIndex;
+  /** The next `n` tiles a mover's walk steps onto, nearest first (from a found path not yet followed too); empty with none. */
+  stepsAhead(id: EntityId, n: number): TileIndex[];
   /** 22 § Crowding: the percent of its time anything takes on a tile; `joining` counts a mover not on it yet. */
   crowdPercentAt(tile: TileIndex, joining?: number): number;
 }
