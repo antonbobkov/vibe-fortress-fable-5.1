@@ -7,7 +7,7 @@
  * `three-years-p2-3`), `T825_PERIL` (default 2), `T825_YEARS` (default 6), `T825_GNAW=0` turns the
  * rockgnaw's row off (the base at the same commit: its renown floor out of reach); `T825_CASES`
  * (`seed:peril:gnaw;…`) plays several, one after the other; `T825_FROM_YEAR` and `T825_FLOOR` set
- * the row's first year (every peril) and floor, a stress of the script's answer. It writes
+ * the row's first year (every peril) and floor, and `T825_KINDS` its kinds: a stress of the script's answer. It writes
  * `out/t825/<seed>-p<peril>-g<gnaw>.json`.
  *
  *   T825_PROBE=1 T825_SEED=three-years-p4-1 T825_PERIL=4 npx vitest run -c vitest.perf.config.ts test/perf/t825_six_year_probe.test.ts
@@ -38,7 +38,7 @@ interface YearRow {
   renownMax: number; rockgnaws: number;
 }
 
-let ORIGINAL: { renown: number; from: ({ year: number; season: number } | null)[] } | undefined;
+let ORIGINAL: { renown: number; from: ({ year: number; season: number } | null)[]; kinds: string[] } | undefined;
 
 function drive(SEED: string, PERIL: number, GNAW: boolean): void {
   mkdirSync(OUT, { recursive: true });
@@ -47,9 +47,11 @@ function drive(SEED: string, PERIL: number, GNAW: boolean): void {
   // sets it from what it was. The base: the row stands, its floor out of reach. `T825_FROM_YEAR`
   // and `T825_FLOOR` (a stress, not the shipped pacing): every peril's first year, and the floor.
   const row = w.game.registry.derived<readonly SiegeBreakerRow[]>('siegeBreakers').find((r) => r.role === 'rockgnaw') as
-    { renown: number; from: ({ year: number; season: number } | null)[] } | undefined;
+    { renown: number; from: ({ year: number; season: number } | null)[]; kinds: string[] } | undefined;
   if (row !== undefined) {
-    ORIGINAL ??= { renown: row.renown, from: row.from.slice() };
+    ORIGINAL ??= { renown: row.renown, from: row.from.slice(), kinds: row.kinds.slice() };
+    // `T825_KINDS` (comma-separated): the kinds of party it comes with, a stress too.
+    row.kinds = process.env['T825_KINDS'] !== undefined ? process.env['T825_KINDS'].split(',') : ORIGINAL.kinds.slice();
     row.renown = !GNAW ? 1e9 : process.env['T825_FLOOR'] !== undefined ? Number(process.env['T825_FLOOR']) : ORIGINAL.renown;
     const year = process.env['T825_FROM_YEAR'];
     row.from = year === undefined ? ORIGINAL.from.slice() : ORIGINAL.from.map((f) => (f === null ? null : { year: Number(year), season: 0 }));
