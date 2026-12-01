@@ -109,4 +109,25 @@ describe('T-850 a loitering party spreads around its loiter tile', () => {
     expect(at.size).toBe(5);
     for (const t of at.keys()) expect(spots).toContain(t);
   });
+
+  it('a door is no place, and the walk outward does not pass it: a raider in a doorway would hold it open against its lock', () => {
+    const w = lockedYard('t850-door', false);
+    // A door in a stub of wall out in front of the gate, open, within FOLLOW_RADIUS of the loiter tile.
+    w.carve(w.index(21, 17, Z), TileKind.Wall);
+    w.carve(w.index(23, 17, Z), TileKind.Wall);
+    const doorTile = w.index(22, 17, Z);
+    w.build('door', doorTile, 'oak');
+    w.step(1);
+    const { partyId, members } = raid(w, 12);
+    const ent = w.game.world.entities;
+    w.until((tw) => tw.game.world.entities.get(partyId, C.Party)?.state === 'loiter', 2000);
+    const P = ent.get(partyId, C.Party)!;
+    expect(w.readers.pathing.passable(doorTile, 'walker')).toBe(true);
+    expect(chebyshevDist(doorTile, P.goalTile, w.map)).toBeLessThanOrEqual(FOLLOW_RADIUS);
+    const spots = loiterSpots(P, makeCtx(w));
+    expect(spots.length).toBeGreaterThan(20);
+    expect(spots).not.toContain(doorTile);
+    w.step(300);
+    expect(crowds(w, members).has(doorTile)).toBe(false);
+  });
 });

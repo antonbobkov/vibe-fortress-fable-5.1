@@ -1422,8 +1422,9 @@ const loiterSpotCache = new WeakMap<Party, LoiterSpots>();
 /**
  * 18 § Party AI, Loiter: the tiles a loitering party spreads over. A walk outward from the loiter
  * tile over the walker's steps on its level, every tile within `FOLLOW_RADIUS` of it, in the order
- * the walk reaches them (each tile's steps by tile index). Empty when the loiter tile cannot be
- * stood on.
+ * the walk reaches them (each tile's steps by tile index). A door's tile is no place and the walk
+ * does not pass it: a raider waiting in a doorway would hold the door open against its lock.
+ * Empty when the loiter tile cannot be stood on.
  */
 export function loiterSpots(P: Party, ctx: TickContext): readonly TileIndex[] {
   const pathing = ctx.readers.pathing;
@@ -1433,7 +1434,9 @@ export function loiterSpots(P: Party, ctx: TickContext): readonly TileIndex[] {
   const map = ctx.world.map;
   const goal = P.goalTile;
   const tiles: TileIndex[] = [];
-  if (map.validIndex(goal) && pathing.passable(goal, 'walker')) {
+  const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  const door = (t: TileIndex): boolean => buildings !== null && buildings.doorAt(t);
+  if (map.validIndex(goal) && pathing.passable(goal, 'walker') && !door(goal)) {
     const z = map.zOf(goal);
     const seen = new Set<TileIndex>([goal]);
     let frontier: TileIndex[] = [goal];
@@ -1445,7 +1448,7 @@ export function loiterSpots(P: Party, ctx: TickContext): readonly TileIndex[] {
         for (const t of steps) {
           if (seen.has(t)) continue;
           seen.add(t);
-          if (map.zOf(t) !== z || chebyshevDist(t, goal, map) > FOLLOW_RADIUS) continue;
+          if (map.zOf(t) !== z || chebyshevDist(t, goal, map) > FOLLOW_RADIUS || door(t)) continue;
           next.push(t);
         }
       }
