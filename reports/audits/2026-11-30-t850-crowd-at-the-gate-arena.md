@@ -28,3 +28,12 @@ Every trial of a variant gave the same kills: the arena's timeline barely varies
 ## What it means
 
 The keg is still the best single answer to a raid at a gate, at the price of the corridor, but its strength now follows the party's size and the trap's cube rather than one tile. The `keg_gate` row drops a T-834 fun feature's figures ("the trap that opened the gate": 23 of 24 looted): the gate still goes, but the raid's front is in the blast and it breaks before it can loot.
+
+The arena was run before doors were taken out of the loiter places (`3d82a58f`); its only door is the locked gate, which the walk outward never passes either way, so its figures stand for the branch.
+
+## The gates
+
+- **Paired sweep** (run 46545475030 at `3d82a58f`, paired with master `00337475`'s run 46480762086): **52 of 80** timelines moved, paired deaths **+29.75** (± 16.98, 1.75 noises), living **-56.75** (± 31.75, 1.79 noises), verdict **trace**, all at peril 4. The trace is in [the work file](../../docs/work/T-850-crowd-at-the-gate.md) § Measured: the first raid each timeline meets is unchanged (13 deaths against 12 over 48 timelines), and the movers are year-3 breakthroughs in timelines that parted later.
+- **Annual instrument** (run 46545483287): pooled median 13, worst 9.25, living 154.75, verdict **pass**.
+- **Defence check** (run 46545479411): raids turned back 6.50 of 8, a soldier killed 6.25, verdict **pass**.
+
