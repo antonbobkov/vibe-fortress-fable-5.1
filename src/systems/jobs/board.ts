@@ -733,11 +733,29 @@ export class JobBoard implements JobsApi, JobSink {
     }
   }
 
-  /** Where a blocked job's retry searches for its inputs and tool: its first stand tile, else its anchor; -1 when neither is on the map. */
+  /**
+   * Where a blocked job's retry searches for its inputs and tool: its first stand tile, in index order,
+   * that shares a connectivity label (and pocket) with a worker who has the job's labor (any worker for a
+   * job whose labor its producer decides); else its first stand tile; else its anchor; -1 when none is on
+   * the map. A first stand tile no worker reaches (a sealed vault's chamber, an unbreached cavern's floor)
+   * finds nothing the workers could fetch.
+   */
   private retryOrigin(job: Job): TileIndex {
     const stands = this.standTiles(job);
-    const from = stands.length > 0 ? (stands[0] as TileIndex) : this.anchorTile(job);
+    const from = stands.length > 0 ? (this.reachedStand(job, stands) ?? (stands[0] as TileIndex)) : this.anchorTile(job);
     return from < 0 || !this.world.map.validIndex(from) ? -1 : from;
+  }
+
+  /** The first of `stands` joined to a worker who has the job's labor (any worker when its labor is 0), or undefined. */
+  private reachedStand(job: Job, stands: readonly TileIndex[]): TileIndex | undefined {
+    const labor = this.jobLabor(job);
+    const seats: Array<[TileIndex, number]> = [];
+    for (const w of this.workers()) {
+      if (labor !== 0 && !this.laborEnabled(w, labor)) continue;
+      const at = this.workerTile(w);
+      if (at >= 0) seats.push([at, this.readers.pathing.labelOf(at, 'walker')]);
+    }
+    return stands.find((t) => seats.some(([at, label]) => this.joined(at, label, t)));
   }
 
   /** Whether the units an input still needs are found from `from`, as a blocked job's retry searches (labels only, nothing reserved). */
@@ -760,7 +778,7 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * `jobs.unfoundInput(id)` (§ Blocked jobs): the index of the first input a job still needs whose
-   * units its retry does not find from the job's first stand tile, or -1 when every one is found.
+   * units its retry does not find from the job's retry origin, or -1 when every one is found.
    * The retry's own search, so the Jobs panel says "out of reach" exactly when the retry would leave
    * the job blocked; labels only, no path search, and nothing is reserved or changed.
    */
@@ -782,8 +800,7 @@ export class JobBoard implements JobsApi, JobSink {
       const tool = job.tool;
       if (tool !== null && job.data['toolToFetch'] === undefined) {
         const material = jobToolMaterial(job);
-        // A tool of a named material is looked for from every stand tile: a wardstone face's first may lie in its sealed vault.
-        if (material !== undefined ? !this.workers().some((w) => this.holdsJobTool(w, job)) && !this.standTiles(job).some((t) => this.items.findTool(tool, t, material) !== 0)
+        if (material !== undefined ? !this.workers().some((w) => this.holdsJobTool(w, job)) && this.items.findTool(tool, from, material) === 0
           : !this.toolOnHand(tool) && this.items.findTool(tool, from) === 0) {
           return false;
         }
