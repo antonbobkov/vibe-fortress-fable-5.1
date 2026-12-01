@@ -2538,7 +2538,12 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       note('three_years_sally', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, steel: armySteel(w, state) });
     }
     const sallied = sallying ? raidersOutside(w, gatehouseStairsTile) : [];
-    const gallery = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
+    // T-855: the gallery is manned against a party that comes to the gate (a raid, a siege, a warning),
+    // not an ambush sheltered from, which springs on the dwarves outdoors and loiters by the gate: the
+    // marksdwarves wait below as the civilians do. Manned against those, on the peril-2 sweep maps with a
+    // gallery, an ambush met at the gate killed 3.3 dwarves where it had killed 2.5 on the same maps
+    // before the gallery, three of them marksdwarves at the post.
+    const gallery = raid && !ambushOnly && !fights ? galleryPost(state) : 0;
     state.galleryManned = gallery !== 0;
     const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {
@@ -2584,7 +2589,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
           for (const targetId of fought) command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'kill', targetId } });
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gatehouseStairsTile } });
         } else if (gallery !== 0) {
-          // T-835: under a raid's, a siege's or an ambush's alert they stand at the gallery's slits.
+          // T-835: under a raid's, a siege's or a warning's alert they stand at the gallery's slits.
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gallery } }, ['bad_placement']);
         }
       }
@@ -2630,6 +2635,18 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
  */
 /** T-580: the kennel, the dogs' training and the watch's posts begin this many days before ambushes are possible. */
 const WATCH_LEAD_DAYS = 42;
+
+/**
+ * T-580: the kennel goes up by the gate, where it stays (WORK_NEAR_GATE), so the dogs are trained
+ * before the first ambush may come. T-855: it is looked at every time, as the other workshops are,
+ * so the corners forbidden while it is built (`placeEconomyBuilding`) are opened once it stands.
+ * Placed only once, it kept them forbidden for good: on `three-years-p2-3` at shift 150 one of them
+ * was the only way out of the gate gallery's room once its walls stood, and two dwarves shut in
+ * there stood 16 days and starved.
+ */
+export function keepKennel(w: TestWorld, state: FortressState, dogs: boolean): void {
+  if (dogs || state.placedIds['kennel'] !== undefined) placeEconomyBuilding(w, state, 'kennel', 2, 10);
+}
 
 /** T-603: the squads' orders are cancelled as the alert comes down, the marksdwarves' too. */
 function cancelSquadOrders(w: TestWorld, state: FortressState): void {
@@ -2763,8 +2780,7 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
   // The defence fortress's carpenter and forge work for its own works at the north door: it keeps no war dogs.
   const dogs = state.northWatch === false ? [] : animals.tameList().filter((id) => ent.get(id, C.Creature)?.species === dogSpecies);
   const { phases } = state.economy;
-  // The kennel goes up by the gate, where it stays (WORK_NEAR_GATE), so the dogs are trained before the first ambush may come.
-  if (dogs.length > 0 && state.placedIds['kennel'] === undefined) placeEconomyBuilding(w, state, 'kennel', 2, 10);
+  keepKennel(w, state, dogs.length > 0);
   const forge = state.placedIds['forge'];
   if (state.placedIds['kennel'] !== undefined && !phases.has('kennel chain') && forge !== undefined && buildings.get(forge)?.state === 'built') {
     phases.add('kennel chain');
