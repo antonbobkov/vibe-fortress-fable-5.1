@@ -27,7 +27,8 @@ cost(i, cls, mover = {}):   // Fixed, base 1000
   return c
 edges(i, cls, mover) -> [(j, stepCost)]:
   for d in 8 horizontal dirs: j = i + d; if inBounds and passable(j):
-     if diagonal(d): a, b = the two orthogonal neighbors; if kind[a] or kind[b] in {Wall, Tree, Boulder, Fortification}: continue; yield (j, cost(j)*1414/1000) else yield (j, cost(j))
+     if diagonal(d): a, b = the two orthogonal neighbors; if cornerBlocks(a) or cornerBlocks(b): continue; yield (j, cost(j)*1414/1000) else yield (j, cost(j))
+  // cornerBlocks(t) = kind[t] in {Wall, Tree, Boulder, Fortification} or (doorAt(t) and blocksMovementAt(t, cls, mover))
   k = kind[i]
   if k in {StairsUp, StairsUpDown} and cls != 'large': u = above(i); if kind[u] in {StairsDown, StairsUpDown} and passable(u) and not lockedHatchAt(u): yield (u, cost(u))
   if k in {StairsDown, StairsUpDown} and cls != 'large': dn = below(i); if kind[dn] in {StairsUp, StairsUpDown} and passable(dn) and not lockedHatchAt(i): yield (dn, cost(dn))
@@ -87,7 +88,7 @@ h(i) = max(|dx|,|dy|) * 1000 + |dz| * Z_HEURISTIC_COST
 
 `g`, `parent`, `closed` are typed arrays sized to the map with a generation stamp per request, so no clearing is needed. Ties in the heap break by tile index. Paths are arrays of tile indices from `from` (exclusive) to `to` (inclusive).
 
-Path cache: key `(chunk(from), to, cls)`; store path and its chunk set; on hit, run A* from `from` to `path[0]` with node limit 512 and splice.
+Path cache: key `(chunk(from), to, cls)`; store path and its chunk set (with the chunks of each diagonal step's two corner tiles); on hit, run A* from `from` to `path[0]` with node limit 512 and splice.
 
 ## Movement helper
 
@@ -99,8 +100,9 @@ moveAlongPath(id, ctx):
   next = p[m.stepIndex]
   m.progress += (m.speed * 1000 / cost(next, m.cls, faction(id))) * 100 / crowdPercentAt(next, 1)
   while m.progress >= 1000:
-    if not passable(next, cls, faction) : return repath(id, 'blocked')
-    prev = position(id); setPosition(id, next); spatial.move(id, prev, next); movesThisTick.push([id, prev, next])
+    prev = position(id)
+    if not passable(next, cls, faction) or (diagonal(prev, next) and (cornerBlocks(a) or cornerBlocks(b))) : return repath(id, 'blocked')
+    setPosition(id, next); spatial.move(id, prev, next); movesThisTick.push([id, prev, next])
     if kind[next] == Open: return fall(id)
     m.progress -= 1000; m.stepIndex++; m.repathCount = 0
     if m.stepIndex >= p.length: clear; return 'arrived'

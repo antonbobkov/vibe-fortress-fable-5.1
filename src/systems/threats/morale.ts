@@ -123,7 +123,8 @@ function spreadOf(id: EntityId): number {
  * `NERVE_BELOW_FLEE_BLOOD`, plus its spread. A captain never loses its nerve: it goes with its party.
  */
 export function nerveOf(m: EntityId, H: Hostile, ctx: TickContext): number {
-  if (H.role === 'captain') return -1;
+  // A captain never runs; nor does a driven rockgnaw, whose nerve is its driver's goad (T-825).
+  if (H.role === 'captain' || H.role === 'rockgnaw') return -1;
   const creature = ctx.world.entities.get(m, C.Creature);
   const row = creature === undefined ? undefined
     : ctx.registry.table<{ id: string; fleeBloodPercent?: number | null }>('creatures').byIndex(creature.species);

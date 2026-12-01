@@ -103,6 +103,7 @@ interface ThreatsState { stateVersion: 1; schedule: [string, { nextTick: Tick; e
   renownEarned?: number /* 18 § Renown: renown earned by deeds (a treasure vault opened, RENOWN_TREASURE_VAULT), kept on top of goods, trade and people; omitted at 0, absent in older saves means 0 */;
   renownParts?: { goods: number; trade: number; people: number } /* 18 § Renown: the smoothed parts; omitted before the first day, absent in older saves: the next day's parts start the mean */;
   trades?: [number, number][] /* 18 § Renown: [day, marks] of each trade of the last RENOWN_TRADE_DAYS, oldest first; omitted when none */;
+  rockgnawYear?: number /* 18 § Siege breakers, the rockgnaw: the year a party was last named with one (at most one a year); omitted at 0, absent in older saves means none */;
   renownStep?: number /* 18 § Schedule peril: the perils renown lifts the schedule; omitted at 0, absent in older saves means 0; a load reads that peril's rows, then the saved ticks */;
   deepsilverTiles: TileIndex[]; cavernSpawnCounts: [Idx<SpeciesDef>, number][]; webs: [TileIndex, EntityId][]; namedCaptains: [string, EntityId][]; rng: RngState }
 

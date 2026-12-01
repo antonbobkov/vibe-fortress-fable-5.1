@@ -47,7 +47,7 @@ The costs of water, snow, `restricted`, `web` and a door are *unmeasured*; the s
 
 ### Edges
 
-- Horizontal: to the eight neighbors on the same level if passable. A diagonal is allowed only if both orthogonally adjacent tiles are not `wall`, `tree`, `boulder` or `fortification` (no cutting corners through solids).
+- Horizontal: to the eight neighbors on the same level if passable. A diagonal is allowed only if neither orthogonally adjacent tile is `wall`, `tree`, `boulder` or `fortification`, or a built door that blocks the mover (no cutting corners through solids). A locked door blocks everyone, so a walker never steps diagonally between two locked doors, or between a locked door and a wall: an airlock or a second line whose corner beside its doors is dug still holds. An unlocked door counts only for the movers it stops (14 § Doors and hatches: `wild`, `large`, hostiles without `opensDoors`, tame animals at a `no_pets` door); the connectivity labels, which ask with no mover, see a locked door (and, for `large`, every door). Other blocking buildings (a raised drawbridge, a closed floodgate, an `impassable` one) do not stop a diagonal beside them.
 - Stairs: from `stairs_up` or `stairs_updown` at `z` to the tile above if it is `stairs_down` or `stairs_updown`; from `stairs_down` or `stairs_updown` to the tile below if it is `stairs_up` or `stairs_updown`. Both tiles must be passable for the class; `large` creatures cannot use stairs.
 - Ramps: from a `ramp` at `R = (x, y, z)`: for each cardinal direction `d`, if the tile `(x + dx, y + dy, z)` is `wall`, `tree`, `boulder` or `fortification` (the ramp leans on it) and `U = (x + dx, y + dy, z + 1)` is passable, there is an edge `R ↔ U`. The tile directly above the ramp must be `open` for the ramp to function (03 guarantees it at creation; if a floor is built there the ramp becomes a dead end). Ramps are the only vertical route for `large` creatures.
 - Hatches: a `locked` hatch removes the stairs edge through its tile, and the ramp edges through a hatch on the open tile above a ramp.
@@ -70,13 +70,13 @@ Two-level scheme per movement class (`walker`, `small`, `large`, `aquatic`; `amp
 
 Incremental update: `TilesChanged` and `BuildingStateChanged` mark chunks `dirtyPath`; 04 marks the chunk of a fluid write itself, during its own step, and only when the write moves the tile into another passability band for the labels (empty or water below `FLUID_DEEP_LEVEL`; water from `FLUID_DEEP_LEVEL` up; magma). At the end of the tick (after step 3 of the tick, in a core phase), every dirty chunk is rebuilt whole. Every fact an edge depends on (both tiles, the corner tiles of a diagonal, the tiles a stair or ramp reads) lies within one tile of the edge's source tile, so a change inside a chunk can alter only the edges that leave a tile within one tile of it: in each of the dirty chunk's 26 neighbours only those edges are recomputed, and the links of the dirty chunks and their neighbours are resolved again. A class's union–find (a few thousand links; well under 1 ms) then runs only when a dirty chunk's component count or a link changed. Portals, links and labels equal those of a full rebuild, so a loaded game's full relabel gives a running game's labels, and labels are exact at the start of every tick.
 
-Doors: an unlocked door is passable for connectivity purposes for classes that can use doors; locking a door dirties its chunk, and a door's lock changes only together with that dirtying (14 § Doors), so the search and the labels agree on it from the relabel of that tick. Bridges and floodgates likewise. Fluids: a rising river dirties the chunks where its water crosses a passability band; connectivity follows.
+Doors: an unlocked door is passable for connectivity purposes for classes that can use doors; locking a door dirties its chunk, and a door's lock changes only together with that dirtying (14 § Doors), so the search and the labels agree on it from the relabel of that tick. The diagonals past the door's tile are among the edges recomputed (a corner tile lies within one tile of the diagonal's source), so a lock splits the labels a dug corner beside it joined, and an unlock joins them again. Bridges and floodgates likewise. Fluids: a rising river dirties the chunks where its water crosses a passability band; connectivity follows.
 
 `reachable(from, to, class)`: label equality. `nearestReachable(from, target, class, limit)`: BFS from `target` over passable tiles and built doors until one with `label == label(from)` is found, bounded by `limit` tiles. A door the mover cannot pass (locked, or shut to its class) is a way in, not a wall: the search goes through it and never returns it, so a goal behind a fortress's locked gate finds the tile before the gate.
 
 ### Path cache
 
-Frequently repeated routes (workshop ↔ stockpile, bed ↔ dining hall) are cached: key `(fromChunk, toTile, class)`, value the path and the set of chunks it crosses. A cached path is valid until any of its chunks is dirtied. Cache size `PATH_CACHE_SIZE`, LRU. A cache hit joins the cached path at its tile nearest the requester (horizontal Chebyshev distance plus the levels between; the later tile of equals), among the tiles of its leading run in the requester's chunk (from its start up to where it first leaves that chunk): a short A* from the requester's tile to that tile, then the rest of the path. A requester standing on that run takes the path from its own tile. Joined at the path's first tile, a requester ahead of it walked back to it and forward again over the same tiles: under a Gloam ambush the fleeing dwarves, asking again at each threat scan, were sent back towards the raiders until the gate locked on 25 of them (T-574). The cache is an option of the pathfinder: the game runs with it on, because it is saved with 22's state and a loaded game must answer as the uninterrupted one would; a pathfinder constructed without the option has no cache.
+Frequently repeated routes (workshop ↔ stockpile, bed ↔ dining hall) are cached: key `(fromChunk, toTile, class)`, value the path and the set of chunks it crosses, with the chunks of the corner tiles of each of its diagonal steps (where four chunks meet, a corner may lie in a chunk the path does not enter). A cached path is valid until any of its chunks is dirtied. Cache size `PATH_CACHE_SIZE`, LRU. A cache hit joins the cached path at its tile nearest the requester (horizontal Chebyshev distance plus the levels between; the later tile of equals), among the tiles of its leading run in the requester's chunk (from its start up to where it first leaves that chunk): a short A* from the requester's tile to that tile, then the rest of the path. A requester standing on that run takes the path from its own tile. Joined at the path's first tile, a requester ahead of it walked back to it and forward again over the same tiles: under a Gloam ambush the fleeing dwarves, asking again at each threat scan, were sent back towards the raiders until the gate locked on 25 of them (T-574). The cache is an option of the pathfinder: the game runs with it on, because it is saved with 22's state and a loaded game must answer as the uninterrupted one would; a pathfinder constructed without the option has no cache.
 
 ### Movement helper
 
@@ -87,7 +87,7 @@ moveAlongPath(id, ctx):
                  × (100 − slow + haste) / 100      // 25 § Effects; only when some creature has a Spellbound
   while m.progress ≥ 1000 and path remains:
     next = path[m.stepIndex + 1]
-    if not passable(next, class):
+    if not passable(next, class) or the step is a diagonal past a corner that blocks the mover (§ Edges):
         m.repathCount += 1; clear the path; return blocked
     Position(id) = next; m.stepIndex += 1; m.progress −= 1000
     spatial.move(id, prev, next); record (id, prev, next) in the tick's EntitiesMoved batch
@@ -96,7 +96,7 @@ moveAlongPath(id, ctx):
   return moving
 ```
 
-`blocked` leaves the goal to the brain that asked for the path: the helper is not told the goal, so it issues no request itself, and the brain re-requests or gives up at `REPATH_LIMIT`. Creatures never block each other: any number may share a tile, a door's included, a dwarf and a hostile too, because a hostile that meets a mover stops it by engaging it in combat (16), not by holding its tile. Falling: from an `open` tile, drop to the first solid-bottomed tile below (or into fluid: a creature landing in deep water is submerged; in magma, burned) and emit `Fell { id, levels }` for 17.
+The corner check catches a path found before a door beside its diagonal was locked: the walker stops on the tile before the corner instead of stepping past the lock. `blocked` leaves the goal to the brain that asked for the path: the helper is not told the goal, so it issues no request itself, and the brain re-requests or gives up at `REPATH_LIMIT`. Creatures never block each other: any number may share a tile, a door's included, a dwarf and a hostile too, because a hostile that meets a mover stops it by engaging it in combat (16), not by holding its tile. Falling: from an `open` tile, drop to the first solid-bottomed tile below (or into fluid: a creature landing in deep water is submerged; in magma, burned) and emit `Fell { id, levels }` for 17.
 
 ### Crowding
 
@@ -110,6 +110,8 @@ A crowded tile makes everything on it take `crowdPercent` of its time. `movement
 - job work, treatment included, by the crowd of the worker's tile on each work tick (11 § Job steps);
 - eating and drinking, by the crowd of the eater's tile when it starts (10 § Eating and drinking);
 - an attack's cooldown, by the crowd of the attacker's tile when it attacks (16 § Attack cooldown).
+
+Crowding never moves a creature off a tile: creatures that keep apart do so because their brain sends them to different tiles (18 § Party AI, Loiter, where a loitering party spreads `CROWD_FREE` to a tile).
 
 Speed: `Motion.speed` is recomputed by the owning brain when its inputs change: species base × attributes (10) × wound modifier (17) × carry modifier (10) × armor modifier (16).
 

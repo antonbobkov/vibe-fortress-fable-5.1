@@ -1,6 +1,8 @@
 # T-851 — The burst rune draws `?` on the map
 
-**Source:** [T-837](../archive/tasks/T-837-charge-on-map.md) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-01, in efa85c6d.
+
+**Source:** [T-837](T-837-charge-on-map.md) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

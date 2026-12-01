@@ -105,6 +105,11 @@
     "text": "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after."
   },
   {
+    "id": "hint_rockgnaw",
+    "trigger": "first TunnelHeard by a rockgnaw",
+    "text": "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the Gloam. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside."
+  },
+  {
     "id": "hint_deep",
     "trigger": "first VeinFound deepsilver",
     "text": "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge."

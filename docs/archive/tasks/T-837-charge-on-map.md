@@ -16,4 +16,4 @@ T-829 built the blast designation and the charge's fuse (03 § Blasting). Before
 
 ## Follow-ups
 
-- [T-851](../../work/T-851-burst-rune-glyph.md): a burst rune charge (and a rune on a floor) draws `?`, since its glyph is not in the map's glyph set.
+- [T-851](T-851-burst-rune-glyph.md): a burst rune charge (and a rune on a floor) draws `?`, since its glyph is not in the map's glyph set.

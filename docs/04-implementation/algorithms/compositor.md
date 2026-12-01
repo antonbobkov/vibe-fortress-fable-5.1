@@ -31,6 +31,7 @@ fluidOver(c, i): f = fluid[i]; if level(f) == 0 or frozen(f): return c
    glyph = level <= 2 ? '~' : '≈'; if active(i) and animPhase odd: glyph = other; fg = ramp[type][band(level)]; bg = type bg; return { glyph, fg, bg }
 buildingOver(c, i): b = buildingAt.get(i); if not b: return c; d = def(b.type); glyph = pattern? pattern[tileOffset] : stateGlyph(b); fg = planned ? text_dim : colorOf(b); bg = c.bg (hearth: pulse); return
 itemOver(c, i): items = spatial.at(i).items (excluding those inside containers on the tile); if empty: return c; top = corpses first, then max value; return { glyphOf(top), colorOf(top), items.length > 1 ? tint(c.bg) : c.bg }
+   colorOf(top) = refuse colour by category (corpse/part corpse_red, skeleton bone_white, rotten rot_green), else row.fg when it names a colour, else (row.fg = material) the material's colour
 chargeOver(c, i): ch = terrain.charges() indexed by face once per frame; if no ch at i: return c; row = items row of ch.item; return { row.glyph, row.fg, c.bg }
 creatureOver(c, i): cs = spatial.at(i).creatures.filter(drawable: not stealthed); if empty: return c; top = by priority dwarf > hostile > tame > wild; glyph = unconscious and blink ? '_' : glyph(top); fg = stateColor(top); bg = flash(top) ? red : c.bg
 overlays(c, i): for ov in activeOverlays (fixed order): c = ov.apply(c, i)    // designation tint bg; zone tint blend; digits replace glyph only if no creature; temperature bg ramp; jobs highlight; stations

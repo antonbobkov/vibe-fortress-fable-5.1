@@ -290,11 +290,12 @@ export class MovementHelper implements MovementApi {
     m.progress += effort;
 
     while (m.progress >= STEP_COST) {
-      if (!this.pathing.graph.passable(next, m.movementClass, mover)) {
+      const prev = this.tileOf(id);
+      // 22 § Movement helper: a door locked beside a diagonal after the path was found shuts it too.
+      if (!this.pathing.graph.passable(next, m.movementClass, mover) || this.pathing.graph.cutsCorner(prev, next, m.movementClass, mover)) {
         m.repathCount += 1;
         return this.blocked(id, m);
       }
-      const prev = this.tileOf(id);
       this.place(id, prev, next);
       if (this.map.kindAt(next) === TileKind.Open) {
         this.write(id, { ...m, pathId: 0, stepIndex: 0, progress: 0 });

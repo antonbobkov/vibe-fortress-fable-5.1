@@ -79,7 +79,7 @@ Columns: `hosts` are the layer materials a vein or cluster may start in; `shape`
 
 `bismuth` is a metal used only in `bismuth_bronze` (below); it is not a bar players use directly.
 
-An ore with no yields (`halite`, `giant_bone`) has no smelt recipe. A row's notes may give its material another class, density, hardness and melting point than an ore's (`giant_bone` is of class `bone`: a fossil, not an ore). Fossils lie only in the sedimentary layers: an igneous or metamorphic map has fossils only where its mixed template holds a sedimentary layer. Every row's clusters are placed by 03 stage 7 but `star_iron`'s, whose one boulder is the `starfall` crater's (03 stage 10).
+A row whose notes hold the word `fuel` (`bituminous_coal`, `lignite`) carries the tag `fuel`. Its material is not burnable: a coal seam does not burn and a coal ore item survives a fire; the `coal` bars it smelts to are fuel, and burn ([05](../02-systems/05-materials-and-temperature.md) § Fire). An ore with no yields (`halite`, `giant_bone`) has no smelt recipe. A row's notes may give its material another class, density, hardness and melting point than an ore's (`giant_bone` is of class `bone`: a fossil, not an ore). Fossils lie only in the sedimentary layers: an igneous or metamorphic map has fossils only where its mixed template holds a sedimentary layer. Every row's clusters are placed by 03 stage 7 but `star_iron`'s, whose one boulder is the `starfall` crater's (03 stage 10).
 
 ### Wealth multiplier
 
@@ -93,7 +93,7 @@ An ore with no yields (`halite`, `giant_bone`) has no smelt recipe. A row's note
 
 `Sealed vaults` is how many vaults of wardstone stage 10a lays on the map ([03](../02-systems/03-terrain-and-mining.md) § Sealed vaults); a vault holds deepsilver bars or items, so a poor site still has a little of the pale metal shut away.
 
-Trait adjustments: `ironheart` sets `hematite` count to 12 and `magnetite` to 6 regardless of wealth; `gemsprings` doubles gem clusters and places half of them within 6 levels of the surface; `wyrm_roost` adds one deepsilver vein next to the wyrm chamber; `glasslands` adds one `native_copper` vein and halves coal.
+Trait adjustments: `ironheart` sets `hematite` count to 12 and `magnetite` to 6 regardless of wealth; `gemsprings` doubles gem clusters and places half of them within 6 levels of the surface; `wyrm_roost` adds one deepsilver vein next to the wyrm chamber; `glasslands` adds one `native_copper` vein and halves coal (each mineral tagged `fuel`, rounded down).
 
 ## Gems
 

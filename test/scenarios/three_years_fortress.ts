@@ -1719,10 +1719,11 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
     designateDig(w, ring, ROUTINE);
     return;
   }
-  // T-835: the four corners of the stair's foot stay solid. A walker steps diagonally between two
-  // doors (22 § Movement: only a wall, tree, boulder or fortification beside a diagonal stops it), so a
-  // dug corner lets a siege past the locked line: on `playtest-1126-p2` at peril 3 one was floor, and the
-  // siege of Year 5 walked from the stair's foot into the halls past four locked doors. A dug corner is walled.
+  // T-835: the four corners of the stair's foot stay solid. Before T-854 a walker stepped diagonally
+  // between two locked doors, so a dug corner let a siege past the locked line: on `playtest-1126-p2` at
+  // peril 3 one was floor, and the siege of Year 5 walked from the stair's foot into the halls past four
+  // locked doors. A locked door now stops the diagonal (22 § Edges); a dug corner is still walled, as a
+  // player who had seen it would.
   for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
     const corner = w.index(sx + dx, sy + dy, z);
     if (map.kindAt(corner) === TileKind.Floor && buildings.at(corner) === 0 && buildings.ghost('wall', corner, 0).reason === null) {
@@ -1893,6 +1894,9 @@ function noteThirst(w: TestWorld, state: FortressState, phase: string): void {
   if (phase !== 'look') { seen.maxOut = 0; seen.waterOut = 0; seen.waterIn = 0; }
 }
 
+/** T-855: by ambush party, each dwarf on the surface when it sprang: where it stood and what it was doing (journal only). */
+const ambushTrace = new WeakMap<FortressState, Map<number, Map<number, string>>>();
+
 /**
  * T-575: the census of sprung ambushes, read from the events the script has not read yet. Each is
  * noted (`three_years_ambush`) when its party is gone; it changes nothing in the game.
@@ -1905,11 +1909,31 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
   const onSurface = (): number => fortress().filter((id) => (ent.get(id, C.Position)?.z ?? -1) >= state.z).length;
   const squad = fielded(w, state);
   const dwarf = w.game.registry.table('creatures').index('dwarf');
+  // T-855: what each dwarf on the surface was doing when an ambush sprang, and where each fell (journal only).
+  const jobs = w.readers.of<JobsReader>('11');
+  const buildingsR = w.readers.of<BuildingsReader>('14');
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const rel = (t: number): string => (t >= 0 && w.map.validIndex(t) ? `${w.map.xOf(t) - gx},${w.map.yOf(t) - gy},${w.map.zOf(t) - state.z}` : '-');
+  const doing = (id: number): string => {
+    const j = jobs.forWorker(id);
+    if (j === undefined) { const b = ent.get(id, C.Brain); return b === undefined ? '-' : `${b.behavior}/${b.activity}`; }
+    const what = j.target.kind === 'building' ? buildingsR.get(j.target.ref) : undefined;
+    const anchor = typeof j.data['anchorTile'] === 'number' ? j.data['anchorTile'] as number : what !== undefined ? what.origin
+      : j.target.kind === 'tile' ? j.target.ref : -1;
+    return `${jobs.typeOf(j.id) ?? '?'}${what !== undefined ? `:${what.typeId}` : ''}@${rel(anchor)}`;
+  };
+  const traceAt = (id: number): string => { const q = ent.get(id, C.Position); return q === undefined ? '-' : rel(w.index(q.x, q.y, q.z)); };
   for (const e of events) {
     if (e.type === 'AmbushSprung') {
       const party = Number(e['partyId']);
       const p = ent.get(party, C.Party);
       if (!p || counts.some((c) => c.party === party)) continue;
+      const out = fortress().filter((id) => (ent.get(id, C.Position)?.z ?? -1) >= state.z);
+      const seenAt = new Map(out.map((id) => [id, `${traceAt(id)} ${doing(id)}`]));
+      (ambushTrace.get(state) ?? ambushTrace.set(state, new Map()).get(state)!).set(party, seenAt);
+      note('three_years_ambush_out', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, party, tick: w.tick, at: rel(Number(e['tile'] ?? -1)),
+        gallery: state.gallery === undefined ? 'none' : state.gallery === null ? 'no site' : state.gallery.phase,
+        out: out.map((id) => `${squad.includes(id) ? 'S ' : ''}${seenAt.get(id)!}`) });
       counts.push({ party, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, size: p.size, outdoors: onSurface(),
         armed: squad.filter((id) => combat.weaponOf(id) !== 0).length, deaths: 0, soldiers: 0, fell: 0, outsideAtLock: -1, squad: [...squad],
         strength: ambushSquad(w, state), tick: w.tick, alertUp: w.game.world.fortress.alert !== 'calm',
@@ -1920,6 +1944,8 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
         if (e['faction'] === 'fortress' && e['species'] === dwarf) {
           c.deaths += 1;
           if (c.squad.includes(id)) c.soldiers += 1;
+          note('three_years_ambush_death', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, party: c.party, after: w.tick - (c.tick ?? w.tick),
+            at: rel(Number(e['tile'] ?? -1)), soldier: c.squad.includes(id), cause: e['cause'], sprung: ambushTrace.get(state)?.get(c.party)?.get(id) ?? 'below' });
         } else if (ent.get(c.party, C.Party)?.members.includes(id) === true) c.fell += 1;
       }
     } else if (e.type === 'BuildingStateChanged' && e['state'] === 'locked' && [state.gateDoorId, state.gateDoorId2].includes(Number(e['id']))) {
@@ -1931,6 +1957,7 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
     const p = ent.get(c.party, C.Party);
     if (p !== undefined && p.state !== 'gone') continue;
     const { squad: _seen, ...row } = c;
+    ambushTrace.get(state)?.delete(c.party);
     note('three_years_ambush', { ...row, ended: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
     const toll = (state.ambushToll ??= {})[c.answer ?? 'unanswered'] ??= { ambushes: 0, deaths: 0, soldiers: 0, fell: 0 };
     toll.ambushes += 1;
@@ -2310,6 +2337,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   let atGate = false;
   let ambushSize = 0;
   let mouth = -1;
+  // T-825: the driver of a heard rockgnaw's tunnel, for the marksdwarves.
+  let gnawDriver = 0;
   for (const pId of ent.with(C.Party)) {
     const p = ent.get(pId, C.Party);
     if (!p || !hostilePurposes.has(p.purpose) || p.state === 'gone' || p.state === 'retreat') continue;
@@ -2322,8 +2351,13 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     else raid = true;
     if (p.purpose === 'siege') siege = true;
     // T-824: a heard tunnel's mouth, the fortress tile it breaks into, as the map's dotted line shows it.
-    const dig = p.breach?.['sapper'];
-    if (mouth < 0 && dig?.heard === true && dig.route !== undefined && dig.route.length > 1) mouth = dig.route[dig.route.length - 1]!;
+    // T-825: a rockgnaw's too, while it is chained.
+    for (const role of ['sapper', 'rockgnaw']) {
+      const dig = p.breach?.[role];
+      if (mouth >= 0 || dig?.heard !== true || dig.loose === true || dig.route === undefined || dig.route.length < 2) continue;
+      mouth = dig.route[dig.route.length - 1]!;
+      if (role === 'rockgnaw') gnawDriver = p.members.find((m) => ent.alive(m) && ent.get(m, C.Hostile)?.role === 'driver') ?? 0;
+    }
     if (p.purpose === 'ambush') ambushSize += p.members.filter((m) => ent.alive(m)).length + Math.max(0, p.size - p.members.length);
     else if (p.purpose !== 'thief') atGate = true;
   }
@@ -2336,7 +2370,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   for (let i = state.eventsRead ?? seen.length; i < seen.length; i += 1) {
     // T-824: a tunnel that broke through is walled up once the Gloam are gone (`keepTunnelsWalled`).
     if (seen[i]!.type === 'TunnelBroke') {
-      const route = ent.get(Number(seen[i]!['partyId']), C.Party)?.breach?.['sapper']?.route ?? [];
+      const route = ent.get(Number(seen[i]!['partyId']), C.Party)?.breach?.[String(seen[i]!['digger'] ?? 'sapper')]?.route ?? [];
       (state.tunnels ??= []).push({ tile: Number(seen[i]!['tile']), into: Number(seen[i]!['into']), route: [...route], walled: false });
     }
     if (seen[i]!.type === 'ThreatWarning') {
@@ -2545,9 +2579,14 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       note('three_years_sally', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, steel: armySteel(w, state) });
     }
     const sallied = sallying ? raidersOutside(w, gatehouseStairsTile) : [];
-    const gallery = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
+    // T-855: the gallery is manned against a party that comes to the gate (a raid, a siege, a warning),
+    // not an ambush sheltered from, which springs on the dwarves outdoors and loiters by the gate: the
+    // marksdwarves wait below as the civilians do. Manned against those, on the peril-2 sweep maps with a
+    // gallery, an ambush met at the gate killed 3.3 dwarves where it had killed 2.5 on the same maps
+    // before the gallery, three of them marksdwarves at the post.
+    const gallery = raid && !ambushOnly && !fights ? galleryPost(state) : 0;
     state.galleryManned = gallery !== 0;
-    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
+    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {
       state.answered = answer;
       for (const id of meleeSquads(state)) command(w, { type: 'SquadOrder', squadId: id, order: { kind: 'cancel' } });
@@ -2591,8 +2630,16 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
           for (const targetId of fought) command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'kill', targetId } });
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gatehouseStairsTile } });
         } else if (gallery !== 0) {
-          // T-835: under a raid's, a siege's or an ambush's alert they stand at the gallery's slits.
+          // T-835: under a raid's, a siege's or a warning's alert they stand at the gallery's slits.
+          // T-825: from there they see a rockgnaw's driver at work outside the gate, and shoot it
+          // first (16 § Targeting: of a rockgnaw's crew the breaker is its driver).
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gallery } }, ['bad_placement']);
+        } else if (gnawDriver !== 0 && !tunnelFront) {
+          // T-825: with no gallery, an archer for the rockgnaw's driver stands with the squad at the
+          // heard tunnel's mouth, so the beast slips its chain and turns on the Gloam.
+          if (!atMouth || !command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: mouth } }, ['bad_placement', 'out_of_bounds']).ok) {
+            command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: post } });
+          }
         }
       }
     }
@@ -2637,6 +2684,18 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
  */
 /** T-580: the kennel, the dogs' training and the watch's posts begin this many days before ambushes are possible. */
 const WATCH_LEAD_DAYS = 42;
+
+/**
+ * T-580: the kennel goes up by the gate, where it stays (WORK_NEAR_GATE), so the dogs are trained
+ * before the first ambush may come. T-855: it is looked at every time, as the other workshops are,
+ * so the corners forbidden while it is built (`placeEconomyBuilding`) are opened once it stands.
+ * Placed only once, it kept them forbidden for good: on `three-years-p2-3` at shift 150 one of them
+ * was the only way out of the gate gallery's room once its walls stood, and two dwarves shut in
+ * there stood 16 days and starved.
+ */
+export function keepKennel(w: TestWorld, state: FortressState, dogs: boolean): void {
+  if (dogs || state.placedIds['kennel'] !== undefined) placeEconomyBuilding(w, state, 'kennel', 2, 10);
+}
 
 /** T-603: the squads' orders are cancelled as the alert comes down, the marksdwarves' too. */
 function cancelSquadOrders(w: TestWorld, state: FortressState): void {
@@ -2770,8 +2829,7 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
   // The defence fortress's carpenter and forge work for its own works at the north door: it keeps no war dogs.
   const dogs = state.northWatch === false ? [] : animals.tameList().filter((id) => ent.get(id, C.Creature)?.species === dogSpecies);
   const { phases } = state.economy;
-  // The kennel goes up by the gate, where it stays (WORK_NEAR_GATE), so the dogs are trained before the first ambush may come.
-  if (dogs.length > 0 && state.placedIds['kennel'] === undefined) placeEconomyBuilding(w, state, 'kennel', 2, 10);
+  keepKennel(w, state, dogs.length > 0);
   const forge = state.placedIds['forge'];
   if (state.placedIds['kennel'] !== undefined && !phases.has('kennel chain') && forge !== undefined && buildings.get(forge)?.state === 'built') {
     phases.add('kennel chain');

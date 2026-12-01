@@ -756,6 +756,7 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_troll` | first `DoorBroken` | "Trollkin break doors, and a siege's ram breaks built walls too; raised bridges and rock hold. A metal door holds longest." |
 | `hint_picklock` | first `LockPicked` | "A picked lock is open, not broken: lock the door again. No picklock opens a metal door, and a war dog by the gate scares it off." |
 | `hint_sapper` | first `TunnelBroke` | "A sapper digs through soil, never rock or anything built: put the gate in rock, dig the moat down to rock, or line the soil with built walls. A tunnel that is heard shows on the map; post a squad at its mouth, and wall it up after." |
+| `hint_rockgnaw` | first `TunnelHeard` by a rockgnaw | "A rockgnaw gnaws through rock, but never through anything built. Its driver walks behind it: kill the driver and the beast turns on the Gloam. Post a squad and an archer at the tunnel's mouth on the map, and keep a second line locked inside." |
 | `hint_deep` | first `VeinFound` deepsilver | "Deepsilver lies beside the Sea of Fire. Taking it wakes the Hollow. The threats panel shows the Deep gauge." |
 | `hint_magma` | first cavern 2 breach | "A forge over channeled magma needs no fuel. Build it of magma-safe stone." |
 | `hint_deep_cavern` | first cavern 3 breach | "The third cavern lies open. Deepsilver lies within two tiles of magma, at the bottom of the world: the Sea of Fire's rim and the magma pools of the deep caverns." |

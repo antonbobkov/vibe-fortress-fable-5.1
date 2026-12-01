@@ -216,7 +216,8 @@ export function exportMaterials() {
         hardness: m.hardness ?? DEFAULT_HARDNESS,
         color: m.color,
         meltsAtC: m.meltsAtC ?? MINERAL_MELTS_AT_C,
-        burnable: m.tags?.includes('fuel') === true,
+        // minerals-and-metals.md § Ores: a `fuel` mineral is not burnable; its coal bars are (05 § Fire).
+        burnable: false,
         burnTicks: 0,
         tags: m.tags,
       }),
@@ -289,7 +290,7 @@ export function exportMinerals() {
       const isDeepsilver = plain(row.id) === 'deepsilver_ore';
       const notes = plain(row.notes);
       const tags = [];
-      if (/fuel/.test(notes)) tags.push('fuel');
+      if (/\bfuel\b/.test(notes)) tags.push('fuel');
       // minerals-and-metals.md § Ores: "A row's notes may give its material another class, density,
       // hardness and melting point than an ore's" ("class `bone`, density 140, hardness 70, melts at 1600").
       const cls = /class\s+([a-z]+)/.exec(notes);

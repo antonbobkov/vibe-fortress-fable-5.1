@@ -244,9 +244,38 @@ export class TileGraph implements ConnectivityGraph {
     return this.hooks.doorAt(i);
   }
 
-  /** `22` § Edges: a tile a diagonal step may not cut past, and a ramp may lean on. */
-  cornerBlocks(i: TileIndex): boolean {
-    return isSolidObstacle(this.map.kindAt(i));
+  /**
+   * `22` § Edges: a tile a diagonal step may not cut past for the connectivity labels (no mover): a
+   * solid kind, or a door that blocks the class (a locked one; any for `large`).
+   */
+  cornerBlocks(i: TileIndex, cls: MovementClass): boolean {
+    return this.cornerBlocksFor(i, cls, NO_MOVER);
+  }
+
+  /**
+   * `22` § Edges: a tile a diagonal step past it may not cut, for this mover: `wall`, `tree`,
+   * `boulder`, `fortification`, or a built door the mover may not pass.
+   */
+  cornerBlocksFor(i: TileIndex, cls: MovementClass, mover: MoverOptions = NO_MOVER): boolean {
+    if (isSolidObstacle(this.map.kindAt(i))) return true;
+    const hooks = this.hooks;
+    return hooks.doorAt(i) && hooks.blocksMovementAt(i, cls, mover.faction, mover);
+  }
+
+  /**
+   * `22` § Movement helper: whether a step from `from` to `to`, diagonal on one level, cuts a
+   * corner that blocks the mover. Any other step cuts none.
+   */
+  cutsCorner(from: TileIndex, to: TileIndex, cls: MovementClass, mover: MoverOptions = NO_MOVER): boolean {
+    const map = this.map;
+    if (!map.validIndex(from) || !map.validIndex(to)) return false;
+    const x = map.xOf(from);
+    const y = map.yOf(from);
+    const z = map.zOf(from);
+    const nx = map.xOf(to);
+    const ny = map.yOf(to);
+    if (map.zOf(to) !== z || Math.abs(nx - x) !== 1 || Math.abs(ny - y) !== 1) return false;
+    return this.cornerBlocksFor(map.index(nx, y, z), cls, mover) || this.cornerBlocksFor(map.index(x, ny, z), cls, mover);
   }
 
   private horizontal(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, withCost: boolean): void {
@@ -265,7 +294,7 @@ export class TileGraph implements ConnectivityGraph {
       if (d[0] !== 0 && d[1] !== 0) {
         const a = map.index(nx, y, z);
         const b = map.index(x, ny, z);
-        if (isSolidObstacle(map.kindAt(a)) || isSolidObstacle(map.kindAt(b))) continue;
+        if (this.cornerBlocksFor(a, cls, mover) || this.cornerBlocksFor(b, cls, mover)) continue;
         fn(j, withCost ? Math.trunc((this.cost(j, cls, mover) * DIAGONAL_COST_NUMERATOR) / STEP_COST) : 0);
       } else {
         fn(j, withCost ? this.cost(j, cls, mover) : 0);
@@ -952,8 +981,19 @@ export class Pathfinder {
   private cacheStore(r: PathRequest, path: readonly TileIndex[]): void {
     // 03 § Blasting: a path out of a fuse zone is that mover's alone (the zone is closed to others).
     if (r.mover.zone !== undefined) return;
-    const chunks = new Set<ChunkIndex>([this.map.chunkOf(r.from)]);
-    for (let k = 0; k < path.length; k += 1) chunks.add(this.map.chunkOf(path[k] as TileIndex));
+    const map = this.map;
+    const chunks = new Set<ChunkIndex>([map.chunkOf(r.from)]);
+    for (let k = 0; k < path.length; k += 1) {
+      const t = path[k] as TileIndex;
+      chunks.add(map.chunkOf(t));
+      // 22 § Path cache: a diagonal's corner tiles may lie in a chunk the path does not enter
+      // (where four chunks meet); a door locked or a wall built there drops the route too.
+      const p = k === 0 ? r.from : (path[k - 1] as TileIndex);
+      const z = map.zOf(t);
+      if (map.zOf(p) !== z || Math.abs(map.xOf(p) - map.xOf(t)) !== 1 || Math.abs(map.yOf(p) - map.yOf(t)) !== 1) continue;
+      chunks.add(map.chunkOf(map.index(map.xOf(t), map.yOf(p), z)));
+      chunks.add(map.chunkOf(map.index(map.xOf(p), map.yOf(t), z)));
+    }
     const key = this.cacheKey(r.from, r.to, r.cls);
     this.cache.delete(key);
     this.cache.set(key, { path: path.slice(), chunks: Array.from(chunks).sort((a, b) => a - b) });

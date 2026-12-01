@@ -256,8 +256,11 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       const h = entities.get(id, C.Hostile);
       if (h === undefined || h.stealthed || !entities.alive(id)) continue;
       // A breaker: one breaking a door or wall now, or one of a breaker role its party came with
-      // (the ram's crew while they carry it), on the way to its face too.
-      if (h.breakingDoorId === 0 && !(entities.get(h.partyId, C.Party)?.breakers ?? []).includes(h.role)) continue;
+      // (the ram's crew while they carry it), on the way to its face too. Of a rockgnaw's crew the
+      // breaker shot is its driver, not the beast (18 § Siege breakers, T-825).
+      const roles = entities.get(h.partyId, C.Party)?.breakers ?? [];
+      const role = h.role === 'driver' && roles.includes('rockgnaw') ? 'rockgnaw' : h.role === 'rockgnaw' ? '' : h.role;
+      if (h.breakingDoorId === 0 && !roles.includes(role)) continue;
       if (entities.get(id, C.Body)?.conscious === false || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) continue;
       out.push(id);
     }

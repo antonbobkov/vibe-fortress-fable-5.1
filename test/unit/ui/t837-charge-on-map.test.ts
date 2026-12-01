@@ -2,7 +2,8 @@
  * T-837: a packed charge on the map (03 § Blasting; 23 § Compositor step 5; 24 § Inspection). Its
  * face draws what was packed (a powder keg `δ` in `charcoal_gray`), its fuse zone shows as the blast
  * tool's ring while Designate is open or Look lists its face, and the tile list says whether the
- * fuse waits or is lit.
+ * fuse waits or is lit. T-856: an item lying on a floor draws in its items row's colour, unless the
+ * row's `fg` is `material`.
  */
 import { describe, expect, it } from 'vitest';
 import { computeLayout } from '@render/cellbuffer';
@@ -79,13 +80,12 @@ describe('T-837 a packed charge on the map', () => {
     const cell = (i: TileIndex) => fresh.composeMapCell(w.readers, i, w.map.xOf(i), w.map.yOf(i), Z, true);
     expect(cell(keg)).toEqual({ glyph: glyphs.index('δ'), fg: palette.color('charcoal_gray'), bg: before.bg });
     expect(cell(oil)).toMatchObject({ glyph: glyphs.index('δ'), fg: palette.color('honey_amber') });
-    // The rune's row glyph `▪` is not in the map's glyph set yet (a rune lying on the floor draws the
-    // same); its colour is the row's.
-    expect(cell(rune)).toMatchObject({ fg: palette.color('rune_cyan') });
+    expect(cell(rune)).toMatchObject({ glyph: glyphs.index('■'), fg: palette.color('rune_cyan') });
+    expect(cell(rune).glyph).not.toBe(glyphs.index('?'));
     // A creature on the face is drawn over it.
     w.spawnDwarf({ at: rune });
     const withDwarf = new Compositor({ registry, palette }).composeMapCell(w.readers, rune, 45, 45, Z, true);
-    expect(withDwarf.glyph).not.toBe(glyphs.index('▪'));
+    expect(withDwarf.glyph).not.toBe(glyphs.index('■'));
     // A tile without a charge is untouched.
     expect(cell(w.index(46, 37, Z)).glyph).not.toBe(glyphs.index('δ'));
   });
@@ -172,5 +172,50 @@ describe('T-837 a packed charge on the map', () => {
     const elsewhere = surface(80, 42);
     screen.draw(elsewhere);
     expect(ring(elsewhere, nearA)).toBe(false);
+  });
+});
+
+describe('T-851 the burst rune and the blocks draw their glyph on the map', () => {
+  it('a rune, a block, soap, salve and a splint lying on a floor draw their row glyph, not `?`', () => {
+    const w = room('t851-floor');
+    const cases: [string, string, string, number][] = [
+      ['burst_rune', 'granite', '■', 40], ['stone_block', 'granite', '■', 42], ['wood_block', 'oak', '■', 44],
+      ['soap', 'tallow', '■', 46], ['salve', 'brimstone', '■', 48], ['splint', 'oak', '║', 50],
+    ];
+    for (const [type, material, , x] of cases) w.spawnItem(type, material, w.index(x, 40, Z));
+    const compositor = new Compositor({ registry, palette });
+    for (const [type, , glyph, x] of cases) {
+      const cell = compositor.composeMapCell(w.readers, w.index(x, 40, Z), x, 40, Z, true);
+      expect([type, cell.glyph]).toEqual([type, glyphs.index(glyph)]);
+      expect(cell.glyph).not.toBe(glyphs.index('?'));
+    }
+  });
+});
+
+describe('T-856 an item on a floor draws in its row colour', () => {
+  it('soap, a burst rune and a powder keg take their rows\' colours; a stone block its stone\'s', () => {
+    const w = room('t856-floor');
+    const cases: [string, string, string, number][] = [
+      ['soap', 'tallow', 'soap_white', 40], ['burst_rune', 'granite', 'rune_cyan', 42],
+      ['powder_keg', 'oak', 'charcoal_gray', 44], ['stone_block', 'granite', 'granite_gray', 46],
+    ];
+    for (const [type, material, , x] of cases) w.spawnItem(type, material, w.index(x, 40, Z));
+    const compositor = new Compositor({ registry, palette });
+    for (const [type, , color, x] of cases) {
+      const cell = compositor.composeMapCell(w.readers, w.index(x, 40, Z), x, 40, Z, true);
+      expect([type, cell.fg]).toEqual([type, palette.color(color)]);
+    }
+    // The named colours are not their materials': the row decided, not the material.
+    expect(palette.color('soap_white')).not.toEqual(palette.color('tallow_yellow'));
+    expect(palette.color('rune_cyan')).not.toEqual(palette.color('granite_gray'));
+    expect(palette.color('charcoal_gray')).not.toEqual(palette.color(registry.table<{ id: string; color: string }>('materials').byId('oak')?.color ?? 'gray'));
+  });
+
+  it('a corpse keeps the refuse colour', () => {
+    const w = room('t856-corpse');
+    const at = w.index(48, 40, Z);
+    w.spawnItem('corpse', 'granite', at);
+    const cell = new Compositor({ registry, palette }).composeMapCell(w.readers, at, 48, 40, Z, true);
+    expect(cell.fg).toEqual(palette.color('corpse_red'));
   });
 });

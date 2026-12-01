@@ -476,7 +476,7 @@
     "rotDays": 0,
     "weight": "medium",
     "materials": "any",
-    "glyph": "▪",
+    "glyph": "■",
     "fg": "rune_cyan",
     "quality": false
   },
@@ -2207,7 +2207,7 @@
     "rotDays": 0,
     "weight": "light",
     "materials": "any",
-    "glyph": "▪",
+    "glyph": "■",
     "fg": "brimstone_yellow",
     "quality": false
   },
@@ -2396,7 +2396,7 @@
     "rotDays": 0,
     "weight": "light",
     "materials": "any",
-    "glyph": "▪",
+    "glyph": "■",
     "fg": "soap_white",
     "quality": false
   },
@@ -2477,7 +2477,7 @@
       "bone",
       "metal"
     ],
-    "glyph": "‖",
+    "glyph": "║",
     "quality": false
   },
   {
@@ -2539,7 +2539,7 @@
     "rotDays": 0,
     "weight": "medium",
     "materials": "any",
-    "glyph": "▪",
+    "glyph": "■",
     "quality": true,
     "tags": [
       "block"
@@ -2826,7 +2826,7 @@
     "rotDays": 0,
     "weight": "medium",
     "materials": "any",
-    "glyph": "▪",
+    "glyph": "■",
     "quality": false,
     "tags": [
       "block"

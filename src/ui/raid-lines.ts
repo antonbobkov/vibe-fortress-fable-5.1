@@ -147,8 +147,14 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
     const plan = party.breach?.[role];
     if (plan === undefined) continue;
     // T-823: the picklock is out of it once no picklock of the party stands (dead, caged, running);
-    // T-824: the sappers so too, before their tunnel is through.
-    if (plan.dropped === true || ((role === 'picklock' || (role === 'sapper' && plan.broke !== true)) && !roleStands(readers, party, role))) {
+    // T-824: the sappers so too, before their tunnel is through; T-825: the rockgnaw, and once it
+    // has slipped its chain the panel says so.
+    if (plan.loose === true) {
+      out.push(strings.get('ui.threats.rockgnaw_loose'));
+      continue;
+    }
+    const digger = role === 'sapper' || role === 'rockgnaw';
+    if (plan.dropped === true || ((role === 'picklock' || (digger && plan.broke !== true)) && !roleStands(readers, party, role))) {
       out.push(strings.get(`ui.threats.${role}_dropped`));
       continue;
     }

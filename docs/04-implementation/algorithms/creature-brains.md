@@ -207,6 +207,7 @@ partyThink(P):
     retreat:  if all members despawned or dead: P.state='gone'; emit RaidEnded{outcome}
 chooseGoal(P): thief → most valuable reachable unattended item / small tame animal (outdoors preferred); bandits → nearest stockpile tile; ambush → nearest outdoor dwarf; raid/siege → hearth tile (or wagon, or nearest fortress building)
 memberThink(m): P = party(m); H = Hostile[m]
+  if m is a rockgnaw: loose, turn on the nearest creature within ROCKGNAW_LOOSE_RADIUS, and at ROCKGNAW_LOOSE_TICKS emit RockgnawGone and leave; chained with no standing driver (its party not retreating), slip its chain (RockgnawLoose); return either way (18 § Siege breakers, the rockgnaw)
   if H.stealthed and spotted(m): for an ambush, spring the whole party once; otherwise H.stealthed = false; H.spotted = true; emit ThiefSpotted for a thief
   if P.state == 'retreat': at RETREAT_GIVE_UP_DAYS despawn even an unconscious survivor
                            otherwise clear combat target on beginning retreat; save one selected exit and progress clock, retaining the exit through geometric tie changes
@@ -220,9 +221,13 @@ memberThink(m): P = party(m); H = Hostile[m]
   if m is of a ram crew and the goal is unreachable: walk to the plan's face, and its lead emits DoorBreakAttempt { ram } each tick both stand beside it (18 § Siege breakers); return
   if m is the picklock and the goal is unreachable: walk to the plan's lock (stopping at a wrong door it comes by), and beside it pick a tick; heard by a guard animal or in candle light, lose its nerve; when the lock gives, emit LockPicked (18 § Siege breakers, T-823); return
   if m is the party's first standing sapper: once dug through and the tunnel's end is of the party's region, emit TunnelBroke and the party goes back to approach; else while the goal is unreachable: plan the tunnel (planTunnel) unless the plan holds, walk to the tile before the next, dig a tick, sound it (TunnelHeard, TunnelClose), and at SAPPER_DIG_TICKS cut the tile through terrain.setKind (18 § Siege breakers, diggers, T-824); return
+  if m is the party's chained rockgnaw: once through, walk to the goal while the party approaches; else dig as a digger, but only with its driver within ROCKGNAW_DRIVE_RADIUS, try its chain at the first stroke of each day (slipsOnDay), and wait at an engraved face while its driver defaces it (18 § Siege breakers, the rockgnaw, T-825); return
+  if m is a driver and its party's rockgnaw is chained and digging: walk behind the beast; return
   if P.state in {engage, loiter}: if breaksDoors(m) and adjacent locked door on the way to the goal, other than H.leftFaceId (a dropped ram's face, T-852): emit DoorBreakAttempt each tick (14 counts the door material's break time); return
                                   if item within LOOT_RADIUS unattended and m carries nothing: pick up (P.loot.push); return
-  if m == P.leaderId: walkTo(P.goalTile, 'combat') else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile, sharing leader's path)
+  if m == P.leaderId: walkTo(P.goalTile, 'combat')
+  else if P.state == loiter and not breaksDoors(m) and m can reach its loiter place: walkTo(place, 'combat') unless on it   // 18 § Party AI, Loiter: places = walker steps outward from P.goalTile on its level within FOLLOW_RADIUS, never onto or through a door's tile; the leader's tile is no place; non-leader k of n takes places[min(T-1, floor(k / max(CROWD_FREE, ceil(n / T))))]
+  else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile, sharing leader's path)
 spotted(m): conscious dwarf within SPOT_RADIUS, or conscious war/hunting-trained animal of an eligible trainable species within SPOT_RADIUS_DOG, with lineOfSight, or a trap trigger
 ```
 

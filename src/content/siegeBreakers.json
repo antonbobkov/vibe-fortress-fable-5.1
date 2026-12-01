@@ -94,5 +94,37 @@
       }
     ],
     "renown": 20
+  },
+  {
+    "role": "rockgnaw",
+    "species": "rockgnaw",
+    "members": 1,
+    "kinds": [
+      "siege",
+      "late_raid"
+    ],
+    "from": [
+      {
+        "year": 8,
+        "season": 0
+      },
+      {
+        "year": 7,
+        "season": 0
+      },
+      {
+        "year": 6,
+        "season": 0
+      },
+      {
+        "year": 5,
+        "season": 0
+      },
+      {
+        "year": 4,
+        "season": 0
+      }
+    ],
+    "renown": 30
   }
 ]

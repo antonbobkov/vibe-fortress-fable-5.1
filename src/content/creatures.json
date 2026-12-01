@@ -1283,6 +1283,36 @@
     "fg": "hostile_bright"
   },
   {
+    "id": "gloam_driver",
+    "name": "gloam driver",
+    "plan": "humanoid",
+    "size": 50,
+    "speed": 165,
+    "diet": "none",
+    "temper": "neutral",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 0,
+    "value": 0,
+    "attacks": [],
+    "naturalArmor": 0,
+    "fleeBloodPercent": 60,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "opensDoors": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:gloam",
+    "perception": 12,
+    "gear": "dagger, cap, leather jerkin",
+    "glyph": "G",
+    "fg": "hostile"
+  },
+  {
     "id": "gloam_hexer",
     "name": "gloam hexer",
     "plan": "humanoid",
@@ -2348,6 +2378,55 @@
     "gear": "rusted weapon 30%",
     "glyph": "Z",
     "fg": "undead_gray"
+  },
+  {
+    "id": "rockgnaw",
+    "name": "rockgnaw",
+    "plan": "quadruped",
+    "size": 120,
+    "speed": 105,
+    "diet": "none",
+    "temper": "aggressive",
+    "movementClass": "walker",
+    "nocturnal": false,
+    "meatValue": 0,
+    "hideValue": 10,
+    "value": 0,
+    "attacks": [
+      {
+        "name": "bite",
+        "type": "edge",
+        "damage": 30,
+        "size": 8
+      },
+      {
+        "name": "claw",
+        "type": "edge",
+        "damage": 16,
+        "size": 5
+      }
+    ],
+    "naturalArmor": 6,
+    "fleeBloodPercent": 30,
+    "group": [
+      1,
+      1
+    ],
+    "flags": {
+      "butcherable": true,
+      "trainable": "none"
+    },
+    "factionDefault": "hostile:gloam",
+    "perception": 12,
+    "butcherParts": [
+      {
+        "item": "tusk",
+        "material": "ivory",
+        "count": 2
+      }
+    ],
+    "glyph": "D",
+    "fg": "hostile"
   },
   {
     "id": "sheep",

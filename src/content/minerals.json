@@ -38,7 +38,10 @@
       }
     ],
     "value": 5,
-    "color": "coal_black"
+    "color": "coal_black",
+    "tags": [
+      "fuel"
+    ]
   },
   {
     "id": "bog_iron",
@@ -220,7 +223,10 @@
       }
     ],
     "value": 3,
-    "color": "lignite_brown"
+    "color": "lignite_brown",
+    "tags": [
+      "fuel"
+    ]
   },
   {
     "id": "limonite",

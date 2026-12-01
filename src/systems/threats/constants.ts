@@ -127,3 +127,19 @@ export const TUNNEL_HEAR_RADIUS = 12;
 export const TUNNEL_HEAR_RADIUS_MINER = 24;
 /** 18 § Siege breakers, digging heard: a tunnel with this many tiles or fewer left to dig is close (the danger line). */
 export const TUNNEL_CLOSE_TILES = 4;
+/** 18 § Siege breakers, the rockgnaw (T-825): ticks it gnaws a tile, per point of the material's hardness (`materials.md`): granite (150) 300, six hours. */
+export const ROCKGNAW_TICKS_PER_HARDNESS = 2;
+/** 18 § Siege breakers, the rockgnaw: the least ticks a tile takes it (soil and soft stone: three hours). */
+export const ROCKGNAW_TICKS_MIN = 150;
+/** 18 § Siege breakers, the rockgnaw: the most ticks a tile takes it (granite and harder: six hours). */
+export const ROCKGNAW_TICKS_MAX = 300;
+/** 18 § Siege breakers, the rockgnaw: on each day it works, one chance in this many that it slips its chain at its first stroke (by its id and the day; no draw). */
+export const ROCKGNAW_SLIP_ODDS = 6;
+/** 18 § Siege breakers, the rockgnaw: a loose rockgnaw turns on what is near for this many ticks (four hours), then burrows away. */
+export const ROCKGNAW_LOOSE_TICKS = 200;
+/** 18 § Siege breakers, the rockgnaw: how near (Chebyshev, and on its level or one either side) a loose rockgnaw finds a creature to turn on. */
+export const ROCKGNAW_LOOSE_RADIUS = 8;
+/** 18 § Siege breakers, the rockgnaw: it gnaws only while its driver stands this near (Chebyshev, in every direction). */
+export const ROCKGNAW_DRIVE_RADIUS = 2;
+/** 18 § Siege breakers, the rockgnaw: ticks its driver spends defacing an engraved wall the beast has come to (three hours). */
+export const DEFACE_TICKS = 150;

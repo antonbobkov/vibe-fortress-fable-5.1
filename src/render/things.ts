@@ -10,6 +10,7 @@
  *   : stateGlyph(b); fg = planned ? text_dim : colorOf(b); bg = c.bg (hearth: pulse)
  * itemOver(c, i): items = spatial.at(i).items (excluding those inside containers on the tile);
  *   top = corpses first, then max value; { glyphOf(top), colorOf(top), items.length > 1 ? tint(c.bg) : c.bg }
+ *   colorOf(top) = refuse override, else the row's named fg, else (fg `material`) the material's colour
  * ```
  *
  * A built construction is terrain (step 2 draws it); only a planned one is drawn here. The hearth's
@@ -47,6 +48,7 @@ interface PatternRow {
 interface ItemRowLike {
   readonly id: string;
   readonly glyph?: string;
+  readonly fg?: string;
   readonly category: string;
 }
 
@@ -130,6 +132,8 @@ export class ThingLayers {
   private readonly buildingRows = new Map<string, BuildingRowLike>();
   private readonly patterns = new Map<string, readonly string[]>();
   private readonly itemRows: (ItemRowLike | undefined)[] = [];
+  /** Each items row's own colour, where its `fg` names one; `undefined` for a `material` row. */
+  private readonly itemColors: (Rgb | undefined)[] = [];
   private readonly materialColors: Rgb[] = [];
   private readonly colors: Readonly<Record<string, Rgb>>;
   private readonly zoneTints = new Map<string, Rgb>();
@@ -142,7 +146,11 @@ export class ThingLayers {
     const patterns = registry.table<PatternRow>('patterns');
     for (const id of patterns.ids()) this.patterns.set(id, (patterns.byId(id) as PatternRow).rows);
     const items = registry.table<ItemRowLike>('items');
-    for (const id of items.ids()) this.itemRows[items.index(id)] = items.byId(id);
+    for (const id of items.ids()) {
+      const row = items.byId(id) as ItemRowLike;
+      this.itemRows[items.index(id)] = row;
+      if (row.fg !== undefined && row.fg !== 'material' && palette.has(row.fg)) this.itemColors[items.index(id)] = palette.color(row.fg);
+    }
     const materials = registry.table<MaterialRowLike>('materials');
     for (const id of materials.ids()) {
       const row = materials.byId(id) as MaterialRowLike;
@@ -244,7 +252,8 @@ export class ThingLayers {
     if (it === undefined) return cell;
     const row = this.itemRows[it.type];
     const category = row?.category ?? '';
-    let fg = this.material(it.material);
+    // A row that names a colour draws in it (soap, a rune, a keg, a meal); a `material` row in its material's.
+    let fg = this.itemColors[it.type] ?? this.material(it.material);
     if (category === 'refuse/corpse' || category === 'refuse/part') fg = this.colors['corpse'] as Rgb;
     else if (category === 'refuse/skeleton') fg = this.colors['bone'] as Rgb;
     else if (category === 'refuse/rotten') fg = this.colors['rot'] as Rgb;

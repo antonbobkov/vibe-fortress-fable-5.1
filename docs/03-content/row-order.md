@@ -521,3 +521,7 @@ Every new row of every table goes at the end of this table, including generated 
 | creatures | vault_warden |
 | items | crown |
 | buildings | blast_trap |
+| creatures | gloam_driver |
+| creatures | rockgnaw |
+| materials | rockgnaw_hide |
+| hints | hint_rockgnaw |

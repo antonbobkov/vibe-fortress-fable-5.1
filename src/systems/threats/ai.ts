@@ -10,6 +10,7 @@ import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Edge, EntityId, TileIndex } from '@core/types';
 import type { TickContext } from '@core/system';
 import { TICKS_PER_DAY } from '@core/constants';
+import { CROWD_FREE } from '@core/path-constants';
 import { entityIndex } from '@core/entities';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { removeLeavingEquipment } from '@systems/items/leaving';
@@ -36,7 +37,7 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
-import { loiterHeld, picklockThink, ramThink, resumeLoiter, sapperThink } from './breakers';
+import { driverThink, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
 
 export interface FortressTarget {
   id: EntityId;
@@ -1162,6 +1163,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const pos = positionOf(m, ctx);
   if (pos < 0) return;
 
+  // 0. The rockgnaw (18 § Siege breakers, T-825): loose, it is nobody's; chained, it slips its chain
+  // once its driver falls or runs.
+  if (rockgnawChain(m, H, P, pos, ctx)) return;
+
   // 1. Stealth and spotting
   if (H.stealthed && checkSpotted(m, pos, ctx, targets)) {
     H.stealthed = false;
@@ -1251,8 +1256,10 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   }
 
   // 5. Break blocking doors; loot only in loiter. The ram crew works its face on purpose, the
-  // picklock its lock and the sapper its tunnel (18 § Siege breakers).
-  if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets) || sapperThink(m, H, P, pos, ctx, targets))) return;
+  // picklock its lock, the sapper and the rockgnaw their tunnels, and the driver goads its beast
+  // (18 § Siege breakers).
+  if (P !== undefined && (ramThink(m, H, P, pos, ctx) || picklockThink(m, H, P, pos, ctx, targets) || sapperThink(m, H, P, pos, ctx, targets) ||
+    rockgnawThink(m, H, P, pos, ctx, targets) || driverThink(m, H, P, pos, ctx))) return;
   const creature = entities.get(m, C.Creature);
   const spTable = ctx.registry.table<{ id: string; breaksDoors?: boolean; flags?: { breaksDoors?: boolean } }>('creatures');
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;
@@ -1383,6 +1390,15 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
       }
     }
   } else {
+    // 18 § Party AI, Loiter: a loitering member stands in its own place near the loiter tile, a
+    // clump and not a stack; one that breaks doors keeps beside its leader.
+    if (P.state === 'loiter' && !breaksDoors) {
+      const spot = loiterSpot(m, P, pos, ctx);
+      if (spot >= 0) {
+        if (spot !== pos) ctx.world.services.movement?.walkTo(m, spot, 'combat', ctx);
+        return;
+      }
+    }
     const leaderPos = positionOf(P.leaderId, ctx);
     if (leaderPos >= 0) {
       const canReachLeader = ctx.readers.pathing.reachable(pos, leaderPos, 'walker');
@@ -1398,6 +1414,79 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
       ctx.world.services.movement?.walkTo(m, P.goalTile, 'combat', ctx);
     }
   }
+}
+
+interface LoiterSpots {
+  tick: number;
+  goal: TileIndex;
+  revision: number;
+  tiles: TileIndex[];
+}
+
+/** One party's loiter places, made once a tick; a pure function of the map, so the cache never changes a result. */
+const loiterSpotCache = new WeakMap<Party, LoiterSpots>();
+
+/**
+ * 18 § Party AI, Loiter: the tiles a loitering party spreads over. A walk outward from the loiter
+ * tile over the walker's steps on its level, every tile within `FOLLOW_RADIUS` of it, in the order
+ * the walk reaches them (each tile's steps by tile index). A door's tile is no place and the walk
+ * does not pass it: a raider waiting in a doorway would hold the door open against its lock.
+ * Empty when the loiter tile cannot be stood on.
+ */
+export function loiterSpots(P: Party, ctx: TickContext): readonly TileIndex[] {
+  const pathing = ctx.readers.pathing;
+  const revision = pathing.connectivityRevision();
+  const cached = loiterSpotCache.get(P);
+  if (cached !== undefined && cached.tick === ctx.tick && cached.goal === P.goalTile && cached.revision === revision) return cached.tiles;
+  const map = ctx.world.map;
+  const goal = P.goalTile;
+  const tiles: TileIndex[] = [];
+  const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
+  const door = (t: TileIndex): boolean => buildings !== null && buildings.doorAt(t);
+  if (map.validIndex(goal) && pathing.passable(goal, 'walker') && !door(goal)) {
+    const z = map.zOf(goal);
+    const seen = new Set<TileIndex>([goal]);
+    let frontier: TileIndex[] = [goal];
+    while (frontier.length > 0) {
+      const next: TileIndex[] = [];
+      for (const cur of frontier) {
+        tiles.push(cur);
+        const steps = pathing.edges(cur, 'walker').map(([t]) => t).sort((a, b) => a - b);
+        for (const t of steps) {
+          if (seen.has(t)) continue;
+          seen.add(t);
+          if (map.zOf(t) !== z || chebyshevDist(t, goal, map) > FOLLOW_RADIUS || door(t)) continue;
+          next.push(t);
+        }
+      }
+      frontier = next;
+    }
+  }
+  loiterSpotCache.set(P, { tick: ctx.tick, goal, revision, tiles });
+  return tiles;
+}
+
+/**
+ * 18 § Party AI, Loiter: a member's place among {@link loiterSpots} other than the leader's tile, by
+ * its position in the party's list without the leader: `CROWD_FREE` to a tile while there are tiles
+ * enough, evenly over them when there are not. -1 when it has none it can reach (it follows its
+ * leader as before).
+ */
+export function loiterSpot(m: EntityId, P: Party, pos: TileIndex, ctx: TickContext): TileIndex {
+  const at = P.members.indexOf(m);
+  if (at < 0) return -1;
+  const lead = P.members.indexOf(P.leaderId);
+  const k = lead >= 0 && lead < at ? at - 1 : at;
+  const n = P.members.length - (lead >= 0 ? 1 : 0);
+  const tiles = loiterSpots(P, ctx);
+  const leaderTile = tiles.indexOf(positionOf(P.leaderId, ctx));
+  const count = tiles.length - (leaderTile >= 0 ? 1 : 0);
+  if (count <= 0) return -1;
+  const perTile = Math.max(CROWD_FREE, Math.ceil(n / count));
+  const j = Math.min(count - 1, Math.floor(k / perTile));
+  const spot = tiles[leaderTile >= 0 && j >= leaderTile ? j + 1 : j] as TileIndex;
+  const cls = ctx.world.entities.get(m, C.Motion)?.movementClass ?? 'walker';
+  return ctx.readers.pathing.reachable(pos, spot, cls) ? spot : -1;
 }
 
 export function stepThreatMembers(ctx: TickContext): void {
