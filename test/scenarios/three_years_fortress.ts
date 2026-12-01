@@ -1713,10 +1713,11 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
     designateDig(w, ring, ROUTINE);
     return;
   }
-  // T-835: the four corners of the stair's foot stay solid. A walker steps diagonally between two
-  // doors (22 § Movement: only a wall, tree, boulder or fortification beside a diagonal stops it), so a
-  // dug corner lets a siege past the locked line: on `playtest-1126-p2` at peril 3 one was floor, and the
-  // siege of Year 5 walked from the stair's foot into the halls past four locked doors. A dug corner is walled.
+  // T-835: the four corners of the stair's foot stay solid. Before T-854 a walker stepped diagonally
+  // between two locked doors, so a dug corner let a siege past the locked line: on `playtest-1126-p2` at
+  // peril 3 one was floor, and the siege of Year 5 walked from the stair's foot into the halls past four
+  // locked doors. A locked door now stops the diagonal (22 § Edges); a dug corner is still walled, as a
+  // player who had seen it would.
   for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
     const corner = w.index(sx + dx, sy + dy, z);
     if (map.kindAt(corner) === TileKind.Floor && buildings.at(corner) === 0 && buildings.ghost('wall', corner, 0).reason === null) {
