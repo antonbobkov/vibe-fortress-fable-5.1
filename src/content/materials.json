@@ -169,7 +169,10 @@
     "color": "coal_black",
     "meltsAtC": 1300,
     "burnable": false,
-    "burnTicks": 0
+    "burnTicks": 0,
+    "tags": [
+      "fuel"
+    ]
   },
   {
     "id": "black_ale",
@@ -1048,7 +1051,10 @@
     "color": "lignite_brown",
     "meltsAtC": 1300,
     "burnable": false,
-    "burnTicks": 0
+    "burnTicks": 0,
+    "tags": [
+      "fuel"
+    ]
   },
   {
     "id": "limestone",
