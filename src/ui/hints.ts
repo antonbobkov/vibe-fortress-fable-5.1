@@ -34,7 +34,7 @@ export interface HintFacts {
   hearthMissing: boolean; hasDiningHall: boolean; bedrooms: number; containersMissing: boolean;
   fuelBlocked: boolean; barrelBlocked: boolean; hunterReady: boolean; farmRejected: boolean; harvested: boolean;
   bareRoomDays: number; threatWarned: boolean; depotMissing: boolean; seriousWound: boolean;
-  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; doorBroken: boolean; lockPicked: boolean; tunnelBroke?: boolean;
+  immigrationSkipped: boolean; raidEnded: boolean; cageTrapBuilt: boolean; doorBroken: boolean; lockPicked: boolean; tunnelBroke?: boolean; rockgnawHeard?: boolean;
   deepsilverFound: boolean; cavernTwoBreached: boolean;
   haulingPressure?: boolean;
   /** The third cavern was breached (the way to deepsilver). */
@@ -124,6 +124,7 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_troll': return f.doorBroken;
     case 'hint_picklock': return f.lockPicked;
     case 'hint_sapper': return f.tunnelBroke === true;
+    case 'hint_rockgnaw': return f.rockgnawHeard === true;
     case 'hint_deep': return f.deepsilverFound;
     case 'hint_magma': return f.cavernTwoBreached;
     case 'hint_deep_cavern': return f.cavernThreeBreached === true;
@@ -282,7 +283,9 @@ export class HintEngine {
     // 18 § Siege breakers, the picklock (T-823): the first lock it picks.
     if (event.type === 'LockPicked') this.markId('hint_picklock');
     // 18 § Siege breakers, the sapper (T-824): the first tunnel that breaks through.
-    if (event.type === 'TunnelBroke') this.markId('hint_sapper');
+    if (event.type === 'TunnelBroke' && fields['digger'] === undefined) this.markId('hint_sapper');
+    // 18 § Siege breakers, the rockgnaw (T-825): the first time the rock rings.
+    if ((event.type === 'TunnelHeard' || event.type === 'TunnelClose') && fields['digger'] === 'rockgnaw') this.markId('hint_rockgnaw');
     if (event.type === 'CavernBreached' && fields['cavern'] === 2) this.markId('hint_magma');
     // 03 stage 7: deepsilver lies within two tiles of magma, at z6 and below; the third cavern is the way there.
     if (event.type === 'CavernBreached' && fields['cavern'] === 3) this.markId('hint_deep_cavern');
@@ -465,7 +468,7 @@ export class HintEngine {
       threatWarned: this.pending('hint_alert'), depotMissing: (buildings?.depots().length ?? 0) === 0,
       seriousWound: this.pending('hint_hospital') && zones('hospital').length === 0,
       immigrationSkipped: this.pending('hint_immigration'), raidEnded: this.pending('hint_gate'),
-      cageTrapBuilt: this.pending('hint_cage'), doorBroken: this.pending('hint_troll'), lockPicked: this.pending('hint_picklock'), tunnelBroke: this.pending('hint_sapper'),
+      cageTrapBuilt: this.pending('hint_cage'), doorBroken: this.pending('hint_troll'), lockPicked: this.pending('hint_picklock'), tunnelBroke: this.pending('hint_sapper'), rockgnawHeard: this.pending('hint_rockgnaw'),
       deepsilverFound: this.pending('hint_deep'), cavernTwoBreached: this.pending('hint_magma'),
       cavernThreeBreached: this.pending('hint_deep_cavern'),
       glowcapSeeds,

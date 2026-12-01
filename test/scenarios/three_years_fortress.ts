@@ -2277,6 +2277,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   let atGate = false;
   let ambushSize = 0;
   let mouth = -1;
+  // T-825: the driver of a heard rockgnaw's tunnel, for the marksdwarves.
+  let gnawDriver = 0;
   for (const pId of ent.with(C.Party)) {
     const p = ent.get(pId, C.Party);
     if (!p || !hostilePurposes.has(p.purpose) || p.state === 'gone' || p.state === 'retreat') continue;
@@ -2289,8 +2291,13 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     else raid = true;
     if (p.purpose === 'siege') siege = true;
     // T-824: a heard tunnel's mouth, the fortress tile it breaks into, as the map's dotted line shows it.
-    const dig = p.breach?.['sapper'];
-    if (mouth < 0 && dig?.heard === true && dig.route !== undefined && dig.route.length > 1) mouth = dig.route[dig.route.length - 1]!;
+    // T-825: a rockgnaw's too, while it is chained.
+    for (const role of ['sapper', 'rockgnaw']) {
+      const dig = p.breach?.[role];
+      if (mouth >= 0 || dig?.heard !== true || dig.loose === true || dig.route === undefined || dig.route.length < 2) continue;
+      mouth = dig.route[dig.route.length - 1]!;
+      if (role === 'rockgnaw') gnawDriver = p.members.find((m) => ent.alive(m) && ent.get(m, C.Hostile)?.role === 'driver') ?? 0;
+    }
     if (p.purpose === 'ambush') ambushSize += p.members.filter((m) => ent.alive(m)).length + Math.max(0, p.size - p.members.length);
     else if (p.purpose !== 'thief') atGate = true;
   }
@@ -2303,7 +2310,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   for (let i = state.eventsRead ?? seen.length; i < seen.length; i += 1) {
     // T-824: a tunnel that broke through is walled up once the Gloam are gone (`keepTunnelsWalled`).
     if (seen[i]!.type === 'TunnelBroke') {
-      const route = ent.get(Number(seen[i]!['partyId']), C.Party)?.breach?.['sapper']?.route ?? [];
+      const route = ent.get(Number(seen[i]!['partyId']), C.Party)?.breach?.[String(seen[i]!['digger'] ?? 'sapper')]?.route ?? [];
       (state.tunnels ??= []).push({ tile: Number(seen[i]!['tile']), into: Number(seen[i]!['into']), route: [...route], walled: false });
     }
     if (seen[i]!.type === 'ThreatWarning') {
@@ -2514,7 +2521,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     const sallied = sallying ? raidersOutside(w, gatehouseStairsTile) : [];
     const gallery = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
     state.galleryManned = gallery !== 0;
-    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
+    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {
       state.answered = answer;
       for (const id of meleeSquads(state)) command(w, { type: 'SquadOrder', squadId: id, order: { kind: 'cancel' } });
@@ -2559,7 +2566,15 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gatehouseStairsTile } });
         } else if (gallery !== 0) {
           // T-835: under a raid's, a siege's or an ambush's alert they stand at the gallery's slits.
+          // T-825: from there they see a rockgnaw's driver at work outside the gate, and shoot it
+          // first (16 § Targeting: of a rockgnaw's crew the breaker is its driver).
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gallery } }, ['bad_placement']);
+        } else if (gnawDriver !== 0 && !tunnelFront) {
+          // T-825: with no gallery, an archer for the rockgnaw's driver stands with the squad at the
+          // heard tunnel's mouth, so the beast slips its chain and turns on the Gloam.
+          if (!atMouth || !command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: mouth } }, ['bad_placement', 'out_of_bounds']).ok) {
+            command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: post } });
+          }
         }
       }
     }

@@ -370,6 +370,9 @@ describe('T-M1-14 announcements', () => {
       TunnelHeard: 'alert',
       TunnelClose: 'danger',
       TunnelBroke: 'danger',
+      RockgnawLoose: 'alert',
+      RockgnawGone: 'note',
+      EngravingDefaced: 'alert',
       // T-M7-10: the rows the system documents name that no earlier task registered.
       // 04 § Player-facing behavior, 05 § Player-facing behavior.
       MistProduced: 'note',

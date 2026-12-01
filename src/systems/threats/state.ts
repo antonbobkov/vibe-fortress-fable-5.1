@@ -40,6 +40,8 @@ export interface ThreatsStateV1 {
   renownStep?: number;
   /** 18 § Renown: renown earned by deeds, kept on top of wealth and population (a treasure vault opened, 03 § Sealed vaults). Absent: 0. */
   renownEarned?: number;
+  /** 18 § Siege breakers, the rockgnaw (T-825): the year a party was last named with one. Absent: none. */
+  rockgnawYear?: number;
   /** 18 § Renown: the smoothed parts of renown, goods, trade and people. Absent: the next day's parts start the mean. */
   renownParts?: { goods: number; trade: number; people: number };
   /** 18 § Renown: the trades talked of, `[day, marks]` of the last `RENOWN_TRADE_DAYS`. Absent: none. */

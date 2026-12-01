@@ -103,12 +103,15 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 | `ram` | `trollkin` | 2 | siege, late raid | year 6 spring | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
 | `picklock` | `gloam_picklock` | 1 | raid, siege | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | year 2 spring | 10 |
 | `sapper` | `gloam_sapper` | 2 | raid, siege | year 7 spring | year 6 spring | year 5 spring | year 4 spring | year 3 spring | 20 |
+| `rockgnaw` | `rockgnaw` | 1 | siege, late raid | year 8 spring | year 7 spring | year 6 spring | year 5 spring | year 4 spring | 30 |
 
 The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. The pair take a warrior's kit by tier with no armour and no shield (18 § Siege breakers). Peril 0 has no raids, so its column waits for the raids renown brings.
 
 The picklock (T-823): one `gloam_picklock` on top of the party's size, with a raid or a siege, the first breaker a fortress meets (a season before the ram at peril 4, with the same floor). Its floor is the ram's, not the design's 20: at peril 4 the fortresses of the balance sweep stand at renown 5 to 13 at the end of year 1 and 3 to 29 at the end of year 2 (T-822's sweep, run 46229540560), so a floor of 20 would bring the ram first and the picklock only in year 3.
 
 The sapper (T-824): two `gloam_sapper` on top of the party's size, after its picklock, with a raid or a siege: the first digger (18 § Siege breakers). Its floor is twice the picklock's and the ram's, not the design's 40: at peril 4 the sweep's fortresses stand at renown 3 to 27 at the end of year 2 and 2 to 48 at the end of year 3 (T-823's sweep, run 46303524079), so a floor of 40 would bring it to almost none of them in the three years, and 20 brings it in year 3 to a fortress doing as well as most there. It takes the picklock's kit.
+
+The rockgnaw (T-825): one `rockgnaw` and its `gloam_driver` on top of the party's size, after its picklock, with a siege, or with a raid while the schedule brings no sieges (the design's "the year's largest raid where no siege comes"); at most one a year (the first party warned of in a year that brings one), and a party that brings it brings no sappers (one kind of digger to a party). The driver takes the picklock's kit; the beast none. Its floor is half the design's 60, as the sapper's is half its 40: renown is reckoned from portable wealth since T-836, and the six-year probe's fortresses are what a floor must be read against (T-825 § Measurements).
 
 ## Hostile gear by tier
 

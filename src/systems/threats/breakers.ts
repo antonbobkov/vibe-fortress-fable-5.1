@@ -17,13 +17,22 @@ import { CANDLE_SPOT_BONUS } from '@systems/buildings/constants';
 import type { BuildingsReader, BuildingView } from '@systems/buildings/reader';
 import { TerrainFacts } from '@systems/terrain/facts';
 import { chebyshevDist, fortressTargets, hearthGoalTarget, loseNerve, positionOf, type FortressTarget } from './ai';
+import { countCasualty } from './morale';
 import {
   ARRIVAL_TICKS,
   BREACH_REPLAN_TICKS,
   BREACH_SEARCH_LIMIT,
   BREAKER_HOLD_DAYS,
+  DEFACE_TICKS,
   PICK_HEAR_RADIUS,
   PICK_REPLAN_TICKS,
+  ROCKGNAW_DRIVE_RADIUS,
+  ROCKGNAW_LOOSE_RADIUS,
+  ROCKGNAW_LOOSE_TICKS,
+  ROCKGNAW_SLIP_ODDS,
+  ROCKGNAW_TICKS_MAX,
+  ROCKGNAW_TICKS_MIN,
+  ROCKGNAW_TICKS_PER_HARDNESS,
   SAPPER_DEPTH,
   SAPPER_DIG_TICKS,
   SAPPER_START_RADIUS,
@@ -50,6 +59,9 @@ export interface SiegeBreakerRow {
 export const RAM_ROLE = 'ram';
 export const PICKLOCK_ROLE = 'picklock';
 export const SAPPER_ROLE = 'sapper';
+/** T-825: the rockgnaw, a beast its driver (role `driver`) goads through rock. */
+export const ROCKGNAW_ROLE = 'rockgnaw';
+export const DRIVER_ROLE = 'driver';
 /** The trophy a dropped ram leaves: a log of oak (design § 5, Trophies). */
 const RAM_LOG = { item: 'log', material: 'oak' } as const;
 
@@ -61,7 +73,7 @@ const RAM_LOG = { item: 'log', material: 'oak' } as const;
  * raid only while the schedule brings no sieges (`sieges`), one that comes with a `raid` with any.
  */
 export function breakersFor(registry: Registry, kind: string, schedulePeril: number, tick: number, renown: number,
-  traits: readonly string[], sieges: boolean): string[] {
+  traits: readonly string[], sieges: boolean, exclude: readonly string[] = []): string[] {
   if (traits.includes('serene_vale') || (kind !== 'siege' && kind !== 'raid')) return [];
   const column = Math.min(4, Math.max(0, schedulePeril));
   const rows = breakerRows(registry);
@@ -71,10 +83,11 @@ export function breakersFor(registry: Registry, kind: string, schedulePeril: num
       : row.kinds.includes('raid') || (row.kinds.includes('late_raid') && !sieges);
     if (!comes) continue;
     const from = row.from[column] ?? null;
-    if (from === null || tick < earliestTickFromRow(from) || renown < row.renown) continue;
+    if (from === null || tick < earliestTickFromRow(from) || renown < row.renown || exclude.includes(row.role)) continue;
     out.push(row.role);
   }
-  return out;
+  // T-825: a party brings one kind of digger, the rockgnaw before sappers (design § 5, Caps).
+  return out.includes(ROCKGNAW_ROLE) ? out.filter((r) => r !== SAPPER_ROLE) : out;
 }
 
 /** The row of a role, or undefined. */
@@ -548,18 +561,40 @@ function listen(m: EntityId, H: Hostile, P: Party, plan: BreachPlan, b: Building
 // The breach framework: diggers (T-824). A digger plans a tunnel once, from its party's ground to
 // the fortress, cheapest by dig time; digs it through 03's terrain API; is heard by the dwarves;
 // and when it breaks through, its party goes back to `approach` through the tunnel. The sapper is
-// the first digger (soil only); the rockgnaw (T-825) is to dig on the same frame.
+// the first digger (soil only); the rockgnaw (T-825) digs rock, soil and ore on the same frame.
 // ---------------------------------------------------------------------------------------------
 
-/** What a digger may dig: the sapper's soil; the rockgnaw's rock is to come. */
+/** What a digger may dig: the sapper's soil, the rockgnaw's rock, soil and ore. */
 export interface DiggerKind {
   /** The material classes it digs through. */
   readonly classes: readonly string[];
-  /** Ticks to dig a tile (or cut a stair through a floor). */
+  /** Ticks to dig a tile (or cut a stair through a floor); the most, where `ticksOf` gives each tile's. */
   readonly digTicks: number;
+  /** Ticks to dig the tile `t` (its material), when they differ by tile. */
+  readonly ticksOf?: (t: TileIndex, ctx: TickContext) => number;
+  /** The party's ground a tunnel may start from (and the tile it is planned from); every tile of it when absent. */
+  readonly startsOn?: (t: TileIndex, ctx: TickContext) => boolean;
 }
 
 export const SAPPER_DIGS: DiggerKind = { classes: ['soil'], digTicks: SAPPER_DIG_TICKS };
+
+/**
+ * 18 § Siege breakers, the rockgnaw (T-825): natural rock, soil, ore and gems, `ROCKGNAW_TICKS_PER_HARDNESS`
+ * ticks a point of the material's hardness, from three hours (soil, chalk) to six (granite and harder).
+ */
+export const ROCKGNAW_DIGS: DiggerKind = {
+  classes: ['soil', 'stone', 'ore', 'gem'],
+  digTicks: ROCKGNAW_TICKS_MAX,
+  ticksOf: (t, ctx) => Math.min(ROCKGNAW_TICKS_MAX, Math.max(ROCKGNAW_TICKS_MIN,
+    ROCKGNAW_TICKS_PER_HARDNESS * terrainFacts(ctx.registry).hardnessOf(ctx.world.map.materialAt(t)))),
+  // It is driven in from the open: a party already in the fortress does not set it to a tunnel.
+  startsOn: (t, ctx) => ctx.world.map.hasFlag(t, TileFlag.Outdoor),
+};
+
+/** Ticks a digger of `kind` takes over the tile `t`. */
+function ticksAt(kind: DiggerKind, t: TileIndex, ctx: TickContext): number {
+  return kind.ticksOf === undefined ? kind.digTicks : kind.ticksOf(t, ctx);
+}
 
 const factsByRegistry = new WeakMap<Registry, TerrainFacts>();
 function terrainFacts(registry: Registry): TerrainFacts {
@@ -723,7 +758,7 @@ export function planTunnel(P: Party, seed: TileIndex, kind: DiggerKind, ctx: Tic
   const map = ctx.world.map;
   const buildings = ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14') : null;
   const want = pathing.labelOf(seed, 'walker');
-  if (want === 0) return null;
+  if (want === 0 || (kind.startsOn !== undefined && !kind.startsOn(seed, ctx))) return null;
   const leaderPos = positionOf(P.leaderId, ctx);
   const goal = hearthGoalTarget(leaderPos >= 0 ? leaderPos : seed, buildings, ctx);
   if (pathing.labelOf(goal, 'walker') === want) return null;
@@ -731,7 +766,7 @@ export function planTunnel(P: Party, seed: TileIndex, kind: DiggerKind, ctx: Tic
   if (fortress.size === 0) return null;
   const z0 = map.zOf(seed);
   const ground = (t: TileIndex): boolean => pathing.passable(t, 'walker') && pathing.labelOf(t, 'walker') === want &&
-    chebyshevDist(t, seed, map) <= SAPPER_START_RADIUS && map.zOf(t) === z0;
+    chebyshevDist(t, seed, map) <= SAPPER_START_RADIUS && map.zOf(t) === z0 && (kind.startsOn === undefined || kind.startsOn(t, ctx));
   const inside = (t: TileIndex): boolean => pathing.passable(t, 'walker') && fortress.has(pathing.labelOf(t, 'walker'));
   const maxCost = TUNNEL_MAX_TILES * kind.digTicks + SAPPER_START_RADIUS * 4;
   const cost = new Map<TileIndex, number>([[seed, 0]]);
@@ -768,14 +803,14 @@ export function planTunnel(P: Party, seed: TileIndex, kind: DiggerKind, ctx: Tic
       const n = map.index(x + dx, y + dy, z);
       if (onGround && ground(n)) relax(n, 1, false);
       else if (!onGround && inside(n)) relax(n, 0, false);
-      else if (diggable(n, kind, ctx)) relax(n, kind.digTicks, true);
+      else if (diggable(n, kind, ctx)) relax(n, ticksAt(kind, n, ctx), true);
     }
     // A stair cut down or up: from a dug tile, or from a natural floor of the party's ground.
     if (!onGround || stairable(cur, ctx, buildings)) {
       for (const n of [map.below(cur), map.above(cur)]) {
         if (n < 0 || Math.abs(map.zOf(n) - z0) > SAPPER_DEPTH) continue;
-        if (diggable(n, kind, ctx)) relax(n, kind.digTicks, true);
-        else if (!onGround && inside(n) && stairable(n, ctx, buildings)) relax(n, kind.digTicks, false);
+        if (diggable(n, kind, ctx)) relax(n, ticksAt(kind, n, ctx), true);
+        else if (!onGround && inside(n) && stairable(n, ctx, buildings)) relax(n, ticksAt(kind, n, ctx), false);
       }
     }
   }
@@ -808,7 +843,11 @@ function workLeft(plan: BreachPlan, map: Map3D): number {
 function cutTunnel(from: TileIndex, to: TileIndex, ctx: TickContext): void {
   const map = ctx.world.map;
   if (map.zOf(from) === map.zOf(to)) {
-    if (map.kindAt(to) === TileKind.Wall) ctx.terrain.setKind(to, TileKind.Floor, map.materialAt(to));
+    if (map.kindAt(to) !== TileKind.Wall) return;
+    // A smoothed or engraved wall dug through is a rough floor (T-825: the rockgnaw's tunnel into a hall).
+    if (map.hasFlag(to, TileFlag.Engraved)) ctx.terrain.defaceEngraving?.(to);
+    if (map.hasFlag(to, TileFlag.Smoothed)) ctx.terrain.setFlag(to, TileFlag.Smoothed, false);
+    ctx.terrain.setKind(to, TileKind.Floor, map.materialAt(to));
     return;
   }
   const down = map.zOf(to) < map.zOf(from);
@@ -846,7 +885,7 @@ function tunnelHolds(plan: BreachPlan, want: number, kind: DiggerKind, ctx: Tick
  * drawn on the map; once `TUNNEL_CLOSE_TILES` or fewer tiles are left and someone hears it, a
  * danger line (`TunnelClose`), each once a tunnel.
  */
-function soundTunnel(m: EntityId, H: Hostile, plan: BreachPlan, face: TileIndex, ctx: TickContext, targets: readonly FortressTarget[]): void {
+function soundTunnel(m: EntityId, H: Hostile, plan: BreachPlan, face: TileIndex, ctx: TickContext, targets: readonly FortressTarget[], role: string): void {
   if (plan.close === true) return;
   const map = ctx.world.map;
   const fx = map.xOf(face), fy = map.yOf(face), fz = map.zOf(face);
@@ -868,10 +907,10 @@ function soundTunnel(m: EntityId, H: Hostile, plan: BreachPlan, face: TileIndex,
   if (left <= TUNNEL_CLOSE_TILES) {
     plan.heard = true;
     plan.close = true;
-    ctx.emit({ type: 'TunnelClose', partyId: H.partyId, id: m, tile: face, into, left, by });
+    ctx.emit({ type: 'TunnelClose', partyId: H.partyId, id: m, tile: face, into, left, by, ...diggerField(role) });
   } else if (plan.heard !== true) {
     plan.heard = true;
-    ctx.emit({ type: 'TunnelHeard', partyId: H.partyId, id: m, tile: face, into, by });
+    ctx.emit({ type: 'TunnelHeard', partyId: H.partyId, id: m, tile: face, into, by, ...diggerField(role) });
   }
 }
 
@@ -897,7 +936,8 @@ export function sapperThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, c
  * opens onto the fortress's ground it emits `TunnelBroke` and the party goes back to `approach`
  * through it. True when this was its think.
  */
-export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role: string, kind: DiggerKind, ctx: TickContext, targets?: readonly FortressTarget[]): boolean {
+export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role: string, kind: DiggerKind, ctx: TickContext, targets?: readonly FortressTarget[],
+  atFace?: (plan: BreachPlan, face: TileIndex) => boolean): boolean {
   if (ctx.tick - P.arrivedTick < ARRIVAL_TICKS) return false;
   const plans = (P.breach ??= {});
   let plan = plans[role];
@@ -929,7 +969,7 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
   while (step < route.length && !moveWorks((route[step - 1] as TileIndex), (route[step] as TileIndex), map)) step += 1;
   plan.step = step;
   if (step >= route.length) {
-    breakThrough(m, H, P, plan, route, ctx);
+    breakThrough(m, H, P, plan, route, ctx, role);
     return false;
   }
   const stand = (route[step - 1] as TileIndex);
@@ -942,11 +982,14 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
     if (outcome === 'unreachable') plans[role] = { ...noTunnel(ctx.tick), ...(plan.heard === true ? { heard: true } : {}) };
     return true;
   }
+  // T-825: the rockgnaw's driver: the beast waits for it, may slip its chain, and stops while its
+  // driver defaces an engraving (`gnawAtFace`).
+  if (atFace?.(plan, face) === true) return true;
   plan.working = true;
   plan.done = (plan.done ?? 0) + 1;
   holdLoiter(P);
-  soundTunnel(m, H, plan, face, ctx, targets ?? fortressTargets(ctx));
-  if (plan.done < kind.digTicks) return true;
+  soundTunnel(m, H, plan, face, ctx, targets ?? fortressTargets(ctx), role);
+  if (plan.done < ticksAt(kind, face, ctx)) return true;
   cutTunnel(stand, face, ctx);
   plan.done = 0;
   plan.step = step + 1;
@@ -955,7 +998,7 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
     plan.tile = (route[plan.step] as TileIndex);
     return true;
   }
-  breakThrough(m, H, P, plan, route, ctx);
+  breakThrough(m, H, P, plan, route, ctx, role);
   return true;
 }
 
@@ -964,16 +1007,221 @@ export function digThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, role
  * ground. `TunnelBroke`; the party goes back to `approach` (its goal is chosen again once 22's
  * labels have joined the two, on 03's `TilesChanged`), and a failed walk is tried again.
  */
-function breakThrough(m: EntityId, H: Hostile, P: Party, plan: BreachPlan, route: readonly TileIndex[], ctx: TickContext): void {
+function breakThrough(m: EntityId, H: Hostile, P: Party, plan: BreachPlan, route: readonly TileIndex[], ctx: TickContext, role: string): void {
   const end = route[route.length - 1] as TileIndex;
   plan.broke = true;
   plan.working = false;
   plan.plannedTick = ctx.tick;
-  ctx.emit({ type: 'TunnelBroke', partyId: H.partyId, id: m, tile: route[route.length - 2] ?? end, into: end });
+  ctx.emit({ type: 'TunnelBroke', partyId: H.partyId, id: m, tile: route[route.length - 2] ?? end, into: end, ...diggerField(role) });
   P.walkUnreachable = false;
   if (P.state === 'loiter' || P.state === 'approach') {
     P.state = 'approach';
     P.stateSince = ctx.tick;
     delete P.goalIdleSince;
   }
+}
+
+/** The tunnel events name a digger other than the sapper (T-825: `digger: 'rockgnaw'`); the sapper's stay as they were. */
+function diggerField(role: string): { digger?: string } {
+  return role === SAPPER_ROLE ? {} : { digger: role };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The rockgnaw and its driver (T-825). A blind beast, chained and goaded on by a Gloam driver who
+// walks behind it, gnaws a tunnel through rock, soil and ore on the diggers' frame. It does not love
+// its masters: on each day it works it may slip its chain, and it slips it at once when its driver
+// falls, is caged or runs. Loose, it is nobody's: it turns on the nearest creature (most often a
+// Gloam) for a few hours, then burrows away and is gone.
+// ---------------------------------------------------------------------------------------------
+
+/** Chebyshev distance in x, y and z. */
+function cube(a: TileIndex, b: TileIndex, map: Map3D): number {
+  return Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b)), Math.abs(map.zOf(a) - map.zOf(b)));
+}
+
+/** The party's driver: its first living member of the `driver` role, or 0. */
+function driverOf(P: Party, entities: TickContext['world']['entities']): EntityId {
+  return P.members.find((id) => entities.alive(id) && entities.get(id, C.Hostile)?.role === DRIVER_ROLE) ?? 0;
+}
+
+/** The party's rockgnaw while chained: its living member of the `rockgnaw` role, or 0. */
+function gnawOf(P: Party, entities: TickContext['world']['entities']): EntityId {
+  return P.members.find((id) => entities.alive(id) && entities.get(id, C.Hostile)?.role === ROCKGNAW_ROLE && entities.get(id, C.Hostile)?.loose === undefined) ?? 0;
+}
+
+/**
+ * 18 § Siege breakers, the rockgnaw: whether it slips its chain on day `day` of its work, one day in
+ * `ROCKGNAW_SLIP_ODDS`, by its id and the day (a mixing hash, as nerve's spread is drawn; no draw).
+ */
+export function slipsOnDay(m: EntityId, day: number): boolean {
+  let h = Math.imul(m ^ 0x2545f491, 0x9e3779b1) ^ Math.imul(day + 1, 0x85ebca6b);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb352d);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x846ca68b);
+  h ^= h >>> 16;
+  return (h >>> 0) % ROCKGNAW_SLIP_ODDS === 0;
+}
+
+/**
+ * 18 § Siege breakers, the rockgnaw (T-825), called first on each of its thinks: a loose rockgnaw
+ * goes about its few hours (`looseThink`); a chained one whose driver has fallen (dead, down,
+ * caged) or runs slips its chain. True when this was its think.
+ */
+export function rockgnawChain(m: EntityId, H: Hostile, P: Party | undefined, pos: TileIndex, ctx: TickContext): boolean {
+  if (H.role !== ROCKGNAW_ROLE) return false;
+  if (H.loose !== undefined) {
+    looseThink(m, H, pos, ctx);
+    return true;
+  }
+  // A party going home takes its beast with it, chained.
+  if (P === undefined || P.state === 'retreat' || ctx.tick - P.arrivedTick < ARRIVAL_TICKS) return false;
+  const driver = driverOf(P, ctx.world.entities);
+  if (driver !== 0 && standing(ctx.world.entities, driver)) return false;
+  slipChain(m, H, P, pos, 'driver', ctx);
+  return true;
+}
+
+/**
+ * 18 § Siege breakers, the rockgnaw slips its chain: it leaves its party (counted as one that fled),
+ * is nobody's (`hostile:feral`, hostile to the fortress, and to whatever it turns on), and its
+ * tunnel stops. `RockgnawLoose { partyId, id, tile, cause }`: `chain` on a day's slip, `driver` when
+ * its driver fell or ran.
+ */
+function slipChain(m: EntityId, H: Hostile, P: Party, pos: TileIndex, cause: 'chain' | 'driver', ctx: TickContext): void {
+  const entities = ctx.world.entities;
+  const partyId = H.partyId;
+  countCasualty(P, H, 'fled', ctx.tick);
+  P.members = P.members.filter((id) => id !== m);
+  if (P.leaderId === m) P.leaderId = P.members.find((id) => entities.alive(id)) ?? 0;
+  const plan = (P.breach ??= {})[ROCKGNAW_ROLE] ??= noTunnel(ctx.tick);
+  plan.working = false;
+  plan.loose = true;
+  H.partyId = 0;
+  H.loose = ctx.tick;
+  H.behaviorState = 'loose';
+  H.breakingDoorId = 0;
+  const creature = entities.get(m, C.Creature);
+  if (creature !== undefined) creature.faction = 'hostile:feral';
+  ctx.world.services.combat?.clearTarget(m);
+  ctx.emit({ type: 'RockgnawLoose', partyId, id: m, tile: pos, cause });
+}
+
+/**
+ * 18 § Siege breakers, the loose rockgnaw: for `ROCKGNAW_LOOSE_TICKS` it turns on the nearest
+ * creature it can reach within `ROCKGNAW_LOOSE_RADIUS` (on its level or one either side; awake and
+ * out of a cage; the nearest, then the lowest id), keeping the one it holds while it can; then it
+ * burrows away into the deep and is gone (`RockgnawGone`).
+ */
+function looseThink(m: EntityId, H: Hostile, pos: TileIndex, ctx: TickContext): void {
+  const entities = ctx.world.entities;
+  if (entities.get(m, C.Body)?.conscious === false) return;
+  const combat = ctx.world.services.combat;
+  if (ctx.tick - (H.loose ?? ctx.tick) >= ROCKGNAW_LOOSE_TICKS) {
+    combat?.clearTarget(m);
+    ctx.emit({ type: 'RockgnawGone', id: m, tile: pos });
+    entities.destroy(m);
+    return;
+  }
+  const map = ctx.world.map;
+  const pathing = ctx.readers.pathing;
+  const prey = (id: EntityId): number => {
+    if (id === m || !entities.alive(id)) return -1;
+    if ((entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0 || entities.get(id, C.Body)?.conscious === false) return -1;
+    const at = positionOf(id, ctx);
+    if (at < 0 || Math.abs(map.zOf(at) - map.zOf(pos)) > 1) return -1;
+    const d = chebyshevDist(at, pos, map);
+    return d <= ROCKGNAW_LOOSE_RADIUS && pathing.reachable(pos, at, 'walker') ? d : -1;
+  };
+  const held = combat?.targetOf(m) ?? 0;
+  if (held !== 0 && prey(held) >= 0) return;
+  let best: EntityId = 0;
+  let bestD = Infinity;
+  for (const id of entities.with(C.Creature)) {
+    const d = prey(id);
+    if (d < 0 || d > bestD || (d === bestD && id > best)) continue;
+    best = id;
+    bestD = d;
+  }
+  if (best !== 0) combat?.setTarget(m, best);
+  else if (held !== 0) combat?.clearTarget(m);
+}
+
+/**
+ * 18 § Siege breakers, the rockgnaw (T-825): while its party's goal is shut away and it is chained,
+ * it gnaws the party's tunnel on the diggers' frame (`digThink`, `ROCKGNAW_DIGS`), held by its
+ * driver (`gnawAtFace`). Once through, it is the first out: it makes for the goal while its party
+ * is in `approach`. True when this was its think.
+ */
+export function rockgnawThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext, targets?: readonly FortressTarget[]): boolean {
+  if (H.role !== ROCKGNAW_ROLE || H.loose !== undefined) return false;
+  const plan = P.breach?.[ROCKGNAW_ROLE];
+  if (plan?.broke === true) {
+    if (P.state !== 'approach' || P.goalTile === 0 || pos === P.goalTile) return false;
+    ctx.world.services.movement?.walkTo(m, P.goalTile, 'combat', ctx);
+    return true;
+  }
+  // It gnaws in from outside (`ROCKGNAW_DIGS.startsOn`): a party that loiters in the fortress,
+  // through a broken gate or an old tunnel, plans no tunnel, so a second line holds against it.
+  return digThink(m, H, P, pos, ROCKGNAW_ROLE, ROCKGNAW_DIGS, ctx, targets, (p, face) => gnawAtFace(m, H, P, pos, p, face, ctx));
+}
+
+/**
+ * The rockgnaw at its face, before a stroke: it waits for its driver (within `ROCKGNAW_DRIVE_RADIUS`);
+ * on the first stroke of each day it may slip its chain (`slipsOnDay`); and at an engraved wall it
+ * waits while its driver defaces it, `DEFACE_TICKS` (`EngravingDefaced`), holding the loiter clock.
+ * True when it does not gnaw this think.
+ */
+function gnawAtFace(m: EntityId, H: Hostile, P: Party, pos: TileIndex, plan: BreachPlan, face: TileIndex, ctx: TickContext): boolean {
+  const map = ctx.world.map;
+  const driver = driverOf(P, ctx.world.entities);
+  const driverAt = driver === 0 ? -1 : positionOf(driver, ctx);
+  if (driverAt < 0 || cube(driverAt, pos, map) > ROCKGNAW_DRIVE_RADIUS) {
+    plan.working = false;
+    return true;
+  }
+  const day = Math.floor(ctx.tick / TICKS_PER_DAY);
+  if (plan.slipDay !== day) {
+    plan.slipDay = day;
+    if (slipsOnDay(m, day)) {
+      slipChain(m, H, P, pos, 'chain', ctx);
+      return true;
+    }
+  }
+  if (map.hasFlag(face, TileFlag.Engraved)) {
+    plan.working = true;
+    plan.defacing = (plan.defacing ?? 0) + 1;
+    holdLoiter(P);
+    if (plan.defacing >= DEFACE_TICKS) {
+      ctx.terrain.defaceEngraving?.(face);
+      if (map.hasFlag(face, TileFlag.Engraved)) ctx.terrain.setFlag(face, TileFlag.Engraved, false);
+      delete plan.defacing;
+      ctx.emit({ type: 'EngravingDefaced', partyId: H.partyId, id: driver, tile: face });
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 18 § Siege breakers, the driver (T-825): while its party's rockgnaw is chained and its tunnel not
+ * yet through, it walks behind the beast (on the tunnel's tile before the beast's, or beside it),
+ * goading it on. True when this was its think; false leaves it to its party as a weak raider.
+ */
+export function driverThink(m: EntityId, H: Hostile, P: Party, pos: TileIndex, ctx: TickContext): boolean {
+  if (H.role !== DRIVER_ROLE || P.state === 'retreat' || P.goalUnreachable !== true) return false;
+  const entities = ctx.world.entities;
+  const gnaw = gnawOf(P, entities);
+  const plan = P.breach?.[ROCKGNAW_ROLE];
+  if (gnaw === 0 || plan === undefined || plan.broke === true || plan.loose === true) return false;
+  const gnawAt = positionOf(gnaw, ctx);
+  if (gnawAt < 0) return false;
+  const map = ctx.world.map;
+  const route = plan.route ?? [];
+  const step = plan.step ?? 1;
+  // Behind the beast in its tunnel: the tile before its stand, once it has gone in that far.
+  const behind = step >= 2 && route[step - 1] === gnawAt ? (route[step - 2] as TileIndex) : gnawAt;
+  if (pos === behind || (behind === gnawAt && cube(pos, gnawAt, map) <= 1)) return true;
+  ctx.world.services.movement?.walkTo(m, behind, 'combat', ctx);
+  return true;
 }

@@ -2050,5 +2050,21 @@
   {
     "table": "buildings",
     "id": "blast_trap"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_driver"
+  },
+  {
+    "table": "creatures",
+    "id": "rockgnaw"
+  },
+  {
+    "table": "materials",
+    "id": "rockgnaw_hide"
+  },
+  {
+    "table": "hints",
+    "id": "hint_rockgnaw"
   }
 ]
