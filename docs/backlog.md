@@ -28,6 +28,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-849 | [A cavern's sleepers wake unannounced when a dwarf comes within 12, through rock](work/T-849-proximity-wake.md) | [T-847](archive/tasks/T-847-sunken-halls-stalker.md) | — | open |
 | T-850 | [The crowd at the gate: a party waits on one tile](work/T-850-crowd-at-the-gate.md) | [T-834](archive/tasks/T-834-blast-trap.md) | — | open |
 | T-851 | [The burst rune draws `?` on the map](work/T-851-burst-rune-glyph.md) | [T-837](archive/tasks/T-837-charge-on-map.md) | — | open |
-| T-852 | [A dropped ram's survivor still breaks the iron gate within the siege's stay](work/T-852-dropped-ram-gate-still-falls.md) | [T-841](archive/tasks/T-841-dropped-ram-door.md) | — | open |
+| T-853 | [Three look-panel slips met while taking screenshots](work/T-853-look-panel-nits.md) | screenshots of 2026-11-30 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

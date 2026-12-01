@@ -1,8 +1,8 @@
 /**
  * T-841: a dropped ram slows the door (14 § Doors and hatches; 18 § Siege breakers). A ram's strike
  * counts `RAM_STRIKES` strikes of a breaker without one, so the ram keeps its material times and a
- * lone trollkin takes `RAM_STRIKES` times as long; the crew's survivor beside a door goes on at
- * the slower rate once the ram is dropped.
+ * lone trollkin takes `RAM_STRIKES` times as long. T-852: the crew's survivor leaves the face once
+ * the ram is dropped and does not strike it again; the ram's work is kept for any other breaker.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -62,7 +62,7 @@ describe('T-841 a dropped ram slows the door', () => {
     expect(w.events('DoorBroken')[0]!['by']).toBe('breaker');
   });
 
-  it('the ram strikes RAM_STRIKES a tick, and its survivor one once it is dropped', () => {
+  it('the ram strikes RAM_STRIKES a tick, and its survivor leaves the face once it is dropped (T-852)', () => {
     const w = new TestWorld({ world: 'flat-test', seed: 't841-drop', embark: 'none' });
     const doorId = gated(w, 'granite');
     const [a, b] = siege(w, true) as [EntityId, EntityId];
@@ -77,10 +77,35 @@ describe('T-841 a dropped ram slows the door', () => {
     w.game.world.entities.destroy(a);
     w.step(5);
     expect(w.events('RamDropped').length).toBe(1);
-    expect(w.game.world.entities.get(b, C.Hostile)?.breakingDoorId).toBe(doorId);
+    const H = w.game.world.entities.get(b, C.Hostile);
+    expect(H?.leftFaceId).toBe(doorId);
+    expect(H?.breakingDoorId).toBe(0);
     const atDrop = done();
-    w.step(100);
-    expect(done() - atDrop).toBe(100);
+    expect(atDrop).toBeGreaterThan(0);
+    w.step(DOOR_BREAK_TICKS_STONE * RAM_STRIKES);
+    expect(done()).toBe(atDrop);
     expect(w.events('DoorBroken').length).toBe(0);
+    expect(w.game.world.entities.get(b, C.Hostile)?.breakingDoorId).toBe(0);
+  });
+
+  it('a plain trollkin that comes to the dropped ram face goes on with the ram work (T-852)', () => {
+    const w = new TestWorld({ world: 'flat-test', seed: 't852-other', embark: 'none' });
+    const doorId = gated(w, 'granite');
+    const [a] = siege(w, true) as [EntityId, EntityId];
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const done = (): number => buildings.breakProgress(doorId)?.done ?? 0;
+    w.until(() => done() > 0, 600);
+    w.step(50);
+    w.game.world.entities.destroy(a);
+    w.step(5);
+    expect(w.events('RamDropped').length).toBe(1);
+    const atDrop = done();
+    // Another trollkin of the siege beside the door strikes it, at one strike a tick, from the ram's
+    // work; the crew's survivor, beside it too, does not.
+    const partyId = w.game.world.entities.with(C.Party)[0] as EntityId;
+    spawnHostileMember(w.game.world, w.game.registry, w.game.world.rngFor('18'), partyId, 'trollkin', 'warriors', w.index(24, 19, Z), 2, true);
+    w.step(100);
+    expect(done() - atDrop).toBeGreaterThanOrEqual(95);
+    expect(done() - atDrop).toBeLessThanOrEqual(100);
   });
 });
