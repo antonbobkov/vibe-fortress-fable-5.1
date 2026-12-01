@@ -1,6 +1,6 @@
 # Measurement: the blast trap arena with the crowd spread
 
-**Task:** T-850 · **Date:** 2026-11-30 · **Commit examined:** the `t850-crowd-at-the-gate` branch (`53a92437`) on master `00337475` (T-834's merge) · **Kind:** re-measure of the [T-834 blast trap arena](2026-11-30-t834-blast-trap-arena.md) after a loitering party spreads round its loiter tile · **Source:** [the T-850 work file](../../docs/work/T-850-crowd-at-the-gate.md)
+**Task:** T-850 · **Date:** 2026-11-30 · **Commit examined:** the `t850-crowd-at-the-gate` branch (`53a92437`) on master `00337475` (T-834's merge) · **Kind:** re-measure of the [T-834 blast trap arena](2026-11-30-t834-blast-trap-arena.md) after a loitering party spreads round its loiter tile · **Source:** [the T-850 work file](../../docs/archive/tasks/T-850-crowd-at-the-gate.md)
 
 ## The answer
 
@@ -33,7 +33,7 @@ The arena was run before doors were taken out of the loiter places (`3d82a58f`);
 
 ## The gates
 
-- **Paired sweep** (run 46545475030 at `3d82a58f`, paired with master `00337475`'s run 46480762086): **52 of 80** timelines moved, paired deaths **+29.75** (± 16.98, 1.75 noises), living **-56.75** (± 31.75, 1.79 noises), verdict **trace**, all at peril 4. The trace is in [the work file](../../docs/work/T-850-crowd-at-the-gate.md) § Measured: the first raid each timeline meets is unchanged (13 deaths against 12 over 48 timelines), and the movers are year-3 breakthroughs in timelines that parted later.
+- **Paired sweep** (run 46545475030 at `3d82a58f`, paired with master `00337475`'s run 46480762086): **52 of 80** timelines moved, paired deaths **+29.75** (± 16.98, 1.75 noises), living **-56.75** (± 31.75, 1.79 noises), verdict **trace**, all at peril 4. The trace is in [the work file](../../docs/archive/tasks/T-850-crowd-at-the-gate.md) § Measured: the first raid each timeline meets is unchanged (13 deaths against 12 over 48 timelines), and the movers are year-3 breakthroughs in timelines that parted later.
 - **Annual instrument** (run 46545483287): pooled median 13, worst 9.25, living 154.75, verdict **pass**.
 - **Defence check** (run 46545479411): raids turned back 6.50 of 8, a soldier killed 6.25, verdict **pass**.
 
