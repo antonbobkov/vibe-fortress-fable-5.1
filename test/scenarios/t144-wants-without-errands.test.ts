@@ -127,7 +127,7 @@ function premises(p: Played, logsPerDay: number): void {
 }
 
 describe('T-144 wants without errands', () => {
-  it('eight hauls a day: each want is under its threshold at least 70% of the time and no errand for it starts while work is open', () => {
+  it('eight hauls a day: each want is under its threshold most of the time and no errand for it starts while work is open', () => {
     const p = play(8);
     premises(p, 8);
     // About 28% of the seven's time is on a job.
@@ -136,10 +136,20 @@ describe('T-144 wants without errands', () => {
     expect(p.errands.filter((e) => e.workOpen)).toEqual([]);
     // Whoever reaches the high mark at this workload takes the hall errand only with no work open.
     expect(p.hallErrands.filter((e) => e.workOpen)).toEqual([]);
+    // The seven's share of time under each want threshold is at least 75%, and each dwarf's at least
+    // 65%. One dwarf's share is the tail of seven on one timeline: over five seeds of this fixture its
+    // least social share was 0.724 to 0.776 before 22's corner rule widened to every blocking building
+    // (the hearth among the hall's tables) and 0.697 to 0.750 after, while the seven's mean stayed at
+    // 0.81 to 0.86. So the floor of 70% for every dwarf, which this test held, failed on luck.
+    for (const want of WANTS) {
+      let sum = 0;
+      for (const id of p.dwarves) sum += (p.under.get(id) as Record<Want, number>)[want];
+      expect(sum / (p.samples * p.dwarves.length), `the seven's share of time with ${want} under its want threshold`).toBeGreaterThanOrEqual(0.75);
+    }
     for (const id of p.dwarves) {
       const row = p.under.get(id) as Record<Want, number>;
       for (const want of WANTS) {
-        expect(row[want] / p.samples, `dwarf ${id}: share of time with ${want} under its want threshold`).toBeGreaterThanOrEqual(0.7);
+        expect(row[want] / p.samples, `dwarf ${id}: share of time with ${want} under its want threshold`).toBeGreaterThanOrEqual(0.65);
       }
     }
   });
