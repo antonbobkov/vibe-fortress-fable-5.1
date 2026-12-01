@@ -33,7 +33,9 @@ The atlas holds CP437 (256 glyphs, indices 0–255) followed by these extras (in
 | 278 | `∩` | U+2229 | nest box, hills |
 | 279 | `▓` | U+2593 | raised bridge |
 
-CP437 already provides `☺`, `☻`, `♣`, `♠`, `♀`, `≈`, `≡`, `▒`, `█`, `▲`, `╬`, `╥`, `╫`, `╨`, `╧`, `╤`, `▄`, `▬`, `▪`, `▐`, `•`, `○`, `∙`, `≡`, `"`, `'`, `%`, `*`, `^`, `,`, `.`, `+`, `/`, `\`, `<`, `>`, `X`, `_`, `~`, `-`, `|`, letters and digits.
+CP437 already provides `☺`, `☻`, `♣`, `♠`, `♀`, `≈`, `≡`, `▒`, `█`, `▲`, `╬`, `╥`, `╫`, `╨`, `╧`, `╤`, `▄`, `▬`, `■`, `║`, `▐`, `•`, `○`, `∙`, `≡`, `"`, `'`, `%`, `*`, `^`, `,`, `.`, `+`, `/`, `\`, `<`, `>`, `X`, `_`, `~`, `-`, `|`, letters and digits.
+
+The map resolves a glyph through this set alone and draws `?` for a glyph outside it. So every glyph a content row gives the map (an item's, a building's, a workshop pattern's, a creature's and a plant's) is a CP437 glyph or one of the extras above; `content:check` fails on any other and names the row.
 
 UI glyph aliases use `▸`→`►`, `▾`→`▼`, `□`→space, `▪`→`∙`, `…`→`»`, `●`→`•`, `★`→`☼`, and newline→space. Recipe makeability therefore draws `•` when makeable and `○` otherwise.
 
@@ -302,7 +304,7 @@ Dwarves `☺` with state colors; traders `☺` in civ colors; animals by species
 
 ### Items
 
-By category (depth 2): food `%`, drink `☼`, seed `,`, stone raw `•`, block `▪`, gem rough `*`, gem cut `♦`, ore `£`, log `≡`, bar `▬`, furniture per item, container per item, weapon `/` (melee) `)` (ranged), ammo `↑`, armor `[`, clothing `[`, tool per item, craft `♀` (mug `∂`), textile `~` (cloth `≈`), medical `♣` (brightleaf) `~` (bandage) `♠` (glowcap) `¡` (rune vial, hollow ichor, spider venom) `§` (wyrmscale) `♥` (ember gland) `▪` (soap), refuse `%` in `corpse_red` / `bone_white` / `rot_green`. Color is the material's.
+By category (depth 2): food `%`, drink `☼`, seed `,`, stone raw `•`, block `■`, gem rough `*`, gem cut `♦`, ore `£`, log `≡`, bar `▬`, furniture per item, container per item, weapon `/` (melee) `)` (ranged), ammo `↑`, armor `[`, clothing `[`, tool per item, craft `♀` (mug `∂`), textile `~` (cloth `≈`), medical `♣` (brightleaf) `~` (bandage) `♠` (glowcap) `¡` (rune vial, hollow ichor, spider venom) `§` (wyrmscale) `♥` (ember gland) `■` (soap, brimstone salve) `║` (splint), powder `δ` (keg, cask of blasting oil) `■` (burst rune), refuse `%` in `corpse_red` / `bone_white` / `rot_green`. Color is the material's.
 
 ### Buildings
 
@@ -312,9 +314,9 @@ Per [buildings-and-furniture.md](buildings-and-furniture.md). Doors `+` closed, 
 
 ```
 carpenter    mason        craftdwarf   jeweler      mechanic     furnace
-╥ ≡ ╥        • ▪ •        ♀ ∂ ♀        ♦ * ♦        ‼ ¤ ‼        ▒ ^ ▒
-≡ ┼ ≡        ▪ ┼ ▪        ♀ ┼ ♀        * ┼ *        ¤ ┼ ¤        ^ ┼ ^
-╥ ≡ ╥        • ▪ •        ♀ ∂ ♀        ♦ * ♦        ‼ ¤ ‼        ▒ ^ ▒
+╥ ≡ ╥        • ■ •        ♀ ∂ ♀        ♦ * ♦        ‼ ¤ ‼        ▒ ^ ▒
+≡ ┼ ≡        ■ ┼ ■        ♀ ┼ ♀        * ┼ *        ¤ ┼ ¤        ^ ┼ ^
+╥ ≡ ╥        • ■ •        ♀ ∂ ♀        ♦ * ♦        ‼ ¤ ‼        ▒ ^ ▒
 
 smelter      forge        kitchen      still        tannery      leatherworks
 ▒ ‼ ▒        Ξ ‼ Ξ        % ╥ %        Ю ☼ Ю        ≈ u ≈        [ ╥ [
