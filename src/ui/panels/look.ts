@@ -15,7 +15,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { patternCell } from '@render/things';
-import { agedMaterial, buildingName, categoryWord, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, skillMakesText, wrapHang, zoneName } from '../messages';
+import { agedMaterial, buildingName, categoryWord, corpseName, enchantedName, filterText, itemRotText, materialItemName, qualitySkills, qualityWord, skillMakesText, wrapHang, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { creatureName, creatureNameOf } from '../creature-name';
 import { goodsWaiting, goodsWaitText } from '../goods-wait';
@@ -653,7 +653,8 @@ export function drawTileList(
       for (const note of row.notes) pen.wrapped(indent, note.text, note.tone === 'alert' ? t.alert : note.tone === 'dim' ? t.dim : t.text);
     }
     if (rows.length > 0 && lines.length > 0) pen.put((r) => separator(s, rect.col + 1, r, width, strings.get('ui.look.tile_section')));
-    for (const text of lines) pen.line(text, rows.length > 0 ? t.dim : t.text);
+    // A tile line too long for the sidebar (a charge's) wraps under itself, so its end is read.
+    for (const text of lines) pen.wrapped('', text, rows.length > 0 ? t.dim : t.text);
   });
   return numbered;
 }
@@ -1345,7 +1346,8 @@ function itemName(readers: ReaderSet, registry: Registry, strings: Strings, id: 
   const material = agedMaterial(strings, registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '', rec.age);
   const meal = has(readers, '12') ? readers.of<{ mealName(itemId: EntityId): string | null }>('12').mealName(id) : null;
   const suffix = has(readers, '25') ? readers.of<MagicReader>('25').spellOf(id)?.suffix : undefined;
-  const name = enchantedName(readers, id, meal ?? materialItemName(material, def ?? { name: '' }));
+  // 13 § Corpses: a corpse is named after whose it is ("gloam warrior corpse"), never its material.
+  const name = enchantedName(readers, id, corpseName({ readers, registry, strings }, id) ?? meal ?? materialItemName(material, def ?? { name: '' }));
   const full = suffix === undefined ? name : `${name} ${suffix}`;
   // 03 § Sealed vaults: a relic says its own name first ("Grimsong, deepsilver warhammer").
   return `${rec.count} ${rec.name === undefined ? full : strings.get('ui.item.named', { name: rec.name, item: full })}`.trim();

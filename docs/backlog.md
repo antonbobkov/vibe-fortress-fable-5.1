@@ -27,7 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-849 | [A cavern's sleepers wake unannounced when a dwarf comes within 12, through rock](work/T-849-proximity-wake.md) | [T-847](archive/tasks/T-847-sunken-halls-stalker.md) | — | open |
 | T-850 | [The crowd at the gate: a party waits on one tile](work/T-850-crowd-at-the-gate.md) | [T-834](archive/tasks/T-834-blast-trap.md) | — | open |
 | T-851 | [The burst rune draws `?` on the map](work/T-851-burst-rune-glyph.md) | [T-837](archive/tasks/T-837-charge-on-map.md) | — | open |
-| T-853 | [Three look-panel slips met while taking screenshots](work/T-853-look-panel-nits.md) | screenshots of 2026-11-30 | — | open |
 | T-854 | [A walker steps diagonally between two locked doors](work/T-854-diagonal-past-locked-doors.md) | [T-835](archive/tasks/T-835-siege-wipes-the-script.md) | — | open |
 | T-855 | [The gate gallery's builders meet the ambushes, and two stuck jobs on `three-years-p2-3`](work/T-855-gallery-building-in-ambush-country.md) | [T-835](archive/tasks/T-835-siege-wipes-the-script.md) | — | open |
 
