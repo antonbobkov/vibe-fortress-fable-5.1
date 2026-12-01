@@ -16,7 +16,7 @@
  * - `marks+fire`: as `marks`, with fire bolts (`fire_tipped`): a hit on the porter sets off the keg it
  *   carries where it stands (T-840).
  * - `moat`: the corridor's last tile, before the gate, is a channel: the crew has nowhere to stand.
- * - `wet`: water stands in the yard inside the gate, beside the face: the charge drowns.
+ * - `wet`: a puddle (water at level 1, kept so) in the yard inside the gate, beside the face: the charge drowns.
  *
  * The crew's misfire roll is by the blaster's id, so each trial first makes `seed` empty entities.
  * A measurement, not a gate: it runs only with `T826_ARENA=1` and writes one JSON row a trial to
@@ -77,7 +77,9 @@ function trial(kind: string, seed: number): Trial {
   const door = w.build('door', w.index(GATE.x, GATE.y, Z), 'iron');
   w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
   if (kind === 'moat') set(w, w.index(GATE.x, GATE.y - 1, Z), TileKind.Open);
-  if (kind === 'wet') w.setFluid(w.index(GATE.x, GATE.y + 1, Z), 2, 'water', true);
+  // A puddle inside the gate, kept wet (level 1 spreads nowhere): a source floods the corridor and drowns the raid.
+  const wet = (): void => { if (kind === 'wet') w.setFluid(w.index(GATE.x, GATE.y + 1, Z), 1, 'water'); };
+  wet();
   const civilian = w.spawnDwarf({ at: w.index(24, 31, Z) });
   const marks: EntityId[] = [];
   if (kind.includes('marks')) {
@@ -145,6 +147,7 @@ function trial(kind: string, seed: number): Trial {
   const mark = (type: string): void => { if (seen[type] === undefined && w.events(type as never).length > 0) seen[type] = w.tick - start; };
   while (w.tick - start < STAY) {
     w.step(10);
+    wet();
     for (const type of ['PowderPacking', 'PowderFuseLit', 'PowderBlown', 'PowderMisfired', 'PowderDrowned']) mark(type);
     const P = entities.get(partyId, C.Party);
     if (P === undefined || P.state === 'gone') break;
