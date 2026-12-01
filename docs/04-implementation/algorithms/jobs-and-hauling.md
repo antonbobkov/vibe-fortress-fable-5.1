@@ -20,7 +20,7 @@ retryBlocked(n): for job in blocked (creation order, cursor-resumed): if job.ret
                    else: job.retryTick = tick + BLOCKED_RETRY_TICKS
                    n--; if n==0: break
 reasonGone(job): no_worker → a worker has the labor; unreachable → a worker with the labor shares a label with a stand tile;
-                 missing_input → every input's still-needed units are found (same search as claim, from the job's first stand tile);
+                 missing_input → every input's still-needed units are found (same search as claim, from the job's retry origin: its first stand tile joined to a worker with its labor, else its first stand tile, else its anchor);
                  no_tool → a worker carries the tool, or findTool succeeds from that tile (for 'ranged': a free launcher with free ammunition of its kind), or some worker can complete a ranged kit; any other reason → true
 ```
 

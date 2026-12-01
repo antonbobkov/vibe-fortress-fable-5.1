@@ -5,11 +5,12 @@
  * the dead are not creatures any more.
  */
 
-import { C } from '@core/components';
+import { C, type BreachPlan } from '@core/components';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { HealthReader } from '@systems/health';
+import type { ThreatsReader } from '@systems/threats';
 import { creatureName, hasOwnName } from '../creature-name';
 import type { Strings } from '../strings';
 import type { PanelContext } from './context';
@@ -92,6 +93,46 @@ export function stateWords(strings: Strings, state: string): string {
   return strings.has(key) ? strings.get(key) : state.replace(/_/g, ' ');
 }
 
+/** The party states a raider's own `behaviorState` only echoes: set at its arrival and after a fight, not as its party moves on. */
+const PARTY_STATES: readonly string[] = ['approach', 'engage', 'loiter', 'retreat'];
+
+/**
+ * A hostile's state in words (18 § Siege breakers, § Party AI): a breaker at its work says the work
+ * ("picking a lock", "ramming a door", "digging a tunnel"; `ui.units.work.<role>`), and any other
+ * hostile at a door it breaks "breaking a door"; one fleeing says so; one with no state of its own
+ * (neither attacking nor fleeing) says its party's, as the Threats panel has it ("waiting" while the
+ * party loiters); any other its own. '' when it has none.
+ */
+export function hostileStateWords(readers: ReaderSet, strings: Strings, id: EntityId): string {
+  const h = readers.entities.get(id, C.Hostile);
+  if (h === undefined) return '';
+  const party = h.partyId !== 0 && readers.has('18') ? readers.of<ThreatsReader>('18').party(h.partyId) : undefined;
+  if (h.behaviorState !== 'flee') {
+    const plan = party?.breach?.[h.role];
+    const key = `ui.units.work.${h.role}`;
+    if (plan !== undefined && atWork(readers, id, plan) && strings.has(key)) return strings.get(key);
+    if (h.breakingDoorId !== 0) return strings.get('ui.units.work.door');
+  }
+  const state = party !== undefined && PARTY_STATES.includes(h.behaviorState) ? party.state : h.behaviorState;
+  return state === '' ? '' : stateWords(strings, state);
+}
+
+/**
+ * Whether a breaker works its role's plan now: the plan worked on its last think, and the breaker
+ * stands at the work: a digger on the tile it digs from, any other beside its face (a hatch's
+ * picklock under it too). A ram's partner or a second sapper waiting its turn is not at work.
+ */
+function atWork(readers: ReaderSet, id: EntityId, plan: BreachPlan): boolean {
+  if (!plan.working || plan.dropped === true) return false;
+  const p = readers.entities.get(id, C.Position);
+  if (p === undefined) return false;
+  if (plan.route !== undefined) return plan.route[(plan.step ?? 1) - 1] === readers.map.index(p.x, p.y, p.z);
+  if (plan.tile < 0) return false;
+  const f = readers.map.unpack(plan.tile);
+  const near = Math.max(Math.abs(p.x - f.x), Math.abs(p.y - f.y));
+  return (p.z === f.z && near <= 1) || (plan.kind === 'hatch' && near === 0 && Math.abs(p.z - f.z) === 1);
+}
+
 export function isWounded(readers: ReaderSet, id: EntityId): boolean {
   return readers.has('17') && readers.of<HealthReader>('17').isWounded(id);
 }
@@ -111,10 +152,10 @@ export function creatureFact(ctx: PanelContext, row: CreatureRow): string {
   else if (row.kind === 'tame') fact = strings.get((e.get(id, C.Tame)?.petOf ?? 0) !== 0 ? 'ui.units.fact.pet' : 'ui.units.fact.tame');
   else if (row.kind === 'visitor') fact = strings.get(e.has(id, C.Merchant) ? 'ui.units.fact.merchant' : 'ui.units.fact.caravan');
   else if (row.kind === 'wild' || row.kind === 'hostile') {
-    const state = row.kind === 'wild' ? e.get(id, C.Wild)?.state ?? '' : e.get(id, C.Hostile)?.behaviorState ?? '';
+    const state = row.kind === 'wild' ? stateWords(strings, e.get(id, C.Wild)?.state ?? '') : hostileStateWords(readers, strings, id);
     fact = state === ''
       ? strings.get(`ui.units.fact.${row.kind}`)
-      : strings.get(`ui.units.fact.${row.kind}_state`, { state: stateWords(strings, state) });
+      : strings.get(`ui.units.fact.${row.kind}_state`, { state });
   } else if (e.has(id, C.Summoned)) fact = strings.get('ui.units.fact.summoned');
   // A creature that is down says so, over the state it was in when it fell ("Wild, unconscious").
   if (row.kind !== 'dwarf' && isDown(ctx, id)) {

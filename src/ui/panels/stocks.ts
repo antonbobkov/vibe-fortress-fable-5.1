@@ -17,7 +17,7 @@ import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
 import { buildTree, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
-import { ageNote, agedMaterial, enchantedName, rotText, wrapHang } from '../messages';
+import { ageNote, agedMaterial, corpseWhose, enchantedName, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
 import { ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
 
@@ -229,7 +229,8 @@ export class StocksPanel {
     const quality = it.def(type)?.quality === true;
     for (const id of stacks) {
       const rec = it.get(id);
-      const plain = rec === undefined ? '?' : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '?';
+      // 13 § Corpses: a corpse's row says whose it is ("gloam warrior ×1"), not its stand-in material.
+      const plain = rec === undefined ? '?' : corpseWhose(ctx, id) ?? ctx.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '?';
       // 13 § Aging in a cellar: an aged stack names its stage and its years ("aged bellwine ×20 (aged, 1 year in the cellar)").
       const material = agedMaterial(ctx.strings, plain, rec?.age);
       const note = rec === undefined ? '' : ageNote(ctx.strings, ctx.registry, rec, rec.containerId === 0 ? undefined : it.get(rec.containerId));
