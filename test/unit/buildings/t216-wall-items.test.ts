@@ -95,6 +95,19 @@ describe('T-216 walls clear loose items before sealing their ground', () => {
     expect(system.buildings.producer().canComplete?.(job)).toBe(false);
   });
 
+  it('T-835: a fortification waits for a creature on its tile too', () => {
+    const w = new TestWorld({ seed: 't835-fortification-waits', world: 'flat-test', embark: 'none' });
+    const tile = w.index(40, 40, Z);
+    const material = w.spawnItem('stone_block', 'granite', tile);
+    expect(w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'fortification', origin: tile, orientation: 0, materialChoice: 'granite' }).ok).toBe(true);
+    const id = (w.game.world.scheduler.byId('14') as BuildingsSystem).lastPlacedBuilding;
+    const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+    const job = { key: `build:${id}`, data: { building: id }, inputs: [{ count: 1, delivered: [material] }] };
+    expect(system.buildings.producer().canComplete?.(job)).toBe(true);
+    w.spawnDwarf({ at: tile });
+    expect(system.buildings.producer().canComplete?.(job)).toBe(false);
+  });
+
   it('clearance excludes open air even when a walker could enter it', () => {
     const w = new TestWorld({ seed: 't216-ground-clearance', world: 'flat-test', embark: 'none' });
     const tile = w.index(40, 40, Z);

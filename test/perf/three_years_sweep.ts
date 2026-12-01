@@ -97,8 +97,14 @@ export const SWEEP_TOLERANCE = { living: 80, deaths: 30 };
  */
 export const SWEEP_TRACE = { living: 65, deaths: 22.5 };
 
-// The owner's decision of 2026-11-29: the siege breakers add danger by design (the ram, T-822), so the
-// reference and the best figures move to shifts 0 to 150 of master `58dee237` (after T-822, T-828, T-829,
+// The owner's decision of 2026-11-29 for T-835 ("The scripted player should grow army with wealth (and
+// benchmark targets should reflect that)"): the reference and the best figures move to the new script's
+// shifts 0 to 150, `52fc227e` (T-835 on master `3417fc30`, after T-824's sapper and T-836's renown),
+// Measure run 46513048691: 201.5 deaths and 1014.5 living. Paired with its base, master `3417fc30` (run
+// 46422900343, 182.75 and 1052.75), it passed: +18.75 deaths (1.05 noises), -38.25 living (1.1 noises),
+// the deaths all at peril 2 (+18.5, ambushes met at the gate). The drift reference moves to the same run.
+// Before it, the owner's decision of 2026-11-29: the siege breakers add danger by design (the ram, T-822), so the
+// reference and the best figures moved to shifts 0 to 150 of master `58dee237` (after T-822, T-828, T-829,
 // T-830 and T-839), Measure run 46286219414: 140.5 deaths and 1099.5 living, 23.25 deaths (2.15 noises)
 // over the drift reference 3ea0aba9, most of it at peril 4. Moved by decision, as T-580's row was; the
 // drift reference moves to the same run. Revisit after the breaker phases (T-827).
@@ -108,9 +114,9 @@ export const SWEEP_TRACE = { living: 65, deaths: 22.5 };
 // The row before, of `2e36fb6d` (T-580, run 44200076970), was 19.5/7/0/1010.5/137, best 987.75 and 131.88:
 // measured when each shift drew its own rolls, and 139 living and 29 deaths short of master's level since.
 /** The best accepted pooled figures, which set the bounds; a tolerated loss is not ratcheted down. */
-export const SWEEP_MEASURED: Pick<SweepFigures, 'living' | 'deaths'> = { living: 1099.5, deaths: 140.5 };
+export const SWEEP_MEASURED: Pick<SweepFigures, 'living' | 'deaths'> = { living: 1014.5, deaths: 201.5 };
 /** The latest accepted pooled row. */
-export const SWEEP_REFERENCE: SweepFigures = { alive: 20, grown: 7, hungry: 0, living: 1099.5, deaths: 140.5, extinct: 0.5, needDeaths: 1.25 };
+export const SWEEP_REFERENCE: SweepFigures = { alive: 20, grown: 7, hungry: 0, living: 1014.5, deaths: 201.5, extinct: 1, needDeaths: 1.5 };
 
 /** T-662: the guarded figures that are inside their bounds but further from the best figures than `SWEEP_TRACE`. */
 export function sweepTrace(pooled: SweepFigures, measured = SWEEP_MEASURED, trace = SWEEP_TRACE): string[] {

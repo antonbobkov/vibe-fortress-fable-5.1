@@ -233,7 +233,7 @@ export function checkSpotted(m: EntityId, pos: TileIndex, ctx: TickContext, targ
   return false;
 }
 
-export function findAdjacentLockedDoor(pos: TileIndex, ctx: TickContext): EntityId {
+export function findAdjacentLockedDoor(pos: TileIndex, ctx: TickContext, except: EntityId = 0): EntityId {
   if (!ctx.readers.has('14')) return 0;
   const buildings = ctx.readers.of<BuildingsReader>('14');
   const map = ctx.world.map;
@@ -252,7 +252,7 @@ export function findAdjacentLockedDoor(pos: TileIndex, ctx: TickContext): Entity
     if (!map.inBounds(nx, ny, z)) continue;
     const nTile = map.index(nx, ny, z);
     const bId = buildings.at(nTile);
-    if (bId !== 0 && buildings.doorAt(nTile)) {
+    if (bId !== 0 && bId !== except && buildings.doorAt(nTile)) {
       const state = buildings.mechanismState(bId);
       const b = buildings.get(bId);
       if (state === 'locked' || b?.mode === 'locked') {
@@ -1259,7 +1259,8 @@ export function memberThink(m: EntityId, H: Hostile, P: Party | undefined, ctx: 
   const spRow = creature ? spTable.byIndex(creature.species) : undefined;
   const breaksDoors = spRow?.flags?.breaksDoors === true || spRow?.breaksDoors === true;
   if (breaksDoors) {
-    const lockedDoor = findAdjacentLockedDoor(pos, ctx);
+    // A dropped ram's crew leave the face it was working (T-852): they do not strike it again.
+    const lockedDoor = findAdjacentLockedDoor(pos, ctx, H.leftFaceId ?? 0);
     if (lockedDoor !== 0) {
       H.breakingDoorId = lockedDoor;
       ctx.emit({ type: 'DoorBreakAttempt', id: m, doorId: lockedDoor });
