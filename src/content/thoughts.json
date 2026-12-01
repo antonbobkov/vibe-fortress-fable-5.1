@@ -728,6 +728,34 @@
     "announce": false
   },
   {
+    "id": "glad_of_masterwork",
+    "name": "glad of masterwork",
+    "text": "A masterwork {item} is ours. Just what I like.",
+    "value": 3,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 2,
+    "group": "craft",
+    "trigger": {
+      "condition": "a masterwork of a liked kind or material made in the fortress or first stored in it (every dwarf who likes it); {item} is its material and type"
+    },
+    "announce": false
+  },
+  {
+    "id": "glad_of_relic",
+    "name": "glad of relic",
+    "text": "The old king's {relic} is ours now. Just what I like.",
+    "value": 6,
+    "hours": 168,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "condition": "a named relic of a liked kind or material first stored in the fortress (every dwarf who likes it); {relic} is its name"
+    },
+    "announce": true
+  },
+  {
     "id": "got_it_out",
     "name": "got it out",
     "text": "Feel better after that.",
