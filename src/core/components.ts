@@ -137,6 +137,8 @@ export interface Needs {
 
 export interface Personality {
   traits: [Idx<'TraitDef'>, Idx<'TraitDef'>, Idx<'TraitDef'>];
+  /** One or two rows of `likes`, drawn at arrival (`15` § Likes); absent: none. */
+  likes?: Idx<'LikeDef'>[];
 }
 
 export interface Schedule {

@@ -2149,6 +2149,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.dwarf.attr.wit': 'Wit',
   'ui.look.dwarf.attr.cha': 'Cha',
   'ui.look.dwarf.personality': 'Personality {traits}',
+  'ui.look.dwarf.likes': 'Likes {likes}',
   'ui.look.dwarf.productivity': 'Productivity {n}%',
   // Debug panel (`panels.md` § Debug; `tooling.md` § Debug and replay).
   'ui.debug.hash': 'World hash {hash}.',

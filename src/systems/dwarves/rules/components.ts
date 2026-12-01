@@ -5,7 +5,8 @@
  * API").
  *
  * `10` § Sleeping: "each dwarf has `sleepStartHour` (random 20–24) and sleeps `SLEEP_HOURS`"; the
- * hour is drawn from 10's stream at spawn (docs/02-systems/10-dwarves.md).
+ * hour is drawn from 10's stream at spawn (docs/02-systems/10-dwarves.md). Given `likesRng` (the
+ * `10.likes` stream), its one or two likes are drawn on it (15 § Likes).
  */
 
 import type { Attributes, Brain, Needs, Personality, Relationships, Schedule, Skills, Title } from '@core/components';
@@ -14,6 +15,7 @@ import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import { SLEEP_HOURS } from '../constants';
 import type { DwarfRecord } from './make-dwarf';
+import { drawLikes } from './likes';
 import { cumulativeXp } from './skills';
 
 /** The first and last sleep start hours (`10` § Sleeping "random 20–24", hours 20:00 … 23:00; D-057). */
@@ -49,6 +51,7 @@ export function dwarfComponents(
   registry: Registry,
   rng: RngStream,
   title: Title['title'] = 'none',
+  likesRng?: RngStream,
 ): DwarfComponents {
   const skills = registry.table('skills');
   const traits = registry.table('personality');
@@ -66,6 +69,8 @@ export function dwarfComponents(
     needs: { hunger: n, thirst: n, rest: n, social: n, comfort: n, purpose: n, joy: n },
     personality: {
       traits: [traits.index(record.personality[0]), traits.index(record.personality[1]), traits.index(record.personality[2])],
+      // 15 § Likes: drawn on their own stream (`10.likes`), so the sleep hour's draw on 10's does not move.
+      ...(likesRng === undefined ? {} : { likes: drawLikes(registry, likesRng) }),
     },
     schedule: { sleepStartHour: rng.int(SLEEP_START_MIN, SLEEP_START_MAX), sleepHours: SLEEP_HOURS },
     relationships: { friends: [], grudges: [], talkCount: [], spouse: 0, pets: [] },

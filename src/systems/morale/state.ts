@@ -21,6 +21,8 @@ export interface MoraleStateV1 {
   statueSeen: [EntityId, EntityId, number][];
   /** Laboratories that spoiled a batch today (`lab_stink`), in the order spoiled; absent when none and in older saves. */
   labStinks?: LabStink[];
+  /** 15 § Likes: the masterworks and relics come into the fortress (made or first stored), ascending; absent when none and in older saves. */
+  welcomed?: EntityId[];
 }
 
 /** A spoiled batch's laboratory: its footprint's bounds on its level, and the tick the stink ends (the day's end). */

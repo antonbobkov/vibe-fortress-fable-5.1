@@ -39,7 +39,7 @@ import { priorityWithWord } from './designate';
 import { creatureActivity } from './look-activity';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
-import { attributeRows, equipmentSpans, identityLine, isDwarf, needCells, needCellWidth, personalityText, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
+import { attributeRows, equipmentSpans, identityLine, isDwarf, likesText, needCells, needCellWidth, personalityText, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
 import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
@@ -787,10 +787,12 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       }
     }
     if (dwarf) {
-      // After the skills: the attributes, the three traits and the productivity.
+      // After the skills: the attributes, the three traits, the likes and the productivity.
       for (const text of attributeRows(readers, strings, id, rect.cols - 2)) line(text);
       const traits = personalityText(readers, registry, strings, id);
       if (traits !== null) for (const text of hangingRows(traits, rect.cols - 2)) line(text);
+      const likes = likesText(readers, registry, strings, id);
+      if (likes !== null) for (const text of hangingRows(likes, rect.cols - 2)) line(text);
       line(productivityText(readers, strings, id));
     }
     // 15 gives moods to dwarves: a fortress animal has no mood line.
