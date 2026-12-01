@@ -12,3 +12,10 @@ Two smaller places reason about corners on their own: the designation reach of 2
 
 - Decide whether a building that blocks every mover on its tile counts as a corner for a diagonal: likely yes for a raised drawbridge and a closed floodgate (they are walls while shut); a statue or a cage is a matter of taste.
 - If so, widen `TileGraph.cornerBlocksFor` (`src/core/pathfinding.ts`) and 22 § Edges, and the corner reach of `batchReach`; check 19's gate and drowning chamber, and run the sweep paired with its base.
+
+## Decisions made in the work
+
+- **Every building that blocks the mover on its own tile counts as a corner** (the orchestrator's leaning, adopted): `TileGraph.cornerBlocksFor(i, cls, mover)` is a solid kind or `blocksMovementAt(i, cls, mover)`. So a raised drawbridge, a closed floodgate, an impassable building (a statue, a cage, a cabinet, a chest, a lantern, a coffin) and a workshop's impassable tile (a forge's corners) stop a diagonal beside them for everyone, and a door for the movers it stops, as before. One rule: what a mover may not stand on, it may not cut past. 24's seal check already took a placed blocker as a corner. A lowered bridge and an open floodgate are floor.
+- **Statues and furniture were not left out.** A statue or a cage set in a doorway is a wall to a walker; drawing the line at "walls while shut" would leave a second, less obvious exception. The cost is a diagonal beside furniture lengthened to two steps, and a tile reachable only diagonally between two pieces of furniture is shut; a tomb fills side to side (14 § Tombs), so it never shuts one, and the seal check warns of a placement that would.
+- **The labels need no new code:** raising, closing, building and removing each dirty the building's chunks (14), and the relabel recomputes the diagonals within one tile of them.
+- **The designation reach of 24 reads 22's rule**: `batchReach` takes `cornerBlocks` from its probe, `pathing.cornerBlocks(i, 'walker')` (a new reader method, 22 § Interfaces), for every tile its batch does not change, so a box behind locked doors at a dug corner is out of reach. A worked tile's corner is its new kind's.
