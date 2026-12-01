@@ -53,7 +53,7 @@ Material = plant species (`barley`, `dimcap` …). Value 1 × species value.
 | id | name | category | mult | stack | container | weight | glyph | fg |
 |---|---|---|---|---|---|---|---|---|
 | `raw_stone` | stone | stone/raw | 1 | 1 | none | heavy | `•` | material |
-| `stone_block` | block | stone/block | 1.5 | 5 | none | medium | `▪` | material |
+| `stone_block` | block | stone/block | 1.5 | 5 | none | medium | `■` | material |
 | `rough_gem` | rough gem | stone/gem_rough | 1 | 5 | bin | light | `*` | material |
 | `cut_gem` | cut gem | stone/gem_cut | 3 | 5 | bin | light | `♦` | material |
 | `ore` | ore | ore | 1 | 1 | none | heavy | `£` | material |
@@ -68,7 +68,7 @@ A `soil_load` is a load of dug soil, of its tile's material (`clay`, `sand` or `
 | id | name | category | mult | stack | container | weight | glyph | fg | tags |
 |---|---|---|---|---|---|---|---|---|---|
 | `log` | log | wood/log | 1 | 1 | none | heavy | `≡` | material | |
-| `wood_block` | wooden block | wood/block | 1.5 | 5 | none | medium | `▪` | material | |
+| `wood_block` | wooden block | wood/block | 1.5 | 5 | none | medium | `■` | material | |
 | `bar` | bar | bar/metal | 1 | 5 | bin | medium | `▬` | material | |
 | `coal_bar` | coal | bar/coal | 1 | 5 | bin | medium | `▬` | `coal_black` | |
 | `charcoal_bar` | charcoal | bar/charcoal | 1 | 5 | bin | medium | `▬` | `charcoal_gray` | |
@@ -133,7 +133,7 @@ A basket is a container of class `bin` that holds 15 items, woven of reeds at th
 | `axe` | axe | tool/axe | 8 | 1 | — | medium | `Ρ` | material | metal | also a weapon of class `axe` (the same item as the battle axe); chops at its metal's `toolMult` |
 | `fishing_rod` | fishing rod | tool/fishing_rod | 3 | 1 | — | light | `⌠` | material | wood | not required for fishing in version 1; trade good |
 | `crutch` | crutch | tool/crutch | 3 | 1 | — | light | `⌡` | material | wood, bone, metal | |
-| `splint` | splint | medical/splint | 2 | 5 | — | light | `‖` | material | wood, bone, metal | |
+| `splint` | splint | medical/splint | 2 | 5 | — | light | `║` | material | wood, bone, metal | |
 | `quiver` | quiver | tool/quiver | 3 | 1 | — | light | `∫` | material | leather | holds up to 50 ammunition |
 | `candle` | candle | tool/candle | 1 | 10 | bin | light | `ì` | material | liquid (tallow, beeswax) | burns in a candle stand: tallow 7 days, beeswax 14 ([14](../02-systems/14-buildings-and-rooms.md) § Candle stands and lanterns) |
 | `firebrand` | firebrand | tool/firebrand | 1 | 5 | bin | light | `/` | material | wood, bone | a brand dipped in tallow or wax: the `ignite` job carries one to the tile and spends it ([03](../02-systems/03-terrain-and-mining.md) § Setting a fire) |
@@ -201,8 +201,8 @@ A `horn` is of `horn`, a `tusk` of `ivory`, a `feather` of `feather`: the butche
 | `ember_gland` | ember gland | medical/gland | 1 | 10 | bag | 0 | `♥` | `ember_orange` | |
 | `hollowsight_draught` | draught of hollowsight | medical/draught | 2 | 5 | bag | 0 | `!` | `hollow_violet` | `draught` |
 | `wyrmblood_draught` | draught of wyrmblood | medical/draught | 2 | 5 | bag | 0 | `!` | `wyrm_red` | `draught` |
-| `soap` | soap | medical/soap | 1 | 20 | bag | 0 | `▪` | `soap_white` | |
-| `salve` | brimstone salve | medical/salve | 2 | 20 | bag | 0 | `▪` | `brimstone_yellow` | |
+| `soap` | soap | medical/soap | 1 | 20 | bag | 0 | `■` | `soap_white` | |
+| `salve` | brimstone salve | medical/salve | 2 | 20 | bag | 0 | `■` | `brimstone_yellow` | |
 
 Bandages are cloth cut at the clothier (1 cloth → 4 bandages). `stop_bleeding`, `dress_burn` and `bandage_animal` take one bandage, or one cloth when no bandage is to be had; a bandage does what the cloth does ([17](../02-systems/17-health-and-medicine.md) § Patients and hospitals, Bandages first). A hospital keeps them by its `bandages` setting.
 
@@ -251,7 +251,7 @@ Bone ash and potash are burned at the kiln: bone ash, of `bone`, from bone piles
 | `powder_keg` | powder keg | powder/keg | 6 | 1 | none | 0 | medium | `δ` | `charcoal_gray` | `powder`, `keg` |
 | `wet_powder` | wet powder | powder/wet | 0 | 10 | bag | 0 | light | `:` | `ash_gray` | `wet_powder` |
 | `blasting_oil` | cask of blasting oil | powder/oil | 30 | 1 | none | 0 | medium | `δ` | `honey_amber` | `oil`, `keg` |
-| `burst_rune` | burst rune | powder/rune | 10 | 1 | none | 0 | medium | `▪` | `rune_cyan` | |
+| `burst_rune` | burst rune | powder/rune | 10 | 1 | none | 0 | medium | `■` | `rune_cyan` | |
 
 Blasting powder, of `blasting_powder`, is ground at the laboratory from one nitre, one brimstone ore and one charcoal, three at a time; five of it and an empty barrel fill a powder keg, of the same material ([workshops-and-recipes.md](workshops-and-recipes.md) § Laboratory). A miner packs kegs into a charge ([03](../02-systems/03-terrain-and-mining.md) § Blasting), and a mechanic wires one, or a cask of blasting oil, into a blast trap ([19](../02-systems/19-defense-and-traps.md) § Trap kinds). An item tagged `powder` spoils in water and goes off in fire or heat, and one tagged `keg` blasts as a keg and joins a blast it lies in (03 § Blasting, the hazards); spoiled, it is wet powder, of the same material and worth nothing, a keg's five units with its barrel lost. Nitre, of `nitre`, ripens in a nitre bed ([14](../02-systems/14-buildings-and-rooms.md) § The nitre bed).
 

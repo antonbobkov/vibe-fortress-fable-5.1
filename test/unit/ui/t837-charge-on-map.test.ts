@@ -79,13 +79,12 @@ describe('T-837 a packed charge on the map', () => {
     const cell = (i: TileIndex) => fresh.composeMapCell(w.readers, i, w.map.xOf(i), w.map.yOf(i), Z, true);
     expect(cell(keg)).toEqual({ glyph: glyphs.index('δ'), fg: palette.color('charcoal_gray'), bg: before.bg });
     expect(cell(oil)).toMatchObject({ glyph: glyphs.index('δ'), fg: palette.color('honey_amber') });
-    // The rune's row glyph `▪` is not in the map's glyph set yet (a rune lying on the floor draws the
-    // same); its colour is the row's.
-    expect(cell(rune)).toMatchObject({ fg: palette.color('rune_cyan') });
+    expect(cell(rune)).toMatchObject({ glyph: glyphs.index('■'), fg: palette.color('rune_cyan') });
+    expect(cell(rune).glyph).not.toBe(glyphs.index('?'));
     // A creature on the face is drawn over it.
     w.spawnDwarf({ at: rune });
     const withDwarf = new Compositor({ registry, palette }).composeMapCell(w.readers, rune, 45, 45, Z, true);
-    expect(withDwarf.glyph).not.toBe(glyphs.index('▪'));
+    expect(withDwarf.glyph).not.toBe(glyphs.index('■'));
     // A tile without a charge is untouched.
     expect(cell(w.index(46, 37, Z)).glyph).not.toBe(glyphs.index('δ'));
   });
@@ -172,5 +171,22 @@ describe('T-837 a packed charge on the map', () => {
     const elsewhere = surface(80, 42);
     screen.draw(elsewhere);
     expect(ring(elsewhere, nearA)).toBe(false);
+  });
+});
+
+describe('T-851 the burst rune and the blocks draw their glyph on the map', () => {
+  it('a rune, a block, soap, salve and a splint lying on a floor draw their row glyph, not `?`', () => {
+    const w = room('t851-floor');
+    const cases: [string, string, string, number][] = [
+      ['burst_rune', 'granite', '■', 40], ['stone_block', 'granite', '■', 42], ['wood_block', 'oak', '■', 44],
+      ['soap', 'tallow', '■', 46], ['salve', 'brimstone', '■', 48], ['splint', 'oak', '║', 50],
+    ];
+    for (const [type, material, , x] of cases) w.spawnItem(type, material, w.index(x, 40, Z));
+    const compositor = new Compositor({ registry, palette });
+    for (const [type, , glyph, x] of cases) {
+      const cell = compositor.composeMapCell(w.readers, w.index(x, 40, Z), x, 40, Z, true);
+      expect([type, cell.glyph]).toEqual([type, glyphs.index(glyph)]);
+      expect(cell.glyph).not.toBe(glyphs.index('?'));
+    }
   });
 });

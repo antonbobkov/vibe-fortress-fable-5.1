@@ -77,6 +77,8 @@ Numbers in Markdown tables are written in the unit named in the column header. T
 
 The registry is immutable for the life of the process. Reloading content means restarting.
 
+`content:check` runs steps 2 to 4 before a commit, and one check the loader does not: every glyph a row gives the map is in the glyph set ([glyphs-and-colors.md](../03-content/glyphs-and-colors.md) § Glyph set). The set's CP437 half is the renderer's table, outside the content layer, so the loader does not check it; a glyph outside the set would load and draw `?`.
+
 ## Reading content from systems
 
 ```
