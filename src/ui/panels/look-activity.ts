@@ -2,7 +2,8 @@
  * The activity line of a creature's view (`ui-screens/fortress-screen.md` § Inspection panel): for
  * any creature in a cage or unconscious, that ("Caged", "Unconscious on the stairs"), over whatever
  * it was doing; a dwarf's activity as 10 gives it; for any other creature, what its behaviour is: a wild or hostile
- * creature's state ("Grazing", "Asleep", "Hunting"), a tame animal's place ("Following Ketil
+ * creature's state ("Grazing", "Asleep", "Hunting"; a raider's work or its party's state, "Picking a
+ * lock", "Waiting"), a tame animal's place ("Following Ketil
  * Ironvein", "Keeping to Pasture #1", "Curled up in the pets' heap"). Never empty.
  */
 
@@ -14,7 +15,7 @@ import { CONDITION_MAX } from '@systems/animals';
 import { capitalize, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import { activityLabel } from './units';
-import { stateWords } from './units-all';
+import { hostileStateWords, stateWords } from './units-all';
 
 interface ActivityContext {
   readonly readers: ReaderSet;
@@ -31,8 +32,10 @@ function walking(readers: ReaderSet, id: EntityId): boolean {
 function behaviour(ctx: ActivityContext, id: EntityId): string {
   const { readers, strings } = ctx;
   const e = readers.entities;
-  const state = e.get(id, C.Wild)?.state ?? e.get(id, C.Hostile)?.behaviorState ?? '';
-  if (state !== '') return capitalize(stateWords(strings, state));
+  const wild = e.get(id, C.Wild)?.state;
+  // A hostile's words: a breaker's work, else its own state or its party's (`hostileStateWords`).
+  const state = wild !== undefined ? stateWords(strings, wild) : e.has(id, C.Hostile) ? hostileStateWords(readers, strings, id) : '';
+  if (state !== '') return capitalize(state);
   const tame = e.get(id, C.Tame);
   if (tame !== undefined) {
     if (tame.curled === true) return strings.get('ui.look.creature.curled');
