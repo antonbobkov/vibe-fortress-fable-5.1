@@ -63,6 +63,31 @@ The gate sits on a ridge four tiles wide, with lower ground on both sides. How t
 - At peril 3 the siege of 25 in Year 3 and of 32 in Year 6 each broke the gate and put a picklock at the second line, which the dog drove off both times. Two corners of the stair's foot were dug on day 282 and two more on day 316, by the fortress's own digging, and were walled at once.
 - The gate on this seed stands on a ridge, so it has no gallery (`three_years_gallery`: open ground both sides); the marksdwarves waited below. The fortress survives the sieges by the second line alone, now that the line holds and takes its own people in.
 
+## Measurements
+
+The final script, `52fc227e` (T-835 on master `3417fc30`, with T-824's sapper and T-836's renown), against that master. The later merges of master (T-832, T-834, T-847) move no sweep timeline (their gates: 0 of 80).
+
+| Check | Base `3417fc30` | T-835 `52fc227e` | Paired |
+|---|---|---|---|
+| Sweep | run 46422900343: 182.75 deaths, 1052.75 living | run 46513048691: 201.5 deaths, 1014.5 living | **pass**: deaths +18.75 (± 17.85, 1.05 noises), living −38.25 (± 34.88, 1.1 noises), 57 of 80 timelines moved |
+| Defence check | run 46422905135: pass, 6.38 of 8 turned back, 24.88 living a seed | run 46513054909: **pass**, 6.38, 25.0 | |
+| Instrument | run 46422910361: pass | run 46513060883: **pass** | identical in every pooled figure |
+
+By peril (pooled over the four shifts):
+
+| Peril | Deaths | Living |
+|---|---|---|
+| 0 | 2 → 2.25 (+0.25) | 486.75 → 486.5 (−0.25) |
+| 2 | 49.5 → 68 (**+18.5**, ± 7.87) | 388.25 → 379.25 (−9, ± 19.29) |
+| 4 | 131.25 → 131.25 (0, ± 16.06) | 177.75 → 148.75 (−29, ± 29.3) |
+
+- **Peril 0** barely moves: nothing of the army runs where no raids come; five of its 28 timelines part, at the alert and gate fixes it shares.
+- **Peril 2: the deaths are ambushes met at the gate.** The ambush toll of `met at the gate` went from 127 dead in 90 ambushes to 161 in 87, of them civilians 75 to 102, soldiers 52 to 59. The rise begins in days 168 to 196, when the marksdwarves' squad forms at 30 adults and the gallery goes up beside the gate: the likeliest cause is the dwarves building and hauling for it outdoors by the gate while ambushes come there (not traced tile by tile). Counting the second squad in the ambush rule was ruled out (that fix moved it by 0.25). Follow-up: [T-NEW-gallery-building-in-ambush-country](T-NEW-gallery-building-in-ambush-country.md).
+- **Peril 4: no more deaths, fewer living.** The largest movers go both ways (`p4-4` shift 0 +32 deaths, `p4-2` shift 50 −25, `p4-1` shift 0 −19 and +43 living, `p4-2` shift 100 and `p4-3` shift 150 extinct where the base kept 47 and 46). The living fall is the timelines parting at sieges, as T-824's did.
+- **Two seed-shifts fail an invariant** (`p2-3` shifts 0 and 150: a `plant` job and a `bury` job blocked unreachable for over 1,500 ticks); their figures are in the sweep. Both are in the follow-up.
+- **The reference moved by the owner's decision** of 2026-11-29 ("The scripted player should grow army with wealth (and benchmark targets should reflect that)"), as 7e3d5738 did: `SWEEP_REFERENCE` and the best figures become run 46513048691's row (20 / 7 / 0 / 1014.5 / 201.5, 1 extinct, 1.5 need deaths), bounds 934.5 living and 231.5 deaths; the drift reference moves to the same run (`reports/data/sweep-drift-reference.json`); `test/unit/t835-sweep-reference.test.ts` (was T-842's) pins it; balance.md § Three-year sweep and testing-strategy.md § The drift reference say so.
+- Over three years the army costs about what it saves: the sieges it is built for come in Years 4 to 6 at peril 2 and 3 (§ The six years after), and at peril 4 its fortresses rarely reach the size it grows with.
+
 ## Decisions made in the work
 
 - **The army scales with adults, not renown.** Renown is wealth and population together (18 § Renown), and the dwarves are what an army is drawn from, so `armyPlan(adults)` reads the adults: soldiers 15% of them in pairs (each with a sparring partner), from the first squad's six to twelve in a second squad of six (`Shields`); a marksdwarf for each twenty adults, from two to four. These are T-842's "enough" (twelve and four at 80). The first squad keeps T-603's roster rules; the second is picked the same way from the adults no role holds, trains in the same barracks (16 § Training: a squad with no barracks of its own trains at the first), and takes the first squad's orders, stations and stand-downs.

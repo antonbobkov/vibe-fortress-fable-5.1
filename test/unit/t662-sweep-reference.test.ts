@@ -12,7 +12,7 @@ import {
 /** The pooled rows of `f83df33f` at shifts 0 to 150 (run 45005780661) and 200 to 350 (run 45005782771). */
 const T662_0_150: SweepFigures = { alive: 20, grown: 7, hungry: 0, living: 1151.75, deaths: 98.25, extinct: 0, needDeaths: 0 };
 const T662_200_350: SweepFigures = { alive: 20, grown: 7, hungry: 0, living: 1101.5, deaths: 106.75, extinct: 0.5, needDeaths: 0 };
-/** T-662's best figures, the means of the two halves; the reference moved on 2026-11-29 (t842-sweep-reference.test.ts). */
+/** T-662's best figures, the means of the two halves; the reference moved on 2026-11-29, twice (t835-sweep-reference.test.ts). */
 const T662_MEASURED = { living: 1126.63, deaths: 102.5 };
 /** Master's codes around it at shifts 0 to 150: T-676 (44966730312), T-675 (44975306609) and T-681 (44996870138). */
 const NEAR: SweepFigures[] = [
