@@ -47,8 +47,8 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
       `down=${jobText(`deconstruct:${id}`)}`,
       state.economy.phases.has(`gate down ${id}`) ? 'phase-down' : '',
     ].filter((s) => s !== '').join(' ');
-    // The open-days counter changes daily; only a change of anything else is a new line.
-    const key = text.replace(/\+\d+d/g, '');
+    // The open-days counter changes daily, and the break work each ram blow; only a change of anything else is a new line.
+    const key = text.replace(/\+\d+d/g, '').replace(/break=[1-9]\d*/, 'break=worked');
     if (journal.last[slot] !== key) {
       journal.last[slot] = key;
       const broken = b === undefined ? w.events('DoorBroken').filter((e) => e['id'] === id).at(-1) : undefined;

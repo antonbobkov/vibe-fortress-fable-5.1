@@ -272,6 +272,11 @@ export interface FortressState {
   gateDoorId2: number;
   gateDoorPlaced2: boolean;
   /**
+   * T-846: the tick a gate door was found broken by breakers, moved on to each later tick the alert
+   * is raised while a gate door is down; 0 (or absent) once both doors stand.
+   */
+  gateDoorBrokenTick?: number;
+  /**
    * T-518: the second line, the doors on the four ways out of the stair's foot on the hall level
    * (west, east, north, south; 0 until placed), and when the short way round them was last asked for.
    */
@@ -1997,9 +2002,12 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   const claimed = ironDoors > builtIron;
   // A gate door waiting for an iron door that is not to be had (a broken one the Gloam carried off
   // as loot) is put up of whatever door there is instead, and the forge makes two more.
+  // T-844: a door whose iron door was delivered and then lost (`constructing`, its job blocked
+  // `missing_input`) too: on `three-years-p4-4` at shift 50 (a703e13a) the north door's iron door
+  // went with the siege of day 184 and the gate stood open on that side to the end.
   for (const id of [state.gateDoorId, state.gateDoorId2]) {
     const b = id === 0 ? undefined : buildings.get(id);
-    if (b?.state === 'planned' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors && !claimed) {
+    if (b !== undefined && b.state !== 'built' && b.state !== 'ruined' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors && !claimed) {
       command(w, { type: 'CancelBuilding', buildingId: id });
       const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
       const doorRecipe = w.game.registry.table('recipes').index('forge_door');
@@ -2007,6 +2015,16 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
         command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
       }
     }
+  }
+  // T-844: a gate door taken down is the first work of its masons or smiths, as a player who has
+  // opened the gate raises its job: a building's job takes the building's priority (`BUILD`, routine
+  // work), and a job does not age (11 § Assignment). On `three-years-p4-6` at shift 0 (ecf0c4b7) the
+  // south door's job, ordered on day 141, stood open beside idle masons until the siege's alert of
+  // day 186, when a dwarf took it and opened the gate for the siege: 16 dead in three days.
+  const jobs = w.readers.of<JobsReader>('11');
+  for (const id of [state.gateDoorId, state.gateDoorId2]) {
+    const job = phases.has(`gate down ${id}`) ? jobs.byKey(`deconstruct:${id}`) : undefined;
+    if (job !== undefined && job.state === 'open' && job.priority > KIT_FIRST) command(w, { type: 'SetJobPriority', jobId: job.id, priority: KIT_FIRST });
   }
   if (w.game.world.fortress.alert !== 'calm' || threatOnMap(w)) return;
   const metal = w.game.registry.table('materials').index(GATE_METAL);
@@ -2139,8 +2157,21 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   keepSoilLined(w, state);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
+  // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
+  // is down); the witness reads it.
+  for (const [id, placed] of [[state.gateDoorId, state.gateDoorPlaced], [state.gateDoorId2, state.gateDoorPlaced2]] as const) {
+    if (placed && id !== 0 && buildings.get(id) === undefined && w.events('DoorBroken').some((e) => e['id'] === id)) state.gateDoorBrokenTick = w.tick;
+  }
   if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) state.gateDoorPlaced = false;
   if (state.gateDoorPlaced2 && state.gateDoorId2 !== 0 && buildings.get(state.gateDoorId2) === undefined) state.gateDoorPlaced2 = false;
+  const doorsStand = [state.gateDoorId, state.gateDoorId2].every((id) => id !== 0 && buildings.get(id)?.state === 'built');
+  if (doorsStand) {
+    state.gateDoorBrokenTick = 0;
+    state.economy.phases.add('gate stood');
+  } else if ((state.gateDoorBrokenTick ?? 0) !== 0 && w.game.world.fortress.alert !== 'calm') state.gateDoorBrokenTick = w.tick;
+  // T-844: a gate door put up again (swapped for iron, or broken) is the builders' first work, as
+  // the door taken down is: until it hangs the gate is open on that side.
+  const gateDoorPriority = state.economy.phases.has('gate stood') ? KIT_FIRST : BUILD;
 
   // Open the underground route before enclosing its only surface entrance. Otherwise a
   // civilian can occupy the still-undug stair tile and prevent the miners reaching it.
@@ -2161,7 +2192,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         origin: doorTile,
         orientation: 0,
         materialChoice: gateDoorMaterial(w, state),
-        priority: BUILD,
+        priority: gateDoorPriority,
       });
       if (rDoor.ok) {
         state.gateDoorPlaced = true;
@@ -2183,7 +2214,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         origin: doorTile2,
         orientation: 0,
         materialChoice: gateDoorMaterial(w, state),
-        priority: BUILD,
+        priority: gateDoorPriority,
       });
       if (rDoor2.ok) {
         state.gateDoorPlaced2 = true;
@@ -3801,7 +3832,12 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   // T-426: a wall that burnt within GATE_WALL_REBUILD_TICKS of the end may still be going up.
   const rebuilding = state.gateWallLostTick !== 0 && w.tick - state.gateWallLostTick < GATE_WALL_REBUILD_TICKS;
   if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
-  if (!built(state.gateDoorId) || !built(state.gateDoorId2)) missing.push('gate doors built');
+  // T-846: a gate door that breakers broke, down for under GATE_WALL_REBUILD_TICKS since it broke or
+  // since the last alert (a siege late in Year 3, and the fortress has not yet had the calm days to
+  // hang it again), may still be going up. A door taken down by the script itself is not excused.
+  const brokenTick = state.gateDoorBrokenTick ?? 0;
+  const doorGoingUp = brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS;
+  if (!doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
   const rooms = (type: string): number => buildings.zonesOfType(type).filter((id) => buildings.roomScore(id)?.requirementsMet === true).length;
   const regrown = state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < ROOMS_WITNESS_DAYS * TICKS_PER_DAY;
   if (fortressAdults(w) >= ROOMS_WITNESS_POPULATION && !regrown) {
