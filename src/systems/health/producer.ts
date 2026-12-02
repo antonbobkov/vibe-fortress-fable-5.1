@@ -149,12 +149,15 @@ export class HealthProducer implements JobProducer {
       }
     }
 
-    // A failed treatment remains a request even if its target has been discharged. A dwarf with an
-    // undressed light burn is not admitted, but the treatments its wounds need are made for it.
-    const burned = new Set(ctx.tick % HEALTH_CADENCE !== 0 ? [] : entities.with(C.Attributes, C.Body).filter(id =>
-      !entities.has(id, C.Patient) && entities.alive(id) &&
-      woundTreatmentNeeds(entities.get(id, C.Body)?.parts.flatMap(p => p.wounds) ?? []).includes('dress_burn')));
-    const targets = new Set([...entities.with(C.Patient), ...this.host.pendingTreatments.keys(), ...burned]);
+    // A failed treatment remains a request even if its target has been discharged. A dwarf that is not
+    // admitted, with an undressed light burn or a wound that asks for cleaning (light cuts that clotted
+    // and discharged it, T-820), has the treatments its wounds need made for it where it is.
+    const outpatients = new Set(ctx.tick % HEALTH_CADENCE !== 0 ? [] : entities.with(C.Attributes, C.Body).filter(id => {
+      if (entities.has(id, C.Patient) || !entities.alive(id)) return false;
+      const needs = woundTreatmentNeeds(entities.get(id, C.Body)?.parts.flatMap(p => p.wounds) ?? []);
+      return needs.includes('dress_burn') || needs.includes('clean_wound');
+    }));
+    const targets = new Set([...entities.with(C.Patient), ...this.host.pendingTreatments.keys(), ...outpatients]);
     // 17 § Patients and hospitals: honey stands in for the bucket and the cloth only when they are not to be had.
     const items = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
     let honeyLeft = items === null || !ctx.registry.table('items').has('honey') ? 0 : items.countAvailable(HONEY_FILTER);
@@ -248,7 +251,7 @@ export class HealthProducer implements JobProducer {
       const patient = entities.get(patientId, C.Patient);
       const previousRetries = Array.from(this.host.pendingTreatments.get(patientId) ?? []).sort();
       const retries = this.refreshRetries(patientId);
-      const woundNeeds = burned.has(patientId) ? woundTreatmentNeeds(b.parts.flatMap(part => part.wounds)) : [];
+      const woundNeeds = outpatients.has(patientId) ? woundTreatmentNeeds(b.parts.flatMap(part => part.wounds)) : [];
       const treatmentNeeds = Array.from(new Set([...(patient?.needs ?? []), ...retries, ...woundNeeds]));
 
       if (patient !== undefined) {

@@ -354,6 +354,9 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
       ...(pending.length === 0 ? {} : { pendingTreatments: pending }),
       ...(stuns.length === 0 ? {} : { stunnedUntil: stuns }),
       ...(this.frostbite.alertedSeason < 0 ? {} : { frostbiteAlerted: this.frostbite.alertedSeason }),
+      ...(this.floorSleepers.size === 0 ? {} : { floorSleepers: Array.from(this.floorSleepers).sort((a, b) => a - b) }),
+      ...(this.lastAttacker.size === 0 ? {} : { lastAttacker: Array.from(this.lastAttacker).sort(([a], [b]) => a - b) }),
+      ...(this.lastHospitalTier.size === 0 ? {} : { lastHospitalTier: Array.from(this.lastHospitalTier).sort(([a], [b]) => a - b) }),
       rng: this.rng.state(),
     };
   }
@@ -369,6 +372,12 @@ export class HealthSystem extends BaseSystem<HealthStateV1> {
     this.stunnedUntil.clear();
     for (const [id, until] of state.stunnedUntil ?? []) this.stunnedUntil.set(id, until);
     this.frostbite.alertedSeason = state.frostbiteAlerted ?? -1;
+    this.floorSleepers.clear();
+    for (const id of state.floorSleepers ?? []) this.floorSleepers.add(id);
+    this.lastAttacker.clear();
+    for (const [id, attacker] of state.lastAttacker ?? []) this.lastAttacker.set(id, attacker);
+    this.lastHospitalTier.clear();
+    for (const [id, tier] of state.lastHospitalTier ?? []) this.lastHospitalTier.set(id, tier);
     this.rng.setState(state.rng);
   }
 }

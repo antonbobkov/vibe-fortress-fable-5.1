@@ -24,8 +24,8 @@ const registry = contentRegistry();
 const likes = registry.table<LikeDef>('likes');
 const Z = 32;
 
-/** `world-hashes.json`'s flat-test values before T-848 (seed `deepholm`, the default embark). */
-const BEFORE: Readonly<Record<number, string>> = { 1000: 'f3687b2e429503a9', 5000: '14e5178812857856' };
+/** `world-hashes.json`'s flat-test values before T-848 (seed `deepholm`, the default embark); T-820 moved tick 5000 (infection rolls in id order, the health maps saved). */
+const BEFORE: Readonly<Record<number, string>> = { 1000: 'f3687b2e429503a9', 5000: '33bfdc8cfd0815f7' };
 
 /** The world hash with the likes taken out: no `Personality.likes`, no `10.likes` stream, no `welcomed`. */
 function hashWithoutLikes(game: HeadlessGame): string {
