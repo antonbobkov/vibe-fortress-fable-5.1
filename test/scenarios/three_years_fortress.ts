@@ -2118,15 +2118,17 @@ function fuseNear(w: TestWorld, tile: number): boolean {
 /** T-835: the days before sappers can first come that the script lines the soil at the gate's foot. */
 const SAPPER_LEAD_DAYS = 28;
 
-/** T-835: the first day sappers can come with a raid, by the schedule peril's row (18 § Siege breakers), or null below its renown. */
+/**
+ * T-835: the first day sappers can come with a raid, or null below their renown floor. T-827: read
+ * from the Threats panel's Breakers row (18 § Siege breakers, the schedule preview), as a player who
+ * has read "sappers from Spring, Y3" would, rather than from the content row.
+ */
 function sapperFirstDay(w: TestWorld): number | null {
   const threats = w.readers.of<ThreatsReader>('18');
-  const reg = w.game.registry;
-  const rows = reg.hasDerived('siegeBreakers') ? reg.derived<readonly { role: string; from: readonly ({ year: number; season: number } | null)[]; renown: number }[]>('siegeBreakers') : [];
-  const row = rows.find((r) => r.role === 'sapper');
-  const from = row?.from?.[Math.min(4, Math.max(0, threats.schedulePeril()))] ?? null;
-  if (from === null || threats.renown() < (row?.renown ?? 0)) return null;
-  return (from.year - 1) * DAYS_PER_YEAR + from.season * (DAYS_PER_YEAR / 4);
+  const sapper = threats.breakerPreview().find((b) => b.role === 'sapper');
+  if (sapper === undefined || threats.renown() < sapper.renown) return null;
+  const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(sapper.season);
+  return (sapper.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * (DAYS_PER_YEAR / 4);
 }
 
 /**

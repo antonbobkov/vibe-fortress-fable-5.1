@@ -90,6 +90,39 @@ export function breakersFor(registry: Registry, kind: string, schedulePeril: num
   return out.includes(ROCKGNAW_ROLE) ? out.filter((r) => r !== SAPPER_ROLE) : out;
 }
 
+/** A breaker role, the tick it can first come at, and its row's renown floor (`breakerPreview`). */
+export interface BreakerFirst {
+  readonly role: string;
+  readonly tick: number;
+  readonly renown: number;
+}
+
+/**
+ * 18 § Siege breakers, the schedule preview: each role that can come at the schedule peril, from the
+ * later of its row's first season and the day the first kind of party it comes with is possible
+ * (`schedule`'s `earliestTick`), with its renown floor, soonest first (rows in table order on a tie).
+ * A role whose kinds never come at this peril is left out (a peril-0 fortress meets no raid), and so is
+ * every role in `serene_vale`. A `late_raid` role counts raids only while sieges never come.
+ */
+export function breakerPreview(registry: Registry, schedulePeril: number, traits: readonly string[],
+  schedule: ReadonlyMap<string, { readonly earliestTick: number }>): BreakerFirst[] {
+  if (traits.includes('serene_vale')) return [];
+  const column = Math.min(4, Math.max(0, schedulePeril));
+  const raid = schedule.get('raid')?.earliestTick ?? -1;
+  const siege = schedule.get('siege')?.earliestTick ?? -1;
+  const out: BreakerFirst[] = [];
+  for (const row of breakerRows(registry)) {
+    const from = row.from[column] ?? null;
+    if (from === null) continue;
+    const kinds: number[] = [];
+    if (row.kinds.includes('siege') && siege >= 0) kinds.push(siege);
+    if (raid >= 0 && (row.kinds.includes('raid') || (row.kinds.includes('late_raid') && siege < 0))) kinds.push(raid);
+    if (kinds.length === 0) continue;
+    out.push({ role: row.role, tick: Math.max(earliestTickFromRow(from), Math.min(...kinds)), renown: row.renown });
+  }
+  return out.sort((a, b) => a.tick - b.tick);
+}
+
 /** The row of a role, or undefined. */
 export function breakerRow(registry: Registry, role: string): SiegeBreakerRow | undefined {
   return breakerRows(registry).find((r) => r.role === role);

@@ -29,6 +29,20 @@ export interface SchedulePreview {
   readonly year: number;
 }
 
+/** 18 § Siege breakers: a breaker role, the season and year it can first come, and its renown floor. */
+export interface BreakerPreview extends SchedulePreview {
+  readonly role: string;
+  readonly renown: number;
+}
+
+/** The season and year of `tick` (year 1 is the first), as the schedule preview gives them. */
+function previewOf(tick: number): SchedulePreview {
+  const dayIndex = Math.floor(tick / TICKS_PER_DAY);
+  const year = Math.floor(dayIndex / DAYS_PER_YEAR) + 1;
+  const season = SEASON_NAMES[Math.floor((dayIndex % DAYS_PER_YEAR) / DAYS_PER_SEASON)] ?? 'spring';
+  return { season, year };
+}
+
 /** 18 § Renown: what renown is made of. Goods, trade and people are their season's means; deeds are kept as earned. */
 export interface RenownBreakdown {
   readonly goods: number;
@@ -59,6 +73,8 @@ export interface ThreatsReader {
   renownParts(): RenownBreakdown;
   /** Per kind, the season and year it is first possible in, or `null` for a kind that never comes; never the exact next date. */
   schedulePreview(): Readonly<Record<string, SchedulePreview | null>>;
+  /** 18 § Siege breakers: each role that can come at the schedule peril, when it first can and its renown floor, soonest first. */
+  breakerPreview(): readonly BreakerPreview[];
   /** 18 § Schedule peril: the peril whose rows the schedule reads, the region's plus renown's steps. */
   schedulePeril(): number;
   /** 18 § Schedule peril: the renown at which the schedule next reads a higher peril, or `null` where it cannot. */
@@ -91,6 +107,7 @@ export function makeThreatsReader(
   getEmergenceBase?: () => TileIndex,
   getNextPerilRenown?: () => number | null,
   getRenownParts?: () => RenownBreakdown,
+  getBreakerFirsts?: () => readonly { readonly role: string; readonly tick: number; readonly renown: number }[],
 ): ThreatsReader {
   return {
     activeParties: () => {
@@ -119,18 +136,10 @@ export function makeThreatsReader(
     renownParts: () => getRenownParts?.() ?? { goods: getRenown(), trade: 0, people: 0, deeds: 0 },
     schedulePreview: () => {
       const preview: Record<string, SchedulePreview | null> = {};
-      for (const [kind, entry] of getSchedule()) {
-        if (entry.earliestTick < 0) {
-          preview[kind] = null;
-        } else {
-          const dayIndex = Math.floor(entry.earliestTick / TICKS_PER_DAY);
-          const year = Math.floor(dayIndex / DAYS_PER_YEAR) + 1;
-          const season = SEASON_NAMES[Math.floor((dayIndex % DAYS_PER_YEAR) / DAYS_PER_SEASON)] ?? 'spring';
-          preview[kind] = { season, year };
-        }
-      }
+      for (const [kind, entry] of getSchedule()) preview[kind] = entry.earliestTick < 0 ? null : previewOf(entry.earliestTick);
       return preview;
     },
+    breakerPreview: () => (getBreakerFirsts?.() ?? []).map((b) => ({ role: b.role, renown: b.renown, ...previewOf(b.tick) })),
     schedulePeril: () => getSchedule().get('thief')?.peril ?? 0,
     nextPerilRenown: () => getNextPerilRenown?.() ?? null,
     deepPressure: getDeepPressure,

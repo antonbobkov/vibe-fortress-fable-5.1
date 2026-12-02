@@ -34,7 +34,7 @@ import {
   POWDER_WITH_ROCKGNAW_YEAR,
 } from './constants';
 import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
-import { breakersFor, ROCKGNAW_ROLE } from './breakers';
+import { breakerPreview, breakersFor, ROCKGNAW_ROLE } from './breakers';
 import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
@@ -235,6 +235,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         people: this.renownParts?.people ?? 0,
         deeds: this.renownEarned,
       }),
+      // 18 § Siege breakers: the schedule preview's breakers, at the schedule peril.
+      () => breakerPreview(this.registry, this.peril + this.renownStep, this.traits, this.schedule),
     );
     ctx.register.panel({ id: 'threats', title: 'Threats', hotkey: 't' });
     ctx.register.announcement('ThreatWarning', {
