@@ -42,6 +42,8 @@ const ALIAS_EVENT: Readonly<Record<string, EventType>> = {
   caught_in_storm: 'DwarfOutdoorsIn', snowed_on: 'DwarfOutdoorsIn', bitter_cold: 'DwarfOutdoorsIn', sweltering: 'DwarfOutdoorsIn',
   argued: 'SulkHappened', wept: 'SulkHappened', hoarded: 'SulkHappened',
   saw_sunlight: 'EntitiesMoved', admired_statue: 'EntitiesMoved', lab_stink: 'EntitiesMoved', finished_big_job: 'JobCompleted',
+  // 15 § Likes: a liked masterwork or relic comes into the fortress, made there or first stored (the system's own pass).
+  glad_of_relic: 'JobCompleted', glad_of_masterwork: 'MasterworkCreated',
 };
 
 export function triggerEvent(def: ThoughtDef): EventType | null {

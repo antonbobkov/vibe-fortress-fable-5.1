@@ -16,6 +16,7 @@ import type { World } from '@core/world';
 import type { EntityId, Edge, TileIndex } from '@core/types';
 import type { DwarfRecord } from '@systems/dwarves/rules/make-dwarf';
 import { dwarfComponents } from '@systems/dwarves/rules/components';
+import { LIKES_STREAM } from '@systems/dwarves/rules/likes';
 import { equipStartingClothes } from '@systems/dwarves/clothing';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import { ARRIVAL_SEARCH_DEPTH, WAGON_LOGS } from './constants';
@@ -170,7 +171,7 @@ export function spawnApiDwarfSpawner(world: World): DwarfSpawner {
       sex: record.sex,
       ageTicks: record.ageYears * TICKS_PER_YEAR,
       child: record.ageYears < ADULT_AGE_YEARS,
-      dwarf: dwarfComponents(record, registry, world.rngFor('10'), title),
+      dwarf: dwarfComponents(record, registry, world.rngFor('10'), title, world.rngFor(LIKES_STREAM)),
     });
 }
 

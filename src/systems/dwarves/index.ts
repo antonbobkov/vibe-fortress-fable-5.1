@@ -59,6 +59,7 @@ export {
 export { equipStartingClothes, isUnclothed } from './clothing';
 export * from './rules/skills';
 export { dwarfComponents, freshBrain, SLEEP_START_MAX, SLEEP_START_MIN, type DwarfComponents } from './rules/components';
+export { drawLikes, likesItem, LIKES_STREAM, type LikeDef } from './rules/likes';
 export type { TitleName } from './state';
 
 export const DWARVES_ID = '10';

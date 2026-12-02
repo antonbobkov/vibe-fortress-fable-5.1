@@ -214,18 +214,20 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     // Three traits wrap under the first word.
     expect(`${rows[15]} ${rows[16]?.trim()}`).toMatch(/^Personality \w+, \w+, \w+$/);
     expect(rows[16]).toMatch(/^ {12}\w/);
-    expect(rows[17]).toMatch(/^Productivity \d+%$/);
-    expect(rows[18]).toMatch(/^Mood: Fine \(\d+\)$/);
+    // T-848: a dwarf's likes follow its personality.
+    expect(rows[17]).toMatch(/^Likes \S/);
+    expect(rows[18]).toMatch(/^Productivity \d+%$/);
+    expect(rows[19]).toMatch(/^Mood: Fine \(\d+\)$/);
     // A thought that rounds to 0 ("0 The Thane sleeps in a hovel.") is not listed: the health follows the mood.
-    expect(rows[19]).toMatch(/^Health: Blood 100%, Pain \d+$/);
-    expect(rows[20]).toBe('Care: no free hospital bed.');
-    expect(rows[21]).toBe('  Conscious');
-    expect(rows[22]).toMatch(/^ {2}head ▓+ 30\/30 hp$/);
-    expect(rows[23]).toMatch(/^ {2}torso ▓+ 60\/60 hp$/);
-    expect(rows[24]).toMatch(/^ {2}left arm ▓+ 36\/36 hp$/);
+    expect(rows[20]).toMatch(/^Health: Blood 100%, Pain \d+$/);
+    expect(rows[21]).toBe('Care: no free hospital bed.');
+    expect(rows[22]).toBe('  Conscious');
+    expect(rows[23]).toMatch(/^ {2}head ▓+ 30\/30 hp$/);
+    expect(rows[24]).toMatch(/^ {2}torso ▓+ 60\/60 hp$/);
+    expect(rows[25]).toMatch(/^ {2}left arm ▓+ 36\/36 hp$/);
     // The wound is listed under the part it is on, with its dressing and its infection, wrapped and never cut.
-    expect(rows[25]).toBe('    serious cut (bandaged,');
-    expect(rows[26]).toBe('      infected)');
+    expect(rows[26]).toBe('    serious cut (bandaged,');
+    expect(rows[27]).toBe('      infected)');
   });
 
   it('the combat log names the tabs and shows a blow with its sender, damage and kind', () => {
