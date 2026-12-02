@@ -60,6 +60,8 @@ export interface EconomyState {
   workHall?: { stair: number; tiles: number[]; slots: number[] };
   /** T-620: the furnaces' store in the workshop hall (its zone id). */
   fuelStore?: number;
+  /** T-818: the forge's standing iron orders taken off to keep iron bars for the steel, to put back as they were. */
+  ironHeld?: { recipeId: string; threshold: number; priority: number }[];
   moving?: Record<string, { twin: number; type: string; orders: WorkOrder[]; worker: number; old?: number }>;
   /** T-588: what the fortress has set aside (forbidden) for the Thane's whim of the season, until just before it is judged. */
   thaneShare?: { whim: string; items: number[] };
@@ -1138,6 +1140,49 @@ function freeFlux(w: TestWorld): number {
   const flux: number[] = [];
   for (let m = 1; m <= materials.size; m += 1) if (materials.byIndex(m)?.tags?.includes('flux') === true) flux.push(m);
   return w.readers.of<ItemsReader>('13').countAvailable({ type: rawStone, materialIds: flux });
+}
+
+/** T-818: free iron bars below which the forge's standing iron orders wait for the smelter's steel. */
+const IRON_KEPT_FOR_STEEL = 2;
+
+/**
+ * T-818: the iron for the steel where the strong squad's rule (T-616, `keepStrongKit`) does not run.
+ * The smelter takes its first runnable order and the alloy order stands first, but a steel job's
+ * iron bar is reserved only when its worker claims it (11 § Assignment), and the smelter's one
+ * worker is often at its needs: the forge's standing iron orders, whose jobs wait for any free bar,
+ * took each bar the smelter made before the steel job was claimed (one steel bar in year 3 of
+ * `three-years-p0-3`). So while the alloy order is owed steel and the smelter has flux and fuel for
+ * it, the forge's standing orders of iron (but the picks, for the miners) are taken off whenever
+ * fewer than IRON_KEPT_FOR_STEEL iron bars are free, and put back as they were once twice that many
+ * are free, or once the steel can not be made (no flux or no fuel) or is no longer owed. The forge's
+ * once orders (the first crafts, the gate's doors) are left alone.
+ */
+function keepIronForSteel(w: TestWorld, state: FortressState, smelter: number): void {
+  if (state.strongSquad === true) return;
+  const forge = state.placedIds['forge'];
+  const ent = w.game.world.entities;
+  const forgeWs = forge === undefined ? undefined : ent.get(forge, C.Workshop);
+  if (forge === undefined || forgeWs === undefined || w.readers.of<BuildingsReader>('14').get(forge)?.state !== 'built') return;
+  const reg = w.game.registry;
+  const recipes = reg.table<{ id: string }>('recipes');
+  const iron = reg.table('materials').index('iron');
+  const alloy = recipes.index('alloy_steel');
+  const owed = (ent.get(smelter, C.Workshop)?.orders ?? []).some((o) => o.recipe === alloy && o.remaining > 0);
+  const free = w.readers.of<ItemsReader>('13').countAvailable({ type: reg.table('items').index('bar'), materialId: iron });
+  const steelPossible = owed && freeFlux(w) > 0 && fuelToHand(w, smelter) > 0;
+  const held = state.economy.ironHeld ??= [];
+  if (steelPossible && free < IRON_KEPT_FOR_STEEL) {
+    const pausable = (): number => (ent.get(forge, C.Workshop)?.orders ?? [])
+      .findIndex((o) => o.mode === 'maintain' && o.materialFilter === iron && o.recipe !== recipes.index('forge_pick'));
+    for (let at = pausable(); at >= 0; at = pausable()) {
+      const o = ent.get(forge, C.Workshop)!.orders[at]!;
+      held.push({ recipeId: recipes.byIndex(o.recipe)?.id ?? '', threshold: o.threshold, priority: o.priority });
+      command(w, { type: 'RemoveWorkOrder', workshopId: forge, index: at });
+    }
+  } else if (held.length > 0 && (!steelPossible || free >= 2 * IRON_KEPT_FOR_STEEL)) {
+    for (const o of held) command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: o.recipeId, mode: 'maintain', threshold: o.threshold, priority: o.priority, materialFilter: 'iron' } });
+    state.economy.ironHeld = [];
+  }
 }
 
 function keepFlux(w: TestWorld, state: FortressState, isFlux: (id: string) => boolean): void {
@@ -2466,6 +2511,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
       phases.add('steel');
     }
     keepCoal(w, state, smelter, day);
+    keepIronForSteel(w, state, smelter);
     keepSecondSmelter(w, state);
     keepOreStore(w, state);
     keepFluxStore(w, state);
