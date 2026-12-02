@@ -47,7 +47,7 @@ Tuning moves the sweep and the defence check: measure as T-819 says, and report 
   - That is the age the arena already assumes, and skill does not change a siege: at Adept the squad behind the gate still dies whole at a peril-4 breach.
 - **Not tuned: metal values.** At peril 4 both sides are in steel, so a change by metal helps the siege's steel as much as the dwarves'.
 - **Not tuned: morale.** A siege's morale rises 5 for each dwarf it fells, more than a raider's death costs a party of 42. Lowering that weakens the raids, which the owner ruled out; the marksdwarves break sieges at half their number instead.
-- **Not done here: the breach.** Soldiers walk into a broken gate's doorway one at a time (16's `pursue`) and die there. The owner declined door-holding (fun-features § Declined), so what a squad should do at a breach is [T-845-breach-one-at-a-time](../../work/T-845-breach-one-at-a-time.md).
+- **Not done here: the breach.** Soldiers walk into a broken gate's doorway one at a time (16's `pursue`) and die there. The owner declined door-holding (fun-features § Declined), so what a squad should do at a breach is [T-845-breach-one-at-a-time](T-845-breach-one-at-a-time.md).
 - **The army that is enough, for T-835:**
   - **Raids:** twelve soldiers (15%) in steel, Proficient or better, meet raids in the field.
   - **Sieges:** sieges are met behind the locked gate by four marksdwarves (20% with the twelve) at a gatehouse whose slits no raider can stand beside, with the squad as the reserve.
