@@ -39,7 +39,7 @@ import { priorityWithWord } from './designate';
 import { creatureActivity } from './look-activity';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
-import { attributeRows, equipmentSpans, identityLine, isDwarf, likesText, needCells, needCellWidth, personalityText, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
+import { attributeRows, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
 import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
@@ -774,8 +774,11 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
         }));
       }
     }
+    // A dwarf lists every skill it knows; any other creature only the fighting skills of its kit.
+    const usable = dwarf ? null : kitSkills(readers, registry, id);
     const known = skills
       .ids()
+      .filter((sid) => usable === null || usable.has(sid))
       .map((sid) => ({ sid, level: dwarves.skill(id, sid) }))
       .filter((k) => k.level > 0);
     if (known.length > 0) {
