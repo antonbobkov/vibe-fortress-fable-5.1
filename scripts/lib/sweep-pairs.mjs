@@ -19,6 +19,24 @@ export const FINGERPRINT_FIELDS = ['y1Pop', 'y2Pop', 'y3Pop', 'y1Wealth', 'y2Wea
 export const PAIRED_COST_NOISES = 2;
 export const PAIRED_TRACE_NOISES = 1.5;
 
+/**
+ * T-867: the placebo floor. Seven sweeps of code that differs only by a no-op draw on one stream (master
+ * `0cecaa3d` and four placebos at shifts 0 to 150, master and placebo a at shifts 200 to 350, T-849's master
+ * `37a83c33` and its placebo; 6 degrees of freedom) give the standard deviation of the pooled difference of two
+ * such sweeps, by peril and pooled. When a change re-rolls the timelines (it moves at least three quarters of
+ * them: a peril's own, or for the pooled figures those of perils 2 and 4, since peril 0 adds almost nothing to
+ * the spread), its noise is never taken below the floor × √(the share moved). A change that nudges fewer
+ * timelines keeps the spread of its own differences.
+ */
+export const PLACEBO_FLOOR = {
+  perils: { 0: { deaths: 0.67, living: 1.75 }, 2: { deaths: 7.46, living: 18.87 }, 4: { deaths: 12.84, living: 23.7 } },
+  pooled: { deaths: 12.79, living: 36.3 },
+};
+/** The perils whose moved share sets the pooled floor. */
+export const PLACEBO_FLOOR_PERILS = [2, 4];
+/** The share of a group's seed-shifts that must move for its floor to apply: the change re-rolls them. */
+export const PLACEBO_FLOOR_MOVED = 0.75;
+
 const perilOf = (seed) => Number(/-p(\d)-/.exec(seed)?.[1] ?? -1);
 const keyOf = (r) => `${r.seed}@${r.shift}`;
 const round2 = (x) => Math.round(x * 100) / 100;
@@ -84,18 +102,33 @@ export function sampleSd(xs) {
   return Math.sqrt(xs.reduce((t, x) => t + (x - mean) ** 2, 0) / (xs.length - 1));
 }
 
+const isMoved = (p) => p.base.fp !== p.change.fp;
+
+/**
+ * The placebo floor of a group (T-867): when at least PLACEBO_FLOOR_MOVED of `scaleBy`'s seed-shifts moved (the
+ * change re-rolls their timelines), `floor` (PLACEBO_FLOOR's deaths and living) × √(that share); otherwise none.
+ */
+export function placeboFloor(floor, scaleBy) {
+  const share = scaleBy.length > 0 ? scaleBy.filter(isMoved).length / scaleBy.length : 0;
+  if (share < PLACEBO_FLOOR_MOVED) return { deaths: 0, living: 0 };
+  return { deaths: round2(floor.deaths * Math.sqrt(share)), living: round2(floor.living * Math.sqrt(share)) };
+}
+
 /**
  * A group of paired seed-shifts summed and divided by `per` (the shifts a pooled figure is a mean over, or 1 for
- * one shift's sum), with its noise: the standard deviation of the differences × √n / per, T-814's measure.
+ * one shift's sum), with its noise: the standard deviation of the differences × √n / per, T-814's measure
+ * (`deathsSpread`, `livingSpread`), or the placebo floor when that is larger (T-867; `deathsNoise`, `livingNoise`).
  */
-function groupFigures(pairs, per) {
+function groupFigures(pairs, per, floor = { deaths: 0, living: 0 }) {
   const d = (f) => pairs.map((p) => p.change[f] - p.base[f]);
   const deaths = d('deaths');
   const living = d('living');
-  const noise = (xs) => round2((sampleSd(xs) * Math.sqrt(xs.length)) / per);
+  const spread = (xs) => round2((sampleSd(xs) * Math.sqrt(xs.length)) / per);
+  const deathsSpread = spread(deaths);
+  const livingSpread = spread(living);
   return {
     pairs: pairs.length,
-    moved: pairs.filter((p) => p.base.fp !== p.change.fp).length,
+    moved: pairs.filter(isMoved).length,
     deathsRose: deaths.filter((x) => x > 0).length,
     deathsFell: deaths.filter((x) => x < 0).length,
     deathsEqual: deaths.filter((x) => x === 0).length,
@@ -104,9 +137,13 @@ function groupFigures(pairs, per) {
     base: { deaths: round2(pairs.reduce((t, p) => t + p.base.deaths, 0) / per), living: round2(pairs.reduce((t, p) => t + p.base.living, 0) / per) },
     change: { deaths: round2(pairs.reduce((t, p) => t + p.change.deaths, 0) / per), living: round2(pairs.reduce((t, p) => t + p.change.living, 0) / per) },
     deaths: round2(deaths.reduce((t, x) => t + x, 0) / per),
-    deathsNoise: noise(deaths),
+    deathsNoise: Math.max(deathsSpread, floor.deaths),
+    deathsSpread,
+    deathsFloor: floor.deaths,
     living: round2(living.reduce((t, x) => t + x, 0) / per),
-    livingNoise: noise(living),
+    livingNoise: Math.max(livingSpread, floor.living),
+    livingSpread,
+    livingFloor: floor.living,
   };
 }
 
@@ -147,14 +184,18 @@ export function compareSweeps(baseRows, changeRows, { top = 8 } = {}) {
   const shifts = [...new Set(pairs.map((p) => p.base.shift))].sort((a, b) => a - b);
   const perils = [...new Set(pairs.map((p) => p.base.peril))].sort((a, b) => a - b);
   const per = Math.max(1, shifts.length);
-  const pooled = groupFigures(pairs, per);
+  const pooled = groupFigures(pairs, per, placeboFloor(PLACEBO_FLOOR.pooled, pairs.filter((p) => PLACEBO_FLOOR_PERILS.includes(p.base.peril))));
+  const perilFloor = (peril, group) => (PLACEBO_FLOOR.perils[peril] ? placeboFloor(PLACEBO_FLOOR.perils[peril], group) : undefined);
   return {
     shifts,
     byShift: shifts.map((shift) => ({ shift, ...groupFigures(pairs.filter((p) => p.base.shift === shift), 1) })),
-    byPeril: perils.map((peril) => ({ peril, ...groupFigures(pairs.filter((p) => p.base.peril === peril), per) })),
+    byPeril: perils.map((peril) => {
+      const group = pairs.filter((p) => p.base.peril === peril);
+      return { peril, ...groupFigures(group, per, perilFloor(peril, group)) };
+    }),
     pooled,
     verdict: pairedVerdict(pooled),
-    movers: pairs.filter((p) => p.base.fp !== p.change.fp)
+    movers: pairs.filter(isMoved)
       .map((p) => ({ seed: p.base.seed, shift: p.base.shift, deaths: [p.base.deaths, p.change.deaths], living: [p.base.living, p.change.living],
         deathsDiff: p.change.deaths - p.base.deaths, livingDiff: p.change.living - p.base.living }))
       .sort((a, b) => Math.abs(b.deathsDiff) - Math.abs(a.deathsDiff) || Math.abs(b.livingDiff) - Math.abs(a.livingDiff) || a.shift - b.shift)
@@ -168,7 +209,9 @@ const signed = (x) => (x > 0 ? `+${x}` : String(x));
 
 /** The comparison as Markdown, for a terminal, a commit body or a step summary. */
 export function comparisonMarkdown(c, { title = 'Paired sweep', baseName = 'base', changeName = 'change', fingerprint = 'full' } = {}) {
-  const row = (label, g) => `| ${label} | ${g.moved} of ${g.pairs} | ${g.deathsRose} / ${g.deathsFell} / ${g.deathsEqual} | ${g.base.deaths} → ${g.change.deaths} | **${signed(g.deaths)}** (± ${g.deathsNoise}) | ${g.base.living} → ${g.change.living} | **${signed(g.living)}** (± ${g.livingNoise}) |`;
+  // T-867: a noise raised to the placebo floor says so.
+  const noise = (n, spread) => `± ${n}${n > spread ? ', floor' : ''}`;
+  const row = (label, g) => `| ${label} | ${g.moved} of ${g.pairs} | ${g.deathsRose} / ${g.deathsFell} / ${g.deathsEqual} | ${g.base.deaths} → ${g.change.deaths} | **${signed(g.deaths)}** (${noise(g.deathsNoise, g.deathsSpread)}) | ${g.base.living} → ${g.change.living} | **${signed(g.living)}** (${noise(g.livingNoise, g.livingSpread)}) |`;
   const v = c.verdict;
   return [
     `## ${title}: ${changeName} against ${baseName}`,
@@ -179,7 +222,7 @@ export function comparisonMarkdown(c, { title = 'Paired sweep', baseName = 'base
     ...c.byPeril.map((g) => row(`peril ${g.peril} (pooled)`, g)),
     row('**Pooled**', c.pooled),
     '',
-    `Pooled figures are means over the ${c.shifts.length} shifts; a shift's row is its sum over the seeds. The noise (±) is the standard deviation of the seed-shift differences × √n / shifts (one shift: × √n).${fingerprint === 'rows' ? ' One side was read from a verdict.json, so a timeline counts as moved only when its year-1 or year-3 figures moved.' : ''}`,
+    `Pooled figures are means over the ${c.shifts.length} shifts; a shift's row is its sum over the seeds. The noise (±) is the standard deviation of the seed-shift differences × √n / shifts (one shift: × √n), or, marked \`floor\`, the placebo floor when that is larger: where the change moved at least ${PLACEBO_FLOOR_MOVED * 100}% of the timelines (the pooled figures: of those at perils ${PLACEBO_FLOOR_PERILS.join(' and ')}), the spread of two sweeps that differ by a no-op draw (pooled ${PLACEBO_FLOOR.pooled.deaths} deaths and ${PLACEBO_FLOOR.pooled.living} living; by peril ${Object.entries(PLACEBO_FLOOR.perils).map(([p, f]) => `${p}: ${f.deaths} and ${f.living}`).join(', ')}) × √(the share moved).${fingerprint === 'rows' ? ' One side was read from a verdict.json, so a timeline counts as moved only when its year-1 or year-3 figures moved.' : ''}`,
     '',
     `**Paired verdict: ${v.verdict}.** Deaths ${signed(c.pooled.deaths)} (${signed(v.deathsZ)} noises), living ${signed(c.pooled.living)} (${signed(round2(-v.livingZ))} noises); deaths rose in ${c.pooled.deathsRose} seed-shifts and fell in ${c.pooled.deathsFell} (${signed(v.signZ)} noises, the noise of the count being √${c.pooled.deathsRose + c.pooled.deathsFell}). ${v.reasons.length ? `At or over ${PAIRED_TRACE_NOISES} noises: ${v.reasons.join('; ')}.` : `Nothing at ${PAIRED_TRACE_NOISES} noises or over.`} A cost is a deaths rise, a living loss or a rise count ${PAIRED_COST_NOISES} noises or more; from ${PAIRED_TRACE_NOISES} it is adopted after its largest movers are traced (testing-strategy.md § Judging a change by its paired seed-shifts).`,
     '',
