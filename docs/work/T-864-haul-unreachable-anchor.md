@@ -36,3 +36,11 @@ Decided here, no owner question: **a haul or dump job whose work tile nobody can
 Unit test: `test/unit/items/t864-moved-bin-walled.test.ts`. It covers a haul into a bin whose tile leaves the stockpile and is walled (the wall sets the bin down beside it), and a haul set aside to a tile in no zone that is walled. Both fail without the fix.
 
 Not changed: a haul into a container that is moved off its stockpile still walks to where the container lay, and leaves the item on the ground there (the T-132 rule). It no longer gets stuck, but it wastes a trip. Filed as T-NEW-haul-follows-moved-container.
+
+## Measured
+
+- Paired sweep: run 46833089810 at `1c28d629` (branch on master `531b5aef`) against base run 46773045487 at `37a83c33`. **16 of 80 timelines moved. Deaths -0.75 (± 2.88, -0.26 noises), living -0.75 (-0.08 noises), 7 rises against 6 falls. Verdict `pass`;** no group reaches 1.5 noises. The largest movers go both ways (p2-1 shift 0 -7 deaths, p2-5 shift 150 +6). Every seed job passed its invariants, `three-years-p2-5` shift 0 among them; the haul is now cancelled when the wall goes up.
+- Annual instrument: run 46833097982 at `1c28d629`. Pooled median 13, worst 9.75, living 154.63; `pass`.
+- Defence check (`defence_seeds`): run 46833094129 at `1c28d629`. Turned back 6.88 of 8, a soldier killed 6.25; `pass`.
+- CI (`ci.yml`): run 46833103066 at `1c28d629`, `success`.
+- Local: typecheck, lint on the changed files, `strings:check`, `content:check`, `docs:check`, and `test/unit/items/t864-moved-bin-walled.test.ts`, `test/unit/t536-walled-slot.test.ts`, `test/unit/items/hauling.test.ts`, `test/unit/t331-invariants.test.ts` all pass.
