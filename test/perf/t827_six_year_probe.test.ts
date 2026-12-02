@@ -41,6 +41,8 @@ interface YearRow {
 
 /** Each row's own floor, kept from the first case: the rows are the content module's objects, shared by every world of the process. */
 const ORIGINAL = new Map<string, number>();
+/** The cases whose script failed, reported after every case has played. */
+const FAILED: string[] = [];
 
 function drive(SEED: string, PERIL: number, ON: boolean): void {
   mkdirSync(OUT, { recursive: true });
@@ -90,12 +92,21 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   const file = `${OUT}/${SEED}-p${PERIL}-b${ON ? 1 : 0}.json`;
   for (let day = 1; day <= days; day++) {
     const end = day * TICKS_PER_DAY;
-    while (w.tick < end) {
-      playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick));
-      checkFortressWorkOrders(w, state);
-      checkFortressRooms(w, state);
-      checkFortressCaveFarm(w, state);
-      checkFortressDefense(w, state);
+    try {
+      while (w.tick < end) {
+        playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick));
+        checkFortressWorkOrders(w, state);
+        checkFortressRooms(w, state);
+        checkFortressCaveFarm(w, state);
+        checkFortressDefense(w, state);
+      }
+    } catch (err) {
+      // A script fault ends the case with what it saw so far, and the next case still plays.
+      lines.push({ day, type: 'ScriptFailed', fields: { message: String(err) } });
+      writeFileSync(file, JSON.stringify({ seed: SEED, peril: PERIL, on: ON, rows, partial: acc, lines }, null, 1));
+      console.log(`${SEED} p${PERIL} breakers=${ON} failed on day ${day}: ${String(err)}`);
+      FAILED.push(`${SEED}:${PERIL}:${ON ? 1 : 0}`);
+      return;
     }
     acc.renownMax = Math.max(acc.renownMax, threats().renown());
     if (day % DAYS_PER_YEAR === 0 || day === days) {
@@ -115,5 +126,6 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
 describe.skipIf(!RUN)('T-827 six-year probe', () => {
   it('plays the three-year script for six years with the siege breakers and without them', () => {
     for (const c of CASES) drive(c.seed, c.peril, c.on);
+    if (FAILED.length > 0) throw new Error(`script failed: ${FAILED.join(', ')}`);
   }, 21_000_000);
 });
