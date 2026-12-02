@@ -39,7 +39,7 @@ export function currentValue(thought: ActiveThought, def: ThoughtDef, tick: numb
 
 /**
  * F-02: mood formula with need pressure as its own term and the needs-met floor. T-767: the floor
- * gives way only to the pressure of values marked `floor` (a need past its margin, or `lonely`);
+ * gives way only to the pressure of values marked `floor` (a survival need past its margin);
  * `floor` defaults to `need`.
  */
 export function moodValue(values: readonly { value: number; need?: boolean; floor?: boolean }[], hearthTier: number, personalityBase: number): number {

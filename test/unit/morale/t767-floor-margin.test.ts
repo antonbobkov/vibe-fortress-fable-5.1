@@ -1,8 +1,8 @@
 /**
  * T-767: the needs-met floor gives way only to a need past its margin (15 § Mood). Hunger, thirst
  * or rest under halfway from its want threshold to its critical one is the ordinary daily cycle:
- * the thought still counts twice in the raw mood, but the floor holds at 20. `lonely`, whose need
- * has no critical threshold, lowers the floor as before.
+ * the thought still counts twice in the raw mood, but the floor holds at 20. `lonely` is not need
+ * pressure at all (T-766) and never lowers the floor.
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
@@ -64,13 +64,13 @@ describe('T-767 the needs-met floor and its margin', () => {
     expect(morale.tier(id)).toBe(0);
   });
 
-  it('lonely lowers the floor as before, having no critical threshold', () => {
+  it('T-766: lonely does not lower the floor', () => {
     const w = new TestWorld({ seed: 't767-lonely', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     w.forceWeather('clear');
     const id = yrsa(w);
     const morale = w.readers.of<MoraleReader>('15');
     for (let h = 0; h < 2; h += 1) holdHour(w, id, { comfort: 100, purpose: 100, joy: 100, social: 70 });
     expect(morale.thoughts(id).some((t) => t.id === 'lonely')).toBe(true);
-    expect(morale.mood(id)).toBeLessThan(20);
+    expect(morale.mood(id)).toBeGreaterThanOrEqual(20);
   });
 });
