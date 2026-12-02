@@ -89,7 +89,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `DwarfIdle` | `id` | 10 | ui (none) |
 | `TitleAssigned` | `dwarfId, title, previousId` | 10 | 16, 20, ui |
 | `DwarfBecameAdult` | `id` | 10 | 11, 15, ui |
-| `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), ui |
+| `JobCreated` / `JobClaimed` / `JobStarted` / `JobCompleted` / `JobCancelled` / `JobBlocked` / `JobUnblocked` | `jobId, jobType[, workerId, target, reason]` | 11 | producers (03, 07, 08, 09, 12, 13, 14, 17, 19, 20), 10 (xp on completed), 15 (a big dig finished; an item stored, 15 § Likes), ui |
 | `ItemReserved` | `itemId, jobId` | 11 | 13 |
 | `ItemReleased` | `itemId, jobId` | 10, 11 | 13 |
 | `ToolEquipped` / `ToolDropped` | `dwarfId, itemId` / `itemId` | 11 | 11 (retry), 16 |
@@ -129,7 +129,7 @@ JobCreated, JobClaimed, JobStarted, JobCompleted, JobCancelled, JobBlocked and J
 | `Buried` | `dwarfId, coffinId, tombTier` | 14 | 15, ui |
 | `MechanismToggled` | `id, newState` | 14 (`newState` `fired`: a blast trap's link sent it a signal) | 19 (fires the blast trap), ui (none) |
 | `MoodTierChanged` | `id, from, to` | 15 | 10, ui |
-| `ThoughtGained` | `id, thoughtId, value` | 15 | ui |
+| `ThoughtGained` | `id, thoughtId, value[, detail]` | 15 (`detail`, the word its text names, when it has one: a relic's name, 15 § Likes) | ui |
 | `SulkHappened` | `id, kind` | 15 | 10, 13 (hoard), 14 (broken furniture), ui |
 | `HallSpiritChanged` | `value, tier` | 15 | 21, ui |
 | `AttackResolved` | `attackerId, defenderId, part, damageType, amount, outcome` | 16 | 08, 13, 18, 20, 25, ui (combat log) |

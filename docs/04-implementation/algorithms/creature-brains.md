@@ -227,7 +227,9 @@ memberThink(m): P = party(m); H = Hostile[m]
   if m is of a powder crew (blaster or porter), the goal is unreachable and its porter stands with the kegs: the packer (the blaster, else the porter) plans the face from the outdoor loiter tile (planCharge) unless it stands, walks to its stand while the porter keeps beside it, and packs a tick (the first rolls the misfire and emits PowderPacking); water beside the face drowns it (PowderDrowned); at the misfire point it blasts early (PowderMisfired); fully packed, it lays the charge with 03, its fuse lit (PowderFuseLit) (18 § Siege breakers, the powder crew, T-826); return
   if P.state in {engage, loiter}: if breaksDoors(m) and adjacent locked door on the way to the goal, other than H.leftFaceId (a dropped ram's face, T-852): emit DoorBreakAttempt each tick (14 counts the door material's break time); return
                                   if item within LOOT_RADIUS unattended and m carries nothing: pick up (P.loot.push); return
-  if m == P.leaderId: walkTo(P.goalTile, 'combat') else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile, sharing leader's path)
+  if m == P.leaderId: walkTo(P.goalTile, 'combat')
+  else if P.state == loiter and not breaksDoors(m) and m can reach its loiter place: walkTo(place, 'combat') unless on it   // 18 § Party AI, Loiter: places = walker steps outward from P.goalTile on its level within FOLLOW_RADIUS, never onto or through a door's tile; the leader's tile is no place; non-leader k of n takes places[min(T-1, floor(k / max(CROWD_FREE, ceil(n / T))))]
+  else: if dist(m, leader) > FOLLOW_RADIUS: walkTo(leader's tile, sharing leader's path)
 spotted(m): conscious dwarf within SPOT_RADIUS, or conscious war/hunting-trained animal of an eligible trainable species within SPOT_RADIUS_DOG, with lineOfSight, or a trap trigger
 ```
 

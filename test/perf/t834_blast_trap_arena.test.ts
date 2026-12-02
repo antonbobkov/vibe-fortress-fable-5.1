@@ -12,8 +12,9 @@
  * walls; ten iron bars and six civilians in the yard, and a lever in the yard at (47,46) with a dwarf
  * beside it to pull it. A party of the threats system's own make (a peril-2 region's raid or siege on a
  * fortress of renown 60, 18 § Schedule peril, as T-842's arena: a raid of 20 and a siege of 32 with its
- * ram) comes from the north edge, all at once. Its leader stands at the gate and the rest wait in a
- * crowd four tiles behind, at (47,34). The player's hand: the lever is pulled once, when half the party
+ * ram) comes from the north edge, all at once. Its leader stands at the gate and the rest wait spread
+ * over the corridor's tiles within `FOLLOW_RADIUS` of it, (47,35) to (47,39), several to a tile (18 §
+ * Party AI, Loiter). The player's hand: the lever is pulled once, when half the party
  * still standing is in the trap's cube, or when the party has loitered a quarter of a day, or when the
  * gate is first struck.
  * - `gate`, `siege`: the locked gate alone, no trap;

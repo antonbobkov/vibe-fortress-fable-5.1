@@ -1,6 +1,8 @@
 # T-856 — An item lying on a floor ignores its row's own colour
 
-**Source:** [T-851](../archive/tasks/T-851-burst-rune-glyph.md) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-01, in d9a34297.
+
+**Source:** [T-851](T-851-burst-rune-glyph.md) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

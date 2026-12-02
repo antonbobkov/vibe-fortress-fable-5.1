@@ -43,4 +43,4 @@ A keg wired to a lever is a strong defence that also destroys the corridor it fi
 
 ## Follow-ups
 
-- [T-850: the crowd at the gate](../../work/T-850-crowd-at-the-gate.md)
+- [T-850: the crowd at the gate](T-850-crowd-at-the-gate.md)

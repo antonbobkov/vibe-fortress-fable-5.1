@@ -15,6 +15,7 @@ Make dwarves' lives matter without letting misery snowball. A dwarf's mood is on
 - **Tier**: Ecstatic, Content, Fine, Unhappy, Miserable.
 - **Hall spirit**: the average mood of adult dwarves.
 - **Sulk**: the act of a dwarf who has been Miserable for `SULK_DAYS`.
+- **Like**: a material or a kind of item a dwarf is fond of, one or two per dwarf (§ Likes).
 
 ## Rules
 
@@ -68,9 +69,18 @@ The thought list fixed by this design (values and durations in `03-content/perso
 - **Weather:** `caught_in_rain`, `caught_in_storm`, `snowed_on`, `bitter_cold`, `sweltering`, `saw_sunlight` (a dwarf who has been underground for 7+ days sees the sky: positive).
 - **Making do:** `drank_cactus` (`DrankFromPlant`), `nettles` (`Stung` with `source: nettle`), `stung` (`Stung` with `source: bees`: a beekeeper or a passer-by, 08 § Hives), `spat_on` (`SpatOn`: the dwarf a camel spat on as it was milked or shorn, 08 § Products), `ate_wyrmtongue` (`MealEaten` whose `seasoned` holds `wyrmtongue`), `ate_salted_meal` (`MealEaten` whose `seasoned` holds `salt`), `smoky_hall` (`SmokyFuelBurned`: every fortress dwarf within `SMOKE_RADIUS` of its `tile`, Chebyshev on its level, 05 § Smoke; one that names a `dwarfId`, a candle's tallow smoke, to that dwarf alone, 14 § Candle stands and lanterns), `ate_by_candlelight` (`MealEaten` with `candlelit`: a meal at a table in comfort light, 10 § Eating and drinking), `feasted` (`MealEaten` with `feast`: a serving of a feast, 10 § Feasts), `held_a_feast` (`ItemCrafted` of `cook_feast`: everyone, 12 § Feasts), `drank_from_a_mug` (`MealEaten` with `mug`: a seat whose table holds its mug, 14 § Mugs at the table), `thane_pleased` (`WhimJudged` met: everyone) and `thane_grumbled` (`WhimJudged` missed: its `thaneId` alone, 10 § The Thane's whim), `smelled_smokehouse` (`ItemCrafted` of `smoke_meat` or `smoke_fish`: every fortress dwarf within `SMOKE_RADIUS` of the smokehouse's centre but its worker; the thought keeps the meat's species as its `detail`, which its text names: "Smells of smoked boar. Hungry now."). `saw_the_star` (`CraterEntered`: the dwarf who steps into a `starfall` crater; its cap and 168 hours keep it from repeating while it lasts, and the first entry of a fortress is a note, 10 § Movement), `forged_the_star` (`ItemCrafted` of a piece whose material is `star_steel`, to the crafter; the bars smelted from the meteorite and bars melted back are not pieces, so the smelter has none; there are three bars, so at most a handful of pieces). **The Thane's whim is all face:** `thane_pleased` and `thane_grumbled` are ordinary thoughts on `WhimJudged`, and nothing else in this system reads a whim: no other thought, no sulk, no mood cascade (flavour report item 26). **Wyrmtongue keeps out the cold:** a dwarf who holds `ate_wyrmtongue` (24 hours) is not given `bitter_cold`, and one it already holds is removed when `ate_wyrmtongue` is added.
 - **Loss and fear:** `dwarf_died`, `friend_died`, `pet_died`, `child_died`, `saw_death`, `masterwork_lost`, `was_wounded`, `saw_hostile`, `raid_arrived`, `thief_escaped_with_my_things` (owner of a stolen item), `lost_limb`.
+- **Likes:** `glad_of_relic` and `glad_of_masterwork` (§ Likes).
 - **Pride and relief:** `raid_repelled`, `killed_hostile` (soldiers), `caravan_arrived`, `immigrants_arrived`, `buried_friend`, `memorial_placed`, `got_it_out` (after a sulk), `healed`, `came_of_age` (family), `new_hearth_hall_tier` (everyone, when the hearth hall reaches a new tier), `deep_stirred_dread` (negative, everyone, when the Deep stirs; short), `eased` (a calming draught, 25 § Draughts; half its value for one within `CALM_REST_DAYS` of the last), `dosed_again` (that early second draught).
 
 Personality scaling (three traits per dwarf from the table): `stoic` halves negatives; `sensitive` multiplies both by 1.3; `gregarious` doubles social thoughts and lonely; `solitary` halves social thoughts and lonely; `brave` halves fear thoughts; `timid` doubles them; `patient` halves restless; `restless` doubles it and `bored`; `tidy` doubles `in_miasma`; `messy` halves it; `greedy` doubles `thief_escaped_with_my_things` and `saw_masterwork`; `ascetic` halves room thoughts both ways. `personalityBase` is +3 for `stoic` and `brave`, −3 for `sensitive` and `timid`, 0 otherwise, summed.
+
+### Likes
+
+Each dwarf likes one thing, or two with `LIKES_TWO_PERMILLE` (10), drawn from `likes` (`personality-and-thoughts.md` § Likes) by each row's `freq`, the second among the rows not yet drawn. A like is a material (oak, gold, deepsilver) or an item type (great axes, mugs): a material is liked in an item of any type made of it, an item type in an item of any material. The likes are drawn when the dwarf arrives, with the embark party or with its wave of migrants, on a stream of their own (`10.likes`), so no other draw of the fortress moves; they are kept on `Personality.likes` and never change. A dwarf of a save from before likes has none.
+
+A masterwork, or a named relic (a king's tomb's, 03 § Sealed vaults), *comes into the fortress* once: when it is made there (`MasterworkCreated` of an item) or, for one made elsewhere, when it is first stored (a `haul_to_stockpile` job completed with it in a stockpile, or in a container on one). Then every fortress dwarf who likes its type or its material is glad of it: `glad_of_relic` for a relic, which names it ("The old king's Grimsong is ours now. Just what I like."), and `glad_of_masterwork` for any other masterwork, which names its material and type ("A masterwork oak table is ours. Just what I like."). A dwarf who likes neither its type nor its material has no thought; one who likes both has one. The item is remembered (`welcomed`), so a masterwork made in the fortress and then stored, or a relic stored, taken out and stored again, gladdens no one twice; an item gone is forgotten at the next `DayPassed`.
+
+Likes make dwarves glad and nothing else: there are no dislikes, a like is no need, and no rule of work, hauling or equipment reads one. `glad_of_relic` is announced (§ Registrations); `glad_of_masterwork` is seen only in the thought list.
 
 ### Hall spirit
 
@@ -111,6 +121,7 @@ Masterwork sight thoughts consume 10's `SawMasterwork` event on room entry. Its 
 - `hallSpirit`, `hallSpiritTier`.
 - Saved `hourlyDue`: a pending mood/hall-spirit recomputation, including the initial recomputation before the first system tick. Loading restores that pending work; saving neither executes it nor advances the clock. Once the initial recomputation has run, loading does not schedule it again.
 - Rng stream (sulk target choice).
+- `welcomed`: the masterworks and relics already come into the fortress (§ Likes), ascending; an item gone is dropped at the next `DayPassed`. Saved, omitted when empty.
 - `labStinks`: the laboratories that spoiled a batch today, each its footprint's bounds and the tick the day ends; an `ItemCrafted` of the spoiled draught (its draught row's trigger is `never`) adds its workshop. Expired marks are dropped at the next move. Saved, omitted when empty.
 
 ## Interfaces
@@ -129,11 +140,11 @@ None.
 
 ### Events consumed
 
-`HourPassed` (recompute), `DayPassed` (sulks, standing conditions), every event referenced by a thought row (declared from the table at init), `RoomQualityChanged`, `HearthLit`, `Buried`, `CorpseCreated`, `ItemCrafted` (a spoiled batch marks its laboratory for `lab_stink`), `EntitiesMoved` (`saw_sunlight`, `admired_statue`, `lab_stink`).
+`HourPassed` (recompute), `DayPassed` (sulks, standing conditions), every event referenced by a thought row (declared from the table at init), `RoomQualityChanged`, `HearthLit`, `Buried`, `CorpseCreated`, `ItemCrafted` (a spoiled batch marks its laboratory for `lab_stink`), `EntitiesMoved` (`saw_sunlight`, `admired_statue`, `lab_stink`), `MasterworkCreated` and `JobCompleted` (a masterwork or relic comes into the fortress, § Likes).
 
 ### Events emitted
 
-`MoodTierChanged { id, from, to }`, `ThoughtGained { id, thoughtId, value }` (only for thoughts with `announce: true`, such as `made_masterwork`), `SulkHappened { id, kind }`, `HallSpiritChanged { value, tier }`.
+`MoodTierChanged { id, from, to }`, `ThoughtGained { id, thoughtId, value, detail? }` (only for thoughts with `announce: true`, such as `made_masterwork`; `detail` the word its text names, a relic's name), `SulkHappened { id, kind }`, `HallSpiritChanged { value, tier }`.
 
 ### Registrations
 
@@ -141,7 +152,7 @@ Panel `mood`; inspector section `creature › mood` (mood, tier, thoughts sorted
 
 The unburied dead: on each `DayPassed`, while some dwarf's body (a corpse or a skeleton with a dwarf's name, not memorialized) has lain unburied past `UNBURIED_DAYS`, the condition of the `unburied_dead` thought, an alert counts every unburied dwarf body, of any age, against 14's free coffins (`buildings.freeCoffins()`) and says how many are missing; its focus and subject are the oldest body. The line says the next step it needs: build coffins while some are in stock (available coffin items with no occupant, 13's `countAvailable`), order them while none are. With no free coffin: "5 dead wait for burial and no coffin is free: build coffins [b > Furniture], best in a tomb [z]." (`announce.unburied`), or with none in stock "5 dead wait for burial and no coffin is free or in stock: [o] order coffins, or set Tomb #1's coffins ready [z]." (`announce.unburied.order`, naming the first tomb; with no tomb "… [o] order coffins, and zone a tomb [z] to keep them ready.", `announce.unburied.order_no_tomb`); with fewer free coffins than bodies: "5 dead wait for burial and only 2 coffins are free: build 3 more [b > Furniture]." (`announce.unburied.few`), or with none in stock "5 dead wait for burial, only 2 coffins are free and none in stock: [o] order 3 more." (`announce.unburied.few_order`); with enough, when something else holds the burials back (no path, no hauler, a forbidden body): "5 dead wait for burial: 5 coffins are free." (`announce.unburied.free`). A coffin outside a tomb also takes a burial (14, the `coffin` row), so the line asks for coffins first. It is a standing alert (24 § Announcements and the log): one line while it lasts.
 
-`ThoughtGained` (note) is the dwarf's thought in its own words: 'Ketil Ironvein: "I made a masterwork."'. A thought that one event gives to many dwarves at once (`raid_repelled` and `hearth_lit` to everyone, `argued` to both of an argument's pair) is one line: the `ThoughtGained` events of one thought in one tick make one line, which names two dwarves ('Ketil Ironvein and Orm Ashbrow: "Had an argument."') and counts more ('13 dwarves: "We drove them off."') (24 § Announcements and the log).
+`ThoughtGained` (note) is the dwarf's thought in its own words: 'Ketil Ironvein: "I made a masterwork."'. A thought that one event gives to many dwarves at once (`raid_repelled` and `hearth_lit` to everyone, `argued` to both of an argument's pair) is one line: the `ThoughtGained` events of one thought in one tick make one line, which names two dwarves ('Ketil Ironvein and Orm Ashbrow: "Had an argument."') and counts more ('13 dwarves: "We drove them off."') (24 § Announcements and the log). A thought whose text names a word says it: the relic's line names the relic ('3 dwarves: "The old king's Grimsong is ours now. Just what I like."').
 
 ## Player-facing behavior
 
@@ -169,6 +180,6 @@ Thought values, durations and decay shapes are content; `MOOD_BASELINE` is globa
 
 ## Extension points
 
-- Values and preferences (a dwarf who loves oak): a per-dwarf preference list and a multiplier in the predicate.
+- More uses of likes (§ Likes): a small thought for a liked material's furniture in the dwarf's own room, dislikes, or a like that steers a crafter's choice of material.
 - Festivals: a scheduled event that emits a fortress-wide positive thought.
 - Stress that accumulates across seasons: a second slow variable feeding `personalityBase`; keep the caps.

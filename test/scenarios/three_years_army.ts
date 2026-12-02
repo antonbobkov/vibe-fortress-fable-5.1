@@ -202,11 +202,19 @@ export function siteOn(w: TestWorld, host: GalleryHost, side: 1 | -1, gap = 0, s
 export function galleryReserved(w: TestWorld, host: GalleryHost, tile: number): boolean {
   if (host.strongSquad !== true || w.map.zOf(tile) !== host.z) return false;
   const g = host.gallery;
-  // Once planned, its own tiles; before, the two sites beside the gate.
-  if (g !== undefined && g !== null) return [...g.walls, ...g.slits, ...g.stands, ...g.room].includes(tile);
+  // Once planned, its own tiles and the ground outside its way in; before, the two sites beside the
+  // gate and the row outside their last wall. T-855: a workshop's corner, forbidden while it is built,
+  // must not shut the way in while dwarves are inside building the room.
+  if (g !== undefined && g !== null) return [...g.walls, ...g.slits, ...g.stands, ...g.room].includes(tile) || wayIn(w, g).includes(tile);
   const x = w.map.xOf(tile), y = w.map.yOf(tile), gx = host.cx + 6, gy = host.cy + 6;
-  if (g === null || y < gy - 3 || y > gy + 4) return false;
+  if (g === null || y < gy - 3 || y > gy + 5) return false;
   return [1, -1].some((s) => { const d = (x - gx) * s; return d >= 2 && d <= 5; });
+}
+
+/** T-855: the tiles outside the gallery's way in (beside its opening, not of the gallery). */
+function wayIn(w: TestWorld, g: Gallery): number[] {
+  const own = new Set([...g.walls, ...g.slits, ...g.stands, ...g.room]);
+  return [...new Set(g.opening.flatMap((t) => w.map.neighbors8(t)))].filter((n) => !own.has(n) && w.map.zOf(n) === w.map.zOf(g.post));
 }
 
 /** T-835: the tile where the marksdwarves stand at the slits, once the gallery is joined to the halls; else 0. */
@@ -355,7 +363,7 @@ export function galleryHatch(w: TestWorld, host: GalleryHost): number {
 }
 
 /**
- * T-835: the gallery's hatch is locked under a raid's, a siege's, a warning's or an ambush's alert
+ * T-835: the gallery's hatch is locked under a raid's, a siege's or a warning's alert
  * once the marksdwarves stand in the room (or `GALLERY_HATCH_TICKS` after the alert rose), and open
  * otherwise: the marksdwarves hold the gallery shut in, as the fortress holds its halls.
  */

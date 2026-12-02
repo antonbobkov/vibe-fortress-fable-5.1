@@ -38,6 +38,7 @@ import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears,
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
 import { galleryHatch, galleryPost, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
+import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -268,10 +269,13 @@ export interface FortressState {
   gateDoorPlaced: boolean;
   /** T-426: the tick a gate wall was first seen missing after the walls stood, or 0. */
   gateWallLostTick: number;
-  /** T-826: the tick a gate door was last found gone (broken or blown), for the T-156 witness's grace; absent: never. */
-  gateDoorLostTick?: number;
   gateDoorId2: number;
   gateDoorPlaced2: boolean;
+  /**
+   * T-846: the tick a gate door was found broken by breakers, moved on to each later tick the alert
+   * is raised while a gate door is down; 0 (or absent) once both doors stand.
+   */
+  gateDoorBrokenTick?: number;
   /**
    * T-518: the second line, the doors on the four ways out of the stair's foot on the hall level
    * (west, east, north, south; 0 until placed), and when the short way round them was last asked for.
@@ -1890,6 +1894,9 @@ function noteThirst(w: TestWorld, state: FortressState, phase: string): void {
   if (phase !== 'look') { seen.maxOut = 0; seen.waterOut = 0; seen.waterIn = 0; }
 }
 
+/** T-855: by ambush party, each dwarf on the surface when it sprang: where it stood and what it was doing (journal only). */
+const ambushTrace = new WeakMap<FortressState, Map<number, Map<number, string>>>();
+
 /**
  * T-575: the census of sprung ambushes, read from the events the script has not read yet. Each is
  * noted (`three_years_ambush`) when its party is gone; it changes nothing in the game.
@@ -1902,11 +1909,31 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
   const onSurface = (): number => fortress().filter((id) => (ent.get(id, C.Position)?.z ?? -1) >= state.z).length;
   const squad = fielded(w, state);
   const dwarf = w.game.registry.table('creatures').index('dwarf');
+  // T-855: what each dwarf on the surface was doing when an ambush sprang, and where each fell (journal only).
+  const jobs = w.readers.of<JobsReader>('11');
+  const buildingsR = w.readers.of<BuildingsReader>('14');
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const rel = (t: number): string => (t >= 0 && w.map.validIndex(t) ? `${w.map.xOf(t) - gx},${w.map.yOf(t) - gy},${w.map.zOf(t) - state.z}` : '-');
+  const doing = (id: number): string => {
+    const j = jobs.forWorker(id);
+    if (j === undefined) { const b = ent.get(id, C.Brain); return b === undefined ? '-' : `${b.behavior}/${b.activity}`; }
+    const what = j.target.kind === 'building' ? buildingsR.get(j.target.ref) : undefined;
+    const anchor = typeof j.data['anchorTile'] === 'number' ? j.data['anchorTile'] as number : what !== undefined ? what.origin
+      : j.target.kind === 'tile' ? j.target.ref : -1;
+    return `${jobs.typeOf(j.id) ?? '?'}${what !== undefined ? `:${what.typeId}` : ''}@${rel(anchor)}`;
+  };
+  const traceAt = (id: number): string => { const q = ent.get(id, C.Position); return q === undefined ? '-' : rel(w.index(q.x, q.y, q.z)); };
   for (const e of events) {
     if (e.type === 'AmbushSprung') {
       const party = Number(e['partyId']);
       const p = ent.get(party, C.Party);
       if (!p || counts.some((c) => c.party === party)) continue;
+      const out = fortress().filter((id) => (ent.get(id, C.Position)?.z ?? -1) >= state.z);
+      const seenAt = new Map(out.map((id) => [id, `${traceAt(id)} ${doing(id)}`]));
+      (ambushTrace.get(state) ?? ambushTrace.set(state, new Map()).get(state)!).set(party, seenAt);
+      note('three_years_ambush_out', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, party, tick: w.tick, at: rel(Number(e['tile'] ?? -1)),
+        gallery: state.gallery === undefined ? 'none' : state.gallery === null ? 'no site' : state.gallery.phase,
+        out: out.map((id) => `${squad.includes(id) ? 'S ' : ''}${seenAt.get(id)!}`) });
       counts.push({ party, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, size: p.size, outdoors: onSurface(),
         armed: squad.filter((id) => combat.weaponOf(id) !== 0).length, deaths: 0, soldiers: 0, fell: 0, outsideAtLock: -1, squad: [...squad],
         strength: ambushSquad(w, state), tick: w.tick, alertUp: w.game.world.fortress.alert !== 'calm',
@@ -1917,6 +1944,8 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
         if (e['faction'] === 'fortress' && e['species'] === dwarf) {
           c.deaths += 1;
           if (c.squad.includes(id)) c.soldiers += 1;
+          note('three_years_ambush_death', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, party: c.party, after: w.tick - (c.tick ?? w.tick),
+            at: rel(Number(e['tile'] ?? -1)), soldier: c.squad.includes(id), cause: e['cause'], sprung: ambushTrace.get(state)?.get(c.party)?.get(id) ?? 'below' });
         } else if (ent.get(c.party, C.Party)?.members.includes(id) === true) c.fell += 1;
       }
     } else if (e.type === 'BuildingStateChanged' && e['state'] === 'locked' && [state.gateDoorId, state.gateDoorId2].includes(Number(e['id']))) {
@@ -1928,6 +1957,7 @@ function countAmbushes(w: TestWorld, state: FortressState, events: readonly { ty
     const p = ent.get(c.party, C.Party);
     if (p !== undefined && p.state !== 'gone') continue;
     const { squad: _seen, ...row } = c;
+    ambushTrace.get(state)?.delete(c.party);
     note('three_years_ambush', { ...row, ended: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
     const toll = (state.ambushToll ??= {})[c.answer ?? 'unanswered'] ??= { ambushes: 0, deaths: 0, soldiers: 0, fell: 0 };
     toll.ambushes += 1;
@@ -1999,9 +2029,12 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   const claimed = ironDoors > builtIron;
   // A gate door waiting for an iron door that is not to be had (a broken one the Gloam carried off
   // as loot) is put up of whatever door there is instead, and the forge makes two more.
+  // T-844: a door whose iron door was delivered and then lost (`constructing`, its job blocked
+  // `missing_input`) too: on `three-years-p4-4` at shift 50 (a703e13a) the north door's iron door
+  // went with the siege of day 184 and the gate stood open on that side to the end.
   for (const id of [state.gateDoorId, state.gateDoorId2]) {
     const b = id === 0 ? undefined : buildings.get(id);
-    if (b?.state === 'planned' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors && !claimed) {
+    if (b !== undefined && b.state !== 'built' && b.state !== 'ruined' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors && !claimed) {
       command(w, { type: 'CancelBuilding', buildingId: id });
       const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
       const doorRecipe = w.game.registry.table('recipes').index('forge_door');
@@ -2009,6 +2042,16 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
         command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
       }
     }
+  }
+  // T-844: a gate door taken down is the first work of its masons or smiths, as a player who has
+  // opened the gate raises its job: a building's job takes the building's priority (`BUILD`, routine
+  // work), and a job does not age (11 § Assignment). On `three-years-p4-6` at shift 0 (ecf0c4b7) the
+  // south door's job, ordered on day 141, stood open beside idle masons until the siege's alert of
+  // day 186, when a dwarf took it and opened the gate for the siege: 16 dead in three days.
+  const jobs = w.readers.of<JobsReader>('11');
+  for (const id of [state.gateDoorId, state.gateDoorId2]) {
+    const job = phases.has(`gate down ${id}`) ? jobs.byKey(`deconstruct:${id}`) : undefined;
+    if (job !== undefined && job.state === 'open' && job.priority > KIT_FIRST) command(w, { type: 'SetJobPriority', jobId: job.id, priority: KIT_FIRST });
   }
   if (w.game.world.fortress.alert !== 'calm' || threatOnMap(w)) return;
   const metal = w.game.registry.table('materials').index(GATE_METAL);
@@ -2152,14 +2195,31 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   const { cx, cy } = state;
   const buildings = w.readers.of<BuildingsReader>('14');
   const bSystem = w.game.world.scheduler.byId('14') as BuildingsSystem;
+  if (GATE_JOURNAL) journalGate(w, state);
   keepMetalGate(w, state);
   keepTunnelsWalled(w, state);
   keepSoilLined(w, state);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
-  // T-826: and one a Gloam charge blew away; the T-156 witness gives it the walls' time to go up again.
-  if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) { state.gateDoorPlaced = false; state.gateDoorLostTick = w.tick; }
-  if (state.gateDoorPlaced2 && state.gateDoorId2 !== 0 && buildings.get(state.gateDoorId2) === undefined) { state.gateDoorPlaced2 = false; state.gateDoorLostTick = w.tick; }
+  // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
+  // is down); the witness reads it.
+  // T-826: and one a Gloam charge blew away (a hostile blast whose tiles held the gate door's).
+  for (const [id, placed, row] of [[state.gateDoorId, state.gateDoorPlaced, state.cy + 7], [state.gateDoorId2, state.gateDoorPlaced2, state.cy + 5]] as const) {
+    if (!placed || id === 0 || buildings.get(id) !== undefined) continue;
+    const doorTile = w.index(state.cx + 6, row, state.z);
+    if (w.events('DoorBroken').some((e) => e['id'] === id) ||
+      w.events('Blasted').some((e) => e['cause'] === 'hostile' && Array.isArray(e['tiles']) && (e['tiles'] as number[]).includes(doorTile))) state.gateDoorBrokenTick = w.tick;
+  }
+  if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) state.gateDoorPlaced = false;
+  if (state.gateDoorPlaced2 && state.gateDoorId2 !== 0 && buildings.get(state.gateDoorId2) === undefined) state.gateDoorPlaced2 = false;
+  const doorsStand = [state.gateDoorId, state.gateDoorId2].every((id) => id !== 0 && buildings.get(id)?.state === 'built');
+  if (doorsStand) {
+    state.gateDoorBrokenTick = 0;
+    state.economy.phases.add('gate stood');
+  } else if ((state.gateDoorBrokenTick ?? 0) !== 0 && w.game.world.fortress.alert !== 'calm') state.gateDoorBrokenTick = w.tick;
+  // T-844: a gate door put up again (swapped for iron, or broken) is the builders' first work, as
+  // the door taken down is: until it hangs the gate is open on that side.
+  const gateDoorPriority = state.economy.phases.has('gate stood') ? KIT_FIRST : BUILD;
 
   // Open the underground route before enclosing its only surface entrance. Otherwise a
   // civilian can occupy the still-undug stair tile and prevent the miners reaching it.
@@ -2180,7 +2240,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         origin: doorTile,
         orientation: 0,
         materialChoice: gateDoorMaterial(w, state),
-        priority: BUILD,
+        priority: gateDoorPriority,
       });
       if (rDoor.ok) {
         state.gateDoorPlaced = true;
@@ -2202,7 +2262,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         origin: doorTile2,
         orientation: 0,
         materialChoice: gateDoorMaterial(w, state),
-        priority: BUILD,
+        priority: gateDoorPriority,
       });
       if (rDoor2.ok) {
         state.gateDoorPlaced2 = true;
@@ -2540,9 +2600,14 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       note('three_years_sally', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, steel: armySteel(w, state) });
     }
     const sallied = sallying ? raidersOutside(w, gatehouseStairsTile) : [];
+    // T-855: the gallery is manned against a party that comes to the gate (a raid, a siege, a warning),
+    // not an ambush sheltered from, which springs on the dwarves outdoors and loiters by the gate: the
+    // marksdwarves wait below as the civilians do. Manned against those, on the peril-2 sweep maps with a
+    // gallery, an ambush met at the gate killed 3.3 dwarves where it had killed 2.5 on the same maps
+    // before the gallery, three of them marksdwarves at the post.
     // T-826: a Gloam charge's fuse lit near the gallery: the marksdwarves leave it (its hatch opens) and
     // wait below until the blast, as a player who reads "The fuse is lit at the north door!" would.
-    const galleryAt = raid && !(ambushOnly && ambushIn.length > 0) && !fights ? galleryPost(state) : 0;
+    const galleryAt = raid && !ambushOnly && !fights ? galleryPost(state) : 0;
     const gallery = galleryAt !== 0 && fuseNear(w, galleryAt) ? 0 : galleryAt;
     state.galleryManned = gallery !== 0;
     const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
@@ -2589,7 +2654,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
           for (const targetId of fought) command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'kill', targetId } });
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gatehouseStairsTile } });
         } else if (gallery !== 0) {
-          // T-835: under a raid's, a siege's or an ambush's alert they stand at the gallery's slits.
+          // T-835: under a raid's, a siege's or a warning's alert they stand at the gallery's slits.
           // T-825: from there they see a rockgnaw's driver at work outside the gate, and shoot it
           // first (16 § Targeting: of a rockgnaw's crew the breaker is its driver).
           command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gallery } }, ['bad_placement']);
@@ -2643,6 +2708,18 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
  */
 /** T-580: the kennel, the dogs' training and the watch's posts begin this many days before ambushes are possible. */
 const WATCH_LEAD_DAYS = 42;
+
+/**
+ * T-580: the kennel goes up by the gate, where it stays (WORK_NEAR_GATE), so the dogs are trained
+ * before the first ambush may come. T-855: it is looked at every time, as the other workshops are,
+ * so the corners forbidden while it is built (`placeEconomyBuilding`) are opened once it stands.
+ * Placed only once, it kept them forbidden for good: on `three-years-p2-3` at shift 150 one of them
+ * was the only way out of the gate gallery's room once its walls stood, and two dwarves shut in
+ * there stood 16 days and starved.
+ */
+export function keepKennel(w: TestWorld, state: FortressState, dogs: boolean): void {
+  if (dogs || state.placedIds['kennel'] !== undefined) placeEconomyBuilding(w, state, 'kennel', 2, 10);
+}
 
 /** T-603: the squads' orders are cancelled as the alert comes down, the marksdwarves' too. */
 function cancelSquadOrders(w: TestWorld, state: FortressState): void {
@@ -2776,8 +2853,7 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
   // The defence fortress's carpenter and forge work for its own works at the north door: it keeps no war dogs.
   const dogs = state.northWatch === false ? [] : animals.tameList().filter((id) => ent.get(id, C.Creature)?.species === dogSpecies);
   const { phases } = state.economy;
-  // The kennel goes up by the gate, where it stays (WORK_NEAR_GATE), so the dogs are trained before the first ambush may come.
-  if (dogs.length > 0 && state.placedIds['kennel'] === undefined) placeEconomyBuilding(w, state, 'kennel', 2, 10);
+  keepKennel(w, state, dogs.length > 0);
   const forge = state.placedIds['forge'];
   if (state.placedIds['kennel'] !== undefined && !phases.has('kennel chain') && forge !== undefined && buildings.get(forge)?.state === 'built') {
     phases.add('kennel chain');
@@ -3838,9 +3914,12 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   // T-426: a wall that burnt within GATE_WALL_REBUILD_TICKS of the end may still be going up.
   const rebuilding = state.gateWallLostTick !== 0 && w.tick - state.gateWallLostTick < GATE_WALL_REBUILD_TICKS;
   if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
-  // T-826: a gate door lost within GATE_WALL_REBUILD_TICKS of the end (a Gloam charge at the gate) may still be going up.
-  const doorRebuilding = state.gateDoorLostTick !== undefined && w.tick - state.gateDoorLostTick < GATE_WALL_REBUILD_TICKS;
-  if (!doorRebuilding && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
+  // T-846: a gate door that breakers broke (T-826: or a Gloam charge blew), down for under GATE_WALL_REBUILD_TICKS since it broke or
+  // since the last alert (a siege late in Year 3, and the fortress has not yet had the calm days to
+  // hang it again), may still be going up. A door taken down by the script itself is not excused.
+  const brokenTick = state.gateDoorBrokenTick ?? 0;
+  const doorGoingUp = brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS;
+  if (!doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
   const rooms = (type: string): number => buildings.zonesOfType(type).filter((id) => buildings.roomScore(id)?.requirementsMet === true).length;
   const regrown = state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < ROOMS_WITNESS_DAYS * TICKS_PER_DAY;
   if (fortressAdults(w) >= ROOMS_WITNESS_POPULATION && !regrown) {

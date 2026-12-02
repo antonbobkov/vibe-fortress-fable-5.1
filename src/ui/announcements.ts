@@ -429,7 +429,9 @@ export class AnnouncementLog {
     const thoughtId = e['thoughtId'];
     if (typeof thoughtId === 'string' && this.registry.hasTable('thoughts')) {
       const thoughtRow = this.registry.table<{ id: string; text?: string }>('thoughts').byId(thoughtId);
-      if (thoughtRow?.text !== undefined) out['thought'] = thoughtRow.text;
+      // A thought's detail fills its text's word: "The old king's {relic} is ours now." (15 § Likes).
+      const detail = e['detail'];
+      if (thoughtRow?.text !== undefined) out['thought'] = typeof detail === 'string' ? thoughtRow.text.replace(/\{[a-z]+\}/, detail) : thoughtRow.text;
     }
     // A creature with a name of its own by that name (a blow by its first word: "Halvar hits a
     // gloam archer"), any other by its species with an article, never its content id; one that is
