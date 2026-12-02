@@ -114,7 +114,7 @@ Tests of ten minutes or more locally always run here; five to ten minutes by jud
 
 ### Pairing two sweeps
 
-`scripts/sweep-compare.mjs` (T-819) pairs two twenty-seed sweeps by seed and shift and prints what testing-strategy.md § Judging a change by its paired seed-shifts judges by. The maths is `scripts/lib/sweep-pairs.mjs`, tested by `test/unit/sweep-pairs.test.ts` on fixture sweeps (`test/fixtures/sweep-pairs/`, T-814's two).
+`scripts/sweep-compare.mjs` (T-819) pairs two twenty-seed sweeps by seed and shift and prints what testing-strategy.md § Judging a change by its paired seed-shifts judges by. The maths is `scripts/lib/sweep-pairs.mjs`, tested by `test/unit/sweep-pairs.test.ts` on fixture sweeps (`test/fixtures/sweep-pairs/`: T-814's two, T-849's master and placebo, and two of T-867's placebos). A noise raised to the placebo floor (`PLACEBO_FLOOR`, testing-strategy.md § Judging a change by its paired seed-shifts) is printed `(± n, floor)`.
 
 ```
 npm run sweep:compare -- <base> <change>                 # e.g. 45911220303 46103268570 (9a13599a, then 7f37335f)
