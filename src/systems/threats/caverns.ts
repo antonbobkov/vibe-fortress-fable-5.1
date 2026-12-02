@@ -219,7 +219,8 @@ export interface TraitCreature {
  * lies at its tile, asleep when the entry says so (`wyrm_roost`'s wyrm, `sunken_halls`' blind stalker),
  * in list order, after the caverns' initial spawns, drawing nothing. One whose tile lies in a cavern
  * band is a monster of that cavern; one elsewhere is a guardian of no cavern whose home is its tile,
- * as a king's tomb's. Stealth is the species'. Returns the ids spawned.
+ * as a king's tomb's. Stealth is the species'. A sleeping one wakes when a dwarf comes near
+ * (`wakesNear`, {@link checkProximityWake}). Returns the ids spawned.
  */
 export function spawnTraitCreatures(
   world: WorldLike,
@@ -244,6 +245,7 @@ export function spawnTraitCreatures(
       breakingDoorId: 0,
       breakingSince: 0,
       ...(tier === 0 ? { home: s.tile } : {}),
+      ...(s.asleep === true ? { wakesNear: true } : {}),
     });
     monsterInfo.set(id, { tier, species: s.type, lairTile: s.tile, noTargetTicks: 0 });
     out.push(id);
@@ -324,8 +326,38 @@ function stepGuardian(
   movement?.walkTo(m, info.lairTile, 'wander', ctx);
 }
 
+/** Whether cavern `n` has been breached (03's `cavernBreached`); with no terrain reader, yes. */
+export type BreachedFn = (cavern: number) => boolean;
+
+/** The terrain's breach record as a {@link BreachedFn}. */
+export function breachedOf(ctx: TickContext): BreachedFn {
+  if (!ctx.readers.has('03')) return () => true;
+  const terrain = ctx.readers.of<TerrainReader>('03');
+  return (n) => terrain.cavernBreached(n);
+}
+
 /**
- * Wakes all sleeping cavern monsters of the specified tier on CavernBreached.
+ * Wakes a sleeping cavern monster other than by its cavern's breach (a blast, a dwarf near). A guardian,
+ * of no cavern, wakes with no line. A monster of a cavern not yet breached wakes with no line too, since
+ * it cannot walk to the fortress, and is `unheralded`: its cavern's breach announces it
+ * ({@link wakeCavernMonsters}). Any other emits its `MonsterSpawned`.
+ */
+function wakeMonster(
+  world: WorldLike,
+  id: EntityId,
+  info: CavernMonsterInfo,
+  H: { behaviorState: string; unheralded?: boolean },
+  breached: BreachedFn,
+): void {
+  H.behaviorState = 'wander';
+  if (info.tier <= 0) return;
+  if (breached(info.tier)) world.emit({ type: 'MonsterSpawned', id, cavern: info.tier });
+  else H.unheralded = true;
+}
+
+/**
+ * 18 § Cavern monsters, `CavernBreached`: wakes every sleeping monster of the cavern, and announces it
+ * and every one that woke before the breach with no line (`unheralded`), one `MonsterSpawned` each.
  */
 export function wakeCavernMonsters(
   world: WorldLike,
@@ -339,6 +371,9 @@ export function wakeCavernMonsters(
       if (H && H.behaviorState === 'asleep') {
         H.behaviorState = 'wander';
         world.emit({ type: 'MonsterSpawned', id, cavern: tier });
+      } else if (H && H.unheralded === true) {
+        delete H.unheralded;
+        world.emit({ type: 'MonsterSpawned', id, cavern: tier });
       }
     }
   }
@@ -346,9 +381,14 @@ export function wakeCavernMonsters(
 
 /**
  * 03 § Blasting, noise: a blast wakes every sleeping cavern creature within `BLAST_WAKE_RADIUS`
- * tiles of it (any level), as a breach of its cavern would.
+ * tiles of it (any level), as a breach of its cavern would ({@link wakeMonster}).
  */
-export function wakeNearBlast(world: WorldLike, tile: TileIndex, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+export function wakeNearBlast(
+  world: WorldLike,
+  tile: TileIndex,
+  monsterInfo: Map<EntityId, CavernMonsterInfo>,
+  breached: BreachedFn = () => true,
+): void {
   const map = world.map;
   if (!map.validIndex(tile)) return;
   const x = map.xOf(tile);
@@ -360,34 +400,35 @@ export function wakeNearBlast(world: WorldLike, tile: TileIndex, monsterInfo: Ma
     const p = world.entities.get(id, C.Position);
     if (H === undefined || H.behaviorState !== 'asleep' || p === undefined) continue;
     if (Math.max(Math.abs(p.x - x), Math.abs(p.y - y), Math.abs(p.z - z)) > BLAST_WAKE_RADIUS) continue;
-    H.behaviorState = 'wander';
-    // A guardian is of no cavern: it wakes with no line.
-    if (info.tier > 0) world.emit({ type: 'MonsterSpawned', id, cavern: info.tier });
+    wakeMonster(world, id, info, H, breached);
   }
 }
 
 /**
- * 18 § Cavern monsters: a sleeping cavern monster (a guardian too) wakes when a dwarf comes within
- * `MONSTER_WAKE_RADIUS` of it (Chebyshev, any level, through rock), with no line.
+ * 18 § Cavern monsters: a sleeping creature of the spawn list (`wakesNear`: the roost's wyrm, the
+ * halls' stalker) wakes when a dwarf comes within `MONSTER_WAKE_RADIUS` of it (Chebyshev, any level,
+ * through rock), by {@link wakeMonster}. A cavern's own sleepers wake only by its breach or a blast.
  */
 export function checkProximityWake(
   ctx: TickContext,
   monsterInfo: Map<EntityId, CavernMonsterInfo>,
 ): void {
   const entities = ctx.world.entities;
-  const dwarves = entities.with(C.Brain, C.Position).flatMap((id) => {
-    const pos = entities.get(id, C.Position);
-    return pos === undefined ? [] : [pos];
-  });
+  let dwarves: { x: number; y: number; z: number }[] | undefined;
+  let breached: BreachedFn | undefined;
 
-  for (const [id] of monsterInfo) {
+  for (const [id, info] of monsterInfo) {
     if (!entities.alive(id)) continue;
     const H = entities.get(id, C.Hostile);
-    if (!H || H.behaviorState !== 'asleep') continue;
+    if (!H || H.behaviorState !== 'asleep' || H.wakesNear !== true) continue;
 
     const mPos = entities.get(id, C.Position);
     if (!mPos) continue;
 
+    dwarves ??= entities.with(C.Brain, C.Position).flatMap((d) => {
+      const pos = entities.get(d, C.Position);
+      return pos === undefined ? [] : [pos];
+    });
     for (const dPos of dwarves) {
       const dist = Math.max(
         Math.abs(dPos.x - mPos.x),
@@ -395,7 +436,8 @@ export function checkProximityWake(
         Math.abs(dPos.z - mPos.z),
       );
       if (dist <= MONSTER_WAKE_RADIUS) {
-        H.behaviorState = 'wander';
+        breached ??= breachedOf(ctx);
+        wakeMonster(ctx.world, id, info, H, breached);
         break;
       }
     }

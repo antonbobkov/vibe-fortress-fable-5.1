@@ -142,6 +142,8 @@ interface Hostile { partyId: EntityId; role: string; behaviorState: string; stea
                     breakingDoorId: EntityId; breakingSince: Tick;
                     retreat?: { stateSince: Tick; goalTile: TileIndex; bestDistance: number; progressSince: Tick };
                     home?: TileIndex /* a king's tomb's guardian's tomb (18 § Cavern monsters); absent: every other hostile */;
+                    wakesNear?: boolean /* a creature of the spawn list: a dwarf within MONSTER_WAKE_RADIUS wakes it (18 § Cavern monsters); absent: no, but yes for a sleeping guardian of an older save */;
+                    unheralded?: boolean /* a cavern monster that woke before its cavern's breach, with no line; the breach announces it (18 § Cavern monsters); absent: no */;
                     leftFaceId?: EntityId /* the face a dropped ram's crew leave and never strike again (18 § Siege breakers, T-852); absent: none */ }
 interface Tame { pastureId: EntityId; condition: number; trained: 'none'|'war'|'hunting'; assignedTo: EntityId;
                  pregnantUntil: Tick; lastProductTick: Record<string, Tick>; juvenileUntil: Tick; slaughter: boolean;

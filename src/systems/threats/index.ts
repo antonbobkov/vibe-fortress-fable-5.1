@@ -78,6 +78,7 @@ import type { EntityStore } from '@core/entities';
 import type { Registry } from '@core/registry';
 import { cavernAt } from '@systems/terrain/api';
 import {
+  breachedOf,
   type CavernMonsterInfo,
   dailyCavernRespawn,
   handleRestlessDeadHour,
@@ -536,7 +537,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       const tier = event['cavern'] as number;
       wakeCavernMonsters(ctx.world, tier, this.monsterInfo);
     } else if (event.type === 'Blasted') {
-      wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo);
+      wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo, breachedOf(ctx));
     } else if (event.type === 'VaultOpened') {
       // 18 § Renown: a treasure vault's riches are talked of: renown rises by `RENOWN_TREASURE_VAULT`, for good.
       if (event['kind'] === 'treasure') {
@@ -778,6 +779,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (pos && c) {
           const tier = cavernAt(pos.z);
           const spRow = spTable.byIndex(c.species);
+          // An older save's sleeping guardian (the halls' stalker) is a creature of the spawn list.
+          if (H.home !== undefined && H.behaviorState === 'asleep' && H.wakesNear === undefined) H.wakesNear = true;
           // A king's tomb's guardian is of no cavern, and keeps its tomb.
           this.monsterInfo.set(id, {
             tier: H.home !== undefined ? 0 : tier > 0 ? tier : 1,
