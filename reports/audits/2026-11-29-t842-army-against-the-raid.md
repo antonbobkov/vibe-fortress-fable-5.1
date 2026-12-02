@@ -140,7 +140,7 @@ Skill helps in the open but does not change the siege: at Adept the squad behind
   - A siege breaks once half of it is down, and the marksdwarves get it there.
 - **The doorway.**
   - Soldiers walking one at a time into a breached gate is how `pursue` works, and the owner declined having a soldier hold a door tile (fun-features § Declined).
-  - What a squad should do at a breach is a question of its own: [T-845-breach-one-at-a-time](../../docs/work/T-845-breach-one-at-a-time.md).
+  - What a squad should do at a breach is a question of its own: [T-845-breach-one-at-a-time](../../docs/archive/tasks/T-845-breach-one-at-a-time.md).
 
 ## What army is enough (for T-835)
 

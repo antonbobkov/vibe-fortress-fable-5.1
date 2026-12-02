@@ -18,6 +18,7 @@ import { NEED_BAR_CELLS, SKILL_BAR_CELLS, TITLE_IDS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { gearName, heldWeapon, weaponRowOf } from './gear';
 import { joinSpans, spansText, stringSpans, type Span } from './look-links';
+import { itemName, listText } from '../messages';
 import { professionOf } from './units';
 
 const FULL = '▓';
@@ -104,9 +105,53 @@ export function personalityText(readers: ReaderSet, registry: Registry, strings:
   return names.length === 0 ? null : strings.get('ui.look.dwarf.personality', { traits: names.join(', ') });
 }
 
+/**
+ * "Likes oak and great axes": the dwarf's likes (15 § Likes), a material by its name and an item type
+ * by its plural; null with none (a dwarf of an older save).
+ */
+export function likesText(readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): string | null {
+  const likes = readers.entities.get(id, C.Personality)?.likes ?? [];
+  if (likes.length === 0 || !registry.hasTable('likes')) return null;
+  const table = registry.table<{ id: string; material?: string; item?: string }>('likes');
+  const materials = registry.table<{ id: string; name: string }>('materials');
+  const names = likes.flatMap((index) => {
+    const row = table.byIndex(index);
+    if (row?.material !== undefined) return [materials.byId(row.material)?.name ?? row.material];
+    if (row?.item !== undefined) return [itemName(registry, strings, row.item, 2)];
+    return [];
+  });
+  return names.length === 0 ? null : strings.get('ui.look.dwarf.likes', { likes: listText(strings, names, 'and') });
+}
+
 /** "Productivity 85%": 10's `dwarves.productivity`, the mood, the wounds and tipsiness together. */
 export function productivityText(readers: ReaderSet, strings: Strings, id: EntityId): string {
   return strings.get('ui.look.dwarf.productivity', { n: readers.of<DwarvesReader>('10').productivity(id) });
+}
+
+/**
+ * The skills a creature that is not one of the fortress's dwarves has a use for, as Look lists them:
+ * the fighting skills of its kit (16 § Equipment). The skill of each weapon it holds or carries (a
+ * spare dagger, a hexer's wand: `runecraft`), `shield` with a shield, `armor_use` with armour, and
+ * `dodge` with any of these. A creature with no weapon, shield or armour, a beast that fights with
+ * its natural attacks, has none: 18 gives a raid's members a level in every skill, and a rockgnaw
+ * brews nothing.
+ */
+export function kitSkills(readers: ReaderSet, registry: Registry, id: EntityId): Set<string> {
+  const out = new Set<string>();
+  const weapons = registry.table<{ id: string; skill: string }>('weapons');
+  const types = registry.table<{ id: string }>('items');
+  const weaponSkill = (item: EntityId): void => {
+    const type = readers.entities.get(item, C.Item)?.type;
+    const skill = type === undefined ? undefined : weapons.byId(types.byIndex(type)?.id ?? '')?.skill;
+    if (skill !== undefined) out.add(skill);
+  };
+  const equip = readers.entities.get(id, C.Equipment);
+  weaponSkill(heldWeapon(readers, registry, id));
+  if (readers.has('13')) for (const item of readers.of<ItemsReader>('13').carriedItems(id)) weaponSkill(item);
+  if (equip !== undefined && equip.shield !== 0 && readers.entities.alive(equip.shield)) out.add('shield');
+  if (equip !== undefined && Object.values(equip.armor).some((item) => item !== 0 && readers.entities.alive(item))) out.add('armor_use');
+  if (out.size > 0) out.add('dodge');
+  return out;
 }
 
 /**

@@ -790,7 +790,9 @@ export class Activities {
         const feast = def?.category === FEAST_CATEGORY;
         ctx.emit({ type: 'MealEaten', id, quality: item.quality, atTable: p.atTable, roomTier: p.roomTier,
           stage: item.rotStage, kind: meal ? 'meal' : 'raw', mealType: def?.id ?? '', ...(seasoned.length > 0 ? { seasoned } : {}),
-          ...(candlelit ? { candlelit: true } : {}), ...(feast ? { feast: true } : {}), ...(mug ? { mug: true } : {}) });
+          ...(candlelit ? { candlelit: true } : {}), ...(feast ? { feast: true } : {}), ...(mug ? { mug: true } : {}),
+          // 15 § Likes: the chair eaten at, whose table a dwarf may like.
+          ...(p.atTable && b14 !== null && b14.at(at) !== 0 ? { seat: b14.at(at) } : {}) });
         if (meal && item.quality >= 4) change('joy', 20);
         if (p.atTable) {
           // A meal at a table is also a sit in that room.

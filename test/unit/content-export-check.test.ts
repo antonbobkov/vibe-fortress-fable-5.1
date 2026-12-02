@@ -22,9 +22,9 @@ function fixture(run: (dir: string) => void): void {
 }
 
 describe('T-126 source exports reproduce committed content', () => {
-  it('exports all sixty-three tables into temporary storage without changing any committed byte', () => {
+  it('exports all sixty-four tables into temporary storage without changing any committed byte', () => {
     const before = files.map((name) => readFileSync(join(content, name)));
-    expect(checkExport()).toEqual({ tableCount: 63, differences: [] });
+    expect(checkExport()).toEqual({ tableCount: 64, differences: [] });
     expect(files.map((name) => readFileSync(join(content, name)))).toEqual(before);
   });
 

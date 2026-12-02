@@ -16,5 +16,11 @@ export interface HealthStateV1 {
   stunnedUntil?: [EntityId, number][];
   /** The season (`year × 4 + season`) of the last `Frostbitten` alert; absent when none, and in older saves. */
   frostbiteAlerted?: number;
+  /** The dwarves that slept on the floor since the last `DayPassed` (their infection chance doubles); absent when none, and in older saves. */
+  floorSleepers?: EntityId[];
+  /** Each wounded creature's last attacker, the killer named if it dies of its wounds; absent when none, and in older saves. */
+  lastAttacker?: [EntityId, EntityId][];
+  /** Each patient's hospital tier, which its `PatientHealed` carries; absent when none, and in older saves. */
+  lastHospitalTier?: [EntityId, number][];
   rng: RngState;
 }

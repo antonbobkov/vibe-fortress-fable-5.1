@@ -29,6 +29,7 @@ export const ID_FIELDS: readonly IdField[] = Object.freeze([
   { component: 'Creature', path: 'bodyPlan', table: 'bodyPlans', orString: false },
   { component: 'Skills', path: 'lastRaised', table: 'skills', orString: false },
   { component: 'Personality', path: 'traits[]', table: 'personality', orString: false },
+  { component: 'Personality', path: 'likes[]', table: 'likes', orString: false },
   { component: 'Mood', path: 'thoughts[].thought', table: 'thoughts', orString: false },
   { component: 'Item', path: 'type', table: 'items', orString: false },
   { component: 'Item', path: 'material', table: 'materials', orString: false },

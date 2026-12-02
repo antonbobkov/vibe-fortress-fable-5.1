@@ -2066,5 +2066,117 @@
   {
     "table": "hints",
     "id": "hint_rockgnaw"
+  },
+  {
+    "table": "likes",
+    "id": "oak"
+  },
+  {
+    "table": "likes",
+    "id": "yew"
+  },
+  {
+    "table": "likes",
+    "id": "birch"
+  },
+  {
+    "table": "likes",
+    "id": "gold"
+  },
+  {
+    "table": "likes",
+    "id": "silver"
+  },
+  {
+    "table": "likes",
+    "id": "copper"
+  },
+  {
+    "table": "likes",
+    "id": "iron"
+  },
+  {
+    "table": "likes",
+    "id": "steel"
+  },
+  {
+    "table": "likes",
+    "id": "deepsilver"
+  },
+  {
+    "table": "likes",
+    "id": "granite"
+  },
+  {
+    "table": "likes",
+    "id": "marble"
+  },
+  {
+    "table": "likes",
+    "id": "obsidian"
+  },
+  {
+    "table": "likes",
+    "id": "great_axe"
+  },
+  {
+    "table": "likes",
+    "id": "axe"
+  },
+  {
+    "table": "likes",
+    "id": "warhammer"
+  },
+  {
+    "table": "likes",
+    "id": "maul"
+  },
+  {
+    "table": "likes",
+    "id": "short_sword"
+  },
+  {
+    "table": "likes",
+    "id": "pike"
+  },
+  {
+    "table": "likes",
+    "id": "crossbow"
+  },
+  {
+    "table": "likes",
+    "id": "crown"
+  },
+  {
+    "table": "likes",
+    "id": "mug"
+  },
+  {
+    "table": "likes",
+    "id": "figurine"
+  },
+  {
+    "table": "likes",
+    "id": "ring"
+  },
+  {
+    "table": "likes",
+    "id": "statue"
+  },
+  {
+    "table": "thoughts",
+    "id": "glad_of_relic"
+  },
+  {
+    "table": "thoughts",
+    "id": "glad_of_masterwork"
+  },
+  {
+    "table": "thoughts",
+    "id": "slept_near_liked"
+  },
+  {
+    "table": "thoughts",
+    "id": "ate_at_liked_table"
   }
 ]

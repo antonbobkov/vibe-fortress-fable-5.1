@@ -637,7 +637,8 @@ export function handleDailyInfection(
     ? ctx.readers.of<{ isMiasma(t: TileIndex): boolean }>('13')
     : null;
 
-  for (const id of Array.from(woundedSet)) {
+  // In ascending id order, as the save holds the set, so a loaded game draws its rolls in the same order.
+  for (const id of Array.from(woundedSet).sort((a, b) => a - b)) {
     if (!entities.alive(id)) continue;
     if (entities.get(id, C.Creature)?.cagedIn) continue;
     const b = entities.get(id, C.Body);

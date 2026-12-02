@@ -137,6 +137,8 @@ export interface Needs {
 
 export interface Personality {
   traits: [Idx<'TraitDef'>, Idx<'TraitDef'>, Idx<'TraitDef'>];
+  /** One or two rows of `likes`, drawn at arrival (`15` § Likes); absent: none. */
+  likes?: Idx<'LikeDef'>[];
 }
 
 export interface Schedule {
@@ -487,6 +489,11 @@ export interface Party {
    * `since`, with `hold` ticks held; the party's next loiter goes on with that clock. Absent: none.
    */
   loiterResume?: { since: Tick; hold: number };
+  /**
+   * 18 § Party AI, Loiter (T-861): the party's first loiter, its start and the ticks breaker work
+   * held it; a later loiter at a goal the party can reach goes on with it. Absent: no loiter yet.
+   */
+  firstLoiter?: { since: Tick; hold: number };
 }
 
 /**
@@ -549,6 +556,17 @@ export interface Hostile {
   loose?: Tick;
   /** 18 § Cavern monsters: a king's tomb's guardian's tomb, the tile it keeps to; absent for every other hostile. */
   home?: TileIndex;
+  /**
+   * 18 § Cavern monsters: a creature of the local map's spawn list (the roost's wyrm, the halls' stalker),
+   * which wakes when a dwarf comes within `MONSTER_WAKE_RADIUS`. Absent: no (a cavern's own sleepers, and
+   * an older save's, where a sleeping guardian counts as yes).
+   */
+  wakesNear?: boolean;
+  /**
+   * 18 § Cavern monsters: a cavern monster that woke before its cavern was breached, with no line; the
+   * breach announces it. Absent: no.
+   */
+  unheralded?: boolean;
   /**
    * 18 § Siege breakers, the ram (T-852): the face (a door's building) this member of a ram crew was
    * working or making for when the ram was dropped; it leaves it and does not strike it again. Absent:

@@ -111,6 +111,8 @@ A crowded tile makes everything on it take `crowdPercent` of its time. `movement
 - eating and drinking, by the crowd of the eater's tile when it starts (10 § Eating and drinking);
 - an attack's cooldown, by the crowd of the attacker's tile when it attacks (16 § Attack cooldown).
 
+Crowding never moves a creature off a tile: creatures that keep apart do so because their brain sends them to different tiles (18 § Party AI, Loiter, where a loitering party spreads `CROWD_FREE` to a tile).
+
 Speed: `Motion.speed` is recomputed by the owning brain when its inputs change: species base × attributes (10) × wound modifier (17) × carry modifier (10) × armor modifier (16).
 
 ### Spatial index

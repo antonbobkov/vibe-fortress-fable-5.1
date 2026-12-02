@@ -115,7 +115,7 @@ Malformed commands for an unknown huntable species, null work order or patch, an
 | `dw_stair_threat_return` | hall below an entrance stair, noncritical hunger, food upstairs, stationary hostile five tiles from the stair head | at most two level changes in 500 ticks; hunger made critical permits returning to eat; no dwarf death |
 | `dw_child` | immigrant child | only hauling jobs; adult on the 12th birthday |
 | `dw_title` | assign Thane; give the Thane a grand bedroom | everyone gets `thane_hall_grand` |
-| `year_one` | 48×48 flat-test, one spring, Balanced embark; opening orders below, then the whole first year | bootstrap bounds below; two guaranteed waves and caravans in their windows; no winter surface sowing, winter cave sowing, no peril-0 raid or dwarf death; population grows past seven |
+| `year_one` | 48×48 flat-test, one spring, Balanced embark; opening orders below, then the whole first year | bootstrap bounds below; two guaranteed waves and caravans in their windows; no winter surface sowing, winter cave sowing, no peril-0 raid; no dwarf dies of hunger or thirst; population grows past seven; over 16 shifted timelines, at most 0.5 dwarf deaths a timeline on average and at most 0.25 of any one cause |
 
 
 ### Year-one opening orders and checks
@@ -143,11 +143,13 @@ Step in batches of 100 ticks until day 20. As each workshop completes, order onc
 | All 25 room tiles dug | 8 |
 | First brew crafted; first crop planted | 20 |
 
-The bootstrap has no dwarf death, at most 200 `missing_input` blocks, and at least ten `Talked` events. Checkpoint bounds are calibrated on `year-one` and suffixes `-b`, `-c`, `-d`, `-e`: `ceil(latest day × 1.25)`, never later than day 20. They are functional bounds, separate from the balance targets.
+The bootstrap has at most 200 `missing_input` blocks and at least ten `Talked` events. Checkpoint days count from the opening orders. Checkpoint bounds are calibrated on `year-one` and suffixes `-b`, `-c`, `-d`, `-e`: `ceil(latest day × 1.25)`, never later than day 20. They are functional bounds, separate from the balance targets.
 
 After day 20, place a trade depot at the first valid surface origin among `(cx−9, cy+4)`, `(cx−9, cy+8)`, `(cx+8, cy+14)` and `(cx−9, cy+20)`, and request an anvil from the Mountainhome at priority 1. Dig a priority-4 4×4 cave plot starting at `(cx+7, cy+4, Z−1)`; when dug, zone its qualifying unzoned tiles and plant dimcap for every season. Step in batches of at most 600 ticks through `DAYS_PER_YEAR`.
 
-Check the Hillfolk and Wildwood caravan windows of 20, no winter caravan or year-one Mountainhome caravan, the scheduled Mountainhome spring window in year two, and 21's two guaranteed year-one waves with their size bounds. Surface sowing stops in winter while cave sowing continues; freezing occurs only in cold seasons; peril zero has no raid. No dwarf dies and population exceeds seven. Print the measured population, wealth, harvests, stocks and event days as balance observations.
+Check the Hillfolk and Wildwood caravan windows of 20, no winter caravan or year-one Mountainhome caravan, the scheduled Mountainhome spring window in year two, and 21's two guaranteed year-one waves with their size bounds. Surface sowing stops in winter while cave sowing continues; freezing occurs only in cold seasons; peril zero has no raid. No dwarf dies of hunger or thirst and population exceeds seven. Print the measured population, wealth, harvests, stocks, event days and dwarf deaths as balance observations.
+
+Every check above holds on each timeline. The dwarf deaths are judged over shifted timelines, not one: the same script started 0 to 750 ticks after the embark, 50 apart (16 timelines), before its opening orders. Pooled, the timelines average at most 0.5 dwarf deaths each, and at most 0.25 of any one cause (`infection`, `killed`, `bled_out` …). A badger's bites or a fox's decide whether a dwarf dies in a year with no hospital, and which dwarf they reach turns on the timeline, so one timeline's deaths move with any change to content or jobs and are no evidence; a rule that lets a cause kill again (as a wound left uncleaned did) shows in its share over the pool.
 
 An eater or drinker killed before arriving releases the reserved unit once. Unconsciousness, fleeing and food rotting during travel do the same; cancellation cannot release a reservation now belonging to another holder.
 

@@ -226,6 +226,8 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   const killers: Record<string, number> = {};
   const kills: Record<string, number> = {};
   const lastBlow = new Map<EntityId, EntityId>();
+  /** Where each creature stood at the last step (a dead one has no position), for the trace. */
+  const lastAt = new Map<EntityId, string>();
   let outcome = 'timeout';
   let gateTick: number | null = null;
   let ramDropped = false;
@@ -253,7 +255,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
         if (TRACE && (raiderSet.has(id) || soldierSet.has(id) || markSet.has(id) || civSet.has(id))) {
           const k0 = Number(e['killerId'] ?? 0) || (lastBlow.get(id) ?? 0);
           const pk = ent.get(k0, C.Position);
-          console.log(`t842 ${w.tick - start} died ${roleOf.get(id) ?? fortRole(id)} at ${String(e['x'] ?? '')} by ${roleOf.get(k0) ?? fortRole(k0)}${pk ? ` (${pk.x},${pk.y})` : ''} cause ${String(e['cause'])}`);
+          console.log(`t842 ${w.tick - start} died ${roleOf.get(id) ?? fortRole(id)} at ${lastAt.get(id) ?? '?'} by ${roleOf.get(k0) ?? fortRole(k0)}${pk ? ` (${pk.x},${pk.y})` : ''} cause ${String(e['cause'])}`);
         }
         const k = Number(e['killerId'] ?? 0) || (lastBlow.get(id) ?? 0);
         if (soldierSet.has(id) || markSet.has(id) || civSet.has(id)) {
@@ -277,7 +279,14 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
   let brokeAt: number | null = null;
   let broken = false;
   while (w.tick - start < MAX_TICKS) {
-    w.step(20);
+    if (TRACE) {
+      for (const id of [...soldiers, ...raiders]) {
+        const p = ent.get(id, C.Position);
+        if (p !== undefined) lastAt.set(id, `(${p.x},${p.y})`);
+      }
+    }
+    w.step(TRACE ? 1 : 20);
+    if (TRACE && (w.tick - start) % 20 !== 0) continue;
     if ((w.tick - start) % 200 === 0) {
       for (const id of dwarves) {
         if (!ent.alive(id)) continue;
@@ -288,7 +297,7 @@ export function armyTrial(threatName: string, armyName: string, seed: number, po
     if (TRACE && (w.tick - start) % 400 === 0) {
       const live = (ids: EntityId[]): number => ids.filter((id) => standing(w, id)).length;
       const ys = raiders.filter((id) => ent.alive(id)).map((id) => ent.get(id, C.Position)).filter((p) => p !== undefined).map((p) => p.y);
-      console.log(`t842 ${w.tick - start} state ${P?.state} morale ${P?.morale} raiders ${live(raiders)} (y ${Math.min(...ys)}..${Math.max(...ys)}) soldiers ${live(soldiers)} marks ${live(marks)} civ ${live(civilians)}`);
+      console.log(`t842 ${w.tick - start} state ${P?.state} morale ${P?.morale} raiders ${live(raiders)} (y ${Math.min(...ys)}..${Math.max(...ys)}) soldiers ${live(soldiers)} marks ${live(marks)} civ ${live(civilians)} at ${soldiers.filter((id) => ent.alive(id)).map((id) => lastAt.get(id)).join(' ')}`);
     }
     if (brokeAt === null && (P === undefined || P.state === 'retreat' || P.state === 'gone')) {
       brokeAt = w.tick - start;

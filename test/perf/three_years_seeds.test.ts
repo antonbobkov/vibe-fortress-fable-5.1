@@ -39,6 +39,7 @@ import {
 } from '../scenarios/three_years_fortress';
 import { scriptRecord } from '../scenarios/script-commands';
 import { CrowdWatch, type CrowdFigures } from '../scenarios/crowd-watch';
+import { StuckJobTrace } from './stuck-job-trace';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -127,7 +128,10 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   // T-513: a finding is kept, with its tick, and asserted once the seed's figures are written, so a
   // fortress that breaks one still counts in the sweep's verdict as what it was.
   const invariantFindings: Finding[] = [];
+  // T-855: a job found stuck is traced where it stands (journal only).
+  const stuck = new StuckJobTrace(w, seed);
   const keepFindings = (findings: Finding[]): void => {
+    stuck.findings(findings);
     for (const f of findings) if (!invariantFindings.some((g) => g.inv === f.inv && g.cls === f.cls)) invariantFindings.push(f);
   };
   const stopInvariants = peril === 2 || peril === 4 ? watchInvariants(w.game, keepFindings) : () => {};
@@ -257,6 +261,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
 
   unsub();
   stopInvariants();
+  stuck.stop();
   if (peril === 2 || peril === 4) keepFindings(checkInvariants(w.game));
   console.log(`[three_years_hash] ${JSON.stringify({ seed, peril, tick: w.tick, hash: w.hash() })}`);
 

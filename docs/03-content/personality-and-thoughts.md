@@ -23,6 +23,37 @@ Each dwarf has three traits, one from each of three randomly chosen pairs (never
 
 Sulk kinds by trait are in 15.
 
+## Likes
+
+What a dwarf may like: a material, or a kind of item ([15](../02-systems/15-happiness-and-morale.md) § Likes). Each dwarf likes one or two of these, drawn when it arrives; `freq` is the relative weight of the draw. A material row is liked in an item of any type made of it; an item row in an item of that type, of any material. The look panel names them by the material's name or the item type's plural ("Likes oak and great axes"). A dwarf is glad of a liked masterwork or relic coming into the fortress, of liked furniture in its own bedroom and of a liked table it eats at (`glad_of_relic`, `glad_of_masterwork`, `slept_near_liked` and `ate_at_liked_table`, below).
+
+| id | kind | freq |
+|---|---|---|
+| `oak` | material | 1 |
+| `yew` | material | 1 |
+| `birch` | material | 1 |
+| `gold` | material | 1 |
+| `silver` | material | 1 |
+| `copper` | material | 1 |
+| `iron` | material | 1 |
+| `steel` | material | 1 |
+| `deepsilver` | material | 1 |
+| `granite` | material | 1 |
+| `marble` | material | 1 |
+| `obsidian` | material | 1 |
+| `great_axe` | item | 1 |
+| `axe` | item | 1 |
+| `warhammer` | item | 1 |
+| `maul` | item | 1 |
+| `short_sword` | item | 1 |
+| `pike` | item | 1 |
+| `crossbow` | item | 1 |
+| `crown` | item | 1 |
+| `mug` | item | 1 |
+| `figurine` | item | 1 |
+| `ring` | item | 1 |
+| `statue` | item | 1 |
+
 ## Thoughts
 
 Columns: `value` signed; `hours` duration; `decay` `linear` or `halflife` or `standing` (persists while the condition holds; value may scale with the condition); `cap` instances; `group` for personality scaling (`social`, `fear`, `room`, `need`, `loss`, `pride`, `craft`, `weather`, `comfort`, `none`); `trigger` the event with a predicate; `announce` whether the log mentions it. `text` is the diary line.
@@ -201,10 +232,14 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `saw_the_star` | "Stood where the star fell." | +3 | 168 | linear | 1 | pride | `CraterEntered` the dwarf |
 | `lit_the_fuse` | "Lit the fuse and walked away. Did not look back." | +3 | 48 | linear | 1 | pride | `Blasted` of a packed charge or a burst rune, its miner |
 | `stood_in_the_ribs` | "Stood inside the ribs of something enormous." | +2 | 72 | linear | 1 | pride | `RibsEntered` the dwarf |
+| `glad_of_relic` | "The old king's {relic} is ours now. Just what I like." | +6 | 168 | linear | 1 | pride | a named relic of a liked kind or material first stored in the fortress (every dwarf who likes it); `{relic}` is its name |
+| `glad_of_masterwork` | "A masterwork {item} is ours. Just what I like." | +3 | 72 | linear | 2 | craft | a masterwork of a liked kind or material made in the fortress or first stored in it (every dwarf who likes it); `{item}` is its material and type |
+| `slept_near_liked` | "Slept near my {item}. Just what I like." | +2 | 24 | linear | 1 | room | slept in its own bed in its own bedroom, which holds a piece of furniture of a liked kind or material, or an item a piece holds; `{item}` is its material and type |
+| `ate_at_liked_table` | "Ate at the {item}. Just what I like." | +1 | 24 | linear | 1 | room | ate at a seat beside a table of a liked kind or material; `{item}` is its material and type |
 
 ## Announcement flags
 
-`announce: true` for `made_masterwork`, `legendary`, `hearth_lit`, `raid_repelled`, `argued`, and every sulk. Everything else is visible only in the dwarf's thought list and the mood panel. `stood_in_the_ribs` is not flagged: its event, `RibsEntered`, is a note of its own ("{dwarf} stood inside the ribs of something enormous."), and the flag would say it twice.
+`announce: true` for `made_masterwork`, `legendary`, `hearth_lit`, `raid_repelled`, `argued`, `glad_of_relic` (its line names the relic: '3 dwarves: "The old king's Grimsong is ours now. Just what I like."'), and every sulk. Everything else is visible only in the dwarf's thought list and the mood panel. `stood_in_the_ribs` is not flagged: its event, `RibsEntered`, is a note of its own ("{dwarf} stood inside the ribs of something enormous."), and the flag would say it twice.
 
 ## Consistency check with the mood formula
 

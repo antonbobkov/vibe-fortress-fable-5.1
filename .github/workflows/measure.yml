@@ -5,6 +5,7 @@ name: Measure
 #   gh workflow run measure.yml --ref <branch> -f suite=sweep -f rejudge=<run id>   (no seed jobs: the verdict job alone, over that sweep's results)
 #   gh workflow run measure.yml --ref <branch> -f suite=scenario -f scenario=defence_year
 #   gh workflow run measure.yml --ref <branch> -f suite=instrument      (eight shifts in parallel, then the verdict)
+#   gh workflow run measure.yml --ref <branch> -f suite=year_one        (T-820: year_one at sixteen shifts, four to a job, then the verdict)
 #   gh workflow run measure.yml --ref <branch> -f suite=defence_seeds   (eight seeds at cadences 20 to 55 in parallel, then the verdict)
 #   gh workflow run measure.yml --ref <branch> -f suite=spirits         (T-554's probe: three-year seeds with and without a still making spirits)
 #   gh workflow run measure.yml --ref <branch> -f suite=sleep_audit     (the sleep audit: three seeds' first 112 days, plain and with dressed beds)
@@ -22,7 +23,7 @@ on:
         description: What to measure
         type: choice
         default: sweep
-        options: [sweep, instrument, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, perf]
+        options: [sweep, instrument, year_one, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, perf]
       scenario:
         description: For suite=scenario, the scenario id (its file name without .scenario.ts)
         type: string
@@ -32,7 +33,7 @@ on:
         type: string
         default: '20,25,30,35,40,45,50,55'
       shifts:
-        description: "For suite=instrument or sweep, the timeline shifts to play, in ticks before the opening, one job each (empty = the suite's own, 0 to 7 and 0,50,100,150)"
+        description: "For suite=instrument, sweep or year_one, the timeline shifts to play, in ticks before the opening, one job each (year_one: all in one job; empty = the suite's own, 0 to 7, 0,50,100,150 and 0 to 750 by 50)"
         type: string
         default: ''
       base:
@@ -306,6 +307,73 @@ jobs:
             samples/verdict.*
           retention-days: 30
 
+  year-one:
+    if: inputs.suite == 'year_one'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # T-820: sixteen timelines, four to a job (YEAR_ONE_SHIFTS in test/perf/year_one_constants.ts).
+        shifts: ${{ fromJSON(inputs.shifts != '' && format('["{0}"]', inputs.shifts) || '["0,50,100,150","200,250,300,350","400,450,500,550","600,650,700,750"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: year_one, shifts ${{ matrix.shifts }}
+        env:
+          YEAR_ONE_SHIFTS: ${{ matrix.shifts }}
+          YEAR_ONE_OUT: out
+        run: mkdir -p out && npx vitest run -c vitest.perf.config.ts test/perf/year_one_shifts.test.ts 2>&1 | tee out/year-one-${{ strategy.job-index }}.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: year-one-shifts-${{ strategy.job-index }}
+          path: out/
+          retention-days: 14
+
+  year-one-verdict:
+    if: always() && inputs.suite == 'year_one'
+    needs: year-one
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: year-one-shifts-*
+          path: samples
+          merge-multiple: true
+      - name: The verdict over the pooled timelines
+        env:
+          YEAR_ONE_SAMPLES: samples
+        run: npx vitest run -c vitest.perf.config.ts test/perf/year_one_verdict.test.ts 2>&1 | tee samples/verdict.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: The verdict was written (no sample is a failure, not a skip)
+        if: always()
+        run: test -f samples/verdict.md && cat samples/verdict.md >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: year-one
+          path: |
+            samples/*.json
+            samples/verdict.*
+          retention-days: 30
+
   spirits:
     if: inputs.suite == 'spirits'
     runs-on: ubuntu-latest
@@ -404,7 +472,7 @@ jobs:
           retention-days: 14
 
   single:
-    if: inputs.suite != 'sweep' && inputs.suite != 'defence_seeds' && inputs.suite != 'instrument' && inputs.suite != 'spirits' && inputs.suite != 'job_waits' && inputs.suite != 'making_do' && inputs.suite != 'making_do_player'
+    if: inputs.suite != 'sweep' && inputs.suite != 'defence_seeds' && inputs.suite != 'instrument' && inputs.suite != 'year_one' && inputs.suite != 'spirits' && inputs.suite != 'job_waits' && inputs.suite != 'making_do' && inputs.suite != 'making_do_player'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
