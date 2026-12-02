@@ -2170,5 +2170,13 @@
   {
     "table": "thoughts",
     "id": "glad_of_masterwork"
+  },
+  {
+    "table": "thoughts",
+    "id": "slept_near_liked"
+  },
+  {
+    "table": "thoughts",
+    "id": "ate_at_liked_table"
   }
 ]

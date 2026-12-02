@@ -25,7 +25,7 @@ Sulk kinds by trait are in 15.
 
 ## Likes
 
-What a dwarf may like: a material, or a kind of item ([15](../02-systems/15-happiness-and-morale.md) § Likes). Each dwarf likes one or two of these, drawn when it arrives; `freq` is the relative weight of the draw. A material row is liked in an item of any type made of it; an item row in an item of that type, of any material. The look panel names them by the material's name or the item type's plural ("Likes oak and great axes").
+What a dwarf may like: a material, or a kind of item ([15](../02-systems/15-happiness-and-morale.md) § Likes). Each dwarf likes one or two of these, drawn when it arrives; `freq` is the relative weight of the draw. A material row is liked in an item of any type made of it; an item row in an item of that type, of any material. The look panel names them by the material's name or the item type's plural ("Likes oak and great axes"). A dwarf is glad of a liked masterwork or relic coming into the fortress, of liked furniture in its own bedroom and of a liked table it eats at (`glad_of_relic`, `glad_of_masterwork`, `slept_near_liked` and `ate_at_liked_table`, below).
 
 | id | kind | freq |
 |---|---|---|
@@ -234,6 +234,8 @@ The dwarf, friend and child loss rows match `CreatureDied` of a dwarf only. Frie
 | `stood_in_the_ribs` | "Stood inside the ribs of something enormous." | +2 | 72 | linear | 1 | pride | `RibsEntered` the dwarf |
 | `glad_of_relic` | "The old king's {relic} is ours now. Just what I like." | +6 | 168 | linear | 1 | pride | a named relic of a liked kind or material first stored in the fortress (every dwarf who likes it); `{relic}` is its name |
 | `glad_of_masterwork` | "A masterwork {item} is ours. Just what I like." | +3 | 72 | linear | 2 | craft | a masterwork of a liked kind or material made in the fortress or first stored in it (every dwarf who likes it); `{item}` is its material and type |
+| `slept_near_liked` | "Slept near my {item}. Just what I like." | +2 | 24 | linear | 1 | room | slept in its own bed in its own bedroom, which holds a piece of furniture of a liked kind or material, or an item a piece holds; `{item}` is its material and type |
+| `ate_at_liked_table` | "Ate at the {item}. Just what I like." | +1 | 24 | linear | 1 | room | ate at a seat beside a table of a liked kind or material; `{item}` is its material and type |
 
 ## Announcement flags
 

@@ -551,3 +551,5 @@ Every new row of every table goes at the end of this table, including generated 
 | likes | statue |
 | thoughts | glad_of_relic |
 | thoughts | glad_of_masterwork |
+| thoughts | slept_near_liked |
+| thoughts | ate_at_liked_table |
