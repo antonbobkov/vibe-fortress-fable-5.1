@@ -1031,15 +1031,16 @@ export class Hauling {
    * 13 § Stockpiles: the terrain or a building changed on these tiles. A stockpile tile among them may have lost its
    * slot or got it back (`groundChanges`), and a haul or dump whose work tile is one of them that no dwarf can stand
    * on any more (a sapling grown into a tree, a wall or a chest built there) is cancelled with `target_invalid`: its
-   * slot is released and the item finds another home. A haul into a container a dwarf fills from beside it is not.
+   * slot is released and the item finds another home. That holds wherever the work tile lies (T-864): a haul into a
+   * container that has since been moved off the stockpile, or one set aside to a tile in no zone, waits at a tile that
+   * is no stockpile tile. A haul into a container a dwarf fills from beside it is not affected.
    */
   groundChanged(tiles: readonly TileIndex[]): void {
     const store = this.host.store;
     const lost = new Set<TileIndex>();
     for (const t of tiles) {
-      const onStockpile = store.stockpileAt(t) !== 0;
-      if (onStockpile) store.groundChanges += 1;
-      if ((onStockpile || this.host.zoneTypeAt(t) === 'dump') && !store.host.standable(t)) lost.add(t);
+      if (store.stockpileAt(t) !== 0) store.groundChanges += 1;
+      if (!store.host.standable(t)) lost.add(t);
     }
     if (lost.size === 0) return;
     const view = this.host.jobsView();
