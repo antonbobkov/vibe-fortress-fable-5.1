@@ -26,3 +26,12 @@
 
 - `test/unit/threats/t866-hostile-skills-combat-only.test.ts`: the combat set is exactly the fifteen skills; a warrior, a captain, a hexer and a rockgnaw made by `spawnHostileMember` at tier 2 have each combat skill at 6 (8 for the captain) and every other at 0. Four of its five tests fail with the old loop.
 - `test/unit/threats/schedule.test.ts` read skill index 1 (alchemy); it now reads `sword` and checks `brewing` is 0. `test/unit/ui/t863-kit-skills-in-look.test.ts` checked a rockgnaw's Brewing 6; it now checks its Sword 6.
+
+## Measurements
+
+- Paired sweep: e86b90aa (run 46837139792) against its merge-base 23960cb2 (run 46836329375, branch `t866-base`). **0 of 80 timelines moved**; deaths 0, living 0 (0 noises). Pass. As expected, since nothing reads a hostile's craft skill and the change draws nothing. In both runs `sweep (p2-5, 0)` failed T-176's invariant (`job.unreachable-anchor-beside (haul_to_stockpile)` from t206400), the same failure on the base: it is T-864's, not this change's.
+- Defence seeds (run 46837144333): 7.00 of 8, pass.
+- CI (`ci.yml`, run 46837153613): pass.
+- Instrument (run 46837148491): pass; no bound exceeded, none worsened together.
+
+New rows: none.
