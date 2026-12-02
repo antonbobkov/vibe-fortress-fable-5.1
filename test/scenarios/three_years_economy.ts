@@ -1150,12 +1150,14 @@ const IRON_KEPT_FOR_STEEL = 2;
  * The smelter takes its first runnable order and the alloy order stands first, but a steel job's
  * iron bar is reserved only when its worker claims it (11 § Assignment), and the smelter's one
  * worker is often at its needs: the forge's standing iron orders, whose jobs wait for any free bar,
- * took each bar the smelter made before the steel job was claimed (one steel bar in year 3 of
- * `three-years-p0-3`). So while the alloy order is owed steel and the smelter has flux and fuel for
- * it, the forge's standing orders of iron (but the picks, for the miners) are taken off whenever
- * fewer than IRON_KEPT_FOR_STEEL iron bars are free, and put back as they were once twice that many
- * are free, or once the steel can not be made (no flux or no fuel) or is no longer owed. The forge's
- * once orders (the first crafts, the gate's doors) are left alone.
+ * took the two bars of each iron smelt before the steel job was claimed (in year 3 of
+ * `three-years-p0-3`, 10 of 14 steel jobs, 16 of the 21 forge claims a pick's two bars). So while
+ * the alloy order is owed steel and the smelter has flux and fuel for it, the forge's standing orders
+ * of iron are taken off whenever fewer than IRON_KEPT_FOR_STEEL iron bars are free (the pick order
+ * only while a pick is free, so a new miner still gets one), and put back as they were once twice
+ * that many are free, or once the steel can not be made (no flux or no fuel) or is no longer owed;
+ * a held pick order is put back as soon as no pick is free. The forge's once orders (the first
+ * crafts, the gate's doors) are left alone.
  */
 function keepIronForSteel(w: TestWorld, state: FortressState, smelter: number): void {
   if (state.strongSquad === true) return;
@@ -1167,21 +1169,32 @@ function keepIronForSteel(w: TestWorld, state: FortressState, smelter: number): 
   const recipes = reg.table<{ id: string }>('recipes');
   const iron = reg.table('materials').index('iron');
   const alloy = recipes.index('alloy_steel');
+  const pick = recipes.index('forge_pick');
+  const items = w.readers.of<ItemsReader>('13');
   const owed = (ent.get(smelter, C.Workshop)?.orders ?? []).some((o) => o.recipe === alloy && o.remaining > 0);
-  const free = w.readers.of<ItemsReader>('13').countAvailable({ type: reg.table('items').index('bar'), materialId: iron });
+  const free = items.countAvailable({ type: reg.table('items').index('bar'), materialId: iron });
+  const pickFree = items.available('pick') > 0;
   const steelPossible = owed && freeFlux(w) > 0 && fuelToHand(w, smelter) > 0;
   const held = state.economy.ironHeld ??= [];
+  const putBack = (o: { recipeId: string; threshold: number; priority: number }): void => {
+    command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: o.recipeId, mode: 'maintain', threshold: o.threshold, priority: o.priority, materialFilter: 'iron' } });
+  };
   if (steelPossible && free < IRON_KEPT_FOR_STEEL) {
     const pausable = (): number => (ent.get(forge, C.Workshop)?.orders ?? [])
-      .findIndex((o) => o.mode === 'maintain' && o.materialFilter === iron && o.recipe !== recipes.index('forge_pick'));
+      .findIndex((o) => o.mode === 'maintain' && o.materialFilter === iron && (o.recipe !== pick || pickFree));
     for (let at = pausable(); at >= 0; at = pausable()) {
       const o = ent.get(forge, C.Workshop)!.orders[at]!;
       held.push({ recipeId: recipes.byIndex(o.recipe)?.id ?? '', threshold: o.threshold, priority: o.priority });
       command(w, { type: 'RemoveWorkOrder', workshopId: forge, index: at });
     }
-  } else if (held.length > 0 && (!steelPossible || free >= 2 * IRON_KEPT_FOR_STEEL)) {
-    for (const o of held) command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: o.recipeId, mode: 'maintain', threshold: o.threshold, priority: o.priority, materialFilter: 'iron' } });
+  }
+  if (held.length === 0) return;
+  if (!steelPossible || free >= 2 * IRON_KEPT_FOR_STEEL) {
+    for (const o of held) putBack(o);
     state.economy.ironHeld = [];
+  } else if (!pickFree && held.some((o) => o.recipeId === 'forge_pick')) {
+    for (const o of held.filter((o) => o.recipeId === 'forge_pick')) putBack(o);
+    state.economy.ironHeld = held.filter((o) => o.recipeId !== 'forge_pick');
   }
 }
 
