@@ -1,15 +1,20 @@
 /**
  * T-869: an item leaves its wearer's `Equipment` whenever it is dropped, put away or taken by another
  * creature (16 § Equipment, 13 § Placement and pickup). Before, only the paths that knew they held
- * worn gear cleared the slot; on `three-years-p4-1` a soldier's shield and another's sword lay on the
- * floor still equipped, and a second soldier fought with the sword.
+ * worn gear cleared the slot. On `three-years-p4-1` (day 305) a soldier crushed to death lost both arms;
+ * the squads' look in the same tick dropped his sword and shield and two others took them up, then the
+ * corpse, made from the death event's list, dropped both again from their new wearers, whose slots
+ * still named them.
  */
 
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { roundTrip } from '@app/game-save';
 import { C } from '@core/components';
-import type { EntityId } from '@core/types';
+import type { GameEvent } from '@core/events';
+import type { TickContext } from '@core/system';
+import { BODY_SLOTS, type EntityId } from '@core/types';
+import { killCreature } from '@systems/health/tick';
 import type { CombatReader } from '@systems/combat/reader';
 import type { ItemsReader } from '@systems/items';
 import { checkInvariants } from '../../scenarios/invariants';
@@ -31,6 +36,22 @@ function armedSoldier(seed: string): { w: TestWorld; soldier: EntityId; sword: E
   const eq = w.game.world.entities.get(soldier, C.Equipment);
   expect([eq?.weapon, eq?.shield, eq?.armor.head]).toEqual([sword, shield, helm]);
   return { w, soldier, sword, shield, helm };
+}
+
+function context(w: TestWorld): TickContext {
+  const world = w.game.world;
+  return {
+    world,
+    registry: world.registry,
+    rng: world.rngFor('16'),
+    readers: world.readers,
+    register: world.registrations,
+    tick: world.calendar.tick,
+    emit: (event: GameEvent) => world.emit(event),
+    terrain: world.services.terrain,
+    jobs: world.services.jobs,
+    spawn: world.services.spawn,
+  };
 }
 
 function equipFindings(w: TestWorld): string[] {
@@ -94,6 +115,36 @@ describe('T-869 an item leaves its wearer\'s equipment', () => {
     const after = loaded.world.entities.get(soldier, C.Equipment);
     expect([after?.weapon, after?.shield, after?.armor.head]).toEqual([0, 0, 0]);
     expect(checkInvariants(loaded).filter((f) => f.inv.startsWith('equip.'))).toEqual([]);
+  });
+
+  it('stays with the soldier that took it up from the lost arms of a dying soldier, when the corpse is made', () => {
+    const { w, soldier, sword, shield } = armedSoldier('t869-corpse');
+    const entities = w.game.world.entities;
+    const items = w.readers.of<ItemsReader>('13');
+    const recruit = w.spawnDwarf({ at: w.index(31, 30, Z) });
+    w.setLabor(recruit, 'hauling', false);
+    const squadId = w.readers.of<CombatReader>('16').squads()[0]!.id;
+    w.game.world.applyCommand({ type: 'SetSquadMembers', squadId, members: [soldier, recruit] });
+    w.step(2);
+    expect(entities.get(recruit, C.Equipment)?.weapon ?? 0).toBe(0);
+    // The soldier is crushed: both arms gone and dead in one blow. An item made in the same tick
+    // (rubble) has the squads look at their kit before the corpse is made from the death's list.
+    const body = entities.get(soldier, C.Body)!;
+    for (const arm of ['left_arm', 'right_arm'] as const) {
+      const part = body.parts[BODY_SLOTS.indexOf(arm)]!;
+      part.hp = 0;
+      part.destroyed = true;
+    }
+    w.spawnItem('stone_block', 'granite', w.index(25, 25, Z));
+    killCreature(context(w), soldier, 'killed');
+    w.step(2);
+    expect(w.events('CreatureDied').some((e) => e['id'] === soldier)).toBe(true);
+    // The recruit took up the sword and the shield and keeps them; the corpse did not take them back.
+    expect(entities.get(recruit, C.Equipment)?.weapon).toBe(sword);
+    expect(entities.get(recruit, C.Equipment)?.shield).toBe(shield);
+    expect(items.get(sword)?.carriedBy).toBe(recruit);
+    expect(items.get(shield)?.carriedBy).toBe(recruit);
+    expect(equipFindings(w)).toEqual([]);
   });
 
   it('is kept when its own wearer takes it up again', () => {

@@ -398,7 +398,14 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
           [equip.weapon, equip.shield, equip.quiver, ...Object.values(equip.armor), ...Object.values(equip.clothing)]
             .filter((itemId) => itemId !== 0 && core.isItem(itemId));
         wornItems.push(...core.carriedItems(id));
-        wornItems.push(...this.spawnRemains(ctx, species, tile));
+        // § Corpses: the event's list was taken at the death; what has left the creature since (its
+        // kit fell from arms it lost and another soldier took it up, 16 § Equipment) is no longer its.
+        const stillIts = wornItems.filter((itemId) => {
+          const it = core.get(itemId);
+          return it === undefined || ((it.carriedBy === 0 || it.carriedBy === id) && it.containerId === 0);
+        });
+        wornItems.length = 0;
+        wornItems.push(...stillIts, ...this.spawnRemains(ctx, species, tile));
         const death = { id, tile, species, name: typeof event['name'] === 'string' ? event['name'] : core.host.entities.get(id, C.Creature)?.name ?? null,
           wornItems: Array.from(new Set(wornItems)).sort((a, b) => a - b),
           ...(typeof faction === 'string' && faction !== 'fortress' ? { foreign: true } : {}) };
