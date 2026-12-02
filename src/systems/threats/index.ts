@@ -83,6 +83,8 @@ import {
   dailyCavernRespawn,
   handleRestlessDeadHour,
   handleWebEntangle,
+  heraldReached,
+  reachOf,
   spawnInitialCavernMonsters,
   spawnTraitCreatures,
   type TraitCreature,
@@ -535,9 +537,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       this.wasDaylight = isDaylight;
     } else if (event.type === 'CavernBreached') {
       const tier = event['cavern'] as number;
-      wakeCavernMonsters(ctx.world, tier, this.monsterInfo);
+      wakeCavernMonsters(ctx.world, tier, this.monsterInfo, reachOf(ctx));
     } else if (event.type === 'Blasted') {
-      wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo, breachedOf(ctx));
+      wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo, breachedOf(ctx), reachOf(ctx));
     } else if (event.type === 'VaultOpened') {
       // 18 § Renown: a treasure vault's riches are talked of: renown rises by `RENOWN_TREASURE_VAULT`, for good.
       if (event['kind'] === 'treasure') {
@@ -658,6 +660,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
         if (P?.state === 'loiter' && P.walkUnreachable === true) P.walkUnreachable = false;
       }
     } else if (event.type === 'TilesChanged') {
+      // 18 § Cavern monsters: a dug tile that joins a sealed pocket to the halls heralds its monsters.
+      heraldReached(ctx, this.monsterInfo);
       for (const pId of ctx.world.entities.with(C.Party)) {
         const P = ctx.world.entities.get(pId, C.Party);
         // A party whose own walk failed is not sent back by any terrain change (18 § Loiter): the
