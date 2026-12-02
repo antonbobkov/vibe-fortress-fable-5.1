@@ -17,14 +17,13 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-826 | [Siege breakers P5: the Gloam powder crew](work/T-826-siege-breakers-powder-crew.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825, T-829 | open |
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |
 | T-840 | [A fire hit sets off the powder its target carries](work/T-840-fire-hit-sets-off-carried-powder.md) | [T-830](archive/tasks/T-830-powder-hazards-second-uses.md) | — | open |
-| T-844 | [The three-year script's gate swap stalls on an unclaimed deconstruct job](work/T-844-stalled-gate-swap.md) | [T-823](archive/tasks/T-823-siege-breakers-picklock.md) | — | open |
 | T-845 | [A squad behind a gate meets the breach one at a time](work/T-845-breach-one-at-a-time.md) | [T-842](archive/tasks/T-842-army-against-the-raid-it-draws.md) | — | open |
-| T-846 | [The three-year script's "gate doors built" witness fails when breakers take the gate late in Year 3](work/T-846-gate-doors-witness.md) | [T-833](archive/tasks/T-833-burst-rune-blasting-oil.md) | — | open |
 | T-849 | [A cavern's sleepers wake unannounced when a dwarf comes within 12, through rock](work/T-849-proximity-wake.md) | [T-847](archive/tasks/T-847-sunken-halls-stalker.md) | — | open |
 | T-857 | [The path cache hands one mover's route to another](work/T-857-path-cache-ignores-the-mover.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 | T-858 | [A walker steps diagonally past a raised drawbridge or a closed floodgate](work/T-858-diagonal-past-other-blocking-buildings.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 | T-861 | [A siege loiters at the gate for over ten days on master after T-850](work/T-861-siege-loiters-over-ten-days.md) | [T-850](archive/tasks/T-850-crowd-at-the-gate.md) | — | open |
 | T-862 | [A dwarf glad of its liked material in its own room](work/T-862-liked-furniture.md) | [T-848](archive/tasks/T-848-dwarf-likes.md) | — | open |
 | T-863 | [Look lists a rockgnaw as competent at brewing](work/T-863-beast-skills-in-look.md) | [T-825](archive/tasks/T-825-siege-breakers-rockgnaw.md) | — | open |
+| T-864 | [A haul to a stockpile stands blocked unreachable for 2,200 ticks on p2-5](work/T-864-haul-unreachable-anchor.md) | [T-844](archive/tasks/T-844-stalled-gate-swap.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
