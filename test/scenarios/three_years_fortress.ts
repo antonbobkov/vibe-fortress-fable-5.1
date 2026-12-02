@@ -2098,6 +2098,23 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
   }
 }
 
+/**
+ * T-826: a Gloam powder crew's charge, its fuse lit and not yet gone off, whose blast or knock-down
+ * reaches `tile` (Chebyshev, with a tile to spare, on the charge's levels).
+ */
+function fuseNear(w: TestWorld, tile: number): boolean {
+  const ent = w.game.world.entities;
+  const x = w.map.xOf(tile), y = w.map.yOf(tile), z = w.map.zOf(tile);
+  for (const pId of ent.with(C.Party)) {
+    const plan = ent.get(pId, C.Party)?.breach?.['powder'];
+    if (plan?.litAt === undefined || plan.outcome !== undefined || plan.tile < 0) continue;
+    const reach = ((plan.kegs ?? 1) >= 2 ? 2 : 1) + 3;
+    const dz = z - w.map.zOf(plan.tile);
+    if (dz >= -2 && dz <= 4 && Math.max(Math.abs(x - w.map.xOf(plan.tile)), Math.abs(y - w.map.yOf(plan.tile))) <= reach) return true;
+  }
+  return false;
+}
+
 /** T-835: the days before sappers can first come that the script lines the soil at the gate's foot. */
 const SAPPER_LEAD_DAYS = 28;
 
@@ -2186,8 +2203,12 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
   // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
   // is down); the witness reads it.
-  for (const [id, placed] of [[state.gateDoorId, state.gateDoorPlaced], [state.gateDoorId2, state.gateDoorPlaced2]] as const) {
-    if (placed && id !== 0 && buildings.get(id) === undefined && w.events('DoorBroken').some((e) => e['id'] === id)) state.gateDoorBrokenTick = w.tick;
+  // T-826: and one a Gloam charge blew away (a hostile blast whose tiles held the gate door's).
+  for (const [id, placed, row] of [[state.gateDoorId, state.gateDoorPlaced, state.cy + 7], [state.gateDoorId2, state.gateDoorPlaced2, state.cy + 5]] as const) {
+    if (!placed || id === 0 || buildings.get(id) !== undefined) continue;
+    const doorTile = w.index(state.cx + 6, row, state.z);
+    if (w.events('DoorBroken').some((e) => e['id'] === id) ||
+      w.events('Blasted').some((e) => e['cause'] === 'hostile' && Array.isArray(e['tiles']) && (e['tiles'] as number[]).includes(doorTile))) state.gateDoorBrokenTick = w.tick;
   }
   if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) state.gateDoorPlaced = false;
   if (state.gateDoorPlaced2 && state.gateDoorId2 !== 0 && buildings.get(state.gateDoorId2) === undefined) state.gateDoorPlaced2 = false;
@@ -2584,7 +2605,10 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     // marksdwarves wait below as the civilians do. Manned against those, on the peril-2 sweep maps with a
     // gallery, an ambush met at the gate killed 3.3 dwarves where it had killed 2.5 on the same maps
     // before the gallery, three of them marksdwarves at the post.
-    const gallery = raid && !ambushOnly && !fights ? galleryPost(state) : 0;
+    // T-826: a Gloam charge's fuse lit near the gallery: the marksdwarves leave it (its hatch opens) and
+    // wait below until the blast, as a player who reads "The fuse is lit at the north door!" would.
+    const galleryAt = raid && !ambushOnly && !fights ? galleryPost(state) : 0;
+    const gallery = galleryAt !== 0 && fuseNear(w, galleryAt) ? 0 : galleryAt;
     state.galleryManned = gallery !== 0;
     const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {
@@ -3890,7 +3914,7 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   // T-426: a wall that burnt within GATE_WALL_REBUILD_TICKS of the end may still be going up.
   const rebuilding = state.gateWallLostTick !== 0 && w.tick - state.gateWallLostTick < GATE_WALL_REBUILD_TICKS;
   if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
-  // T-846: a gate door that breakers broke, down for under GATE_WALL_REBUILD_TICKS since it broke or
+  // T-846: a gate door that breakers broke (T-826: or a Gloam charge blew), down for under GATE_WALL_REBUILD_TICKS since it broke or
   // since the last alert (a siege late in Year 3, and the fortress has not yet had the calm days to
   // hang it again), may still be going up. A door taken down by the script itself is not excused.
   const brokenTick = state.gateDoorBrokenTick ?? 0;

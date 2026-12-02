@@ -113,6 +113,9 @@ export function hostileStateWords(readers: ReaderSet, strings: Strings, id: Enti
     if (plan !== undefined && atWork(readers, id, plan) && strings.has(key)) return strings.get(key);
     // T-825: a driver while its rockgnaw gnaws.
     if (h.role === 'driver' && party?.breach?.['rockgnaw']?.working === true) return strings.get('ui.units.work.driver');
+    // T-826: the powder crew's packer at its charge.
+    const powder = party?.breach?.['powder'];
+    if (powder?.working === true && powder.packerId === id) return strings.get('ui.units.work.powder');
     if (h.breakingDoorId !== 0) return strings.get('ui.units.work.door');
   }
   const state = party !== undefined && PARTY_STATES.includes(h.behaviorState) ? party.state : h.behaviorState;

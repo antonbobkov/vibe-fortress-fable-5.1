@@ -553,3 +553,4 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | glad_of_masterwork |
 | thoughts | slept_near_liked |
 | thoughts | ate_at_liked_table |
+| creatures | gloam_blaster |

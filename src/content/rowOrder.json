@@ -2178,5 +2178,9 @@
   {
     "table": "thoughts",
     "id": "ate_at_liked_table"
+  },
+  {
+    "table": "creatures",
+    "id": "gloam_blaster"
   }
 ]

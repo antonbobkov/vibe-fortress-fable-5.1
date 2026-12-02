@@ -133,6 +133,7 @@ The fauna cavern cell accepts an optional `initial N` after its weight and cap. 
 | `gloam_picklock` | gloam picklock | humanoid | 45 | 0.18 | walker | dagger (carried) | 0 | 70 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `gloam_sapper` | gloam sapper | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `gloam_driver` | gloam driver | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
+| `gloam_blaster` | gloam blaster | humanoid | 50 | 0.165 | walker | dagger (carried) | 0 | 60 | O | dagger, cap, leather jerkin | `G` | `hostile` |
 | `trollkin` | trollkin | humanoid | 150 | 0.135 | large | slam blunt 28 size 8 | 3 | 25 | D | club | `T` | `hostile` |
 | `hillfolk_bandit` | hillfolk bandit | humanoid | 70 | 0.165 | walker | punch blunt 7 size 3 | 0 | 60 | O | club or dagger, cap, jerkin | `B` | `hostile` |
 | `restless_dead` | restless dead | humanoid | 60 | 0.09 | walker | claw edge 8 size 4 | 1 | — | N; collapses at dawn; not butcherable | rusted weapon 30% | `Z` | `undead_gray` |
@@ -146,6 +147,8 @@ The picklock (`gloam_picklock`, role `picklock`, T-823; 18 § Siege breakers) is
 The sapper (`gloam_sapper`, role `sapper`, T-824; 18 § Siege breakers) is a weak fighter (flee 60: its nerve is 40 to 59). Two come with a party; the first that stands digs a tunnel through soil toward the hearth, about two hours a tile, and the other takes it over if it falls. It never digs rock, anything built, deepsilver or wardstone.
 
 The driver (`gloam_driver`, role `driver`, T-825; 18 § Siege breakers) walks behind the rockgnaw in its tunnel and goads it on. It is a weak fighter (flee 60), and when it falls, is caged or runs, the rockgnaw slips its chain.
+
+The blaster (`gloam_blaster`, role `blaster`, T-826; 18 § Siege breakers) packs and wires the powder crew's charge against a door, a built wall or thin rock, for a day, while its porter (an ordinary `gloam_warrior` of role `porter`) stands by with the keg. It is a weak fighter (flee 60), and a blow that hits it at work may set the charge off early.
 
 ## Beasts of the Gloam (owned by 18)
 

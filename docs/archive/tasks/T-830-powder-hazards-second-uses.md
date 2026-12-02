@@ -48,4 +48,4 @@ The same drawbacks as the Gloam's kegs, and reasons to make nitre and brimstone 
 
 ## Follow-ups (T-NEW)
 
-- [T-NEW: a fire hit sets off the powder its target carries](../../work/T-840-fire-hit-sets-off-carried-powder.md)
+- [T-NEW: a fire hit sets off the powder its target carries](T-840-fire-hit-sets-off-carried-powder.md)

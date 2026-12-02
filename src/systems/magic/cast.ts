@@ -606,12 +606,16 @@ export function applyEnchantOnHit(
 }
 
 /**
- * `ignite` (a `blaze` weapon): one draw on stream 25 at `chance` percent; when it lands and the
- * struck creature's tile can burn (05's `burnableTile`: a wooden floor, grass, a shrub), a `Mishap`
- * of kind `blaze` names the tile, and 05 lights it at its next tick as it lights a sanctum's fire.
+ * `ignite` (a `blaze` weapon): one draw on stream 25 at `chance` percent; when it lands, `FireHit`
+ * names the struck creature (13 sets off the powder it carries, 03 § Blasting, the hazards), and
+ * when its tile can burn (05's `burnableTile`: a wooden floor, grass, a shrub), a `Mishap` of kind
+ * `blaze` names the tile, and 05 lights it at its next tick as it lights a sanctum's fire.
  */
 function igniteOnHit(ctx: TickContext, chance: number, attackerId: EntityId, defenderId: EntityId, weaponId: EntityId): void {
-  igniteTile(ctx, chance, attackerId, tileOf(ctx, defenderId), isAmmo(ctx, weaponId) ? 'fire_ammo' : 'blaze');
+  if (ctx.world.rngFor('25').int(0, 99) >= chance) return;
+  const tile = tileOf(ctx, defenderId);
+  ctx.emit({ type: 'FireHit', id: defenderId, attackerId, tile });
+  lightTile(ctx, attackerId, tile, isAmmo(ctx, weaponId) ? 'fire_ammo' : 'blaze');
 }
 
 /** Whether the item is ammunition (`items.md` category `ammo`): a fire arrow's fire is told as its own. */
@@ -625,6 +629,11 @@ function isAmmo(ctx: TickContext, itemId: EntityId): boolean {
 /** One draw at `chance` percent; when it lands on a tile that can burn, a `Mishap` lights it (05). */
 function igniteTile(ctx: TickContext, chance: number, attackerId: EntityId, tile: TileIndex, kind: 'blaze' | 'fire_ammo'): void {
   if (ctx.world.rngFor('25').int(0, 99) >= chance) return;
+  lightTile(ctx, attackerId, tile, kind);
+}
+
+/** A tile that can burn is lit by a `Mishap` (05). */
+function lightTile(ctx: TickContext, attackerId: EntityId, tile: TileIndex, kind: 'blaze' | 'fire_ammo'): void {
   if (tile < 0 || !ctx.readers.has('05') || !ctx.readers.of<MaterialsReader>('05').burnableTile(tile)) return;
   ctx.emit({ type: 'Mishap', id: attackerId, kind, tile });
 }

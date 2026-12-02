@@ -5,22 +5,25 @@
  */
 
 import { yearOf } from '@core/calendar';
-import { C, type Rune } from '@core/components';
+import { C, ItemFlag, type Rune } from '@core/components';
 import type { EntityStore } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import { TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
+import type { ItemsApi } from '@core/system';
 import type { Edge, EntityId, TileIndex } from '@core/types';
 import { HEXER_RUNE } from '@systems/magic/constants';
 import { MILLI } from '@systems/magic/rune';
-import { ARRIVAL_SPREAD, ARRIVAL_TICKS, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, MORALE_START } from './constants';
+import { POWDER_KEG_ITEM } from '@systems/terrain/api';
+import { ARRIVAL_SPREAD, ARRIVAL_TICKS, HEXER_FIRST_YEAR, HEXERS_PER_RAID, HEXERS_PER_SIEGE, MORALE_START, POWDER_KEGS_RAID, POWDER_KEGS_SIEGE } from './constants';
 import { assignHostileSkills, calculateGearTier, equipHostileCreature } from './gear';
 import type { PendingSpawnState } from './state';
 
 export interface ThreatWorldLike {
   entities: EntityStore;
   services: {
+    items?: ItemsApi | null;
     spawn: {
       creature(species: number, at: number, faction: string): EntityId;
       item(type: number, material: number, at: number, count?: number, quality?: number): EntityId;
@@ -38,6 +41,14 @@ const SAPPER_CREW = 2;
 const ROCKGNAW_CREW: readonly PlannedMember[] = [
   { role: 'driver', species: 'gloam_driver', isCaptain: false },
   { role: 'rockgnaw', species: 'rockgnaw', isCaptain: false },
+];
+
+/** 18 § Siege breakers (T-826): the powder crew, its blaster and the porter who carries its kegs. */
+/** The material a porter's kegs are of (`fill_powder_keg`'s output). */
+const KEG_MATERIAL = 'blasting_powder';
+const POWDER_CREW: readonly PlannedMember[] = [
+  { role: 'blaster', species: 'gloam_blaster', isCaptain: false },
+  { role: 'porter', species: 'gloam_warrior', isCaptain: false },
 ];
 
 export interface PlannedMember {
@@ -119,6 +130,7 @@ export function calculatePartyComposition(
     pushPicklock(members, breakers);
     pushSappers(members, breakers);
     pushRockgnaw(members, breakers);
+    pushPowder(members, breakers);
     return members;
   }
 
@@ -148,6 +160,7 @@ export function calculatePartyComposition(
     pushPicklock(members, breakers);
     pushSappers(members, breakers);
     pushRockgnaw(members, breakers);
+    pushPowder(members, breakers);
     return members;
   }
 
@@ -163,6 +176,11 @@ function pushSappers(members: PlannedMember[], breakers: readonly string[]): voi
 /** 18 § Siege breakers (T-825): a party's rockgnaw and its driver come on top of its size, last, the driver first. */
 function pushRockgnaw(members: PlannedMember[], breakers: readonly string[]): void {
   if (breakers.includes('rockgnaw')) members.push(...ROCKGNAW_CREW.map((m) => ({ ...m })));
+}
+
+/** 18 § Siege breakers (T-826): a party's powder crew comes on top of its size, last, the blaster first. */
+function pushPowder(members: PlannedMember[], breakers: readonly string[]): void {
+  if (breakers.includes('powder')) members.push(...POWDER_CREW.map((m) => ({ ...m })));
 }
 
 /** 18 § Siege breakers (T-823): a party's picklock comes on top of its size, last, after its hexers and a ram's pair. */
@@ -249,6 +267,20 @@ export function findEdgeTiles(
   return result;
 }
 
+/** The porter's powder kegs (`powder_keg` of `blasting_powder`), carried as its kit is: foreign, owned by it. */
+function carryKegs(world: ThreatWorldLike, registry: Registry, carrier: EntityId, tile: TileIndex, count: number): void {
+  const type = registry.table<{ id: string }>('items').index(POWDER_KEG_ITEM);
+  const material = registry.table<{ id: string }>('materials').index(KEG_MATERIAL);
+  if (type <= 0 || material < 0) return;
+  for (let i = 0; i < count; i++) {
+    const id = world.services.spawn.item(type, material, tile, 1, 1);
+    if (id === 0) continue;
+    world.services.items?.setFlag(id, ItemFlag.Foreign, true);
+    world.services.items?.attachToCarrier(id, carrier);
+    world.services.items?.setOwner(id, carrier);
+  }
+}
+
 /**
  * Spawns a single hostile creature member and attaches it to its party.
  */
@@ -291,6 +323,8 @@ export function spawnHostileMember(
   equipHostileCreature(world, registry, rng, creatureId, tile, role, gearTier, isCaptain);
   // 25 § Hexers: a hexer carries `HEXER_RUNE` and no vials, and its rune never comes back.
   if (role === 'hexer') world.entities.add<Rune>(creatureId, C.Rune, { current: HEXER_RUNE * MILLI });
+  // 18 § Siege breakers (T-826): the powder crew's porter carries its kegs, a raid's one and a siege's two.
+  if (role === 'porter') carryKegs(world, registry, creatureId, tile, partyComp?.purpose === 'siege' ? POWDER_KEGS_SIEGE : POWDER_KEGS_RAID);
 
   // Add to party members
   if (partyComp) {

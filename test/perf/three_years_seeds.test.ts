@@ -169,9 +169,12 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   // T-803: the masterworks made, and the day of the first.
   let masterworks = 0;
   let firstMasterworkDay: number | null = null;
+  // `THREE_YEARS_WATCH` (comma-separated entity ids): a trace, every event naming one of them.
+  const watch = new Set((process.env['THREE_YEARS_WATCH'] ?? '').split(',').filter((x) => x !== '').map(Number));
   const unsub = w.game.world.onEvents((events) => {
     const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
     for (const e of events) {
+      if (watch.size > 0 && Object.values(e).some((v) => typeof v === 'number' && watch.has(v))) console.log(`[watch] t${w.tick} ${JSON.stringify(e).slice(0, 400)}`);
       if (e.type === 'MasterworkCreated') {
         masterworks += 1;
         firstMasterworkDay ??= day;
@@ -180,10 +183,12 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
       } else if (e.type === 'RaidArrived') {
         raids.push({ day, kind: String(e['kind'] ?? 'raid'), size: Number(e['size'] ?? 0), partyId: Number(e['partyId'] ?? 0) });
       } else if (e.type === 'LockPicked' || e.type === 'LockPickHeard' || (e.type === 'DoorBroken' && e['by'] === 'ram') ||
-        e.type === 'TunnelHeard' || e.type === 'TunnelClose' || e.type === 'TunnelBroke') {
+        e.type === 'TunnelHeard' || e.type === 'TunnelClose' || e.type === 'TunnelBroke' || e.type.startsWith('Powder')) {
         // T-824: a sapper's tunnel heard (by a dwarf or a miner), heard close, and broken through.
         const what = e.type === 'LockPicked' ? `${e['wrong'] === true ? 'wrong' : 'picked'}:${String(e['material'])}` : e.type === 'LockPickHeard' ? `heard:${String(e['by'])}`
-          : e.type === 'TunnelHeard' ? `tunnel-heard:${String(e['by'])}` : e.type === 'TunnelClose' ? `tunnel-close:${String(e['left'])}` : e.type === 'TunnelBroke' ? 'tunnel-broke' : 'rammed';
+          : e.type === 'TunnelHeard' ? `tunnel-heard:${String(e['by'])}` : e.type === 'TunnelClose' ? `tunnel-close:${String(e['left'])}` : e.type === 'TunnelBroke' ? 'tunnel-broke'
+          // T-826: the powder crew's charge: packing begun, lit, blown, gone off early, drowned.
+          : e.type.startsWith('Powder') ? `powder-${e.type.slice('Powder'.length).toLowerCase()}:${String(e['kind'])}:${String(e['material'])}` : 'rammed';
         const tile = Number(e['tile'] ?? -1);
         breakerLog.push({ day, what: tile >= 0 ? `${what}@${w.map.xOf(tile)},${w.map.yOf(tile)},${w.map.zOf(tile)}` : what, partyId: Number(e['partyId'] ?? 0) });
       } else if (e.type === 'RaidEnded') {

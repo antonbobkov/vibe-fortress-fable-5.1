@@ -320,7 +320,8 @@ export function planBreach(P: Party, crewPos: TileIndex, cls: MovementClass, fac
   return null;
 }
 
-function standing(entities: TickContext['world']['entities'], id: EntityId): boolean {
+/** A member stands: alive, awake, not caged and not running. */
+export function standing(entities: TickContext['world']['entities'], id: EntityId): boolean {
   if (!entities.alive(id) || (entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) return false;
   if (entities.get(id, C.Body)?.conscious === false) return false;
   const H = entities.get(id, C.Hostile);

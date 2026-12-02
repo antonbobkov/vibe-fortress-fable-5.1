@@ -31,9 +31,11 @@ import {
   RENOWN_PORTABLE_CAP,
   RENOWN_TRADE_DAYS,
   RENOWN_TREASURE_VAULT,
+  POWDER_WITH_ROCKGNAW_YEAR,
 } from './constants';
 import { arriveParty, forgetDestroyedLoot, spawnHostileMember } from './parties';
 import { breakersFor, ROCKGNAW_ROLE } from './breakers';
+import { POWDER_ROLE, powderBlasted, powderHit, powderWatch } from './powder';
 import { countCasualty, shakeByOwnFire, shakeByTrap, steadyPartiesThatFelled } from './morale';
 import { makeThreatsReader, sizeBandOf, type ThreatsReader } from './reader';
 import {
@@ -265,6 +267,13 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     ctx.register.announcement('RockgnawLoose', { severity: 'alert', stringKey: 'announce.rockgnaw_loose' });
     ctx.register.announcement('RockgnawGone', { severity: 'note', stringKey: 'announce.rockgnaw_gone' });
     ctx.register.announcement('EngravingDefaced', { severity: 'alert', stringKey: 'announce.engraving_defaced' });
+    // 18 § Siege breakers, the powder crew (T-826): packing begun, the fuse lit, the face blown open,
+    // the charge gone off early, and the charge drowned.
+    ctx.register.announcement('PowderPacking', { severity: 'alert', stringKey: 'announce.powder_packing' });
+    ctx.register.announcement('PowderFuseLit', { severity: 'danger', stringKey: 'announce.powder_fuse_lit' });
+    ctx.register.announcement('PowderBlown', { severity: 'danger', stringKey: 'announce.powder_blown' });
+    ctx.register.announcement('PowderMisfired', { severity: 'alert', stringKey: 'announce.powder_misfired' });
+    ctx.register.announcement('PowderDrowned', { severity: 'alert', stringKey: 'announce.powder_drowned' });
     // 18 § Morale, Nerve: "A gloam warrior has lost its nerve and runs." (a flight on blood is not announced).
     ctx.register.announcement('HostileFled', {
       severity: 'note',
@@ -345,6 +354,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     const out = breakersFor(this.registry, kind, this.peril + this.renownStep, tick, this.renownVal, this.traits, sieges,
       this.rockgnawYear === year ? [ROCKGNAW_ROLE] : []);
     if (out.includes(ROCKGNAW_ROLE)) this.rockgnawYear = year;
+    // T-826: a party never brings both a rockgnaw and a powder crew before POWDER_WITH_ROCKGNAW_YEAR.
+    if (out.includes(ROCKGNAW_ROLE) && year < POWDER_WITH_ROCKGNAW_YEAR) return out.filter((r) => r !== POWDER_ROLE);
     return out;
   }
 
@@ -538,6 +549,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       wakeCavernMonsters(ctx.world, tier, this.monsterInfo);
     } else if (event.type === 'Blasted') {
       wakeNearBlast(ctx.world, event['tile'] as TileIndex, this.monsterInfo, breachedOf(ctx));
+      // T-826: a blast that holds a lit Gloam charge's face spends it.
+      powderBlasted(Array.isArray(event['tiles']) ? (event['tiles'] as TileIndex[]) : [], ctx);
     } else if (event.type === 'VaultOpened') {
       // 18 § Renown: a treasure vault's riches are talked of: renown rises by `RENOWN_TREASURE_VAULT`, for good.
       if (event['kind'] === 'treasure') {
@@ -635,6 +648,8 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     } else if (event.type === 'AttackResolved') {
       // 18 § Morale: a hit from one of its own (a careless archer's arrow) shakes the party.
       if (event['outcome'] !== 'hit') return;
+      // T-826: a blow on a powder crew's packer at work may set its charge off.
+      powderHit(event['defenderId'] as EntityId, ctx);
       const a = ctx.world.entities.get(event['attackerId'] as EntityId, C.Hostile);
       const d = ctx.world.entities.get(event['defenderId'] as EntityId, C.Hostile);
       if (a === undefined || d === undefined || a.partyId === 0 || a.partyId !== d.partyId) return;
@@ -682,6 +697,11 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
       if (party?.state === 'gone' && ctx.tick - party.stateSince >= PARTY_HISTORY_DAYS * TICKS_PER_DAY) ctx.world.entities.destroy(id);
     }
     this.processArrivalsAndSpawns(ctx);
+    // T-826: a Gloam charge whose fuse burns is watched for water.
+    for (const id of ctx.world.entities.with(C.Party)) {
+      const party = ctx.world.entities.get(id, C.Party);
+      if (party?.breach?.[POWDER_ROLE] !== undefined) powderWatch(id, party, ctx);
+    }
     stepThreatMembers(ctx);
     stepCavernMonsters(ctx, this.rng, this.monsterInfo);
     stepHollowBorn(ctx, this.hollowBorn);

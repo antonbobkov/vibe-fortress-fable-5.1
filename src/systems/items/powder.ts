@@ -105,6 +105,43 @@ export class PowderHazards {
     ctx.world.services.terrain.blast?.({ centre: at, shape: { kind: 'cube' }, strength: kegs, cause: 'jolt', byId: carrier }, ctx);
   }
 
+  /**
+   * § Blasting, the hazards: a fire hit (`ignite`, a `fire_tipped` bolt or a `blaze` blow) on a
+   * creature sets off the powder it carries, in its hands or a load it carries (or a bag of either),
+   * whether or not its tile can burn: its kegs and casks as one cube of their kegs on its tile, a
+   * bag of powder (with no keg) as a misfire's face blast there; `cause` `fire`, through 03's one
+   * blast. A fortress with no powder looks at nothing.
+   */
+  fireHit(ctx: TickContext, carrier: EntityId): void {
+    const core = this.core;
+    if (this.powderTypes.length === 0 || !core.hasTypes(this.powderTypes)) return;
+    const facts = core.host.facts;
+    const carried = core.idsOfTypes(this.powderTypes).filter((id) => {
+      const item = core.get(id);
+      if (item === undefined || (item.flags & ItemFlag.Merchant) !== 0) return false;
+      if (item.carriedBy === carrier || item.containerId === carrier) return true;
+      const holder = item.containerId === 0 ? undefined : core.get(item.containerId);
+      return holder !== undefined && (holder.carriedBy === carrier || holder.containerId === carrier);
+    }).sort((a, b) => a - b);
+    if (carried.length === 0) return;
+    const tile = ctx.world.services.movement?.tileOf(carrier) ?? -1;
+    const at = tile >= 0 ? tile : core.tileOf(carried[0] as EntityId);
+    if (at < 0) return;
+    let kegs = 0;
+    const items = ctx.world.services.items;
+    for (const id of carried) {
+      const item = core.get(id);
+      if (item === undefined) continue;
+      if (facts.hasTag(item.type, KEG_TAG)) kegs += Math.max(1, item.count) * (facts.hasTag(item.type, OIL_TAG) ? OIL_KEGS : 1);
+      else if (facts.hasTag(item.type, OIL_TAG)) kegs += Math.max(1, item.count) * OIL_KEGS;
+      if (items !== null) items.destroy(id, 'ignited');
+      else ctx.world.entities.destroy(id);
+    }
+    ctx.world.services.terrain.blast?.(kegs > 0
+      ? { centre: at, shape: { kind: 'cube' }, strength: kegs, cause: 'fire', byId: 0 }
+      : { centre: at, shape: { kind: 'face', face: at }, strength: 0, cause: 'fire', byId: 0 }, ctx);
+  }
+
   /** Wet powder in place of the powder: as many units (a keg, `KEG_WET_POWDER`), in its container or on its tile. */
   private spoil(ctx: TickContext, id: EntityId, tile: TileIndex, keg: boolean): void {
     const core = this.core;

@@ -470,7 +470,10 @@ export function detonate(core: TerrainCore, request: BlastSpec, ctx: TickContext
     // it (a plant, a construction). A built floor over open air goes with the blast.
     let floorMaterial = material;
     if (plant || built) floorMaterial = below >= 0 && belowKind === TileKind.Wall ? map.materialAt(below) : -1;
-    if (map.zOf(t) === bottom && floorMaterial >= 0) changes.push({ tile: t, kind: TileKind.Floor, material: floorMaterial, clear });
+    // A stair down on the lowest level keeps its way down: a blast opens what is above the stairwell
+    // and fills nothing in (a gatehouse's stair to the halls survives a charge at its door).
+    if (map.zOf(t) === bottom && (kind === TileKind.StairsDown || kind === TileKind.StairsUpDown)) changes.push({ tile: t, kind: TileKind.StairsDown, material, clear });
+    else if (map.zOf(t) === bottom && floorMaterial >= 0) changes.push({ tile: t, kind: TileKind.Floor, material: floorMaterial, clear });
     else changes.push({ tile: t, kind: TileKind.Open, material: 0, clear });
   }
   for (const [material, n] of [...oreTiles].sort((a, b) => a[0] - b[0])) {
