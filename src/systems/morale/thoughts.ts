@@ -44,6 +44,8 @@ const ALIAS_EVENT: Readonly<Record<string, EventType>> = {
   saw_sunlight: 'EntitiesMoved', admired_statue: 'EntitiesMoved', lab_stink: 'EntitiesMoved', finished_big_job: 'JobCompleted',
   // 15 § Likes: a liked masterwork or relic comes into the fortress, made there or first stored (the system's own pass).
   glad_of_relic: 'JobCompleted', glad_of_masterwork: 'MasterworkCreated',
+  // 15 § Likes: a liked piece of furniture in the dwarf's own bedroom, or the table it ate at (the system's own pass).
+  slept_near_liked: 'Slept', ate_at_liked_table: 'MealEaten',
 };
 
 export function triggerEvent(def: ThoughtDef): EventType | null {

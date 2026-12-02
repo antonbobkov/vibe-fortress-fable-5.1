@@ -30,6 +30,20 @@
     "announce": true
   },
   {
+    "id": "ate_at_liked_table",
+    "name": "ate at liked table",
+    "text": "Ate at the {item}. Just what I like.",
+    "value": 1,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "room",
+    "trigger": {
+      "condition": "ate at a seat beside a table of a liked kind or material; {item} is its material and type"
+    },
+    "announce": false
+  },
+  {
     "id": "ate_by_candlelight",
     "name": "ate by candlelight",
     "text": "Ate by candlelight.",
@@ -1558,6 +1572,20 @@
     "trigger": {
       "event": "Slept",
       "target": "unassigned bed"
+    },
+    "announce": false
+  },
+  {
+    "id": "slept_near_liked",
+    "name": "slept near liked",
+    "text": "Slept near my {item}. Just what I like.",
+    "value": 2,
+    "hours": 24,
+    "decay": "linear",
+    "cap": 1,
+    "group": "room",
+    "trigger": {
+      "condition": "slept in its own bed in its own bedroom, which holds a piece of furniture of a liked kind or material, or an item a piece holds; {item} is its material and type"
     },
     "announce": false
   },

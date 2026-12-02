@@ -18,7 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-849 | [A cavern's sleepers wake unannounced when a dwarf comes within 12, through rock](work/T-849-proximity-wake.md) | [T-847](archive/tasks/T-847-sunken-halls-stalker.md) | — | open |
 | T-857 | [The path cache hands one mover's route to another](work/T-857-path-cache-ignores-the-mover.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 | T-858 | [A walker steps diagonally past a raised drawbridge or a closed floodgate](work/T-858-diagonal-past-other-blocking-buildings.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
-| T-862 | [A dwarf glad of its liked material in its own room](work/T-862-liked-furniture.md) | [T-848](archive/tasks/T-848-dwarf-likes.md) | — | open |
 | T-864 | [A haul to a stockpile stands blocked unreachable for 2,200 ticks on p2-5](work/T-864-haul-unreachable-anchor.md) | [T-844](archive/tasks/T-844-stalled-gate-swap.md) | — | open |
 | T-865 | [The player can set a squad to `hold`](work/T-865-squad-hold-command.md) | [T-845](archive/tasks/T-845-breach-one-at-a-time.md) | — | open |
 | T-866 | [A raider gets a level in every skill, not only the combat skills](work/T-866-hostile-skills-combat-only.md) | [T-863](archive/tasks/T-863-beast-skills-in-look.md) | — | open |

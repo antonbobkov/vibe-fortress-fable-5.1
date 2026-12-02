@@ -38,6 +38,13 @@ const BITTER_COLD_THOUGHT = 'bitter_cold';
 /** 15 § Likes: a relic's glad thought and a masterwork's. */
 const GLAD_OF_RELIC = 'glad_of_relic';
 const GLAD_OF_MASTERWORK = 'glad_of_masterwork';
+/** 15 § Likes: a liked piece of furniture in the sleeper's own bedroom, and the liked table of a meal. */
+const SLEPT_NEAR_LIKED = 'slept_near_liked';
+const ATE_AT_LIKED_TABLE = 'ate_at_liked_table';
+/** The thoughts given by the system's own passes, not by the table's event predicates. */
+const OWN_PASS = new Set(['saw_sunlight', 'admired_statue', 'lab_stink', GLAD_OF_RELIC, GLAD_OF_MASTERWORK, SLEPT_NEAR_LIKED, ATE_AT_LIKED_TABLE]);
+/** 14's tag of a table a dwarf eats at. */
+const EAT_AT_TAG = 'eat_at';
 /** Masterwork, the best of the quality tiers. */
 const MASTERWORK = QUALITY_TIER_COUNT - 1;
 /** 15 § Likes: the job that stores an item, whose completion brings it into a stockpile. */
@@ -170,6 +177,8 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     if (event.type === 'EntitiesMoved') this.movementThoughts(event, ctx);
     if (event.type === 'MasterworkCreated' && Number(event['itemId'] ?? 0) !== 0) this.arrived(Number(event['itemId']), ctx);
     if (event.type === 'JobCompleted' && event['jobType'] === HAUL_JOB) this.stored(Number(event['target'] ?? 0), ctx);
+    if (event.type === 'Slept' && event['ownBed'] === true && event['onFloor'] !== true) this.sleptNearLiked(Number(event['id']), ctx);
+    if (event.type === 'MealEaten' && event['atTable'] === true && Number(event['seat'] ?? 0) !== 0) this.ateAtLikedTable(Number(event['id']), Number(event['seat']), ctx);
     let resolved = event;
     if (event.type === 'RoomQualityChanged') {
       const zone = ctx.readers.of<BuildingsReader>('14').zone(Number(event['zoneId']));
@@ -187,7 +196,7 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       sourceMatches.set(match.thoughtId, list);
     }
     for (const def of Array.from(this.definitions.values())) {
-      if (def.id === 'saw_sunlight' || def.id === 'admired_statue' || def.id === 'lab_stink' || def.id === GLAD_OF_RELIC || def.id === GLAD_OF_MASTERWORK) continue;
+      if (OWN_PASS.has(def.id)) continue;
       if (!eventPredicate(def, resolved, ctx.registry)) continue;
       const targets = SOURCE_IDS.has(def.id) ? (sourceMatches.get(def.id) ?? []) : eventTargets(def, resolved, ctx);
       const detail = targets.length === 0 ? undefined : thoughtDetail(def, resolved, ctx);
@@ -225,6 +234,57 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
       if (!likesItem(ctx.registry, likes, item.type, item.material)) continue;
       detail ??= relic ? item.name : itemWords(ctx, item.type, item.material);
       this.give(id, def, ctx, undefined, detail);
+    }
+  }
+
+  /**
+   * 15 § Likes: a dwarf who slept in its own bedroom is glad of the first piece of furniture there
+   * (by id) of a liked type or material, or of an item the piece holds; one thought, naming it.
+   */
+  private sleptNearLiked(id: EntityId, ctx: TickContext): void {
+    const def = this.definitions.get(SLEPT_NEAR_LIKED);
+    const likes = ctx.world.entities.get(id, C.Personality)?.likes ?? [];
+    if (def === undefined || likes.length === 0 || !ctx.readers.has('14')) return;
+    const buildings = ctx.readers.of<BuildingsReader>('14');
+    const room = buildings.zone(buildings.bedroomOf(id));
+    if (room === undefined) return;
+    const pieces = new Set<EntityId>();
+    for (const t of room.tiles) {
+      const b = buildings.at(t);
+      if (b !== 0) pieces.add(b);
+    }
+    for (const b of Array.from(pieces).sort((x, y) => x - y)) {
+      const view = buildings.get(b);
+      if (view?.state !== 'built') continue;
+      const words = likedPiece(ctx, likes, view.itemId, view.material, view.typeId) ??
+        buildings.held(b).map((held) => likedPiece(ctx, likes, held)).find((w) => w !== undefined);
+      if (words !== undefined) { this.give(id, def, ctx, undefined, words); return; }
+    }
+  }
+
+  /** 15 § Likes: a dwarf who ate at a seat is glad of a table beside it (the first by id) of a liked type or material. */
+  private ateAtLikedTable(id: EntityId, seat: EntityId, ctx: TickContext): void {
+    const def = this.definitions.get(ATE_AT_LIKED_TABLE);
+    const likes = ctx.world.entities.get(id, C.Personality)?.likes ?? [];
+    if (def === undefined || likes.length === 0 || !ctx.readers.has('14')) return;
+    const buildings = ctx.readers.of<BuildingsReader>('14');
+    const chair = buildings.get(seat);
+    if (chair === undefined) return;
+    const map = ctx.world.map;
+    const own = new Set(chair.footprint);
+    const tables = new Set<EntityId>();
+    for (const t of chair.footprint) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const n = map.offset(t, dx, dy, 0);
+      if (n < 0 || own.has(n)) continue;
+      const b = buildings.at(n);
+      if (b !== 0) tables.add(b);
+    }
+    const rows = ctx.registry.table<{ id: string; tags: readonly string[] }>('buildings');
+    for (const b of Array.from(tables).sort((x, y) => x - y)) {
+      const view = buildings.get(b);
+      if (view?.state !== 'built' || !(rows.byId(view.typeId)?.tags.includes(EAT_AT_TAG) ?? false)) continue;
+      const words = likedPiece(ctx, likes, view.itemId, view.material, view.typeId);
+      if (words !== undefined) { this.give(id, def, ctx, undefined, words); return; }
     }
   }
 
@@ -401,6 +461,20 @@ export class MoraleSystem extends BaseSystem<MoraleStateV1> {
     for (const id of state.welcomed ?? []) this.welcomed.add(id);
     this.firstTick = false;
   }
+}
+
+/**
+ * 15 § Likes: an item (a piece of furniture's linked item, or one it holds) of a liked type or
+ * material, named by its material and type ("oak cabinet"); a piece with no item is judged by its
+ * own material and named by its building type. Undefined when not liked.
+ */
+function likedPiece(ctx: TickContext, likes: readonly number[], itemId: EntityId, material = 0, typeId = ''): string | undefined {
+  const item = itemId === 0 ? undefined : ctx.world.entities.get(itemId, C.Item);
+  if (item !== undefined) return likesItem(ctx.registry, likes, item.type, item.material) ? itemWords(ctx, item.type, item.material) : undefined;
+  if (typeId === '' || !likesItem(ctx.registry, likes, 0, material)) return undefined;
+  const typeName = ctx.registry.table<{ id: string; name: string }>('buildings').byId(typeId)?.name ?? typeId;
+  const materialName = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(material)?.name ?? '';
+  return materialName === '' ? typeName : `${materialName} ${typeName}`;
 }
 
 /** 15 § Likes: a masterwork named by its material and type ("oak table", "steel short sword"). */
