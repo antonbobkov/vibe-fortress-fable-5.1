@@ -349,6 +349,9 @@ export function claimItemForSoldier(
 ): void {
   const item = entities.get(itemId, C.Item);
   if (item === undefined || items === undefined || items === null) return;
+  // § Equipment: the claimer is the item's only wearer. A slot left naming a loose item (an older
+  // save) gives it up.
+  clearEquipmentNaming(entities, itemId);
   if (item.containerId !== 0) items.takeOut(itemId);
   items.attachToCarrier(itemId, soldierId);
   items.setOwner(itemId, soldierId);
@@ -801,6 +804,11 @@ export function reequipAllSquads(ctx: TickContext): void {
 
 /** Item destruction clears references before another tick or a save can observe stale gear. */
 export function clearDestroyedEquipment(entities: EntityStore, itemId: EntityId): void {
+  clearEquipmentNaming(entities, itemId);
+}
+
+/** Clears every equipment slot, of every creature, that names the item. */
+function clearEquipmentNaming(entities: EntityStore, itemId: EntityId): void {
   for (const id of entities.with(C.Equipment)) {
     const equip = entities.get(id, C.Equipment);
     if (equip === undefined) continue;

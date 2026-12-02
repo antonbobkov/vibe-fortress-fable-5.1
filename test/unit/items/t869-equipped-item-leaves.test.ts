@@ -58,6 +58,24 @@ describe('T-869 an item leaves its wearer\'s equipment', () => {
     expect(equipFindings(w)).toEqual([]);
   });
 
+  it('is claimed by one soldier only: a slot an older save left naming a loose item gives it up', () => {
+    const { w, soldier, sword } = armedSoldier('t869-stale');
+    const entities = w.game.world.entities;
+    const recruit = w.spawnDwarf({ at: w.index(31, 30, Z) });
+    w.setLabor(recruit, 'hauling', false);
+    // The sword lies loose and unowned while the soldier's slot still names it, as an older save had it.
+    w.items.dropAt(sword, w.index(30, 30, Z));
+    w.items.setOwner(sword, 0);
+    entities.get(soldier, C.Equipment)!.weapon = sword;
+    const squadId = w.readers.of<CombatReader>('16').squads()[0]!.id;
+    w.game.world.applyCommand({ type: 'SetSquadMembers', squadId, members: [soldier, recruit] });
+    w.step(2);
+    expect(entities.get(recruit, C.Equipment)?.weapon).toBe(sword);
+    expect(w.readers.of<ItemsReader>('13').get(sword)?.carriedBy).toBe(recruit);
+    expect(entities.get(soldier, C.Equipment)?.weapon).toBe(0);
+    expect(equipFindings(w)).toEqual([]);
+  });
+
   it('is kept when its own wearer takes it up again', () => {
     const { w, soldier, sword } = armedSoldier('t869-keeps');
     w.items.attachToCarrier(sword, soldier);
