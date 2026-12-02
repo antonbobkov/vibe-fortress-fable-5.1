@@ -77,7 +77,7 @@ The hit, parry, block, damage and Toughness formulas above are measured in stepp
 
 Two-handed weapons (`hands: 2`) cannot be used with a shield; the squad equipment logic respects this. A shield blocks a missile by the same chance as a blow.
 
-Creatures without `Attributes` use `CREATURE_ATTRIBUTE_DEFAULT` (50) for every attribute, so natural attacks deal their listed damage. Creatures without `Skills` use `CREATURE_BASE_SKILL` (2) for every combat skill (natural attacks, weapon skills, `dodge`, `shield`). Hostile party members spawned by 18 receive `Skills` with every combat skill at `2 + HOSTILE_SKILL_PER_TIER × gearTier` (`HOSTILE_SKILL_PER_TIER` = 2), plus 2 for captains.
+Creatures without `Attributes` use `CREATURE_ATTRIBUTE_DEFAULT` (50) for every attribute, so natural attacks deal their listed damage. Creatures without `Skills` use `CREATURE_BASE_SKILL` (2) for every combat skill (natural attacks, weapon skills, `dodge`, `shield`). Hostile party members spawned by 18 receive `Skills` with every combat skill (weapon skills, `unarmed`, `dodge`, `shield`, `armor_use`, `runecraft`; 18 § Party composition) at `2 + HOSTILE_SKILL_PER_TIER × gearTier` (`HOSTILE_SKILL_PER_TIER` = 2), plus 2 for captains, and no other skill.
 
 ### Ranged resolution
 

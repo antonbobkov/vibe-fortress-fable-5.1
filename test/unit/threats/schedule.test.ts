@@ -154,31 +154,34 @@ describe('Threats schedule and renown (T-M6-08)', () => {
     });
 
     it('assigns hostile skills based on gear tier', () => {
+      // A combat skill; a craft stays at 0 (T-866).
+      const sword = registry.table('skills').index('sword');
       const entities = createEntityStore();
       const id1 = entities.create('creature');
       // Tier 1 warrior: 2 + 2 * 1 = 4
       assignHostileSkills(entities, registry, id1, 1, false);
       const skills1 = entities.get(id1, C.Skills);
       expect(skills1).toBeDefined();
-      expect(skills1?.level[1]).toBe(4);
+      expect(skills1?.level[sword]).toBe(4);
+      expect(skills1?.level[registry.table('skills').index('brewing')]).toBe(0);
 
       // Tier 1 captain: 2 + 2 * 1 + 2 = 6
       const id2 = entities.create('creature');
       assignHostileSkills(entities, registry, id2, 1, true);
       const skills2 = entities.get(id2, C.Skills);
-      expect(skills2?.level[1]).toBe(6);
+      expect(skills2?.level[sword]).toBe(6);
 
       // Tier 3 warrior: 2 + 2 * 3 = 8
       const id3 = entities.create('creature');
       assignHostileSkills(entities, registry, id3, 3, false);
       const skills3 = entities.get(id3, C.Skills);
-      expect(skills3?.level[1]).toBe(8);
+      expect(skills3?.level[sword]).toBe(8);
 
       // Tier 4 captain: 2 + 2 * 4 + 2 = 12
       const id4 = entities.create('creature');
       assignHostileSkills(entities, registry, id4, 4, true);
       const skills4 = entities.get(id4, C.Skills);
-      expect(skills4?.level[1]).toBe(12);
+      expect(skills4?.level[sword]).toBe(12);
     });
 
     it('equips hostile creatures with appropriate gear', () => {

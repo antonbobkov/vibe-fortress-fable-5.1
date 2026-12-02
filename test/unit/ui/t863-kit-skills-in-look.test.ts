@@ -1,6 +1,6 @@
 /**
  * T-863: Look lists only the skills a creature has a use for (`ui-screens/fortress-screen.md` §
- * Inspection panel). 18 gives a raid's members a level in every skill; a fortress dwarf lists every
+ * Inspection panel). 18 gives a raid's members a level in every combat skill; a fortress dwarf lists every
  * skill it knows, any other creature only the fighting skills of its kit (the skill of each weapon it
  * holds or carries, `shield`, `armor_use`, and `dodge` with any of them), and a beast none.
  */
@@ -68,11 +68,11 @@ function skillNames(rows: readonly string[]): string[] {
 }
 
 describe('T-863 Look lists only the skills a creature has a use for', () => {
-  it('a rockgnaw lists no skills, though 18 gives it a level in every one', () => {
+  it('a rockgnaw lists no skills, though 18 gives it a level in every combat skill', () => {
     const { w, f } = setup('t863-rockgnaw');
     const { rockgnaw } = raid(w);
-    const brewing = w.game.registry.table('skills').index('brewing');
-    expect(w.game.world.entities.get(rockgnaw, C.Skills)?.level[brewing]).toBe(6);
+    const sword = w.game.registry.table('skills').index('sword');
+    expect(w.game.world.entities.get(rockgnaw, C.Skills)?.level[sword]).toBe(6);
     expect(kitSkills(w.readers, w.game.registry, rockgnaw).size).toBe(0);
     const rows = view(f, rockgnaw);
     expect(rows.some((row) => row.startsWith('Role'))).toBe(true);
