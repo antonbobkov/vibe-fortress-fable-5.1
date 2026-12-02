@@ -60,6 +60,8 @@ export interface EconomyState {
   workHall?: { stair: number; tiles: number[]; slots: number[] };
   /** T-620: the furnaces' store in the workshop hall (its zone id). */
   fuelStore?: number;
+  /** T-818: the forge's standing iron orders taken off to keep iron bars for the steel, to put back as they were. */
+  ironHeld?: { recipeId: string; threshold: number; priority: number }[];
   moving?: Record<string, { twin: number; type: string; orders: WorkOrder[]; worker: number; old?: number }>;
   /** T-588: what the fortress has set aside (forbidden) for the Thane's whim of the season, until just before it is judged. */
   thaneShare?: { whim: string; items: number[] };
@@ -1140,6 +1142,62 @@ function freeFlux(w: TestWorld): number {
   return w.readers.of<ItemsReader>('13').countAvailable({ type: rawStone, materialIds: flux });
 }
 
+/** T-818: free iron bars below which the forge's standing iron orders wait for the smelter's steel. */
+const IRON_KEPT_FOR_STEEL = 2;
+
+/**
+ * T-818: the iron for the steel where the strong squad's rule (T-616, `keepStrongKit`) does not run.
+ * The smelter takes its first runnable order and the alloy order stands first, but a steel job's
+ * iron bar is reserved only when its worker claims it (11 § Assignment), and the smelter's one
+ * worker is often at its needs: the forge's standing iron orders, whose jobs wait for any free bar,
+ * took the two bars of each iron smelt before the steel job was claimed (in year 3 of
+ * `three-years-p0-3`, 10 of 14 steel jobs, 16 of the 21 forge claims a pick's two bars). So while
+ * the alloy order is owed steel and the smelter has flux and fuel for it, the forge's standing orders
+ * of iron are taken off whenever fewer than IRON_KEPT_FOR_STEEL iron bars are free (the pick order
+ * only while a pick is free, so a new miner still gets one), and put back as they were once twice
+ * that many are free, or once the steel can not be made (no flux or no fuel) or is no longer owed;
+ * a held pick order is put back as soon as no pick is free. The forge's once orders (the first
+ * crafts, the gate's doors) are left alone.
+ */
+function keepIronForSteel(w: TestWorld, state: FortressState, smelter: number): void {
+  if (state.strongSquad === true) return;
+  const forge = state.placedIds['forge'];
+  const ent = w.game.world.entities;
+  const forgeWs = forge === undefined ? undefined : ent.get(forge, C.Workshop);
+  if (forge === undefined || forgeWs === undefined || w.readers.of<BuildingsReader>('14').get(forge)?.state !== 'built') return;
+  const reg = w.game.registry;
+  const recipes = reg.table<{ id: string }>('recipes');
+  const iron = reg.table('materials').index('iron');
+  const alloy = recipes.index('alloy_steel');
+  const pick = recipes.index('forge_pick');
+  const items = w.readers.of<ItemsReader>('13');
+  const owed = (ent.get(smelter, C.Workshop)?.orders ?? []).some((o) => o.recipe === alloy && o.remaining > 0);
+  const free = items.countAvailable({ type: reg.table('items').index('bar'), materialId: iron });
+  const pickFree = items.available('pick') > 0;
+  const steelPossible = owed && freeFlux(w) > 0 && fuelToHand(w, smelter) > 0;
+  const held = state.economy.ironHeld ??= [];
+  const putBack = (o: { recipeId: string; threshold: number; priority: number }): void => {
+    command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: o.recipeId, mode: 'maintain', threshold: o.threshold, priority: o.priority, materialFilter: 'iron' } });
+  };
+  if (steelPossible && free < IRON_KEPT_FOR_STEEL) {
+    const pausable = (): number => (ent.get(forge, C.Workshop)?.orders ?? [])
+      .findIndex((o) => o.mode === 'maintain' && o.materialFilter === iron && (o.recipe !== pick || pickFree));
+    for (let at = pausable(); at >= 0; at = pausable()) {
+      const o = ent.get(forge, C.Workshop)!.orders[at]!;
+      held.push({ recipeId: recipes.byIndex(o.recipe)?.id ?? '', threshold: o.threshold, priority: o.priority });
+      command(w, { type: 'RemoveWorkOrder', workshopId: forge, index: at });
+    }
+  }
+  if (held.length === 0) return;
+  if (!steelPossible || free >= 2 * IRON_KEPT_FOR_STEEL) {
+    for (const o of held) putBack(o);
+    state.economy.ironHeld = [];
+  } else if (!pickFree && held.some((o) => o.recipeId === 'forge_pick')) {
+    for (const o of held.filter((o) => o.recipeId === 'forge_pick')) putBack(o);
+    state.economy.ironHeld = held.filter((o) => o.recipeId !== 'forge_pick');
+  }
+}
+
 function keepFlux(w: TestWorld, state: FortressState, isFlux: (id: string) => boolean): void {
   if (freeFlux(w) >= FLUX_LOW) return;
   const materials = w.game.registry.table<{ id: string }>('materials');
@@ -2122,8 +2180,48 @@ function checkLarder(w: TestWorld, state: FortressState): number {
   return state.pantryTiles.length + DRINK_STOCKPILE_TILES + size(larder.zoneId) + Math.ceil(size(larder.drinkZoneId) / 3);
 }
 
+/** T-818: the games whose smelter and forge jobs are journalled (`T818_RACE`). */
+const raceWatched = new WeakSet<object>();
+
+/**
+ * T-818 (observation only, when `T818_RACE` is set): from day 217, every job event at the smelter,
+ * and the forge's claims and cancels with the iron bars they reserved, with the iron bars then free.
+ */
+function watchSteelRace(w: TestWorld, state: FortressState): void {
+  if (!process.env['T818_RACE'] || raceWatched.has(w.game)) return;
+  const game = w.game;
+  raceWatched.add(game);
+  const recipes = new Map<number, string>();
+  game.world.onEvents((batch) => {
+    const day = Math.floor(game.tick / TICKS_PER_DAY) + 1;
+    if (day < 217) return;
+    const smelter = state.placedIds['smelter'];
+    const forge = state.placedIds['forge'];
+    const reg = game.registry;
+    const iron = reg.table('materials').index('iron');
+    const bar = reg.table('items').index('bar');
+    const jobs = game.world.readers.of<JobsReader>('11');
+    const items = game.world.readers.of<ItemsReader>('13');
+    for (const e of batch) {
+      if (!e.type.startsWith('Job') || (e['target'] !== smelter && e['target'] !== forge)) continue;
+      const at = e['target'] === smelter ? 'smelter' : 'forge';
+      if (at === 'forge' && e.type !== 'JobClaimed' && e.type !== 'JobCancelled') continue;
+      const id = Number(e['jobId']);
+      const job = jobs.get(id);
+      if (job !== undefined && typeof job.data['recipe'] === 'string') recipes.set(id, job.data['recipe']);
+      const recipe = recipes.get(id) ?? '?';
+      const ironBars = job === undefined ? 0 : job.inputs.flatMap((input) => input.reserved)
+        .filter((item) => { const it = game.world.entities.get(item, C.Item); return it?.type === bar && it.material === iron; }).length;
+      if (at === 'forge' && ironBars === 0) continue;
+      note('t818_race', { tick: game.tick, day, at, ev: e.type.slice(3), job: id, recipe, ...(e['reason'] === undefined ? {} : { reason: e['reason'] }),
+        ...(e['workerId'] === undefined ? {} : { worker: e['workerId'] }), ironBarsReserved: ironBars, ironBarsFree: items.countAvailable({ type: bar, materialId: iron }) });
+    }
+  });
+}
+
 export function checkEconomy(w: TestWorld, state: FortressState): void {
   const day = Math.floor(w.tick / TICKS_PER_DAY);
+  watchSteelRace(w, state);
   keepThanesShare(w, state);
   if (state.economy.lastDay === day) return;
   const first = state.economy.lastDay < 0;
@@ -2426,6 +2524,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
       phases.add('steel');
     }
     keepCoal(w, state, smelter, day);
+    keepIronForSteel(w, state, smelter);
     keepSecondSmelter(w, state);
     keepOreStore(w, state);
     keepFluxStore(w, state);
