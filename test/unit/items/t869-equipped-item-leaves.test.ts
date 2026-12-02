@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { roundTrip } from '@app/game-save';
 import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat/reader';
@@ -74,6 +75,25 @@ describe('T-869 an item leaves its wearer\'s equipment', () => {
     expect(w.readers.of<ItemsReader>('13').get(sword)?.carriedBy).toBe(recruit);
     expect(entities.get(soldier, C.Equipment)?.weapon).toBe(0);
     expect(equipFindings(w)).toEqual([]);
+  });
+
+  it('is cleared on load from a slot an older save left naming gear its wearer no longer holds', () => {
+    const { w, soldier, sword, shield, helm } = armedSoldier('t869-load');
+    const thief = w.spawnDwarf({ at: w.index(31, 30, Z) });
+    const bin = w.spawnItem('bin', 'oak', w.index(32, 30, Z));
+    // An older save: the sword on the ground, the shield carried off by another, the helm in a bin,
+    // and the soldier's slots still naming all three.
+    w.items.dropAt(sword, w.index(30, 30, Z));
+    w.items.attachToCarrier(shield, thief);
+    w.items.putIn(helm, bin);
+    const eq = w.game.world.entities.get(soldier, C.Equipment)!;
+    Object.assign(eq, { weapon: sword, shield });
+    eq.armor.head = helm;
+    expect(equipFindings(w).length).toBe(3);
+    const loaded = roundTrip(w.game).game;
+    const after = loaded.world.entities.get(soldier, C.Equipment);
+    expect([after?.weapon, after?.shield, after?.armor.head]).toEqual([0, 0, 0]);
+    expect(checkInvariants(loaded).filter((f) => f.inv.startsWith('equip.'))).toEqual([]);
   });
 
   it('is kept when its own wearer takes it up again', () => {
