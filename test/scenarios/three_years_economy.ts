@@ -2122,8 +2122,48 @@ function checkLarder(w: TestWorld, state: FortressState): number {
   return state.pantryTiles.length + DRINK_STOCKPILE_TILES + size(larder.zoneId) + Math.ceil(size(larder.drinkZoneId) / 3);
 }
 
+/** T-818: the games whose smelter and forge jobs are journalled (`T818_RACE`). */
+const raceWatched = new WeakSet<object>();
+
+/**
+ * T-818 (observation only, when `T818_RACE` is set): from day 217, every job event at the smelter,
+ * and the forge's claims and cancels with the iron bars they reserved, with the iron bars then free.
+ */
+function watchSteelRace(w: TestWorld, state: FortressState): void {
+  if (!process.env['T818_RACE'] || raceWatched.has(w.game)) return;
+  const game = w.game;
+  raceWatched.add(game);
+  const recipes = new Map<number, string>();
+  game.world.onEvents((batch) => {
+    const day = Math.floor(game.tick / TICKS_PER_DAY) + 1;
+    if (day < 217) return;
+    const smelter = state.placedIds['smelter'];
+    const forge = state.placedIds['forge'];
+    const reg = game.registry;
+    const iron = reg.table('materials').index('iron');
+    const bar = reg.table('items').index('bar');
+    const jobs = game.world.readers.of<JobsReader>('11');
+    const items = game.world.readers.of<ItemsReader>('13');
+    for (const e of batch) {
+      if (!e.type.startsWith('Job') || (e['target'] !== smelter && e['target'] !== forge)) continue;
+      const at = e['target'] === smelter ? 'smelter' : 'forge';
+      if (at === 'forge' && e.type !== 'JobClaimed' && e.type !== 'JobCancelled') continue;
+      const id = Number(e['jobId']);
+      const job = jobs.get(id);
+      if (job !== undefined && typeof job.data['recipe'] === 'string') recipes.set(id, job.data['recipe']);
+      const recipe = recipes.get(id) ?? '?';
+      const ironBars = job === undefined ? 0 : job.inputs.flatMap((input) => input.reserved)
+        .filter((item) => { const it = game.world.entities.get(item, C.Item); return it?.type === bar && it.material === iron; }).length;
+      if (at === 'forge' && ironBars === 0) continue;
+      note('t818_race', { tick: game.tick, day, at, ev: e.type.slice(3), job: id, recipe, ...(e['reason'] === undefined ? {} : { reason: e['reason'] }),
+        ...(e['workerId'] === undefined ? {} : { worker: e['workerId'] }), ironBarsReserved: ironBars, ironBarsFree: items.countAvailable({ type: bar, materialId: iron }) });
+    }
+  });
+}
+
 export function checkEconomy(w: TestWorld, state: FortressState): void {
   const day = Math.floor(w.tick / TICKS_PER_DAY);
+  watchSteelRace(w, state);
   keepThanesShare(w, state);
   if (state.economy.lastDay === day) return;
   const first = state.economy.lastDay < 0;
