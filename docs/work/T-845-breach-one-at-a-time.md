@@ -20,7 +20,7 @@ The marksdwarves at a gallery's slits are T-842's answer, and they make the brea
 
 The second option is the default rule: **a soldier does not step onto a door's tile while a hostile stands beside that door on the far side.** It waits beside the doorway on its own side and strikes what comes through, so raiders meet the squad one at a time. It must not become a stalemate: a kill order sends it on, and so does a short, spec'd time with nothing coming through. It must not stop the T-603 sally or a soldier walking out of a gate with no hostile beside it. The `hold` command is added only if wiring it is cheap and natural.
 
-As built (16 § Squads, At a doorway):
+What was built and measured (since reverted):
 
 - **A doorway** is a built door's tile, or a tile where a door was broken. A broken door is removed (14), so without the second half the rule would never reach the breach it is for. Combat keeps the broken doors' tiles from `DoorBroken` (saved, `CombatState.breaches`).
 - **When it waits**: one of the next three tiles of its walk (a new movement-helper read, `stepsAhead`, 22) is a doorway that a hostile holds, on it or beside it on the far side. The far side is the tiles beside the doorway that are not on the soldier's side: what a walker reaches from it, near the doorway, without passing it. Positioning (station, patrol, follow) never waits.
@@ -32,10 +32,10 @@ As built (16 § Squads, At a doorway):
   - No dwarf is saved: the twelve are still lost in every siege.
   - At peril 2 the siege loses 10.9 raiders where it lost 7.0 (± 0.3), beyond the noise. Most of that is its own archers bleeding out their crowd on the doorway (5.0 where 2.1); the soldiers' own kills rise by about one.
   - At peril 4, and with the gallery's marksdwarves, the rows move within the noise.
-- **Decision (the orchestrator's rule: keep both if the spread clearly helps, by fewer soldiers lost or more raiders killed beyond the noise):** kept. More raiders die at peril 2, beyond the noise. A breach is still lost to the raiders' numbers, not their footwork; the gallery's marksdwarves, who keep the gate from breaking, remain the answer to a siege (T-842).
 - **The sweep** ([report](../../reports/audits/2026-12-01-t845-breach-spread-arena.md), § The checks).
   - Paired with the given base `5fddca1c`, it reads a cost: deaths +4.75 (1.99 noises), 4 of 80 moved. One of the four is T-859's, which the branch carries from master.
   - Paired with T-859's own sweep (the simulation of master `601ca70a`), it reads trace: deaths +3.5 (1.69 noises), 3 of 80 moved, all at shift 100. Each parts at a party fighting at the gate: ambushes on days 212 (p2-5) and 63 (p2-4), and a raid on day 258 (p4-4).
   - The one death the trace pins on the rule is a soldier killed at the gate in p2-5's ambush; the rest follow from the parted timelines.
   - Defence 7.00 of 8 (master 7.00) and the instrument pass.
+- **Decision (the orchestrator, 2026-12-01): reverted, both rules.** They save no dwarf: the twelve are still lost in every siege, and the extra raiders killed mostly die to their own archers. The sweep leans to a cost: +3.5 deaths like for like (1.69 noises), every mover up. The game code is master's again, with no doorway wait, no spread and no `stepsAhead`. 16 § Squads keeps one note of the finding: a breach is lost to the raiders' numbers, not their footwork, and the answer to a siege is the marksdwarves who keep the gate whole (T-842). The two arena reports stay as the evidence.
 - **`hold` as a player command: not done here.** It needs a squad-level stance field, a command, a military-panel key and line, strings, keymap and panel docs, and e2e coverage, which is a task of its own: [T-NEW-squad-hold-command](T-NEW-squad-hold-command.md).

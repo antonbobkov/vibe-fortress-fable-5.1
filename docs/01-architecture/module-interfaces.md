@@ -188,7 +188,6 @@ interface MovementApi {
   walkTo(id: EntityId, target: TileIndex, urgency: Urgency, ctx): WalkResult  // request, follow, re-request
   stopWalking(id: EntityId): void                  // cancel walk and drop path
   walkTarget(id: EntityId): TileIndex              // target of current walk, or -1
-  stepsAhead(id: EntityId, n: number): TileIndex[] // the next n tiles the walk steps onto (a found path's first before it is followed), nearest first
   crowdPercentAt(tile: TileIndex, joining?: number): number  // 22 § Crowding: the percent of its time anything on the tile takes
 }
 ```

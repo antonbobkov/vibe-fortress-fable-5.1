@@ -39,13 +39,6 @@ export const CARELESS_SHOT_PERCENT = 50;
  * standing beside it, from beyond it, hits at this percent of its chance.
  */
 export const FORTIFICATION_COVER_PERCENT = 25;
-/**
- * 16 § Squads, At a doorway: the ticks a soldier waits beside a doorway with a hostile beyond it and
- * nothing coming through, before it steps through after all.
- */
-export const DOORWAY_WAIT_TICKS = 100;
-/** 16 § Squads, At a doorway: soldiers waiting at a doorway take places within this many tiles of it. */
-export const DOORWAY_PLACE_TILES = 2;
 /** The shooting skill from which a shooter is never careless; the chance falls evenly to it. */
 export const CARELESS_SAFE_SKILL = 10;
 
