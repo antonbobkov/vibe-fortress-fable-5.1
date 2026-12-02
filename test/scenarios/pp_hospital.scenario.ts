@@ -85,21 +85,32 @@ const scenario: Scenario = {
     }
     const treatments = (): string[] => w.events('TreatmentDone').filter((e) => e['patientId'] === patient).map((e) => String(e['kind']));
     const done = (): boolean => w.events('PatientDischarged').some((e) => e['id'] === patient) || !ent.alive(patient);
-    const finished = playUntil(w, done, DAYS_PER_SEASON * TICKS_PER_DAY - w.tick, look, 50);
+    // Units drawn from the chest, tick by tick: a stack that shrinks or leaves it. The chest is
+    // restocked while the medic works, so its total can rise over a treatment that drew on it (T-766).
+    const counts = (): Map<EntityId, number> => new Map(inChest().map((id) => [id, ent.get(id, C.Item)?.count ?? 0]));
+    let held = counts();
+    let drawn = 0;
+    const watch = (): void => {
+      look();
+      const now = counts();
+      for (const [id, n] of held) drawn += Math.max(0, n - (now.get(id) ?? 0));
+      held = now;
+    };
+    const finished = playUntil(w, done, DAYS_PER_SEASON * TICKS_PER_DAY - w.tick, watch, 1);
     const chestAfter = inChest().reduce((n, id) => n + (ent.get(id, C.Item)?.count ?? 0), 0);
 
     const admitted = w.events('PatientAdmitted').some((e) => e['id'] === patient);
     // By the diagnose job, or by the medic who diagnoses while it treats (17: the medic who diagnoses also diagnoses while it treats).
     const diagnosed = w.events('JobCompleted').some((e) => e['jobType'] === 'diagnose') || treatments().includes('diagnose');
     const summary = `${trace(w, 'pp_hospital')}; hospital ${hospital}, bed ${built(w, bed)}, chest ${built(w, chest)}; ` +
-      `chest built day ${chestDay}, stocked ${JSON.stringify(seen)}, wound day ${stockedDay}, units ${chestBefore} -> ${chestAfter}; patient ${patient} ` +
+      `chest built day ${chestDay}, stocked ${JSON.stringify(seen)}, wound day ${stockedDay}, units ${chestBefore} -> ${chestAfter}, ${drawn} drawn; patient ${patient} ` +
       `admitted ${admitted}, diagnosed ${diagnosed}, treated ${JSON.stringify(treatments())}, alive ${ent.alive(patient)}`;
     console.log(summary);
     expect(SUPPLIES.filter((s) => stocked.has(s)), `supplies hauled into the hospital chest; ${summary}`).toEqual(SUPPLIES);
     expect(admitted, `the patient was admitted; ${summary}`).toBe(true);
     expect(diagnosed, `the patient was diagnosed; ${summary}`).toBe(true);
     expect(treatments(), `the bleeding was stopped; ${summary}`).toContain('stop_bleeding');
-    expect(chestAfter, `the treatment drew on the chest; ${summary}`).toBeLessThan(chestBefore);
+    expect(drawn, `the treatment drew on the chest; ${summary}`).toBeGreaterThan(0);
     expect(finished && ent.alive(patient), `the patient survived and was discharged; ${summary}`).toBe(true);
     expect(deathCounts(w).dwarf, 'no dwarf died').toBe(0);
     expectNoInvariantFindings(w, `pp_hospital day ${day(w)}`);

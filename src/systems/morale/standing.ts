@@ -10,13 +10,18 @@ import { CRITICAL } from '@systems/dwarves/needs';
 import type { ItemsReader } from '@systems/items';
 import { baseValue, type ThoughtDef } from './thoughts';
 
-export const NEED_PRESSURE_THOUGHTS: ReadonlySet<string> = new Set(['hungry', 'thirsty', 'tired', 'lonely']);
+/**
+ * `15` § Mood: the survival needs, whose standing thoughts count twice. T-766: `lonely` counts once,
+ * as a thought: company is the dwarves' own errand, so a busy fortress with nowhere to talk is
+ * gloomier, not miserable.
+ */
+export const NEED_PRESSURE_THOUGHTS: ReadonlySet<string> = new Set(['hungry', 'thirsty', 'tired']);
 
 /**
  * T-767: how far past its want threshold a survival need must be before its pressure lowers the
  * needs-met floor (15 § Mood): halfway to its critical threshold (10 § Needs). Below that it is the
  * ordinary daily cycle (an evening's tiredness, thirst on the way to a drink) and the floor holds
- * at 20; `lonely` has no critical threshold and always counts.
+ * at 20.
  */
 export const FLOOR_MARGIN_SHARE = 0.5;
 
