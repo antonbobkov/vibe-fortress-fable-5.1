@@ -63,7 +63,7 @@ What raiders can carry off: an item's value weighted by its value per unit of ca
 - A count above an item type's stack size creates several stacks at the requested place and returns the first id.
 - `spawn.item` places items on a walkable tile; if the tile is `open`, the item falls (movement helper rules) to the first solid-bottomed tile below.
 - Items on a tile stack in a list; a tile can hold any number of items (there is no tile capacity outside stockpiles), but the compositor shows the most valuable.
-- Pickup and drop are core operations used by 11 (`items.attachToCarrier(itemId, carrierId)`, `items.dropAt(itemId, tile)`, `items.putIn(itemId, containerId)`, `items.takeOut(itemId)`); each updates the spatial index and the "wants hauling" set.
+- Pickup and drop are core operations used by 11 (`items.attachToCarrier(itemId, carrierId)`, `items.dropAt(itemId, tile)`, `items.putIn(itemId, containerId)`, `items.takeOut(itemId)`); each updates the spatial index and the "wants hauling" set. An item that leaves the creature carrying it (dropped, put in a container, installed, or attached to another carrier) leaves every slot of that creature's `Equipment` that names it in the same operation (16 § Equipment); attached again to its own carrier, it stays worn.
 
 ### Stockpiles
 

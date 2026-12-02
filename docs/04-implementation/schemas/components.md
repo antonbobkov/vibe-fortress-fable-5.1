@@ -180,7 +180,8 @@ interface Summoned { summonerId: EntityId /* the caster; 0 for one that came loo
 | `Attributes`, `Skills`, `Needs`, `Personality`, `Schedule`, `Relationships`, `Title`, `Brain` | 10 | 02 and 21 at creation through the spawn API |
 | `Labors`, `Worker` | 11 | — |
 | `Mood` | 15 | — |
-| `Equipment`, `Soldier`, `Squad`, `Projectile` | 16 | 09 sets the hunter's quiver through 16's API |
+| `Equipment` | 16 | 09 sets the hunter's quiver through 16's API, 13 empties every slot of a creature that names an item leaving it |
+| `Soldier`, `Squad`, `Projectile` | 16 | 09 sets the hunter's quiver through 16's API |
 | `Item`, `Container`, `Corpse`, `Stockpile` | 13 | flags through the item API |
 | `Building`, `Zone`, `Room` | 14 | `toggled` and `mode` through 14's commands and `MechanismTriggered` |
 | `Workshop` | 12 | — |

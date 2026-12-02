@@ -1,0 +1,67 @@
+/**
+ * T-869: an item leaves its wearer's `Equipment` whenever it is dropped, put away or taken by another
+ * creature (16 § Equipment, 13 § Placement and pickup). Before, only the paths that knew they held
+ * worn gear cleared the slot; on `three-years-p4-1` a soldier's shield and another's sword lay on the
+ * floor still equipped, and a second soldier fought with the sword.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { C } from '@core/components';
+import type { EntityId } from '@core/types';
+import type { CombatReader } from '@systems/combat/reader';
+import type { ItemsReader } from '@systems/items';
+import { checkInvariants } from '../../scenarios/invariants';
+import { TestWorld } from '../../scenarios/test-world';
+
+const Z = FLAT_TEST_SURFACE_Z;
+
+function armedSoldier(seed: string): { w: TestWorld; soldier: EntityId; sword: EntityId; shield: EntityId; helm: EntityId } {
+  const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+  const soldier = w.spawnDwarf({ at: w.index(30, 30, Z) });
+  w.setLabor(soldier, 'hauling', false);
+  const sword = w.spawnItem('short_sword', 'iron', w.index(20, 20, Z));
+  const shield = w.spawnItem('shield', 'iron', w.index(20, 21, Z));
+  const helm = w.spawnItem('helm', 'iron', w.index(20, 22, Z));
+  w.game.world.applyCommand({ type: 'CreateSquad', name: 'Gate Guard' });
+  const squadId = w.readers.of<CombatReader>('16').squads()[0]!.id;
+  w.game.world.applyCommand({ type: 'SetSquadMembers', squadId, members: [soldier] });
+  w.step(2);
+  const eq = w.game.world.entities.get(soldier, C.Equipment);
+  expect([eq?.weapon, eq?.shield, eq?.armor.head]).toEqual([sword, shield, helm]);
+  return { w, soldier, sword, shield, helm };
+}
+
+function equipFindings(w: TestWorld): string[] {
+  return checkInvariants(w.game).filter((f) => f.inv.startsWith('equip.')).map((f) => `${f.inv} ${f.cls}`);
+}
+
+describe('T-869 an item leaves its wearer\'s equipment', () => {
+  it('when it is dropped, put in a container or taken by another creature', () => {
+    const { w, soldier, sword, shield, helm } = armedSoldier('t869-leaves');
+    const entities = w.game.world.entities;
+    const items = w.readers.of<ItemsReader>('13');
+    const other = w.spawnDwarf({ at: w.index(31, 30, Z) });
+    const bin = w.spawnItem('bin', 'oak', w.index(32, 30, Z));
+
+    // Dropped where the soldier stands: the weapon slot is empty, the shield and helm still worn.
+    w.items.dropAt(sword, w.index(30, 30, Z));
+    expect(entities.get(soldier, C.Equipment)?.weapon).toBe(0);
+    expect(entities.get(soldier, C.Equipment)?.shield).toBe(shield);
+    // Taken up by another creature.
+    w.items.attachToCarrier(shield, other);
+    expect(items.get(shield)?.carriedBy).toBe(other);
+    expect(entities.get(soldier, C.Equipment)?.shield).toBe(0);
+    // Put away in a container.
+    expect(w.items.putIn(helm, bin)).toBe(true);
+    expect(entities.get(soldier, C.Equipment)?.armor.head).toBe(0);
+    expect(equipFindings(w)).toEqual([]);
+  });
+
+  it('is kept when its own wearer takes it up again', () => {
+    const { w, soldier, sword } = armedSoldier('t869-keeps');
+    w.items.attachToCarrier(sword, soldier);
+    expect(w.game.world.entities.get(soldier, C.Equipment)?.weapon).toBe(sword);
+    expect(equipFindings(w)).toEqual([]);
+  });
+});
