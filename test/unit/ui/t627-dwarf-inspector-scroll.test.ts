@@ -83,10 +83,12 @@ describe('T-627 the dwarf inspector scrolls, and its attributes, personality and
     expect(names.length).toBe(3);
     expect(names.every((name) => name !== '')).toBe(true);
     expect(shown[first + 2]).toBe(`Personality ${names.join(', ')}`);
+    // T-848: the dwarf's likes under its traits (15 § Likes).
+    expect(shown[first + 3]).toMatch(/^Likes \S/);
     const productivity = game.host.readers.of<{ productivity(id: number): number }>('10').productivity(dwarf);
-    expect(shown[first + 3]).toBe(`Productivity ${productivity}%`);
+    expect(shown[first + 4]).toBe(`Productivity ${productivity}%`);
     const at = (head: string): number => shown.findIndex((line) => line.startsWith(head));
-    const order = ['Skills', 'Str ', 'Personality', 'Productivity', 'Mood', 'Health', 'Equipment', 'Title'].map(at);
+    const order = ['Skills', 'Str ', 'Personality', 'Likes', 'Productivity', 'Mood', 'Health', 'Equipment', 'Title'].map(at);
     expect(order.every((row) => row >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
   });

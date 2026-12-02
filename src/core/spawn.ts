@@ -148,7 +148,10 @@ export class CoreSpawn implements SpawnApi {
       e.add(id, C.Attributes, { ...dwarf.attributes });
       e.add(id, C.Skills, { level: dwarf.skills.level.slice(), xp: dwarf.skills.xp.slice(), lastRaised: dwarf.skills.lastRaised });
       e.add(id, C.Needs, { ...dwarf.needs });
-      e.add(id, C.Personality, { traits: [...dwarf.personality.traits] as Personality['traits'] });
+      e.add(id, C.Personality, {
+        traits: [...dwarf.personality.traits] as Personality['traits'],
+        ...(dwarf.personality.likes === undefined ? {} : { likes: dwarf.personality.likes.slice() }),
+      });
       e.add(id, C.Schedule, { ...dwarf.schedule });
       e.add(id, C.Relationships, {
         friends: dwarf.relationships.friends.slice(),

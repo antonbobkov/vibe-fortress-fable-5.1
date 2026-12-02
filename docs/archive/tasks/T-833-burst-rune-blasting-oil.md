@@ -53,5 +53,5 @@ Two more ways to blast, each from a different place with a different price (desi
 
 ## Follow-ups (T-NEW)
 
-- [T-NEW: the gate doors witness](../../work/T-846-gate-doors-witness.md)
+- [T-NEW: the gate doors witness](T-846-gate-doors-witness.md)
 

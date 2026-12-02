@@ -108,6 +108,7 @@ export function holdLoiter(P: Party): void {
   if (P.state !== 'loiter') return;
   if (P.loiterHold?.since !== P.stateSince) P.loiterHold = { since: P.stateSince, ticks: 0 };
   P.loiterHold.ticks = Math.min(BREAKER_HOLD_DAYS * TICKS_PER_DAY, P.loiterHold.ticks + 1);
+  if (P.firstLoiter?.since === P.stateSince) P.firstLoiter.hold = P.loiterHold.ticks;
 }
 
 /**
@@ -121,6 +122,26 @@ export function resumeLoiter(P: Party): void {
   if (resume === undefined || P.state !== 'loiter' || P.stateSince <= resume.since) return;
   P.stateSince = resume.since;
   P.loiterHold = { since: resume.since, ticks: resume.hold };
+  delete P.loiterResume;
+}
+
+/**
+ * 18 § Party AI, Loiter (T-861): a party has one stay at its goal. Its first loiter's clock and hold
+ * are kept (`Party.firstLoiter`); a later loiter at a goal the party can reach (it came to the hearth,
+ * through a broken line or after a fight, and finds no one to strike) goes on with them. Only a
+ * loiter at a goal it cannot reach, a line still to break, has a clock of its own (T-822). Called at
+ * each loiter think, after the goal is checked.
+ */
+export function loiterAtGoal(P: Party): void {
+  if (P.state !== 'loiter') return;
+  const first = P.firstLoiter;
+  if (first === undefined) {
+    P.firstLoiter = { since: P.stateSince, hold: loiterHeld(P) };
+    return;
+  }
+  if (P.goalUnreachable === true || P.stateSince <= first.since) return;
+  P.stateSince = first.since;
+  P.loiterHold = { since: first.since, ticks: first.hold };
   delete P.loiterResume;
 }
 

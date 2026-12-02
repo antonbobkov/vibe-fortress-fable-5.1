@@ -66,7 +66,8 @@ interface Body { parts: BodyPart[]; /* length 6, BodySlot order */ blood: number
 interface Attributes { str: number; agi: number; tou: number; end: number; wil: number; wit: number; cha: number }
 interface Skills { level: Uint8Array; xp: Uint16Array; lastRaised: Idx<SkillDef> }
 interface Needs { hunger: number; thirst: number; rest: number; social: number; comfort: number; purpose: number; joy: number }
-interface Personality { traits: [Idx<TraitDef>, Idx<TraitDef>, Idx<TraitDef>] }
+interface Personality { traits: [Idx<TraitDef>, Idx<TraitDef>, Idx<TraitDef>];
+                      likes?: Idx<LikeDef>[] /* one or two `likes` rows, drawn at arrival (15 § Likes); absent: none */ }
 interface Schedule { sleepStartHour: number; sleepHours: number }
 interface Relationships { friends: EntityId[]; grudges: { id: EntityId; untilTick: Tick }[];
                           talkCount: [EntityId, number][]; spouse: EntityId; pets: EntityId[] }

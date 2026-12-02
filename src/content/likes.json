@@ -1,0 +1,122 @@
+[
+  {
+    "id": "axe",
+    "item": "axe",
+    "freq": 1
+  },
+  {
+    "id": "birch",
+    "material": "birch",
+    "freq": 1
+  },
+  {
+    "id": "copper",
+    "material": "copper",
+    "freq": 1
+  },
+  {
+    "id": "crossbow",
+    "item": "crossbow",
+    "freq": 1
+  },
+  {
+    "id": "crown",
+    "item": "crown",
+    "freq": 1
+  },
+  {
+    "id": "deepsilver",
+    "material": "deepsilver",
+    "freq": 1
+  },
+  {
+    "id": "figurine",
+    "item": "figurine",
+    "freq": 1
+  },
+  {
+    "id": "gold",
+    "material": "gold",
+    "freq": 1
+  },
+  {
+    "id": "granite",
+    "material": "granite",
+    "freq": 1
+  },
+  {
+    "id": "great_axe",
+    "item": "great_axe",
+    "freq": 1
+  },
+  {
+    "id": "iron",
+    "material": "iron",
+    "freq": 1
+  },
+  {
+    "id": "marble",
+    "material": "marble",
+    "freq": 1
+  },
+  {
+    "id": "maul",
+    "item": "maul",
+    "freq": 1
+  },
+  {
+    "id": "mug",
+    "item": "mug",
+    "freq": 1
+  },
+  {
+    "id": "oak",
+    "material": "oak",
+    "freq": 1
+  },
+  {
+    "id": "obsidian",
+    "material": "obsidian",
+    "freq": 1
+  },
+  {
+    "id": "pike",
+    "item": "pike",
+    "freq": 1
+  },
+  {
+    "id": "ring",
+    "item": "ring",
+    "freq": 1
+  },
+  {
+    "id": "short_sword",
+    "item": "short_sword",
+    "freq": 1
+  },
+  {
+    "id": "silver",
+    "material": "silver",
+    "freq": 1
+  },
+  {
+    "id": "statue",
+    "item": "statue",
+    "freq": 1
+  },
+  {
+    "id": "steel",
+    "material": "steel",
+    "freq": 1
+  },
+  {
+    "id": "warhammer",
+    "item": "warhammer",
+    "freq": 1
+  },
+  {
+    "id": "yew",
+    "material": "yew",
+    "freq": 1
+  }
+]

@@ -33,7 +33,7 @@ The hazards, a trap in a corridor cut in granite at z 25 (24 trials each): `forg
 
 ## What it means
 
-The trap does what the design asked: a strong defence that destroys the corridor it fires in. Its strength comes from the party's crowd: every member but the leader waits on one tile, so a 3×3×3 cube holds them all. That crowding is the threats AI's, not the trap's, and it makes any area weapon at a locked gate devastating; it is logged as a follow-up for the owner's view ([T-850: the crowd at the gate](../../docs/work/T-850-crowd-at-the-gate.md)). The trap's costs are real but paid once: the keg (a season of nitre and a barrel, or a cask from a caravan), the corridor (a hall three wide afterwards, where the next party walks in abreast), and the judgement of where and when: beside the gate it opens the fortress, and on a plate it fires on the vanguard.
+The trap does what the design asked: a strong defence that destroys the corridor it fires in. Its strength comes from the party's crowd: every member but the leader waits on one tile, so a 3×3×3 cube holds them all. That crowding is the threats AI's, not the trap's, and it makes any area weapon at a locked gate devastating; it is logged as a follow-up for the owner's view ([T-850: the crowd at the gate](../../docs/archive/tasks/T-850-crowd-at-the-gate.md)). The trap's costs are real but paid once: the keg (a season of nitre and a barrel, or a cask from a caravan), the corridor (a hall three wide afterwards, where the next party walks in abreast), and the judgement of where and when: beside the gate it opens the fortress, and on a plate it fires on the vanguard.
 
 ## The gates
 

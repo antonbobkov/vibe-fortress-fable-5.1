@@ -12,6 +12,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { roundTrip } from '@app/game-save';
 import type { EntityId } from '@core/types';
+import type { ItemsReader } from '@systems/items/reader';
 import { isDue } from '@core/scheduler';
 import { arriveParty, spawnHostileMember } from '@systems/threats/parties';
 import { THREATS_CADENCE, THREATS_PHASE } from '@systems/threats/constants';
@@ -105,6 +106,12 @@ describe('T-466 the captain holds the party together', () => {
     const items = w.game.world.entities;
     w.until(() => party().loot.some((l) => ![0, captain].includes(items.get(l, C.Item)?.carriedBy ?? 0)), 3 * TICKS_PER_DAY);
     expect(party().state).toBe('loiter');
+    // The logs still lying are taken away: the loot it holds now is all it takes, so its morale is
+    // what it had when the captain fell (a party spread round the hearth reaches more of them in
+    // the minute before its think, and each steadies it).
+    for (let k = 0; k < 8; k += 1) {
+      for (const l of [...w.readers.of<ItemsReader>('13').at(w.index(36 + k, 32, Z))]) w.items.destroy(l, 'test');
+    }
     cage(w, captain);
     w.step(60);
     expect(party().state).toBe('retreat');

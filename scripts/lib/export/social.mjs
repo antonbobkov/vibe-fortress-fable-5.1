@@ -64,7 +64,7 @@ const THOUGHT_SECTIONS = [
 ];
 
 /** personality-and-thoughts.md § Announcement flags. */
-const ANNOUNCED = new Set(['made_masterwork', 'legendary', 'hearth_lit', 'raid_repelled', 'argued']);
+const ANNOUNCED = new Set(['made_masterwork', 'legendary', 'hearth_lit', 'raid_repelled', 'argued', 'glad_of_relic']);
 
 /**
  * A trigger cell is either an event name with a qualifier ("`MealEaten` easy") or a condition in
@@ -138,6 +138,27 @@ export function exportWhims() {
         thane: /the Thane's/.test(what) ? true : undefined,
         count: int(row.count),
         text: unquote(row.text),
+      });
+    }),
+  );
+}
+
+/**
+ * personality-and-thoughts.md § Likes: what a dwarf may like (15 § Likes). A `material` row names a
+ * material, an `item` row an item type; the row's id is that material's or type's id.
+ */
+export function exportLikes() {
+  const tables = readTables(join(CONTENT_DIR, 'personality-and-thoughts.md'));
+  return byId(
+    asObjects(findTable(tables, 'Likes', 'kind')).map((row) => {
+      const kind = plain(row.kind);
+      if (kind !== 'material' && kind !== 'item') throw new Error('personality-and-thoughts.md § Likes: unknown kind ' + kind);
+      const target = id(row.id);
+      return compact({
+        id: target,
+        material: kind === 'material' ? target : undefined,
+        item: kind === 'item' ? target : undefined,
+        freq: int(row.freq),
       });
     }),
   );

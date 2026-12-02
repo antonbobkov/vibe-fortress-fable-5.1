@@ -95,7 +95,7 @@ export class JobBoard implements JobsApi, JobSink {
    */
   private toolOnHandMemo: Map<Tool, boolean> | null = null;
   /** T-530: the small pockets forbidden tiles close, per connectivity revision ({@link pocketOf}). */
-  private pockets = { revision: -1, of: new Map<TileIndex, number>() };
+  private pockets = { revision: -1, of: new Map<TileIndex, number>(), closed: false };
   readonly producers: JobProducer[] = [];
   /** 13's item search and handling (the D-054 seam); the jobs system installs the real one. */
   items: ItemSource = NO_ITEMS;
@@ -399,16 +399,16 @@ export class JobBoard implements JobsApi, JobSink {
   pocketOf(t: TileIndex): number {
     const pathing = this.readers.pathing;
     const revision = pathing.connectivityRevision();
-    if (this.pockets.revision !== revision) this.pockets = { revision, of: this.findPockets() };
+    if (this.pockets.revision !== revision) this.pockets = { revision, ...this.findPockets() };
     return this.pockets.of.get(t) ?? 0;
   }
 
-  /** Every closed pocket beside a forbidden tile: tile to pocket id (an open region's tiles map to 0). */
-  private findPockets(): Map<TileIndex, number> {
+  /** Every closed pocket beside a forbidden tile: tile to pocket id (an open region's tiles map to 0), and whether any closed. */
+  private findPockets(): { of: Map<TileIndex, number>; closed: boolean } {
     const of = new Map<TileIndex, number>();
-    if (!this.readers.has('03')) return of;
+    if (!this.readers.has('03')) return { of, closed: false };
     const forbidden = this.readers.of<{ forbiddenTiles(): readonly TileIndex[] }>('03').forbiddenTiles();
-    if (forbidden.length === 0) return of;
+    if (forbidden.length === 0) return { of, closed: false };
     const map = this.world.map;
     const pathing = this.readers.pathing;
     let next = 1;
@@ -432,12 +432,32 @@ export class JobBoard implements JobsApi, JobSink {
         for (const t of seen) of.set(t, id);
       }
     }
-    return of;
+    return { of, closed: next > 1 };
   }
 
   /** The two tiles share a connectivity label, and a pocket of the forbidden set does not part them. */
   private joined(from: TileIndex, label: number, t: TileIndex): boolean {
     return this.readers.pathing.labelOf(t, 'walker') === label && this.pocketOf(t) === this.pocketOf(from);
+  }
+
+  /**
+   * T-859: the item locations an input search from `from` may take (`11` § Assignment step 4): those
+   * `inside` allows (null: every one) that lie in the pocket of the forbidden set `from` lies in, or
+   * outside every pocket when `from` does. An item no fortress walker stands on (in a built chest) lies
+   * in the pocket of an enterable tile beside it. Null, the search unchanged, when no forbidden tile
+   * closes a pocket. The pockets are already found once per relabel, so each candidate costs a map read.
+   */
+  private searchAllowed(from: TileIndex, inside: ((tile: TileIndex) => boolean) | null): ((tile: TileIndex) => boolean) | null {
+    if (from < 0 || !this.world.map.validIndex(from)) return inside;
+    const pocket = this.pocketOf(from);
+    if (!this.pockets.closed) return inside;
+    const pathing = this.readers.pathing;
+    const map = this.world.map;
+    const reached = (t: TileIndex): boolean => {
+      if (pathing.labelOf(t, 'walker') !== 0) return this.pocketOf(t) === pocket;
+      return map.neighbors8(t).some((n) => n >= 0 && map.validIndex(n) && pathing.labelOf(n, 'walker') !== 0 && pathing.passable(n, 'walker', FORTRESS_WALKER) && this.pocketOf(n) === pocket);
+    };
+    return inside === null ? reached : (t) => inside(t) && reached(t);
   }
 
   /**
@@ -769,10 +789,12 @@ export class JobBoard implements JobsApi, JobSink {
     if (needed <= 0) return true;
     if (from < 0) return false;
     const filter = { ...input.filter, excludeIds: [...input.reserved, ...input.delivered] };
+    // An item a worker reaches only through forbidden tiles is not found, as the claim's search does not find it.
+    const allowed = this.searchAllowed(from, null) ?? undefined;
     const found =
       units && this.items.findUnits !== undefined
-        ? this.items.findUnits(filter, needed, from, false)
-        : this.items.findItems(filter, needed, from);
+        ? this.items.findUnits(filter, needed, from, false, allowed)
+        : this.items.findItems(filter, needed, from, allowed);
     return found.reduce((sum, id) => sum + count(id), 0) >= needed;
   }
 
@@ -880,8 +902,9 @@ export class JobBoard implements JobsApi, JobSink {
       const excluded = [...input.reserved, ...input.delivered];
       if (typeof avoid === 'number') excluded.push(avoid);
       const filter = { ...input.filter, excludeIds: excluded };
-      // A sheltering civilian looks only at items inside its shelter, so it finds what `workedInside` saw.
-      const allowed = inside ?? undefined;
+      // A sheltering civilian looks only at items inside its shelter, so it finds what `workedInside` saw;
+      // nobody takes an item it reaches only through forbidden tiles (T-859).
+      const allowed = this.searchAllowed(from, inside) ?? undefined;
       // A partial stack is split, for a build as for a workshop (T-568): seven pallets share one stack of cloth.
       const found = units && this.items.findUnits !== undefined
         ? this.items.findUnits(filter, needed, from, true, allowed)
@@ -1271,9 +1294,10 @@ export class JobBoard implements JobsApi, JobSink {
     if (needed <= 0) return true;
     const filter = { ...input.filter, excludeIds: [...input.reserved, ...input.delivered] };
     const from = this.workerTile(workerId);
+    const allowed = this.searchAllowed(from, inside) ?? inside;
     const found = units && this.items.findUnits !== undefined
-      ? this.items.findUnits(filter, needed, from, false, inside)
-      : this.items.findItems(filter, needed, from, inside);
+      ? this.items.findUnits(filter, needed, from, false, allowed)
+      : this.items.findItems(filter, needed, from, allowed);
     return found.reduce((sum, id) => sum + count(id), 0) >= needed;
   }
 
