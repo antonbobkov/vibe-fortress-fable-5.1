@@ -253,6 +253,8 @@ function stairNeeds(map: MapReader, a: TilePoint, b: TilePoint, skips: Skips): M
 export interface ReachProbe {
   reached(i: TileIndex): boolean;
   passable(i: TileIndex): boolean;
+  /** 22 § Edges: a diagonal step may not cut past the tile (rock, or a building that blocks a walker there). */
+  cornerBlocks(i: TileIndex): boolean;
 }
 
 /** What a batch leaves out of reach (24 § Input model). */
@@ -263,8 +265,8 @@ export interface BatchReach {
   readonly total: number;
 }
 
-/** The tile kinds a diagonal step may not cut past (22 § Edges). */
-function blocksCorner(kind: TileKind): boolean {
+/** The tile kinds a diagonal step may not cut past and a ramp leans on (22 § Edges). */
+function solidKind(kind: TileKind): boolean {
   return kind === TileKind.Wall || kind === TileKind.Tree || kind === TileKind.Boulder || kind === TileKind.Fortification;
 }
 
@@ -296,7 +298,7 @@ const leadsDown = (k: TileKind): boolean => k === TileKind.StairsDown || k === T
  * dwarf reaches one of its stand tiles (the tile itself for a channel, down stairs and a floor
  * smoothed or engraved; else a walkable tile of its level's 8-neighbourhood, and for up and up/down
  * stairs a down or up/down stair directly above); a worked tile a dwarf can stand on is reached when
- * a step leads into it from a reached tile (a side, a diagonal that cuts past no solid corner, stairs
+ * a step leads into it from a reached tile (a side, a diagonal that cuts past no corner 22 refuses, stairs
  * that meet, a ramp). What is never worked is out of reach. A corner is not a side: a box that meets
  * the open only at a corner has its corner tile dug from the diagonal and nothing more. The tiles
  * already designated (`pending`, by designation id) are worked through with the batch, so a room
@@ -319,6 +321,11 @@ export function batchReach(map: MapReader, probe: ReachProbe, commands: readonly
   const walkable = (i: TileIndex): boolean => after.has(i) || probe.passable(i);
   const reached = (i: TileIndex): boolean => reachedNew.has(i) || (!after.has(i) && probe.reached(i));
   const at = (x: number, y: number, z: number): TileIndex => (map.inBounds(x, y, z) ? map.index(x, y, z) : -1);
+  /** A worked tile's corner is its new kind's; any other is 22's, a locked door or a raised bridge included. */
+  const blocksCorner = (i: TileIndex): boolean => {
+    const kind = after.get(i);
+    return kind !== undefined ? solidKind(kind) : probe.cornerBlocks(i);
+  };
 
   /** A step joins the two tiles (22 § Edges), read on the batch as worked so far. */
   const step = (a: TileIndex, b: TileIndex): boolean => {
@@ -332,7 +339,7 @@ export function batchReach(map: MapReader, probe: ReachProbe, commands: readonly
       if (dx === 0 || dy === 0) return true;
       const c1 = at(p.x + dx, p.y, p.z);
       const c2 = at(p.x, p.y + dy, p.z);
-      return c1 >= 0 && c2 >= 0 && !blocksCorner(kindOf(c1)) && !blocksCorner(kindOf(c2));
+      return c1 >= 0 && c2 >= 0 && !blocksCorner(c1) && !blocksCorner(c2);
     }
     const [lo, hi, ox, oy] = dz > 0 ? [p, q, dx, dy] : [q, p, -dx, -dy];
     const low = map.index(lo.x, lo.y, lo.z);
@@ -341,7 +348,7 @@ export function batchReach(map: MapReader, probe: ReachProbe, commands: readonly
     // A ramp leans on the solid tile beside it and leads to the tile above that one.
     if (ox !== 0 && oy !== 0) return false;
     const lean = at(lo.x + ox, lo.y + oy, lo.z);
-    return kindOf(low) === TileKind.Ramp && lean >= 0 && blocksCorner(kindOf(lean));
+    return kindOf(low) === TileKind.Ramp && lean >= 0 && solidKind(kindOf(lean));
   };
 
   const around = (i: TileIndex, levels: readonly number[]): TileIndex[] => {

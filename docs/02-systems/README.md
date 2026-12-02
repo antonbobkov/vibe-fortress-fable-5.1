@@ -406,7 +406,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 **Owns.** Movement rules per tile kind and fluid level; movement classes (walker, small walker that fits through hatches, large creature that cannot use stairs); A* with a per-tick budget and a priority queue keyed by requester urgency; connectivity labels per movement class, recomputed incrementally by chunk on `TilesChanged`; path cache for stockpile and workshop routes; spatial index maintenance; line of sight.
 
 **Key rules.**
-- Cardinal and diagonal moves on a level; diagonal moves are forbidden when they would cut a wall corner or pass a locked door; vertical moves only through stairs and ramps.
+- Cardinal and diagonal moves on a level; diagonal moves are forbidden when they would cut a wall corner or pass a building that blocks the mover (a locked door, a raised bridge, a statue); vertical moves only through stairs and ramps.
 - Water at 1–`FLUID_WADE_LEVEL` doubles cost; water ≥ `FLUID_DEEP_LEVEL` and any magma are impassable; locked doors are impassable to non-owners; forbidden tiles are impassable to dwarves.
 - A request is answered with "unreachable" immediately if the start and goal have different connectivity labels.
 

@@ -13,8 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-766 | [Lonely counts once: confirm the sweep's deaths and adopt](work/T-766-lonely-counts-once.md) | [T-763](archive/tasks/T-763-busy-first-week-misery.md) | — | open |
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |
-| T-857 | [The path cache hands one mover's route to another](work/T-857-path-cache-ignores-the-mover.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
-| T-858 | [A walker steps diagonally past a raised drawbridge or a closed floodgate](work/T-858-diagonal-past-other-blocking-buildings.md) | [T-854](archive/tasks/T-854-diagonal-past-locked-doors.md) | — | open |
 | T-865 | [The player can set a squad to `hold`](work/T-865-squad-hold-command.md) | [T-845](archive/tasks/T-845-breach-one-at-a-time.md) | — | open |
 | T-860 | [A cavern's monsters in a sealed pocket are never announced when the pocket is opened](work/T-860-sealed-pocket-monsters-unheard.md) | [T-849](archive/tasks/T-849-proximity-wake.md) | — | open |
 | T-867 | [Calibrate the paired sweep against placebos](work/T-867-placebo-calibration.md) | [T-849](archive/tasks/T-849-proximity-wake.md) | — | open |

@@ -2329,6 +2329,7 @@ export class FortressScreen implements Screen {
     const reach = batchReach(readers.map, {
       reached: (i) => labels.has(pathing.labelOf(i, 'walker')),
       passable: (i) => pathing.passable(i, 'walker'),
+      cornerBlocks: (i) => pathing.cornerBlocks(i, 'walker'),
     }, commands, pending);
     const first = reach.unreachable[0];
     if (first === undefined) return false;
