@@ -129,6 +129,32 @@ export function productivityText(readers: ReaderSet, strings: Strings, id: Entit
 }
 
 /**
+ * The skills a creature that is not one of the fortress's dwarves has a use for, as Look lists them:
+ * the fighting skills of its kit (16 § Equipment). The skill of each weapon it holds or carries (a
+ * spare dagger, a hexer's wand: `runecraft`), `shield` with a shield, `armor_use` with armour, and
+ * `dodge` with any of these. A creature with no weapon, shield or armour, a beast that fights with
+ * its natural attacks, has none: 18 gives a raid's members a level in every skill, and a rockgnaw
+ * brews nothing.
+ */
+export function kitSkills(readers: ReaderSet, registry: Registry, id: EntityId): Set<string> {
+  const out = new Set<string>();
+  const weapons = registry.table<{ id: string; skill: string }>('weapons');
+  const types = registry.table<{ id: string }>('items');
+  const weaponSkill = (item: EntityId): void => {
+    const type = readers.entities.get(item, C.Item)?.type;
+    const skill = type === undefined ? undefined : weapons.byId(types.byIndex(type)?.id ?? '')?.skill;
+    if (skill !== undefined) out.add(skill);
+  };
+  const equip = readers.entities.get(id, C.Equipment);
+  weaponSkill(heldWeapon(readers, registry, id));
+  if (readers.has('13')) for (const item of readers.of<ItemsReader>('13').carriedItems(id)) weaponSkill(item);
+  if (equip !== undefined && equip.shield !== 0 && readers.entities.alive(equip.shield)) out.add('shield');
+  if (equip !== undefined && Object.values(equip.armor).some((item) => item !== 0 && readers.entities.alive(item))) out.add('armor_use');
+  if (out.size > 0) out.add('dodge');
+  return out;
+}
+
+/**
  * What a creature holds (16 § Equipment): its weapon, the tool it works with, its shield, its armor
  * from head to feet, its quiver and the ammunition of its launcher. "Equipment iron spear, iron
  * helm"; "Equipment none" for a dwarf with nothing; null for another creature with nothing.
