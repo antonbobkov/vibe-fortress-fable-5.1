@@ -537,7 +537,9 @@ const scenario: Scenario = {
           w.setNeed(pId, 'thirst', 65);
         }
       }
-      const stepSize = !squadRelieved ? 10 : 100;
+      // One tick at a time until the light cut has clotted, so no medic bandages it first (T-766:
+      // with 100-tick steps a quick medic sometimes did, and the run had no clean_wound to assert).
+      const stepSize = clotted !== 0 ? 1 : !squadRelieved ? 10 : 100;
       w.step(stepSize);
     }
 
