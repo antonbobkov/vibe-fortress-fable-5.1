@@ -33,4 +33,9 @@ As built (16 § Squads, At a doorway):
   - At peril 2 the siege loses 10.9 raiders where it lost 7.0 (± 0.3), beyond the noise. Most of that is its own archers bleeding out their crowd on the doorway (5.0 where 2.1); the soldiers' own kills rise by about one.
   - At peril 4, and with the gallery's marksdwarves, the rows move within the noise.
 - **Decision (the orchestrator's rule: keep both if the spread clearly helps, by fewer soldiers lost or more raiders killed beyond the noise):** kept. More raiders die at peril 2, beyond the noise. A breach is still lost to the raiders' numbers, not their footwork; the gallery's marksdwarves, who keep the gate from breaking, remain the answer to a siege (T-842).
+- **The sweep** ([report](../../reports/audits/2026-12-01-t845-breach-spread-arena.md), § The checks).
+  - Paired with the given base `5fddca1c`, it reads a cost: deaths +4.75 (1.99 noises), 4 of 80 moved. One of the four is T-859's, which the branch carries from master.
+  - Paired with T-859's own sweep (the simulation of master `601ca70a`), it reads trace: deaths +3.5 (1.69 noises), 3 of 80 moved, all at shift 100. Each parts at a party fighting at the gate: ambushes on days 212 (p2-5) and 63 (p2-4), and a raid on day 258 (p4-4).
+  - The one death the trace pins on the rule is a soldier killed at the gate in p2-5's ambush; the rest follow from the parted timelines.
+  - Defence 7.00 of 8 (master 7.00) and the instrument pass.
 - **`hold` as a player command: not done here.** It needs a squad-level stance field, a command, a military-panel key and line, strings, keymap and panel docs, and e2e coverage, which is a task of its own: [T-NEW-squad-hold-command](T-NEW-squad-hold-command.md).

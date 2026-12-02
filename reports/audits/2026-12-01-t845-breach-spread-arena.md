@@ -53,3 +53,25 @@ T-842's army arena with the gallery gatehouse and the melee squads posted in the
 ## What it says
 
 A breach is lost to the raiders' numbers, not their footwork. The squad now meets the doorway as well as the rules let it, and the siege still has three or four raiders for each soldier. A broken gate is held, if at all, by the gallery's marksdwarves, who keep it from breaking (T-842).
+
+## The checks (branch `cac1f863`)
+
+| Check | Run | Result |
+|---|---|---|
+| Sweep, paired with base `5fddca1c` (run 46659523366) | 46786156928 | **cost**: deaths +4.75 (1.99 noises), living -7.75 (1.6); 4 of 80 moved, all up. One of the four is T-859's (p2-7 at shift 0, +5): the branch carries master `601ca70a`, and T-859's sweep 46661181327 moved that timeline alone |
+| Sweep, paired with T-859's (run 46661181327; `5fddca1c` with T-859, the simulation of master `601ca70a`) | `npm run sweep:compare -- 46661181327 46786156928` | **trace**: deaths +3.5 (1.69 noises), living -6.5 (1.38); 3 of 80 moved, all up, all at shift 100 |
+| Defence | 46786165595 | **pass**: 7.00 of 8 turned back, a soldier killed in 6.25 (master: 7.00) |
+| Instrument | 46786161042 | **pass** |
+| CI | 46774614549 | **pass** |
+
+The three timelines that moved, by the deaths in their journals:
+
+| Seed | Shift | Deaths | Where the timeline parts |
+|---|---|---|---|
+| three-years-p2-5 | 100 | 9 → 15 | Day 212, an ambush met at the gate with seven dwarves outside at the lock. A soldier is killed 420 ticks in that lived before; the year's later raids (days 225, 240, 277) take more |
+| three-years-p2-4 | 100 | 3 → 8 | Day 63, an ambush that kills two dogs on both sides. The fortress differs from then on (wealth 15,142 and 22,552 at day 112), and its later raids, a bear and a wolf take more |
+| three-years-p4-4 | 100 | 55 → 58 | Day 258, a raid on a fortress that is already losing most of its people |
+
+- Every timeline parts at a party fighting the fortress at its gate, where the rule acts. None parts at a stuck job or a broken invariant.
+- The one death the trace can pin on the rule is a soldier at the gate in p2-5's ambush. Every other moved death comes after the timelines have parted.
+- The sweep job `three-years-p4-5` at shift 50 fails its invariant on both sides, as on master (T-861).
