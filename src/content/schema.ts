@@ -1076,6 +1076,14 @@ export const SCHEMAS: Record<string, TableSchema> = {
     text: nonEmptyStr,
   }),
 
+  // personality-and-thoughts.md § Likes: what a dwarf may like, a material or an item type (15 § Likes).
+  likes: rows({
+    id: nonEmptyStr,
+    material: opt(materialRef),
+    item: opt(ref('items')),
+    freq: int,
+  }),
+
   names: {
     shape: 'map',
     row: obj({

@@ -24,6 +24,7 @@ export const DEF_TABLES = Object.freeze({
   BodyPlanDef: 'bodyPlans',
   SkillDef: 'skills',
   TraitDef: 'personality',
+  LikeDef: 'likes',
   ThoughtDef: 'thoughts',
   ItemTypeDef: 'items',
   MaterialDef: 'materials',

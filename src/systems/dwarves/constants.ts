@@ -64,3 +64,6 @@ export const MIST_THOUGHT_COOLDOWN = 1200;
 
 /** `10` § Eating and drinking: thirst a drinkable plant (cactus pulp) relieves, half of water's 80. */
 export const CACTUS_THIRST_RELIEF = 40;
+
+/** `10` § Concepts, likes (`15` § Likes): the chance a dwarf likes two things, not one, in thousandths. */
+export const LIKES_TWO_PERMILLE = 500;

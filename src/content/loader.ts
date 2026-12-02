@@ -108,6 +108,7 @@ import spellsJson from './spells.json';
 import stringsJson from './strings.json';
 import thoughtsJson from './thoughts.json';
 import whimsJson from './whims.json';
+import likesJson from './likes.json';
 import tunesJson from './tunes.json';
 import tutorialJson from './tutorial.json';
 import threatSchedulesJson from './threatSchedules.json';
@@ -185,6 +186,7 @@ export function rawTables(): Record<string, unknown> {
     strings: stringsJson,
     thoughts: thoughtsJson,
     whims: whimsJson,
+    likes: likesJson,
     tunes: tunesJson,
     tutorial: tutorialJson,
     threatSchedules: threatSchedulesJson,

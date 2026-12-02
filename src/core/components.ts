@@ -137,6 +137,8 @@ export interface Needs {
 
 export interface Personality {
   traits: [Idx<'TraitDef'>, Idx<'TraitDef'>, Idx<'TraitDef'>];
+  /** One or two rows of `likes`, drawn at arrival (`15` § Likes); absent: none. */
+  likes?: Idx<'LikeDef'>[];
 }
 
 export interface Schedule {
@@ -487,6 +489,11 @@ export interface Party {
    * `since`, with `hold` ticks held; the party's next loiter goes on with that clock. Absent: none.
    */
   loiterResume?: { since: Tick; hold: number };
+  /**
+   * 18 § Party AI, Loiter (T-861): the party's first loiter, its start and the ticks breaker work
+   * held it; a later loiter at a goal the party can reach goes on with it. Absent: no loiter yet.
+   */
+  firstLoiter?: { since: Tick; hold: number };
 }
 
 /**

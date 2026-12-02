@@ -37,7 +37,7 @@ import {
   THIEF_APPROACH_DAYS,
 } from './constants';
 import { countCaptainLoss, countCasualty, hasMorale, moraleBroken, moraleOf, nerveOf, steadyByLoot } from './morale';
-import { driverThink, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
+import { driverThink, loiterAtGoal, loiterHeld, picklockThink, ramThink, resumeLoiter, rockgnawChain, rockgnawThink, sapperThink } from './breakers';
 
 export interface FortressTarget {
   id: EntityId;
@@ -1077,6 +1077,8 @@ export function partyThink(partyId: EntityId, P: Party, ctx: TickContext, target
         P.stateSince = ctx.tick;
         break;
       }
+      // 18 § Party AI, Loiter: a loiter at a goal it can reach goes on with its first loiter's clock (T-861).
+      loiterAtGoal(P);
       const loiterDays = P.purpose === 'siege' ? LOITER_DAYS_SIEGE : LOITER_DAYS_RAID;
       // 18 § Siege breakers: breaker work that makes progress holds the clock, up to BREAKER_HOLD_DAYS.
       if (ctx.tick - P.stateSince >= loiterDays * TICKS_PER_DAY + loiterHeld(P)) {

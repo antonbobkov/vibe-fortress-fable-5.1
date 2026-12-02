@@ -14,6 +14,7 @@ import type { LocalMapSpec } from '@systems/embark/spec';
 import { arrivalTame } from '@systems/embark';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import { dwarfComponents } from '@systems/dwarves/rules/components';
+import { LIKES_STREAM } from '@systems/dwarves/rules/likes';
 import { equipStartingClothes } from '@systems/dwarves/clothing';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { MoraleReader } from '@systems/morale/reader';
@@ -260,7 +261,7 @@ export class ImmigrationSystem extends BaseSystem<ImmigrationStateV1> {
     const id = ctx.spawn.creature(ctx.registry.table('creatures').index('dwarf'), member.tile, 'fortress', {
       name: record.name, sex: record.sex, ageTicks: record.ageYears * TICKS_PER_YEAR,
       child: record.ageYears < ADULT_AGE_YEARS,
-      dwarf: dwarfComponents(record, ctx.registry, ctx.world.rngFor('10'), 'none'),
+      dwarf: dwarfComponents(record, ctx.registry, ctx.world.rngFor('10'), 'none', ctx.world.rngFor(LIKES_STREAM)),
     });
     equipStartingClothes(ctx.world as World, id, member.tile);
     this.equipTool(ctx, id, member);
