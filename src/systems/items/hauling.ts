@@ -34,7 +34,7 @@ import { WANTED_CLASSES, type ContainerNeeded, type Slot, type StockpileStore, t
 
 /** What hauling reads of 11 (`readers.of('11')`). */
 export interface JobsView {
-  get(id: number): { readonly id: number; readonly key: string; readonly producer: string; readonly data: Readonly<Record<string, unknown>> } | undefined;
+  get(id: number): { readonly id: number; readonly key: string; readonly producer: string; readonly workTile?: unknown; readonly state?: string; readonly data: Readonly<Record<string, unknown>> } | undefined;
   byKey(key: string): { readonly id: number; readonly state?: string } | undefined;
   list(): readonly { readonly id: number; readonly producer: string; readonly workTile: unknown; readonly target?: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[];
 }
@@ -1014,13 +1014,18 @@ export class Hauling {
     this.host.store.incomingContainers.delete(itemId);
   }
 
-  /** Reservations whose job no longer exists are dropped (a cancelled job, a load). */
+  /**
+   * Reservations whose job no longer exists are dropped (a cancelled job, a load). A haul into a container whose
+   * container no longer lies where the haul would fill it is cancelled (`containerMoved`).
+   */
   private dropStaleReservations(): void {
     const view = this.host.jobsView();
     if (view === null) return;
     const store = this.host.store;
     for (const key of Array.from(store.reservations.keys())) {
-      if (view.get(store.reservations.get(key) as number) === undefined) store.releaseKey(key);
+      const job = view.get(store.reservations.get(key) as number);
+      if (job === undefined) store.releaseKey(key);
+      else if (key.startsWith('c') && this.containerMoved(job)) this.host.jobs().cancel(job.id, 'target_invalid');
     }
     for (const c of Array.from(store.incomingContainers.keys())) {
       if (view.byKey(haulKey(c)) === undefined) store.incomingContainers.delete(c);
@@ -1049,6 +1054,22 @@ export class Hauling {
       if (job.producer !== 'items' || typeof job.workTile !== 'number' || !lost.has(job.workTile)) continue;
       this.host.jobs().cancel(job.id, 'target_invalid');
     }
+  }
+
+  /**
+   * 13 § Stockpiles: a haul into a container is worked on the tile the container lay on when the haul chose it. It is
+   * stale, claimed or not, once the container no longer lies there on the haul's stockpile, unreserved: it was picked
+   * up or moved (to another tile of the stockpile too), its tile left the stockpile, or another job reserved it. Its
+   * delivery would leave the item on the ground where the container was. A haul into a container filled from beside
+   * it (a built chest, `workTile 'adjacent'`) is not judged here, nor one that is delivering.
+   */
+  private containerMoved(job: { readonly producer: string; readonly workTile?: unknown; readonly state?: string; readonly data: Readonly<Record<string, unknown>> }): boolean {
+    const cId = job.data['container'];
+    const tile = job.workTile;
+    if (job.producer !== 'items' || typeof cId !== 'number' || cId === 0 || typeof tile !== 'number' || job.state === 'completing') return false;
+    const c = this.core.get(cId);
+    if (c === undefined || c.carriedBy !== 0 || c.containerId !== 0 || (c.flags & ItemFlag.Reserved) !== 0) return true;
+    return this.core.tileOf(cId) !== tile || this.host.store.stockpileAt(tile) !== job.data['stockpile'];
   }
 
   /** A stockpile went away: the haul jobs bound for it are cancelled. */
