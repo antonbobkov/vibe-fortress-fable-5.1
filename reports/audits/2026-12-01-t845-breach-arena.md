@@ -37,7 +37,7 @@ T-842's army arena (`test/perf/t842_army_arena.test.ts`), the gallery gatehouse,
 
 ## What follows
 
-- The waiting soldiers should spread over the tiles beside the doorway on their side, `CROWD_FREE` to a tile, the rest behind them, as a loitering party spreads at a gate (18 § Party AI, Loiter). Three tiles touch the doorway from the yard, so six soldiers could strike the doorway at full pace where now eight strike at half. That is [T-NEW-doorway-wait-spreads](../../docs/work/T-NEW-doorway-wait-spreads.md).
+- The waiting soldiers should spread over the tiles beside the doorway on their side, `CROWD_FREE` to a tile, the rest behind them, as a loitering party spreads at a gate (18 § Party AI, Loiter). Three tiles touch the doorway from the yard, so six soldiers could strike the doorway at full pace where now eight strike at half. That is [the T-845 work file](../../docs/work/T-845-breach-one-at-a-time.md).
 - Whether that turns the siege is not known. Raiders and soldiers trade about one for one on the doorway tile, and a siege outnumbers the squad three or four to one. The gallery's marksdwarves remain the answer to a siege (T-842).
 
 ## The checks (branch `015de90d`)
