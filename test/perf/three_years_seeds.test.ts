@@ -169,9 +169,12 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   // T-803: the masterworks made, and the day of the first.
   let masterworks = 0;
   let firstMasterworkDay: number | null = null;
+  // `THREE_YEARS_WATCH` (comma-separated entity ids): a trace, every event naming one of them.
+  const watch = new Set((process.env['THREE_YEARS_WATCH'] ?? '').split(',').filter((x) => x !== '').map(Number));
   const unsub = w.game.world.onEvents((events) => {
     const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
     for (const e of events) {
+      if (watch.size > 0 && Object.values(e).some((v) => typeof v === 'number' && watch.has(v))) console.log(`[watch] t${w.tick} ${JSON.stringify(e).slice(0, 400)}`);
       if (e.type === 'MasterworkCreated') {
         masterworks += 1;
         firstMasterworkDay ??= day;
