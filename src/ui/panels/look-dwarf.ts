@@ -133,8 +133,8 @@ export function productivityText(readers: ReaderSet, strings: Strings, id: Entit
  * the fighting skills of its kit (16 § Equipment). The skill of each weapon it holds or carries (a
  * spare dagger, a hexer's wand: `runecraft`), `shield` with a shield, `armor_use` with armour, and
  * `dodge` with any of these. A creature with no weapon, shield or armour, a beast that fights with
- * its natural attacks, has none: 18 gives a raid's members a level in every skill, and a rockgnaw
- * brews nothing.
+ * its natural attacks, has none: 18 gives a raid's members a level in every combat skill, and a
+ * rockgnaw wields no sword.
  */
 export function kitSkills(readers: ReaderSet, registry: Registry, id: EntityId): Set<string> {
   const out = new Set<string>();

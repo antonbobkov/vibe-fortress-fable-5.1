@@ -53,9 +53,24 @@ export function calculateGearTier(
   return Math.min(4, Math.max(0, tier));
 }
 
+/** A row of the skills table, as far as {@link isCombatSkill} reads it. */
+export interface SkillKindRow {
+  readonly id: string;
+  readonly labor: string | null;
+  readonly military: string | null;
+}
+
 /**
- * Assigns Skills to a hostile creature:
- * `2 + HOSTILE_SKILL_PER_TIER × gear tier` (captains + 2).
+ * 18 § Party composition: a combat skill is one with a military title or no labor: every weapon
+ * skill, `unarmed`, `dodge`, `shield`, `armor_use` and `runecraft` (a hexer's wand).
+ */
+export function isCombatSkill(row: SkillKindRow | undefined): boolean {
+  return row !== undefined && (row.military !== null || row.labor === null);
+}
+
+/**
+ * Assigns Skills to a hostile creature: every combat skill ({@link isCombatSkill}) at
+ * `2 + HOSTILE_SKILL_PER_TIER × gear tier` (captains + 2), every other skill 0 (T-866).
  */
 export function assignHostileSkills(
   entities: EntityStore,
@@ -64,13 +79,14 @@ export function assignHostileSkills(
   gearTier: number,
   isCaptain: boolean,
 ): void {
-  const skillsCount = registry.table('skills').size;
+  const table = registry.table<SkillKindRow>('skills');
+  const skillsCount = table.size;
   const level = new Uint8Array(skillsCount + 1);
   const xp = new Uint16Array(skillsCount + 1);
   const skillVal = 2 + HOSTILE_SKILL_PER_TIER * gearTier + (isCaptain ? 2 : 0);
 
   for (let s = 1; s <= skillsCount; s++) {
-    level[s] = skillVal;
+    if (isCombatSkill(table.byIndex(s))) level[s] = skillVal;
   }
 
   entities.add(creatureId, C.Skills, { level, xp, lastRaised: 0 });
