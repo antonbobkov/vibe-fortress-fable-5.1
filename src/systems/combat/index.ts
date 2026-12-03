@@ -35,6 +35,7 @@ import {
   disbandSquad,
   dropOrdersOf,
   renameSquad,
+  setSquadStance,
   setSquadEquipment,
   setSquadLeader,
   setSquadMembers,
@@ -95,6 +96,7 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     'SetSquadPatrol',
     'SquadOrder',
     'RenameSquad',
+    'SetSquadStance',
     'SetAlert',
   ];
 
@@ -845,6 +847,9 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     }
     if (cmd.type === 'RenameSquad') {
       return renameSquad(ctx.world.entities, cmd);
+    }
+    if (cmd.type === 'SetSquadStance') {
+      return setSquadStance(ctx.world.entities, cmd);
     }
 
     return reject('not_found');

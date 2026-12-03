@@ -11,3 +11,11 @@
 - A squad-level stance: `Squad.stance` (optional, absent = `pursue`), set by a command `SetSquadStance { squadId, stance }` that writes every member's `Soldier.stance`; a member that joins takes the squad's stance. Saved, with an old-save test.
 - The military panel: a key and a line for the stance, its strings and the keymap entry; `ui-screens/panels.md` § Military and 24 updated; a panel or e2e test.
 - 16 § Squads: drop "as no command sets it in version 1"; § Commands lists the new command.
+
+## Decisions (the agent, 2026-12-02)
+
+- **`Squad.stance` stores only `hold`.** `SetSquadStance { squadId, stance: 'pursue' }` deletes the field, so a squad never set to hold, or set back to pursue, saves byte for byte as before (an older save's squad is a squad on pursue). `not_found` for a missing squad, `bad_setting` for any other stance; no event.
+- **Joining takes the squad's stance; staying keeps it.** `SetSquadMembers` gives a new member `squad.stance ?? 'pursue'`; a member already in the squad keeps its `Soldier.stance`, which the command already set.
+- **The key is `[i]`**: no fortress panel uses `i`, so it shadows no panel letter, and Units, Zones and Building use it for their own toggles. It toggles at once, with no confirmation (it is undone by the same key). The row is the panel's last, under the barracks row: "Stance [i] pursue: chase foes" / "Stance [i] hold: keep the post"; a click on the row toggles too. Under the orders' keys it pushed the barracks row, with its no-barracks warning, off an 80x42 screen (T-624's test); last, a short screen loses the stance row first, and `[i]` still works.
+- **The catalog row goes last** (after `SetSanctumApprentices`), so the property suites' random candidates for the commands before it do not move; the fuzz fixture gives it a deterministic valid target, and the scenario inventory names the T-184 catalog test as its stepped coverage.
+- **24 itself needed no edit**: it names no squad keys; the keymap table (`03-content/ui-keymap-and-screens.md` § Military panel) and `ui-screens/panels.md` § Military are 24's for this.

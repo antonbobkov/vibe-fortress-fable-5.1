@@ -407,8 +407,8 @@ describe('T-424 a rebound key is named wherever a key is named', () => {
     expect(keys.relabel(hint, HINT_KEY_CONTEXTS)).toBe('☼ Click a door and choose Lock on alert. Then [q] and [F3] raise the Hearth alert.');
     expect(keys.relabel('[b > Workshops]', ['fortress_panel'])).toBe('[b > Workshops]');
     expect(keys.relabel('[+] new squad  [x] disband', ['military_panel'])).toBe('[+] new squad  [x] disband');
-    expect(keys.rebind(at(keys, 'military_panel', 'disband'), key('i'))).toBeNull();
-    expect(keys.relabel('[+] new squad  [x] disband', ['military_panel'])).toBe('[+] new squad  [i] disband');
+    expect(keys.rebind(at(keys, 'military_panel', 'disband'), key('F7'))).toBeNull();
+    expect(keys.relabel('[+] new squad  [x] disband', ['military_panel'])).toBe('[+] new squad  [F7] disband');
     expect(keys.rebind(at(keys, 'orders_panel', 'new_order'), key('F6'))).toBeNull();
     expect(keys.relabel('No order is selected: [n] adds one.', ['orders_panel', 'panel'])).toBe('No order is selected: [F6] adds one.');
   });

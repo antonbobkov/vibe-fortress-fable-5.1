@@ -26,7 +26,7 @@ const commandExceptions = [
   'CancelBuilding', 'DeconstructBuilding', 'SetBuildingPriority', 'ResizeZone',
   'RemoveZone', 'LinkMechanism', 'UnlinkMechanism', 'SetPlateTrigger', 'DisbandSquad',
   'SetSquadLeader', 'SetSquadPatrol', 'SquadOrder', 'SetTrapMode', 'NameAnimal',
-  'RenameSquad', 'RenameFortress',
+  'RenameSquad', 'RenameFortress', 'SetSquadStance',
 ] as const;
 const commandTest = 'test/property/t184-paused-command-catalog.test.ts';
 

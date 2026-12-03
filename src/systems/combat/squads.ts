@@ -165,10 +165,11 @@ export function setSquadMembers(
   for (const newId of members) {
     const existing = entities.get(newId, C.Soldier);
     if (existing === undefined) {
+      // A member that joins takes the squad's stance (16 § Squads).
       entities.add(newId, C.Soldier, {
         squadId,
         onDuty: effectiveActive,
-        stance: 'pursue',
+        stance: squad.stance ?? 'pursue',
         targetId: 0,
         cooldownUntil: 0,
         lastShiftTick: tick,
@@ -352,6 +353,24 @@ export function squadOrder(
     return OK;
   }
   return reject('bad_setting');
+}
+
+/** `SetSquadStance`: the squad's stance, written to every member's `Soldier.stance` (16 § Squads). */
+export function setSquadStance(entities: EntityStore, cmd: Command): CommandResult {
+  const squadId = cmd['squadId'] as EntityId;
+  const squad = entities.get(squadId, C.Squad);
+  if (squad === undefined) return reject('not_found');
+
+  const stance = cmd['stance'];
+  if (stance !== 'hold' && stance !== 'pursue') return reject('bad_setting');
+  // `pursue` is the default and is not stored, so a squad never set to hold saves as before.
+  if (stance === 'hold') squad.stance = 'hold';
+  else delete squad.stance;
+  for (const memberId of squad.members) {
+    const soldier = entities.get(memberId, C.Soldier);
+    if (soldier !== undefined && soldier.stance !== stance) entities.add(memberId, C.Soldier, { ...soldier, stance });
+  }
+  return OK;
 }
 
 export function renameSquad(entities: EntityStore, cmd: Command): CommandResult {

@@ -648,7 +648,7 @@ const NOT_FOUND_SUBJECT: Readonly<Record<string, string>> = Object.freeze({
   SetSquadMembers: 'squad', SetSquadLeader: 'squad', SetSquadMode: 'squad', SetSquadEquipment: 'squad',
   SetSquadStation: 'squad', SetSquadPatrol: 'squad', SquadOrder: 'squad', SetHospitalSupplies: 'zone',
   SetTrapMode: 'building', PullLever: 'building', MoveToDepot: 'items', RemoveFromDepot: 'items',
-  NameAnimal: 'animal', RenameSquad: 'squad', SetRequests: 'items',
+  NameAnimal: 'animal', RenameSquad: 'squad', SetSquadStance: 'squad', SetRequests: 'items',
 });
 
 /**

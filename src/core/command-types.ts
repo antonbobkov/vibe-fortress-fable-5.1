@@ -87,6 +87,7 @@ export const COMMAND_TYPES = [
   'RenameSquad',
   'RenameFortress',
   'SetSanctumApprentices',
+  'SetSquadStance',
 ] as const;
 
 export type CommandType = (typeof COMMAND_TYPES)[number];
@@ -200,6 +201,7 @@ export const COMMAND_OWNERS: Readonly<Record<CommandType, string>> = Object.free
   RenameSquad: '16',
   RenameFortress: 'core',
   SetSanctumApprentices: '25',
+  SetSquadStance: '16',
 });
 
 /** The documented field list of each command. */
@@ -287,6 +289,7 @@ export const COMMAND_FIELDS: Readonly<Record<CommandType, string>> = Object.free
   RenameSquad: "squadId, name",
   RenameFortress: "name",
   SetSanctumApprentices: "zoneId, dwarfIds[]",
+  SetSquadStance: "squadId, stance",
 });
 
 /** The fixed rejection reasons of command-catalog.md § Rejection reasons. */

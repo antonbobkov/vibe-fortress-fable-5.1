@@ -550,6 +550,13 @@ export class MilitaryPanel {
     return { type: 'SetSquadEquipment', squadId: squad.id, equipment: { ...squad.equipment, ranged: !squad.equipment.ranged } };
   }
 
+  /** `[i]`: the squad's stance, `pursue` to `hold` and back (16 § Squads). */
+  toggleStance(ctx: PanelContext): Command | null {
+    const squad = this.selectedSquad(ctx);
+    if (!squad) return null;
+    return { type: 'SetSquadStance', squadId: squad.id, stance: squad.stance === 'hold' ? 'pursue' : 'hold' };
+  }
+
   clearStation(ctx: PanelContext): Command | null {
     const squad = this.selectedSquad(ctx);
     if (!squad) return null;
@@ -794,7 +801,7 @@ export class MilitaryPanel {
     }
 
     // Every key of the squad below needs one: with none, the key says so and does nothing else.
-    if (letter !== '' && 'scblnypkfqmotvarwgjxd'.includes(letter) && this.selectedSquad(ctx) === undefined) {
+    if (letter !== '' && 'scblnypkfqmotvarwgjxdi'.includes(letter) && this.selectedSquad(ctx) === undefined) {
       ctx.notice?.(militaryNoSquad(ctx));
       return true;
     }
@@ -850,6 +857,7 @@ export class MilitaryPanel {
     if (letter === 'w') { this.openChoice(ctx, 'weapon'); return true; }
     if (letter === 'g') { this.openChoice(ctx, 'armor'); return true; }
     if (letter === 'j') return submit(this.toggleRanged(ctx));
+    if (letter === 'i') return submit(this.toggleStance(ctx));
     if (letter === 'd' && press.shift) { this.openChoice(ctx, 'draughts'); return true; }
 
     return false;
@@ -1121,6 +1129,13 @@ export function drawMilitaryPanel(
   const fg = assigned !== 0 ? t.text : used === 0 && squad.mode === 'train' ? t.alert : t.dim;
   label(s, col, row, barracks, { fg, width });
   s.hit({ col, row, cols: width, rows: 1 }, () => panel.openChoice(ctx, 'barracks'));
+  row += 1;
+  // 16 § Squads: on pursue the members chase what they see; on hold they keep their posts. Last, so a
+  // short screen loses this row before the barracks row's warning.
+  captionButtons(s, col, row, ctx.strings.get(squad.stance === 'hold' ? 'ui.military.stance_hold' : 'ui.military.stance_pursue'), [() => {
+    const cmd = panel.toggleStance(ctx);
+    if (cmd) ctx.submit(cmd);
+  }], { width });
 }
 
 /** The open list: dwarves to add, members to remove, the leader, or the barracks. */

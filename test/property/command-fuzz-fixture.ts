@@ -161,6 +161,8 @@ function validTarget(game: HeadlessGame, type: string): Command | null {
       return { type, buildingId: b.byType('bed')[0] };
     case 'SetRackDrying':
       return { type, buildingId: b.byType('drying_rack')[0], rows: ['dry_peat', 'dry_meat'] };
+    case 'SetSquadStance':
+      return { type, squadId: e.with(C.Squad)[0], stance: 'hold' };
     default:
       return null;
   }
@@ -329,6 +331,7 @@ const OWN: Record<string, string[]> = {
   NameAnimal: ['animalId', 'name'],
   RenameSquad: ['squadId', 'name'],
   RenameFortress: ['name'],
+  SetSquadStance: ['squadId', 'stance'],
 };
 
 let seed = 987654321;

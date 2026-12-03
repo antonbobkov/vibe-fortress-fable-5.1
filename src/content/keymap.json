@@ -935,6 +935,11 @@
     "action": "ranged or melee"
   },
   {
+    "context": "military_panel",
+    "key": "[i]",
+    "action": "squad stance: pursue or hold"
+  },
+  {
     "context": "animals_panel",
     "key": "1",
     "action": "tame / wild tab"
