@@ -8,10 +8,7 @@
       "late_raid"
     ],
     "from": [
-      {
-        "year": 6,
-        "season": 0
-      },
+      null,
       {
         "year": 5,
         "season": 0
@@ -40,10 +37,7 @@
       "siege"
     ],
     "from": [
-      {
-        "year": 5,
-        "season": 0
-      },
+      null,
       {
         "year": 4,
         "season": 0
@@ -72,10 +66,7 @@
       "siege"
     ],
     "from": [
-      {
-        "year": 7,
-        "season": 0
-      },
+      null,
       {
         "year": 6,
         "season": 0
@@ -104,10 +95,7 @@
       "late_raid"
     ],
     "from": [
-      {
-        "year": 8,
-        "season": 0
-      },
+      null,
       {
         "year": 7,
         "season": 0
@@ -136,10 +124,7 @@
       "siege"
     ],
     "from": [
-      {
-        "year": 7,
-        "season": 0
-      },
+      null,
       {
         "year": 6,
         "season": 0

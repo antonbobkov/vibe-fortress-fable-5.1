@@ -587,8 +587,12 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 │ Active: none                        │
 │ Coming: a horde of Gloam from the   │
 │   north, tomorrow.                  │
-│ Raids possible from Spring, Year 2  │
-│ Ambushes possible from Autumn, Yr 1 │
+│ Raids from Spring, Y2               │
+│ Breakers: picklocks from Spring,    │
+│   Y3; rams from Spring, Y4; sappers │
+│   and powder crews from Spring, Y5; │
+│   rockgnaws from Spring, Y6.        │
+│ Ambushes from Autumn, Y1            │
 │ Thieves: frequent                   │
 │ ── Wildlife ────────────────────── │
 │ bear ×1  near the hall              │
@@ -612,7 +616,7 @@ The clickable `[c] cap` action opens an inline number field for the selected spe
 │ 3 hollow crawlers at the vein       │
 ```
 
-Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always.
+Under the peril line, the renown line wraps to say renown and what it is made of, in whole points (18 § Renown): "Renown 48: goods 30, trade 6, people 12", and ", deeds 10" after them once a deed has earned renown. Under it, a dim line wraps to say what renown does to the schedule (18 § Schedule peril, § Player-facing behavior): "Wealth and population draw attention: at renown 60, the Gloam come as at peril 3." before a step, "Wealth and population have drawn the Gloam: they come as at peril 3, and at renown 120 as at peril 4." after one, and the plain "Wealth and population draw attention." where renown cannot move the schedule. The schedule preview lists raids, then sieges, then the breakers, then ambushes, each once it is possible at the schedule peril ("Sieges from Spring, Y4"), and thieves always. The breakers' row (18 § Siege breakers, § Player-facing behavior; 18's `threats.breakerPreview()`) names when each breaker role can first come, soonest first, the roles of one date together, with a role's renown floor beside it while the fortress's renown is below it, and wraps under itself with a two-cell indent: "Breakers: picklocks from Spring, Y3; rams from Spring, Y4; sappers and powder crews (renown 25) from Spring, Y5; rockgnaws (renown 30) from Spring, Y6." It is absent where no breaker can come.
 
 The Sealed vaults section shows once a vault's wardstone has been seen (03 § Sealed vaults): a row a vault found, in the order generation laid them, at the tile first seen, "(31,40,z12): its carving unread" (dim) until an engraver of skill 3 has read its carving or it is opened, then its kind, "a treasure vault, sealed" or "… opened"; a click on a row centres the view on its tile. While a vault's kind is unknown a dim line wraps under the rows: "An engraver of skill 3 beside the wardstone reads what a vault holds. Only a deepsilver pick or a blast opens one."
 

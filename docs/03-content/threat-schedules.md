@@ -100,13 +100,25 @@ Specialists that open, break or dig through what the fortress hides behind ([18]
 
 | Role | Species | Members | Comes with | Peril 0 | Peril 1 | Peril 2 | Peril 3 | Peril 4 | Renown |
 |---|---|---|---|---|---|---|---|---|---|
-| `ram` | `trollkin` | 2 | siege, late raid | year 6 spring | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
-| `picklock` | `gloam_picklock` | 1 | raid, siege | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | year 2 spring | 10 |
-| `sapper` | `gloam_sapper` | 2 | raid, siege | year 7 spring | year 6 spring | year 5 spring | year 4 spring | year 3 spring | 20 |
-| `rockgnaw` | `rockgnaw` | 1 | siege, late raid | year 8 spring | year 7 spring | year 6 spring | year 5 spring | year 4 spring | 30 |
-| `powder` | `gloam_blaster` | 2 | raid, siege | year 7 spring | year 6 spring | year 5 spring | year 4 spring | year 3 autumn | 25 |
+| `ram` | `trollkin` | 2 | siege, late raid | — | year 5 spring | year 4 spring | year 3 spring | year 2 autumn | 10 |
+| `picklock` | `gloam_picklock` | 1 | raid, siege | — | year 4 spring | year 3 spring | year 2 autumn | year 2 spring | 10 |
+| `sapper` | `gloam_sapper` | 2 | raid, siege | — | year 6 spring | year 5 spring | year 4 spring | year 3 spring | 20 |
+| `rockgnaw` | `rockgnaw` | 1 | siege, late raid | — | year 7 spring | year 6 spring | year 5 spring | year 4 spring | 30 |
+| `powder` | `gloam_blaster` | 2 | raid, siege | — | year 6 spring | year 5 spring | year 4 spring | year 3 autumn | 25 |
 
-The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. The pair take a warrior's kit by tier with no armour and no shield (18 § Siege breakers). Peril 0 has no raids, so its column waits for the raids renown brings.
+Peril 0 has no column: a schedule peril of 0 brings no raid or siege for a breaker to come with. A plain peril-0 fortress meets breakers once renown steps it to peril 1, on peril 1's calendar (picklocks from year 4), and a `serene_vale` never does.
+
+When a role can first come is the later of its column's season and the day the first kind of party it comes with is possible (§ Schedule by peril; at a step, the step's day), and the Threats panel's schedule preview names it (18 § Player-facing behavior). At the region's own peril, with renown at the floors, the calendar reads:
+
+| Schedule peril | Raids / sieges | Picklock | Ram | Sapper | Powder crew | Rockgnaw |
+|---|---|---|---|---|---|---|
+| 4 | autumn Y1 / autumn Y2 | spring Y2 | autumn Y2 | Y3 | autumn Y3 | Y4 |
+| 3 | autumn Y1 / Y3 | autumn Y2 | Y3 | Y4 | Y4 | Y5 |
+| 2 | spring Y2 / never | Y3 | Y4 (late raid) | Y5 | Y5 | Y6 (late raid) |
+| 1 | autumn Y2 / never | Y4 | Y5 (late raid) | Y6 | Y6 | Y7 (late raid) |
+| 0 | never / never | — | — | — | — | — |
+
+The ram: two of a siege's trollkin carry it (the siege's trollkin count is unchanged); with a raid, the pair comes on top of its size. The pair take a warrior's kit by tier with no armour and no shield (18 § Siege breakers).
 
 The picklock (T-823): one `gloam_picklock` on top of the party's size, with a raid or a siege, the first breaker a fortress meets (a season before the ram at peril 4, with the same floor). Its floor is the ram's, not the design's 20: at peril 4 the fortresses of the balance sweep stand at renown 5 to 13 at the end of year 1 and 3 to 29 at the end of year 2 (T-822's sweep, run 46229540560), so a floor of 20 would bring the ram first and the picklock only in year 3.
 

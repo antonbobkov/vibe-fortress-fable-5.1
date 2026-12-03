@@ -17,7 +17,7 @@ import type { PanelContext } from './context';
 import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { visibleHostileIds } from '../status';
-import { speciesPlural, withArticle } from '../messages';
+import { listText, speciesPlural, withArticle } from '../messages';
 import { breakerLines, comingText, memberShown, partyActiveText, partyMakeupText } from '../raid-lines';
 import { fortressLabels, reachesFortress } from '../cavern-reach';
 import { HOLLOW_AT_VEIN_RADIUS } from '../constants';
@@ -35,6 +35,29 @@ function shortSchedule(strings: Strings, value: SchedulePreview | null | undefin
   if (value === undefined) return strings.get('ui.threats.schedule_unknown');
   if (value === null) return strings.get('ui.threats.schedule_never');
   return strings.get('ui.threats.schedule_from', { season: seasonName(strings, value.season), year: value.year });
+}
+
+/**
+ * The schedule preview's breakers row (18 § Siege breakers): each role that can come at the schedule
+ * peril, from when, roles of the same date together, soonest first: "Breakers: picklocks from Spring,
+ * Y2; rams from Autumn, Y2; sappers and powder crews from Spring, Y5." A role whose renown floor the
+ * fortress has not reached says so: "sappers (renown 20)". Null where no breaker comes.
+ */
+export function breakersPreviewText(strings: Strings, threats: ThreatsReader | null): string | null {
+  const preview = threats?.breakerPreview() ?? [];
+  if (preview.length === 0) return null;
+  const renown = threats?.renown() ?? 0;
+  const groups: { when: string; roles: string[] }[] = [];
+  for (const b of preview) {
+    const when = shortSchedule(strings, b);
+    const group = groups.find((g) => g.when === when);
+    const name = strings.get(`ui.threats.breaker_role.${b.role}`);
+    const role = renown < b.renown ? strings.get('ui.threats.breaker_renown', { role: name, renown: b.renown }) : name;
+    if (group !== undefined) group.roles.push(role);
+    else groups.push({ when, roles: [role] });
+  }
+  const list = groups.map((g) => strings.get('ui.threats.breaker_group', { roles: listText(strings, g.roles, 'and'), when: g.when }));
+  return strings.get('ui.threats.breakers', { list: list.join('; ') });
 }
 
 /**
@@ -244,6 +267,15 @@ export function drawThreatsPanel(
   if (preview['siege'] !== undefined && preview['siege'] !== null) {
     label(s, col, row, ctx.strings.get('ui.threats.sieges', { when: shortSchedule(ctx.strings, preview['siege']) }), { width });
     row += 1;
+  }
+  // 18 § Siege breakers: when each breaker can first come, wrapped under itself.
+  const breakers = breakersPreviewText(ctx.strings, threats);
+  if (breakers !== null) {
+    for (const part of wrapHang(breakers, width, 2)) {
+      if (row >= rect.row + rect.rows) break;
+      label(s, col, row, part, { width, keys: false });
+      row += 1;
+    }
   }
   if (preview['ambush'] !== undefined && preview['ambush'] !== null) {
     label(s, col, row, ctx.strings.get('ui.threats.ambushes', { when: shortSchedule(ctx.strings, preview['ambush']) }), { width });

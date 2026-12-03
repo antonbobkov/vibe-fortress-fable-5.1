@@ -2115,18 +2115,32 @@ function fuseNear(w: TestWorld, tile: number): boolean {
   return false;
 }
 
+/**
+ * T-827: a squad is stationed at its post under the alert; a post no walker can stand on (in the
+ * six-year probe of `playtest-1126-p2`, Year 6, the gatehouse stair) is noted, and the squad keeps
+ * where it stands, as a player's order to an open shaft would be refused.
+ */
+function stationAt(w: TestWorld, squadId: number, tile: number): void {
+  if (command(w, { type: 'SquadOrder', squadId, order: { kind: 'station', tile } }, ['bad_placement']).ok) return;
+  const below = w.map.validIndex(tile - w.map.w * w.map.h) ? w.map.kindAt(tile - w.map.w * w.map.h) : -1;
+  note('three_years_post_unstandable', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, tile, kind: w.map.kindAt(tile), below,
+    building: w.readers.of<BuildingsReader>('14').at(tile) });
+}
+
 /** T-835: the days before sappers can first come that the script lines the soil at the gate's foot. */
 const SAPPER_LEAD_DAYS = 28;
 
-/** T-835: the first day sappers can come with a raid, by the schedule peril's row (18 § Siege breakers), or null below its renown. */
+/**
+ * T-835: the first day sappers can come with a raid, or null below their renown floor. T-827: read
+ * from the Threats panel's Breakers row (18 § Siege breakers, the schedule preview), as a player who
+ * has read "sappers from Spring, Y3" would, rather than from the content row.
+ */
 function sapperFirstDay(w: TestWorld): number | null {
   const threats = w.readers.of<ThreatsReader>('18');
-  const reg = w.game.registry;
-  const rows = reg.hasDerived('siegeBreakers') ? reg.derived<readonly { role: string; from: readonly ({ year: number; season: number } | null)[]; renown: number }[]>('siegeBreakers') : [];
-  const row = rows.find((r) => r.role === 'sapper');
-  const from = row?.from?.[Math.min(4, Math.max(0, threats.schedulePeril()))] ?? null;
-  if (from === null || threats.renown() < (row?.renown ?? 0)) return null;
-  return (from.year - 1) * DAYS_PER_YEAR + from.season * (DAYS_PER_YEAR / 4);
+  const sapper = threats.breakerPreview().find((b) => b.role === 'sapper');
+  if (sapper === undefined || threats.renown() < sapper.renown) return null;
+  const season = ['spring', 'summer', 'autumn', 'winter'].indexOf(sapper.season);
+  return (sapper.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * (DAYS_PER_YEAR / 4);
 }
 
 /**
@@ -2642,7 +2656,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       for (const squadId of meleeSquads(state)) {
         // A mouth on a tile a station cannot stand on is met from the usual post.
         if (!atMouth || !command(w, { type: 'SquadOrder', squadId, order: { kind: 'station', tile: mouth } }, ['bad_placement', 'out_of_bounds']).ok) {
-          command(w, { type: 'SquadOrder', squadId, order: { kind: 'station', tile: post } });
+          stationAt(w, squadId, post);
         }
       }
       // T-603: the marksdwarves go with a squad that fights an ambush, and are sent after the same
@@ -2652,7 +2666,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
         command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'cancel' } });
         if (fights) {
           for (const targetId of fought) command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'kill', targetId } });
-          command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: gatehouseStairsTile } });
+          stationAt(w, marks, gatehouseStairsTile);
         } else if (gallery !== 0) {
           // T-835: under a raid's, a siege's or a warning's alert they stand at the gallery's slits.
           // T-825: from there they see a rockgnaw's driver at work outside the gate, and shoot it
@@ -2662,7 +2676,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
           // T-825: with no gallery, an archer for the rockgnaw's driver stands with the squad at the
           // heard tunnel's mouth, so the beast slips its chain and turns on the Gloam.
           if (!atMouth || !command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: mouth } }, ['bad_placement', 'out_of_bounds']).ok) {
-            command(w, { type: 'SquadOrder', squadId: marks, order: { kind: 'station', tile: post } });
+            stationAt(w, marks, post);
           }
         }
       }
