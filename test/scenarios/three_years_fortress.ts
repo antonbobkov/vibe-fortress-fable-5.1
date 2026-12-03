@@ -377,8 +377,6 @@ export interface FortressState {
   lettingIn?: boolean;
   /** T-835: the alert (by its raising tick) under which the journal last noted the line opened (journal only). */
   letInAlert?: number;
-  /** T-873: the alert (by its raising tick) under which the journal last noted the gate held open for dwarves outside (journal only). */
-  gateHeldAlert?: number;
   /** T-835: the alert (by its raising tick) under which the army last sallied against a raid (journal only). */
   sallyAlert?: number;
 }
@@ -1686,49 +1684,6 @@ function shutBetween(w: TestWorld, state: FortressState): boolean {
   });
 }
 
-/**
- * T-873: the fortress dwarves outside the gate: on the surface level or above, or on an outdoor
- * tile, but for the gatehouse's own tile between the gate's doors.
- */
-function dwarvesOutsideGate(w: TestWorld, state: FortressState): number[] {
-  const ent = w.game.world.entities;
-  const gatehouse = w.index(state.cx + 6, state.cy + 6, state.z);
-  return ent.with(C.Labors).filter((id) => {
-    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') return false;
-    const q = ent.get(id, C.Position);
-    if (q === undefined) return false;
-    const t = w.index(q.x, q.y, q.z);
-    return t !== gatehouse && (q.z >= state.z || w.map.hasFlag(t, TileFlag.Outdoor));
-  });
-}
-
-/**
- * T-873: a threat's warning gives the fortress a day before its party comes (18 § Arrival and
- * warning). The alert locks the gate on it at once, and its doors lock on the alert's grace whoever is
- * still out: the wounded of the last fight lying where they fell and their medics, a dwarf asleep on
- * the open ground, the haulers far down the slope. They stood a day outside the locked gate and the
- * party, when it came, cut them down: on `three-years-p4-4` (master d99ec031) a raid's warning came 60
- * ticks after the alert of the last one was lowered, the gate locked on eleven dwarves by the field
- * hospital outside it, and the raid killed nine of them the next day; on T-827's `three-years-p4-1`
- * the siege of Year 6 found a dozen outside the gate after an ambush. A player who reads "They will
- * come tomorrow" and sees dwarves outside keeps the gate open for them until the party is seen. So
- * while a warning stands, no party it warned of (or any other that a player would see: a raid, a
- * siege, bandits, a sprung ambush, a spotted thief) is on the map, and a dwarf is outside the gate, the
- * gate's doors stand open; they lock on the alert again once nobody is out or the party comes.
- */
-function gateWaits(w: TestWorld, state: FortressState): boolean {
-  if (w.game.world.fortress.alert !== 'hearth' || w.tick >= (state.warnedUntil ?? -1)) return false;
-  const ent = w.game.world.entities;
-  const seen = ent.with(C.Party).some((id) => {
-    const p = ent.get(id, C.Party);
-    if (p === undefined || p.state === 'gone' || p.purpose === 'caravan' || p.purpose === 'restless') return false;
-    if (p.purpose === 'ambush') return p.ambushSprung === true;
-    if (p.purpose === 'thief') return p.members.some((m) => ent.alive(m) && ent.get(m, C.Hostile)?.stealthed !== true);
-    return true;
-  });
-  return !seen && dwarvesOutsideGate(w, state).length > 0;
-}
-
 /** T-518: every door of the second line stands built. */
 export function innerLineBuilt(w: TestWorld, state: FortressState): boolean {
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -2331,14 +2286,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   }
 
   // 2. Set door modes: lock_on_alert (19 § The airlock, ordinary player setting); open while the
-  // watch looks at the gate before an alert comes down (T-653, `lookBeforeAllClear`), and while a
-  // warned party has not come and dwarves are still outside (T-873, `gateWaits`).
-  const holding = gateWaits(w, state);
-  if (holding && state.gateHeldAlert !== state.alertSince) {
-    state.gateHeldAlert = state.alertSince;
-    note('three_years_gate_held', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, outside: dwarvesOutsideGate(w, state).length });
-  }
-  const wantDoorMode = state.looking !== undefined || holding ? 'open' : 'lock_on_alert';
+  // watch looks at the gate before an alert comes down (T-653, `lookBeforeAllClear`).
+  const wantDoorMode = state.looking !== undefined ? 'open' : 'lock_on_alert';
   if (state.gateDoorPlaced && state.gateDoorId !== 0) {
     const b = buildings.get(state.gateDoorId);
     if (b?.state === 'built' && b.mode !== wantDoorMode) {
