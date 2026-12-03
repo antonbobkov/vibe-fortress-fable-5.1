@@ -28,6 +28,7 @@ import {
 } from './constants';
 import { findAdjacentLockedDoor } from './ai';
 import { killCreature } from '@systems/health/tick';
+import { fortressLabels, reachesFortress } from './reach';
 
 export interface CavernMonsterInfo {
   tier: number;
@@ -336,11 +337,33 @@ export function breachedOf(ctx: TickContext): BreachedFn {
   return (n) => terrain.cavernBreached(n);
 }
 
+/** Whether a cavern monster can walk to the fortress now ({@link reachesFortress}); with no pathing, yes. */
+export type ReachFn = (id: EntityId) => boolean;
+
+/** The fortress's reach as a {@link ReachFn}: the dwarves' labels are read once, at the first ask. */
+export function reachOf(ctx: TickContext): ReachFn {
+  let labels: ReadonlySet<number> | null | undefined;
+  return (id) => {
+    if (labels === undefined) labels = fortressLabels(ctx.readers);
+    return reachesFortress(ctx.readers, id, labels);
+  };
+}
+
+/**
+ * 18 § Cavern monsters: emits a cavern monster's `MonsterSpawned`. One that cannot walk to the fortress
+ * now makes no line by it (24 drops it), so it is `unheralded` until it can ({@link heraldReached}).
+ */
+function herald(world: WorldLike, id: EntityId, tier: number, H: { unheralded?: boolean }, reach: ReachFn): void {
+  world.emit({ type: 'MonsterSpawned', id, cavern: tier });
+  if (reach(id)) delete H.unheralded;
+  else H.unheralded = true;
+}
+
 /**
  * Wakes a sleeping cavern monster other than by its cavern's breach (a blast, a dwarf near). A guardian,
  * of no cavern, wakes with no line. A monster of a cavern not yet breached wakes with no line too, since
  * it cannot walk to the fortress, and is `unheralded`: its cavern's breach announces it
- * ({@link wakeCavernMonsters}). Any other emits its `MonsterSpawned`.
+ * ({@link wakeCavernMonsters}). Any other is heralded ({@link herald}).
  */
 function wakeMonster(
   world: WorldLike,
@@ -348,21 +371,24 @@ function wakeMonster(
   info: CavernMonsterInfo,
   H: { behaviorState: string; unheralded?: boolean },
   breached: BreachedFn,
+  reach: ReachFn,
 ): void {
   H.behaviorState = 'wander';
   if (info.tier <= 0) return;
-  if (breached(info.tier)) world.emit({ type: 'MonsterSpawned', id, cavern: info.tier });
+  if (breached(info.tier)) herald(world, id, info.tier, H, reach);
   else H.unheralded = true;
 }
 
 /**
- * 18 § Cavern monsters, `CavernBreached`: wakes every sleeping monster of the cavern, and announces it
- * and every one that woke before the breach with no line (`unheralded`), one `MonsterSpawned` each.
+ * 18 § Cavern monsters, `CavernBreached`: wakes every sleeping monster of the cavern and heralds it
+ * ({@link herald}: one in a pocket the breach did not open is unheralded), and heralds every
+ * `unheralded` one that can now walk to the fortress, one `MonsterSpawned` each.
  */
 export function wakeCavernMonsters(
   world: WorldLike,
   tier: number,
   monsterInfo: Map<EntityId, CavernMonsterInfo>,
+  reach: ReachFn = () => true,
 ): void {
   for (const [id, info] of monsterInfo) {
     if (!world.entities.alive(id)) continue;
@@ -370,12 +396,29 @@ export function wakeCavernMonsters(
       const H = world.entities.get(id, C.Hostile);
       if (H && H.behaviorState === 'asleep') {
         H.behaviorState = 'wander';
-        world.emit({ type: 'MonsterSpawned', id, cavern: tier });
-      } else if (H && H.unheralded === true) {
-        delete H.unheralded;
-        world.emit({ type: 'MonsterSpawned', id, cavern: tier });
+        herald(world, id, tier, H, reach);
+      } else if (H && H.unheralded === true && reach(id)) {
+        herald(world, id, tier, H, reach);
       }
     }
+  }
+}
+
+/**
+ * 18 § Cavern monsters, on `TilesChanged`: each `unheralded` cavern monster that can now walk to the
+ * fortress (a dug tile joined its sealed pocket to the halls) has its `MonsterSpawned`, once, ascending id.
+ */
+export function heraldReached(ctx: TickContext, monsterInfo: Map<EntityId, CavernMonsterInfo>): void {
+  const entities = ctx.world.entities;
+  const waiting: [EntityId, number][] = [];
+  for (const [id, info] of monsterInfo) {
+    if (info.tier > 0 && entities.alive(id) && entities.get(id, C.Hostile)?.unheralded === true) waiting.push([id, info.tier]);
+  }
+  if (waiting.length === 0) return;
+  const reach = reachOf(ctx);
+  for (const [id, tier] of waiting.sort((a, b) => a[0] - b[0])) {
+    const H = entities.get(id, C.Hostile);
+    if (H !== undefined && reach(id)) herald(ctx.world, id, tier, H, reach);
   }
 }
 
@@ -388,6 +431,7 @@ export function wakeNearBlast(
   tile: TileIndex,
   monsterInfo: Map<EntityId, CavernMonsterInfo>,
   breached: BreachedFn = () => true,
+  reach: ReachFn = () => true,
 ): void {
   const map = world.map;
   if (!map.validIndex(tile)) return;
@@ -400,7 +444,7 @@ export function wakeNearBlast(
     const p = world.entities.get(id, C.Position);
     if (H === undefined || H.behaviorState !== 'asleep' || p === undefined) continue;
     if (Math.max(Math.abs(p.x - x), Math.abs(p.y - y), Math.abs(p.z - z)) > BLAST_WAKE_RADIUS) continue;
-    wakeMonster(world, id, info, H, breached);
+    wakeMonster(world, id, info, H, breached, reach);
   }
 }
 
@@ -437,7 +481,7 @@ export function checkProximityWake(
       );
       if (dist <= MONSTER_WAKE_RADIUS) {
         breached ??= breachedOf(ctx);
-        wakeMonster(ctx.world, id, info, H, breached);
+        wakeMonster(ctx.world, id, info, H, breached, reachOf(ctx));
         break;
       }
     }
@@ -538,11 +582,8 @@ export function dailyCavernRespawn(
           }
         }
 
-        ctx.emit({
-          type: 'MonsterSpawned',
-          id,
-          cavern: tier,
-        });
+        const H = ctx.world.entities.get(id, C.Hostile);
+        if (H !== undefined) herald(ctx.world, id, tier, H, reachOf(ctx));
       }
     }
   }

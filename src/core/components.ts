@@ -582,8 +582,9 @@ export interface Hostile {
    */
   wakesNear?: boolean;
   /**
-   * 18 § Cavern monsters: a cavern monster that woke before its cavern was breached, with no line; the
-   * breach announces it. Absent: no.
+   * 18 § Cavern monsters: a cavern monster not yet heard: it woke before its cavern was breached, or its
+   * line was dropped because it could not walk to the fortress. It is announced when it first can, at
+   * the breach or on a tile change. Absent: no.
    */
   unheralded?: boolean;
   /**

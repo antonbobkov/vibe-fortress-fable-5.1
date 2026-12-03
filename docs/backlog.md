@@ -13,7 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-827 | [Siege breakers P6: pacing, the preview row and the final measure](work/T-827-siege-breakers-pacing.md) | [Siege Breakers](../reports/designs/2026-11-28-siege-breakers.html) | T-825 | open |
 | T-865 | [The player can set a squad to `hold`](work/T-865-squad-hold-command.md) | [T-845](archive/tasks/T-845-breach-one-at-a-time.md) | — | open |
-| T-860 | [A cavern's monsters in a sealed pocket are never announced when the pocket is opened](work/T-860-sealed-pocket-monsters-unheard.md) | [T-849](archive/tasks/T-849-proximity-wake.md) | — | open |
 | T-868 | [A haul into a container still walks to where the container lay after it moved](work/T-868-haul-follows-moved-container.md) | [T-864](archive/tasks/T-864-haul-unreachable-anchor.md) | — | open |
 | T-869 | [Soldiers' equipped weapon and shield lie on the floor (`equip.item-on-floor`)](work/T-869-equipped-items-on-floor.md) | [T-826](archive/tasks/T-826-siege-breakers-powder-crew.md) | — | open |
 | T-870 | [The Gloam powder crew packs against a raised drawbridge](work/T-870-powder-bridge-face.md) | [T-826](archive/tasks/T-826-siege-breakers-powder-crew.md) | — | open |

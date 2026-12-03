@@ -85,7 +85,7 @@ describe('T-849 a cavern\'s sleepers wake by its breach, not by a dwarf near', (
 
   it('a creature of the spawn list in an unbreached cavern wakes when a dwarf comes near, unheard, and its cavern\'s breach announces it once', () => {
     const w = world('t849-roost');
-    const floor = pocket(w);
+    const floor = pocket(w, 31);
     const wyrm = sleeper(w, 'magma_wyrm', floor[1]!, 1, { wakesNear: true });
     const crawler = sleeper(w, 'cave_crawler', floor[0]!, 1);
     w.spawnDwarf({ at: w.index(22, 20, Z) });
@@ -99,7 +99,9 @@ describe('T-849 a cavern\'s sleepers wake by its breach, not by a dwarf near', (
     loaded.replaceGame(roundTrip(w.game).game);
     expect(loaded.game.world.entities.get(wyrm, C.Hostile)!.unheralded).toBe(true);
 
-    loaded.game.world.emit({ type: 'CavernBreached', cavern: 1, tile: floor[4]! });
+    // The cavern is breached: the miner stands in it, 29 tiles from the wyrm.
+    loaded.spawnDwarf({ at: floor[30]! });
+    loaded.game.world.emit({ type: 'CavernBreached', cavern: 1, tile: floor[30]! });
     loaded.step(2);
     expect(loaded.events('MonsterSpawned').map((e) => e['id']).sort((a, b) => Number(a) - Number(b)))
       .toEqual([wyrm, crawler].sort((a, b) => a - b));
@@ -111,13 +113,15 @@ describe('T-849 a cavern\'s sleepers wake by its breach, not by a dwarf near', (
 
   it('a blast before the breach wakes a cavern\'s sleepers unheard, and the breach announces them', () => {
     const w = world('t849-blast');
-    const floor = pocket(w);
+    const floor = pocket(w, 31);
     const crawler = sleeper(w, 'cave_crawler', floor[0]!, 1);
     w.game.world.emit({ type: 'Blasted', tile: w.index(15, 20, CZ), tiles: [], kegs: 0, cause: 'test', byId: 0 });
     w.step(2);
     expect(state(w, crawler)).not.toBe('asleep');
     expect(w.events('MonsterSpawned')).toHaveLength(0);
-    w.game.world.emit({ type: 'CavernBreached', cavern: 1, tile: floor[4]! });
+    // The cavern is breached: the miner stands in it, 30 tiles from the crawler.
+    w.spawnDwarf({ at: floor[30]! });
+    w.game.world.emit({ type: 'CavernBreached', cavern: 1, tile: floor[30]! });
     w.step(2);
     expect(w.events('MonsterSpawned').map((e) => e['id'])).toEqual([crawler]);
   });
