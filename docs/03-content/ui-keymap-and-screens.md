@@ -350,6 +350,7 @@ The building panel's keys (`ui-screens/panels.md` § Building). The panel opens 
 | `[a]` | add members |
 | `[r]` | remove members |
 | `[j]` | ranged or melee |
+| `[i]` | squad stance: pursue or hold |
 
 `1` and `2` lower the alert at once, except while a hostile party is on the map (from Hearth, also while one is announced as coming): then they ask first, default No (`c_lower_alert`, `c_lower_alert_coming`; `ui-screens/panels.md` § Military). Raising the alert never asks.
 

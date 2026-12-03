@@ -132,7 +132,8 @@ interface Squad { name: string; leaderId: EntityId; members: EntityId[]; mode: '
                   station: TileIndex | null; patrol: TileIndex[] | null;
                   equipment: { weaponClass: string | 'any'; armor: 'metal'|'leather'|'any'; ranged: boolean;
                                draughts?: string[] /* draught item ids in the order they are drunk (25); absent: none */ };
-                  orders: SquadOrder[]; barracksZoneId: EntityId }
+                  orders: SquadOrder[]; barracksZoneId: EntityId;
+                  stance?: 'hold'|'pursue' /* every member's stance (16 § Squads); absent: pursue, which is not stored */ }
 type SquadOrder = { kind: 'kill'; targetId: EntityId } | { kind: 'station'; tile: TileIndex }
                 | { kind: 'patrol'; tiles: TileIndex[] } | { kind: 'follow'; dwarfId: EntityId };
 interface Party { civ: Civ | 'deep' | 'none'; purpose: 'thief'|'bandits'|'ambush'|'raid'|'siege'|'restless'|'caravan';

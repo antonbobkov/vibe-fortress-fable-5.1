@@ -155,7 +155,7 @@ Command ownership by system (the full list is `04-implementation/command-catalog
 | 13 items | `ForbidItem`, `ClaimItem`, `DumpItem`, `MeltItem`, `SetStockpileFilter`, `SetStockpileContainers`, `SetStockpilePriority`, `LinkStockpile` |
 | 14 buildings | `PlaceBuilding`, `CancelBuilding`, `DeconstructBuilding`, `SetBuildingPriority`, `CreateZone`, `ResizeZone`, `RemoveZone`, `SetZoneSetting`, `AssignRoom`, `LinkMechanism`, `UnlinkMechanism`, `SetDoorMode`, `SetHatchMode`, `SetPlateTrigger`, `ReleaseCage`, `AssignCoffin` |
 | 15 morale | none |
-| 16 combat | `CreateSquad`, `DisbandSquad`, `RenameSquad`, `SetSquadMembers`, `SetSquadLeader`, `SetSquadMode`, `SetSquadEquipment`, `SetSquadStation`, `SetSquadPatrol`, `SquadOrder` (kill, station, patrol, follow, cancel), `SetAlert` |
+| 16 combat | `CreateSquad`, `DisbandSquad`, `RenameSquad`, `SetSquadMembers`, `SetSquadLeader`, `SetSquadMode`, `SetSquadEquipment`, `SetSquadStation`, `SetSquadPatrol`, `SquadOrder` (kill, station, patrol, follow, cancel), `SetSquadStance`, `SetAlert` |
 | 17 health | `SetHospitalSupplies` (stored as a zone setting) |
 | 18 threats | none |
 | 19 defense | `PullLever`, `SetTrapMode` |

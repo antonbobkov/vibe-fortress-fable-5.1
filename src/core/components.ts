@@ -439,6 +439,8 @@ export interface Squad {
   };
   orders: SquadOrder[];
   barracksZoneId: EntityId;
+  /** The stance every member takes (`16` § Squads, `SetSquadStance`); absent: `pursue`, which is never stored. */
+  stance?: 'hold' | 'pursue';
 }
 
 export interface Party {

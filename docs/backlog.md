@@ -11,7 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-865 | [The player can set a squad to `hold`](work/T-865-squad-hold-command.md) | [T-845](archive/tasks/T-845-breach-one-at-a-time.md) | — | open |
 | T-870 | [The Gloam powder crew packs against a raised drawbridge](work/T-870-powder-bridge-face.md) | [T-826](archive/tasks/T-826-siege-breakers-powder-crew.md) | — | open |
 | T-871 | [A dwarf stands idle in a fight for two days on three-years-p4-2](work/T-871-frozen-fighter-p4-2.md) | [T-867](archive/tasks/T-867-placebo-calibration.md) | — | open |
 | T-872 | [The three-year script cannot put its gate back after breakers took the gatehouse floor](work/T-872-gatehouse-lost-to-breakers.md) | [T-827](archive/tasks/T-827-siege-breakers-pacing.md) | — | open |
