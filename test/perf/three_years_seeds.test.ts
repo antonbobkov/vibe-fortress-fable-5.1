@@ -40,6 +40,7 @@ import {
 import { scriptRecord } from '../scenarios/script-commands';
 import { CrowdWatch, type CrowdFigures } from '../scenarios/crowd-watch';
 import { StuckJobTrace } from './stuck-job-trace';
+import { WatchState } from './watch-state';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -217,6 +218,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   });
 
   const crowdWatch = new CrowdWatch(w);
+  const watchState = new WatchState(w, watch);
   const totalTicks = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
   const year2Tick = 2 * DAYS_PER_YEAR * TICKS_PER_DAY;
@@ -245,7 +247,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
       extinctDay = Math.floor(w.tick / TICKS_PER_DAY) + 1;
     }
 
-    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => crowdWatch.sample());
+    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); });
     checkFortressWorkOrders(w, state);
     checkFortressRooms(w, state);
     checkFortressCaveFarm(w, state);

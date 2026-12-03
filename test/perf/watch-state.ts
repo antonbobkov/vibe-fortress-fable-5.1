@@ -1,0 +1,76 @@
+/**
+ * T-871: with `THREE_YEARS_WATCH`, the watched creatures' state (and that of the creature each holds
+ * as its threat or combat target), logged whenever it changes, from tick `THREE_YEARS_WATCH_FROM`.
+ * Position, brain, needs, combat target, the threat it remembers, soldier, hostile and wild state.
+ */
+import { C } from '@core/components';
+import type { EntityId } from '@core/types';
+import type { CombatReader } from '@systems/combat';
+import type { DwarvesReader } from '@systems/dwarves/reader';
+import type { TestWorld } from '../scenarios/test-world';
+
+export class WatchState {
+  private readonly last = new Map<EntityId, string>();
+  private readonly from = Number(process.env['THREE_YEARS_WATCH_FROM'] ?? 0);
+
+  constructor(private readonly w: TestWorld, private readonly ids: ReadonlySet<EntityId>) {}
+
+  sample(): void {
+    if (this.ids.size === 0 || this.w.tick < this.from) return;
+    const seen = new Set<EntityId>();
+    for (const id of [...this.ids].sort((a, b) => a - b)) {
+      const others = this.log(id, seen);
+      for (const other of others) this.log(other, seen);
+    }
+  }
+
+  private log(id: EntityId, seen: Set<EntityId>): EntityId[] {
+    if (id === 0 || seen.has(id)) return [];
+    seen.add(id);
+    const e = this.w.game.world.entities;
+    const map = this.w.game.world.map;
+    if (!e.alive(id)) {
+      if (this.last.get(id) !== 'dead') { this.last.set(id, 'dead'); console.log(`[state] t${this.w.tick} ${id} dead`); }
+      return [];
+    }
+    const combat = this.w.readers.has('16') ? this.w.readers.of<CombatReader>('16') : undefined;
+    const dwarves = this.w.readers.has('10') ? this.w.readers.of<DwarvesReader>('10') : undefined;
+    const p = e.get(id, C.Position);
+    const cr = e.get(id, C.Creature);
+    const brain = e.get(id, C.Brain);
+    const needs = e.get(id, C.Needs);
+    const sol = e.get(id, C.Soldier);
+    const host = e.get(id, C.Hostile);
+    const wild = e.get(id, C.Wild);
+    const body = e.get(id, C.Body);
+    const target = combat?.targetOf(id) ?? 0;
+    const isDwarf = brain !== undefined;
+    const threat = isDwarf ? dwarves?.avoidedThreat(id) ?? 0 : 0;
+    const threatTile = isDwarf ? dwarves?.avoidedThreatTile(id) ?? -1 : -1;
+    const tileXYZ = (t: number): string => (t < 0 ? `${t}` : `${map.xOf(t)},${map.yOf(t)},${map.zOf(t)}`);
+    const parts = [
+      `${cr?.name ?? '?'} ${cr?.faction ?? '?'}`,
+      p ? `@${p.x},${p.y},${p.z}` : '@none',
+      brain ? `brain ${brain.behavior}/${brain.activity} tgt ${tileXYZ(brain.targetTile)} until ${brain.behaviorUntil}` : '',
+      `ctarget ${target}`,
+      isDwarf ? `threat ${threat}@${tileXYZ(threatTile)} onDuty ${combat?.onDuty(id) ?? '-'}` : '',
+      sol ? `soldier sq${sol.squadId} t${sol.targetId}` : '',
+      host ? `hostile ${host.role}/${host.behaviorState} party ${host.partyId}${host.stealthed ? ' stealthed' : ''}` : '',
+      wild ? `wild ${wild.state}` : '',
+      body?.conscious === false ? 'unconscious' : '',
+      `harmless ${this.w.game.world.services.combat?.harmlessFor(id) ?? '-'} engaged ${combat?.lastEngagementTick(id) ?? '-'}`,
+      needs ? `needs ${Object.values(needs).map((v) => Math.round(Number(v))).join('/')}` : '',
+    ].filter((s) => s !== '');
+    const sig = parts.join(' | ');
+    // Needs and the harmless count move all the time; a still state is logged again after 1200 ticks.
+    const still = sig.replace(/harmless \S+ |needs \S+/g, '');
+    const prev = this.last.get(id);
+    const prevStill = prev?.split('#')[0];
+    const prevTick = Number(prev?.split('#')[1] ?? -1e9);
+    if (prevStill !== still || this.w.tick - prevTick >= 1200) {
+      this.last.set(id, `${still}#${this.w.tick}`);
+      console.log(`[state] t${this.w.tick} ${id} ${sig}`);
+    }
+    return [threat, target];
+  }
+}
