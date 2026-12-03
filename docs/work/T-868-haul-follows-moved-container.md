@@ -24,3 +24,12 @@ Decided here, no owner question: **a haul into a container is cancelled with `ta
 13 § Stockpiles and `algorithms/jobs-and-hauling.md` § Wants-hauling say so. Unit test: `test/unit/items/t868-haul-follows-container.test.ts` (moved within the stockpile, its tile left the stockpile, carried off and set down on another stockpile, a claimed haul, and a haul whose bin stays put); the first four fail without the fix.
 
 ## Measured
+
+- Paired sweep: run 46982394898 at `ffba93f2` against base run 46981843841 at `2aa750de` (master, branch `t868-base`). **79 of 79 paired timelines moved** (hauls into barrels and bins are everywhere). **Deaths -20 (± 14.4, -1.39 noises), living -24 (± 30.13, -0.8 noises), 22 rises against 28 falls (-0.85 noises). Verdict `pass`**; nothing at 1.5 noises. The deaths fall at perils 2 and 4 (-6, -13.25); peril 0 gains 7.5 living. Largest movers both ways: p2-1 shift 100 -21 deaths, p4-5 shift 50 -20, p4-3 shift 50 +17, p2-1 shift 150 +14.
+- Two seed jobs failed, one on each side, so they are not paired:
+  - base `sweep (p4-5, 150)`: the script's `CreateZone` of a cave farm strip rejected as `bad_zone_tiles` at tick 392,400. Master's own fault; the change's timeline there ran clean. Filed as [T-NEW-cave-strip-zone-rejected](T-NEW-cave-strip-zone-rejected.md).
+  - change `sweep (p4-2, 150)`: the T-156 witness `gate walls built` missing at the end. A Gloam charge blew the gate door during a raid from day 325 to 331, and the wall's rebuild excuse, unlike the door's, is not counted again from each alert. Most likely a gap in the script's witness that a new timeline reaches; T-868 touches no building. Filed as [T-NEW-gate-wall-blast-witness](T-NEW-gate-wall-blast-witness.md).
+- Annual instrument: run 46982405453 at `ffba93f2`. Pooled median 12.88, worst 8.5, living 150.5, wildlife-free 7.75 (reference 12.94, 9.63, 151.88, 9.38); `pass`.
+- Defence (`defence_year` scenario): run 46982400440 at `ffba93f2`, `pass`.
+- CI (`ci.yml`): run 46982411621 at `ffba93f2`, `success` (e2e: 47 passed).
+- Local: typecheck, lint on the changed files, `strings:check`, `content:check`, `docs:check`, `interface:check`; `test/unit/items/` (with the new test), `test/unit/t536-walled-slot.test.ts`, `test/unit/t331-invariants.test.ts` pass. No saved state changes (the check is stateless), so the world-hash tests were not needed.
