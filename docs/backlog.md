@@ -12,10 +12,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-870 | [The Gloam powder crew packs against a raised drawbridge](work/T-870-powder-bridge-face.md) | [T-826](archive/tasks/T-826-siege-breakers-powder-crew.md) | — | open |
-| T-871 | [A dwarf stands idle in a fight for two days on three-years-p4-2](work/T-871-frozen-fighter-p4-2.md) | [T-867](archive/tasks/T-867-placebo-calibration.md) | — | open |
 | T-872 | [The three-year script cannot put its gate back after breakers took the gatehouse floor](work/T-872-gatehouse-lost-to-breakers.md) | [T-827](archive/tasks/T-827-siege-breakers-pacing.md) | — | open |
 | T-873 | [The siege breakers' six-year cost at peril 4](work/T-873-breakers-p4-six-year-cost.md) | [T-827](archive/tasks/T-827-siege-breakers-pacing.md) | — | open |
 | T-874 | [A gate wall lost late in a siege fails the T-156 witness on three-years-p4-2](work/T-874-gate-wall-blast-witness.md) | [T-868](archive/tasks/T-868-haul-follows-moved-container.md) | — | open |
 | T-875 | [The script's cave farm strip is rejected as `bad_zone_tiles` on three-years-p4-5 (master)](work/T-875-cave-strip-zone-rejected.md) | [T-868](archive/tasks/T-868-haul-follows-moved-container.md) | — | open |
+| T-876 | [A sheltering civilian fights a cavern monster as if it were a party raider](work/T-876-shelter-fight-monsters.md) | [T-871](archive/tasks/T-871-frozen-fighter-p4-2.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

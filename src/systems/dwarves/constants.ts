@@ -43,6 +43,8 @@ export const NEED_RETRY_TICKS = 50;
 export const THREAT_RADIUS = 8;
 /** Ticks without a melee or ranged attack opportunity before a civilian leaves combat. */
 export const CIVILIAN_COMBAT_TIMEOUT_TICKS = 200;
+/** Ticks a civilian ignores a hostile after giving up a fight with it that it cannot win (§ Behavior selection): a day. */
+export const GIVE_UP_TICKS = 1200;
 /** °C: below it at the wagon, idling and floor sleep go to the nearest covered floor instead (§ Behavior selection, step 9, Out of the cold). */
 export const COLD_SHELTER_C = -15;
 /** Legal tile visits in the civilian escape fallback search. */

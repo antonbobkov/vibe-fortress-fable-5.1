@@ -24,5 +24,5 @@
 
 ## Measured
 
-- **Paired sweep** 46907118540 (`4bde3562`) against 46900756216 (`0cecaa3d`): 0 of 80 timelines moved, deaths 0, living 0, paired verdict pass. Lines only, as expected. The job `sweep (p4-2, 100)` fails on both runs with the same invariant (`dwarf.frozen-2d (idle/Fighting)` from tick 357600, Norna Thunderstair): master's, not this task's ([T-871](../../work/T-871-frozen-fighter-p4-2.md)).
+- **Paired sweep** 46907118540 (`4bde3562`) against 46900756216 (`0cecaa3d`): 0 of 80 timelines moved, deaths 0, living 0, paired verdict pass. Lines only, as expected. The job `sweep (p4-2, 100)` fails on both runs with the same invariant (`dwarf.frozen-2d (idle/Fighting)` from tick 357600, Norna Thunderstair): master's, not this task's ([T-871](T-871-frozen-fighter-p4-2.md)).
 - **CI** 46907111874: success; e2e 47 passed.

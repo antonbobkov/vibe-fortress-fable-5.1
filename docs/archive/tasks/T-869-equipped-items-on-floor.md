@@ -43,7 +43,7 @@ Unit tests: `test/unit/items/t869-equipped-item-leaves.test.ts`: an item dropped
 
 All at `dc7a053d` (branch on master `12b9085b`); the last commit only changes a unit test's setup and this file.
 
-- Paired sweep: run 46968936212 against base run 46960452111 at `12b9085b` (helper branch `t869-base`). **0 of 80 timelines moved; deaths 0, living 0; verdict `pass`.** Pooled 205.5 deaths, 1009.75 living, `pass`. The corpse taking back fallen kit does not happen on these timelines at this master. One seed job fails on both sides with the same pre-existing finding, `three-years-p4-2` shift 100 `dwarf.frozen-2d (idle/Fighting)`; already [T-871](../../work/T-871-frozen-fighter-p4-2.md).
+- Paired sweep: run 46968936212 against base run 46960452111 at `12b9085b` (helper branch `t869-base`). **0 of 80 timelines moved; deaths 0, living 0; verdict `pass`.** Pooled 205.5 deaths, 1009.75 living, `pass`. The corpse taking back fallen kit does not happen on these timelines at this master. One seed job fails on both sides with the same pre-existing finding, `three-years-p4-2` shift 100 `dwarf.frozen-2d (idle/Fighting)`; already [T-871](T-871-frozen-fighter-p4-2.md).
 - Annual instrument: run 46968941099. Pooled median 13, worst 9.75, living 154.88; `pass`.
 - Defence check (`defence_seeds`): run 46968947549. Turned back 6.25 of 8, a soldier killed 6.13 of 8; `pass`.
 - CI (`ci.yml`): run 46968952355, e2e 47 passed; one unit failure, `test/unit/t171-fortress-equipment.test.ts`: its fixture set a soldier's shield slot to a buckler lying on the ground, and the load cleanup emptied it, so the round-trip hash differed. The fixture now attaches the buckler to the soldier first (a valid state); the assertions are unchanged.

@@ -31,7 +31,7 @@ Each is master `0cecaa3d` plus no-op draws on one stream, on a helper branch tha
 
 No placebo draws on the generation stream: a draw before generation makes another map, not a re-rolled timeline of the same fortress. 16's stream stands in as a third stream, one that raids turn on without changing when they come.
 
-Sweeps (Measure runs): master `0cecaa3d` 46900756216 (shifts 0 to 150, the orchestrator's base), a 46900886788, b 46900893214, c 46900900094, d 46900908410; at fresh shifts 200 to 350, master (branch `t867-master` at `0cecaa3d`) 46900918962 and placebo a 46900924971. T-849's pair: master `37a83c33` 46773045487, placebo `18237062` 46831750832. Master's p4-2 at shift 100 failed an invariant (a dwarf frozen idle in a fight; [T-871](../../work/T-871-frozen-fighter-p4-2.md)) and placebo a's p2-5 at shift 50 a witness (no hearth hall in that timeline); both wrote their figures and are counted.
+Sweeps (Measure runs): master `0cecaa3d` 46900756216 (shifts 0 to 150, the orchestrator's base), a 46900886788, b 46900893214, c 46900900094, d 46900908410; at fresh shifts 200 to 350, master (branch `t867-master` at `0cecaa3d`) 46900918962 and placebo a 46900924971. T-849's pair: master `37a83c33` 46773045487, placebo `18237062` 46831750832. Master's p4-2 at shift 100 failed an invariant (a dwarf frozen idle in a fight; [T-871](T-871-frozen-fighter-p4-2.md)) and placebo a's p2-5 at shift 50 a witness (no hearth hall in that timeline); both wrote their figures and are counted.
 
 ## Measured
 

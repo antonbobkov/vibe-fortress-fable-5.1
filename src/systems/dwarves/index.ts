@@ -26,7 +26,7 @@ import type { WeatherReader } from '@systems/weather';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { SLEEP_NEED_MIN, advanceNeeds, crossed, firstCritical, type NeedName } from './needs';
-import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, STARVE_DAYS, HEAVY_ITEM_DENSITY, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
+import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, STARVE_DAYS, HEAVY_ITEM_DENSITY, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
 import { Activities, hallStand } from './activities';
 import { wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
@@ -108,6 +108,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
   private shelterRestored = false;
   private shelterCheckPending = false;
   readonly threatened = new Map<EntityId, ThreatMemory>();
+  /** § Behavior selection: a dwarf that gave up a fight it could not win ignores that hostile until `until` (saved). */
+  readonly gaveUp = new Map<EntityId, { hostileId: EntityId; until: number }>();
   readonly hungerMaxSince = new Map<EntityId, number>();
   readonly thirstMaxSince = new Map<EntityId, number>();
   readonly starvingAnnounced = new Map<EntityId, number>();
@@ -121,6 +123,14 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
 
   hasInterrupt(id: EntityId): boolean { return this.interruptFlags.has(id); }
   takeInterrupt(id: EntityId): boolean { return this.interruptFlags.delete(id); }
+
+  /** Whether the dwarf still ignores this hostile after giving up a fight with it; a lapsed record is forgotten. */
+  private ignores(id: EntityId, hostileId: EntityId, tick: number): boolean {
+    const record = this.gaveUp.get(id);
+    if (record === undefined) return false;
+    if (tick >= record.until) { this.gaveUp.delete(id); return false; }
+    return record.hostileId === hostileId;
+  }
 
   private threatTile(id: EntityId): TileIndex {
     const world = this.world;
@@ -146,6 +156,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
     if (soldier?.onDuty === true) return;
     if (soldier === undefined && entities.get(id, C.Brain)?.behavior !== 'flee') return;
     if (entities.get(id, C.Creature)?.faction !== 'fortress') return;
+    if (this.ignores(id, attacker, ctx.tick)) return;
     const mine = entities.get(id, C.Position);
     const theirs = entities.get(attacker, C.Position);
     if (mine === undefined || theirs === undefined || mine.z !== theirs.z ||
@@ -443,6 +454,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         const { caught: _caught, ...rest } = memory;
         this.threatened.set(id, rest);
       },
+      giveUp: (id, hostileId, tick) => { this.gaveUp.set(id, { hostileId, until: tick + GIVE_UP_TICKS }); },
       setCombatTarget: (id, targetId) => { ctx.world.services.combat?.setTarget(id, targetId); },
       watchShelter: (id, shutOut) => { if (shutOut) this.shutOut.add(id); else this.shutOut.delete(id); },
     };
@@ -579,7 +591,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       const id = event['id'] as EntityId;
       const hostileId = event['hostileId'] as EntityId;
       const soldier = ctx.world.entities.get(id, C.Soldier);
-      if (!soldier || !soldier.onDuty) {
+      // § Behavior selection: a dwarf that gave up a fight it could not win ignores that hostile for a while.
+      if ((!soldier || !soldier.onDuty) && !this.ignores(id, hostileId, ctx.tick)) {
         const pos = ctx.world.entities.get(hostileId, C.Position);
         const memory: ThreatMemory = { hostileId, tick: ctx.tick, ...(pos === undefined ? {} : { tile: ctx.world.map.index(pos.x, pos.y, pos.z) }) };
         const held = this.threatened.get(id);
@@ -629,8 +642,10 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         ctx.jobs.workerDied?.(id, typeof event['tile'] === 'number' ? event['tile'] : undefined);
       }
       this.threatened.delete(id);
+      this.gaveUp.delete(id);
       for (const dwarfId of this.reader().list()) {
         if (this.threatened.get(dwarfId)?.hostileId === id) this.threatened.delete(dwarfId);
+        if (this.gaveUp.get(dwarfId)?.hostileId === id) this.gaveUp.delete(dwarfId);
       }
       this.seedTitles();
       // § Titles: a holder's death vacates each title it held, as a vacate does, with the event.
@@ -810,6 +825,7 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       wagonTile: this.wagonTile,
       interruptFlags: Array.from(this.interruptFlags).sort((a, b) => a - b),
       ...(this.threatened.size > 0 ? { threatened: Array.from(this.threatened).sort((a, b) => a[0] - b[0]) } : {}),
+      ...(this.gaveUp.size > 0 ? { gaveUp: Array.from(this.gaveUp).sort((a, b) => a[0] - b[0]).map(([id, r]): [EntityId, EntityId, number] => [id, r.hostileId, r.until]) } : {}),
       hungerMaxSince: Array.from(this.hungerMaxSince).sort((a, b) => a[0] - b[0]),
       thirstMaxSince: Array.from(this.thirstMaxSince).sort((a, b) => a[0] - b[0]),
       starvingAnnounced: Array.from(this.starvingAnnounced).sort((a, b) => a[0] - b[0]),
@@ -848,6 +864,8 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       const pos = ctx.world.entities.get(threat.hostileId, C.Position);
       this.threatened.set(id, { ...threat, ...(threat.tile === undefined && pos !== undefined ? { tile: ctx.world.map.index(pos.x, pos.y, pos.z) } : {}) });
     }
+    this.gaveUp.clear();
+    for (const [id, hostileId, until] of state.gaveUp ?? []) this.gaveUp.set(id, { hostileId, until });
     this.interruptFlags.clear();
     for (const id of state.interruptFlags ?? []) this.interruptFlags.add(id);
     this.hungerMaxSince.clear();
