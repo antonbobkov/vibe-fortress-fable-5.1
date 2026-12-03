@@ -20,3 +20,11 @@ The Siege Breakers design (§ 2, the powder crew) lists "a raised drawbridge's s
 - **The arena's walls block by their kind alone.** The arena stubbed every wall it set as a blocking building, so a rock tile a blast left floor stayed blocked; walls are impassable by their kind, so the stub is now only for fortifications, and a blasted tile is ground. It changes only what happens after a blast in the earlier variants.
 
 ## Measurements
+
+- **Arena** (`test/perf/t826_powder_crew_arena.test.ts`, run 47045644110, 24 trials a variant, T-826's peril-4 raid with a blaster and a porter, one keg, no marksdwarves):
+  - `moat` (no bridge, as before): no crew packed; 24 of 24 held.
+  - `moat+bridge` (a one-tile channel at the corridor's end, a raised bridge as the gate): every crew packed at the span (`bridge:granite`); 23 fuses lit and blown, 1 early (past half); the way open in 23 of 24, the civilian dead in 24.
+  - `moat2+bridge` (a two-tile channel, the bridge one by three): every crew packed; 20 blown, 4 early; no way opened (24 of 24 held), but the civilian was shot in 20: with the bridge down, the raid's archers see through the gate across the moat. 31 raiders dead over the trials (the early blasts and the moat).
+- **Sweep, paired** (base `79e96f4e` run 47043419306 on `t870-base`; T-870 `56b3e715` run 47045650573; `npm run sweep:compare`): **pass**, 0 of 80 timelines moved (the three-year fortress has no drawbridge). Deaths 177.75 → 177.75, living 1024.5 → 1024.5.
+- **Defence** (run 47045653973): pass, 6.50 of 8 seeds turn every raid back, 6.63 see a soldier's kill. **Instrument** (run 47045657454): pass, median 12.94, worst 9.63, sum of the living 151.88.
+- **CI** (run 47045647559 at `56b3e715`): pass, e2e 47 passed.
