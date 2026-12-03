@@ -139,7 +139,19 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     }
     if (['VaultOpened', 'Starving', 'MonsterEmerged', 'MonsterSpawned', 'RockgnawLoose', 'AlertChanged', 'FortressShutOut', 'AmbushSprung', 'RaidArrived', 'AlertLocksCleared', 'AlertLocksHeld'].includes(type)) lines.push({ day, type, fields: r });
   }
+  // `T873_ALL=1`: once a day in a window, the stock by item type (total units, the most first) and the wealth.
+  let stockDay = -1;
+  function stockLine(day: number): void {
+    if (day === stockDay) return;
+    stockDay = day;
+    const items = w.readers.of<ItemsReader>('13');
+    const types = w.game.registry.table<{ id: string }>('items');
+    const stock = items.stockedTypes().map((t) => [types.byIndex(t)?.id ?? String(t), items.stock(t).total, items.stock(t).available] as const)
+      .sort((x, y) => y[1] - x[1]).slice(0, 25).map(([id, total, avail]) => `${id}:${total}/${avail}`);
+    lines.push({ day, type: 'T873Stock', fields: { ...growth(), stock } });
+  }
   function snapshot(day: number): void {
+    if (ALL) stockLine(day);
     const b = w.readers.of<BuildingsReader>('14');
     const jobs = w.readers.of<JobsReader>('11');
     const doors = [state.gateDoorId, state.gateDoorId2, ...(state.innerDoorIds ?? [])].filter((id) => id !== 0 && b.get(id) !== undefined)
