@@ -395,6 +395,7 @@ describe('T-M1-14 announcements', () => {
       TitleAssigned: 'note',
       DwarfBecameAdult: 'note',
       LegendaryReached: 'note',
+      FightGivenUp: 'note',
       CraterEntered: 'note',
       RibsEntered: 'note',
       WhimSet: 'note',

@@ -2884,6 +2884,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'announce.engagement.halls.many_many': '{foes} are in the halls! {ours} are fighting them.',
   'announce.alert_changed': 'The fortress alert is now {to}.',
   'announce.kill_recorded': '{killer} has slain {victim}.',
+  'announce.fight_given_up': '{dwarf} cannot hurt {foe} and gives up the fight.',
   // 18 Threats announcements
   'announce.threat_warning': 'Gloam scouts have been seen at {edge}. They will come {when}.',
   'announce.raid_arrived': 'A raid has arrived!',

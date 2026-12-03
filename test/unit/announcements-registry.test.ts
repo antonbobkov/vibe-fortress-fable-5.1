@@ -60,6 +60,7 @@ const DOCUMENTED: readonly { event: string; severity: 'note' | 'alert' | 'danger
   { event: 'TitleAssigned', severity: 'note', doc: '10' },
   { event: 'DwarfBecameAdult', severity: 'note', doc: '10' },
   { event: 'LegendaryReached', severity: 'note', doc: '10' },
+  { event: 'FightGivenUp', severity: 'note', doc: '10' },
   // `12` § Registrations.
   { event: 'MasterworkCreated', severity: 'note', doc: '12' },
   { event: 'WorkshopBlocked', severity: 'alert', doc: '12' },

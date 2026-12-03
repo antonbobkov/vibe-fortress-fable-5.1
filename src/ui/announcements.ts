@@ -469,6 +469,9 @@ export class AnnouncementLog {
       out['reason'] = this.strings.has(keyOf(reason)) ? this.strings.get(keyOf(reason), { tier, ...figures }) : this.strings.get(keyOf('other'));
     }
     if (event.type === 'StockpileFull' && typeof deadId === 'number') out['zone'] = stockpileName({ readers, strings: this.strings }, deadId) || this.strings.get('ui.zone.type.stockpile');
+    // 16 § Combat log: a civilian that gives up a fight it cannot win names the foe it leaves (10 § Behavior selection).
+    const hostileId = e['hostileId'];
+    if (event.type === 'FightGivenUp' && typeof hostileId === 'number') out['foe'] = this.creatureLabel(readers, hostileId, false);
     const victimId = e['victimId'];
     if (typeof victimId === 'number' && victimId !== 0) out['victim'] = this.creatureLabel(readers, victimId, false);
     return out;
