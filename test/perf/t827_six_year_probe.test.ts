@@ -11,6 +11,12 @@
  * `T827_YEARS` (default 6). `T827_TRACE=1` logs each dwarf's death. It writes
  * `out/t827/<seed>-p<peril>-b<on>.json`.
  *
+ * T-873: `T873_TRACE=1` adds why the fortress grows or does not: each season's hall spirit, wealth,
+ * population and the thoughts that weigh most on it, each immigration wave and skip, and each
+ * party's end with the goods it carried off (by item type). `T873_WINDOW=<from>-<to>` (days) adds a
+ * snapshot every `T873_EVERY` ticks (default 60) in that window: the alert, the gate's and the second
+ * line's doors, the dwarves outdoors and what they do, and each hostile party's state.
+ *
  *   T827_PROBE=1 T827_CASES="three-years-p4-1:4:1;three-years-p4-1:4:0" npx vitest run -c vitest.perf.config.ts test/perf/t827_six_year_probe.test.ts
  */
 import { describe, it } from 'vitest';
@@ -19,6 +25,11 @@ import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { C } from '@core/components';
 import type { SiegeBreakerRow } from '@systems/threats/breakers';
 import type { ThreatsReader } from '@systems/threats/reader';
+import type { MoraleReader } from '@systems/morale/reader';
+import type { ItemsReader } from '@systems/items';
+import type { BuildingsReader } from '@systems/buildings';
+import type { JobsReader } from '@systems/jobs';
+import { TileFlag } from '@core/map3d';
 import { breakersPreviewText } from '@ui/panels/threats';
 import { Strings } from '@ui/strings';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress,
@@ -33,6 +44,9 @@ const CASES = (process.env['T827_CASES'] ?? 'three-years-p2-3:2:1')
     return { seed: seed as string, peril: Number(peril ?? 2), on: on !== '0' };
   });
 const OUT = 'out/t827';
+const T873 = process.env['T873_TRACE'] === '1';
+const WINDOW = (process.env['T873_WINDOW'] ?? '').split('-').map(Number);
+const EVERY = Number(process.env['T873_EVERY'] ?? 60);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -83,18 +97,87 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         lines.push({ day, type: 'DwarfDied', fields: { at: xyz(r['tile']), cause: r['cause'], killerRole: ent.get(killer, C.Hostile)?.role ?? null,
           killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered } });
       }
+      if (T873) trace873(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
     }
   });
   const threats = (): ThreatsReader => w.readers.of<ThreatsReader>('18');
+  // T-873: the fortress's growth, and the window's snapshots.
+  const morale = (): MoraleReader => w.readers.of<MoraleReader>('15');
+  const fortressDwarves = (): number[] => ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress');
+  const taken = new Map<number, Record<string, number>>();
+  const gx = (): number => state.cx + 6, gy = (): number => state.cy + 6;
+  const rel = (t: number): string => (t >= 0 && w.map.validIndex(t) ? `${w.map.xOf(t) - gx()},${w.map.yOf(t) - gy()},${w.map.zOf(t) - state.z}` : '-');
+  const growth = (): Record<string, unknown> => ({ pop: fortressDwarves().length, spirit: +morale().hallSpirit().toFixed(1),
+    wealth: Math.round(w.readers.of<ItemsReader>('13').wealth()), renown: +threats().renown().toFixed(1) });
+  function trace873(type: string, r: Record<string, unknown>, day: number): void {
+    if (type === 'ThiefEscaped') {
+      const t = taken.get(Number(r['partyId'])) ?? {};
+      const k = String(r['itemType'] ?? r['species'] ?? '?');
+      t[k] = (t[k] ?? 0) + Math.max(1, Number(r['count'] ?? 1));
+      taken.set(Number(r['partyId']), t);
+    }
+    if (type === 'RaidEnded') {
+      const p = ent.get(Number(r['partyId']), C.Party);
+      lines.push({ day, type: 'T873PartyEnded', fields: { purpose: p?.purpose, size: p?.size, outcome: r['outcome'], goods: p?.escapedLootCount ?? 0,
+        taken: taken.get(Number(r['partyId'])) ?? {}, ...growth() } });
+    }
+    if (type === 'ImmigrantsArrived') lines.push({ day, type: 'T873Wave', fields: { count: r['count'], ...growth() } });
+    if (type === 'ImmigrationSkipped') lines.push({ day, type: 'T873Skip', fields: { reason: r['reason'], need: r['need'], ...growth() } });
+    if (type === 'SeasonChanged') {
+      const sum = new Map<string, number>();
+      const ids = fortressDwarves();
+      for (const id of ids) for (const t of morale().thoughts(id)) sum.set(t.id, (sum.get(t.id) ?? 0) + t.value);
+      const sorted = [...sum.entries()].map(([k, v]) => [k, +(v / Math.max(1, ids.length)).toFixed(2)] as const).sort((a, b) => a[1] - b[1]);
+      lines.push({ day, type: 'T873Season', fields: { season: r['season'], ...growth(), worst: Object.fromEntries(sorted.slice(0, 8)),
+        best: Object.fromEntries(sorted.slice(-5).reverse()) } });
+    }
+    if (['AlertChanged', 'FortressShutOut', 'AmbushSprung', 'RaidArrived', 'AlertLocksCleared', 'AlertLocksHeld'].includes(type)) lines.push({ day, type, fields: r });
+  }
+  function snapshot(day: number): void {
+    const b = w.readers.of<BuildingsReader>('14');
+    const jobs = w.readers.of<JobsReader>('11');
+    const doors = [state.gateDoorId, state.gateDoorId2, ...(state.innerDoorIds ?? [])].filter((id) => id !== 0 && b.get(id) !== undefined)
+      .map((id) => `${rel(b.get(id)!.origin)}:${b.get(id)!.state === 'built' ? b.mechanismState(id) : b.get(id)!.state}`);
+    const doing = (id: number): string => {
+      const j = jobs.forWorker(id);
+      if (j !== undefined) return jobs.typeOf(j.id) ?? '?';
+      const br = ent.get(id, C.Brain);
+      return br === undefined ? '-' : `${br.behavior}/${br.activity}`;
+    };
+    const out: string[] = [];
+    let below = 0;
+    for (const id of fortressDwarves()) {
+      const q = ent.get(id, C.Position);
+      if (q === undefined) continue;
+      const t = w.index(q.x, q.y, q.z);
+      if (w.map.hasFlag(t, TileFlag.Outdoor) || q.z >= state.z) out.push(`${rel(t)} ${doing(id)}`);
+      else below += 1;
+    }
+    const parties: string[] = [];
+    for (const pId of ent.with(C.Party)) {
+      const p = ent.get(pId, C.Party);
+      if (!p || p.purpose === 'caravan' || p.state === 'gone') continue;
+      const alive = p.members.filter((m) => ent.alive(m));
+      const lq = ent.get(p.leaderId, C.Position) ?? ent.get(alive[0] ?? 0, C.Position);
+      parties.push(`${p.purpose}:${p.state}:${alive.length}/${p.size}@${lq ? rel(w.index(lq.x, lq.y, lq.z)) : '-'}`);
+    }
+    lines.push({ day, type: 'T873Snap', fields: { tick: w.tick, alert: w.game.world.fortress.alert, doors, below, out, parties,
+      answered: state.answered, shutOut: state.shutOut } });
+  }
   const t0 = Date.now();
   const days = YEARS * DAYS_PER_YEAR;
+  let lastSnap = -1e9;
   const file = `${OUT}/${SEED}-p${PERIL}-b${ON ? 1 : 0}.json`;
   for (let day = 1; day <= days; day++) {
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {
-        playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick));
+        // The window's snapshots are read from the script's own watch, so the script's steps do not change.
+        const inWindow = WINDOW.length === 2 && day >= WINDOW[0]! && day <= WINDOW[1]!;
+        playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick), inWindow ? () => {
+          if (w.tick - lastSnap >= EVERY) { lastSnap = w.tick; snapshot(day); }
+        } : undefined);
         checkFortressWorkOrders(w, state);
         checkFortressRooms(w, state);
         checkFortressCaveFarm(w, state);
