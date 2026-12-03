@@ -59,6 +59,8 @@ export interface BrainHost {
   caught?(id: EntityId): boolean;
   /** Forget that the dwarf was caught; the threat itself stays remembered. */
   release?(id: EntityId): void;
+  /** The dwarf gives up a fight it cannot win: it ignores that hostile for `GIVE_UP_TICKS` (`10` § Behavior selection). */
+  giveUp?(id: EntityId, hostileId: EntityId, tick: number): void;
   setCombatTarget(id: EntityId, targetId: EntityId): void;
   watchShelter?(id: EntityId, shutOut: boolean): void;
 }
@@ -333,11 +335,28 @@ function startFight(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, t
 }
 
 /**
- * A new scan must not reset a cornered fighter's existing deadline. A fight in which no blow by or on
- * the dwarf has done damage for `HARMLESS_FIGHT_TICKS` (16 § Targeting) is over, in reach or not.
+ * A fight the dwarf cannot win (T-871): no blow by it has done damage for `HARMLESS_FIGHT_TICKS`
+ * (16 § Targeting). This covers the fight that harms no one (T-648), in which no blow on it has either.
+ */
+function fightHopeless(ctx: TickContext, id: EntityId): boolean {
+  return (ctx.world.services.combat?.toothlessFor(id) ?? 0) >= HARMLESS_FIGHT_TICKS;
+}
+
+/** A dwarf leaving a fight it cannot win gives up on that hostile (`10` § Behavior selection). */
+function leaveFight(host: BrainHost, ctx: TickContext, id: EntityId, threatId: EntityId): void {
+  if (fightHopeless(ctx, id) && host.giveUp !== undefined) {
+    host.giveUp(id, threatId, ctx.tick);
+    ctx.emit({ type: 'FightGivenUp', id, hostileId: threatId });
+  }
+  host.clearThreat(id);
+}
+
+/**
+ * A new scan must not reset a cornered fighter's existing deadline. A fight the dwarf cannot win
+ * (`fightHopeless`) is over, in reach or not.
  */
 function fightExpired(ctx: TickContext, id: EntityId, threatId: EntityId, b: Brain): boolean {
-  if ((ctx.world.services.combat?.harmlessFor(id) ?? 0) >= HARMLESS_FIGHT_TICKS) return true;
+  if (fightHopeless(ctx, id)) return true;
   const mine = ctx.world.entities.get(id, C.Position);
   const theirs = ctx.world.entities.get(threatId, C.Position);
   const inReach = mine && theirs && mine.z === theirs.z &&
@@ -433,7 +452,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       }
       // Critical needs always leave a civilian fight, even when no resource is available.
       b.activity = NO_JOB;
-      if (expired) { host.clearThreat(id); avoidTile = -1; }
+      if (expired) { leaveFight(host, ctx, id, threatId); avoidTile = -1; }
       host.setCombatTarget(id, 0);
       ctx.world.services.movement?.stopWalking(id);
     } else {
@@ -876,7 +895,7 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
           const needs = ctx.world.entities.get(id, C.Needs);
           const critical = needs !== undefined && ranked(needs, true).length > 0;
           if (fightExpired(ctx, id, threatId, b)) {
-            host.clearThreat(id);
+            leaveFight(host, ctx, id, threatId);
             host.setCombatTarget(id, 0);
             movement?.stopWalking(id);
             b.activity = NO_JOB;

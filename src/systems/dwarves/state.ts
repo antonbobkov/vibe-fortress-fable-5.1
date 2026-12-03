@@ -65,6 +65,8 @@ export interface DwarvesStateV1 {
   shutOut?: EntityId[];
   shelterCheckPending?: boolean;
   threatened?: [EntityId, ThreatMemory][];
+  /** § Behavior selection: each dwarf that gave up a fight it could not win, the hostile and the tick it stops ignoring it. Absent means none. */
+  gaveUp?: [EntityId, EntityId, number][];
   /** Talks in passing: the two dwarves, lower id first, and the tick the talk ends. Absent means none. */
   talks?: [EntityId, EntityId, number][];
   /** Ticks of eating, drinking and sitting in the hearth hall counted toward the next hearth visit. Absent means none. */

@@ -204,6 +204,10 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     return this.targets.harmlessFor(id, this.world?.calendar.tick ?? 0);
   }
 
+  toothlessFor(id: EntityId): number {
+    return this.targets.toothlessFor(id, this.world?.calendar.tick ?? 0);
+  }
+
   alert(): Alert {
     return this.alertState;
   }
@@ -724,8 +728,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
     if (event.type === 'AttackResolved') {
       // § Targeting: a blow that does damage makes the fight of both creatures a harmful one.
       if (typeof event['amount'] === 'number' && event['amount'] > 0) {
-        this.targets.harmed(event['attackerId'] as EntityId, ctx.tick);
-        this.targets.harmed(event['defenderId'] as EntityId, ctx.tick);
+        this.targets.harmed(event['attackerId'] as EntityId, ctx.tick, true);
+        this.targets.harmed(event['defenderId'] as EntityId, ctx.tick, false);
       }
       return;
     }
@@ -859,7 +863,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       cooldownUntil: this.targetManager ? Array.from(this.targetManager.cooldownUntil.entries()) : [],
       engagements: this.targetManager ? Array.from(this.targetManager.engagements.entries()) : [],
       ...(this.targetManager?.unreachableSince.size ? { unreachableSince: Array.from(this.targetManager.unreachableSince) } : {}),
-      ...(this.targetManager?.harmless.size ? { harmless: Array.from(this.targetManager.harmless).sort((a, b) => a[0] - b[0]).map(([id, e]): [EntityId, EntityId, number] => [id, e.target, e.since]) } : {}),
+      ...(this.targetManager?.harmless.size ? { harmless: Array.from(this.targetManager.harmless).sort((a, b) => a[0] - b[0])
+        .map(([id, e]): [EntityId, EntityId, number] | [EntityId, EntityId, number, number] => e.struck === e.since ? [id, e.target, e.since] : [id, e.target, e.since, e.struck]) } : {}),
     };
   }
 
@@ -879,7 +884,8 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       this.targetManager.unreachableSince.clear();
       for (const [k, v] of state.unreachableSince ?? []) this.targetManager.unreachableSince.set(k, v);
       this.targetManager.harmless.clear();
-      for (const [k, target, since] of state.harmless ?? []) this.targetManager.harmless.set(k, { target, since });
+      // A save without the struck tick (T-871) counts a fight it cannot win from the harmless count.
+      for (const [k, target, since, struck] of state.harmless ?? []) this.targetManager.harmless.set(k, { target, since, struck: struck ?? since });
     }
   }
 }

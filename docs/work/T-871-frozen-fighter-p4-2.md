@@ -18,3 +18,21 @@ A dwarf held `idle` with the activity `Fighting` and target 61616 for two days w
 - Replay `three-years-p4-2` at shift 100 on GitHub (`measure.yml` `suite=perf` with the seed file and `THREE_YEARS_SHIFT=100`, or a probe) to tick 355145 and log what entity 61616 is and why the fight neither resolves nor ends.
 - Fix the cause in 16 (or the system that holds the target), with a unit test of the state that froze; edit 16 § Targeting if the rule changes.
 - Measure with a paired sweep against master.
+
+## Cause
+
+Traced on GitHub (measure run 47015343543, `suite=perf`, `three-years-p4-2` at shift 100 on master `0cecaa3d`, where the sweep froze; the seeds test now logs the watched creatures' state, `THREE_YEARS_WATCH_FROM`). It reproduced the finding exactly.
+
+- Target 61616 is a tile, the dwarf's own (32,35,26): a fight sets `Brain.targetTile` to where the dwarf stands. Her enemy was a cave crawler (entity 989856702, a cavern monster, party 0), the cavern's last crawler loose in the fortress. The script held the `hearth` alert against it from tick 349780 to 360580.
+- At t354097 Norna, fleeing it along the corridor to the bedrooms, was bitten and caught (T-464: the crawler, speed 210, outruns a dwarf, 150). She fought. Her blunt tool did 0 damage through its shell in every one of 85 hits over the next five days. The crawler's bites mostly glanced off her armour, but 11 of 359 cut an arm for 3 (a light cut that healed within minutes). Each such cut started the harmless-fight count (T-648, `HARMLESS_FIGHT_TICKS` 600) again, every 300 to 600 ticks, so the fight never counted as one that harms no one.
+- At t355140 the count did reach 600 once: she left the fight and set off to eat. Three ticks later the threat scan named the crawler again. She was not caught (she was walking, not fleeing), but she and the crawler stood inside her shelter's area under the hearth alert, so the shelter rule (T-447, `holdsShelter`) held her to fight it, with a new count.
+- From then on she stood at 32,35,26 in `idle`/`Fighting`, needs climbing to 100 (needs rise; 100 is the worst), starving, for two days at the freeze and five in all, until she bled out at t360282. No soldier was left to kill the crawler; the fortress died out by day 308.
+
+So nothing was stale: it was a fight the dwarf could not win and that never ended. The harmless rule looked at blows by and on her together, and a rare light cut on her hid that her own blows could do nothing.
+
+## Decisions
+
+- **A fight it cannot win** (16 § Targeting): combat counts, beside the harmless count, the ticks since a blow *by* the creature did damage, or since it took up the target (`combat.toothlessFor`). A blow on it does not reset it, so it is never below the harmless count. Saved with the targets as a fourth element when it differs; older saves start it from the harmless count.
+- **A civilian gives up** (10 § Behavior selection): a civilian's cornered, caught or sheltering fight ends after `HARMLESS_FIGHT_TICKS` of a fight it cannot win (this covers T-648's harmless fight). It then gives up on that hostile (`FightGivenUp`) for `GIVE_UP_TICKS` (1200, a day): threat scans that name it are ignored, it cannot catch the dwarf, and the dwarf neither flees nor fights it, though it is attacked. It goes about its needs (here: to eat and drink) and work. After the day a scan may name it again, so a hopeless fight takes at most a third of the dwarf's time. Saved (`gaveUp`), omitted when empty. The wild animal's side of T-648 is unchanged (08 still uses the harmless count).
+- Chosen over letting it flee by any route: a crawler outruns a dwarf, so a flight would be a chase through the fortress while starving, and every hit would catch it again. Ignoring the hostile lets the dwarf eat and drink with a crawler nibbling at it, which is goofy but keeps it alive until a soldier comes (`docs/fun-features.md`).
+- The shelter rule fights any `Hostile`, a cavern monster too, where the spec says "a hostile party member": left as it is here, a follow-up (`T-NEW-shelter-fight-monsters`).

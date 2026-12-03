@@ -201,6 +201,8 @@ export interface CombatApi {
   clearTarget(id: EntityId): void;
   /** Ticks since a blow by or on the creature did damage in its fight with its current target, or since it took it up; 0 without a target (16 § Targeting). */
   harmlessFor(id: EntityId): number;
+  /** 16 § Targeting: ticks since a blow by the creature did damage in its fight with its current target (a fight it cannot win); 0 without one. */
+  toothlessFor(id: EntityId): number;
   fireAt(shooterId: EntityId, targetId: EntityId): boolean;
   lineOfSight(from: TileIndex, to: TileIndex): boolean;
   /** The sight line with glass walls blocking: what a shot needs (`22` § Line of sight). */
