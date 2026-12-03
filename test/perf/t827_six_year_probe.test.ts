@@ -14,7 +14,7 @@
  * T-873: `T873_TRACE=1` adds why the fortress grows or does not: each season's hall spirit, wealth,
  * population and the thoughts that weigh most on it, each immigration wave and skip, and each
  * party's end with the goods it carried off (by item type). `T873_WINDOW=<from>-<to>` (days) adds a
- * snapshot every `T873_EVERY` ticks (default 60) in that window: the alert, the gate's and the second
+ * snapshot every `T873_EVERY` ticks (default 60) in that window (several, comma-separated): the alert, the gate's and the second
  * line's doors, the dwarves outdoors and what they do, and each hostile party's state.
  *
  *   T827_PROBE=1 T827_CASES="three-years-p4-1:4:1;three-years-p4-1:4:0" npx vitest run -c vitest.perf.config.ts test/perf/t827_six_year_probe.test.ts
@@ -30,6 +30,8 @@ import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { TileFlag } from '@core/map3d';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { CombatReader } from '@systems/combat/reader';
 import { breakersPreviewText } from '@ui/panels/threats';
 import { Strings } from '@ui/strings';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress,
@@ -45,7 +47,10 @@ const CASES = (process.env['T827_CASES'] ?? 'three-years-p2-3:2:1')
   });
 const OUT = 'out/t827';
 const T873 = process.env['T873_TRACE'] === '1';
-const WINDOW = (process.env['T873_WINDOW'] ?? '').split('-').map(Number);
+/** `T873_WINDOW=<from>-<to>[,<from>-<to>…]`: the windows of days that are snapshotted. */
+const WINDOWS = (process.env['T873_WINDOW'] ?? '').split(',').filter((x) => x !== '').map((x) => x.split('-').map(Number));
+/** `T873_ALL=1`: a snapshot lists every dwarf (where, what it does, its hunger and thirst, `S` for a soldier), not only those outdoors. */
+const ALL = process.env['T873_ALL'] === '1';
 const EVERY = Number(process.env['T873_EVERY'] ?? 60);
 
 interface YearRow {
@@ -132,7 +137,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       lines.push({ day, type: 'T873Season', fields: { season: r['season'], ...growth(), worst: Object.fromEntries(sorted.slice(0, 8)),
         best: Object.fromEntries(sorted.slice(-5).reverse()) } });
     }
-    if (['AlertChanged', 'FortressShutOut', 'AmbushSprung', 'RaidArrived', 'AlertLocksCleared', 'AlertLocksHeld'].includes(type)) lines.push({ day, type, fields: r });
+    if (['VaultOpened', 'Starving', 'MonsterEmerged', 'MonsterSpawned', 'RockgnawLoose', 'AlertChanged', 'FortressShutOut', 'AmbushSprung', 'RaidArrived', 'AlertLocksCleared', 'AlertLocksHeld'].includes(type)) lines.push({ day, type, fields: r });
   }
   function snapshot(day: number): void {
     const b = w.readers.of<BuildingsReader>('14');
@@ -151,7 +156,11 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       const q = ent.get(id, C.Position);
       if (q === undefined) continue;
       const t = w.index(q.x, q.y, q.z);
-      if (w.map.hasFlag(t, TileFlag.Outdoor) || q.z >= state.z) out.push(`${rel(t)} ${doing(id)}`);
+      if (ALL) {
+        const dw = w.readers.of<DwarvesReader>('10');
+        const soldier = w.readers.of<CombatReader>('16').squadOf(id) !== undefined ? 'S ' : '';
+        out.push(`${soldier}${rel(t)} ${doing(id)} h${Math.round(dw.need(id, 'hunger'))} t${Math.round(dw.need(id, 'thirst'))}`);
+      } else if (w.map.hasFlag(t, TileFlag.Outdoor) || q.z >= state.z) out.push(`${rel(t)} ${doing(id)}`);
       else below += 1;
     }
     const parties: string[] = [];
@@ -160,7 +169,9 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       if (!p || p.purpose === 'caravan' || p.state === 'gone') continue;
       const alive = p.members.filter((m) => ent.alive(m));
       const lq = ent.get(p.leaderId, C.Position) ?? ent.get(alive[0] ?? 0, C.Position);
-      parties.push(`${p.purpose}:${p.state}:${alive.length}/${p.size}@${lq ? rel(w.index(lq.x, lq.y, lq.z)) : '-'}`);
+      const routes = Object.entries(p.breach ?? {}).filter(([, b]) => (b as { route?: number[] }).route !== undefined)
+        .map(([role, b]) => { const r = (b as { route: number[] }).route; return `${role}:${rel(r[0] ?? -1)}>${rel(r[r.length - 1] ?? -1)}`; });
+      parties.push(`${p.purpose}:${p.state}:${alive.length}/${p.size}@${lq ? rel(w.index(lq.x, lq.y, lq.z)) : '-'}${routes.length > 0 ? ` ${routes.join(' ')}` : ''}`);
     }
     lines.push({ day, type: 'T873Snap', fields: { tick: w.tick, alert: w.game.world.fortress.alert, doors, below, out, parties,
       answered: state.answered, shutOut: state.shutOut } });
@@ -174,7 +185,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     try {
       while (w.tick < end) {
         // The window's snapshots are read from the script's own watch, so the script's steps do not change.
-        const inWindow = WINDOW.length === 2 && day >= WINDOW[0]! && day <= WINDOW[1]!;
+        const inWindow = WINDOWS.some(([a, b]) => day >= a! && day <= b!);
         playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick), inWindow ? () => {
           if (w.tick - lastSnap >= EVERY) { lastSnap = w.tick; snapshot(day); }
         } : undefined);
