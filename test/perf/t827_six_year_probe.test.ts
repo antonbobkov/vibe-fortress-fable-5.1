@@ -51,6 +51,10 @@ const T873 = process.env['T873_TRACE'] === '1';
 const WINDOWS = (process.env['T873_WINDOW'] ?? '').split(',').filter((x) => x !== '').map((x) => x.split('-').map(Number));
 /** `T873_ALL=1`: a snapshot lists every dwarf (where, what it does, its hunger and thirst, `S` for a soldier), not only those outdoors. */
 const ALL = process.env['T873_ALL'] === '1';
+/** `T873_DUMP=<day>[,<day>…]`: at the start of each such day, the tiles round the gate's stair (kind, building, walker region). */
+const DUMPS = (process.env['T873_DUMP'] ?? '').split(',').filter((x) => x !== '').map(Number);
+/** `T873_STOP=<day>`: the case ends after that day. */
+const STOP = Number(process.env['T873_STOP'] ?? 0);
 const EVERY = Number(process.env['T873_EVERY'] ?? 60);
 
 interface YearRow {
@@ -150,6 +154,33 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       .sort((x, y) => y[1] - x[1]).slice(0, 25).map(([id, total, avail]) => `${id}:${total}/${avail}`);
     lines.push({ day, type: 'T873Stock', fields: { ...growth(), stock } });
   }
+  /** The tiles round the gate's stair, a grid a level: kind (` ` open, `#` wall, `.` floor, `^` ramp, `<` `>` `X` stairs), a building over it (`D` door, `W` wall, `B` other), and the walker region: `h` the hall's, `g` the gatehouse's, `o` another, `-` none. */
+  function dump(day: number): void {
+    const b = w.readers.of<BuildingsReader>('14');
+    const R = 8;
+    const hall = w.readers.pathing.labelOf(w.index(gx(), gy(), state.hallZ), 'walker');
+    const gate = w.readers.pathing.labelOf(w.index(gx(), gy(), state.z), 'walker');
+    const kinds = ' #.^<>XFtsrb';
+    const levels: Record<string, string[]> = {};
+    for (let z = state.z + 1; z >= state.hallZ - 1; z--) {
+      const rows: string[] = [];
+      for (let y = gy() - R; y <= gy() + R; y++) {
+        let row = '';
+        for (let x = gx() - R; x <= gx() + R; x++) {
+          if (!w.map.validIndex(w.index(x, y, z)) || x < 0 || y < 0) { row += '  '; continue; }
+          const t = w.index(x, y, z);
+          const at = b.at(t);
+          const bt = at === 0 ? undefined : b.get(at)?.typeId;
+          const k = bt === 'door' ? 'D' : bt === 'wall' ? 'W' : bt !== undefined ? 'B' : (kinds[w.map.kindAt(t)] ?? '?');
+          const l = w.readers.pathing.labelOf(t, 'walker');
+          row += k + (l === 0 ? '-' : l === hall ? 'h' : l === gate ? 'g' : 'o');
+        }
+        rows.push(row);
+      }
+      levels[String(z - state.z)] = rows;
+    }
+    lines.push({ day, type: 'T873Dump', fields: { tick: w.tick, hallIsGate: hall === gate, levels } });
+  }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
     const b = w.readers.of<BuildingsReader>('14');
@@ -193,6 +224,8 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   let lastSnap = -1e9;
   const file = `${OUT}/${SEED}-p${PERIL}-b${ON ? 1 : 0}.json`;
   for (let day = 1; day <= days; day++) {
+    if (STOP > 0 && day > STOP) break;
+    if (DUMPS.includes(day)) dump(day);
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {
