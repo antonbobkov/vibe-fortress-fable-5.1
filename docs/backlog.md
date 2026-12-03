@@ -14,5 +14,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-873 | [The siege breakers' six-year cost at peril 4](work/T-873-breakers-p4-six-year-cost.md) | [T-827](archive/tasks/T-827-siege-breakers-pacing.md) | — | open |
 | T-879 | [A Gloam siege loiters over ten days with its goal unreachable on three-years-p4-5 (master)](work/T-879-gloam-siege-loiters-p4-5.md) | [T-875](archive/tasks/T-875-cave-strip-zone-rejected.md) | — | open |
 | T-880 | [A plant job stays blocked unreachable beside its tile on three-years-p4-4 (master)](work/T-880-plant-job-unreachable-p4-4.md) | [T-875](archive/tasks/T-875-cave-strip-zone-rejected.md) | — | open |
+| T-881 | [A conscious patient rests where it stands through critical hunger and thirst, under "Resting in hospital" with no hospital](work/T-881-patient-rests-through-hunger.md) | email screenshots 2026-12-03 | — | open |
+| T-882 | [A civilian giving up a hopeless fight has no line the player can see](work/T-882-fight-given-up-line.md) | [T-871](archive/tasks/T-871-frozen-fighter-p4-2.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
