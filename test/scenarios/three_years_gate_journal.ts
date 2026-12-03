@@ -4,9 +4,13 @@
  * break work on it, and its `build:` and `deconstruct:` jobs. While a gate door's job stays open for
  * more than a day, once a day it notes why no worker takes it: the workers with its labor, how many
  * are idle, sheltered from it, kept off by a remembered threat or with no stand tile they reach.
+ * T-872, T-874: it also notes the gate's ground (`three_years_gate_ground`): each tile of the 5 by 5
+ * around the stair, on the surface and the level below, whose kind, constructed flag or building
+ * changes, and the script's two rebuild clocks (`gateWallLostTick`, `gateDoorBrokenTick`).
  * Observational only: it reads, and never writes world state or draws a random number.
  */
 import { TICKS_PER_DAY } from '@core/constants';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { JobsReader, JobsSystem } from '@systems/jobs';
@@ -14,10 +18,15 @@ import { note } from './three_years_measurements';
 import type { TestWorld } from './test-world';
 
 interface GateJournalState {
+  cx: number;
+  cy: number;
+  z: number;
+  gateWallLostTick: number;
+  gateDoorBrokenTick?: number;
   gateDoorId: number;
   gateDoorId2: number;
   economy: { phases: Set<string> };
-  gateJournal?: { last: Record<string, string>; diagDay: number };
+  gateJournal?: { last: Record<string, string>; diagDay: number; ground?: Map<number, string> };
 }
 
 export const GATE_JOURNAL = process.env['THREE_YEARS_GATE_JOURNAL'] === '1';
@@ -33,6 +42,7 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
     if (j === undefined) return '-';
     return `${j.state}${j.blockedReason !== null ? `:${j.blockedReason}` : ''}${j.workerId !== 0 ? `@${j.workerId}` : ''}${j.state === 'open' ? `+${Math.floor((w.tick - j.createdTick) / TICKS_PER_DAY)}d` : ''}`;
   };
+  journalGround(w, state, day);
   const stale: { id: number; key: string }[] = [];
   for (const [slot, id] of [['S', state.gateDoorId], ['N', state.gateDoorId2]] as const) {
     const b = id === 0 ? undefined : buildings.get(id);
@@ -79,4 +89,33 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
     note('three_years_gate_stall', { day, key, labor, priority: job.priority, workers: workers.length, idle, sheltered, threat, noStand, could, idleCould, stands,
       alert: w.game.world.fortress.alert });
   }
+}
+
+/** T-872, T-874: the gate's ground, each tile that changed since the last look, and the rebuild clocks. */
+function journalGround(w: TestWorld, state: GateJournalState, day: number): void {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const journal = state.gateJournal!;
+  const first = journal.ground === undefined;
+  const ground = (journal.ground ??= new Map());
+  const changed: string[] = [];
+  for (const z of [state.z, state.z - 1]) {
+    for (let y = state.cy + 4; y <= state.cy + 8; y += 1) {
+      for (let x = state.cx + 4; x <= state.cx + 8; x += 1) {
+        const t = w.index(x, y, z);
+        if (!w.map.validIndex(t)) continue;
+        const b = buildings.get(buildings.at(t));
+        const text = `${TileKind[w.map.kindAt(t)]}${w.map.hasFlag(t, TileFlag.Constructed) ? '+built' : ''}${b !== undefined ? ` ${b.typeId}#${buildings.at(t)}:${b.state}` : ''}`;
+        if (ground.get(t) !== text) {
+          ground.set(t, text);
+          if (!first) changed.push(`${x},${y},${z} ${text}`);
+        }
+      }
+    }
+  }
+  const clocks = `wall=${state.gateWallLostTick} door=${state.gateDoorBrokenTick ?? 0}`;
+  if (journal.last['clocks'] !== clocks) {
+    journal.last['clocks'] = clocks;
+    changed.push(clocks);
+  }
+  if (changed.length > 0) note('three_years_gate_ground', { day, tick: w.tick, alert: w.game.world.fortress.alert, changed });
 }

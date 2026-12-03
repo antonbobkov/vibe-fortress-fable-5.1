@@ -1637,7 +1637,7 @@
       "h": 1,
       "rotatable": false
     },
-    "on": "floor over open",
+    "on": "floor over open, or open over stairs",
     "inputs": [
       {
         "match": "block|log",
@@ -1687,7 +1687,7 @@
       "h": 1,
       "rotatable": false
     },
-    "on": "floor over open",
+    "on": "floor over open, or open over stairs",
     "inputs": [
       {
         "match": "block|log",

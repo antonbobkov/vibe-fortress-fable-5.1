@@ -90,7 +90,7 @@ Comfort light is the light dwarves live by, not the light crops grow by: the bui
 | `floor` | `floor` tile, `constructed` | Over `open`; needs support, or a planned floor beside it (a span, below) |
 | `paved_floor` | `floor` with `paved` material property | On existing floor; clears grass and mud; blocks regrowth; no room value |
 | `ramp` | `ramp` | On a floor with a wall among its four same-level neighbours |
-| `stairs_up` / `stairs_down` / `stairs_updown` | as named | Up stairs on a floor; down and up/down stairs on a floor whose tile below is `open` |
+| `stairs_up` / `stairs_down` / `stairs_updown` | as named | Up stairs on a floor; down and up/down stairs on a floor whose tile below is `open`, or on an `open` tile over a stair: a stairwell whose upper levels a blast opened (03 § Blasting) is built again over the stair it left, level by level, from beside it |
 | `fortification` | `fortification` | Blocks movement, passes projectiles and fluids; ranged units adjacent can shoot through |
 | `bridge` (fixed) | `floor` tiles over open | A plain constructed floor; the drawbridge is a mechanism below |
 

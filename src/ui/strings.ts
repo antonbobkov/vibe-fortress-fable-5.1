@@ -939,7 +939,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.rule.floor_or_open_supported': 'needs a floor or supported open space',
   'ui.build.rule.floor_or_open_spanned': 'needs a floor, or open space that is supported or beside a planned floor',
   'ui.build.rule.floor_adjacent_wall': 'needs a floor beside a wall',
-  'ui.build.rule.floor_over_open': 'needs a floor over open space',
+  'ui.build.rule.floor_over_open': 'needs a floor over open space, or open space over stairs',
   'ui.build.rule.floor_between_walls': 'needs walls on two opposite sides',
   'ui.build.rule.stairs_down_or_ramp_top': 'needs down stairs or a ramp top',
   'ui.build.rule.open_water_below': 'needs open space over water',

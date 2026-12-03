@@ -13,8 +13,8 @@ Columns: `footprint` `w×h` (rotatable when noted); `on` placement requirement; 
 | `paved_floor` | paved floor | 1×1 | floor | 1 block | construction | 60 | — | yes | no | 1 | `≡` material |
 | `ramp` | ramp | 1×1 | floor with an adjacent wall | 1 block or log | construction | 80 | — | yes | no | 1 | `▲` material |
 | `stairs_up` | up stairs | 1×1 | floor | 1 block or log | construction | 80 | — | yes | no | 1 | `<` material |
-| `stairs_down` | down stairs | 1×1 | floor over open | 1 block or log | construction | 80 | — | yes | no | 1 | `>` material |
-| `stairs_updown` | up/down stairs | 1×1 | floor over open | 1 block or log | construction | 100 | — | yes | no | 1 | `X` material |
+| `stairs_down` | down stairs | 1×1 | floor over open, or open over stairs | 1 block or log | construction | 80 | — | yes | no | 1 | `>` material |
+| `stairs_updown` | up/down stairs | 1×1 | floor over open, or open over stairs | 1 block or log | construction | 100 | — | yes | no | 1 | `X` material |
 | `fortification` | fortification | 1×1 | floor | 1 block or bar (or a wall to carve) | construction (masonry to carve) | 120 | — | small only | no | 2 | `╬` material |
 
 Blocks give constructed walls the smooth glyph; logs and raw stone give the rough glyph and no smoothing possibility.

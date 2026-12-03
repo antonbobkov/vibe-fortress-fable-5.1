@@ -1,7 +1,7 @@
 /**
  * T-426: the three-year script places a gate wall again when a fire burns it, and the T-156
  * witness waits `GATE_WALL_REBUILD_TICKS` for it. T-567: the wall placed again goes up ahead of
- * routine work.
+ * routine work. T-874: the deadline is counted again from each alert while a wall is down.
  */
 import { describe, expect, it } from 'vitest';
 import { TileFlag, TileKind } from '@core/map3d';
@@ -54,5 +54,38 @@ describe('T-426 a burnt gate wall is placed again', () => {
     expect(standing()).toBe(true);
     expect(state.gateWallLostTick).toBe(0);
     expect(w.tick - lost).toBeLessThan(GATE_WALL_REBUILD_TICKS);
+  });
+});
+
+describe('T-874 a gate wall down under an alert', () => {
+  it('counts its rebuild deadline again from each alert while it is down, and not after', () => {
+    const w = new TestWorld({ seed: 't874-gate', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const state = { cx: 20, cy: 20, economy: { phases: new Set<string>(['gate walls']) } as unknown as EconomyState, gateWallLostTick: 0 };
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const walls = gateWallTiles(w, state);
+    for (const t of walls) w.build('wall', t, 'granite');
+    keepGateWalls(w, state);
+    expect(state.gateWallLostTick).toBe(0);
+    // A wall is gone (a charge blew it): the clock starts, and the wall is placed again.
+    w.game.world.services.terrain!.setKind(walls[1]!, TileKind.Floor, w.game.registry.table('materials').index('granite'));
+    w.step(1);
+    expect(buildings.at(walls[1]!)).toBe(0);
+    keepGateWalls(w, state);
+    const lost = state.gateWallLostTick;
+    expect(lost).toBe(w.tick);
+    expect(buildings.at(walls[1]!)).not.toBe(0);
+    // Under the alert the clock is counted again from each look.
+    w.submit({ type: 'SetAlert', level: 'hearth' });
+    w.step(100);
+    keepGateWalls(w, state);
+    expect(state.gateWallLostTick).toBe(w.tick);
+    w.submit({ type: 'SetAlert', level: 'calm' });
+    w.step(100);
+    keepGateWalls(w, state);
+    const calm = state.gateWallLostTick;
+    expect(calm).toBeGreaterThan(lost);
+    w.step(100);
+    keepGateWalls(w, state);
+    expect(state.gateWallLostTick).toBe(calm);
   });
 });
