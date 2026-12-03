@@ -123,8 +123,13 @@ export function onRuleHolds(map: Map3D, rule: OnRule, i: TileIndex, soil?: (mate
     case 'floor_adjacent_wall':
       return kind === TileKind.Floor && sameLevelNeighbours4(map, i).some((n) => map.kindAt(n) === TileKind.Wall);
     case 'floor_over_open': {
+      // 14 § Constructions: or the open top of a stairwell, over a stair (a blast that opened a
+      // stairwell's upper levels left its lowest a stair down, 03 § Blasting), so it is built again.
       const below = map.below(i);
-      return kind === TileKind.Floor && below >= 0 && map.kindAt(below) === TileKind.Open;
+      if (below < 0) return false;
+      const under = map.kindAt(below);
+      if (kind === TileKind.Floor) return under === TileKind.Open;
+      return kind === TileKind.Open && (under === TileKind.StairsUp || under === TileKind.StairsDown || under === TileKind.StairsUpDown);
     }
     case 'floor_between_walls': {
       if (kind !== TileKind.Floor) return false;

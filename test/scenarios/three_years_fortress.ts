@@ -1592,7 +1592,11 @@ export function gateWallTiles(w: TestWorld, state: Pick<FortressState, 'cx' | 'c
   ];
 }
 
-/** T-426: how long a burnt gate wall may stand missing before the T-156 witness counts it (five days). */
+/**
+ * T-426: how long a burnt gate wall may stand missing before the T-156 witness counts it (five days).
+ * T-874: counted again from each alert while a wall is down, as a broken door's is (T-846): a wall a
+ * Gloam charge blew early in a siege late in Year 3 waits for the calm days to put it back.
+ */
 export const GATE_WALL_REBUILD_TICKS = 5 * TICKS_PER_DAY;
 
 /**
@@ -1608,6 +1612,7 @@ export function keepGateWalls(w: TestWorld, state: Pick<FortressState, 'cx' | 'c
   if (state.economy.phases.has('gate walls')) {
     if (walls.every((t) => isWall(t) && buildings.get(buildings.at(t))?.state === 'built')) state.gateWallLostTick = 0;
     else if (state.gateWallLostTick === 0 && walls.some((t) => buildings.at(t) === 0)) state.gateWallLostTick = w.tick;
+    else if (state.gateWallLostTick !== 0 && w.game.world.fortress.alert !== 'calm') state.gateWallLostTick = w.tick;
   }
   // T-567: a wall placed again goes up ahead of routine work, as the second line's doors do. At
   // routine priority it waited behind the food work a step ahead of it, which never runs out: on
@@ -1619,6 +1624,44 @@ export function keepGateWalls(w: TestWorld, state: Pick<FortressState, 'cx' | 'c
     }
   }
   if (walls.every(isWall)) state.economy.phases.add('gate walls');
+}
+
+/**
+ * T-872: the gate's ground, put back where a breaker took it, as a player puts it back before
+ * hanging the doors again. A Gloam charge in a sapper's tunnel beside the gatehouse stair (a cube
+ * standing on the level under the surface) opens the door tiles and the stair's top, and leaves
+ * the stair under them a stair down (03 § Blasting): in the six-year probe of `playtest-1126-p2`
+ * the script found the stair open and could not place the south door again. Once the gate has
+ * stood, each door tile left open gets a floor; each open level of the stair over a stair gets its
+ * stair again (a down stair on top, up/down ones below it, 14 § Constructions); and a level under a
+ * stair that leads down to it, which has lost its way up (a stair down, or a floor), is carved to
+ * lead up again. Ahead of routine work, as a door put up again is (T-844).
+ */
+function keepGateGround(w: TestWorld, state: FortressState): void {
+  if (!state.economy.phases.has('gate stood')) return;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const map = w.map;
+  const { cx, cy } = state;
+  const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+  const place = (type: string, t: number): void => {
+    if (map.kindAt(t) !== TileKind.Open || buildings.at(t) !== 0 || buildings.ghost(type, t, 0).reason !== null) return;
+    if (command(w, { type: 'PlaceBuilding', buildingType: type, origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement']).ok) {
+      note('three_years_gate_ground', { day, placed: type, tile: [map.xOf(t), map.yOf(t), map.zOf(t)] });
+    }
+  };
+  for (const y of [cy + 5, cy + 7]) place('floor', w.index(cx + 6, y, state.z));
+  const column = (z: number): number => w.index(cx + 6, cy + 6, z);
+  const leadsDown = (k: TileKind): boolean => k === TileKind.StairsDown || k === TileKind.StairsUpDown;
+  for (let z = state.z; z > state.hallZ; z -= 1) place(z === state.z ? 'stairs_down' : 'stairs_updown', column(z));
+  for (let z = state.z - 1; z >= state.hallZ; z -= 1) {
+    const t = column(z);
+    if (!leadsDown(map.kindAt(column(z + 1))) || map.designationAt(t) !== 0 || map.hasFlag(t, TileFlag.Constructed)) continue;
+    const k = map.kindAt(t);
+    const kind = k === TileKind.StairsDown ? 'stairs_updown' : k === TileKind.Floor && buildings.at(t) === 0 ? (z === state.hallZ ? 'stairs_up' : 'stairs_updown') : null;
+    if (kind !== null && command(w, { type: 'Designate', kind, priority: KIT_FIRST, tiles: [t] }, ['precondition_failed']).ok) {
+      note('three_years_gate_ground', { day, carved: kind, tile: [map.xOf(t), map.yOf(t), z] });
+    }
+  }
 }
 
 /**
@@ -2241,6 +2284,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       w.map.kindAt(w.index(cx + 6, cy + 6, state.z)) === TileKind.StairsDown &&
       w.map.kindAt(w.index(cx + 6, cy + 6, state.hallZ)) === TileKind.StairsUp)) keepGateWalls(w, state);
 
+  keepGateGround(w, state);
+
   // 1. Place South door once supporting walls are built
   if (!state.gateDoorPlaced) {
     const w1 = buildings.at(w.index(cx + 5, cy + 7, state.z));
@@ -2248,7 +2293,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     if (buildings.get(w1)?.state === 'built' && buildings.get(w2)?.state === 'built') {
       const doorRow = gateDoorSite(w, state, cy + 7);
       const doorTile = w.index(cx + 6, doorRow, state.z);
-      const rDoor = doorRow < 0 ? { ok: false } : command(w, {
+      // T-872: a door tile a blast opened waits for its floor (keepGateGround).
+      const rDoor = doorRow < 0 || buildings.ghost('door', doorTile, 0).reason !== null ? { ok: false } : command(w, {
         type: 'PlaceBuilding',
         buildingType: 'door',
         origin: doorTile,
@@ -2270,7 +2316,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     if (buildings.get(w1)?.state === 'built' && buildings.get(w2)?.state === 'built') {
       const doorRow2 = gateDoorSite(w, state, cy + 5);
       const doorTile2 = w.index(cx + 6, doorRow2, state.z);
-      const rDoor2 = doorRow2 < 0 ? { ok: false } : command(w, {
+      const rDoor2 = doorRow2 < 0 || buildings.ghost('door', doorTile2, 0).reason !== null ? { ok: false } : command(w, {
         type: 'PlaceBuilding',
         buildingType: 'door',
         origin: doorTile2,
