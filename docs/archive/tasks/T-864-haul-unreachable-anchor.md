@@ -37,7 +37,7 @@ Decided here, no owner question: **a haul or dump job whose work tile nobody can
 
 Unit test: `test/unit/items/t864-moved-bin-walled.test.ts`. It covers a haul into a bin whose tile leaves the stockpile and is walled (the wall sets the bin down beside it), and a haul set aside to a tile in no zone that is walled. Both fail without the fix.
 
-Not changed: a haul into a container that is moved off its stockpile still walks to where the container lay, and leaves the item on the ground there (the T-132 rule). It no longer gets stuck, but it wastes a trip. Filed as [T-868](../../work/T-868-haul-follows-moved-container.md).
+Not changed: a haul into a container that is moved off its stockpile still walks to where the container lay, and leaves the item on the ground there (the T-132 rule). It no longer gets stuck, but it wastes a trip. Filed as [T-868](T-868-haul-follows-moved-container.md).
 
 ## Measured
 
