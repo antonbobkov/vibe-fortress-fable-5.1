@@ -56,6 +56,8 @@ const DUMPS = (process.env['T873_DUMP'] ?? '').split(',').filter((x) => x !== ''
 /** `T873_STOP=<day>`: the case ends after that day. */
 const STOP = Number(process.env['T873_STOP'] ?? 0);
 const EVERY = Number(process.env['T873_EVERY'] ?? 60);
+/** T-883: `T883_DEEP=1` adds to each dwarf outdoors in a snapshot why it is there (`deep`). */
+const DEEP = process.env['T883_DEEP'] === '1';
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -181,6 +183,23 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     }
     lines.push({ day, type: 'T873Dump', fields: { tick: w.tick, hallIsGate: hall === gate, levels } });
   }
+  /**
+   * `T883_DEEP=1`: why a dwarf outdoors does not come in. Its id, rest, thirst and hunger, the brain's
+   * target and whether a walker reaches it, the walk it is on, whether it is a patient (conscious or
+   * carried) and a soldier. Read only: no reader with a side effect is asked.
+   */
+  function deep(id: number, at: number): string {
+    const n = ent.get(id, C.Needs);
+    const br = ent.get(id, C.Brain);
+    const target = br?.targetTile ?? -1;
+    const reach = target >= 0 && w.map.validIndex(target) ? (w.readers.pathing.reachable(at, target, 'walker') ? 'r' : 'X') : '-';
+    const health = w.readers.of<{ isPatient(id: number): boolean; isConscious(id: number): boolean }>('17');
+    const pat = health.isPatient(id) ? (health.isConscious(id) ? 'P' : 'U') : '';
+    const walk = w.game.world.services.movement?.walkTarget(id) ?? -1;
+    const m = ent.get(id, C.Motion);
+    return `#${id} r${Math.round(n?.rest ?? -1)} t${Math.round(n?.thirst ?? -1)} h${Math.round(n?.hunger ?? -1)} ->${rel(target)}${reach} walk${rel(walk)} path${m?.pathId ?? 0}${pat}` +
+      ` until${(br?.behaviorUntil ?? 0) - w.tick}`;
+  }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
     const b = w.readers.of<BuildingsReader>('14');
@@ -203,7 +222,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         const dw = w.readers.of<DwarvesReader>('10');
         const soldier = w.readers.of<CombatReader>('16').squadOf(id) !== undefined ? 'S ' : '';
         out.push(`${soldier}${rel(t)} ${doing(id)} h${Math.round(dw.need(id, 'hunger'))} t${Math.round(dw.need(id, 'thirst'))}`);
-      } else if (w.map.hasFlag(t, TileFlag.Outdoor) || q.z >= state.z) out.push(`${rel(t)} ${doing(id)}`);
+      } else if (w.map.hasFlag(t, TileFlag.Outdoor) || q.z >= state.z) out.push(`${rel(t)} ${doing(id)}${DEEP ? ` ${deep(id, t)}` : ''}`);
       else below += 1;
     }
     const parties: string[] = [];
