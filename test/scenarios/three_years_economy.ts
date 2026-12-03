@@ -2068,14 +2068,14 @@ function checkCrops(w: TestWorld): void {
 
 /**
  * T-875: the tiles of a cave plot that 14 takes: floors no zone holds, that qualify for a farm plot,
- * and dark. 14 refuses a farm plot of lit and dark tiles whole (14 § Zones, 07 § Farm plots), and
+ * and dark (crop light, `buildings.cropLitAt`). 14 refuses a farm plot of lit and dark tiles whole (14 § Zones, 07 § Farm plots), and
  * daylight spreads `LIGHT_SPREAD` tiles into dug rock from open ground on the same level; a player
  * leaves the lit tiles out, as a cave crop would not grow on them.
  */
 export function cavePlotTiles(w: TestWorld, tiles: readonly number[]): number[] {
   const buildings = w.readers.of<BuildingsReader>('14');
   return tiles.filter((t) => w.map.kindAt(t) === TileKind.Floor && buildings.zoneAt(t) === 0
-    && buildings.zoneTileQualifies('farm_plot', t) && !w.map.hasFlag(t, TileFlag.Lit));
+    && buildings.zoneTileQualifies('farm_plot', t) && !buildings.cropLitAt(t));
 }
 
 /** Cave seed beyond the cave plots' tiles is sown in a new cave strip, dug beside the first on its soil level. */

@@ -13,3 +13,13 @@ So a dark plot larger than a lamp's 3×3, with a lamp over part of it (a cave pl
 - `mixedLight` reads `host.cropLitAt` (the same light 07's `plotKindOf` reads), falling back to the flag when the host has none; the same for `ResizeZone`.
 - A unit test: a 5×3 dark plot with a lamp at one end is taken and is a `cave` plot; a lit plot running onto lamp-lit dark tiles is refused.
 - 14 § Zones names crop light in the farm plot rule. Defence and instrument as for a 14 change; the sweep should not move.
+
+## Cause
+
+As the work file says: `Zones.mixedLight` counted the raw `lit` flag, which a built lamp sets over its 3×3 (`Buildings.noteSpecial`), while 07's `plotKindOf` and `SetPlotCrop` read crop light (`buildings.cropLitAt`, the light bit recorded before the lamp). So 14 and 07 disagreed on a plot under part of a lamp: a dark plot partly under one was refused whole, and a sunlit plot running onto dark tiles under one was taken and was `mixed` to 07.
+
+## Decision
+
+- **14 asks 07's question.** `ZoneStore.cropLit` reads `host.cropLitAt` (falling back to the `lit` flag for a host without one); `mixedLight` counts it, for `CreateZone` and `ResizeZone` alike, and `SetZoneSetting`'s `crop per season` reads the plot kind through the same helper. Nothing else of 14 reads the flag for a zone.
+- **The three-year script asks it too.** `cavePlotTiles` (T-875) keeps the dark tiles by `buildings.cropLitAt` rather than the flag, so it stays 14's question; the script builds no lamps, so this changes none of its timelines.
+- **Spec.** 14 § Zones names crop light (`buildings.cropLitAt`) in the farm plot rule; 07 § Farm plots says a plot's kind is read by crop light, as `plotKindOf` already did.

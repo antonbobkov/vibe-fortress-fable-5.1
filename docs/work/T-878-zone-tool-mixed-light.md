@@ -10,3 +10,15 @@ The zone tool marks a tile green when it qualifies (`ZonesPanel.tileOk`, src/ui/
 
 - Decide how the tool keeps a farm plot to one light: for example, keep the tiles that share the light of the drag's first tile and dim the others, or show the refusal as "a farm plot must be all lit or all dark" (a new `reject` reason or string). Record the choice in ui-screens/panels.md (Zones) and 14 § Zones.
 - A UI test of a rectangle over both lights.
+
+## Cause
+
+The zone tool's green (`ZonesPanel.tileOk`) is a per-tile test, `buildings.zoneTileQualifies` and no other zone; a farm plot's light is a rule of the whole set (14 § Zones). A rectangle across the edge of daylight showed every tile green, counted them all as qualifying and sent them all, and 14 refused the set whole; the line after the drag gave no reason, since no zone was made.
+
+## Decision
+
+- **The tool keeps one light, chosen by where the drag starts.** For a farm plot, `ZonesPanel.plotLight` takes the crop light of the qualifying tile nearest the drag's first corner (fewest steps along rows and columns, ties to the first in reading order; the corner itself when it qualifies). `ZonesPanel.rectOk` is the rectangle's predicate: `tileOk` and, for a farm plot, that light. The preview (`x` on the other light), the status row's "qualify" count, the submitted `CreateZone`/`ResizeZone` and the line after the drag all use it, so what shows green is what is made.
+- **Why this and not a refusal string.** It is the tool's existing contract (D-071: it submits only the tiles that qualify and names the ones left out), so the player gets a working plot from the drag instead of nothing, sees the left-out tiles marked as they draw, and can choose the plot's light by where they begin. The first corner is fixed for the whole drag, so the marks do not flip as the rectangle grows, as a majority rule would. A refusal string would still leave the player to find the light edge by trial.
+- **The line after the drag names the other light** as one more reason: "Farm plot #1 made: 9 tiles (9 left out: 9 lit, the plot is dark)." / "… 9 dark, the plot is lit" (`ui.zone.left.lit`, `ui.zone.left.dark`). A drag where no tile qualifies is unchanged: the light is taken from a qualifying tile, so a drag never leaves every tile out for light.
+- **Resize** uses the same rule from the resize drag's first corner, since the zone's tiles become exactly the rectangle's.
+- **Spec.** 14 § Zones (the zone tool keeps one light, from the first corner) and panels.md § Zones (the marks, the count and the message).

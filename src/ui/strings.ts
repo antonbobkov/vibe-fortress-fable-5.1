@@ -826,6 +826,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.left.walkable': '{n} not walkable',
   'ui.zone.left.soil': '{n} not soil',
   'ui.zone.left.water': '{n} not beside deep water',
+  'ui.zone.left.lit': '{n} lit, the plot is dark',
+  'ui.zone.left.dark': '{n} dark, the plot is lit',
   'ui.zone.rule.default': 'floor that no other zone holds',
   'ui.zone.rule.farm_plot': 'soil that no other zone holds',
   'ui.zone.rule.fishing': 'floor beside deep water',

@@ -868,6 +868,7 @@ export class FortressScreen implements Screen {
   private drawZoneRect(surface: Surface, map: Rect, a: TilePoint, b: TilePoint): void {
     const t = surface.theme;
     const type = this.zones.resizing ? (this.ctx.readers.has('14') ? (this.ctx.readers.of<{ zone(id: number): { type: string } | undefined }>('14').zone(this.zones.selected)?.type ?? '') : '') : (this.zones.kind ?? '');
+    const joins = this.zones.rectOk(this.ctx, type, a, b, this.zones.resizing ? this.zones.selected : 0);
     for (const i of rectTiles(this.host.readers.map, a, b)) {
       const m = this.host.readers.map;
       const col = (i % m.w) - this.ui.camX;
@@ -875,7 +876,7 @@ export class FortressScreen implements Screen {
       if (col < 0 || row < 0 || col >= map.cols || row >= map.rows) continue;
       // The cursor's own cell keeps the cursor (23 § Compositor step 10).
       if (surface.isMapCursor(map.col + col, map.row + row)) continue;
-      const ok = this.zones.tileOk(this.ctx, type, i, this.zones.resizing ? this.zones.selected : 0);
+      const ok = joins(i);
       surface.put(map.col + col, map.row + row, surface.glyphs.index(ok ? '▒' : 'x'), t.black, ok ? t.good : t.bad);
     }
   }
@@ -1305,7 +1306,7 @@ export class FortressScreen implements Screen {
         const w = Math.abs(a.x - b.x) + 1;
         const h = Math.abs(a.y - b.y) + 1;
         const type = this.zones.kind ?? '';
-        const ok = rectTiles(this.host.readers.map, a, b).filter((i) => this.zones.tileOk(this.ctx, type, i, this.zones.resizing ? this.zones.selected : 0)).length;
+        const ok = rectTiles(this.host.readers.map, a, b).filter(this.zones.rectOk(this.ctx, type, a, b, this.zones.resizing ? this.zones.selected : 0)).length;
         return s.get('ui.status.zone_drag', { tool: name, w, h, n: w * h, ok });
       }
       return s.get('ui.status.zone', { tool: name });
@@ -2083,17 +2084,23 @@ export class FortressScreen implements Screen {
   /** What a finished zone drag left out of the rectangle, by reason (a trimmed zone says so). */
   private zoneOutcome(type: string, a: TilePoint, b: TilePoint, made: number, except: EntityId = 0): { type: string; made: number; left: number; another: number; reasons: string } {
     const buildings = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;
-    const counts = { another: 0, other: 0 };
+    const counts = { another: 0, other: 0, light: 0 };
+    // 14 § Zones: a farm plot keeps one light, so a tile that qualifies in the other light is left out too.
+    const light = this.zones.plotLight(this.ctx, type, a, b, except);
     for (const i of rectTiles(this.host.readers.map, a, b)) {
-      if (this.zones.tileOk(this.ctx, type, i, except)) continue;
+      if (this.zones.tileOk(this.ctx, type, i, except)) {
+        if (light !== null && buildings?.cropLitAt(i) !== light) counts.light += 1;
+        continue;
+      }
       const holder = buildings?.zoneAt(i) ?? 0;
       if (holder !== 0 && holder !== except) counts.another += 1;
       else counts.other += 1;
     }
     const s = this.strings;
     const other = type === 'farm_plot' ? 'soil' : type === 'fishing' ? 'water' : 'walkable';
-    const parts = [counts.another > 0 ? s.get('ui.zone.left.another', { n: counts.another }) : '', counts.other > 0 ? s.get(`ui.zone.left.${other}`, { n: counts.other }) : ''].filter((t) => t !== '');
-    return { type, made, left: counts.another + counts.other, another: counts.another, reasons: parts.join(', ') };
+    const parts = [counts.another > 0 ? s.get('ui.zone.left.another', { n: counts.another }) : '', counts.other > 0 ? s.get(`ui.zone.left.${other}`, { n: counts.other }) : '',
+      counts.light > 0 ? s.get(`ui.zone.left.${light === true ? 'dark' : 'lit'}`, { n: counts.light }) : ''].filter((t) => t !== '');
+    return { type, made, left: counts.another + counts.other + counts.light, another: counts.another, reasons: parts.join(', ') };
   }
 
   /** The zone a drag just asked for, and the zones of its type before it: its message and selection wait for the zone to exist. */
