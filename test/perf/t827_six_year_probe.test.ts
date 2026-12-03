@@ -260,6 +260,8 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       writeFileSync(file, JSON.stringify({ seed: SEED, peril: PERIL, on: ON, rows, lines }, null, 1));
     }
   }
+  // A case stopped early (`T873_STOP`) keeps what it saw since its last year's end.
+  if (STOP > 0 && STOP < days) writeFileSync(file, JSON.stringify({ seed: SEED, peril: PERIL, on: ON, rows, partial: acc, lines }, null, 1));
 }
 
 describe.skipIf(!RUN)('T-827 six-year probe', () => {
