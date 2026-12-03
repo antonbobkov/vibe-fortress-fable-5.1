@@ -6,8 +6,9 @@
  * Stone, Ore and bars, Wood, Furniture, Weapons and armor, Cloth and leather, Crafts and gems,
  * Refuse, Corpses, Everything").
  *
- * A dragged rectangle submits `CreateZone` with the tiles that qualify and lie in no other zone
- * (D-071: the command refuses a rectangle whole). The panel shows one of two views (T-680): the
+ * A dragged rectangle submits `CreateZone` with the tiles that qualify and lie in no other zone, and
+ * for a farm plot share the light of the tile nearest the drag's first corner (D-071: the command
+ * refuses a rectangle whole). The panel shows one of two views (T-680): the
  * menu, the kinds of zone to make with their letters and the list of the fortress's zones; or a
  * zone's inspector, its settings, in place of the menu. With no type chosen, a click on a zoned
  * tile selects that zone. `e` makes the next rectangle resize the selected zone; `x` removes it.
@@ -25,7 +26,7 @@ import type { PlantsReader } from '@systems/plants';
 import { SEASON_NAMES } from '@core/calendar';
 import type { PlantRow } from '@systems/plants';
 import { ripeningOutlook, seasonAllows } from '@systems/plants/growth';
-import { lightMatches } from '@systems/plants/plots';
+import { FARM_PLOT, lightMatches } from '@systems/plants/plots';
 import type { ItemsReader } from '@systems/items';
 import { HOSPITAL_BEDS_PER } from '@systems/health/constants';
 import { hospitalWants, noDressingToBeHad, zoneHolds } from '../hospital';
@@ -395,6 +396,33 @@ export class ZoneTool {
     return (type === 'meeting_area' && MEETING_OVERLAPS.includes(otherType)) || (otherType === 'meeting_area' && MEETING_OVERLAPS.includes(type));
   }
 
+  /**
+   * The crop light a farm plot drawn from `a` to `b` keeps (14 § Zones: a plot is all lit or all
+   * dark): that of the tile that may join it nearest the drag's first corner `a` (fewest steps along
+   * rows and columns, then the first in reading order). Null for any other kind, or when no tile may join.
+   */
+  plotLight(ctx: PanelContext, type: string, a: TilePoint, b: TilePoint, except: EntityId = 0): boolean | null {
+    const bl = buildings(ctx);
+    if (type !== FARM_PLOT || bl === null) return null;
+    const map = ctx.readers.map;
+    let best = -1;
+    let bestSteps = Infinity;
+    for (const i of rectTiles(map, a, b)) {
+      const steps = Math.abs((i % map.w) - a.x) + Math.abs((Math.floor(i / map.w) % map.h) - a.y);
+      if (steps >= bestSteps || !this.tileOk(ctx, type, i, except)) continue;
+      best = i;
+      bestSteps = steps;
+    }
+    return best < 0 ? null : bl.cropLitAt(best);
+  }
+
+  /** Which tiles of the rectangle `a`–`b` join the zone: those `tileOk` takes that, in a farm plot, share its light. */
+  rectOk(ctx: PanelContext, type: string, a: TilePoint, b: TilePoint, except: EntityId = 0): (i: TileIndex) => boolean {
+    const light = this.plotLight(ctx, type, a, b, except);
+    const bl = buildings(ctx);
+    return (i) => this.tileOk(ctx, type, i, except) && (light === null || bl?.cropLitAt(i) === light);
+  }
+
   /** The command a finished rectangle submits (none when no tile qualifies). */
   commands(ctx: PanelContext, a: TilePoint, b: TilePoint): Command[] {
     const rect = rectTiles(ctx.readers.map, a, b);
@@ -402,13 +430,13 @@ export class ZoneTool {
     if (this.resizing) {
       const zone = bl?.zone(this.selected);
       if (zone === undefined) return [];
-      const tiles = rect.filter((i) => this.tileOk(ctx, zone.type, i, this.selected));
+      const tiles = rect.filter(this.rectOk(ctx, zone.type, a, b, this.selected));
       this.resizing = false;
       return tiles.length === 0 ? [] : [{ type: 'ResizeZone', zoneId: this.selected, tiles }];
     }
     if (this.kind === null) return [];
     const type = this.kind;
-    const tiles = rect.filter((i) => this.tileOk(ctx, type, i));
+    const tiles = rect.filter(this.rectOk(ctx, type, a, b));
     return tiles.length === 0 ? [] : [{ type: 'CreateZone', zoneType: type, tiles }];
   }
 

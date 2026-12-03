@@ -8,8 +8,9 @@
  * `soil`, or the `mud` flag, or cavern `cave_loam` (`07` § Farm plots); a fishing zone needs a
  * cardinal shore with deep, unfrozen water on the same level or below a bounded open-air drop
  * (`09` § Fishing). A command
- * whose tiles do not all qualify is rejected whole (`bad_zone_tiles`); the zone tool submits only
- * the tiles that qualify (D-071).
+ * whose tiles do not all qualify, or a farm plot whose tiles are not all in crop light or all out of
+ * it, is rejected whole (`bad_zone_tiles`); the zone tool submits only the tiles that qualify and, for
+ * a farm plot, share the light of the tile nearest the drag's first corner (D-071).
  */
 
 import { C, type Zone } from '@core/components';
@@ -193,17 +194,22 @@ export class ZoneStore {
 
   private validate(type: number, tiles: readonly TileIndex[], except: EntityId): CommandResult {
     for (const t of tiles) if (!this.qualifies(type, t)) return reject('bad_zone_tiles');
-    // `07` § Farm plots: "a plot with any `lit` tile is a surface plot; a plot with no `lit` tile is
-    // a cave plot; mixed plots are refused" (T-M4-01).
+    // `07` § Farm plots: a plot whose every tile has crop light is a surface plot, one with none a
+    // cave plot; "mixed plots are refused" (T-M4-01). Crop light, so a lamp does not split a cave plot.
     if (this.types[type]?.id === FARM_PLOT_ZONE && this.mixedLight(tiles)) return reject('bad_zone_tiles');
     for (const t of tiles) if (this.overlapOn(type, t, except) !== 0) return reject('overlap');
     return OK;
   }
 
-  /** True when a tile set holds both lit and unlit tiles. */
+  /** `buildings.cropLitAt`: the light 07 reads a plot's kind by (under a lamp, the tile's light before it). */
+  private cropLit(t: TileIndex): boolean {
+    return this.host.cropLitAt?.(t) ?? this.host.map.hasFlag(t, TileFlag.Lit);
+  }
+
+  /** True when a tile set holds tiles with crop light and tiles without. */
   private mixedLight(tiles: readonly TileIndex[]): boolean {
     let lit = 0;
-    for (const t of tiles) if (this.host.map.hasFlag(t, TileFlag.Lit)) lit += 1;
+    for (const t of tiles) if (this.cropLit(t)) lit += 1;
     return lit > 0 && lit < tiles.length;
   }
 
@@ -279,7 +285,7 @@ export class ZoneStore {
     } else if (key === 'crop_per_season') {
       if (!Array.isArray(value) || value.length !== SEASONS_PER_YEAR) return reject('bad_setting');
       const crops: number[] = [];
-      const kind = plotKindOf(this.host.map, zone.tiles, (tile) => this.host.cropLitAt?.(tile) ?? this.host.map.hasFlag(tile, TileFlag.Lit),
+      const kind = plotKindOf(this.host.map, zone.tiles, (tile) => this.cropLit(tile),
         (tile) => (this.host.lampCoveredAt?.(tile) ?? false) || (this.host.beetleLitAt?.(tile) ?? false));
       const materials = this.host.registry.table('materials');
       const ashSoil = materials.has(ASH_SOIL) ? materials.index(ASH_SOIL) : -1;

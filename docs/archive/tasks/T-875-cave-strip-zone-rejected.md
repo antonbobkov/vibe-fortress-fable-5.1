@@ -24,7 +24,7 @@ Read without a run. `Zones.validate` (src/systems/buildings/zones.ts) refuses `b
 ## Decision
 
 - **The script asks 14's question.** `cavePlotTiles` (test/scenarios/three_years_economy.ts) keeps the floors that no zone holds, that qualify and that are dark (the raw `lit` flag, the one 14 reads). The cave strips and the first two cave farms (`checkFortressCaveFarm`) use it. Lit tiles are left out rather than zoned apart: a cave crop would not grow on them, and a player would leave them out. A strip with no dark tile is closed with no zone, as one with no qualifying tile already was.
-- **14 and its spec are unchanged.** Reading the rule found a real gap in 14 that this case is not: a lamp sets the `lit` flag, and `mixedLight` counts it, so a cave plot partly under a lamp is refused though 07 calls it a cave plot ([T-877](../../work/T-877-farm-plot-lamp-light.md)). And the zone tool shows such a rectangle green and has it refused whole with no reason a player can act on ([T-878](../../work/T-878-zone-tool-mixed-light.md)).
+- **14 and its spec are unchanged.** Reading the rule found a real gap in 14 that this case is not: a lamp sets the `lit` flag, and `mixedLight` counts it, so a cave plot partly under a lamp is refused though 07 calls it a cave plot ([T-877](T-877-farm-plot-lamp-light.md)). And the zone tool shows such a rectangle green and has it refused whole with no reason a player can act on ([T-878](T-878-zone-tool-mixed-light.md)).
 - **The base sweep is T-872's.** Run 47065842145 (branch `t872-base`) sweeps master `d99ec031`, this branch's start, at the default shifts, so this task did not sweep the base again.
 
 ## Measured
