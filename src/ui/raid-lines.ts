@@ -92,11 +92,12 @@ export function withWords(strings: Strings, kind: string, breakers: readonly str
 /**
  * 18 § Siege breakers: a face a breaker works, by its side of the hearth and its material: "north
  * door (granite)", "east wall (oak)". The side is the hearth's compass point toward the face (the
- * map's centre with no hearth); `kind` is `door`, `wall`, `hatch` (the picklock's, T-823) or
- * `rock` (thin rock a powder charge is packed against, T-826).
+ * map's centre with no hearth); `kind` is `door`, `wall`, `hatch` (the picklock's, T-823),
+ * `rock` (thin rock a powder charge is packed against, T-826) or `bridge` (a raised drawbridge's
+ * span, T-870).
  */
 export function faceWords(strings: Strings, registry: Registry, readers: ReaderSet, tile: number, kind: string, material: string): string {
-  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : kind === 'rock' ? 'ui.breaker.face_rock' : 'ui.breaker.face_door', { side: sideWords(strings, readers, tile) });
+  const what = strings.get(kind === 'wall' ? 'ui.breaker.face_wall' : kind === 'hatch' ? 'ui.breaker.face_hatch' : kind === 'rock' ? 'ui.breaker.face_rock' : kind === 'bridge' ? 'ui.breaker.face_bridge' : 'ui.breaker.face_door', { side: sideWords(strings, readers, tile) });
   const name = registry.hasTable('materials') ? registry.table<NamedRow>('materials').byId(material)?.name : undefined;
   return name === undefined ? what : strings.get('ui.breaker.face_of', { face: what, material: name.toLowerCase() });
 }
@@ -186,13 +187,15 @@ export function breakerLines(strings: Strings, registry: Registry, readers: Read
 /**
  * 18 § Siege breakers, the powder crew (T-826): the Threats panel's line for its charge: "Powder crew
  * making for the north door (iron).", "Charge at the north door (iron): 40% packed.", "The fuse is lit
- * at the north door (iron)!", and after it, the blast, an early blast or a drowned charge; "Powder
+ * at the north door (iron)!", and after it, the blast (a drawbridge brought down), an early blast or a drowned charge; "Powder
  * crew out of it: caged, fallen or fled." once its keg is down. Null before it has a face.
  */
 function powderLine(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, plan: BreachPlan): string | null {
   if (plan.outcome !== undefined) {
     const material = plan.material === undefined ? '' : registry.table<{ id: string }>('materials').byIndex(plan.material)?.id ?? '';
-    return strings.get(`ui.threats.powder_${plan.outcome}`, { face: plan.tile < 0 ? '' : faceWords(strings, registry, readers, plan.tile, plan.kind, material) });
+    // A drawbridge is brought down, not blown open: whether the way is open is the channel's (T-870).
+    const key = plan.outcome === 'blown' && plan.kind === 'bridge' ? 'ui.threats.powder_blown_bridge' : `ui.threats.powder_${plan.outcome}`;
+    return strings.get(key, { face: plan.tile < 0 ? '' : faceWords(strings, registry, readers, plan.tile, plan.kind, material) });
   }
   if (plan.dropped === true) return strings.get('ui.threats.powder_dropped');
   if (plan.tile < 0) return null;

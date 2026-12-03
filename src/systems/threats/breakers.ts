@@ -187,11 +187,14 @@ export function loiterHeld(P: Party): number {
  * The faces a breaker works. `walls`: built walls and fortifications too, on a second pass where
  * no door serves (the ram). `door`: the doors (and hatches) it can work, every one when absent.
  * `hatches`: locked hatches are faces too (the picklock; for every other breaker they hold).
+ * `bridges`: a raised drawbridge's tiles are faces too, on the walls' pass (the powder crew; for
+ * every other breaker it holds).
  */
 export interface BreachFaces {
   readonly walls: boolean;
   readonly door?: (b: BuildingView) => boolean;
   readonly hatches?: boolean;
+  readonly bridges?: boolean;
 }
 
 const RAM_FACES: BreachFaces = { walls: true };
@@ -203,9 +206,9 @@ function pickFaces(registry: Registry): BreachFaces {
 
 /**
  * A face a breaker can work: a door locked against the party, a locked hatch (`faces.hatches`), or
- * (`walls`, this pass) a built wall or fortification.
+ * (`walls`, this pass) a built wall or fortification, and a raised drawbridge (`faces.bridges`).
  */
-function faceAt(t: TileIndex, walls: boolean, faces: BreachFaces, buildings: BuildingsReader, ctx: TickContext): { id: EntityId; kind: 'door' | 'wall' | 'hatch' } | null {
+function faceAt(t: TileIndex, walls: boolean, faces: BreachFaces, buildings: BuildingsReader, ctx: TickContext): { id: EntityId; kind: 'door' | 'wall' | 'hatch' | 'bridge' } | null {
   const id = buildings.at(t);
   if (id === 0) return null;
   const b = buildings.get(id);
@@ -216,14 +219,18 @@ function faceAt(t: TileIndex, walls: boolean, faces: BreachFaces, buildings: Bui
   }
   if (faces.hatches === true && buildings.lockedHatchAt(t)) return faces.door === undefined || faces.door(b) ? { id, kind: 'hatch' } : null;
   if (walls && RAM_BREAKS.has(b.typeId) && ctx.world.map.hasFlag(t, TileFlag.Constructed)) return { id, kind: 'wall' };
+  if (walls && faces.bridges === true && buildings.mechanismState(id) === 'raised') return { id, kind: 'bridge' };
   return null;
 }
 
 /**
  * A face that shuts the party (walker region `want`) out of somewhere: beside it on its level is a
  * passable tile of another walker region; for a hatch, the hatch's own tile or the stair below it is.
+ * A raised bridge's tile always does: the search came to it from the goal's side, over its span, and
+ * its outer tile has only the channel and the party's bank beside it.
  */
 function shutsAway(face: TileIndex, want: number, ctx: TickContext, kind: BreachPlan['kind'] = 'door'): boolean {
+  if (kind === 'bridge') return true;
   const map = ctx.world.map;
   const pathing = ctx.readers.pathing;
   if (kind === 'hatch') {

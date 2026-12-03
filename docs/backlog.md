@@ -11,7 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-870 | [The Gloam powder crew packs against a raised drawbridge](work/T-870-powder-bridge-face.md) | [T-826](archive/tasks/T-826-siege-breakers-powder-crew.md) | — | open |
 | T-872 | [The three-year script cannot put its gate back after breakers took the gatehouse floor](work/T-872-gatehouse-lost-to-breakers.md) | [T-827](archive/tasks/T-827-siege-breakers-pacing.md) | — | open |
 | T-873 | [The siege breakers' six-year cost at peril 4](work/T-873-breakers-p4-six-year-cost.md) | [T-827](archive/tasks/T-827-siege-breakers-pacing.md) | — | open |
 | T-874 | [A gate wall lost late in a siege fails the T-156 witness on three-years-p4-2](work/T-874-gate-wall-blast-witness.md) | [T-868](archive/tasks/T-868-haul-follows-moved-container.md) | — | open |

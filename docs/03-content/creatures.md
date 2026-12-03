@@ -148,7 +148,7 @@ The sapper (`gloam_sapper`, role `sapper`, T-824; 18 § Siege breakers) is a wea
 
 The driver (`gloam_driver`, role `driver`, T-825; 18 § Siege breakers) walks behind the rockgnaw in its tunnel and goads it on. It is a weak fighter (flee 60), and when it falls, is caged or runs, the rockgnaw slips its chain.
 
-The blaster (`gloam_blaster`, role `blaster`, T-826; 18 § Siege breakers) packs and wires the powder crew's charge against a door, a built wall or thin rock, for a day, while its porter (an ordinary `gloam_warrior` of role `porter`) stands by with the keg. It is a weak fighter (flee 60), and a blow that hits it at work may set the charge off early.
+The blaster (`gloam_blaster`, role `blaster`, T-826; 18 § Siege breakers) packs and wires the powder crew's charge against a door, a built wall, a raised drawbridge's span or thin rock, for a day, while its porter (an ordinary `gloam_warrior` of role `porter`) stands by with the keg. It is a weak fighter (flee 60), and a blow that hits it at work may set the charge off early.
 
 ## Beasts of the Gloam (owned by 18)
 
