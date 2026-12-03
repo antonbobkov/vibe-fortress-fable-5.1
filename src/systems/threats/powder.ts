@@ -35,8 +35,11 @@ export const POWDER_ROLE = 'powder';
 export const BLASTER_ROLE = 'blaster';
 export const PORTER_ROLE = 'porter';
 
-/** The powder crew's faces: every locked door (of any material), and built walls where no door serves. */
-const POWDER_FACES: BreachFaces = { walls: true };
+/**
+ * The powder crew's faces: every locked door (of any material), and built walls and a raised
+ * drawbridge's span where no door serves.
+ */
+const POWDER_FACES: BreachFaces = { walls: true, bridges: true };
 
 /**
  * Thin rock: a route through natural rock, soil and ore from the party's outdoor ground, each tile
@@ -110,7 +113,7 @@ function noFace(plannedTick: number, kegs: number): BreachPlan {
 /**
  * 18 § Siege breakers, the powder crew's face, chosen once its party has come: from its party's
  * loiter tile, outdoors, the first face between the party and the goal (`planBreach`: doors, then
- * built walls and fortifications) that the crew can stand beside outdoors; else natural rock of at
+ * built walls, fortifications and a raised drawbridge's span) that the crew can stand beside outdoors; else natural rock of at
  * most `POWDER_ROCK_TILES` (`POWDER_ROCK_TILES_GREAT` for a great charge) tiles on one level between
  * the party's outdoor ground and a fortress region. Null when none.
  */

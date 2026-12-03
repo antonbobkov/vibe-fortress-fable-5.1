@@ -17,6 +17,13 @@
  *   carries where it stands (T-840).
  * - `moat`: the corridor's last tile, before the gate, is a channel: the crew has nowhere to stand.
  * - `wet`: a puddle (water at level 1, kept so) in the yard inside the gate, beside the face: the charge drowns.
+ * - `moat+bridge` (T-870): as `moat`, the gate a raised granite drawbridge of one by two tiles hinged
+ *   on the gate's tile, spanning the channel, in place of the door: the crew packs against the span's
+ *   outer tile from the corridor; the blast takes the bridge, and its floor reaches round the channel.
+ * - `moat2+bridge` (T-870): the corridor's last two tiles a channel, the bridge one by three: the blast
+ *   takes the bridge and the channel's first tile's sides, and the gate holds.
+ *
+ * A wall tile here blocks by its kind alone, so a tile a blast left floor is ground.
  *
  * The crew's misfire roll is by the blaster's id, so each trial first makes `seed` empty entities.
  * A measurement, not a gate: it runs only with `T826_ARENA=1` and writes one JSON row a trial to
@@ -34,6 +41,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
+import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { BREAKER_HOLD_DAYS, LOITER_DAYS_SIEGE } from '@systems/threats/constants';
 import { spawnHostileMember } from '@systems/threats/parties';
 import { TestWorld } from '../scenarios/test-world';
@@ -42,7 +50,7 @@ import { equip, makeSquad, standing } from '../scenarios/wild-squad-arena';
 const RUN = process.env['T826_ARENA'] === '1';
 const OUT = process.env['T826_OUT'] ?? '.vite/t826-powder-arena.jsonl';
 const N = Number(process.env['T826_N'] ?? 24);
-const KINDS = (process.env['T826_KINDS'] ?? 'none,marks,siege+marks,marks+fire,moat,wet').split(',');
+const KINDS = (process.env['T826_KINDS'] ?? 'none,marks,siege+marks,marks+fire,moat,wet,moat+bridge,moat2+bridge').split(',');
 const Z = FLAT_TEST_SURFACE_Z;
 /** The longest a siege stays: its loiter and the most breaker work may add, with a day to spare. */
 const STAY = (LOITER_DAYS_SIEGE + BREAKER_HOLD_DAYS + 1) * TICKS_PER_DAY;
@@ -58,7 +66,7 @@ interface Trial {
 
 function set(w: TestWorld, t: TileIndex, kind: TileKind, material?: string): void {
   w.carve(t, kind, material === undefined ? undefined : w.game.registry.table('materials').index(material));
-  w.setBuildingBlock(t, kind === TileKind.Wall || kind === TileKind.Fortification);
+  w.setBuildingBlock(t, kind === TileKind.Fortification);
 }
 
 function trial(kind: string, seed: number): Trial {
@@ -74,9 +82,23 @@ function trial(kind: string, seed: number): Trial {
   }
   w.build('hearth', w.index(24, 30, Z), 'granite');
   set(w, w.index(GATE.x, GATE.y, Z), TileKind.Floor, 'granite');
-  const door = w.build('door', w.index(GATE.x, GATE.y, Z), 'iron');
-  w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
-  if (kind === 'moat') set(w, w.index(GATE.x, GATE.y - 1, Z), TileKind.Open);
+  const bridged = kind.endsWith('+bridge');
+  if (!bridged) {
+    const door = w.build('door', w.index(GATE.x, GATE.y, Z), 'iron');
+    w.game.world.applyCommand({ type: 'SetDoorMode', buildingId: door, mode: 'locked' });
+  }
+  const channel = kind === 'moat' || kind === 'moat+bridge' ? 1 : kind === 'moat2+bridge' ? 2 : 0;
+  for (let k = 1; k <= channel; k++) set(w, w.index(GATE.x, GATE.y - k, Z), TileKind.Open);
+  if (bridged) {
+    // T-870: a raised drawbridge hinged on the gate's tile, its span over the channel.
+    const r = w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'drawbridge', origin: w.index(GATE.x, GATE.y - channel, Z), orientation: 3, materialChoice: 'granite', width: channel + 1, height: 1 } as never);
+    if (!r.ok) throw new Error(`drawbridge: ${String(r.reason)}`);
+    const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+    const bridge = system.lastPlacedBuilding;
+    system.completeNow(bridge, w.game.registry.table('materials').index('granite'), 0);
+    system.pendingToggles.push({ id: bridge, on: true, atTick: w.tick });
+    w.until(() => w.readers.of<BuildingsReader>('14').mechanismState(bridge) === 'raised', 200);
+  }
   // A puddle inside the gate, kept wet (level 1 spreads nowhere): a source floods the corridor and drowns the raid.
   const wet = (): void => { if (kind === 'wet') w.setFluid(w.index(GATE.x, GATE.y + 1, Z), 1, 'water'); };
   wet();

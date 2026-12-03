@@ -329,7 +329,7 @@ export class AnnouncementLog {
     }
     // 18 § Siege breakers, the powder crew (T-826): its face by its side of the hearth and its material.
     if (POWDER_EVENTS.includes(event.type)) {
-      const kind = e['kind'] === 'wall' ? 'wall' : e['kind'] === 'rock' ? 'rock' : 'door';
+      const kind = e['kind'] === 'wall' || e['kind'] === 'rock' || e['kind'] === 'bridge' ? e['kind'] : 'door';
       out['face'] = typeof e['tile'] === 'number' && e['tile'] >= 0 ? faceWords(this.strings, this.registry, readers, e['tile'], kind, String(e['material'] ?? ''))
         : this.strings.get(`ui.breaker.face_${kind}_unplaced`);
       if (event.type === 'PowderMisfired') out['caught'] = String(e['caught'] ?? 0);
@@ -692,6 +692,8 @@ export class AnnouncementLog {
     if (event.type === 'RockgnawLoose' && fields['cause'] === 'driver') key = 'announce.rockgnaw_loose_driver';
     // 18 § Siege breakers, the powder crew (T-826): an early blast that caught more than its packer counts them.
     if (event.type === 'PowderMisfired' && Number(fields['caught'] ?? 0) > 1) key = 'announce.powder_misfired_many';
+    // A blast at a drawbridge brings it down; whether the way is open is the channel's (T-870).
+    if (event.type === 'PowderBlown' && fields['kind'] === 'bridge') key = 'announce.powder_blown_bridge';
     if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;

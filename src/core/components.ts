@@ -508,9 +508,10 @@ export interface BreachPlan {
   stands: TileIndex[];
   /**
    * `hatch`: a locked hatch, which only the picklock works (T-823). `tunnel`: a digger's route (T-824).
-   * `rock`: thin natural rock a powder charge is packed against (T-826).
+   * `rock`: thin natural rock a powder charge is packed against (T-826). `bridge`: a raised
+   * drawbridge's span, a powder crew's face (T-870).
    */
-  kind: 'door' | 'wall' | 'hatch' | 'tunnel' | 'rock';
+  kind: 'door' | 'wall' | 'hatch' | 'tunnel' | 'rock' | 'bridge';
   plannedTick: Tick;
   /** The breaker worked the face on its last think. */
   working: boolean;
