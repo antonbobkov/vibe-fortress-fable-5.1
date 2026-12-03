@@ -349,6 +349,9 @@ export function claimItemForSoldier(
 ): void {
   const item = entities.get(itemId, C.Item);
   if (item === undefined || items === undefined || items === null) return;
+  // § Equipment: the claimer is the item's only wearer. A slot left naming a loose item (an older
+  // save) gives it up.
+  clearEquipmentNaming(entities, itemId);
   if (item.containerId !== 0) items.takeOut(itemId);
   items.attachToCarrier(itemId, soldierId);
   items.setOwner(itemId, soldierId);
@@ -801,6 +804,31 @@ export function reequipAllSquads(ctx: TickContext): void {
 
 /** Item destruction clears references before another tick or a save can observe stale gear. */
 export function clearDestroyedEquipment(entities: EntityStore, itemId: EntityId): void {
+  clearEquipmentNaming(entities, itemId);
+}
+
+/**
+ * § Equipment, worn gear is carried by its wearer: on load, a slot an older save left naming an item
+ * that lies on the ground, sits in a container or is carried by another creature is emptied.
+ */
+export function clearGearNotHeld(entities: EntityStore): void {
+  for (const id of entities.with(C.Equipment)) {
+    const equip = entities.get(id, C.Equipment);
+    if (equip === undefined) continue;
+    const gone = (itemId: EntityId): boolean => {
+      const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
+      return item !== undefined && (entities.has(itemId, C.Position) || item.containerId !== 0 || (item.carriedBy !== 0 && item.carriedBy !== id));
+    };
+    if (gone(equip.weapon)) equip.weapon = 0;
+    if (gone(equip.shield)) equip.shield = 0;
+    if (gone(equip.quiver)) equip.quiver = 0;
+    for (const slot of ['head', 'body', 'arms', 'legs', 'feet'] as const) if (gone(equip.armor[slot])) equip.armor[slot] = 0;
+    for (const slot of ['body', 'legs', 'feet', 'over'] as const) if (gone(equip.clothing[slot])) equip.clothing[slot] = 0;
+  }
+}
+
+/** Clears every equipment slot, of every creature, that names the item. */
+function clearEquipmentNaming(entities: EntityStore, itemId: EntityId): void {
   for (const id of entities.with(C.Equipment)) {
     const equip = entities.get(id, C.Equipment);
     if (equip === undefined) continue;

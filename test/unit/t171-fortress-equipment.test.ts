@@ -55,6 +55,8 @@ describe('T-171 squads claim only fortress gear and clear destroyed slots immedi
     const w = new TestWorld({ seed: 't171-destroy', world: 'flat-test', embark: 'none' });
     const { id, own } = soldier(w);
     const spare = w.spawnItem('buckler', 'iron', w.index(20, 20, 32));
+    // Worn gear is carried by its wearer (16 § Equipment); a load empties a slot naming a loose item.
+    w.game.world.services.items!.attachToCarrier(spare, id);
     const e = w.game.world.entities.get(id, C.Equipment)!;
     e.shield = spare;
     e.quiver = own;

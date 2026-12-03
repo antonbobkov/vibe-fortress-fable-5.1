@@ -459,9 +459,14 @@ export class ItemCore implements ItemsApi {
     this.entities.remove(id, C.Position);
   }
 
-  /** Detach an item from wherever it is (ground, container, carrier); it ends up nowhere. */
-  private detach(id: EntityId): void {
+  /**
+   * Detach an item from wherever it is (ground, container, carrier); it ends up nowhere. An item that
+   * leaves its carrier for anywhere but `stayingWith` leaves every equipment slot of that carrier
+   * naming it (16 § Equipment): dropped, put away, installed or taken by another, it is no longer worn.
+   */
+  private detach(id: EntityId, stayingWith: EntityId = 0): void {
     const it = this.item(id);
+    if (it.carriedBy !== 0 && it.carriedBy !== stayingWith) this.unequip(it.carriedBy, id);
     if (it.containerId !== 0) {
       const c = this.container(it.containerId);
       if (c !== undefined) {
@@ -470,6 +475,17 @@ export class ItemCore implements ItemsApi {
     }
     this.unplace(id);
     if (it.containerId !== 0 || it.carriedBy !== 0) this.mutate(id, { containerId: 0, carriedBy: 0 });
+  }
+
+  /** Clears the slots of `wearer`'s `Equipment` that name `itemId` (weapon, shield, quiver, armor, clothing). */
+  private unequip(wearer: EntityId, itemId: EntityId): void {
+    const eq = this.entities.get(wearer, C.Equipment);
+    if (eq === undefined) return;
+    if (eq.weapon === itemId) eq.weapon = 0;
+    if (eq.shield === itemId) eq.shield = 0;
+    if (eq.quiver === itemId) eq.quiver = 0;
+    for (const slot of ['head', 'body', 'arms', 'legs', 'feet'] as const) if (eq.armor[slot] === itemId) eq.armor[slot] = 0;
+    for (const slot of ['body', 'legs', 'feet', 'over'] as const) if (eq.clothing[slot] === itemId) eq.clothing[slot] = 0;
   }
 
   // ---------- creation ----------
@@ -538,7 +554,7 @@ export class ItemCore implements ItemsApi {
 
   /** `items.attachToCarrier(itemId, carrierId)`: out of its container or off the ground, into hands. */
   attachToCarrier(itemId: EntityId, carrierId: EntityId): void {
-    this.detach(itemId);
+    this.detach(itemId, carrierId);
     this.mutate(itemId, { carriedBy: carrierId });
     if (this.entities.get(carrierId, C.Creature)?.faction === 'fortress') this.recoverLoot(itemId);
     this.notify(itemId, 'lifted');

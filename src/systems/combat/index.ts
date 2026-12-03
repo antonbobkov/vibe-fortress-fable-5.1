@@ -51,7 +51,7 @@ import type { JobsReader } from '@systems/jobs/reader';
 import { TargetManager } from './targets';
 import { threatScan } from './threats';
 import { clearLineTile, kitingTile } from './kiting';
-import { clearDestroyedEquipment, dropWhatArmsCannotHold, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
+import { clearDestroyedEquipment, clearGearNotHeld, dropWhatArmsCannotHold, holdsTrainingWeapon, realWeaponFree, reequipAllSquads, reequipSoldier, reequipSquad } from './equipment';
 import { getBarracksForSquad, stepTraining } from './training';
 import { canCastBolt, castSupport, drinkVial, heldSpellKind, otherBoltTarget, runeCovers, type CastHost } from '@systems/magic/cast';
 import { allyOnLine, carelessThisTime, nearestClearTarget, type RayTo } from './clear-shot';
@@ -881,5 +881,6 @@ export class CombatSystem extends BaseSystem<CombatStateV1> {
       this.targetManager.harmless.clear();
       for (const [k, target, since] of state.harmless ?? []) this.targetManager.harmless.set(k, { target, since });
     }
+    if (this.world) clearGearNotHeld(this.world.entities);
   }
 }

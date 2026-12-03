@@ -888,7 +888,7 @@ const SPECS: Spec[] = [
   { name: 'Labors', owner: '11' },
   { name: 'Worker', owner: '11' },
   { name: 'Mood', owner: '15' },
-  { name: 'Equipment', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API"] },
+  { name: 'Equipment', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API", '13 empties every slot of a creature that names an item leaving it'] },
   { name: 'Soldier', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API"] },
   { name: 'Squad', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API"] },
   { name: 'Projectile', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API"] },
