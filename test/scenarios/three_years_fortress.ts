@@ -33,7 +33,7 @@ import { CRITICAL, WANT } from '@systems/dwarves/needs';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
-import { ambushFromDay, armingSquad, assignBroker, BUILD, dedicate, specialistCandidates, checkEconomy, stepTrading, KIT_FIRST, METAL_BUILD, owned, placeEconomyBuilding, ROUTINE, SQUAD_KIT, SQUAD_SIZE, HUNT_KIT, type EconomyState } from './three_years_economy';
+import { ambushFromDay, armingSquad, assignBroker, BUILD, cavePlotTiles, dedicate, specialistCandidates, checkEconomy, stepTrading, KIT_FIRST, METAL_BUILD, owned, placeEconomyBuilding, ROUTINE, SQUAD_KIT, SQUAD_SIZE, HUNT_KIT, type EconomyState } from './three_years_economy';
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
@@ -1552,11 +1552,10 @@ export function tombSite(w: TestWorld, state: FortressState, tiles: readonly num
 }
 
 export function checkFortressCaveFarm(w: TestWorld, state: FortressState): void {
-  const buildings = w.readers.of<BuildingsReader>('14');
   const bSystem = w.game.world.scheduler.byId('14') as BuildingsSystem;
 
   if (state.caveFarmId1 === 0 && state.caveTiles1.every((t) => w.map.kindAt(t) === TileKind.Floor)) {
-    const plantable1 = state.caveTiles1.filter((t) => buildings.zoneAt(t) === 0 && buildings.zoneTileQualifies('farm_plot', t));
+    const plantable1 = cavePlotTiles(w, state.caveTiles1);
     if (plantable1.length > 0) {
       const c1 = command(w, { type: 'CreateZone', zoneType: 'farm_plot', tiles: plantable1 });
       if (c1.ok) {
@@ -1568,7 +1567,7 @@ export function checkFortressCaveFarm(w: TestWorld, state: FortressState): void 
     }
   }
   if (state.caveFarmId2 === 0 && state.caveTiles2.every((t) => w.map.kindAt(t) === TileKind.Floor)) {
-    const plantable2 = state.caveTiles2.filter((t) => buildings.zoneAt(t) === 0 && buildings.zoneTileQualifies('farm_plot', t));
+    const plantable2 = cavePlotTiles(w, state.caveTiles2);
     if (plantable2.length > 0) {
       const c2 = command(w, { type: 'CreateZone', zoneType: 'farm_plot', tiles: plantable2 });
       if (c2.ok) {
