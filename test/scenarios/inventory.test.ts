@@ -43,6 +43,7 @@ const exceptions: Readonly<Record<'commands' | 'events' | 'jobs' | 'buildings', 
     SetSanctumApprentices: { test: 'test/unit/runecraft/t469-sanctum-attunement.test.ts', reason: 'Names apprentices of a built sanctum, refuses a child, a stranger and a fifth, and turns attunement on; the named dwarf then attunes through the job.' },
   },
   events: {
+    FightGivenUp: { test: 'test/unit/combat/t871-hopeless-fight.test.ts', reason: 'A stepped civilian whose training sword cannot hurt the cave crawler that caught her leaves the fight after HARMLESS_FIGHT_TICKS, though its bites cut her arms, and gives up on it.' },
     SmokyFuelBurned: { test: 'test/unit/t552-making-do-drying.test.ts', reason: 'A stepped kiln with no bar fires a brick from two peat bricks; the completion emits it, 05 makes the kiln smoky and 15 gives smoky_hall within its reach.' },
     WorldGenerated: { reason: 'World-map generation emits outside the simulation tick loop.' },
     TradeMissed: { test: 'test/unit/trade/t636-broker-on-duty.test.ts', reason: 'A Broker on an active squad and no other trading dwarf leave a requested trade waiting; the stepped stay ends and emits it with the depot and no trader, and a stay with no request emits none.' },
