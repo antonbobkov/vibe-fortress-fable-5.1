@@ -171,12 +171,15 @@ function attackedBy(ctx: TickContext, hostile: EntityId, id: EntityId): boolean 
 }
 
 /**
- * Steps 1 and 2 (T-447): a civilian sheltering under the hearth alert whose shelter a hostile party
- * member has entered, and who that hostile attacks, fights back as if cornered instead of backing
- * away inside the shelter. Both stand inside the shelter area of step 2.
+ * Steps 1 and 2 (T-447): a civilian sheltering under the hearth alert whose shelter a hostile of a
+ * party has entered, and who that hostile attacks, fights back as if cornered instead of backing
+ * away inside the shelter. Both stand inside the shelter area of step 2. A cavern monster is fled
+ * there as anywhere (T-876): one at least as fast as the dwarf catches it and is fought then, and a
+ * slower one is outrun.
  */
 function holdsShelter(ctx: TickContext, id: EntityId, hostile: EntityId): boolean {
-  if (!ctx.world.entities.has(hostile, C.Hostile) || !attackedBy(ctx, hostile, id)) return false;
+  const role = ctx.world.entities.get(hostile, C.Hostile)?.role;
+  if (role === undefined || role === 'cavern_monster' || !attackedBy(ctx, hostile, id)) return false;
   const alert = ctx.readers.has('16') ? ctx.readers.of<{ alert(): string }>('16').alert() : ctx.world.fortress.alert;
   if (alert !== 'hearth' || !ctx.readers.has('19')) return false;
   const shelter = ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id);

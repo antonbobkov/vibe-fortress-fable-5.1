@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-873 | [The siege breakers' six-year cost at peril 4](work/T-873-breakers-p4-six-year-cost.md) | [T-827](archive/tasks/T-827-siege-breakers-pacing.md) | — | open |
-| T-876 | [A sheltering civilian fights a cavern monster as if it were a party raider](work/T-876-shelter-fight-monsters.md) | [T-871](archive/tasks/T-871-frozen-fighter-p4-2.md) | — | open |
 | T-877 | [14's mixed-light refusal reads lamp light as daylight, so a cave plot partly under a lamp is refused](work/T-877-farm-plot-lamp-light.md) | [T-875](archive/tasks/T-875-cave-strip-zone-rejected.md) | — | open |
 | T-878 | [The zone tool shows a farm rectangle over lit and dark tiles as green, then it is refused whole](work/T-878-zone-tool-mixed-light.md) | [T-875](archive/tasks/T-875-cave-strip-zone-rejected.md) | — | open |
 | T-879 | [A Gloam siege loiters over ten days with its goal unreachable on three-years-p4-5 (master)](work/T-879-gloam-siege-loiters-p4-5.md) | [T-875](archive/tasks/T-875-cave-strip-zone-rejected.md) | — | open |
