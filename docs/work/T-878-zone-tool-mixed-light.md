@@ -22,3 +22,13 @@ The zone tool's green (`ZonesPanel.tileOk`) is a per-tile test, `buildings.zoneT
 - **The line after the drag names the other light** as one more reason: "Farm plot #1 made: 9 tiles (9 left out: 9 lit, the plot is dark)." / "… 9 dark, the plot is lit" (`ui.zone.left.lit`, `ui.zone.left.dark`). A drag where no tile qualifies is unchanged: the light is taken from a qualifying tile, so a drag never leaves every tile out for light.
 - **Resize** uses the same rule from the resize drag's first corner, since the zone's tiles become exactly the rectangle's.
 - **Spec.** 14 § Zones (the zone tool keeps one light, from the first corner) and panels.md § Zones (the marks, the count and the message).
+
+## Measured
+
+One branch for both tasks, `t877-plot-light` at `82d7791f`, from master `9b0edcd9` (base branch `t877-base`).
+
+- Paired sweep: run 47116016908 against base run 47116011763. **0 of 80 timelines moved**; deaths 170.5 → 170.5, living 1052.75 → 1052.75. **Verdict `pass`** (0 noises). The three-year script builds no lamps and drives no zone tool, as expected. Both sides failed the same two seed jobs on the T-176 invariants, master's own: `sweep (p4-5, 50)` (T-879) and `sweep (p4-4, 100)` (T-880).
+- Defence (`defence_seeds`): run 47116022753, repelled 6.50 of 8, second rule 6.63 of 8; **verdict `pass`**.
+- Instrument: run 47116028934, pooled `| 13 | 8.5 | 9.63 | 151.25 | 9.13 | 0 | 0 | 0 |`; **verdict `pass`**, no bound exceeded.
+- CI (`ci.yml`): run 47116034601, `success` (e2e: 47 passed).
+- Local: typecheck, lint, `strings:check`, `content:check`, `interface:check`, `docs:check`; `test/unit/buildings/t877-plot-lamp-light.test.ts` (3 tests; all three fail on the old `zones.ts`: the two lamp plots refused `bad_zone_tiles`, the lit-onto-lamp plot taken), `test/unit/ui/t878-zone-tool-plot-light.test.ts` (4 tests), and every unit test that zones a farm plot or drives the zone tool (238 files, `test/unit/ui/` whole, `t875`, `t507`, `t468`, `plants`) pass.
