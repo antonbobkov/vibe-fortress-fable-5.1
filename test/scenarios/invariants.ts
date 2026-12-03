@@ -601,7 +601,7 @@ class Probe {
         else if (
           conscious &&
           brain.activity !== 'sleep' &&
-          brain.activity !== 'Resting in hospital' &&
+          brain.behavior !== 'patient' &&
           tick - prev.since >= 2 * TICKS_PER_DAY
         ) {
           this.hit(
