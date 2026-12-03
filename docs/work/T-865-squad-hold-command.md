@@ -19,3 +19,8 @@
 - **The key is `[i]`**: no fortress panel uses `i`, so it shadows no panel letter, and Units, Zones and Building use it for their own toggles. It toggles at once, with no confirmation (it is undone by the same key). The row is the panel's last, under the barracks row: "Stance [i] pursue: chase foes" / "Stance [i] hold: keep the post"; a click on the row toggles too. Under the orders' keys it pushed the barracks row, with its no-barracks warning, off an 80x42 screen (T-624's test); last, a short screen loses the stance row first, and `[i]` still works.
 - **The catalog row goes last** (after `SetSanctumApprentices`), so the property suites' random candidates for the commands before it do not move; the fuzz fixture gives it a deterministic valid target, and the scenario inventory names the T-184 catalog test as its stepped coverage.
 - **24 itself needed no edit**: it names no squad keys; the keymap table (`03-content/ui-keymap-and-screens.md` § Military panel) and `ui-screens/panels.md` § Military are 24's for this.
+
+## Measurements
+
+- **Paired sweep**: change 47024024198 (aad0367c) against base 47020476571 (f765d502, branch `t865-base`): **0 of 80 timelines moved**, deaths 177.75 → 177.75, living 1024.5 → 1024.5; verdict pass. The test player never sets a stance, and a squad on pursue stores nothing, so no timeline could move.
+- **CI** 47024020849: green; e2e 47 passed. Locally: the six static checks, `test/unit/combat`, `test/unit/ui`, `world-hash-script.test.ts` and `t176-seed-hashes.test.ts` pass.
