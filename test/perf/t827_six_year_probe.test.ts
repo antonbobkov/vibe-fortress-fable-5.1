@@ -69,10 +69,13 @@ const DEEP = process.env['T883_DEEP'] === '1';
  * alert, and the hostile parties on the map (the dead dwarf's own components are gone by then).
  * `T890_BREAKDUMP=1` dumps the tiles round the gate's stair (`T873_DUMP`'s grid) as each tunnel
  * breaks through; `T890_HOSTILES=1` adds to a snapshot each hostile's role and place.
+ * `T890_FOOD=<from>-<to>` adds a daily line of the food, drink and seed in stock.
  */
 const ECHO = process.env['T890_ECHO'] === '1';
 const BREAKDUMP = process.env['T890_BREAKDUMP'] === '1';
 const HOSTILES = process.env['T890_HOSTILES'] === '1';
+/** `T890_FOOD=<from>-<to>` (days): a daily line of the food, drink and seed in stock (`foodLine`). */
+const FOOD = (process.env['T890_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -239,6 +242,17 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     return `#${id} r${Math.round(n?.rest ?? -1)} t${Math.round(n?.thirst ?? -1)} h${Math.round(n?.hunger ?? -1)} ->${rel(target)}${reach} walk${rel(walk)} path${m?.pathId ?? 0}${pat}` +
       ` until${(br?.behaviorUntil ?? 0) - w.tick}`;
   }
+  /** `T890_FOOD=<from>-<to>`: at each such day's end, the food, drink and seed in stock (total/available) and the dwarves past their hunger and thirst marks. */
+  function foodLine(day: number): void {
+    const items = w.readers.of<ItemsReader>('13');
+    const types = w.game.registry.table<{ id: string; category: string }>('items');
+    const stock = items.stockedTypes().map((t) => types.byIndex(t)).filter((r) => r !== undefined && /^(food|drink|seed)/.test(r.category))
+      .map((r) => `${r!.id}:${items.stock(r!.id).total}/${items.stock(r!.id).available}`);
+    const dw = w.readers.of<DwarvesReader>('10');
+    const ids = fortressDwarves();
+    lines.push({ day, type: 'T890Food', fields: { pop: ids.length, hungry: ids.filter((id) => dw.need(id, 'hunger') >= 80).length,
+      thirsty: ids.filter((id) => dw.need(id, 'thirst') >= 80).length, stock } });
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -318,6 +332,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       return;
     }
     acc.renownMax = Math.max(acc.renownMax, threats().renown());
+    if (FOOD.length === 2 && day >= FOOD[0]! && day <= FOOD[1]!) foodLine(day);
     if (day % DAYS_PER_YEAR === 0 || day === days) {
       rows.push({
         year: Math.ceil(day / DAYS_PER_YEAR), ...acc,
