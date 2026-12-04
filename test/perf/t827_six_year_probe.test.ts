@@ -64,12 +64,15 @@ const EVERY = Number(process.env['T873_EVERY'] ?? 60);
 const DEEP = process.env['T883_DEEP'] === '1';
 /**
  * `T890_ECHO=1`: each line is also printed as it is noted (`L <day> <type> <fields>`), so a run's log
- * holds the trace without its artifact; the tile dumps are left to the file. Each year's row then
- * counts the dwarves' deaths by cause, and a dwarf's death line says where it lay relative to the
- * gate's stair, whether outdoors, its needs, whether a soldier, what it was doing, the alert, and the
- * hostile parties on the map.
+ * holds the trace without its artifact. Each year's row then counts the dwarves' deaths by cause,
+ * and a dwarf's death line says where it lay relative to the gate's stair, whether outdoors, the
+ * alert, and the hostile parties on the map (the dead dwarf's own components are gone by then).
+ * `T890_BREAKDUMP=1` dumps the tiles round the gate's stair (`T873_DUMP`'s grid) as each tunnel
+ * breaks through; `T890_HOSTILES=1` adds to a snapshot each hostile's role and place.
  */
 const ECHO = process.env['T890_ECHO'] === '1';
+const BREAKDUMP = process.env['T890_BREAKDUMP'] === '1';
+const HOSTILES = process.env['T890_HOSTILES'] === '1';
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -96,7 +99,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   if (ECHO) {
     const push = lines.push.bind(lines);
     lines.push = (...ls) => {
-      for (const l of ls) if (l.type !== 'T873Dump') console.log(`L ${l.day} ${l.type} ${JSON.stringify(l.fields)}`);
+      for (const l of ls) console.log(`L ${l.day} ${l.type} ${JSON.stringify(l.fields)}`);
       return push(...ls);
     };
   }
@@ -134,6 +137,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         const squads = combat().squads().map((sq) => sq.members.map((id) => { const q = ent.get(id, C.Position); return q === undefined ? '-' : rel(w.index(q.x, q.y, q.z)); }));
         lines.push({ day, type: 'T884Tunnel', fields: { event: e.type, tick: w.tick, route: tiles, into: rel(Number(r['into'])), answered: state.answered, squads,
           doors: (state.innerDoorIds ?? []).map((id) => w.readers.of<BuildingsReader>('14').mechanismState(id)) } });
+        if (BREAKDUMP && e.type === 'TunnelBroke') dump(day);
       }
       // `T827_TRACE=1`: each dwarf's death (where, by what, and the squad's answer then).
       if (process.env['T827_TRACE'] === '1' && e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) {
@@ -141,7 +145,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         const killer = Number(r['killerId']);
         lines.push({ day, type: 'DwarfDied', fields: { at: xyz(r['tile']), cause: r['cause'], killerRole: ent.get(killer, C.Hostile)?.role ?? null,
           killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered,
-          ...(ECHO ? died(Number(r['id']), Number(r['tile'])) : {}) } });
+          ...(ECHO ? died(Number(r['tile'])) : {}) } });
       }
       if (T873) trace873(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
@@ -236,9 +240,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       ` until${(br?.behaviorUntil ?? 0) - w.tick}`;
   }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
-  function died(id: number, tile: number): Record<string, unknown> {
-    const n = ent.get(id, C.Needs);
-    const br = ent.get(id, C.Brain);
+  function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
     for (const pId of ent.with(C.Party)) {
       const p = ent.get(pId, C.Party);
@@ -246,8 +248,6 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       parties.push(`${p.purpose}:${p.state}:${p.members.filter((m) => ent.alive(m)).length}/${p.size}`);
     }
     return { rel: rel(tile), outdoor: tile >= 0 && w.map.validIndex(tile) ? w.map.hasFlag(tile, TileFlag.Outdoor) : null,
-      needs: n === undefined ? null : `r${Math.round(n.rest)} t${Math.round(n.thirst)} h${Math.round(n.hunger)}`,
-      soldier: combat().squadOf(id) !== undefined, doing: br === undefined ? null : `${br.behavior}/${br.activity}`,
       alert: w.game.world.fortress.alert, parties };
   }
   function snapshot(day: number): void {
@@ -284,6 +284,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       const routes = Object.entries(p.breach ?? {}).filter(([, b]) => (b as { route?: number[] }).route !== undefined)
         .map(([role, b]) => { const r = (b as { route: number[] }).route; return `${role}:${rel(r[0] ?? -1)}>${rel(r[r.length - 1] ?? -1)}`; });
       parties.push(`${p.purpose}:${p.state}:${alive.length}/${p.size}@${lq ? rel(w.index(lq.x, lq.y, lq.z)) : '-'}${routes.length > 0 ? ` ${routes.join(' ')}` : ''}`);
+      if (HOSTILES) parties.push(`  ${alive.map((m) => { const mq = ent.get(m, C.Position); return `${(ent.get(m, C.Hostile)?.role ?? '?').slice(0, 3)}@${mq ? rel(w.index(mq.x, mq.y, mq.z)) : '-'}`; }).join(' ')}`);
     }
     lines.push({ day, type: 'T873Snap', fields: { tick: w.tick, alert: w.game.world.fortress.alert, doors, below, out, parties,
       answered: state.answered, shutOut: state.shutOut } });
