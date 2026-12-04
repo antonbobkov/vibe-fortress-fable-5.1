@@ -12,9 +12,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-879 | [A Gloam siege loiters over ten days with its goal unreachable on three-years-p4-5 (master)](work/T-879-gloam-siege-loiters-p4-5.md) | [T-875](archive/tasks/T-875-cave-strip-zone-rejected.md) | — | open |
-| T-883 | [Dwarves stranded outside the gate under a warning](work/T-883-stranded-outside-warning.md) | [T-873](archive/tasks/T-873-breakers-p4-six-year-cost.md) | — | open |
 | T-884 | [Sappers come in at the gate's foot, in front of the second line](work/T-884-sapper-gate-foot.md) | [T-873](archive/tasks/T-873-breakers-p4-six-year-cost.md) | — | open |
 | T-886 | [A built wall that is removed, burned or melted over natural rock leaves an open tile nobody can stand on](work/T-886-removed-wall-leaves-open-tile.md) | [T-880](archive/tasks/T-880-plant-job-unreachable-p4-4.md) | — | open |
 | T-887 | [A miner cannot carve stairs upward through rock](work/T-887-dig-stairs-upward.md) | [T-885](archive/tasks/T-885-blasted-stair.md) | — | open |
+| T-888 | [A Gloam warrior outlives its party on three-years-p4-5](work/T-888-gloam-warrior-outlives-party.md) | [T-883](archive/tasks/T-883-stranded-outside-warning.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -7,7 +7,7 @@ import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind 
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
-import type { ItemFilter, ItemsReader } from '@systems/items';
+import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
 import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, FRIEND_TALKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
@@ -563,72 +563,80 @@ export class Activities {
     this.plans.delete(id);
   }
 
+  /**
+   * What a dwarf on `from` would go to for its hunger or thirst, as {@link start} chooses it (10 § Eating
+   * and drinking): an item (the whole stack, not yet split or reserved) with its tile, or, for thirst, the
+   * stand tile beside a working well or drinkable water (`item` 0). Null when there is none. Reads only.
+   */
+  private source(ctx: TickContext, from: TileIndex, need: 'hunger' | 'thirst', allowed: (tile: TileIndex) => boolean,
+    searchOptions: SearchOptions): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    const its = items(ctx);
+    const stocked = its !== null && ctx.world.services.items !== null ? its : null;
+    const placed = (item: EntityId, plant = false): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
+      if (item === 0 || stocked === null) return null;
+      const target = stocked.tileOf(item);
+      return target < 0 ? null : plant ? { item, target, plant } : { item, target };
+    };
+    if (need === 'hunger') {
+      if (stocked === null) return null;
+      // A feast's serving is taken before any other meal (10 § Eating and drinking, Feasts).
+      const feast = stocked.available(FEAST) > 0 ? stocked.findItem({ edible: true, category: FEAST_CATEGORY }, from, 'walker', searchOptions) : 0;
+      return placed(feast
+        || stocked.findItem({ edible: true, category: 'food/meal' }, from, 'walker', searchOptions)
+        || stocked.findItem({ edible: true }, from, 'walker', searchOptions));
+    }
+    if (stocked !== null) {
+      // A barrel on a stockpile, else one standing anywhere else (10 § Eating and drinking).
+      const barrelled = { ...searchOptions, stockpiledContainerClass: 'barrel' };
+      const drink = placed(stocked.findItem({ drinkable: true }, from, 'walker', barrelled)
+        || stocked.findItem({ drinkable: true }, from, 'walker', { ...barrelled, anywhere: true }));
+      if (drink !== null) return drink;
+    }
+    const br = buildings(ctx);
+    if (br !== null) {
+      const wells = activityTargets(ctx).wells.filter((x) => br.wellWorking(x));
+      const wellStands = wells.map((x) => standBeside(ctx, from, br.get(x)?.origin ?? -1)).filter((t) => t >= 0 && reachable(ctx, from, t) && allowed(t));
+      const target = wellStands.length === 0 ? -1 : nearest(ctx, from, wellStands);
+      if (target >= 0) return { item: 0, target };
+    }
+    const w = water(ctx, from, allowed);
+    if (w >= 0) return { item: 0, target: w };
+    if (stocked === null) return null;
+    // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
+    const any = placed(stocked.findItem({ drinkable: true }, from, 'walker', searchOptions));
+    if (any !== null) return any;
+    // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).
+    const plantFood = drinkablePlantFilter(ctx);
+    return plantFood === null ? null : placed(stocked.findItem(plantFood, from, 'walker', searchOptions), true);
+  }
+
+  /**
+   * Whether the dwarf could start its errand for hunger or thirst now, by {@link start}'s search with no
+   * target filter. A sleeper whose critical hunger or thirst nothing can serve sleeps on (10 § Sleeping).
+   * Reads only.
+   */
+  canServe(ctx: TickContext, id: EntityId, need: 'hunger' | 'thirst'): boolean {
+    if (this.isBlocked(id, need, ctx.tick)) return false;
+    const from = tile(ctx, id);
+    return from >= 0 && this.source(ctx, from, need, () => true, { reservable: true }) !== null;
+  }
+
   start(ctx: TickContext, id: EntityId, need: NeedName, b: Brain, wagon: TileIndex, dwarves: readonly EntityId[], allowTarget?: (tile: TileIndex) => boolean): boolean {
     if (this.isBlocked(id, need, ctx.tick)) return false;
     const from = tile(ctx, id);
     if (from < 0) return false;
-    const its = items(ctx);
     const allowed = allowTarget ?? (() => true);
     const searchOptions = { reservable: true, ...(allowTarget === undefined ? {} : { allowedTile: allowTarget }) };
     let p: ActivityPlan | null = null;
-    if (need === 'hunger' && its !== null && ctx.world.services.items !== null) {
-      // A feast's serving is taken before any other meal (10 § Eating and drinking, Feasts).
-      const feast = its.available(FEAST) > 0 ? its.findItem({ edible: true, category: FEAST_CATEGORY }, from, 'walker', searchOptions) : 0;
-      const food = feast
-        || its.findItem({ edible: true, category: 'food/meal' }, from, 'walker', searchOptions)
-        || its.findItem({ edible: true }, from, 'walker', searchOptions);
-      if (food !== 0) {
-        const record = its.get(food);
-        const one = record !== undefined && record.count > 1 ? ctx.world.services.items.split(food, 1) : food;
-        const target = its.tileOf(one);
-        if (target >= 0) { ctx.world.services.items.reserve(one, id); p = plan(need, target, { itemId: one }); }
-      }
-    } else if (need === 'thirst') {
-      if (its !== null && ctx.world.services.items !== null) {
-        // A barrel on a stockpile, else one standing anywhere else (10 § Eating and drinking).
-        const barrelled = { ...searchOptions, stockpiledContainerClass: 'barrel' };
-        const drink = its.findItem({ drinkable: true }, from, 'walker', barrelled)
-          || its.findItem({ drinkable: true }, from, 'walker', { ...barrelled, anywhere: true });
-        if (drink !== 0) {
-          const record = its.get(drink);
-          const one = record !== undefined && record.count > 1 ? ctx.world.services.items.split(drink, 1) : drink;
-          const target = its.tileOf(one);
-          if (target >= 0) { ctx.world.services.items.reserve(one, id); p = plan(need, target, { itemId: one }); }
-        }
-      }
-      if (p === null) {
-        const br = buildings(ctx);
-        if (br !== null) {
-          const wells = activityTargets(ctx).wells.filter((x) => br.wellWorking(x));
-          const wellStands = wells.map((x) => standBeside(ctx, from, br.get(x)?.origin ?? -1)).filter((t) => t >= 0 && reachable(ctx, from, t) && allowed(t));
-          const target = wellStands.length === 0 ? -1 : nearest(ctx, from, wellStands);
-          if (target >= 0) p = plan(need, target);
-        }
-        if (p === null) {
-          const w = water(ctx, from, allowed);
-          if (w >= 0) p = plan(need, w);
-        }
-      }
-      // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
-      if (p === null && its !== null && ctx.world.services.items !== null) {
-        const drink = its.findItem({ drinkable: true }, from, 'walker', searchOptions);
-        if (drink !== 0) {
-          const record = its.get(drink);
-          const one = record !== undefined && record.count > 1 ? ctx.world.services.items.split(drink, 1) : drink;
-          const target = its.tileOf(one);
-          if (target >= 0) { ctx.world.services.items.reserve(one, id); p = plan(need, target, { itemId: one }); }
-        }
-      }
-      // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).
-      if (p === null && its !== null && ctx.world.services.items !== null) {
-        const plantFood = drinkablePlantFilter(ctx);
-        const pulp = plantFood === null ? 0 : its.findItem(plantFood, from, 'walker', searchOptions);
-        if (pulp !== 0) {
-          const record = its.get(pulp);
-          const one = record !== undefined && record.count > 1 ? ctx.world.services.items.split(pulp, 1) : pulp;
-          const target = its.tileOf(one);
-          if (target >= 0) { ctx.world.services.items.reserve(one, id); p = plan(need, target, { itemId: one, plant: true }); }
-        }
+    if (need === 'hunger' || need === 'thirst') {
+      const found = this.source(ctx, from, need, allowed, searchOptions);
+      const its = items(ctx);
+      if (found !== null && found.item === 0) p = plan(need, found.target);
+      else if (found !== null && its !== null && ctx.world.services.items !== null) {
+        const record = its.get(found.item);
+        const one = record !== undefined && record.count > 1 ? ctx.world.services.items.split(found.item, 1) : found.item;
+        ctx.world.services.items.reserve(one, id);
+        p = plan(need, found.target, { itemId: one, ...(found.plant === true ? { plant: true } : {}) });
       }
     } else if (need === 'rest') p = bed(ctx, id, from, wagon, allowed);
     else if (need === 'social') {

@@ -28,9 +28,16 @@ export function retreatTile(ctx: InitContext, dwarfId: EntityId, kept: TileIndex
   const queue: { tile: TileIndex; doors: number }[] = [{ tile: from, doors: 0 }];
   let best = -1;
   let bestDistance = Infinity;
+  // The search steps between face neighbours, through a floor or a roof as well as by stairs, so a tile it
+  // finds is taken only when a walker reaches it: a dwarf shut out by a locked gate found the halls under
+  // its feet and stood outside the gate "Retreating" toward them, sheltered by nothing (T-883). A dwarf on a
+  // tile with no walker region (one walled in on it, or dug out this tick and not yet labelled) is not
+  // judged by it.
+  const region = path.labelOf(from, 'walker');
   for (let cursor = 0; cursor < queue.length && cursor < RETREAT_SEARCH_LIMIT; cursor += 1) {
     const node = queue[cursor] as { tile: TileIndex; doors: number };
-    if (node.doors > 0 && !map.hasFlag(node.tile, TileFlag.Outdoor) && node.tile !== from && !isShelterBarrier(buildings, node.tile)) {
+    if (node.doors > 0 && !map.hasFlag(node.tile, TileFlag.Outdoor) && node.tile !== from && !isShelterBarrier(buildings, node.tile) &&
+        (region === 0 || path.labelOf(node.tile, 'walker') === region)) {
       const d = distance(node.tile);
       if (d < bestDistance || (d === bestDistance && node.tile < best)) { best = node.tile; bestDistance = d; }
     }

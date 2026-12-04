@@ -90,6 +90,9 @@ test('T-M7-03 trade-session', async ({ page }) => {
     // watered, so the trade job is the first thing it does.
     const dwarves = h.host.world.scheduler.byId('10') as unknown as { setNeed(id: number, need: string, value: number): void };
     for (const need of ['rest', 'hunger', 'thirst']) dwarves.setNeed(dwarf.id, need, 0);
+    // T-883: a broker asleep when named wakes on its next tick, its rest now 0 (10 § Sleeping).
+    const r10 = h.readers.of<{ activityText(id: number): string }>('10');
+    for (let n = 0; n < 5 && r10.activityText(dwarf.id) === 'sleep'; n += 1) h.step(1);
     // The timeline T-551 moved has this dwarf out hunting when it is named broker: a player calls it in.
     h.host.world.applyCommand({ type: 'SetLabor', dwarfId: dwarf.id, labor: 'hunting', on: false });
     const own = h.readers.of<{ forWorker(id: number): { id: number } | undefined }>('11').forWorker(dwarf.id);

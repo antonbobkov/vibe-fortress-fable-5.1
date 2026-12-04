@@ -23,7 +23,7 @@ describe('T-843 a blocked job retries from a stand tile a worker reaches', () =>
     w.discover(face);
     const dwarf = w.spawnDwarf({ at: w.index(32, 41, Z), name: 'Urist' });
     for (const name of world.registry.table('labors').ids()) w.setLabor(dwarf, name, name === 'mining');
-    for (const need of ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'] as const) w.setNeed(dwarf, need, 100);
+    for (const need of ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'] as const) w.setNeed(dwarf, need, 0);
     w.step(1);
     // The face's first stand tile in index order lies on the cavern's floor, which no dwarf reaches.
     expect(w.reachable(w.index(32, 41, Z), w.index(39, 39, Z))).toBe(false);
