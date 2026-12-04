@@ -24,7 +24,7 @@
 import { describe, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import type { SiegeBreakerRow } from '@systems/threats/breakers';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { MoraleReader } from '@systems/morale/reader';
@@ -193,17 +193,27 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     else if (type === 'DrankAlcohol' || type === 'DrankWater' || type === 'DrankFromPlant') bump(type);
     else if (type === 'ItemDestroyed' && foodTypes.has(String(r['itemType'])) && r['reason'] !== 'consumed') bump(`gone:${String(r['itemType'])}:${String(r['reason'])}`);
     else if (type === 'ItemRotted') bump('rotted');
-    else if (type === 'ThiefEscaped' || type === 'LootEscaped') bump(`stolen:${String(r['itemType'] ?? '?')}`);
+    else if (type === 'ThiefEscaped') bump(`stolen:${String(r['itemType'] ?? r['species'] ?? '?')}`, Math.max(1, Number(r['count'] ?? 1)));
   }
   function food889(day: number): void {
     const items = w.readers.of<ItemsReader>('13');
     const types = w.game.registry.table<{ id: string }>('items');
     const mats = w.game.registry.table<{ id: string }>('materials');
-    const plantFood = types.index('plant_food');
+    const plantFood = types.index('plant_food'), seedType = types.index('seed');
     const plants: Record<string, number> = {};
+    // The seed by species, and where it lies: `out` on an outdoor tile, `in` under a roof, `held` carried or in a container off the map's tiles.
+    const seeds: Record<string, number> = {};
+    const seedAt = { out: 0, in: 0, held: 0 };
     for (const id of ent.with(C.Item)) {
       const it = ent.get(id, C.Item)!;
+      if ((it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
       if (it.type === plantFood) { const m = mats.byIndex(it.material)?.id ?? '?'; plants[m] = (plants[m] ?? 0) + it.count; }
+      if (it.type === seedType) {
+        const m = mats.byIndex(it.material)?.id ?? '?';
+        seeds[m] = (seeds[m] ?? 0) + it.count;
+        const tile = items.tileOf(id);
+        if (tile < 0) seedAt.held += it.count; else if (w.map.hasFlag(tile, TileFlag.Outdoor)) seedAt.out += it.count; else seedAt.in += it.count;
+      }
     }
     const stock = (id: string): string => { const s = items.stock(id); return `${s.total}/${s.available}`; };
     const p = w.readers.of<{ plots(): number[]; plotKind(z: number): string; plotSettings(z: number): number[]; crops(): number[]; cropInfo(id: number): { species: string; stage: number; tile: number } | undefined; cropReady(t: number): boolean; plotAt(t: number): number; def(i: number): { id: string } | undefined }>('07');
@@ -248,7 +258,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     }
     const fam = (state.economy as { famine?: { day: number; hands: number[] } }).famine;
     console.log(`T889Food ${JSON.stringify({ day, pop: dwarvesNow.length, alertFrac: alertSamples > 0 ? +(alertUp / alertSamples).toFixed(2) : 0,
-      plants, seed: stock('seed'), easy: stock('easy_meal'), fine: stock('fine_meal'), lavish: stock('lavish_meal'), drink: stock('drink'), rotten: stock('rotten'),
+      plants, seed: stock('seed'), seeds, seedAt, easy: stock('easy_meal'), fine: stock('fine_meal'), lavish: stock('lavish_meal'), drink: stock('drink'), rotten: stock('rotten'),
       flow, plots, crops, farmJobs, farmers: labor('farming'), cooks: labor('cooking'), brewers: labor('brewing'), famine: fam === undefined ? null : `${fam.day}:${fam.hands.length}`,
       hunger: { mean: Math.round(hunger.reduce((a, x) => a + x, 0) / Math.max(1, hunger.length)), under25: hunger.filter((x) => x < 25).length, under5: hunger.filter((x) => x < 5).length },
       shops, settings })}`);
