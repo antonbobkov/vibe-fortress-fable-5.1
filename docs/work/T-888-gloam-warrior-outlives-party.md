@@ -35,3 +35,11 @@ The same check would find a second case the three-year script never plays: a mem
 - **No creature names a party that is gone.** When an ended party's entity is destroyed, a member still naming it (after the first rule, only a caged one can) gets `partyId` 0: it is nobody's, as a loose rockgnaw is. While the ended party is kept it still names it, so the raid lines count it as caught (18 § Party AI).
 - **The invariant stays.** A raider that walked in after its party ended is not designed.
 - Unit test `test/unit/threats/t888-party-ends-before-all-arrive.test.ts`: an ambush whose first member leaves before the other five arrive (the old rule spawns all five into the ended party), a raid sent home once all of it has come (unchanged), and a caged member after its party is destroyed (the old rule leaves it naming the destroyed party). Probe `test/perf/t888_party_probe.test.ts` (`T888_PROBE=1`) traces how each party ends on a sweep seed-shift, and any hostile spawned into an ended party.
+
+## Measurements
+
+Read by the orchestrator, 2026-12-04, at 226724e7 (base `t888-base` = master 3e346e0e):
+
+- **Paired sweep**, base 47367595047 and change 47369698894: **pass**. 1 of 80 seed-shifts moved (p4-5 at shift 150, deaths 160 -> 168 summed over the shift, +1 noise); living +0.25. `sweep (p4-5, 150)`, which failed `hostile.party-missing` at base, passes its invariants. Both sides fail `sweep (p4-4, 50)` on the T-156 witness "seven bedrooms (4)", a master failure since 3e346e0e and not this change's (filed as a follow-up).
+- **Defence** 47369704597: pass. **Instrument** 47369711069: pass, no bounds exceeded. **CI** 47369717473: green.
+- **Probe** 47387105574 (`T888_PROBE=1`, p4-5 shift 150): no `[t888_orphan]` line and no `hostile.party-missing`. One `[t888_late]` line: an ambush's member spawned on the tick its party was sprung and repelled (t146433), already dead when the line was written; it names no ended party afterwards, so it is not an orphan.
