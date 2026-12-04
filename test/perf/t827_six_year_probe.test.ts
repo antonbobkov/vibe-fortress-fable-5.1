@@ -18,6 +18,8 @@
  * line's doors, the dwarves outdoors and what they do, and each hostile party's state.
  * T-884: each tunnel heard, heard close or broken through (`T884Tunnel`) logs its whole route
  * relative to the gate's stair, the squads' members' places and the second line's doors.
+ * `T890_ECHO=1` prints each line to the log as it is noted, counts each year's deaths by cause, and
+ * adds to a dwarf's death its place, needs, squad, activity, the alert and the parties on the map.
  *
  *   T827_PROBE=1 T827_CASES="three-years-p4-1:4:1;three-years-p4-1:4:0" npx vitest run -c vitest.perf.config.ts test/perf/t827_six_year_probe.test.ts
  */
@@ -60,10 +62,18 @@ const STOP = Number(process.env['T873_STOP'] ?? 0);
 const EVERY = Number(process.env['T873_EVERY'] ?? 60);
 /** T-883: `T883_DEEP=1` adds to each dwarf outdoors in a snapshot why it is there (`deep`). */
 const DEEP = process.env['T883_DEEP'] === '1';
+/**
+ * `T890_ECHO=1`: each line is also printed as it is noted (`L <day> <type> <fields>`), so a run's log
+ * holds the trace without its artifact; the tile dumps are left to the file. Each year's row then
+ * counts the dwarves' deaths by cause, and a dwarf's death line says where it lay relative to the
+ * gate's stair, whether outdoors, its needs, whether a soldier, what it was doing, the alert, and the
+ * hostile parties on the map.
+ */
+const ECHO = process.env['T890_ECHO'] === '1';
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
-  renownMax: number; breakers: Record<string, number>; preview: string | null;
+  renownMax: number; breakers: Record<string, number>; preview: string | null; causes: Record<string, number>;
 }
 
 /** Each row's own floor, kept from the first case: the rows are the content module's objects, shared by every world of the process. */
@@ -83,7 +93,14 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   const state = setupThreeYearsFortress(w);
   const rows: YearRow[] = [];
   const lines: { day: number; type: string; fields: Record<string, unknown> }[] = [];
-  const blank = (): Omit<YearRow, 'year' | 'living' | 'renownEnd' | 'preview'> => ({ raids: 0, sieges: 0, siegeSizes: [], dwarfDeaths: 0, renownMax: 0, breakers: {} });
+  if (ECHO) {
+    const push = lines.push.bind(lines);
+    lines.push = (...ls) => {
+      for (const l of ls) if (l.type !== 'T873Dump') console.log(`L ${l.day} ${l.type} ${JSON.stringify(l.fields)}`);
+      return push(...ls);
+    };
+  }
+  const blank = (): Omit<YearRow, 'year' | 'living' | 'renownEnd' | 'preview'> => ({ raids: 0, sieges: 0, siegeSizes: [], dwarfDeaths: 0, renownMax: 0, breakers: {}, causes: {} });
   let acc = blank();
   const ent = w.game.world.entities;
   const dwarfSpecies = w.game.registry.table('creatures').index('dwarf');
@@ -95,7 +112,10 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     for (const e of events) {
       const r = e as unknown as Record<string, unknown>;
       const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
-      if (e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) acc.dwarfDeaths += 1;
+      if (e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) {
+        acc.dwarfDeaths += 1;
+        acc.causes[String(r['cause'])] = (acc.causes[String(r['cause'])] ?? 0) + 1;
+      }
       if (e.type === 'RaidArrived') {
         if (r['kind'] === 'raid') acc.raids += 1;
         if (r['kind'] === 'siege') { acc.sieges += 1; acc.siegeSizes.push(Number(r['size'])); }
@@ -120,7 +140,8 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         const xyz = (t: unknown): string => (typeof t === 'number' && t >= 0 ? `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}` : '?');
         const killer = Number(r['killerId']);
         lines.push({ day, type: 'DwarfDied', fields: { at: xyz(r['tile']), cause: r['cause'], killerRole: ent.get(killer, C.Hostile)?.role ?? null,
-          killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered } });
+          killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered,
+          ...(ECHO ? died(Number(r['id']), Number(r['tile'])) : {}) } });
       }
       if (T873) trace873(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
@@ -213,6 +234,21 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     const m = ent.get(id, C.Motion);
     return `#${id} r${Math.round(n?.rest ?? -1)} t${Math.round(n?.thirst ?? -1)} h${Math.round(n?.hunger ?? -1)} ->${rel(target)}${reach} walk${rel(walk)} path${m?.pathId ?? 0}${pat}` +
       ` until${(br?.behaviorUntil ?? 0) - w.tick}`;
+  }
+  /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
+  function died(id: number, tile: number): Record<string, unknown> {
+    const n = ent.get(id, C.Needs);
+    const br = ent.get(id, C.Brain);
+    const parties: string[] = [];
+    for (const pId of ent.with(C.Party)) {
+      const p = ent.get(pId, C.Party);
+      if (!p || p.purpose === 'caravan' || p.state === 'gone') continue;
+      parties.push(`${p.purpose}:${p.state}:${p.members.filter((m) => ent.alive(m)).length}/${p.size}`);
+    }
+    return { rel: rel(tile), outdoor: tile >= 0 && w.map.validIndex(tile) ? w.map.hasFlag(tile, TileFlag.Outdoor) : null,
+      needs: n === undefined ? null : `r${Math.round(n.rest)} t${Math.round(n.thirst)} h${Math.round(n.hunger)}`,
+      soldier: combat().squadOf(id) !== undefined, doing: br === undefined ? null : `${br.behavior}/${br.activity}`,
+      alert: w.game.world.fortress.alert, parties };
   }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
