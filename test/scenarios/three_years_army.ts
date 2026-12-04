@@ -14,8 +14,9 @@
  * columns outward from the gate's: the candle stands, the slits, a one-wide room where the
  * marksdwarves stand, each beside a slit, and its back wall. Where the gate lies in a cut between
  * hills, the gallery is dug into the hillside, and its walls are the hill's own rock. A stairwell
- * joins the room to the halls behind the second line; its column passes only natural rock, so it
- * opens no other level. The stair is dug top down (03 § Designations: a stair's worker stands on it
+ * joins the room to the halls behind the second line; its column passes only natural walls, so it
+ * opens no other level (T-891: where they are soil, the soil lining lines them once sappers can
+ * come, and paves the room's floor over soil, since a sapper digs soil). The stair is dug top down (03 § Designations: a stair's worker stands on it
  * or above it) while the room still has a way in from outside (its last wall, or in the hillside a
  * slit and the stand before it), which is closed once the stair is dug, so nobody is walled in.
  *
@@ -221,6 +222,32 @@ function wayIn(w: TestWorld, g: Gallery): number[] {
 export function galleryPost(host: GalleryHost): number {
   const g = host.gallery;
   return g !== undefined && g !== null && (g.phase === 'close' || g.phase === 'done') ? g.post : 0;
+}
+
+/**
+ * T-891: the gallery's stairwell below the surface, from the level under the room to its foot on the
+ * hall level, once the gallery is closed; else none. `stairFits` takes a column through any natural
+ * wall, soil too, so the soil lining (`keepSoilLined`) lines it: a sapper digs soil, and on
+ * `three-years-p4-2` (peril 4, day 370) one dug three tiles from the open ground behind the gallery
+ * into its stairwell one level down, behind the second line, and 49 died in the halls.
+ */
+export function galleryColumn(w: TestWorld, host: GalleryHost): number[] {
+  const g = host.gallery;
+  if (g === undefined || g === null || g.phase !== 'done') return [];
+  const column: number[] = [];
+  for (let z = host.z - 1; z >= host.hallZ; z -= 1) column.push(w.index(w.map.xOf(g.stair), w.map.yOf(g.stair), z));
+  return column;
+}
+
+/**
+ * T-891: the room's floor but for the stair's tile, once the gallery is closed: the room is joined to
+ * the halls (through the hatch), so a tunnel's stair cut up into it from the soil below comes out on
+ * the fortress's side. The soil lining paves it where soil lies under it.
+ */
+export function galleryFloor(host: GalleryHost): number[] {
+  const g = host.gallery;
+  if (g === undefined || g === null || g.phase !== 'done') return [];
+  return g.room.filter((t) => t !== g.stair);
 }
 
 /** T-835: the first site that serves, beside the gate first (east, then west), or why none does. */
