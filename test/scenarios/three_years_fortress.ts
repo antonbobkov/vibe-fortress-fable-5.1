@@ -1714,15 +1714,64 @@ function shutBetween(w: TestWorld, state: FortressState): boolean {
   if (![state.gateDoorId, state.gateDoorId2].every((id) => id !== 0 && buildings.get(id)?.state === 'built')) return false;
   const ent = w.game.world.entities;
   const foot = w.index(state.cx + 6, state.cy + 6, state.hallZ);
-  const between = (q: { x: number; y: number; z: number }): boolean => (q.z > state.hallZ && q.z < state.z) || w.index(q.x, q.y, q.z) === foot;
+  let between = (q: { x: number; y: number; z: number }): boolean => (q.z > state.hallZ && q.z < state.z) || w.index(q.x, q.y, q.z) === foot;
   // Only before the party comes, under its warning: with a raid or a siege at the gate an open line
   // let a broken gate's siege into the halls (the first paired sweep: `three-years-p4-4` at shift 100
   // lost 23 to the siege of day 184, where the base, its line locked on the dwarves in the shaft, lost 1).
-  if (threatOnMap(w)) return false;
+  // T-884: or once a tunnel is heard coming in in front of the line, while none of the Gloam is in
+  // front of it yet: the squad at the gatehouse stair, and anybody else there, is let in behind it
+  // before the tunnel breaks through (see `tunnelInFront`).
+  if (threatOnMap(w)) {
+    if (!tunnelInFront(w, state) || hostileInFront(w, state)) return false;
+    between = (q) => inFrontOfLine(w, state, w.index(q.x, q.y, q.z));
+  }
   return ent.with(C.Labors).some((id) => {
     if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') return false;
     const q = ent.get(id, C.Position);
     return q !== undefined && between(q);
+  });
+}
+
+/**
+ * T-884: a tile between the gate and the second line: the gatehouse's stair, the levels of the
+ * stair's shaft above the halls with all that is dug off them (the cave farm, its strips, the coal
+ * drifts, under a roof: the hillside below the gate is outdoors), and the stair's foot.
+ */
+function inFrontOfLine(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'z' | 'hallZ'>, t: number): boolean {
+  const z = w.map.zOf(t);
+  const sx = state.cx + 6, sy = state.cy + 6;
+  return (z > state.hallZ && z < state.z && !w.map.hasFlag(t, TileFlag.Outdoor)) || t === w.index(sx, sy, state.hallZ) || t === w.index(sx, sy, state.z);
+}
+
+/**
+ * T-884: a tunnel the fortress has heard (18 § Siege breakers, diggers: the map draws it to the tile
+ * it will break into) that is still being dug and comes out in front of the second line. The
+ * player who sees its dotted line end in the cave farm or the shaft has the time it takes to dig
+ * to bring the squad in behind the line; on `three-years-p4-4` (master `9dddc3b5`, day 381) the
+ * squad, stationed at the mouth in the coal drift while the line still stood unlocked, was locked
+ * out in front of it with the raid coming out of the tunnel, and those who fled went out through
+ * the tunnel to the raid on the surface.
+ */
+function tunnelInFront(w: TestWorld, state: FortressState): boolean {
+  const ent = w.game.world.entities;
+  return ent.with(C.Party).some((pId) => {
+    const p = ent.get(pId, C.Party);
+    if (p === undefined || p.purpose === 'caravan' || p.state === 'gone' || p.state === 'retreat') return false;
+    return ['sapper', 'rockgnaw'].some((role) => {
+      const dig = p.breach?.[role];
+      const end = dig?.route?.[dig.route.length - 1];
+      return dig?.heard === true && dig.broke !== true && dig.loose !== true && end !== undefined && inFrontOfLine(w, state, end);
+    });
+  });
+}
+
+/** T-884: a hostile creature the fortress can see stands between the gate and the second line. */
+function hostileInFront(w: TestWorld, state: FortressState): boolean {
+  const ent = w.game.world.entities;
+  return ent.with(C.Creature).some((id) => {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction.startsWith('hostile') !== true || ent.get(id, C.Hostile)?.stealthed === true) return false;
+    const q = ent.get(id, C.Position);
+    return q !== undefined && inFrontOfLine(w, state, w.index(q.x, q.y, q.z));
   });
 }
 
@@ -2172,6 +2221,9 @@ function stationAt(w: TestWorld, squadId: number, tile: number): void {
 /** T-835: the days before sappers can first come that the script lines the soil at the gate's foot. */
 const SAPPER_LEAD_DAYS = 28;
 
+/** T-884: the most dug tiles in front of the second line that the soil lining looks round (a bound on its search). */
+const SOIL_LINING_TILES = 2000;
+
 /**
  * T-835: the first day sappers can come with a raid, or null below their renown floor. T-827: read
  * from the Threats panel's Breakers row (18 § Siege breakers, the schedule preview), as a player who
@@ -2197,6 +2249,14 @@ function sapperFirstDay(w: TestWorld): number | null {
  * stair is cut down into it (a stair is cut only from a natural floor). Soil under the farm is left:
  * a tunnel that comes up from below takes three stairs and more digging, heard long before.
  * Looked at once a day while the alert is Calm.
+ * T-884: on `three-years-p4-4` at peril 4 every sapper's tunnel started on the ground within two
+ * tiles of the gate, which the lining never paved, and came in beside what it did not line: the
+ * cave strips dug off the farm (one stair down from the ground beside the north door and one tile
+ * of soil, days 273 and 332 on master `d99ec031`) and a coal drift two levels down beside the
+ * shaft (day 381 on master `9dddc3b5`). So the lining takes every dug tile in front of the second
+ * line on its two levels, found from the shaft, and paves the gate's own ground over soil (but for
+ * its walls, doors and stair and the tiles outside its doors, which are put back after a breach)
+ * and the ground over a dug tile two levels down with soil between.
  */
 function keepSoilLined(w: TestWorld, state: FortressState): void {
   if (state.strongSquad !== true || w.game.world.fortress.alert !== 'calm') return;
@@ -2214,10 +2274,38 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
   const materials = w.game.registry.table<{ id: string; class: string }>('materials');
   const soil = (t: number): boolean => map.kindAt(t) === TileKind.Wall && !map.hasFlag(t, TileFlag.Constructed) && materials.byIndex(map.materialAt(t))?.class === 'soil';
   const gx = state.cx + 6, gy = state.cy + 6;
-  const levels = [state.z - 1, state.z - 2];
-  const inside = [...state.caveTiles1, ...state.caveTiles2].filter((t) => levels.includes(map.zOf(t)) && map.kindAt(t) !== TileKind.Wall);
-  for (const z of levels) inside.push(w.index(gx, gy, z));
-  const own = new Set(inside);
+  const levels = [state.z - 1, state.z - 2].filter((z) => z > state.hallZ);
+  // T-884: every dug tile in front of the second line on those levels, not only the cave farm's: the
+  // stair's shaft and all that is dug off it on its level (the farm, its strips, the coal drifts),
+  // found from the shaft by the four sides; the lining's own tiles and the sappers' tunnels are its edge.
+  const edge = new Set([...(state.soilDug ?? []), ...(state.tunnels ?? []).flatMap((t) => t.route)]);
+  const inside: number[] = [];
+  const own = new Set<number>();
+  for (const z of levels) {
+    const todo = [w.index(gx, gy, z)];
+    while (todo.length > 0 && own.size < SOIL_LINING_TILES) {
+      const t = todo.pop()!;
+      if (own.has(t) || edge.has(t) || map.kindAt(t) === TileKind.Wall || map.kindAt(t) === TileKind.Open || map.hasFlag(t, TileFlag.Outdoor)) continue;
+      own.add(t);
+      inside.push(t);
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
+        const n = map.offset(t, dx, dy, 0);
+        if (n >= 0 && !own.has(n)) todo.push(n);
+      }
+    }
+  }
+  // T-884: the gate's own tiles (its walls, doors and stair, put back after a breach) and the tiles
+  // outside its doors are never paved; the rest of its ground over soil is.
+  const gateKept = (t: number): boolean => {
+    const dx = map.xOf(t) - gx, dy = map.yOf(t) - gy;
+    return map.zOf(t) === state.z && ((Math.abs(dx) <= 1 && Math.abs(dy) <= 1) || (dx === 0 && Math.abs(dy) === 2));
+  };
+  const pave = new Set<number>();
+  for (let dy = -2; dy <= 2; dy += 1) for (let dx = -2; dx <= 2; dx += 1) {
+    const t = w.index(gx + dx, gy + dy, state.z);
+    const below = map.offset(t, 0, 0, -1);
+    if (below >= 0 && soil(below)) pave.add(t);
+  }
   const dig: number[] = [];
   let walls = 0, paved = 0;
   for (const t of inside) {
@@ -2231,13 +2319,18 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
         if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
       }
     }
-    // The open ground over the farm is paved.
+    // The open ground over the dug tiles is paved: over a tile one level down, and (T-884) over one
+    // two levels down with soil between, where a tunnel's stair cut from the ground would go down
+    // through the soil into it.
     const above = map.offset(t, 0, 0, 1);
-    // Never the gate's own ground, where its walls and doors are placed again.
-    const byGate = Math.max(Math.abs(map.xOf(t) - gx), Math.abs(map.yOf(t) - gy)) <= 2;
-    if (map.zOf(t) === state.z - 1 && !byGate && above >= 0 && map.kindAt(above) === TileKind.Floor && !map.hasFlag(above, TileFlag.Constructed) &&
-        buildings.at(above) === 0 && buildings.zoneAt(above) === 0 && !galleryReserved(w, state, above) && buildings.ghost('paved_floor', above, 0).reason === null &&
-        command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: above, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) paved += 1;
+    if (above < 0) continue;
+    if (map.zOf(t) === state.z - 1) pave.add(above);
+    else if (soil(above) && map.offset(above, 0, 0, 1) >= 0) pave.add(map.offset(above, 0, 0, 1));
+  }
+  for (const t of pave) {
+    if (gateKept(t) || map.zOf(t) !== state.z || map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed)) continue;
+    if (buildings.at(t) === 0 && buildings.zoneAt(t) === 0 && !galleryReserved(w, state, t) && buildings.ghost('paved_floor', t, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: t, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) paved += 1;
   }
   const fresh = [...new Set(dig)].filter((t) => !opensToHillside(w, t));
   if (fresh.length > 0) {
@@ -2689,7 +2782,11 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       // the three-year tunnels were all one tile from the open ground into the cave farm, a hole
       // beside the gate, and a squad posted at it went out through it to a raid of twenty in the
       // open (6 to 7 dead at each breakthrough, the sapper arena's soil+squad).
-      const mouthBehind = line && mouth >= 0 && w.readers.pathing.labelOf(mouth, 'walker') === insideLabel;
+      // T-884: in front of the line is where the mouth lies, not its walker region: while the line
+      // stands open (letting dwarves in, or not yet locked on the alert's grace) the shaft and the
+      // halls are one region. On `three-years-p4-4` (master `9dddc3b5`, day 381) the squad was
+      // stationed at a mouth in the coal drift so, and the line locked with it in front.
+      const mouthBehind = line && mouth >= 0 && !inFrontOfLine(w, state, mouth) && w.readers.pathing.labelOf(mouth, 'walker') === insideLabel;
       const tunnelFront = mouth >= 0 && line && !mouthBehind;
       const outdoors = (raid && !(siege && line) && !tunnelFront && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
       const atMouth = raid && mouth >= 0 && !tunnelFront && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
