@@ -294,10 +294,12 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       entities.add(id, C.Needs, after);
       this.recordCrossings(id, before, after, (e) => ctx.emit(e));
       // 10 § Sleeping: a sleeper whose hunger or thirst is further over its critical mark than any other
-      // need wakes to eat or drink (the brain abandons the sleep for the critical need, rest kept).
+      // need wakes to eat or drink (the brain abandons the sleep for the critical need, rest kept), when it
+      // can reach something to eat or drink. With nothing to serve it, it sleeps on: woken each hour for a
+      // meal it cannot have, a dwarf locked in with the drink outside never got its rest (T-883).
       if (asleep && after.rest > 0) {
         const first = firstCritical(after);
-        if (first === 'hunger' || first === 'thirst') this.interruptFlags.add(id);
+        if ((first === 'hunger' || first === 'thirst') && this.activities.canServe(ctx, id, first)) this.interruptFlags.add(id);
       }
       if (schedule?.sleepStartHour === hour && after.rest > SLEEP_NEED_MIN) this.interruptFlags.add(id);
       this.updateMaxSince(id, after, ctx.tick);
