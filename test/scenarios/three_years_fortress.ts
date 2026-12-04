@@ -1750,17 +1750,18 @@ function inFrontOfLine(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'z
  * to bring the squad in behind the line; on `three-years-p4-4` (master `9dddc3b5`, day 381) the
  * squad, stationed at the mouth in the coal drift while the line still stood unlocked, was locked
  * out in front of it with the raid coming out of the tunnel, and those who fled went out through
- * the tunnel to the raid on the surface.
+ * the tunnel to the raid on the surface. With `broken`, one that has broken through counts too,
+ * while its party is on the map.
  */
-function tunnelInFront(w: TestWorld, state: FortressState): boolean {
+function tunnelInFront(w: TestWorld, state: FortressState, broken = false): boolean {
   const ent = w.game.world.entities;
   return ent.with(C.Party).some((pId) => {
     const p = ent.get(pId, C.Party);
-    if (p === undefined || p.purpose === 'caravan' || p.state === 'gone' || p.state === 'retreat') return false;
+    if (p === undefined || p.purpose === 'caravan' || p.state === 'gone' || (!broken && p.state === 'retreat')) return false;
     return ['sapper', 'rockgnaw'].some((role) => {
       const dig = p.breach?.[role];
       const end = dig?.route?.[dig.route.length - 1];
-      return dig?.heard === true && dig.broke !== true && dig.loose !== true && end !== undefined && inFrontOfLine(w, state, end);
+      return dig?.heard === true && (broken || (dig.broke !== true && dig.loose !== true)) && end !== undefined && inFrontOfLine(w, state, end);
     });
   });
 }
@@ -1831,6 +1832,15 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
       note('three_years_let_in', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1 });
     }
   }
+  // T-884: with a tunnel heard coming out in front of the line (or through, its party still on the
+  // map) and nobody left to let in, the line is locked outright, as a player who reads "The Gloam
+  // will break through soon!" locks the inner doors. Set back to lock on the alert, a door waits its
+  // grace again for a civilian outside it (14 § Doors and hatches): in the first six-year probe of
+  // this change (`three-years-p4-4`, day 273) the line, opened for the squad and set back to lock
+  // on the alert, stood unlocked when the tunnel broke into the coal drift, and the raid's captain
+  // walked through it into the halls and killed seven.
+  const shut = !letIn && state.looking === undefined && w.game.world.fortress.alert === 'hearth' && tunnelInFront(w, state, true);
+  const mode = state.looking !== undefined || letIn ? 'open' : shut ? 'locked' : 'lock_on_alert';
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;
     const b = id === 0 ? undefined : buildings.get(id);
@@ -1840,8 +1850,8 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
         command(w, { type: 'PlaceBuilding', buildingType: 'door', origin, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok) {
         ids[k] = bSystem.lastPlacedBuilding;
       }
-    } else if (b.state === 'built' && b.mode !== (state.looking !== undefined || letIn ? 'open' : 'lock_on_alert')) {
-      command(w, { type: 'SetDoorMode', buildingId: id, mode: state.looking !== undefined || letIn ? 'open' : 'lock_on_alert' });
+    } else if (b.state === 'built' && b.mode !== mode) {
+      command(w, { type: 'SetDoorMode', buildingId: id, mode });
     }
   }
   const waiting = [...ids, state.gateDoorId, state.gateDoorId2].filter((id) => id !== 0 && buildings.get(id)?.state === 'planned').length;
@@ -2249,11 +2259,11 @@ function sapperFirstDay(w: TestWorld): number | null {
  * stair is cut down into it (a stair is cut only from a natural floor). Soil under the farm is left:
  * a tunnel that comes up from below takes three stairs and more digging, heard long before.
  * Looked at once a day while the alert is Calm.
- * T-884: on `three-years-p4-4` at peril 4 every sapper's tunnel started on the ground within two
- * tiles of the gate, which the lining never paved, and came in beside what it did not line: the
- * cave strips dug off the farm (one stair down from the ground beside the north door and one tile
- * of soil, days 273 and 332 on master `d99ec031`) and a coal drift two levels down beside the
- * shaft (day 381 on master `9dddc3b5`). So the lining takes every dug tile in front of the second
+ * T-884: on `three-years-p4-4` at peril 4 every sapper's tunnel started on the open ground just
+ * outside the gate and came in beside what the lining did not line: the cave strips dug off the
+ * farm (a stair cut down from the ground north of the north door into the soil beside a strip,
+ * one tile of digging, on days 273, 332 and 393 at `9eb165b9`) and a coal drift two levels down
+ * beside the shaft (day 381 on master `9dddc3b5`). So the lining takes every dug tile in front of the second
  * line on its two levels, found from the shaft, and paves the gate's own ground over soil (but for
  * its walls, doors and stair and the tiles outside its doors, which are put back after a breach)
  * and the ground over a dug tile two levels down with soil between.
