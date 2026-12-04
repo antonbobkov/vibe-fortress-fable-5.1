@@ -898,6 +898,7 @@ export class BuildingStore {
         return (t + (typeof clear === 'number' ? clear : 0)) * 100;
       },
       onWorkTick: (job, done, required) => this.onWorkTick(job as JobLike, done, required),
+      extraStandTiles: (job) => this.extraStandTiles(job as JobLike),
       onJobEvent: (event) => {
         if (event.type === 'JobClaimed' && event['jobType'] === 'build') {
           const id = event['target'] as EntityId;
@@ -912,6 +913,21 @@ export class BuildingStore {
         }
       },
     };
+  }
+
+  /**
+   * 14 § Constructions: a down or up/down stair built on an open tile over a stair is also built
+   * from the stair under it, its builder reaching up, so a stairwell whose upper levels a blast
+   * opened, with no floor left beside them, is built again from below, level by level.
+   */
+  private extraStandTiles(job: JobLike): readonly TileIndex[] {
+    const id = job.data['building'];
+    const b = typeof id === 'number' ? this.get(id) : undefined;
+    if (b === undefined || job.key !== buildKey(id as EntityId) || onRuleOf(this.row(b.type).id) !== 'floor_over_open' || this.map.kindAt(b.origin) !== TileKind.Open) return [];
+    const below = this.map.below(b.origin);
+    if (below < 0) return [];
+    const k = this.map.kindAt(below);
+    return k === TileKind.StairsUp || k === TileKind.StairsDown || k === TileKind.StairsUpDown ? [below] : [];
   }
 
   private produce(ctx: TickContext): void {

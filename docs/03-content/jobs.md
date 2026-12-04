@@ -74,6 +74,8 @@ For up or up/down stairs, the terrain producer's `extraStandTiles` also permits 
 | `link_mechanism` | Link mechanism | mechanics | mechanics | building pair | adjacent (target, then source) | 150 each | — | 12 | yes |
 | `bury` | Bury | hauling | — | entity (corpse) | coffin tile | 60 | — | 0 | yes |
 
+For a down or up/down stair built on an open tile over a stair, the buildings producer's `extraStandTiles` also permits the stair directly under it ([14](../02-systems/14-buildings-and-rooms.md) § Constructions).
+
 ## Health (producer `health`)
 
 | id | name | labor | skill | target | workTile | baseTicks | tool | xp | interruptible |
