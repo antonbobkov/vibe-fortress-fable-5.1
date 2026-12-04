@@ -35,6 +35,18 @@ export const NO_JOB = 'No job';
 export const UNCONSCIOUS_ACTIVITY = 'Unconscious';
 /** The activity text of an unconscious dwarf while a `carry_patient` job has a worker to carry it. */
 export const CARRIED_ACTIVITY = 'Carried to the hospital';
+/**
+ * 10 § Player-facing behavior: where a conscious patient rests (step 3). "Resting in hospital" only on
+ * its bed in a hospital zone, "Resting in bed" on another bed, "Going to …" on the walk to either, and
+ * "Resting where it lies" with no bed or while 17 bandages it where it lies.
+ */
+export const PATIENT_ACTIVITY = Object.freeze({
+  hospital: 'Resting in hospital',
+  bed: 'Resting in bed',
+  toHospital: 'Going to the hospital',
+  toBed: 'Going to a bed',
+  lies: 'Resting where it lies',
+});
 
 export interface BrainHost {
   /** True when 11 is present to ask for work. */
@@ -141,6 +153,44 @@ function patientBedTile(ctx: TickContext, id: EntityId): TileIndex {
     if (bed?.state === 'built' && buildings.bedHolder(bedId) === id) return bed.origin;
   }
   return offDoor(ctx, id, ctx.world.services.movement?.tileOf(id) ?? -1);
+}
+
+/** The words of a conscious patient resting at, or walking to, `target` ({@link PATIENT_ACTIVITY}). */
+function patientActivity(ctx: TickContext, id: EntityId, target: TileIndex): string {
+  const bedId = ctx.world.entities.get(id, C.Patient)?.bedId ?? 0;
+  if (bedId === 0 || target < 0 || !ctx.readers.has('14')) return PATIENT_ACTIVITY.lies;
+  const buildings = ctx.readers.of<BuildingsReader>('14');
+  if (buildings.get(bedId)?.origin !== target) return PATIENT_ACTIVITY.lies;
+  const hospitals = buildings.zonesOfType('hospital');
+  const hospital = buildings.zonesAt(target).some((zone) => hospitals.includes(zone));
+  const there = ctx.world.services.movement?.tileOf(id) === target;
+  return hospital ? (there ? PATIENT_ACTIVITY.hospital : PATIENT_ACTIVITY.toHospital) : (there ? PATIENT_ACTIVITY.bed : PATIENT_ACTIVITY.toBed);
+}
+
+/**
+ * Step 3: a conscious patient whose hunger or thirst is critical eats or drinks for itself, as step 4
+ * does, and rests again when it has (care jobs feed it from 60, so this is the patient nobody feeds).
+ * Not while 17 holds it where it lies for a bandage. Returns whether it set off.
+ */
+function patientServesNeed(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): boolean {
+  if (!patientNeedsServing(ctx, id)) return false;
+  const n = ctx.world.entities.get(id, C.Needs) as Needs;
+  for (const need of ranked(n, true)) {
+    if (need !== 'hunger' && need !== 'thirst') continue;
+    if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds())) {
+      host.setCombatTarget(id, 0);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a patient's hunger or thirst is critical and 17 does not hold it where it lies for a bandage. */
+function patientNeedsServing(ctx: TickContext, id: EntityId): boolean {
+  const n = ctx.world.entities.get(id, C.Needs);
+  if (n === undefined) return false;
+  const critical = n.hunger >= (CRITICAL.hunger as number) || n.thirst >= (CRITICAL.thirst as number);
+  return critical && !awaitsBandage(ctx.readers, id, ctx.tick);
 }
 
 /**
@@ -486,9 +536,10 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // A soldier on duty fights on while a hostile is in sight, and goes to its bed when the fight is over.
     patientFighting = conscious && !civ && hasHostileInSight(ctx, id);
     if (conscious && !patientFighting) {
+      if (patientServesNeed(host, ctx, id, b)) return;
       b.behavior = 'patient';
       b.targetTile = patientBedTile(ctx, id);
-      b.activity = 'Resting in hospital';
+      b.activity = patientActivity(ctx, id, b.targetTile);
       return;
     }
   }
@@ -778,8 +829,10 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     const critical = needs === undefined ? undefined : ranked(needs, true)[0];
     const keepCritical = currentNeed !== undefined && needs !== undefined &&
       CRITICAL[currentNeed] !== undefined && needs[currentNeed] >= (CRITICAL[currentNeed] as number);
-    // Rest resumes after the fight; during it only a critical need may keep its activity.
-    if (shouldRestPatient(ctx, id) || (walksToHospital(ctx, id) && !keepCritical)) {
+    // Rest resumes after the fight; during it only a critical need may keep its activity. A resting
+    // patient keeps an errand for a critical hunger or thirst (step 3), and rests when it is served.
+    const patientMeal = keepCritical && (currentNeed === 'hunger' || currentNeed === 'thirst') && patientNeedsServing(ctx, id);
+    if ((shouldRestPatient(ctx, id) && !patientMeal) || (walksToHospital(ctx, id) && !keepCritical)) {
       host.activities.cancel(ctx, id);
       movement?.stopWalking(id);
       reselect = true;
@@ -806,10 +859,12 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
     }
   } else if (b.behavior === 'patient') {
     const isPatient = ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id);
-    if (!isPatient) {
+    if (!isPatient || (interrupted && patientNeedsServing(ctx, id))) {
+      // A critical hunger or thirst is served on its interrupt, whatever job the patient holds (step 3).
       reselect = true;
     } else if (movement !== null) {
       b.targetTile = patientBedTile(ctx, id);
+      b.activity = patientActivity(ctx, id, b.targetTile);
       const myTile = movement.tileOf(id);
       if (b.targetTile >= 0 && myTile !== b.targetTile) {
         movement.walkTo(id, b.targetTile, 'job', ctx);

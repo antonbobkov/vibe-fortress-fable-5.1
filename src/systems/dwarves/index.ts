@@ -25,7 +25,7 @@ import { TileFlag } from '@core/map3d';
 import type { WeatherReader } from '@systems/weather';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
-import { SLEEP_NEED_MIN, advanceNeeds, crossed, firstCritical, type NeedName } from './needs';
+import { CRITICAL, SLEEP_NEED_MIN, advanceNeeds, crossed, firstCritical, type NeedName } from './needs';
 import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, STARVE_DAYS, HEAVY_ITEM_DENSITY, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
 import { Activities, hallStand } from './activities';
 import { wagonOutOfCold } from './shelter';
@@ -300,6 +300,11 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
         if (first === 'hunger' || first === 'thirst') this.interruptFlags.add(id);
       }
       if (schedule?.sleepStartHour === hour && after.rest > SLEEP_NEED_MIN) this.interruptFlags.add(id);
+      // 10 § Behavior selection, step 3: a resting patient at a critical hunger or thirst looks for food
+      // or drink again each hour, so food that comes within reach after the need crossed its mark is found.
+      if (brain?.behavior === 'patient' && (after.hunger >= (CRITICAL.hunger as number) || after.thirst >= (CRITICAL.thirst as number))) {
+        this.interruptFlags.add(id);
+      }
       this.updateMaxSince(id, after, ctx.tick);
       this.announceStarving(id, after, day, (e) => ctx.emit(e));
     }

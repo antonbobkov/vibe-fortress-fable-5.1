@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-879 | [A Gloam siege loiters over ten days with its goal unreachable on three-years-p4-5 (master)](work/T-879-gloam-siege-loiters-p4-5.md) | [T-875](archive/tasks/T-875-cave-strip-zone-rejected.md) | — | open |
-| T-881 | [A conscious patient rests where it stands through critical hunger and thirst, under "Resting in hospital" with no hospital](work/T-881-patient-rests-through-hunger.md) | email screenshots 2026-12-03 | — | open |
 | T-883 | [Dwarves stranded outside the gate under a warning](work/T-883-stranded-outside-warning.md) | [T-873](archive/tasks/T-873-breakers-p4-six-year-cost.md) | — | open |
 | T-884 | [Sappers come in at the gate's foot, in front of the second line](work/T-884-sapper-gate-foot.md) | [T-873](archive/tasks/T-873-breakers-p4-six-year-cost.md) | — | open |
 | T-885 | [A stair shaft blown open cannot be put back](work/T-885-blasted-stair.md) | [T-873](archive/tasks/T-873-breakers-p4-six-year-cost.md) | — | open |

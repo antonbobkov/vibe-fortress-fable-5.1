@@ -86,16 +86,19 @@ describe('T-211 an admitted soldier leaves duty for its hospital bed', () => {
       expect(a.w.readers.of<import('@systems/items').ItemsReader>('13').available('easy_meal')).toBe(5);
     });
 
-  it('a critical need still wins during the fight, then patient priority wins when the enemy dies', () => {
+  it('a critical need still wins during the fight, and the patient finishes its meal before its bed when the enemy dies', () => {
     const a = woundedSoldier('active', 'calm', false, 90);
     expect(a.world.entities.has(a.id, C.Patient)).toBe(true);
     expect(a.world.entities.get(a.id, C.Brain)?.behavior).toBe('need');
     expect(a.w.readers.of<import('@systems/items').ItemsReader>('13').available('easy_meal')).toBeLessThan(5);
     a.kill(); a.w.step(3);
-    expect(a.world.entities.get(a.id, C.Brain)?.behavior).toBe('patient');
+    // T-881: a patient serves a critical hunger before its rest (10 § Behavior selection, step 3).
+    expect(a.world.entities.get(a.id, C.Brain)?.behavior).toBe('need');
+    a.w.until(() => a.w.events('MealEaten').some((e) => e['id'] === a.id), 300);
+    a.w.until(() => a.world.entities.get(a.id, C.Brain)?.behavior === 'patient', 50);
     expect(a.world.entities.get(a.id, C.Brain)?.targetTile).toBe(a.bedTile);
-    expect(a.w.events('ItemReleased')).toContainEqual(expect.objectContaining({ jobId: a.id }));
-    expect(a.w.readers.of<import('@systems/items').ItemsReader>('13').available('easy_meal')).toBe(5);
+    expect(a.w.events('ItemReleased').filter((e) => e['jobId'] === a.id)).toHaveLength(0);
+    expect(a.w.readers.of<import('@systems/items').ItemsReader>('13').available('easy_meal')).toBe(4);
   });
 
   it('takes patient behavior when a living enemy leaves sight, despite its squad kill order', () => {

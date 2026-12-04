@@ -197,7 +197,7 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(patientName).toMatch(/^\S+ \S+$/);
     // The identity line: the profession of the best skill, the age and the squad.
     expect(rows[0]).toBe('Miner · adult · The Hearthguard');
-    expect(rows[1]).toBe('Activity: Resting in hospital');
+    expect(rows[1]).toBe('Activity: Resting where it lies');
     // Where it is now, read each frame, then the sections under a rule.
     expect(rows[2]).toMatch(/^At \(\d+, \d+, z32\)$/);
     expect(rows[3]).toMatch(/^─+$/);
