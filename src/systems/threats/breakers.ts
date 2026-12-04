@@ -142,6 +142,7 @@ export function holdLoiter(P: Party): void {
   if (P.loiterHold?.since !== P.stateSince) P.loiterHold = { since: P.stateSince, ticks: 0 };
   P.loiterHold.ticks = Math.min(BREAKER_HOLD_DAYS * TICKS_PER_DAY, P.loiterHold.ticks + 1);
   if (P.firstLoiter?.since === P.stateSince) P.firstLoiter.hold = P.loiterHold.ticks;
+  if (P.lineLoiter?.since === P.stateSince) P.lineLoiter.hold = P.loiterHold.ticks;
 }
 
 /**
@@ -162,11 +163,12 @@ export function resumeLoiter(P: Party): void {
  * 18 § Party AI, Loiter (T-861): a party has one stay at its goal. Its first loiter's clock and hold
  * are kept (`Party.firstLoiter`); a later loiter at a goal the party can reach (it came to the hearth,
  * through a broken line or after a fight, and finds no one to strike) goes on with them. Only a
- * loiter at a goal it cannot reach, a line still to break, has a clock of its own (T-822). Called at
- * each loiter think, after the goal is checked.
+ * loiter at a goal it cannot reach, a line still to break, has a clock of its own (T-822), and only
+ * at a new line (T-879, `loiterAtLine`). Called at each loiter think, after the goal is checked.
  */
 export function loiterAtGoal(P: Party): void {
   if (P.state !== 'loiter') return;
+  if (P.goalUnreachable === true) loiterAtLine(P);
   const first = P.firstLoiter;
   if (first === undefined) {
     P.firstLoiter = { since: P.stateSince, hold: loiterHeld(P) };
@@ -176,6 +178,28 @@ export function loiterAtGoal(P: Party): void {
   P.stateSince = first.since;
   P.loiterHold = { since: first.since, ticks: first.hold };
   delete P.loiterResume;
+}
+
+/**
+ * 18 § Party AI, Loiter (T-879): a fight buys no new stay at a line. A loiter at a goal the party
+ * cannot reach, on the loiter tile its last such loiter waited at (`Party.lineLoiter`), goes on with
+ * that loiter's clock and hold: the party came back to the same line from a fight, with no line
+ * broken. A loiter on another tile (a line broken, the goal moved on) starts a clock of its own. The
+ * loiter's tile follows the goal while that loiter lasts.
+ */
+function loiterAtLine(P: Party): void {
+  const line = P.lineLoiter;
+  if (line !== undefined && line.since === P.stateSince) {
+    line.goal = P.goalTile;
+    return;
+  }
+  if (line !== undefined && line.since < P.stateSince && line.goal === P.goalTile) {
+    P.stateSince = line.since;
+    P.loiterHold = { since: line.since, ticks: line.hold };
+    delete P.loiterResume;
+    return;
+  }
+  P.lineLoiter = { since: P.stateSince, hold: loiterHeld(P), goal: P.goalTile };
 }
 
 /** The ticks breaker work has added to the current loiter's time. */

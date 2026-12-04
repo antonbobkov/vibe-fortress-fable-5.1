@@ -80,13 +80,14 @@ describe('T-861 a party has one stay at its goal', () => {
   });
 
   it('a loiter at a second locked line, a goal still out of reach, has a clock of its own (T-822)', () => {
-    const P = { state: 'loiter', stateSince: 1000, goalUnreachable: true } as Party;
+    const P = { state: 'loiter', stateSince: 1000, goalUnreachable: true, goalTile: 500 } as Party;
     loiterAtGoal(P);
     expect(P.firstLoiter).toEqual({ since: 1000, hold: 0 });
     P.loiterHold = { since: 1000, ticks: 400 };
     holdLoiter(P);
     expect(P.firstLoiter).toEqual({ since: 1000, hold: 401 });
-    // A later loiter at a line still to break keeps its own clock.
+    // A later loiter at a line still to break, the next one (another loiter tile), keeps its own clock.
+    P.goalTile = 600;
     P.stateSince = 5000;
     loiterAtGoal(P);
     expect(P.stateSince).toBe(5000);
