@@ -18,6 +18,8 @@
  * line's doors, the dwarves outdoors and what they do, and each hostile party's state.
  * T-884: each tunnel heard, heard close or broken through (`T884Tunnel`) logs its whole route
  * relative to the gate's stair, the squads' members' places and the second line's doors.
+ * `T890_ECHO=1` prints each line to the log as it is noted, counts each year's deaths by cause, and
+ * adds to a dwarf's death its place, needs, squad, activity, the alert and the parties on the map.
  *
  *   T827_PROBE=1 T827_CASES="three-years-p4-1:4:1;three-years-p4-1:4:0" npx vitest run -c vitest.perf.config.ts test/perf/t827_six_year_probe.test.ts
  */
@@ -60,10 +62,27 @@ const STOP = Number(process.env['T873_STOP'] ?? 0);
 const EVERY = Number(process.env['T873_EVERY'] ?? 60);
 /** T-883: `T883_DEEP=1` adds to each dwarf outdoors in a snapshot why it is there (`deep`). */
 const DEEP = process.env['T883_DEEP'] === '1';
+/**
+ * `T890_ECHO=1`: each line is also printed as it is noted (`L <day> <type> <fields>`), so a run's log
+ * holds the trace without its artifact. Each year's row then counts the dwarves' deaths by cause,
+ * and a dwarf's death line says where it lay relative to the gate's stair, whether outdoors, the
+ * alert, and the hostile parties on the map (the dead dwarf's own components are gone by then).
+ * `T890_BREAKDUMP=1` dumps the tiles round the gate's stair (`T873_DUMP`'s grid) as each tunnel
+ * breaks through; `T890_HOSTILES=1` adds to a snapshot each hostile's role and place.
+ * `T890_FOOD=<from>-<to>` adds a daily line of the food, drink and seed in stock.
+ * `T890_DUMPTICKS=<tick>,…` adds a dump at the first snapshot at or after each tick; a dump lists the gatehouse's buildings.
+ */
+const ECHO = process.env['T890_ECHO'] === '1';
+const BREAKDUMP = process.env['T890_BREAKDUMP'] === '1';
+const HOSTILES = process.env['T890_HOSTILES'] === '1';
+/** `T890_FOOD=<from>-<to>` (days): a daily line of the food, drink and seed in stock (`foodLine`). */
+const FOOD = (process.env['T890_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
+/** `T890_DUMPTICKS=<tick>[,<tick>…]`: a tile dump at the first snapshot at or after each tick (a window must cover it). */
+const DUMPTICKS = (process.env['T890_DUMPTICKS'] ?? '').split(',').filter((x) => x !== '').map(Number);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
-  renownMax: number; breakers: Record<string, number>; preview: string | null;
+  renownMax: number; breakers: Record<string, number>; preview: string | null; causes: Record<string, number>;
 }
 
 /** Each row's own floor, kept from the first case: the rows are the content module's objects, shared by every world of the process. */
@@ -83,7 +102,14 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   const state = setupThreeYearsFortress(w);
   const rows: YearRow[] = [];
   const lines: { day: number; type: string; fields: Record<string, unknown> }[] = [];
-  const blank = (): Omit<YearRow, 'year' | 'living' | 'renownEnd' | 'preview'> => ({ raids: 0, sieges: 0, siegeSizes: [], dwarfDeaths: 0, renownMax: 0, breakers: {} });
+  if (ECHO) {
+    const push = lines.push.bind(lines);
+    lines.push = (...ls) => {
+      for (const l of ls) console.log(`L ${l.day} ${l.type} ${JSON.stringify(l.fields)}`);
+      return push(...ls);
+    };
+  }
+  const blank = (): Omit<YearRow, 'year' | 'living' | 'renownEnd' | 'preview'> => ({ raids: 0, sieges: 0, siegeSizes: [], dwarfDeaths: 0, renownMax: 0, breakers: {}, causes: {} });
   let acc = blank();
   const ent = w.game.world.entities;
   const dwarfSpecies = w.game.registry.table('creatures').index('dwarf');
@@ -95,7 +121,10 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     for (const e of events) {
       const r = e as unknown as Record<string, unknown>;
       const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
-      if (e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) acc.dwarfDeaths += 1;
+      if (e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) {
+        acc.dwarfDeaths += 1;
+        acc.causes[String(r['cause'])] = (acc.causes[String(r['cause'])] ?? 0) + 1;
+      }
       if (e.type === 'RaidArrived') {
         if (r['kind'] === 'raid') acc.raids += 1;
         if (r['kind'] === 'siege') { acc.sieges += 1; acc.siegeSizes.push(Number(r['size'])); }
@@ -114,13 +143,15 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         const squads = combat().squads().map((sq) => sq.members.map((id) => { const q = ent.get(id, C.Position); return q === undefined ? '-' : rel(w.index(q.x, q.y, q.z)); }));
         lines.push({ day, type: 'T884Tunnel', fields: { event: e.type, tick: w.tick, route: tiles, into: rel(Number(r['into'])), answered: state.answered, squads,
           doors: (state.innerDoorIds ?? []).map((id) => w.readers.of<BuildingsReader>('14').mechanismState(id)) } });
+        if (BREAKDUMP && e.type === 'TunnelBroke') dump(day);
       }
       // `T827_TRACE=1`: each dwarf's death (where, by what, and the squad's answer then).
       if (process.env['T827_TRACE'] === '1' && e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) {
         const xyz = (t: unknown): string => (typeof t === 'number' && t >= 0 ? `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}` : '?');
         const killer = Number(r['killerId']);
         lines.push({ day, type: 'DwarfDied', fields: { at: xyz(r['tile']), cause: r['cause'], killerRole: ent.get(killer, C.Hostile)?.role ?? null,
-          killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered } });
+          killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered,
+          ...(ECHO ? died(Number(r['tile'])) : {}) } });
       }
       if (T873) trace873(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
@@ -195,7 +226,14 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       }
       levels[String(z - state.z)] = rows;
     }
-    lines.push({ day, type: 'T873Dump', fields: { tick: w.tick, hallIsGate: hall === gate, levels } });
+    // The gatehouse's buildings, by kind and state (T-NEW p4 death trace: raiders stood on its wall tiles).
+    const house: string[] = [];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const t = w.index(gx() + dx, gy() + dy, state.z);
+      const g = b.get(b.at(t));
+      if (g !== undefined) house.push(`${dx},${dy}:${g.typeId}:${g.state}`);
+    }
+    lines.push({ day, type: 'T873Dump', fields: { tick: w.tick, hallIsGate: hall === gate, house, levels } });
   }
   /**
    * `T883_DEEP=1`: why a dwarf outdoors does not come in. Its id, rest, thirst and hunger, the brain's
@@ -214,8 +252,31 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     return `#${id} r${Math.round(n?.rest ?? -1)} t${Math.round(n?.thirst ?? -1)} h${Math.round(n?.hunger ?? -1)} ->${rel(target)}${reach} walk${rel(walk)} path${m?.pathId ?? 0}${pat}` +
       ` until${(br?.behaviorUntil ?? 0) - w.tick}`;
   }
+  /** `T890_FOOD=<from>-<to>`: at each such day's end, the food, drink, seed, medical goods and cloth in stock (total/available) and the dwarves past their hunger and thirst marks. */
+  function foodLine(day: number): void {
+    const items = w.readers.of<ItemsReader>('13');
+    const types = w.game.registry.table<{ id: string; category: string }>('items');
+    const stock = items.stockedTypes().map((t) => types.byIndex(t)).filter((r) => r !== undefined && /^(food|drink|seed|medical|textile.cloth)/.test(r.category))
+      .map((r) => `${r!.id}:${items.stock(r!.id).total}/${items.stock(r!.id).available}`);
+    const dw = w.readers.of<DwarvesReader>('10');
+    const ids = fortressDwarves();
+    lines.push({ day, type: 'T890Food', fields: { pop: ids.length, hungry: ids.filter((id) => dw.need(id, 'hunger') >= 80).length,
+      thirsty: ids.filter((id) => dw.need(id, 'thirst') >= 80).length, stock } });
+  }
+  /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
+  function died(tile: number): Record<string, unknown> {
+    const parties: string[] = [];
+    for (const pId of ent.with(C.Party)) {
+      const p = ent.get(pId, C.Party);
+      if (!p || p.purpose === 'caravan' || p.state === 'gone') continue;
+      parties.push(`${p.purpose}:${p.state}:${p.members.filter((m) => ent.alive(m)).length}/${p.size}`);
+    }
+    return { rel: rel(tile), outdoor: tile >= 0 && w.map.validIndex(tile) ? w.map.hasFlag(tile, TileFlag.Outdoor) : null,
+      alert: w.game.world.fortress.alert, parties };
+  }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
+    while (DUMPTICKS.length > 0 && w.tick >= DUMPTICKS[0]!) { DUMPTICKS.shift(); dump(day); }
     const b = w.readers.of<BuildingsReader>('14');
     const jobs = w.readers.of<JobsReader>('11');
     const doors = [state.gateDoorId, state.gateDoorId2, ...(state.innerDoorIds ?? [])].filter((id) => id !== 0 && b.get(id) !== undefined)
@@ -248,6 +309,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       const routes = Object.entries(p.breach ?? {}).filter(([, b]) => (b as { route?: number[] }).route !== undefined)
         .map(([role, b]) => { const r = (b as { route: number[] }).route; return `${role}:${rel(r[0] ?? -1)}>${rel(r[r.length - 1] ?? -1)}`; });
       parties.push(`${p.purpose}:${p.state}:${alive.length}/${p.size}@${lq ? rel(w.index(lq.x, lq.y, lq.z)) : '-'}${routes.length > 0 ? ` ${routes.join(' ')}` : ''}`);
+      if (HOSTILES) parties.push(`  ${alive.map((m) => { const mq = ent.get(m, C.Position); return `${(ent.get(m, C.Hostile)?.role ?? '?').slice(0, 3)}@${mq ? rel(w.index(mq.x, mq.y, mq.z)) : '-'}`; }).join(' ')}`);
     }
     lines.push({ day, type: 'T873Snap', fields: { tick: w.tick, alert: w.game.world.fortress.alert, doors, below, out, parties,
       answered: state.answered, shutOut: state.shutOut } });
@@ -281,6 +343,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       return;
     }
     acc.renownMax = Math.max(acc.renownMax, threats().renown());
+    if (FOOD.length === 2 && day >= FOOD[0]! && day <= FOOD[1]!) foodLine(day);
     if (day % DAYS_PER_YEAR === 0 || day === days) {
       rows.push({
         year: Math.ceil(day / DAYS_PER_YEAR), ...acc,
