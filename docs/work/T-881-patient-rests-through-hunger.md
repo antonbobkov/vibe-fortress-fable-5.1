@@ -27,3 +27,13 @@ The scene's activity line was untrue too: the brain wrote "Resting in hospital" 
 - **A critical errand under way is kept when the patient's fight ends** (step 3's soldier rule): patient rest no longer cancels an errand for a critical hunger or thirst; the soldier eats and then goes to bed. Cancelling it would have sent the patient to bed to get up again at the next hour.
 - **Activity words say where it rests**: "Resting in hospital" on its bed in a hospital zone, "Resting in bed" on another bed, "Going to the hospital" / "Going to a bed" on the walk, "Resting where it lies" with no bed or while held for a bandage (10 § Player-facing behavior, `PATIENT_ACTIVITY` in the brain). They are brain activity texts, as "Fleeing" and "Retreating" are; the panels show them as given.
 - The scenario invariant `dwarf.frozen-2d` exempted the activity "Resting in hospital"; it now exempts the `patient` behavior, the same set of dwarves.
+
+## Measurements
+
+Change `227c3560` against base `2fa9396b` (branch `t881-base`).
+
+- **Paired sweep:** base run 47204954544, change run 47205230202. **Pass**: 19 of 80 timelines moved; deaths 170.5 → 175.5 (+5, 0.6 noises), living 1052.75 → 1051.5 (−1.25, 0.15 noises), deaths rose in 9 seed-shifts and fell in 7 (0.5 noises); nothing at 1.5 noises. Largest movers p4-1 shift 100 (+24 deaths) and p4-3 shift 100 (−16). `sweep (p4-5, 50)` failed master's own invariants on both sides (T-879); `sweep (p4-4, 100)` failed on the base (T-880) and passed on the change, whose timeline moved (28 → 22 deaths), so T-880 is not fixed by this.
+- **Defence seeds:** run 47205236500, `defence-verdict` pass: raids turned back 6.50 of 8 (rule ≥ 5), a soldier killed 6.63 of 8 (rule ≥ 4).
+- **Instrument:** run 47205242618, `instrument-verdict` pass: pooled median 13, worst 8.5, second-worst 9.63, sum 151.25, wildlife-free 9.13, extinct 0, need deaths 0 (reference 12.94 / 9.63 / 10.5 / 151.88 / 9.38 / 0 / 0).
+- **CI:** run 47205249528 green; e2e 47 passed.
+- Locally: typecheck, lint, strings:check, content:check, interface:check, docs:check; test/unit/dwarves, test/unit/health, test/unit/ui, t664-food-first, t763-lonely-once, world-hash-script, t176-seed-hashes and the world-hash golden pass.
