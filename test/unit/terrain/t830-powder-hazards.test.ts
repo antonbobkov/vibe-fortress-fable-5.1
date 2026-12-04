@@ -11,7 +11,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { contentRegistry } from '@content/loader';
 import { C, type Crop } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
-import { TileFlag } from '@core/map3d';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
@@ -159,6 +159,9 @@ describe('T-830 fire and heat', () => {
     expect(fires.length).toBe(9);
     expect(nearFire(w.map, w.index(35, 31, Z), fires)).toBe(true);
     expect(nearFire(w.map, w.index(36, 31, Z), fires)).toBe(false);
+    // T-885: the level above through an opening only; rock over the room shields it.
+    expect(nearFire(w.map, w.index(35, 31, Z + 1), fires)).toBe(false);
+    w.carve(w.index(35, 31, Z + 1), TileKind.Open, 1);
     expect(nearFire(w.map, w.index(35, 31, Z + 1), fires)).toBe(true);
     expect(nearFire(w.map, w.index(35, 31, Z + 2), fires)).toBe(false);
   });

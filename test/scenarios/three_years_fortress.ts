@@ -288,6 +288,8 @@ export interface FortressState {
   soilLining?: boolean;
   soilDug?: number[];
   soilLinedDay?: number;
+  /** T-885: the tick the halls were first seen cut off from the gate under a calm alert; 0 (or absent) while they are joined. */
+  wayCutTick?: number;
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
   siegeWarned?: boolean;
   squadId: number;
@@ -1664,6 +1666,49 @@ function keepGateGround(w: TestWorld, state: FortressState): void {
 }
 
 /**
+ * T-885: a player who finds the halls cut off from the gate, with the alert calm, builds a way back
+ * up and says so. On `three-years-p4-4` (the six-year probe, day 621) a great charge a level over
+ * the hall opened the gate's stair across two levels, and every tile beside them, and the fortress
+ * starved below its drink. The way back is the shaft itself: `keepGateGround` puts a stair on each
+ * open level over a stair, built from the stair under it (14 § Constructions), and re-carves the
+ * stair below to lead both ways. This looks at the walker regions of the stair's foot and its top:
+ * when they part under a calm alert it notes the cut and what the shaft holds (`three_years_way_cut`),
+ * and when they join again how long it took (`three_years_way_restored`). A cut that the shaft's
+ * upkeep has nothing to put back for (its every level a stair that leads on) is noted once
+ * (`three_years_way_cut_unanswered`), for a trace to find.
+ */
+function answerCutWay(w: TestWorld, state: FortressState): void {
+  if (!state.economy.phases.has('gate stood')) return;
+  const map = w.map;
+  const column = (z: number): number => w.index(state.cx + 6, state.cy + 6, z);
+  const hall = w.readers.pathing.labelOf(column(state.hallZ), 'walker');
+  const gate = w.readers.pathing.labelOf(column(state.z), 'walker');
+  const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+  const shaft = (): string => {
+    let out = '';
+    for (let z = state.z; z >= state.hallZ; z -= 1) out += ' #.^<>XFtsrb'[map.kindAt(column(z))] ?? '?';
+    return out;
+  };
+  if (hall !== 0 && hall === gate) {
+    if ((state.wayCutTick ?? 0) !== 0) {
+      note('three_years_way_restored', { day, days: Math.floor((w.tick - (state.wayCutTick ?? 0)) / TICKS_PER_DAY), shaft: shaft() });
+      state.wayCutTick = 0;
+    }
+    return;
+  }
+  if (w.game.world.fortress.alert !== 'calm' || (state.wayCutTick ?? 0) !== 0) return;
+  state.wayCutTick = w.tick;
+  note('three_years_way_cut', { day, shaft: shaft() });
+  // What the shaft's upkeep answers: a level open, a floor, or a stair down below the top.
+  let answered = false;
+  for (let z = state.z; z >= state.hallZ; z -= 1) {
+    const k = map.kindAt(column(z));
+    if (k === TileKind.Open || k === TileKind.Floor || (k === TileKind.StairsDown && z < state.z)) answered = true;
+  }
+  if (!answered) note('three_years_way_cut_unanswered', { day, shaft: shaft() });
+}
+
+/**
  * T-451, T-458: a tree grown on a gate door's tile since the site was cleared is felled first (a
  * sapling or shrub the door's builder clears itself); whether the door can go on row `y` now.
  */
@@ -2284,6 +2329,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       w.map.kindAt(w.index(cx + 6, cy + 6, state.hallZ)) === TileKind.StairsUp)) keepGateWalls(w, state);
 
   keepGateGround(w, state);
+  answerCutWay(w, state);
 
   // 1. Place South door once supporting walls are built
   if (!state.gateDoorPlaced) {

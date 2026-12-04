@@ -9,7 +9,7 @@
  * furnace, a kitchen's hearth: `workshops-and-recipes.md` § Workshops). Heat is 05's temperature.
  */
 
-import { TileFlag, type Map3D } from '@core/map3d';
+import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { ReaderSetLike as ReaderSet } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import { POWDER_FIRE_RADIUS, POWDER_IGNITE_C, POWDER_WET_CARRY_LEVEL } from './constants';
@@ -50,17 +50,80 @@ export interface FireMap {
   unpack(i: TileIndex): { x: number; y: number; z: number };
   inBounds(x: number, y: number, z: number): boolean;
   flagsAt(i: TileIndex): number;
+  kindAt(i: TileIndex): TileKind;
+  index(x: number, y: number, z: number): TileIndex;
 }
 
-/** Whether a fire lies within `POWDER_FIRE_RADIUS` of the tile (Chebyshev on its level, and the levels above and below). */
+/** Solid rock to a fire: a wall (natural or built) or a boulder stops it; every other tile holds air. */
+function solid(kind: TileKind): boolean {
+  return kind === TileKind.Wall || kind === TileKind.Boulder;
+}
+
+/**
+ * Whether the tile at (x, y, z) is an opening to the level below: open air or a stair leading down,
+ * over a tile that is not solid (a channel, a stairwell, a ramp's top).
+ */
+function opening(map: FireMap, x: number, y: number, z: number): boolean {
+  if (!map.inBounds(x, y, z) || !map.inBounds(x, y, z - 1)) return false;
+  const k = map.kindAt(map.index(x, y, z));
+  if (k !== TileKind.Open && k !== TileKind.StairsDown && k !== TileKind.StairsUpDown) return false;
+  return !solid(map.kindAt(map.index(x, y, z - 1)));
+}
+
+/**
+ * On one level: whether a fire at (fx, fy) reaches the powder at (x, y) through air, a walk of at
+ * most `POWDER_FIRE_RADIUS` steps between 8-neighbours whose every tile between the two is not solid.
+ */
+function joinedOnLevel(map: FireMap, x: number, y: number, z: number, fx: number, fy: number): boolean {
+  const R = POWDER_FIRE_RADIUS;
+  if (x === fx && y === fy) return true;
+  let frontier: { x: number; y: number }[] = [{ x, y }];
+  const seen = new Set<number>([map.index(x, y, z)]);
+  for (let step = 1; step <= R; step += 1) {
+    const next: { x: number; y: number }[] = [];
+    for (const p of frontier) {
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+        const nx = p.x + dx, ny = p.y + dy;
+        if ((dx === 0 && dy === 0) || !map.inBounds(nx, ny, z)) continue;
+        if (nx === fx && ny === fy) return true;
+        // A tile walked through must lie within reach of the fire for the rest of the walk.
+        if (Math.max(Math.abs(nx - fx), Math.abs(ny - fy)) > R - step) continue;
+        const t = map.index(nx, ny, z);
+        if (seen.has(t)) continue;
+        seen.add(t);
+        if (!solid(map.kindAt(t))) next.push({ x: nx, y: ny });
+      }
+    }
+    frontier = next;
+  }
+  return false;
+}
+
+/**
+ * Whether a fire reaches powder on the tile: within `POWDER_FIRE_RADIUS` (Chebyshev) on its level and
+ * the levels above and below, through air (03 § Blasting, the hazards). On its level the two are
+ * joined by a walk of at most that many steps over tiles that are not solid; a level apart, an
+ * opening on the upper level lies within that reach of both. Solid rock between them shields it.
+ */
 export function nearFire(map: FireMap, tile: TileIndex, fires: readonly TileIndex[]): boolean {
   if (tile < 0) return false;
   const { x, y, z } = map.unpack(tile);
   if (!map.inBounds(x, y, z)) return false;
   if ((map.flagsAt(tile) & TileFlag.Burning) !== 0) return true;
+  const R = POWDER_FIRE_RADIUS;
   for (const f of fires) {
     const p = map.unpack(f);
-    if (Math.abs(p.z - z) <= 1 && Math.abs(p.x - x) <= POWDER_FIRE_RADIUS && Math.abs(p.y - y) <= POWDER_FIRE_RADIUS) return true;
+    if (Math.abs(p.z - z) > 1 || Math.abs(p.x - x) > R || Math.abs(p.y - y) > R) continue;
+    if (p.z === z) {
+      if (joinedOnLevel(map, x, y, z, p.x, p.y)) return true;
+      continue;
+    }
+    const upper = Math.max(p.z, z);
+    for (let oy = Math.max(y, p.y) - R; oy <= Math.min(y, p.y) + R; oy += 1) {
+      for (let ox = Math.max(x, p.x) - R; ox <= Math.min(x, p.x) + R; ox += 1) {
+        if (opening(map, ox, oy, upper)) return true;
+      }
+    }
   }
   return false;
 }
