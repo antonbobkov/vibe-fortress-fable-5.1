@@ -19,3 +19,10 @@ Since T-871 a civilian that does no harm in 600 ticks of fighting ends the fight
 - Its focus and subject are the dwarf (`id`), as for any line with an `id`.
 - Spec: 16 § Combat log and § Player-facing behavior, 10 § Registrations, 24 § Announcements and the log (the Combat tab's notes), the event catalog's `FightGivenUp` row.
 - Saved state does not change: the line is presentation, and a log line was already saved with its category. No timeline moves.
+
+## Measurements
+
+- `test/unit/ui/t882-fight-given-up-line.test.ts` fails before the change (no line is made for `FightGivenUp`) and passes after.
+- **Paired sweep** (`npm run sweep:compare -- 47202521929 47203485956`; base `t882-base` at `2fa9396b`, change `9fceafa2`): 0 of 80 timelines moved. Deaths 170.5 → 170.5, living 1052.75 → 1052.75. **Paired verdict: pass.** Jobs `sweep (p4-5, 50)` and `sweep (p4-4, 100)` failed master's own invariants on both sides (T-879, T-880).
+- **CI** (`ci.yml` 47203491976): green, e2e 47 passed.
+- Locally: lint, typecheck, content:check, strings:check, interface:check, docs:check; the t882, t871, announcements-registry, fortress, t637, t279, announcements-text, t242 and events-commands tests. Saved state does not change, so the world hashes were not rerun.
