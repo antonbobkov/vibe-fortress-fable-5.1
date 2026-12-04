@@ -124,6 +124,20 @@ function dwarfPopulation(ctx: TickContext): number {
   return pop;
 }
 
+/**
+ * 18 § Party AI: an ended party's entity is destroyed after `PARTY_HISTORY_DAYS`. A member still
+ * naming it then is one that left it in a cage (every other member is dead or off the map): it is
+ * nobody's from then on (`partyId` 0), so no creature names a party that is gone.
+ */
+function forgetParty(partyId: EntityId, ctx: TickContext): void {
+  const entities = ctx.world.entities;
+  for (const m of entities.with(C.Hostile)) {
+    const H = entities.get(m, C.Hostile);
+    if (H?.partyId === partyId) H.partyId = 0;
+  }
+  entities.destroy(partyId);
+}
+
 export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override readonly id: SystemId = '18';
   override readonly order: number = 18;
@@ -446,6 +460,9 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
     this.pendingSpawns = remainingSpawns;
 
     for (const s of readySpawns) {
+      // 18 § Arrival and warning: a member still to come when its party has ended does not come.
+      const party = ctx.world.entities.get(s.partyId, C.Party);
+      if (party === undefined || party.state === 'gone') continue;
       spawnHostileMember(
         ctx.world,
         ctx.registry,
@@ -700,7 +717,7 @@ export class ThreatsSystem extends BaseSystem<ThreatsStateV1> {
   override tick(ctx: TickContext): void {
     for (const id of ctx.world.entities.with(C.Party)) {
       const party = ctx.world.entities.get(id, C.Party);
-      if (party?.state === 'gone' && ctx.tick - party.stateSince >= PARTY_HISTORY_DAYS * TICKS_PER_DAY) ctx.world.entities.destroy(id);
+      if (party?.state === 'gone' && ctx.tick - party.stateSince >= PARTY_HISTORY_DAYS * TICKS_PER_DAY) forgetParty(id, ctx);
     }
     this.processArrivalsAndSpawns(ctx);
     // T-826: a Gloam charge whose fuse burns is watched for water.
