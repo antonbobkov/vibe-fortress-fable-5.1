@@ -18,9 +18,14 @@ A warrior still approaching names a party entity that no longer exists. T-883 ch
 
 ## Cause
 
-Party 117441407 was an ambush of six. It came in on a day's turn (t146,400) and was sprung 20 ticks later (t146,420), while the rest of it was still trickling in: 18 spawns a party's members over `ARRIVAL_TICKS` (100), from a pending list the system keeps apart from the party. The three-year script's ambush log (run 47240830126) has it `ended` the day it sprang with one member dead, while warrior 117441416 killed a dwarf at t147,897, after the party had ended, and a dog bled out from its blow at t153,347.
+It still fails at master `3e346e0e`. A trace (run 47368032169: the probe `test/perf/t888_party_probe.test.ts` with `T888_PROBE=1`, master plus the probe, no other code) has the same party, warrior and ticks:
 
-18 ends a party when no member *on the map* is in it (every listed member dead, caged or gone), and its member list holds only those already spawned. The members already there stood at the edge they had come in by, so a retreat took them off the map at once (or they fell), and the party was `gone` before the rest had arrived. The pending spawns did not look at their party: they came into the ended party, which no think touches, and fought on. A day later (`PARTY_HISTORY_DAYS`) the Party entity was destroyed under them, and the T-176 check found a warrior naming a party that no longer exists. T-883 only moved the timeline (which dwarves were outdoors when the ambush came) into this gap.
+- Party 117441407, an ambush of six, arrives at t146,400; 18 spawns a party's members over `ARRIVAL_TICKS` (100), one every 16 or 17 ticks, from a pending list the system keeps apart from the party. Its first member, an archer, is spotted at once: the ambush springs at t146,401.
+- A dwarf kills that archer at t146,432. One of the two members on the map is lost, half the party as its member list counts it: it retreats. The other archer stands at the edge it came in by and leaves at once; the third member spawns at t146,433 into the retreat and leaves too. No member is left on the map: the party is `gone` (`RaidEnded repelled`, t146,433).
+- The last three spawn into the ended party anyway, which no think touches. Two lose their nerve on arriving (its morale is spent) and leave at once (t146,450, t146,483); the first of them ends the party a second time, with a second `RaidEnded`. Warrior 117441416 (t146,466) has a dwarf in reach and fights: it kills a dog (t146,626) and a dwarf (t147,897), and walks on alone.
+- `PARTY_HISTORY_DAYS` (a day) after the party ended, its entity is destroyed under the warrior, and the T-176 check at t148,800 finds a warrior naming a party that no longer exists.
+
+18 ends a party when no member *on the map* is in it, and its member list holds only those already spawned; the pending spawns never looked at their party. T-883 only moved the timeline (which dwarves were outdoors when the ambush came) into this gap.
 
 The same check would find a second case the three-year script never plays: a member caught in a cage stays in its cage when its party ends (18 § Party AI), still naming the party, and so names a destroyed party a day later.
 
