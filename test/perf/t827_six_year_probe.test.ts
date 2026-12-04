@@ -60,6 +60,14 @@ const STOP = Number(process.env['T873_STOP'] ?? 0);
 const EVERY = Number(process.env['T873_EVERY'] ?? 60);
 /** T-883: `T883_DEEP=1` adds to each dwarf outdoors in a snapshot why it is there (`deep`). */
 const DEEP = process.env['T883_DEEP'] === '1';
+/**
+ * T-889: `T889_FOOD=<from>-<to>` (days) prints, at the end of each day in the window, a `T889Food`
+ * line to the log: the food in stock (plants by species, seed, meals, drink), the day's crops
+ * planted, harvested and lost, the cooking and brewing, what was eaten and drunk and what rotted,
+ * the plots and their crops, the farm's jobs and hands, the kitchens' and stills' orders, and the
+ * dwarves' hunger. On the console, so the run's log carries it.
+ */
+const FOOD = (process.env['T889_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -123,6 +131,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
           killerSpecies: w.game.registry.table<{ id: string }>('creatures').byIndex(ent.get(killer, C.Creature)?.species ?? -1)?.id ?? null, answered: state.answered } });
       }
       if (T873) trace873(e.type, r, day);
+      if (FOOD.length === 2) count889(e.type, r);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
     }
   });
@@ -169,6 +178,81 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     const stock = items.stockedTypes().map((t) => [types.byIndex(t)?.id ?? String(t), items.stock(t).total, items.stock(t).available] as const)
       .sort((x, y) => y[1] - x[1]).slice(0, 25).map(([id, total, avail]) => `${id}:${total}/${avail}`);
     lines.push({ day, type: 'T873Stock', fields: { ...growth(), stock } });
+  }
+  // T-889: the day's food flows, counted from the events, and the line printed at each day's end.
+  let flow: Record<string, number> = {};
+  let alertSamples = 0, alertUp = 0;
+  const bump = (k: string, n = 1): void => { flow[k] = (flow[k] ?? 0) + n; };
+  const foodTypes = new Set(['plant_food', 'easy_meal', 'fine_meal', 'lavish_meal', 'feast', 'drink', 'seed', 'meat', 'fish', 'cheese', 'egg', 'milk', 'flour', 'rotten']);
+  function count889(type: string, r: Record<string, unknown>): void {
+    if (type === 'CropPlanted') bump(`plant:${String(r['species'])}`);
+    else if (type === 'CropHarvested') bump(`harv:${String(r['species'])}`, Number(r['count'] ?? 0));
+    else if (type === 'CropDied') bump(`died:${String(r['species'])}:${String(r['reason'])}`);
+    else if (type === 'ItemCrafted' && /^(brew|cook_)/.test(String(r['recipeId']))) bump(`made:${String(r['recipeId'])}`, ent.get(Number(r['itemId']), C.Item)?.count ?? 1);
+    else if (type === 'MealEaten') bump(`ate:${String(r['mealType'])}`);
+    else if (type === 'DrankAlcohol' || type === 'DrankWater' || type === 'DrankFromPlant') bump(type);
+    else if (type === 'ItemDestroyed' && foodTypes.has(String(r['itemType'])) && r['reason'] !== 'consumed') bump(`gone:${String(r['itemType'])}:${String(r['reason'])}`);
+    else if (type === 'ItemRotted') bump('rotted');
+    else if (type === 'ThiefEscaped' || type === 'LootEscaped') bump(`stolen:${String(r['itemType'] ?? '?')}`);
+  }
+  function food889(day: number): void {
+    const items = w.readers.of<ItemsReader>('13');
+    const types = w.game.registry.table<{ id: string }>('items');
+    const mats = w.game.registry.table<{ id: string }>('materials');
+    const plantFood = types.index('plant_food');
+    const plants: Record<string, number> = {};
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if (it.type === plantFood) { const m = mats.byIndex(it.material)?.id ?? '?'; plants[m] = (plants[m] ?? 0) + it.count; }
+    }
+    const stock = (id: string): string => { const s = items.stock(id); return `${s.total}/${s.available}`; };
+    const p = w.readers.of<{ plots(): number[]; plotKind(z: number): string; plotSettings(z: number): number[]; crops(): number[]; cropInfo(id: number): { species: string; stage: number; tile: number } | undefined; cropReady(t: number): boolean; plotAt(t: number): number; def(i: number): { id: string } | undefined }>('07');
+    const b = w.readers.of<BuildingsReader>('14');
+    const plots = { surface: [0, 0], cave: [0, 0] } as Record<string, [number, number]>;
+    const settings: string[] = [];
+    for (const z of p.plots()) {
+      const k = p.plotKind(z), n = b.zone(z)?.tiles.length ?? 0;
+      const row = (plots[k] ??= [0, 0]); row[0] += 1; row[1] += n;
+      settings.push(`${k[0]}${n}:${p.plotSettings(z).map((s) => (s === 0 ? '-' : (p.def(s)?.id ?? '?').slice(0, 3))).join('/')}`);
+    }
+    const crops = { surface: 0, cave: 0, ready: 0, stage: [0, 0, 0, 0] };
+    for (const c of p.crops()) {
+      const info = p.cropInfo(c);
+      if (info === undefined) continue;
+      const kind = p.plotKind(p.plotAt(info.tile));
+      if (kind === 'cave') crops.cave += 1; else crops.surface += 1;
+      if (p.cropReady(info.tile)) crops.ready += 1;
+      crops.stage[Math.min(3, info.stage)]! += 1;
+    }
+    const jobs = w.readers.of<JobsReader>('11');
+    const jt = w.game.registry.table<{ id: string }>('jobTypes');
+    const farmJobs: Record<string, number> = {};
+    for (const j of jobs.list()) {
+      const id = jt.byIndex(j.type)?.id ?? '?';
+      if (id !== 'harvest' && id !== 'plant') continue;
+      const key = `${id}:${j.state}${j.state === 'blocked' ? `:${j.blockedReason ?? ''}` : ''}`;
+      farmJobs[key] = (farmJobs[key] ?? 0) + 1;
+    }
+    const dwarvesNow = fortressDwarves();
+    const dw = w.readers.of<DwarvesReader>('10');
+    const labor = (l: string): number => dwarvesNow.filter((id) => jobs.laborEnabled(id, l)).length;
+    const hunger = dwarvesNow.map((id) => dw.need(id, 'hunger'));
+    const shops: string[] = [];
+    for (const key of ['kitchen', 'kitchen2', 'kitchen3', 'still', 'still2']) {
+      const id = state.placedIds[key] ?? 0;
+      const ws = ent.get(id, C.Workshop);
+      if (ws === undefined) continue;
+      const recipes = w.game.registry.table<{ id: string }>('recipes');
+      shops.push(`${key}${b.get(id)?.state === 'built' ? '' : `(${b.get(id)?.state ?? '?'})`}${ws.suspended ? '(susp)' : ''}${ws.lastBlockedReason ? `[${ws.lastBlockedReason}]` : ''}:` +
+        ws.orders.map((o) => `${recipes.byIndex(o.recipe)?.id.replace(/^(cook_|brew)/, '')}${o.mode === 'maintain' ? `>=${o.threshold}` : `x${o.remaining}`}p${o.priority}`).join(','));
+    }
+    const fam = (state.economy as { famine?: { day: number; hands: number[] } }).famine;
+    console.log(`T889Food ${JSON.stringify({ day, pop: dwarvesNow.length, alertFrac: alertSamples > 0 ? +(alertUp / alertSamples).toFixed(2) : 0,
+      plants, seed: stock('seed'), easy: stock('easy_meal'), fine: stock('fine_meal'), lavish: stock('lavish_meal'), drink: stock('drink'), rotten: stock('rotten'),
+      flow, plots, crops, farmJobs, farmers: labor('farming'), cooks: labor('cooking'), brewers: labor('brewing'), famine: fam === undefined ? null : `${fam.day}:${fam.hands.length}`,
+      hunger: { mean: Math.round(hunger.reduce((a, x) => a + x, 0) / Math.max(1, hunger.length)), under25: hunger.filter((x) => x < 25).length, under5: hunger.filter((x) => x < 5).length },
+      shops, settings })}`);
+    flow = {}; alertSamples = 0; alertUp = 0;
   }
   /** The tiles round the gate's stair, a grid a level: kind (` ` open, `#` wall, `.` floor, `^` ramp, `<` `>` `X` stairs), a building over it (`D` door, `W` wall, `B` other), and the walker region: `h` the hall's, `g` the gatehouse's, `o` another, `-` none. */
   function dump(day: number): void {
@@ -271,7 +355,9 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         checkFortressRooms(w, state);
         checkFortressCaveFarm(w, state);
         checkFortressDefense(w, state);
+        if (FOOD.length === 2 && day >= FOOD[0]! && day <= FOOD[1]!) { alertSamples += 1; if (w.game.world.fortress.alert !== 'calm') alertUp += 1; }
       }
+      if (FOOD.length === 2 && day >= FOOD[0]! && day <= FOOD[1]!) food889(day);
     } catch (err) {
       // A script fault ends the case with what it saw so far, and the next case still plays.
       lines.push({ day, type: 'ScriptFailed', fields: { message: String(err) } });
