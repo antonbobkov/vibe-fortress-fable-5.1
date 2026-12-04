@@ -1,8 +1,9 @@
 /**
  * T-880: a farm plot tile whose floor is gone (a blast, a channel, a construction taken down) is not
- * plantable. On `three-years-p4-4` at shift 100 the plants producer kept a `plant` job on such a tile,
- * open over the rock below, which nobody could stand on: it waited `unreachable` for ever beside the
- * plot's reachable floors (T-176 `job.unreachable-anchor-beside`).
+ * plantable. On `three-years-p4-4` at shift 100 the plants producer made a `plant` job on such a tile,
+ * open over the rock below once the wooden wall built there to close a sapper's tunnel burned away. Nobody
+ * could stand on it: the job waited `unreachable` for ever beside the plot's reachable floors (T-176
+ * `job.unreachable-anchor-beside`).
  */
 import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z as Z } from '@app/headless';
@@ -21,7 +22,7 @@ describe('T-880 a farm plot tile that lost its floor', () => {
     const zoneId = w.zone('farm_plot', tiles);
     expect(world.applyCommand({ type: 'SetPlotCrop', zoneId, season: world.calendar.season, speciesId: 'barley' }).ok).toBe(true);
     w.spawnItem('seed', 'barley', w.index(30, 30, Z), 20);
-    // One tile loses its floor before the plot's scan: on p4-4 the job was made on a tile already open.
+    // One tile loses its floor before the plot's scan: on p4-4 a wooden wall built on the plot burned away and left it open.
     const early = w.index(21, 20, Z);
     world.services.terrain.setKind(early, TileKind.Open, 0);
     w.step(TICKS_PER_HOUR + 1);
