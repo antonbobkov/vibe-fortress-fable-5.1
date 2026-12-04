@@ -87,7 +87,7 @@ for crop in crops (ascending id):
   if crop.stage == 3: keep accumulating, capped at stageLen; ready = crop.growth >= stageLen
   if weather=='heatwave' and surface and stage >= 1 and rng.chance(WILT_PERMILLE): crop.stage--
 plots (hourly): for zone in plots: species = settings.crop_per_season[season]; if none: continue
-  for t in zone.tiles: if cropAtTile.has(t) or job exists: continue
+  for t in zone.tiles: if cropAtTile.has(t) or job exists or not plantable(t) (a built building, not qualifying, flooded ≥ 4): continue
     if items.countAvailable({type: seed, materialId: species}) > 0: sink.create('plant:'+t, plant job) else announceNeedsSeeds(zone, species) once per season
 harvest jobs: crops with the fourth stage complete (plants.cropReady) and (autoHarvest or designated) → sink.create('harvest:'+t)
 daily: saplings (age ≥ saplingYears, no creature on tile and no building planned on it → Tree, SaplingGrew; occupied mature saplings wait); regrowth tries; grass regrowth over bareSoil; shrub timers; ash expiry

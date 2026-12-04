@@ -31,7 +31,7 @@ import { rollQuality } from '@systems/terrain/rules/engrave';
 import { CROP_DROWN_LEVEL, FERTILIZER_YIELD_BONUS, HARVEST_TICKS, PLANT_TICKS, SEEDS_PER_HARVEST } from './constants';
 import type { PlantFacts } from './facts';
 import { harvestCount, isMature, stageLength } from './growth';
-import { cropsOf, fertilizeOf, isAshTile } from './plots';
+import { FARM_PLOT, cropsOf, fertilizeOf, isAshTile } from './plots';
 
 /** `11` § Standing orders: "`autoHarvest` (07)". */
 export const AUTO_HARVEST = 'autoHarvest';
@@ -138,7 +138,7 @@ export class PlantsProducer implements JobProducer {
         const tile = job.target.ref;
         const zone = typeof job.data['zone'] === 'number' ? (job.data['zone'] as EntityId) : 0;
         const stillInPlot = this.buildings()?.zoneAt(tile) === zone;
-        if (this.host.cropAtTile.has(tile) || !stillInPlot || this.underBuilding(tile) || this.flooded(tile)) sink.cancel(job.id, 'target_invalid');
+        if (this.host.cropAtTile.has(tile) || !stillInPlot || this.unplantable(tile)) sink.cancel(job.id, 'target_invalid');
         // `07` § Fertilizer: the job does not wait for fertilizer; it is made again without it.
         else if (takesFertilizer(job) && job.workerId === 0 && job.blockedReason === 'missing_input' && this.fertilizer() <= 0) sink.cancel(job.id, 'no_fertilizer');
       } else if (job.key.startsWith('harvest:')) {
@@ -146,6 +146,17 @@ export class PlantsProducer implements JobProducer {
         if (this.host.cropAtTile.get(tile) !== job.target.ref) sink.cancel(job.id, 'target_invalid');
       }
     }
+  }
+
+  /**
+   * `07` § Farm plots: a plot tile that a built building covers, that has stopped qualifying (its floor
+   * gone to a blast, a channel or a construction taken down: nobody can stand on it to plant), or that is
+   * flooded, is not plantable. The same question 07 asks before it kills a crop on the tile.
+   */
+  private unplantable(tile: TileIndex): boolean {
+    const buildings = this.buildings();
+    if (buildings !== null && !buildings.zoneTileQualifies(FARM_PLOT, tile)) return true;
+    return this.underBuilding(tile) || this.flooded(tile);
   }
 
   /** `07` § Farm plots: a plot tile that a built building covers is not plantable. */
@@ -176,7 +187,7 @@ export class PlantsProducer implements JobProducer {
       const ashOnly = this.facts.ashOnly(plant);
       const fertilize = fertilizeOf(zone.settings);
       for (const tile of zone.tiles) {
-        if (this.host.cropAtTile.has(tile) || this.underBuilding(tile) || this.flooded(tile)) continue;
+        if (this.host.cropAtTile.has(tile) || this.unplantable(tile)) continue;
         // `07` § Ash: wyrmtongue is sown only on an ash tile; every other crop never on one with `ash`.
         if (ashOnly ? !isAshTile(this.host.map, tile, this.facts.ashSoil) : this.host.map.hasFlag(tile, TileFlag.Ash)) continue;
         const key = plantKey(tile);
