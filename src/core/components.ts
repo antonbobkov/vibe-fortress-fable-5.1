@@ -496,6 +496,12 @@ export interface Party {
    * held it; a later loiter at a goal the party can reach goes on with it. Absent: no loiter yet.
    */
   firstLoiter?: { since: Tick; hold: number };
+  /**
+   * 18 § Party AI, Loiter (T-879): the party's last loiter at a goal it could not reach, its start,
+   * the ticks breaker work held it and its loiter tile; a later loiter on the same tile, the goal
+   * still out of reach, goes on with it. Absent: no such loiter yet.
+   */
+  lineLoiter?: { since: Tick; hold: number; goal: TileIndex };
 }
 
 /**

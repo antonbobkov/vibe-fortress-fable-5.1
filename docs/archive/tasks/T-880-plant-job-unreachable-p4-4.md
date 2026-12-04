@@ -31,7 +31,7 @@ The producer's test for a plantable tile had two cases: a built building covers 
 ## Measured
 
 - Trace: run 47177609626 (branch `t880-trace` at `59f2e7db` with a tile watch; not merged). It reproduces the failure on master `59f2e7db`, with the same job, tile and tick.
-- Paired sweep: run 47178621932 at `d73e3021` against base run 47176948013 at `59f2e7db` (master, branch `t880-base`). **2 of 80 timelines moved**; deaths 170.5 → 170 (-0.5, -1.43 noises), living 1052.75 → 1053.25 (+0.5, +1.43 noises); deaths rose in 0 seed-shifts and fell in 2. **Verdict `pass`.** The movers are `three-years-p4-4` at 100 (28 → 27 deaths), which is this case, and `three-years-p4-1` at 150 (13 → 12). `sweep (p4-4, 100)` passes its invariants now. `sweep (p4-5, 50)` still fails on both sides, and is [T-879](../../work/T-879-gloam-siege-loiters-p4-5.md)'s.
+- Paired sweep: run 47178621932 at `d73e3021` against base run 47176948013 at `59f2e7db` (master, branch `t880-base`). **2 of 80 timelines moved**; deaths 170.5 → 170 (-0.5, -1.43 noises), living 1052.75 → 1053.25 (+0.5, +1.43 noises); deaths rose in 0 seed-shifts and fell in 2. **Verdict `pass`.** The movers are `three-years-p4-4` at 100 (28 → 27 deaths), which is this case, and `three-years-p4-1` at 150 (13 → 12). `sweep (p4-4, 100)` passes its invariants now. `sweep (p4-5, 50)` still fails on both sides, and is [T-879](T-879-gloam-siege-loiters-p4-5.md)'s.
 - Defence (`defence_seeds`): run 47178628373, verdict `pass`, 6.50 of 8 seeds turn every raid back (mean over the cadences).
 - Instrument: run 47178634399, verdict `pass`; pooled row 13 | 8.5 | 9.63 | 151.25 | 9.13 | 0 | 0 | 0; no bound exceeded.
 - CI (`ci.yml`): run 47178640269 at `d73e3021`, `success` (e2e: 47 passed).

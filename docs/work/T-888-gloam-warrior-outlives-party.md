@@ -8,7 +8,7 @@ T-883 moved `three-years-p4-5` at shift 150 into a T-176 invariant failure that 
 
 `hostile.party-missing (gloam_warrior) from tick 148800: t148800: creature 117441416 partyId=117441407 role warriors state approach`
 
-A warrior still approaching names a party entity that no longer exists. T-883 changes only dwarves' sleep and retreat, so the timeline moved into an existing gap in 18's party bookkeeping: a party ended (left, broken or removed) while a member was still on the map, or a member made after its party was gone. [T-879](T-879-gloam-siege-loiters-p4-5.md) works on the same seed's siege parties at shift 50 and may touch the same code.
+A warrior still approaching names a party entity that no longer exists. T-883 changes only dwarves' sleep and retreat, so the timeline moved into an existing gap in 18's party bookkeeping: a party ended (left, broken or removed) while a member was still on the map, or a member made after its party was gone. [T-879](../archive/tasks/T-879-gloam-siege-loiters-p4-5.md) works on the same seed's siege parties at shift 50 and may touch the same code.
 
 ## What to do
 
