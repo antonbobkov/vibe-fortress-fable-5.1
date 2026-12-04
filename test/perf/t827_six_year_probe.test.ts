@@ -252,11 +252,11 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     return `#${id} r${Math.round(n?.rest ?? -1)} t${Math.round(n?.thirst ?? -1)} h${Math.round(n?.hunger ?? -1)} ->${rel(target)}${reach} walk${rel(walk)} path${m?.pathId ?? 0}${pat}` +
       ` until${(br?.behaviorUntil ?? 0) - w.tick}`;
   }
-  /** `T890_FOOD=<from>-<to>`: at each such day's end, the food, drink and seed in stock (total/available) and the dwarves past their hunger and thirst marks. */
+  /** `T890_FOOD=<from>-<to>`: at each such day's end, the food, drink, seed, medical goods and cloth in stock (total/available) and the dwarves past their hunger and thirst marks. */
   function foodLine(day: number): void {
     const items = w.readers.of<ItemsReader>('13');
     const types = w.game.registry.table<{ id: string; category: string }>('items');
-    const stock = items.stockedTypes().map((t) => types.byIndex(t)).filter((r) => r !== undefined && /^(food|drink|seed)/.test(r.category))
+    const stock = items.stockedTypes().map((t) => types.byIndex(t)).filter((r) => r !== undefined && /^(food|drink|seed|medical|textile.cloth)/.test(r.category))
       .map((r) => `${r!.id}:${items.stock(r!.id).total}/${items.stock(r!.id).available}`);
     const dw = w.readers.of<DwarvesReader>('10');
     const ids = fortressDwarves();
