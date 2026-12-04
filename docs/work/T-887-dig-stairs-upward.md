@@ -23,4 +23,8 @@
 
 - **Unit test** `test/unit/terrain/t887-dig-stairs-upward.test.ts`: a lone miner in a hall with an up stair digs a three-level stairwell upward (up/down stairs in two levels of rock, down stairs in the floor of a room shut above) and the hall joins the room; 24's `batchReach` finds the same column all in reach; a top-down stairwell's stand tiles are as before, and up stairs are never carved from below. Without the change the first two fail (blocked `unreachable`; three tiles out of reach).
 - **Local**: lint, typecheck, content, strings, interface and docs checks; vitest `unit/jobs`, `unit/terrain`, ui t441/t589/t610/t809, t858, t885, docs-links, t176-seed-hashes, world-hash-script, world-hashes: all pass (57 files, 390 tests).
-- **On GitHub, dispatched 2026-12-04 10:27 UTC at b1ec93e4 (base `t887-base` = master 2dd75f5b), still queued 2.5 hours later** (no runner had picked up any of the repository's runs since about 08:20 UTC): paired sweep base 47316008090 and change 47316012703, defence 47316017876, instrument 47316022437, CI 47316027554. Their verdicts are to be read when they finish.
+- **On GitHub at b1ec93e4 (base `t887-base` = master 2dd75f5b), read by the orchestrator:**
+  - Paired sweep, base 47316008090 and change 47316012703: **pass**. 19 of 80 seed-shifts moved; deaths -4.25 (-0.6 noises), living +13 (+1.26 noises); nothing at 1.5 noises. Largest mover p4-1 at shift 100, deaths 45 -> 19. The base's `sweep (p4-5, 50)` failed its invariants (T-879's 13.6-day siege, fixed on master since); the change's passed.
+  - Defence 47316017876: **pass**, raids turned back 5 to 8 of 8 per cadence.
+  - Instrument 47316022437: **pass**, no bounds exceeded.
+  - CI 47316027554: green.
