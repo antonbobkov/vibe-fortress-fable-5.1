@@ -58,6 +58,18 @@ describe('T-890 probe: the bedrooms of a fortress', () => {
         else if (e.type === 'AlertChanged') out(`alert ${String(e['from'])}->${String(e['to'])}`);
       }
     });
+    const trees = (): string => {
+      let n = 0, sap = 0;
+      for (let y = 0; y < w.map.h; y += 1) for (let x = 0; x < w.map.w; x += 1) {
+        const top = w.map.columnSurfaceZ(x, y);
+        for (const z of [top - 1, top, top + 1]) {
+          if (z < 0 || z >= w.map.d) continue;
+          const k = w.map.kindAt(w.index(x, y, z));
+          if (k === TileKind.Tree) n += 1; else if (k === TileKind.Sapling) sap += 1;
+        }
+      }
+      return `mapTrees ${n} saplings ${sap}`;
+    };
     const doing = (id: number): string => (ent.alive(id) ? dwarves.activityText(id) : 'dead');
     const line = (): void => {
       const f = fortress();
@@ -76,7 +88,9 @@ describe('T-890 probe: the bedrooms of a fortress', () => {
         `chops ${chops.length} ${JSON.stringify(chopStates)} felled ${felled} axes ${items.count('axe')}/${items.available('axe')} ` +
         `founder ${founder}:${doing(founder)} spec ${spec ?? '-'}:${spec ? doing(spec) : ''} remnant ${state.economy.remnantFeller ?? '-'} wc[${wc.length}] ` +
         `beds ${items.count('bed')}/${items.available('bed')} plans ${state.bedroomPlans.filter((b) => b.designated).length}/${state.bedroomPlans.filter((b) => b.setup).length}/${state.bedroomPlans.length} ` +
-        `zones ${zones.length} met ${met} dorms ${(state.dormitories ?? []).length} carp[${orders}] blocked ${carp?.lastBlockedReason ?? '-'} crafted ${JSON.stringify(crafted)}`);
+        `zones ${zones.length} met ${met} stoneBeds ${items.count('stone_bed')} planned ${buildings.byType('stone_bed').filter((id) => buildings.get(id)?.state === 'planned').length} ` +
+        `built ${buildings.byType('stone_bed').filter((id) => buildings.get(id)?.state === 'built').length} straw ${items.available('straw')} fiber ${items.available('fiber')} reed ${items.available('reed')} ` +
+        `mason[${(ent.get(state.placedIds['mason'] ?? 0, C.Workshop)?.orders ?? []).map((o) => `${recipes.byIndex(o.recipe)?.id}:${o.mode}:${o.remaining}`).join(',')}] ${trees()} phase ${state.economy.phases.has('stone beds')} dorms ${(state.dormitories ?? []).length} carp[${orders}] blocked ${carp?.lastBlockedReason ?? '-'} crafted ${JSON.stringify(crafted)}`);
       felled = 0;
       crafted = {};
     };

@@ -2476,7 +2476,13 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
       const at = standing();
       if (added.ok && at >= 0) command(w, { type: 'ReorderWorkOrder', workshopId: carpenter, from: orders().length - 1, to: at });
     };
-    if (beds > 0 && bedOrder < 0) {
+    if (state.economy.phases.has('stone beds')) {
+      // T-890: once the wood is gone the mason makes the beds (three_years_fortress.ts, `keepStoneBeds`),
+      // and a bed order left at the carpenter would take the next log for a bed no site wants.
+      const current = w.game.world.entities.get(carpenter, C.Workshop)?.currentJobId ?? 0;
+      const atBed = current !== 0 && BED_RECIPES.some((id) => w.readers.of<JobsReader>('11').get(current)?.data?.['recipe'] === id);
+      if (bedOrder >= 0 && !atBed) command(w, { type: 'RemoveWorkOrder', workshopId: carpenter, index: bedOrder });
+    } else if (beds > 0 && bedOrder < 0) {
       addBeds(beds);
     } else if (bedOrder >= 0) {
       const held = orders()[bedOrder]!;

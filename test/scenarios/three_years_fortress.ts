@@ -1224,9 +1224,9 @@ export function checkFortressRooms(w: TestWorld, state: FortressState): void {
       bp.setup = true;
       bp.setupDay = Math.floor(w.tick / TICKS_PER_DAY);
 
-      // Bed
+      // Bed: of wood, or of stone once the wood is gone (T-890)
       const bedOrigin = w.index(bp.bedX, bp.bedY, state.hallZ);
-      command(w, { type: 'PlaceBuilding', buildingType: 'bed', origin: bedOrigin, orientation: 0, materialChoice: 0, priority: BUILD });
+      command(w, { type: 'PlaceBuilding', buildingType: bedType(w, state), origin: bedOrigin, orientation: 0, materialChoice: 0, priority: BUILD });
 
       // Thane's suite fine furniture (table, chair)
       if (bp.isThane) {
@@ -1278,6 +1278,7 @@ export function checkFortressRooms(w: TestWorld, state: FortressState): void {
     }
   }
   keepDormitories(w, state, livingPop);
+  keepStoneBeds(w, state);
   keepTheDead(w, state);
   keepWaterInside(w, state);
 }
@@ -1315,11 +1316,82 @@ export function keepDormitories(w: TestWorld, state: FortressState, livingPop: n
       if (wanted <= 0) break;
       if (dorm.beds.includes(t) || buildings.at(t) !== 0) continue;
       // A tile something else has taken meanwhile (a boulder left by a cave-in, a pile) is passed over.
-      if (command(w, { type: 'PlaceBuilding', buildingType: 'bed', origin: t, orientation: 0, materialChoice: 0, priority: ROUTINE }, ['bad_placement', 'not_discovered']).ok) {
+      if (command(w, { type: 'PlaceBuilding', buildingType: bedType(w, state), origin: t, orientation: 0, materialChoice: 0, priority: ROUTINE }, ['bad_placement', 'not_discovered']).ok) {
         dorm.beds.push(t);
         wanted -= 1;
       }
     }
+  }
+}
+
+/**
+ * T-890: the timber plan's trees standing below which, with no log in stock, the wood is gone: half
+ * the batch the script designates at a time (three_years_economy.ts, `TIMBER_BATCH`).
+ */
+export const STONE_BEDS_TIMBER = 4;
+
+/**
+ * T-890: true once the fortress's wood is gone: no log in stock and fewer than STONE_BEDS_TIMBER
+ * trees of the timber plan standing. Felling and fire take the plan's trees and a sapling takes
+ * years to grow (07), so the answer is kept (the `stone beds` phase). In `three-years-p4-4` at
+ * shift 50 fires burnt more than half the plan's 171 trees in Year 1, the last stood until day 153,
+ * and the carpenter's bed order waited on a log for the rest of the run: the fortress grew to 37
+ * with five beds and ended Year 3 with four bedrooms.
+ */
+export function woodGone(w: TestWorld, state: FortressState): boolean {
+  const { phases } = state.economy;
+  if (phases.has('stone beds')) return true;
+  if (w.readers.of<ItemsReader>('13').available('log') > 0) return false;
+  if (state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree).length >= STONE_BEDS_TIMBER) return false;
+  phases.add('stone beds');
+  return true;
+}
+
+/** T-890: the bed the script places in a bedroom or a dormitory: of wood, or of stone once the wood is gone. */
+export function bedType(w: TestWorld, state: FortressState): 'bed' | 'stone_bed' {
+  return woodGone(w, state) ? 'stone_bed' : 'bed';
+}
+
+/**
+ * T-890: once the wood is gone a player beds the fortress in stone: each wooden bed still waiting
+ * for its bed in a bedroom (the hospital's too) or a dormitory is cancelled and a stone bed placed in
+ * its stead, at its priority, and the mason makes them, stuffed with straw (`make_stone_bed_straw`;
+ * 14 § Beds: a stone bed rests at 95 against a wooden bed's 100), first among his orders. The
+ * carpenter's bed order is dropped (three_years_economy.ts). A wooden bed already brought to its
+ * site is left to be built.
+ */
+export function keepStoneBeds(w: TestWorld, state: FortressState): void {
+  if (!woodGone(w, state)) return;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const sites = [
+    ...state.bedroomPlans.filter((bp) => bp.setup).map((bp) => w.index(bp.bedX, bp.bedY, state.hallZ)),
+    ...(state.dormitories ?? []).flatMap((d) => d.beds),
+  ];
+  for (const t of sites) {
+    const id = buildings.at(t);
+    const b = id === 0 ? undefined : buildings.get(id);
+    if (b?.typeId !== 'bed' || b.state !== 'planned') continue;
+    const priority = (b.settings['priority'] as number | undefined) ?? ROUTINE;
+    if (!command(w, { type: 'CancelBuilding', buildingId: id }).ok) continue;
+    command(w, { type: 'PlaceBuilding', buildingType: 'stone_bed', origin: t, orientation: 0, materialChoice: 0, priority }, ['bad_placement', 'not_discovered']);
+  }
+  const mason = state.placedIds['mason'] ?? 0;
+  if (buildings.get(mason)?.state !== 'built') return;
+  const ent = w.game.world.entities;
+  const stoneBed = w.game.registry.table('items').index('stone_bed');
+  let loose = 0;
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (it.type === stoneBed && (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed)) === 0) loose += it.count;
+  }
+  const recipe = w.game.registry.table('recipes').index('make_stone_bed_straw');
+  const onOrder = (ent.get(mason, C.Workshop)?.orders ?? []).filter((o) => o.recipe === recipe).reduce((n, o) => n + o.remaining, 0);
+  const waiting = buildings.byType('stone_bed').filter((id) => buildings.get(id)?.state === 'planned').length;
+  const short = waiting - loose - onOrder;
+  if (short <= 0) return;
+  if (command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_stone_bed_straw', mode: 'once', remaining: short, priority: ROUTINE } }).ok) {
+    const last = (ent.get(mason, C.Workshop)?.orders.length ?? 1) - 1;
+    if (last > 0) command(w, { type: 'ReorderWorkOrder', workshopId: mason, from: last, to: 0 });
   }
 }
 
