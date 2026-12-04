@@ -143,4 +143,21 @@ describe('T-884 the three-year script against sappers at the gate\'s foot', () =
     // The ground over the drift beyond the gate's, with soil between, is paved too.
     expect(typeAt(sx - 4, sy), 'over the drift').toBe('paved_floor');
   });
+  it('walls a tunnel that is all stairs off from the fortress beside its mouth', () => {
+    const { w, state } = gatehouse('t884-stairs', [[sx + 3, sy, HALL_Z], [sx + 4, sy, HALL_Z], [sx + 5, sy, HALL_Z]]);
+    // A coal drift two levels down; a sapper cut down from the ground to it through the soil, all stairs.
+    const loam = w.game.registry.table('materials').index('loam');
+    for (let x = sx - 4; x <= sx - 1; x += 1) w.carve(w.index(x, sy, Z - 2), TileKind.Floor, loam);
+    const route = [w.index(sx - 3, sy, Z), w.index(sx - 3, sy, Z - 1), w.index(sx - 3, sy, Z - 2)];
+    w.carve(route[0]!, TileKind.StairsDown);
+    w.carve(route[1]!, TileKind.StairsUpDown, loam);
+    w.carve(route[2]!, TileKind.StairsUp, loam);
+    w.step(1);
+    state.tunnels = [{ tile: route[1]!, into: route[2]!, route, walled: false }];
+    checkFortressDefense(w, state);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const typeAt = (x: number): string | undefined => buildings.get(buildings.at(w.index(x, sy, Z - 2)))?.typeId;
+    expect([typeAt(sx - 4), typeAt(sx - 2)], 'the floors of the drift on both sides of the mouth').toEqual(['wall', 'wall']);
+    expect(state.tunnels[0]!.sealed).toBe(true);
+  });
 });

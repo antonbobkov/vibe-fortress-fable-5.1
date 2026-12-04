@@ -282,8 +282,12 @@ export interface FortressState {
    */
   innerDoorIds?: number[];
   innerRingAsked?: number;
-  /** T-824: the tunnels sappers dug through (the last tile dug, beside the fortress's), walled up after. */
-  tunnels?: { tile: number; into: number; route: number[]; walled: boolean }[];
+  /**
+   * T-824: the tunnels sappers dug through (the last tile dug, beside the fortress's), walled up after;
+   * T-884: `sealed` once a wall was placed to shut it (none can be, for a tunnel all of stairs with
+   * no floor beside its mouth).
+   */
+  tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean }[];
   /** T-835: the soil at the gate's foot is being lined against sappers, the soil tiles dug for its walls, and the day last looked at. */
   soilLining?: boolean;
   soilDug?: number[];
@@ -1839,7 +1843,9 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   // this change (`three-years-p4-4`, day 273) the line, opened for the squad and set back to lock
   // on the alert, stood unlocked when the tunnel broke into the coal drift, and the raid's captain
   // walked through it into the halls and killed seven.
-  const shut = !letIn && state.looking === undefined && w.game.world.fortress.alert === 'hearth' && tunnelInFront(w, state, true);
+  // A tunnel of an earlier raid that could not be walled up counts too, while a threat is on the map.
+  const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && t.sealed !== true && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
+  const shut = !letIn && state.looking === undefined && w.game.world.fortress.alert === 'hearth' && (tunnelInFront(w, state, true) || oldTunnel);
   const mode = state.looking !== undefined || letIn ? 'open' : shut ? 'locked' : 'lock_on_alert';
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;
@@ -2191,8 +2197,17 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
     t.walled = true;
     const dug = t.route.slice(1, -1).reverse();
     const at = dug.find(wallable) ?? (wallable(t.into) ? t.into : -1);
-    if (at >= 0 && command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: at, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok) {
-      note('three_years_tunnel_walled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, tile: [w.map.xOf(at), w.map.yOf(at), w.map.zOf(at)] });
+    // T-884: a tunnel that is all stairs into a stair it cut up from the fortress's floor (a coal
+    // drift two levels down, cut down into from the ground) has no tile a wall goes on (a wall goes
+    // on a floor or open ground, not a stair), so the floors beside its mouth on the mouth's level
+    // are walled instead, shutting it off from the fortress. In the change's six-year probe of
+    // `three-years-p4-4` such a tunnel of day 273 stood open, and the raid of day 332 came in by it.
+    const beside = at >= 0 ? [] : [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => w.map.offset(t.into, dx!, dy!, 0)).filter(wallable);
+    const placed = (at >= 0 ? [at] : beside).filter((tile) =>
+      command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: tile, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok);
+    t.sealed = placed.length > 0;
+    if (placed.length > 0) {
+      note('three_years_tunnel_walled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, tiles: placed.map((p) => [w.map.xOf(p), w.map.yOf(p), w.map.zOf(p)]) });
     } else {
       note('three_years_tunnel_walled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, failed: true });
     }
