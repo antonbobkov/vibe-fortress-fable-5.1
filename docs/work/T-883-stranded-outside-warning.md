@@ -36,3 +36,15 @@ The probe gained `T883_DEEP=1` (`test/perf/t827_six_year_probe.test.ts`): each d
 ### Two tests that leaned on the old wake
 
 CI on `cb2fed2c` failed two tests, neither by a rule they check. `t843-retry-origin` set every need to 100 (critical) on a dwarf with no food or drink, so under the new rule the dwarf slept through the test; it had dug before only because the hourly wake for a meal it could not have left it awake to take the job. Its needs are now 0. `trade-session` names a broker that, on the moved timeline, is asleep at that moment: the fixture sets its rest to 0 but read the panel before a tick could wake it, so it now steps until the broker is up (at most 5 ticks).
+
+## Measurements
+
+| Gate | Runs | Verdict |
+|---|---|---|
+| Paired sweep | base 47213981205 (`44ef9ecc`), change 47240830126 (`cb2fed2c`) | Pass. 56 of 80 moved; deaths +14 (0.89 noises), living +1.25 (0.03 noises), deaths up in 26 seed-shifts and down in 25 (0.14 noises). Largest mover `three-years-p2-5` shift 0, 8 → 44 dead. |
+| Defence (8 seeds) | 47240833375 | Pass. Raids turned back 7 of 8 at every cadence. |
+| Instrument | 47240836388 | Pass. No bound exceeded, nothing worsened together. |
+| Six-year probe, breakers on | p4-4 base 47212730968, change 47240824618; p4-1 base 47212736078, change 47240827133 | p4-4: living at Year 4/5/6 1/0/0 → 37/29/17. p4-1: 16/19/30 → 51/45/63. |
+| CI | 47299728490 (`fb0b4229`) | Green. |
+
+The base sweep failed `sweep (p4-4, 100)` (T-880, fixed on master since) and `sweep (p4-5, 50)` (T-879). The change passed both and failed `sweep (p4-5, 150)`: `hostile.party-missing`, a Gloam warrior approaching with its party gone, a gap in 18 this change moved the timeline into, filed as [T-NEW](T-NEW-gloam-warrior-outlives-party.md).
