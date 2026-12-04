@@ -317,7 +317,8 @@ export class JobBoard implements JobsApi, JobSink {
 
   /**
    * The tiles a worker may stand on for a job: `at` the target, `adjacent` the walkable
-   * 8-neighbours on the target's level, or the given tile (`jobs.md` workTile column). T-489: a
+   * 8-neighbours on the target's level, or the given tile (`jobs.md` workTile column), and for `at`
+   * and `adjacent` the tiles the job's producer adds (`extraStandTiles`). T-489: a
    * fortress walker must be able to enter each, so a forbidden tile is no stand tile, whichever kind.
    */
   standTiles(job: Job): TileIndex[] {
@@ -326,12 +327,15 @@ export class JobBoard implements JobsApi, JobSink {
     if (typeof wt === 'number') return this.enterable(wt) ? [wt] : [];
     const target = this.anchorTile(job);
     if (!map.validIndex(target)) return [];
-    if (wt === 'at') return this.enterable(target) ? [target] : [];
     const out: TileIndex[] = [];
-    for (const n of map.neighbors8(target)) {
-      if (this.readers.pathing.passable(n, 'walker', FORTRESS_WALKER)) out.push(n);
+    if (wt === 'at') {
+      if (this.enterable(target)) out.push(target);
+    } else {
+      for (const n of map.neighbors8(target)) {
+        if (this.readers.pathing.passable(n, 'walker', FORTRESS_WALKER)) out.push(n);
+      }
     }
-    // A producer may add stand tiles its rules allow (03: the stairs above a stairwell tile).
+    // A producer may add stand tiles its rules allow (03: the stairs above or below a stairwell tile).
     const producer = this.producers.find((p) => p.id === job.producer);
     for (const extra of producer?.extraStandTiles?.(job) ?? []) {
       if (!out.includes(extra) && this.readers.pathing.passable(extra, 'walker', FORTRESS_WALKER)) out.push(extra);
@@ -493,10 +497,13 @@ export class JobBoard implements JobsApi, JobSink {
     const target = this.anchorTile(job);
     const map = this.world.map;
     if (!map.validIndex(target)) return false;
-    if (wt === 'at') return this.joined(from, label, target) && this.enterable(target);
-    for (const n of map.neighbors8(target)) {
-      if (this.readers.pathing.passable(n, 'walker', FORTRESS_WALKER) && this.joined(from, label, n)) {
-        return true;
+    if (wt === 'at') {
+      if (this.joined(from, label, target) && this.enterable(target)) return true;
+    } else {
+      for (const n of map.neighbors8(target)) {
+        if (this.readers.pathing.passable(n, 'walker', FORTRESS_WALKER) && this.joined(from, label, n)) {
+          return true;
+        }
       }
     }
     const producer = this.producers.find((p) => p.id === job.producer);

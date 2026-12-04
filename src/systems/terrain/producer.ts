@@ -303,7 +303,8 @@ export class TerrainProducer implements JobProducer {
 
   /**
    * Carving stairs in a stairwell: the tile directly above, when it is a down or up/down stair,
-   * is also a place to stand (D-058).
+   * is also a place to stand for up and up/down stairs (D-058), and the tile directly below, when it
+   * is an up or up/down stair, for down and up/down stairs (`03` § Digging as a job).
    */
   extraStandTiles(jobIn: unknown): readonly TileIndex[] {
     const job = jobIn as Job;
@@ -318,11 +319,22 @@ export class TerrainProducer implements JobProducer {
       if (up >= 0) out.push(up, ...this.map.neighbors8(up));
       return out;
     }
-    if (kind !== Designation.StairsUp && kind !== Designation.StairsUpDown) return [];
-    const up = this.map.above(job.target.ref);
-    if (up < 0) return [];
-    const k = this.map.kindAt(up);
-    return k === TileKind.StairsDown || k === TileKind.StairsUpDown ? [up] : [];
+    if (kind !== Designation.StairsUp && kind !== Designation.StairsDown && kind !== Designation.StairsUpDown) return [];
+    const tile = job.target.ref;
+    const out: TileIndex[] = [];
+    const up = this.map.above(tile);
+    if (kind !== Designation.StairsDown && up >= 0) {
+      const k = this.map.kindAt(up);
+      if (k === TileKind.StairsDown || k === TileKind.StairsUpDown) out.push(up);
+    }
+    // Carving a stairwell from the bottom: a stair that leads down, cut directly over a stair that
+    // leads up, is also carved from that stair, its miner reaching up.
+    const down = this.map.below(tile);
+    if (kind !== Designation.StairsUp && down >= 0) {
+      const k = this.map.kindAt(down);
+      if (k === TileKind.StairsUp || k === TileKind.StairsUpDown) out.push(down);
+    }
+    return out;
   }
 
   /** The rolls a transition needs, drawn from 03's stream. Public so the unit tests can sample them. */

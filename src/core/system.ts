@@ -287,7 +287,7 @@ export interface JobProducer {
   workCentiTicks?(job: unknown): number | undefined;
   /** Called on each work tick of a job whose data holds `clearTicks`, with its effort so far and the effort required. */
   onWorkTick?(job: unknown, done: number, required: number): void;
-  /** Stand tiles a job allows besides the `adjacent` 8-neighbours (D-058). */
+  /** Stand tiles a job allows besides its `at` target or its `adjacent` 8-neighbours (D-058). */
   extraStandTiles?(job: unknown): readonly TileIndex[];
   /**
    * False while the finished work may not complete yet (14: "Constructions that become walls check

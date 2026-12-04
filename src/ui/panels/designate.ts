@@ -297,7 +297,8 @@ const leadsDown = (k: TileKind): boolean => k === TileKind.StairsDown || k === T
  * batch is worked through in thought, with 03's stand tiles and 22's edges: a tile is worked when a
  * dwarf reaches one of its stand tiles (the tile itself for a channel, down stairs and a floor
  * smoothed or engraved; else a walkable tile of its level's 8-neighbourhood, and for up and up/down
- * stairs a down or up/down stair directly above); a worked tile a dwarf can stand on is reached when
+ * stairs a down or up/down stair directly above; and for down and up/down stairs an up or up/down
+ * stair directly below); a worked tile a dwarf can stand on is reached when
  * a step leads into it from a reached tile (a side, a diagonal that cuts past no corner 22 refuses, stairs
  * that meet, a ramp). What is never worked is out of reach. A corner is not a side: a box that meets
  * the open only at a corner has its corner tile dug from the diagonal and nothing more. The tiles
@@ -366,11 +367,15 @@ export function batchReach(map: MapReader, probe: ReachProbe, commands: readonly
     const kind = map.kindAt(i);
     const onIt = designation === 'channel' || designation === 'stairs_down' ||
       ((designation === 'smooth' || designation === 'engrave') && kind !== TileKind.Wall);
-    if (onIt) return [i];
-    const out = around(i, [0]);
     const { x, y, z } = map.unpack(i);
+    // 03 § Digging as a job: a stair that leads down is also carved from a stair that leads up directly below.
+    const below = at(x, y, z - 1);
+    const fromBelow = (designation === 'stairs_down' || designation === 'stairs_updown') && below >= 0 && leadsUp(kindOf(below));
+    if (onIt) return fromBelow ? [i, below] : [i];
+    const out = around(i, [0]);
     const above = at(x, y, z + 1);
     if ((designation === 'stairs_up' || designation === 'stairs_updown') && above >= 0 && leadsDown(kindOf(above))) out.push(above);
+    if (fromBelow) out.push(below);
     // 03 § Ice harvesting: the bank above, a miner reaching down.
     if (designation === 'harvest_ice' && above >= 0) out.push(above, ...around(above, [0]));
     return out;
