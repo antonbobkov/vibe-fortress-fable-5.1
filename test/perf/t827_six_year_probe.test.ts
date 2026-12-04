@@ -70,12 +70,15 @@ const DEEP = process.env['T883_DEEP'] === '1';
  * `T890_BREAKDUMP=1` dumps the tiles round the gate's stair (`T873_DUMP`'s grid) as each tunnel
  * breaks through; `T890_HOSTILES=1` adds to a snapshot each hostile's role and place.
  * `T890_FOOD=<from>-<to>` adds a daily line of the food, drink and seed in stock.
+ * `T890_DUMPTICKS=<tick>,…` adds a dump at the first snapshot at or after each tick; a dump lists the gatehouse's buildings.
  */
 const ECHO = process.env['T890_ECHO'] === '1';
 const BREAKDUMP = process.env['T890_BREAKDUMP'] === '1';
 const HOSTILES = process.env['T890_HOSTILES'] === '1';
 /** `T890_FOOD=<from>-<to>` (days): a daily line of the food, drink and seed in stock (`foodLine`). */
 const FOOD = (process.env['T890_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
+/** `T890_DUMPTICKS=<tick>[,<tick>…]`: a tile dump at the first snapshot at or after each tick (a window must cover it). */
+const DUMPTICKS = (process.env['T890_DUMPTICKS'] ?? '').split(',').filter((x) => x !== '').map(Number);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -223,7 +226,14 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       }
       levels[String(z - state.z)] = rows;
     }
-    lines.push({ day, type: 'T873Dump', fields: { tick: w.tick, hallIsGate: hall === gate, levels } });
+    // The gatehouse's buildings, by kind and state (T-NEW p4 death trace: raiders stood on its wall tiles).
+    const house: string[] = [];
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const t = w.index(gx() + dx, gy() + dy, state.z);
+      const g = b.get(b.at(t));
+      if (g !== undefined) house.push(`${dx},${dy}:${g.typeId}:${g.state}`);
+    }
+    lines.push({ day, type: 'T873Dump', fields: { tick: w.tick, hallIsGate: hall === gate, house, levels } });
   }
   /**
    * `T883_DEEP=1`: why a dwarf outdoors does not come in. Its id, rest, thirst and hunger, the brain's
@@ -266,6 +276,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
+    while (DUMPTICKS.length > 0 && w.tick >= DUMPTICKS[0]!) { DUMPTICKS.shift(); dump(day); }
     const b = w.readers.of<BuildingsReader>('14');
     const jobs = w.readers.of<JobsReader>('11');
     const doors = [state.gateDoorId, state.gateDoorId2, ...(state.innerDoorIds ?? [])].filter((id) => id !== 0 && b.get(id) !== undefined)
