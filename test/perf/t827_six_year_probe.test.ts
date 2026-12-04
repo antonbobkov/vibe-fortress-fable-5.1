@@ -16,6 +16,8 @@
  * party's end with the goods it carried off (by item type). `T873_WINDOW=<from>-<to>` (days) adds a
  * snapshot every `T873_EVERY` ticks (default 60) in that window (several, comma-separated): the alert, the gate's and the second
  * line's doors, the dwarves outdoors and what they do, and each hostile party's state.
+ * T-884: each tunnel heard, heard close or broken through (`T884Tunnel`) logs its whole route
+ * relative to the gate's stair, the squads' members' places and the second line's doors.
  *
  *   T827_PROBE=1 T827_CASES="three-years-p4-1:4:1;three-years-p4-1:4:0" npx vitest run -c vitest.perf.config.ts test/perf/t827_six_year_probe.test.ts
  */
@@ -85,8 +87,10 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   let acc = blank();
   const ent = w.game.world.entities;
   const dwarfSpecies = w.game.registry.table('creatures').index('dwarf');
-  const watched = new Set(['PowderFuseLit', 'PowderBlown', 'PowderMisfired', 'PowderDrowned', 'TunnelHeard', 'TunnelBroke', 'RaidEnded', 'LockPickHeard',
+  const watched = new Set(['PowderFuseLit', 'PowderBlown', 'PowderMisfired', 'PowderDrowned', 'TunnelHeard', 'TunnelClose', 'TunnelBroke', 'RaidEnded', 'LockPickHeard',
     'LockPicked', 'DoorBroken', 'WallBroken', 'RamDropped', 'RockgnawLoose', 'EngravingDefaced', 'PerilRose']);
+  const materials = w.game.registry.table<{ id: string; class: string }>('materials');
+  const combat = (): CombatReader => w.readers.of<CombatReader>('16');
   w.game.world.onEvents((events) => {
     for (const e of events) {
       const r = e as unknown as Record<string, unknown>;
@@ -101,6 +105,16 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         lines.push({ day, type: e.type, fields: { kind: r['kind'], breakers: r['breakers'] } });
       }
       if (watched.has(e.type)) lines.push({ day, type: e.type, fields: r });
+      // T-884: a tunnel's whole route, relative to the gate's stair, each tile's kind and material
+      // class as it stands now (`#` wall, `.` floor, `X` stair), and where the squads stand.
+      if (e.type === 'TunnelHeard' || e.type === 'TunnelClose' || e.type === 'TunnelBroke') {
+        const route = ent.get(Number(r['partyId']), C.Party)?.breach?.[String(r['digger'] ?? 'sapper')]?.route ?? [];
+        const kind = (t: number): string => [' ', '#', '.', '^', '<', '>', 'X'][w.map.kindAt(t)] ?? '?';
+        const tiles = route.map((t) => `${rel(t)}${kind(t)}${materials.byIndex(w.map.materialAt(t))?.class ?? '?'}`);
+        const squads = combat().squads().map((sq) => sq.members.map((id) => { const q = ent.get(id, C.Position); return q === undefined ? '-' : rel(w.index(q.x, q.y, q.z)); }));
+        lines.push({ day, type: 'T884Tunnel', fields: { event: e.type, tick: w.tick, route: tiles, into: rel(Number(r['into'])), answered: state.answered, squads,
+          doors: (state.innerDoorIds ?? []).map((id) => w.readers.of<BuildingsReader>('14').mechanismState(id)) } });
+      }
       // `T827_TRACE=1`: each dwarf's death (where, by what, and the squad's answer then).
       if (process.env['T827_TRACE'] === '1' && e.type === 'CreatureDied' && r['faction'] === 'fortress' && r['species'] === dwarfSpecies) {
         const xyz = (t: unknown): string => (typeof t === 'number' && t >= 0 ? `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}` : '?');
