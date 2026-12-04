@@ -62,7 +62,7 @@ The generator runs synchronously with progress callbacks after each stage; budge
 | `ramp` | `wall`, not `constructed`, with an `open` tile above, or a `floor` that holds no building | `ramp`; the tile above becomes `open` if it was `floor` | As dig |
 | `smooth` | natural `wall` or `floor` of stone, or of wardstone (§ Sealed vaults) | sets `smoothed` | None |
 | `engrave` | `smoothed` tile | sets `engraved`; quality from the economy `rollQuality(engraving skill)` using 03's stream, with motif 0, is stored in a side table | None |
-| `remove` | `constructed` tile | the construction's material returns as an item; `wall` or `floor` becomes `open`, except a constructed floor over natural rock becomes the natural floor; stairs and ramps become `open` | The block, log or bar used |
+| `remove` | `constructed` tile | the construction's material returns as an item; the tile becomes a `floor` of the wall under it, natural or built, where there is one, else `open` (below) | The block, log or bar used |
 | `chop` | `tree` or `sapling` | `floor` (grass if soil); logs by species size for a tree | A tree: 1–4 logs; a sapling: none |
 | `gather` | `shrub` | shrub stays; regrowth timer set (07) | The shrub's product, and its second product if its row has one (09 § Gathering) |
 | `harvest_ice` | frozen outdoor water: an ice `wall` or ice `floor` of 04's frozen record, on an `outdoor` tile; not cut in the last `ICE_RECUT_DAYS` | the tile stays as it was: ice is cut, not dug out, and the water under it stays | One `stone_block` of `ice`, on the worker's tile |
@@ -73,7 +73,9 @@ A pick's work on natural wardstone (`dig`, `stairs_*`, `ramp`, and a `channel` t
 
 Every drop is of the dug tile's material. When a terrain job leaves the last tile of a boneyard's skull group (`giantSkulls`) no longer a `wall`, a `giant_skull` of `giant_bone` drops beside that tile's fossil, once: the group leaves the list. The soil drop's roll is on its own stream, `rngFor('03.soil_drop')`, drawn only for a tile of such a soil, so digging stone, ore and every other soil draws the same numbers as before. A channel through a soil floor over a soil wall rolls twice, the floor first, as two tiles of soil come out.
 
-A `constructed` wall is never carved: `dig`, stairs and `ramp` refuse it, and a channel above it leaves it standing. It comes down only by `remove`, which returns what it was built of.
+A `constructed` wall is never carved: `dig`, stairs and `ramp` refuse it, and a channel above it leaves it standing. It comes down by `remove`, which returns what it was built of, or by what breaks it: fire and a melt (05), a ram (18), a blast (§ Blasting) and a collapse (§ Support and collapse).
+
+A construction taken down leaves what lay under it: a `floor` of the material of the wall beneath it, natural or built, where there is one, and `open` where there is none (open air, a stair). The floor is not `constructed`. `remove`, a ram's break (18 § Siege breakers), a burn-out and a melt (05) all leave it, as a blast's lowest level does, so none of them leaves an `open` tile over rock, which nobody could stand on and nothing would fall through: a wall built on a room's floor and taken down gives that floor back, and a farm plot's tile of soil under it is planted again (07 § Farm plots). A collapse opens its tile, since a construction with a wall under it is supported.
 
 Digging a `wall` that has a `floor` above it (which is every underground wall) never affects the tile above. Digging removes the last support of nothing, because natural rock is never subject to support.
 

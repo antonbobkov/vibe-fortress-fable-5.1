@@ -304,3 +304,22 @@ describe('T-559 content', () => {
     expect(jobs.byId('harvest_ice')).toMatchObject({ labor: 'mining', tool: 'pick' });
   });
 });
+
+describe('T-886 a melted ice construction leaves a floor of the wall under it', () => {
+  it("an ice wall on the surface floor melts at the thaw to the soil's floor, not an open tile", () => {
+    const w = world('t886-melt');
+    const t = w.index(30, 30, Z);
+    const soil = w.map.materialAt(w.index(30, 30, Z - 1));
+    w.forceTemperature(t, -10);
+    buildIce(w, t);
+    w.step(20);
+    expect(w.map.kindAt(t)).toBe(TileKind.Wall);
+    w.forceTemperature(t, 5);
+    w.step(20);
+    expect(w.map.kindAt(t)).toBe(TileKind.Floor);
+    expect(w.map.materialAt(t)).toBe(soil);
+    expect(w.map.hasFlag(t, TileFlag.Constructed)).toBe(false);
+    expect(w.materials.iceBuilt.has(t)).toBe(false);
+    expect(itemsOf(w, 'stone_block', 'ice')).toHaveLength(0);
+  });
+});

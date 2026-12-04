@@ -21,7 +21,7 @@ import { BLAST_CAP_KEGS, OIL_KEGS, VAULT_WATER_LEVEL } from './constants';
 import type { VaultContent } from './generate/vaults';
 import { computeLitLevel, GLASS, nextLight, SKY } from './generate/light';
 import type { TerrainFacts } from './facts';
-import { constructionItem, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
+import { constructionItem, floorUnderConstruction, iceDesignationHolds, isStructuralKind, isSupportKind, precondition } from './rules/transitions';
 import { sortedIndexOf, sortedInsert, sortedRemove, type PendingTerrain, type VaultState } from './state';
 
 /** The cavern bands of `constants.md`, index 1-3. */
@@ -178,7 +178,7 @@ export class TerrainCore implements TerrainApi {
   /**
    * `18` § Siege breakers, the ram (T-822): a constructed wall or fortification broken. It becomes
    * a floor of the tile below's material where that is a wall (natural or built), else open, as
-   * 03's `remove` leaves a floor over natural rock; its item drops on it as rubble, creatures on an
+   * 03's `remove` leaves it; its item drops on it as rubble, creatures on an
    * open tile fall, and its neighbours' support is checked.
    */
   defaceEngraving(i: TileIndex): boolean {
@@ -196,9 +196,9 @@ export class TerrainCore implements TerrainApi {
     if (!map.hasFlag(i, TileFlag.Constructed) || (kind !== TileKind.Wall && kind !== TileKind.Fortification)) return false;
     const material = map.materialAt(i);
     const item = this.constructionItemAt(i, material);
-    const below = map.below(i);
-    const floor = below >= 0 && map.kindAt(below) === TileKind.Wall;
-    this.write(i, floor ? TileKind.Floor : TileKind.Open, floor ? map.materialAt(below) : 0, 0,
+    const under = floorUnderConstruction(map, i);
+    const floor = under >= 0;
+    this.write(i, floor ? TileKind.Floor : TileKind.Open, floor ? under : 0, 0,
       TileFlag.Constructed | TileFlag.Smoothed | TileFlag.Engraved);
     this.drop(item, material, 1, floor ? i : this.landingTile(i), 'broken');
     const movement = this.host.services.movement;

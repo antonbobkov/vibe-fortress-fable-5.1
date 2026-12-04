@@ -42,7 +42,7 @@ ignite(T): burning.set(T, {remainingTicks: material burnTicks if positive else P
 burnOut(T): k = kind[T]
   if k in {Tree, Sapling, Shrub}: terrain.setKind(T, Floor, materialBelowOrSoil); terrain.setFlag(T, Grass, false); terrain.setFlag(T, Ash, true)
   else if k == Floor and flags & Grass: clear Grass, set Ash
-  else if constructed wooden tile: terrain.setKind(T, Open or Floor per remove rule, 0)   // 14 removes the building entity on TilesChanged
+  else if constructed wooden tile: terrain.setKind(T, Floor of the wall below (natural or built) else Open, per 03's remove rule)   // 14 removes the building entity on TilesChanged
   extinguish(T, ash=true)
 burnableTile(T): constructed wood anywhere, or outdoor natural tree/sapling/shrub/grass/peat; items do not make a tile burnable
 ```

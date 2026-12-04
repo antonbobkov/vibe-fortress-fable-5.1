@@ -116,6 +116,16 @@ export function isSupportKind(kind: TileKind): boolean {
   return isStructuralKind(kind) || kind === TileKind.Tree;
 }
 
+/**
+ * `03` § Tile transitions, `remove`: the floor a construction taken down leaves, the material of
+ * the wall under it, natural or built; -1 where the tile below is no wall, and the tile opens. A
+ * removed, broken, burned or melted construction leaves it, as a blast's lowest level does.
+ */
+export function floorUnderConstruction(map: Map3D, i: TileIndex): number {
+  const below = map.below(i);
+  return below >= 0 && map.kindAt(below) === TileKind.Wall ? map.materialAt(below) : -1;
+}
+
 function constructed(map: Map3D, i: TileIndex): boolean {
   return map.hasFlag(i, TileFlag.Constructed);
 }
@@ -427,17 +437,12 @@ export function transition(
       changes.push({ tile: i, set: TileFlag.Engraved });
       break;
     case Designation.Remove: {
-      // "`wall` or `floor` becomes `open`, except a constructed floor over natural rock becomes the
-      // natural floor; stairs and ramps become `open`".
+      // "the tile becomes a `floor` of the wall under it, natural or built, where there is one,
+      // else `open`".
       drops.push({ type: constructionItem(material, facts, isMetal), material, count: 1, tile: i });
-      const below = map.below(i);
-      const naturalRockBelow =
-        below >= 0 && map.kindAt(below) === TileKind.Wall && !map.hasFlag(below, TileFlag.Constructed);
-      if (k === TileKind.Floor && naturalRockBelow) {
-        changes.push({ tile: i, kind: TileKind.Floor, material: map.materialAt(below), clear: TileFlag.Constructed });
-      } else {
-        changes.push({ tile: i, kind: TileKind.Open, material: 0, clear: TileFlag.Constructed });
-      }
+      const floor = floorUnderConstruction(map, i);
+      if (floor >= 0) changes.push({ tile: i, kind: TileKind.Floor, material: floor, clear: TileFlag.Constructed });
+      else changes.push({ tile: i, kind: TileKind.Open, material: 0, clear: TileFlag.Constructed });
       break;
     }
     case Designation.Chop: {

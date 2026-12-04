@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-884 | [Sappers come in at the gate's foot, in front of the second line](work/T-884-sapper-gate-foot.md) | [T-873](archive/tasks/T-873-breakers-p4-six-year-cost.md) | — | open |
-| T-886 | [A built wall that is removed, burned or melted over natural rock leaves an open tile nobody can stand on](work/T-886-removed-wall-leaves-open-tile.md) | [T-880](archive/tasks/T-880-plant-job-unreachable-p4-4.md) | — | open |
 | T-887 | [A miner cannot carve stairs upward through rock](work/T-887-dig-stairs-upward.md) | [T-885](archive/tasks/T-885-blasted-stair.md) | — | open |
 | T-888 | [A Gloam warrior outlives its party on three-years-p4-5](work/T-888-gloam-warrior-outlives-party.md) | [T-883](archive/tasks/T-883-stranded-outside-warning.md) | — | open |
 

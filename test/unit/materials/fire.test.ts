@@ -111,8 +111,9 @@ describe('T-M3-04 fire: burning', () => {
 
   it('a wooden construction burns away and its loss is a support change: what it held collapses', () => {
     const w = world('construction');
-    const base = w.index(30, 30, Z);
-    const above = w.index(30, 30, Z + 1);
+    // A wall over the surface floor, no wall under it: it burns to open air.
+    const base = w.index(30, 30, Z + 1);
+    const above = w.index(30, 30, Z + 2);
     const wall = w.build('wall', base, 'oak');
     w.build('floor', above, 'granite');
     expect(w.map.kindAt(base)).toBe(TileKind.Wall);
@@ -171,5 +172,23 @@ describe('T-M3-04 melting and magma safety', () => {
     expect(w.game.world.entities.alive(table)).toBe(false);
     expect(w.events('BuildingRemoved').some((e) => e['id'] === table)).toBe(true);
     expect(w.events('ItemDestroyed').some((e) => e['reason'] === 'melted')).toBe(true);
+  });
+});
+
+describe('T-886 a burned construction leaves a floor of the wall under it', () => {
+  it("a wooden wall built on the surface burns out to the soil's floor, with ash, and can be stood on", () => {
+    const w = world('t886-burn');
+    const t = w.index(30, 30, Z);
+    const soil = w.map.materialAt(w.index(30, 30, Z - 1));
+    const wall = w.build('wall', t, 'oak');
+    expect(w.map.kindAt(t)).toBe(TileKind.Wall);
+    w.materials.fire.pendingIgnite.add(t);
+    w.step(700);
+    expect(w.map.kindAt(t)).toBe(TileKind.Floor);
+    expect(w.map.materialAt(t)).toBe(soil);
+    expect(w.map.hasFlag(t, TileFlag.Constructed)).toBe(false);
+    expect(w.map.hasFlag(t, TileFlag.Burning)).toBe(false);
+    expect(w.map.hasFlag(t, TileFlag.Ash)).toBe(true);
+    expect(w.game.world.entities.alive(wall)).toBe(false);
   });
 });

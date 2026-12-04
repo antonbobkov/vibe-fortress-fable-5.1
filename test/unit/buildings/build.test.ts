@@ -150,8 +150,10 @@ describe('T-M2-05 the build job', () => {
     expect(bld(w).get(id)?.settings['inputs']).toEqual([{ type: 'raw_stone', material: w.game.registry.table('materials').index('granite') }]);
     expect(w.game.world.applyCommand({ type: 'DeconstructBuilding', buildingId: id } as never)).toEqual({ ok: true });
     expect(w.map.designationAt(t)).not.toBe(0);
-    // 03's `remove`: a constructed wall becomes open (its natural floor went when the wall was set).
-    w.until((x) => x.map.kindAt(t) === TileKind.Open, 2000);
+    // 03's `remove`: a constructed wall becomes a floor of the soil under it, as it stood before.
+    w.until((x) => x.map.kindAt(t) === TileKind.Floor, 2000);
+    expect(w.map.materialAt(t)).toBe(w.map.materialAt(w.map.below(t)));
+    expect(w.map.hasFlag(t, TileFlag.Constructed)).toBe(false);
     w.step(12);
     expect(items(w).at(t).map((i) => items(w).def(items(w).get(i)?.type ?? 0)?.id)).toEqual(['raw_stone']);
     expect(w.game.world.entities.alive(id)).toBe(false);
