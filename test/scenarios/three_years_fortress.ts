@@ -1889,6 +1889,10 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   // on the alert, stood unlocked when the tunnel broke into the coal drift, and the raid's captain
   // walked through it into the halls and killed seven.
   // A tunnel of an earlier raid that could not be walled up counts too, while a threat is on the map.
+  // T-892: set back to lock on the alert from `locked` while the alert stands, the line keeps its lock
+  // to the all-clear (19 § Hearth alert retreat), so the raid at its doors when the tunnel's party
+  // goes finds them shut: before, it waited its grace again, and on `three-years-p4-5` (day 351) a
+  // raid and an ambush at the stair's foot stood in the west door's way until it was too late.
   const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && t.sealed !== true && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
   const shut = !letIn && state.looking === undefined && w.game.world.fortress.alert === 'hearth' && (tunnelInFront(w, state, true) || oldTunnel);
   const mode = state.looking !== undefined || letIn ? 'open' : shut ? 'locked' : 'lock_on_alert';
