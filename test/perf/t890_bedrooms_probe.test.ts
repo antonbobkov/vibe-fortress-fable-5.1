@@ -1,0 +1,116 @@
+/**
+ * T-890's probe of a fortress that ends Year 3 with four bedrooms: plays a three-year seed
+ * (`PROBE_SEED`, default `three-years-p4-4`) at `THREE_YEARS_SHIFT` (default 50) as the sweep plays
+ * it, and prints one line every `PROBE_EVERY_DAYS` days (default 4): the dwarves, the logs, the
+ * timber plan's standing and designated trees, the chop jobs, the woodcutters and the axes, the beds,
+ * the bedroom plans dug and set up and the bedrooms that meet their requirements; the trees felled and
+ * the logs used by recipe between lines; and at the end each bedroom plan. Local or GitHub diagnosis
+ * only (set `T890_PROBE=1`); not part of `npm test`.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { C } from '@core/components';
+import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
+import { TileKind } from '@core/map3d';
+import type { BuildingsReader } from '@systems/buildings';
+import type { ItemsReader } from '@systems/items';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { JobsReader } from '@systems/jobs';
+import { watchInvariants } from '../scenarios/invariants';
+import {
+  checkFortressCaveFarm,
+  checkFortressDefense,
+  checkFortressRooms,
+  checkFortressWorkOrders,
+  playThreeYears,
+  setupThreeYearsFortress,
+  threeYearsWorld,
+} from '../scenarios/three_years_fortress';
+
+const SEED = process.env['PROBE_SEED'] ?? 'three-years-p4-4';
+const PERIL = Number(/-p(\d)-/.exec(SEED)?.[1] ?? '4');
+const SHIFT = Number(process.env['THREE_YEARS_SHIFT'] ?? '50');
+const EVERY = Number(process.env['PROBE_EVERY_DAYS'] ?? '4');
+
+describe('T-890 probe: the bedrooms of a fortress', () => {
+  it.runIf(process.env['T890_PROBE'] === '1')(`${SEED} shift ${SHIFT}`, () => {
+    const w = threeYearsWorld(SEED, PERIL);
+    const stop = PERIL === 2 || PERIL === 4 ? watchInvariants(w.game, () => {}) : () => {};
+    if (SHIFT > 0) w.step(SHIFT);
+    const state = setupThreeYearsFortress(w);
+    const ent = w.game.world.entities;
+    const items = w.readers.of<ItemsReader>('13');
+    const dwarves = w.readers.of<DwarvesReader>('10');
+    const jobs = w.readers.of<JobsReader>('11');
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const recipes = w.game.registry.table<{ id: string }>('recipes');
+    const day = (): number => Math.floor(w.tick / TICKS_PER_DAY) + 1;
+    const out = (s: string): void => { console.log(`[t890] d${day()} ${s}`); };
+    const fortress = (): number[] => ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress');
+    const rel = (t: number): string => `${w.map.xOf(t) - state.cx},${w.map.yOf(t) - state.cy},${w.map.zOf(t) - state.z}`;
+    let felled = 0;
+    let crafted: Record<string, number> = {};
+    w.game.world.onEvents((events) => {
+      for (const e of events) {
+        if (e.type === 'TreeFelled') felled += 1;
+        else if (e.type === 'ItemCrafted') { const r = String(e['recipeId']); crafted[r] = (crafted[r] ?? 0) + 1; }
+        else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') out(`DIED ${String(e['id'])} ${String(e['cause'])}`);
+        else if (e.type === 'AlertChanged') out(`alert ${String(e['from'])}->${String(e['to'])}`);
+      }
+    });
+    const doing = (id: number): string => (ent.alive(id) ? dwarves.activityText(id) : 'dead');
+    const line = (): void => {
+      const f = fortress();
+      const standing = state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree);
+      const chops = jobs.list().filter((j) => jobs.typeOf(j.id) === 'chop');
+      const chopStates: Record<string, number> = {};
+      for (const j of chops) { const k = `${j.state}${j.blockedReason ? `:${j.blockedReason}` : ''}`; chopStates[k] = (chopStates[k] ?? 0) + 1; }
+      const wc = (jobs as unknown as { workersWithLabor: (l: string) => number[] }).workersWithLabor('woodcutting');
+      const founder = w.game.arrival?.dwarves[2] ?? 0;
+      const spec = state.economy.specialists['woodcutter'];
+      const carp = ent.get(state.placedIds['carpenter'] ?? 0, C.Workshop);
+      const orders = (carp?.orders ?? []).map((o) => `${recipes.byIndex(o.recipe)?.id}:${o.mode}:${o.remaining}`).join(',');
+      const zones = buildings.zonesOfType('bedroom');
+      const met = zones.filter((z) => buildings.roomScore(z)?.requirementsMet === true).length;
+      out(`pop ${f.length} logs ${items.count('log')}/${items.available('log')} timber ${standing.length}/${state.timberTiles.length} desig ${standing.filter((t) => w.map.designationAt(t)).length} ` +
+        `chops ${chops.length} ${JSON.stringify(chopStates)} felled ${felled} axes ${items.count('axe')}/${items.available('axe')} ` +
+        `founder ${founder}:${doing(founder)} spec ${spec ?? '-'}:${spec ? doing(spec) : ''} remnant ${state.economy.remnantFeller ?? '-'} wc[${wc.length}] ` +
+        `beds ${items.count('bed')}/${items.available('bed')} plans ${state.bedroomPlans.filter((b) => b.designated).length}/${state.bedroomPlans.filter((b) => b.setup).length}/${state.bedroomPlans.length} ` +
+        `zones ${zones.length} met ${met} dorms ${(state.dormitories ?? []).length} carp[${orders}] blocked ${carp?.lastBlockedReason ?? '-'} crafted ${JSON.stringify(crafted)}`);
+      felled = 0;
+      crafted = {};
+    };
+    let next = 0;
+    const totalBoot = 20 * TICKS_PER_DAY;
+    while (w.tick < totalBoot) {
+      playThreeYears(w, state, Math.min(100, totalBoot - w.tick));
+      checkFortressWorkOrders(w, state);
+      checkFortressRooms(w, state);
+      checkFortressCaveFarm(w, state);
+      checkFortressDefense(w, state);
+    }
+    const total = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
+    while (w.tick < total) {
+      playThreeYears(w, state, Math.min(300, total - w.tick));
+      checkFortressWorkOrders(w, state);
+      checkFortressRooms(w, state);
+      checkFortressCaveFarm(w, state);
+      checkFortressDefense(w, state);
+      if (w.tick >= next) { line(); next = w.tick + EVERY * TICKS_PER_DAY; }
+    }
+    stop();
+    out(`hash ${w.hash()}`);
+    const zones = buildings.zonesOfType('bedroom');
+    for (const bp of state.bedroomPlans) {
+      const kinds: Record<string, number> = {};
+      for (const t of bp.tiles) { const k = `${w.map.kindAt(t)}${w.map.designationAt(t) ? 'd' : ''}`; kinds[k] = (kinds[k] ?? 0) + 1; }
+      const zone = zones.find((z) => z === buildings.zoneAt(bp.tiles[0] ?? -1)) ?? buildings.zoneAt(bp.tiles[0] ?? -1);
+      const bed = buildings.at(w.index(bp.bedX, bp.bedY, state.hallZ));
+      const door = w.index(bp.doorX, bp.doorY, state.hallZ);
+      out(`bedroom ${bp.id} at ${rel(bp.tiles[0] ?? 0)} designated ${bp.designated} setup ${bp.setup} day ${bp.setupDay ?? '-'} tiles ${JSON.stringify(kinds)} door ${w.map.kindAt(door)}${w.map.designationAt(door) ? 'd' : ''} ` +
+        `bed ${bed}:${buildings.get(bed)?.typeId ?? ''}:${buildings.get(bed)?.state ?? ''} zone ${zone}:${buildings.zone(zone)?.type ?? ''} score ${zone ? JSON.stringify(buildings.roomScore(zone)) : ''}`);
+    }
+    for (const z of zones) out(`zone ${z} tiles ${buildings.zone(z)?.tiles.length ?? 0} at ${rel(buildings.zone(z)?.tiles[0] ?? 0)} score ${JSON.stringify(buildings.roomScore(z))}`);
+    expect(w.tick).toBeGreaterThan(0);
+  }, 7_200_000);
+});
