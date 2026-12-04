@@ -26,6 +26,7 @@ import {
   PLANT_BURN_TICKS,
   RAIN_EXTINGUISH_PERMILLE,
 } from './constants';
+import { floorUnderConstruction } from '@systems/terrain/rules/transitions';
 import type { BurningState } from './state';
 
 export interface FireHost {
@@ -146,10 +147,9 @@ export class Fire {
     const kind = map.kindAt(i);
     const terrain = ctx.terrain;
     if (map.hasFlag(i, TileFlag.Constructed)) {
-      const below = map.below(i);
-      const naturalRockBelow = below >= 0 && map.kindAt(below) === TileKind.Wall && !map.hasFlag(below, TileFlag.Constructed);
+      const floor = floorUnderConstruction(map, i);
       terrain.setFlag(i, TileFlag.Constructed, false);
-      if (kind === TileKind.Floor && naturalRockBelow) terrain.setKind(i, TileKind.Floor, map.materialAt(below));
+      if (floor >= 0) terrain.setKind(i, TileKind.Floor, floor);
       else terrain.setKind(i, TileKind.Open, 0);
     } else if (kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub) {
       const below = map.below(i);

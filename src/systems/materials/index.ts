@@ -16,6 +16,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import { MAGMA_C, THAW_C } from '@systems/fluids/constants';
 import { HEARTH_WARMTH_C } from '@systems/buildings/constants';
+import { floorUnderConstruction } from '@systems/terrain/rules/transitions';
 import { Fire } from './fire';
 import { ICE_CONSTRUCTION_DAYS, MATERIALS_CADENCE, MATERIALS_PHASE, SMOKE_RADIUS, SMOKE_TICKS, UNDERGROUND_BASE_C } from './constants';
 import type { AlloyInput, MaterialsReader, OreYield } from './reader';
@@ -294,11 +295,9 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     if (melted.length === 0) return;
     const terrain = ctx.terrain;
     for (const t of melted) {
-      const below = map.below(t);
-      const naturalRockBelow = below >= 0 && map.kindAt(below) === TileKind.Wall && !map.hasFlag(below, TileFlag.Constructed);
-      const floor = map.kindAt(t) === TileKind.Floor;
+      const floor = floorUnderConstruction(map, t);
       terrain.setFlag(t, TileFlag.Constructed, false);
-      if (floor && naturalRockBelow) terrain.setKind(t, TileKind.Floor, map.materialAt(below));
+      if (floor >= 0) terrain.setKind(t, TileKind.Floor, floor);
       else terrain.setKind(t, TileKind.Open, 0);
       this.iceBuilt.delete(t);
       this.markSourceChanged(t);

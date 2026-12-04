@@ -9,6 +9,7 @@ import {
   TerrainFacts,
   TerrainSystem,
   cavernAt,
+  floorUnderConstruction,
   precondition,
   stairwellTiles,
   transition,
@@ -234,7 +235,6 @@ describe('T-M1-07 terrain: the transition table', () => {
     const s = put(m3, 2, 2, 2, TileKind.StairsUp, GRANITE, C);
     expect(transition(m3, s, Designation.Remove, facts, rolls()).changes[0]).toMatchObject({ kind: TileKind.Open });
   });
-
   it('chop: floor of the ground below, grass on soil, logs by species; gather: the shrub stays and drops its product', () => {
     const map = tiny();
     put(map, 2, 2, 1, TileKind.Wall, LOAM);
@@ -559,5 +559,35 @@ describe('T-M1-07 terrain: the tile API', () => {
     expect(reader(g).inspect(map.index(1, 1, 32))).toMatchObject({ discovered: true, material: 'loam', materialClass: 'soil' });
     expect(reader(g).surfaceZ(1, 1)).toBe(32);
     expect(reader(g).spec()?.seed).toBe('flat-test');
+  });
+});
+
+describe('T-886 a construction taken down leaves a floor of the wall under it', () => {
+  it('remove: a built wall over natural rock becomes the rock\'s floor, not an open tile nobody can stand on', () => {
+    const map = tiny();
+    put(map, 2, 2, 1, TileKind.Wall, LOAM);
+    const w = put(map, 2, 2, 2, TileKind.Wall, OAK, C);
+    expect(floorUnderConstruction(map, w)).toBe(LOAM);
+    const r = transition(map, w, Designation.Remove, facts, rolls());
+    expect(r.drops[0]?.type).toBe('log');
+    expect(r.changes).toEqual([{ tile: w, kind: TileKind.Floor, material: LOAM, clear: C }]);
+  });
+
+  it('remove: over a built wall the floor is of its material; a fortification and an up stair leave it too; over air or a stair, open', () => {
+    const map = tiny();
+    put(map, 1, 1, 1, TileKind.Wall, OAK, C);
+    const stacked = put(map, 1, 1, 2, TileKind.Wall, GRANITE, C);
+    expect(transition(map, stacked, Designation.Remove, facts, rolls()).changes).toEqual([{ tile: stacked, kind: TileKind.Floor, material: OAK, clear: C }]);
+    put(map, 2, 2, 1, TileKind.Wall, GRANITE);
+    const fort = put(map, 2, 2, 2, TileKind.Fortification, GRANITE, C);
+    expect(transition(map, fort, Designation.Remove, facts, rolls()).changes[0]).toMatchObject({ kind: TileKind.Floor, material: GRANITE });
+    put(map, 3, 3, 1, TileKind.Wall, GRANITE);
+    const up = put(map, 3, 3, 2, TileKind.StairsUp, GRANITE, C);
+    expect(transition(map, up, Designation.Remove, facts, rolls()).changes[0]).toMatchObject({ kind: TileKind.Floor, material: GRANITE });
+    put(map, 1, 3, 1, TileKind.StairsUp, GRANITE);
+    const down = put(map, 1, 3, 2, TileKind.StairsDown, GRANITE, C);
+    expect(transition(map, down, Designation.Remove, facts, rolls()).changes[0]).toMatchObject({ kind: TileKind.Open, material: 0 });
+    const hung = put(map, 3, 1, 2, TileKind.Wall, GRANITE, C);
+    expect(transition(map, hung, Designation.Remove, facts, rolls()).changes[0]).toMatchObject({ kind: TileKind.Open, material: 0 });
   });
 });
