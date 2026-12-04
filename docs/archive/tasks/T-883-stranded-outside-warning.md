@@ -49,4 +49,4 @@ CI on `cb2fed2c` failed two tests, neither by a rule they check. `t843-retry-ori
 | Six-year probe, breakers on | p4-4 base 47212730968, change 47240824618; p4-1 base 47212736078, change 47240827133 | p4-4: living at Year 4/5/6 1/0/0 → 37/29/17. p4-1: 16/19/30 → 51/45/63. |
 | CI | 47299728490 (`fb0b4229`) | Green. |
 
-The base sweep failed `sweep (p4-4, 100)` (T-880, fixed on master since) and `sweep (p4-5, 50)` (T-879). The change passed both and failed `sweep (p4-5, 150)`: `hostile.party-missing`, a Gloam warrior approaching with its party gone, a gap in 18 this change moved the timeline into, filed as [T-888](../../work/T-888-gloam-warrior-outlives-party.md).
+The base sweep failed `sweep (p4-4, 100)` (T-880, fixed on master since) and `sweep (p4-5, 50)` (T-879). The change passed both and failed `sweep (p4-5, 150)`: `hostile.party-missing`, a Gloam warrior approaching with its party gone, a gap in 18 this change moved the timeline into, filed as [T-888](T-888-gloam-warrior-outlives-party.md).
