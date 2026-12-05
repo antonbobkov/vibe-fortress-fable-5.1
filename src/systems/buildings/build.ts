@@ -1467,7 +1467,13 @@ export class BuildingStore {
     if (typeof mode !== 'string' || !modes.includes(mode)) return reject('bad_setting');
     if (mode === b.mode) return OK;
     const isHearth = this.host.alert() === 'hearth';
-    const settings = mode === 'lock_on_alert'
+    // 19 § Hearth alert retreat: a door that stood `locked`, set to lock on the alert under a `hearth`
+    // alert, keeps its lock as the alert's (to `calm`); one whose lock still waits on its doorway takes
+    // the alert's when the doorway is clear. It has no grace to wait: nobody was let through it.
+    const keepsLock = isHearth && tag === 'door' && b.mode === 'locked';
+    const settings = mode === 'lock_on_alert' && keepsLock
+      ? { ...b.settings, alertAt: null, outsideClearSince: null, alertLocked: b.settings['lockHeld'] === true, lockHeld: false }
+      : mode === 'lock_on_alert'
       ? {
           ...b.settings,
           alertAt: isHearth ? this.host.tick() : null,

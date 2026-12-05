@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-891 | [A sapper breaks into the gallery's stair, behind the second line](work/T-891-gallery-stair-in-soil.md) | peril-4 death trace (2292de52) | — | open |
-| T-892 | [The second line is unlocked with a raid at the stair's foot](work/T-892-line-unlocked-with-raid-at-foot.md) | peril-4 death trace (2292de52) | — | open |
 | T-893 | [A walled tunnel's open shaft lets the next sapper start two levels down](work/T-893-old-tunnel-shaft-reused.md) | peril-4 death trace (2292de52) | — | open |
 | T-894 | [the three-year script fells no tree beyond its timber plan](work/T-894-timber-beyond-the-plan.md) | [T-890](archive/tasks/T-890-p4-4-seven-bedrooms.md) | — | open |
 | T-895 | [`three-years-p4-2` at shift 0: a chest no dwarf reaches](work/T-895-p4-2-chest-no-work-tile.md) | [T-890](archive/tasks/T-890-p4-4-seven-bedrooms.md) | — | open |

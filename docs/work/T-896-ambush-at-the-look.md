@@ -12,3 +12,21 @@ The look opens every door between the gate and the halls; an ambush that springs
 
 - Replay the seed-shift (T-890's change, run 47421921807, or its probe `test/perf/t890_bedrooms_probe.test.ts` at shift 50 with the stone beds) to t341500 and see which doors stood open when the ambush sprang and how long, and where the squad and the civilians were.
 - If the look's open doors let the ambush in, have the script lock them the moment anything springs on the watch, as a player would; judge by a paired sweep. Coordinate with the six-year peril-4 death trace, which may already cover it.
+
+## A second source: T-892's movers
+
+From [T-892's work file](../archive/tasks/T-892-line-unlocked-with-raid-at-foot.md), its paired sweep (change 47429887792 against base 47429855813) and its six-year probe of `three-years-p4-5` at peril 4 (run 47429892292 at `49818c1a`), merged here at the merge.
+
+With T-892 a second line locked outright under a raid stays shut to the all-clear. On the three-year sweep's movers the dwarves it holds in go without food and drink (what they need lies in front of the line), and at the script's look before the all-clear (T-653) the gate and the line open and they go up to the surface together, critical hunger and thirst first. An ambush that springs then meets a crowd:
+
+- `three-years-p4-1` shift 50, day 263: 10 dwarves on the surface when the ambush sprang (5 in the base, whose line had opened on its grace and let them out earlier); 21 dead on days 263 and 264 against 17.
+- `three-years-p4-3` shift 150, days 253 to 255: 12 dead against 7. `three-years-p4-3` shift 50, days 285 and 332: 4 more.
+- `three-years-p4-5` at peril 4 (six-year probe), now alive into Year 5: an ambush on day 509 (5 dead), then 10 bled out in the halls and the level below on days 516 and 517 under a raid's alert, and its last 13 in Year 6 (days 583 to 643), wiping it out.
+
+What that source asks:
+
+- Trace `p4-1` shift 50 day 263 and `p4-5` days 509 and 516 with the six-year probe's trace flags (`T890_ECHO`, `T890_HOSTILES`, `T890_DUMPTICKS`, the line's doors): where the food and drink the shut-in dwarves go for lies, who is out when the ambush springs, and how the day-516 dead were wounded in the halls.
+- Have the script answer as a player would: food and drink kept behind the second line for a long alert, and the look before the all-clear made with the line kept shut until the look is over; or find a rule that sends a crowd out under an alert.
+- Measure with a paired sweep and the six-year probe at peril 4.
+
+See also [T-897](T-897-ambush-in-the-halls-year-six.md), an ambush that sprang in the halls in Year 6.
