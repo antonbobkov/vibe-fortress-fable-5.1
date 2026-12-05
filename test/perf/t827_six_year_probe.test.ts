@@ -26,7 +26,7 @@
 import { describe, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import type { SiegeBreakerRow } from '@systems/threats/breakers';
 import type { ThreatsReader } from '@systems/threats/reader';
 import type { MoraleReader } from '@systems/morale/reader';
@@ -85,7 +85,23 @@ const HOSTILES = process.env['T890_HOSTILES'] === '1';
 const FOOD = (process.env['T890_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
 /** `T890_DUMPTICKS=<tick>[,<tick>…]`: a tile dump at the first snapshot at or after each tick (a window must cover it). */
 const DUMPTICKS = (process.env['T890_DUMPTICKS'] ?? '').split(',').filter((x) => x !== '').map(Number);
+/**
+ * T-889: `T889_FOOD=<from>-<to>` (days) prints, at the end of each day in the window, a `T889Food`
+ * line to the log: the food in stock (plants by species, seed, meals, drink), the day's crops
+ * planted, harvested and lost, the cooking and brewing, what was eaten and drunk and what rotted,
+ * the plots and their crops, the farm's jobs and hands, the kitchens' and stills' orders, and the
+ * dwarves' hunger. On the console, so the run's log carries it.
+ */
+const FOOD889 = (process.env['T889_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
 const SHOTS = process.env['T891_SHOTS'] === '1';
+/**
+ * T-898: `T898_GALLERY=1` logs the gallery from its planning on: at each day's start a `T898Gallery`
+ * line (its phase, the hatch's order, the hatches the fortress owns and where, the building on the
+ * stair's top and the jobs for it, and each wall, slit and stand: tile kind, built flag, building and
+ * material class), and as they happen the changes to its tiles (`TilesChanged`, fire, buildings
+ * placed, built and removed) and the hatches made, lost or stolen.
+ */
+const GALLERY898 = process.env['T898_GALLERY'] === '1';
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -161,7 +177,9 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
           ...(ECHO ? died(Number(r['tile'])) : {}) } });
       }
       if (T873) trace873(e.type, r, day);
+      if (FOOD889.length === 2) count889(e.type, r);
       if (SHOTS && (e.type === 'ProjectileFired' || e.type === 'DamageDealt')) galleryShot(e.type, r, day);
+      if (GALLERY898) gallery898Event(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
     }
   });
@@ -208,6 +226,91 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     const stock = items.stockedTypes().map((t) => [types.byIndex(t)?.id ?? String(t), items.stock(t).total, items.stock(t).available] as const)
       .sort((x, y) => y[1] - x[1]).slice(0, 25).map(([id, total, avail]) => `${id}:${total}/${avail}`);
     lines.push({ day, type: 'T873Stock', fields: { ...growth(), stock } });
+  }
+  // T-889: the day's food flows, counted from the events, and the line printed at each day's end.
+  let flow: Record<string, number> = {};
+  let alertSamples = 0, alertUp = 0;
+  const bump = (k: string, n = 1): void => { flow[k] = (flow[k] ?? 0) + n; };
+  const foodTypes = new Set(['plant_food', 'easy_meal', 'fine_meal', 'lavish_meal', 'feast', 'drink', 'seed', 'meat', 'fish', 'cheese', 'egg', 'milk', 'flour', 'rotten']);
+  function count889(type: string, r: Record<string, unknown>): void {
+    if (type === 'CropPlanted') bump(`plant:${String(r['species'])}`);
+    else if (type === 'CropHarvested') bump(`harv:${String(r['species'])}`, Number(r['count'] ?? 0));
+    else if (type === 'CropDied') bump(`died:${String(r['species'])}:${String(r['reason'])}`);
+    else if (type === 'ItemCrafted' && /^(brew|cook_)/.test(String(r['recipeId']))) bump(`made:${String(r['recipeId'])}`, ent.get(Number(r['itemId']), C.Item)?.count ?? 1);
+    else if (type === 'MealEaten') bump(`ate:${String(r['mealType'])}`);
+    else if (type === 'DrankAlcohol' || type === 'DrankWater' || type === 'DrankFromPlant') bump(type);
+    else if (type === 'ItemDestroyed' && foodTypes.has(String(r['itemType'])) && r['reason'] !== 'consumed') bump(`gone:${String(r['itemType'])}:${String(r['reason'])}`);
+    else if (type === 'ItemRotted') bump('rotted');
+    else if (type === 'ThiefEscaped') bump(`stolen:${String(r['itemType'] ?? r['species'] ?? '?')}`, Math.max(1, Number(r['count'] ?? 1)));
+  }
+  function food889(day: number): void {
+    const items = w.readers.of<ItemsReader>('13');
+    const types = w.game.registry.table<{ id: string }>('items');
+    const mats = w.game.registry.table<{ id: string }>('materials');
+    const plantFood = types.index('plant_food'), seedType = types.index('seed');
+    const plants: Record<string, number> = {};
+    // The seed by species, and where it lies: `out` on an outdoor tile, `in` under a roof, `held` carried or in a container off the map's tiles.
+    const seeds: Record<string, number> = {};
+    const seedAt = { out: 0, in: 0, held: 0 };
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if ((it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      if (it.type === plantFood) { const m = mats.byIndex(it.material)?.id ?? '?'; plants[m] = (plants[m] ?? 0) + it.count; }
+      if (it.type === seedType) {
+        const m = mats.byIndex(it.material)?.id ?? '?';
+        seeds[m] = (seeds[m] ?? 0) + it.count;
+        const tile = items.tileOf(id);
+        if (tile < 0) seedAt.held += it.count; else if (w.map.hasFlag(tile, TileFlag.Outdoor)) seedAt.out += it.count; else seedAt.in += it.count;
+      }
+    }
+    const stock = (id: string): string => { const s = items.stock(id); return `${s.total}/${s.available}`; };
+    const p = w.readers.of<{ plots(): number[]; plotKind(z: number): string; plotSettings(z: number): number[]; crops(): number[]; cropInfo(id: number): { species: string; stage: number; tile: number } | undefined; cropReady(t: number): boolean; plotAt(t: number): number; def(i: number): { id: string } | undefined }>('07');
+    const b = w.readers.of<BuildingsReader>('14');
+    const plots = { surface: [0, 0], cave: [0, 0] } as Record<string, [number, number]>;
+    const settings: string[] = [];
+    for (const z of p.plots()) {
+      const k = p.plotKind(z), n = b.zone(z)?.tiles.length ?? 0;
+      const row = (plots[k] ??= [0, 0]); row[0] += 1; row[1] += n;
+      settings.push(`${k[0]}${n}:${p.plotSettings(z).map((s) => (s === 0 ? '-' : (p.def(s)?.id ?? '?').slice(0, 3))).join('/')}`);
+    }
+    const crops = { surface: 0, cave: 0, ready: 0, stage: [0, 0, 0, 0] };
+    for (const c of p.crops()) {
+      const info = p.cropInfo(c);
+      if (info === undefined) continue;
+      const kind = p.plotKind(p.plotAt(info.tile));
+      if (kind === 'cave') crops.cave += 1; else crops.surface += 1;
+      if (p.cropReady(info.tile)) crops.ready += 1;
+      crops.stage[Math.min(3, info.stage)]! += 1;
+    }
+    const jobs = w.readers.of<JobsReader>('11');
+    const jt = w.game.registry.table<{ id: string }>('jobTypes');
+    const farmJobs: Record<string, number> = {};
+    for (const j of jobs.list()) {
+      const id = jt.byIndex(j.type)?.id ?? '?';
+      if (id !== 'harvest' && id !== 'plant') continue;
+      const key = `${id}:${j.state}${j.state === 'blocked' ? `:${j.blockedReason ?? ''}` : ''}`;
+      farmJobs[key] = (farmJobs[key] ?? 0) + 1;
+    }
+    const dwarvesNow = fortressDwarves();
+    const dw = w.readers.of<DwarvesReader>('10');
+    const labor = (l: string): number => dwarvesNow.filter((id) => jobs.laborEnabled(id, l)).length;
+    const hunger = dwarvesNow.map((id) => dw.need(id, 'hunger'));
+    const shops: string[] = [];
+    for (const key of ['kitchen', 'kitchen2', 'kitchen3', 'still', 'still2']) {
+      const id = state.placedIds[key] ?? 0;
+      const ws = ent.get(id, C.Workshop);
+      if (ws === undefined) continue;
+      const recipes = w.game.registry.table<{ id: string }>('recipes');
+      shops.push(`${key}${b.get(id)?.state === 'built' ? '' : `(${b.get(id)?.state ?? '?'})`}${ws.suspended ? '(susp)' : ''}${ws.lastBlockedReason ? `[${ws.lastBlockedReason}]` : ''}:` +
+        ws.orders.map((o) => `${recipes.byIndex(o.recipe)?.id.replace(/^(cook_|brew)/, '')}${o.mode === 'maintain' ? `>=${o.threshold}` : `x${o.remaining}`}p${o.priority}`).join(','));
+    }
+    const fam = (state.economy as { famine?: { day: number; hands: number[] } }).famine;
+    console.log(`T889Food ${JSON.stringify({ day, pop: dwarvesNow.length, alertFrac: alertSamples > 0 ? +(alertUp / alertSamples).toFixed(2) : 0,
+      plants, seed: stock('seed'), seeds, seedAt, easy: stock('easy_meal'), fine: stock('fine_meal'), lavish: stock('lavish_meal'), drink: stock('drink'), rotten: stock('rotten'),
+      flow, plots, crops, farmJobs, farmers: labor('farming'), cooks: labor('cooking'), brewers: labor('brewing'), famine: fam === undefined ? null : `${fam.day}:${fam.hands.length}`,
+      hunger: { mean: Math.round(hunger.reduce((a, x) => a + x, 0) / Math.max(1, hunger.length)), under25: hunger.filter((x) => x < 25).length, under5: hunger.filter((x) => x < 5).length },
+      shops, settings })}`);
+    flow = {}; alertSamples = 0; alertUp = 0;
   }
   /** The tiles round the gate's stair, a grid a level: kind (` ` open, `#` wall, `.` floor, `^` ramp, `<` `>` `X` stairs), a building over it (`D` door, `W` wall, `B` other), and the walker region: `h` the hall's, `g` the gatehouse's, `o` another, `-` none. */
   function dump(day: number): void {
@@ -290,6 +393,78 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     lines.push({ day, type: 'T891Shot', fields: { event: type, tick: w.tick, shooter: rel(st), role, target: rel(tt), cover: behindFortification(w.map, st, tt),
       hatch: hatchMode(), ...(type === 'DamageDealt' ? { part: r['part'], amount: r['amount'] } : {}) } });
   }
+  /** T-898: the gallery's tiles on its own level, and each building last seen on one (for its removal). */
+  const galleryBuildings = new Map<number, string>();
+  function galleryTiles(): Set<number> {
+    const g = state.gallery;
+    return g === undefined || g === null ? new Set() : new Set([...g.walls, ...g.slits, ...g.stands, ...g.room]);
+  }
+  const clsOf = (m: number): string => materials.byIndex(m)?.class ?? '?';
+  /** T-898: one gallery tile: its kind (`T873_DUMP`'s glyphs), `C` when built, and the building on it with its state and material class. */
+  function galleryTile(t: number): string {
+    const b = w.readers.of<BuildingsReader>('14');
+    const kinds = ' #.^<>XFtsrb';
+    const at = b.at(t);
+    const g = at === 0 ? undefined : b.get(at);
+    if (g !== undefined) galleryBuildings.set(at, `${rel(t)}:${g.typeId}`);
+    return `${rel(t)}:${kinds[w.map.kindAt(t)] ?? '?'}${w.map.hasFlag(t, TileFlag.Constructed) ? `C${clsOf(w.map.materialAt(t))}` : ''}` +
+      `${g === undefined ? '' : `:${g.typeId}/${g.state}/${clsOf(g.material)}`}`;
+  }
+  /** T-898: the daily gallery line. */
+  function gallery898(day: number): void {
+    const g = state.gallery;
+    if (g === undefined || g === null) return;
+    const b = w.readers.of<BuildingsReader>('14');
+    const items = w.readers.of<ItemsReader>('13');
+    const hatchType = w.game.registry.table('items').index('hatch');
+    const hatches: string[] = [];
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if (it.type !== hatchType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      const t = items.tileOf(id);
+      hatches.push(`${id}@${t < 0 ? 'held' : rel(t)}/${clsOf(it.material)}${items.containerOf(id) !== 0 ? '/in' : ''}`);
+    }
+    const stairB = b.get(b.at(g.stair));
+    const jobs = w.readers.of<JobsReader>('11');
+    const stairJobs = stairB === undefined ? [] : jobs.list().filter((j) => j.target.ref === b.at(g.stair))
+      .map((j) => `${jobs.typeOf(j.id)}:${j.state}${j.blockedReason ? `:${j.blockedReason}` : ''}`);
+    const mason = state.placedIds['mason'] ?? 0;
+    const ws = ent.get(mason, C.Workshop);
+    const recipes = w.game.registry.table<{ id: string }>('recipes');
+    const orders = ws === undefined ? [] : ws.orders.map((o) => `${recipes.byIndex(o.recipe)?.id}x${o.remaining}`);
+    const fields = { phase: g.phase, asked: state.economy.phases.has('gallery hatch'), hatches,
+      stair: galleryTile(g.stair), stairJobs, mason: `${b.get(mason)?.state ?? 'none'}${ws?.suspended ? '(susp)' : ''}${ws?.lastBlockedReason ? `[${ws.lastBlockedReason}]` : ''}`, orders,
+      walls: g.walls.map(galleryTile), slits: g.slits.map(galleryTile), stands: g.stands.map(galleryTile) };
+    // Only a day whose line differs from the last one logged.
+    const key = JSON.stringify(fields);
+    if (key === lastGallery898) return;
+    lastGallery898 = key;
+    lines.push({ day, type: 'T898Gallery', fields: { tick: w.tick, ...fields } });
+  }
+  let lastGallery898 = '';
+  /** T-898: the events that touch the gallery's tiles, and the hatches made, lost or stolen. */
+  function gallery898Event(type: string, r: Record<string, unknown>, day: number): void {
+    const own = galleryTiles();
+    if (own.size === 0) return;
+    const tilesOf = (): number[] => (Array.isArray(r['tiles']) ? (r['tiles'] as number[]) : typeof r['tile'] === 'number' ? [r['tile'] as number] : []);
+    if (type === 'TilesChanged' || type === 'FireStarted' || type === 'FireSpread' || type === 'FireOut' || type === 'IceMelted' || type === 'ConstructionCollapsed') {
+      // Fire within two tiles of the gallery counts, so that its spread toward it shows.
+      const near = (t: number): boolean => own.has(t) || (type.startsWith('Fire') && [...own].some((o) => w.map.zOf(o) === w.map.zOf(t) &&
+        Math.max(Math.abs(w.map.xOf(o) - w.map.xOf(t)), Math.abs(w.map.yOf(o) - w.map.yOf(t))) <= 2));
+      const hit = tilesOf().filter(near);
+      if (hit.length > 0) lines.push({ day, type: 'T898Tiles', fields: { event: type, tick: w.tick, tiles: hit.map(galleryTile) } });
+    } else if (type === 'BuildingPlaced' || type === 'BuildingCompleted' || type === 'BuildingRemoved' || type === 'BuildingStateChanged') {
+      const id = Number(r['id']);
+      const b = w.readers.of<BuildingsReader>('14').get(id);
+      const tiles = b?.footprint ?? [];
+      if (tiles.some((t) => own.has(t)) || galleryBuildings.has(id)) {
+        lines.push({ day, type: 'T898Building', fields: { event: type, tick: w.tick, id, was: galleryBuildings.get(id) ?? null, now: tiles.length > 0 ? galleryTile(tiles[0]!) : null,
+          ...(r['state'] !== undefined ? { state: r['state'] } : {}) } });
+      }
+    } else if ((type === 'ItemCrafted' && r['recipeId'] === 'make_hatch_stone') || ((type === 'ItemDestroyed' || type === 'ThiefEscaped') && r['itemType'] === 'hatch')) {
+      lines.push({ day, type: 'T898Hatch', fields: { event: type, tick: w.tick, ...r } });
+    }
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -348,6 +523,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   for (let day = 1; day <= days; day++) {
     if (STOP > 0 && day > STOP) break;
     if (DUMPS.includes(day)) dump(day);
+    if (GALLERY898) gallery898(day);
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {
@@ -360,7 +536,9 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         checkFortressRooms(w, state);
         checkFortressCaveFarm(w, state);
         checkFortressDefense(w, state);
+        if (FOOD889.length === 2 && day >= FOOD889[0]! && day <= FOOD889[1]!) { alertSamples += 1; if (w.game.world.fortress.alert !== 'calm') alertUp += 1; }
       }
+      if (FOOD889.length === 2 && day >= FOOD889[0]! && day <= FOOD889[1]!) food889(day);
     } catch (err) {
       // A script fault ends the case with what it saw so far, and the next case still plays.
       lines.push({ day, type: 'ScriptFailed', fields: { message: String(err) } });
