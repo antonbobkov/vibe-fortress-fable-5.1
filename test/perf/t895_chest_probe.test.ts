@@ -113,9 +113,59 @@ describe('T-895 probe: a chest no dwarf reaches', () => {
         out(`  door ${did} @${rel(d.origin)} ${d.state} ${d.mode} label ${pathing.labelOf(d.origin, 'walker')} pass ${pathing.passable(d.origin, 'walker', fortressFaction)}`);
       }
     };
+    // Whether the halls behind the second line are one place with its four doors shut: a walk over the
+    // walker's edges from the south corridor beyond the vestibule, the doors' tiles left out.
+    const foot = { x: state.cx + 6, y: state.cy + 6 };
+    const lineDoors = new Set([[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => map.index(foot.x + dx!, foot.y + dy!, state.hallZ)));
+    const behind = (): Set<number> => {
+      const seen = new Set<number>([map.index(foot.x, foot.y + 2, state.hallZ)]);
+      const todo = [...seen];
+      while (todo.length > 0 && seen.size < 20000) {
+        const t = todo.pop()!;
+        for (const [n] of pathing.edges(t, 'walker', fortressFaction)) {
+          if (seen.has(n) || lineDoors.has(n)) continue;
+          seen.add(n);
+          todo.push(n);
+        }
+      }
+      return seen;
+    };
+    const probes: [string, number][] = [
+      ['hearth', map.index(state.cx + 10, state.cy + 6, state.hallZ)],
+      ['dining', map.index(state.cx + 2, state.cy + 6, state.hallZ)],
+      ['north', map.index(state.cx + 6, state.cy + 3, state.hallZ)],
+      ['ringNW', map.index(state.cx + 5, state.cy + 4, state.hallZ)],
+      ['ringNE', map.index(state.cx + 7, state.cy + 4, state.hallZ)],
+      ['ringSW', map.index(state.cx + 5, state.cy + 8, state.hallZ)],
+      ['ringSE', map.index(state.cx + 7, state.cy + 8, state.hallZ)],
+    ];
+    const footGrid = (): void => {
+      for (let y = foot.y - 4; y <= foot.y + 4; y += 1) {
+        const row: string[] = [];
+        for (let x = foot.x - 6; x <= foot.x + 8; x += 1) {
+          const t = map.index(x, y, state.hallZ);
+          const bid = buildings.at(t);
+          const bv = bid !== 0 ? buildings.get(bid) : undefined;
+          const tag = bv === undefined ? '' : `/${bv.typeId.slice(0, 4)}${bv.state[0]}`;
+          row.push(`${KIND[map.kindAt(t)] ?? '?'}${map.designationAt(t) ? 'd' : ''}${pathing.passable(t, 'walker', fortressFaction) ? 'p' : 'x'}${tag}`.padEnd(10));
+        }
+        out(`  foot y${y - state.cy} x${foot.x - 6 - state.cx}.. ${row.join('|')}`);
+      }
+      const c = state.cistern;
+      if (c) out(`  cistern steps ${[...c.steps].join(',')} well ${c.wellId}:${c.wellId ? buildings.get(c.wellId)?.state : ''} lever ${c.leverId} gate ${c.floodgateId} log ${c.log.slice(-6).join(' / ')}`);
+    };
+    let split = '';
+    const splitWatch = (): void => {
+      if (!(state.innerDoorIds ?? []).some((id) => id !== 0)) return;
+      const b = behind();
+      const s = probes.filter(([, t]) => !b.has(t)).map(([n]) => n).join(',');
+      if (s !== split) { out(`halls with the line shut: cut off [${s}] (was [${split}])`); footGrid(); split = s; }
+    };
+    let lastSplit = -TICKS_PER_DAY;
     const was = new Map<number, boolean>();
     let lastLine = 0;
     const sample = (): void => {
+      if (w.tick - lastSplit >= TICKS_PER_DAY / 4) { lastSplit = w.tick; splitWatch(); }
       if (w.tick < FROM) return;
       const ls = labels();
       for (const id of chests()) {
