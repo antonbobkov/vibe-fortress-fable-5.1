@@ -122,6 +122,27 @@ describe('T-893 the three-year script fills in a tunnel\'s stairs from the groun
     expect(w.map.designationAt(w.index(sx - 2, sy - 1, Z - 3)), 'the soil beside the drift three levels down').toBe(Designation.Dig);
   });
 
+  it('walls a lining tile again once a blast has left it a floor of stone, or open', () => {
+    const { w, state } = gatehouse('t893-blown');
+    // Two of the lining's dug tiles beside the drift two levels down, their walls blown: a floor of
+    // the blocks' stone, and open air over the floor below.
+    const stone = w.game.registry.table('materials').index('granite');
+    const floor = w.index(sx - 2, sy - 1, Z - 2);
+    const open = w.index(sx - 3, sy - 1, Z - 2);
+    w.carve(floor, TileKind.Floor, stone);
+    w.carve(open, TileKind.Open, 0);
+    w.carve(w.index(sx - 3, sy - 1, Z - 3), TileKind.Floor, stone);
+    w.step(1);
+    state.strongSquad = true;
+    state.gallery = null;
+    state.soilLining = true;
+    state.soilDug = [floor, open];
+    checkFortressDefense(w, state);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.get(buildings.at(floor))?.typeId).toBe('wall');
+    expect(buildings.get(buildings.at(open))?.typeId).toBe('wall');
+  });
+
   it('fills in a tunnel\'s stair cut down under the soil beside a hollow\'s open ground', () => {
     const { w, state, loam } = gatehouse('t893-hollow');
     // A hollow north-east of the gate, a level lower: a ramp up to the ground, open to the sky.

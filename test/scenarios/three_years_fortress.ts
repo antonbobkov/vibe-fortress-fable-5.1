@@ -2594,8 +2594,13 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
       if (n < 0 || own.has(n)) continue;
       if (soil(n)) {
         if (map.designationAt(n) === 0) dig.push(n);
-      } else if (map.kindAt(n) === TileKind.Floor && !map.hasFlag(n, TileFlag.Outdoor) && buildings.at(n) === 0 && materials.byIndex(map.materialAt(n))?.class === 'soil' &&
+      } else if ((map.kindAt(n) === TileKind.Floor || map.kindAt(n) === TileKind.Open) && buildings.at(n) === 0 &&
           state.soilDug?.includes(n) === true && buildings.ghost('wall', n, 0).reason === null) {
+        // The lining's own dug tiles are walled, and walled again when a wall of the lining has come
+        // down (T-893: on `three-years-p4-1` a blast took the lining's walls beside the shaft down
+        // into floors of their blocks' stone, or open air over a floor, which the soil test of
+        // the dug tile no longer passed; a filled tunnel's stairs beside them joined the fortress, and
+        // the sappers of days 396 and 485 broke into those stairs from the hollow north of the gate).
         if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
       }
     }
