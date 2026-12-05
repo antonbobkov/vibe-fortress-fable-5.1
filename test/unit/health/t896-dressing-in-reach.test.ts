@@ -70,6 +70,23 @@ describe('T-896 a dressing within reach', () => {
     expect(a.world.entities.alive(a.hurt)).toBe(true);
   });
 
+  it("the cloth in the hospital's chest serves when the bandages are locked away", () => {
+    const a = ward('t896-chest', 0, 4);
+    const chestTile = a.w.index(10, 14, R);
+    a.w.zone('hospital', [a.w.index(10, 13, R), chestTile]);
+    const chest = a.w.build('chest', chestTile, 'oak');
+    const chestItem = a.world.entities.get(chest, C.Building)!.itemId;
+    const cloth = a.w.spawnItem('cloth', 'flax_cloth', chestTile, 3);
+    expect(a.w.items.putIn(cloth, chestItem)).toBe(true);
+    a.lock();
+    a.w.step(12);
+    a.cut();
+    a.w.step(5);
+    expect(a.dressing()).toBe('textile/cloth');
+    a.w.until(() => a.bandaged(a.hurt), TICKS_PER_DAY / 2);
+    expect(a.bandaged(a.hurt)).toBe(true);
+  });
+
   it('a first aid blocked for a bandage the locks have put out of reach takes the cloth', () => {
     const a = ward('t896-blocked', 3, 4);
     a.cut();

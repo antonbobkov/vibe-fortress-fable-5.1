@@ -1900,8 +1900,12 @@ function hostileInFront(w: TestWorld, state: FortressState): boolean {
 /**
  * T-896: the look before the all-clear (`lookBeforeAllClear`) still waits on a watchman behind the
  * second line: a post that a dwarf holds (no war dog there), its watchman not yet chosen in the look's
- * first LOOK_TICKS, or standing on the hall level or below, behind the line. Once every watchman has
- * passed the line, it is locked again for the rest of the look.
+ * first LOOK_TICKS, or standing on the hall level or below, behind the line. While it does, the line
+ * stands open and the gate's doors stay locked; once every watchman has passed the line, it is locked
+ * again for the rest of the look and the gate's doors open. An ambush waiting hidden at the gate then
+ * finds the watchmen at the gate and a locked line, not an open way down: on `three-years-p4-3` (the
+ * six-year probe, day 192) one walked in through the look's open doors twenty ticks after they opened
+ * and killed nine in the shaft and the halls.
  */
 function lookersBehind(w: TestWorld, state: FortressState): boolean {
   if (state.looking === undefined) return false;
@@ -2622,8 +2626,9 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   }
 
   // 2. Set door modes: lock_on_alert (19 § The airlock, ordinary player setting); open while the
-  // watch looks at the gate before an alert comes down (T-653, `lookBeforeAllClear`).
-  const wantDoorMode = state.looking !== undefined ? 'open' : 'lock_on_alert';
+  // watch looks at the gate before an alert comes down (T-653, `lookBeforeAllClear`), once the
+  // watchmen have passed the second line and it is locked behind them (T-896, `lookersBehind`).
+  const wantDoorMode = state.looking !== undefined && !lookersBehind(w, state) ? 'open' : 'lock_on_alert';
   if (state.gateDoorPlaced && state.gateDoorId !== 0) {
     const b = buildings.get(state.gateDoorId);
     if (b?.state === 'built' && b.mode !== wantDoorMode) {
@@ -3132,8 +3137,8 @@ export function lookBeforeAllClear(w: TestWorld, state: FortressState): boolean 
   const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
   if (state.looking === undefined) {
     state.looking = { since: w.tick, held: {} };
-    // T-896: the gate's doors; the second line opens only for the watchmen (`keepInnerLine`).
-    setGateDoors(w, state, 'open', false);
+    // T-896: the second line opens for the watchmen (`keepInnerLine`), and the gate's doors once they
+    // have passed it and it is locked behind them (`checkFortressDefense`).
     note('three_years_look', { tick: w.tick, day, look: true });
     noteThirst(w, state, 'look');
     return true;
