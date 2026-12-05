@@ -140,6 +140,14 @@ describe('T-893 the three-year script fills in a tunnel\'s stairs from the groun
     checkFortressDefense(w, state);
     expect(w.map.designationAt(top)).toBe(Designation.Channel);
     expect(shaftTops(w, state)).toEqual([top]);
+    // Channelled: under the ground's soil the hole is walled up, not floored (a floor there would be
+    // walkable from the hollow beside it).
+    w.map.setDesignation(top, Designation.None, 0);
+    w.carve(top, TileKind.Open, 0);
+    w.step(1);
+    checkFortressDefense(w, state);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.get(buildings.at(top))?.typeId).toBe('wall');
   });
 
   it('fills in the stairs of a tunnel heard and not through, and leaves the gate\'s own stair', () => {

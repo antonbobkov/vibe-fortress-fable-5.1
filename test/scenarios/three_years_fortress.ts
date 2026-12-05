@@ -2394,7 +2394,11 @@ export function shaftTops(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' |
  * on the map, the script fills such a stair in as a player would: the down stair on the ground is
  * channelled out, and a built floor is laid over the hole (a floor goes on open ground over a stair).
  * The stairs below are left, cut off. A built floor also stops a stair being cut there again (18 §
- * Siege breakers, diggers). A tunnel heard and not through is filled in so too.
+ * Siege breakers, diggers). A tunnel heard and not through is filled in so too. A top under the
+ * ground's soil (cut down beside a hollow's open ground) is walled up instead of floored: a floor
+ * there would be walkable from the hollow beside it, and on `three-years-p4-1` (run 47500576923) it
+ * joined the hollow to an older tunnel's stairs beside it, filled at the top, and day 417's sapper
+ * started from their foot two levels down.
  */
 function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   if ((state.tunnels ?? []).length + (state.heardTunnels ?? []).length === 0 || w.game.world.fortress.alert !== 'calm') return;
@@ -2404,18 +2408,22 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   const buildings = w.readers.of<BuildingsReader>('14');
   const channel: number[] = [];
   const floors: number[] = [];
+  const walls: number[] = [];
   for (const t of shaftTops(w, state)) {
     if (map.kindAt(t) === TileKind.StairsDown) {
       if (map.designationAt(t) !== Designation.Channel) channel.push(t);
-    } else if (buildings.ghost('floor', t, 0).reason === null &&
-        command(w, { type: 'PlaceBuilding', buildingType: 'floor', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) {
-      floors.push(t);
+      continue;
+    }
+    const fill = map.hasFlag(t, TileFlag.Outdoor) ? 'floor' : 'wall';
+    if (buildings.ghost(fill, t, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: fill, origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) {
+      (fill === 'floor' ? floors : walls).push(t);
     }
   }
   if (channel.length > 0) command(w, { type: 'Designate', kind: 'channel', priority: KIT_FIRST, tiles: channel }, ['precondition_failed']);
-  if (channel.length + floors.length > 0) {
+  if (channel.length + floors.length + walls.length > 0) {
     const at = (ts: number[]): number[][] => ts.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]);
-    note('three_years_shaft_filled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, channel: at(channel), floor: at(floors) });
+    note('three_years_shaft_filled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, channel: at(channel), floor: at(floors), wall: at(walls) });
   }
 }
 
