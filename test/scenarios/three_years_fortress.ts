@@ -2674,7 +2674,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     keepGallery(w, state, (state.strong?.marksSquadId ?? 0) !== 0, w.game.world.fortress.alert === 'calm' && !threatOnMap(w));
     // T-835: the gallery's hatch, made at the mason's, locks once the marksdwarves hold the gallery and opens when they leave it.
     // T-898: asked for again while it is owed.
-    if (askGalleryHatch(w, state, state.placedIds['mason'] ?? 0)) state.economy.phases.add('gallery hatch');
+    const shops = { forge: state.placedIds['forge'] ?? 0, mason: state.placedIds['mason'] ?? 0, carpenter: state.placedIds['carpenter'] ?? 0 };
+    if (askGalleryHatch(w, state, shops)) state.economy.phases.add('gallery hatch');
     const marksIds = (state.strong?.marksSquadId ?? 0) === 0 ? [] : w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === state.strong!.marksSquadId)?.members ?? [];
     const hearth = w.game.world.fortress.alert === 'hearth';
     keepGalleryHatch(w, state, hearth, hearth && state.galleryManned === true, marksIds, state.alertSince);

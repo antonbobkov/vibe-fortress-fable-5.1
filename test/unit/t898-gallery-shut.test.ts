@@ -5,14 +5,17 @@ import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z } from '../scenarios/three_years_fortress';
-import { askGalleryHatch, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost } from '../scenarios/three_years_army';
+import { askGalleryHatch, fireproofWallMaterial, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
+import type { WorkshopsReader } from '@systems/workshops';
 
 /**
  * T-898: the three-year script keeps the gallery shut. On `three-years-p4-2` (peril 4) the gallery
  * closed on day 323 with no hatch over its stair, and the mason was asked for one once; on day 372
  * two of its room's walls went and a siege walked in and down the stair into the halls behind the
- * locked second line (52 dead). The script asks the mason again while the hatch is owed, locks the
- * hatch under an alert once nobody is in the room when the marksdwarves do not hold it, and does not
+ * locked second line (52 dead). The mason had no raw stone and the order stood unmade, and the two
+ * walls were of logs, burnt by the fire of the siege's powder blast. The script asks for the hatch
+ * while it is owed, of a workshop that can make it now; builds the walls of stone or metal; locks the
+ * hatch under an alert once nobody is in the room when the marksdwarves do not hold it; and does not
  * man a room with a wall or a slit gone.
  */
 const cx = 40;
@@ -20,7 +23,7 @@ const cy = 40;
 const sx = cx + 6;
 const sy = cy + 6;
 
-function closedGallery(seed: string): { w: TestWorld; host: GalleryHost; mason: number } {
+function closedGallery(seed: string): { w: TestWorld; host: GalleryHost; shops: HatchShops } {
   const w = new TestWorld({ seed, registry: contentRegistry() });
   w.carve(w.index(sx, sy, Z), TileKind.StairsDown);
   for (let z = HALL_Z + 1; z < Z; z += 1) w.carve(w.index(sx, sy, z), TileKind.StairsUpDown);
@@ -36,6 +39,9 @@ function closedGallery(seed: string): { w: TestWorld; host: GalleryHost; mason: 
   w.build('door', w.index(sx, sy + 1, Z));
   w.build('door', w.index(sx, sy - 1, Z));
   const mason = w.build('mason', w.index(sx - 10, sy - 10, Z));
+  const carpenter = w.build('carpenter', w.index(sx - 10, sy - 5, Z));
+  // Granite blocks for the gallery's walls (its walls wait for stone or metal).
+  w.spawnItem('stone_block', 'granite', w.index(sx - 4, sy + 6, Z), 20);
   const hall: number[] = [];
   for (let y = sy - 2; y <= sy + 2; y += 1) for (let x = sx + 2; x <= sx + 7; x += 1) hall.push(w.index(x, y, HALL_Z));
   const dining: number[] = [];
@@ -60,35 +66,61 @@ function closedGallery(seed: string): { w: TestWorld; host: GalleryHost; mason: 
   finishAll();
   keepGallery(w, host, true, true);
   expect(g.phase).toBe('done');
-  return { w, host, mason };
+  return { w, host, shops: { forge: 0, mason, carpenter } };
 }
 
-const hatchOrders = (w: TestWorld, mason: number): number => {
-  const recipe = w.game.registry.table('recipes').index('make_hatch_stone');
-  return (w.game.world.entities.get(mason, C.Workshop)?.orders ?? []).filter((o) => o.recipe === recipe).length;
+const hatchOrders = (w: TestWorld, shop: number, recipeId: string): number => {
+  const recipe = w.game.registry.table('recipes').index(recipeId);
+  return (w.game.world.entities.get(shop, C.Workshop)?.orders ?? []).filter((o) => o.recipe === recipe).length;
 };
 
 describe('T-898 the three-year script keeps the gallery shut', () => {
-  it('asks the mason for the hatch again while it is owed', () => {
-    const { w, host, mason } = closedGallery('t898-ask');
-    expect(askGalleryHatch(w, host, mason), 'owed: asked').toBe(true);
-    expect(hatchOrders(w, mason)).toBe(1);
-    expect(askGalleryHatch(w, host, mason), 'not twice while the order stands').toBe(false);
-    // The order is done (or dropped) and no hatch is to be had: the hatch made was carried off.
-    const ws = w.game.world.entities.get(mason, C.Workshop)!;
-    ws.orders.splice(0);
-    expect(askGalleryHatch(w, host, mason), 'asked again').toBe(true);
-    expect(hatchOrders(w, mason)).toBe(1);
+  it('asks for the hatch while it is owed, of a workshop that can make it now', () => {
+    const { w, host, shops } = closedGallery('t898-ask');
+    // No stone, no logs: the mason is asked, to make it when stone comes.
+    expect(askGalleryHatch(w, host, shops), 'owed: asked').toBe(true);
+    expect(hatchOrders(w, shops.mason, 'make_hatch_stone')).toBe(1);
+    // The mason's order cannot run, and the carpenter's could: it goes to the carpenter, first in its list.
+    w.spawnItem('log', 'oak', w.index(sx - 6, sy - 5, Z), 2);
+    const runnable = w.readers.of<WorkshopsReader>('12').isRunnable('make_hatch_wood', shops.carpenter).runnable;
+    expect(runnable, 'a log in stock').toBe(true);
+    expect(askGalleryHatch(w, host, shops), 'asked where it can be made').toBe(true);
+    expect(hatchOrders(w, shops.mason, 'make_hatch_stone'), 'the stuck order is taken off').toBe(0);
+    expect(hatchOrders(w, shops.carpenter, 'make_hatch_wood')).toBe(1);
+    expect(w.game.world.entities.get(shops.carpenter, C.Workshop)!.orders[0]?.recipe).toBe(w.game.registry.table('recipes').index('make_hatch_wood'));
+    expect(askGalleryHatch(w, host, shops), 'not twice while an order that can run stands').toBe(false);
+    // The order was made and the hatch carried off: asked again.
+    w.game.world.entities.get(shops.carpenter, C.Workshop)!.orders.splice(0);
+    expect(askGalleryHatch(w, host, shops), 'asked again').toBe(true);
     // A hatch in hand is put; none is asked for.
-    ws.orders.splice(0);
+    w.game.world.entities.get(shops.carpenter, C.Workshop)!.orders.splice(0);
     const item = w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
-    expect(askGalleryHatch(w, host, mason)).toBe(false);
+    expect(askGalleryHatch(w, host, shops)).toBe(false);
     // Built, it is owed no more.
     const buildings = w.readers.of<BuildingsReader>('14');
     const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
     system.completeNow(buildings.at(host.gallery!.stair), 0, item);
     expect(galleryHatch(w, host)).not.toBe(0);
-    expect(askGalleryHatch(w, host, mason)).toBe(false);
+    expect(askGalleryHatch(w, host, shops)).toBe(false);
+  });
+
+  it('builds the walls of stone or metal, never of logs', () => {
+    const w = new TestWorld({ seed: 't898-walls', registry: contentRegistry() });
+    const at = w.index(10, 10, Z);
+    w.discover(at);
+    w.spawnItem('log', 'oak', at, 30);
+    expect(fireproofWallMaterial(w), 'logs alone: the wall waits').toBe(-1);
+    w.spawnItem('bar', 'steel', at, 10);
+    expect(fireproofWallMaterial(w), 'steel is the soldiers\'').toBe(-1);
+    w.spawnItem('bar', 'iron', at, 2);
+    expect(fireproofWallMaterial(w)).toBe(w.game.registry.table('materials').index('iron'));
+    w.spawnItem('raw_stone', 'granite', at, 1);
+    expect(fireproofWallMaterial(w), 'stone first').toBe(w.game.registry.table('materials').index('granite'));
+    // The gallery's walls are placed of that stone.
+    const { w: w2, host } = closedGallery('t898-walls-gallery');
+    const buildings = w2.readers.of<BuildingsReader>('14');
+    const granite = w2.game.registry.table('materials').index('granite');
+    for (const t of host.gallery!.walls) expect(buildings.get(buildings.at(t))?.settings['materialChoice'], 'a wall placed of granite').toBe(granite);
   });
 
   it('locks the hatch under an alert when the marksdwarves do not hold the gallery, once nobody is in the room', () => {
