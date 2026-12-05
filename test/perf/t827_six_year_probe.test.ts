@@ -94,6 +94,14 @@ const DUMPTICKS = (process.env['T890_DUMPTICKS'] ?? '').split(',').filter((x) =>
  */
 const FOOD889 = (process.env['T889_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
 const SHOTS = process.env['T891_SHOTS'] === '1';
+/**
+ * T-896: `T896_WOUNDS=1` adds, all game long, each blow a fortress dwarf takes from a hostile (where it
+ * and its attacker stood), each `PatientAdmitted`, `TreatmentDone` and `NoDressing`, and every
+ * `T873_EVERY` ticks every bleeding or badly hurt dwarf (its blood, its first aid job and whether a
+ * dressing and a medic are in its walker region) with where the fortress's bandages and cloth lie;
+ * and to a window's snapshots where the food and drink lie.
+ */
+const WOUNDS = process.env['T896_WOUNDS'] === '1';
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -169,6 +177,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
           ...(ECHO ? died(Number(r['tile'])) : {}) } });
       }
       if (T873) trace873(e.type, r, day);
+      if (WOUNDS) trace896(e.type, r, day);
       if (FOOD889.length === 2) count889(e.type, r);
       if (SHOTS && (e.type === 'ProjectileFired' || e.type === 'DamageDealt')) galleryShot(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
@@ -395,6 +404,59 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     return { rel: rel(tile), outdoor: tile >= 0 && w.map.validIndex(tile) ? w.map.hasFlag(tile, TileFlag.Outdoor) : null,
       alert: w.game.world.fortress.alert, parties, ...(SHOTS ? { hatch: hatchMode() } : {}) };
   }
+  /** T-896: the walker region of a tile, 0 for none. */
+  const region = (t: number): number => (t >= 0 && w.map.validIndex(t) ? w.readers.pathing.labelOf(t, 'walker') : 0);
+  const posTile = (id: number): number => { const q = ent.get(id, C.Position); return q === undefined ? -1 : w.index(q.x, q.y, q.z); };
+  /** `T896_WOUNDS=1`: a hostile's blow on a dwarf, a treatment done, a dressing wanted. */
+  function trace896(type: string, r: Record<string, unknown>, day: number): void {
+    if (type === 'DamageDealt') {
+      const def = Number(r['defenderId']), att = Number(r['attackerId']);
+      if (att === 0 || ent.get(def, C.Creature)?.faction !== 'fortress' || ent.get(att, C.Hostile) === undefined) return;
+      lines.push({ day, type: 'T896Hit', fields: { tick: w.tick, id: def, at: rel(posTile(def)), by: ent.get(att, C.Hostile)?.role ?? '?', from: rel(posTile(att)),
+        part: r['part'], amount: r['amount'] } });
+    } else if (type === 'TreatmentDone' || type === 'NoDressing' || type === 'PatientAdmitted') {
+      const id = Number(r['patientId'] ?? r['id'] ?? 0);
+      lines.push({ day, type: `T896${type}`, fields: { tick: w.tick, ...r, at: id !== 0 ? rel(posTile(id)) : '-' } });
+    }
+  }
+  /** `T896_WOUNDS=1`: every bleeding or admitted dwarf, its first aid, and where the dressings lie. */
+  function wounds(day: number): void {
+    const health = w.readers.of<{ isPatient(id: number): boolean; isConscious(id: number): boolean; bloodPercent(id: number): number;
+      wounds(id: number): readonly { bleed: number; bandaged: boolean; severity: string }[] }>('17');
+    const jobs = w.readers.of<JobsReader>('11');
+    const items = w.readers.of<ItemsReader>('13');
+    const types = w.game.registry.table<{ id: string }>('items');
+    const aid = jobs.list().filter((j) => jobs.typeOf(j.id) === 'stop_bleeding');
+    const ids = fortressDwarves();
+    const medics = ids.filter((id) => jobs.laborEnabled(id, 'medicine') && !health.isPatient(id));
+    const dressings: { tile: number; kind: string; n: number }[] = [];
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if ((it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      const kind = types.byIndex(it.type)?.id;
+      if (kind !== 'bandage' && kind !== 'cloth') continue;
+      dressings.push({ tile: items.tileOf(id), kind, n: it.count });
+    }
+    const pats: string[] = [];
+    for (const id of ids) {
+      const ws = health.wounds(id);
+      const bleed = ws.filter((x) => !x.bandaged).reduce((a, x) => a + x.bleed, 0);
+      if (bleed <= 0 && health.isConscious(id) && health.bloodPercent(id) >= 60) continue;
+      const t = posTile(id), l = region(t);
+      const j = aid.find((x) => Number(x.data['patient']) === id);
+      const inp = j?.inputs[0];
+      const res = inp?.reserved[0] ?? 0;
+      const reach = dressings.filter((d) => region(d.tile) === l).reduce((a, d) => a + d.n, 0);
+      const near = medics.filter((m) => m !== id && region(posTile(m)) === l).length;
+      pats.push(`#${id} ${rel(t)} b${Math.round(health.bloodPercent(id))}${health.isConscious(id) ? '' : 'U'} bl${bleed} ${ws.map((x) => x.severity[0]).join('')}` +
+        ` ${j === undefined ? 'nojob' : `${j.state}${j.blockedReason ? `:${j.blockedReason}` : ''} w${j.workerId === 0 ? '-' : rel(posTile(j.workerId))}` +
+          ` ${j.data['bandage'] === true ? 'band' : 'cloth'}${res !== 0 ? `@${rel(items.tileOf(res))}` : ''} uf${jobs.unfoundInput(j.id)}`} dress${reach} medics${near}`);
+    }
+    if (pats.length === 0) return;
+    const at = new Map<string, number>();
+    for (const d of dressings) { const k = `${d.kind[0]}${rel(d.tile)}`; at.set(k, (at.get(k) ?? 0) + d.n); }
+    lines.push({ day, type: 'T896Wounds', fields: { tick: w.tick, medics: medics.length, pats, dressings: [...at.entries()].map(([k, n]) => `${k}:${n}`) } });
+  }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
     while (DUMPTICKS.length > 0 && w.tick >= DUMPTICKS[0]!) { DUMPTICKS.shift(); dump(day); }
@@ -447,8 +509,12 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       while (w.tick < end) {
         // The window's snapshots are read from the script's own watch, so the script's steps do not change.
         const inWindow = WINDOWS.some(([a, b]) => day >= a! && day <= b!);
-        playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick), inWindow ? () => {
-          if (w.tick - lastSnap >= EVERY) { lastSnap = w.tick; snapshot(day); }
+        playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick), inWindow || WOUNDS ? () => {
+          if (w.tick - lastSnap >= EVERY) {
+            lastSnap = w.tick;
+            if (inWindow) snapshot(day);
+            if (WOUNDS) wounds(day);
+          }
         } : undefined);
         checkFortressWorkOrders(w, state);
         checkFortressRooms(w, state);
