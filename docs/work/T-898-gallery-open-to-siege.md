@@ -30,3 +30,34 @@ Traced with the six-year probe's new `T898_GALLERY=1` (the gallery's state each 
 - **The room is shut off from the halls under every hearth alert.** The hatch locked only while the marksdwarves held the gallery. Now, with the gallery not manned (an ambush sheltered from, a lit fuse near it, a wall gone), it locks once nobody of the fortress is in the room, and opens again when the alert comes down. The marksdwarves leaving it for a fuse still find it open.
 - **A gallery with a wall or a slit gone is not manned** (`galleryShut`): the marksdwarves are not sent into a room the raiders can walk into, and the hatch locks behind them as they come down.
 - **No follow-up filed for master's Year-5 fall** (a raid of 20 on days 495 and 496 coming down the gate's shaft and into the halls): with the hatch made, the gallery is shut on that timeline too; what is left of it is T-896 and T-897's (the halls) and is read from this task's probe.
+- **The mason's starved list is filed, not fixed here** ([T-NEW-mason-stone-out-of-reach](T-NEW-mason-stone-out-of-reach.md)): the hatch and the walls no longer wait on it.
+
+## The paired sweep's movers
+
+The sweep of `88bb2c75` against its base is a `cost` (below). Traced from both sweeps' seed jobs (each job's `three_years_gallery`, `three_years_death`, `three_years_ambush` and `three_years_thirst_death` lines) and the six-year probes:
+
+- **19 of 80 timelines moved, all with a gallery**, each parting after the gallery is planned or closed (the hatch now made at the forge, first in its list, and locked under every alert; the walls placed of stone): the first death that differs falls on days 164 to 307, 18 to 90 days after the gallery's closing. Over the 80 timelines the dwarves' deaths went from 508 to 531, of them ambush deaths 312 to 319.
+- **No extra death came in or through the gallery.** The deaths in the gallery's room (marksdwarves bleeding out from arrows through the slits, T-891's volume of fire) are as many in both sweeps (5 ambush deaths in the room in each). The rest fall at the gate, in its shaft and behind the second line in parted timelines: `three-years-p4-5` shift 0 (+6), an ambush on day 165 that killed two at (3, −2, −6) and (2, 0, −6), behind the line, and a raid on day 291 that killed two in the shaft; `three-years-p2-1` shift 150 (+6) and `three-years-p2-3` shift 50 (+5), ambushes on days 249 and 184 to 245 killing in the shaft and at the stair's foot; `three-years-p2-1` shift 50 (−7) the same the other way.
+- **The six-year probe of master's `three-years-p4-2`** parts from day 443, the gallery's planning: its walls placed of stone wait and are placed again a day later, and the gallery is still in its `stair` phase at the fall. Both timelines fall in Year 5 to a party that comes down the gate's shaft into the halls behind the second line (the base: a raid of 20 on days 495 and 496; the change: an ambush on days 491 to 493), T-896's and T-897's ground, not the gallery's.
+
+**Decision: adopted, the cost recorded.** The change makes the script do what T-835 specified and could not do where the mason has no stone (a hatch over the gallery's stair, locked while the gallery is held) and closes the two holes the trace found (a hatch never asked for again, walls of logs a siege's fire burns), and the halls are shut from the gallery under every alert. The sweep's cost lies in timelines parted at the gate, the shaft and the halls, where the open T-896 and T-897 work on ambushes at the look and in the halls; none of it comes through the gallery. A change that rolls these timelines again is judged there, not here. The orchestrator may weigh this decision at the merge.
+
+## Measurements
+
+At `88bb2c75` (the code; the closing commit adds only this file's text and the follow-up's) against its base `t898-base` (master `4f191d17`).
+
+- **Six-year probe, `three-years-p4-2` at peril 4, breakers on** (deaths / living at each year's end):
+
+  | Run | Y1 | Y2 | Y3 | Y4 | Y5 | Y6 |
+  |---|---|---|---|---|---|---|
+  | Base `4f191d17` (47489214469) | 1 / 17 | 8 / 15 | 2 / 25 | 23 / 24 | 24 / 0 | 0 / 0 |
+  | First change `8e2562bb`, walls waiting for stone (47506031077) | 1 / 17 | 8 / 15 | 2 / 25 | 21 / 26 | 26 / 0 | 0 / 0 |
+  | Change `88bb2c75` (47546758308) | 1 / 17 | 8 / 15 | 2 / 25 | 28 / 19 | 19 / 0 | 0 / 0 |
+
+  On master's timeline this seed no longer meets the T-891 fall: its gallery is planned on day 443 and the fortress falls in Year 5 to a party down the gate's shaft (above).
+- **Paired sweep**: change 47546743034 against base 47506002493: **cost**. Deaths 127.5 → 133.5, **+6** (± 3.76, +1.6 noises); living 1078.5 → 1071.5, **−7** (± 5.19, −1.35 noises); deaths rose in 13 seed-shifts and fell in 4 (+2.18 noises); 19 of 80 timelines moved (7 of 24 at peril 4, 12 of 28 at peril 2, none at peril 0). Largest movers: `p2-1` shift 50 (−7), `p4-5` shift 0 (+6), `p2-1` shift 150 (+6), `p2-3` shifts 50 and 100 (+5 each). No seed job failed in either sweep. The first change, `8e2562bb` (run 47506022025, walls waiting for stone or metal): trace, deaths +7 (+1.58 noises), living −7.25 (−1.03), 11 up and 6 down; its probe left the gallery unclosed (§ Decisions).
+- **Defence**, 8 seeds (run 47546746689, its `defence-verdict` job): pass, 6.88 of 8 raids turned back and 6.63 of 8 with a soldier who killed (mean over the cadences).
+- **Instrument** (run 47546750880): pass, pooled median 13, worst 9.63, second-worst 10.5, sum of the living 151.88, wildlife-free 9.38; no bound exceeded.
+- **CI** (run 47546755092 at `88bb2c75`): pass, e2e 47 passed.
+- **Traces**: master's timeline to day 380 (run 47489577246, no gallery yet); T-891's timeline with `T898_GALLERY` (run 47494107332, branch `t898-trace-891`).
+- **Local**: typecheck, lint, strings:check, content:check, interface:check, docs:check; vitest `t898-gallery-shut`, `t835-gate-gallery`, `t855-gallery-way-in`, `t891-gallery-stair-in-soil`, `t884-sapper-gate-foot`, `t835-sweep-reference`, `docs-links-check`, `world-hash-script`, `t176-seed-hashes`: pass. The new test fails without the change (no hatch asked of the carpenter, no lock with the gallery unmanned, no wall placed of granite, no wall placed again).
