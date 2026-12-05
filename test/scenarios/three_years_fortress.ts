@@ -1342,9 +1342,37 @@ export function woodGone(w: TestWorld, state: FortressState): boolean {
   const { phases } = state.economy;
   if (phases.has('stone beds')) return true;
   if (w.readers.of<ItemsReader>('13').available('log') > 0) return false;
-  if (state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree).length >= STONE_BEDS_TIMBER) return false;
+  // T-894: the trees the script fells beyond its plan count as the plan's do.
+  const standing = state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree).length;
+  if (standing >= STONE_BEDS_TIMBER || standing + treesBeyondPlan(w, state).length >= STONE_BEDS_TIMBER) return false;
   phases.add('stone beds');
   return true;
+}
+
+/**
+ * T-894: the trees standing beyond the timber plan that the script fells once the plan runs low
+ * (three_years_economy.ts, the timber batch), nearest the gate stair first: every surface tree the
+ * dwarves at the wagon can reach on a tile beside it (`surfaceTree`), not of the plan. The plan is
+ * fixed at the opening, and in `three-years-p4-4` at shift 50 fire and the axe took all of it by
+ * day 153 while some 80 trees stood elsewhere: the fortress had no log for the rest of the run, so
+ * no barrel and no drink. Where ambushes are possible (from peril 1, 18) the axe goes no farther
+ * from the gate than the plan sent it (the Chebyshev distance of the plan's farthest tree), since
+ * a dwarf caught far out when an ambush springs is cut down on the way in (T-580). Trees regrown on
+ * the cleared road count as any other: the caravan's way is the better for their felling.
+ */
+export function treesBeyondPlan(w: TestWorld, state: FortressState): number[] {
+  const map = w.map;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const plan = new Set(state.timberTiles);
+  const out: number[] = [];
+  for (let y = 1; y < map.h - 1; y += 1) for (let x = 1; x < map.w - 1; x += 1) {
+    const t = surfaceTree(w, x, y, state.z);
+    if (t >= 0 && !plan.has(t) && (map.zOf(t) !== state.z || treeInReach(w, t))) out.push(t);
+  }
+  if (out.length === 0) return out;
+  const far = (t: number): number => Math.max(Math.abs(map.xOf(t) - gx), Math.abs(map.yOf(t) - gy));
+  const reach = ambushFromDay(w) === null ? Infinity : Math.max(0, ...state.timberTiles.map(far));
+  return out.filter((t) => far(t) <= reach).sort((a, b) => far(a) - far(b) || a - b);
 }
 
 /** T-890: the bed the script places in a bedroom or a dormitory: of wood, or of stone once the wood is gone. */

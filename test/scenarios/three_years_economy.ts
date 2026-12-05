@@ -14,7 +14,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WorkshopsReader } from '@systems/workshops';
 import { merchantPrice, requiredValue } from '@systems/trade/valuation';
-import { designateDig, designateEngraveTiles, hallBlockSite, onWagonSide, opensToHillside, siteTiles, type FortressState } from './three_years_fortress';
+import { designateDig, designateEngraveTiles, hallBlockSite, onWagonSide, opensToHillside, siteTiles, treesBeyondPlan, type FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
 import { note, stepThreeYears, threeYearsMeasurements } from './three_years_measurements';
@@ -74,6 +74,8 @@ export interface EconomyState {
   thanePieces?: { building: number; forbidden: number[] }[];
   /** T-664: the dwarf a remnant keeps on the founding woodcutter's trade while he is gone (`keepWoodcutter`). */
   remnantFeller?: number;
+  /** T-894: the trees designated for felling beyond the timber plan (`treesBeyondPlan`), kept while they stand. */
+  timberBeyond?: number[];
   /** T-664: a famine the player answers (`keepFoodFirst`): its first day and the dwarves given farming for it. */
   famine?: { day: number; hands: number[] };
 }
@@ -837,6 +839,32 @@ export function placeEconomyBuilding(w: TestWorld, state: FortressState, type: s
       command(w, { type: 'SetTraffic', tiles: [0, 2, 6, 8].map((i) => b.footprint[i]!), mode: 'forbidden' });
       state.economy.phases.add(`traffic:${key}`);
     }
+  }
+}
+
+/**
+ * Timber in small batches: the `TIMBER_BATCH` nearest trees of the plan whenever the log stock runs
+ * under `TIMBER_RESERVE` and fewer than half a batch stand designated. T-894: once the plan cannot
+ * fill a batch, the nearest trees beyond it (`treesBeyondPlan`) make up the rest, as a player fells
+ * what stands once the woods he marked are gone.
+ */
+export function keepTimber(w: TestWorld, state: FortressState): void {
+  const items = w.readers.of<ItemsReader>('13');
+  const terrain = w.readers.of<TerrainReader>('03');
+  const standing = state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree);
+  // T-894: the trees designated beyond the plan count with the plan's while they stand.
+  const beyond = (state.economy.timberBeyond ??= []).filter((t) => w.map.kindAt(t) === TileKind.Tree);
+  state.economy.timberBeyond = beyond;
+  if (items.available('log') < TIMBER_RESERVE && [...standing, ...beyond].filter((t) => terrain.designationAt(t)).length < TIMBER_BATCH / 2) {
+    const near = (t: number): number => Math.abs(w.map.xOf(t) - state.cx) + Math.abs(w.map.yOf(t) - state.cy - 10);
+    const batch = standing.filter((t) => !terrain.designationAt(t)).sort((a, b) => near(a) - near(b) || a - b).slice(0, TIMBER_BATCH);
+    // T-894: once the plan cannot fill a batch, the nearest trees beyond it make up the rest.
+    if (batch.length < TIMBER_BATCH) {
+      const more = treesBeyondPlan(w, state).filter((t) => !terrain.designationAt(t)).slice(0, TIMBER_BATCH - batch.length);
+      batch.push(...more);
+      beyond.push(...more);
+    }
+    if (batch.length) command(w, { type: 'Designate', kind: 'chop', priority: ROUTINE, tiles: batch });
   }
 }
 
@@ -2351,7 +2379,6 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
       command(w, { type: 'SetWorkshopWorker', workshopId: second, dwarfId: smith }, ['not_found', 'no_labor']);
     }
   }
-  // Timber in small batches: the eight nearest trees whenever the log stock runs low.
   const items = w.readers.of<ItemsReader>('13');
   const terrain = w.readers.of<TerrainReader>('03');
   // Help build the initial stone rooms, then keep both miners on the supplied mine.
@@ -2359,12 +2386,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
     for (const id of (w.game.arrival?.dwarves ?? []).slice(0, 2)) dedicate(w, state, id, ['mining'], false);
     phases.add('miners released');
   }
-  const standing = state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree);
-  if (items.available('log') < TIMBER_RESERVE && standing.filter((t) => terrain.designationAt(t)).length < TIMBER_BATCH / 2) {
-    const near = (t: number): number => Math.abs(w.map.xOf(t) - state.cx) + Math.abs(w.map.yOf(t) - state.cy - 10);
-    const batch = standing.filter((t) => !terrain.designationAt(t)).sort((a, b) => near(a) - near(b) || a - b).slice(0, TIMBER_BATCH);
-    if (batch.length) command(w, { type: 'Designate', kind: 'chop', priority: ROUTINE, tiles: batch });
-  }
+  keepTimber(w, state);
   keepWoodcutter(w, state);
   const arming = armingSquad(state);
   const metalWorker = w.game.arrival?.dwarves[6];
