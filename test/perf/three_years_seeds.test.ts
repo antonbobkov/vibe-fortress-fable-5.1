@@ -42,6 +42,7 @@ import { CrowdWatch, type CrowdFigures } from '../scenarios/crowd-watch';
 import { StuckJobTrace } from './stuck-job-trace';
 import { WatchState } from './watch-state';
 import { TimberWatch, type TimberFigures } from './timber_watch';
+import { DressingsWatch, type DressingsFigures } from './dressings_watch';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -124,6 +125,8 @@ export interface ThreeYearsSeedResult {
   readonly squad: SquadRecord;
   /** T-894: the timber plan's run and the felling beyond it (`timber_watch.ts`). */
   readonly timber?: TimberFigures;
+  /** T-901: the bandages and cloth the parties carried off, and where they lay (`dressings_watch.ts`). */
+  readonly dressings?: DressingsFigures;
 }
 
 export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHIFT): ThreeYearsSeedResult {
@@ -222,6 +225,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
 
   const crowdWatch = new CrowdWatch(w);
   const timberWatch = new TimberWatch(w, state);
+  const dressingsWatch = new DressingsWatch(w);
   const watchState = new WatchState(w, watch);
   const totalTicks = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
@@ -253,6 +257,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
 
     playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); });
     timberWatch.sample();
+    dressingsWatch.sample();
     checkFortressWorkOrders(w, state);
     checkFortressRooms(w, state);
     checkFortressCaveFarm(w, state);
@@ -273,6 +278,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
 
   unsub();
   timberWatch.stop();
+  dressingsWatch.stop();
   stopInvariants();
   stuck.stop();
   if (peril === 2 || peril === 4) keepFindings(checkInvariants(w.game));
@@ -376,6 +382,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     whims: { set: whimsSet, met: whimsMet, missed: whimsMissed },
     sulks,
     timber: timberWatch.figures,
+    dressings: dressingsWatch.figures,
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);
