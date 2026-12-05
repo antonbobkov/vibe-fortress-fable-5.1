@@ -457,6 +457,37 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     for (const d of dressings) { const k = `${d.kind[0]}${rel(d.tile)}`; at.set(k, (at.get(k) ?? 0) + d.n); }
     lines.push({ day, type: 'T896Wounds', fields: { tick: w.tick, medics: medics.length, pats, dressings: [...at.entries()].map(([k, n]) => `${k}:${n}`) } });
   }
+  /**
+   * `T896_WOUNDS=1`: in a window's snapshot, the food and drink by where they lie: `in` behind the
+   * second line (the walker region of the south corridor beyond the stair's foot), `front` between the
+   * gate and the line (the gatehouse, the shaft and what is dug off it, the stair's foot), `out` outdoors,
+   * `held` carried or nowhere, `other` anywhere else; and the dwarves at critical hunger or thirst.
+   */
+  function stores(): Record<string, unknown> {
+    const items = w.readers.of<ItemsReader>('13');
+    const types = w.game.registry.table<{ id: string; category: string }>('items');
+    const inside = region(w.index(gx(), gy() + 2, state.hallZ));
+    const where = (t: number): string => {
+      if (t < 0) return 'held';
+      if (w.map.hasFlag(t, TileFlag.Outdoor)) return 'out';
+      const z = w.map.zOf(t);
+      if ((z > state.hallZ && z <= state.z) || t === w.index(gx(), gy(), state.hallZ)) return 'front';
+      return region(t) === inside ? 'in' : 'other';
+    };
+    const sum: Record<string, number> = {};
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if ((it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      const cat = types.byIndex(it.type)?.category ?? '';
+      const k = cat.startsWith('drink') ? 'drink' : /^food\/(meal|plant|meat|fish|cheese|egg)/.test(cat) ? 'food' : '';
+      if (k === '') continue;
+      const key = `${k}:${where(items.tileOf(id))}`;
+      sum[key] = (sum[key] ?? 0) + it.count;
+    }
+    const dw = w.readers.of<DwarvesReader>('10');
+    const ids = fortressDwarves();
+    return { ...sum, critH: ids.filter((id) => dw.need(id, 'hunger') >= 85).length, critT: ids.filter((id) => dw.need(id, 'thirst') >= 85).length };
+  }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
     while (DUMPTICKS.length > 0 && w.tick >= DUMPTICKS[0]!) { DUMPTICKS.shift(); dump(day); }
@@ -495,7 +526,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       if (HOSTILES) parties.push(`  ${alive.map((m) => { const mq = ent.get(m, C.Position); return `${(ent.get(m, C.Hostile)?.role ?? '?').slice(0, 3)}@${mq ? rel(w.index(mq.x, mq.y, mq.z)) : '-'}`; }).join(' ')}`);
     }
     lines.push({ day, type: 'T873Snap', fields: { tick: w.tick, alert: w.game.world.fortress.alert, doors, below, out, parties,
-      answered: state.answered, shutOut: state.shutOut } });
+      answered: state.answered, shutOut: state.shutOut, ...(WOUNDS ? { stores: stores(), looking: state.looking !== undefined } : {}) } });
   }
   const t0 = Date.now();
   const days = YEARS * DAYS_PER_YEAR;
