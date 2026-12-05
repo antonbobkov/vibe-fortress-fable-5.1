@@ -29,4 +29,28 @@ Traced with the six-year probe's new `T898_GALLERY=1` (the gallery's state each 
 - **The hatch is asked for while it is owed** (`askGalleryHatch`), of the first workshop that could make one now: the forge's of iron first (a metal lock is barred against the picklock, 18, and it does not burn), then the mason's of stone, then the carpenter's of wood; of the mason's when none could. The order goes first in its workshop's list, as the script's kit orders do. An order standing where it cannot run is taken off when another workshop could make the hatch now, and a hatch made and carried off is asked for again.
 - **The room is shut off from the halls under every hearth alert.** The hatch locked only while the marksdwarves held the gallery. Now, with the gallery not manned (an ambush sheltered from, a lit fuse near it, a wall gone), it locks once nobody of the fortress is in the room, and opens again when the alert comes down. The marksdwarves leaving it for a fuse still find it open.
 - **A gallery with a wall or a slit gone is not manned** (`galleryShut`): the marksdwarves are not sent into a room the raiders can walk into, and the hatch locks behind them as they come down.
-- **No follow-up filed for master's Year-5 fall** (a raid of 20 on days 495 and 496 coming down the gate's shaft and into the halls): with the hatch made, the gallery is shut on that timeline too; what is left of it is T-896 and T-897's (the halls) and is read from this task's probe.
+- **No follow-up for the probe's falls elsewhere.** On master `4f191d17` the seed fell in Year 5 to a party coming down the gate's shaft (T-896's ground). On master `2e141b81` it falls in Year 6 by the gallery, which this change closes (§ Measurements).
+- **The mason's starved list is filed, not fixed here** ([T-NEW-mason-stone-out-of-reach](T-NEW-mason-stone-out-of-reach.md)): the hatch and the walls no longer wait on it.
+
+
+## Measurements
+
+At `3d591aeb` against its base `t898-base`, master `2e141b81` (with T-894, T-895 and T-896). The first round of measurements, against master `4f191d17` (before T-896), was set aside: its sweep (runs 47546743034 against 47506002493) read deaths +6 (+1.6 noises), 13 seed-shifts up and 4 down (+2.18 noises). Its extra deaths fell at the gate, its shaft and behind the second line, where T-896 then changed the watch's look and first aid.
+
+- **Six-year probe, `three-years-p4-2` at peril 4, breakers on** (deaths / living at each year's end):
+
+  | Run | Y1 | Y2 | Y3 | Y4 | Y5 | Y6 |
+  |---|---|---|---|---|---|---|
+  | Base `2e141b81` (47571275325) | 11 / 8 | 0 / 12 | 2 / 18 | 4 / 31 | 9 / 34 | 45 / 0 |
+  | Change `3d591aeb` (47571311688) | 11 / 8 | 0 / 12 | 2 / 18 | 5 / 30 | 6 / 24 | 15 / 15 |
+
+  The base falls in Year 6 by the gallery, as the work file's trace said it would. The gallery closed on day 440 with no hatch. The siege of day 597 put a sapper's tunnel in and broke the gallery's slate back wall at (−5, 2) with its ram on day 599 (`WallBroken`). On days 600 and 601 it killed 45 in the room, down the stair (−4, 3, −5) and in the halls; every death line reads `hatch: none`. In the change the gallery closed on day 451. A stone hatch was made by the mason and built over the stair, and it stood locked through that siege (`hatch: locked` on all 12 death lines from day 597 on). The siege broke the north gate door with its ram (day 598) and an iron door with a breaker (day 602), and did not come down the gallery. The fortress lives to the end with 15.
+- **Paired sweep**: change 47571300983 against base 47571272757: **pass**. Deaths 129.75 → 133.75, **+4** (± 5.01, +0.8 noises); living 1068.25 → 1061.25, **−7** (± 5.73, −1.22 noises); deaths rose in 7 seed-shifts and fell in 7 (0 noises); 15 of 80 timelines moved (6 of 24 at peril 4, 9 of 28 at peril 2, none at peril 0). Largest movers: `p2-1` shift 0 (+14), `p2-5` shift 0 (+9), `p2-1` shift 50 (−6), `p4-5` shift 0 (−5), `p2-3` shift 0 (+4), `p4-2` shift 50 (−4). The two largest rises part at the gallery's closing (day 144 against 145, and day 200) and die in other places: at the gate, in its shaft and outdoors in `p2-1` (days 171 and 251), and at the gate and behind the line in `p2-5` (days 225 to 309). None dies in or through the gallery. No seed job failed in either sweep.
+- **Defence**, 8 seeds (run 47571303666, its `defence-verdict` job): pass. On the mean over the cadences, 7.13 of 8 raids were turned back and 6.63 of 8 had a soldier who killed.
+- **Instrument** (run 47571306518): pass, pooled median 13, worst 9.63, second-worst 10.5, sum of the living 151.88, wildlife-free 9.38; no bound exceeded.
+- **CI** (run 47571309020 at `3d591aeb`): pass, e2e 47 passed.
+- **Traces**: master `4f191d17`'s timeline to day 380 (run 47489577246, no gallery yet); T-891's timeline with `T898_GALLERY` (run 47494107332, branch `t898-trace-891`).
+- **Local**, on the rebased branch:
+  - typecheck, lint, strings:check, content:check, interface:check and docs:check pass.
+  - vitest `t898-gallery-shut`, `t835-gate-gallery`, `t855-gallery-way-in`, `t891-gallery-stair-in-soil`, `t884-sapper-gate-foot`, `t835-sweep-reference`, `docs-links-check`, `world-hash-script` and `t176-seed-hashes` pass.
+  - The new test fails without the change: no hatch asked of the carpenter, no lock with the gallery unmanned, no wall placed of granite, no wall placed again.
