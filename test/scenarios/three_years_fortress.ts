@@ -1418,7 +1418,7 @@ export function hallBlockSite(w: TestWorld, state: FortressState, width: number,
   const planned = new Set<number>([...state.economy.workings, ...(state.dormitories ?? []).flatMap((d) => d.tiles),
     ...state.bedroomPlans.flatMap((bp) => [...bp.tiles, w.index(bp.doorX, bp.doorY, z)]), ...(state.economy.larder?.tiles ?? []),
     ...(state.economy.larder?.drinkTiles ?? []), ...(state.economy.workHall?.tiles ?? []), ...(state.burial?.tombs ?? []).flatMap((t) => t.tiles),
-    ...(state.strong?.barracks?.tiles ?? []), ...(state.strong?.quarters?.tiles ?? [])]);
+    ...(state.strong?.barracks?.tiles ?? []), ...(state.strong?.quarters?.tiles ?? []), ...(state.economy.seedStore?.tiles ?? [])]);
   const rock = (t: number): boolean => map.kindAt(t) === TileKind.Wall && !map.hasFlag(t, TileFlag.Constructed) &&
     map.fluidLevelAt(t) === 0 && map.designationAt(t) === 0 && !planned.has(t) && !isKeptOff(w, t);
   const corridor = (t: number): boolean => map.kindAt(t) === TileKind.Floor && (buildings.zoneAt(t) === 0 || (through !== 0 && buildings.zoneAt(t) === through)) &&

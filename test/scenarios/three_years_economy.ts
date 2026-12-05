@@ -14,7 +14,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { TradeReader } from '@systems/trade/reader';
 import type { WorkshopsReader } from '@systems/workshops';
 import { merchantPrice, requiredValue } from '@systems/trade/valuation';
-import { designateDig, designateEngraveTiles, onWagonSide, opensToHillside, siteTiles, type FortressState } from './three_years_fortress';
+import { designateDig, designateEngraveTiles, hallBlockSite, onWagonSide, opensToHillside, siteTiles, type FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
 import { note, stepThreeYears, threeYearsMeasurements } from './three_years_measurements';
@@ -60,6 +60,8 @@ export interface EconomyState {
   workHall?: { stair: number; tiles: number[]; slots: number[] };
   /** T-620: the furnaces' store in the workshop hall (its zone id). */
   fuelStore?: number;
+  /** T-889: the seed store on the hall level (`keepSeedBelow`): its tiles, and its stockpile once dug (0 until then). */
+  seedStore?: { tiles: number[]; zoneId: number };
   /** T-818: the forge's standing iron orders taken off to keep iron bars for the steel, to put back as they were. */
   ironHeld?: { recipeId: string; threshold: number; priority: number }[];
   moving?: Record<string, { twin: number; type: string; orders: WorkOrder[]; worker: number; old?: number }>;
@@ -927,6 +929,55 @@ function placeBelow(w: TestWorld, state: FortressState, type: string, priority: 
 /** T-580: what the surface stockpile keeps once the dwarves eat and drink below: everything but food and drink. */
 const SURFACE_GOODS_BELOW: readonly string[] = ['seed', 'stone', 'ore', 'wood', 'bar', 'furniture', 'container', 'weapon', 'ammo', 'armor', 'clothing', 'tool', 'craft', 'textile', 'medical', 'farm', 'refuse'];
 
+/** T-620, T-889: what the surface stockpile keeps now: SURFACE_GOODS_BELOW, less the fuel store's goods once it stands and the seed once the seed store does. */
+function surfaceGoods(state: FortressState): string[] {
+  const { economy } = state;
+  return SURFACE_GOODS_BELOW.filter((c) => !(economy.phases.has('fuel store') && FUEL_STORE_GOODS.includes(c)) && !(c === 'seed' && (economy.seedStore?.zoneId ?? 0) > 0));
+}
+
+/** T-889: the seed store's block of rock on the hall level, tiles by tiles, either way round. */
+export const SEED_STORE_W = 4;
+export const SEED_STORE_H = 5;
+
+/**
+ * T-889: the seed is kept below, as the food and drink are. Once the fortress eats and drinks below
+ * (`keepWorkBelow`'s `fed below`), a block of rock SEED_STORE_W by SEED_STORE_H off a corridor of the
+ * hall level (`hallBlockSite`) is dug and made a stockpile of seed, and the surface stockpile by the
+ * gate takes no more seed: what lies there is carried down. The seed had stayed in the surface
+ * stockpile, where every raid that came to the gate and every thief carried bags of it off; a
+ * harvest gives back only the seed it was sown from (07), so the surface strips the script added for
+ * a growing fortress lay fallow, and `three-years-p4-4` at peril 4 fed some seventy dwarves in Year 6
+ * from its eighty cave tiles alone and starved.
+ */
+export function keepSeedBelow(w: TestWorld, state: FortressState): void {
+  const { economy } = state;
+  if (!economy.phases.has('fed below')) return;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  if (economy.seedStore === undefined) {
+    const tiles = hallBlockSite(w, state, SEED_STORE_W, SEED_STORE_H);
+    if (tiles === null) return;
+    economy.seedStore = { tiles, zoneId: 0 };
+    designateDig(w, tiles, ROUTINE);
+    return;
+  }
+  const store = economy.seedStore;
+  if (store.zoneId > 0) return;
+  if (!store.tiles.every((t) => w.map.kindAt(t) === TileKind.Floor)) {
+    // A designation lost before it was dug is asked for again.
+    const rock = store.tiles.filter((t) => w.map.kindAt(t) === TileKind.Wall && w.map.designationAt(t) === 0);
+    if (rock.length > 0) designateDig(w, rock, ROUTINE);
+    return;
+  }
+  const tiles = store.tiles.filter((t) => buildings.zoneAt(t) === 0 && buildings.zoneTileQualifies('stockpile', t));
+  if (tiles.length === 0 || !command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles }, ['bad_zone_tiles']).ok) return;
+  store.zoneId = (w.game.world.scheduler.byId('14') as BuildingsSystem).lastCreatedZone;
+  command(w, { type: 'SetStockpileFilter', zoneId: store.zoneId, filter: 'seeds' });
+  const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
+  if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
+    command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
+  }
+}
+
 export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): void {
   const from = ambushFromDay(w);
   if (from === null || day < from - WORK_HALL_LEAD_DAYS) return;
@@ -1006,7 +1057,7 @@ export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): 
     return zid !== 0 && buildings.zone(zid)?.type === type ? zid : 0;
   };
   const store = surface('stockpile', -1, 6);
-  if (store !== 0) command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { preset: 'everything', categories: [...SURFACE_GOODS_BELOW] } });
+  if (store !== 0) command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { preset: 'everything', categories: surfaceGoods(state) } });
   const drink = surface('stockpile', 1, 13);
   if (drink !== 0) command(w, { type: 'RemoveZone', zoneId: drink });
 }
@@ -1046,7 +1097,7 @@ function keepFuelStore(w: TestWorld, state: FortressState): void {
   command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { categories: fuelStoreGoods(state) } });
   const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
   if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
-    command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: SURFACE_GOODS_BELOW.filter((c) => !FUEL_STORE_GOODS.includes(c)) } });
+    command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
   }
 }
 
@@ -2616,6 +2667,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   checkKitchens(w, state);
   keepWorkBelow(w, state, day);
   keepFuelStore(w, state);
+  keepSeedBelow(w, state);
   checkMakingDo(w, state, day);
   // Nobody hunts: an immigrant hunter arrives with a crossbow, and a bolt that misses its quarry
   // hits whoever stands behind it (16 § Ranged).
