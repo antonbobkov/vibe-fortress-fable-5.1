@@ -36,10 +36,12 @@ import type { JobsReader } from '@systems/jobs';
 import { TileFlag } from '@core/map3d';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat/reader';
+import { behindFortification } from '@systems/combat/ranged';
 import { breakersPreviewText } from '@ui/panels/threats';
 import { Strings } from '@ui/strings';
 import { checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress,
   threeYearsWorld } from '../scenarios/three_years_fortress';
+import { galleryHatch } from '../scenarios/three_years_army';
 
 const RUN = process.env['T827_PROBE'] === '1';
 const YEARS = Number(process.env['T827_YEARS'] ?? 6);
@@ -71,6 +73,10 @@ const DEEP = process.env['T883_DEEP'] === '1';
  * breaks through; `T890_HOSTILES=1` adds to a snapshot each hostile's role and place.
  * `T890_FOOD=<from>-<to>` adds a daily line of the food, drink and seed in stock.
  * `T890_DUMPTICKS=<tick>,…` adds a dump at the first snapshot at or after each tick; a dump lists the gatehouse's buildings.
+ * T-891: `T891_SHOTS=1` logs each missile a hostile fires at a dwarf in the gallery's room and each
+ * wound a hostile deals there (`T891Shot`): the shooter's and the target's places, whether the
+ * target had a slit's cover (16 § Ranged resolution, Cover), and the gallery hatch's mode; a dwarf's
+ * death line (`T890_ECHO`) then carries the hatch's mode too.
  */
 const ECHO = process.env['T890_ECHO'] === '1';
 const BREAKDUMP = process.env['T890_BREAKDUMP'] === '1';
@@ -87,6 +93,7 @@ const DUMPTICKS = (process.env['T890_DUMPTICKS'] ?? '').split(',').filter((x) =>
  * dwarves' hunger. On the console, so the run's log carries it.
  */
 const FOOD889 = (process.env['T889_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
+const SHOTS = process.env['T891_SHOTS'] === '1';
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -163,6 +170,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       }
       if (T873) trace873(e.type, r, day);
       if (FOOD889.length === 2) count889(e.type, r);
+      if (SHOTS && (e.type === 'ProjectileFired' || e.type === 'DamageDealt')) galleryShot(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
     }
   });
@@ -357,6 +365,25 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     lines.push({ day, type: 'T890Food', fields: { pop: ids.length, hungry: ids.filter((id) => dw.need(id, 'hunger') >= 80).length,
       thirsty: ids.filter((id) => dw.need(id, 'thirst') >= 80).length, stock } });
   }
+  /** `T891_SHOTS=1`: the gallery hatch's mode, `none` before it is built. */
+  function hatchMode(): string {
+    const id = galleryHatch(w, state);
+    return id === 0 ? 'none' : w.readers.of<BuildingsReader>('14').mechanismState(id);
+  }
+  /** `T891_SHOTS=1`: a hostile's missile fired at, or a wound dealt to, a dwarf in the gallery's room. */
+  function galleryShot(type: string, r: Record<string, unknown>, day: number): void {
+    const g = state.gallery;
+    if (g === undefined || g === null) return;
+    const target = Number(type === 'ProjectileFired' ? r['targetId'] : r['defenderId']);
+    const shooter = Number(type === 'ProjectileFired' ? r['shooterId'] : r['attackerId']);
+    const role = ent.get(shooter, C.Hostile)?.role;
+    const tq = ent.get(target, C.Position), sq = ent.get(shooter, C.Position);
+    if (role === undefined || tq === undefined || sq === undefined) return;
+    const tt = w.index(tq.x, tq.y, tq.z), st = w.index(sq.x, sq.y, sq.z);
+    if (!g.room.includes(tt)) return;
+    lines.push({ day, type: 'T891Shot', fields: { event: type, tick: w.tick, shooter: rel(st), role, target: rel(tt), cover: behindFortification(w.map, st, tt),
+      hatch: hatchMode(), ...(type === 'DamageDealt' ? { part: r['part'], amount: r['amount'] } : {}) } });
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -366,7 +393,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       parties.push(`${p.purpose}:${p.state}:${p.members.filter((m) => ent.alive(m)).length}/${p.size}`);
     }
     return { rel: rel(tile), outdoor: tile >= 0 && w.map.validIndex(tile) ? w.map.hasFlag(tile, TileFlag.Outdoor) : null,
-      alert: w.game.world.fortress.alert, parties };
+      alert: w.game.world.fortress.alert, parties, ...(SHOTS ? { hatch: hatchMode() } : {}) };
   }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);

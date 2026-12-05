@@ -37,7 +37,7 @@ import { ambushFromDay, armingSquad, assignBroker, BUILD, cavePlotTiles, dedicat
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
-import { galleryHatch, galleryPost, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
+import { galleryColumn, galleryFloor, galleryHatch, galleryPost, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 
 export const Z = FLAT_TEST_SURFACE_Z;
@@ -2403,6 +2403,13 @@ function sapperFirstDay(w: TestWorld): number | null {
  * line on its two levels, found from the shaft, and paves the gate's own ground over soil (but for
  * its walls, doors and stair and the tiles outside its doors, which are put back after a breach)
  * and the ground over a dug tile two levels down with soil between.
+ * T-891: on `three-years-p4-2` (day 370) a siege's sapper dug from the open ground behind the
+ * gallery, one stair down and two tiles of soil, into the gallery's stairwell one level down: behind
+ * the second line, which was locked with the fortress behind it, and 49 died in the halls. The
+ * stairwell had been dug through soil (`stairFits` takes any natural wall). So once the gallery is
+ * closed, the lining takes its stairwell too, on every level down to its foot (the soil beside it
+ * dug and walled), and paves the room's floor over soil, the fortress's side of the hatch, so that
+ * no stair is cut up into it.
  */
 function keepSoilLined(w: TestWorld, state: FortressState): void {
   if (state.strongSquad !== true || w.game.world.fortress.alert !== 'calm') return;
@@ -2452,9 +2459,16 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     const below = map.offset(t, 0, 0, -1);
     if (below >= 0 && soil(below)) pave.add(t);
   }
+  // T-891: the gallery's stairwell, below the room to its foot, and the room's floor over soil.
+  const column = galleryColumn(w, state);
+  const roomFloor = new Set(galleryFloor(state));
+  for (const t of roomFloor) {
+    const below = map.offset(t, 0, 0, -1);
+    if (below >= 0 && soil(below)) pave.add(t);
+  }
   const dig: number[] = [];
   let walls = 0, paved = 0;
-  for (const t of inside) {
+  for (const t of [...inside, ...column]) {
     for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
       const n = map.offset(t, dx, dy, 0);
       if (n < 0 || own.has(n)) continue;
@@ -2469,13 +2483,13 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     // two levels down with soil between, where a tunnel's stair cut from the ground would go down
     // through the soil into it.
     const above = map.offset(t, 0, 0, 1);
-    if (above < 0) continue;
+    if (above < 0 || !own.has(t)) continue;
     if (map.zOf(t) === state.z - 1) pave.add(above);
     else if (soil(above) && map.offset(above, 0, 0, 1) >= 0) pave.add(map.offset(above, 0, 0, 1));
   }
   for (const t of pave) {
     if (gateKept(t) || map.zOf(t) !== state.z || map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed)) continue;
-    if (buildings.at(t) === 0 && buildings.zoneAt(t) === 0 && !galleryReserved(w, state, t) && buildings.ghost('paved_floor', t, 0).reason === null &&
+    if (buildings.at(t) === 0 && buildings.zoneAt(t) === 0 && (roomFloor.has(t) || !galleryReserved(w, state, t)) && buildings.ghost('paved_floor', t, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: t, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) paved += 1;
   }
   const fresh = [...new Set(dig)].filter((t) => !opensToHillside(w, t));
