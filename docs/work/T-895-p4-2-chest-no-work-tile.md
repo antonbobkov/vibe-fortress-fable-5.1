@@ -29,3 +29,17 @@ Whether T-884 or T-887 moved the timeline onto it does not matter: a locked line
 - Spec: `testing-strategy.md` § The long scenarios (the second line: what is kept off the way round's corners; the lantern's corner). No game rule changed.
 
 ## Measurements
+
+Base `t895-base` = master `6dd351b2`; change `2ca8cdab` (the final commit adds only this section).
+
+| Run | What | Verdict |
+|---|---|---|
+| 47479117755, 47480574352 | probe, p4-2 at shift 0 on `2ca8cdab`'s parent (diagnosis) | the hospital's chest cut off from tick 387,320 with the 21 living in the hearth hall; finding at 388,800 |
+| 47478835218 | base sweep (`6dd351b2`) | verdict pass; `sweep (p4-2, 0)` fails `container.no-work-tile (chest)` as on master |
+| 47482224676 | change sweep, `base=47478835218` | verdict pass (pooled 20 / 7 / 0 / 1082 / 156, bounds none); every seed job passes, `sweep (p4-2, 0)` included (hash `ac020395acc4740f`, 41 deaths, wiped out in Year 3 with no invariant broken) |
+| `sweep:compare` | paired | **pass**: 79 of 80 timelines moved; deaths -19.25 (-1.21 noises), living +19.5 (+0.54), rises 21 / falls 27 (-0.87); nothing at 1.5 noises |
+| 47482231301 | defence_seeds | pass: 6.88 of 8 repel, 6.75 of 8 a soldier kills (mean over eight cadences) |
+| 47482237640 | instrument | pass: pooled 13 / 8.5 / 9.63 / 151.25 / 9.13 / 0 / 0 / 0, bounds none |
+| 47482244041 | CI | green, e2e: 47 passed |
+
+The statue's corner moves nearly every timeline: a builder's whim for a statue is common and its first corner was the one that changed.
