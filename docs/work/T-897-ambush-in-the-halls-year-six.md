@@ -10,3 +10,7 @@ With the seed kept below (T-889) `three-years-p4-4` no longer starves, but on it
 
 - Trace day 566 on that timeline (the probe's `T873_WINDOW=565-569` with `T873_ALL=1`, `T827_TRACE=1`): how the ambush reached the halls past the gate and the second line, where the squad was, and why the hunt did not end it.
 - Decide whether it is the script's answer (the look before the all-clear, the second line, the hunt indoors) or a rule, and fix it.
+
+## Note from T-896
+
+T-896 traced `three-years-p4-4` at peril 4 on master `3fbed622` (run 47486745938, the six-year probe with `T896_WOUNDS`; no snapshot window). The timeline has moved since `25b2b00d`: day 566 is now a raid of 24 and an ambush of 10 at the gate together, 25 dead, most killed outdoors on the gatehouse's west side where the squad met the raid at the gatehouse stair and the ambush joined it, a few bled out in the shaft; the fortress dies in Year 6 all the same (60 dead: day 566, the siege of day 601, the raid of day 629). No ambush reached the halls past the second line, so this file's question (how an ambush got past the gate and the line) has no case on master. T-896 tried locking the line outright whenever a hostile stood in front of it and dropped it (it shut eighteen civilians of `p4-3` in the shaft with an ambush that had hidden there). What stays open here: a raid with an ambush beside it at the gate, met by the squad at the gatehouse stair (trace day 566 with `T873_WINDOW=565-567`, `T873_ALL=1`, `T890_HOSTILES=1`: who stood outside the gate and why).

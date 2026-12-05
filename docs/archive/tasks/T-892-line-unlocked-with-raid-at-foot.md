@@ -56,4 +56,4 @@ At `49818c1a` (the change) against `t892-base` at `4be6f6c4`.
 
 ## Follow-ups
 
-- [T-NEW — Shut-in dwarves go out together at the look into an ambush](../../work/T-896-ambush-at-the-look.md).
+- [T-NEW — Shut-in dwarves go out together at the look into an ambush](T-896-ambush-at-the-look.md).

@@ -8,7 +8,6 @@ import type { CombatReader } from '@systems/combat/reader';
 import type { ThreatScheduleEntry } from '@systems/threats';
 import { TestWorld } from '../scenarios/test-world';
 import { checkDefenceRaid, type DefenceYearState } from '../scenarios/defence_year_fortress';
-import { scriptRecord } from '../scenarios/script-commands';
 import { HALL_Z, LOOK_MAX_TICKS, LOOK_TICKS, Z, checkFortressDefense, innerLineBuilt, innerRingTiles, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
@@ -127,7 +126,6 @@ describe('T-653 the three-year script looks before an alert comes down', () => {
     checkFortressDefense(w, state);
     expect(w.game.world.fortress.alert, 'the alert stays up for the look').toBe('hearth');
     expect(state.looking).toBeDefined();
-    expect(doorModes(w, state).every((m) => m === 'open'), 'the gate and the second line open for the watch').toBe(true);
     const since = state.looking!.since;
     checkFortressDefense(w, state);
     const squad = w.readers.of<CombatReader>('16').squad(state.squadId)!.members;
@@ -203,25 +201,25 @@ describe('T-732 the defence script locks its north door only after its own sally
     const buildings = w.readers.of<BuildingsReader>('14');
     const north = state.gateDoorId2;
     const defence = { fortress: state, corridor: [], notes: [] } as unknown as DefenceYearState;
-    const sets = (): number => scriptRecord(w).accepted.get('SetDoorMode') ?? 0;
     raidGone(w, state);
     checkFortressDefense(w, state);
     checkDefenceRaid(w, defence);
     expect(state.looking).toBeDefined();
-    expect(doorModes(w, state).every((m) => m === 'open'), 'the look opens every gate door').toBe(true);
-    // Through the look the two scripts send no door mode: the look holds the doors open.
-    const before = sets();
+    // Through the look the defence script sends the north door no mode: it stands as the look holds the gate's doors.
     const end = w.tick + LOOK_MAX_TICKS + 100;
+    let opened = false;
     while (w.tick < end && w.game.world.fortress.alert !== 'calm') {
       w.step(20);
       checkFortressDefense(w, state);
       if (state.looking !== undefined) {
         checkDefenceRaid(w, defence);
-        expect(buildings.get(north)?.mode, 'the north door stays open for the look').toBe('open');
+        expect(buildings.get(north)?.mode, 'the north door stands as the south door').toBe(buildings.get(state.gateDoorId)?.mode);
+        opened ||= buildings.get(north)?.mode === 'open';
       }
     }
+    expect(opened, 'the look opens the north door').toBe(true);
     expect(w.game.world.fortress.alert).toBe('calm');
-    expect(sets() - before, "only the look's end locks the doors").toBe(doorModes(w, state).length);
+    expect(buildings.get(north)?.mode, "the look's end locks the north door on the alert").toBe('lock_on_alert');
     expect(defence.notes).toEqual([]);
     // A sally's end locks it on the alert again, with a note.
     w.game.world.applyCommand({ type: 'SetAlert', level: 'hearth' });
@@ -231,5 +229,63 @@ describe('T-732 the defence script locks its north door only after its own sally
     expect(buildings.get(north)?.mode).toBe('lock_on_alert');
     expect(defence.notes).toHaveLength(1);
     expect(defence.notes[0]).toContain('north door locks on the alert again');
+  });
+});
+
+/**
+ * T-896: the look opened the second line for its whole length, and the dwarves it had shut in, with
+ * critical hunger and thirst after days of a raid, went up together for the food and drink in front of
+ * it, where an ambush the look found sprang on the crowd. The line now opens for the look only until
+ * the watchmen have passed it, and the gate's doors open only then; when the look finds an ambush the
+ * line waits its grace again for the watchmen in front of it.
+ */
+describe('T-896 the second line against an ambush at the gate', () => {
+  const inner = (w: TestWorld, state: FortressState): string[] => doorModes(w, state).slice(2);
+
+  it('opens for the look only until the watchmen have passed it, and is locked for the rest of the look', () => {
+    const { w, state } = gatehouse('t896-look-line');
+    raidGone(w, state);
+    checkFortressDefense(w, state);
+    expect(state.looking).toBeDefined();
+    checkFortressDefense(w, state);
+    expect(inner(w, state).every((m) => m === 'open'), 'open while the watchmen are behind it').toBe(true);
+    expect(doorModes(w, state).slice(0, 2).every((m) => m === 'lock_on_alert'), 'the gate stays locked meanwhile').toBe(true);
+    const ent = w.game.world.entities;
+    const past = (): boolean => watchmen(w, state).length === 2 && watchmen(w, state).every((id) => (ent.get(id, C.Position)?.z ?? HALL_Z) > HALL_Z);
+    play(w, state, LOOK_MAX_TICKS, () => past() || state.looking === undefined);
+    expect(past(), 'the watchmen go up past the line').toBe(true);
+    checkFortressDefense(w, state);
+    expect(state.looking).toBeDefined();
+    expect(inner(w, state).every((m) => m === 'locked'), 'locked behind them for the rest of the look').toBe(true);
+    expect(doorModes(w, state).slice(0, 2).every((m) => m === 'open'), 'and the gate opens for the watch').toBe(true);
+    play(w, state, LOOK_MAX_TICKS + 100, () => w.game.world.fortress.alert === 'calm');
+    expect(w.game.world.fortress.alert).toBe('calm');
+    expect(doorModes(w, state).every((m) => m === 'lock_on_alert'), 'the doors lock on the alert again').toBe(true);
+  });
+
+  it('when the look finds an ambush, the line locked behind the watchmen waits its grace for them again', () => {
+    const { w, state } = gatehouse('t896-look-found');
+    raidGone(w, state);
+    checkFortressDefense(w, state);
+    checkFortressDefense(w, state);
+    const ent = w.game.world.entities;
+    const past = (): boolean => watchmen(w, state).length === 2 && watchmen(w, state).every((id) => (ent.get(id, C.Position)?.z ?? HALL_Z) > HALL_Z);
+    play(w, state, LOOK_MAX_TICKS, () => past() || state.looking === undefined);
+    checkFortressDefense(w, state);
+    expect(inner(w, state).every((m) => m === 'locked')).toBe(true);
+    // An ambush by the gate, spotted by the watch: it has sprung, outside the gate.
+    const members = [0, 1, 2, 3].map((i) => {
+      const id = w.spawnCreature('gloam_warrior', w.index(sx - 2 + i, sy - 4, Z), 'hostile:gloam');
+      ent.add(id, C.Hostile, { partyId: 0, role: 'warrior', behaviorState: 'engage', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+      return id;
+    });
+    const party = ent.create('party');
+    ent.add(party, C.Party, { civ: 'gloam', purpose: 'ambush', members, leaderId: members[0]!, state: 'engage', goalTile: -1, goalEntity: 0,
+      arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: 4, ambushSprung: true } as never);
+    checkFortressDefense(w, state);
+    expect(state.looking).toBeUndefined();
+    expect(doorModes(w, state).every((m) => m === 'lock_on_alert'), 'every door locks on the alert').toBe(true);
+    w.step(12);
+    expect(w.reachable(w.index(sx, sy, Z - 2), w.index(sx, sy + 2, HALL_Z)), 'the line lets in those in front of it').toBe(true);
   });
 });

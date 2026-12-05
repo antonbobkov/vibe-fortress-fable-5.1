@@ -12,10 +12,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-893 | [A walled tunnel's open shaft lets the next sapper start two levels down](work/T-893-old-tunnel-shaft-reused.md) | peril-4 death trace (2292de52) | — | open |
-| T-896 | [an ambush springs during the watch's look and walks into the halls](work/T-896-ambush-at-the-look.md) | [T-890](archive/tasks/T-890-p4-4-seven-bedrooms.md) | — | open |
 | T-897 | [An ambush springs in the halls and kills thirty in Year 6](work/T-897-ambush-in-the-halls-year-six.md) | [T-889](archive/tasks/T-889-year-six-food-at-seventy.md) | — | open |
 | T-898 | [A siege walks into the gallery and down its stair: open walls and no hatch on `three-years-p4-2`](work/T-898-gallery-open-to-siege.md) | [T-891](archive/tasks/T-891-gallery-stair-in-soil.md) | — | open |
 | T-899 | [The shut-out alert is lifted and raised again every watch](work/T-899-shut-out-alert-flips.md) | [T-895](archive/tasks/T-895-p4-2-chest-no-work-tile.md) | — | open |
 | T-900 | [the three-year script fells no tree across the brook](work/T-900-timber-across-the-brook.md) | [T-894](archive/tasks/T-894-timber-beyond-the-plan.md) | — | open |
+| T-901 | [The three-year script keeps its bandages on the surface stockpile by the gate](work/T-901-medical-goods-below.md) | [T-896](archive/tasks/T-896-ambush-at-the-look.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

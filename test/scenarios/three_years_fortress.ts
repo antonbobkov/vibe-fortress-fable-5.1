@@ -1925,6 +1925,36 @@ function hostileInFront(w: TestWorld, state: FortressState): boolean {
   });
 }
 
+/**
+ * T-896: the look before the all-clear (`lookBeforeAllClear`) still waits on a watchman behind the
+ * second line: a post that a dwarf holds (no war dog there), its watchman not yet chosen in the look's
+ * first LOOK_TICKS, or standing on the hall level or below, behind the line. While it does, the line
+ * stands open and the gate's doors stay locked; once every watchman has passed the line, it is locked
+ * again for the rest of the look and the gate's doors open. An ambush waiting hidden at the gate then
+ * finds the watchmen at the gate and a locked line, not an open way down: on `three-years-p4-3` (the
+ * six-year probe, day 192) one walked in through the look's open doors twenty ticks after they opened
+ * and killed nine in the shaft and the halls.
+ */
+function lookersBehind(w: TestWorld, state: FortressState): boolean {
+  if (state.looking === undefined) return false;
+  const ent = w.game.world.entities;
+  const combat = w.readers.of<CombatReader>('16');
+  const animals = w.readers.of<AnimalsReader>('08');
+  const foot = w.index(state.cx + 6, state.cy + 6, state.hallZ);
+  return (state.watch ?? []).some((post) => {
+    const squad = combat.squad(post.squadId);
+    const station = squad?.station ?? null;
+    if (station === null || !w.readers.pathing.passable(station, 'walker')) return false;
+    if (animals.tameList().some((id) => ent.alive(id) && animals.assignedTo(id) === post.squadId)) return false;
+    const members = (squad?.members ?? []).filter((id) => ent.alive(id));
+    if (members.length === 0) return w.tick - state.looking!.since < LOOK_TICKS;
+    return members.some((id) => {
+      const q = ent.get(id, C.Position);
+      return q !== undefined && q.z <= state.hallZ && w.index(q.x, q.y, q.z) !== foot;
+    });
+  });
+}
+
 /** T-518: every door of the second line stands built. */
 export function innerLineBuilt(w: TestWorld, state: FortressState): boolean {
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -1972,7 +2002,8 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
       note('three_years_line_corner', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, corner: [dx, dy] });
     }
   }
-  const letIn = shutBetween(w, state);
+  // T-896: not during the look before the all-clear, whose watchmen stand in front of the line on purpose.
+  const letIn = state.looking === undefined && shutBetween(w, state);
   if (letIn !== (state.lettingIn === true)) {
     state.lettingIn = letIn;
     // The journal notes it once an alert (it opens and shuts as the dwarves come down the shaft).
@@ -1993,9 +2024,18 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   // to the all-clear (19 § Hearth alert retreat), so the raid at its doors when the tunnel's party
   // goes finds them shut: before, it waited its grace again, and on `three-years-p4-5` (day 351) a
   // raid and an ambush at the stair's foot stood in the west door's way until it was too late.
+  // T-896: while the watch looks before the all-clear the line stands open only until the watchmen have
+  // passed it (`lookersBehind`), and is locked behind them: open for the whole look with the gate, it
+  // let out the shut-in dwarves with critical hunger and thirst, who went up together to the surface,
+  // where an ambush that the look found sprang on the crowd (`three-years-p4-1` at shift 50, day 263:
+  // 21 dead). A hostile in front of the line does not lock it outright: the first probe of that rule
+  // (`three-years-p4-3`, day 193) shut eighteen civilians in the shaft with an ambush that had hidden
+  // there, where on its grace they had come in and the squad hunted the ambush in the halls (nine dead).
   const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && t.sealed !== true && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
-  const shut = !letIn && state.looking === undefined && w.game.world.fortress.alert === 'hearth' && (tunnelInFront(w, state, true) || oldTunnel);
-  const mode = state.looking !== undefined || letIn ? 'open' : shut ? 'locked' : 'lock_on_alert';
+  const hearth = w.game.world.fortress.alert === 'hearth';
+  const lookOut = state.looking !== undefined && lookersBehind(w, state);
+  const shut = !letIn && hearth && (state.looking !== undefined ? !lookOut : tunnelInFront(w, state, true) || oldTunnel);
+  const mode = lookOut || letIn ? 'open' : shut ? 'locked' : state.looking !== undefined ? 'open' : 'lock_on_alert';
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;
     const b = id === 0 ? undefined : buildings.get(id);
@@ -2613,8 +2653,9 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   }
 
   // 2. Set door modes: lock_on_alert (19 § The airlock, ordinary player setting); open while the
-  // watch looks at the gate before an alert comes down (T-653, `lookBeforeAllClear`).
-  const wantDoorMode = state.looking !== undefined ? 'open' : 'lock_on_alert';
+  // watch looks at the gate before an alert comes down (T-653, `lookBeforeAllClear`), once the
+  // watchmen have passed the second line and it is locked behind them (T-896, `lookersBehind`).
+  const wantDoorMode = state.looking !== undefined && !lookersBehind(w, state) ? 'open' : 'lock_on_alert';
   if (state.gateDoorPlaced && state.gateDoorId !== 0) {
     const b = buildings.get(state.gateDoorId);
     if (b?.state === 'built' && b.mode !== wantDoorMode) {
@@ -2765,7 +2806,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   const danger = raid || targets.length > 0;
   if (danger) state.lastDangerTick = w.tick;
   // T-653: whatever the look finds, or anything else that comes, ends it: the doors lock on the alert again.
-  if (danger && state.looking !== undefined) endLook(w, state);
+  if (danger && state.looking !== undefined) endLook(w, state, true);
   const curAlert = w.game.world.fortress.alert;
   // A gate locked on everybody shelters nobody (T-363): with every dwarf shut outside it, the
   // alert only keeps the fortress from its halls, stores and beds. The player lifts it, and
@@ -2777,7 +2818,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   // shaft or in the cave farm is shut out of the halls as surely as one outside the gate.
   const line = innerLineBuilt(w, state);
   const insideLabel = line ? w.readers.pathing.labelOf(behindTheLine(w, state), 'walker') : hallLabel;
-  if (curAlert === 'hearth' && state.gateDoorPlaced && insideLabel !== 0 && positions.length > 0 &&
+  // T-896: not while the watch looks, whose locked line stands between its watchmen and the halls.
+  if (curAlert === 'hearth' && state.looking === undefined && state.gateDoorPlaced && insideLabel !== 0 && positions.length > 0 &&
       !positions.some((p) => w.readers.pathing.labelOf(w.index(p.x, p.y, p.z), 'walker') === insideLabel)) {
     state.shutOut = true;
     state.mustered = false;
@@ -3091,9 +3133,10 @@ function gateDoors(w: TestWorld, state: FortressState): number[] {
     .filter((id) => id !== 0 && buildings.get(id)?.state === 'built');
 }
 
-function setGateDoors(w: TestWorld, state: FortressState, mode: 'open' | 'lock_on_alert'): void {
+function setGateDoors(w: TestWorld, state: FortressState, mode: 'open' | 'lock_on_alert', line = true): void {
   const buildings = w.readers.of<BuildingsReader>('14');
   for (const id of gateDoors(w, state)) {
+    if (!line && (state.innerDoorIds ?? []).includes(id)) continue;
     if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetDoorMode', buildingId: id, mode });
   }
 }
@@ -3121,7 +3164,8 @@ export function lookBeforeAllClear(w: TestWorld, state: FortressState): boolean 
   const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
   if (state.looking === undefined) {
     state.looking = { since: w.tick, held: {} };
-    setGateDoors(w, state, 'open');
+    // T-896: the second line opens for the watchmen (`keepInnerLine`), and the gate's doors once they
+    // have passed it and it is locked behind them (`checkFortressDefense`).
     note('three_years_look', { tick: w.tick, day, look: true });
     noteThirst(w, state, 'look');
     return true;
@@ -3169,9 +3213,21 @@ export function lookBeforeAllClear(w: TestWorld, state: FortressState): boolean 
   return false;
 }
 
-/** T-653: the look is over (it found something, or the alert comes down): the doors lock on the alert again. */
-function endLook(w: TestWorld, state: FortressState): void {
+/**
+ * T-653: the look is over (it found something, or the alert comes down): the doors lock on the alert again.
+ * T-896: when it found something, the second line, locked behind the watchmen, waits its grace again for
+ * whoever stands in front of it (the watchmen, the squad at the gatehouse stair), and is locked outright
+ * as soon as a hostile is in front of it (`keepInnerLine`): set back to lock on the alert from `locked` it
+ * would keep its lock (19 § Hearth alert retreat) and shut them out with the ambush.
+ */
+function endLook(w: TestWorld, state: FortressState, found = false): void {
   state.looking = undefined;
+  if (found) {
+    const buildings = w.readers.of<BuildingsReader>('14');
+    for (const id of state.innerDoorIds ?? []) {
+      if (id !== 0 && buildings.get(id)?.state === 'built' && buildings.get(id)?.mode === 'locked') command(w, { type: 'SetDoorMode', buildingId: id, mode: 'open' });
+    }
+  }
   setGateDoors(w, state, 'lock_on_alert');
   for (const post of state.watch ?? []) command(w, { type: 'SquadOrder', squadId: post.squadId, order: { kind: 'cancel' } });
 }
