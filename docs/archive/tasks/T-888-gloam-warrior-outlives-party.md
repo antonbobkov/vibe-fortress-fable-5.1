@@ -42,6 +42,6 @@ The same check would find a second case the three-year script never plays: a mem
 
 Read by the orchestrator, 2026-12-04, at 226724e7 (base `t888-base` = master 3e346e0e):
 
-- **Paired sweep**, base 47367595047 and change 47369698894: **pass**. 1 of 80 seed-shifts moved (p4-5 at shift 150, deaths 160 -> 168 summed over the shift, +1 noise); living +0.25. `sweep (p4-5, 150)`, which failed `hostile.party-missing` at base, passes its invariants. Both sides fail `sweep (p4-4, 50)` on the T-156 witness "seven bedrooms (4)", a master failure since 3e346e0e and not this change's ([T-890](../../work/T-890-p4-4-seven-bedrooms.md)).
+- **Paired sweep**, base 47367595047 and change 47369698894: **pass**. 1 of 80 seed-shifts moved (p4-5 at shift 150, deaths 160 -> 168 summed over the shift, +1 noise); living +0.25. `sweep (p4-5, 150)`, which failed `hostile.party-missing` at base, passes its invariants. Both sides fail `sweep (p4-4, 50)` on the T-156 witness "seven bedrooms (4)", a master failure since 3e346e0e and not this change's ([T-890](T-890-p4-4-seven-bedrooms.md)).
 - **Defence** 47369704597: pass. **Instrument** 47369711069: pass, no bounds exceeded. **CI** 47369717473: green.
 - **Probe** 47387105574 (`T888_PROBE=1`, p4-5 shift 150): no `[t888_orphan]` line and no `hostile.party-missing`. One `[t888_late]` line: an ambush's member spawned on the tick its party was sprung and repelled (t146433), already dead when the line was written; it names no ended party afterwards, so it is not an orphan.
