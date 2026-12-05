@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { TileKind } from '@core/map3d';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
+import type { JobsReader } from '@systems/jobs';
 import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z } from '../scenarios/three_years_fortress';
-import { askGalleryHatch, fireproofWallMaterial, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
+import { GALLERY_WALL_WAIT_TICKS, askGalleryHatch, fireproofWallMaterial, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
 import type { WorkshopsReader } from '@systems/workshops';
 
 /**
@@ -104,12 +105,12 @@ describe('T-898 the three-year script keeps the gallery shut', () => {
     expect(askGalleryHatch(w, host, shops)).toBe(false);
   });
 
-  it('builds the walls of stone or metal, never of logs', () => {
+  it('builds the walls of stone or metal where there is some', () => {
     const w = new TestWorld({ seed: 't898-walls', registry: contentRegistry() });
     const at = w.index(10, 10, Z);
     w.discover(at);
     w.spawnItem('log', 'oak', at, 30);
-    expect(fireproofWallMaterial(w), 'logs alone: the wall waits').toBe(-1);
+    expect(fireproofWallMaterial(w), 'logs alone: none (the wall is placed of whatever there is)').toBe(-1);
     w.spawnItem('bar', 'steel', at, 10);
     expect(fireproofWallMaterial(w), 'steel is the soldiers\'').toBe(-1);
     w.spawnItem('bar', 'iron', at, 2);
@@ -142,6 +143,34 @@ describe('T-898 the three-year script keeps the gallery shut', () => {
     keepGalleryHatch(w, host, true, false, [], w.tick);
     w.step(1);
     expect(buildings.get(hatch)?.mode, 'a dwarf in the room goes down first').toBe('open');
+  });
+
+  it('places a wall again of whatever there is once its wall of stone stalls', () => {
+    const w = new TestWorld({ seed: 't898-stall', registry: contentRegistry() });
+    for (let y = sy - 12; y <= sy + 10; y += 1) for (let x = sx - 12; x <= sx + 9; x += 1) w.discover(w.index(x, y, Z));
+    w.carve(w.index(sx, sy, Z), TileKind.StairsDown);
+    for (let z = HALL_Z + 1; z < Z; z += 1) w.carve(w.index(sx, sy, z), TileKind.StairsUpDown);
+    w.carve(w.index(sx, sy, HALL_Z), TileKind.StairsUp);
+    w.digRoom(sx + 2, sy - 2, HALL_Z, 6, 5);
+    const blocks = w.spawnItem('stone_block', 'granite', w.index(sx - 4, sy + 6, Z), 20);
+    w.spawnDwarf({ at: w.index(sx - 4, sy + 5, Z) });
+    w.step(1);
+    const hall: number[] = [];
+    for (let y = sy - 2; y <= sy + 2; y += 1) for (let x = sx + 2; x <= sx + 7; x += 1) hall.push(w.index(x, y, HALL_Z));
+    const host: GalleryHost = { cx, cy, z: Z, hallZ: HALL_Z, hearthHallTiles: hall, diningHallTiles: [], strongSquad: true };
+    keepGallery(w, host, true, true);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const wall = host.gallery!.walls.find((t) => buildings.get(buildings.at(t))?.typeId === 'wall')!;
+    const granite = w.game.registry.table('materials').index('granite');
+    expect(buildings.get(buildings.at(wall))?.settings['materialChoice']).toBe(granite);
+    // The granite goes (forbidden here; carried off or out of reach, in a game).
+    w.game.world.entities.get(blocks, C.Item)!.flags |= ItemFlag.Forbidden;
+    // Nobody takes the walls up for a day: their builds wait for stone that is not to hand.
+    w.step(GALLERY_WALL_WAIT_TICKS);
+    expect(w.readers.of<JobsReader>('11').byKey(`build:${buildings.at(wall)}`)?.state).toBe('open');
+    keepGallery(w, host, true, true);
+    expect(host.gallery!.anyWall, 'taken down and placed again').toContain(wall);
+    expect(buildings.get(buildings.at(wall))?.settings['materialChoice'], 'of whatever there is').toBe(0);
   });
 
   it('counts the room open once a wall or a slit is gone', () => {

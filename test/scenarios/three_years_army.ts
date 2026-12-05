@@ -35,6 +35,7 @@ import { blocksProjectile, bresenham2D } from '@systems/combat/ranged';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { WorkshopsReader } from '@systems/workshops';
+import type { JobsReader } from '@systems/jobs';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { TestWorld } from './test-world';
 import { command } from './script-commands';
@@ -99,6 +100,8 @@ export interface Gallery {
   phase: 'build' | 'stair' | 'close' | 'done';
   /** The day the stairwell was asked for, to ask again should it be lost. */
   stairAsked?: number;
+  /** T-898: the wall tiles placed again of whatever there is, once their wall of stone or metal stalled. */
+  anyWall?: number[];
 }
 
 /**
@@ -256,7 +259,7 @@ export function galleryFloor(host: GalleryHost): number[] {
  * T-898: the material the gallery's walls are built of: of the stone blocks, raw stone and bars to
  * hand (not forbidden, reserved, installed, a merchant's or foreign), the stone with the most units,
  * else the metal other than steel with the most (steel is the soldiers'); -1 when there is neither,
- * and the wall waits. A wall placed with no material chosen takes the nearest input, logs among
+ * and the wall is placed of whatever there is. A wall placed with no material chosen takes the nearest input, logs among
  * them: on `three-years-p4-2` (peril 4) two of the gallery's walls were of wood, and the fire the
  * siege's powder blast at the gate lit (day 371) burnt both out the next day (05 § Fire: a wooden
  * construction burns out); the siege walked in through them and down the stair (52 dead).
@@ -284,6 +287,9 @@ export function fireproofWallMaterial(w: TestWorld): number {
   const stone = best((m) => m.class === 'stone');
   return stone >= 0 ? stone : best((m) => m.class === 'metal' && m.id !== 'steel');
 }
+
+/** T-898: how long a gallery wall of stone or metal waits for its builder before it is placed again of whatever there is (a day; *unmeasured*). */
+export const GALLERY_WALL_WAIT_TICKS = TICKS_PER_DAY;
 
 /** T-835: the first site that serves, beside the gate first (east, then west), or why none does. */
 function findSite(w: TestWorld, host: GalleryHost): Gallery | string {
@@ -353,11 +359,23 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
     }
     if (type === 'room') return;
     if (buildings.ghost(type, t, 0).reason !== null) return;
-    // T-898: a wall waits for stone or metal; a wall of logs burns.
-    const material = type === 'wall' ? fireproofWallMaterial(w) : 0;
-    if (material < 0) return;
+    // T-898: a wall of stone or metal where there is some to hand (a wall of logs burns), else of whatever there is.
+    const material = type === 'wall' && !(g.anyWall ?? []).includes(t) ? Math.max(0, fireproofWallMaterial(w)) : 0;
     command(w, { type: 'PlaceBuilding', buildingType: type, origin: t, orientation: 0, materialChoice: material, priority: KIT_FIRST }, ['bad_placement', 'occupied']);
   };
+  // T-898: a wall of a chosen material that nobody has taken up for `GALLERY_WALL_WAIT_TICKS` (its
+  // stone or bars gone, or out of reach) is taken down and placed again of whatever there is: on the
+  // first paired sweep, `three-years-p4-2`'s walls of stone stood planned for 75 days, their jobs
+  // open, and the gallery never closed.
+  const jobs = w.readers.of<JobsReader>('11');
+  for (const t of g.walls) {
+    const id = buildings.at(t);
+    const b = buildings.get(id);
+    if (b?.typeId !== 'wall' || b.state !== 'planned' || (b.settings['materialChoice'] ?? 0) === 0) continue;
+    const job = jobs.byKey(`build:${id}`);
+    if (job === undefined || (job.state !== 'open' && job.state !== 'blocked') || w.tick - job.createdTick < GALLERY_WALL_WAIT_TICKS) continue;
+    if (command(w, { type: 'CancelBuilding', buildingId: id }).ok) g.anyWall = [...(g.anyWall ?? []), t];
+  }
   const closed = g.phase === 'close' || g.phase === 'done';
   const open = new Set(closed ? [] : g.opening);
   const walls = g.walls.filter((t) => !open.has(t));
