@@ -38,7 +38,7 @@ import type { TestWorld } from './test-world';
 import { command } from './script-commands';
 import { note } from './three_years_measurements';
 import { KIT_FIRST } from './three_years_economy';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 
 /** The part of the fortress's state the gallery reads. */
 export interface GalleryHost {
@@ -379,6 +379,24 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
   }
 }
 
+/**
+ * T-898: the gallery's room is shut from outside: every wall stands (built, or the hill's rock) and
+ * every slit is built. A room with a wall or a slit gone is no post for the marksdwarves: the raiders
+ * walk in and they are shut in with them.
+ */
+export function galleryShut(w: TestWorld, host: GalleryHost): boolean {
+  const g = host.gallery;
+  if (g === undefined || g === null) return false;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const rock = new Set(g.rock);
+  const built = (t: number, type: string): boolean => {
+    if (type === 'wall' && rock.has(t) && rockAt(w, t)) return true;
+    const b = buildings.get(buildings.at(t));
+    return b?.typeId === type && b.state === 'built';
+  };
+  return g.walls.every((t) => built(t, 'wall')) && g.slits.every((t) => built(t, 'fortification'));
+}
+
 /** T-835: the gallery's hatch, built, or 0. */
 export function galleryHatch(w: TestWorld, host: GalleryHost): number {
   const g = host.gallery;
@@ -390,19 +408,51 @@ export function galleryHatch(w: TestWorld, host: GalleryHost): number {
 }
 
 /**
+ * T-898: the mason is asked for the gallery's hatch while it is owed: the gallery closed, no hatch
+ * built over its stair, no hatch in the fortress's hands that is not built in somewhere, and none
+ * ordered at the mason. The script asked once (T-835), and a hatch that was never made, or was
+ * carried off before it was put, was never asked for again: on `three-years-p4-2` the gallery
+ * closed on day 323 and stood with no hatch until a siege came down its stair on day 373.
+ * True when an order was added.
+ */
+export function askGalleryHatch(w: TestWorld, host: GalleryHost, mason: number): boolean {
+  const g = host.gallery;
+  if (g === undefined || g === null || g.phase !== 'done' || galleryHatch(w, host) !== 0) return false;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  if (mason === 0 || buildings.get(mason)?.state !== 'built') return false;
+  const ent = w.game.world.entities;
+  const hatch = w.game.registry.table('items').index('hatch');
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (it.type === hatch && (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed)) === 0) return false;
+  }
+  const recipe = w.game.registry.table('recipes').index('make_hatch_stone');
+  if ((ent.get(mason, C.Workshop)?.orders ?? []).some((o) => o.recipe === recipe)) return false;
+  return command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_hatch_stone', mode: 'once', remaining: 1, priority: KIT_FIRST } }).ok;
+}
+
+/**
  * T-835: the gallery's hatch is locked under a raid's, a siege's or a warning's alert
  * once the marksdwarves stand in the room (or `GALLERY_HATCH_TICKS` after the alert rose), and open
  * otherwise: the marksdwarves hold the gallery shut in, as the fortress holds its halls.
+ * T-898: under any alert with the gallery not manned, the hatch is locked once no dwarf is in the
+ * room, so the room is shut off from the halls for the alert whoever holds it: on
+ * `three-years-p4-2` (peril 4, day 372) a siege walked into the room through two of its walls and
+ * down the stair, and 52 died behind the locked second line.
  */
 export const GALLERY_HATCH_TICKS = 600;
-export function keepGalleryHatch(w: TestWorld, host: GalleryHost, manned: boolean, marks: readonly number[], since: number): void {
+export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean, manned: boolean, marks: readonly number[], since: number): void {
   const id = galleryHatch(w, host);
   if (id === 0) return;
   const g = host.gallery!;
   const room = new Set(g.room);
   const ent = w.game.world.entities;
-  const inRoom = marks.every((m) => { const q = ent.get(m, C.Position); return q !== undefined && room.has(w.index(q.x, q.y, q.z)); });
-  const lock = manned && (inRoom || w.tick - since >= GALLERY_HATCH_TICKS);
+  const at = (m: number): boolean => { const q = ent.get(m, C.Position); return q !== undefined && room.has(w.index(q.x, q.y, q.z)); };
+  const inRoom = marks.every(at);
+  // Not manned, it waits for everybody of the fortress in the room to go down (the marksdwarves
+  // leaving it for a lit fuse, a builder at its walls).
+  const nobodyIn = (): boolean => !ent.with(C.Labors).some((d) => ent.alive(d) && ent.get(d, C.Creature)?.faction === 'fortress' && at(d));
+  const lock = alert && (manned ? inRoom || w.tick - since >= GALLERY_HATCH_TICKS : nobodyIn());
   const buildings = w.readers.of<BuildingsReader>('14');
   const mode = lock ? 'locked' : 'open';
   if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetHatchMode', buildingId: id, mode }, ['occupied']);

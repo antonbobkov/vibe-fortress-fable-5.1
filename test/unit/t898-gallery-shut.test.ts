@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { TileKind } from '@core/map3d';
+import { C } from '@core/components';
+import { contentRegistry } from '@content/loader';
+import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
+import { TestWorld } from '../scenarios/test-world';
+import { HALL_Z, Z } from '../scenarios/three_years_fortress';
+import { askGalleryHatch, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost } from '../scenarios/three_years_army';
+
+/**
+ * T-898: the three-year script keeps the gallery shut. On `three-years-p4-2` (peril 4) the gallery
+ * closed on day 323 with no hatch over its stair, and the mason was asked for one once; on day 372
+ * two of its room's walls went and a siege walked in and down the stair into the halls behind the
+ * locked second line (52 dead). The script asks the mason again while the hatch is owed, locks the
+ * hatch under an alert once nobody is in the room when the marksdwarves do not hold it, and does not
+ * man a room with a wall or a slit gone.
+ */
+const cx = 40;
+const cy = 40;
+const sx = cx + 6;
+const sy = cy + 6;
+
+function closedGallery(seed: string): { w: TestWorld; host: GalleryHost; mason: number } {
+  const w = new TestWorld({ seed, registry: contentRegistry() });
+  w.carve(w.index(sx, sy, Z), TileKind.StairsDown);
+  for (let z = HALL_Z + 1; z < Z; z += 1) w.carve(w.index(sx, sy, z), TileKind.StairsUpDown);
+  w.carve(w.index(sx, sy, HALL_Z), TileKind.StairsUp);
+  w.digRoom(sx - 6, sy - 2, HALL_Z, 5, 5);
+  w.digRoom(sx + 2, sy - 2, HALL_Z, 6, 5);
+  for (let y = sy - 12; y <= sy + 10; y += 1) for (let x = sx - 12; x <= sx + 9; x += 1) {
+    for (let z = HALL_Z; z <= Z; z += 1) w.discover(w.index(x, y, z));
+  }
+  for (const [x, y] of [[sx - 1, sy - 1], [sx + 1, sy - 1], [sx - 1, sy], [sx + 1, sy], [sx - 1, sy + 1], [sx + 1, sy + 1]] as const) {
+    w.build('wall', w.index(x, y, Z));
+  }
+  w.build('door', w.index(sx, sy + 1, Z));
+  w.build('door', w.index(sx, sy - 1, Z));
+  const mason = w.build('mason', w.index(sx - 10, sy - 10, Z));
+  const hall: number[] = [];
+  for (let y = sy - 2; y <= sy + 2; y += 1) for (let x = sx + 2; x <= sx + 7; x += 1) hall.push(w.index(x, y, HALL_Z));
+  const dining: number[] = [];
+  for (let y = sy - 2; y <= sy + 2; y += 1) for (let x = sx - 6; x <= sx - 2; x += 1) dining.push(w.index(x, y, HALL_Z));
+  w.step(1);
+  const host: GalleryHost = { cx, cy, z: Z, hallZ: HALL_Z, hearthHallTiles: hall, diningHallTiles: dining, strongSquad: true };
+  const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const finishAll = (): void => {
+    for (let y = sy - 4; y <= sy + 5; y += 1) for (let x = sx + 1; x <= sx + 6; x += 1) {
+      const id = buildings.at(w.index(x, y, Z));
+      if (id !== 0 && buildings.get(id)?.state !== 'built' && buildings.get(id)?.typeId !== 'hatch') system.completeNow(id, 0, 0);
+    }
+  };
+  keepGallery(w, host, true, true);
+  for (let round = 0; round < 4; round += 1) { finishAll(); keepGallery(w, host, true, true); }
+  const g = host.gallery!;
+  w.carve(g.stair, TileKind.StairsDown);
+  for (let z = HALL_Z + 1; z < Z; z += 1) w.carve(w.index(sx + 4, sy + 3, z), TileKind.StairsUpDown);
+  w.carve(w.index(sx + 4, sy + 3, HALL_Z), TileKind.StairsUp);
+  keepGallery(w, host, true, true);
+  finishAll();
+  keepGallery(w, host, true, true);
+  expect(g.phase).toBe('done');
+  return { w, host, mason };
+}
+
+const hatchOrders = (w: TestWorld, mason: number): number => {
+  const recipe = w.game.registry.table('recipes').index('make_hatch_stone');
+  return (w.game.world.entities.get(mason, C.Workshop)?.orders ?? []).filter((o) => o.recipe === recipe).length;
+};
+
+describe('T-898 the three-year script keeps the gallery shut', () => {
+  it('asks the mason for the hatch again while it is owed', () => {
+    const { w, host, mason } = closedGallery('t898-ask');
+    expect(askGalleryHatch(w, host, mason), 'owed: asked').toBe(true);
+    expect(hatchOrders(w, mason)).toBe(1);
+    expect(askGalleryHatch(w, host, mason), 'not twice while the order stands').toBe(false);
+    // The order is done (or dropped) and no hatch is to be had: the hatch made was carried off.
+    const ws = w.game.world.entities.get(mason, C.Workshop)!;
+    ws.orders.splice(0);
+    expect(askGalleryHatch(w, host, mason), 'asked again').toBe(true);
+    expect(hatchOrders(w, mason)).toBe(1);
+    // A hatch in hand is put; none is asked for.
+    ws.orders.splice(0);
+    const item = w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
+    expect(askGalleryHatch(w, host, mason)).toBe(false);
+    // Built, it is owed no more.
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+    system.completeNow(buildings.at(host.gallery!.stair), 0, item);
+    expect(galleryHatch(w, host)).not.toBe(0);
+    expect(askGalleryHatch(w, host, mason)).toBe(false);
+  });
+
+  it('locks the hatch under an alert when the marksdwarves do not hold the gallery, once nobody is in the room', () => {
+    const { w, host } = closedGallery('t898-lock');
+    const item = w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+    system.completeNow(buildings.at(host.gallery!.stair), 0, item);
+    const hatch = galleryHatch(w, host);
+    expect(hatch).not.toBe(0);
+    keepGalleryHatch(w, host, true, false, [], w.tick);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'nobody in the room: shut for the alert').toBe('locked');
+    keepGalleryHatch(w, host, false, false, [], w.tick);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'calm: open').toBe('open');
+    w.spawnDwarf({ at: w.index(sx + 4, sy - 1, Z) });
+    w.step(1);
+    keepGalleryHatch(w, host, true, false, [], w.tick);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'a dwarf in the room goes down first').toBe('open');
+  });
+
+  it('counts the room open once a wall or a slit is gone', () => {
+    const { w, host } = closedGallery('t898-shut');
+    expect(galleryShut(w, host)).toBe(true);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    // A wall burnt out: its tile is floor again and its building gone.
+    const wall = host.gallery!.walls[0]!;
+    w.carve(wall, TileKind.Floor);
+    w.step(1);
+    expect(buildings.at(wall) === 0 || buildings.get(buildings.at(wall))?.state !== 'built').toBe(true);
+    expect(galleryShut(w, host)).toBe(false);
+  });
+});

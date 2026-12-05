@@ -93,9 +93,9 @@ describe('T-835 the three-year script\'s gate gallery', () => {
     finishAll(w);
     const hatch = galleryHatch(w, host);
     expect(hatch).not.toBe(0);
-    keepGalleryHatch(w, host, true, [], w.tick);
+    keepGalleryHatch(w, host, true, true, [], w.tick);
     expect(buildings.get(hatch)?.mode).toBe('locked');
-    keepGalleryHatch(w, host, false, [], w.tick);
+    keepGalleryHatch(w, host, false, false, [], w.tick);
     expect(buildings.get(hatch)?.mode).toBe('open');
     w.step(2);
 
