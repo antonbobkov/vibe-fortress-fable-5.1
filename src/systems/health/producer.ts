@@ -223,15 +223,30 @@ export class HealthProducer implements JobProducer {
       clothHad ??= items === null ? 0 : items.countAvailable(CLOTH_FILTER);
       return clothHad;
     };
-    const takeBandage = (): boolean => {
+    // 17 § Patients and hospitals: a dressing within reach of the one it is for, by the walker labels
+    // (the bandages on a stockpile behind a locked gate are not, the cloth in the hospital's chest is).
+    const tileOf = (id: EntityId): TileIndex => {
+      const q = entities.get(id, C.Position);
+      return q === undefined ? -1 : ctx.world.map.index(q.x, q.y, q.z);
+    };
+    const inReach = (bandage: boolean, at: TileIndex): boolean =>
+      items !== null && at >= 0 && items.findItems(bandage ? BANDAGE_FILTER : CLOTH_FILTER, 1, at, 'walker').length > 0;
+    // A bandage while one is to be had, unless none is within reach of the one it is for and a cloth is.
+    const takeBandage = (forId: EntityId): boolean => {
       if (bandageCount() <= 0) return false;
+      if (clothCount() > 0 && !inReach(true, tileOf(forId)) && inReach(false, tileOf(forId))) return false;
       bandagesLeft = bandageCount() - 1;
       return true;
     };
-    // A dressing still waiting for a worker whose bandage (or cloth) is gone while a cloth (or bandage) is to be had.
-    const otherDressing = (job: Job): boolean => job.data['bandage'] === true
-      ? bandagesToHave() === 0 && clothCount() > 0
-      : clothCount() === 0 && bandageCount() > 0;
+    // A dressing still waiting for a worker whose bandage (or cloth) is gone while a cloth (or bandage) is to
+    // be had; or blocked for its bandage (or cloth) out of reach while the other is within reach.
+    const otherDressing = (job: Job): boolean => {
+      const bandage = job.data['bandage'] === true;
+      if (bandage ? bandagesToHave() === 0 && clothCount() > 0 : clothCount() === 0 && bandageCount() > 0) return true;
+      if (job.state !== 'blocked' || job.blockedReason !== 'missing_input' || (bandage ? clothCount() : bandageCount()) <= 0) return false;
+      const at = tileOf(job.target.ref);
+      return !inReach(bandage, at) && inReach(!bandage, at);
+    };
     const dressingFilter = (bandage: boolean): Record<string, unknown> => ({ ...(bandage ? BANDAGE_FILTER : CLOTH_FILTER) });
     // 17 § Patients and hospitals: a light burn's dressing takes only dressings (bandages and cloth)
     // beyond what the hospitals keep. Counted once a pass; each light dressing waiting for one takes one.
@@ -375,7 +390,7 @@ export class HealthProducer implements JobProducer {
 
         switch (need) {
           case 'stop_bleeding': {
-            const bandage = takeBandage();
+            const bandage = takeBandage(patientId);
             sink.create(key, {
               type: 'stop_bleeding',
               target: { kind: 'entity', ref: patientId },
@@ -462,7 +477,7 @@ export class HealthProducer implements JobProducer {
               else break;
             }
             if (honey) honeyLeft -= 1;
-            const bandage = !honey && takeBandage();
+            const bandage = !honey && takeBandage(patientId);
             // 17 § Infection: a serious burn dressed while a salve is to be had takes one with its dressing,
             // and is rolled for infection at half the chance. A honeyed burn is cleaned; a light one never rolled.
             const salve = !honey && !lightDressing && salveToHave() > 0;
@@ -565,7 +580,7 @@ export class HealthProducer implements JobProducer {
         const existing = sink.byKey(key);
         if (existing !== undefined && existing.workerId === 0 && otherDressing(existing)) sink.cancelKey(key, 'dressing_in_place');
         if (!sink.exists(key)) {
-          const bandage = takeBandage();
+          const bandage = takeBandage(animalId);
           sink.create(key, {
             type: 'bandage_animal',
             target: { kind: 'entity', ref: animalId },
