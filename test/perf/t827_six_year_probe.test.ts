@@ -80,6 +80,12 @@ const DEEP = process.env['T883_DEEP'] === '1';
  */
 const ECHO = process.env['T890_ECHO'] === '1';
 const BREAKDUMP = process.env['T890_BREAKDUMP'] === '1';
+/**
+ * T-893: `T893_WATCH=<dx>,<dy>,<dz>;…` (relative to the gate's stair): each change of those tiles'
+ * kind, building and walker region (`h` the halls', `g` the gate's, `o` another, `-` none), read after
+ * each script check, with the tick, the alert and the parties; and the tiles each hostile blast cleared.
+ */
+const WATCH893 = (process.env['T893_WATCH'] ?? '').split(';').filter((x) => x !== '').map((x) => x.split(',').map(Number));
 const HOSTILES = process.env['T890_HOSTILES'] === '1';
 /** `T890_FOOD=<from>-<to>` (days): a daily line of the food, drink and seed in stock (`foodLine`). */
 const FOOD = (process.env['T890_FOOD'] ?? '').split('-').filter((x) => x !== '').map(Number);
@@ -171,7 +177,8 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       if (T873) trace873(e.type, r, day);
       if (FOOD889.length === 2) count889(e.type, r);
       if (SHOTS && (e.type === 'ProjectileFired' || e.type === 'DamageDealt')) galleryShot(e.type, r, day);
-      if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
+      if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0,
+        ...(WATCH893.length > 0 && Array.isArray(r['tiles']) ? { tick: w.tick, tiles: (r['tiles'] as number[]).map(rel) } : {}) } });
     }
   });
   const threats = (): ThreatsReader => w.readers.of<ThreatsReader>('18');
@@ -395,6 +402,26 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     return { rel: rel(tile), outdoor: tile >= 0 && w.map.validIndex(tile) ? w.map.hasFlag(tile, TileFlag.Outdoor) : null,
       alert: w.game.world.fortress.alert, parties, ...(SHOTS ? { hatch: hatchMode() } : {}) };
   }
+  let watched893 = '';
+  function watch893(day: number): void {
+    const b = w.readers.of<BuildingsReader>('14');
+    const hall = w.readers.pathing.labelOf(w.index(gx(), gy(), state.hallZ), 'walker');
+    const gate = w.readers.pathing.labelOf(w.index(gx(), gy(), state.z), 'walker');
+    const sig = WATCH893.map(([dx, dy, dz]) => {
+      const t = w.index(gx() + dx!, gy() + dy!, state.z + dz!);
+      const at = b.at(t);
+      const l = w.readers.pathing.labelOf(t, 'walker');
+      return `${dx},${dy},${dz}:${' #.^<>XFtsrb'[w.map.kindAt(t)] ?? '?'}${at === 0 ? '' : `[${b.get(at)?.typeId}:${b.get(at)?.state}]`}${l === 0 ? '-' : l === hall ? 'h' : l === gate ? 'g' : 'o'}`;
+    }).join(' ');
+    if (sig === watched893) return;
+    watched893 = sig;
+    const parties: string[] = [];
+    for (const pId of ent.with(C.Party)) {
+      const p = ent.get(pId, C.Party);
+      if (p && p.purpose !== 'caravan' && p.state !== 'gone') parties.push(`${p.purpose}:${p.state}`);
+    }
+    lines.push({ day, type: 'T893Watch', fields: { tick: w.tick, alert: w.game.world.fortress.alert, parties, tiles: sig } });
+  }
   function snapshot(day: number): void {
     if (ALL) stockLine(day);
     while (DUMPTICKS.length > 0 && w.tick >= DUMPTICKS[0]!) { DUMPTICKS.shift(); dump(day); }
@@ -454,6 +481,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
         checkFortressRooms(w, state);
         checkFortressCaveFarm(w, state);
         checkFortressDefense(w, state);
+        if (WATCH893.length > 0) watch893(day);
         if (FOOD889.length === 2 && day >= FOOD889[0]! && day <= FOOD889[1]!) { alertSamples += 1; if (w.game.world.fortress.alert !== 'calm') alertUp += 1; }
       }
       if (FOOD889.length === 2 && day >= FOOD889[0]! && day <= FOOD889[1]!) food889(day);
