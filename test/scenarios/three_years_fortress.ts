@@ -1996,18 +1996,17 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   // to the all-clear (19 § Hearth alert retreat), so the raid at its doors when the tunnel's party
   // goes finds them shut: before, it waited its grace again, and on `three-years-p4-5` (day 351) a
   // raid and an ambush at the stair's foot stood in the west door's way until it was too late.
-  // T-896: under the alert the line is locked outright too while a hostile the fortress sees stands in
-  // front of it, as a player who sees the Gloam in the shaft shuts the inner doors on whoever is still
-  // out there: on its grace the line waited for the dwarves fleeing down the shaft, and the ambush came
-  // in behind them (`three-years-p4-4`, day 566 of the six-year probe: 27 civilians killed in the halls
-  // beside the stair's foot). And while the watch looks before the all-clear the line stands open only
-  // until the watchmen have passed it (`lookersBehind`): open for the whole look, it let out the shut-in
-  // dwarves with critical hunger and thirst, who went up together to the surface, where an ambush that
-  // the look found sprang on the crowd (`three-years-p4-1` at shift 50, day 263: 21 dead).
+  // T-896: while the watch looks before the all-clear the line stands open only until the watchmen have
+  // passed it (`lookersBehind`), and is locked behind them: open for the whole look with the gate, it
+  // let out the shut-in dwarves with critical hunger and thirst, who went up together to the surface,
+  // where an ambush that the look found sprang on the crowd (`three-years-p4-1` at shift 50, day 263:
+  // 21 dead). A hostile in front of the line does not lock it outright: the first probe of that rule
+  // (`three-years-p4-3`, day 193) shut eighteen civilians in the shaft with an ambush that had hidden
+  // there, where on its grace they had come in and the squad hunted the ambush in the halls (nine dead).
   const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && t.sealed !== true && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
   const hearth = w.game.world.fortress.alert === 'hearth';
   const lookOut = state.looking !== undefined && lookersBehind(w, state);
-  const shut = !letIn && hearth && (state.looking !== undefined ? !lookOut : tunnelInFront(w, state, true) || oldTunnel || hostileInFront(w, state));
+  const shut = !letIn && hearth && (state.looking !== undefined ? !lookOut : tunnelInFront(w, state, true) || oldTunnel);
   const mode = lookOut || letIn ? 'open' : shut ? 'locked' : state.looking !== undefined ? 'open' : 'lock_on_alert';
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;

@@ -236,9 +236,8 @@ describe('T-732 the defence script locks its north door only after its own sally
  * T-896: the look opened the second line for its whole length, and the dwarves it had shut in, with
  * critical hunger and thirst after days of a raid, went up together for the food and drink in front of
  * it, where an ambush the look found sprang on the crowd. The line now opens for the look only until
- * the watchmen have passed it. And under the alert a hostile the fortress sees in front of the line (in
- * the gatehouse, the shaft or at the stair's foot) has it locked outright: on its grace it waited for
- * the dwarves fleeing down the shaft, and the ambush came into the halls behind them.
+ * the watchmen have passed it, and the gate's doors open only then; when the look finds an ambush the
+ * line waits its grace again for the watchmen in front of it.
  */
 describe('T-896 the second line against an ambush at the gate', () => {
   const inner = (w: TestWorld, state: FortressState): string[] => doorModes(w, state).slice(2);
@@ -288,23 +287,5 @@ describe('T-896 the second line against an ambush at the gate', () => {
     expect(doorModes(w, state).every((m) => m === 'lock_on_alert'), 'every door locks on the alert').toBe(true);
     w.step(12);
     expect(w.reachable(w.index(sx, sy, Z - 2), w.index(sx, sy + 2, HALL_Z)), 'the line lets in those in front of it').toBe(true);
-  });
-
-  it('locks the second line outright while a hostile stands in front of it, and sets it back to lock on the alert once none does', () => {
-    const { w, state } = gatehouse('t896-front');
-    raid(w);
-    checkFortressDefense(w, state);
-    expect(w.game.world.fortress.alert).toBe('hearth');
-    checkFortressDefense(w, state);
-    expect(inner(w, state).every((m) => m === 'lock_on_alert')).toBe(true);
-    // A Gloam the fortress sees comes down the shaft.
-    const ent = w.game.world.entities;
-    const gloam = w.spawnCreature('gloam_warrior', w.index(sx, sy, Z - 2), 'hostile:gloam');
-    ent.add(gloam, C.Hostile, { partyId: 0, role: 'warrior', behaviorState: 'engage', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
-    checkFortressDefense(w, state);
-    expect(inner(w, state).every((m) => m === 'locked'), 'locked outright with the Gloam in the shaft').toBe(true);
-    ent.add(gloam, C.Position, { x: 5, y: 5, z: Z });
-    checkFortressDefense(w, state);
-    expect(inner(w, state).every((m) => m === 'lock_on_alert'), 'the alert keeps the lock (19 § Hearth alert retreat)').toBe(true);
   });
 });
