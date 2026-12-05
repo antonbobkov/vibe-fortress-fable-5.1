@@ -86,8 +86,12 @@ const CANDLES_KEPT = 10;
 const FERTILIZER_KEPT = 20;
 /** The whims the strand answers: things the fortress makes. */
 const ANSWERED_WHIMS: ReadonlySet<string> = new Set(['whim_fine_meal', 'whim_spirits', 'whim_mead']);
-/** The dining hall's corners, from the fortress centre, where a lantern stands out of the way (the hall is cx..cx+4, cy+4..cy+8). */
-const LANTERN_CORNERS: readonly (readonly [number, number])[] = [[0, 4], [4, 4], [0, 8], [4, 8]];
+/**
+ * The dining hall's corners, from the fortress centre, where a lantern stands out of the way (the hall is
+ * cx..cx+4, cy+4..cy+8). T-895: its west corners only; the east ones are where the second line's way
+ * round comes into the hall, as the statue's corners of the hearth hall (`STATUE_CORNERS`).
+ */
+export const LANTERN_CORNERS: readonly (readonly [number, number])[] = [[0, 4], [0, 8]];
 const SEASON_TICKS = DAYS_PER_SEASON * TICKS_PER_DAY;
 /**
  * The Thane's share goes back to the stocks this many ticks before the season ends and the whim is

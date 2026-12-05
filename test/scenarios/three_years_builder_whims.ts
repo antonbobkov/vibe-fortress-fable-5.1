@@ -32,8 +32,15 @@ import type { TestWorld } from './test-world';
 export const BUILDER_WHIMS: ReadonlySet<string> = new Set(['whim_statue_hall', 'whim_fine_furniture', 'whim_engraved_room', 'whim_hall_tier']);
 /** Fine: the quality the fine table and chair ask for. */
 export const FINE_QUALITY = 2;
-/** The hearth hall's corners, from the fortress centre, where a statue stands out of the way (the hall is cx+8..cx+13, cy+4..cy+8). */
-export const STATUE_CORNERS: readonly (readonly [number, number])[] = [[8, 4], [13, 4], [8, 8], [13, 8]];
+/**
+ * The hearth hall's corners, from the fortress centre, where a statue stands out of the way (the hall is
+ * cx+8..cx+13, cy+4..cy+8). T-895: its east corners only. Its west corners are where the second line's
+ * way round (`innerRingTiles`) comes into the hall, and the stair's foot's walled corner beside each
+ * leaves no diagonal past a statue there: on `three-years-p4-2` (shift 0) a statue on one and the
+ * cistern's open well column on the other cut the hearth hall off when the line locked, the raid of
+ * day 320 left the 21 living there, and the hospital's chest stood out of every dwarf's reach.
+ */
+export const STATUE_CORNERS: readonly (readonly [number, number])[] = [[13, 4], [13, 8]];
 /**
  * Where the Thane's table and chair go in the dining hall, from the fortress centre: the free tiles
  * between the hall's own tables, chairs and candle stand, clear of the corners a lantern takes.
