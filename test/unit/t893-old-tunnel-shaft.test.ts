@@ -122,9 +122,9 @@ describe('T-893 the three-year script fills in a tunnel\'s stairs from the groun
     expect(w.map.designationAt(w.index(sx - 2, sy - 1, Z - 3)), 'the soil beside the drift three levels down').toBe(Designation.Dig);
   });
 
-  it('walls a lining tile again once a blast has left it a floor of stone, or open', () => {
+  it('walls a lining tile again once its wall has come down to a floor of stone, or open air', () => {
     const { w, state } = gatehouse('t893-blown');
-    // Two of the lining's dug tiles beside the drift two levels down, their walls blown: a floor of
+    // Two of the lining's dug tiles beside the drift two levels down, their walls come down: a floor of
     // the blocks' stone, and open air over the floor below.
     const stone = w.game.registry.table('materials').index('granite');
     const floor = w.index(sx - 2, sy - 1, Z - 2);
