@@ -2618,7 +2618,12 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
   // T-884: every dug tile in front of the second line on those levels, not only the cave farm's: the
   // stair's shaft and all that is dug off it on its level (the farm, its strips, the coal drifts),
   // found from the shaft by the four sides; the lining's own tiles and the sappers' tunnels are its edge.
-  const edge = new Set([...(state.soilDug ?? []), ...(state.tunnels ?? []).flatMap((t) => t.route)]);
+  // T-903: but for each tunnel's last tile, the fortress's tile it broke into: a lining tile whose only
+  // dug neighbour is that tile was never walled again once its wall came down. On `three-years-p4-1`
+  // (run 47615296438) the wall at (2, −3, −1) beside the cave farm's tile day 247's tunnel broke into
+  // came down, joined the old tunnels' stairs beside it to the farm, and the sappers of days 394, 560
+  // and 571 broke into those stairs.
+  const edge = new Set([...(state.soilDug ?? []), ...(state.tunnels ?? []).flatMap((t) => t.route.slice(0, -1))]);
   const inside: number[] = [];
   const own = new Set<number>();
   for (const z of levels) {

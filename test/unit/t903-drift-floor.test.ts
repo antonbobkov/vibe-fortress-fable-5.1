@@ -85,4 +85,27 @@ describe('T-903 the three-year script paves a drift\'s floor under the soil', ()
     checkFortressDefense(w, state);
     expect(buildings.at(w.index(sx, sy - 3, Z - 3))).toBe(id);
   });
+
+  it('walls a lining tile again whose only dug neighbour is the tile a tunnel broke into', () => {
+    const { w, state, loam } = gatehouse('t903-mouth');
+    // A drift north off the shaft a level down; a walled tunnel broke into its end from an old stair
+    // north of it; the lining's tile between them has come down to a floor of the wall's stone.
+    const granite = w.game.registry.table('materials').index('granite');
+    const into = w.index(sx, sy - 2, Z - 1);
+    const lining = w.index(sx, sy - 3, Z - 1);
+    const stair = w.index(sx, sy - 4, Z - 1);
+    w.carve(w.index(sx, sy - 1, Z - 1), TileKind.Floor, loam);
+    w.carve(into, TileKind.Floor, loam);
+    w.carve(lining, TileKind.Floor, granite);
+    w.carve(stair, TileKind.StairsUpDown, loam);
+    w.step(1);
+    state.strongSquad = true;
+    state.gallery = null;
+    state.soilLining = true;
+    state.soilDug = [lining];
+    state.tunnels = [{ tile: stair, into, route: [stair, into], walled: true }];
+    checkFortressDefense(w, state);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.get(buildings.at(lining))?.typeId, 'the lining\'s wall beside the tunnel\'s mouth').toBe('wall');
+  });
 });
