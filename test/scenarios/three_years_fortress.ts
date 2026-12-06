@@ -37,7 +37,7 @@ import { ambushFromDay, armingSquad, assignBroker, BUILD, cavePlotTiles, dedicat
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
 import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
-import { galleryColumn, galleryFloor, galleryHatch, galleryPost, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
+import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 
 export const Z = FLAT_TEST_SURFACE_Z;
@@ -2673,16 +2673,12 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   if (state.economy.phases.has('gate walls') && innerLineBuilt(w, state)) {
     keepGallery(w, state, (state.strong?.marksSquadId ?? 0) !== 0, w.game.world.fortress.alert === 'calm' && !threatOnMap(w));
     // T-835: the gallery's hatch, made at the mason's, locks once the marksdwarves hold the gallery and opens when they leave it.
-    const g = state.gallery;
-    if (g !== undefined && g !== null && g.phase === 'done' && galleryHatch(w, state) === 0 && !state.economy.phases.has('gallery hatch') && owned(w, 'hatch') === 0) {
-      const mason = state.placedIds['mason'] ?? 0;
-      if (mason !== 0 && buildings.get(mason)?.state === 'built' &&
-          command(w, { type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_hatch_stone', mode: 'once', remaining: 1, priority: KIT_FIRST } }).ok) {
-        state.economy.phases.add('gallery hatch');
-      }
-    }
+    // T-898: asked for again while it is owed.
+    const shops = { forge: state.placedIds['forge'] ?? 0, mason: state.placedIds['mason'] ?? 0, carpenter: state.placedIds['carpenter'] ?? 0 };
+    if (askGalleryHatch(w, state, shops)) state.economy.phases.add('gallery hatch');
     const marksIds = (state.strong?.marksSquadId ?? 0) === 0 ? [] : w.readers.of<CombatReader>('16').squads().find((sq) => sq.id === state.strong!.marksSquadId)?.members ?? [];
-    keepGalleryHatch(w, state, w.game.world.fortress.alert === 'hearth' && state.galleryManned === true, marksIds, state.alertSince);
+    const hearth = w.game.world.fortress.alert === 'hearth';
+    keepGalleryHatch(w, state, hearth, hearth && state.galleryManned === true, marksIds, state.alertSince);
   }
 
   // 3. The squad stands from the first day, with the spears from the wagon and the woodcutter's axe.
@@ -2993,7 +2989,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     // before the gallery, three of them marksdwarves at the post.
     // T-826: a Gloam charge's fuse lit near the gallery: the marksdwarves leave it (its hatch opens) and
     // wait below until the blast, as a player who reads "The fuse is lit at the north door!" would.
-    const galleryAt = raid && !ambushOnly && !fights ? galleryPost(state) : 0;
+    // T-898: a gallery with a wall or a slit gone (burnt, broken) is not manned: the raiders walk in.
+    const galleryAt = raid && !ambushOnly && !fights && galleryShut(w, state) ? galleryPost(state) : 0;
     const gallery = galleryAt !== 0 && fuseNear(w, galleryAt) ? 0 : galleryAt;
     state.galleryManned = gallery !== 0;
     const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;

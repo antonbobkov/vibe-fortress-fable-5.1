@@ -34,6 +34,8 @@ function site(seed: string): { w: TestWorld; host: GalleryHost } {
   }
   w.build('door', w.index(sx, sy + 1, Z));
   w.build('door', w.index(sx, sy - 1, Z));
+  // T-898: the gallery's walls wait for stone or metal: granite blocks to build them of.
+  w.spawnItem('stone_block', 'granite', w.index(sx - 4, sy + 6, Z), 20);
   const hall: number[] = [];
   for (let y = sy - 2; y <= sy + 2; y += 1) for (let x = sx + 2; x <= sx + 7; x += 1) hall.push(w.index(x, y, HALL_Z));
   const dining: number[] = [];
@@ -93,9 +95,9 @@ describe('T-835 the three-year script\'s gate gallery', () => {
     finishAll(w);
     const hatch = galleryHatch(w, host);
     expect(hatch).not.toBe(0);
-    keepGalleryHatch(w, host, true, [], w.tick);
+    keepGalleryHatch(w, host, true, true, [], w.tick);
     expect(buildings.get(hatch)?.mode).toBe('locked');
-    keepGalleryHatch(w, host, false, [], w.tick);
+    keepGalleryHatch(w, host, false, false, [], w.tick);
     expect(buildings.get(hatch)?.mode).toBe('open');
     w.step(2);
 

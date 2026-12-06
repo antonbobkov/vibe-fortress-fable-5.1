@@ -102,6 +102,14 @@ const SHOTS = process.env['T891_SHOTS'] === '1';
  * and to a window's snapshots where the food and drink lie.
  */
 const WOUNDS = process.env['T896_WOUNDS'] === '1';
+/**
+ * T-898: `T898_GALLERY=1` logs the gallery from its planning on: at each day's start a `T898Gallery`
+ * line (its phase, the hatch's order, the hatches the fortress owns and where, the building on the
+ * stair's top and the jobs for it, and each wall, slit and stand: tile kind, built flag, building and
+ * material class), and as they happen the changes to its tiles (`TilesChanged`, fire, buildings
+ * placed, built and removed) and the hatches made, lost or stolen.
+ */
+const GALLERY898 = process.env['T898_GALLERY'] === '1';
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -180,6 +188,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       if (WOUNDS) trace896(e.type, r, day);
       if (FOOD889.length === 2) count889(e.type, r);
       if (SHOTS && (e.type === 'ProjectileFired' || e.type === 'DamageDealt')) galleryShot(e.type, r, day);
+      if (GALLERY898) gallery898Event(e.type, r, day);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0 } });
     }
   });
@@ -393,6 +402,78 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     lines.push({ day, type: 'T891Shot', fields: { event: type, tick: w.tick, shooter: rel(st), role, target: rel(tt), cover: behindFortification(w.map, st, tt),
       hatch: hatchMode(), ...(type === 'DamageDealt' ? { part: r['part'], amount: r['amount'] } : {}) } });
   }
+  /** T-898: the gallery's tiles on its own level, and each building last seen on one (for its removal). */
+  const galleryBuildings = new Map<number, string>();
+  function galleryTiles(): Set<number> {
+    const g = state.gallery;
+    return g === undefined || g === null ? new Set() : new Set([...g.walls, ...g.slits, ...g.stands, ...g.room]);
+  }
+  const clsOf = (m: number): string => materials.byIndex(m)?.class ?? '?';
+  /** T-898: one gallery tile: its kind (`T873_DUMP`'s glyphs), `C` when built, and the building on it with its state and material class. */
+  function galleryTile(t: number): string {
+    const b = w.readers.of<BuildingsReader>('14');
+    const kinds = ' #.^<>XFtsrb';
+    const at = b.at(t);
+    const g = at === 0 ? undefined : b.get(at);
+    if (g !== undefined) galleryBuildings.set(at, `${rel(t)}:${g.typeId}`);
+    return `${rel(t)}:${kinds[w.map.kindAt(t)] ?? '?'}${w.map.hasFlag(t, TileFlag.Constructed) ? `C${clsOf(w.map.materialAt(t))}` : ''}` +
+      `${g === undefined ? '' : `:${g.typeId}/${g.state}/${clsOf(g.material)}`}`;
+  }
+  /** T-898: the daily gallery line. */
+  function gallery898(day: number): void {
+    const g = state.gallery;
+    if (g === undefined || g === null) return;
+    const b = w.readers.of<BuildingsReader>('14');
+    const items = w.readers.of<ItemsReader>('13');
+    const hatchType = w.game.registry.table('items').index('hatch');
+    const hatches: string[] = [];
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if (it.type !== hatchType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      const t = items.tileOf(id);
+      hatches.push(`${id}@${t < 0 ? 'held' : rel(t)}/${clsOf(it.material)}${items.containerOf(id) !== 0 ? '/in' : ''}`);
+    }
+    const stairB = b.get(b.at(g.stair));
+    const jobs = w.readers.of<JobsReader>('11');
+    const stairJobs = stairB === undefined ? [] : jobs.list().filter((j) => j.target.ref === b.at(g.stair))
+      .map((j) => `${jobs.typeOf(j.id)}:${j.state}${j.blockedReason ? `:${j.blockedReason}` : ''}`);
+    const mason = state.placedIds['mason'] ?? 0;
+    const ws = ent.get(mason, C.Workshop);
+    const recipes = w.game.registry.table<{ id: string }>('recipes');
+    const orders = ws === undefined ? [] : ws.orders.map((o) => `${recipes.byIndex(o.recipe)?.id}x${o.remaining}`);
+    const fields = { phase: g.phase, asked: state.economy.phases.has('gallery hatch'), hatches,
+      stair: galleryTile(g.stair), stairJobs, mason: `${b.get(mason)?.state ?? 'none'}${ws?.suspended ? '(susp)' : ''}${ws?.lastBlockedReason ? `[${ws.lastBlockedReason}]` : ''}`, orders,
+      walls: g.walls.map(galleryTile), slits: g.slits.map(galleryTile), stands: g.stands.map(galleryTile) };
+    // Only a day whose line differs from the last one logged.
+    const key = JSON.stringify(fields);
+    if (key === lastGallery898) return;
+    lastGallery898 = key;
+    lines.push({ day, type: 'T898Gallery', fields: { tick: w.tick, ...fields } });
+  }
+  let lastGallery898 = '';
+  /** T-898: the events that touch the gallery's tiles, and the hatches made, lost or stolen. */
+  function gallery898Event(type: string, r: Record<string, unknown>, day: number): void {
+    const own = galleryTiles();
+    if (own.size === 0) return;
+    const tilesOf = (): number[] => (Array.isArray(r['tiles']) ? (r['tiles'] as number[]) : typeof r['tile'] === 'number' ? [r['tile'] as number] : []);
+    if (type === 'TilesChanged' || type === 'FireStarted' || type === 'FireSpread' || type === 'FireOut' || type === 'IceMelted' || type === 'ConstructionCollapsed') {
+      // Fire within two tiles of the gallery counts, so that its spread toward it shows.
+      const near = (t: number): boolean => own.has(t) || (type.startsWith('Fire') && [...own].some((o) => w.map.zOf(o) === w.map.zOf(t) &&
+        Math.max(Math.abs(w.map.xOf(o) - w.map.xOf(t)), Math.abs(w.map.yOf(o) - w.map.yOf(t))) <= 2));
+      const hit = tilesOf().filter(near);
+      if (hit.length > 0) lines.push({ day, type: 'T898Tiles', fields: { event: type, tick: w.tick, tiles: hit.map(galleryTile) } });
+    } else if (type === 'BuildingPlaced' || type === 'BuildingCompleted' || type === 'BuildingRemoved' || type === 'BuildingStateChanged') {
+      const id = Number(r['id']);
+      const b = w.readers.of<BuildingsReader>('14').get(id);
+      const tiles = b?.footprint ?? [];
+      if (tiles.some((t) => own.has(t)) || galleryBuildings.has(id)) {
+        lines.push({ day, type: 'T898Building', fields: { event: type, tick: w.tick, id, was: galleryBuildings.get(id) ?? null, now: tiles.length > 0 ? galleryTile(tiles[0]!) : null,
+          ...(r['state'] !== undefined ? { state: r['state'] } : {}) } });
+      }
+    } else if ((type === 'ItemCrafted' && r['recipeId'] === 'make_hatch_stone') || ((type === 'ItemDestroyed' || type === 'ThiefEscaped') && r['itemType'] === 'hatch')) {
+      lines.push({ day, type: 'T898Hatch', fields: { event: type, tick: w.tick, ...r } });
+    }
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -535,6 +616,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
   for (let day = 1; day <= days; day++) {
     if (STOP > 0 && day > STOP) break;
     if (DUMPS.includes(day)) dump(day);
+    if (GALLERY898) gallery898(day);
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {

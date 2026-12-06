@@ -33,12 +33,15 @@
 import { TileFlag, TileKind } from '@core/map3d';
 import { blocksProjectile, bresenham2D } from '@systems/combat/ranged';
 import type { BuildingsReader } from '@systems/buildings';
+import type { ItemsReader } from '@systems/items';
+import type { WorkshopsReader } from '@systems/workshops';
+import type { JobsReader } from '@systems/jobs';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { TestWorld } from './test-world';
 import { command } from './script-commands';
 import { note } from './three_years_measurements';
 import { KIT_FIRST } from './three_years_economy';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 
 /** The part of the fortress's state the gallery reads. */
 export interface GalleryHost {
@@ -97,6 +100,8 @@ export interface Gallery {
   phase: 'build' | 'stair' | 'close' | 'done';
   /** The day the stairwell was asked for, to ask again should it be lost. */
   stairAsked?: number;
+  /** T-898: the wall tiles placed again of whatever there is, once their wall of stone or metal stalled. */
+  anyWall?: number[];
 }
 
 /**
@@ -250,6 +255,42 @@ export function galleryFloor(host: GalleryHost): number[] {
   return g.room.filter((t) => t !== g.stair);
 }
 
+/**
+ * T-898: the material the gallery's walls are built of: of the stone blocks, raw stone and bars to
+ * hand (not forbidden, reserved, installed, a merchant's or foreign), the stone with the most units,
+ * else the metal other than steel with the most (steel is the soldiers'); -1 when there is neither,
+ * and the wall is placed of whatever there is. A wall placed with no material chosen takes the nearest input, logs among
+ * them: on `three-years-p4-2` (peril 4) two of the gallery's walls were of wood, and the fire the
+ * siege's powder blast at the gate lit (day 371) burnt both out the next day (05 § Fire: a wooden
+ * construction burns out); the siege walked in through them and down the stair (52 dead).
+ */
+export function fireproofWallMaterial(w: TestWorld): number {
+  const ent = w.game.world.entities;
+  const types = w.game.registry.table('items');
+  const materials = w.game.registry.table<{ id: string; class: string }>('materials');
+  const wanted = new Set(['stone_block', 'raw_stone', 'bar'].map((id) => types.index(id)));
+  const units = new Map<number, number>();
+  const skip = ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Installed | ItemFlag.Merchant | ItemFlag.Foreign;
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (!wanted.has(it.type) || (it.flags & skip) !== 0) continue;
+    units.set(it.material, (units.get(it.material) ?? 0) + it.count);
+  }
+  const best = (ok: (m: { id: string; class: string }) => boolean): number => {
+    let pick = -1, most = 0;
+    for (const [m, n] of [...units.entries()].sort((a, b) => a[0] - b[0])) {
+      const row = materials.byIndex(m);
+      if (row !== undefined && ok(row) && n > most) { pick = m; most = n; }
+    }
+    return pick;
+  };
+  const stone = best((m) => m.class === 'stone');
+  return stone >= 0 ? stone : best((m) => m.class === 'metal' && m.id !== 'steel');
+}
+
+/** T-898: how long a gallery wall of stone or metal waits for its builder before it is placed again of whatever there is (a day; *unmeasured*). */
+export const GALLERY_WALL_WAIT_TICKS = TICKS_PER_DAY;
+
 /** T-835: the first site that serves, beside the gate first (east, then west), or why none does. */
 function findSite(w: TestWorld, host: GalleryHost): Gallery | string {
   const east = siteOn(w, host, 1);
@@ -318,8 +359,23 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
     }
     if (type === 'room') return;
     if (buildings.ghost(type, t, 0).reason !== null) return;
-    command(w, { type: 'PlaceBuilding', buildingType: type, origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']);
+    // T-898: a wall of stone or metal where there is some to hand (a wall of logs burns), else of whatever there is.
+    const material = type === 'wall' && !(g.anyWall ?? []).includes(t) ? Math.max(0, fireproofWallMaterial(w)) : 0;
+    command(w, { type: 'PlaceBuilding', buildingType: type, origin: t, orientation: 0, materialChoice: material, priority: KIT_FIRST }, ['bad_placement', 'occupied']);
   };
+  // T-898: a wall of a chosen material that nobody has taken up for `GALLERY_WALL_WAIT_TICKS` (its
+  // stone or bars gone, or out of reach) is taken down and placed again of whatever there is: on the
+  // first paired sweep, `three-years-p4-2`'s walls of stone stood planned for 75 days, their jobs
+  // open, and the gallery never closed.
+  const jobs = w.readers.of<JobsReader>('11');
+  for (const t of g.walls) {
+    const id = buildings.at(t);
+    const b = buildings.get(id);
+    if (b?.typeId !== 'wall' || b.state !== 'planned' || (b.settings['materialChoice'] ?? 0) === 0) continue;
+    const job = jobs.byKey(`build:${id}`);
+    if (job === undefined || (job.state !== 'open' && job.state !== 'blocked') || w.tick - job.createdTick < GALLERY_WALL_WAIT_TICKS) continue;
+    if (command(w, { type: 'CancelBuilding', buildingId: id }).ok) g.anyWall = [...(g.anyWall ?? []), t];
+  }
   const closed = g.phase === 'close' || g.phase === 'done';
   const open = new Set(closed ? [] : g.opening);
   const walls = g.walls.filter((t) => !open.has(t));
@@ -379,6 +435,24 @@ export function keepGallery(w: TestWorld, host: GalleryHost, wanted: boolean, ca
   }
 }
 
+/**
+ * T-898: the gallery's room is shut from outside: every wall stands (built, or the hill's rock) and
+ * every slit is built. A room with a wall or a slit gone is no post for the marksdwarves: the raiders
+ * walk in and they are shut in with them.
+ */
+export function galleryShut(w: TestWorld, host: GalleryHost): boolean {
+  const g = host.gallery;
+  if (g === undefined || g === null) return false;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const rock = new Set(g.rock);
+  const built = (t: number, type: string): boolean => {
+    if (type === 'wall' && rock.has(t) && rockAt(w, t)) return true;
+    const b = buildings.get(buildings.at(t));
+    return b?.typeId === type && b.state === 'built';
+  };
+  return g.walls.every((t) => built(t, 'wall')) && g.slits.every((t) => built(t, 'fortification'));
+}
+
 /** T-835: the gallery's hatch, built, or 0. */
 export function galleryHatch(w: TestWorld, host: GalleryHost): number {
   const g = host.gallery;
@@ -389,20 +463,85 @@ export function galleryHatch(w: TestWorld, host: GalleryHost): number {
   return b?.typeId === 'hatch' && b.state === 'built' ? id : 0;
 }
 
+/** T-898: where the gallery's hatch is asked for: the forge (of iron), the mason (of stone), the carpenter (of wood). */
+export interface HatchShops { forge: number; mason: number; carpenter: number }
+const HATCH_RECIPES: readonly (readonly [keyof HatchShops, string, string | null])[] = [
+  ['forge', 'forge_hatch', 'iron'], ['mason', 'make_hatch_stone', null], ['carpenter', 'make_hatch_wood', null],
+];
+
+/**
+ * T-898: the gallery's hatch is asked for while it is owed: the gallery closed, no hatch built over
+ * its stair, no hatch in the fortress's hands that is not built in somewhere. It is asked of the first
+ * workshop that could make one now (12 § Operation: an order whose inputs are in stock): the forge's
+ * of iron (a metal lock is barred against the picklock, and it does not burn), else the mason's of
+ * stone, else the carpenter's of wood; with none, of the mason's, to be made when stone comes. An order
+ * already standing is waited for while it could run; one that could not, while another workshop
+ * could, is taken off and asked there, first in its list (orders run in list order). On
+ * `three-years-p4-2` the script asked the mason once, on the gallery's closing (day 323); the mason had
+ * no raw stone, and the order stood unmade, sixth in its list, until a siege came down the stair
+ * on day 373. True when an order was added.
+ */
+export function askGalleryHatch(w: TestWorld, host: GalleryHost, shops: HatchShops): boolean {
+  const g = host.gallery;
+  if (g === undefined || g === null || g.phase !== 'done' || galleryHatch(w, host) !== 0) return false;
+  const ent = w.game.world.entities;
+  const itemTypes = w.game.registry.table('items');
+  const hatch = itemTypes.index('hatch');
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (it.type === hatch && (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign | ItemFlag.Installed)) === 0) return false;
+  }
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const workshops = w.readers.of<WorkshopsReader>('12');
+  const items = w.readers.of<ItemsReader>('13');
+  const recipes = w.game.registry.table('recipes');
+  const materials = w.game.registry.table('materials');
+  const ready = (shop: number): boolean => shop !== 0 && buildings.get(shop)?.state === 'built';
+  const canNow = (key: keyof HatchShops, recipe: string, metal: string | null): boolean => {
+    const shop = shops[key];
+    if (!ready(shop) || !workshops.isRunnable(recipe, shop).runnable) return false;
+    return metal === null || items.countAvailable({ type: itemTypes.index('bar'), materialId: materials.index(metal) }) > 0;
+  };
+  const standing = HATCH_RECIPES.flatMap(([key, recipe, metal]) => {
+    const index = ready(shops[key]) ? workshops.ordersOf(shops[key]).findIndex((o) => o.recipe === recipes.index(recipe)) : -1;
+    return index < 0 ? [] : [{ key, recipe, metal, index }];
+  });
+  if (standing.some((o) => canNow(o.key, o.recipe, o.metal))) return false;
+  const now = HATCH_RECIPES.find(([key, recipe, metal]) => canNow(key, recipe, metal));
+  if (now === undefined && standing.length > 0) return false;
+  const [key, recipe, metal] = now ?? HATCH_RECIPES[1]!;
+  const shop = shops[key];
+  if (!ready(shop)) return false;
+  for (const o of standing) command(w, { type: 'RemoveWorkOrder', workshopId: shops[o.key], index: o.index });
+  const order = { recipeId: recipe, mode: 'once', remaining: 1, priority: KIT_FIRST, ...(metal === null ? {} : { materialFilter: metal }) };
+  if (!command(w, { type: 'AddWorkOrder', workshopId: shop, order }).ok) return false;
+  const last = workshops.ordersOf(shop).length - 1;
+  if (last > 0) command(w, { type: 'ReorderWorkOrder', workshopId: shop, from: last, to: 0 });
+  return true;
+}
+
 /**
  * T-835: the gallery's hatch is locked under a raid's, a siege's or a warning's alert
  * once the marksdwarves stand in the room (or `GALLERY_HATCH_TICKS` after the alert rose), and open
  * otherwise: the marksdwarves hold the gallery shut in, as the fortress holds its halls.
+ * T-898: under any alert with the gallery not manned, the hatch is locked once no dwarf is in the
+ * room, so the room is shut off from the halls for the alert whoever holds it: on
+ * `three-years-p4-2` (peril 4, day 372) a siege walked into the room through two of its walls and
+ * down the stair, and 52 died behind the locked second line.
  */
 export const GALLERY_HATCH_TICKS = 600;
-export function keepGalleryHatch(w: TestWorld, host: GalleryHost, manned: boolean, marks: readonly number[], since: number): void {
+export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean, manned: boolean, marks: readonly number[], since: number): void {
   const id = galleryHatch(w, host);
   if (id === 0) return;
   const g = host.gallery!;
   const room = new Set(g.room);
   const ent = w.game.world.entities;
-  const inRoom = marks.every((m) => { const q = ent.get(m, C.Position); return q !== undefined && room.has(w.index(q.x, q.y, q.z)); });
-  const lock = manned && (inRoom || w.tick - since >= GALLERY_HATCH_TICKS);
+  const at = (m: number): boolean => { const q = ent.get(m, C.Position); return q !== undefined && room.has(w.index(q.x, q.y, q.z)); };
+  const inRoom = marks.every(at);
+  // Not manned, it waits for everybody of the fortress in the room to go down (the marksdwarves
+  // leaving it for a lit fuse, a builder at its walls).
+  const nobodyIn = (): boolean => !ent.with(C.Labors).some((d) => ent.alive(d) && ent.get(d, C.Creature)?.faction === 'fortress' && at(d));
+  const lock = alert && (manned ? inRoom || w.tick - since >= GALLERY_HATCH_TICKS : nobodyIn());
   const buildings = w.readers.of<BuildingsReader>('14');
   const mode = lock ? 'locked' : 'open';
   if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetHatchMode', buildingId: id, mode }, ['occupied']);
