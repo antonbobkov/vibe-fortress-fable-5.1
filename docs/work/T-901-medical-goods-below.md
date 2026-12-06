@@ -43,7 +43,7 @@ At `27deac37` (the change) against `t901-base` at `cf6d1855` (master `2e141b81` 
 - **The first change** (`32c75345`, at the general haul priority; sweep 47569336499): pass, deaths −0.25 (−0.02 noises), living +5.25; bandages carried off 92 against 268 and cloth 63 against 51, the depot's (above).
 - **Defence**, 8 seeds (run 47600322268): pass, 7.13 of 8 raids turned back and 6.63 of 8 with a soldier who killed (mean over the cadences).
 - **Instrument** (run 47600324194): pass, pooled median 13, worst 8.5, sum of the living 151.25, wildlife-free 9.13 (peril 0: unchanged).
-- **CI**: see the closing commit.
+- **CI** (run 47615668004 at `9ab749df`): pass, e2e 47 passed.
 - **Local**: typecheck, lint, strings:check, content:check, interface:check, docs:check; the 56 unit files that play the three-year script (with `t889-seed-below`, `t356-world-order`, `t176-seed-hashes`) and the new `test/unit/t901-dressings-below.test.ts`, which fails without the change (the surface stockpile still takes the bandages and the cloth, and no store is planned).
 
 ## Follow-ups
