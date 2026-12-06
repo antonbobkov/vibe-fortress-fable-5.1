@@ -15,7 +15,7 @@ import { contentRegistry } from '@content/loader';
 import { Map3D } from '@core/map3d';
 import { generateLocal } from '@systems/terrain/generate';
 import { DAYS_PER_YEAR, LOCAL_MAP_Z, NEED_MAX, TICKS_PER_DAY } from '@core/constants';
-import { TileFlag, TileKind } from '@core/map3d';
+import { Designation, TileFlag, TileKind } from '@core/map3d';
 import { C, ItemFlag } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
@@ -39,6 +39,7 @@ import { keepWaterInside, watchCistern } from './three_years_cistern';
 import type { CisternWork } from './cistern-well';
 import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
+import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -288,6 +289,8 @@ export interface FortressState {
    * no floor beside its mouth).
    */
   tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean }[];
+  /** T-893: the routes of the tunnels heard and not (yet) through, whose stairs from the ground are filled in too. */
+  heardTunnels?: number[][];
   /** T-835: the soil at the gate's foot is being lined against sappers, the soil tiles dug for its walls, and the day last looked at. */
   soilLining?: boolean;
   soilDug?: number[];
@@ -2404,6 +2407,95 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
 }
 
 /**
+ * T-893: the tops of the stairs a tunnel cut down from the open ground. From each stair on its route
+ * (not its end, the fortress's tile it broke into), up the stairs to the topmost, kept when that is
+ * a natural down stair open to the sky. And, for a route that starts on open ground (its party's,
+ * under the sky), its first stair cut down on that level, open to the sky or not: a tunnel dug level
+ * from a hollow into the soil before it went down (on `three-years-p4-1`, from the ground a level
+ * lower north of the gate) has its top under the ground's soil, beside the open ground. Kept with
+ * no building on it, as a stair, or as the open tile over the stair below once channelled. The
+ * gate's own stair is never one.
+ */
+export function shaftTops(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'tunnels' | 'heardTunnels'>): number[] {
+  const map = w.map;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const upward = (k: number): boolean => k === TileKind.StairsUp || k === TileKind.StairsUpDown;
+  const downward = (k: number): boolean => k === TileKind.StairsDown || k === TileKind.StairsUpDown;
+  const gate = (t: number): boolean => map.xOf(t) === gx && map.yOf(t) === gy;
+  const tops = new Set<number>();
+  // A stair cut down from `t`, or the open tile over the stair below once `t` was channelled.
+  const keep = (t: number): void => {
+    if (t < 0 || gate(t) || map.hasFlag(t, TileFlag.Constructed) || buildings.at(t) !== 0) return;
+    const below = map.below(t);
+    if (map.kindAt(t) === TileKind.StairsDown || (map.kindAt(t) === TileKind.Open && below >= 0 && upward(map.kindAt(below)))) tops.add(t);
+  };
+  const routes = [...(state.tunnels ?? []).map((t) => t.route), ...(state.heardTunnels ?? [])];
+  for (const route of routes) {
+    for (const r of route.slice(0, -1)) {
+      if (r < 0 || gate(r)) continue;
+      let t = r;
+      for (let up = map.above(t); upward(map.kindAt(t)) && up >= 0 && downward(map.kindAt(up)); up = map.above(t)) t = up;
+      const up = map.above(t);
+      if (map.kindAt(t) === TileKind.StairsDown && map.hasFlag(t, TileFlag.Outdoor)) keep(t);
+      else if (upward(map.kindAt(t)) && up >= 0 && map.kindAt(up) === TileKind.Open && map.hasFlag(up, TileFlag.Outdoor)) keep(up);
+    }
+    const start = route[0] ?? -1;
+    if (start < 0 || !map.hasFlag(start, TileFlag.Outdoor)) continue;
+    for (let k = 0; k + 1 < route.length - 1 && map.zOf(route[k]!) === map.zOf(start); k += 1) {
+      if (map.zOf(route[k + 1]!) < map.zOf(route[k]!)) {
+        keep(route[k]!);
+        break;
+      }
+    }
+  }
+  return [...tops].sort((a, b) => a - b);
+}
+
+/**
+ * T-893: a walled tunnel's stairs from the ground stay open, in the outside's walker region, and a
+ * party's loiter tile, the nearest it can reach to the hearth, is then their foot two levels down:
+ * the next sapper plans from there, and its tunnel reaches four levels under the surface, below
+ * the soil lining's two. On `three-years-p4-1` at peril 4 the sapper of day 324 started from the foot
+ * of day 273's tunnel (all stairs), dug one tile of soil and cut down into an ore drift off the gate's
+ * shaft three levels down: five dead in the shaft. So once the alert is Calm and no threat party is
+ * on the map, the script fills such a stair in as a player would: the down stair on the ground is
+ * channelled out, and a built floor is laid over the hole (a floor goes on open ground over a stair).
+ * The stairs below are left, cut off. A built floor also stops a stair being cut there again (18 §
+ * Siege breakers, diggers). A tunnel heard and not through is filled in so too. A top under the
+ * ground's soil (cut down beside a hollow's open ground) is walled up instead of floored: a floor
+ * there would be walkable from the hollow beside it, and on `three-years-p4-1` (run 47500576923) it
+ * joined the hollow to an older tunnel's stairs beside it, filled at the top, and day 417's sapper
+ * started from their foot two levels down.
+ */
+function keepShaftsFilled(w: TestWorld, state: FortressState): void {
+  if ((state.tunnels ?? []).length + (state.heardTunnels ?? []).length === 0 || w.game.world.fortress.alert !== 'calm') return;
+  const ent = w.game.world.entities;
+  if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
+  const map = w.map;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const channel: number[] = [];
+  const floors: number[] = [];
+  const walls: number[] = [];
+  for (const t of shaftTops(w, state)) {
+    if (map.kindAt(t) === TileKind.StairsDown) {
+      if (map.designationAt(t) !== Designation.Channel) channel.push(t);
+      continue;
+    }
+    const fill = map.hasFlag(t, TileFlag.Outdoor) ? 'floor' : 'wall';
+    if (buildings.ghost(fill, t, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: fill, origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) {
+      (fill === 'floor' ? floors : walls).push(t);
+    }
+  }
+  if (channel.length > 0) command(w, { type: 'Designate', kind: 'channel', priority: KIT_FIRST, tiles: channel }, ['precondition_failed']);
+  if (channel.length + floors.length + walls.length > 0) {
+    const at = (ts: number[]): number[][] => ts.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]);
+    note('three_years_shaft_filled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, channel: at(channel), floor: at(floors), wall: at(walls) });
+  }
+}
+
+/**
  * T-826: a Gloam powder crew's charge, its fuse lit and not yet gone off, whose blast or knock-down
  * reaches `tile` (Chebyshev, with a tile to spare, on the charge's levels).
  */
@@ -2437,6 +2529,33 @@ const SAPPER_LEAD_DAYS = 28;
 
 /** T-884: the most dug tiles in front of the second line that the soil lining looks round (a bound on its search). */
 const SOIL_LINING_TILES = 2000;
+
+/**
+ * T-893: the levels the soil lining lines: from the one under the gate down to `SAPPER_DEPTH`
+ * levels below the lowest open ground a party can stand on outside within `SAPPER_START_RADIUS` of
+ * the gate's stair (a tile under the sky in the region of the tiles outside the gate's doors), and
+ * above the halls. A tunnel keeps within `SAPPER_DEPTH` levels of the level it starts on, which is its
+ * party's loiter tile's. On flat ground that is the two levels under the gate; on `three-years-p4-1`
+ * the ground north of the gate lies a level lower (relief), and the tunnels of its Years 4 and 5
+ * started there and came in three levels down, into the drifts off the shaft.
+ */
+export function liningLevels(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'z' | 'hallZ'>): number[] {
+  const map = w.map;
+  const pathing = w.readers.pathing;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const outside = new Set([-2, 2].map((dy) => w.index(gx, gy + dy, state.z)).filter((t) => t >= 0).map((t) => pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
+  let lowest = state.z;
+  for (let dy = -SAPPER_START_RADIUS; dy <= SAPPER_START_RADIUS; dy += 1) for (let dx = -SAPPER_START_RADIUS; dx <= SAPPER_START_RADIUS; dx += 1) {
+    if (!map.inBounds(gx + dx, gy + dy, state.z)) continue;
+    for (let z = lowest - 1; z > state.hallZ; z -= 1) {
+      const t = w.index(gx + dx, gy + dy, z);
+      if (map.hasFlag(t, TileFlag.Outdoor) && outside.has(pathing.labelOf(t, 'walker'))) lowest = z;
+    }
+  }
+  const levels: number[] = [];
+  for (let z = state.z - 1; z >= lowest - SAPPER_DEPTH && z > state.hallZ; z -= 1) levels.push(z);
+  return levels;
+}
 
 /**
  * T-835: the first day sappers can come with a raid, or null below their renown floor. T-827: read
@@ -2495,7 +2614,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
   const materials = w.game.registry.table<{ id: string; class: string }>('materials');
   const soil = (t: number): boolean => map.kindAt(t) === TileKind.Wall && !map.hasFlag(t, TileFlag.Constructed) && materials.byIndex(map.materialAt(t))?.class === 'soil';
   const gx = state.cx + 6, gy = state.cy + 6;
-  const levels = [state.z - 1, state.z - 2].filter((z) => z > state.hallZ);
+  const levels = liningLevels(w, state);
   // T-884: every dug tile in front of the second line on those levels, not only the cave farm's: the
   // stair's shaft and all that is dug off it on its level (the farm, its strips, the coal drifts),
   // found from the shaft by the four sides; the lining's own tiles and the sappers' tunnels are its edge.
@@ -2521,6 +2640,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     const dx = map.xOf(t) - gx, dy = map.yOf(t) - gy;
     return map.zOf(t) === state.z && ((Math.abs(dx) <= 1 && Math.abs(dy) <= 1) || (dx === 0 && Math.abs(dy) === 2));
   };
+  const ground = (t: number): boolean => map.zOf(t) === state.z || map.hasFlag(t, TileFlag.Outdoor);
   const pave = new Set<number>();
   for (let dy = -2; dy <= 2; dy += 1) for (let dx = -2; dx <= 2; dx += 1) {
     const t = w.index(gx + dx, gy + dy, state.z);
@@ -2542,21 +2662,26 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
       if (n < 0 || own.has(n)) continue;
       if (soil(n)) {
         if (map.designationAt(n) === 0) dig.push(n);
-      } else if (map.kindAt(n) === TileKind.Floor && !map.hasFlag(n, TileFlag.Outdoor) && buildings.at(n) === 0 && materials.byIndex(map.materialAt(n))?.class === 'soil' &&
+      } else if ((map.kindAt(n) === TileKind.Floor || map.kindAt(n) === TileKind.Open) && buildings.at(n) === 0 &&
           state.soilDug?.includes(n) === true && buildings.ghost('wall', n, 0).reason === null) {
+        // The lining's own dug tiles are walled, and walled again when a wall of the lining has come
+        // down (T-893: on `three-years-p4-1` three of them came down during the raid of day 349, to
+        // floors of what lay under them, soil or a built wall's stone, and to open air over a floor;
+        // the soil test of the dug tile no longer passed, old tunnel stairs beside them joined the
+        // fortress, and the sappers of days 396 and 485 broke into those stairs from the hollow).
         if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
       }
     }
     // The open ground over the dug tiles is paved: over a tile one level down, and (T-884) over one
     // two levels down with soil between, where a tunnel's stair cut from the ground would go down
-    // through the soil into it.
+    // through the soil into it. T-893: the ground is the gate's level, or open ground lower down.
     const above = map.offset(t, 0, 0, 1);
     if (above < 0 || !own.has(t)) continue;
-    if (map.zOf(t) === state.z - 1) pave.add(above);
-    else if (soil(above) && map.offset(above, 0, 0, 1) >= 0) pave.add(map.offset(above, 0, 0, 1));
+    if (ground(above)) pave.add(above);
+    else if (soil(above) && map.offset(above, 0, 0, 1) >= 0 && ground(map.offset(above, 0, 0, 1))) pave.add(map.offset(above, 0, 0, 1));
   }
   for (const t of pave) {
-    if (gateKept(t) || map.zOf(t) !== state.z || map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed)) continue;
+    if (gateKept(t) || !ground(t) || map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed)) continue;
     if (buildings.at(t) === 0 && buildings.zoneAt(t) === 0 && (roomFloor.has(t) || !galleryReserved(w, state, t)) && buildings.ghost('paved_floor', t, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: t, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) paved += 1;
   }
@@ -2575,6 +2700,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   if (GATE_JOURNAL) journalGate(w, state);
   keepMetalGate(w, state);
   keepTunnelsWalled(w, state);
+  keepShaftsFilled(w, state);
   keepSoilLined(w, state);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
@@ -2771,6 +2897,12 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     if (seen[i]!.type === 'TunnelBroke') {
       const route = ent.get(Number(seen[i]!['partyId']), C.Party)?.breach?.[String(seen[i]!['digger'] ?? 'sapper')]?.route ?? [];
       (state.tunnels ??= []).push({ tile: Number(seen[i]!['tile']), into: Number(seen[i]!['into']), route: [...route], walled: false });
+    }
+    // T-893: a tunnel heard and not through leaves its stair from the ground too, filled in as one through.
+    if (seen[i]!.type === 'TunnelHeard' || seen[i]!.type === 'TunnelClose') {
+      const route = ent.get(Number(seen[i]!['partyId']), C.Party)?.breach?.[String(seen[i]!['digger'] ?? 'sapper')]?.route ?? [];
+      const heard = (state.heardTunnels ??= []);
+      if (route.length > 1 && !heard.some((r) => r.length === route.length && r.every((t, k) => t === route[k]))) heard.push([...route]);
     }
     if (seen[i]!.type === 'ThreatWarning') {
       state.warnedUntil = w.tick + WARNED_TICKS;
