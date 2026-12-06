@@ -40,6 +40,7 @@ import type { CisternWork } from './cistern-well';
 import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
+import { keepMasonStone, stoneInReach } from './three_years_mason';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -1287,6 +1288,7 @@ export function checkFortressRooms(w: TestWorld, state: FortressState): void {
   }
   keepDormitories(w, state, livingPop);
   keepStoneBeds(w, state);
+  keepMasonStone(w, state);
   keepTheDead(w, state);
   keepWaterInside(w, state);
 }
@@ -1603,7 +1605,9 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
   const masonBuilt = buildings.get(mason)?.state === 'built', carpenterBuilt = buildings.get(carpenter)?.state === 'built';
   const items = w.readers.of<ItemsReader>('13');
   if (short > 0 && (masonBuilt || carpenterBuilt)) {
-    const stone = masonBuilt && (items.available('raw_stone') >= 2 || !carpenterBuilt || items.available('log') < 2);
+    // T-902: of stone when the mason can reach two stones: three lay shut in under furniture on
+    // `three-years-p4-2` and were counted in stock, and the coffins waited at the mason for months.
+    const stone = masonBuilt && (stoneInReach(w, mason) >= 2 || !carpenterBuilt || items.available('log') < 2);
     const shop = stone ? mason : carpenter;
     command(w, { type: 'AddWorkOrder', workshopId: shop, order: { recipeId: stone ? 'make_coffin_stone' : 'make_coffin_wood', mode: 'once', remaining: short, priority: ROUTINE } });
     first(shop);
