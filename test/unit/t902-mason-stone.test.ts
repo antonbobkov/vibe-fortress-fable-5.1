@@ -6,7 +6,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, type FortressState } from '../scenarios/three_years_fortress';
-import { COFFIN_WAIT_DAYS, keepMasonStone, MASON_STONE_LOW, masonStone, QUARRY_H, QUARRY_PRIORITY, QUARRY_W, stoneInReach } from '../scenarios/three_years_mason';
+import { COFFIN_WAIT_DAYS, keepMasonStone, MASON_STONE_LOW, masonStone, QUARRY_H, QUARRY_PRIORITY, QUARRY_W, STARVED_LOOKS, stoneInReach } from '../scenarios/three_years_mason';
 
 /**
  * T-902: on `three-years-p4-2` at peril 4 the three-year script's mason had no raw stone in reach
@@ -28,6 +28,10 @@ function fortress(seed: string): { w: TestWorld; state: FortressState; mason: nu
   const carpenter = w.build('carpenter', w.index(26, 17, z));
   w.spawnItem('log', 'oak', w.index(16, 19, z), 4);
   w.step(1);
+  // The mason's standing blocks, which wait for stone (12 § Operation: `missing_input`).
+  const added = w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: mason, order: { recipeId: 'make_stone_block', mode: 'maintain', threshold: 30, priority: 5 } });
+  expect(added).toEqual({ ok: true });
+  w.step(5);
   const state = {
     cx: 10, cy: 10, z: z + 6, hallZ: z, placedIds: { mason, craftdwarf, carpenter }, economy: { phases: new Set<string>(), specialists: {}, workings: new Set<number>() },
     bedroomPlans: [], dormitories: [], timberTiles: [],
@@ -40,10 +44,15 @@ const look = (w: TestWorld, state: FortressState): void => { masonStone(state).d
 
 describe('T-902 the three-year script keeps its mason in stone', () => {
   it('digs a quarry beside the mason when its stone runs low, makes it a stone stockpile, and holds the stone crafts back meanwhile', () => {
-    const { w, state, craftdwarf } = fortress('t902-quarry');
+    const { w, state, mason, craftdwarf } = fortress('t902-quarry');
     const ent = w.game.world.entities;
-    look(w, state);
+    expect(ent.get(mason, C.Workshop)?.lastBlockedReason).toBe('missing_input');
     const ms = masonStone(state);
+    // Not until the mason has waited for stone on STARVED_LOOKS looks.
+    for (let i = 1; i < STARVED_LOOKS; i += 1) look(w, state);
+    expect(ms.quarries).toHaveLength(0);
+    expect(ent.get(craftdwarf, C.Workshop)?.suspended).toBe(false);
+    look(w, state);
     expect(ms.quarries).toHaveLength(1);
     const tiles = ms.quarries[0]!.tiles;
     expect(tiles).toHaveLength(QUARRY_W * QUARRY_H);
@@ -58,6 +67,7 @@ describe('T-902 the three-year script keeps its mason in stone', () => {
     for (const t of tiles) w.map.setKind(t, TileKind.Floor, w.map.materialAt(t));
     w.spawnItem('raw_stone', 'granite', tiles[0]!, MASON_STONE_LOW + 2);
     w.step(1);
+    for (let i = 0; i < STARVED_LOOKS; i += 1) look(w, state);
     look(w, state);
     const zone = ms.quarries[0]!.zoneId;
     expect(zone).toBeGreaterThan(0);
@@ -83,6 +93,14 @@ describe('T-902 the three-year script keeps its mason in stone', () => {
     const first = w.game.world.entities.get(carpenter, C.Workshop)?.orders[0];
     expect(first?.recipe).toBe(recipes.index('make_coffin_wood'));
     expect(first?.remaining).toBe(3);
+  });
+
+  it('digs no quarry while the mason has stone to work, however little', () => {
+    const { w, state } = fortress('t902-working');
+    w.spawnItem('raw_stone', 'granite', w.index(14, 19, z), 3);
+    w.step(5);
+    for (let i = 0; i < STARVED_LOOKS + 2; i += 1) look(w, state);
+    expect(masonStone(state).quarries).toHaveLength(0);
   });
 
   it('counts only the stone a job at the mason could claim, not a stone shut in under furniture', () => {

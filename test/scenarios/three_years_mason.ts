@@ -14,14 +14,19 @@
  * lies behind the locked gate, and the count would read short):
  * - the stone within the mason's reach is counted (`stoneInReach`: as a job's claim looks, from the
  *   workshop's work tile);
- * - below MASON_STONE_LOW, a quarry is dug: a block of rock QUARRY_W by QUARRY_H on the hall level
+ * - the mason is starved once, on STARVED_LOOKS looks in a row, no order of it could start (its
+ *   `missing_input` or `out_of_reach`) with fewer than MASON_STONE_LOW stones in its reach: a mason
+ *   still at work on its last few stones is not (a first version dug a quarry whenever fewer than
+ *   MASON_STONE_LOW lay in reach, so every fortress dug one in its first days, and the defence seeds
+ *   turned back fewer raids);
+ * - starved, a quarry is dug: a block of rock QUARRY_W by QUARRY_H on the hall level
  *   nearest the mason, off a corridor of the halls (`hallBlockSite`), a step ahead of routine work,
  *   one at a time; once dug it is made a stockpile of raw stone, so the stone it drops stays beside
  *   the mason and the drifts' stone below is carried there rather than to the surface by the gate;
- * - the craftdwarf's stone crafts wait (its workshop suspended) while the stone in the mason's reach
- *   is below MASON_STONE_LOW, until it is back to twice that;
- * - coffins ordered of stone go to the carpenter, of wood, once the mason has had fewer than two
- *   stones in reach for COFFIN_WAIT_DAYS looks (the bodies weigh on the living while they wait).
+ * - the craftdwarf's stone crafts wait (its workshop suspended) from the mason's starving until
+ *   twice MASON_STONE_LOW stones are in its reach;
+ * - coffins ordered of stone go to the carpenter, of wood, once the mason has waited with fewer than
+ *   two stones in reach on COFFIN_WAIT_DAYS looks (the bodies weigh on the living while they wait).
  */
 
 import { TICKS_PER_DAY } from '@core/constants';
@@ -42,21 +47,23 @@ export const QUARRY_W = 5;
 export const QUARRY_H = 4;
 /** The quarry is dug a step ahead of routine work, as the tombs are. */
 export const QUARRY_PRIORITY = ROUTINE - 1;
-/** Calm looks with fewer than two stones in the mason's reach before its stone coffins go to the carpenter (*unmeasured*). */
+/** Calm looks in a row on which the mason waits for stone before a quarry is dug and the stone crafts wait (*unmeasured*). */
+export const STARVED_LOOKS = 3;
+/** Calm looks in a row on which the mason waits with fewer than two stones in reach before its stone coffins go to the carpenter (*unmeasured*). */
 export const COFFIN_WAIT_DAYS = 2;
 /** The most stones counted: enough to tell the marks apart. */
 const COUNT_CAP = 60;
 
 /** A quarry: its tiles, and its stockpile once dug (0 before, -1 when none could be made). */
 export interface Quarry { readonly tiles: readonly number[]; zoneId: number }
-export interface MasonStone { day: number; quarries: Quarry[]; craftsHeld: boolean; dryLooks: number }
+export interface MasonStone { day: number; quarries: Quarry[]; craftsHeld: boolean; starvedLooks: number }
 
 const KEPT = new WeakMap<FortressState, MasonStone>();
 
 /** T-902: the script's record of the mason's stone for this fortress (its quarries, whether the crafts wait). */
 export function masonStone(state: FortressState): MasonStone {
   let ms = KEPT.get(state);
-  if (ms === undefined) { ms = { day: -1, quarries: [], craftsHeld: false, dryLooks: 0 }; KEPT.set(state, ms); }
+  if (ms === undefined) { ms = { day: -1, quarries: [], craftsHeld: false, starvedLooks: 0 }; KEPT.set(state, ms); }
   return ms;
 }
 
@@ -104,8 +111,12 @@ export function keepMasonStone(w: TestWorld, state: FortressState): void {
   // Under an alert the surface stockpile is behind the locked gate: the count is read only while calm.
   if (w.game.world.fortress.alert !== 'calm') return;
   const reach = stoneInReach(w, mason);
+  // The mason waits for stone: no order of it could start, and little stone is in its reach.
+  const waiting = ['missing_input', 'out_of_reach'].includes(w.game.world.entities.get(mason, C.Workshop)?.lastBlockedReason ?? '');
+  ms.starvedLooks = waiting && reach < MASON_STONE_LOW ? ms.starvedLooks + 1 : 0;
+  const starved = ms.starvedLooks >= STARVED_LOOKS;
 
-  if (reach < MASON_STONE_LOW && ms.quarries.every((q) => q.zoneId !== 0)) {
+  if (starved && ms.quarries.every((q) => q.zoneId !== 0)) {
     const work = buildings.get(mason)!.footprint[4] ?? buildings.get(mason)!.origin;
     const tiles = hallBlockSite(w, state, QUARRY_W, QUARRY_H, { x: w.map.xOf(work), y: w.map.yOf(work) });
     if (tiles !== null && stoneShare(w, tiles) >= 0.5) {
@@ -116,7 +127,7 @@ export function keepMasonStone(w: TestWorld, state: FortressState): void {
 
   const craftdwarf = state.placedIds['craftdwarf'] ?? 0;
   if (built(craftdwarf)) {
-    const hold = reach < MASON_STONE_LOW || (ms.craftsHeld && reach < 2 * MASON_STONE_LOW);
+    const hold = starved || (ms.craftsHeld && reach < 2 * MASON_STONE_LOW);
     const ws = w.game.world.entities.get(craftdwarf, C.Workshop);
     if (hold !== ms.craftsHeld && ws !== undefined && ws.suspended === ms.craftsHeld) {
       command(w, { type: 'SuspendWorkshop', workshopId: craftdwarf, on: hold });
@@ -124,9 +135,8 @@ export function keepMasonStone(w: TestWorld, state: FortressState): void {
     }
   }
 
-  ms.dryLooks = reach < 2 ? ms.dryLooks + 1 : 0;
   const carpenter = state.placedIds['carpenter'] ?? 0;
-  if (ms.dryLooks >= COFFIN_WAIT_DAYS && built(carpenter) && w.readers.of<WorkshopsReader>('12').isRunnable('make_coffin_wood', carpenter).runnable) {
+  if (ms.starvedLooks >= COFFIN_WAIT_DAYS && reach < 2 && built(carpenter) && w.readers.of<WorkshopsReader>('12').isRunnable('make_coffin_wood', carpenter).runnable) {
     const recipe = w.game.registry.table('recipes').index('make_coffin_stone');
     const orders = w.readers.of<WorkshopsReader>('12').ordersOf(mason);
     let remaining = 0;
