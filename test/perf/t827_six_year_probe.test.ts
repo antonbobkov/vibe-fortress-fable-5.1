@@ -116,6 +116,16 @@ const WOUNDS = process.env['T896_WOUNDS'] === '1';
  * placed, built and removed) and the hatches made, lost or stolen.
  */
 const GALLERY898 = process.env['T898_GALLERY'] === '1';
+/**
+ * T-902: `T902_STONE=<from>-<to>` (days) logs at each day's start in the window, when it differs from
+ * the last, a `T902Stone` line: the mason's workshop (its state, blocked reason, orders, the orders it
+ * remembers out of reach, its job, its work tile and that tile's walker region), the alert and the
+ * second line's doors, the open dig jobs, and the fortress's raw stone by where it lies: `reach` (in
+ * the mason's region, on a tile a dwarf may enter), `ftile` (in its region on a tile no dwarf may
+ * enter), `held`, `depot`, `forbid`, `resv` (reserved), or `L<region>` (another walker region), each
+ * with its units, levels and a few places relative to the gate's stair.
+ */
+const STONE902 = (process.env['T902_STONE'] ?? '').split('-').filter((x) => x !== '').map(Number);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -481,6 +491,63 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       lines.push({ day, type: 'T898Hatch', fields: { event: type, tick: w.tick, ...r } });
     }
   }
+  /** T-902: the daily line of the mason and the raw stone (`T902_STONE`). */
+  let lastStone902 = '';
+  function stone902(day: number): void {
+    const b = w.readers.of<BuildingsReader>('14');
+    const items = w.readers.of<ItemsReader>('13');
+    const jobs = w.readers.of<JobsReader>('11');
+    const recipes = w.game.registry.table<{ id: string }>('recipes');
+    const mason = state.placedIds['mason'] ?? 0;
+    const mb = b.get(mason);
+    const ws = ent.get(mason, C.Workshop);
+    const work = mb === undefined ? -1 : (mb.footprint[4] ?? mb.origin);
+    const masonRegion = region(work);
+    const job = ws === undefined || ws.currentJobId === 0 ? undefined : jobs.list().find((j) => j.id === ws.currentJobId);
+    const stoneType = w.game.registry.table('items').index('raw_stone');
+    const groups = new Map<string, { n: number; z: Set<number>; at: string[] }>();
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if (it.type !== stoneType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      const t = items.tileOf(id);
+      let k: string;
+      if (it.carriedBy || t < 0) k = 'held';
+      else if ((it.flags & ItemFlag.AtDepot) !== 0) k = 'depot';
+      else if ((it.flags & ItemFlag.Forbidden) !== 0) k = 'forbid';
+      else if ((it.flags & ItemFlag.Reserved) !== 0) k = 'resv';
+      else if (region(t) === masonRegion && masonRegion !== 0) k = w.readers.pathing.passable(t, 'walker', { faction: 'fortress' }) ? 'reach' : 'ftile';
+      else k = `L${region(t)}`;
+      const g = groups.get(k) ?? { n: 0, z: new Set<number>(), at: [] };
+      g.n += it.count;
+      if (t >= 0) g.z.add(w.map.zOf(t) - state.z);
+      if (g.at.length < 4 && t >= 0) g.at.push(rel(t));
+      groups.set(k, g);
+    }
+    const digs: Record<string, number> = {};
+    for (const j of jobs.list()) {
+      const ty = jobs.typeOf(j.id) ?? '?';
+      if (ty !== 'dig' && ty !== 'channel' && ty !== 'dig_stairs') continue;
+      const key = `${ty}:${j.state}${j.blockedReason ? `:${j.blockedReason}` : ''}`;
+      digs[key] = (digs[key] ?? 0) + 1;
+    }
+    const stone = Object.fromEntries([...groups.entries()].sort((x, y) => y[1].n - x[1].n)
+      .map(([k, g]) => [k, `${g.n} z${[...g.z].sort((x, y) => x - y).join('/')} ${g.at.join(' ')}`]));
+    const fields = {
+      mason: `${mb?.state ?? 'none'}${ws?.suspended ? '(susp)' : ''}${ws?.lastBlockedReason ? `[${ws.lastBlockedReason}]` : ''} at ${rel(work)} L${masonRegion}`,
+      job: job === undefined ? null : `${String(job.data['recipe'] ?? '?')}:${job.state}${job.blockedReason ? `:${job.blockedReason}` : ''}`,
+      orders: (ws?.orders ?? []).map((o) => `${recipes.byIndex(o.recipe)?.id}x${o.remaining}${o.mode === 'once' ? '' : `/${o.mode}${o.threshold}`}`),
+      far: (ws?.outOfReach ?? []).map((e) => `${e.recipe}:${e.input}`),
+      alert: w.game.world.fortress.alert,
+      line: (state.innerDoorIds ?? []).map((id) => b.mechanismState(id)).join('/'),
+      inside: `L${region(w.index(gx(), gy() + 2, state.hallZ))}`, foot: `L${region(w.index(gx(), gy(), state.hallZ))}`,
+      digs, stone,
+    };
+    const key = JSON.stringify(fields);
+    if (key === lastStone902) return;
+    lastStone902 = key;
+    lines.push({ day, type: 'T902Stone', fields: { tick: w.tick, ...fields } });
+    if (!ECHO) console.log(`T902 ${day} ${key}`);
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -644,6 +711,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     if (STOP > 0 && day > STOP) break;
     if (DUMPS.includes(day)) dump(day);
     if (GALLERY898) gallery898(day);
+    if (STONE902.length === 2 && day >= STONE902[0]! && day <= STONE902[1]!) stone902(day);
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {
