@@ -63,5 +63,5 @@ Six-year probe, `three-years-p4-1` at peril 4, breakers on (deaths / living at e
 
 ## Follow-ups
 
-- [A sapper cuts down from the soil into a drift's floor, past the lining](../../work/T-903-sapper-down-into-drift.md).
+- [A sapper cuts down from the soil into a drift's floor, past the lining](T-903-sapper-down-into-drift.md).
 - [A blast opens the gate's ground and the lining stops walling under it](../../work/T-904-lining-broken-under-blast.md).
