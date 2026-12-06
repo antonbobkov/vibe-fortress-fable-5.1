@@ -38,6 +38,7 @@ import type { WorkshopsReader } from '@systems/workshops';
 import { command } from './script-commands';
 import { ROUTINE } from './three_years_economy';
 import { designateDig, hallBlockSite, type FortressState } from './three_years_fortress';
+import { note } from './three_years_measurements';
 import type { TestWorld } from './test-world';
 
 /** Raw stone within the mason's reach below which a quarry is dug and the stone crafts wait (*unmeasured*). */
@@ -121,6 +122,7 @@ export function keepMasonStone(w: TestWorld, state: FortressState): void {
     const tiles = hallBlockSite(w, state, QUARRY_W, QUARRY_H, { x: w.map.xOf(work), y: w.map.yOf(work) });
     if (tiles !== null && stoneShare(w, tiles) >= 0.5) {
       ms.quarries.push({ tiles, zoneId: 0 });
+      note('three_years_mason', { day: day + 1, quarry: ms.quarries.length, reach });
       designateDig(w, tiles, QUARRY_PRIORITY);
     }
   }
@@ -131,6 +133,7 @@ export function keepMasonStone(w: TestWorld, state: FortressState): void {
     const ws = w.game.world.entities.get(craftdwarf, C.Workshop);
     if (hold !== ms.craftsHeld && ws !== undefined && ws.suspended === ms.craftsHeld) {
       command(w, { type: 'SuspendWorkshop', workshopId: craftdwarf, on: hold });
+      note('three_years_mason', { day: day + 1, crafts: hold ? 'held' : 'back', reach });
       ms.craftsHeld = hold;
     }
   }
@@ -145,6 +148,7 @@ export function keepMasonStone(w: TestWorld, state: FortressState): void {
       remaining += orders[i]!.remaining;
       command(w, { type: 'RemoveWorkOrder', workshopId: mason, index: i });
     }
+    if (remaining > 0) note('three_years_mason', { day: day + 1, coffins: remaining, reach });
     if (remaining > 0 && command(w, { type: 'AddWorkOrder', workshopId: carpenter, order: { recipeId: 'make_coffin_wood', mode: 'once', remaining, priority: ROUTINE } }).ok) {
       const last = w.readers.of<WorkshopsReader>('12').ordersOf(carpenter).length - 1;
       if (last > 0) command(w, { type: 'ReorderWorkOrder', workshopId: carpenter, from: last, to: 0 });
