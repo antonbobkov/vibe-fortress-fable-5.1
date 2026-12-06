@@ -4,6 +4,7 @@ import { CAVERN_1_Z_MIN, CAVERN_1_Z_MAX, DAYS_PER_YEAR, TICKS_PER_DAY } from '@c
 import { TileFlag, TileKind } from '@core/map3d';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
+import { HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
@@ -62,6 +63,8 @@ export interface EconomyState {
   fuelStore?: number;
   /** T-889: the seed store on the hall level (`keepSeedBelow`): its tiles, and its stockpile once dug (0 until then). */
   seedStore?: { tiles: number[]; zoneId: number };
+  /** T-901: the dressings store on the hall level (`keepDressingsBelow`), as the seed store. */
+  dressingsStore?: { tiles: number[]; zoneId: number };
   /** T-818: the forge's standing iron orders taken off to keep iron bars for the steel, to put back as they were. */
   ironHeld?: { recipeId: string; threshold: number; priority: number }[];
   moving?: Record<string, { twin: number; type: string; orders: WorkOrder[]; worker: number; old?: number }>;
@@ -957,15 +960,29 @@ function placeBelow(w: TestWorld, state: FortressState, type: string, priority: 
 /** T-580: what the surface stockpile keeps once the dwarves eat and drink below: everything but food and drink. */
 const SURFACE_GOODS_BELOW: readonly string[] = ['seed', 'stone', 'ore', 'wood', 'bar', 'furniture', 'container', 'weapon', 'ammo', 'armor', 'clothing', 'tool', 'craft', 'textile', 'medical', 'farm', 'refuse'];
 
-/** T-620, T-889: what the surface stockpile keeps now: SURFACE_GOODS_BELOW, less the fuel store's goods once it stands and the seed once the seed store does. */
+/** T-901: the textile the surface stockpile keeps once the dressings store stands: all of it but the cloth (13 § Category tree). */
+const TEXTILE_BUT_CLOTH: readonly string[] = ['textile/fiber', 'textile/thread', 'textile/wool', 'textile/hide', 'textile/leather', 'textile/bone',
+  'textile/shell', 'textile/skull', 'textile/horn', 'textile/tusk', 'textile/feather', 'textile/straw', 'textile/reed'];
+
+/**
+ * T-620, T-889, T-901: what the surface stockpile keeps now: SURFACE_GOODS_BELOW, less the fuel store's
+ * goods once it stands, the seed once the seed store does, and the medical goods and the cloth once the
+ * dressings store does.
+ */
 function surfaceGoods(state: FortressState): string[] {
   const { economy } = state;
-  return SURFACE_GOODS_BELOW.filter((c) => !(economy.phases.has('fuel store') && FUEL_STORE_GOODS.includes(c)) && !(c === 'seed' && (economy.seedStore?.zoneId ?? 0) > 0));
+  const dressingsBelow = (economy.dressingsStore?.zoneId ?? 0) > 0;
+  return SURFACE_GOODS_BELOW.filter((c) => !(economy.phases.has('fuel store') && FUEL_STORE_GOODS.includes(c)) && !(c === 'seed' && (economy.seedStore?.zoneId ?? 0) > 0) &&
+    !(c === 'medical' && dressingsBelow)).flatMap((c) => (c === 'textile' && dressingsBelow ? TEXTILE_BUT_CLOTH : [c]));
 }
 
 /** T-889: the seed store's block of rock on the hall level, tiles by tiles, either way round. */
 export const SEED_STORE_W = 4;
 export const SEED_STORE_H = 5;
+/** T-901: the dressings store's block of rock on the hall level, and what it takes: the medical goods and the cloth. */
+export const DRESSINGS_STORE_W = 3;
+export const DRESSINGS_STORE_H = 4;
+export const DRESSINGS_STORE_GOODS: readonly string[] = ['medical', 'textile/cloth'];
 
 /**
  * T-889: the seed is kept below, as the food and drink are. Once the fortress eats and drinks below
@@ -978,17 +995,47 @@ export const SEED_STORE_H = 5;
  * from its eighty cave tiles alone and starved.
  */
 export function keepSeedBelow(w: TestWorld, state: FortressState): void {
+  keepHallStore(w, state, 'seedStore', SEED_STORE_W, SEED_STORE_H, 'seeds');
+}
+
+/**
+ * T-901: the dressings are kept below, as the seed is. Once the fortress eats and drinks below, a block
+ * of rock DRESSINGS_STORE_W by DRESSINGS_STORE_H off a corridor of the hall level is dug and made a
+ * stockpile of the medical goods and the cloth (17's dressings: the bandages the caravans sell and the
+ * cloth beyond the hospital's ten), and the surface stockpile by the gate takes neither any more. They
+ * had lain there, where the ambushes and raids that reached the gate carried them off (on
+ * `three-years-p4-3`, 3 bandages and 7 cloth on day 246 and 15 bandages on day 283), and where under
+ * an alert the locked gate kept them from the medics. The hospital's chest still takes its supplies
+ * from it (13 § The "wants hauling" set). Its hauls go at the larder's priority (`HAUL_PRIORITY_FOOD`),
+ * as a player marks a stockpile that matters: at the general haul priority the bandages and cloth
+ * bought from a caravan lay at the trade depot for months behind a backlog of a hundred and more
+ * hauls (on `three-years-p4-1` at shift 0, thirty-one cloth from day 188 to day 300). Its tiles are
+ * the fortress's workings, so no later block of the hall level is planned over them.
+ */
+export function keepDressingsBelow(w: TestWorld, state: FortressState): void {
+  const planned = state.economy.dressingsStore === undefined;
+  keepHallStore(w, state, 'dressingsStore', DRESSINGS_STORE_W, DRESSINGS_STORE_H, { categories: [...DRESSINGS_STORE_GOODS] }, HAUL_PRIORITY_FOOD);
+  const store = state.economy.dressingsStore;
+  if (planned && store !== undefined) for (const t of store.tiles) state.economy.workings.add(t);
+}
+
+/**
+ * T-889, T-901: a stockpile below, once the fortress eats and drinks below: a block of rock of the
+ * hall level is planned and dug, made a stockpile with `filter` (and its haul priority, when given),
+ * and the surface stockpile is told what it keeps (`surfaceGoods`).
+ */
+function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'dressingsStore', width: number, height: number, filter: string | { categories: string[] }, priority?: number): void {
   const { economy } = state;
   if (!economy.phases.has('fed below')) return;
   const buildings = w.readers.of<BuildingsReader>('14');
-  if (economy.seedStore === undefined) {
-    const tiles = hallBlockSite(w, state, SEED_STORE_W, SEED_STORE_H);
+  const store = economy[key];
+  if (store === undefined) {
+    const tiles = hallBlockSite(w, state, width, height);
     if (tiles === null) return;
-    economy.seedStore = { tiles, zoneId: 0 };
+    economy[key] = { tiles, zoneId: 0 };
     designateDig(w, tiles, ROUTINE);
     return;
   }
-  const store = economy.seedStore;
   if (store.zoneId > 0) return;
   if (!store.tiles.every((t) => w.map.kindAt(t) === TileKind.Floor)) {
     // A designation lost before it was dug is asked for again.
@@ -999,7 +1046,8 @@ export function keepSeedBelow(w: TestWorld, state: FortressState): void {
   const tiles = store.tiles.filter((t) => buildings.zoneAt(t) === 0 && buildings.zoneTileQualifies('stockpile', t));
   if (tiles.length === 0 || !command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles }, ['bad_zone_tiles']).ok) return;
   store.zoneId = (w.game.world.scheduler.byId('14') as BuildingsSystem).lastCreatedZone;
-  command(w, { type: 'SetStockpileFilter', zoneId: store.zoneId, filter: 'seeds' });
+  command(w, { type: 'SetStockpileFilter', zoneId: store.zoneId, filter });
+  if (priority !== undefined) command(w, { type: 'SetStockpilePriority', zoneId: store.zoneId, priority });
   const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
   if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
     command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
@@ -2690,6 +2738,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   keepWorkBelow(w, state, day);
   keepFuelStore(w, state);
   keepSeedBelow(w, state);
+  keepDressingsBelow(w, state);
   checkMakingDo(w, state, day);
   // Nobody hunts: an immigrant hunter arrives with a crossbow, and a bolt that misses its quarry
   // hits whoever stands behind it (16 § Ranged).

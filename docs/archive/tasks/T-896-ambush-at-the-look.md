@@ -78,4 +78,4 @@ At `fca7d552` (the change) against `t896-base` at `4f191d17` (master with T-891)
 
 ## Follow-ups
 
-- [T-901 — The three-year script keeps its bandages on the surface stockpile by the gate](../../work/T-901-medical-goods-below.md).
+- [T-901 — The three-year script keeps its bandages on the surface stockpile by the gate](T-901-medical-goods-below.md).
