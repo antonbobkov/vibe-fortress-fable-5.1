@@ -40,6 +40,7 @@ At `b1817e58` (the change) against `t906-base` at `eea914c4`.
 - **Traces** of the change (`T906_TRACE=1`): `three-years-p2-6` at shift 100 (run 47684325217) and `three-years-p4-4` at shift 150 (run 47684327875), the seed-shifts with the most bar-days at the depot. Of the goods that had lain there five days or more, nearly every stack-day was `full` (no stockpile with room accepts it): bought bars 2,253 and 1,014, bought stone 2,275 (p4-4), own stone 1,437 and 1,643, logs 1,772 and 1,373. Raised hauls still open after five days were a few hundred stack-days, `three-years-p4-4`'s bought farm goods most of them.
 - **Defence**, 8 seeds (run 47638519128): pass, 7.00 of 8 raids turned back and 6.00 of 8 with a soldier who killed (mean over the cadences).
 - **Instrument** (run 47638521380): pass, pooled median 13, worst 8.5, sum of the living 151.25, wildlife-free 9.13 (as T-901's).
+- **CI** (run 47686224777 at `e5868d10`): pass, e2e 47 passed.
 - **Local**: typecheck, lint, strings:check, content:check, interface:check, docs:check; the 61 test files that play the three-year script and the new `test/unit/t906-depot-cleared.test.ts`, which fails without the change (the depot's hauls stay at the general priority; `clearDepot` does not exist).
 
 ## Follow-ups
