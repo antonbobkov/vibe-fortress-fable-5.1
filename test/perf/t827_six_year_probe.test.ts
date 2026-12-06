@@ -121,6 +121,16 @@ const DRINK905 = process.env['T905_DRINK'] === '1';
  * placed, built and removed) and the hatches made, lost or stolen.
  */
 const GALLERY898 = process.env['T898_GALLERY'] === '1';
+/**
+ * T-902: `T902_STONE=<from>-<to>` (days) logs at each day's start in the window, when it differs from
+ * the last, a `T902Stone` line: the mason's workshop (its state, blocked reason, orders, the orders it
+ * remembers out of reach, its job, its work tile and that tile's walker region), the alert and the
+ * second line's doors, the open dig jobs, and the fortress's raw stone by where it lies: `reach` (in
+ * the mason's region, on a tile a dwarf may enter), `ftile` (in its region on a tile no dwarf may
+ * enter), `held`, `depot`, `forbid`, `resv` (reserved), or `L<region>` (another walker region), each
+ * with its units, levels and a few places relative to the gate's stair.
+ */
+const STONE902 = (process.env['T902_STONE'] ?? '').split('-').filter((x) => x !== '').map(Number);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -200,6 +210,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       if (FOOD889.length === 2) count889(e.type, r);
       if (SHOTS && (e.type === 'ProjectileFired' || e.type === 'DamageDealt')) galleryShot(e.type, r, day);
       if (GALLERY898) gallery898Event(e.type, r, day);
+      if (STONE902.length === 2) count902(e.type, r);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0,
         ...(WATCH893.length > 0 && Array.isArray(r['tiles']) ? { tick: w.tick, tiles: (r['tiles'] as number[]).map(rel) } : {}) } });
     }
@@ -486,6 +497,90 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       lines.push({ day, type: 'T898Hatch', fields: { event: type, tick: w.tick, ...r } });
     }
   }
+  /** T-902: the daily line of the mason and the raw stone (`T902_STONE`). */
+  let lastStone902 = '';
+  /** T-902: since the last line, the raw stone created (`new`) and destroyed (by reason), and the crafts made of stone (by recipe). */
+  let flow902: Record<string, number> = {};
+  function count902(type: string, r: Record<string, unknown>): void {
+    const add = (k: string, n: number): void => { flow902[k] = (flow902[k] ?? 0) + n; };
+    if (type === 'ItemCreated' && r['itemType'] === 'raw_stone') add('new', Number(r['count'] ?? 1));
+    else if (type === 'ItemDestroyed' && r['itemType'] === 'raw_stone') add(`gone:${String(r['reason'])}`, 1);
+    else if (type === 'ItemCrafted' && /stone|slab|coffin|statue|floodgate|hatch|craft_|quern|millstone/.test(String(r['recipeId']))) add(String(r['recipeId']), 1);
+    else if (type === 'ThiefEscaped' && r['itemType'] === 'raw_stone') add('stolen', 1);
+  }
+  function stone902(day: number): void {
+    const b = w.readers.of<BuildingsReader>('14');
+    const items = w.readers.of<ItemsReader>('13');
+    const jobs = w.readers.of<JobsReader>('11');
+    const recipes = w.game.registry.table<{ id: string }>('recipes');
+    const mason = state.placedIds['mason'] ?? 0;
+    const mb = b.get(mason);
+    const ws = ent.get(mason, C.Workshop);
+    const work = mb === undefined ? -1 : (mb.footprint[4] ?? mb.origin);
+    const masonRegion = region(work);
+    const job = ws === undefined || ws.currentJobId === 0 ? undefined : jobs.list().find((j) => j.id === ws.currentJobId);
+    const stoneType = w.game.registry.table('items').index('raw_stone');
+    const groups = new Map<string, { n: number; z: Set<number>; at: string[] }>();
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if (it.type !== stoneType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      const t = items.tileOf(id);
+      let k: string;
+      if (it.carriedBy || t < 0) k = 'held';
+      else if ((it.flags & ItemFlag.AtDepot) !== 0) k = 'depot';
+      else if ((it.flags & ItemFlag.Forbidden) !== 0) k = 'forbid';
+      else if ((it.flags & ItemFlag.Reserved) !== 0) k = 'resv';
+      else if (region(t) === masonRegion && masonRegion !== 0) k = w.readers.pathing.passable(t, 'walker', { faction: 'fortress' }) ? 'reach' : 'ftile';
+      else k = `L${region(t)}`;
+      const g = groups.get(k) ?? { n: 0, z: new Set<number>(), at: [] };
+      g.n += it.count;
+      if (t >= 0) g.z.add(w.map.zOf(t) - state.z);
+      if (g.at.length < 4 && t >= 0) g.at.push(rel(t));
+      groups.set(k, g);
+    }
+    const digs: Record<string, number> = {};
+    for (const j of jobs.list()) {
+      const ty = jobs.typeOf(j.id) ?? '?';
+      if (ty !== 'dig' && ty !== 'channel' && ty !== 'dig_stairs') continue;
+      const key = `${ty}:${j.state}${j.blockedReason ? `:${j.blockedReason}` : ''}`;
+      digs[key] = (digs[key] ?? 0) + 1;
+    }
+    // The open dig jobs by priority, level and age (days), and the miners and what they do.
+    const digAt: Record<string, number> = {};
+    for (const j of jobs.list()) {
+      if (jobs.typeOf(j.id) !== 'dig' || j.state !== 'open') continue;
+      const t = j.target.kind === 'tile' ? j.target.ref : -1;
+      const k = `p${j.priority}:z${t >= 0 ? w.map.zOf(t) - state.z : '?'}:a${Math.floor((w.tick - j.createdTick) / TICKS_PER_DAY / 30) * 30}`;
+      digAt[k] = (digAt[k] ?? 0) + 1;
+    }
+    const miners = fortressDwarves().filter((id) => jobs.laborEnabled(id, 'mining')).map((id) => {
+      const j = jobs.forWorker(id);
+      return j === undefined ? (ent.get(id, C.Brain)?.activity ?? '-') : (jobs.typeOf(j.id) ?? '?');
+    });
+    // Where the stone of no region lies: the tile's kind, constructed, building and designation.
+    const kinds = ' #.^<>XFtsrb';
+    const lost = [...ent.with(C.Item)].filter((id) => ent.get(id, C.Item)!.type === stoneType && (ent.get(id, C.Item)!.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) === 0)
+      .map((id) => items.tileOf(id)).filter((t) => t >= 0 && region(t) === 0)
+      .map((t) => `${rel(t)}:${kinds[w.map.kindAt(t)] ?? '?'}${w.map.hasFlag(t, TileFlag.Constructed) ? 'C' : ''}${b.at(t) !== 0 ? `:${b.get(b.at(t))?.typeId}/${b.get(b.at(t))?.state}` : ''}:d${w.map.designationAt(t)}`);
+    const stone = Object.fromEntries([...groups.entries()].sort((x, y) => y[1].n - x[1].n)
+      .map(([k, g]) => [k, `${g.n} z${[...g.z].sort((x, y) => x - y).join('/')} ${g.at.join(' ')}`]));
+    const fields = {
+      mason: `${mb?.state ?? 'none'}${ws?.suspended ? '(susp)' : ''}${ws?.lastBlockedReason ? `[${ws.lastBlockedReason}]` : ''} at ${rel(work)} L${masonRegion}`,
+      job: job === undefined ? null : `${String(job.data['recipe'] ?? '?')}:${job.state}${job.blockedReason ? `:${job.blockedReason}` : ''}`,
+      orders: (ws?.orders ?? []).map((o) => `${recipes.byIndex(o.recipe)?.id}x${o.remaining}${o.mode === 'once' ? '' : `/${o.mode}${o.threshold}`}`),
+      far: (ws?.outOfReach ?? []).map((e) => `${e.recipe}:${e.input}`),
+      alert: w.game.world.fortress.alert,
+      line: (state.innerDoorIds ?? []).map((id) => b.mechanismState(id)).join('/'),
+      inside: `L${region(w.index(gx(), gy() + 2, state.hallZ))}`, foot: `L${region(w.index(gx(), gy(), state.hallZ))}`,
+      digs, digAt, miners, lost, stone,
+    };
+    const key = JSON.stringify(fields);
+    if (key === lastStone902) return;
+    lastStone902 = key;
+    lines.push({ day, type: 'T902Stone', fields: { tick: w.tick, ...fields, flow: flow902 } });
+    flow902 = {};
+    if (!ECHO) console.log(`T902 ${day} ${key}`);
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -702,6 +797,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     if (STOP > 0 && day > STOP) break;
     if (DUMPS.includes(day)) dump(day);
     if (GALLERY898) gallery898(day);
+    if (STONE902.length === 2 && day >= STONE902[0]! && day <= STONE902[1]!) stone902(day);
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {

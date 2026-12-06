@@ -40,6 +40,7 @@ import type { CisternWork } from './cistern-well';
 import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut, galleryReserved, keepGallery, keepGalleryHatch, type Gallery } from './three_years_army';
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
+import { keepMasonStone, stoneInReach } from './three_years_mason';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -277,6 +278,11 @@ export interface FortressState {
    * is raised while a gate door is down; 0 (or absent) once both doors stand.
    */
   gateDoorBrokenTick?: number;
+  /**
+   * T-902: the tick the script last took a gate door down to hang it again (the iron swap, a worn
+   * door); absent before the first. The witness reads it.
+   */
+  gateDoorSwapTick?: number;
   /**
    * T-518: the second line, the doors on the four ways out of the stair's foot on the hall level
    * (west, east, north, south; 0 until placed), and when the short way round them was last asked for.
@@ -1287,6 +1293,7 @@ export function checkFortressRooms(w: TestWorld, state: FortressState): void {
   }
   keepDormitories(w, state, livingPop);
   keepStoneBeds(w, state);
+  keepMasonStone(w, state);
   keepTheDead(w, state);
   keepWaterInside(w, state);
 }
@@ -1603,7 +1610,15 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
   const masonBuilt = buildings.get(mason)?.state === 'built', carpenterBuilt = buildings.get(carpenter)?.state === 'built';
   const items = w.readers.of<ItemsReader>('13');
   if (short > 0 && (masonBuilt || carpenterBuilt)) {
-    const stone = masonBuilt && (items.available('raw_stone') >= 2 || !carpenterBuilt || items.available('log') < 2);
+    // T-902: of stone when the mason can reach two stones: three lay shut in under furniture on
+    // `three-years-p4-2` and were counted in stock, and the coffins waited at the mason for months.
+    // The reach is read only while no alert is up: under one the surface stockpile's stone is behind
+    // the locked gate, and coffins sent to the carpenter in a raid's alert cost the defence seeds
+    // six raids of 64 turned back (each the first place its timeline parted), and gained none.
+    const calm = w.game.world.fortress.alert === 'calm';
+    const stone = masonBuilt && ((calm ? stoneInReach(w, mason) : items.available('raw_stone')) >= 2 || !carpenterBuilt || items.available('log') < 2);
+    // T-902: the journal says when the reach, not the stock, sent the coffins to the carpenter.
+    if (!stone && masonBuilt && items.available('raw_stone') >= 2) note('three_years_mason', { day: day + 1, coffinsOfWood: short, stock: items.available('raw_stone') });
     const shop = stone ? mason : carpenter;
     command(w, { type: 'AddWorkOrder', workshopId: shop, order: { recipeId: stone ? 'make_coffin_stone' : 'make_coffin_wood', mode: 'once', remaining: short, priority: ROUTINE } });
     first(shop);
@@ -2385,6 +2400,7 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     if (!worn && (buildings.get(id)?.material === metal || !metalDoors)) continue;
     if (command(w, { type: 'DeconstructBuilding', buildingId: id }).ok) {
       phases.add(`gate down ${id}`);
+      state.gateDoorSwapTick = w.tick;
       note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: id, ...(worn ? { worn: true } : {}) });
     }
     return;
@@ -4511,9 +4527,13 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
   // T-846: a gate door that breakers broke (T-826: or a Gloam charge blew), down for under GATE_WALL_REBUILD_TICKS since it broke or
   // since the last alert (a siege late in Year 3, and the fortress has not yet had the calm days to
-  // hang it again), may still be going up. A door taken down by the script itself is not excused.
+  // hang it again), may still be going up. T-902: so may a door the script itself took down to hang
+  // again (the iron swap) within GATE_WALL_REBUILD_TICKS: on `three-years-p4-3` at shift 50 the swap
+  // began on Year 3's last day, calm, and the run ended before the door hung. A swap that stalls
+  // longer is not excused.
   const brokenTick = state.gateDoorBrokenTick ?? 0;
-  const doorGoingUp = brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS;
+  const swapTick = state.gateDoorSwapTick ?? 0;
+  const doorGoingUp = (brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS) || (swapTick !== 0 && w.tick - swapTick < GATE_WALL_REBUILD_TICKS);
   if (!doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
   const rooms = (type: string): number => buildings.zonesOfType(type).filter((id) => buildings.roomScore(id)?.requirementsMet === true).length;
   const regrown = state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < ROOMS_WITNESS_DAYS * TICKS_PER_DAY;

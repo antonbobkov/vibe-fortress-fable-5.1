@@ -32,7 +32,7 @@ Traced with the six-year probe's new `T898_GALLERY=1` (the gallery's state each 
 - **The room is shut off from the halls under every hearth alert.** The hatch locked only while the marksdwarves held the gallery. Now, with the gallery not manned (an ambush sheltered from, a lit fuse near it, a wall gone), it locks once nobody of the fortress is in the room, and opens again when the alert comes down. The marksdwarves leaving it for a fuse still find it open.
 - **A gallery with a wall or a slit gone is not manned** (`galleryShut`): the marksdwarves are not sent into a room the raiders can walk into, and the hatch locks behind them as they come down.
 - **No follow-up for the probe's falls elsewhere.** On master `4f191d17` the seed fell in Year 5 to a party coming down the gate's shaft (T-896's ground). On master `2e141b81` it falls in Year 6 by the gallery, which this change closes (§ Measurements).
-- **The mason's starved list is filed, not fixed here** ([T-902](../../work/T-902-mason-stone-out-of-reach.md)): the hatch and the walls no longer wait on it.
+- **The mason's starved list is filed, not fixed here** ([T-902](T-902-mason-stone-out-of-reach.md)): the hatch and the walls no longer wait on it.
 
 
 ## Measurements
