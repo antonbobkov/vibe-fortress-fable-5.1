@@ -34,44 +34,58 @@ Traced with the six-year probe's new `T902_STONE=<from>-<to>`. At the start of e
 - **The mason is kept in stone by the script, not by a rule** (`test/scenarios/three_years_mason.ts`, `keepMasonStone`, called with the tombs' daily look). A player whose mason runs dry does three things. The mason counts as *starved* once, on `STARVED_LOOKS` (3, *unmeasured*) daily looks in a row, it is waiting (no order of it could start: `missing_input` or `out_of_reach`) with fewer than `MASON_STONE_LOW` (10, *unmeasured*) raw stones within its reach. The stone is counted as a job's claim looks, from the workshop's work tile (`stoneInReach`).
   - **Digs a quarry.** Once starved, the script digs a block of rock `QUARRY_W` by `QUARRY_H` (5 by 4, about six stones, *unmeasured*). The block is on the hall level, nearest the mason, off a corridor of the halls (`hallBlockSite`), and at least half of it must be stone. It is dug a step ahead of routine work, as the tombs are, one quarry at a time. Once dug it is made a stockpile of raw stone, so the stone it drops stays beside the mason, and the drifts' stone below is carried there rather than to the surface stockpile by the gate.
   - **Holds back the stone crafts.** The craftdwarf's workshop is suspended from the mason's starving until twice the mark is in its reach.
-  - **Sends the stone coffins to the carpenter.** Once the mason has waited with fewer than two stones in reach on `COFFIN_WAIT_DAYS` (2) looks, its stone coffin orders go to the carpenter, of wood, first in its list. The tombs also choose stone only when the mason can reach two stones, not when two are counted in stock.
+  - **Sends the stone coffins to the carpenter.** Once the mason has waited with fewer than two stones in reach on `COFFIN_WAIT_DAYS` (2) looks, its stone coffin orders go to the carpenter, of wood, first in its list. While no alert is up, the tombs also choose stone only when the mason can reach two stones, not when two are counted in stock; under an alert they go by the stock as before (§ the defence, below).
   - The memorial slabs, the blocks and the stone furniture wait at the mason, which skips them while there is no stone (12 § Operation 2). There is nothing else to make them of.
 - **The count is read only while no alert is up.** Under an alert the surface stockpile is behind the locked gate, and on the base timeline the count fell by 20 to 35 at every hearth alert. The quarries already dug are still zoned under an alert.
 - **The stone stockpile is the quarry itself.** The surface stockpile's goods (`SURFACE_GOODS_BELOW`, T-580) are not changed, so the stone already on the surface stays there.
 - **The stone shut in under furniture is filed, not fixed here** ([T-NEW](T-NEW-items-shut-in-under-furniture.md)). It is a gap in 14's rule, and it only changed what the workshop said: three stones cannot feed the mason. Fixing it moves every timeline that builds furniture over a dropped stone, so it gets its own sweep.
 - **The digs that stand open for months are filed** ([T-NEW](T-NEW-digs-open-for-months.md)). The quarry is dug a step ahead of them.
 - **A starved mason, not a short one.** The first version (`b525573f`) dug a quarry and held the crafts whenever fewer than 10 stones lay in reach. A fortress just embarked has fewer than that, so every fortress dug its first quarry, a step ahead of routine work, within its first two weeks, and held its stone crafts from the day the craftdwarf stood. Its paired sweep passed, but `defence_seeds` turned back 6.00 of 8 raids against its base's 7.13 (§ Measurements: a loss on six of the eight seeds, and fewer living and immigrants). Now nothing is done while the mason still has stone to work, however little.
+- **The tombs read the reach only while calm** (`keepTheDead`). The second version read it under alerts too, when the surface stockpile's stone is behind the locked gate. On `defence_seeds` the first divergence of every timeline that lost a raid was then a coffin sent to the carpenter, of wood, in the alert of the first raid (days 58 to 76, with 7 to 49 stones in stock). It turned back 6.38 of 8 against its base's 7.13: 6 raids of 64 lost and none gained, over 43 moved timelines, on both bases (`78ee8b71`, run 47651443552; `af1d7cb4`, run 47651819791). The script's journal says so (`three_years_mason`, run 47684887433). Under an alert the tombs now go by the stock, as before.
 - **The gate witness excuses the script's own swap for as long as a broken door** (`gateDoorSwapTick`, `fortressWitnesses`). On the first sweep `three-years-p4-3` at shift 50 failed T-156's `gate doors built`: the script took a gate door down on day 336, Year 3's last, calm, to hang it again of iron, and the run ended first. T-846 had excused only a door that breakers broke. Now a door the script took down to hang again is excused for `GATE_WALL_REBUILD_TICKS` (five days) after it was taken down, and a swap that stalls longer still fails. The other way out, beginning no swap in the last days before Year 3's end, would tie the script's play to the measurement's calendar and move the timelines it touched. This one moves none.
 
 ## Measurements
 
-At `b525573f` against its base `t902-base`, master `78ee8b71` (with T-898).
+At `d76b9ab5`, rebased onto master `af1d7cb4` (with T-893, T-897 and T-901), against its base `t902-base2` at `af1d7cb4`.
 
 - **Six-year probe, `three-years-p4-2` at peril 4, breakers on** (deaths / living at each year's end):
 
   | Run | Y1 | Y2 | Y3 | Y4 | Y5 | Y6 |
   |---|---|---|---|---|---|---|
-  | Base `78ee8b71` + trace (47600814555) | 11 / 8 | 0 / 12 | 2 / 18 | 5 / 30 | 6 / 24 | 15 / 15 |
-  | Change `b525573f` (47614791505) | 2 / 16 | 0 / 23 | 5 / 40 | 6 / 59 | 69 / 0 | — |
+  | Base `af1d7cb4` (47651809636) | 2 / 17 | 4 / 24 | 13 / 29 | 10 / 39 | 15 / 24 | 4 / 20 |
+  | Change `d76b9ab5` (47691448267) | 2 / 17 | 4 / 24 | 13 / 29 | 10 / 39 | 10 / 29 | 12 / 21 |
 
-  The base is run with the read-only trace on `t902-trace`. Its figures are T-898's change's to the death.
+  The timelines are equal to day 527.
+  - On day 527 the mason is first starved. Its stone in reach fell from 60 on day 282 to none by day 400. It has had three stones shut in under furniture since Year 2, and its `make_memorial_slab` job stood open, untaken, from day 370 to day 526 ([T-NEW](T-NEW-mason-job-open-for-months.md)). A quarry is dug and the crafts held on day 528, and 6 coffins go to the carpenter on day 527.
+  - The change then loses 22 in Years 5 and 6 against the base's 19, and ends with 21 living against 20. On master the seed no longer falls in Year 5 or 6 either way.
+- **Paired sweep**: change 47691424663 against base 47651798952: **pass**.
+  - Deaths 113.75 → 113, **−0.75** (± 1.57, −0.48 noises).
+  - Living 1093.75 → 1096.25, **+2.5** (± 4.67, +0.54 noises).
+  - Deaths rose in 3 seed-shifts and fell in 4 (−0.38 noises).
+  - 13 of 80 timelines moved (5 at peril 0, 4 at peril 2, 4 at peril 4).
+  - Largest movers: `p2-2` shift 50 (−4), `p0-6` shift 0 (+3), `p4-4` shift 150 (−2), `p4-1` shift 100 (−2), `p4-4` shift 100 (+2), and `p0-1` shift 100 (no death, −9 living).
+  - **No seed job failed.**
+- **Defence**, 8 seeds: base 47651804105 turned back 7.13 of 8 raids; change 47691430583 turned back 7.00. Both pass. By seed, of the 64 seed-cadences 27 moved and 26 of those ended their raid as they did on the base. One was lost and none gained: `defence-year-4` at cadence 35, `repelled` to `looted`, one dead. That timeline's mason was starved on day 10 (its first quarry and held crafts) and its raid came on day 69. One flip in 27 is within T-522's measured spread (a seed's raid goes either way on the job timeline). The earlier runs:
 
-  - **The timelines part in the first days.** The change's first quarry is dug from day 10. In Year 1 the base loses 11 to a raid and the change 2, and the change ends Year 4 with 59 living against the base's 30.
-  - **The mason has stone.** In the change the stone in the mason's reach is 15 to 20 from day 380 to the end, against none in the base from day 461. From day 360 the quarries bring 16 to 33 new stones a month, against 0 to 9 in the base. No stone craft is made in days 360 to 390, and they start again once the stone is back to 20. Coffins are made at the mason of stone, and once at the carpenter of wood.
-  - **The change falls in Year 5.** On day 455 a raid's sapper tunnels from the soil at (−1, −3, −2) into an ore drift at (−1, −4, −3), relative to the gate's stair. The raid comes in behind the line and kills 69 in three days: 28 killed, 40 bled out, 1 of infection. That is the ground of T-893 (tunnels into the drifts), on a timeline with twice the population. The quarries are on the hall level (−7), nowhere near it.
-- **Paired sweep**: change 47614814441 against base 47614785864: **pass**.
-  - Deaths 133.75 → 142.75, **+9** (± 16.43, +0.55 noises).
-  - Living 1061.25 → 1060.25, **−1** (± 35.6 floor, −0.03 noises).
-  - Deaths rose in 25 seed-shifts and fell in 22 (+0.44 noises).
-  - 78 of 80 timelines moved.
-  - By peril: peril 0 0 deaths, −4.75 living; peril 2 −3 deaths, −14.5 living; peril 4 +12 deaths (± 13.64), +18.25 living.
-  - Largest movers: `p4-5` shift 150 (+36, 31 → 0 living), `p4-1` shift 0 (+22), `p4-1` shift 50 (−19, 0 → 52 living), `p2-5` shift 100 (−16), `p4-3` shift 50 (+14), `p2-3` shift 50 (−13). Nothing is at 1.5 noises, so none is traced.
-  - One seed job failed, `p4-3` at shift 50, on T-156's `gate doors built` witness (§ Decisions). Its figures are in the pairing.
-- **Defence**, 8 seeds (run 47614819124): pass. On the mean over the cadences, 6.00 of 8 raids were turned back and 6.75 of 8 had a soldier who killed; T-898 had 7.13 and T-899 6.88.
-- **Instrument** (run 47614824240): pass. Pooled median 13, worst 9.63, second-worst 10.5, sum of the living 151.88, wildlife-free 9.38; no bound exceeded.
-- **CI** (run 47614828941 at `b525573f`): pass.
-- **Traces**: 47600814555 and 47607296322 (branch `t902-trace`).
-- **Local**, at `b525573f`:
-  - typecheck, lint and docs:check pass.
-  - vitest `t902-mason-stone`, `t582-burial`, `t890-stone-beds`, `t898-gallery-shut`, `world-hash-script`, `t176-seed-hashes`, `t835-sweep-reference` and `docs-links-check` pass.
-  - The new test fails without the change: no quarry, no stockpile, no held crafts, no coffins sent to the carpenter, and the stone under a chest counted in reach.
+  | Run | Commit | Turned back (of 8) | Living (a seed) | Dwarf deaths (a seed) |
+  |---|---|---|---|---|
+  | 47633055043 | base `78ee8b71` | 7.13 | 28.80 | 3.86 |
+  | 47614819124 | `b525573f`, quarry while short | 6.00 | 24.36 | 5.19 |
+  | 47651443552 | `48d0d26a`, starved; coffins by reach under alerts | 6.38 | 28.73 | 4.05 |
+  | 47651804105 | base `af1d7cb4` | 7.13 | 28.34 | 3.92 |
+  | 47651819791 | `6d913f06`, as `48d0d26a`, rebased | 6.38 | 28.39 | 4.39 |
+  | 47691430583 | `d76b9ab5`, coffins by reach only while calm | 7.00 | 28.09 | 4.31 |
+
+  - **The first version** (quarry while short) lost on six of the eight seeds, with fewer living and immigrants: every fortress dug a quarry a step ahead of routine work in its first weeks and held its stone crafts.
+  - **The second** lost the same six seed-cadences on both bases.
+- **Instrument** (run 47691436506): pass.
+- **CI** (run 47691441970 at `d76b9ab5`): pass.
+- **Earlier rounds**, set aside:
+  - `b525573f` against `78ee8b71`: sweep 47614814441 against 47614785864, deaths +9 (+0.55 noises), 78 of 80 moved, one seed job failed on the gate witness.
+  - `6d913f06` against `af1d7cb4`: sweep 47651856686, deaths −3.25 (−0.56 noises), 17 of 80 moved, no seed job failed.
+  - Six-year probes 47600814555 (base `78ee8b71`) and 47614791505, 47651814716.
+- **Traces**: 47600814555 and 47607296322 (branch `t902-trace`). The journal notes: defence run 47684887433 (branch `t902-notes`).
+- **Local**, at `d76b9ab5`:
+  - typecheck, lint, strings:check, content:check, interface:check and docs:check pass.
+  - vitest `t902-mason-stone`, `t582-burial`, `t890-stone-beds`, `t898-gallery-shut`, `t629-rooms-witness`, `t488-keep-a-miner`, `world-hash-script`, `t176-seed-hashes` and `t835-sweep-reference` pass.
+  - The new test fails without the change. Without it there is no quarry, no stockpile, no held crafts, no coffins sent to the carpenter, the stone under a chest is counted in reach, and the witness gives no excuse for the script's own swap.
