@@ -9,8 +9,13 @@
 import { C, ItemFlag } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
+import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { TestWorld } from '../scenarios/test-world';
+import type { FortressState } from '../scenarios/three_years_fortress';
+
+/** `T901_TRACE=1`: once a day, a `[t901]` line of each fortress dressing lying outdoors (where, on what zone or building) and the dressings store's state. */
+const TRACE = process.env['T901_TRACE'] === '1';
 
 const DRESSINGS = ['bandage', 'cloth'] as const;
 type Dressing = (typeof DRESSINGS)[number];
@@ -30,7 +35,7 @@ export class DressingsWatch {
   private readonly unsub: () => void;
   private readonly types: Map<number, Dressing>;
 
-  constructor(private readonly w: TestWorld) {
+  constructor(private readonly w: TestWorld, private readonly state?: FortressState) {
     const table = w.game.registry.table<{ id: string }>('items');
     this.types = new Map(DRESSINGS.map((d) => [table.index(d), d] as const));
     this.figures = {
@@ -44,6 +49,7 @@ export class DressingsWatch {
       for (const e of events) {
         if (e.type !== 'ThiefEscaped') continue;
         const type = String(e['itemType'] ?? '');
+        if (TRACE) console.log(`[t901] loot day ${Math.floor(w.tick / TICKS_PER_DAY) + 1} party ${String(e['partyId'])} ${type}:${String(e['material'] ?? '')} x${String(e['count'] ?? 1)}`);
         if (type === 'bandage' || type === 'cloth') this.figures.looted[type][year]! += Math.max(1, Number(e['count'] ?? 1));
       }
     });
@@ -59,12 +65,29 @@ export class DressingsWatch {
     const items = w.readers.of<ItemsReader>('13');
     for (const d of DRESSINGS) figures.stockDays[d] += items.count(d);
     const ent = w.game.world.entities;
+    const out: string[] = [];
+    const buildings = w.readers.of<BuildingsReader>('14');
     for (const id of ent.with(C.Item)) {
       const it = ent.get(id, C.Item);
       const d = it === undefined ? undefined : this.types.get(it.type);
       if (d === undefined || it!.carriedBy || (it!.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
       const tile = items.tileOf(id);
-      if (tile >= 0 && w.map.hasFlag(tile, TileFlag.Outdoor)) figures.outdoorDays[d] += Math.max(1, it!.count);
+      if (tile >= 0 && w.map.hasFlag(tile, TileFlag.Outdoor)) {
+        figures.outdoorDays[d] += Math.max(1, it!.count);
+        if (TRACE && this.state !== undefined) {
+          const zone = buildings.zoneAt(tile);
+          const b = buildings.at(tile);
+          out.push(`${d}x${it!.count}@${w.map.xOf(tile) - this.state.cx - 6},${w.map.yOf(tile) - this.state.cy - 6}` +
+            `${zone !== 0 ? `:${buildings.zone(zone)?.type ?? '?'}${zone}` : ''}${b !== 0 ? `:${buildings.get(b)?.typeId ?? '?'}` : ''}` +
+            `${items.containerOf(id) !== 0 ? ':in' : ''}${(it!.flags & ItemFlag.AtDepot) !== 0 ? ':depot' : ''}${(it!.flags & ItemFlag.Reserved) !== 0 ? ':res' : ''}`);
+        }
+      }
+    }
+    if (TRACE && this.state !== undefined) {
+      const store = this.state.economy.dressingsStore;
+      const held = store === undefined ? 0 : store.tiles.filter((t) => items.at(t).length > 0).length;
+      console.log(`[t901] day ${day} fed ${this.state.economy.phases.has('fed below') ? 1 : 0} store ${store === undefined ? '-' : `${store.zoneId}:${held}/${store.tiles.length}`}` +
+        ` stock b${items.count('bandage')} c${items.count('cloth')} out ${out.join(' ')}`);
     }
   }
 

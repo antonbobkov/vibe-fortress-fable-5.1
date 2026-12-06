@@ -225,7 +225,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
 
   const crowdWatch = new CrowdWatch(w);
   const timberWatch = new TimberWatch(w, state);
-  const dressingsWatch = new DressingsWatch(w);
+  const dressingsWatch = new DressingsWatch(w, state);
   const watchState = new WatchState(w, watch);
   const totalTicks = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
