@@ -15,11 +15,17 @@ import { TileFlag } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import type { ThreatsReader } from '@systems/threats';
 import type { TestWorld } from '../scenarios/test-world';
 import { threeYearsMeasurements } from '../scenarios/three_years_measurements';
 import { fortressDwarves } from '../scenarios/player-path';
 
-/** `T906_TRACE=1`: once a day, a `[t906]` line of the backlog and of each good lying at the depot with its haul job. */
+/**
+ * `T906_TRACE=1`: once a day, a `[t906]` line of the backlog and of each good lying at the depot with its
+ * haul job; each claim of a haul raised to 4 or more urgent; and at each watch (`traceLook`), the first
+ * time a member of a hostile party stands indoors, with the alert, the dwarves outdoors and the dwarves
+ * holding a raised haul, and while a hostile party is on the map, every dwarf holding a raised haul.
+ */
 const TRACE = process.env['T906_TRACE'] === '1';
 
 export interface DepotGoods {
@@ -68,6 +74,9 @@ export class DepotWatch {
   /** Goods lying at the depot at the last look, and those that left it, by id. */
   private readonly lying = new Map<number, Lying>();
   private readonly left = new Map<number, string>();
+  /** Trace only: the parties seen with a member indoors, and the tick of the last raised haul's claim. */
+  private readonly inside = new Set<number>();
+  private lastRaisedClaim = -1;
 
   constructor(private readonly w: TestWorld) {
     this.figures = {
@@ -77,6 +86,14 @@ export class DepotWatch {
     };
     this.unsub = w.game.world.onEvents((events) => {
       for (const e of events) {
+        if (TRACE && e.type === 'JobClaimed') {
+          const jobs = w.readers.of<JobsReader>('11');
+          const job = jobs.get(Number(e['jobId']));
+          if (job !== undefined && jobs.typeOf(job.id) === 'haul_to_stockpile' && job.priority <= 4) {
+            this.lastRaisedClaim = w.tick;
+            console.log(`[t906] raised-claim tick ${w.tick} day ${Math.floor(w.tick / TICKS_PER_DAY) + 1} worker ${String(e['workerId'])} alert ${w.game.world.fortress.alert} hostiles ${this.hostiles().length}`);
+          }
+        }
         if (e.type !== 'ThiefEscaped' || e['itemId'] === undefined) continue;
         const id = Number(e['itemId']);
         const count = Math.max(1, Number(e['count'] ?? 1));
@@ -90,6 +107,44 @@ export class DepotWatch {
         if (TRACE) console.log(`[t906] loot day ${Math.floor(w.tick / TICKS_PER_DAY) + 1} ${key} ${String(e['itemType'])} x${count}`);
       }
     });
+  }
+
+  /** Trace only: the hostile parties on the map (not a caravan). */
+  private hostiles(): { id: number; purpose: string; members: number[] }[] {
+    const threats = this.w.readers.of<ThreatsReader>('18');
+    return threats.activeParties().map((id) => ({ id, p: threats.party(id) }))
+      .filter((x) => x.p !== undefined && x.p.purpose !== 'caravan')
+      .map((x) => ({ id: x.id, purpose: x.p!.purpose, members: x.p!.members.filter((m) => this.w.game.world.entities.alive(m)) }));
+  }
+
+  private outdoors(id: number): boolean {
+    const pos = this.w.game.world.entities.get(id, C.Position);
+    return pos !== undefined && this.w.map.hasFlag(this.w.index(pos.x, pos.y, pos.z), TileFlag.Outdoor);
+  }
+
+  /** Trace only (`T906_TRACE=1`), at each watch: the hostile parties and the dwarves out on raised hauls. */
+  traceLook(): void {
+    if (!TRACE) return;
+    const { w } = this;
+    const parties = this.hostiles();
+    const jobs = w.readers.of<JobsReader>('11');
+    const dwarves = fortressDwarves(w);
+    const raised = dwarves.filter((d) => {
+      const job = jobs.forWorker(d);
+      return job !== undefined && jobs.typeOf(job.id) === 'haul_to_stockpile' && job.priority <= 4;
+    });
+    const head = (): string => `tick ${w.tick} day ${Math.floor(w.tick / TICKS_PER_DAY) + 1} alert ${w.game.world.fortress.alert}` +
+      ` out ${dwarves.filter((d) => this.outdoors(d)).length} raised ${raised.length} (out ${raised.filter((d) => this.outdoors(d)).length}) lastRaisedClaim ${this.lastRaisedClaim}`;
+    for (const p of parties) {
+      if (this.inside.has(p.id)) continue;
+      const indoors = p.members.filter((m) => !this.outdoors(m));
+      if (indoors.length === 0) continue;
+      this.inside.add(p.id);
+      console.log(`[t906] party-inside ${p.purpose} ${p.id} members ${p.members.length} indoors ${indoors.length} ${head()}`);
+    }
+    if (parties.length > 0 && raised.length > 0 && w.tick % 100 === 0) {
+      console.log(`[t906] raised-under-threat ${parties.map((p) => `${p.purpose}:${p.id}`).join(',')} ${head()}`);
+    }
   }
 
   private goods(key: string): DepotGoods {

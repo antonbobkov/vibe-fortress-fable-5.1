@@ -259,7 +259,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
       extinctDay = Math.floor(w.tick / TICKS_PER_DAY) + 1;
     }
 
-    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); });
+    playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); depotWatch.traceLook(); });
     timberWatch.sample();
     dressingsWatch.sample();
     depotWatch.sample();
