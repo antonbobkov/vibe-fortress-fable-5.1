@@ -17,3 +17,21 @@ Two questions:
 
 - Re-run the probe's window (`T873_WINDOW=409-411`, `T873_ALL=1`, `T896_WOUNDS=1`) and add each thirsty dwarf's chosen drink target and where it lies.
 - Decide the rule (10 § Behavior selection step 2, § Eating and drinking), test it, and measure it.
+
+## What the trace found
+
+The probe's `T905_DRINK=1` (added here) logs, in a window's snapshots, the drink by where it lies and how (container, stockpile, forbidden, reserved), the wells, and every dwarf at critical thirst or on a thirst errand with the target it chose and the barrel a search from its tile finds first. Run 47638902264 replays T-897's timeline (`2e141b81` with the trace, `T873_WINDOW=403-411`):
+
+- **The 40 units behind the line were loose drink:** two stacks of 20 in no barrel on a stockpile behind the line (`in:none+sp`). § Eating and drinking takes drink in no barrel only after every barrel, well and water (D-120's last resort), so nothing touched them while the well worked. Nothing was forbidden or set aside.
+- **The barrels behind the line were drunk out first.** At the siege's start (day 403) 120 units in barrels lay on stockpiles behind the line; by day 406 none were left, and from then on every thirsty dwarf walked to the well (stand tile (−8,27,−6) relative to the gate's stair, 27 tiles south of the hearth hall, in a well room). The well is not in the hall, so want-level thirst waited (step 2) and every drinker went at its critical mark: 5 to 26 dwarves at critical thirst in each snapshot from day 406, all of them on their way to the well.
+- **When the look opened the line (t491420), the barrels on the stockpile by the still outdoors (`out:barrel+sp`, 42 units) became reachable,** and the search ranks a barrel on a stockpile first whatever its distance. Of 23 at critical thirst at t491560, 10 now went out and 11 still to the well; the outdoor stockpile fell from 42 to 1 by t491800. The line locked at about t491960 with those dwarves outside; 6 died on day 410 and 22 on day 411.
+
+So the cause is the rule, not the script: a sheltering dwarf at critical thirst goes wherever step 4's search sends it, and that search prefers a barrel outdoors over the well indoors.
+
+On today's master (run 47637107573, `d9919ff5`, window 405-412) the timeline no longer holds that siege on those days, but it shows the same ranks at work outside an alert: from most tiles behind the line the first barrel the search finds is on the surface stockpile by the still, which lies in a nearer search ring (`FIND_RADII` count a level as one tile) than the stockpiles on the hall level.
+
+## Decisions made in the work
+
+- **A rule change in 10 § Behavior selection step 2.** A sheltering civilian's critical hunger or thirst is served first by § Eating and drinking's search over targets on tiles that are not `outdoor`, with its ranks applied there, and only when nothing indoors serves it by the search with no filter. Indoors, not the shelter area of a want-level need: in p4-1 the well and the loose drink lay behind the line but outside the hearth hall, so the shelter area would not have changed the case. The outdoors is where a party of the alert waits, and the front of the line (the gatehouse, the shaft) holds no food or drink. Critical rest is unchanged: it still goes to its bed wherever it is (the shelter holds no bed as a rule, and a floor indoors would always win).
+- **The trade-off is kept and logged** in [fun-features.md](../fun-features.md) ("Well water under siege"): under siege a thirsty dwarf drinks well water, or the loose drink of the last resort, and grumbles (`drank_water`), while the ale stands outside; a hungry one eats raw food indoors before meals on a stockpile outdoors.
+- **Want-level needs unchanged.** A well outside the hall still leaves the shelter's thirsty waiting to their critical mark; whether the shelter should reach the well room is a separate question, not taken up here.
