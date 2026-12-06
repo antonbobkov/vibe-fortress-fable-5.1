@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-893 | [A walled tunnel's open shaft lets the next sapper start two levels down](work/T-893-old-tunnel-shaft-reused.md) | peril-4 death trace (2292de52) | — | open |
 | T-897 | [An ambush springs in the halls and kills thirty in Year 6](work/T-897-ambush-in-the-halls-year-six.md) | [T-889](archive/tasks/T-889-year-six-food-at-seventy.md) | — | open |
 | T-898 | [A siege walks into the gallery and down its stair: open walls and no hatch on `three-years-p4-2`](work/T-898-gallery-open-to-siege.md) | [T-891](archive/tasks/T-891-gallery-stair-in-soil.md) | — | open |
-| T-899 | [The shut-out alert is lifted and raised again every watch](work/T-899-shut-out-alert-flips.md) | [T-895](archive/tasks/T-895-p4-2-chest-no-work-tile.md) | — | open |
 | T-900 | [the three-year script fells no tree across the brook](work/T-900-timber-across-the-brook.md) | [T-894](archive/tasks/T-894-timber-beyond-the-plan.md) | — | open |
 | T-901 | [The three-year script keeps its bandages on the surface stockpile by the gate](work/T-901-medical-goods-below.md) | [T-896](archive/tasks/T-896-ambush-at-the-look.md) | — | open |
 

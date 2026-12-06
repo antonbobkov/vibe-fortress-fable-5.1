@@ -2832,7 +2832,10 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     cancelSquadOrders(w, state);
     return;
   }
-  if (state.shutOut && positions.some((p) => p.z < state.z && (!line || p.z <= state.hallZ))) state.shutOut = false;
+  // T-899: behind the line by place, not by depth: a dwarf at the stair's foot is in front of it,
+  // and clearing `shutOut` for one there raised the alert, locked the line on it and lifted the
+  // alert again every watch (`three-years-p4-2` at shift 0).
+  if (state.shutOut && positions.some((p) => p.z < state.z && (!line || (p.z <= state.hallZ && !inFrontOfLine(w, state, w.index(p.x, p.y, p.z)))))) state.shutOut = false;
   // T-387: an alert kept up by wild animals alone, which a squad without its weapons does not
   // hunt, only keeps the fortress from the brook and its surface work. On seed p2-3 one boar by
   // the gate held it for 27 days and all fourteen dwarves died of thirst inside. The player lifts
