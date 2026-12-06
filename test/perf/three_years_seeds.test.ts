@@ -43,6 +43,7 @@ import { StuckJobTrace } from './stuck-job-trace';
 import { WatchState } from './watch-state';
 import { TimberWatch, type TimberFigures } from './timber_watch';
 import { DressingsWatch, type DressingsFigures } from './dressings_watch';
+import { DepotWatch, type DepotFigures } from './depot_watch';
 
 export interface SeedConfig {
   readonly seed: string;
@@ -127,6 +128,8 @@ export interface ThreeYearsSeedResult {
   readonly timber?: TimberFigures;
   /** T-901: the bandages and cloth the parties carried off, and where they lay (`dressings_watch.ts`). */
   readonly dressings?: DressingsFigures;
+  /** T-906: the haulers' backlog and the goods left lying at the trade depot (`depot_watch.ts`). */
+  readonly depot?: DepotFigures;
 }
 
 export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHIFT): ThreeYearsSeedResult {
@@ -226,6 +229,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   const crowdWatch = new CrowdWatch(w);
   const timberWatch = new TimberWatch(w, state);
   const dressingsWatch = new DressingsWatch(w, state);
+  const depotWatch = new DepotWatch(w);
   const watchState = new WatchState(w, watch);
   const totalTicks = 3 * DAYS_PER_YEAR * TICKS_PER_DAY;
   const year1Tick = DAYS_PER_YEAR * TICKS_PER_DAY;
@@ -258,6 +262,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     playThreeYears(w, state, Math.min(300, totalTicks - w.tick), () => { crowdWatch.sample(); watchState.sample(); });
     timberWatch.sample();
     dressingsWatch.sample();
+    depotWatch.sample();
     checkFortressWorkOrders(w, state);
     checkFortressRooms(w, state);
     checkFortressCaveFarm(w, state);
@@ -279,6 +284,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
   unsub();
   timberWatch.stop();
   dressingsWatch.stop();
+  depotWatch.stop();
   stopInvariants();
   stuck.stop();
   if (peril === 2 || peril === 4) keepFindings(checkInvariants(w.game));
@@ -383,6 +389,7 @@ export function runThreeYearsSeed(seed: string, peril: number, shift = SWEEP_SHI
     sulks,
     timber: timberWatch.figures,
     dressings: dressingsWatch.figures,
+    depot: depotWatch.figures,
   };
   // Preserve the measurement even when a deterministic guarantee fails.
   console.log(`[three_years_seeds_detail] ${JSON.stringify(result)}`);
