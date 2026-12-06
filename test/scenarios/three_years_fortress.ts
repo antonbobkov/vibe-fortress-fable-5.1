@@ -384,6 +384,11 @@ export interface FortressState {
   galleryManned?: boolean;
   /** T-835: the second line stands open under the alert to let in the dwarves shut between it and the gate. */
   lettingIn?: boolean;
+  /**
+   * T-897: the look found something: the dwarves who stood in front of the second line then, whom it
+   * stands open for until they are through, dead, or the tick `until` (`keepInnerLine`).
+   */
+  foundLetIn?: { ids: number[]; until: number } | undefined;
   /** T-835: the alert (by its raising tick) under which the journal last noted the line opened (journal only). */
   letInAlert?: number;
   /** T-835: the alert (by its raising tick) under which the army last sallied against a raid (journal only). */
@@ -2037,8 +2042,23 @@ function keepInnerLine(w: TestWorld, state: FortressState): void {
   const oldTunnel = (state.tunnels ?? []).some((t) => t.walled && t.sealed !== true && t.into >= 0 && inFrontOfLine(w, state, t.into)) && threatOnMap(w);
   const hearth = w.game.world.fortress.alert === 'hearth';
   const lookOut = state.looking !== undefined && lookersBehind(w, state);
-  const shut = !letIn && hearth && (state.looking !== undefined ? !lookOut : tunnelInFront(w, state, true) || oldTunnel);
-  const mode = lookOut || letIn ? 'open' : shut ? 'locked' : state.looking !== undefined ? 'open' : 'lock_on_alert';
+  // T-897: once the look has found something, the line stands open only for those who stood in front of
+  // it then (`endLook`), and is locked outright once they are through, dead, or FOUND_LET_IN_TICKS have
+  // passed; set back to lock on the alert afterwards, it keeps that lock to the all-clear (T-892).
+  let foundOpen = false;
+  let foundShut = false;
+  const found = state.foundLetIn;
+  if (found !== undefined) {
+    const ent = w.game.world.entities;
+    if (!hearth || state.looking !== undefined) state.foundLetIn = undefined;
+    else if (w.tick < found.until && found.ids.some((id) => ent.alive(id) && inFrontOfLineNow(w, state, id))) foundOpen = true;
+    else {
+      state.foundLetIn = undefined;
+      foundShut = true;
+    }
+  }
+  const shut = foundShut || (!letIn && hearth && (state.looking !== undefined ? !lookOut : tunnelInFront(w, state, true) || oldTunnel));
+  const mode = lookOut || letIn || foundOpen ? 'open' : shut ? 'locked' : state.looking !== undefined ? 'open' : 'lock_on_alert';
   for (const [k, origin] of doors.entries()) {
     const id = ids[k] ?? 0;
     const b = id === 0 ? undefined : buildings.get(id);
@@ -3346,21 +3366,43 @@ export function lookBeforeAllClear(w: TestWorld, state: FortressState): boolean 
 }
 
 /**
+ * T-897: how long the second line stands open, once the look has found something, for the dwarves who
+ * stood in front of it then: two posts' holds, time for a watchman at his post to come down the shaft.
+ */
+export const FOUND_LET_IN_TICKS = 2 * LOOK_TICKS;
+
+/** T-897: a fortress dwarf standing in front of the second line: above the hall level (the shaft, the gatehouse, the surface) or at the stair's foot. */
+function inFrontOfLineNow(w: TestWorld, state: FortressState, id: number): boolean {
+  const q = w.game.world.entities.get(id, C.Position);
+  return q !== undefined && (q.z > state.hallZ || w.index(q.x, q.y, q.z) === w.index(state.cx + 6, state.cy + 6, state.hallZ));
+}
+
+/**
  * T-653: the look is over (it found something, or the alert comes down): the doors lock on the alert again.
- * T-896: when it found something, the second line, locked behind the watchmen, waits its grace again for
- * whoever stands in front of it (the watchmen, the squad at the gatehouse stair), and is locked outright
- * as soon as a hostile is in front of it (`keepInnerLine`): set back to lock on the alert from `locked` it
- * would keep its lock (19 § Hearth alert retreat) and shut them out with the ambush.
+ * T-896: when it found something, the second line, locked behind the watchmen, opens again for whoever
+ * stands in front of it (the watchmen, the squad at the gatehouse stair): kept locked, it would shut them
+ * out with the ambush.
+ * T-897: it opens only for those who stood in front of it when the look found something, and is locked
+ * outright once they are through, dead, or FOUND_LET_IN_TICKS have passed (`keepInnerLine`). Set back
+ * to lock on the alert, it waited its grace again, and the shut-in dwarves with critical thirst went
+ * out through it as long as one of them stood in front: on `three-years-p4-1` at peril 4 (the six-year
+ * probe, day 410) an ambush hidden at the stair's foot behind a gate door a siege's ram had broken
+ * sprang on the watchmen coming up, the line stood open 500 ticks, twenty dwarves went up past the
+ * ambush to the drink outdoors, and 28 died there and outside in two days.
  */
 function endLook(w: TestWorld, state: FortressState, found = false): void {
   state.looking = undefined;
   if (found) {
     const buildings = w.readers.of<BuildingsReader>('14');
+    const ent = w.game.world.entities;
+    const ids = ent.with(C.Labors).filter((id) => ent.alive(id) && ent.get(id, C.Creature)?.faction === 'fortress' && inFrontOfLineNow(w, state, id));
+    state.foundLetIn = { ids, until: w.tick + FOUND_LET_IN_TICKS };
+    const mode = ids.length > 0 ? 'open' : 'locked';
     for (const id of state.innerDoorIds ?? []) {
-      if (id !== 0 && buildings.get(id)?.state === 'built' && buildings.get(id)?.mode === 'locked') command(w, { type: 'SetDoorMode', buildingId: id, mode: 'open' });
+      if (id !== 0 && buildings.get(id)?.state === 'built' && buildings.get(id)?.mode !== mode) command(w, { type: 'SetDoorMode', buildingId: id, mode });
     }
   }
-  setGateDoors(w, state, 'lock_on_alert');
+  setGateDoors(w, state, 'lock_on_alert', !found);
   for (const post of state.watch ?? []) command(w, { type: 'SquadOrder', squadId: post.squadId, order: { kind: 'cancel' } });
 }
 

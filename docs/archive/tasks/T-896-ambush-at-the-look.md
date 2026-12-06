@@ -31,7 +31,7 @@ What that source asks:
 - Have the script answer as a player would: food and drink kept behind the second line for a long alert, and the look before the all-clear made with the line kept shut until the look is over; or find a rule that sends a crowd out under an alert.
 - Measure with a paired sweep and the six-year probe at peril 4.
 
-See also [T-897](../../work/T-897-ambush-in-the-halls-year-six.md), an ambush that sprang in the halls in Year 6.
+See also [T-897](T-897-ambush-in-the-halls-year-six.md), an ambush that sprang in the halls in Year 6.
 
 ## What the trace found
 

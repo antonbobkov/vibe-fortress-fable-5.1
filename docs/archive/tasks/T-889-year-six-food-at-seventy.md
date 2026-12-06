@@ -56,4 +56,4 @@ No rule starves a fortress with food in reach: the dwarves ate and drank what wa
 
 ## Follow-ups
 
-- [T-NEW — An ambush springs in the halls and kills thirty in Year 6](../../work/T-897-ambush-in-the-halls-year-six.md).
+- [T-NEW — An ambush springs in the halls and kills thirty in Year 6](T-897-ambush-in-the-halls-year-six.md).
