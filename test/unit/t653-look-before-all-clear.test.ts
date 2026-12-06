@@ -8,7 +8,7 @@ import type { CombatReader } from '@systems/combat/reader';
 import type { ThreatScheduleEntry } from '@systems/threats';
 import { TestWorld } from '../scenarios/test-world';
 import { checkDefenceRaid, type DefenceYearState } from '../scenarios/defence_year_fortress';
-import { HALL_Z, LOOK_MAX_TICKS, LOOK_TICKS, Z, checkFortressDefense, innerLineBuilt, innerRingTiles, type FortressState } from '../scenarios/three_years_fortress';
+import { FOUND_LET_IN_TICKS, HALL_Z, LOOK_MAX_TICKS, LOOK_TICKS, Z, checkFortressDefense, innerLineBuilt, innerRingTiles, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
  * T-653: an ambush that arrives while the fortress shelters from a raid waits, hidden, by the locked
@@ -163,7 +163,9 @@ describe('T-653 the three-year script looks before an alert comes down', () => {
     checkFortressDefense(w, state);
     expect(w.game.world.fortress.alert).toBe('hearth');
     expect(state.looking).toBeUndefined();
-    expect(doorModes(w, state).every((m) => m === 'lock_on_alert')).toBe(true);
+    expect(doorModes(w, state).slice(0, 2).every((m) => m === 'lock_on_alert'), 'the gate locks on the alert').toBe(true);
+    // T-897: the line, with nobody yet in front of it, is locked outright.
+    expect(doorModes(w, state).slice(2).every((m) => m === 'locked' || m === 'lock_on_alert')).toBe(true);
     checkFortressDefense(w, state);
     expect(watchmen(w, state), 'the watchmen go in').toEqual([]);
   });
@@ -284,8 +286,81 @@ describe('T-896 the second line against an ambush at the gate', () => {
       arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: 4, ambushSprung: true } as never);
     checkFortressDefense(w, state);
     expect(state.looking).toBeUndefined();
-    expect(doorModes(w, state).every((m) => m === 'lock_on_alert'), 'every door locks on the alert').toBe(true);
+    expect(doorModes(w, state).slice(0, 2).every((m) => m === 'lock_on_alert'), 'the gate locks on the alert').toBe(true);
+    expect(inner(w, state).every((m) => m === 'open'), 'the line opens for those in front of it (T-897)').toBe(true);
     w.step(12);
     expect(w.reachable(w.index(sx, sy, Z - 2), w.index(sx, sy + 2, HALL_Z)), 'the line lets in those in front of it').toBe(true);
+  });
+});
+
+/**
+ * T-897: when the look found something, the line was set back to lock on the alert and waited its grace
+ * again, for as long as any dwarf stood in front of it: the shut-in dwarves with critical thirst went out
+ * through it to the drink by the gate, each holding it open for the next, and an ambush hidden at the
+ * stair's foot killed them (`three-years-p4-1` in the six-year probe, day 410: the line open 500 ticks,
+ * 28 dead). It now opens only for the dwarves who stood in front of it when the look found something,
+ * and is locked outright once they are through.
+ */
+describe('T-897 the second line after the look finds an ambush', () => {
+  const inner = (w: TestWorld, state: FortressState): string[] => doorModes(w, state).slice(2);
+
+  it('stands open only for those in front of it when the look found the ambush, then locks to the all-clear', () => {
+    const { w, state } = gatehouse('t897-found-let-in');
+    raidGone(w, state);
+    checkFortressDefense(w, state);
+    checkFortressDefense(w, state);
+    const ent = w.game.world.entities;
+    const past = (): boolean => watchmen(w, state).length === 2 && watchmen(w, state).every((id) => (ent.get(id, C.Position)?.z ?? HALL_Z) > HALL_Z);
+    play(w, state, LOOK_MAX_TICKS, () => past() || state.looking === undefined);
+    checkFortressDefense(w, state);
+    expect(state.looking).toBeDefined();
+    const members = [0, 1, 2, 3].map((i) => {
+      const id = w.spawnCreature('gloam_warrior', w.index(sx - 2 + i, sy - 4, Z), 'hostile:gloam');
+      ent.add(id, C.Hostile, { partyId: 0, role: 'warrior', behaviorState: 'engage', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+      return id;
+    });
+    const party = ent.create('party');
+    ent.add(party, C.Party, { civ: 'gloam', purpose: 'ambush', members, leaderId: members[0]!, state: 'engage', goalTile: -1, goalEntity: 0,
+      arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: 4, ambushSprung: true } as never);
+    checkFortressDefense(w, state);
+    expect(state.looking).toBeUndefined();
+    // Those in front of the line when the look found the ambush: the watchmen among them.
+    const listed = ent.with(C.Labors).filter((id) => (ent.get(id, C.Position)?.z ?? HALL_Z) > HALL_Z);
+    for (const id of watchmen(w, state)) expect(listed).toContain(id);
+    expect(inner(w, state).some((m) => m === 'open' || m === 'lock_on_alert'), 'the line opens for them').toBe(true);
+    // A dwarf that comes out in front of the line afterwards (one with critical thirst, going for the
+    // drink by the gate) is not waited for: far out on the surface, it would hold a grace open for long.
+    const late = w.spawnDwarf({ at: w.index(sx - 20, sy - 20, Z) });
+    expect(listed).not.toContain(late);
+    const shaft = w.index(sx, sy, Z - 2);
+    const hall = w.index(sx, sy + 2, HALL_Z);
+    const inside = (id: number): boolean => !ent.alive(id) || ((ent.get(id, C.Position)?.z ?? HALL_Z) <= HALL_Z && ent.get(id, C.Position)?.x !== sx);
+    play(w, state, FOUND_LET_IN_TICKS + 40, () => listed.every(inside) || state.foundLetIn === undefined);
+    play(w, state, 60, () => false);
+    expect(w.game.world.fortress.alert).toBe('hearth');
+    expect(state.foundLetIn, 'the let-in is over').toBeUndefined();
+    expect(w.reachable(shaft, hall), 'the line is locked behind them, though a dwarf is still in front of it').toBe(false);
+    expect(inside(late)).toBe(false);
+    expect(inner(w, state).every((m) => m === 'lock_on_alert' || m === 'locked'), 'and keeps its lock to the all-clear').toBe(true);
+  });
+
+  it('is locked at once when nobody stands in front of it as the look finds the ambush', () => {
+    const { w, state } = gatehouse('t897-found-nobody');
+    raidGone(w, state);
+    checkFortressDefense(w, state);
+    expect(state.looking).toBeDefined();
+    const ent = w.game.world.entities;
+    // The look has only begun: every dwarf is still in the halls behind the line.
+    expect(ent.with(C.Labors).every((id) => (ent.get(id, C.Position)?.z ?? HALL_Z) <= HALL_Z)).toBe(true);
+    const members = [0, 1].map((i) => {
+      const id = w.spawnCreature('gloam_warrior', w.index(sx - 2 + i, sy - 4, Z), 'hostile:gloam');
+      ent.add(id, C.Hostile, { partyId: 0, role: 'warrior', behaviorState: 'engage', stealthed: false, spotted: true, breakingDoorId: 0, breakingSince: 0 } as never);
+      return id;
+    });
+    const party = ent.create('party');
+    ent.add(party, C.Party, { civ: 'gloam', purpose: 'ambush', members, leaderId: members[0]!, state: 'engage', goalTile: -1, goalEntity: 0,
+      arrivedTick: w.tick, stateSince: w.tick, loot: [], edge: 'n', size: 2, ambushSprung: true } as never);
+    checkFortressDefense(w, state);
+    expect(inner(w, state).every((m) => m === 'locked'), 'locked outright').toBe(true);
   });
 });
