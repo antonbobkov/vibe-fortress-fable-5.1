@@ -2654,8 +2654,10 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     const below = map.offset(t, 0, 0, -1);
     if (below >= 0 && soil(below)) pave.add(t);
   }
+  // T-903: the dug tiles whose tile above is soil, whose floor is paved (below).
+  const underSoil = new Set<number>();
   const dig: number[] = [];
-  let walls = 0, paved = 0;
+  let walls = 0, paved = 0, floored = 0;
   for (const t of [...inside, ...column]) {
     for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
       const n = map.offset(t, dx, dy, 0);
@@ -2679,6 +2681,19 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     if (above < 0 || !own.has(t)) continue;
     if (ground(above)) pave.add(above);
     else if (soil(above) && map.offset(above, 0, 0, 1) >= 0 && ground(map.offset(above, 0, 0, 1))) pave.add(map.offset(above, 0, 0, 1));
+    // T-903: and a dug tile whose tile above is soil has its own floor paved, since a sapper digs
+    // level into the soil from wherever its party stands and cuts its stair down from the tile it
+    // dug (a stair goes down from a dug tile whatever lies under it, and into a natural floor only).
+    // On `three-years-p4-1` (run 47592130724) day 485's tunnel had dug a floor through the soil a
+    // level down beside the hollow north of the gate; walled at its other end, that floor stayed the
+    // outside's, under the ground's soil and so no ground the paving looked at, and day 569's sapper
+    // cut down from it through the soil into an ore drift's floor three levels under the gate.
+    if (soil(above)) underSoil.add(t);
+  }
+  for (const t of underSoil) {
+    if (map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed) || buildings.at(t) !== 0 || buildings.zoneAt(t) !== 0 || galleryReserved(w, state, t)) continue;
+    if (buildings.ghost('paved_floor', t, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: t, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) floored += 1;
   }
   for (const t of pave) {
     if (gateKept(t) || !ground(t) || map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed)) continue;
@@ -2690,7 +2705,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: fresh }, ['precondition_failed']);
     state.soilDug = [...new Set([...(state.soilDug ?? []), ...fresh])];
   }
-  if (fresh.length + walls + paved > 0) note('three_years_soil_lining', { day, dig: fresh.length, walls, paved });
+  if (fresh.length + walls + paved + floored > 0) note('three_years_soil_lining', { day, dig: fresh.length, walls, paved, ...(floored > 0 ? { floored } : {}) });
 }
 
 export function checkFortressDefense(w: TestWorld, state: FortressState): void {
