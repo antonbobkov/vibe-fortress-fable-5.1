@@ -43,8 +43,23 @@ Six-year probe, `three-years-p4-1` at peril 4, breakers on (deaths / living at e
 | 47500576923 | and roofed tops, `15bce3c7` on `3fbed622` | 0 / 14 | 14 / 29 | 3 / 36 | 10 / 55 | 0 / 80 | 14 / 72 |
 | 47543046482 | base `04a781ae` (T-891, T-895 in) | 0 / 14 | 13 / 28 | 5 / 39 | 18 / 50 | 7 / 73 | 9 / 75 |
 | 47543043556 | roofed tops walled, `01db24f1` on `04a781ae` | 0 / 14 | 15 / 26 | 5 / 27 | 7 / 55 | 3 / 78 | 21 / 64 |
+| 47592130724 | final, `f8eaee4b` on `04a781ae` (and 47558462458 at `54a9108e`, the same code) | 0 / 14 | 15 / 26 | 5 / 27 | 5 / 57 | 1 / 74 | 39 / 57 |
 
 - On the base `3fbed622` the gap is as the trace found it: the sappers of days 466 and 532 started from the foot of day 250's walled tunnel (all stairs), two levels down, and cut down into ore drifts three levels down.
 - With the fill (run 47479638073) every walled tunnel's top was channelled and floored within one to seven days of the walling; no tunnel started from an old foot until the hollow north of the gate opened the roofed way (above).
 - The Year-2 difference between the base and the change (16 against 14 dead) is before any sapper: the lining's depth reaches a third level from day 197 (the hollow), which parts the timeline. Run 47484612703's Year 4 is an ambush of day 411 (14 dead, sprung below), not a tunnel.
 - Paired sweep at `15bce3c7` (47500567988) against `t893-base` at `3fbed622` (47484542464): **pass**, deaths +5 (± 8.73, 0.57 noises), living −2.75 (± 10.33), 7 seed-shifts rose and 7 fell; 19 of 80 timelines moved (17 of 24 at peril 4). Its largest mover, `p4-2` at shift 50 (+32), failed its T-176 invariants with T-895's walled-off hospital chest (`container.no-work-tile` at 60708), fixed on master by T-895 since. Defence (47500570345), instrument (47500572652) and CI (47500574978) passed at that commit. Master then moved to `04a781ae` (T-891, T-895, both in the same script), so the final measurements below are on that base.
+
+**Final, at `f8eaee4b` on `t893-base` at master `04a781ae`:**
+
+- **Paired sweep** 47592121015 against base 47543040543: **pass**. Deaths 144 → 154.25, **+10.25** (± 10.63, 0.96 noises); living 1077.75 → 1070.5, **−7.25** (± 11.17, −0.65 noises); deaths rose in 8 seed-shifts and fell in 8 (0 noises); 21 of 80 timelines moved (20 of 24 at peril 4, 1 at peril 2 with no death moved, none at peril 0). Largest movers: `p4-6` shift 0 (+31), `p4-3` shift 100 (+22), `p4-5` shift 150 (+9); `p4-1` falls at shifts 50, 0 and 100 (−9, −8, −6). Nothing at 1.5 noises, so no trace is owed.
+- **Defence**, 8 seeds (47592123591): pass, 6.88 of 8 raids turned back, 6.63 of 8 with a soldier who killed.
+- **Instrument** (47592126018): pass, pooled median 13, worst 8.5, sum of the living 151.25, wildlife-free 9.13; no bound exceeded.
+- **CI** (47592128260): pass, e2e 47 passed.
+- **Six-year probe** (47592130724, above): against the trace's figures (0 / 14, 7 / 38, 7 / 55, 27 / 58, 8 / 68, 3 / 78) and the base's on `04a781ae` (0 / 14, 13 / 28, 5 / 39, 18 / 50, 7 / 73, 9 / 75): 0 / 14, 15 / 26, 5 / 27, 5 / 57, 1 / 74, 39 / 57. No sapper starts from an old tunnel's foot any more (the base's of days 290 and 348 did, into ore drifts three levels down): every top was filled within two days of the tunnel's walling. Most of Year 6's deaths came with two raids whose sappers came in by the ways left, both follow-ups: on day 569 a tunnel came down two levels from the hollow's open ground into an ore drift's floor three levels under the gate (the raid of days 564 to 570: 18 dead), and on day 653 one dug from the hollow into day 250's filled stairs, joined to the drift since the lining's walls beside them came down in Year 4 (15 dead that day). Why the hollow's ground over that drift was not paved is for the first follow-up's trace.
+- Master moved on to `2e141b81` (T-894, T-896) after the base was cut; this branch merges into it with conflicts only in `docs/process/testing-strategy.md` (the three-year script's paragraph) and the probe's flag list in `test/perf/t827_six_year_probe.test.ts`; the script merges clean.
+
+## Follow-ups
+
+- [A sapper cuts down from the soil into a drift's floor, past the lining](T-NEW-sapper-down-into-drift.md).
+- [A blast opens the gate's ground and the lining stops walling under it](T-NEW-lining-broken-under-blast.md).
