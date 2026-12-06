@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemsReader } from '@systems/items';
 import { TileKind } from '@core/map3d';
+import { HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import { DRESSINGS_STORE_H, DRESSINGS_STORE_W, keepDressingsBelow, keepSeedBelow } from '../scenarios/three_years_economy';
 import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 
@@ -53,6 +54,7 @@ describe('T-901 the three-year script keeps its dressings below', () => {
     keepSeedBelow(w, state);
     keepDressingsBelow(w, state);
     expect(store!.zoneId).toBeGreaterThan(0);
+    expect(items.stockpile(store!.zoneId)?.priority, 'its hauls go at the larder priority').toBe(HAUL_PRIORITY_FOOD);
     expect(items.stockpileAccepts(store!.zoneId, bandage)).toBe(true);
     expect(items.stockpileAccepts(store!.zoneId, cloth)).toBe(true);
     expect(items.stockpileAccepts(store!.zoneId, seed), 'the seed has its own store').toBe(false);

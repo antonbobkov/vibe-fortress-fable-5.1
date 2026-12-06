@@ -4,6 +4,7 @@ import { CAVERN_1_Z_MIN, CAVERN_1_Z_MAX, DAYS_PER_YEAR, TICKS_PER_DAY } from '@c
 import { TileFlag, TileKind } from '@core/map3d';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
+import { HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
@@ -1005,22 +1006,25 @@ export function keepSeedBelow(w: TestWorld, state: FortressState): void {
  * had lain there, where the ambushes and raids that reached the gate carried them off (on
  * `three-years-p4-3`, 3 bandages and 7 cloth on day 246 and 15 bandages on day 283), and where under
  * an alert the locked gate kept them from the medics. The hospital's chest still takes its supplies
- * from it (13 § The "wants hauling" set). Its tiles are the fortress's workings, so no later block of
- * the hall level is planned over them.
+ * from it (13 § The "wants hauling" set). Its hauls go at the larder's priority (`HAUL_PRIORITY_FOOD`),
+ * as a player marks a stockpile that matters: at the general haul priority the bandages and cloth
+ * bought from a caravan lay at the trade depot for months behind a backlog of a hundred and more
+ * hauls (on `three-years-p4-1` at shift 0, thirty-one cloth from day 188 to day 300). Its tiles are
+ * the fortress's workings, so no later block of the hall level is planned over them.
  */
 export function keepDressingsBelow(w: TestWorld, state: FortressState): void {
   const planned = state.economy.dressingsStore === undefined;
-  keepHallStore(w, state, 'dressingsStore', DRESSINGS_STORE_W, DRESSINGS_STORE_H, { categories: [...DRESSINGS_STORE_GOODS] });
+  keepHallStore(w, state, 'dressingsStore', DRESSINGS_STORE_W, DRESSINGS_STORE_H, { categories: [...DRESSINGS_STORE_GOODS] }, HAUL_PRIORITY_FOOD);
   const store = state.economy.dressingsStore;
   if (planned && store !== undefined) for (const t of store.tiles) state.economy.workings.add(t);
 }
 
 /**
  * T-889, T-901: a stockpile below, once the fortress eats and drinks below: a block of rock of the
- * hall level is planned and dug, made a stockpile with `filter`, and the surface stockpile is told
- * what it keeps (`surfaceGoods`).
+ * hall level is planned and dug, made a stockpile with `filter` (and its haul priority, when given),
+ * and the surface stockpile is told what it keeps (`surfaceGoods`).
  */
-function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'dressingsStore', width: number, height: number, filter: string | { categories: string[] }): void {
+function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'dressingsStore', width: number, height: number, filter: string | { categories: string[] }, priority?: number): void {
   const { economy } = state;
   if (!economy.phases.has('fed below')) return;
   const buildings = w.readers.of<BuildingsReader>('14');
@@ -1043,6 +1047,7 @@ function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'd
   if (tiles.length === 0 || !command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles }, ['bad_zone_tiles']).ok) return;
   store.zoneId = (w.game.world.scheduler.byId('14') as BuildingsSystem).lastCreatedZone;
   command(w, { type: 'SetStockpileFilter', zoneId: store.zoneId, filter });
+  if (priority !== undefined) command(w, { type: 'SetStockpilePriority', zoneId: store.zoneId, priority });
   const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
   if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
     command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
