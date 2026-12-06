@@ -12,6 +12,7 @@
 
 import { C, type Brain, type Needs } from '@core/components';
 import { shelterArea } from './shelter';
+import { TileFlag } from '@core/map3d';
 import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { MoverOptions } from '@core/pathfinding';
@@ -110,15 +111,19 @@ function shelterAreaOf(ctx: TickContext, shelter: TileIndex): (tile: TileIndex) 
 }
 
 /**
- * Step 2 of `10` § Behavior selection: a critical need overrides the retreat, served by the usual
- * rules; a want-level hunger, thirst or rest is served only from a target inside the shelter.
+ * Step 2 of `10` § Behavior selection: a critical need overrides the retreat, a critical hunger or
+ * thirst served from a target that is not outdoors first (T-905) and else by the usual rules; a
+ * want-level hunger, thirst or rest is served only from a target inside the shelter.
  * Returns whether the dwarf started a need activity (it returns to `retreat` when it ends).
  */
 function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, shelter: TileIndex): boolean {
   const n = ctx.world.entities.get(id, C.Needs);
   if (n === undefined) return false;
+  const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
   for (const critical of ranked(n, true)) {
-    if (host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
+    const indoorsFirst = critical === 'hunger' || critical === 'thirst';
+    if ((indoorsFirst && host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds(), indoors))
+      || host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
       host.setCombatTarget(id, 0);
       return true;
     }

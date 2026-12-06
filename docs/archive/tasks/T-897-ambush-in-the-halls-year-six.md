@@ -72,4 +72,4 @@ At `0b726db4` (the change) against `t897-base` at `2e141b81` (master). The base 
 
 ## Follow-ups
 
-- [T-905 — A sheltering dwarf at critical thirst walks past the well inside to the drink outside](../../work/T-905-critical-thirst-walks-past-the-well.md).
+- [T-905 — A sheltering dwarf at critical thirst walks past the well inside to the drink outside](T-905-critical-thirst-walks-past-the-well.md).

@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-900 | [the three-year script fells no tree across the brook](work/T-900-timber-across-the-brook.md) | [T-894](archive/tasks/T-894-timber-beyond-the-plan.md) | — | open |
 | T-902 | [The three-year script's mason waits for months on stone out of reach](work/T-902-mason-stone-out-of-reach.md) | [T-898](archive/tasks/T-898-gallery-open-to-siege.md) | — | open |
 | T-904 | [A blast opens the gate's ground and the lining stops walling under it](work/T-904-lining-broken-under-blast.md) | [T-893](archive/tasks/T-893-old-tunnel-shaft-reused.md) | — | open |
-| T-905 | [A sheltering dwarf at critical thirst walks past the well inside to the drink outside](work/T-905-critical-thirst-walks-past-the-well.md) | [T-897](archive/tasks/T-897-ambush-in-the-halls-year-six.md) | — | open |
 | T-907 | [A walled tunnel's floor under the soil stays the outside's, and a stair cut from it is never filled](work/T-907-old-tunnel-floor-under-soil.md) | [T-903](archive/tasks/T-903-sapper-down-into-drift.md) | — | open |
 | T-908 | [A sapper cuts a stair up into a cave farm's floor from the soil below](work/T-908-sapper-up-into-cave-farm.md) | [T-903](archive/tasks/T-903-sapper-down-into-drift.md) | — | open |
 | T-909 | [bars, stone and logs left at the trade depot have no stockpile with room](work/T-909-depot-goods-no-room.md) | [T-906](archive/tasks/T-906-depot-haul-backlog.md) | — | open |
