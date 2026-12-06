@@ -35,3 +35,19 @@ On today's master (run 47637107573, `d9919ff5`, window 405-412) the timeline no 
 - **A rule change in 10 § Behavior selection step 2.** A sheltering civilian's critical hunger or thirst is served first by § Eating and drinking's search over targets on tiles that are not `outdoor`, with its ranks applied there, and only when nothing indoors serves it by the search with no filter. Indoors, not the shelter area of a want-level need: in p4-1 the well and the loose drink lay behind the line but outside the hearth hall, so the shelter area would not have changed the case. The outdoors is where a party of the alert waits, and the front of the line (the gatehouse, the shaft) holds no food or drink. Critical rest is unchanged: it still goes to its bed wherever it is (the shelter holds no bed as a rule, and a floor indoors would always win).
 - **The trade-off is kept and logged** in [fun-features.md](../fun-features.md) ("Well water under siege"): under siege a thirsty dwarf drinks well water, or the loose drink of the last resort, and grumbles (`drank_water`), while the ale stands outside; a hungry one eats raw food indoors before meals on a stockpile outdoors.
 - **Want-level needs unchanged.** A well outside the hall still leaves the shelter's thirsty waiting to their critical mark; whether the shelter should reach the well room is a separate question, not taken up here.
+
+## Measurements
+
+All on `ae56a617` (the rule, its spec and its test; later commits are documents), base `t905-base` = master `af1d7cb4`.
+
+- **Unit test** `test/unit/dwarves/t905-critical-need-inside-first.test.ts`: a sheltering dwarf at critical thirst drinks a barrel in the hall, or one indoors outside the hall, before the barrels on a stockpile in a yard open to the sky; at critical hunger it eats raw food indoors before the yard's meals; with nothing indoors it still goes out. The first three fail on the base (it goes outdoors). T-200's hearth-needs tests, the shelter, retreat and defence unit files pass unchanged.
+- **World-hash and seed-hash expectations** (`test/golden/world-hashes.test.ts`, `test/unit/t176-seed-hashes.test.ts`): unchanged (no alert in those runs).
+- **Paired sweep** (base run 47638522253, change run 47653463540): 32 of 80 timelines moved (none at peril 0); deaths 113.75 → 111.25, paired −2.5 (± 4.68, −0.53 noises); living 1093.75 → 1097.75, +4 (± 10.6, +0.38 noises); deaths rose in 11 seed-shifts and fell in 14 (−0.6 noises). Verdict **pass**. Largest movers: `three-years-p4-2` shift 100 (+7 deaths), `three-years-p4-5` shift 150 (−6).
+- **defence_seeds** (run 47653466352): turned back 7.13 of 8, a soldier killed 6.38 of 8; pass.
+- **instrument** (run 47653469288): median 13, worst 9, second-worst 10.13, living 152.13, wildlife-free 9.13, no extinct, no starved year, no need deaths; pass.
+- **Six-year probe** `three-years-p4-1:4:1` (base run 47638503084, change run 47653472469): dwarf deaths by year 0/15/4/5/19/33 (76) against 0/15/8/5/16/15 (59); living at the end of Year 6 48 against 71. The timelines part in Year 3 (+4 deaths there, two of them bled out in a raid); Year 6 falls from 33 dead to 15.
+- **CI** (run 47653475393): green.
+
+## Follow-ups
+
+None filed. Noted: a shelter whose well stands in a well room outside the hearth hall leaves every sheltering dwarf to wait for its critical thirst before it drinks (want-level needs are served only inside the shelter area, step 2), so a week's shelter keeps 5 to 26 dwarves at critical thirst at a time walking to the well. Harmless in the trace (nobody died of thirst), and with this change they no longer go out; worth a look only if a probe shows thirst deaths under a long alert.
