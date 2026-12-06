@@ -109,6 +109,11 @@ const SHOTS = process.env['T891_SHOTS'] === '1';
  */
 const WOUNDS = process.env['T896_WOUNDS'] === '1';
 /**
+ * T-905: `T905_DRINK=1` adds to a window's snapshots a `T905Drink` line: where the drink and the wells
+ * lie and how, and each dwarf at critical thirst or on a thirst errand with the drink it chose.
+ */
+const DRINK905 = process.env['T905_DRINK'] === '1';
+/**
  * T-898: `T898_GALLERY=1` logs the gallery from its planning on: at each day's start a `T898Gallery`
  * line (its phase, the hatch's order, the hatches the fortress owns and where, the building on the
  * stair's top and the jobs for it, and each wall, slit and stand: tile kind, built flag, building and
@@ -635,6 +640,59 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     }
     lines.push({ day, type: 'T873Snap', fields: { tick: w.tick, alert: w.game.world.fortress.alert, doors, below, out, parties,
       answered: state.answered, shutOut: state.shutOut, ...(WOUNDS ? { stores: stores(), looking: state.looking !== undefined } : {}) } });
+    if (DRINK905) drink905(day);
+  }
+  /**
+   * `T905_DRINK=1`: in a window's snapshot, where the drink and the wells lie (as `stores`: `in`,
+   * `front`, `out`, `held`, `other`; `H` when on a hearth-hall tile) and how (its container class,
+   * `sp` on a stockpile, `F` forbidden or in a forbidden container, `R` reserved), and each dwarf at
+   * critical thirst or on a thirst errand: where it stands, its behavior, the target it chose and where
+   * that lies, the item it holds for it, and the barrel a search from its tile finds first.
+   */
+  function drink905(day: number): void {
+    const items = w.readers.of<ItemsReader>('13');
+    const b = w.readers.of<BuildingsReader>('14');
+    const inside = region(w.index(gx(), gy() + 2, state.hallZ));
+    const hall = new Set<number>(b.hearthHallTiles());
+    const where = (t: number): string => {
+      if (t < 0) return 'held';
+      const h = hall.has(t) ? 'H' : '';
+      if (w.map.hasFlag(t, TileFlag.Outdoor)) return `out${h}`;
+      const z = w.map.zOf(t);
+      if ((z > state.hallZ && z <= state.z) || t === w.index(gx(), gy(), state.hallZ)) return `front${h}`;
+      return `${region(t) === inside ? 'in' : 'other'}${h}`;
+    };
+    const types = w.game.registry.table<{ id: string; category: string }>('items');
+    const drink: Record<string, number> = {};
+    const reservers = new Map<number, number>();
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if ((it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      if (!(types.byIndex(it.type)?.category ?? '').startsWith('drink')) continue;
+      const t = items.tileOf(id);
+      const cls = it.containerId === 0 ? 'none' : items.containerRecord(it.containerId)?.classId ?? '?';
+      const forb = (it.flags & ItemFlag.Forbidden) !== 0 || (it.containerId !== 0 && ((ent.get(it.containerId, C.Item)?.flags ?? 0) & ItemFlag.Forbidden) !== 0);
+      const key = `${where(t)}:${cls}${t >= 0 && items.stockpileAt(t) !== 0 ? '+sp' : ''}${forb ? 'F' : ''}${it.reservedBy !== 0 ? 'R' : ''}`;
+      drink[key] = (drink[key] ?? 0) + it.count;
+      if (it.reservedBy !== 0) reservers.set(it.reservedBy, id);
+    }
+    const wells = b.wells().map((id) => `${rel(b.get(id)?.origin ?? -1)}[${where(b.get(id)?.origin ?? -1)}]${b.wellWorking(id) ? '' : ':dry'}`);
+    const dw = w.readers.of<DwarvesReader>('10');
+    const thirsty: string[] = [];
+    for (const id of fortressDwarves()) {
+      const br = ent.get(id, C.Brain);
+      const q = ent.get(id, C.Position);
+      if (br === undefined || q === undefined) continue;
+      const th = dw.need(id, 'thirst');
+      if (th < 85 && br.activity !== 'thirst') continue;
+      const at = w.index(q.x, q.y, q.z);
+      const held = reservers.get(id) ?? 0;
+      const heldAt = held === 0 ? '' : ` item@${rel(items.tileOf(held))}[${where(items.tileOf(held))}]`;
+      const first = items.findItem({ drinkable: true }, at, 'walker', { reservable: true, stockpiledContainerClass: 'barrel' });
+      const firstAt = first === 0 ? 'none' : `${rel(items.tileOf(first))}[${where(items.tileOf(first))}]`;
+      thirsty.push(`${id} ${rel(at)}[${where(at)}] ${br.behavior}/${br.activity} t${Math.round(th)} >${rel(br.targetTile)}[${where(br.targetTile)}]${heldAt} first:${firstAt}`);
+    }
+    lines.push({ day, type: 'T905Drink', fields: { tick: w.tick, alert: w.game.world.fortress.alert, drink, wells, thirsty } });
   }
   const t0 = Date.now();
   const days = YEARS * DAYS_PER_YEAR;
