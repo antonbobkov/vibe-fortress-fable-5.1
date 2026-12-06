@@ -1612,9 +1612,13 @@ export function keepTheDead(w: TestWorld, state: FortressState): void {
   if (short > 0 && (masonBuilt || carpenterBuilt)) {
     // T-902: of stone when the mason can reach two stones: three lay shut in under furniture on
     // `three-years-p4-2` and were counted in stock, and the coffins waited at the mason for months.
-    const stone = masonBuilt && (stoneInReach(w, mason) >= 2 || !carpenterBuilt || items.available('log') < 2);
+    // The reach is read only while no alert is up: under one the surface stockpile's stone is behind
+    // the locked gate, and coffins sent to the carpenter in a raid's alert cost the defence seeds
+    // six raids of 64 turned back (each the first place its timeline parted), and gained none.
+    const calm = w.game.world.fortress.alert === 'calm';
+    const stone = masonBuilt && ((calm ? stoneInReach(w, mason) : items.available('raw_stone')) >= 2 || !carpenterBuilt || items.available('log') < 2);
     // T-902: the journal says when the reach, not the stock, sent the coffins to the carpenter.
-    if (!stone && masonBuilt && items.available('raw_stone') >= 2) note('three_years_mason', { day: day + 1, coffinsOfWood: short, stock: items.available('raw_stone'), alert: w.game.world.fortress.alert });
+    if (!stone && masonBuilt && items.available('raw_stone') >= 2) note('three_years_mason', { day: day + 1, coffinsOfWood: short, stock: items.available('raw_stone') });
     const shop = stone ? mason : carpenter;
     command(w, { type: 'AddWorkOrder', workshopId: shop, order: { recipeId: stone ? 'make_coffin_stone' : 'make_coffin_wood', mode: 'once', remaining: short, priority: ROUTINE } });
     first(shop);
