@@ -1381,6 +1381,35 @@ export function takeBackStone(w: TestWorld, depot: number, short: number): void 
   }
 }
 
+/**
+ * T-906: the player clears the trade depot of the goods left lying there: the goods bought from a
+ * caravan (put down on its tiles once paid for, `RemoveFromDepot` in `trade`), the stone taken back
+ * (`takeBackStone`) and the goods a departing caravan left unsold (20 § Moving goods to the depot).
+ * Their hauls go at DEADLINE, as the goods carried to the depot for a caravan do. At the general haul
+ * priority they waited behind the haulers' backlog, a hundred and more hauls of the same priority
+ * nearer to every hauler (11 § Assignment: a job does not age), and lay outdoors by the caravan road
+ * for months, where the parties that reached the gate carried them off (T-901: on `three-years-p4-1`
+ * at shift 0, thirty-one cloth from day 188 to day 300). The crafts stay: they are the next caravan's
+ * goods, and the script sends them back to the depot.
+ */
+export function clearDepot(w: TestWorld): void {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const items = w.readers.of<ItemsReader>('13');
+  const jobs = w.readers.of<JobsReader>('11');
+  const ent = w.game.world.entities;
+  const types = w.game.registry.table<{ id: string; category: string }>('items');
+  for (const depot of buildings.depots()) {
+    for (const t of buildings.get(depot)?.footprint ?? []) {
+      for (const id of items.at(t)) {
+        const it = ent.get(id, C.Item);
+        if (it === undefined || (it.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Foreign)) !== 0 || types.byIndex(it.type)?.category.startsWith('craft/') === true) continue;
+        const job = jobs.byKey(`haul:${id}`);
+        if (job !== undefined && job.state === 'open' && job.priority > DEADLINE) command(w, { type: 'SetJobPriority', jobId: job.id, priority: DEADLINE });
+      }
+    }
+  }
+}
+
 /** T-632: units of the fortress's crafts lying at the depot, of one stone when `material` names one. */
 function craftsAtDepot(w: TestWorld, material: number | string | null): number {
   const ent = w.game.world.entities;
@@ -2362,6 +2391,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   const day = Math.floor(w.tick / TICKS_PER_DAY);
   watchSteelRace(w, state);
   keepThanesShare(w, state);
+  clearDepot(w);
   if (state.economy.lastDay === day) return;
   const first = state.economy.lastDay < 0;
   state.economy.lastDay = day;

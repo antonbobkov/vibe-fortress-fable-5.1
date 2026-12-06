@@ -50,4 +50,4 @@ At `27deac37` (the change) against `t901-base` at `cf6d1855` (master `2e141b81` 
 
 ## Follow-ups
 
-- [T-906](../../work/T-906-depot-haul-backlog.md): goods bought from a caravan lie at the trade depot for months behind the haulers' backlog.
+- [T-906](T-906-depot-haul-backlog.md): goods bought from a caravan lie at the trade depot for months behind the haulers' backlog.
