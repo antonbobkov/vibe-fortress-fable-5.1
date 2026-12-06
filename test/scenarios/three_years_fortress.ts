@@ -279,6 +279,11 @@ export interface FortressState {
    */
   gateDoorBrokenTick?: number;
   /**
+   * T-902: the tick the script last took a gate door down to hang it again (the iron swap, a worn
+   * door); absent before the first. The witness reads it.
+   */
+  gateDoorSwapTick?: number;
+  /**
    * T-518: the second line, the doors on the four ways out of the stair's foot on the hall level
    * (west, east, north, south; 0 until placed), and when the short way round them was last asked for.
    */
@@ -2389,6 +2394,7 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     if (!worn && (buildings.get(id)?.material === metal || !metalDoors)) continue;
     if (command(w, { type: 'DeconstructBuilding', buildingId: id }).ok) {
       phases.add(`gate down ${id}`);
+      state.gateDoorSwapTick = w.tick;
       note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, down: id, ...(worn ? { worn: true } : {}) });
     }
     return;
@@ -4495,9 +4501,13 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
   // T-846: a gate door that breakers broke (T-826: or a Gloam charge blew), down for under GATE_WALL_REBUILD_TICKS since it broke or
   // since the last alert (a siege late in Year 3, and the fortress has not yet had the calm days to
-  // hang it again), may still be going up. A door taken down by the script itself is not excused.
+  // hang it again), may still be going up. T-902: so may a door the script itself took down to hang
+  // again (the iron swap) within GATE_WALL_REBUILD_TICKS: on `three-years-p4-3` at shift 50 the swap
+  // began on Year 3's last day, calm, and the run ended before the door hung. A swap that stalls
+  // longer is not excused.
   const brokenTick = state.gateDoorBrokenTick ?? 0;
-  const doorGoingUp = brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS;
+  const swapTick = state.gateDoorSwapTick ?? 0;
+  const doorGoingUp = (brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS) || (swapTick !== 0 && w.tick - swapTick < GATE_WALL_REBUILD_TICKS);
   if (!doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
   const rooms = (type: string): number => buildings.zonesOfType(type).filter((id) => buildings.roomScore(id)?.requirementsMet === true).length;
   const regrown = state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < ROOMS_WITNESS_DAYS * TICKS_PER_DAY;
