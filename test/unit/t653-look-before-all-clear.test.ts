@@ -296,7 +296,7 @@ describe('T-896 the second line against an ambush at the gate', () => {
 /**
  * T-897: when the look found something, the line was set back to lock on the alert and waited its grace
  * again, for as long as any dwarf stood in front of it: the shut-in dwarves with critical thirst went out
- * through it to the drink by the gate, each holding it open for the next, and an ambush hidden at the
+ * through it to the drink outdoors, each holding it open for the next, and an ambush hidden at the
  * stair's foot killed them (`three-years-p4-1` in the six-year probe, day 410: the line open 500 ticks,
  * 28 dead). It now opens only for the dwarves who stood in front of it when the look found something,
  * and is locked outright once they are through.

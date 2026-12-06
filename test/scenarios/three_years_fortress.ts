@@ -3256,7 +3256,7 @@ function inFrontOfLineNow(w: TestWorld, state: FortressState, id: number): boole
  * out through it as long as one of them stood in front: on `three-years-p4-1` at peril 4 (the six-year
  * probe, day 410) an ambush hidden at the stair's foot behind a gate door a siege's ram had broken
  * sprang on the watchmen coming up, the line stood open 500 ticks, twenty dwarves went up past the
- * ambush to the drink by the gate, and 28 died there and outside in two days.
+ * ambush to the drink outdoors, and 28 died there and outside in two days.
  */
 function endLook(w: TestWorld, state: FortressState, found = false): void {
   state.looking = undefined;
