@@ -11,6 +11,7 @@ import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { TileFlag } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
+import type { JobsReader } from '@systems/jobs';
 import type { TestWorld } from '../scenarios/test-world';
 import type { FortressState } from '../scenarios/three_years_fortress';
 
@@ -67,6 +68,16 @@ export class DressingsWatch {
     const ent = w.game.world.entities;
     const out: string[] = [];
     const buildings = w.readers.of<BuildingsReader>('14');
+    const storeZone = this.state?.economy.dressingsStore?.zoneId ?? 0;
+    const jobsByItem = new Map<number, string>();
+    if (TRACE) {
+      const jobs = w.readers.of<JobsReader>('11');
+      const table = w.game.registry.table<{ id: string }>('jobTypes');
+      for (const j of jobs.list()) {
+        const ids = [j.target.ref, ...j.inputs.flatMap((i) => [Number((i.filter as { itemId?: number } | undefined)?.itemId ?? 0), ...i.reserved])];
+        for (const x of ids) if (x !== 0 && this.types.has(ent.get(x, C.Item)?.type ?? -1)) jobsByItem.set(x, `${table.byIndex(j.type)?.id ?? '?'}/${j.state}${j.blockedReason !== null ? `/${j.blockedReason}` : ''}`);
+      }
+    }
     for (const id of ent.with(C.Item)) {
       const it = ent.get(id, C.Item);
       const d = it === undefined ? undefined : this.types.get(it.type);
@@ -79,14 +90,14 @@ export class DressingsWatch {
           const b = buildings.at(tile);
           out.push(`${d}x${it!.count}@${w.map.xOf(tile) - this.state.cx - 6},${w.map.yOf(tile) - this.state.cy - 6}` +
             `${zone !== 0 ? `:${buildings.zone(zone)?.type ?? '?'}${zone}` : ''}${b !== 0 ? `:${buildings.get(b)?.typeId ?? '?'}` : ''}` +
-            `${items.containerOf(id) !== 0 ? ':in' : ''}${(it!.flags & ItemFlag.AtDepot) !== 0 ? ':depot' : ''}${(it!.flags & ItemFlag.Reserved) !== 0 ? ':res' : ''}`);
+            `${items.containerOf(id) !== 0 ? ':in' : ''}:f${it!.flags}${storeZone !== 0 && items.stockpileAccepts(storeZone, id) ? ':ok' : ''}${jobsByItem.has(id) ? `:${jobsByItem.get(id)!}` : ''}`);
         }
       }
     }
     if (TRACE && this.state !== undefined) {
       const store = this.state.economy.dressingsStore;
       const held = store === undefined ? 0 : store.tiles.filter((t) => items.at(t).length > 0).length;
-      console.log(`[t901] day ${day} fed ${this.state.economy.phases.has('fed below') ? 1 : 0} store ${store === undefined ? '-' : `${store.zoneId}:${held}/${store.tiles.length}`}` +
+      console.log(`[t901] day ${day} fed ${this.state.economy.phases.has('fed below') ? 1 : 0} store ${store === undefined ? '-' : `${store.zoneId}:${held}/${store.tiles.length}/${buildings.zone(store.zoneId)?.tiles.length ?? 0}`} wants ${items.wantsHaulingCount()}` +
         ` stock b${items.count('bandage')} c${items.count('cloth')} out ${out.join(' ')}`);
     }
   }
