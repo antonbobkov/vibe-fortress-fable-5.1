@@ -2489,6 +2489,36 @@ export function shaftTops(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' |
 }
 
 /**
+ * T-907: the floors a tunnel dug under a roof (not open to the sky), which a walled tunnel leaves in
+ * front of its wall and a tunnel heard and not through leaves whole: the tiles its digger dug on
+ * its route (not its start, the party's ground, nor its end, the fortress's tile), each still a
+ * natural floor with no building or zone on it. A heard tunnel's route is its plan, dug in order, so
+ * its tiles stop at the first not yet dug. On `three-years-p4-1` at peril 4 (T-893's final probe,
+ * run 47592130724) day 485's tunnel dug west from the hollow north of the gate, a level down, through
+ * (2, −6, −1) and (2, −5, −1), and was walled at the second; the first stayed the outside's, under the
+ * ground, a party's loiter tile nearer the hearth than any on the ground. Day 569's sapper started
+ * there and cut its stair down into an ore drift (18 dead); day 653's started from that stair's top,
+ * never filled since its route did not start under the sky, and dug into old stairs (15 dead).
+ */
+export function leftoverFloors(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'tunnels' | 'heardTunnels'>): number[] {
+  const map = w.map;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const floors = new Set<number>();
+  const routes = [...(state.tunnels ?? []).map((t) => t.route), ...(state.heardTunnels ?? [])];
+  for (const route of routes) {
+    for (const t of route.slice(1, -1)) {
+      if (t < 0) continue;
+      if (map.kindAt(t) === TileKind.Wall && !map.hasFlag(t, TileFlag.Constructed)) break;
+      if (map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed) || map.hasFlag(t, TileFlag.Outdoor)) continue;
+      if ((map.xOf(t) === gx && map.yOf(t) === gy) || buildings.at(t) !== 0 || buildings.zoneAt(t) !== 0) continue;
+      floors.add(t);
+    }
+  }
+  return [...floors].sort((a, b) => a - b);
+}
+
+/**
  * T-893: a walled tunnel's stairs from the ground stay open, in the outside's walker region, and a
  * party's loiter tile, the nearest it can reach to the hearth, is then their foot two levels down:
  * the next sapper plans from there, and its tunnel reaches four levels under the surface, below
@@ -2503,6 +2533,9 @@ export function shaftTops(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' |
  * there would be walkable from the hollow beside it, and on `three-years-p4-1` (run 47500576923) it
  * joined the hollow to an older tunnel's stairs beside it, filled at the top, and day 417's sapper
  * started from their foot two levels down.
+ * T-907: a tunnel's floors dug under a roof (`leftoverFloors`) get a built wall each, as the soil
+ * they were dug from: walled at its tile nearest the fortress, a tunnel dug level from a hollow
+ * left its other floors the outside's, inside the soil, and the next sappers started there.
  */
 function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   if ((state.tunnels ?? []).length + (state.heardTunnels ?? []).length === 0 || w.game.world.fortress.alert !== 'calm') return;
@@ -2524,10 +2557,18 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
       (fill === 'floor' ? floors : walls).push(t);
     }
   }
+  // T-907: and a tunnel's floors dug under a roof, in front of its wall or of a tunnel heard and not
+  // through, are walled up as the soil they were dug from, so no party stands inside the soil.
+  const leftover: number[] = [];
+  for (const t of leftoverFloors(w, state)) {
+    if (buildings.ghost('wall', t, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) leftover.push(t);
+  }
   if (channel.length > 0) command(w, { type: 'Designate', kind: 'channel', priority: KIT_FIRST, tiles: channel }, ['precondition_failed']);
-  if (channel.length + floors.length + walls.length > 0) {
+  if (channel.length + floors.length + walls.length + leftover.length > 0) {
     const at = (ts: number[]): number[][] => ts.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]);
-    note('three_years_shaft_filled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, channel: at(channel), floor: at(floors), wall: at(walls) });
+    note('three_years_shaft_filled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, channel: at(channel), floor: at(floors), wall: at(walls),
+      ...(leftover.length > 0 ? { leftover: at(leftover) } : {}) });
   }
 }
 
