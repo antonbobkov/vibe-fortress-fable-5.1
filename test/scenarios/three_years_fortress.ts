@@ -2845,9 +2845,9 @@ export function farmUnderside(w: TestWorld, state: Pick<FortressState, 'underFar
  * no builder is shut out of the rest.
  */
 function keepFarmUnderside(w: TestWorld, state: FortressState, levels: readonly number[], under: ReadonlySet<number>, own: ReadonlySet<number>,
-  soil: (t: number) => boolean): { dig: number; walls: number; cutOff: number } {
+  soil: (t: number) => boolean): { dig: number; walls: number; cutOff: number; held?: number } {
   const map = w.map;
-  const done = { dig: 0, walls: 0, cutOff: 0 };
+  const done: { dig: number; walls: number; cutOff: number; held?: number } = { dig: 0, walls: 0, cutOff: 0 };
   if (under.size === 0) return done;
   state.underFarm = [...new Set([...(state.underFarm ?? []), ...under])].sort((a, b) => a - b);
   const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
@@ -2902,7 +2902,14 @@ function keepFarmUnderside(w: TestWorld, state: FortressState, levels: readonly 
   // once the way past it is walled would be a hole shut off from the fortress (on the first
   // measurement two dwarves starved in such holes, under the farm's west row).
   for (const t of under) if (dist.has(t) && map.kindAt(t) === TileKind.Floor && !map.hasFlag(t, TileFlag.Constructed)) plan.add(t);
-  const dig = [...plan].filter((t) => soil(t) && map.designationAt(t) === 0).sort((a, b) => a - b);
+  // Only once the lining's own walls stand: on the second measurement (run 47752960508) the
+  // underside's digging and walls held back the lining's walls beside the farm, and day 231's sapper
+  // came in through one still unbuilt, a level under the gate's ground.
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const lining = (state.soilDug ?? []).some((t) => map.designationAt(t) !== 0 || (map.kindAt(t) !== TileKind.Wall &&
+    (buildings.at(t) !== 0 || ((map.kindAt(t) === TileKind.Floor || map.kindAt(t) === TileKind.Open) && buildings.ghost('wall', t, 0).reason === null))));
+  if (lining) done.held = 1;
+  const dig = lining ? [] : [...plan].filter((t) => soil(t) && map.designationAt(t) === 0).sort((a, b) => a - b);
   if (dig.length > 0 && command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: dig }, ['precondition_failed']).ok) done.dig = dig.length;
   state.underFarmPlan = [...plan].sort((a, b) => a - b).map((t) => [t, dist.get(t) as number]);
   done.walls = wallFarmUnderside(w, state);

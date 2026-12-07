@@ -89,12 +89,24 @@ describe('T-908 the three-year script walls the soil under the cave farm', () =>
     for (let y = FARM_Y0; y <= FARM_Y1; y += 1) for (let x = FARM_X0; x <= FARM_X1; x += 1) {
       if (x === FARM_X0 || x === FARM_X1 || y === FARM_Y0 || y === FARM_Y1) edge.push(under(x, y));
     }
+    // But for the tile whose open side is the lining's wall south of the shaft: shut once that is built.
+    const besideLining = under(FARM_X0, sy + 1);
     const root = under(FARM_X0, sy);
     const overSoil = under(sx + 4, sy + 1);
-    const planned = [...edge, overSoil];
+    const planned = [...edge, overSoil].filter((t) => t !== besideLining);
+    // Nothing under the farm is dug while the lining's own walls are still to dig and build.
+    expect((state.soilDug ?? []).length).toBeGreaterThan(0);
+    for (const t of planned) expect(w.map.designationAt(t), 'held for the lining\'s walls').toBe(Designation.None);
+    for (const t of state.soilDug ?? []) {
+      w.carve(t, TileKind.Floor);
+      w.map.setDesignation(t, Designation.None, 0);
+      w.build('wall', t, granite);
+    }
+    w.step(1);
+    lined();
     for (const t of planned) expect(w.map.designationAt(t), `dug under the farm at (${w.map.xOf(t) - sx}, ${w.map.yOf(t) - sy})`).toBe(Designation.Dig);
     // The farm's middle over rock is out of a sapper's reach once its edge is walled, and stays soil.
-    for (const x of [sx + 2, sx + 3]) expect(w.map.designationAt(under(x, sy + 1)), `the middle at dx ${x - sx}`).toBe(Designation.None);
+    for (const x of [sx + 1, sx + 2, sx + 3]) expect(w.map.designationAt(under(x, sy + 1)), `the middle at dx ${x - sx}`).toBe(Designation.None);
     // The tile beside the shaft is the miners' way in, not a lining tile walled at once.
     expect(state.soilDug ?? []).not.toContain(root);
 
