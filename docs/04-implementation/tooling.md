@@ -6,7 +6,7 @@
 
 Runtime: none. Dev: `typescript`, `vite`, `vitest`, `@vitest/coverage-v8`, `jsdom`, `fast-check`, `@playwright/test`, `eslint`, `@typescript-eslint/parser`, `@typescript-eslint/eslint-plugin`, `eslint-plugin-import`, `prettier`, `@types/node` (types only: the configuration files, the scripts and the tests use Node's built-in modules).
 
-Scripts: `dev` (vite), `build` (tsc --noEmit && vite build), `typecheck` (tsc --noEmit), `test` (vitest run: unit, every scenario, property, golden), `test:e2e` (playwright test), `test:perf` (vitest run -c vitest.perf.config.ts), `lint` (eslint src test scripts), `content:check` (node scripts/content-check.mjs: validates JSON tables against the schemas, cross-references ids and checks that every map glyph is in the glyph set), `golden:update` (node scripts/golden-update.mjs <name>), `docs:check` (node scripts/docs-links-check.mjs: fails on a broken relative link in `docs/`, `reports/`, `agents/` or the root `README.md`), `gate` (node scripts/gate.mjs [label]: runs all of the above and writes `reports/gates/<label>-gate.md`; the label defaults to the date), `hash` (node scripts/world-hash.mjs <save>), `screenshot` (node scripts/screenshot.mjs <save> [options]: a PNG of a save, § Screenshots). [`../process/testing-strategy.md`](../process/testing-strategy.md) is the authority on test tiers and commands.
+Scripts: `dev` (vite), `build` (tsc --noEmit && vite build), `typecheck` (tsc --noEmit), `test` (vitest run: unit, every scenario, property, golden), `test:e2e` (playwright test), `test:perf` (vitest run -c vitest.perf.config.ts), `lint` (eslint src test scripts), `content:check` (node scripts/content-check.mjs: validates JSON tables against the schemas, cross-references ids and checks that every map glyph is in the glyph set), `golden:update` (node scripts/golden-update.mjs <name>), `docs:check` (node scripts/docs-links-check.mjs: fails on a broken relative link in `docs/`, `reports/`, `agents/` or the root `README.md`), `gate` (node scripts/gate.mjs [label]: runs all of the above and writes `reports/gates/<label>-gate.md`; the label defaults to the date), `hash` (node scripts/world-hash.mjs <save>), `screenshot` (node scripts/screenshot.mjs <save> [options]: a PNG of a save, § Screenshots), `music:render` (node scripts/render-tunes.mjs <out-dir> [tune-id ...]: renders tunes to WAV files with the instrument model of `src/platform/audio.ts`, to listen to offline; [`../03-content/music.md`](../03-content/music.md)). [`../process/testing-strategy.md`](../process/testing-strategy.md) is the authority on test tiers and commands.
 
 ## tsconfig
 
@@ -49,6 +49,7 @@ scripts/
   golden-update.mjs   rewrites a golden file and prints the diff summary
   replay.mjs          replays a season's command log from a save
   screenshot.mjs      draws a save's map or whole screen as a PNG (§ Screenshots)
+  render-tunes.mjs    renders the tunes of music.md to WAV files to listen to
 ```
 
 ## CI

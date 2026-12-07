@@ -2182,5 +2182,57 @@
   {
     "table": "creatures",
     "id": "gloam_blaster"
+  },
+  {
+    "table": "instruments",
+    "id": "fiddle"
+  },
+  {
+    "table": "instruments",
+    "id": "viol"
+  },
+  {
+    "table": "instruments",
+    "id": "tabor"
+  },
+  {
+    "table": "tunes",
+    "id": "pick_and_hammer"
+  },
+  {
+    "table": "tunes",
+    "id": "glowmoss"
+  },
+  {
+    "table": "tunes",
+    "id": "ale_kettle_jig"
+  },
+  {
+    "table": "tunes",
+    "id": "stone_haulers"
+  },
+  {
+    "table": "tunes",
+    "id": "lamps_of_home"
+  },
+  {
+    "table": "tunes",
+    "id": "songs_under_stone"
+  },
+  {
+    "table": "tunes",
+    "id": "drums_at_the_gate"
+  },
+  {
+    "table": "tunes",
+    "id": "hold_the_breach"
+  },
+  {
+    "table": "tunes",
+    "id": "the_gate_holds"
+  },
+  {
+    "table": "tunes",
+    "id": "the_empty_seat"
   }
 ]

@@ -2,7 +2,8 @@
  * The music of `02-systems/24-ui-and-input.md` § Music: a presentation listener on the event bus.
  *
  * {@link TenseWatch} reads the events for the danger that makes the music tense (the hearth alert, a
- * siege on the map); {@link MusicDirector} decides what plays when, from the mood and a clock;
+ * siege on the map), and for the moments it answers (a siege beaten, a dwarf's death);
+ * {@link MusicDirector} decides what plays when, from the mood, those moments and a clock;
  * {@link MusicPlayer} hands a piece's notes to the synthesizer a little ahead of time; {@link Music}
  * puts them together for the app. None of it reads or writes the simulation beyond its events and
  * readers, and none of it uses the simulation's random streams.
@@ -57,14 +58,35 @@ export function volumeGain(volume: number): number {
   return MUSIC_MASTER_GAIN * share * share;
 }
 
+/** What the music heard since it last asked: whether a siege ended, and how, and whether a dwarf died. */
+export interface MusicMoments {
+  /** `true` when the last siege to end was beaten (`repelled` or `wiped`), `false` when it ended otherwise, `null` when none ended. */
+  readonly beaten: boolean | null;
+  /** Whether a dwarf of the fortress died. */
+  readonly died: boolean;
+}
+
+/** Nothing heard. */
+export const NO_MOMENTS: MusicMoments = { beaten: null, died: false };
+
+/** The outcomes of `RaidEnded` (18 § Retreat) that count as a siege beaten. */
+const BEATEN: ReadonlySet<unknown> = new Set<unknown>(['repelled', 'wiped']);
+
 /**
  * The danger that makes the music tense, from events on the bus: the hearth alert
  * (`AlertChanged` to `hearth`, until it changes again) and every siege on the map (`RaidArrived` of
- * kind `siege`, until that party's `RaidEnded`).
+ * kind `siege`, until that party's `RaidEnded`). It also notes the moments the music answers: how
+ * the last siege to end ended, and a dwarf's death (`CreatureDied` of faction `fortress` and the
+ * species `dwarfSpecies`), until {@link take} hands them over.
  */
 export class TenseWatch {
   private hearth = false;
   private readonly sieges = new Set<number>();
+  private beaten: boolean | null = null;
+  private died = false;
+
+  /** `dwarfSpecies`: the row number of the dwarf in `creatures` (0 or less: no death is heard). */
+  constructor(private readonly dwarfSpecies = 0) {}
 
   get tense(): boolean {
     return this.hearth || this.sieges.size > 0;
@@ -74,15 +96,29 @@ export class TenseWatch {
     for (const event of events) {
       if (event.type === 'AlertChanged') this.hearth = event['to'] === 'hearth';
       else if (event.type === 'RaidArrived' && event['kind'] === 'siege') this.sieges.add(Number(event['partyId']));
-      else if (event.type === 'RaidEnded') this.sieges.delete(Number(event['partyId']));
+      else if (event.type === 'RaidEnded') {
+        if (this.sieges.delete(Number(event['partyId']))) this.beaten = BEATEN.has(event['outcome']);
+      } else if (event.type === 'CreatureDied' && event['faction'] === 'fortress' && this.dwarfSpecies > 0 && event['species'] === this.dwarfSpecies) {
+        this.died = true;
+      }
     }
   }
 
-  /** Start again from the world as it is (a new or loaded fortress): its alert and its sieges. */
+  /** The moments heard since the last call, which are then forgotten. */
+  take(): MusicMoments {
+    const out: MusicMoments = { beaten: this.beaten, died: this.died };
+    this.beaten = null;
+    this.died = false;
+    return out;
+  }
+
+  /** Start again from the world as it is (a new or loaded fortress): its alert and its sieges, no moment heard. */
   reset(state: { readonly hearth: boolean; readonly sieges: readonly number[] } = { hearth: false, sieges: [] }): void {
     this.hearth = state.hearth;
     this.sieges.clear();
     for (const id of state.sieges) this.sieges.add(id);
+    this.beaten = null;
+    this.died = false;
   }
 }
 
@@ -104,6 +140,11 @@ export interface TuneLength {
  * mood fades out the piece that plays and starts the new mood's after {@link MUSIC_CHANGE_GAP_S},
  * except that the fortress pieces come back after a whole silence when the danger is over. A `null`
  * mood is silence (music off).
+ *
+ * Two moments change the fortress's next piece. When the danger ends and the last siege to end was
+ * beaten, a `victory` piece plays after {@link MUSIC_CHANGE_GAP_S} and the whole silence follows it.
+ * After a dwarf's death, the next fortress piece to start is a `lament` (several deaths, one lament);
+ * the piece that plays is not cut short.
  */
 export class MusicDirector {
   private mood: MusicMood | null = null;
@@ -113,14 +154,26 @@ export class MusicDirector {
   private pausedAt: number | null = null;
   /** Whether the intro's piece has played to its end during this intro. */
   private introEnded = false;
+  /** Whether the last siege to end was beaten, while the danger stands. */
+  private victoryOwed = false;
+  /** Whether a dwarf died since the last lament began. */
+  private lamentOwed = false;
+  /** The role of the next piece when it is not the mood's own (the victory). */
+  private next: MusicMood | null = null;
   private readonly byRole: Readonly<Record<MusicMood, readonly TuneLength[]>>;
   private readonly turns: Record<MusicMood, number>;
 
   constructor(tunes: readonly TuneLength[], private readonly random: () => number) {
     const of = (role: MusicMood): TuneLength[] => tunes.filter((tune) => tune.role === role);
-    this.byRole = { intro: of('intro'), deep_intro: of('deep_intro'), menu: of('menu'), fortress: of('fortress'), tense: of('tense') };
-    // The fortress pieces begin at a random one of them; each mood then goes round in table order.
-    this.turns = { intro: 0, deep_intro: 0, menu: 0, fortress: Math.floor(random() * Math.max(1, this.byRole.fortress.length)), tense: 0 };
+    this.byRole = {
+      intro: of('intro'), deep_intro: of('deep_intro'), menu: of('menu'), fortress: of('fortress'), tense: of('tense'),
+      victory: of('victory'), lament: of('lament'),
+    };
+    // The fortress pieces begin at a random one of them; each role then goes round in table order.
+    this.turns = {
+      intro: 0, deep_intro: 0, menu: 0, fortress: Math.floor(random() * Math.max(1, this.byRole.fortress.length)), tense: 0,
+      victory: 0, lament: 0,
+    };
   }
 
   /** The tune playing now, if any. */
@@ -150,8 +203,20 @@ export class MusicDirector {
     this.quietUntil += away;
   }
 
-  /** At `now` seconds, with the mood the game is in: what to start or stop, if anything. */
-  update(now: number, requested: MusicMood | null): MusicCue | null {
+  /** Forget the moments heard (a new or loaded fortress). */
+  forget(): void {
+    this.victoryOwed = false;
+    this.lamentOwed = false;
+    this.next = null;
+  }
+
+  /**
+   * At `now` seconds, with the mood the game is in and the moments heard since the last call: what
+   * to start or stop, if anything.
+   */
+  update(now: number, requested: MusicMood | null, heard: MusicMoments = NO_MOMENTS): MusicCue | null {
+    if (heard.died) this.lamentOwed = true;
+    if (heard.beaten !== null) this.victoryOwed = heard.beaten;
     // The intro's piece is heard once; with none, or after it, the intro is the menu's mood.
     let mood = requested;
     if (mood !== null && INTRO_MOODS.has(mood) && (this.byRole[mood].length === 0 || this.introEnded)) mood = 'menu';
@@ -159,7 +224,12 @@ export class MusicDirector {
     if (mood !== this.mood) {
       const was = this.mood;
       this.mood = mood;
-      this.quietUntil = now + (was === 'tense' && mood === 'fortress' ? this.silence() : MUSIC_CHANGE_GAP_S);
+      const calm = was === 'tense' && mood === 'fortress';
+      // A victory is owed only until the danger ends: it plays then, or never.
+      const won = calm && this.victoryOwed && this.byRole.victory.length > 0;
+      this.victoryOwed = false;
+      this.next = won ? 'victory' : null;
+      this.quietUntil = now + (calm && !won ? this.silence() : MUSIC_CHANGE_GAP_S);
       if (this.playing !== null) {
         this.playing = null;
         return { kind: 'stop' };
@@ -176,10 +246,13 @@ export class MusicDirector {
       } else this.quietUntil = now + this.gapAfter(mood);
     }
     if (this.playing !== null || now < this.quietUntil) return null;
-    const list = this.byRole[mood];
-    const tune = list[this.turns[mood] % Math.max(1, list.length)];
+    const role = this.next ?? (mood === 'fortress' && this.lamentOwed && this.byRole.lament.length > 0 ? 'lament' : mood);
+    this.next = null;
+    if (role === 'lament') this.lamentOwed = false;
+    const list = this.byRole[role];
+    const tune = list[this.turns[role] % Math.max(1, list.length)];
     if (tune === undefined) return null;
-    this.turns[mood] += 1;
+    this.turns[role] += 1;
     this.playing = { tune: tune.id, endsAt: now + tune.seconds };
     return { kind: 'play', tune: tune.id };
   }
@@ -302,7 +375,7 @@ export interface MusicSettings {
  * tests, an e2e build, or before the first key press or click) it only follows the events.
  */
 export class Music {
-  readonly watch = new TenseWatch();
+  readonly watch: TenseWatch;
   private readonly director: MusicDirector;
   private readonly player = new MusicPlayer();
   private readonly tunes: ReadonlyMap<string, TuneDef>;
@@ -316,6 +389,7 @@ export class Music {
   private paused = false;
 
   constructor(private readonly registry: Registry, random: () => number) {
+    this.watch = new TenseWatch(registry.table('creatures').index('dwarf'));
     const table = registry.table<TuneDef>('tunes');
     const tunes = table.ids().map((id) => table.byId(id) as TuneDef);
     this.tunes = new Map(tunes.map((tune) => [tune.id, tune]));
@@ -338,6 +412,12 @@ export class Music {
 
   onEvents(events: readonly GameEvent[]): void {
     this.watch.onEvents(events);
+  }
+
+  /** Start again from a new or loaded fortress: its danger as the world has it, no moment owed. */
+  reset(state?: { readonly hearth: boolean; readonly sieges: readonly number[] }): void {
+    this.watch.reset(state);
+    this.director.forget();
   }
 
   /**
@@ -384,7 +464,7 @@ export class Music {
       this.paused = false;
       this.director.resume(synth.now);
     }
-    const cue = this.director.update(synth.now, on ? moodOf(scene, this.watch.tense, settings.introStyle) : null);
+    const cue = this.director.update(synth.now, on ? moodOf(scene, this.watch.tense, settings.introStyle) : null, this.watch.take());
     if (cue?.kind === 'stop') this.player.stop();
     else if (cue?.kind === 'play') this.player.start(this.arrangement(cue.tune), synth);
     else if (goOn) this.player.resume(synth);

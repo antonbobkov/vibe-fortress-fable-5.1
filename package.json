@@ -15,6 +15,7 @@
     "content:check": "node scripts/content-check.mjs",
     "strings:check": "node scripts/strings-check.mjs",
     "content:export": "node scripts/export-tables.mjs",
+    "music:render": "node scripts/render-tunes.mjs",
     "golden:update": "node scripts/golden-update.mjs",
     "golden:png": "node scripts/render-goldens-png.mjs",
     "hash": "node scripts/world-hash.mjs",
