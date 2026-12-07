@@ -52,6 +52,7 @@ So the far side holds 15 trees the ambush rule would let the axe reach, and no m
 |---|---|---|
 | Probe `p2-3` at 150 | 47711446263 | diagnosis; the sweep's timeline (hash equal) |
 | Probe `p4-4` at 50 | 47711449106 | diagnosis; plan never low at `8643bbcb` (hash equal to the base sweep's seed) |
+| CI (`0118990b`) | 47719483752 | green |
 
 No paired sweep, defence seeds or instrument: the branch changes no behaviour (a perf-tier probe and docs only). Local: typecheck, lint of the probe.
 
