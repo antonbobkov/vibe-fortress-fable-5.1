@@ -39,3 +39,37 @@ Traced with a read-only room trace in `depot_watch.ts` (`T909_TRACE=1`): every f
 - **The bought drink**, the good the parties carry off most from the depot, is outside this task's goods; filed ([T-NEW](T-NEW-drink-at-the-depot.md)).
 - **Not done:** a larger surface stockpile (at perils 2 and 4 it was empty, its tiles promised), less stone quarried (the stone did not fill anything) and the own stone returned from the depot, which goes to the surface stockpile beside T-902's quarries.
 - **No new fun feature.**
+
+## Measurements
+
+At `955e2010` (the change) against `t909-base`, master `8643bbcb`.
+
+- **Paired sweep**: change 47715244444 against base 47710170718: **pass**. Deaths 127.5 → 109.25, **−18.25** (± 12.79 floor, −1.43 noises); living 1078.25 → 1091.5, **+13.25** (± 36.3 floor, +0.37 noises); deaths rose in 25 seed-shifts and fell in 25 (0 noises); 80 of 80 timelines moved. By peril: peril 0 deaths 1.5 → 1.25, living 490.5 → 488.75; peril 2 deaths 48.75 → 43, living 366.75 → 388; peril 4 deaths 77.25 → 65, living 221 → 214.75. Nothing at 1.5 noises.
+- **The depot** (`depot_watch.ts`; summed over the sweep's four shifts, base → change):
+
+  | | Peril 0 | Peril 2 | Peril 4 |
+  |---|---|---|---|
+  | Bought bars at the depot, unit-days | 49,058 → 65,538 | 70,081 → 13,373 | 18,409 → 5,639 |
+  | Bought bars the parties carried off the depot, units | 0 → 0 | 167 → 62 | 166 → 73 |
+  | Bought seed at the depot, unit-days | 231,472 → 93,489 | 69,808 → 50,724 | 38,855 → 34,878 |
+  | Bought seed left at the depot at the end, units | 3,047 → 1,082 | 454 → 304 | 193 → 129 |
+  | Bought seed the parties carried off the depot, units | 0 → 0 | 373 → 312 | 1,112 → 307 |
+  | Bought stone (flux) at the depot, unit-days | 58,931 → 50,227 | 15,687 → 23,964 | 29,723 → 35,323 |
+  | Bought stone the parties carried off, units | 0 → 0 | 19 → 23 | 248 → 340 |
+  | Bought logs at the depot, unit-days | 3,044 → 4,289 | 8,913 → 10,413 | 9,382 → 7,147 |
+  | The fortress's own stone at the depot, unit-days | 66,477 → 67,112 | 55,384 → 58,068 | 32,921 → 20,248 |
+  | The fortress's own logs at the depot, unit-days | 57,201 → 58,538 | 47,106 → 47,954 | 23,092 → 18,450 |
+
+  The bars and the seed moved where the change reached them: the bar store below at perils 2 and 4, the calm fortress's seed store at peril 0 (the bars there have no store below, and lay as before). The bought flux did not: on the change's trace of `three-years-p4-3` at shift 0 (run 47764817601) the flux store's six tiles stood empty to the end, promised to hauls of mined flux in the drifts 77 to 99 days old and never claimed, at the larder's priority too, behind the routine work nearer to every worker; the fuel store's 27 tiles the same, to logs and charcoal outdoors. The fortress's own stone and logs, returned from the depot, go to the surface stockpile, which the change left alone.
+- **The largest loser, traced**: `three-years-p4-3` at shift 0, deaths 10 → 19, living 35 → 1, and its sweep job failed T-156's `gate walls built` witness (a gate wall down at the end with one dwarf left). Played again on both sides with the trace's new lines (`t909-trace`, 47764805518, and `t909-trace-change`, 47764817601, both read only: the same deaths, 10 and 19), which log every 100 ticks while a hostile party is on the map the dwarves outdoors with their jobs. The timelines parted by day 71 (bandits looted at the base, repelled with the change). The change's deaths came on day 153 (a raid of 18 under a hearth alert: 6 killed and 7 bled out, the soldiers on duty outdoors) and day 156 (an ambush of 7 on dwarves out at their needs), and two on day 317. No dwarf was outdoors on a haul to one of the raised stores while a party was on the map, on either side (the one haul at priority 5 outdoors went to the food stockpile, at that priority before this change). The rest of the change's deaths are the parted timeline. The failed witness is a fortress fallen to one dwarf ([T-NEW](T-NEW-gate-walls-witness-one-dwarf.md)).
+- **Defence**, 8 seeds (run 47715251496): pass, 7.25 of 8 raids turned back and 6.13 of 8 with a soldier who killed (mean over the cadences).
+- **Instrument** (run 47715258483): pass, pooled median 13, worst 8.5, sum of the living 151.25, wildlife-free 9.13.
+- **CI** (run 47715267071 at `955e2010`): pass, e2e 47 passed.
+- **Local**: typecheck, lint, strings:check, content:check, interface:check, docs:check; the unit files of the stores (`t580`, `t642`, `t889`, `t901`, `t906`) and the new `test/unit/t909-depot-room.test.ts`, which fails without the change (`keepBarsBelow` and `SEED_STORE_CALM_DAY` do not exist; the seed store waits for the fortress to eat below).
+
+## Follow-ups
+
+- [T-NEW](T-NEW-waiting-haul-holds-slot.md): an open haul that nobody takes holds its stockpile slot for months.
+- [T-NEW](T-NEW-surface-stockpile-not-found.md): the script misses its surface stockpile on six of the thirteen seeds where ambushes come.
+- [T-NEW](T-NEW-drink-at-the-depot.md): the drink bought from the caravans lies at the depot, and the parties carry most of it off.
+- [T-NEW](T-NEW-gate-walls-witness-one-dwarf.md): T-156's gate walls witness fails a fortress fallen to one dwarf.
