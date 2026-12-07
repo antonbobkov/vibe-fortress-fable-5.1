@@ -131,6 +131,14 @@ const GALLERY898 = process.env['T898_GALLERY'] === '1';
  * with its units, levels and a few places relative to the gate's stair.
  */
 const STONE902 = (process.env['T902_STONE'] ?? '').split('-').filter((x) => x !== '').map(Number);
+/**
+ * T-912: `T912_MASON=<from>-<to>` (days) logs at each day's start in the window a `T912Mason` line:
+ * the mason's workshop (its assigned worker, job, orders), the job (state, priority, age, worker,
+ * inputs reserved and delivered), the builder (the script's `builder`: alive, labors, behavior,
+ * squad, patient, his own job), the open jobs the builder could take by effective priority against
+ * the workshop's job's, and what the builder did at each `T873_EVERY` ticks of the day before.
+ */
+const MASON912 = (process.env['T912_MASON'] ?? '').split('-').filter((x) => x !== '').map(Number);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -581,6 +589,85 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     flow902 = {};
     if (!ECHO) console.log(`T902 ${day} ${key}`);
   }
+  /** T-912: what the builder did at each sample since the last line. */
+  let doing912: Record<string, number> = {};
+  const builderDoing912 = (): string => {
+    const id = state.economy.specialists['builder'];
+    if (id === undefined || !ent.alive(id)) return 'none';
+    const jobs = w.readers.of<JobsReader>('11');
+    const j = jobs.forWorker(id);
+    const br = ent.get(id, C.Brain);
+    return j !== undefined ? `${jobs.typeOf(j.id) ?? '?'}:p${j.priority}:${j.state}` : `${br?.behavior ?? '-'}/${br?.activity ?? '-'}`;
+  };
+  function sample912(): void { const k = builderDoing912(); doing912[k] = (doing912[k] ?? 0) + 1; }
+  function mason912(day: number): void {
+    const b = w.readers.of<BuildingsReader>('14');
+    const jobs = w.readers.of<JobsReader>('11');
+    const types = w.game.registry.table<{ id: string; labor: string }>('jobTypes');
+    const mason = state.placedIds['mason'] ?? 0;
+    const ws = ent.get(mason, C.Workshop);
+    const builder = state.economy.specialists['builder'] ?? 0;
+    const job = ws === undefined || ws.currentJobId === 0 ? undefined : jobs.get(ws.currentJobId);
+    const laborOf = (j: { type: number; data: Record<string, unknown> }): string => (typeof j.data['labor'] === 'string' ? j.data['labor'] : types.byIndex(j.type)?.labor ?? '');
+    const eff = (j: { priority: number; type: number; data: Record<string, unknown> }): number => { const l = laborOf(j); return j.priority + (l === '' ? 0 : jobs.laborPriority(l) - 5); };
+    const q = ent.get(builder, C.Position);
+    const bRegion = q === undefined ? 0 : region(w.index(q.x, q.y, q.z));
+    const near = (t: number): boolean => {
+      if (t < 0 || !w.map.validIndex(t)) return false;
+      if (region(t) === bRegion) return true;
+      const x = w.map.xOf(t), y = w.map.yOf(t), z = w.map.zOf(t);
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const) {
+        const n = w.index(x + dx, y + dy, z + dz);
+        if (w.map.validIndex(n) && region(n) === bRegion) return true;
+      }
+      return false;
+    };
+    const reachable = (j: { target: { kind: string; ref: number }; workTile: unknown }): boolean => {
+      if (typeof j.workTile === 'number') return near(j.workTile);
+      if (j.target.kind === 'tile') return near(j.target.ref);
+      if (j.target.kind === 'building') return (b.get(j.target.ref)?.footprint ?? []).some(near);
+      const p = ent.get(j.target.ref, C.Position);
+      return p !== undefined && near(w.index(p.x, p.y, p.z));
+    };
+    const ahead: Record<string, number> = {};
+    const level: Record<string, number> = {};
+    const mine = job === undefined ? 99 : eff(job);
+    let open = 0;
+    if (builder !== 0 && ent.alive(builder)) {
+      for (const j of jobs.list('open')) {
+        const a = j.data['assignedWorker'];
+        if (typeof a === 'number' && a !== 0 && a !== builder) continue;
+        const l = laborOf(j);
+        if (l !== '' && !jobs.laborEnabled(builder, l)) continue;
+        if (!reachable(j)) continue;
+        open += 1;
+        const e = eff(j);
+        const k = `${jobs.typeOf(j.id) ?? '?'}:e${e}`;
+        if (e < mine) ahead[k] = (ahead[k] ?? 0) + 1;
+        else if (e === mine) level[k] = (level[k] ?? 0) + 1;
+      }
+    }
+    const bj = builder === 0 ? undefined : jobs.forWorker(builder);
+    const br = ent.get(builder, C.Brain);
+    const recipes = w.game.registry.table<{ id: string }>('recipes');
+    const fields = {
+      tick: w.tick,
+      ws: ws === undefined ? null : { worker: ws.assignedWorker, susp: ws.suspended, blocked: ws.lastBlockedReason, cur: ws.currentJobId,
+        orders: ws.orders.map((o) => `${recipes.byIndex(o.recipe)?.id}x${o.remaining}:p${o.priority}${o.memorialDwarfId ? `:m${o.memorialDwarfId}` : ''}`) },
+      job: job === undefined ? null : { id: job.id, recipe: job.data['recipe'], state: job.state, blocked: job.blockedReason, p: job.priority, eff: eff(job),
+        ageDays: +((w.tick - job.createdTick) / TICKS_PER_DAY).toFixed(1), worker: job.workerId, assigned: job.data['assignedWorker'], progress: job.progress,
+        inputs: job.inputs.map((i) => `r${i.reserved.length}/d${i.delivered.length}`) },
+      builder: builder === 0 ? null : { id: builder, alive: ent.alive(builder), at: q === undefined ? '-' : rel(w.index(q.x, q.y, q.z)), region: bRegion,
+        shopRegion: region((b.get(mason)?.footprint[4] ?? b.get(mason)?.origin) ?? -1),
+        masonry: jobs.laborEnabled(builder, 'masonry'), construction: jobs.laborEnabled(builder, 'construction'), hauling: jobs.laborEnabled(builder, 'hauling'),
+        brain: `${br?.behavior ?? '-'}/${br?.activity ?? '-'}`, squad: w.readers.of<CombatReader>('16').squadOf(builder) !== undefined, patient: ent.get(builder, C.Patient) !== undefined,
+        job: bj === undefined ? null : `${jobs.typeOf(bj.id)}:p${bj.priority}:e${eff(bj)}:${bj.state}` },
+      open, ahead, level, alert: w.game.world.fortress.alert, doing: doing912,
+    };
+    doing912 = {};
+    lines.push({ day, type: 'T912Mason', fields });
+    if (!ECHO) console.log(`T912 ${day} ${JSON.stringify(fields)}`);
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -798,16 +885,19 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     if (DUMPS.includes(day)) dump(day);
     if (GALLERY898) gallery898(day);
     if (STONE902.length === 2 && day >= STONE902[0]! && day <= STONE902[1]!) stone902(day);
+    const in912 = MASON912.length === 2 && day >= MASON912[0]! && day <= MASON912[1]!;
+    if (in912) mason912(day);
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {
         // The window's snapshots are read from the script's own watch, so the script's steps do not change.
         const inWindow = WINDOWS.some(([a, b]) => day >= a! && day <= b!);
-        playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick), inWindow || WOUNDS ? () => {
+        playThreeYears(w, state, Math.min(day <= 20 ? 100 : 300, end - w.tick), inWindow || WOUNDS || in912 ? () => {
           if (w.tick - lastSnap >= EVERY) {
             lastSnap = w.tick;
             if (inWindow) snapshot(day);
             if (WOUNDS) wounds(day);
+            if (in912) sample912();
           }
         } : undefined);
         checkFortressWorkOrders(w, state);
