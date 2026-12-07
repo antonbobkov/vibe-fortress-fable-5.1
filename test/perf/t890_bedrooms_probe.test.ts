@@ -6,10 +6,15 @@
  * the bedroom plans dug and set up and the bedrooms that meet their requirements; the trees felled and
  * the logs used by recipe between lines; and at the end each bedroom plan. Local or GitHub diagnosis
  * only (set `T890_PROBE=1`); not part of `npm test`.
+ *
+ * T-911: `T911_MINERS=1` adds to each line the open digs by priority (and those designated
+ * DIG_RAISE_AFTER_DAYS ago or more), the oldest open dig's age, the digs done since the last line, the
+ * picks (each holder's id and what it does, or `free`), the raw stone available and the mason's, the
+ * craftsdwarf's, the smelter's and the kitchen's worker and blocked reason.
  */
 
 import { describe, expect, it } from 'vitest';
-import { C } from '@core/components';
+import { C, ItemFlag } from '@core/components';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings';
@@ -26,11 +31,13 @@ import {
   setupThreeYearsFortress,
   threeYearsWorld,
 } from '../scenarios/three_years_fortress';
+import { DIG_RAISE_AFTER_DAYS } from '../scenarios/three_years_economy';
 
 const SEED = process.env['PROBE_SEED'] ?? 'three-years-p4-4';
 const PERIL = Number(/-p(\d)-/.exec(SEED)?.[1] ?? '4');
 const SHIFT = Number(process.env['THREE_YEARS_SHIFT'] ?? '50');
 const EVERY = Number(process.env['PROBE_EVERY_DAYS'] ?? '4');
+const MINERS911 = process.env['T911_MINERS'] === '1';
 
 describe('T-890 probe: the bedrooms of a fortress', () => {
   it.runIf(process.env['T890_PROBE'] === '1')(`${SEED} shift ${SHIFT}`, () => {
@@ -50,9 +57,11 @@ describe('T-890 probe: the bedrooms of a fortress', () => {
     const rel = (t: number): string => `${w.map.xOf(t) - state.cx},${w.map.yOf(t) - state.cy},${w.map.zOf(t) - state.z}`;
     let felled = 0;
     let crafted: Record<string, number> = {};
+    let digsDone = 0;
     w.game.world.onEvents((events) => {
       for (const e of events) {
         if (e.type === 'TreeFelled') felled += 1;
+        else if (e.type === 'JobCompleted' && e['jobType'] === 'dig') digsDone += 1;
         else if (e.type === 'ItemCrafted') { const r = String(e['recipeId']); crafted[r] = (crafted[r] ?? 0) + 1; }
         else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') out(`DIED ${String(e['id'])} ${String(e['cause'])}`);
         else if (e.type === 'AlertChanged') out(`alert ${String(e['from'])}->${String(e['to'])}`);
@@ -71,6 +80,35 @@ describe('T-890 probe: the bedrooms of a fortress', () => {
       return `mapTrees ${n} saplings ${sap}`;
     };
     const doing = (id: number): string => (ent.alive(id) ? dwarves.activityText(id) : 'dead');
+    /** T-911: the digs, the picks, the raw stone and the stone and food workshops. */
+    const miners911 = (): string => {
+      const itemTypes = w.game.registry.table<{ id: string }>('items');
+      const pickType = itemTypes.index('pick');
+      const digs = jobs.list('open').filter((j) => jobs.typeOf(j.id) === 'dig');
+      const byPriority: Record<string, number> = {};
+      for (const j of digs) byPriority[`p${j.priority}`] = (byPriority[`p${j.priority}`] ?? 0) + 1;
+      const aged = digs.filter((j) => w.tick - j.createdTick >= DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY).length;
+      const oldest = digs.reduce((m, j) => Math.max(m, Math.floor((w.tick - j.createdTick) / TICKS_PER_DAY)), 0);
+      const picks: string[] = [];
+      for (const id of ent.with(C.Item)) {
+        const it = ent.get(id, C.Item)!;
+        if (it.type !== pickType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+        if (!it.carriedBy) { picks.push('free'); continue; }
+        const j = jobs.forWorker(it.carriedBy);
+        picks.push(`${it.carriedBy}:${j ? `${jobs.typeOf(j.id) ?? '?'}:p${j.priority}` : doing(it.carriedBy)}`);
+      }
+      const miners = fortress().filter((id) => jobs.laborEnabled(id, 'mining')).length;
+      const shop = (key: string): string => {
+        const ws = ent.get(state.placedIds[key] ?? 0, C.Workshop);
+        if (ws === undefined) return `${key}:-`;
+        const cur = ws.currentJobId ? jobs.get(ws.currentJobId) : undefined;
+        return `${key}:${cur ? `${cur.state}${cur.workerId ? `@${cur.workerId}` : ''}` : 'idle'}:${ws.lastBlockedReason ?? '-'}`;
+      };
+      const line911 = `digs ${JSON.stringify(byPriority)} aged ${aged} oldest ${oldest} done ${digsDone} miners ${miners} picks [${picks.join(' ')}] ` +
+        `rawStone ${items.countAvailable({ type: itemTypes.index('raw_stone') })} ${['mason', 'craftdwarf', 'smelter', 'kitchen'].map(shop).join(' ')}`;
+      digsDone = 0;
+      return line911;
+    };
     const line = (): void => {
       const f = fortress();
       const standing = state.timberTiles.filter((t) => w.map.kindAt(t) === TileKind.Tree);
@@ -90,7 +128,8 @@ describe('T-890 probe: the bedrooms of a fortress', () => {
         `beds ${items.count('bed')}/${items.available('bed')} plans ${state.bedroomPlans.filter((b) => b.designated).length}/${state.bedroomPlans.filter((b) => b.setup).length}/${state.bedroomPlans.length} ` +
         `zones ${zones.length} met ${met} stoneBeds ${items.count('stone_bed')} planned ${buildings.byType('stone_bed').filter((id) => buildings.get(id)?.state === 'planned').length} ` +
         `built ${buildings.byType('stone_bed').filter((id) => buildings.get(id)?.state === 'built').length} straw ${items.available('straw')} fiber ${items.available('fiber')} reed ${items.available('reed')} ` +
-        `mason[${(ent.get(state.placedIds['mason'] ?? 0, C.Workshop)?.orders ?? []).map((o) => `${recipes.byIndex(o.recipe)?.id}:${o.mode}:${o.remaining}`).join(',')}] ${trees()} phase ${state.economy.phases.has('stone beds')} dorms ${(state.dormitories ?? []).length} carp[${orders}] blocked ${carp?.lastBlockedReason ?? '-'} crafted ${JSON.stringify(crafted)}`);
+        `mason[${(ent.get(state.placedIds['mason'] ?? 0, C.Workshop)?.orders ?? []).map((o) => `${recipes.byIndex(o.recipe)?.id}:${o.mode}:${o.remaining}`).join(',')}] ${trees()} phase ${state.economy.phases.has('stone beds')} dorms ${(state.dormitories ?? []).length} carp[${orders}] blocked ${carp?.lastBlockedReason ?? '-'} crafted ${JSON.stringify(crafted)}` +
+        (MINERS911 ? ` T911 ${miners911()}` : ''));
       felled = 0;
       crafted = {};
     };
