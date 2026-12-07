@@ -51,4 +51,4 @@ At `b1817e58` (the change) against `t906-base` at `eea914c4`.
 
 ## Follow-ups
 
-- [T-909](../../work/T-909-depot-goods-no-room.md): bars, stone and logs left at the trade depot have no stockpile with room.
+- [T-909](T-909-depot-goods-no-room.md): bars, stone and logs left at the trade depot have no stockpile with room.

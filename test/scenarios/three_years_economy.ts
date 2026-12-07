@@ -65,6 +65,8 @@ export interface EconomyState {
   seedStore?: { tiles: number[]; zoneId: number };
   /** T-901: the dressings store on the hall level (`keepDressingsBelow`), as the seed store. */
   dressingsStore?: { tiles: number[]; zoneId: number };
+  /** T-909: the bar store on the hall level (`keepBarsBelow`), as the seed store. */
+  barStore?: { tiles: number[]; zoneId: number };
   /** T-818: the forge's standing iron orders taken off to keep iron bars for the steel, to put back as they were. */
   ironHeld?: { recipeId: string; threshold: number; priority: number }[];
   moving?: Record<string, { twin: number; type: string; orders: WorkOrder[]; worker: number; old?: number }>;
@@ -964,16 +966,22 @@ const SURFACE_GOODS_BELOW: readonly string[] = ['seed', 'stone', 'ore', 'wood', 
 const TEXTILE_BUT_CLOTH: readonly string[] = ['textile/fiber', 'textile/thread', 'textile/wool', 'textile/hide', 'textile/leather', 'textile/bone',
   'textile/shell', 'textile/skull', 'textile/horn', 'textile/tusk', 'textile/feather', 'textile/straw', 'textile/reed'];
 
+/** T-909: the bars that are fuel (13 § Category tree), which the fuel store keeps once the bar store takes the metal. */
+const FUEL_BARS: readonly string[] = ['bar/coal', 'bar/charcoal', 'bar/peat', 'bar/dung'];
+
 /**
- * T-620, T-889, T-901: what the surface stockpile keeps now: SURFACE_GOODS_BELOW, less the fuel store's
- * goods once it stands, the seed once the seed store does, and the medical goods and the cloth once the
- * dressings store does.
+ * T-620, T-889, T-901, T-909: what the surface stockpile keeps now: SURFACE_GOODS_BELOW (everything, food
+ * and drink too, where the fortress does not eat below: the seed store of a calm fortress), less the fuel
+ * store's goods once it stands, the metal bars once the bar store does, the seed once the seed store does,
+ * and the medical goods and the cloth once the dressings store does.
  */
 function surfaceGoods(state: FortressState): string[] {
   const { economy } = state;
   const dressingsBelow = (economy.dressingsStore?.zoneId ?? 0) > 0;
-  return SURFACE_GOODS_BELOW.filter((c) => !(economy.phases.has('fuel store') && FUEL_STORE_GOODS.includes(c)) && !(c === 'seed' && (economy.seedStore?.zoneId ?? 0) > 0) &&
-    !(c === 'medical' && dressingsBelow)).flatMap((c) => (c === 'textile' && dressingsBelow ? TEXTILE_BUT_CLOTH : [c]));
+  const barsBelow = (economy.barStore?.zoneId ?? 0) > 0;
+  const goods = economy.phases.has('fed below') ? SURFACE_GOODS_BELOW : ['food', 'drink', ...SURFACE_GOODS_BELOW];
+  return goods.filter((c) => !(economy.phases.has('fuel store') && FUEL_STORE_GOODS.includes(c)) && !(c === 'seed' && (economy.seedStore?.zoneId ?? 0) > 0) &&
+    !(c === 'medical' && dressingsBelow)).flatMap((c) => (c === 'textile' && dressingsBelow ? TEXTILE_BUT_CLOTH : c === 'bar' && barsBelow ? FUEL_BARS : [c]));
 }
 
 /** T-889: the seed store's block of rock on the hall level, tiles by tiles, either way round. */
@@ -994,8 +1002,46 @@ export const DRESSINGS_STORE_GOODS: readonly string[] = ['medical', 'textile/clo
  * a growing fortress lay fallow, and `three-years-p4-4` at peril 4 fed some seventy dwarves in Year 6
  * from its eighty cave tiles alone and starved.
  */
-export function keepSeedBelow(w: TestWorld, state: FortressState): void {
-  keepHallStore(w, state, 'seedStore', SEED_STORE_W, SEED_STORE_H, 'seeds');
+export function keepSeedBelow(w: TestWorld, state: FortressState, day = Math.floor(w.tick / TICKS_PER_DAY)): void {
+  const calm = !state.economy.phases.has('fed below') && ambushFromDay(w) === null && day >= SEED_STORE_CALM_DAY;
+  keepHallStore(w, state, 'seedStore', SEED_STORE_W, SEED_STORE_H, 'seeds', HAUL_PRIORITY_FOOD, calm);
+}
+
+/**
+ * T-909: where no ambush comes (peril 0) the fortress never eats below, and its seed lay in the surface
+ * stockpile by the gate with the ore, the barrels and the bags of everything else: the stockpile full,
+ * the seed bought from the caravans stayed at the trade depot to the end of the run (3,047 units over a
+ * sweep's four shifts) and the harvest's seed on the fields. So a calm fortress digs its seed store too,
+ * from the first day of summer, before the summer caravan.
+ */
+export const SEED_STORE_CALM_DAY = DAYS_PER_YEAR / 4;
+
+/** T-909: the bar store's block of rock on the hall level, and what it takes: the metal bars. */
+export const BAR_STORE_W = 3;
+export const BAR_STORE_H = 4;
+
+/**
+ * T-909: the metal bars are kept below in a store of their own, as the seed is. The fuel store by the
+ * wood furnace took the wood and every bar, on one to three workshop sites (9 to 27 tiles), and the
+ * logs (a log a tile) and the furnaces' charcoal filled it: the steel, iron and copper bars bought from
+ * the caravans found no stockpile with room and lay at the trade depot for weeks (a median of 28 days
+ * at peril 2), where the parties carried off 167 of them a sweep at peril 2 and 153 at peril 4. Once
+ * the fortress eats below, a block of rock BAR_STORE_W by BAR_STORE_H off a corridor of the hall level
+ * is dug and made a stockpile of metal bars at the larder's haul priority, and the fuel store and the
+ * surface stockpile keep only the bars that are fuel.
+ */
+export function keepBarsBelow(w: TestWorld, state: FortressState): void {
+  const { economy } = state;
+  const planned = economy.barStore === undefined;
+  const zoned = (economy.barStore?.zoneId ?? 0) > 0;
+  keepHallStore(w, state, 'barStore', BAR_STORE_W, BAR_STORE_H, { categories: ['bar/metal'] }, HAUL_PRIORITY_FOOD);
+  const store = economy.barStore;
+  if (planned && store !== undefined) for (const t of store.tiles) economy.workings.add(t);
+  const fuel = economy.fuelStore;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  if (!zoned && store !== undefined && store.zoneId > 0 && fuel !== undefined && buildings.zone(fuel)?.type === 'stockpile') {
+    command(w, { type: 'SetStockpileFilter', zoneId: fuel, filter: { categories: fuelStoreGoods(state) } });
+  }
 }
 
 /**
@@ -1020,13 +1066,14 @@ export function keepDressingsBelow(w: TestWorld, state: FortressState): void {
 }
 
 /**
- * T-889, T-901: a stockpile below, once the fortress eats and drinks below: a block of rock of the
- * hall level is planned and dug, made a stockpile with `filter` (and its haul priority, when given),
- * and the surface stockpile is told what it keeps (`surfaceGoods`).
+ * T-889, T-901: a stockpile below, once the fortress eats and drinks below (or when `calm` says so):
+ * a block of rock of the hall level is planned and dug, made a stockpile with `filter` (and its haul
+ * priority, when given), and the surface stockpile is told what it keeps (`surfaceGoods`).
  */
-function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'dressingsStore', width: number, height: number, filter: string | { categories: string[] }, priority?: number): void {
+function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'dressingsStore' | 'barStore', width: number, height: number,
+  filter: string | { categories: string[] }, priority?: number, calm = false): void {
   const { economy } = state;
-  if (!economy.phases.has('fed below')) return;
+  if (!economy.phases.has('fed below') && !(calm || economy[key] !== undefined)) return;
   const buildings = w.readers.of<BuildingsReader>('14');
   const store = economy[key];
   if (store === undefined) {
@@ -1171,6 +1218,7 @@ function keepFuelStore(w: TestWorld, state: FortressState): void {
   const store = bSystem.lastCreatedZone;
   economy.fuelStore = store;
   command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { categories: fuelStoreGoods(state) } });
+  command(w, { type: 'SetStockpilePriority', zoneId: store, priority: HAUL_PRIORITY_FOOD });
   const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
   if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
     command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
@@ -1184,7 +1232,7 @@ function keepFuelStore(w: TestWorld, state: FortressState): void {
  * walked to the surface for each one, 17 to 22 steps from its furnace.
  */
 function fuelStoreGoods(state: FortressState): string[] {
-  return FUEL_STORE_GOODS.filter((c) => c !== 'ore' || !state.economy.phases.has('ore store'));
+  return FUEL_STORE_GOODS.filter((c) => c !== 'ore' || !state.economy.phases.has('ore store')).flatMap((c) => (c === 'bar' && (state.economy.barStore?.zoneId ?? 0) > 0 ? FUEL_BARS : [c]));
 }
 
 /**
@@ -1245,6 +1293,7 @@ export function keepFluxStore(w: TestWorld, state: FortressState): void {
   if (!command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles: lanes.sort((a, b) => a - b) }, ['bad_zone_tiles']).ok) return;
   economy.phases.add('flux store');
   command(w, { type: 'SetStockpileFilter', zoneId: bSystem.lastCreatedZone, filter: { categories: ['stone/raw'], materialClasses: [], materialTags: ['flux'] } });
+  command(w, { type: 'SetStockpilePriority', zoneId: bSystem.lastCreatedZone, priority: HAUL_PRIORITY_FOOD });
 }
 
 /**
@@ -2769,6 +2818,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   keepFuelStore(w, state);
   keepSeedBelow(w, state);
   keepDressingsBelow(w, state);
+  keepBarsBelow(w, state);
   checkMakingDo(w, state, day);
   // Nobody hunts: an immigrant hunter arrives with a crossbow, and a bolt that misses its quarry
   // hits whoever stands behind it (16 § Ranged).
