@@ -793,7 +793,7 @@ export class WorkshopOperator {
       if (ws.currentJobId !== 0) {
         // 12 § Operation: a job blocked on a missing input whose order is no longer runnable is let go,
         // and a job nobody has taken gives way to a runnable order ahead of it (T-527).
-        if (!this.dropUnrunnableJob(ctx, id, ws) && !this.yieldToOrderAhead(ctx, id, ws)) continue;
+        if (!this.dropHeldForLabor(ctx, ws) && !this.dropUnrunnableJob(ctx, id, ws) && !this.yieldToOrderAhead(ctx, id, ws)) continue;
         ws = this.workshop(id) as Workshop;
       }
       const choices = [...ws.orders.map((o, index) => ({ order: o, index, global: false })),
@@ -840,13 +840,13 @@ export class WorkshopOperator {
         const fuelWith = recipe.fuel && !powered ? this.addFuel(recipe, inputs) : -1;
         if (recipe.container) inputs.push({ filter: { emptyContainer: recipe.container }, count: 1 });
         const key = choice.global ? `craft:global:${choice.order.serial}` : `craft:${id}:${choice.index}`;
+        const labor = ctx.registry.table<{ id: string; labor: string | null }>('skills').byId(recipe.skill)?.labor ?? 'crafts';
         const jobId = sink.create(key, { type: 'craft', target: { kind: 'building', ref: id }, workTile: this.workTile(b),
           priority: choice.order.priority, inputs, data: { recipe: recipe.id, orderIndex: choice.index, globalOrder: choice.global,
             ...(choice.global ? { orderSerial: choice.order.serial } : {}),
             ...(fuelWith >= 0 ? { fuelWith } : {}),
             ...(choice.order.memorialDwarfId === undefined ? {} : { memorialDwarfId: choice.order.memorialDwarfId }),
-            labor: ctx.registry.table<{ id: string; labor: string | null }>('skills').byId(recipe.skill)?.labor ?? 'crafts',
-            skill: recipe.skill, assignedWorker: ws.assignedWorker, workshopWorker: ws.assignedWorker,
+            labor, skill: recipe.skill, assignedWorker: this.holderFor(ctx, ws, labor), workshopWorker: ws.assignedWorker,
             inputUnits: true,
             anchorTile: this.workTile(b) } });
         this.save(id, { ...this.withoutOutOfReach(this.workshop(id) as Workshop, recipe.id, choice.order), currentJobId: jobId, lastBlockedReason: null });
@@ -874,7 +874,7 @@ export class WorkshopOperator {
             const jobId = sink.create(`craft:auto-melt:${id}`, { type: 'craft', target: { kind: 'building', ref: id },
               workTile: this.workTile(b), priority: 5, inputs,
               data: { recipe: meltRecipe.id, orderIndex: -1, globalOrder: false, labor,
-                skill: meltRecipe.skill, assignedWorker: ws.assignedWorker, workshopWorker: ws.assignedWorker,
+                skill: meltRecipe.skill, assignedWorker: this.holderFor(ctx, ws, labor), workshopWorker: ws.assignedWorker,
                 inputUnits: true, anchorTile: this.workTile(b) } });
             this.save(id, { ...this.workshop(id) as Workshop, currentJobId: jobId, lastBlockedReason: null });
             continue;
@@ -887,6 +887,35 @@ export class WorkshopOperator {
         if (reason !== ws.lastBlockedReason) this.save(id, { ...this.workshop(id) as Workshop, lastBlockedReason: reason });
       }
     }
+  }
+
+  /**
+   * 12 § Operation: the worker a job of this labor is held for. The assigned worker holds the jobs of
+   * the labors he has enabled; a job of a labor he lacks (the mason's memorial slab, engraving under
+   * `crafts`, while the builder has masonry) is open to every worker with it, as at a workshop with no
+   * assigned worker, rather than held for a worker who cannot take it (T-912).
+   */
+  private holderFor(ctx: TickContext, ws: Workshop, labor: string): EntityId {
+    if (ws.assignedWorker === 0) return 0;
+    return ctx.readers.of<JobsReader>('11').laborEnabled(ws.assignedWorker, labor) ? ws.assignedWorker : 0;
+  }
+
+  /**
+   * 12 § Operation, step 1: a current job held for the assigned worker that he can no longer take (its
+   * labor turned off since it was made), unclaimed, with no progress and nothing delivered, is cancelled
+   * (`no_labor`), and step 2 makes it again in the same tick, open to the workers with the labor; true when it was.
+   */
+  private dropHeldForLabor(ctx: TickContext, ws: Workshop): boolean {
+    const board = ctx.world.services.jobs as JobBoard;
+    const job = board.jobs.get(ws.currentJobId);
+    if (job === undefined || job.workerId !== 0 || (job.state !== 'open' && job.state !== 'blocked')) return false;
+    const held = job.data['assignedWorker'];
+    const labor = job.data['labor'];
+    if (typeof held !== 'number' || held === 0 || typeof labor !== 'string') return false;
+    if (job.progress > 0 || job.inputs.some((input) => input.delivered.length > 0)) return false;
+    if (!ctx.world.entities.alive(held) || ctx.readers.of<JobsReader>('11').laborEnabled(held, labor)) return false;
+    board.cancel(job.id, 'no_labor');
+    return true;
   }
 
   /**

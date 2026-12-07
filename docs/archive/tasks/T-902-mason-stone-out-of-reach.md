@@ -58,7 +58,7 @@ At `d76b9ab5`, rebased onto master `af1d7cb4` (with T-893, T-897 and T-901), aga
   | Change `d76b9ab5` (47691448267) | 2 / 17 | 4 / 24 | 13 / 29 | 10 / 39 | 10 / 29 | 12 / 21 |
 
   The timelines are equal to day 527.
-  - On day 527 the mason is first starved. Its stone in reach fell from 60 on day 282 to none by day 400. It has had three stones shut in under furniture since Year 2, and its `make_memorial_slab` job stood open, untaken, from day 370 to day 526 ([T-912](../../work/T-912-mason-job-open-for-months.md)). A quarry is dug and the crafts held on day 528, and 6 coffins go to the carpenter on day 527.
+  - On day 527 the mason is first starved. Its stone in reach fell from 60 on day 282 to none by day 400. It has had three stones shut in under furniture since Year 2, and its `make_memorial_slab` job stood open, untaken, from day 370 to day 526 ([T-912](T-912-mason-job-open-for-months.md)). A quarry is dug and the crafts held on day 528, and 6 coffins go to the carpenter on day 527.
   - The change then loses 22 in Years 5 and 6 against the base's 19, and ends with 21 living against 20. On master the seed no longer falls in Year 5 or 6 either way.
 - **Paired sweep**: change 47691424663 against base 47651798952: **pass**.
   - Deaths 113.75 → 113, **−0.75** (± 1.57, −0.48 noises).
