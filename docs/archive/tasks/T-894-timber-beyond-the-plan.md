@@ -35,7 +35,7 @@ All at `11014881` (the code; later commits change only `docs/`), base `t894-base
 - Probe of `p2-3` at shift 150 on the change (run 47543296225, `t890_bedrooms_probe` with `PROBE_SEED=three-years-p2-3 THREE_YEARS_SHIFT=150`): the axe took the reachable trees beyond the plan from day 21 to day 69 (the map's trees 83 on day 33, 51 on day 69, then none marked for the rest of the run); the 51 left were across the brook. The fortress then lived on the caravans' logs (the script already buys logs first when under 40) and went to stone beds on day 116. Probe of `p4-4` at shift 50 (run 47505409230): the map's trees stood at 77 from day 133 to the end, none within reach.
 - What the change bought in the two early timelines (base → change, from the seeds' `[three_years_economy]` recipes): `p2-3` at 150, barrels 37 → 42, charcoal 116 → 129, wooden beds 0 → 15, brews 340 → 338; `p4-4` at 50, barrels 19 → 29, charcoal 125 → 143, brews 90 → 135.
 
-So the plan rarely runs out early (2 of 80), and when it does the fire that ate the plan left little the dwarves can reach: the change helps where trees remain on the wagon's side, but the big remaining stock is across the brook ([T-900](../../work/T-900-timber-across-the-brook.md)).
+So the plan rarely runs out early (2 of 80), and when it does the fire that ate the plan left little the dwarves can reach: the change helps where trees remain on the wagon's side, but the big remaining stock is across the brook ([T-900](T-900-timber-across-the-brook.md)).
 
 | Gate | Run | Verdict |
 |---|---|---|

@@ -11,7 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-900 | [the three-year script fells no tree across the brook](work/T-900-timber-across-the-brook.md) | [T-894](archive/tasks/T-894-timber-beyond-the-plan.md) | — | open |
 | T-904 | [A blast opens the gate's ground and the lining stops walling under it](work/T-904-lining-broken-under-blast.md) | [T-893](archive/tasks/T-893-old-tunnel-shaft-reused.md) | — | open |
 | T-908 | [A sapper cuts a stair up into a cave farm's floor from the soil below](work/T-908-sapper-up-into-cave-farm.md) | [T-903](archive/tasks/T-903-sapper-down-into-drift.md) | — | open |
 | T-909 | [bars, stone and logs left at the trade depot have no stockpile with room](work/T-909-depot-goods-no-room.md) | [T-906](archive/tasks/T-906-depot-haul-backlog.md) | — | open |
