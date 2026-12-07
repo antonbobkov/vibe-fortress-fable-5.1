@@ -217,6 +217,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     const hauling = new Hauling({
       core,
       store,
+      cadence: this.cadence,
       jobs: () => world.services.jobs,
       jobsView: () => (readers.has('11') ? readers.of<JobsView>('11') : null),
       zoneTypeAt: (i) => {
