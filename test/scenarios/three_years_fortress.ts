@@ -301,6 +301,8 @@ export interface FortressState {
   soilLining?: boolean;
   soilDug?: number[];
   soilLinedDay?: number;
+  /** T-908: the soil tiles under the cave farm's tiles that the lining has taken to dig and wall (`farmUnderside`). */
+  underFarm?: number[];
   /** T-885: the tick the halls were first seen cut off from the gate under a calm alert; 0 (or absent) while they are joined. */
   wayCutTick?: number;
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
@@ -2604,6 +2606,9 @@ function stationAt(w: TestWorld, squadId: number, tile: number): void {
 /** T-835: the days before sappers can first come that the script lines the soil at the gate's foot. */
 const SAPPER_LEAD_DAYS = 28;
 
+/** T-908: the cost of digging through a tile under the cave farm that is not to be walled, against 1 for one that is (`keepFarmUnderside`). */
+const UNDER_FARM_DETOUR = 100;
+
 /** T-884: the most dug tiles in front of the second line that the soil lining looks round (a bound on its search). */
 const SOIL_LINING_TILES = 2000;
 
@@ -2658,6 +2663,9 @@ function sapperFirstDay(w: TestWorld): number | null {
  * is dug and walled (a built wall), and the open ground over the cave farm is paved, so that no
  * stair is cut down into it (a stair is cut only from a natural floor). Soil under the farm is left:
  * a tunnel that comes up from below takes three stairs and more digging, heard long before.
+ * (T-908: no longer; once T-903 paved the drifts, the cheapest way in on `three-years-p4-1` was a
+ * level under the farm's lining wall and a stair up into a plot, so the soil under the farm is dug
+ * and walled too, `keepFarmUnderside`.)
  * Looked at once a day while the alert is Calm.
  * T-884: on `three-years-p4-4` at peril 4 every sapper's tunnel started on the open ground just
  * outside the gate and came in beside what the lining did not line: the cave strips dug off the
@@ -2700,7 +2708,10 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
   // (run 47615296438) the wall at (2, −3, −1) beside the cave farm's tile day 247's tunnel broke into
   // came down, joined the old tunnels' stairs beside it to the farm, and the sappers of days 394, 560
   // and 571 broke into those stairs.
-  const edge = new Set([...(state.soilDug ?? []), ...(state.tunnels ?? []).flatMap((t) => t.route.slice(0, -1))]);
+  // T-908: the soil under the cave farm, dug and walled from below (`keepFarmUnderside`), is the
+  // lining's edge too, and no lining tile of its own.
+  const under = farmUnderside(w, state, levels, soil);
+  const edge = new Set([...(state.soilDug ?? []), ...(state.tunnels ?? []).flatMap((t) => t.route.slice(0, -1)), ...under]);
   const inside: number[] = [];
   const own = new Set<number>();
   for (const z of levels) {
@@ -2743,7 +2754,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
   for (const t of [...inside, ...column]) {
     for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
       const n = map.offset(t, dx, dy, 0);
-      if (n < 0 || own.has(n)) continue;
+      if (n < 0 || own.has(n) || under.has(n)) continue;
       if (soil(n)) {
         if (map.designationAt(n) === 0) dig.push(n);
       } else if ((map.kindAt(n) === TileKind.Floor || map.kindAt(n) === TileKind.Open) && buildings.at(n) === 0 &&
@@ -2787,7 +2798,118 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: fresh }, ['precondition_failed']);
     state.soilDug = [...new Set([...(state.soilDug ?? []), ...fresh])];
   }
-  if (fresh.length + walls + paved + floored > 0) note('three_years_soil_lining', { day, dig: fresh.length, walls, paved, ...(floored > 0 ? { floored } : {}) });
+  const farm = keepFarmUnderside(w, state, levels, under, own, soil);
+  if (fresh.length + walls + paved + floored + farm.dig + farm.walls > 0 || farm.cutOff > 0) {
+    note('three_years_soil_lining', { day, dig: fresh.length, walls, paved, ...(floored > 0 ? { floored } : {}),
+      ...(farm.dig + farm.walls + farm.cutOff > 0 ? { underFarm: farm } : {}) });
+  }
+}
+
+/**
+ * T-908: the soil tiles under the cave farm's tiles in front of the second line, on the lining's
+ * levels (with those the lining has already taken, `state.underFarm`, which are dug or walled by
+ * now). The paving of T-903 leaves a farm plot's floor natural, since a plot needs soil (07 § Farm
+ * plots), and on `three-years-p4-1` at peril 4 (T-903's probe, run 47652568306) the sappers of days
+ * 394 and 560 went from the hollow north of the gate down a level, under the lining's wall, and cut
+ * a stair up into the farm's north row (a stair is cut into a natural floor; 18 § Siege breakers,
+ * diggers).
+ */
+export function farmUnderside(w: TestWorld, state: Pick<FortressState, 'underFarm'>, levels: readonly number[],
+  soil: (t: number) => boolean): Set<number> {
+  const map = w.map;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const taken = new Set(state.underFarm ?? []);
+  const under = new Set<number>();
+  for (const zoneId of buildings.zonesOfType('farm_plot')) {
+    for (const t of buildings.zone(zoneId)?.tiles ?? []) {
+      if (!levels.includes(map.zOf(t)) || map.hasFlag(t, TileFlag.Outdoor)) continue;
+      const below = map.offset(t, 0, 0, -1);
+      if (below >= 0 && levels.includes(map.zOf(below)) && (taken.has(below) || soil(below))) under.add(below);
+    }
+  }
+  return under;
+}
+
+/**
+ * T-908: the soil under the cave farm is dug and walled, as a player who has seen a tunnel come up
+ * into the farm would, so that no stair can be cut up into a plot's floor: a sapper digs soil only,
+ * never a built wall (18 § Siege breakers, diggers). Not all of it: the tiles at its edge (a side
+ * open to soil, a dug tile or a stair, rather than to a built wall, rock or more of the farm's
+ * underside), and the tiles whose own tile below is soil or ground a party could cut a stair up
+ * from, within the lining's levels. A tile inside the edge over rock is out of a sapper's reach once
+ * the edge is walled, and stays soil. The miners reach the underside from beside a dug tile of the
+ * lining's on its level (the shaft), dig along the shortest way to each tile to wall, and every tile
+ * dug is walled, from the far end back: a tile once each farther one beside it is built, so that
+ * no builder is shut out of the rest.
+ */
+function keepFarmUnderside(w: TestWorld, state: FortressState, levels: readonly number[], under: ReadonlySet<number>, own: ReadonlySet<number>,
+  soil: (t: number) => boolean): { dig: number; walls: number; cutOff: number } {
+  const map = w.map;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const done = { dig: 0, walls: 0, cutOff: 0 };
+  if (under.size === 0) return done;
+  state.underFarm = [...new Set([...(state.underFarm ?? []), ...under])].sort((a, b) => a - b);
+  const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
+  const built = (t: number): boolean => map.kindAt(t) === TileKind.Wall && map.hasFlag(t, TileFlag.Constructed);
+  // Shut to a sapper: a built wall, or rock (a sapper digs soil only).
+  const shut = (t: number): boolean => built(t) || (map.kindAt(t) === TileKind.Wall && !soil(t));
+  const toWall = (t: number): boolean => {
+    for (const [dx, dy] of sides) {
+      const n = map.offset(t, dx, dy, 0);
+      if (n >= 0 && !under.has(n) && !shut(n)) return true;
+    }
+    const below = map.offset(t, 0, 0, -1);
+    return below >= 0 && levels.includes(map.zOf(below)) && !own.has(below) && !shut(below) &&
+      !(map.kindAt(below) === TileKind.Floor && map.hasFlag(below, TileFlag.Constructed));
+  };
+  // The cheapest way to each tile through the underside (soil to dig, or dug and not yet walled),
+  // from beside a dug tile of the lining's on its level: along the tiles to wall where it can, since
+  // a tile not to wall that the way digs through is walled too.
+  const open = (t: number): boolean => soil(t) || (map.kindAt(t) === TileKind.Floor && !map.hasFlag(t, TileFlag.Constructed));
+  const wanted = new Set([...under].filter((t) => !built(t) && toWall(t)));
+  const dist = new Map<number, number>();
+  const parent = new Map<number, number>();
+  const todo = new Set<number>();
+  for (const t of under) {
+    if (!open(t) || !sides.some(([dx, dy]) => own.has(map.offset(t, dx, dy, 0)))) continue;
+    dist.set(t, wanted.has(t) ? 1 : UNDER_FARM_DETOUR);
+    todo.add(t);
+  }
+  while (todo.size > 0) {
+    let t = -1;
+    for (const c of todo) if (t < 0 || (dist.get(c) as number) < (dist.get(t) as number) || ((dist.get(c) as number) === (dist.get(t) as number) && c < t)) t = c;
+    todo.delete(t);
+    for (const [dx, dy] of sides) {
+      const n = map.offset(t, dx, dy, 0);
+      if (n < 0 || !under.has(n) || !open(n)) continue;
+      const d = (dist.get(t) as number) + (wanted.has(n) ? 1 : UNDER_FARM_DETOUR);
+      if (dist.has(n) && (dist.get(n) as number) <= d) continue;
+      dist.set(n, d);
+      parent.set(n, t);
+      todo.add(n);
+    }
+  }
+  const plan = new Set<number>();
+  for (const t of [...wanted].sort((a, b) => a - b)) {
+    if (!dist.has(t)) {
+      done.cutOff += 1;
+      continue;
+    }
+    for (let p: number | undefined = t; p !== undefined && !plan.has(p); p = parent.get(p)) plan.add(p);
+  }
+  const dig = [...plan].filter((t) => soil(t) && map.designationAt(t) === 0).sort((a, b) => a - b);
+  if (dig.length > 0 && command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: dig }, ['precondition_failed']).ok) done.dig = dig.length;
+  for (const t of [...plan].sort((a, b) => a - b)) {
+    if (map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed) || buildings.at(t) !== 0) continue;
+    const d = dist.get(t) as number;
+    if (sides.some(([dx, dy]) => {
+      const n = map.offset(t, dx, dy, 0);
+      return plan.has(n) && (dist.get(n) as number) > d && !built(n);
+    })) continue;
+    if (buildings.ghost('wall', t, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) done.walls += 1;
+  }
+  return done;
 }
 
 export function checkFortressDefense(w: TestWorld, state: FortressState): void {
