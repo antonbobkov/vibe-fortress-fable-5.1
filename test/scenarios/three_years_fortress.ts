@@ -2847,7 +2847,6 @@ export function farmUnderside(w: TestWorld, state: Pick<FortressState, 'underFar
 function keepFarmUnderside(w: TestWorld, state: FortressState, levels: readonly number[], under: ReadonlySet<number>, own: ReadonlySet<number>,
   soil: (t: number) => boolean): { dig: number; walls: number; cutOff: number } {
   const map = w.map;
-  const buildings = w.readers.of<BuildingsReader>('14');
   const done = { dig: 0, walls: 0, cutOff: 0 };
   if (under.size === 0) return done;
   state.underFarm = [...new Set([...(state.underFarm ?? []), ...under])].sort((a, b) => a - b);
