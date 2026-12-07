@@ -49,8 +49,6 @@ export interface EconomyState {
   brewer?: number;
   /** T-570: the workshops' and buildings' jobs found open at the daily look, by job id: the tick first found so (or last raised). */
   waiting?: Map<number, number>;
-  /** T-911: the dig jobs found open at the daily look, by job id: the tick first found so. */
-  digsWaiting?: Map<number, number>;
   /** Cave plots dug for bought cave seed, and whether each is zoned yet. */
   readonly cavePlans: { tiles: number[]; zoneId: number }[];
   /** The larder beside the pantry: its tiles, and its stockpile once dug. */
@@ -130,9 +128,9 @@ export const RAISE_AFTER_DAYS = 5;
  */
 const RAISED_JOB_TYPES: ReadonlySet<string> = new Set(['craft', 'build', 'rearm_trap', 'clean_trap']);
 /**
- * T-911: the days a dig job stands open before the player raises it, once, a step ahead of routine
- * work (*unmeasured*). Four times RAISE_AFTER_DAYS: a drift is dug face by face, and a face newly
- * reached is open while the miners finish the faces nearer to hand.
+ * T-911: the days since a tile was designated to dig after which the player raises its open job, once,
+ * a step ahead of routine work (*unmeasured*). Four times RAISE_AFTER_DAYS: a drift is dug face by
+ * face, and its faces wait their turn while the miners dig the ones nearer to hand.
  */
 export const DIG_RAISE_AFTER_DAYS = 20;
 
@@ -1961,28 +1959,25 @@ export function raiseWaitingWork(w: TestWorld, state: FortressState): void {
 }
 
 /**
- * T-911: the player raises a dig that has stood open (unclaimed and not blocked) for
- * DIG_RAISE_AFTER_DAYS one step, to ROUTINE - 1, and no further. Priority is strict and a job does
- * not age (11 § Assignment): on `three-years-p4-2` the far faces of the ore and gem drifts off the
- * deep shaft (levels −13 to −17) stood open for 170 to 350 days with free picks and a dozen miners in
- * reach, because every miner had craft, farm or haul work of the same priority nearer to hand. The
- * raise sets the tile's designation priority too (03 `onPriorityChanged`), so a dig interrupted and
- * open again keeps it. Not past ROUTINE - 1: the food labors are a step ahead (`STEP_LABORS`), and a
- * dig ahead of them would take the miners who farm off the fields.
+ * T-911: the player raises the open job of a tile designated to dig DIG_RAISE_AFTER_DAYS ago or more
+ * one step, to ROUTINE - 1, and no further. Priority is strict and a job does not age (11 §
+ * Assignment): on `three-years-p4-2` the far faces of the ore and gem drifts off the deep shaft
+ * (levels −13 to −17) stood open for 170 to 350 days with free picks and a dozen miners in reach,
+ * because every miner had craft, farm or haul work of the same priority nearer to hand. The age is
+ * counted from the designation (the job's creation), not from the job's opening: a drift's far face
+ * opens only once the face before it is dug, and counted from its opening each face of a drift
+ * designated months before waited its own DIG_RAISE_AFTER_DAYS (the first version: about a tile in
+ * 25 days on a drift of `three-years-p4-2`). The raise sets the tile's designation priority too
+ * (03 `onPriorityChanged`), so a dig interrupted and open again keeps it. Not past ROUTINE - 1: the
+ * food labors are a step ahead (`STEP_LABORS`), and a dig ahead of them would take the miners who
+ * farm off the fields.
  */
-export function raiseWaitingDigs(w: TestWorld, state: FortressState): void {
+export function raiseWaitingDigs(w: TestWorld): void {
   const jobs = w.readers.of<JobsReader>('11');
-  const waiting = (state.economy.digsWaiting ??= new Map<number, number>());
-  const open = new Set<number>();
   for (const job of jobs.list('open')) {
-    if (jobs.typeOf(job.id) !== 'dig') continue;
-    open.add(job.id);
-    const since = waiting.get(job.id);
-    if (since === undefined) { waiting.set(job.id, w.tick); continue; }
-    if (w.tick - since < DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY || job.priority <= ROUTINE - 1) continue;
+    if (job.priority <= ROUTINE - 1 || w.tick - job.createdTick < DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY || jobs.typeOf(job.id) !== 'dig') continue;
     command(w, { type: 'SetJobPriority', jobId: job.id, priority: ROUTINE - 1 });
   }
-  for (const id of [...waiting.keys()]) if (!open.has(id)) waiting.delete(id);
 }
 
 /**
@@ -2496,7 +2491,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   }
   keepMasonAtWork(w, state);
   raiseWaitingWork(w, state);
-  raiseWaitingDigs(w, state);
+  raiseWaitingDigs(w);
   // Masonry includes hundreds of room-finishing jobs. Keep a separate furnace worker on fuel,
   // iron and alloy rather than asking the builder to smelt after every nearby smoothing job.
   if (fortressDwarves(w).length >= SPECIALIST_MIN_POPULATION && !armingSquad(state)) {
