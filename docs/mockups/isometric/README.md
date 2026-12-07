@@ -31,6 +31,24 @@ They are written with the repository's own PNG encoder (`encodePng` in `src/app/
 - **The section** cuts the box down through one row and one column, so the rooms show as cavities at their true depths.
 - **The exploded view** pulls the levels apart, so every level's rooms show whole at once.
 
+## Art styles
+
+Every view above except the turned surface (`01b`) is also drawn in five more art styles, in [`styles/`](styles/). Each style keeps the same scene, camera, framing and caption as the classic picture, and changes only how it is drawn, so the pictures compare one to one. The files are named `<style>-<view>.png`, for example `lantern-02-cutaway-halls.png`. Each picture names its style in its title band.
+
+Two sheets put one view in all six styles side by side:
+- [`00-compare-gate-and-tower.png`](styles/00-compare-gate-and-tower.png);
+- [`00-compare-cutaway-halls.png`](styles/00-compare-cutaway-halls.png).
+
+| Style | Files | How it is drawn |
+|---|---|---|
+| Lantern-lit | `lantern-*` | Night above and dark below. Each pixel's colour is multiplied by the light that reaches its surface: moonlight outdoors, a faint glow underground and on cut faces, and the fortress's own fires and lamps (hearths, forges, furnaces, kitchens, candles, lanterns). Each light reaches only the tiles of its level that no wall hides from it, and fades with distance. A halo is drawn where the light itself can be seen. |
+| Painterly | `painterly-*` | Drawn at twice the size, warmed, then painted with a Kuwahara filter (each pixel takes the calmest quadrant round it, which turns texture into strokes and keeps edges). Diagonal brush grain, warm light from the upper left, soft ragged edges, then shrunk back to size. |
+| Retro 16 colours | `retro16-*` | Shrunk to half size, smoothed, and dithered with a 4 × 4 ordered pattern between the best pair of sixteen fixed colours. Shown as chunky 2 × 2 pixels at base size. |
+| Flat low-poly | `lowpoly-*` | Flat shading: one colour per face, no texture. Trees, creatures, shrubs and crops are built from boxes. Muted pastels with a thin dark line wherever colour or depth changes. Drawn at twice the size and shrunk, for smooth edges. |
+| Blueprint | `blueprint-*` | The same flat drawing redrawn as white line work on navy. Tops are plain, the two side faces are hatched each their own way, and cut faces are cross-hatched. A drafting grid covers the empty paper. The rooms, stockpiles and workshops of the level in view are named from the game's zones and buildings. |
+
+The styles read each pixel's surface point, which the renderer records as it draws (`Raster.pos`). The lighting, the line work and the labels come from that, not from guessing at colours.
+
 ## How it is drawn
 
 **Projection.** World tiles are turned by the camera (0, 90, 180 or 270°) into view coordinates `(u, v)`. A point projects to:
@@ -78,7 +96,7 @@ The player reads depth through:
 ISO_MOCK=1 npx vitest run -c vitest.perf.config.ts test/perf/t921_isometric_mock.test.ts
 ```
 
-The first run plays the fortress, which takes about 3½ minutes. It caches the two saves in `out/iso/`, and later runs draw from the cache in a few seconds. Set `ISO_FRESH=1` to play again. Set `ISO_COPY=<dir>` to copy the PNGs to that directory as well.
+The first run plays the fortress, which takes about 3½ minutes. It caches the two saves in `out/iso/`, and later runs draw from the cache in about a minute for all six styles. Set `ISO_FRESH=1` to play again. Set `ISO_LOOKS=classic,lantern,…` to draw only some styles; the sheets are rewritten only when more than one style is drawn, so run all styles before committing. Set `ISO_COPY=<dir>` to copy the PNGs to that directory as well.
 
 The code is in `test/mockups/isometric/`:
 
@@ -91,13 +109,15 @@ The code is in `test/mockups/isometric/`:
 | `sprites.ts` | Creatures, plants, items, furniture and workshops |
 | `raster.ts` | The pixel buffer |
 | `text.ts` | Captions |
-| `mock.ts` | The pictures |
+| `styles.ts` | The art styles, and the 256-colour reduction that keeps the styled PNGs small |
+| `flat.ts` | Box-built trees, creatures and plants for the flat styles |
+| `mock.ts` | The views, drawn in every style, and the comparison sheets |
 
 It reads the game and changes nothing in it except the loaded copies it draws.
 
 **The tower is direct setup.** The script builds no tower. On the loaded game, `addWatchtower` writes the following to the map, as a finished construction leaves them:
 - the built walls, slits, floors and stairs;
-- a door, beds, a table, chairs, a weapon rack and a chest, placed and finished through building store 14;
+- a door, beds, a table, chairs, a weapon rack, a chest and two lanterns, placed and finished through building store 14;
 - barrels, a log and a block, through the spawn API;
 - two dwarves, a watchman and a cook, also through the spawn API.
 

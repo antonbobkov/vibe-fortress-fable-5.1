@@ -14,9 +14,10 @@
  */
 
 import { isSolidBottomed, TileFlag, TileKind } from '@core/map3d';
-import { drawBox, type Face, lit, project, type Projection, TH, TW, ZH } from './iso';
+import { drawBox, type Face, K, lit, project, type Projection, TH, TW, ZH } from './iso';
 import { hash01, mix, Raster, type Rgb, shade } from './raster';
-import { drawBuildingPart, drawCreature, drawCrop, drawItems, drawSapling, drawShrub, drawTree } from './sprites';
+import { drawBuildingPart, drawCreature, drawCrop, drawItems, drawSapling, drawShrub, drawTree, scaledSprite } from './sprites';
+import { flatCreature, flatCrop, flatSapling, flatShrub, flatTree } from './flat';
 import { has, type IsoWorld } from './world-model';
 
 export type Turn = 0 | 1 | 2 | 3;
@@ -42,6 +43,12 @@ export interface IsoView {
   readonly zHead?: number;
   /** Pixels round the drawing. */
   readonly pad?: number;
+  /** Flat shading: one colour a face, no texture; trees and creatures as boxes (the flat styles). */
+  readonly flat?: boolean;
+  /** Keep each pixel's surface point (`Raster.pos`) for a style's lighting or line work. */
+  readonly buffers?: boolean;
+  /** Return the ghosts apart (`IsoPicture.ghost`) instead of laying them over the picture. */
+  readonly deferGhost?: boolean;
 }
 
 export interface IsoPicture {
@@ -49,6 +56,37 @@ export interface IsoPicture {
   readonly proj: Projection;
   /** The screen point of a world point (tile corner at x, y; level z). */
   screenOf(x: number, y: number, z: number): { x: number; y: number };
+  /** The world tile of a view cell, and whether a view cell lies in the drawn box. */
+  worldOf(u: number, v: number): [number, number];
+  viewOf(x: number, y: number): [number, number];
+  inBox(u: number, v: number, z: number): boolean;
+  /** The ghosts of the levels above, when deferred; and the stair shafts through them. */
+  readonly ghost: Raster | null;
+  readonly shafts: readonly { a: { x: number; y: number }; b: { x: number; y: number } }[];
+}
+
+export interface GhostLook {
+  readonly fill: Rgb;
+  readonly fillAlpha: number;
+  readonly edge: Rgb;
+  readonly edgeAlpha: number;
+  readonly shaft: Rgb;
+}
+
+export const GHOST_LOOK: GhostLook = { fill: 0x9ad0f0, fillAlpha: 0.28, edge: 0xbfe8ff, edgeAlpha: 0.75, shaft: 0xffd070 };
+
+/** Lay ghosts over a picture: a faint fill, a bright outline, and a dashed line up each stair shaft. */
+export function composeGhost(out: Raster, ghost: Raster, shafts: IsoPicture['shafts'], look: GhostLook = GHOST_LOOK): void {
+  for (let y = 0; y < ghost.height; y += 1) {
+    for (let x = 0; x < ghost.width; x += 1) {
+      const g = ghost.get(x, y);
+      if (g.a === 0) continue;
+      const edge = ghost.get(x - 1, y).a === 0 || ghost.get(x + 1, y).a === 0 || ghost.get(x, y - 1).a === 0 || ghost.get(x, y + 1).a === 0;
+      if (edge) out.set(x, y, look.edge, look.edgeAlpha);
+      else out.set(x, y, mix(g.c, look.fill, 0.45), look.fillAlpha);
+    }
+  }
+  for (const { a, b } of shafts) for (let dx = 0; dx < Math.max(2, K * 2); dx += 1) out.line(a.x + dx, a.y, b.x + dx, b.y, look.shaft, 0.95, 3 * K);
 }
 
 const FOG: Rgb = 0x12161e;
@@ -77,8 +115,12 @@ class Renderer {
   readonly proj: Projection;
   readonly raster: Raster;
   readonly zTop: number;
+  readonly flat: boolean;
+  private ghostLayer: Raster | null = null;
+  private shafts: { a: { x: number; y: number }; b: { x: number; y: number } }[] = [];
 
   constructor(readonly world: IsoWorld, readonly view: IsoView) {
+    this.flat = view.flat === true;
     this.turn = view.turn ?? 0;
     const wx = view.x1 - view.x0 + 1, wy = view.y1 - view.y0 + 1;
     this.U = this.turn % 2 === 0 ? wx : wy;
@@ -88,10 +130,11 @@ class Renderer {
     this.zTop = Math.max(view.zMax, view.ghostTo ?? view.zMax, view.zHead ?? view.zMax);
     const ox = pad + this.V * (TW / 2);
     const oy = pad + (this.zTop - zRef + 3) * ZH;
-    this.proj = { ox, oy, zRef };
+    this.proj = { ox, oy, zRef, k: K };
     const width = (this.U + this.V) * (TW / 2) + 2 * pad;
     const height = oy + (this.U + this.V) * (TH / 2) + (zRef - view.zMin + 2) * ZH + pad;
     this.raster = new Raster(width, height);
+    if (view.buffers === true) this.raster.enablePos();
   }
 
   /** The world tile of a view cell. */
@@ -142,10 +185,18 @@ class Renderer {
     }
     items.sort((a, b) => a.key - b.key || a.sub - b.sub || a.seq - b.seq);
     for (const it of items) it.draw();
-    if (this.view.ghostTo !== undefined && this.view.ghostTo > zMax) this.ghosts();
+    if (this.view.ghostTo !== undefined && this.view.ghostTo > zMax) {
+      this.ghosts();
+      if (this.view.deferGhost !== true && this.ghostLayer !== null) composeGhost(this.raster, this.ghostLayer, this.shafts);
+    }
     return {
       raster: this.raster,
       proj: this.proj,
+      ghost: this.view.deferGhost === true ? this.ghostLayer : null,
+      shafts: this.shafts,
+      worldOf: (u: number, v: number) => this.worldOf(u, v),
+      viewOf: (x: number, y: number) => this.viewOf(x, y),
+      inBox: (u: number, v: number, z: number) => this.inBox(u, v, z),
       screenOf: (x: number, y: number, z: number) => {
         const [u, v] = this.viewOf(x, y);
         return project(this.proj, u, v, z);
@@ -174,18 +225,8 @@ class Renderer {
     }
     items.sort((a, b) => a.key - b.key || a.sub - b.sub || a.seq - b.seq);
     for (const it of items) it.draw();
-    // Faint fill, bright outline.
-    const out = this.raster;
-    for (let y = 0; y < ghost.height; y += 1) {
-      for (let x = 0; x < ghost.width; x += 1) {
-        const g = ghost.get(x, y);
-        if (g.a === 0) continue;
-        const edge = ghost.get(x - 1, y).a === 0 || ghost.get(x + 1, y).a === 0 || ghost.get(x, y - 1).a === 0 || ghost.get(x, y + 1).a === 0;
-        if (edge) out.set(x, y, 0xbfe8ff, 0.75);
-        else out.set(x, y, mix(g.c, 0x9ad0f0, 0.45), 0.28);
-      }
-    }
-    // The stairs above the cut, as a dashed amber line up each shaft: the way up reads at a glance.
+    this.ghostLayer = ghost;
+    // The stairs above the cut: a line up each shaft, so the way up reads at a glance.
     for (let z = this.view.zMax; z < top; z += 1) {
       for (let v = 0; v < this.V; v += 1) {
         for (let u = 0; u < this.U; u += 1) {
@@ -195,9 +236,7 @@ class Renderer {
           const goesUp = lower === TileKind.StairsUp || lower === TileKind.StairsUpDown;
           const comesDown = upper === TileKind.StairsDown || upper === TileKind.StairsUpDown;
           if (!goesUp || !comesDown) continue;
-          const a = project(this.proj, u + 0.5, v + 0.5, z + 0.2);
-          const b = project(this.proj, u + 0.5, v + 0.5, z + 1.2);
-          for (const dx of [0, 1]) out.line(a.x + dx, a.y, b.x + dx, b.y, 0xffd070, 0.95, 3);
+          this.shafts.push({ a: project(this.proj, u + 0.5, v + 0.5, z + 0.2), b: project(this.proj, u + 0.5, v + 0.5, z + 1.2) });
         }
       }
     }
@@ -288,7 +327,7 @@ class Renderer {
         push(key, 1, () => drawBox(r, p, { u, v, z, du: 1, dv: 1, dz: 1 }, (face, a, b) => {
           const slit = face !== 'top' && Math.abs(a - 0.5) < 0.09 && b > 0.2 && b < 0.75;
           const merlon = face === 'top' && (Math.abs(a - 0.5) < 0.15 || Math.abs(b - 0.5) < 0.15);
-          let col = this.brick(face, a, b, c, x, y, z);
+          let col = this.flat ? lit(face, c) : this.brick(face, a, b, c, x, y, z);
           if (slit) col = 0x101010;
           if (merlon) col = shade(col, 0.6);
           return fog(col);
@@ -299,21 +338,29 @@ class Renderer {
         ground(surfaceColor(), below ? 0 : 0.2);
         const pl = w.plant(x, y, z);
         const trunk = w.color(x, y, z);
-        push(key + 1, 0, () => drawTree(r, center.x, center.y, fog(pl.color), fog(mix(trunk, 0x5a3a20, 0.3)), pl.conifer, seed, alpha));
+        const leaf = fog(pl.color), bark = fog(mix(trunk, 0x5a3a20, 0.3));
+        push(key + 1, 0, () => this.flat
+          ? flatTree(r, p, u, v, z, leaf, bark, pl.conifer, seed, alpha)
+          : scaledSprite(r, center.x, center.y, (t, ax, ay) => drawTree(t, ax, ay, leaf, bark, pl.conifer, seed, alpha)));
         break;
       }
       case TileKind.Shrub:
         ground(surfaceColor(), below ? 0 : 0.2);
-        push(key, 5, () => drawShrub(r, center.x, center.y, fog(w.plant(x, y, z).color), seed, alpha));
+        push(key, 5, () => this.flat
+          ? flatShrub(r, p, u, v, z, fog(w.plant(x, y, z).color), alpha)
+          : scaledSprite(r, center.x, center.y, (t, ax, ay) => drawShrub(t, ax, ay, fog(w.plant(x, y, z).color), seed, alpha)));
         break;
       case TileKind.Sapling:
         ground(surfaceColor(), below ? 0 : 0.2);
-        push(key, 5, () => drawSapling(r, center.x, center.y, fog(w.plant(x, y, z).color), alpha));
+        push(key, 5, () => this.flat
+          ? flatSapling(r, p, u, v, z, fog(w.plant(x, y, z).color), alpha)
+          : scaledSprite(r, center.x, center.y, (t, ax, ay) => drawSapling(t, ax, ay, fog(w.plant(x, y, z).color), alpha)));
         break;
       case TileKind.Boulder: {
         ground(surfaceColor(), below ? 0 : 0.2);
         const c = w.color(x, y, z);
         push(key, 5, () => drawBox(r, p, { u: u + 0.2, v: v + 0.2, z, du: 0.6, dv: 0.6, dz: 0.45 }, (face, a, b) => {
+          if (this.flat) return fog(lit(face, c));
           const n = hash01(seed, Math.floor(a * 6), Math.floor(b * 6));
           const round = face === 'top' ? 1 - Math.hypot(a - 0.4, b - 0.4) * 0.5 : 1 - b * 0.3;
           return fog(lit(face, shade(c, round * (n < 0.2 ? 1.2 : 1))));
@@ -332,6 +379,7 @@ class Renderer {
       const h = Math.max(0.08, fl.level / 7);
       push(key, 3, () => drawBox(r, p, { u, v, z, du: 1, dv: 1, dz: h }, (face, a, b, px, py) => {
         let c = lit(face, water);
+        if (this.flat) return fog(c);
         if (face === 'top' && !fl.magma && hash01(px >> 1, py, 5) < 0.05) c = 0xd8f0ff;
         if (face === 'top' && hash01(seed, Math.floor(a * 8), Math.floor(b * 8)) < 0.12) c = shade(c, 1.15);
         return fog(c);
@@ -342,7 +390,11 @@ class Renderer {
       const zone = w.zone(x, y, z);
       if (zone !== null && ZONE_COLORS[zone] !== undefined) push(key, 3, () => this.zoneBorder(r, u, v, z, zone, alpha));
       const crop = w.crop(x, y, z);
-      if (crop !== null) push(key, 4, () => drawCrop(r, center.x, center.y, crop, seed, alpha));
+      if (crop !== null) {
+        push(key, 4, () => this.flat
+          ? flatCrop(r, p, u, v, z, crop, alpha)
+          : scaledSprite(r, center.x, center.y, (t, ax, ay) => drawCrop(t, ax, ay, crop, seed, alpha)));
+      }
       const its = w.items(x, y, z);
       if (its.length > 0) push(key, 4, () => drawItems(r, p, u, v, z, its, seed, alpha));
       const b = w.building(x, y, z);
@@ -355,7 +407,9 @@ class Renderer {
         push(key, 6, () => {
           for (let n = 0; n < Math.min(cs.length, 2); n += 1) {
             const c = cs[n];
-            if (c !== undefined) drawCreature(r, c, center.x + (n === 0 ? 0 : 6), center.y + (n === 0 ? 0 : 2), alpha);
+            if (c === undefined) continue;
+            if (this.flat) flatCreature(r, p, u + (n === 0 ? 0 : 0.2), v - (n === 0 ? 0 : 0.2), z, c, alpha);
+            else scaledSprite(r, center.x + (n === 0 ? 0 : 6 * K), center.y + (n === 0 ? 0 : 2 * K), (t, ax, ay) => drawCreature(t, c, ax, ay, alpha));
           }
         });
       }
@@ -404,6 +458,7 @@ class Renderer {
     const soil = below === 'soil';
     drawBox(r, this.proj, { u, v, z: z - thick, du: 1, dv: 1, dz: thick }, (face, a, b, px, py) => {
       if (face !== 'top') return fog(lit(face, shade(c, 0.85)));
+      if (this.flat) return fog(built && (a * 2 % 1 < 0.05 || b * 2 % 1 < 0.05) ? shade(c, 0.85) : c);
       const tu = Math.floor(a * 16), tv = Math.floor(b * 16);
       const n = hash01(x, y, z, tu, tv);
       let col = c;
@@ -450,9 +505,9 @@ class Renderer {
       else if (dir[1] === -1) { bv = v + 1 - t1; dv = t1 - t0; }
       else { bv = v + t0; dv = t1 - t0; }
       drawBox(r, this.proj, { u: bu, v: bv, z, du, dv, dz: h }, (face, a, b, px, py) => {
-        const n = hash01(x, y, s, Math.floor(a * 8), Math.floor(b * 8));
+        const n = this.flat ? 0.5 : hash01(x, y, s, Math.floor(a * 8), Math.floor(b * 8));
         let col = face === 'top' ? shade(c, 0.92 + n * 0.18) : lit(face, shade(mix(c, 0x6a5038, grass ? 0.6 : 0.2), 0.9 + n * 0.1));
-        if (face === 'top' && grass && hash01(px, py, 3) < 0.07) col = shade(c, 1.3);
+        if (!this.flat && face === 'top' && grass && hash01(px, py, 3) < 0.07) col = shade(c, 1.3);
         return fog(col);
       }, alpha);
     }
@@ -499,7 +554,7 @@ class Renderer {
     drawBox(r, this.proj, { u, v, z, du: 1, dv: 1, dz: 0 }, (_f, a, b, px) => {
       const e = (edges.mu && a < 0.07) || (edges.pu && a > 0.93) || (edges.mv && b < 0.07) || (edges.pv && b > 0.93);
       if (!e) return -1;
-      return (px >> 1) % 2 === 0 ? c : -1;
+      return Math.floor(px / (2 * K)) % 2 === 0 ? c : -1;
     }, alpha * 0.9);
   }
 
@@ -516,6 +571,10 @@ class Renderer {
     const open = { mu: !this.solidAt(u - 1, v, z), mv: !this.solidAt(u, v - 1, z), pu: !this.solidAt(u + 1, v, z), pv: !this.solidAt(u, v + 1, z) };
     const grassTop = !this.solidAt(u, v, z + 1) && w.inBounds(x, y, z + 1) && has(w.flags(x, y, z + 1), TileFlag.Grass) && w.kind(x, y, z + 1) !== TileKind.Open;
     return (face: Face, a: number, b: number, px: number, py: number): Rgb => {
+      if (this.flat) {
+        if (sec[face]) return fog(face === 'top' ? mix(CUT, c, 0.18) : shade(c, face === 'u' ? 0.42 : 0.48));
+        return fog(lit(face, c));
+      }
       if (sec[face]) {
         // A section: hatched. A cut top is one dark plane faintly tinted by its rock, so the cut reads
         // as a single level; a cut side keeps the rock's colour, so the strata show.

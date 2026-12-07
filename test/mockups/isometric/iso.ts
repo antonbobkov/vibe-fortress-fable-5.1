@@ -14,9 +14,19 @@
 
 import { type Raster, type Rgb, shade } from './raster';
 
-export const TW = 32;
-export const TH = 16;
-export const ZH = 20;
+/** The geometry's scale: 1 is the 32 x 16 diamond; a style may draw at 2 or 4 and resample. */
+export let K = 1;
+export let TW = 32;
+export let TH = 16;
+export let ZH = 20;
+
+/** Draw at `k` times the base geometry (live bindings: every importer sees the change). */
+export function setGeometry(k: number): void {
+  K = k;
+  TW = 32 * k;
+  TH = 16 * k;
+  ZH = 20 * k;
+}
 
 export type Face = 'top' | 'u' | 'v';
 
@@ -31,10 +41,12 @@ export interface Projection {
   readonly ox: number;
   readonly oy: number;
   readonly zRef: number;
+  /** The geometry scale the picture was drawn at. */
+  readonly k: number;
 }
 
 export function project(p: Projection, u: number, v: number, z: number): { x: number; y: number } {
-  return { x: p.ox + (u - v) * (TW / 2), y: p.oy + (u + v) * (TH / 2) - (z - p.zRef) * ZH };
+  return { x: p.ox + (u - v) * 16 * p.k, y: p.oy + (u + v) * 8 * p.k - (z - p.zRef) * 20 * p.k };
 }
 
 /**
@@ -75,7 +87,10 @@ export function drawBox(r: Raster, p: Projection, box: Box, shader: FaceShader, 
         const fu = (X + s) / 2, fv = (s - X) / 2;
         if (fu >= u && fu < u + du && fv >= v && fv < v + dv) {
           const c = shader('top', (fu - u) / du, (fv - v) / dv, px, py);
-          if (c >= 0) r.set(px, py, c, alpha);
+          if (c >= 0) {
+            r.set(px, py, c, alpha);
+            if (alpha >= 0.5) r.mark(px, py, fu, fv, zt + p.zRef, 0);
+          }
           continue;
         }
       }
@@ -88,7 +103,10 @@ export function drawBox(r: Raster, p: Projection, box: Box, shader: FaceShader, 
           const h = ((ut + fv - Y) * hh) / ZH; // the face point's z above zRef
           if (h >= zb && h < zt) {
             const c = shader('u', (fv - v) / dv, (zt - h) / dz, px, py);
-            if (c >= 0) r.set(px, py, c, alpha);
+            if (c >= 0) {
+              r.set(px, py, c, alpha);
+              if (alpha >= 0.5) r.mark(px, py, ut, fv, h + p.zRef, 1);
+            }
             continue;
           }
         }
@@ -100,7 +118,10 @@ export function drawBox(r: Raster, p: Projection, box: Box, shader: FaceShader, 
           const h = ((fu + vt - Y) * hh) / ZH;
           if (h >= zb && h < zt) {
             const c = shader('v', (fu - u) / du, (zt - h) / dz, px, py);
-            if (c >= 0) r.set(px, py, c, alpha);
+            if (c >= 0) {
+              r.set(px, py, c, alpha);
+              if (alpha >= 0.5) r.mark(px, py, fu, vt, h + p.zRef, 2);
+            }
           }
         }
       }

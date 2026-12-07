@@ -4,8 +4,8 @@
  * coloured from the game's own content (a material's colour, a species' colour) and shaded here.
  */
 
-import { type Box, drawBox, lit, type Projection, project, solidBox } from './iso';
-import { hash01, mix, type Raster, type Rgb, rgb, shade } from './raster';
+import { type Box, drawBox, K, lit, type Projection, project, solidBox } from './iso';
+import { hash01, mix, Raster, type Rgb, rgb, shade } from './raster';
 import type { BuildingInfo, CreatureInfo, ItemInfo } from './world-model';
 
 // ---------- creatures ----------
@@ -480,7 +480,7 @@ function workshopPiece(r: Raster, p: Projection, u: number, v: number, z: number
   else if (n < 0.55) solidBox(r, p, box(0.2, 0.3, 0, 0.5, 0.35, 0.18), mix(b.color, 0xa09080, 0.3), a, true);
 }
 
-/** Flames at (u, v, z): a few flickering pixels. */
+/** Flames at (u, v, z): a few flickering pixels (each K pixels square). */
 export function fire(r: Raster, p: Projection, u: number, v: number, z: number, seed: number, a: number): void {
   const at = project(p, u, v, z);
   glow(r, p, u, v, z, 14, 0xff9040, a * 0.4);
@@ -489,14 +489,15 @@ export function fire(r: Raster, p: Projection, u: number, v: number, z: number, 
     for (let i = -w; i <= w; i += 1) {
       if (hash01(seed, i, j) < 0.25) continue;
       const c = j < 2 ? 0xfff0a0 : j < 5 ? 0xffb030 : 0xe04010;
-      r.set(Math.round(at.x) + i, Math.round(at.y) - j, c, a);
+      r.rect(Math.round(at.x) + i * K, Math.round(at.y) - j * K, K, K, c, a);
     }
   }
 }
 
 /** A soft round light. */
-export function glow(r: Raster, p: Projection, u: number, v: number, z: number, rad: number, c: Rgb, a: number): void {
+export function glow(r: Raster, p: Projection, u: number, v: number, z: number, radius: number, c: Rgb, a: number): void {
   const at = project(p, u, v, z);
+  const rad = radius * K;
   for (let dy = -rad; dy <= rad; dy += 1) for (let dx = -rad * 2; dx <= rad * 2; dx += 1) {
     const d = Math.sqrt((dx * dx) / 4 + dy * dy) / rad;
     if (d < 1) r.set(Math.round(at.x) + dx, Math.round(at.y) + dy, c, a * (1 - d) * (1 - d));
@@ -513,5 +514,26 @@ export function drawCrop(r: Raster, fx: number, fy: number, stage: number, seed:
     r.set(x - 1, Math.round(fy) - h + 1, green, alpha);
     r.set(x + 1, Math.round(fy) - h + 2, green, alpha);
     if (stage >= 3) r.set(x, Math.round(fy) - h, 0xe0c040, alpha);
+  }
+}
+
+/**
+ * Draw a pixel sprite at K times its size: `draw` paints it at 1x into a scratch raster, anchored
+ * at (ax, ay), and each of its pixels is laid down as a K x K block with its feet at (fx, fy).
+ */
+export function scaledSprite(r: Raster, fx: number, fy: number, draw: (t: Raster, ax: number, ay: number) => void): void {
+  if (K === 1) {
+    draw(r, fx, fy);
+    return;
+  }
+  const t = new Raster(96, 112);
+  const ax = 48, ay = 96;
+  draw(t, ax, ay);
+  const x0 = Math.round(fx), y0 = Math.round(fy);
+  for (let j = 0; j < t.height; j += 1) {
+    for (let i = 0; i < t.width; i += 1) {
+      const px = t.get(i, j);
+      if (px.a > 0) r.rect(x0 + (i - ax) * K, y0 + (j - ay) * K, K, K, px.c, px.a);
+    }
   }
 }

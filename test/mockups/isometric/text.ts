@@ -35,14 +35,19 @@ export function text(r: Raster, x: number, y: number, s: string, c: Rgb, scale =
 }
 
 /** A picture with a title band above it and notes below it. */
-export function framed(picture: Raster, title: string, notes: readonly string[], scale = 2): Raster {
+export function framed(picture: Raster, title: string, notes: readonly string[], scale = 2, tag = ''): Raster {
   const band = 16 * scale;
   const line = 10 * scale;
-  const width = Math.max(picture.width, (title.length + 4) * 8 * scale, ...notes.map((n) => (n.length + 4) * 8 * Math.max(1, scale - 1)));
+  const ns0 = Math.max(1, scale - 1);
+  const width = Math.max(picture.width, (title.length + 4) * 8 * scale, ...notes.map((n) => (n.length + 4) * 8 * ns0));
+  // The style's name goes in the title band where it fits, else on a line of its own below.
+  const tagInBand = tag !== '' && (title.length + 2) * 8 * scale + (tag.length + 2) * 8 * ns0 <= width;
+  if (tag !== '' && !tagInBand) notes = [...notes, tag];
   const out = new Raster(width, band + picture.height + notes.length * line + 12 * scale);
   out.rect(0, 0, width, band, 0x1c2230);
   out.rect(0, band - 1, width, 1, 0x5a6a80);
   text(out, 8 * scale, 4 * scale, title, 0xf0e6c8, scale);
+  if (tagInBand) text(out, width - (tag.length + 1) * 8 * Math.max(1, scale - 1), 6 * scale, tag, 0x9fb0c8, Math.max(1, scale - 1));
   out.draw(picture, Math.floor((width - picture.width) / 2), band);
   const ns = Math.max(1, scale - 1);
   let y = band + picture.height + 4 * scale;

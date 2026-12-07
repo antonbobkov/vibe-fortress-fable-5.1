@@ -8,7 +8,7 @@
  *
  * `addWatchtower` then raises, by direct setup on the loaded game (the script builds none), a
  * stone watchtower beside the gate: five storeys of built walls with arrow slits, built floors,
- * a stair through every storey, a door, beds, a table, stock and a watchman on its battlements.
+ * a stair through every storey, a door, beds, a table, stock, two lanterns and a watchman on its battlements.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -237,6 +237,14 @@ export function addWatchtower(game: HeadlessGame, info: SceneInfo): Tower {
   place('weapon_rack', x0 + 3, y0 + 3, z0 + 3, wood);
   place('chest', x0 + 1, y0 + 3, z0 + 3, wood);
   for (const [dx, dy] of [[2, 3], [3, 3], [3, 2]] as const) tw.spawnItem('barrel', wood, map.index(x0 + dx, y0 + dy, z0 + 4));
+  // Lanterns on the battlements and by the door: the tower's own lights, for the lit styles.
+  for (const [dx, dy, z] of [[3, 3, zTop], [mid + 1, TOWER, z0]] as const) {
+    try {
+      place('lantern', x0 + dx, y0 + dy, z, stoneId);
+    } catch {
+      // A tile the store refuses keeps no lantern.
+    }
+  }
   tw.spawnItem('log', wood, map.index(x0 + 3, y0 + 1, z0));
   tw.spawnItem('stone_block', stoneId, map.index(x0 + 3, y0 + 3, z0));
   tw.spawnDwarf({ at: map.index(x0 + 2, y0 + 3, zTop), name: 'the watchman' });

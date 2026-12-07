@@ -45,8 +45,29 @@ export function hash01(...ns: number[]): number {
 
 export class Raster {
   readonly data: Uint8ClampedArray;
+  /**
+   * Optional: for each pixel, the view-space point (u, v, z) of the surface drawn there and its face
+   * (0 top, 1 the +u face, 2 the +v face); NaN where nothing was drawn. The styles' lighting and line
+   * work read it. Sprites drawn with `set` leave the surface under them.
+   */
+  pos: Float32Array | null = null;
   constructor(readonly width: number, readonly height: number) {
     this.data = new Uint8ClampedArray(width * height * 4);
+  }
+
+  enablePos(): void {
+    this.pos = new Float32Array(this.width * this.height * 4).fill(Number.NaN);
+  }
+
+  /** Record the surface point drawn at a pixel. */
+  mark(x: number, y: number, u: number, v: number, z: number, face: number): void {
+    const pos = this.pos;
+    if (pos === null || x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    const at = (y * this.width + x) * 4;
+    pos[at] = u;
+    pos[at + 1] = v;
+    pos[at + 2] = z;
+    pos[at + 3] = face;
   }
 
   /** Write a pixel, blended over what is there at `alpha` (0 … 1). */
@@ -163,6 +184,36 @@ export class Raster {
         const from = (((y / f) | 0) * this.width + ((x / f) | 0)) * 4;
         const to = (y * out.width + x) * 4;
         for (let k = 0; k < 4; k += 1) out.data[to + k] = this.data[from + k] as number;
+      }
+    }
+    return out;
+  }
+
+  /** Resized to w x h by averaging the source area under each pixel (for shrinking). */
+  resized(w: number, h: number): Raster {
+    const out = new Raster(w, h);
+    const fx = this.width / w, fy = this.height / h;
+    for (let y = 0; y < h; y += 1) {
+      const sy0 = Math.floor(y * fy), sy1 = Math.max(sy0 + 1, Math.floor((y + 1) * fy));
+      for (let x = 0; x < w; x += 1) {
+        const sx0 = Math.floor(x * fx), sx1 = Math.max(sx0 + 1, Math.floor((x + 1) * fx));
+        let r = 0, g = 0, b = 0, a = 0, n = 0;
+        for (let j = sy0; j < sy1 && j < this.height; j += 1) for (let i = sx0; i < sx1 && i < this.width; i += 1) {
+          const at = (j * this.width + i) * 4;
+          const al = (this.data[at + 3] as number) / 255;
+          r += (this.data[at] as number) * al;
+          g += (this.data[at + 1] as number) * al;
+          b += (this.data[at + 2] as number) * al;
+          a += al;
+          n += 1;
+        }
+        const to = (y * w + x) * 4;
+        if (a > 0) {
+          out.data[to] = r / a;
+          out.data[to + 1] = g / a;
+          out.data[to + 2] = b / a;
+        }
+        out.data[to + 3] = (a / Math.max(1, n)) * 255;
       }
     }
     return out;
