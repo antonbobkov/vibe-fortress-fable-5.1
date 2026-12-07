@@ -496,6 +496,12 @@ export class Hauling {
     return slot;
   }
 
+  /** The item's kind as a filter sees it (`accepts`): -1 for a container with goods in it, which the stockpile asks about its goods. */
+  private filterKind(it: Item, holds: { readonly contents: readonly EntityId[] } | undefined): number {
+    return holds !== undefined && holds.contents.length > 0
+      ? -1 : ((it.type * 65536 + it.material) * 8 + it.quality) * 2 + (it.rotStage >= 2 ? 1 : 0);
+  }
+
   /** `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room. */
   bestFor(id: EntityId): { sp: EntityId; slot: Slot } | 'wait' | 'full' | null {
     const store = this.host.store;
@@ -509,8 +515,7 @@ export class Hauling {
     // The item's kind: for the filter its type, material, quality and whether it has rotted (-1 for a container with
     // goods in it, which the stockpile asks about its goods), and for a slot what the slot is found by.
     const holds = this.core.container(id);
-    const kind = holds !== undefined && holds.contents.length > 0
-      ? -1 : ((it.type * 65536 + it.material) * 8 + it.quality) * 2 + (it.rotStage >= 2 ? 1 : 0);
+    const kind = this.filterKind(it, holds);
     const cls = holds !== undefined ? 'none' : this.core.host.facts.row(it.type).container;
     const slotKind = cls === 'none' ? `${it.type}:${it.material}:${it.quality}:${it.count}` : `${cls}:${this.core.needs(id, cls)}`;
     // An item stored in a stockpile moves only to a hospital that takes it (`forHospital`).
@@ -1084,16 +1089,24 @@ export class Hauling {
       // The waiting goods in turn after the haul's own: the first id above it, round again from the lowest.
       let start = 0;
       while (start < n && (waiting[start] as EntityId) <= turn.item) start += 1;
-      const ring = waiting.slice(start).concat(waiting.slice(0, start));
-      const takes = (id: EntityId): boolean => id !== turn.item && store.accepts(turn.sp, id) && this.wantsHauling(id) && !this.hasJob(id);
-      const first = ring.findIndex(takes);
-      if (first < 0) {
+      // The filter's answer by kind, as a pass asks it (the turn changes no filter).
+      const spc = this.stockpileCache(this.cache(), turn.sp);
+      const takes = (id: EntityId): boolean => {
+        const it = this.core.get(id);
+        return it !== undefined && id !== turn.item && this.accepts(spc, turn.sp, id, it, this.filterKind(it, this.core.container(id))) &&
+          this.wantsHauling(id) && !this.hasJob(id);
+      };
+      let first = 0;
+      while (first < n && !takes(waiting[(start + first) % n] as EntityId)) first += 1;
+      if (first === n) {
         none.add(turn.sp);
         continue;
       }
+      // The waiting goods in turn, copied: a haul made below takes its good out of `noHome`.
+      const ring: EntityId[] = [];
+      for (let k = first; k < n; k += 1) ring.push(waiting[(start + k) % n] as EntityId);
       jobs.cancel(turn.jobId, 'waited');
-      for (let k = first; k < ring.length; k += 1) {
-        const id = ring[k] as EntityId;
+      for (const id of ring) {
         if (!takes(id)) continue;
         const slot = store.findSlot(turn.sp, id);
         if (slot === null || 'needContainer' in slot) continue;
