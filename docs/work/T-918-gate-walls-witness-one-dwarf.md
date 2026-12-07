@@ -9,3 +9,10 @@ On T-909's change, `three-years-p4-3` at shift 0 lost 19 dwarves (a raid on day 
 ## What to do
 
 - Decide what the gate witness asks of a fortress too small to work (excuse it below a population, as the rooms witness does, or keep it and accept the red job), and record it in testing-strategy.md § The long scenarios.
+
+## Decisions made in the work
+
+- **The gate is excused below the embark party's size, as the rooms are.** `GATE_WITNESS_POPULATION` (in `test/scenarios/three_years_fortress.ts`) is `ROOMS_WITNESS_POPULATION`, seven adults: a fortress that ends Year 3 with fewer is not asked for its gate walls or doors. Below seven a remnant's hands go to food, drink and the wounded first, and its builders may be dead (three of the seven founders hold the construction labor). Seven and not a smaller count, since one figure for "a fortress the script runs as designed" is easier to read than two, and the witness loses little: the reference sweep's fortresses averaged 58 living at the end of Year 3, so nearly every fortress is still asked, and the failure the witness exists to catch (the script not putting the gate back, as T-567's priority bug in a full fortress) shows there. T-426's unit test shows three dwarves with logs at hand can rebuild a wall in time on a bare map; a raided remnant is not that map.
+- **The doors too, not only the walls.** Hanging a door again is the same work for the same hands; asking it of one dwarf would fail the job the same way. The squad is still asked of every living fortress.
+- **A fortress that grows back has five days.** One seen with fewer than seven (`roomsShortTick`, noted by `checkFortressRooms`) within `GATE_WALL_REBUILD_TICKS` of the end is not asked, the time a wall lost is given. The rooms' two seasons are for digging and furnishing; a wall or a door is days.
+- **No sweep.** The witness only reads the world at the end of a run, so no sim figure moves. The existing T-846 and T-902 door-witness tests now field a crew of seven so the gate is asked of them.
