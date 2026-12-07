@@ -98,11 +98,16 @@ describe('T-908 the three-year script walls the soil under the cave farm', () =>
     // The tile beside the shaft is the miners' way in, not a lining tile walled at once.
     expect(state.soilDug ?? []).not.toContain(root);
 
-    // Dug out, the tiles are walled one by one from the far end back, each once every farther one beside it is built.
+    // Dug out, the tiles are walled one by one from the far end back, each once every farther one
+    // beside it is built; a tile of the middle dug as well (here by hand) is walled too, before the
+    // way out past it, so that no hole is left shut off with a dwarf in it.
+    const hole = under(sx + 2, sy + 1);
     for (const t of planned) {
       w.carve(t, TileKind.Floor);
       w.map.setDesignation(t, Designation.None, 0);
     }
+    w.carve(hole, TileKind.Floor);
+    planned.push(hole);
     w.step(1);
     const order: number[] = [];
     for (let round = 0; round < 20 && order.length < planned.length; round += 1) {

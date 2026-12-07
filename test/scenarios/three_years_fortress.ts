@@ -303,6 +303,8 @@ export interface FortressState {
   soilLinedDay?: number;
   /** T-908: the soil tiles under the cave farm's tiles that the lining has taken to dig and wall (`farmUnderside`). */
   underFarm?: number[];
+  /** T-908: the tiles under the farm to dig and wall, each with its distance along the way from the shaft (`keepFarmUnderside`). */
+  underFarmPlan?: [number, number][];
   /** T-885: the tick the halls were first seen cut off from the gate under a calm alert; 0 (or absent) while they are joined. */
   wayCutTick?: number;
   /** T-518: the last threat warning was of a siege (a party that may bring door-breakers). */
@@ -2897,19 +2899,42 @@ function keepFarmUnderside(w: TestWorld, state: FortressState, levels: readonly 
     }
     for (let p: number | undefined = t; p !== undefined && !plan.has(p); p = parent.get(p)) plan.add(p);
   }
+  // Every tile dug and not yet walled is walled too, whether or not it is to wall: one left open
+  // once the way past it is walled would be a hole shut off from the fortress (on the first
+  // measurement two dwarves starved in such holes, under the farm's west row).
+  for (const t of under) if (dist.has(t) && map.kindAt(t) === TileKind.Floor && !map.hasFlag(t, TileFlag.Constructed)) plan.add(t);
   const dig = [...plan].filter((t) => soil(t) && map.designationAt(t) === 0).sort((a, b) => a - b);
   if (dig.length > 0 && command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: dig }, ['precondition_failed']).ok) done.dig = dig.length;
-  for (const t of [...plan].sort((a, b) => a - b)) {
+  state.underFarmPlan = [...plan].sort((a, b) => a - b).map((t) => [t, dist.get(t) as number]);
+  done.walls = wallFarmUnderside(w, state);
+  return done;
+}
+
+/**
+ * T-908: the walls of the farm's underside (`keepFarmUnderside`'s plan, made once a day), placed at
+ * every look of the script while the alert is calm, so that a builder walls the next as soon as the
+ * last is built rather than the next day: each tile dug once every tile of the plan beside it that
+ * lies farther along the way from the shaft is built. The count placed.
+ */
+function wallFarmUnderside(w: TestWorld, state: FortressState): number {
+  const plan = state.underFarmPlan ?? [];
+  if (plan.length === 0 || w.game.world.fortress.alert !== 'calm') return 0;
+  const map = w.map;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const dist = new Map(plan);
+  const built = (t: number): boolean => map.kindAt(t) === TileKind.Wall && map.hasFlag(t, TileFlag.Constructed);
+  let walls = 0;
+  for (const [t, d] of plan) {
     if (map.kindAt(t) !== TileKind.Floor || map.hasFlag(t, TileFlag.Constructed) || buildings.at(t) !== 0) continue;
-    const d = dist.get(t) as number;
-    if (sides.some(([dx, dy]) => {
-      const n = map.offset(t, dx, dy, 0);
-      return plan.has(n) && (dist.get(n) as number) > d && !built(n);
+    if ([[0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => {
+      const n = map.offset(t, dx as number, dy as number, 0);
+      return dist.has(n) && (dist.get(n) as number) > d && !built(n);
     })) continue;
     if (buildings.ghost('wall', t, 0).reason === null &&
-        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) done.walls += 1;
+        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
   }
-  return done;
+  if (plan.every(([t]) => built(t))) state.underFarmPlan = [];
+  return walls;
 }
 
 export function checkFortressDefense(w: TestWorld, state: FortressState): void {
@@ -2921,6 +2946,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   keepTunnelsWalled(w, state);
   keepShaftsFilled(w, state);
   keepSoilLined(w, state);
+  if (state.strongSquad === true) wallFarmUnderside(w, state);
 
   // T-518: a gate door a siege's trollkin broke is placed again, as a player rebuilds it.
   // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
