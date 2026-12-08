@@ -27,7 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-946 | [Art: the thirty multi-tile workshops](work/T-946-art-workshops.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-947 | [Art: furniture, mechanisms and traps](work/T-947-art-furniture.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-948 | [Art: weapons, armour, ammunition, tools and containers as items](work/T-948-art-items-gear.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-949 | [Art: food, drink, materials, crafts, medicine and remains as items](work/T-949-art-items-goods.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-950 | [Art: the quadruped rig and its 29 species](work/T-950-art-creatures-quadruped.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -55,5 +54,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-972 | [One `TilePoint` for the map seams](work/T-972-one-tile-point.md) | [T-933](archive/tasks/T-933-map-marks-seam.md) | — | open |
 | T-973 | [Panels and screens record their panel marks and rows](work/T-973-ui-marks-panels.md) | [T-934](archive/tasks/T-934-ui-marks.md) | — | open |
 | T-974 | [A timing of the compositor against the rendering budget](work/T-974-compose-timing.md) | [T-932](archive/tasks/T-932-scene-layers.md) | — | open |
+| T-975 | [Pictures for constructions while planned](work/T-975-construction-pictures.md) | [T-947](archive/tasks/T-947-art-furniture.md) | — | open |
+| T-976 | [Mirrored facings light the wrong side](work/T-976-sprite-mirror-light.md) | [T-947](archive/tasks/T-947-art-furniture.md) | — | open |
+| T-977 | [Material sprites with untinted accents](work/T-977-sprite-untinted-accents.md) | [T-947](archive/tasks/T-947-art-furniture.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
