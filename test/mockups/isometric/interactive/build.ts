@@ -1,0 +1,141 @@
+/**
+ * T-921 interactive demo: build `docs/mockups/isometric/interactive/index.html`, one self-contained
+ * page: the scene and the recording as JSON, the sprite atlas as a PNG data URL, and the viewer
+ * script, all inline. No network access and no libraries.
+ *
+ * The scene is the raid save of the mock (day 119 of three-years-p2-3, the raiders near the gate)
+ * with the watchtower; the recording steps that game on for a day and keeps every creature's tile.
+ */
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { addWatchtower, fortressScenes } from '../scene';
+import { SpriteBank, encodeRgbaPng } from './atlas';
+import { exportScene, record } from './export';
+import { isoWorldOf } from '../world-model';
+import { TileFlag, TileKind } from '@core/map3d';
+
+/** Frames recorded, and ticks between frames (50 ticks are an in-game hour). */
+const FRAMES = 400;
+const EVERY = 3;
+
+/** The dug levels with rooms near the gate (as the mock's exploded view takes them). */
+function roomLevels(game: Parameters<typeof isoWorldOf>[0], gx: number, gy: number, hallZ: number): number[] {
+  const w = isoWorldOf(game);
+  const out: number[] = [];
+  for (let z = hallZ; z > hallZ - 4; z -= 1) {
+    let n = 0;
+    for (let y = 0; y < w.h; y += 1) for (let x = 0; x < w.w; x += 1) {
+      const k = w.kind(x, y, z);
+      if (k !== TileKind.Floor && k !== TileKind.StairsUp && k !== TileKind.StairsDown && k !== TileKind.StairsUpDown) continue;
+      const f = w.flags(x, y, z);
+      if ((f & TileFlag.Outdoor) !== 0 || (f & TileFlag.Discovered) === 0 || z >= w.surfaceZ(x, y)) continue;
+      if (Math.max(Math.abs(x - gx), Math.abs(y - gy)) <= 18) n += 1;
+    }
+    if (n >= 8) out.push(z);
+  }
+  return out;
+}
+
+export async function buildDemo(outDir: string, log: (s: string) => void): Promise<{ file: string; bytes: number }> {
+  const scenes = await fortressScenes(log);
+  const { info } = scenes;
+  const game = scenes.raid;
+  const tower = addWatchtower(game, info);
+  const bank = new SpriteBank();
+  const rooms = roomLevels(game, info.gx, info.gy, info.hallZ);
+  const scene = exportScene(game, info, tower, rooms, bank);
+  log(`scene: levels ${scene.zLo}-${scene.zHi}, ${bank.sprites.length} sprites`);
+  const t0 = Date.now();
+  const recording = record(game, bank, FRAMES, EVERY);
+  log(`recorded ${recording.frames} frames of ${recording.creatures.length} creatures in ${Date.now() - t0} ms`);
+  const { atlas, rects } = bank.pack();
+  const png = encodeRgbaPng(atlas);
+  log(`atlas ${atlas.width}x${atlas.height}, ${Math.round(png.length / 1024)} KB`);
+  const data = { ...scene, sprites: rects, recording, atlas: `data:image/png;base64,${Buffer.from(png).toString('base64')}` };
+  const viewer = readFileSync(join('test', 'mockups', 'isometric', 'interactive', 'viewer.js'), 'utf8');
+  const html = PAGE
+    .replace('/*SCENE*/', () => JSON.stringify(data).replace(/</g, '\\u003c'))
+    .replace('/*VIEWER*/', () => viewer.replace(/<\/script/gi, '<\\/script'));
+  mkdirSync(outDir, { recursive: true });
+  const file = join(outDir, 'index.html');
+  writeFileSync(file, html);
+  return { file, bytes: Buffer.byteLength(html) };
+}
+
+const PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Deepholm isometric views</title>
+<style>
+:root { --bg: #121620; --panel: #1c2230; --line: #3a4660; --text: #e8e2d0; --dim: #9aa6bc; --accent: #ffe080; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100%; }
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+header h1 { font-size: 14px; margin: 0 6px 0 0; font-weight: 600; white-space: nowrap; }
+.group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+button, select { background: #263046; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font: inherit; cursor: pointer; touch-action: manipulation; }
+button:hover { border-color: #5a6a90; }
+button.on { background: #4a3c1c; border-color: var(--accent); color: var(--accent); }
+label { color: var(--dim); display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+input[type=range] { width: 110px; }
+#lvl { min-width: 150px; color: var(--accent); }
+#turn, #clock { color: var(--dim); font-variant-numeric: tabular-nums; }
+main { position: relative; flex: 1; min-height: 0; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
+#view:active { cursor: grabbing; }
+footer { background: var(--panel); border-top: 1px solid var(--line); padding: 5px 8px; }
+#info { color: var(--text); min-height: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#help, #meta { color: var(--dim); font-size: 12px; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
+body.ready #loading { display: none; }
+@media (max-width: 640px) {
+  header { padding: 5px 6px; gap: 4px 6px; }
+  header h1 { display: none; }
+  button, select { padding: 4px 7px; font-size: 12px; }
+  #lvl { min-width: 0; }
+  input[type=range] { width: 80px; }
+  #info { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Deepholm: isometric views</h1>
+  <div class="group" id="modes"></div>
+  <div class="group">
+    <button id="down" title="Level down ( [ or PgDn )">&#9660;</button>
+    <span id="lvl"></span>
+    <button id="up" title="Level up ( ] or PgUp )">&#9650;</button>
+  </div>
+  <div class="group">
+    <button id="rotL" title="Turn left (Q)">&#10226; Q</button>
+    <button id="rotR" title="Turn right (E)">E &#10227;</button>
+    <span id="turn"></span>
+  </div>
+  <div class="group">
+    <button id="play">Pause</button>
+    <select id="speed" title="Playback speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select>
+    <span id="clock"></span>
+    <button id="reset" title="Reset the view (R)">Reset</button>
+  </div>
+  <div class="group">
+    <label id="gapBox">gap <input id="gap" type="range" min="0" max="900" value="300"></label>
+    <label id="sliceBox">slice <input id="slice" type="range" min="0" max="47" value="14"></label>
+    <label id="xrayBox">radius <input id="xr" type="range" min="40" max="220" value="90"></label>
+  </div>
+</header>
+<main><canvas id="view"></canvas><div id="loading">Loading the fortress...</div></main>
+<footer><div id="info"></div><div id="help"></div><div id="meta"></div></footer>
+</div>
+<script id="scene" type="application/json">/*SCENE*/</script>
+<script>
+/*VIEWER*/
+</script>
+</body>
+</html>
+`;

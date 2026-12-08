@@ -8,6 +8,9 @@
  * (docs/mockups/isometric/styles/, with comparison sheets); `ISO_LOOKS=classic,lantern,...` limits
  * the styles. Writes to `ISO_COPY` (a directory) as well when set. Diagnosis only: set `ISO_MOCK=1`;
  * not part of `npm test`. It reads the game and changes nothing in it but the loaded copies it draws.
+ *
+ * With `ISO_DEMO=1` instead it builds the interactive demo, docs/mockups/isometric/interactive/index.html:
+ * the raid scene with the tower, a day of recorded movement, and the browser viewer, in one page.
  */
 
 import { it } from 'vitest';
@@ -15,6 +18,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { encodePng } from '@app/screenshot';
+import { buildDemo } from '../mockups/isometric/interactive/build';
 import { comparisonSheet, makeMock } from '../mockups/isometric/mock';
 import type { Raster } from '../mockups/isometric/raster';
 import { CLASSIC, type Look, LOOKS, quantize } from '../mockups/isometric/styles';
@@ -48,4 +52,9 @@ it.runIf(process.env['ISO_MOCK'] === '1')('T-921 isometric mock', async () => {
     write('styles', '00-compare-gate-and-tower', comparisonSheet(pictures, '01c-gate-and-tower', 'The gate and the watchtower in six styles'), sheetLook);
     write('styles', '00-compare-cutaway-halls', comparisonSheet(pictures, '02-cutaway-halls', 'The halls cutaway in six styles'), sheetLook);
   }
+}, 1_800_000);
+
+it.runIf(process.env['ISO_DEMO'] === '1')('T-921 interactive isometric demo', async () => {
+  const { file, bytes } = await buildDemo(join(OUT, 'interactive'), (s) => console.log(`[t921] ${s}`));
+  console.log(`[t921] ${file} ${Math.round(bytes / 1024)} KB`);
 }, 1_800_000);

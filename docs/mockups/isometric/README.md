@@ -49,6 +49,36 @@ Two sheets put one view in all six styles side by side:
 
 The styles read each pixel's surface point, which the renderer records as it draws (`Raster.pos`). The lighting, the line work and the labels come from that, not from guessing at colours.
 
+## Interactive demo
+
+[`interactive/index.html`](interactive/index.html) is one self-contained page, about 1.3 MB, in the classic style. It holds the scene, a day of recorded movement, the sprite atlas and the viewer, and needs no network and no libraries.
+
+**What it shows.** The scene is the raid save (day 120 of `three-years-p2-3`, with the raiders near the gate) plus the watchtower. The game was stepped on from there for 1,200 ticks (an in-game day), and every creature's tile was kept every 3 ticks. The page loops that recording, gliding each creature between tiles. The buildings, items and tiles are as they stood when the recording began.
+
+**Views.** Press 1 to 6 or use the buttons:
+
+1. **Exploded levels.** The fortress's levels are pulled apart: the dug levels 23 to 26, the surface, and the tower's storeys. Stair links between them are dashed. The *gap* slider sets the spacing. Click or tap a slab to focus it: the camera glides to it and the other slabs fade. `[` and `]` step the focus.
+2. **Cutaway.** Everything above the current level is cut away. Levels below fade, and levels above are pale ghosts, with the stairs up dashed.
+3. **X-ray hover.** The surface and everything above it, including the tower. Under the pointer (or the last tap) a soft circle makes everything above the current level transparent, so you see inside the tower and what is beneath. The *radius* slider sets its size. `[` and `]` move the x-ray level, for example up the tower's storeys.
+4. **Section slice.** A vertical cut facing the camera, from the deepest level to the battlements. The *slice* slider or `[` and `]` move it. Turn the camera to cut along the other axis.
+5. **Peel.** The current level is cut, and the levels above fade step by step (to 1/2, 1/4 and so on).
+6. **Room plan.** One level as a floor plan with walls a third of a level high, over the level below. The rooms read from any side.
+
+**Controls.**
+- Drag to pan; use the wheel or a pinch to zoom.
+- `Q` and `E` (or the buttons) turn the camera 90 degrees.
+- `[` and `]`, `PgUp` and `PgDn`, or ▲ and ▼ change the level, slab or slice.
+- Space plays or pauses; the speed menu runs it from 0.5x to 8x.
+- `R` resets the view; the arrow keys and `+` and `-` pan and zoom.
+- Hover or tap a tile to see its level, the tile, the building, items, zone and any creature on it.
+
+**How it is built.** `ISO_DEMO=1 npx vitest run -c vitest.perf.config.ts test/perf/t921_isometric_mock.test.ts` draws from the cached saves in a few seconds. The code is in `test/mockups/isometric/interactive/`:
+- `export.ts` exports every tile from level 22 to 37 as sprite ids, and records the movement.
+- `atlas.ts` makes each sprite once with the classic drawing code and packs them into one atlas. A block has eight cut-face variants and a low-wall variant; a ramp has four view directions; a door has two.
+- `viewer.js` is the page's script, and `build.ts` writes the page.
+
+The browser only blits sprites. It draws each level back to front into a cached offscreen layer per turn and view setting, then draws the creatures over each level every frame.
+
 ## How it is drawn
 
 **Projection.** World tiles are turned by the camera (0, 90, 180 or 270°) into view coordinates `(u, v)`. A point projects to:
