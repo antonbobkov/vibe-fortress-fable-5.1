@@ -10,7 +10,7 @@ import type { TestWorld } from '../scenarios/test-world';
  * stairwell goes up from the halls behind it. On `three-years-p4-2` at peril 4 (master `90c3d15c`) a
  * coal drift four levels down came beside the stairwell; the raid of day 419 walked from a sapper's
  * tunnel down the gate's stair, along the drift and down the gallery's stair into the halls behind
- * the locked line, and 48 died. A drift off the gate's stair no longer comes beside the stairwell.
+ * the locked line, and 43 died. A drift off the gate's stair no longer comes beside the stairwell.
  */
 function fortressWithSmelter(): { w: TestWorld; state: FortressState; smelter: number } {
   const w = threeYearsWorld('three-years-p4-2', 4);

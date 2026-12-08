@@ -614,7 +614,7 @@ function sealed(w: TestWorld, state: FortressState, t: number): boolean {
  * peril 4 (master `90c3d15c`, run 47805461710) a coal drift four levels down came beside it between
  * days 341 and 419: the raid of day 419 came in by a sapper's tunnel into the cave farm, down the
  * gate's stair to that drift, along it and down the gallery's stair into the halls behind the
- * locked line, and 48 died there in two days. The stairwell is told by its place: with the line's
+ * locked line, and 43 died in three days. The stairwell is told by its place: with the line's
  * doors unlocked (22 § Connectivity labels) the halls and the shaft are one walker region, as they
  * are whenever the script digs in calm.
  */
