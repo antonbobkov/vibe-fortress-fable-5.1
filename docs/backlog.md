@@ -30,7 +30,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-948 | [Art: weapons, armour, ammunition, tools and containers as items](work/T-948-art-items-gear.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-949 | [Art: food, drink, materials, crafts, medicine and remains as items](work/T-949-art-items-goods.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-950 | [Art: the quadruped rig and its 29 species](work/T-950-art-creatures-quadruped.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-951 | [Art: the dwarf body and the humanoids](work/T-951-art-creatures-humanoid.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-952 | [Art: crawlers, serpents, the bird, the fish and the Hollow Maw](work/T-952-art-creatures-other.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-953 | [Art: armour and weapons worn and held by dwarves](work/T-953-art-gear-layers.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-954 | [Art: trees, crops and shrubs](work/T-954-art-plants.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
