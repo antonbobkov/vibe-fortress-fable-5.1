@@ -1,6 +1,8 @@
 # T-994 — Graphics: icon marks drawn from the sprite atlas
 
-**Source:** [T-958's work file](../archive/tasks/T-958-gui-status-log-feed.md) · **Size:** S · **Needs:** T-956 · **Status:** open
+**Closed:** 2026-12-08, in 06cbd8f3.
+
+**Source:** [T-958's work file](T-958-gui-status-log-feed.md) · **Size:** S · **Needs:** T-956 · **Status:** open
 
 Phase 4, after the icons' art.
 

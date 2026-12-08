@@ -1,6 +1,8 @@
 # T-991 — The painter draws icon marks from the atlas, and the activity and need icons exist
 
-**Source:** [T-959's work file](../archive/tasks/T-959-gui-portraits-units.md) · **Size:** S · **Needs:** T-956 · **Status:** open
+**Closed:** 2026-12-08, in 06cbd8f3.
+
+**Source:** [T-959's work file](T-959-gui-portraits-units.md) · **Size:** S · **Needs:** T-956 · **Status:** open
 
 Phase 4, the graphical interface. Presentation only.
 
@@ -20,13 +22,13 @@ Unit: an icon mark with art draws its frame and hides its glyph; one without kee
 ## Also from T-961
 
 
-**Source:** [T-961's work file](../archive/tasks/T-961-gui-workshop-stockpile.md) · **Size:** S · **Needs:** T-957 · **Status:** open
+**Source:** [T-961's work file](T-961-gui-workshop-stockpile.md) · **Size:** S · **Needs:** T-957 · **Status:** open
 
 Phase 4, the graphical interface. Presentation only.
 
 ## Why
 
-The building, depot, stockpile and workshop panels (T-961) record `icon` marks keyed `item:<id>`, `item-cat:<path>`, `building:<id>`, `creature:<id>` and `icon:ui/lock`, over a cell holding the content row's glyph. The painter (`ui/graphical/widgets.ts`, `drawPlinth`) draws every icon mark as a plinth with the cell's glyph on it: no task draws the atlas's frame there, so T-948's and T-949's item art, T-946's workshops and T-950's creatures never reach the interface ([graphical-mode.md](../01-architecture/graphical-mode.md) § `UiMark`: "an icon is a sprite of the atlas").
+The building, depot, stockpile and workshop panels (T-961) record `icon` marks keyed `item:<id>`, `item-cat:<path>`, `building:<id>`, `creature:<id>` and `icon:ui/lock`, over a cell holding the content row's glyph. The painter (`ui/graphical/widgets.ts`, `drawPlinth`) draws every icon mark as a plinth with the cell's glyph on it: no task draws the atlas's frame there, so T-948's and T-949's item art, T-946's workshops and T-950's creatures never reach the interface ([graphical-mode.md](../../01-architecture/graphical-mode.md) § `UiMark`: "an icon is a sprite of the atlas").
 
 ## What to do
 

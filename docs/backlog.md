@@ -17,7 +17,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-943 | [Projectiles, spells, hit flashes and blood on the graphical map](work/T-943-iso-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-956 | [Art: the interface's icons](work/T-956-art-ui-icons.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-962 | [Graphics: the raid banner, the red edges and raiders' tags](work/T-962-gui-alert-moment.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-963 | [Graphics: the minimap and the level gauge](work/T-963-gui-minimap-gauge.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-964 | [Graphics: the menus, Settings, Load, Legends and the dialogs](work/T-964-gui-menus-dialogs.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -44,10 +43,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-987 | [The creature view's skill pips, body outline and paper doll](work/T-987-gui-creature-pictures.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
 | T-989 | [Wide static pictures across a chunk seam of the graphical map](work/T-989-iso-chunk-seams.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
 | T-990 | [A played fixture with dug halls for the graphical map's goldens](work/T-990-iso-hall-fixture.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
-| T-991 | [The painter draws icon marks from the atlas, and the activity and need icons exist](work/T-991-gui-icon-marks.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
 | T-992 | [The dwarf look colours live beside appearanceOf](work/T-992-appearance-colours.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
 | T-993 | [Graphics: the immigrants' line shows the newcomers' portraits](work/T-993-immigrant-portraits.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
-| T-994 | [Graphics: icon marks drawn from the sprite atlas](work/T-994-gui-icon-sprites.md) | [T-958](archive/tasks/T-958-gui-status-log-feed.md) | — | open |
 | T-982 | [Two peril-4 fortresses lose a dozen or more dwarves to need deaths at the end of Year 3](work/T-982-need-death-collapses.md) | [T-910](archive/tasks/T-910-items-shut-in-under-furniture.md) | — | open |
 | T-995 | [`Space` + left drag pans the map](work/T-995-space-drag-pan.md) | [T-936](archive/tasks/T-936-iso-in-game.md) | — | open |
 | T-996 | [Art: the body plans' shared creature pictures (`body:<plan>`)](work/T-996-art-body-plans.md) | [T-942](archive/tasks/T-942-iso-creatures.md) | — | open |
@@ -62,5 +59,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1007 | [The fluids and weather layers' numbers into render/constants.ts](work/T-1007-iso-fluid-constants.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1008 | [The storm's stroke falls where 06's lightning strikes](work/T-1008-iso-lightning-at-strike.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1009 | [Magma's art takes its colours from the palette's magma ramp](work/T-1009-magma-ramp-from-palette.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
+| T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
+| T-1011 | [Graphics: the panels show the icons the art has (tabs, tools, overlays, skills, zones)](work/T-1011-gui-panel-icons.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
