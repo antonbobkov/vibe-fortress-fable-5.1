@@ -29,6 +29,24 @@ describe('T-910 probe: the defence year\'s works and the builds that wait', () =
         const btypes = w.game.registry.table('buildings');
         if (wrapped) return;
         wrapped = true;
+        const recipes = w.game.registry.table('recipes');
+        w.game.world.onEvents((events) => {
+          for (const e of events) {
+            const text = JSON.stringify(e);
+            if (/archery|WorkOrder|carpent/.test(text) || ((e.type === 'JobCancelled' || e.type === 'JobBlocked') && /make_/.test(text))) out(`EV ${text.slice(0, 300)}`);
+          }
+        });
+        let lastOrders = '';
+        const orders = (): void => {
+          for (const id of ent.with(C.Workshop)) {
+            const b = ent.get(id, C.Building);
+            if (btypes.byIndex(b?.type ?? -1)?.id !== 'carpenter') continue;
+            const ws = ent.get(id, C.Workshop)!;
+            const text = `carpenter ${id}:${b?.state} orders=[${ws.orders.map((o) => `${recipes.byIndex(o.recipe)?.id}/${o.mode}/${o.remaining ?? ''}/${o.threshold ?? ''}`).join(' ')}]`;
+            if (text !== lastOrders) { lastOrders = text; out(`ORDERS ${text}`); }
+          }
+        };
+        w.game.world.onEvents(() => orders());
         const store = (w.game.world.scheduler.byId('14') as BuildingsSystem).buildings as unknown as { complete: (...args: unknown[]) => void };
         const original = store.complete.bind(store);
         store.complete = (...args: unknown[]): void => {
