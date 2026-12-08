@@ -103,6 +103,8 @@ In the stockpile inspector, `[Del] remove zone` uses Delete and its clickable fo
 
 In the category tree, arrows select and expand/collapse (Left on a collapsed child selects its parent), and Space toggles the tri-state checkbox. In numeric settings, arrows or Tab/Shift+Tab choose a field; Left/Right or +/- adjust it, just like the mouse buttons. The fields submit `SetStockpileContainers`, `SetStockpilePriority` and `SetStockpileFilter`, preserving unrelated settings. Counts stay non-negative, priority stays 1–9, and quality stays 0–5 with minimum no greater than maximum; a refused adjustment explains why in the status row.
 
+In graphics mode (24 § Graphical interface › Graphical layouts) the category tree is drawn as toggle tiles, two to a line in the tree's order: the category's picture, its name with the tree's arrow, and its box as a toggle (a partial one stays `[▪]`); a tile's tooltip reads its row as the tree draws it ("▸ Food [▪]"). The tree's keys move through the tiles in that order and scroll them a line at a time; a click on a tile's name selects it and opens or closes it, a click on its box toggles it. The tiles take the lines they need, keeping at least four rows under them, when the panel has six for the tiles, for `Holds:` and what lies on the stockpile's tiles now, its containers' contents too: each item type and material as its picture and its units, the most first, its name and count in its tooltip ("oak logs ×4"); `Holds nothing` when it is empty, and `+n` in the last place for the stacks that do not fit, named in its tooltip.
+
 The materials checklist replaces the settings until Esc: arrows select, Space or Enter toggles, and a click does the same. Any toggles between all material classes and none. After the classes comes Flux stone, a material tag (13 § Stockpiles, T-665): it toggles the filter's `flux` tag and leaves the classes as they are. A panel letter the inspector does not bind keeps its panel action in every state. Help lists every action, and hovering a truncated value shows its full text.
 
 A room inspector shows current tier and score parts, its enclosure count, named missing requirements, and, once the requirements are met, the way to the next tier:
@@ -367,6 +369,7 @@ Opened by a click on a finished workshop.
 - `[w]`, or a click on `[w] worker`, replaces the panel under its name with the worker picker: `Anyone` first, then every dwarf with a labor the workshop's recipes use, the best at the workshop's skills first (a dwarf's level is its best among the skills of the workshop's recipes; equals keep the Units order), each as "Frode Brightward · Crafting 8 · Thane": the skill and level, then where else it is busy, its squad and its titles. The assigned worker (or `Anyone`) is marked `●`. `↑` `↓` move, `Enter` or a click sets the worker (`SetWorkshopWorker`, which cancels the current job, 12 § Operation) and closes the picker, `Esc` closes it unchanged.
 - `[S-s]` suspends after `c_suspend_workshop` and resumes without asking; `[x]` takes the workshop apart after `c_deconstruct_workshop` (it has orders) or `c_deconstruct_building`.
 - The last two lines say why the workshop is idle (`12` § Operation 3): "Skipped: charcoal out of reach. Tried again later, or when a door opens." for an order whose inputs lie out of reach. A `○` recipe whose inputs are out of reach says so: "○ Make steel · charcoal out of reach".
+- In graphics mode (24 § Graphical interface › Graphical layouts) the workshop's picture stands before its name, and each recipe is a card: its output's picture, its row's words two cells in, and each input's picture with its count past one, at the right of the first line when they fit beside the words and on a line of their own under them when not. A card that can be made is edged in brass; one that cannot is grey with a lock over its `○`. A card's tooltip gives its row's words with the whole note (the shared one too) and its inputs by name ("○ Bed · no cloth or wool: … · 1 log, 1 cloth or wool"). The selected card is brass. The worker picker's rows are two lines each: the dwarf's portrait at the left, the `●` or `○` and the name above, the skill and where else it is busy below; `Anyone` has no portrait; the chosen row is brass and the assigned one marked.
 
 ## Building
 
@@ -424,6 +427,8 @@ A left click on the map picks the building there; `↑` `↓` move the cursor (t
 
 Every action that cannot be done says why on the status row (an empty cage, a coffin that holds a body, a mode that is set already, a building not finished).
 
+In graphics mode (24 § Graphical interface › Graphical layouts) a line about a thing has its picture in its first cell and its words two cells in: the building's own picture before its name, the creature in a cage, the first held item and the first wanted one, a rack's items and its drying rows' outputs, a candle stand's candles, a hive's combs, and each `Holds:` line its category's. Each line with an action is a row, the cursor's brass.
+
 ## Stocks (s)
 
 ```
@@ -474,6 +479,8 @@ While a trade request waits (the depot's `trade` job exists and no session is op
 - the Broker the job is for, and what keeps them: asleep, eating, drinking or another need ("Geir Ashsong, the Broker, is asleep: on the way after."), finishing another job, sheltering from the alert, fleeing, a patient or unconscious ("…: the trade waits until they are well, or appoint another Broker [u]."), or unable to reach the depot;
 - no Broker holds the job: the Broker is asleep or far off at a need while another dwarf can trade ("Geir Ashsong, the Broker, is asleep: another dwarf with the trading labor trades instead."; "…is far from the depot: …"), the Broker is on duty with a squad ("Geir Ashsong, the Broker, is on duty with the Gate Guard: another dwarf with the trading labor trades instead. Set the squad to Off [m] for the Broker."), or has the trading labor off; and when no other dwarf free to trade (an adult, not on duty) has the labor, the line says so and what to do ("…, and no other dwarf has the trading labor: set the squad to Off [m], or turn on trading for another dwarf [l].");
 - otherwise, no dwarf has taken the job yet: "No one has taken the trade yet.", or, while goods are still being carried to the depot (`trade.depotHauls`), "No one has taken the trade yet: 150 goods are still being carried to the depot."; with no Broker appointed it adds "No Broker: appoint one in Units [u].".
+
+In graphics mode each goods row has the goods' picture after the cursor's `▶` and its words two cells further in, and the selected row is brass.
 
 The request's notice at `[t]`, before its job exists, reads the Broker it will be for as on the way when nothing keeps them.
 
