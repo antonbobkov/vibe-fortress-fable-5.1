@@ -370,7 +370,7 @@ export class Game {
     this.unsubscribe?.();
     this.lastDwarfDeath = null;
     this.finished = false;
-    this.music.watch.reset(this.tenseState());
+    this.music.reset(this.tenseState());
     this.unsubscribe = this.host.onEvents((events) => {
       this.fortress.onEvents(events);
       this.music.onEvents(events);

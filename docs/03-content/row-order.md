@@ -554,3 +554,16 @@ Every new row of every table goes at the end of this table, including generated 
 | thoughts | slept_near_liked |
 | thoughts | ate_at_liked_table |
 | creatures | gloam_blaster |
+| instruments | fiddle |
+| instruments | viol |
+| instruments | tabor |
+| tunes | pick_and_hammer |
+| tunes | glowmoss |
+| tunes | ale_kettle_jig |
+| tunes | stone_haulers |
+| tunes | lamps_of_home |
+| tunes | songs_under_stone |
+| tunes | drums_at_the_gate |
+| tunes | hold_the_breach |
+| tunes | the_gate_holds |
+| tunes | the_empty_seat |
