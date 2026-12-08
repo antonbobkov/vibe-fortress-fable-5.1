@@ -13,7 +13,7 @@ import type { UserSettings } from '../settings';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
 import { bindingConflict, bindingReset, browserBinding, fixedBinding, invalidBindingModifiers } from '../messages';
-import { captionButtons, label, type ListState } from '../widgets';
+import { captionButtons, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_DISPLAY_OPTIONS, SETTINGS_GRAPHICS_ZOOM_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
 
 export interface SettingsHost {
@@ -45,6 +45,12 @@ const KEYBINDINGS_ROW = SETTING_ROWS.indexOf('keybindings');
 
 /** The music volumes, 0 to 100. */
 const VOLUME_OPTIONS: readonly number[] = Array.from({ length: 100 / SETTINGS_VOLUME_STEP + 1 }, (_, k) => k * SETTINGS_VOLUME_STEP);
+
+/** A setting's value: its first cell and the cells it may take. */
+const VALUE_COL = 32;
+const VALUE_WIDTH = 18;
+/** Graphics mode: an on-or-off setting's lever, a blank cell after its longest word (`[off]`). */
+const LEVER_COL = VALUE_COL + 6;
 
 /** The editor's columns: the action from here, the key from {@link KEY_COL}. */
 const ACTION_COL = 4;
@@ -273,28 +279,75 @@ export class SettingsScreen implements Screen {
     this.last = surface;
     const t = surface.theme;
     const strings = this.host.strings;
-    label(surface, 2, 1, strings.get(this.keybindings ? 'ui.settings.title_keybindings' : 'ui.settings.title'), { fg: t.key });
+    const title = strings.get(this.keybindings ? 'ui.settings.title_keybindings' : 'ui.settings.title');
     if (!this.keybindings) {
       const count = this.rowCount();
       this.selected = Math.min(this.selected, count - 1);
+      const below = 3 + count;
+      const hint = this.host.strings.get('ui.settings.zoom_hint');
+      const view = this.host.zoomView?.();
+      const shown = view !== undefined && view.shown < view.requested
+        ? this.host.strings.get('ui.settings.zoom_shown', { zoom: this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested), shown: view.shown })
+        : null;
+      const footer = strings.get('ui.settings.footer');
+      // 24 § Graphical interface: the screen is a panel, its title on the top edge and its right edge
+      // a blank cell past the widest line; a row per setting, the selected one brass.
+      const right = Math.min(surface.cols - 1, 1 + Math.max(VALUE_COL + VALUE_WIDTH, ...[hint, shown ?? '', footer].map((text) => 2 + drawnCols(surface, text))));
+      surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: right, rows: count + 6 }, title });
+      label(surface, 2, 1, title, { fg: t.key });
       for (let index = 0; index < count; index += 1) {
         const row = 3 + index;
         const prefix = index === this.selected ? '▶' : ' ';
+        surface.mark({ kind: 'row', rect: { col: 2, row, cols: VALUE_COL + VALUE_WIDTH - 2, rows: 1 }, selected: index === this.selected, marked: false });
         label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${SETTING_ROWS[index] as string}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
-        if (index !== KEYBINDINGS_ROW) label(surface, 32, row, `[${this.value(index)}]`, { fg: t.value, width: 18 });
+        if (index !== KEYBINDINGS_ROW) {
+          if (surface.mode === 'graphics') this.drawValue(surface, index, row);
+          else label(surface, VALUE_COL, row, `[${this.value(index)}]`, { fg: t.value, width: VALUE_WIDTH });
+        }
         surface.hit({ col: 2, row, cols: 48, rows: 1 }, () => { this.selected = index; this.change(index); });
       }
-      const below = 3 + count;
-      label(surface, 2, below, this.host.strings.get('ui.settings.zoom_hint'), { fg: t.dim });
-      const view = this.host.zoomView?.();
-      if (view !== undefined && view.shown < view.requested) {
-        const zoom = this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested);
-        label(surface, 2, below + 1, this.host.strings.get('ui.settings.zoom_shown', { zoom, shown: view.shown }), { fg: t.alert });
-      }
-      captionButtons(surface, 2, below + 2, strings.get('ui.settings.footer'), [() => this.host.resetDefaults(), () => this.host.back()], { fg: t.dim });
+      label(surface, 2, below, hint, { fg: t.dim });
+      if (shown !== null) label(surface, 2, below + 1, shown, { fg: t.alert });
+      if (surface.mode === 'graphics') markCaptionButtons(surface, 2, below + 2, footer);
+      captionButtons(surface, 2, below + 2, footer, [() => this.host.resetDefaults(), () => this.host.back()], { fg: t.dim });
       return;
     }
+    // The editor's panel ends over its footer and its message, which stand under it.
+    surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 3) }, title });
+    label(surface, 2, 1, title, { fg: t.key });
     this.drawKeybindings(surface);
+  }
+
+  /**
+   * Graphics mode: a setting's value as a control (24 § Graphical interface › Menus and dialogs). Its
+   * words stay the glyph layout's (`[on]`, `[Graphics]`) in the value colour, not as a key; an
+   * on-or-off setting has a lever (a `toggle`) in the blank cells after its word, and any other value
+   * stands on a plate (a `button`). The row is still the click, and the keys are unchanged.
+   */
+  private drawValue(surface: Surface, index: number, row: number): void {
+    const text = `[${this.value(index)}]`;
+    const on = this.onOff(index);
+    if (on !== null) surface.mark({ kind: 'toggle', rect: { col: LEVER_COL, row, cols: 3, rows: 1 }, on });
+    else surface.mark({ kind: 'button', rect: { col: VALUE_COL, row, cols: Math.min(VALUE_WIDTH, Array.from(text).length), rows: 1 }, state: 'normal' });
+    label(surface, VALUE_COL, row, text, { fg: surface.theme.value, width: VALUE_WIDTH, keys: false });
+  }
+
+  /** Whether an on-or-off setting is on; null for a setting of other values. */
+  private onOff(index: number): boolean | null {
+    const settings = this.host.settings();
+    switch (SETTING_ROWS[index] as SettingRow) {
+      case 'auto_pause_danger': return settings.autoPauseDanger;
+      case 'auto_pause_alert': return settings.autoPauseAlert;
+      case 'hints': return settings.hints;
+      case 'colorblind': return settings.colorblind;
+      case 'edge_scrolling': return settings.edgeScrolling;
+      case 'autosave': return settings.autosave;
+      case 'music': return settings.music;
+      case 'reduced_motion': return settings.reducedMotion;
+      case 'minimap': return settings.minimap;
+      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'music_volume':
+      case 'intro': case 'intro_style': case 'wheel_up': case 'graphics_zoom': return null;
+    }
   }
 
   private drawKeybindings(surface: Surface): void {
@@ -325,6 +378,7 @@ export class SettingsScreen implements Screen {
       const bad = binding === this.conflictWith || clashing.has(binding);
       const fixed = keymap.fixed(index);
       const fg = bad ? t.bad : selected ? t.key : fixed ? t.dim : t.text;
+      surface.mark({ kind: 'row', rect: { col: 2, row, cols: surface.cols - 4, rows: 1 }, selected, marked: false });
       label(surface, 2, row, selected ? '▶' : ' ', { fg, keys: false });
       label(surface, ACTION_COL, row, actionText(binding, strings), { fg, width: KEY_COL - ACTION_COL - 1, keys: false });
       // The key as it is now; a changed one says what it was, a fixed one says so.
@@ -338,4 +392,19 @@ export class SettingsScreen implements Screen {
   }
 
   pointerDown(p: CellPointer): void { clickHit(this.last, p); }
+}
+
+/**
+ * Graphics mode: a `button` mark over each `[k] words` piece of a caption that `captionButtons` draws
+ * at (`col`, `row`), over the cells its click takes (from its `[` to the last cell before the blanks
+ * that precede the next piece, as drawn). Recorded before the caption, so each button precedes its key cap.
+ */
+function markCaptionButtons(s: Surface, col: number, row: number, text: string): void {
+  const drawn = Array.from(s.keyNames === null ? text : s.keyNames(text));
+  const cells = keyCells(s, text);
+  cells.forEach((cell, i) => {
+    let end = Math.min(drawn.length, cells[i + 1]?.from ?? drawn.length);
+    while (end > cell.from + 1 && /\s/.test(drawn[end - 1] as string)) end -= 1;
+    if (end > cell.from) s.mark({ kind: 'button', rect: { col: col + cell.from, row, cols: end - cell.from, rows: 1 }, key: cell.key, state: 'normal' });
+  });
 }

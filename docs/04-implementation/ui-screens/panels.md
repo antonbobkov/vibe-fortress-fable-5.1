@@ -765,6 +765,8 @@ Nothing in Help is cut: a line that does not fit the panel wraps, with a hanging
 
 `Start` reads, wrapped: "1. Dig in: [d], drag over a rock face. Dwarves dig from the side. 2. Storage: [z] Stockpile, drag on floor, then choose its Preset: a new stockpile takes nothing. 3. Wood: [d] Chop tree. 4. Workshops: [b] Workshops; then orders with [o]. Build a carpenter's workshop and a still first. 5. Food: [z] Farm plot on soil; pick a crop for each season. 6. Home: order beds, place them [b], draw a Bedroom over each. A hearth [b > Special] makes a hall where dwarves sit and talk; [e] Mood says what they miss. 7. Safety: a door on your hall set to Lock on alert, and a squad [m] with iron spears. 8. Space pauses. [?] opens this help."
 
+In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Menus and dialogs) the keys at the start of a `Keys` row are key caps: one for a run of digits (`1–9`) or the arrows, one for each other key. On `Legend` a creature's, an item's or a building's row has its content row's picture over its glyph (the glyph on a plinth while the row has no art).
+
 Every panel that shows an `[x]` caption ends with one dim line, "S- is Shift", when its last row is free.
 
 ## Debug (F12)

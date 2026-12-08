@@ -60,6 +60,8 @@ export class TextInputScreen implements Screen {
     const col = Math.max(0, Math.floor((surface.cols - width) / 2));
     const row = Math.max(0, Math.floor((surface.rows - rows) / 2));
     surface.fill({ col, row, cols: width, rows }, t.panelBg);
+    // 24 § Graphical interface: a modal box is a panel, titled by its prompt (its border cells are blank).
+    surface.mark({ kind: 'panel', rect: { col, row, cols: width, rows }, title: this.title });
     surface.text(col + 2, row + 1, this.title, t.text, t.panelBg, inner);
     textField(surface, col + 2, row + 3, inner - 4, this.field);
     const count = `${Array.from(this.field.value).length}/${this.field.maxLength}`;

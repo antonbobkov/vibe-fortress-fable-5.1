@@ -112,7 +112,11 @@ export class LoadScreen implements Screen {
     const t = surface.theme;
     const current = this.current();
     let row = 1;
-    label(surface, 2, row, this.strings.get('ui.load.title'), { fg: t.key });
+    const title = this.strings.get('ui.load.title');
+    // 24 § Graphical interface: the screen is a panel, its title on the top edge and its buttons on
+    // the bottom edge's row; each save a row, the selected one brass. The edge cells are blank.
+    surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 1) }, title });
+    label(surface, 2, row, title, { fg: t.key });
     row += 1;
     for (const g of GROUPS) {
       const saves = this.ordered().filter((s) => s.kind === g.kind);
@@ -126,8 +130,10 @@ export class LoadScreen implements Screen {
       for (const s of saves) {
         if (row >= surface.rows - 2) break;
         const selected = current !== null && s.id === current.id;
+        const line = this.line(s);
+        surface.mark({ kind: 'row', rect: { col: 2, row, cols: Math.max(0, Math.min(Array.from(line).length, surface.cols - 4)) + 2, rows: 1 }, selected, marked: false });
         if (selected) surface.text(2, row, '▶', t.key);
-        const n = surface.text(4, row, this.line(s), s.unreadable === undefined ? t.text : t.dim);
+        const n = surface.text(4, row, line, s.unreadable === undefined ? t.text : t.dim);
         surface.hit({ col: 2, row, cols: n + 2, rows: 1 }, () => {
           this.selected = s.id;
         });

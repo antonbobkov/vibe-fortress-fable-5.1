@@ -320,6 +320,15 @@ Graphics mode adds two boxes over the map view's right edge: a minimap of the vi
 
 The main menu, Settings, Load, Legends, the game menu, the confirmation and text dialogs, the trade session and the labor manager are panels with buttons and rows as above. The world map draws each region as its biome's tile picture with rivers and the civilizations' homes as icons over it, on the same grid, the cursor as a brass frame; the embark screen's tabs, rows and bars are as above, with item and creature icons. The intro films play as they do in glyph mode.
 
+#### Menus and dialogs
+
+The menus, Settings, Load, Legends and the dialogs keep their glyph layout's cells; their marks make them panels:
+
+- **The main menu and the game menu** are each a panel whose top edge is the title's row (the title on its plate), round the subtitle or the save's message and the entries, with a blank row under the last entry; each entry is a row with its key cap, the chosen one brass.
+- **Settings, Load and Legends** are panels from the screen's second column and row, the title on the top edge. Settings' panel ends a row under its footer and a cell past its widest line, the Keybindings editor's over its list (its footer and message stand under it), and Load's and Legends' at the screen's last row, their buttons set on the bottom edge. Each setting, binding, save and fortress is a row, the selected one brass. In Settings a setting that is on or off has a lever beside its word, and any other value stands on a plate (`ui-screens/menus-and-world.md` § Settings); the footer's captions are buttons. Load's thumbnails stay glyph thumbnails.
+- **The confirmation and text dialogs and the tutorial's box** are panels (the text dialog titled by its prompt, the box by its step), their answers and choices buttons with key caps.
+- **Help** draws the keys a Keys row names as key caps, and on the Legend tab the glyph of each creature, item and building row as the picture of its content row (`ui-screens/panels.md` § Help).
+
 #### Keyboard parity
 
 Every key of `ui-keymap-and-screens.md` acts the same in both modes, and every action in graphics mode has its key: the turn keys `Ctrl+←` and `Ctrl+→` and the display key `F6` are keymap rows, and the minimap and the level gauge do what keys already do. Captions name keys as their bindings have them now, in both modes.

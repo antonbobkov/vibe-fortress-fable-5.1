@@ -63,7 +63,10 @@ export class ConfirmScreen implements Screen {
     if (line.length > 0) lines.push(line);
     const col = Math.max(0, Math.floor((surface.cols - width) / 2));
     const row = Math.max(0, Math.floor((surface.rows - lines.length - 4) / 2));
-    surface.fill({ col, row, cols: width, rows: lines.length + 4 }, surface.theme.panelBg);
+    const box = { col, row, cols: width, rows: lines.length + 4 };
+    surface.fill(box, surface.theme.panelBg);
+    // 24 § Graphical interface: a modal box is a panel (its border row and columns are blank cells).
+    surface.mark({ kind: 'panel', rect: box });
     lines.forEach((l, k) => surface.text(col + 2, row + 1 + k, l, surface.theme.text, surface.theme.panelBg));
     const r = row + lines.length + 2;
     const yes = this.strings.get('ui.confirm.yes');

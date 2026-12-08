@@ -16,7 +16,8 @@ import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { label, menu, moveSelection, type MenuItem } from '../widgets';
+import type { Rect } from '@render/cellbuffer';
+import { drawnCols, label, menu, moveSelection, visibleItems, type MenuItem } from '../widgets';
 
 export interface MainMenuHost {
   /** The newest save's summary (`Emberhall · Year 2`), or `null` when there is no save. */
@@ -77,9 +78,14 @@ export class MainMenuScreen implements Screen {
     const title = this.strings.get('ui.menu.title');
     const subtitle = this.strings.get('ui.menu.subtitle');
     const top = Math.max(1, Math.floor(surface.rows / 2) - 8);
+    const items = this.items();
+    const at = Math.floor(cols / 2) - 10;
+    // 24 § Graphical interface › Screens outside the fortress: the menu is a panel, its title on the
+    // top edge and its entries rows inside; the cells are the glyph layout's (the edge cells are blank).
+    surface.mark({ kind: 'panel', rect: menuPanel(surface, top, at, items, subtitle), title });
     label(surface, Math.floor((cols - Array.from(title).length) / 2), top, title, { fg: surface.theme.key });
     label(surface, Math.floor((cols - Array.from(subtitle).length) / 2), top + 1, subtitle, { fg: surface.theme.dim });
-    menu(surface, Math.floor(cols / 2) - 10, top + 3, this.items(), this.selected, (id) => this.choose(id));
+    menu(surface, at, top + 3, items, this.selected, (id) => this.choose(id));
   }
 
   choose(id: string): void {
@@ -113,4 +119,18 @@ export class MainMenuScreen implements Screen {
   pointerDown(p: CellPointer): void {
     clickHit(this.last, p);
   }
+}
+
+/**
+ * The main menu's panel: from its title's row to a row under its last entry, centred on the screen
+ * and as wide as the subtitle or the widest entry (its `▶`, caption and detail) leaves a blank cell
+ * inside its frame.
+ */
+function menuPanel(s: Surface, top: number, at: number, items: readonly MenuItem[], subtitle: string): Rect {
+  const mid = Math.floor(s.cols / 2);
+  const shown = visibleItems(items);
+  const widest = Math.max(0, ...shown.map((item) => at + 2 + drawnCols(s, `[${item.key}] ${item.label}`) + (item.detail === undefined ? 0 : 3 + Array.from(item.detail).length)));
+  const half = Math.max(Math.ceil(Array.from(subtitle).length / 2) + 2, mid - at + 3, widest - mid + 2);
+  const col = Math.max(0, mid - half);
+  return { col, row: top, cols: Math.min(s.cols - col, 2 * half), rows: shown.length + 5 };
 }

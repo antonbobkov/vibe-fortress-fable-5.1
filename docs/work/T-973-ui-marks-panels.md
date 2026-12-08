@@ -15,6 +15,8 @@ T-934 made every widget record its UI mark ([graphical-mode.md](../01-architectu
 - `screens/settings.ts`: a `panel` over the screen with its title, and a `row` (selected) for each setting row and each key-binding row it draws with `label`.
 - Panels with a multi-selection (`Marks`: Units, the squads) pass `marked` to `table`/`list`, so a marked row's mark says so.
 
+Done by T-964: the confirmation dialog, the text dialog, the game menu, the tutorial's box and the Settings screen (its panel, a row per setting and per key binding) record their panels and rows. Left here: the sidebar's panel (`fortress.ts`), the `marked` rows of Units and the squads, and the world-generation box.
+
 ## Tests
 
 - `test/unit/ui/t-new-ui-marks-panels.test.ts`: the Units panel's sidebar records one `panel` with its title over the sidebar; the Settings screen records a `panel` and a `row` per setting, the selected one marked; a marked unit's row is `marked`; a confirmation dialog records a `panel`.
