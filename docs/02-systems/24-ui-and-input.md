@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Give the player every action by keyboard and by mouse and every fact by inspection, with a small consistent set of screens, panels and widgets drawn as text into the cell grid.
+Give the player every action by keyboard and by mouse and every fact by inspection, with a small consistent set of screens, panels and widgets laid out as text in the cell grid and drawn, in the display mode the player chooses, as glyphs or as graphics (§ Graphical interface).
 
 ## Concepts
 
@@ -64,7 +64,7 @@ Keyboard:
 Mouse:
 
 - Left click: with no tool, opens what the map shows there by the click ladder of § Inspection (a creature, else a loose item, else the tile list of a crowd, else the building's panel, else the zone's settings, else the tile list); with a tool, applies it (a single tile) or starts a drag rectangle.
-- Left drag: rectangle for designations, zones, selections; the rectangle is drawn live with its size in the status bar.
+- Left drag: rectangle for designations, zones, selections; the rectangle is drawn live with its size in the status bar. With no tool and no panel picking, a left drag selects in glyph mode and pans in graphics mode; `Shift` + left drag selects in both (23 § Graphical mode › Keyboard and mouse).
 - Right click: cancels the current tool; with no tool, opens the tile list of the tile, everything the map shows on it.
 - Wheel: z-level; by default the wheel up goes down a level (deeper) and the wheel down up a level, and the Settings row `Wheel up goes` turns it round (T-673). `Ctrl` + wheel: zoom. `Shift` + wheel: pan vertically. Neither changes with the setting, nor does the wheel over a panel, which scrolls it.
 - Middle drag (or `Space` + left drag): pan.
@@ -207,7 +207,7 @@ Modal `confirm` dialogs with `Yes`/`No` (keys `y`/`n`, `Enter` for the default) 
 - **Embark** (02): three tabs (a fourth, Items, in testing mode), footer with budget and `Embark`, and the testing mode switch below it (off by default); Balanced is applied on opening. Missing pick or food/drink asks the default-No confirmation before embarking.
 - **Trade session** (20): modal two-column table; a merchant good priced at the scarcity price says "scarce here" (20 § The scarcity price).
 - **Legend**: the record of a fortress (see 24 › Legend record below), its lines wrapped at the screen's width, scrolled by `↑` `↓` and the wheel, a page by `PageUp` `PageDown`, to its ends by `Home` `End`, and never past its last page; `Back`.
-- **Settings**: keybindings (rebind by selecting a row and pressing a key), auto-pause toggles per severity, hints on/off, zoom, colorblind palette, edge scrolling, autosave on/off, music volume, music on/off, intro at launch (first time, always, off), intro style (deep, hall), reduced motion, which way the wheel up goes over the map (down a level, up a level), `Reset to defaults`.
+- **Settings**: keybindings (rebind by selecting a row and pressing a key), auto-pause toggles per severity, hints on/off, zoom, colorblind palette, edge scrolling, autosave on/off, music volume, music on/off, intro at launch (first time, always, off), intro style (deep, hall), reduced motion, which way the wheel up goes over the map (down a level, up a level), display (glyphs, graphics; 23 § Graphical mode), graphics zoom (`Auto` or a level of `ISO_ZOOM_LEVELS`), minimap on or off (graphics mode), `Reset to defaults`.
 - **Load**: manual saves and autosaves with thumbnails, and the final saves under Finished, each saying how its fortress ended ("fell in Year 4 (view only)"); `Load`, `Delete` (confirm), `Export`, `Import` (the imported save is selected).
 
 ### The legend record
@@ -253,10 +253,63 @@ Music is a presentation listener on the event bus. It reads events and readers a
 - **Volume and the mute key.** The Music volume setting (0 to 100, default 50) sets the loudness as `MUSIC_MASTER_GAIN × (volume / 100)²`. The Music setting turns it on and off, and so does the music key (`Ctrl+M` by default, a Global row of the keymap that Settings › Keybindings can rebind). The key acts on every screen: a screen that does not use the key passes it to the app. A key capture keeps it; a text field passes it on, as it passes every Ctrl key (typing never makes one), so the key works while a filter is focused. On the fortress screen the status row says "Music on." or "Music off.". Music off, or volume 0, stops the piece at once; music turned on starts the mood's piece after `MUSIC_CHANGE_GAP_S`. Both settings, and a sound-effect volume that is kept for sound effects to come, are saved in the settings store.
 - **The browser's rules.** No audio context exists before the player's first key press or click, nor while music is off or at volume 0 before one was made. While music is off or the volume is 0 the context is suspended, `MUSIC_SUSPEND_DELAY_S` after the last piece began to fade, so nothing runs on the battery; music turned on resumes it, and so does the next key press or click if the browser asks for a gesture. A key press or click, with music on, resumes a context in any state but running or closed (a browser may leave one `interrupted`, after a call for example). Headless runs, the tests and the e2e build create no audio context.
 
+### Graphical interface
+
+In graphics mode (23 § Graphical mode) the interface keeps everything this document says: the same screens, panels, widgets, words, keys, clicks, hit regions and tooltips, laid out on the same cell grid. What changes is how the cells are drawn: dark carved stone for panels, iron frames with a bevel and rivets, brass for focus and selection, lantern orange for what is hot or burning, red for danger and green for good, as the glyph palette uses them. Text stays the bundled font, so every word sits where it sits in glyph mode and nothing a test reads moves.
+
+#### Switching
+
+The Display setting and the `F6` key switch the whole interface and the map together, on every screen, at the next frame (23 § Graphical mode › The mode). Nothing else changes: the screen, the panel, the tool, the selection, the cursor and the speed stay.
+
+#### Marks
+
+Each widget records what it is beside the cells it writes (a mark): a panel with its title, a frame, a bar with its value and tone, a button with its key cap and state, a tab, a list or table row with its selection and mark, a key cap, a toggle, a scrollbar, an icon, a portrait, a card. The glyph renderer draws the cells and ignores the marks. The graphical painter draws each mark as its graphic in its cells and the cells' text over it:
+
+- **Panel**: a stone slab with an iron frame and its title on a brass-edged plate; the sidebar and every modal box are panels.
+- **Button**: a bevelled iron plate, lit on hover, sunk when pressed, greyed when disabled; its key is a small key cap at its left (`b`, `Enter`, `S-s`) as the caption names it.
+- **Tab**: a raised tab with its icon, the active one joined to its panel.
+- **Row**: a selected row on brass, a marked row with a tick, hovered rows lit.
+- **Bar**: a sunken trough filled in its tone (value, good, bad, a need's colour by its level, a skill's progress); it stands for its `▓░` cells.
+- **Toggle**: a lever up or down; **scrollbar**: a groove and a thumb; **frame**: an iron rule.
+- **Icon**: a sprite of the atlas (23 § The sprite atlas) in the cells a panel gives it; **portrait**: § Portraits; **card**: § Notifications.
+
+A cell with no mark is drawn as a glyph in its colours on the panel's stone, so a panel or screen with no marks yet is complete and readable in graphics mode.
+
+#### Graphical layouts
+
+A panel or screen may lay out differently in graphics mode: give a portrait a 4 × 2 cell rectangle at the top of the creature view, put an icon before a row (a labor, a skill, an item, a zone, a tool, a weapon), show a need as a bar and a skill's level as pips, show a stockpile's categories as toggle tiles, a recipe as a card with its inputs' and output's item icons. It never drops a fact, a number or an action that the glyph layout shows, and every action keeps its key and its click; a fact that a picture stands for (a bar for a need's level) is also in its tooltip in words. The glyph layout is untouched.
+
+#### Portraits
+
+Every creature with a name has a portrait, a 32 × 32 bust drawn from its appearance, which is hashed from its name (hair, beard, skin and clothing) and is the same appearance its map sprite wears, so a dwarf looks the same in the Units list, in Look and on the map. A soldier wears its helm; a creature with no name is its species' portrait. Portraits appear in the Units list, the creature view, the squads, the Threats panel's hostiles, the immigrants and the trade session's merchants.
+
+#### The status bar, the log and notifications
+
+- The status bar keeps its rows and fields: the date, the weather and temperature, the population, the hall spirit, the patients, the hostiles, the caravan, `z`, the speed and the tool line. In graphics mode each glyph of row 1 is an icon, the hostiles' count is a red pill that glows while any are in view, and the speeds are buttons. The hover line starts with the picture of what it describes.
+- The log strip draws each line as a card: an icon and a tone by its kind (danger red, alert amber, mood violet, trade brass, a note grey), its count as `×n`. A click on a card centres on its focus, as on the line.
+- The newest alert and danger lines also show for `GUI_FEED_SECONDS` as cards at the top left of the map view, newest on top, at most `GUI_FEED_CARDS`; a click on one centres on its focus, and the Log panel (`a`) holds them all, as in glyph mode.
+
+#### The alert moment
+
+While the hearth alert stands or a raid is on the map, the map view's edges are tinted `danger`, raiders on the map get a red ring and their name on a tag over them, and the raid's arrival line shows as a banner across the top of the map view with its party, its count and the keys of the three things to do (sound the alarm, go there, pause), each a button with its key. The banner is a card: `Esc` or a click on it closes it, and its keys are the keys they are anywhere.
+
+#### The minimap and the level gauge
+
+Graphics mode adds two boxes over the map view's right edge: a minimap of the view's level (discovered tiles by their material's colour, the view's frame, hostiles as red dots, dwarves as their state colour) and a level gauge naming the view's level and the surface's. A click on the minimap centres there; a click on the gauge steps the level. Both are what the arrows, `Home`, `<` and `>` do, so no action is reachable only by them, and Settings' `Minimap` row turns them off.
+
+#### Screens outside the fortress
+
+The main menu, Settings, Load, Legends, the game menu, the confirmation and text dialogs, the trade session and the labor manager are panels with buttons and rows as above. The world map draws each region as its biome's tile picture with rivers and the civilizations' homes as icons over it, on the same grid, the cursor as a brass frame; the embark screen's tabs, rows and bars are as above, with item and creature icons. The intro films play as they do in glyph mode.
+
+#### Keyboard parity
+
+Every key of `ui-keymap-and-screens.md` acts the same in both modes, and every action in graphics mode has its key: the turn keys `Ctrl+←` and `Ctrl+→` and the display key `F6` are keymap rows, and the minimap and the level gauge do what keys already do. Captions name keys as their bindings have them now, in both modes.
+
 ### Accessibility and comfort
 
 - No information is conveyed by color alone: state glyphs differ or the inspector states it in words.
-- The colorblind palette setting.
+- The colorblind palette setting, which in graphics mode also recolours the state rings and the overlay tints.
+- Reduced motion, which in graphics mode also stills every animation, the fluids and the weather (23 § Graphical mode › The sprite atlas).
 - All text is at the cell size; zoom 1.5 is the large-text mode.
 - The game never requires holding a key or fast input.
 
@@ -318,6 +371,8 @@ This entire document.
 | `STOCKS_PLAIN_QUALITY` | 1 | The quality tier (12's common, the ordinary make) that a Stocks row does not name |
 | `MOOD_SUMMARY_THOUGHTS` | 5 | Thoughts the Mood panel's summary lists, those held by most dwarves (*unmeasured*) |
 | `UNITS_ACTIVITY_MIN_COLS` | 10 | Fewest cells the Units list leaves its activity column when it widens the name column (*unmeasured*) |
+| `GUI_FEED_SECONDS` | 8 | How long an alert or danger line shows as a card over the map in graphics mode, seconds (*unmeasured*) |
+| `GUI_FEED_CARDS` | 4 | Most cards shown at once over the map in graphics mode (*unmeasured*) |
 | `UNDO_BATCHES_MAX` | 10 | Designation batches retained for undo (*unmeasured*) |
 | `HOLLOW_AT_VEIN_RADIUS` | 8 | Tiles from the emergence base (on its level or two above or below) within which the Threats panel counts the Hollow-born "at the vein" (*unmeasured*) |
 | `JOB_THREAT_FLIGHTS` | 3 | Threat interruptions of one job within a day after which the Jobs panel says dwarves flee from it (*unmeasured*) |

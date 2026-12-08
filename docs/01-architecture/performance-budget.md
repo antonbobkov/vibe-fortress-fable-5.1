@@ -64,6 +64,13 @@ The pathfinding budget is the one that stretches: if the budget is exhausted in 
 - The sidebar and status bar are text cells in the same pass.
 - No per-frame allocations in the hot path: cell buffers are reused.
 
+In graphics mode (23 § Graphical mode), on the reference fortress at a 1920 × 1080 window and the `Auto` zoom:
+
+- Building the frame's draw list from the scene and the camera: ≤ 3 ms. Drawing it: ≤ 5 ms with the static layers cached, so a frame stays within 8 ms (*unmeasured*).
+- Redrawing one chunk's static layer after it turns render-dirty: ≤ 2 ms; a turn or a lighting step redraws the layers in view over the next frames, at most `ISO_LAYER_REDRAWS_PER_FRAME` a frame, drawing the old layer until its new one is ready (*unmeasured*).
+- The sprite atlas is drawn once at startup in ≤ 1.5 s and holds ≤ 64 MB of pages and tinted frames; the presentation memory budget is 100 MB in graphics mode (*unmeasured*).
+- The graphical interface draws the same cells as the glyph interface plus their marks, within the glyph budget's 4 ms.
+
 ## Generation budgets
 
 - World generation, standard size: ≤ 2 s, done in stages with a progress callback so the preview can animate.

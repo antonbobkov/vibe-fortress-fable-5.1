@@ -1,0 +1,232 @@
+# Graphical Mode
+
+**Owner:** architecture (`render/iso/`, `render/sprites/`, `render/scene/`, `ui/graphical/`) · **Depends on:** [architecture-overview.md](architecture-overview.md), [module-interfaces.md](module-interfaces.md), [performance-budget.md](performance-budget.md), [`../02-systems/23-rendering.md`](../02-systems/23-rendering.md), [`../02-systems/24-ui-and-input.md`](../02-systems/24-ui-and-input.md)
+
+Deepholm draws in one of two display modes, chosen in Settings: **glyphs**, the coloured cell grid of 23 and 24, and **graphics**, code-drawn pixel art in a steep diagonal projection with a graphical interface. This document says where the graphical mode's code lives, which interfaces it is built on and which seams of the glyph path it hooks into. The rules it draws by are in [23 § Graphical mode](../02-systems/23-rendering.md#graphical-mode) and [24 § Graphical interface](../02-systems/24-ui-and-input.md#graphical-interface).
+
+## Principles
+
+1. **Presentation only.** Both modes read the same readers and write nothing but presentation state. Neither draws on a random stream, neither submits a command the other could not, and switching modes changes no world, no hash and no save.
+2. **Glyphs stay first-class.** The glyph path is not wrapped in, slowed down by or bent around the graphical one. Every render golden and every text test passes byte for byte in glyph mode, and every graphical task proves it.
+3. **One decision, two drawings.** What a tile shows (which creature is on top, which item, which state a door is in, which designation tint) is decided once, in `render/scene/`, and drawn twice: as a glyph by the compositor, as sprites by the iso renderer.
+4. **One interface, two skins.** The panels, widgets, keymap, hit regions and tooltips are shared. The graphical interface draws the same cell layout with graphics; it adds pictures, never actions.
+5. **Art is code.** Every sprite is drawn by code at startup, keyed by content id, tinted by material colour, and falls back to the content row's glyph when no art exists. No image files and no new dependency.
+
+## Module map
+
+```
+src/
+  render/
+    map-view.ts        DisplayMode, TilePoint, MapView, MapPainter, MapFrame   (the seams)
+    map-marks.ts       MapMark: what the UI draws on the map (boxes, ghosts, rings, previews)
+    scene/             per-tile decisions shared by both modes
+      scene.ts         SceneLayers: beginFrame(readers, view) and the per-tile queries
+      types.ts         SceneTerrain, SceneFluid, SceneBuilding, SceneItem, SceneCreature, SceneOverlay
+    iso/               the graphical map
+      projection.ts    IsoProjection: basis, turn, world <-> view <-> screen, unproject
+      camera.ts        IsoCamera: centre, level, turn, zoom, pan, clamp
+      cut.ts           the cut rule: which tiles of which levels are drawn
+      order.ts         draw-order keys
+      draw-list.ts     DrawOp, DrawList (what a frame draws, backend-neutral)
+      renderer.ts      IsoRenderer: scene + camera -> DrawList; the layer dispatch
+      layers/          one file per map layer: terrain, fluids, buildings, items, plants,
+                       creatures, effects, overlays, marks, weather
+      picking.ts       pick(px, py) -> tile or creature
+      layer-cache.ts   static layer versions by chunk, level, turn and light
+      backend-canvas.ts    DrawList onto a Canvas 2D context (the browser)
+      backend-raster.ts    DrawList into an RGBA buffer (tests, screenshots, goldens)
+      painter.ts       IsoMapPainter: the MapPainter of graphics mode
+    sprites/           the sprite atlas
+      raster.ts        RGBA buffer, the lit box primitive, outlines, dithering
+      keys.ts          SpriteKey grammar and the fallback chains
+      registry.ts      SpriteDef and defineSprite(); the art modules register here
+      atlas.ts         SpriteAtlas: draws every registered frame at startup into pages; frame lookup
+      tint.ts          material tinting and the tinted-frame LRU
+      glyph-fallback.ts    a content row's glyph as a sprite
+      appearance.ts    a creature's looks hashed from its name (shared by map sprites and portraits)
+      art/             the code-drawn art, one file per batch (tiles.ts, workshops.ts, furniture.ts,
+                       items-gear.ts, items-goods.ts, creatures-quadruped.ts, creatures-humanoid.ts,
+                       creatures-other.ts, gear-layers.ts, plants.ts, effects.ts, icons.ts)
+  ui/
+    ui-marks.ts        UiMark: what a widget is, recorded beside its cells
+    graphical/         the graphical interface
+      theme.ts         carved stone, iron and brass: the graphical UI's colour and bevel tokens
+      painter.ts       GraphicalUiPainter: cells and UiMarks onto the canvas
+      widgets.ts       how each UiMark kind is drawn
+      portraits.ts     portraits from appearance.ts
+      feed.ts          the notification cards of the log strip
+```
+
+`render/` never imports `ui/`. `ui/` imports `render/` as it does today. Nothing under `core/`, `systems/` or `content/` changes for the graphical mode, and no content table gains a column.
+
+## The seams
+
+### The cell buffer's map hole
+
+In graphics mode the compositor does not compose the map rectangle: it fills it with the sentinel glyph `GLYPH_MAP_HOLE`. The UI then draws into the cell buffer as it does today, so a tooltip box, the tutorial's box or a confirmation dialog that covers the map replaces the hole's cells. The frame is drawn in two passes: the map painter paints the map rectangle in pixels, then the UI painter draws every cell that is not a hole. A test reading `textRows()` in graphics mode reads a hole as a space.
+
+### `MapPainter` and `MapView` (`render/map-view.ts`)
+
+```ts
+export type DisplayMode = 'glyphs' | 'graphics';
+
+export interface TilePoint { readonly x: number; readonly y: number; readonly z: number }
+
+/** What the app hands the map painter each frame. */
+export interface MapFrame {
+  readonly readers: ReaderSet;
+  readonly view: ViewState;              // 23's ViewState, with the camera of the mode
+  readonly rect: { x: number; y: number; w: number; h: number };   // the map rect, device px
+  readonly marks: readonly MapMark[];
+  readonly animMs: number;               // the presentation clock in ms; 0 with reduced motion
+}
+
+export interface MapPainter {
+  readonly mode: DisplayMode;
+  paint(frame: MapFrame): void;
+  onEvents(events: readonly GameEvent[]): void;   // render-dirty marks, flashes
+}
+
+/** The map as the fortress screen sees it, in either mode. Pixel arguments are canvas device px. */
+export interface MapView {
+  readonly mode: DisplayMode;
+  /** The tile of the view's level under a pixel (the drawn surface), or null off the map. */
+  tileAt(px: number, py: number): TilePoint | null;
+  /** The creature whose sprite is under a pixel (graphics), or null; glyph mode answers null. */
+  creatureAt(px: number, py: number): EntityId | null;
+  /** The pixel at a tile's top centre, or null when it is not in view. */
+  screenOf(p: TilePoint): { x: number; y: number } | null;
+  /** The tile at the view's centre, on the view's level. */
+  centre(): TilePoint;
+  centreOn(p: TilePoint): void;
+  /** One step of the arrows: glyph mode moves the camera a cell; graphics a tile along the screen arrow. */
+  pan(dx: number, dy: number): void;
+  changeZ(dz: number): void;
+  zoom(delta: 1 | -1, at?: { x: number; y: number }): void;
+  /** A quarter turn of the camera; glyph mode does nothing. */
+  turn(delta: 1 | -1): void;
+  /** The world box of the columns in view on the view's level, for follow, edge scroll and the cursor margin. */
+  columns(): { x0: number; y0: number; x1: number; y1: number };
+  /** A keyboard step of the map cursor in screen terms, as a world step: glyph mode (dx, dy); graphics turned. */
+  cursorStep(dx: number, dy: number): { dx: number; dy: number };
+}
+```
+
+The glyph `MapView` wraps today's arithmetic over `UiState.camX`, `camY` and the cell layout, so the glyph path keeps its behaviour exactly. The fortress screen reaches the map only through `MapView`: every `this.ui.camX + col - rect.col` becomes `view.tileAt(...)`, every edge or follow box becomes `view.columns()`.
+
+### The camera
+
+`UiState.camX`, `camY` and `z` stay the saved camera, as today: the glyph view's top-left tile and its level. The graphics camera is derived from them when the mode is switched on (its centre is the glyph view's centre) and writes them back as it moves (`camX = centre.x − floor(cols / 2)`, clamped as 23 clamps), so a save made in either mode opens on the same ground, and a switch keeps the centre and the level. The turn and the graphics zoom are presentation state of the session: the zoom is a preference in the settings store, the turn starts at 0 on every load. Nothing new is written to a fortress save.
+
+### `MapMark` (`render/map-marks.ts`)
+
+Everything the fortress screen draws on the map today by writing cells (the selection box and its border, a zone rectangle with valid and blocked tiles, the room border, the depot's gaps, the building ghost, the fuse zones, the blast preview) becomes a list of marks the screen hands the painter:
+
+```ts
+export type MapMark =
+  | { kind: 'box'; a: TilePoint; b: TilePoint; style: 'drawing' | 'selection' }
+  | { kind: 'tiles'; tiles: readonly TileIndex[]; style: 'zone_ok' | 'zone_bad' | 'room' | 'depot_gap' | 'fuse' | 'blast' }
+  | { kind: 'ghost'; at: TilePoint; building: string; orientation: number; tiles: readonly { tile: TileIndex; ok: boolean; fells: boolean }[] }
+  | { kind: 'line'; tiles: readonly TileIndex[]; style: 'rune' };
+```
+
+The glyph mark painter (`ui/map-marks-cells.ts`) writes exactly the cells the screen writes today. The iso mark painter (`render/iso/layers/marks.ts`) draws diamonds, outlines and ghost sprites. The map cursor is not a mark: both painters draw it from `ViewState.cursor`.
+
+### `SceneLayers` (`render/scene/`)
+
+```ts
+export class SceneLayers {
+  beginFrame(readers: ReaderSet, view: ViewState): void;   // the per-frame indexes: projectiles,
+                                                           // glow, tunnels, charges, stations, usage
+  discovered(i: TileIndex): boolean;
+  terrain(i: TileIndex): SceneTerrain;      // kind, material, finish, flags, ramp direction, variant hash
+  fluid(i: TileIndex): SceneFluid | null;   // water or magma, level, active, frozen, mist, smoke, burning
+  building(i: TileIndex): SceneBuilding | null;  // type, footprint offset, orientation, stage, state, material
+  items(i: TileIndex): SceneItem | null;    // the top item by 23 step 5, the count, corpse/skeleton/rotten
+  creatures(i: TileIndex): readonly SceneCreature[];   // in 23 step 6's rank order; shown first
+  projectile(i: TileIndex): SceneProjectile | null;
+  overlays(i: TileIndex): readonly SceneOverlay[];     // designation (kind, work state, priority), zone,
+                                                       // usage, temperature, light, jobs, debug, tunnel
+  lighting(i: TileIndex): { night: number; fog: number };
+}
+```
+
+The compositor keeps its cell rules and asks `SceneLayers` every question of what: it flattens a scene tile into a glyph and two colours. The iso renderer asks the same questions and draws sprites. A rule of what is shown (the corpse beats other items, the dwarf beats the hostile, a stealthed hostile is not shown) therefore has one implementation.
+
+### `UiMark` (`ui/ui-marks.ts`)
+
+A widget records what it is beside the cells it writes:
+
+```ts
+export type UiMark =
+  | { kind: 'panel'; rect: Rect; title?: string }
+  | { kind: 'frame'; rect: Rect }
+  | { kind: 'bar'; rect: Rect; value: number; max: number; tone: 'value' | 'good' | 'bad' | 'need' | 'skill' }
+  | { kind: 'button'; rect: Rect; key?: string; state: 'normal' | 'hot' | 'disabled' }
+  | { kind: 'tab'; rect: Rect; active: boolean; icon?: SpriteKey }
+  | { kind: 'row'; rect: Rect; selected: boolean; marked: boolean }
+  | { kind: 'keycap'; rect: Rect }
+  | { kind: 'icon'; rect: Rect; sprite: SpriteKey }
+  | { kind: 'portrait'; rect: Rect; creature: EntityId; name: string }
+  | { kind: 'toggle'; rect: Rect; on: boolean }
+  | { kind: 'scrollbar'; rect: Rect; at: number; of: number }
+  | { kind: 'card'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade' };
+```
+
+`Surface.mark(m)` records one; the glyph renderer ignores them, so the cells, and every golden, are what they were. The graphical UI painter draws a mark's graphic in its rectangle and the cells' text over it (a button's label, a row's words); a mark that stands for its cells entirely (a bar, a toggle, a scrollbar, a portrait, an icon) hides them. Hit regions, scroll regions and tooltips stay the `Surface`'s, so every action keeps its key and its click.
+
+A panel may lay out differently in graphics mode (`surface.mode === 'graphics'`): give a portrait a 4 × 2 cell rectangle, put an icon before a row. It never drops a fact or an action that glyph mode shows, and the glyph layout is untouched.
+
+### The sprite atlas (`render/sprites/`)
+
+```ts
+export type SpriteKey = string;   // 'tile:wall/rough', 'building:forge', 'item:short_sword', 'creature:wolf', ...
+
+export interface SpriteDef {
+  readonly key: SpriteKey;
+  readonly size: { w: number; h: number };        // px at scale 1
+  readonly anchor: { x: number; y: number };      // the tile's top centre within the frame
+  readonly facings: 1 | 2;                         // 2: drawn facing +u and +v; the other two are mirrors
+  readonly frames: Readonly<Record<string, number>>;   // animation name -> frame count ('idle': 2, 'walk': 4)
+  readonly tint: 'material' | 'species' | 'none';  // neutral greys coloured at draw time, or drawn in colour
+  draw(r: Raster, ctx: { facing: number; anim: string; frame: number; basis: IsoBasis }): void;
+}
+
+export function defineSprite(def: SpriteDef): void;    // an art module calls this at import
+
+export class SpriteAtlas {
+  static build(registry: Registry, palette: Palette, factory: CanvasFactory): SpriteAtlas;   // all frames, once
+  resolve(key: SpriteKey): ResolvedSprite;             // the fallback chain, cached
+  frame(s: ResolvedSprite, anim: string, t: number, facing: number): FrameRef;
+}
+```
+
+Keys follow content ids. The chain of `keys.ts` resolves a key to the most specific sprite that exists: `creature:<id>` → `body:<body plan>` → the glyph; `item:<id>` → `item-cat:<category path, longest first>` → `item:generic` → the glyph; `building:<id>` → `building-tag:<function tag>` → the glyph; `plant:<id>` → `plant-kind:<kind>` → the glyph. Tiles (`tile:<kind>/<finish>`) always have art. So a new content row shows at once, as its glyph on a small plinth in its colour, and gains art when an art module registers its key; no table changes.
+
+### Draw lists and backends
+
+`IsoRenderer.build(frame) → DrawList` is pure: from the scene, the camera and the atlas it lists sprite blits, diamond fills and lines in painter's order, with the static part grouped into layers keyed by `(chunk, level, turn, light)` and a version that the render-dirty chunk marks bump. `backend-canvas.ts` executes a list on the canvas and caches each static layer as an offscreen canvas until its version moves; `backend-raster.ts` executes it into an RGBA buffer with no canvas, which is how the unit tests, the picture goldens and `npm run screenshot` draw the graphical mode in Node.
+
+## Who may change what
+
+| Area | Files | Owned by |
+|---|---|---|
+| The mode setting, the painter switch, the hole | `ui/settings.ts`, `ui/screens/settings.ts`, `render/map-view.ts`, `render/cellbuffer.ts` (the sentinel), `render/renderer.ts` (skip holes), `app/game.ts`, `app/main.ts` | the mode-setting task |
+| Projection, camera, cut, order | `render/iso/{projection,camera,cut,order}.ts` | the projection task |
+| The atlas core | `render/sprites/{raster,keys,registry,atlas,tint,glyph-fallback}.ts`, the sheet script | the atlas task |
+| Scene decisions | `render/scene/*`, `render/compositor.ts`, `render/things.ts`, `render/environment.ts`, `render/debug-overlays.ts` | the scene task |
+| Map marks | `render/map-marks.ts`, `ui/map-marks-cells.ts`, the drawing section of `ui/screens/fortress.ts` | the marks task |
+| UI marks | `ui/ui-marks.ts`, `ui/surface.ts`, `ui/widgets/*` | the UI marks task |
+| One map layer | `render/iso/layers/<layer>.ts` | that layer's task |
+| One art batch | `render/sprites/art/<batch>.ts` | that batch's task |
+| One screen's graphical layout | that screen's or panel's file under `ui/` | that screen's task |
+
+Constants: the projection task appends the graphical mode's projection constants at the end of `render/constants.ts`; the atlas task inserts the sprite constants directly after `ATLAS_COLOR_CACHE`. A later task adds its constants to the block of its own area.
+
+## Testing
+
+- **Glyph mode is the regression guard.** Every task of the graphical mode leaves every file under `test/golden/` byte-identical and every text test green, unless its work file says a golden moves.
+- **Unit tests** run the pure parts in Node: projection round trips, the cut rule, picking, draw-order keys, the fallback chains, the atlas's packing, the scene's decisions against the compositor's.
+- **Picture goldens** (`test/golden/iso/*.json`): the hash of the RGBA buffer `backend-raster.ts` draws for a fixed save, camera, turn and level, and a PNG written beside it under `out/` for the reviewer to look at. They change only through `npm run golden:update`.
+- **E2E** runs the real app with `?display=graphics` and asserts through the hook's `isoView()` (camera, turn, level, the tile at a pixel) and the readers, as glyph e2e asserts through `cells()`.
+- **No sweep.** The graphical mode changes no rule; a task shows it touched nothing under `core/`, `systems/` or `content/` and that the world hashes did not move.

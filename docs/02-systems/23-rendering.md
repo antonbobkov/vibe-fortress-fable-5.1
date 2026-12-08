@@ -1,10 +1,10 @@
 # 23 Rendering
 
-**Owner:** `render/` · **Depends on:** [`../01-architecture/constants.md`](../01-architecture/constants.md), [`../01-architecture/module-interfaces.md`](../01-architecture/module-interfaces.md), [`../01-architecture/tech-stack.md`](../01-architecture/tech-stack.md), [24-ui-and-input.md](24-ui-and-input.md)
+**Owner:** `render/` · **Depends on:** [`../01-architecture/constants.md`](../01-architecture/constants.md), [`../01-architecture/module-interfaces.md`](../01-architecture/module-interfaces.md), [`../01-architecture/tech-stack.md`](../01-architecture/tech-stack.md), [`../01-architecture/graphical-mode.md`](../01-architecture/graphical-mode.md), [24-ui-and-input.md](24-ui-and-input.md)
 
 ## Purpose
 
-Draw the world and the interface as colored glyphs on one canvas, fast, with rules that make a z-level readable at a glance: one glyph per thing, color for material and state, levels below showing through, and overlays that never hide what matters.
+Draw the world and the interface on one canvas, fast, in one of two display modes the player chooses: **glyphs**, one coloured glyph per thing, and **graphics**, code-drawn pixel art in a steep diagonal projection (§ Graphical mode). In both, a z-level is readable at a glance: colour for material and state, levels below showing through, and overlays that never hide what matters. Everything from § Canvas and cells to § Text cells is the glyph mode, which is also how the interface's cells are laid out in both modes.
 
 ## Concepts
 
@@ -15,6 +15,10 @@ Draw the world and the interface as colored glyphs on one canvas, fast, with rul
 - **Compositor**: the rules that decide each map cell's glyph and colors from readers.
 - **Overlay**: an optional layer drawn over the map cells (designations, zones, fluid levels, temperature, jobs, debug).
 - **Viewport**: the tile rectangle shown: `(camX, camY, z, cols, rows)`.
+- **Display mode**: `glyphs` or `graphics`, the player's setting (§ Graphical mode).
+- **Sprite**: a code-drawn picture of a thing, keyed by content id, with facings and animation frames; the graphical mode's counterpart of a glyph.
+- **Scene**: what a tile shows, decided once for both modes: its terrain, fluid, building, top item, creatures, projectile and overlays.
+- **Cut**: the graphical map's view of one level: everything above it gone, what lies below seen where the space above is open.
 
 ## Rules
 
@@ -105,9 +109,128 @@ Only presentation state animates; the simulation is discrete:
 
 Panels and bars are drawn as text into the same cell buffer by the UI's widgets: `fg` text colors (white, gray, yellow for shortcuts, cyan for values, red/green for bad/good), `bg` black or a dark panel color, inverted for selection. Panel borders use box-drawing glyphs. The renderer does not know the difference between a map cell and a text cell.
 
+### Graphical mode
+
+The graphical mode draws the map as code-drawn pixel art in the cut view of a steep diagonal projection, and the interface's cells with graphics (24 § Graphical interface). It reads the same readers as the glyph mode, decides what each tile shows by the same rules (§ Scene below), and changes nothing but presentation state. Where this section is silent, the glyph rule holds: a thing the glyph map shows, the graphical map shows, and a thing it hides (a stealthed hostile, a bat roost, an undiscovered tile's contents), the graphical map hides.
+
+#### The mode
+
+- The Display setting (24 § Settings) is `glyphs` (the default) or `graphics`; the Global key `F6` switches it on every screen (`ui-keymap-and-screens.md` § Global). A switch takes effect on the next frame. The level, the centre of the view, the open panel, the tool and the selection stay; no world state changes.
+- The cell grid of § Canvas and cells is laid out in both modes, at the zoom in effect, with the same map rectangle, sidebar, log strip and status bar. In graphics mode the compositor does not compose the map rectangle: it leaves its cells as holes, the map is painted there in pixels, and every cell the interface writes over the map (a tooltip box, the tutorial's box, a dialog) is drawn over the picture.
+- A test build starts in glyph mode; the address parameter `?display=graphics` starts it in graphics mode.
+
+#### Projection
+
+- The camera looks down a diagonal of the map, pitched steeply. Turned by the camera (0, 90, 180 or 270°), a world tile `(x, y)` has view coordinates `(u, v)`, and a point at height `h` levels draws at `sx = ox + (u − v) × ISO_TILE_W / 2`, `sy = oy + (u + v) × ISO_TILE_H / 2 − h × ISO_LEVEL_PX`. A tile's top is a diamond `ISO_TILE_W` × `ISO_TILE_H` pixels; a level is `ISO_LEVEL_PX` tall.
+- Blocks, floors, ramps, stairs, fortifications and fluids take the level's height. Furniture, workshops' props, items, plants and creatures stand `ISO_OBJECT_PX` tall at a level, their true height at this pitch, so they read upright where a level is drawn short.
+- A block shows three faces: its top at full light, its +v face (lower left) at 0.8 and its +u face (lower right) at 0.6. Every picture is drawn at whole pixels and scaled by a whole number (`ISO_ZOOM_LEVELS`), with no smoothing.
+
+#### Camera
+
+- The camera is a centre tile, the view's level `z`, a turn and a zoom. Its level is the same `z` the glyph view shows, and its centre is the glyph view's centre: the saved camera is the glyph one (`camX`, `camY`, `z`), and the graphics camera writes it back as it moves, so either mode opens a save on the same ground. The turn starts at 0 on each load; the graphics zoom is a preference (24 § Settings).
+- The zoom `Auto` takes the largest level of `ISO_ZOOM_LEVELS` at which the map view is at least `ISO_AUTO_MIN_TILES` tiles wide (`ISO_TILE_W × zoom` pixels each), and 1 when none is. `Ctrl` + wheel, `Ctrl+↑` and `Ctrl+↓` step it and keep the point under the pointer fixed.
+- Changing the level keeps the ground under the view's centre on the screen's centre: the picture moves by a level's height. A quarter turn keeps the centre tile. The centre is clamped to the map; the map is not wrapped.
+- `centerOn(tile)` sets the centre and the level, as in glyph mode.
+
+#### The cut
+
+- Everything above the view's level is gone: no fade, no ghost, no outline. The view's level is drawn whole, every tile of it in the map box.
+- A tile below the view's level, to `ISO_LEVELS_BELOW` levels down, is drawn where it can be seen: its top when every tile above it up to the view's level is see-through, and a side face when the neighbour on that side, on its level, is not solid and every tile above that neighbour up to the view's level is see-through. See-through tiles are `open` tiles (with or without fluid) and glass floors. Below that depth the column shows `sky` outdoors and `abyss` underground, as the glyph look-down does. There is no fog: a level below is drawn at its own colours.
+- A solid tile of the view's level whose tile above is not `open` (rock, a floor, a building's ground) shows its top as the **cut**: one dark plane, faintly tinted by its material and hatched, so all the rock of the level reads as one surface and what is dug into it stands out lit. A solid tile with open air above shows its natural top (grass, snow, rock).
+- An undiscovered tile is a solid block in `undiscovered` with no texture and no cut hatching, on every level drawn; the overlays the player placed there are drawn on its top, as in glyph mode.
+- Lighting is the glyph rule's: outdoor tiles at night are darkened one step (two under a storm), fog darkens the surface one step, the underground is never darkened. A step multiplies a picture's colours by `DIM_FACTOR`.
+
+#### Draw order
+
+- Levels are drawn bottom to top. Within a level, tiles are drawn in ascending `u + v`, ties by `u`. Within a tile: the terrain (block or floor, ramp, stairs), the fluid, the ground overlays (designations, zones and the other tints of § Overlays), the items, the building, the plant, the creatures, the projectile and effects. A tree reaches into the level above and is drawn with the tile it stands on.
+- Static pictures (terrain, buildings, plants, items, ground overlays) are drawn first for the level, and the moving ones (creatures, projectiles, effects, animated fluids and fires) after them in the same order; a moving picture is then covered again by the solid blocks, buildings and trees on the three tiles in front of it on its level (the tiles at `(u + 1, v)`, `(u, v + 1)` and `(u + 1, v + 1)`), so a dwarf behind a wall stands behind it.
+- The cursor's outline, the hover outline and the marks of § Cursor and marks are drawn last, over everything.
+
+#### Scene
+
+What a tile shows (whether it is discovered, its terrain and finish, its fluid and fire, the building and the footprint piece on it and its state, the top item by step 5's rule, the creatures in step 6's rank order, the projectile, and every overlay's value) is decided once, for both modes, by the scene of `render/scene/`; the compositor turns a scene tile into a cell and the graphical renderer into pictures. A rule of what is shown is never written twice.
+
+#### Terrain pictures
+
+- A wall is a block in its material's colour: rough walls with a broken stone texture (three variants by tile hash), smoothed walls plain, engraved walls carved, constructed walls coursed blocks, ice and glass translucent. A wall of an ore or a gem is rough rock flecked in the vein's colour; ward stone is banded.
+- Floors are diamonds in their material's colour: rough, pebbled and stony by the hash of § Compositor step 2 (natural outdoor surfaces vary as there, with the biome's tints and flowers), smoothed, engraved, paved, grass (cave moss in its blue-green), mud, snow and ash over what they cover. A constructed glass floor is drawn at half opacity over what lies below it.
+- A ramp is a slope rising toward the solid neighbour it leans on, grassy or bare; stairs up, down and up/down are cut steps with their openings; a fortification is a wall with slits; a boulder is a stone (a bone one pale).
+- A sapling, shrub, tree and crop are plants (§ Plants).
+
+#### Fluids, fire and weather
+
+- Water fills a tile to its level: a translucent blue surface at `level / FLUID_MAX_LEVEL` of the level's height, darker as it deepens (the water ramp), with the floor showing through at levels 1 and 2. An active tile's surface flows in four frames; a settled one is still. Magma is the same with the magma ramp, opaque and glowing. Ice is a block or floor of `ice`.
+- Mist and smoke are pale and dark drifting veils over their tiles. A burning tile has flames, three frames, over whatever burns.
+- Rain and snow fall over the outdoor columns in view, `PARTICLE_ONE_IN` of them at a time, chosen by the hash of § Animation; a storm flashes the outdoors white for one frame now and then.
+
+#### Buildings
+
+- A building is drawn in its material's colour from its sprite, with two facings mirrored to four by its orientation and the camera's turn. A workshop is drawn as the pieces of its footprint, one per tile, each piece by its offset after the orientation, with its trade's props (anvil and coals, saw and planks, still, loom), and a working loop of three frames while a job runs at it.
+- A planned building is its picture at half opacity in `text_dim`; one under construction is the shared scaffold; a ruin's wreck is its picture darkened one step.
+- States are pictures: a door shut, open (also while a creature stands in it) and locked (with a red bar); a bridge raised and lowered; a floodgate shut and open; a lever left and right; a trap armed and sprung (a ruin's unowned armed trap ringed in `red`); a cage empty and holding a creature (the creature drawn inside). The hearth glows and its glow pulses on the 1000 ms clock.
+- A charge packed and waiting is drawn as what was packed (a keg, a cask, a rune) on its face.
+
+#### Items
+
+- The top item of step 5 is drawn on the tile's floor: its row's sprite in its material's colour, or in the row's own colour where the row names one (soap, a burst rune, a meal). A stackable item of more than one unit is drawn as its pile; several items on a tile add a small heap behind the top one.
+- A corpse is its species' fallen picture, a skeleton its body plan's bones, a body part a small red lump; a rotten item is tinted `rot_green` with flies. Items inside a building's container show as the container.
+
+#### Plants
+
+- A tree is drawn by species in its season (spring, summer, autumn, winter) in one of two shapes by tile hash, its shade varied as step 2 varies it; a fungus tree has its cap. A sapling is a sprig, a shrub a bush, with fruit when it has some to gather.
+- A crop is drawn at its growth stage, four stages, and a ready crop sparkles on the 500 ms clock as § Animation flashes it; a withered crop is brown.
+
+#### Creatures
+
+- A creature is drawn by species: its sprite, facing the way it last stepped (four facings on the diagonal, two drawn and two mirrored), in one of its animations: idle, walk while it moves, attack on its blows, hurt on a hit, asleep, and lying when unconscious or dead. Dwarves are drawn as a body with hair and beard from their appearance (hashed from the name, the same as the portrait, 24 § Graphical interface) and the armour and weapons they wear and hold drawn over it; a child is the small body.
+- State shows as it does in glyph mode, by colour, and not by colour alone: a ring under the feet in the state colour of step 6 (need, wounded, asleep, on duty, child, hostile in `hostile`, a trader in its civilization's colour), with the wounded also limping and the asleep with a `z`; a creature under a ward shimmers in `ward_cyan`; a glowing wearer lights its 3×3 as step 6 says; the attack flash tints the creature red for its second.
+- A creature that has just stepped is drawn sliding from its last tile to its tile over `ISO_STEP_TWEEN_MS`; it is on its tile for picking, hovering and every panel. With Reduced motion it is drawn on its tile, and every animation keeps its first frame.
+- Up to three creatures on one tile are drawn side by side within the diamond, in rank order, the first in front; with more, the rest cycle into the third place on the 1000 ms clock. A stealthed hostile is not drawn.
+
+#### Projectiles and effects
+
+- A projectile is its ammunition's sprite (an arrow, a bolt, a stone) turned along its flight, drawn at its tile and lifted half a level. A spell is drawn by its effect's sprite: a cast, a flight for the four that fly, an impact. A hit flashes; blood stays as a stain on the floor until the tile changes.
+
+#### Overlays
+
+- Every overlay of step 8 is drawn on the topmost drawn surface of its column (the view level's floor or cut, or what is seen below through open tiles) as a diamond filled with its tint at `ZONE_TINT_ALPHA` (the selected zone at twice that), never over a creature, an item or a building's picture. Designations fill with their kind's tint and keep step 8's blink (queued, assigned, blocked); a zone also draws a dashed border along its edge; the priority digits, the fluid levels and the stockpile usage draw a small numeral or band on the diamond.
+- The jobs, paths and debug overlays tint diamonds as their glyph versions tint cells; a heard tunnel is a dotted line of `hostile` along its route; a fuse zone is a ring of `ghost_bad` dots.
+
+#### Cursor and marks
+
+- The map cursor is a diamond outlined and filled in `world_cursor` at half opacity on the view's level, blinking as § Animation says; over an open tile a thin line drops from it to the surface seen below. The tile under the pointer is outlined in `text` when no cursor is on it.
+- The marks the interface hands the map (a box being drawn or a selection, a zone rectangle's valid and blocked tiles, the room border, the depot's gaps, the fuse zones, the blast preview) are drawn as diamonds and outlines on the view's level in the colours their cells use. A building ghost is the building's picture at 60% opacity tinted `ghost_ok` or `ghost_bad` per tile, with a red cross on a tree it fells.
+
+#### Picking
+
+- The tile under a pixel is the tile of the view's level whose drawn surface the pixel shows: a solid block's top is tested before the floor in front of it; through open tiles, the surface seen below answers with the open tile on the view's level above it. So a click on a wall's top picks the wall, and every tool, the cursor and the hover line act on the view's level, as in glyph mode.
+- A click that lands on a creature's picture is a click on that creature's tile, the topmost picture first, even where the picture stands over the tile behind it.
+
+#### Keyboard and mouse
+
+- Every key does what it does in glyph mode. The arrows pan the view one tile along the screen arrow; with the map cursor shown they move it one tile along the diamond's edges, each arrow turned 45° clockwise (`↑` toward the top right, `→` the bottom right, `↓` the bottom left, `←` the top left), so every tile can be reached, and the view scrolls to keep it `CURSOR_SCROLL_MARGIN` tiles from the edge.
+- `Ctrl+←` and `Ctrl+→` turn the camera a quarter left and right (the Map keymap's turn rows; in glyph mode they do nothing). `<` and `>` change the level; `Home` centres on the hearth.
+- The wheel steps the level as in glyph mode, and `Ctrl` + wheel zooms. A left drag with no tool and no panel picking pans the view; `Shift` + left drag makes the no-tool selection of 24 § Input model. A middle drag or `Space` + left drag pans in both modes.
+
+#### The sprite atlas
+
+- Every picture is drawn by code once, at startup, into the atlas's pages, keyed by content id: `tile:<kind>/<finish>`, `building:<id>`, `item:<id>`, `creature:<id>`, `plant:<id>`, `fx:<id>`, `icon:<id>`, `portrait:<parts>`.
+- **Materials are tints.** A wall, a floor, an item or a piece of furniture is drawn once in neutral greys and coloured by its material's palette colour at draw time; no material has its own art.
+- **Fallback.** A key resolves to the most specific picture that exists: a creature to its own, else its body plan's, else its glyph; an item to its own, else its category's (the longest category path first), else the generic heap, else its glyph; a building to its own, else its function tag's, else its glyph; a plant to its own, else its kind's, else its glyph. The glyph fallback is the row's glyph in its colour, upright on a small dark plinth. So a new content row is drawn at once, and gains art when art is drawn for it; no content table carries a sprite column.
+- **Animation and facings.** A sprite has one or two drawn facings (the others mirrored) and named animations of a few frames each; a frame lasts `ISO_FRAME_MS` on the presentation clock. With Reduced motion every animation shows its first frame, fluids are still, weather particles are not drawn and nothing blinks.
+
+#### Performance
+
+- The static pictures of each level are drawn into cached layers by chunk, level, turn and lighting step, and a layer is redrawn only when its chunk is render-dirty (§ Events consumed) or the lighting steps. Each frame draws the cached layers, then the moving pictures and the overlays of the tiles in view.
+- The budget is in [`performance-budget.md`](../01-architecture/performance-budget.md) § Rendering budget.
+
+#### Save, replay and determinism
+
+The graphical mode is presentation only: it draws on no random stream (its variety comes from tile hashes and from appearances hashed from names), submits no command the glyph mode does not, and writes nothing to a fortress save. A world played in either mode, or switched between them, has the same hash, and a replay plays the same in both.
+
 ## State
 
-Presentation-only: atlases, cell buffers (two, for change detection), camera, animation phase, overlay toggles, last-frame hashes. None of it is saved except camera, `z`, the zoom in effect and overlay toggles (in the `ui` save section).
+Presentation-only: atlases, cell buffers (two, for change detection), camera, animation phase, overlay toggles, last-frame hashes; in graphics mode also the sprite atlas, the cached static layers, the graphics camera's turn and zoom, and each creature's last step and facing. None of it is saved except camera, `z`, the zoom in effect and overlay toggles (in the `ui` save section). The display mode and the graphics zoom are preferences in the settings store (24 § Settings); the turn is not kept.
 
 ## Interfaces
 
@@ -127,7 +250,7 @@ None; this is the registrar for overlays.
 
 ## Player-facing behavior
 
-Everything visible. The overlay menu (24) lists overlays with their toggles; the legend panel (`?` › Legend) lists glyphs and colors by category, generated from the content tables.
+Everything visible, in the display mode the player chose. The overlay menu (24) lists overlays with their toggles; the legend panel (`?` › Legend) lists glyphs and colors by category, generated from the content tables.
 
 ## Tuning constants
 
@@ -153,12 +276,26 @@ Everything visible. The overlay menu (24) lists overlays with their toggles; the
 | `ROCK_TINT_FROM` | 0.45 | Share of the patch field above which bare rock carries lichen or moss (*unmeasured*) |
 | `PLANT_SHADE_LIGHT` | 1.25 | A tree's or shrub's lighter shade, every channel times this (*unmeasured*) |
 | `PLANT_SHADE_DARK` | 0.3 | A tree's or shrub's darker shade, blended this far toward black (*unmeasured*) |
+| `ISO_TILE_W` | 32 | Width of a tile's top diamond in the graphical mode, px at zoom 1 |
+| `ISO_TILE_H` | 24 | Height of a tile's top diamond, px at zoom 1 |
+| `ISO_LEVEL_PX` | 10 | Height of a level: a block's side, px at zoom 1 |
+| `ISO_OBJECT_PX` | 15 | Height a thing standing on a tile is drawn at (furniture, items, plants, creatures), px at zoom 1 |
+| `ISO_ZOOM_LEVELS` | 1, 2, 3, 4 | The graphical map's whole-number scales |
+| `ISO_AUTO_MIN_TILES` | 20 | Tiles across the map view that the graphical `Auto` zoom keeps at least (*unmeasured*) |
+| `ISO_LEVELS_BELOW` | 8 | Levels below the view's level the cut draws through open tiles (*unmeasured*) |
+| `ISO_FRAME_MS` | 125 | Length of a sprite's animation frame (*unmeasured*) |
+| `ISO_STEP_TWEEN_MS` | 150 | Time a creature's picture takes to slide from its last tile to its tile (*unmeasured*) |
+| `ISO_LAYER_REDRAWS_PER_FRAME` | 8 | Static layers redrawn in one frame after a turn or a lighting step (*unmeasured*) |
+| `SPRITE_PAGE_PX` | 1024 | Side of an atlas page of sprites, px |
+| `SPRITE_TINT_CACHE` | 512 | Tinted sprite frames kept (*unmeasured*) |
 
 Glyphs and colors per thing are content.
 
 ## Extension points
 
 - Tileset support: swap the atlas source for an image of the same glyph indices; the compositor is unchanged.
-- WebGL renderer: implement `draw(cellBuffer)` with instanced quads; the compositor is unchanged.
+- WebGL renderer: implement `draw(cellBuffer)` with instanced quads; the compositor is unchanged. The graphical mode's draw list is backend-neutral, so a WebGL backend for it replaces `backend-canvas.ts` alone.
+- Hand-drawn art: a sprite key may be served from an image instead of code; the keys and fallbacks stay.
+- More views in the graphical mode (the exploded levels and the section of T-921's demo, ghosts of the levels above): further painters over the same scene.
 - Multi-level view (drawing several levels at once, transparency): the compositor's step 2 already walks levels below; a mode could draw levels above at low alpha.
 - Smooth camera scrolling: presentation-only interpolation of the camera between frames.

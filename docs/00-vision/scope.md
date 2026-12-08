@@ -29,6 +29,7 @@ Every feature in the original brief maps to at least one document in `02-systems
 | Periodic trader caravans | 20 Trade & Caravans | items, creatures | Three civilizations, one season each |
 | Browser, PC controls, mouse | 24 UI & Input, 23 Rendering | glyphs-and-colors | Full keyboard and mouse parity |
 | Colored ASCII graphics | 23 Rendering | glyphs-and-colors | Canvas glyph atlas |
+| A graphical mode beside the ASCII one, with a graphical UI and graphics for everything in the game (an owner request after version 1) | 23 Rendering § Graphical mode, 24 UI & Input § Graphical interface | every drawable row, by id; glyphs-and-colors for colours and the fallback | Code-drawn pixel art in a steep diagonal cut view; the player picks the mode; ASCII stays first-class |
 | Magic, as runecraft (an owner request after version 1) | 25 Runecraft | their rows in the `03-content` tables 25 names | A substance grown, distilled and spent. The player never casts; nothing is necromancy; magic trails steel |
 
 ## In scope for version 1
@@ -98,3 +99,4 @@ These are the foundations of the system designs and must not change silently:
 - Positions: Thane, Warden, Broker, Chief Medic. No other titles.
 - The layered architecture, the system contract, commands in and events out, and determinism.
 - TypeScript, Vite, Canvas 2D, no UI framework.
+- Two display modes over one presentation: glyphs, always complete, and graphics drawn by code from the same content rows, never from image files.
