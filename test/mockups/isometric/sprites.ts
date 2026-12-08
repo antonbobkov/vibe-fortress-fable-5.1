@@ -86,6 +86,68 @@ const QUAD_SMALL = [
   '.k.k..k.k.',
 ];
 
+/** A wizard: a tall pointed hat, a long robe with stars, a staff with a glowing head. */
+const WIZARD = [
+  '....h....',
+  '....h....',
+  '...hhh...',
+  '...hhh...',
+  '..hhhhh..',
+  '.hhhhhhh.',
+  '..seses..',
+  '..sssss..',
+  '..bbbbb..',
+  '.rrbbbrr.',
+  'rrrrrrrrr',
+  'rrrorrrrr',
+  'rrrrrrorr',
+  'rrorrrrrr',
+  'rrrrrrrrr',
+  '.kk...kk.',
+];
+
+/** A sheep: a round fleece, a dark face. */
+const SHEEP = [
+  '...........',
+  '..fffffff..',
+  '.fffffffffk',
+  'ffffffffffkk',
+  'fffffffffkek',
+  '.fffffffff..',
+  '..k.k..k.k..',
+  '..k.k..k.k..',
+];
+
+/** A deer: long legs, antlers. */
+const DEER = [
+  '.........a.a.',
+  '..........aa.',
+  '.........fff.',
+  '.........fefn',
+  'f.ffffffffff.',
+  '.fffffffffff.',
+  '..fdfffffdf..',
+  '..f.f...f.f..',
+  '..f.f...f.f..',
+  '..k.k...k.k..',
+];
+
+/** A bird with its wings up, and down (the flying bird of the demo). */
+export const BIRD_UP = [
+  'w.......w',
+  'ww.....ww',
+  '.wwwbwww.',
+  '...bbbe..',
+  '....b....',
+];
+export const BIRD_DOWN = [
+  '.........',
+  '...wbw...',
+  '.wwbbbew.',
+  'ww..b..ww',
+  'w.......w',
+];
+
 const HATS: readonly Rgb[] = [0x8a3324, 0x2f5d8a, 0x3f7a3a, 0x8a6a24, 0x6a3a7a, 0x7a7a6a];
 const BEARDS: readonly Rgb[] = [0x6b3e1f, 0xa8582a, 0x3a2a1e, 0xc8c0b0, 0x8a6a3a];
 const TUNICS: readonly Rgb[] = [0x5a6a3a, 0x7a4a2a, 0x4a5a7a, 0x6a4a6a, 0x8a7a5a, 0x5a5a5a];
@@ -97,7 +159,15 @@ export function drawCreature(r: Raster, c: CreatureInfo, fx: number, fy: number,
   const pick = <T>(list: readonly T[], salt: number): T => list[Math.floor(hash01(c.id, salt) * list.length)] as T;
   let tpl: readonly string[];
   const colors: Record<string, Rgb> = { k: DARK };
-  if (c.cls === 'dwarf') {
+  if (c.role === 'wizard') {
+    tpl = WIZARD;
+    colors['h'] = 0x3a3a9a;
+    colors['r'] = 0x4a3aa8;
+    colors['o'] = 0xf0e060;
+    colors['b'] = 0xd8d8e0;
+    colors['s'] = SKIN;
+    colors['e'] = 0x1a1410;
+  } else if (c.cls === 'dwarf') {
     tpl = DWARF;
     colors['h'] = c.soldier ? 0xa8b0b8 : pick(HATS, 1);
     colors['b'] = pick(BEARDS, 2);
@@ -118,6 +188,18 @@ export function drawCreature(r: Raster, c: CreatureInfo, fx: number, fy: number,
     colors['g'] = c.cls === 'hostile' ? 0xd8f060 : 0x201810;
     colors['m'] = 0x3a3040;
     colors['r'] = c.cls === 'hostile' ? 0x8a2a2a : c.color;
+  } else if (c.species === 'sheep' || c.species.endsWith('goat')) {
+    tpl = SHEEP;
+    colors['f'] = mix(c.color, 0xf0ece0, 0.5);
+    colors['k'] = 0x3a3028;
+    colors['e'] = 0xf0f0f0;
+  } else if (c.species === 'deer' || c.species === 'elk' || c.species === 'reindeer') {
+    tpl = DEER;
+    colors['f'] = c.color;
+    colors['d'] = shade(c.color, 0.7);
+    colors['a'] = 0xd8c8a0;
+    colors['e'] = 0x101010;
+    colors['n'] = 0x201810;
   } else {
     tpl = c.size >= 30 ? QUAD_LARGE : QUAD_SMALL;
     colors['f'] = c.color;
@@ -167,6 +249,22 @@ export function drawCreature(r: Raster, c: CreatureInfo, fx: number, fy: number,
     r.set(sx, y0 - 5, 0xd0d8e0, alpha);
     r.set(sx, y0 - 6, 0xd0d8e0, alpha);
   }
+  if (c.role === 'wizard') {
+    // A staff with a glowing head.
+    const sx = flip ? x0 - 1 : x0 + w;
+    for (let j = 2; j < h; j += 1) r.set(sx, y0 + j, 0x6a4a2a, alpha);
+    for (const [dx, dy, col] of [[0, 0, 0xffffc0], [-1, 0, 0x80e0ff], [1, 0, 0x80e0ff], [0, -1, 0x80e0ff], [0, 1, 0x80e0ff]] as const) r.set(sx + dx, y0 + 1 + dy, col, alpha);
+  } else if (c.role === 'crossbow') {
+    // A crossbow held across the chest.
+    for (let i = -2; i < w + 2; i += 1) r.set(x0 + i, y0 + 8, 0x6a4a2a, alpha);
+    for (let j = 6; j <= 10; j += 1) r.set(flip ? x0 - 2 : x0 + w + 1, y0 + j, 0x9aa0a8, alpha);
+  } else if (c.cls === 'dwarf' && !c.soldier && hash01(c.id, 21) < 0.45) {
+    // A tool over the shoulder: a pick or an axe.
+    const sx = flip ? x0 - 1 : x0 + w;
+    for (let j = 3; j < 11; j += 1) r.set(sx, y0 + j, 0x7a5a3a, alpha);
+    const head = hash01(c.id, 22) < 0.5 ? [[-1, 3], [1, 3], [-2, 4], [2, 4]] : [[1, 3], [1, 4], [2, 4], [1, 5]];
+    for (const [dx, dy] of head) r.set(sx + (dx as number), y0 + (dy as number), 0xb0b8c0, alpha);
+  }
   if (c.cls === 'hostile' && c.species.includes('archer')) {
     const bx = flip ? x0 - 2 : x0 + w + 1;
     for (let j = 3; j < 11; j += 1) r.set(bx + (j === 3 || j === 10 ? (flip ? 1 : -1) : 0), y0 + j, 0x8a6a3a, alpha);
@@ -195,9 +293,10 @@ function blob(r: Raster, cx: number, cy: number, rad: number, base: Rgb, seed: n
 }
 
 /** A tree whose trunk stands at (fx, fy): a broadleaf crown or a conifer's tiers. */
-export function drawTree(r: Raster, fx: number, fy: number, leaf: Rgb, trunk: Rgb, conifer: boolean, seed: number, alpha = 1): void {
+export function drawTree(r: Raster, fx: number, fy: number, leaf: Rgb, trunk: Rgb, conifer: boolean, seed: number, alpha = 1, kind = ''): void {
   const x = Math.round(fx), y = Math.round(fy);
   for (let dx = -3; dx <= 3; dx += 1) for (let dy = -1; dy <= 1; dy += 1) r.set(x + dx, y + dy, 0x000000, 0.22 * alpha);
+  if (kind !== '' && drawSpecies(r, x, y, leaf, trunk, seed, alpha, kind)) return;
   const trunkH = conifer ? 8 : 12;
   for (let j = 0; j < trunkH; j += 1) {
     r.set(x - 1, y - j, shade(trunk, 1.1), alpha);
@@ -274,6 +373,28 @@ export function drawItems(r: Raster, p: Projection, u: number, v: number, z: num
       }, alpha);
     } else if (cat.startsWith('refuse/')) {
       solidBox(r, p, { u: bu - 0.2, v: bv - 0.1, z, du: 0.4, dv: 0.2, dz: 0.08 }, cat === 'refuse/skeleton' ? 0xe0d8c0 : 0x7a2018, alpha);
+    } else if (cat.startsWith('weapon/') || cat.startsWith('tool/') || cat === 'ammo') {
+      // A blade or a haft laid down: a long thin bar with a grip.
+      solidBox(r, p, { u: bu - 0.22, v: bv - 0.03, z, du: 0.34, dv: 0.06, dz: 0.04 }, cat.startsWith('tool/') ? 0x8a6a40 : shade(c, 1.15), alpha);
+      solidBox(r, p, { u: bu + 0.12, v: bv - 0.06, z, du: 0.08, dv: 0.12, dz: 0.05 }, cat.startsWith('tool/') ? shade(c, 1.1) : 0x5a3a20, alpha);
+    } else if (cat.startsWith('armor/') || cat.startsWith('clothing/')) {
+      const metal = cat.startsWith('armor/');
+      solidBox(r, p, { u: bu - 0.12, v: bv - 0.12, z, du: 0.24, dv: 0.24, dz: metal ? 0.16 : 0.06 }, metal ? shade(c, 1.1) : c, alpha, true);
+      if (metal) solidBox(r, p, { u: bu - 0.08, v: bv - 0.08, z: z + 0.16, du: 0.16, dv: 0.16, dz: 0.06 }, shade(c, 1.25), alpha);
+    } else if (cat === 'food/meat/raw' || cat === 'food/meat/cured' || cat === 'food/fish/raw' || cat === 'food/fish/cured') {
+      solidBox(r, p, { u: bu - 0.14, v: bv - 0.08, z, du: 0.28, dv: 0.16, dz: 0.08 }, cat.includes('fish') ? 0x9ab0c0 : 0xb04a40, alpha, true);
+    } else if (cat.startsWith('food/meal')) {
+      solidBox(r, p, { u: bu - 0.14, v: bv - 0.14, z, du: 0.28, dv: 0.28, dz: 0.03 }, 0xe8e4d8, alpha);
+      solidBox(r, p, { u: bu - 0.07, v: bv - 0.07, z: z + 0.03, du: 0.14, dv: 0.14, dz: 0.05 }, cat.endsWith('lavish') ? 0xc87a30 : 0x9a7040, alpha);
+    } else if (cat.startsWith('textile/')) {
+      drawBox(r, p, { u: bu - 0.16, v: bv - 0.07, z, du: 0.32, dv: 0.14, dz: 0.12 }, (f, aa) => lit(f, f === 'top' && aa % 0.25 < 0.05 ? shade(c, 0.8) : c), alpha);
+    } else if (cat.startsWith('stone/gem') || cat === 'craft/ring' || cat === 'craft/amulet' || cat === 'craft/crown') {
+      const at = project(p, bu, bv, z + 0.05);
+      for (const [dx, dy, k2] of [[0, -2, 1.5], [-1, -1, 1.1], [1, -1, 0.8], [0, -1, 1.2], [0, 0, 0.9], [-1, 0, 1], [1, 0, 0.7]] as const) r.set(Math.round(at.x) + dx, Math.round(at.y) + dy, shade(c, k2), alpha);
+      r.set(Math.round(at.x) + 1, Math.round(at.y) - 3, 0xffffff, alpha);
+    } else if (cat.startsWith('craft/')) {
+      solidBox(r, p, { u: bu - 0.05, v: bv - 0.05, z, du: 0.1, dv: 0.1, dz: 0.24 }, shade(c, 1.1), alpha, true);
+      solidBox(r, p, { u: bu - 0.07, v: bv - 0.07, z, du: 0.14, dv: 0.14, dz: 0.04 }, shade(c, 0.85), alpha);
     } else if (cat.startsWith('furniture/')) {
       solidBox(r, p, { u: bu - 0.15, v: bv - 0.15, z, du: 0.3, dv: 0.3, dz: 0.16 }, c, alpha, true);
     } else {
@@ -470,12 +591,69 @@ function workshopPiece(r: Raster, p: Projection, u: number, v: number, z: number
       solidBox(r, p, box(0.3, 0.3, 0.45, 0.3, 0.3, 0.12), shade(b.color, 1.2), a, true);
       return;
     }
+    if (t === 'loom' || t === 'clothier') {
+      // A loom: two posts, a beam, warp threads.
+      for (const lu of [0.15, 0.78]) solidBox(r, p, box(lu, 0.4, 0, 0.07, 0.07, 0.75), shade(WOOD, 0.9), a);
+      solidBox(r, p, box(0.15, 0.38, 0.72, 0.7, 0.1, 0.07), WOOD, a);
+      drawBox(r, p, box(0.22, 0.42, 0.12, 0.56, 0.02, 0.58), (f, aa) => (Math.floor(aa * 10) % 2 === 0 ? lit(f, t === 'loom' ? 0xe0d8c0 : 0xb04040) : -1), a);
+      solidBox(r, p, box(0.2, 0.55, 0, 0.6, 0.3, 0.3), WOOD, a, true);
+      return;
+    }
+    if (t === 'tannery' || t === 'leatherworks') {
+      for (const [lu, lv] of [[0.1, 0.1], [0.5, 0.45]] as const) {
+        solidBox(r, p, box(lu, lv, 0, 0.38, 0.38, 0.3), 0x7a5a3a, a, true);
+        solidBox(r, p, box(lu + 0.05, lv + 0.05, 0.3, 0.28, 0.28, 0.01), t === 'tannery' ? 0x6a5a2a : 0x8a4a2a, a);
+      }
+      return;
+    }
+    if (t === 'butcher') {
+      solidBox(r, p, box(0.2, 0.2, 0, 0.6, 0.6, 0.4), 0x8a6a4a, a, true);
+      solidBox(r, p, box(0.35, 0.35, 0.4, 0.3, 0.2, 0.06), 0xb04a40, a);
+      for (const lu of [0.15, 0.8]) solidBox(r, p, box(lu, 0.1, 0, 0.05, 0.05, 0.9), WOOD, a);
+      solidBox(r, p, box(0.15, 0.1, 0.88, 0.7, 0.05, 0.05), WOOD, a);
+      solidBox(r, p, box(0.45, 0.1, 0.55, 0.1, 0.06, 0.3), 0xa04040, a);
+      return;
+    }
+    if (t === 'farmers_workshop') {
+      drawBox(r, p, box(0.15, 0.15, 0, 0.7, 0.7, 0.22), (f, aa, bb) => lit(f, f === 'top' && Math.hypot(aa - 0.5, bb - 0.5) < 0.12 ? 0x5a5048 : 0x9a948a), a);
+      solidBox(r, p, box(0.25, 0.25, 0.22, 0.5, 0.5, 0.12), 0x8a847a, a, true);
+      solidBox(r, p, box(0.47, 0.47, 0.34, 0.06, 0.06, 0.3), WOOD, a);
+      return;
+    }
+    if (t === 'mechanic') {
+      solidBox(r, p, box(0.15, 0.15, 0, 0.7, 0.7, 0.42), WOOD, a, true);
+      const at = project(p, u + 0.5, v + 0.5, z + 0.5);
+      for (let k = 0; k < 8; k += 1) {
+        const an = (k / 8) * Math.PI * 2;
+        r.rect(Math.round(at.x + Math.cos(an) * 5), Math.round(at.y + Math.sin(an) * 3) - 2, 2, 2, 0xb0b8c0, a);
+      }
+      r.rect(Math.round(at.x) - 2, Math.round(at.y) - 4, 4, 3, 0x8a929a, a);
+      return;
+    }
+    if (t === 'craftdwarf') {
+      solidBox(r, p, box(0.2, 0.2, 0, 0.6, 0.6, 0.3), WOOD, a, true);
+      drawBox(r, p, box(0.3, 0.3, 0.3, 0.4, 0.4, 0.04), (f) => lit(f, 0x8a8a8a), a);
+      drawBox(r, p, box(0.4, 0.4, 0.34, 0.2, 0.2, 0.2), (f, aa) => lit(f, shade(0xb0704a, 1.1 - Math.abs(aa - 0.5))), a);
+      return;
+    }
     // Craft benches: a table with the work on it.
     solidBox(r, p, box(0.15, 0.15, 0, 0.7, 0.7, 0.42), WOOD, a, true);
     solidBox(r, p, box(0.35, 0.3, 0.42, 0.2, 0.2, 0.1), t === 'jeweler' ? 0x50c0e0 : t === 'loom' || t === 'clothier' ? 0xb04040 : 0xc8a050, a);
     return;
   }
   const n = hash01(b.id, b.dx, b.dy);
+  if (t === 'forge' && b.dx === 0 && b.dy === Math.floor(b.h / 2)) {
+    // The anvil on its block.
+    solidBox(r, p, box(0.3, 0.3, 0, 0.4, 0.4, 0.25), WOOD, a, true);
+    solidBox(r, p, box(0.2, 0.38, 0.25, 0.6, 0.24, 0.14), 0x4a4e56, a, true);
+    return;
+  }
+  if (furnace && n < 0.5) {
+    // A heap of coal or ore.
+    const at = project(p, u + 0.5, v + 0.5, z);
+    for (let k = 0; k < 14; k += 1) r.rect(Math.round(at.x + (hash01(b.id, k, 1) - 0.5) * 12), Math.round(at.y - hash01(b.id, k, 2) * 4), 2, 2, hash01(b.id, k) < 0.7 ? 0x26262a : 0x8a4a2a, a);
+    return;
+  }
   if (n < 0.35) solidBox(r, p, box(0.25, 0.25, 0, 0.45, 0.45, 0.3), furnace ? 0x2a2a2a : WOOD, a, true);
   else if (n < 0.55) solidBox(r, p, box(0.2, 0.3, 0, 0.5, 0.35, 0.18), mix(b.color, 0xa09080, 0.3), a, true);
 }
@@ -536,4 +714,107 @@ export function scaledSprite(r: Raster, fx: number, fy: number, draw: (t: Raster
       if (px.a > 0) r.rect(x0 + (i - ax) * K, y0 + (j - ay) * K, K, K, px.c, px.a);
     }
   }
+}
+
+/**
+ * Trees and cave plants by species, where the species has a shape of its own: birch, willow, ash,
+ * the cave mushrooms and the stalk fern. False for the rest, which take the broadleaf or conifer.
+ */
+function drawSpecies(r: Raster, x: number, y: number, leaf: Rgb, trunk: Rgb, seed: number, alpha: number, kind: string): boolean {
+  const stem = (h: number, c: Rgb, w = 1): void => {
+    for (let j = 0; j < h; j += 1) for (let i = -w; i <= w; i += 1) r.set(x + i, y - j, i < 0 ? shade(c, 1.1) : i > 0 ? shade(c, 0.75) : c, alpha);
+  };
+  if (kind === 'birch') {
+    stem(18, 0xe8e4d8, 0);
+    for (let j = 0; j < 18; j += 1) r.set(x + 1, y - j, j % 4 === 1 ? 0x2a2420 : 0xc8c4b8, alpha);
+    for (let k = 0; k < 4; k += 1) blob(r, x + Math.round((hash01(seed, k) - 0.5) * 10), y - 16 - k * 3, 3 + (k % 2), leaf, seed + k, alpha);
+    return true;
+  }
+  if (kind === 'willow') {
+    stem(10, trunk);
+    blob(r, x, y - 16, 8, leaf, seed, alpha);
+    // Hanging strands.
+    for (let i = -9; i <= 9; i += 2) {
+      const len = 6 + Math.floor(hash01(seed, i) * 8);
+      for (let j = 0; j < len; j += 1) r.set(x + i, y - 14 + j, shade(leaf, 0.85 + (j % 3) * 0.08), alpha);
+    }
+    return true;
+  }
+  if (kind === 'ash') {
+    stem(12, trunk);
+    for (let k = 0; k < 3; k += 1) blob(r, x, y - 14 - k * 6, 6 - k, leaf, seed + k, alpha);
+    return true;
+  }
+  if (kind === 'dimcap' || kind === 'glowcap' || kind === 'tower_shroom' || kind === 'pale_bell' || kind.endsWith('_patch')) {
+    const tall = kind === 'tower_shroom' ? 22 : 12 + Math.floor(hash01(seed) * 5);
+    stem(tall, 0xd8d0c0);
+    const capW = kind === 'tower_shroom' ? 11 : 8;
+    for (let j = -5; j <= 1; j += 1) {
+      const half = Math.round(capW * Math.sqrt(Math.max(0, 1 - ((j + 2) * (j + 2)) / 16)));
+      for (let i = -half; i <= half; i += 1) {
+        let c = shade(leaf, 1.15 - (i + capW) / (4 * capW) - (j + 5) * 0.03);
+        if (hash01(seed, i, j) < 0.1) c = shade(leaf, 1.45);
+        r.set(x + i, y - tall + j, c, alpha);
+      }
+    }
+    if (kind.startsWith('glowcap')) {
+      for (let dy = -10; dy <= 6; dy += 1) for (let dx = -16; dx <= 16; dx += 1) {
+        const d = Math.sqrt((dx * dx) / 4 + dy * dy) / 10;
+        if (d < 1) r.set(x + dx, y - tall + dy, 0x60f0ff, alpha * 0.12 * (1 - d));
+      }
+    }
+    return true;
+  }
+  if (kind === 'stalk_fern') {
+    for (let f = 0; f < 6; f += 1) {
+      const ang = -Math.PI / 2 + (f - 2.5) * 0.35;
+      for (let t = 0; t < 12; t += 1) {
+        const px = x + Math.round(Math.cos(ang) * t + (f - 2.5) * t * 0.05), py = y - Math.round(-Math.sin(ang) * t * 0.9 - t * t * 0.02);
+        r.set(px, py, shade(leaf, 0.9 + (t % 3) * 0.1), alpha);
+        if (t % 2 === 0) { r.set(px - 1, py + 1, leaf, alpha); r.set(px + 1, py + 1, shade(leaf, 0.8), alpha); }
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Decorations the demo scatters by hash: grass tufts and wild flowers, pebbles, cave mushrooms. */
+export function drawTuft(r: Raster, fx: number, fy: number, kind: 'tuft' | 'flowers' | 'pebbles' | 'mushrooms', seed: number): void {
+  const x = Math.round(fx), y = Math.round(fy);
+  for (let k = 0; k < 4; k += 1) {
+    const dx = Math.round((hash01(seed, k, 1) - 0.5) * 18), dy = Math.round((hash01(seed, k, 2) - 0.5) * 8);
+    if (kind === 'tuft') {
+      for (let j = 0; j < 3; j += 1) { r.set(x + dx, y + dy - j, 0x4a8a2a); r.set(x + dx + (j === 2 ? 1 : 0) - 1, y + dy - j, 0x6aaa3a); }
+    } else if (kind === 'flowers') {
+      const c = [0xf0e060, 0xe07090, 0xf0f0f0, 0x9a80f0][Math.floor(hash01(seed, k) * 4)] as Rgb;
+      r.set(x + dx, y + dy, 0x3a7a2a); r.set(x + dx, y + dy - 1, 0x3a7a2a);
+      r.set(x + dx, y + dy - 2, c); r.set(x + dx - 1, y + dy - 2, shade(c, 0.8)); r.set(x + dx + 1, y + dy - 2, shade(c, 0.9)); r.set(x + dx, y + dy - 3, shade(c, 1.1));
+    } else if (kind === 'pebbles') {
+      const c = shade(0x9a9488, 0.8 + hash01(seed, k) * 0.4);
+      r.set(x + dx, y + dy, c); r.set(x + dx + 1, y + dy, shade(c, 0.8)); r.set(x + dx, y + dy - 1, shade(c, 1.2));
+    } else {
+      const c = [0xd0b090, 0xb06050, 0xc8c0e0][Math.floor(hash01(seed, k) * 3)] as Rgb;
+      r.set(x + dx, y + dy, 0xe0d8c8); r.set(x + dx, y + dy - 1, 0xe0d8c8);
+      for (let i = -1; i <= 1; i += 1) r.set(x + dx + i, y + dy - 2, shade(c, i < 0 ? 1.1 : 0.9));
+      r.set(x + dx, y + dy - 3, shade(c, 1.2));
+    }
+  }
+}
+
+/** A standing brazier with its flames (the demo flickers a light over it). */
+export function drawBrazier(r: Raster, p: Projection, u: number, v: number, z: number): void {
+  solidBox(r, p, { u: u + 0.44, v: v + 0.44, z, du: 0.12, dv: 0.12, dz: 0.45 }, 0x4a4a52);
+  solidBox(r, p, { u: u + 0.32, v: v + 0.32, z: z + 0.45, du: 0.36, dv: 0.36, dz: 0.12 }, 0x5a5a62, 1, true);
+  fire(r, p, u + 0.5, v + 0.5, z + 0.57, Math.floor(u * 7 + v * 13), 1);
+}
+
+/** A rug laid on a floor: a woven border and a field of colour. */
+export function drawRug(r: Raster, p: Projection, u: number, v: number, z: number, c: Rgb): void {
+  drawBox(r, p, { u: u + 0.06, v: v + 0.06, z, du: 0.88, dv: 0.88, dz: 0.02 }, (face, a, b) => {
+    if (face !== 'top') return shade(c, 0.6);
+    const border = a < 0.12 || a > 0.88 || b < 0.12 || b > 0.88;
+    const stripe = Math.floor((a + b) * 6) % 2 === 0;
+    return border ? 0xd8c070 : stripe ? c : shade(c, 0.82);
+  });
 }

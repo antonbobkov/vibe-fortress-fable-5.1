@@ -1,44 +1,38 @@
-// T-921 interactive isometric demo: the browser viewer. It draws the exported scene (tiles as
-// sprite ids into one atlas) back to front, one level at a time, into cached offscreen layers, and
-// draws the recorded creatures over them each frame. Six ways to look at the levels: exploded,
-// cutaway, x-ray hover, section, peel and room plan. No network, no libraries.
+// T-921 interactive isometric demo, v2: the browser viewer. Two views (exploded levels and a plain
+// cut) in two projections (the classic 2:1 isometric and a 3/4 top-down), the recorded day played
+// back with a scripted battle over it (bolts, arrows, a wizard's spells, hit flashes, the fallen)
+// and a bird circling over the map. The scene is drawn back to front from one sprite atlas into a
+// cached offscreen layer per level; creatures, effects and the bird are drawn over them each frame.
 /* global document, window, Image, requestAnimationFrame */
 (() => {
   'use strict';
   const D = JSON.parse(document.getElementById('scene').textContent);
-  const R = D.recording;
+  const R = D.recording, B = D.battle;
   const W = D.w, H = D.h, WH = W * H;
-  const ZH = 20;
   const DIRS = [[-1, 0], [0, -1], [1, 0], [0, 1]];
   const idx = (x, y, z) => (z - D.zLo) * WH + y * W + x;
   const inMap = (x, y, z) => x >= 0 && y >= 0 && x < W && y < H && z >= D.zLo && z <= D.zHi;
   const solid = (x, y, z) => inMap(x, y, z) && D.cube[idx(x, y, z)] >= 0;
-  const S = D.sprites;
-  const atlas = new Image();
-  const levelName = (z) => (D.levels.find((l) => l.z === z) || { name: '' }).name;
-  // TileKind digits: 4 up stair, 5 down stair, 6 up/down stair.
   const kindAt = (x, y, z) => (inMap(x, y, z) ? parseInt(D.kinds[idx(x, y, z)], 36) : 0);
   const goesUp = (k) => k === 4 || k === 6;
   const comesDown = (k) => k === 5 || k === 6;
-
-  // ---------- state ----------
-  const MODES = [
-    ['exploded', 'Exploded levels'], ['cutaway', 'Cutaway'], ['xray', 'X-ray hover'],
-    ['section', 'Section slice'], ['peel', 'Peel'], ['plan', 'Room plan'],
-  ];
-  const st = {
-    mode: 'exploded', turn: 0, zoom: 1, camX: 0, camY: 0, playing: true, speed: 1, t: 0,
-    gap: 0, slice: 0, xrayR: 90, focus: -1, mouse: null, dirty: true,
-    level: { cutaway: D.hallZ, plan: D.hallZ, xray: D.surfaceZ, peel: D.surfaceZ },
-  };
-  const U = () => (st.turn % 2 === 0 ? W : H);
-  const V = () => (st.turn % 2 === 0 ? H : W);
-  st.slice = Math.min(V() - 1, D.gate[1]);
+  const levelName = (z) => (D.levels.find((l) => l.z === z) || { name: '' }).name;
   const BOX = D.box;
   const inBox = (x, y) => x >= BOX[0] && y >= BOX[1] && x <= BOX[2] && y <= BOX[3];
-  const SPAN = BOX[2] - BOX[0] + 1 + (BOX[3] - BOX[1] + 1);
-  st.gap = Math.round(SPAN * 8 * 0.8);
+  const atlas = new Image();
 
+  // ---------- projections ----------
+  const PROJ = {
+    iso: { name: 'Isometric', a: [16, 8], b: [-16, 8], c: [0, -20], off: 0, uFace: true },
+    top: { name: 'Top-down 3/4', a: [32, 0], b: [0, 24], c: [0, -12], off: 6, uFace: false },
+  };
+  const st = {
+    mode: 'exploded', proj: 'iso', turn: 0, zoom: 1, camX: 0, camY: 0, playing: true, speed: 1, t: 0,
+    gap: 0, level: D.surfaceZ, focus: -1, dirty: true, wheel: 0,
+  };
+  const pj = () => PROJ[st.proj];
+  const U = () => (st.turn % 2 === 0 ? W : H);
+  const V = () => (st.turn % 2 === 0 ? H : W);
   function worldOf(u, v) {
     switch (st.turn) {
       case 1: return [v, H - 1 - u];
@@ -55,162 +49,181 @@
       default: return [x, y];
     }
   }
+  /** The same turn for continuous points (a tile's corner or middle), not tile indices. */
+  function viewOfC(x, y) {
+    switch (st.turn) {
+      case 1: return [H - y, x];
+      case 2: return [W - x, H - y];
+      case 3: return [y, W - x];
+      default: return [x, y];
+    }
+  }
+  function worldOfC(u, v) {
+    switch (st.turn) {
+      case 1: return [v, H - u];
+      case 2: return [W - u, H - v];
+      case 3: return [W - v, u];
+      default: return [u, v];
+    }
+  }
+  /** World pixels (zoom 1) of a view point at level z. */
+  const P = (u, v, z) => { const p = pj(); const dz = z - D.zLo; return [u * p.a[0] + v * p.b[0] + dz * p.c[0], u * p.a[1] + v * p.b[1] + dz * p.c[1]]; };
+  /** The view point on the plane of level z under world pixel (wx, wy). */
+  function unproject(wx, wy, z) {
+    const p = pj(); const dz = z - D.zLo;
+    const X = wx - dz * p.c[0], Y = wy - dz * p.c[1];
+    const det = p.a[0] * p.b[1] - p.a[1] * p.b[0];
+    return [(X * p.b[1] - Y * p.b[0]) / det, (p.a[0] * Y - p.a[1] * X) / det];
+  }
+  const rect = (id) => { const s = D.sprites[id]; const o = pj().off; return s === undefined ? null : [s[o], s[o + 1], s[o + 2], s[o + 3], s[o + 4], s[o + 5]]; };
   const solidView = (u, v, z) => {
     if (u < 0 || v < 0 || u >= U() || v >= V()) return true;
     const [x, y] = worldOf(u, v);
     return solid(x, y, z);
   };
-  /** World pixels (zoom 1) of a view point at level z, before any exploded offset. */
-  const P = (u, v, z) => [(u - v) * 16, (u + v) * 8 - (z - D.zLo) * ZH];
 
   // ---------- layers ----------
-  const HEAD = 100, FOOT = 50, PADX = 24;
+  const HEAD = 110, FOOT = 60, PADX = 40;
   const cache = new Map();
+  let order = null, orderKey = '';
+  /** The cells of a level in drawing order: back to front by their place on the screen. */
+  function cells() {
+    const key = `${st.proj}|${st.turn}`;
+    if (order !== null && orderKey === key) return order;
+    const p = pj(), list = [];
+    for (let v = 0; v < V(); v += 1) for (let u = 0; u < U(); u += 1) list.push([u, v, u * p.a[1] + v * p.b[1]]);
+    list.sort((a, b) => a[2] - b[2] || a[0] - b[0]);
+    order = list;
+    orderKey = key;
+    return list;
+  }
   function layer(z, o) {
-    const key = `${st.turn}|${z}|${o.cut ? 1 : 0}|${o.low ? 1 : 0}|${o.ghost ? 1 : 0}|${o.box ? 1 : 0}|${o.vmax === undefined ? '' : o.vmax}`;
+    const key = `${st.proj}|${st.turn}|${z}|${o.cut ? 1 : 0}|${o.box ? 1 : 0}`;
     let c = cache.get(key);
-    if (c !== undefined) {
-      cache.delete(key);
-      cache.set(key, c);
-      return c;
-    }
-    const Uu = U(), Vv = V();
-    const ox = Vv * 16 + PADX, oy = HEAD;
+    if (c !== undefined) { cache.delete(key); cache.set(key, c); return c; }
+    const corners = [[0, 0], [U(), 0], [0, V()], [U(), V()]].map(([u, v]) => P(u, v, z));
+    const minX = Math.min(...corners.map((q) => q[0])), maxX = Math.max(...corners.map((q) => q[0]));
+    const minY = Math.min(...corners.map((q) => q[1])), maxY = Math.max(...corners.map((q) => q[1]));
     const canvas = document.createElement('canvas');
-    canvas.width = (Uu + Vv) * 16 + 2 * PADX;
-    canvas.height = (Uu + Vv) * 8 + HEAD + FOOT;
+    canvas.width = Math.ceil(maxX - minX) + 2 * PADX;
+    canvas.height = Math.ceil(maxY - minY) + HEAD + FOOT;
     const g = canvas.getContext('2d');
     g.imageSmoothingEnabled = false;
-    const vmax = o.vmax === undefined ? Vv - 1 : o.vmax;
+    const ox = minX - PADX, oy = minY - HEAD;
     const blit = (id, px, py) => {
-      const s = S[id];
-      if (s !== undefined) g.drawImage(atlas, s[0], s[1], s[2], s[3], px + s[4], py + s[5], s[2], s[3]);
+      const s = rect(id);
+      if (s !== null) g.drawImage(atlas, s[0], s[1], s[2], s[3], px + s[4], py + s[5], s[2], s[3]);
     };
+    const uFace = pj().uFace;
     let drawn = 0;
-    for (let sum = 0; sum <= Uu + Vv - 2; sum += 1) {
-      for (let u = Math.max(0, sum - Vv + 1); u <= Math.min(Uu - 1, sum); u += 1) {
-        const v = sum - u;
-        if (v > vmax) continue;
-        const [x, y] = worldOf(u, v);
-        if (o.box && !inBox(x, y)) continue;
-        const i = idx(x, y, z);
-        if (o.ghost && D.ghost[i] !== '1') continue;
-        const px = ox + (u - v) * 16, py = oy + (u + v) * 8;
-        const cg = D.cube[i];
-        if (cg >= 0) {
-          const above = solid(x, y, z + 1);
-          const topCut = o.cut && above;
-          const topExp = topCut || !above;
-          const outBox = (du, dv) => { if (!o.box) return false; const [nx, ny] = worldOf(u + du, v + dv); return !inBox(nx, ny); };
-          const uOut = u + 1 >= Uu || outBox(1, 0);
-          const uExp = uOut || !solidView(u + 1, v, z);
-          const vEdge = v + 1 >= Vv || outBox(0, 1), vSec = v + 1 > vmax;
-          const vCut = vEdge || (vSec && solidView(u, v + 1, z));
-          const vExp = vEdge || vSec || !solidView(u, v + 1, z);
-          if (topExp || uExp || vExp) {
-            if (o.low) blit(D.lowCube[cg], px, py);
-            else blit(D.cubeSprites[cg][(topCut ? 1 : 0) | (uOut ? 2 : 0) | (vCut ? 4 : 0)], px, py);
-            drawn += 1;
-          }
-        }
-        if (D.floor[i] >= 0) { blit(D.floor[i], px, py); drawn += 1; }
-        if (D.ramp[i] >= 0) {
-          const [dx, dy] = DIRS[D.rampDir[i]];
-          const [a, b] = viewOf(x + dx, y + dy), [c0, c1] = viewOf(x, y);
-          const d = DIRS.findIndex(([du, dv]) => du === a - c0 && dv === b - c1);
-          blit(D.rampSprites[D.ramp[i]][Math.max(0, d)], px, py);
-          drawn += 1;
-        }
-        const things = D.deco[i];
-        if (things !== undefined) {
-          for (const t of things) {
-            if (typeof t === 'number') blit(t, px, py);
-            else blit((t[2] === 0) === (st.turn % 2 === 0) ? t[0] : t[1], px, py);
-          }
+    for (const [u, v] of cells()) {
+      const [x, y] = worldOf(u, v);
+      if (o.box && !inBox(x, y)) continue;
+      const i = idx(x, y, z);
+      const [wx, wy] = P(u, v, z);
+      const px = wx - ox, py = wy - oy;
+      const cg = D.cube[i];
+      if (cg >= 0) {
+        const above = solid(x, y, z + 1);
+        const topCut = o.cut && above;
+        const outBox = (du, dv) => { if (!o.box) return false; const [nx, ny] = worldOf(u + du, v + dv); return !inBox(nx, ny); };
+        const uOut = u + 1 >= U() || outBox(1, 0);
+        const vOut = v + 1 >= V() || outBox(0, 1);
+        const exposed = topCut || !above || vOut || !solidView(u, v + 1, z) || (uFace && (uOut || !solidView(u + 1, v, z)));
+        if (exposed) {
+          blit(D.cubeSprites[cg][(topCut ? 1 : 0) | (uOut ? 2 : 0) | (vOut ? 4 : 0)], px, py);
           drawn += 1;
         }
       }
-    }
-    if (o.ghost && drawn > 0) {
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = 'rgba(154,208,240,0.5)';
-      g.fillRect(0, 0, canvas.width, canvas.height);
-      g.globalCompositeOperation = 'source-over';
+      if (D.floor[i] >= 0) { blit(D.floor[i], px, py); drawn += 1; }
+      if (D.ramp[i] >= 0) {
+        const [dx, dy] = DIRS[D.rampDir[i]];
+        const [a, b] = viewOf(x + dx, y + dy), [c0, c1] = viewOf(x, y);
+        const d = DIRS.findIndex(([du, dv]) => du === a - c0 && dv === b - c1);
+        blit(D.rampSprites[D.ramp[i]][Math.max(0, d)], px, py);
+        drawn += 1;
+      }
+      const things = D.deco[i];
+      if (things !== undefined) {
+        for (const t of things) blit(typeof t === 'number' ? t : (t[2] === 0) === (st.turn % 2 === 0) ? t[0] : t[1], px, py);
+        drawn += 1;
+      }
     }
     c = { canvas, ox, oy, empty: drawn === 0 };
     cache.set(key, c);
-    while (cache.size > 40) cache.delete(cache.keys().next().value);
+    while (cache.size > 48) cache.delete(cache.keys().next().value);
     return c;
   }
 
-  // ---------- passes: what each mode draws ----------
-  // A pass draws one level's layer at an exploded offset, with an alpha, a fog and the creatures on it.
-  function slabsOf() {
-    return D.slabs.map(([from, to, name], k) => ({ from, to, name, k }));
-  }
+  // ---------- what each view draws ----------
+  const slabs = D.slabs.map(([from, to, name], k) => ({ from, to, name, k }));
   /** How far a slab is lifted: the full gap between the dug levels and the surface, a third of it between the tower's small storeys. */
   function slabOff(k) {
     let off = 0;
     for (let j = 1; j <= k; j += 1) off += D.slabs[j][0] > D.surfaceZ + 1 ? st.gap * 0.3 : st.gap;
     return off;
   }
+  /** The exploded lift of a point at level z (in the air between slabs, the slab below's). */
+  function liftAt(z) {
+    if (st.mode !== 'exploded') return 0;
+    let k = 0;
+    for (const s of slabs) if (Math.floor(z) >= s.from) k = s.k;
+    return -slabOff(k);
+  }
   function passes() {
     const out = [];
-    const all = [];
-    for (let z = D.zLo; z <= D.zHi; z += 1) all.push(z);
-    const L = st.level[st.mode];
     if (st.mode === 'exploded') {
-      for (const s of slabsOf()) {
+      for (const s of slabs) {
         const alpha = st.focus < 0 || st.focus === s.k ? 1 : 0.3;
-        for (let z = s.from; z <= s.to; z += 1) out.push({ z, o: { cut: z === s.to, box: true }, dy: -slabOff(s.k), alpha, slab: s.k, box: true });
+        for (let z = s.from; z <= s.to; z += 1) out.push({ z, o: { cut: z === s.to, box: true }, dy: -slabOff(s.k), alpha, slab: s.k });
       }
-    } else if (st.mode === 'cutaway') {
-      for (const z of all) {
-        if (z < L) out.push({ z, o: {}, alpha: 1, fog: L - z });
-        else if (z === L) out.push({ z, o: { cut: true }, alpha: 1 });
-        else out.push({ z, o: { ghost: true }, alpha: 0.4, ghost: true });
-      }
-    } else if (st.mode === 'xray') {
-      for (const z of all) out.push({ z, o: {}, alpha: 1, upper: z > L });
-    } else if (st.mode === 'section') {
-      for (const z of all) out.push({ z, o: { vmax: st.slice }, alpha: 1, vmax: st.slice });
-    } else if (st.mode === 'peel') {
-      for (const z of all) out.push({ z, o: { cut: z === L }, alpha: z <= L ? 1 : Math.max(0.06, 0.5 ** (z - L)), fog: 0 });
     } else {
-      if (L - 1 >= D.zLo) out.push({ z: L - 1, o: {}, alpha: 1, fog: 2 });
-      out.push({ z: L, o: { cut: true, low: true }, alpha: 1 });
+      for (let z = D.zLo; z <= st.level; z += 1) out.push({ z, o: { cut: z === st.level }, dy: 0, alpha: 1 });
     }
     return out;
   }
+  /** Whether a point at level z is shown: below the cut, or on a slab of the exploded view. */
+  const shownZ = (z) => (st.mode === 'exploded' ? true : z <= st.level + 0.99);
 
-  // ---------- creatures ----------
+  // ---------- creatures, the fallen ----------
   const N = R.frames, CN = R.creatures.length;
+  const deathAt = new Map(B.deaths.map(([c, t]) => [c, t]));
+  function posAt(c, t) {
+    const f0 = Math.floor(t) % N, f1 = (f0 + 1) % N, a = t - Math.floor(t);
+    const p0 = (f0 * CN + c) * 3, p1 = (f1 * CN + c) * 3;
+    const x0 = R.pos[p0], y0 = R.pos[p0 + 1], z0 = R.pos[p0 + 2];
+    if (x0 < 0) return null;
+    const x1 = R.pos[p1], y1 = R.pos[p1 + 1], z1 = R.pos[p1 + 2];
+    if (x1 >= 0 && z1 === z0 && Math.abs(x1 - x0) + Math.abs(y1 - y0) <= 2) return [x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, z0];
+    return [x0, y0, z0];
+  }
   function creaturesNow() {
-    const f0 = Math.floor(st.t) % N, f1 = (f0 + 1) % N, a = st.t - Math.floor(st.t);
     const byZ = new Map();
     for (let c = 0; c < CN; c += 1) {
-      const p0 = (f0 * CN + c) * 3, p1 = (f1 * CN + c) * 3;
-      const x0 = R.pos[p0], y0 = R.pos[p0 + 1], z0 = R.pos[p0 + 2];
-      if (x0 < 0) continue;
-      let x = x0, y = y0;
-      const x1 = R.pos[p1], y1 = R.pos[p1 + 1], z1 = R.pos[p1 + 2];
-      if (x1 >= 0 && z1 === z0 && Math.abs(x1 - x0) + Math.abs(y1 - y0) <= 2) {
-        x = x0 + (x1 - x0) * a;
-        y = y0 + (y1 - y0) * a;
-      }
-      if (!byZ.has(z0)) byZ.set(z0, []);
-      byZ.get(z0).push({ c, x, y, z: z0 });
+      const died = deathAt.get(c);
+      const dead = died !== undefined && st.t >= died;
+      const p = posAt(c, dead ? died : st.t);
+      if (p === null) continue;
+      if (!byZ.has(p[2])) byZ.set(p[2], []);
+      byZ.get(p[2]).push({ c, x: p[0], y: p[1], z: p[2], dead });
     }
-    for (const list of byZ.values()) list.sort((p, q) => { const [pu, pv] = viewOf(p.x, p.y), [qu, qv] = viewOf(q.x, q.y); return pu + pv - qu - qv; });
+    for (const list of byZ.values()) list.sort((p, q) => { const a = viewOf(p.x, p.y), b = viewOf(q.x, q.y); return P(...a, 0)[1] - P(...b, 0)[1]; });
     return byZ;
+  }
+  /** Hits that land now: creature -> brightness of its flash. */
+  function flashes() {
+    const out = new Map();
+    for (const s of B.shots) {
+      if (s[10] !== 1 || s[9] < 0) continue;
+      const d = st.t - s[2];
+      if (d >= 0 && d < 1.2) out.set(s[9], Math.max(out.get(s[9]) || 0, 1 - d / 1.2));
+    }
+    return out;
   }
 
   // ---------- drawing ----------
   const canvas = document.getElementById('view');
   const ctx = canvas.getContext('2d');
-  const upper = document.createElement('canvas');
-  const uctx = upper.getContext('2d');
-  const hasFilter = 'filter' in ctx;
   let cw = 0, ch = 0, dpr = 1;
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -218,137 +231,281 @@
     ch = canvas.clientHeight;
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
-    upper.width = canvas.width;
-    upper.height = canvas.height;
     st.dirty = true;
   }
   const toScreen = (wx, wy) => [(wx - st.camX) * st.zoom + cw / 2, (wy - st.camY) * st.zoom + ch / 2];
   const toWorld = (sx, sy) => [(sx - cw / 2) / st.zoom + st.camX, (sy - ch / 2) / st.zoom + st.camY];
-
-  function drawPass(g, p, crs) {
-    const l = layer(p.z, p.o);
-    g.globalAlpha = p.alpha;
-    if (hasFilter && p.fog) g.filter = `brightness(${(0.7 ** p.fog).toFixed(3)})`;
-    if (!l.empty) {
-      const [wx, wy] = [-l.ox, -l.oy - (p.z - D.zLo) * ZH + (p.dy || 0)];
-      const [sx, sy] = toScreen(wx, wy);
-      g.drawImage(l.canvas, sx, sy, l.canvas.width * st.zoom, l.canvas.height * st.zoom);
-    }
-    const list = crs.get(p.z);
-    if (list !== undefined) {
-      for (const k of list) {
-        const [u, v] = viewOf(k.x, k.y);
-        if (p.vmax !== undefined && v > p.vmax + 0.5) continue;
-        if (p.box && !inBox(Math.round(k.x), Math.round(k.y))) continue;
-        const s = S[R.creatures[k.c].sprite];
-        const [wx, wy] = P(u, v, p.z);
-        const [sx, sy] = toScreen(wx + s[4], wy + s[5] + (p.dy || 0));
-        g.drawImage(atlas, s[0], s[1], s[2], s[3], sx, sy, s[2] * st.zoom, s[3] * st.zoom);
-      }
-    }
-    g.filter = 'none';
-    g.globalAlpha = 1;
+  /** Screen point of a world point (x, y at level z), lifted as the view lifts it. */
+  function screenAt(x, y, z, lift) {
+    const [u, v] = viewOfC(x, y);
+    const [wx, wy] = P(u, v, z);
+    return toScreen(wx, wy + (lift === undefined ? liftAt(z) : lift));
   }
 
-  function draw() {
+  function drawSprite(id, x, y, z, dy, alpha) {
+    const s = rect(id);
+    if (s === null) return;
+    const [u, v] = viewOf(x, y);
+    const [wx, wy] = P(u, v, z);
+    const [sx, sy] = toScreen(wx + s[4], wy + s[5] + dy);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(atlas, s[0], s[1], s[2], s[3], sx, sy, s[2] * st.zoom, s[3] * st.zoom);
+    ctx.globalAlpha = 1;
+  }
+  function drawCreatures(list, p, flash) {
+    for (const k of list) {
+      if (p.slab !== undefined && !inBox(Math.round(k.x), Math.round(k.y))) continue;
+      const cr = R.creatures[k.c];
+      if (k.dead) {
+        // The fallen: a pool of blood and the creature lying on its side.
+        const [fx, fy] = screenAt(k.x + 0.5, k.y + 0.5, k.z, p.dy);
+        ctx.fillStyle = 'rgba(110,16,16,0.75)';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 9 * st.zoom, 4 * st.zoom, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const s = rect(cr.sprite);
+        if (s === null) continue;
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(fx, fy - 2 * st.zoom);
+        ctx.rotate(Math.PI / 2 * (k.c % 2 === 0 ? 1 : -1));
+        ctx.drawImage(atlas, s[0], s[1], s[2], s[3], -s[2] * st.zoom * 0.9, -s[2] * st.zoom / 2, s[2] * st.zoom, s[3] * st.zoom);
+        ctx.restore();
+        continue;
+      }
+      drawSprite(cr.sprite, k.x, k.y, k.z, p.dy, p.alpha);
+      const f = flash.get(k.c);
+      if (f !== undefined) {
+        ctx.globalCompositeOperation = 'lighter';
+        drawSprite(cr.sprite, k.x, k.y, k.z, p.dy, 0.9 * f);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+  }
+
+  function draw(now) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#121620';
     ctx.fillRect(0, 0, cw, ch);
     const crs = creaturesNow();
-    const ps = passes();
-    if (st.mode === 'xray') {
-      uctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      uctx.imageSmoothingEnabled = false;
-      uctx.clearRect(0, 0, cw, ch);
-      for (const p of ps) drawPass(p.upper ? uctx : ctx, p, crs);
-      if (st.mouse !== null) {
-        // Under the pointer the levels above fade away, softly at the rim.
-        const [mx, my] = st.mouse;
-        const r = st.xrayR;
-        const grad = uctx.createRadialGradient(mx, my, r * 0.55, mx, my, r);
-        grad.addColorStop(0, 'rgba(0,0,0,0.9)');
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        uctx.globalCompositeOperation = 'destination-out';
-        uctx.fillStyle = grad;
-        uctx.fillRect(mx - r, my - r, 2 * r, 2 * r);
-        uctx.globalCompositeOperation = 'source-over';
+    const flash = flashes();
+    for (const p of passes()) {
+      const l = layer(p.z, p.o);
+      if (!l.empty) {
+        const [sx, sy] = toScreen(l.ox, l.oy + p.dy);
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(l.canvas, sx, sy, l.canvas.width * st.zoom, l.canvas.height * st.zoom);
+        ctx.globalAlpha = 1;
       }
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(upper, 0, 0);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (st.mouse !== null) {
-        ctx.strokeStyle = 'rgba(191,232,255,0.55)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(st.mouse[0], st.mouse[1], st.xrayR * 0.78, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    } else {
-      for (const p of ps) drawPass(ctx, p, crs);
+      const list = crs.get(p.z);
+      if (list !== undefined) drawCreatures(list, p, flash);
     }
-    if (st.mode === 'exploded') drawStairLinks();
-    if (st.mode === 'cutaway') drawShafts(st.level.cutaway);
-    if (st.mode === 'exploded') drawSlabLabels();
+    drawLights(now);
+    if (st.mode === 'exploded') { drawStairLinks(); drawSlabLabels(); }
+    drawBattle(now);
+    drawBird(now);
     drawHover();
   }
 
-  /** Dashed lines from each stair on a slab to the stair it leads to on the next slab up. */
+  /** The braziers' flicker: warm light over each one in view. */
+  function drawLights(now) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [x, y, z] of D.lights) {
+      if (!shownZ(z) || (st.mode === 'exploded' && !inBox(x, y))) continue;
+      const [sx, sy] = screenAt(x + 0.5, y + 0.5, z + 0.5);
+      const f = 0.75 + 0.25 * Math.sin(now / 90 + x * 3 + y * 7) * Math.sin(now / 37 + y);
+      const r = 34 * st.zoom;
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+      g.addColorStop(0, `rgba(255,170,80,${0.32 * f})`);
+      g.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // ---------- the battle ----------
+  const KIND = B.kinds;
+  function shotPoint(s, a) {
+    // A point along a shot at fraction a, arcing for bolts and arrows, lifted as the view lifts its ends.
+    const x = s[3] + (s[6] - s[3]) * a, y = s[4] + (s[7] - s[4]) * a;
+    const dist = Math.hypot(s[6] - s[3], s[7] - s[4]);
+    const kind = KIND[s[0]];
+    const arc = kind === 'arrow' ? 0.16 * dist : kind === 'bolt' ? 0.06 * dist : kind === 'fireball' ? 0.05 * dist : 0;
+    const z = s[5] + (s[8] - s[5]) * a + arc * 4 * a * (1 - a);
+    const lift = liftAt(s[5]) + (liftAt(s[8]) - liftAt(s[5])) * a;
+    return { p: screenAt(x, y, z, lift), z };
+  }
+  const rnd = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function glowDot(x, y, r, inner, outer) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, inner);
+    g.addColorStop(1, outer);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function drawBattle(now) {
+    const t = st.t, z = st.zoom;
+    ctx.save();
+    for (let n = 0; n < B.shots.length; n += 1) {
+      const s = B.shots[n];
+      const kind = KIND[s[0]], t0 = s[1], t1 = s[2];
+      if (t < t0 || t > t1 + 45) continue;
+      if (!shownZ(Math.min(s[5], s[8]))) continue;
+      const a = Math.min(1, (t - t0) / (t1 - t0));
+      const flying = t <= t1;
+      const end = shotPoint(s, 1).p;
+      if (kind === 'bolt' || kind === 'arrow') {
+        if (!flying) continue;
+        const { p } = shotPoint(s, a), q = shotPoint(s, Math.max(0, a - 0.06)).p;
+        const ang = Math.atan2(p[1] - q[1], p[0] - q[0]);
+        const len = (kind === 'arrow' ? 9 : 7) * z;
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(shotPoint(s, Math.max(0, a - 0.25)).p[0], shotPoint(s, Math.max(0, a - 0.25)).p[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+        ctx.strokeStyle = kind === 'arrow' ? '#8a6a3a' : '#5a4a3a';
+        ctx.lineWidth = Math.max(1, 1.4 * z);
+        ctx.beginPath(); ctx.moveTo(p[0] - Math.cos(ang) * len, p[1] - Math.sin(ang) * len); ctx.lineTo(p[0], p[1]); ctx.stroke();
+        ctx.fillStyle = '#d8dde4';
+        ctx.fillRect(p[0] - 1.5 * z, p[1] - 1.5 * z, 3 * z, 3 * z);
+        if (kind === 'arrow') { ctx.fillStyle = '#f0f0f0'; ctx.fillRect(p[0] - Math.cos(ang) * len - z, p[1] - Math.sin(ang) * len - z, 2 * z, 2 * z); }
+      } else if (kind === 'fireball' || kind === 'hex' || kind === 'frost') {
+        const hot = kind === 'fireball' ? ['rgba(255,250,200,1)', 'rgba(255,120,20,0)'] : kind === 'frost' ? ['rgba(235,250,255,1)', 'rgba(90,170,255,0)'] : ['rgba(230,255,160,1)', 'rgba(150,40,200,0)'];
+        if (flying) {
+          // The trail: fading sparks behind the orb.
+          for (let k = 1; k <= 8; k += 1) {
+            const b2 = Math.max(0, a - k * 0.035);
+            const tp = shotPoint(s, b2).p;
+            const jx = (rnd(n, k, Math.floor(now / 60)) - 0.5) * 4 * z, jy = (rnd(k, n, Math.floor(now / 60)) - 0.5) * 4 * z;
+            glowDot(tp[0] + jx, tp[1] + jy, (8 - k * 0.6) * z, kind === 'fireball' ? 'rgba(255,170,40,0.7)' : kind === 'frost' ? 'rgba(190,230,255,0.7)' : 'rgba(170,90,230,0.7)', 'rgba(0,0,0,0)');
+          }
+          const { p } = shotPoint(s, a);
+          glowDot(p[0], p[1], (kind === 'fireball' ? 13 : 10) * z, hot[0], hot[1]);
+          if (kind === 'frost') {
+            ctx.fillStyle = '#e8f8ff';
+            ctx.beginPath(); ctx.moveTo(p[0], p[1] - 5 * z); ctx.lineTo(p[0] + 3 * z, p[1]); ctx.lineTo(p[0], p[1] + 5 * z); ctx.lineTo(p[0] - 3 * z, p[1]); ctx.fill();
+          }
+        } else {
+          const d = (t - t1) / (kind === 'fireball' ? 5 : 3.5);
+          if (d < 1) {
+            // The burst: a flash, a ring, flying sparks or shards.
+            const rr = (kind === 'fireball' ? 40 : 22) * z * (0.3 + d);
+            glowDot(end[0], end[1], rr, kind === 'fireball' ? `rgba(255,230,150,${1 - d})` : kind === 'frost' ? `rgba(220,245,255,${1 - d})` : `rgba(200,140,255,${1 - d})`, 'rgba(0,0,0,0)');
+            ctx.strokeStyle = kind === 'fireball' ? `rgba(255,140,40,${1 - d})` : kind === 'frost' ? `rgba(160,220,255,${1 - d})` : `rgba(180,90,230,${1 - d})`;
+            ctx.lineWidth = 2 * z;
+            ctx.beginPath(); ctx.ellipse(end[0], end[1], rr, rr * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 12; k += 1) {
+              const an = rnd(n, k, 1) * Math.PI * 2, sp = (10 + rnd(n, k, 2) * 22) * z * d;
+              ctx.fillStyle = kind === 'fireball' ? (k % 2 ? '#ffd040' : '#ff6020') : kind === 'frost' ? '#e8f8ff' : '#c080ff';
+              ctx.fillRect(end[0] + Math.cos(an) * sp, end[1] + Math.sin(an) * sp * 0.6 - 8 * z * d * (1 - d), 2.5 * z, 2.5 * z);
+            }
+          }
+          if (kind === 'fireball') {
+            // A scorch mark that fades.
+            const f = Math.max(0, 1 - (t - t1) / 45);
+            ctx.fillStyle = `rgba(20,14,10,${0.55 * f})`;
+            ctx.beginPath(); ctx.ellipse(end[0], end[1], 16 * z, 8 * z, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else if (kind === 'lightning') {
+        if (t > t1 + 2.5) continue;
+        const start = shotPoint(s, 0).p;
+        const seed = Math.floor(now / 50);
+        const pts = [start];
+        for (let k = 1; k < 9; k += 1) {
+          const q = [start[0] + (end[0] - start[0]) * (k / 9), start[1] + (end[1] - start[1]) * (k / 9)];
+          pts.push([q[0] + (rnd(seed, n, k) - 0.5) * 18 * z, q[1] + (rnd(n, seed, k) - 0.5) * 18 * z]);
+        }
+        pts.push([end[0], end[1] - 6 * z]);
+        const fade = 1 - Math.max(0, t - t1) / 2.5;
+        for (const [w2, col] of [[7, `rgba(120,190,255,${0.35 * fade})`], [3, `rgba(190,230,255,${0.8 * fade})`], [1.2, `rgba(255,255,255,${fade})`]]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w2 * z;
+          ctx.beginPath();
+          pts.forEach(([x, y], k) => (k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+          ctx.stroke();
+        }
+        glowDot(end[0], end[1] - 6 * z, 22 * z, `rgba(220,240,255,${0.8 * fade})`, 'rgba(120,190,255,0)');
+        ctx.fillStyle = `rgba(200,225,255,${0.07 * fade})`;
+        ctx.fillRect(0, 0, cw, ch);
+      } else if (kind === 'missile') {
+        if (!flying) {
+          const d = (t - t1) / 2;
+          if (d < 1) glowDot(end[0], end[1], 14 * z * (0.4 + d), `rgba(230,170,255,${1 - d})`, 'rgba(160,60,255,0)');
+          continue;
+        }
+        for (let m = 0; m < 3; m += 1) {
+          const b2 = Math.max(0, a - m * 0.08);
+          const { p } = shotPoint(s, b2);
+          const wob = Math.sin(b2 * 14 + m * 2) * 8 * z * (1 - b2);
+          glowDot(p[0] + wob, p[1] - wob * 0.4, 6 * z, 'rgba(250,220,255,1)', 'rgba(170,70,255,0)');
+        }
+      } else if (kind === 'slash') {
+        if (t > t1 + 0.8) continue;
+        const d = Math.max(0, (t - t0) / (t1 - t0 + 0.8));
+        ctx.strokeStyle = `rgba(255,255,255,${1 - d})`;
+        ctx.lineWidth = 2 * z;
+        ctx.beginPath();
+        ctx.arc(end[0], end[1] - 8 * z, 9 * z, -Math.PI * 0.9 + d * 1.2, -Math.PI * 0.2 + d * 1.2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // ---------- the bird ----------
+  function drawBird(now) {
+    if (st.mode === 'cut' && st.level < D.surfaceZ) return;
+    const s = now / 1000;
+    const x = W / 2 + W * 0.36 * Math.sin(s * 0.11), y = H / 2 + H * 0.3 * Math.sin(s * 0.17 + 1);
+    const gz = D.ground[Math.max(0, Math.min(H - 1, Math.round(y))) * W + Math.max(0, Math.min(W - 1, Math.round(x)))] || D.surfaceZ;
+    const lift = st.mode === 'exploded' ? -slabOff(slabs.findIndex((q) => q.name === 'surface')) : 0;
+    if (st.mode === 'cut' && gz <= st.level) {
+      const [sx, sy] = screenAt(x, y, gz, lift);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(sx, sy, 6 * st.zoom, 2.5 * st.zoom, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (st.mode === 'exploded') {
+      const [sx, sy] = screenAt(x, y, gz, lift);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(sx, sy, 6 * st.zoom, 2.5 * st.zoom, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    const id = D.bird[Math.floor(now / 160) % 2];
+    const r = rect(id);
+    if (r === null) return;
+    const [bx, by] = screenAt(x, y, D.zHi + 2.5, lift);
+    ctx.drawImage(atlas, r[0], r[1], r[2], r[3], bx - (r[2] * st.zoom * 1.5) / 2, by - (r[3] * st.zoom * 1.5) / 2, r[2] * st.zoom * 1.5, r[3] * st.zoom * 1.5);
+  }
+
+  // ---------- the stair links, labels ----------
   function drawStairLinks() {
-    const slabs = slabsOf();
     ctx.setLineDash([4, 4]);
     ctx.strokeStyle = 'rgba(255,224,128,0.9)';
     ctx.lineWidth = 1.5;
     for (let k = 0; k + 1 < slabs.length; k += 1) {
       const lo = slabs[k], hi = slabs[k + 1];
-      for (let y = 0; y < H; y += 1) {
-        for (let x = 0; x < W; x += 1) {
-          if (!inBox(x, y) || !goesUp(kindAt(x, y, lo.to))) continue;
+      for (let y = BOX[1]; y <= BOX[3]; y += 1) {
+        for (let x = BOX[0]; x <= BOX[2]; x += 1) {
+          if (!goesUp(kindAt(x, y, lo.to))) continue;
           let ok = true;
           for (let z = lo.to + 1; z <= hi.from && ok; z += 1) if (!comesDown(kindAt(x, y, z))) ok = false;
           if (!ok) continue;
-          const [u, v] = viewOf(x + 0.5, y + 0.5);
-          const [ax, ay] = P(u, v, lo.to + 0.3), [bx, by] = P(u, v, hi.from + 0.3);
-          const [s0, s1] = toScreen(ax, ay - slabOff(lo.k)), [e0, e1] = toScreen(bx, by - slabOff(hi.k));
-          ctx.beginPath();
-          ctx.moveTo(s0, s1);
-          ctx.lineTo(e0, e1);
-          ctx.stroke();
+          const a = screenAt(x + 0.5, y + 0.5, lo.to + 0.3, -slabOff(lo.k)), b = screenAt(x + 0.5, y + 0.5, hi.from + 0.3, -slabOff(hi.k));
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
         }
-      }
-    }
-    ctx.setLineDash([]);
-  }
-  /** In the cutaway, a dashed amber line up each stair shaft above the cut. */
-  function drawShafts(L) {
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'rgba(255,208,112,0.9)';
-    ctx.lineWidth = 2;
-    for (let y = 0; y < H; y += 1) {
-      for (let x = 0; x < W; x += 1) {
-        if (!goesUp(kindAt(x, y, L))) continue;
-        let top = L;
-        while (top + 1 <= D.zHi && comesDown(kindAt(x, y, top + 1))) top += 1;
-        if (top === L) continue;
-        const [u, v] = viewOf(x + 0.5, y + 0.5);
-        const [ax, ay] = P(u, v, L + 0.2), [bx, by] = P(u, v, top + 0.2);
-        const [s0, s1] = toScreen(ax, ay), [e0, e1] = toScreen(bx, by);
-        ctx.beginPath();
-        ctx.moveTo(s0, s1);
-        ctx.lineTo(e0, e1);
-        ctx.stroke();
       }
     }
     ctx.setLineDash([]);
   }
   function drawSlabLabels() {
     ctx.font = '12px ui-monospace, Menlo, Consolas, monospace';
-    for (const s of slabsOf()) {
-      const corners = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => P(...viewOf(x, y), s.to));
-      const [wx, wy] = corners.reduce((a, b) => (b[0] > a[0] ? b : a));
-      const [sx, sy] = toScreen(wx + 12, wy - slabOff(s.k));
+    for (const s of slabs) {
+      const pts = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => screenAt(x, y, s.to, -slabOff(s.k)));
+      const right = pts.reduce((a, b) => (b[0] > a[0] ? b : a));
       ctx.fillStyle = st.focus === s.k ? '#ffe080' : 'rgba(240,230,200,0.85)';
-      ctx.fillText(`${s.from === s.to ? s.from : `${s.from}-${s.to}`}  ${s.name}`, sx, sy);
+      ctx.fillText(`${s.from === s.to ? s.from : `${s.from}-${s.to}`}  ${s.name}`, right[0] + 12, right[1]);
     }
   }
 
@@ -356,21 +513,18 @@
   let hover = null;
   function pick(sx, sy) {
     const [wx, wy] = toWorld(sx, sy);
-    const ps = passes().filter((p) => !p.ghost && p.alpha > 0.2);
-    const inHole = st.mode === 'xray' && st.mouse !== null && Math.hypot(sx - st.mouse[0], sy - st.mouse[1]) < st.xrayR * 0.6;
+    const ps = passes().filter((p) => p.alpha > 0.2);
     for (let k = ps.length - 1; k >= 0; k -= 1) {
       const p = ps[k];
-      if (p.upper && inHole) continue;
       for (const h of [1, 0]) {
-        const X = wx / 16, Y = (wy - (p.dy || 0) + (p.z + h - D.zLo) * ZH) / 8;
-        const u = Math.floor((X + Y) / 2), v = Math.floor((Y - X) / 2);
+        const [fu, fv] = unproject(wx, wy - p.dy, p.z + h);
+        const u = Math.floor(fu), v = Math.floor(fv);
         if (u < 0 || v < 0 || u >= U() || v >= V()) continue;
-        if (p.vmax !== undefined && v > p.vmax) continue;
         const [x, y] = worldOf(u, v);
-        if (p.box && !inBox(x, y)) continue;
+        if (p.o.box && !inBox(x, y)) continue;
         const i = idx(x, y, p.z);
         const hit = h === 1 ? D.cube[i] >= 0 : D.floor[i] >= 0 || D.ramp[i] >= 0 || D.deco[i] !== undefined;
-        if (hit) return { x, y, z: p.z, slab: p.slab };
+        if (hit) return { x, y, z: p.z, dy: p.dy };
       }
     }
     return null;
@@ -382,137 +536,135 @@
     const i = idx(x, y, z);
     const bits = [`level ${z} (${levelName(z)}) at ${x},${y}`, D.strings[D.tile[i]] || 'open air'];
     if (D.what[i] !== undefined) bits.push(D.strings[D.what[i]]);
-    const f0 = Math.floor(st.t) % N;
     for (let c = 0; c < CN; c += 1) {
-      const p = (f0 * CN + c) * 3;
-      if (R.pos[p] === x && R.pos[p + 1] === y && R.pos[p + 2] === z) bits.push(`${R.creatures[c].name} (${R.creatures[c].what})`);
+      const died = deathAt.get(c);
+      const p = posAt(c, died !== undefined && st.t >= died ? died : st.t);
+      if (p !== null && Math.round(p[0]) === x && Math.round(p[1]) === y && p[2] === z) bits.push(`${R.creatures[c].name} (${R.creatures[c].what}${died !== undefined && st.t >= died ? ', fallen' : ''})`);
     }
     el.textContent = bits.join(' | ');
-    const [u, v] = viewOf(x, y);
-    const [wx, wy] = P(u, v, z);
-    const dy = st.mode === 'exploded' && hover.slab !== undefined ? -slabOff(hover.slab) : 0;
-    const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => toScreen(wx + (a - b) * 16, wy + (a + b) * 8 + dy));
+    const corners = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([cx, cy]) => screenAt(cx, cy, z, hover.dy));
     ctx.strokeStyle = '#ffe080';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    pts.forEach(([a, b], k) => (k === 0 ? ctx.moveTo(a, b) : ctx.lineTo(a, b)));
+    corners.forEach(([a, b], k) => (k === 0 ? ctx.moveTo(a, b) : ctx.lineTo(a, b)));
     ctx.closePath();
     ctx.stroke();
   }
 
   // ---------- camera ----------
   function centreOn(x, y, z, dy) {
-    const [u, v] = viewOf(x + 0.5, y + 0.5);
+    const [u, v] = viewOfC(x, y);
     const [wx, wy] = P(u, v, z);
     st.camX = wx;
     st.camY = wy + (dy || 0);
     st.dirty = true;
   }
+  /** The screen height of the fortress's box on one level: the default gap is most of it. */
+  const span = () => {
+    const ys = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => P(...viewOfC(x, y), D.zLo)[1]);
+    // Seen from above a level hides the one under it, so there the slabs are pulled wholly apart.
+    return (Math.max(...ys) - Math.min(...ys)) * (st.proj === 'top' ? 1.1 : 0.9);
+  };
   function resetView() {
     if (st.mode === 'exploded') {
-      const slabs = slabsOf();
-      const mid = slabs[Math.max(0, slabs.findIndex((q) => q.name === 'surface') - 1)];
-      centreOn((BOX[0] + BOX[2]) / 2, (BOX[1] + BOX[3]) / 2, mid.to, -slabOff(mid.k));
-      st.zoom = Math.max(0.15, Math.min(2, cw / (SPAN * 16 + 260), ch / (SPAN * 8 + slabOff(slabs.length - 1) + 260)));
+      st.gap = Math.round(span());
+      const k = slabs.findIndex((q) => q.name === 'surface');
+      centreOn((BOX[0] + BOX[2] + 1) / 2, (BOX[1] + BOX[3] + 1) / 2, slabs[Math.max(0, k - 1)].to, -slabOff(Math.max(0, k - 1)));
+      const total = slabOff(slabs.length - 1) + span() * 1.4 + 200;
+      const xs = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => P(...viewOfC(x, y), D.zLo)[0]);
+      st.zoom = Math.max(0.15, Math.min(2, ch / total, cw / (Math.max(...xs) - Math.min(...xs) + 320)));
     } else {
-      centreOn(D.gate[0] - 4, D.gate[1] - 2, st.mode === 'section' ? D.hallZ + 3 : st.level[st.mode] || D.surfaceZ);
-      st.zoom = Math.max(0.35, Math.min(2, cw / 1100));
+      centreOn(D.gate[0] - 3, D.gate[1] - 1, st.level);
+      st.zoom = Math.max(0.4, Math.min(2.2, cw / 1000));
     }
+    syncUi();
   }
-  /** The world tile at the screen's centre, on the level in view, to keep it there on a turn. */
   function centreTile() {
-    const z = st.level[st.mode] || D.surfaceZ;
-    const X = st.camX / 16, Y = (st.camY + (z - D.zLo) * ZH) / 8;
-    const u = Math.max(0, Math.min(U() - 1, Math.floor((X + Y) / 2))), v = Math.max(0, Math.min(V() - 1, Math.floor((Y - X) / 2)));
-    return [...worldOf(u, v), z];
+    const z = st.mode === 'cut' ? st.level : D.surfaceZ;
+    const [fu, fv] = unproject(st.camX, st.camY - (st.mode === 'exploded' ? liftAt(z) : 0), z);
+    const u = Math.max(0, Math.min(U(), fu)), v = Math.max(0, Math.min(V(), fv));
+    return [...worldOfC(u, v), z];
   }
   function rotate(d) {
     const [x, y, z] = centreTile();
-    const dy = st.camY - P(...viewOf(x + 0.5, y + 0.5), z)[1];
     st.turn = (st.turn + d + 4) % 4;
     cache.clear();
-    st.slice = Math.min(st.slice, V() - 1);
-    centreOn(x, y, z, dy);
+    centreOn(x, y, z, st.mode === 'exploded' ? liftAt(z) : 0);
+    syncUi();
+  }
+  function setProj(p) {
+    if (p === st.proj) return;
+    const [x, y, z] = centreTile();
+    const zoomWas = st.zoom;
+    st.proj = p;
+    cache.clear();
+    if (st.mode === 'exploded') { st.gap = Math.round(span()); }
+    centreOn(x, y, z, st.mode === 'exploded' ? liftAt(z) : 0);
+    st.zoom = zoomWas;
     syncUi();
   }
   function stepLevel(d) {
     if (st.mode === 'exploded') {
-      const n = D.slabs.length;
+      const n = slabs.length;
       st.focus = st.focus < 0 ? (d > 0 ? n - 1 : 0) : Math.max(0, Math.min(n - 1, st.focus + d));
       glideToSlab(st.focus);
-    } else if (st.mode === 'section') {
-      st.slice = Math.max(0, Math.min(V() - 1, st.slice + d));
     } else {
-      const was = st.level[st.mode];
-      st.level[st.mode] = Math.max(D.zLo, Math.min(D.zHi, was + d));
-      st.camY -= (st.level[st.mode] - was) * ZH;
+      hover = null;
+      const was = st.level;
+      st.level = Math.max(D.zLo, Math.min(D.zHi, was + d));
+      const p = pj();
+      st.camX += (st.level - was) * p.c[0];
+      st.camY += (st.level - was) * p.c[1];
     }
     syncUi();
     st.dirty = true;
   }
-  /** Glide the camera to a slab's middle. */
   let glide = null;
   function glideToSlab(k) {
-    const s = slabsOf()[k];
+    const s = slabs[k];
     if (s === undefined) return;
-    const [u, v] = viewOf((BOX[0] + BOX[2] + 1) / 2, (BOX[1] + BOX[3] + 1) / 2);
+    const [u, v] = viewOfC((BOX[0] + BOX[2] + 1) / 2, (BOX[1] + BOX[3] + 1) / 2);
     const [wx, wy] = P(u, v, s.to);
-    glide = [wx, wy - slabOff(s.k)];
+    glide = [wx, wy - slabOff(k)];
   }
   function setMode(m) {
     st.mode = m;
     hover = null;
+    st.focus = -1;
     resetView();
-    syncUi();
   }
 
   // ---------- user interface ----------
   const $ = (id) => document.getElementById(id);
   function syncUi() {
-    for (const [m] of MODES) $(`m-${m}`).classList.toggle('on', st.mode === m);
+    $('m-exploded').classList.toggle('on', st.mode === 'exploded');
+    $('m-cut').classList.toggle('on', st.mode === 'cut');
+    $('p-iso').classList.toggle('on', st.proj === 'iso');
+    $('p-top').classList.toggle('on', st.proj === 'top');
     $('play').textContent = st.playing ? 'Pause' : 'Play';
     $('gapBox').style.display = st.mode === 'exploded' ? '' : 'none';
-    $('sliceBox').style.display = st.mode === 'section' ? '' : 'none';
-    $('xrayBox').style.display = st.mode === 'xray' ? '' : 'none';
-    $('slice').max = String(V() - 1);
-    $('slice').value = String(st.slice);
-    let lv;
-    if (st.mode === 'exploded') lv = st.focus < 0 ? 'all slabs' : `slab: ${D.slabs[st.focus][2]}`;
-    else if (st.mode === 'section') lv = `slice row ${st.slice}`;
-    else lv = `level ${st.level[st.mode]}: ${levelName(st.level[st.mode])}`;
-    $('lvl').textContent = lv;
+    $('gap').value = String(st.gap);
+    $('lvl').textContent = st.mode === 'exploded' ? (st.focus < 0 ? 'all levels' : `${D.slabs[st.focus][2]}`) : `level ${st.level}: ${levelName(st.level)}`;
     $('turn').textContent = `${st.turn * 90}°`;
-    const help = {
-      exploded: 'Levels pulled apart; dashed lines join stairs. Click or tap a slab to focus it; [ ] step the focus; the slider sets the gap.',
-      cutaway: 'Everything above the level is cut away; levels below fade; levels above are pale ghosts with the stairs dashed.',
-      xray: 'The surface with everything above it. Move the pointer (or tap) to see through what is above the level; [ ] change the level.',
-      section: 'A vertical cut facing you, moved by the slider or [ ]. Turn the camera to cut along the other axis.',
-      peel: 'Levels above the current one fade away step by step; the current level is cut.',
-      plan: 'One level as a floor plan with low walls, so the rooms read from any side.',
-    };
-    $('help').textContent = `${help[st.mode]}  Drag to pan, wheel or pinch to zoom, Q/E turn, [ ] or PgUp/PgDn level, 1-6 views, Space play.`;
+    $('help').textContent = (st.mode === 'exploded'
+      ? 'Exploded: the levels pulled apart, stairs dashed between them. Click a level to focus it. '
+      : 'Cut: everything above the level is gone; what is below shows wherever the space above it is open. ')
+      + 'Wheel: level. Ctrl+wheel or pinch: zoom. Drag: pan. Q/E turn, P projection, 1/2 view, [ ] level, Space play.';
   }
   function buildUi() {
-    const bar = $('modes');
-    MODES.forEach(([m, label], k) => {
-      const b = document.createElement('button');
-      b.id = `m-${m}`;
-      b.textContent = `${k + 1} ${label}`;
-      b.addEventListener('click', () => setMode(m));
-      bar.appendChild(b);
-    });
+    $('m-exploded').addEventListener('click', () => setMode('exploded'));
+    $('m-cut').addEventListener('click', () => setMode('cut'));
+    $('p-iso').addEventListener('click', () => setProj('iso'));
+    $('p-top').addEventListener('click', () => setProj('top'));
     $('rotL').addEventListener('click', () => rotate(-1));
     $('rotR').addEventListener('click', () => rotate(1));
     $('up').addEventListener('click', () => stepLevel(1));
     $('down').addEventListener('click', () => stepLevel(-1));
     $('play').addEventListener('click', () => { st.playing = !st.playing; syncUi(); });
     $('speed').addEventListener('change', (e) => { st.speed = Number(e.target.value); });
-    $('gap').value = String(st.gap);
     $('gap').addEventListener('input', (e) => { st.gap = Number(e.target.value); st.dirty = true; });
-    $('slice').addEventListener('input', (e) => { st.slice = Number(e.target.value); syncUi(); st.dirty = true; });
-    $('xr').addEventListener('input', (e) => { st.xrayR = Number(e.target.value); st.dirty = true; });
-    $('reset').addEventListener('click', () => { st.focus = -1; resetView(); syncUi(); });
-    $('meta').textContent = `three-years-p2-3, day ${R.day}: ${R.frames} frames of ${R.ticksPerFrame} ticks (${Math.round((R.frames * R.ticksPerFrame) / 50)} in-game hours), looped`;
+    $('reset').addEventListener('click', () => { st.focus = -1; resetView(); });
+    $('meta').textContent = `three-years-p2-3, day ${R.day}: a recorded day (${R.frames} frames of ${R.ticksPerFrame} ticks), looped; the battle, its defenders and the bird are scripted by the mock`;
   }
 
   // Pointer: drag pans, two fingers pinch, a tap picks (and focuses a slab).
@@ -529,22 +681,17 @@
   });
   canvas.addEventListener('pointermove', (e) => {
     const prev = pointers.get(e.pointerId);
-    if (e.pointerType === 'mouse' || prev !== undefined) {
-      st.mouse = [e.offsetX, e.offsetY];
-      hover = pick(e.offsetX, e.offsetY);
-      st.dirty = true;
-    }
+    if (e.pointerType === 'mouse' || prev !== undefined) { hover = pick(e.offsetX, e.offsetY); st.dirty = true; }
     if (prev === undefined) return;
     pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (pointers.size === 2 && pinch !== null) {
       const [a, b] = [...pointers.values()];
-      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (pinch.zoom * d) / pinch.d);
+      zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d);
+      moved += 10;
       return;
     }
     const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1];
     moved += Math.abs(dx) + Math.abs(dy);
-    if (st.mode === 'xray' && e.pointerType !== 'mouse' && pointers.size === 1 && moved < 12) return;
     st.camX -= dx / st.zoom;
     st.camY -= dy / st.zoom;
     glide = null;
@@ -556,9 +703,9 @@
     if (moved < 6 && e.type === 'pointerup') {
       const hit = pick(e.offsetX, e.offsetY);
       hover = hit;
-      st.mouse = [e.offsetX, e.offsetY];
       if (st.mode === 'exploded') {
-        st.focus = hit !== null && hit.slab !== undefined ? (st.focus === hit.slab ? -1 : hit.slab) : -1;
+        const k = hit === null ? -1 : slabs.findIndex((s) => hit.z >= s.from && hit.z <= s.to);
+        st.focus = k < 0 || st.focus === k ? -1 : k;
         if (st.focus >= 0) glideToSlab(st.focus);
       }
       syncUi();
@@ -567,17 +714,23 @@
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { st.mouse = null; st.dirty = true; } });
   function zoomAt(sx, sy, z) {
     const [wx, wy] = toWorld(sx, sy);
-    st.zoom = Math.max(0.15, Math.min(6, z));
+    st.zoom = Math.max(0.12, Math.min(6, z));
     st.camX = wx - (sx - cw / 2) / st.zoom;
     st.camY = wy - (sy - ch / 2) / st.zoom;
     st.dirty = true;
   }
+  // The wheel steps the level; with Ctrl (and a trackpad's pinch, which comes as Ctrl+wheel) it zooms.
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    zoomAt(e.offsetX, e.offsetY, st.zoom * Math.exp(-e.deltaY * 0.0015));
+    if (e.ctrlKey || e.metaKey) { zoomAt(e.offsetX, e.offsetY, st.zoom * Math.exp(-e.deltaY * 0.004)); return; }
+    st.wheel += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+    while (Math.abs(st.wheel) >= 60) {
+      const d = st.wheel > 0 ? -1 : 1;
+      st.wheel += d * 60;
+      stepLevel(d);
+    }
   }, { passive: false });
   window.addEventListener('keydown', (e) => {
     const k = e.key;
@@ -585,11 +738,13 @@
     else if (k === 'e' || k === 'E') rotate(1);
     else if (k === ']' || k === 'PageUp') stepLevel(1);
     else if (k === '[' || k === 'PageDown') stepLevel(-1);
+    else if (k === 'p' || k === 'P') setProj(st.proj === 'iso' ? 'top' : 'iso');
+    else if (k === '1') setMode('exploded');
+    else if (k === '2') setMode('cut');
     else if (k === ' ') { st.playing = !st.playing; syncUi(); }
     else if (k === '+' || k === '=') zoomAt(cw / 2, ch / 2, st.zoom * 1.25);
     else if (k === '-') zoomAt(cw / 2, ch / 2, st.zoom / 1.25);
-    else if (k === 'r' || k === 'R') { st.focus = -1; resetView(); syncUi(); }
-    else if (k >= '1' && k <= '6') setMode(MODES[Number(k) - 1][0]);
+    else if (k === 'r' || k === 'R') { st.focus = -1; resetView(); }
     else if (k.startsWith('Arrow')) {
       const d = 40 / st.zoom;
       if (k === 'ArrowLeft') st.camX -= d;
@@ -607,33 +762,29 @@
   function frame(now) {
     const dt = last === 0 ? 0 : Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (st.playing) { st.t = (st.t + dt * FPS * st.speed) % N; st.dirty = true; }
+    if (st.playing) st.t = (st.t + dt * FPS * st.speed) % N;
     if (glide !== null) {
       st.camX += (glide[0] - st.camX) * 0.18;
       st.camY += (glide[1] - st.camY) * 0.18;
       if (Math.abs(glide[0] - st.camX) + Math.abs(glide[1] - st.camY) < 0.5) glide = null;
-      st.dirty = true;
     }
-    if (st.dirty) {
-      st.dirty = false;
-      draw();
-      $('clock').textContent = clock();
-    }
+    draw(now);
+    $('clock').textContent = clock();
     requestAnimationFrame(frame);
   }
   function clock() {
     const tick = R.startTick + Math.floor(st.t) * R.ticksPerFrame;
     const h = Math.floor((tick % 1200) / 50), m = Math.floor(((tick % 50) * 60) / 50);
-    return `day ${Math.floor(tick / 1200) + 1} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    const fight = st.t >= B.from && st.t <= B.to + 20 ? '  (battle)' : '';
+    return `day ${Math.floor(tick / 1200) + 1} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}${fight}`;
   }
-  window.addEventListener('resize', () => { resize(); });
+  window.addEventListener('resize', resize);
   atlas.onload = () => {
     buildUi();
     resize();
     resetView();
-    syncUi();
     document.body.classList.add('ready');
-    window.__demo = { st, setMode, rotate, stepLevel, draw: () => { st.dirty = true; }, pick };
+    window.__demo = { st, setMode, setProj, rotate, stepLevel, pick, resetView };
     requestAnimationFrame(frame);
   };
   atlas.src = D.atlas;
