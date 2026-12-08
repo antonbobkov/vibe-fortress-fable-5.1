@@ -5,7 +5,8 @@
  */
 
 import type { Surface } from '../surface';
-import { label } from './label';
+import { writtenKeycap } from './button';
+import { drawnCols, label } from './label';
 
 export interface MenuItem {
   readonly id: string;
@@ -48,9 +49,14 @@ export function menu(
     const enabled = item.enabled !== false;
     if (item.id === selected) s.text(col, r, MENU_MARK, s.theme.key);
     const caption = `[${item.key}] ${item.label}`;
+    const detail = item.detail === undefined ? '' : `   ${item.detail}`;
+    // The row's cells are the ones a click on it reaches: the `▶`, the caption and the detail.
+    const drawn = (enabled ? drawnCols(s, caption) : Array.from(caption).length) + Array.from(detail).length;
+    s.mark({ kind: 'row', rect: { col, row: r, cols: drawn + 2, rows: 1 }, selected: item.id === selected, marked: false });
     const n = enabled ? label(s, col + 2, r, caption) : s.text(col + 2, r, caption, s.theme.dim);
+    if (!enabled) writtenKeycap(s, col + 2, r, item.key);
     let width = n;
-    if (item.detail !== undefined) width += s.text(col + 2 + n, r, `   ${item.detail}`, s.theme.dim);
+    if (item.detail !== undefined) width += s.text(col + 2 + n, r, detail, s.theme.dim);
     if (enabled) s.hit({ col, row: r, cols: width + 2, rows: 1 }, () => onChoose(item.id));
     r += 1;
   }

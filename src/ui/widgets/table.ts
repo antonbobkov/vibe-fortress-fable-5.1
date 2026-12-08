@@ -40,6 +40,8 @@ export function table(
   rows: readonly (readonly string[])[],
   state: ListState,
   onSelect?: (index: number) => void,
+  /** Whether a row is marked (a multi-selection's `Space`): its `row` mark says so. */
+  marked?: (index: number) => boolean,
 ): void {
   if (rect.rows <= 0) return;
   label(s, rect.col, rect.row, tableRow(columns, columns.map((c) => c.title), rect.cols), { fg: s.theme.key, width: rect.cols, keys: false });
@@ -51,6 +53,7 @@ export function table(
     rows.map((r) => tableRow(columns, r, scrolls ? rect.cols - 1 : rect.cols)),
     state,
     onSelect,
+    marked,
   );
 
   let headOffset = 0;

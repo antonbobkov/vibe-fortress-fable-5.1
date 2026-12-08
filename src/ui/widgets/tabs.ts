@@ -4,7 +4,7 @@
  */
 
 import type { Surface } from '../surface';
-import { label } from './label';
+import { drawnCols, label } from './label';
 import { UI_NORMAL_SPACING } from '../constants';
 
 export interface TabSpec {
@@ -25,7 +25,9 @@ export function tabs(
   let c = col;
   items.forEach((item, index) => {
     if (index > 0) c += spacing;
-    const n = label(s, c, row, `[${item.key}] ${item.label}`);
+    const caption = `[${item.key}] ${item.label}`;
+    s.mark({ kind: 'tab', rect: { col: c, row, cols: drawnCols(s, caption), rows: 1 }, active: index === active });
+    const n = label(s, c, row, caption);
     const rect = { col: c, row, cols: n, rows: 1 };
     if (index === active) s.invert(rect);
     s.hit(rect, () => onChoose(index));
