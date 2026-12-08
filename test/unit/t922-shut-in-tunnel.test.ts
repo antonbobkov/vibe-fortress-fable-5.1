@@ -125,4 +125,29 @@ describe('T-922 the three-year script never shuts a dwarf in a tunnel it seals',
     expect(buildings.at(newer[3]!)).toBe(0);
     for (const t of inside) expect(forbidden(w, t), 'every inside tile is forbidden').toBe(true);
   });
+
+  it('lays no floor over a channelled top while a dwarf stands on the stair under it', () => {
+    // T-915's probe of `defence-year-6` at cadence 30 (run 47956896933): on day 59 a floor went over a
+    // channelled top with a dwarf on the stair a level under it, who died of thirst there on day 77.
+    const { w, state, loam } = gatehouse('t922-under-top');
+    const route = tunnel(w, loam, sx + 2, sy - 4, 1, w.index(sx + 2, sy - 2, Z - 2));
+    const [top, mid] = route as [number, number];
+    w.step(1);
+    state.tunnels = [{ tile: route[3]!, into: route[4]!, route, walled: false }];
+    checkFortressDefense(w, state);
+    expect(w.map.designationAt(top)).toBe(Designation.Channel);
+    // The top channelled; a dwarf stands on the stair under it.
+    w.map.setDesignation(top, Designation.None, 0);
+    w.carve(top, TileKind.Open, 0);
+    const dwarf = w.spawnDwarf({ at: mid });
+    w.step(1);
+    checkFortressDefense(w, state);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    expect(buildings.at(top), 'no floor over him').toBe(0);
+    // He is gone: the floor goes on.
+    w.game.world.services.movement?.teleport(dwarf, w.index(sx + 2, sy - 6, Z));
+    w.step(1);
+    checkFortressDefense(w, state);
+    expect(buildings.get(buildings.at(top))?.typeId).toBe('floor');
+  });
 });

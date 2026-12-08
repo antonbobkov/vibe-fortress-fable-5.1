@@ -2706,7 +2706,23 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   const channel: number[] = [];
   const floors: number[] = [];
   const walls: number[] = [];
-  for (const t of shaftTops(w, state)) {
+  // T-922 (and T-915's probe of `defence-year-6` at cadence 30, run 47956896933: on day 59 a floor went
+  // over a channelled top with a dwarf on the stair a level under it, who died of thirst there on day
+  // 77): no top is channelled, floored or walled while one of the fortress's creatures stands on the
+  // stairs under it, whatever its walker region; the next look tries again.
+  const tops = shaftTops(w, state);
+  const standing = new Set<number>();
+  if (tops.length > 0) for (const id of ent.with(C.Position)) {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') continue;
+    const q = ent.get(id, C.Position)!;
+    standing.add(w.index(q.x, q.y, q.z));
+  }
+  const occupiedBelow = (t: number): boolean => {
+    for (let b = map.below(t); b >= 0 && STAIR_KINDS.includes(map.kindAt(b)); b = map.below(b)) if (standing.has(b)) return true;
+    return false;
+  };
+  for (const t of tops) {
+    if (occupiedBelow(t)) continue;
     if (map.kindAt(t) === TileKind.StairsDown) {
       if (map.designationAt(t) !== Designation.Channel) channel.push(t);
       continue;
