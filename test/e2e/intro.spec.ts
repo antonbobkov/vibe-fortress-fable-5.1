@@ -27,7 +27,7 @@ test('intro', async ({ page }) => {
   await focusMenu(page);
   await page.keyboard.press('o');
   await expect.poll(() => screenOf(page)).toBe('settings');
-  for (let k = 0; k < 13; k += 1) await page.keyboard.press('ArrowDown');
+  for (let k = 0; k < 14; k += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toMatch(/Intro style +\[hall\]/);
   await page.evaluate(() => (window as unknown as { __deepholm: IntroHook }).__deepholm.settled());

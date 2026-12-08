@@ -36,6 +36,14 @@ export interface Cell {
 export const GLYPH_BLANK = 0;
 export const GLYPH_SPACE = 32;
 
+/**
+ * The map hole of graphics mode (`01-architecture/graphical-mode.md` § The cell buffer's map hole):
+ * the compositor fills the map rectangle with it and the map painter paints those pixels. No glyph
+ * has this index, so the renderer draws nothing for it (no background, no glyph) and a row read as
+ * text reads it as a space.
+ */
+export const GLYPH_MAP_HOLE = 0xffff;
+
 export function isBlankGlyph(glyph: number): boolean {
   return glyph === GLYPH_BLANK || glyph === GLYPH_SPACE;
 }

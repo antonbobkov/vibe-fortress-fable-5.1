@@ -24,7 +24,7 @@ import type { MapReader, ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import { glyphChars } from './atlas';
-import { CellBuffer, computeLayout, type Cell, type Layout } from './cellbuffer';
+import { CellBuffer, computeLayout, GLYPH_MAP_HOLE, type Cell, type Layout } from './cellbuffer';
 import {
   GLYPH_BOULDER,
   GLYPH_DESIGNATION_OUTLINE,
@@ -98,6 +98,8 @@ export interface ViewState {
   readonly animFrame?: number;
   /** The Reduced motion setting (and every test build): designations do not blink (23 § Animation). */
   readonly reducedMotion?: boolean;
+  /** Graphics mode: the map rect is the map hole, painted by the map painter (23 § Graphical mode). Omitted is false. */
+  readonly holeMap?: boolean;
 }
 
 /** `ui-keymap-and-screens.md` § Overlays: the ones on by default. */
@@ -360,6 +362,15 @@ export class Compositor {
     }
     const cells = this.buffer;
     cells.fill(GLYPH_NONE, this.black, this.black);
+    if (ui.holeMap === true) {
+      // Graphics mode: the map painter paints the map rect; nothing is composed there.
+      const rect = layout.map;
+      for (let row = rect.row; row < rect.row + rect.rows; row += 1) {
+        const at = row * cols + rect.col;
+        cells.glyph.fill(GLYPH_MAP_HOLE, at, at + rect.cols);
+      }
+      return cells;
+    }
     this.frameReaders = readers;
     this.frameOverlays = ui.overlays ?? DEFAULT_OVERLAYS;
     this.frameSelectedZone = ui.selectedZone ?? 0;

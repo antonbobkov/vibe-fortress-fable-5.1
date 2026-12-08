@@ -114,6 +114,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'undo last designation batch': 'undo',
   'calendar panel': 'calendar',
   'music on / off': 'music',
+  'glyphs / graphics display': 'toggle_display',
   'skip the tutorial step': 'tutorial_skip',
   'end the tutorial': 'tutorial_end',
   'pan by 1 cell (Shift: 10)': 'pan',

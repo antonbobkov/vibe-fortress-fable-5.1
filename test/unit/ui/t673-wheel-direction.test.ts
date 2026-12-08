@@ -81,7 +81,7 @@ describe('T-673 the wheel\'s level direction', () => {
       change: (patch) => { if (patch.wheelUp !== undefined) wheelUp = patch.wheelUp; },
       bindingsChanged: () => undefined, resetDefaults: () => undefined, back: () => undefined,
     });
-    for (let k = 0; k < 15; k += 1) screen.key(press('ArrowDown'));
+    for (let k = 0; k < 16; k += 1) screen.key(press('ArrowDown'));
     screen.key(press('Enter'));
     expect(wheelUp).toBe('up a level');
     screen.key(press('ArrowLeft'));

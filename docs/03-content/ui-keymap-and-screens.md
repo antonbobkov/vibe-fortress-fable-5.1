@@ -75,10 +75,11 @@ Key notation: `Ctrl+S` and `Shift+Tab` are a key with modifiers; `arrows` are th
 | `Tab` | toggle sidebar |
 | `Ctrl+Z` | undo last designation batch |
 | `Ctrl+M` | music on / off |
+| `F6` | glyphs / graphics display |
 | `F1` | skip the tutorial step |
 | `Shift+F1` | end the tutorial |
 
-The music key acts on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it.
+The music key acts on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it. The display key acts on every screen the same way.
 
 ### Map
 
@@ -889,6 +890,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Hints | on / off | on |
 | Colorblind palette | on / off | off |
 | Zoom | Auto / 0.75 / 1 / 1.5 / 2 | Auto |
+| Display | Glyphs / Graphics (also the `F6` key) | Glyphs |
 | Edge scrolling | on / off | off |
 | Autosave each season | on / off | on |
 | Snapshots kept | 2 / 4 / 8 | 4 |

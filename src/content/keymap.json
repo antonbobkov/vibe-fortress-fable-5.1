@@ -66,6 +66,11 @@
   },
   {
     "context": "global",
+    "key": "F6",
+    "action": "glyphs / graphics display"
+  },
+  {
+    "context": "global",
     "key": "F1",
     "action": "skip the tutorial step"
   },

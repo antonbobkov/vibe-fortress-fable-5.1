@@ -247,7 +247,7 @@ describe('T-422 settings: volume and the mute key', () => {
       keymap: first.keymap, strings: first.strings, settings: () => first.userSettings,
       change: (patch) => first.changeSettings(patch), bindingsChanged: () => undefined, resetDefaults: () => first.resetSettings(), back: () => undefined,
     });
-    for (let k = 0; k < 10; k += 1) screen.key(press('ArrowDown'));
+    for (let k = 0; k < 11; k += 1) screen.key(press('ArrowDown'));
     screen.key(press('ArrowLeft'));
     screen.key(press('ArrowLeft'));
     expect(first.userSettings.musicVolume).toBe(30);
