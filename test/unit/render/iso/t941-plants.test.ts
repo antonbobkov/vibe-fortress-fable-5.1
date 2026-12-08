@@ -245,8 +245,10 @@ describe('T-941 a tree hides what is behind it', () => {
     const occluders = (at: readonly [number, number]): string[] => {
       marker = at;
       const level = renderer.build({ readers: world.readers, view: {}, camera, marks: [], animMs: 0 }).levels.find((l) => l.z === 2);
-      expect(level?.moving.map((op) => (op.kind === 'diamond' ? op.color : -1))).toEqual([MARK]);
-      return (level?.occluders ?? []).map((op) => (op.kind === 'sprite' ? `${op.x},${op.y}` : op.kind));
+      const moving = level?.moving ?? [];
+      expect(moving[0]).toMatchObject({ kind: 'diamond', color: MARK });
+      // What is drawn again after the marker, in painter's order.
+      return moving.slice(1).map((op) => (op.kind === 'sprite' ? `${op.x},${op.y}` : op.kind));
     };
     // At turn 0 the tree at (5, 5) is in front of (4, 5) and (5, 4), and behind (6, 5) and (5, 6).
     expect(occluders([4, 5])).toEqual([`${anchor.sx},${anchor.sy}`]);

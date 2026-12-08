@@ -5,8 +5,8 @@
  * `IsoRenderer.build(frame)` lists the levels the cut draws, bottom to top. Per level: the static
  * layers, one per chunk column in view (built by the layer files' static pass and kept in the
  * {@link LayerCache} until the chunk is render-dirty), then the moving pass over the tiles the cut
- * shows, sorted in painter's order, then the occluders in front of each moving picture drawn again
- * over it. Last, the marks.
+ * shows, sorted in painter's order, with the occluders in front of each moving picture drawn again
+ * in their own places in that order. Last, the marks.
  *
  * The layers are the files of `layers/`, one per kind of picture, called per tile in 23's
  * within-tile order: terrain, fluids, overlays (on the ground), items, buildings, plants, then
@@ -150,13 +150,19 @@ const MOVING_LAYERS: readonly (readonly [TileLayer, TileLayerFn])[] = [
   [TileLayer.Effect, drawWeather],
 ];
 
+/** An occluder's op and the tile layer that drew it. */
+interface OccluderOp {
+  readonly layer: TileLayer;
+  readonly op: DrawOp;
+}
+
 /** What the cache keeps of a built static layer: the layer, the tiles the cut shows in it, and its occluders by tile. */
 interface BuiltLayer {
   readonly key: string;
   readonly version: number;
   readonly layer: DrawLayer;
   readonly tiles: readonly LayerTile[];
-  readonly occluders: ReadonlyMap<TileIndex, readonly DrawOp[]>;
+  readonly occluders: ReadonlyMap<TileIndex, readonly OccluderOp[]>;
 }
 
 export interface IsoRendererOptions {
@@ -186,7 +192,9 @@ class Context implements LayerContext {
   out: DrawOp[] = [];
   keyed: Keyed[] | null = null;
   key = 0;
-  occluderOut: DrawOp[] | null = null;
+  occluderOut: OccluderOp[] | null = null;
+  /** The tile layer the static pass is calling, which an occluder op is kept with. */
+  layer: TileLayer = TileLayer.Terrain;
   private occlude = false;
   private readonly white: Rgb = 0xffffff;
 
@@ -226,7 +234,7 @@ class Context implements LayerContext {
   push(op: DrawOp): void {
     if (this.keyed !== null) this.keyed.push({ key: this.key, seq: this.keyed.length, op });
     else this.out.push(op);
-    if (this.occlude && this.occluderOut !== null) this.occluderOut.push(op);
+    if (this.occlude && this.occluderOut !== null) this.occluderOut.push({ layer: this.layer, op });
   }
 
   occluding(on: boolean): void {
@@ -400,7 +408,7 @@ export class IsoRenderer {
     const proj = ctx.projection;
     const ops: DrawOp[] = [];
     const tiles: LayerTile[] = [];
-    const occluders = new Map<TileIndex, DrawOp[]>();
+    const occluders = new Map<TileIndex, OccluderOp[]>();
     ctx.keyed = null;
     ctx.out = ops;
     for (const [dx, dy] of chunkOrder(ctx.turn)) {
@@ -414,10 +422,11 @@ export class IsoRenderer {
       const p = proj.projectView(u + 0.5, v + 0.5, k);
       const light = this.scene.lighting(i);
       const tile: LayerTile = { x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: light.night + light.fog };
-      const occ: DrawOp[] = [];
+      const occ: OccluderOp[] = [];
       ctx.occluderOut = occ;
-      for (const [, layer] of STATIC_LAYERS) {
+      for (const [layerId, layer] of STATIC_LAYERS) {
         ctx.occluding(false);
+        ctx.layer = layerId;
         layer(ctx, tile, 'static');
       }
       ctx.occluding(false);
@@ -428,7 +437,12 @@ export class IsoRenderer {
     return { key, version, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, occluders };
   }
 
-  /** A level of the list: its static layers, the moving pass over its shown tiles, and the occluders over the moving pictures. */
+  /**
+   * A level of the list: its static layers, then the moving pass over its shown tiles with the
+   * occluders in front of each moving picture, each tile's once, keyed into painter's order where
+   * its tile layer stands. A moving picture behind an occluder is drawn before it and covered; one
+   * in front of it, or on its tile in a later layer, is drawn after it.
+   */
   private level(k: number, built: readonly BuiltLayer[], order: DrawOrder): DrawLevel {
     const ctx = this.ctx;
     const keyed: Keyed[] = [];
@@ -446,16 +460,12 @@ export class IsoRenderer {
       }
     }
     ctx.keyed = null;
-    keyed.sort((a, b) => a.key - b.key || a.seq - b.seq);
-    const moving = keyed.map((e) => e.op);
-    // The occluders in front of each moving picture, each tile's once, in painter's order.
-    const occluders: DrawOp[] = [];
     if (movers.size > 0) {
-      const byTile = new Map<number, readonly DrawOp[]>();
+      const byTile = new Map<number, readonly OccluderOp[]>();
       for (const b of built) for (const [i, ops] of b.occluders) byTile.set(i, ops);
       const proj = ctx.projection;
       const map = ctx.readers.map;
-      const front = new Map<number, number>();
+      const front = new Map<number, readonly [number, number]>();
       for (const m of movers) {
         const u = Math.floor(m / 65536);
         const v = m % 65536;
@@ -464,14 +474,16 @@ export class IsoRenderer {
           const fv = v + o.dv;
           if (!proj.inView(fu, fv)) continue;
           const w = proj.worldOf(fu, fv);
-          front.set(map.index(w.x, w.y, k), order.tile(fu, fv, k));
+          front.set(map.index(w.x, w.y, k), [fu, fv]);
         }
       }
-      for (const [i] of Array.from(front.entries()).sort((a, b) => a[1] - b[1])) {
-        const ops = byTile.get(i);
-        if (ops !== undefined) occluders.push(...ops);
+      // Half a step before its layer's key: where the static pass drew it, before the tile's moving pictures of that layer.
+      for (const [i, [fu, fv]] of front) {
+        for (const { layer, op } of byTile.get(i) ?? []) keyed.push({ key: order.thing(fu, fv, k, layer) - 0.5, seq: keyed.length, op });
       }
     }
-    return { z: k, layers: built.map((b) => b.layer), moving, occluders };
+    keyed.sort((a, b) => a.key - b.key || a.seq - b.seq);
+    const moving = keyed.map((e) => e.op);
+    return { z: k, layers: built.map((b) => b.layer), moving, occluders: [] };
   }
 }
