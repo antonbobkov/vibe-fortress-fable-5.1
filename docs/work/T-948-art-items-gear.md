@@ -44,3 +44,4 @@ lint, typecheck, docs:check; the batch's unit test (every key it defines resolve
 
 - lint, typecheck, docs:check; `test/unit/render/sprites/` 36 passed, with the batch's `art/t948-art-items-gear.test.ts` (the 82 rows exactly, each own art and in the coverage, the 16 category pictures on paths only these rows carry, every frame at its size and inside it in every facing, pile and full states where expected and unlike idle, every row drawn differently, greys only with white the brightest).
 - `npm run sprites:sheet -- item --scale 2`: item coverage 82 own of 171 (the rest are T-949's, glyph until it lands). The sheet and tinted previews (steel, oak, copper, leather, granite) were looked at frame by frame.
+- CI `ci.yml` run 48026068499 on `t948-art-items-gear`: checks, unit (4 shards) and e2e green; goldens unchanged (nothing outside the art file, its test, 23's Items sentence and this file changed).
