@@ -1,6 +1,8 @@
 # T-925 — The script floors a shaft over a dwarf standing on its stairs, who dies of thirst there
 
-**Source:** [T-915's work file](../archive/tasks/T-915-waiting-haul-holds-slot.md) § The defence drop, its probe of `defence-year-6` at watch cadence 30 on the change (run 47956896933; followed locally with `T915_FOLLOW=16777284`) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-08, in b235352d.
+
+**Source:** [T-915's work file](T-915-waiting-haul-holds-slot.md) § The defence drop, its probe of `defence-year-6` at watch cadence 30 on the change (run 47956896933; followed locally with `T915_FOLLOW=16777284`) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -12,3 +14,7 @@ The floor is the three-year script's `keepShaftsFilled` (`test/scenarios/three_y
 
 - Before `keepShaftsFilled` floors or walls a shaft's top, check that no fortress creature stands on the stairs or tiles cut off below it, as a player who looks would; wait for the next look while one does.
 - Decide whether 14 should refuse a construction that would leave a creature with no way out, as a rule. That would be a spec change with its own task.
+
+## Closed by T-922
+
+The same fault as [T-922](T-922-dwarf-shut-in-sealed-tunnel.md): T-922's fix lays no floor, channel or wall over a top while a creature of the fortress stands on the stairs under it, and its unit test `test/unit/t922-shut-in-tunnel.test.ts` covers this shape (a floor over a channelled top with a dwarf on the stair below). Closed with T-922 on 2026-12-08.
