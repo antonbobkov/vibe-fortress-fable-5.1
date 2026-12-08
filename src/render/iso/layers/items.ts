@@ -5,15 +5,20 @@
  *
  * - **What** lies on a tile is the scene's (`SceneLayers.items`: 23 step 5's top item, corpses
  *   first, then the highest value); this layer only draws it.
- * - **Static pass.** Items are drawn into the chunk's cached layer, in painter's order with the
- *   terrain round them. 13 has no event for an item lifted, dropped, stored or taken out, so the
- *   layer polls 13's render-dirty generation once a frame (`items.renderChangesSince`) and marks
- *   the chunk columns whose loose items changed; a cached layer is drawn again only then.
- * - **Moving pass.** Two kinds of tile keep their items with the moving pictures, drawn every
- *   frame after the level's cached layers and covered by the occluders in front of them as a
- *   creature is: a tile whose top item moves (a rotten thing's flies), and a tile with a building,
- *   whose items are drawn over it. The static pass records those tiles; the moving pass looks up
- *   no other tile's items.
+ * - **Static pass.** A tile's items are drawn into the chunk's cached layer, in painter's order
+ *   with the terrain round them, and marked occluders, so the renderer draws them again over a
+ *   moving picture behind them as the moving pass would have ordered them. 13 has no event for an
+ *   item lifted, dropped, stored or taken out, so the layer polls 13's render-dirty generation once
+ *   a frame (`items.renderChangesSince`) and marks the chunk columns whose loose items changed; a
+ *   cached layer is drawn again only then.
+ * - **Moving pass.** A tile whose items the static layer would draw otherwise than the moving
+ *   pictures do keeps them with the moving pictures, drawn every frame after the level's cached
+ *   layers: a picture that moves (a rotten thing's flies), reaches out of its tile's diamond onto
+ *   the tiles drawn after it (whose floors would cut it), or stands up as an occluding building
+ *   does ({@link OCCLUDER_RISE_PX}); a tile shared with a building, a tree, sapling or shrub, or a
+ *   fluid (the items lie over them); and a tile beside a wall, a fortification, an undiscovered
+ *   block, a tree or a building (whose redraw over a static item behind it would be wrong). The
+ *   static pass works their pictures out and keeps them by tile; the moving pass looks nothing up.
  * - **Pictures.** An item is its `item:<id>` sprite, whose chain falls back to its category, the
  *   generic heap and its glyph, in its row's own colour where the row names one (soap, a rune, a
  *   meal) and else in its material's. A stack of more than one unit is its pile: the row's
@@ -30,10 +35,12 @@
  */
 
 import { C } from '@core/components';
+import { TileFlag, TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
+import { ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneItem } from '../../scene/types';
 import { appearanceOf } from '../../sprites/appearance';
@@ -43,7 +50,9 @@ import { gearStack } from '../../sprites/art/gear-layers';
 import { GENERIC_HEAP_KEY, GENERIC_PILE_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
+import { inDiamond } from '../draw-list';
 import { registerDirtyPoll } from '../layer-cache';
+import { OCCLUDER_RISE_PX } from './buildings';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
 /** Where the small heap of a tile with several items lies, world px from the tile's top centre: behind the top one. */
@@ -77,27 +86,38 @@ interface CreatureRowLike {
 }
 
 /**
- * The tiles whose items the moving pass draws, by map: written by the static pass whenever it
- * builds a tile, so they hold what the last build of each tile found (a cached layer is built
- * again whenever its tiles' items change).
+ * One picture of a tile's items, worked out when the tile's layer is built: its sprite, its still
+ * frame (null for one on the animation clock), its colour before the tile's light, its offset.
  */
-const movingTiles = new WeakMap<MapReader, Set<TileIndex>>();
+interface Blit {
+  readonly s: ResolvedSprite;
+  readonly anim: string;
+  readonly frame: FrameRef | null;
+  readonly color: Rgb | null;
+  readonly dx: number;
+  readonly dy: number;
+}
 
-function movingOf(ctx: LayerContext): Set<TileIndex> {
-  let set = movingTiles.get(ctx.readers.map);
-  if (set === undefined) {
-    set = new Set();
-    movingTiles.set(ctx.readers.map, set);
+/**
+ * The tiles whose items the moving pass draws, by map, with their pictures: written by the static
+ * pass whenever it builds a tile, so they hold what the last build of each tile found (a cached
+ * layer is built again whenever its tiles' items change).
+ */
+const movingTiles = new WeakMap<MapReader, Map<TileIndex, readonly Blit[]>>();
+
+function movingOf(ctx: LayerContext): Map<TileIndex, readonly Blit[]> {
+  let map = movingTiles.get(ctx.readers.map);
+  if (map === undefined) {
+    map = new Map();
+    movingTiles.set(ctx.readers.map, map);
   }
-  return set;
+  return map;
 }
 
 export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
   if (pass === 'moving') {
-    if (!movingOf(ctx).has(tile.i)) return;
-    const it = ctx.scene.items(tile.i);
-    if (it === null || it.entity === null) return;
-    for (const layer of itemLayers(ctx, it, tile.i)) blit(ctx, tile, layer);
+    const blits = movingOf(ctx).get(tile.i);
+    if (blits !== undefined) for (const b of blits) push(ctx, tile, b);
     return;
   }
   const moving = movingOf(ctx);
@@ -106,16 +126,121 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     moving.delete(tile.i);
     return;
   }
-  const layers = itemLayers(ctx, it, tile.i);
-  if (layers.some((l) => l.animated) || (ctx.readers.map.buildingAt(tile.i) !== 0 && ctx.scene.building(tile.i) !== null)) {
-    moving.add(tile.i);
+  const blits = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
+  if (blits.some((b) => b.frame === null || overreaches(ctx.atlas, b) || rise(ctx.atlas, b) >= OCCLUDER_RISE_PX) || sharesTile(ctx, tile.i) || besideRaised(ctx, tile)) {
+    moving.set(tile.i, blits);
     return;
   }
   moving.delete(tile.i);
-  // An item covers a creature on a tile behind it, as it did among the moving pictures.
+  // A low item covers the moving pictures on the tiles behind it, as it did among them.
   ctx.occluding(true);
-  for (const layer of layers) blit(ctx, tile, layer);
+  for (const b of blits) push(ctx, tile, b);
   ctx.occluding(false);
+}
+
+/**
+ * Whether the tile holds something drawn after its items in the static layer that the items are
+ * drawn over: a building, a tree, sapling or shrub, or a fluid (whose moving surface would cover
+ * them).
+ */
+function sharesTile(ctx: LayerContext, i: TileIndex): boolean {
+  const map = ctx.readers.map;
+  const kind = map.kindAt(i);
+  if (kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub) return true;
+  if (map.fluidLevelAt(i) > 0) return true;
+  return map.buildingAt(i) !== 0 && ctx.scene.building(i) !== null;
+}
+
+/**
+ * Whether a tile round it holds a raised static picture that is drawn again over the moving
+ * pictures behind it (a wall, a fortification, an undiscovered block, a tree, a building): an item
+ * next to one is drawn with the moving pictures, so the renderer covers it as it covers a creature.
+ * A static item is drawn again over a creature behind it, which would put it over such a picture in
+ * front of it. All eight neighbours are asked, so the answer holds at every turn.
+ */
+function besideRaised(ctx: LayerContext, tile: LayerTile): boolean {
+  const map = ctx.readers.map;
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      if ((dx === 0 && dy === 0) || !map.inBounds(tile.x + dx, tile.y + dy, tile.z)) continue;
+      const n = map.index(tile.x + dx, tile.y + dy, tile.z);
+      const kind = map.kindAt(n);
+      if (kind === TileKind.Wall || kind === TileKind.Fortification || kind === TileKind.Tree) return true;
+      if ((map.flagsAt(n) & TileFlag.Discovered) === 0 || map.buildingAt(n) !== 0) return true;
+    }
+  }
+  return false;
+}
+
+/** Each frame's topmost opaque row above its anchor, by atlas and frame id. */
+const topOf = new WeakMap<SpriteAtlas, Map<number, number>>();
+
+/** How many px a picture rises above the top corner of its tile's diamond (the buildings layer's measure of an occluder). */
+function rise(atlas: SpriteAtlas, b: Blit): number {
+  const frame = b.frame as FrameRef;
+  let m = topOf.get(atlas);
+  if (m === undefined) {
+    m = new Map();
+    topOf.set(atlas, m);
+  }
+  let top = m.get(frame.id);
+  if (top === undefined) {
+    const px = atlas.pixels(frame);
+    let row = px.height;
+    for (let y = 0; y < px.height && row === px.height; y += 1) {
+      for (let x = 0; x < px.width; x += 1) {
+        if ((px.data[(y * px.width + x) * 4 + 3] as number) > 0) {
+          row = y;
+          break;
+        }
+      }
+    }
+    top = frame.anchor.y - row;
+    m.set(frame.id, top);
+  }
+  return top - b.dy - ISO_TILE_H / 2;
+}
+
+/** Whether each frame, at each offset, reaches past its tile ({@link overreaches}), by atlas and frame id. */
+const pastOf = new WeakMap<SpriteAtlas, Map<number, Map<string, boolean>>>();
+
+/**
+ * Whether a picture at its offset has an opaque pixel outside its tile's diamond where a tile drawn
+ * after it lies: below the diamond's middle (the tiles in front) or right of it (the next tile of
+ * its row). Such a picture would be cut by those tiles' floors in the static layer, so it is drawn
+ * with the moving pictures.
+ */
+function overreaches(atlas: SpriteAtlas, b: Blit): boolean {
+  const frame = b.frame as FrameRef;
+  let byFrame = pastOf.get(atlas);
+  if (byFrame === undefined) {
+    byFrame = new Map();
+    pastOf.set(atlas, byFrame);
+  }
+  let byOffset = byFrame.get(frame.id);
+  if (byOffset === undefined) {
+    byOffset = new Map();
+    byFrame.set(frame.id, byOffset);
+  }
+  const key = `${b.dx},${b.dy}`;
+  const hit = byOffset.get(key);
+  if (hit !== undefined) return hit;
+  const px = atlas.pixels(frame);
+  let past = false;
+  for (let y = 0; y < px.height && !past; y += 1) {
+    for (let x = 0; x < px.width; x += 1) {
+      if ((px.data[(y * px.width + x) * 4 + 3] as number) === 0) continue;
+      const wx = x - frame.anchor.x + b.dx;
+      const wy = y - frame.anchor.y + b.dy;
+      if (inDiamond(wx, wy, 0, 0, ISO_TILE_W, ISO_TILE_H)) continue;
+      if (wy + 0.5 > 0 || wx + 0.5 > ISO_TILE_W / 2) {
+        past = true;
+        break;
+      }
+    }
+  }
+  byOffset.set(key, past);
+  return past;
 }
 
 /**
@@ -292,13 +417,20 @@ function stillFrame(atlas: SpriteAtlas, s: ResolvedSprite, anim: string): FrameR
   return frame;
 }
 
-/** One picture, at facing 0, lit as its tile. */
-function blit(ctx: LayerContext, tile: LayerTile, l: ItemLayer): void {
+/** A picture's sprite, still frame and colour before the light. */
+function blitOf(ctx: LayerContext, l: ItemLayer): Blit {
   const s = ctx.atlas.resolve(l.key);
-  const frame = l.animated ? ctx.atlas.frame(s, l.anim, ctx.animMs, 0) : stillFrame(ctx.atlas, s, l.anim);
-  const white: Rgb = 0xffffff;
-  let c: Rgb | null = s.tint === 'none' && !l.force ? null : l.force ? l.tint : (s.fg ?? l.tint ?? white);
-  if (tile.steps > 0) c = ctx.palette.dim(c ?? white, tile.steps);
-  if (c === white) c = null;
-  ctx.push({ kind: 'sprite', frame, x: tile.sx + l.dx, y: tile.sy + l.dy, tint: c, alpha: 1 });
+  const color: Rgb | null = s.tint === 'none' && !l.force ? null : l.force ? l.tint : (s.fg ?? l.tint ?? WHITE);
+  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim), color, dx: l.dx, dy: l.dy };
+}
+
+const WHITE: Rgb = 0xffffff;
+
+/** One picture, at facing 0, lit as its tile; one on the animation clock at the frame's time. */
+function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
+  const frame = b.frame ?? ctx.atlas.frame(b.s, b.anim, ctx.animMs, 0);
+  let c = b.color;
+  if (tile.steps > 0) c = ctx.palette.dim(c ?? WHITE, tile.steps);
+  if (c === WHITE) c = null;
+  ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, alpha: 1 });
 }

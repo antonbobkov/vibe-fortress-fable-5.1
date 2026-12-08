@@ -1,7 +1,7 @@
 /**
  * T-940: the items layer of the graphical map (23 § Graphical mode › Items). A flat test world with
- * items spawned on it, drawn by the real renderer; the moving pass's sprites are read back by the
- * frames of the keys they show.
+ * items spawned on it, drawn by the real renderer; the level's sprites (its static layers, then its
+ * moving pass, as the backends draw them) are read back by the frames of the keys they show.
  */
 
 import { readFileSync } from 'node:fs';
@@ -102,10 +102,15 @@ function staticOps(list: DrawList): readonly DrawOp[] {
   return list.levels.find((l) => l.z === Z)?.layers.flatMap((l) => l.ops) ?? [];
 }
 
-/** The moving sprites drawn at a tile's anchor (plus an offset) showing a frame of `key`'s `anim`. */
-function spritesAt(list: DrawList, at: { sx: number; sy: number }, key: string, anim = 'idle', offset: readonly [number, number] = [0, 0]): SpriteOp[] {
+/** The level's ops in the order they are drawn: its static layers, then its moving pass. */
+function drawn(list: DrawList): readonly DrawOp[] {
+  return [...staticOps(list), ...moving(list)];
+}
+
+/** The sprites drawn at a tile's anchor (plus an offset) showing a frame of `key`'s `anim`. */
+function spritesAt(list: DrawList, at: { sx: number; sy: number }, key: string, anim = 'idle', offset: readonly [number, number] = [0, 0], ops: readonly DrawOp[] = drawn(list)): SpriteOp[] {
   const ids = framesOf(key, anim);
-  return moving(list).filter((op): op is SpriteOp => op.kind === 'sprite' && ids.has(op.frame.id) && op.x === at.sx + offset[0] && op.y === at.sy + offset[1]);
+  return ops.filter((op): op is SpriteOp => op.kind === 'sprite' && ids.has(op.frame.id) && op.x === at.sx + offset[0] && op.y === at.sy + offset[1]);
 }
 
 describe('T-940 the items layer', () => {
@@ -119,7 +124,7 @@ describe('T-940 the items layer', () => {
     expect(spritesAt(list, at, 'item:short_sword')).toHaveLength(0);
     expect(spritesAt(list, at, GENERIC_HEAP_KEY, 'idle', HEAP_OFFSET)).toHaveLength(1);
     // The heap is drawn behind (before) the corpse, the stain under it.
-    const ops = moving(list);
+    const ops = drawn(list);
     const heap = ops.indexOf(spritesAt(list, at, GENERIC_HEAP_KEY, 'idle', HEAP_OFFSET)[0] as SpriteOp);
     const wolf = ops.indexOf(spritesAt(list, at, 'creature:wolf', 'lying')[0] as SpriteOp);
     const stains = [0, 1, 2].flatMap((n) => spritesAt(list, at, `fx:blood/${n}`, 'stain'));
@@ -209,24 +214,32 @@ describe('T-940 the items layer', () => {
     expect(itemLayers(ctx, part, 0)).toEqual([{ key: 'item:raw_meat', anim: 'idle', dx: 0, dy: 0, tint: palette.color('corpse_red'), force: true, animated: false }]);
   });
 
-  it('has no facing: the same picture at its tile at every turn; drawn in the moving pass only', () => {
+  it('has no facing: the same picture at its tile at every turn; drawn once, in the static layer or the moving pass', () => {
     const s = new Items();
     s.item('short_sword', 'iron', 0, 0);
     s.item('stone_block', 'granite', 1, 0, 5);
     for (const turn of [0, 1, 2, 3]) {
       const list = s.build({ turn });
-      const sword = spritesAt(list, s.anchor(0, 0, turn), 'item:short_sword');
-      expect(sword).toHaveLength(1);
-      expect(sword[0]?.frame.flip).toBe(false);
-      expect(sword[0]?.frame.id).toBe(atlas.frame(atlas.resolve('item:short_sword'), 'idle', 0, 0).id);
-      expect(spritesAt(list, s.anchor(1, 0, turn), 'pile:stone_block')).toHaveLength(1);
-      const items = new Set([...framesOf('item:short_sword'), ...framesOf('pile:stone_block')]);
-      expect(staticOps(list).some((op) => op.kind === 'sprite' && items.has(op.frame.id))).toBe(false);
+      // In one pass: a static picture is listed again in the moving pass only as an occluder.
+      const once = (at: { sx: number; sy: number }, key: string): SpriteOp[] => {
+        const st = spritesAt(list, at, key, 'idle', [0, 0], staticOps(list));
+        const mv = spritesAt(list, at, key, 'idle', [0, 0], moving(list));
+        expect(st.length + mv.length, key).toBeGreaterThan(0);
+        expect(st.length, key).toBeLessThanOrEqual(1);
+        expect(mv.length, key).toBeLessThanOrEqual(1);
+        return [...st, ...mv];
+      };
+      const sword = once(s.anchor(0, 0, turn), 'item:short_sword');
+      for (const op of sword) {
+        expect(op.frame.flip).toBe(false);
+        expect(op.frame.id).toBe(atlas.frame(atlas.resolve('item:short_sword'), 'idle', 0, 0).id);
+      }
+      once(s.anchor(1, 0, turn), 'pile:stone_block');
     }
-    // The static pass draws nothing.
+    // The moving pass looks up no tile's items: it draws what the static pass kept for it.
     const pushed: DrawOp[] = [];
-    const ctx = { push: (op: DrawOp) => pushed.push(op), scene: { items: () => { throw new Error('read in the static pass'); } } } as unknown as LayerContext;
-    drawItems(ctx, { x: 0, y: 0, z: 0, u: 0, v: 0, i: 0, mask: 1, sx: 0, sy: 0, steps: 0 } as LayerTile, 'static');
+    const ctx = { push: (op: DrawOp) => pushed.push(op), readers: { map: {} }, scene: { items: () => { throw new Error('read in the moving pass'); } } } as unknown as LayerContext;
+    drawItems(ctx, { x: 0, y: 0, z: 0, u: 0, v: 0, i: 0, mask: 1, sx: 0, sy: 0, steps: 0 } as LayerTile, 'moving');
     expect(pushed).toEqual([]);
   });
 });
