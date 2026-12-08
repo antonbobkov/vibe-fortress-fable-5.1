@@ -1,0 +1,905 @@
+/**
+ * `SceneLayers`: what each tile shows, decided once for both display modes
+ * (`01-architecture/graphical-mode.md` § `SceneLayers`, `02-systems/23-rendering.md` § Compositor).
+ *
+ * `beginFrame` builds the per-frame indexes (projectiles, worn light, heard tunnels, packed charges,
+ * squad stations and patrols, claimed jobs and movers); the per-tile queries answer from them and
+ * from the readers. Every rule of *what* lives here: the creature ranks, ties and the one-a-second
+ * cycling, the stealth rule, the top item and the corpse rule, a building's footprint offset, role
+ * and state, a crop's stage and readiness, a designation's work state, the overlays switched on, the
+ * night and fog steps. The compositor turns a record into a glyph and two colours; the iso renderer
+ * into sprites. Nothing here reads a palette or a glyph.
+ */
+
+import { effectValue } from '@core/effects';
+import { C } from '@core/components';
+import { CHUNK_SIZE } from '@core/constants';
+import { surfaceTileHash } from '@core/flowers';
+import { Designation, FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
+import type { GameEvent } from '@core/events';
+import type { MapReader, ReaderSet } from '@core/readers';
+import type { Registry } from '@core/registry';
+import type { EntityId, MovementClass, TileIndex } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat';
+import type { DefenseReader } from '@systems/defense';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { ItemsReader } from '@systems/items';
+import type { JobsReader } from '@systems/jobs';
+import { wearsLight } from '@systems/magic/enchant';
+import type { PlantsReader } from '@systems/plants';
+import type { TerrainReader } from '@systems/terrain';
+import type { ThreatsReader } from '@systems/threats';
+import {
+  CreatureRank,
+  DEFAULT_OVERLAYS,
+  OVERLAY_CHUNKS,
+  OVERLAY_CONNECTIVITY,
+  OVERLAY_DESIGNATIONS,
+  OVERLAY_FLUID_LEVELS,
+  OVERLAY_JOBS,
+  OVERLAY_LIGHT,
+  OVERLAY_PATHS,
+  OVERLAY_SQUAD_STATIONS,
+  OVERLAY_STOCKPILE_USAGE,
+  OVERLAY_TEMPERATURE,
+  OVERLAY_ZONES,
+  SceneTerrainFlag,
+  type SceneBuilding,
+  type SceneBuildingRole,
+  type SceneBuildingState,
+  type SceneCreature,
+  type SceneCrop,
+  type SceneFluid,
+  type SceneItem,
+  type SceneLighting,
+  type SceneOverlay,
+  type SceneProjectile,
+  type SceneRamp,
+  type SceneRefuse,
+  type SceneStateKey,
+  type SceneTerrain,
+  type SceneView,
+} from './types';
+
+/** A record the caller fills and reuses ({@link SceneLayers.terrainInto}). */
+export type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+const FLAG_OUTDOOR = SceneTerrainFlag.Outdoor;
+const FLAG_GRASS = SceneTerrainFlag.Grass;
+const FLAG_DRY = SceneTerrainFlag.Dry;
+const FLAG_MOSS = SceneTerrainFlag.Moss;
+// The hot path's bits as module constants (read once, not through the enum objects per tile).
+const TF_GRASS = TileFlag.Grass;
+const TF_MUD = TileFlag.Mud;
+const TF_SNOW = TileFlag.Snow;
+const TF_ASH = TileFlag.Ash;
+const TF_LIT = TileFlag.Lit;
+const TF_WEB = TileFlag.Web;
+const TF_CONSTRUCTED = TileFlag.Constructed;
+const TF_ENGRAVED = TileFlag.Engraved;
+const TF_SMOOTHED = TileFlag.Smoothed;
+const SF_MUD = SceneTerrainFlag.Mud;
+const SF_SNOW = SceneTerrainFlag.Snow;
+const SF_ASH = SceneTerrainFlag.Ash;
+const SF_LIT = SceneTerrainFlag.Lit;
+const SF_WEB = SceneTerrainFlag.Web;
+const SF_PAVED = SceneTerrainFlag.Paved;
+const SF_GLASS = SceneTerrainFlag.Glass;
+const TK_FLOOR = TileKind.Floor;
+const TK_TREE = TileKind.Tree;
+const TK_SAPLING = TileKind.Sapling;
+const TK_SHRUB = TileKind.Shrub;
+const TK_RAMP = TileKind.Ramp;
+/** The tile flags that set a terrain flag of their own. */
+const TERRAIN_BITS = TileFlag.Mud | TileFlag.Snow | TileFlag.Ash | TileFlag.Lit | TileFlag.Web;
+
+/** The movement class the connectivity overlay labels with: the dwarves' own (D-199). */
+export const CONNECTIVITY_CLASS: MovementClass = 'walker';
+
+interface BuildingRowLike {
+  readonly id: string;
+  readonly category: string;
+  readonly pattern?: string;
+  readonly tags: readonly string[];
+  readonly magmaVariantOf?: string;
+}
+
+interface ItemRowLike {
+  readonly id: string;
+  readonly category: string;
+}
+
+interface FluidsLike {
+  isMisty(i: TileIndex): boolean;
+  isActive?(i: TileIndex): boolean;
+}
+
+interface MaterialsLike {
+  isBurning(i: TileIndex): boolean;
+  temperatureAt(i: TileIndex): number;
+  /** `05` § Smoke. */
+  isSmoky?(i: TileIndex): boolean;
+}
+
+/** One item as step 5 ranks it. */
+export interface ItemCandidate {
+  readonly id: EntityId;
+  readonly corpse: boolean;
+  readonly value: number;
+}
+
+/** "the top item (highest value; corpses win over other items …)", ties by the lowest id. */
+export function topItem(items: readonly ItemCandidate[]): ItemCandidate | null {
+  let best: ItemCandidate | null = null;
+  for (const it of items) {
+    if (best === null) {
+      best = it;
+      continue;
+    }
+    if (it.corpse !== best.corpse) {
+      if (it.corpse) best = it;
+      continue;
+    }
+    if (it.value > best.value || (it.value === best.value && it.id < best.id)) best = it;
+  }
+  return best;
+}
+
+/** The tile a job points at: its own, its anchor, or its target entity's position. */
+export function jobTargetTile(readers: ReaderSet, job: { target: { kind: string; ref: number }; data: Record<string, unknown> }): TileIndex | null {
+  if (job.target.kind === 'tile') return job.target.ref;
+  const anchor = job.data['anchorTile'];
+  if (typeof anchor === 'number') return anchor;
+  const p = readers.entities.get(job.target.ref as EntityId, C.Position);
+  return p === undefined ? null : readers.map.index(p.x, p.y, p.z);
+}
+
+const NO_CREATURES: readonly SceneCreature[] = Object.freeze([]);
+const NO_OVERLAYS: readonly SceneOverlay[] = Object.freeze([]);
+const NO_RANKED: readonly { id: EntityId; rank: CreatureRank }[] = Object.freeze([]);
+/** Step 9's records, by `night * 2 + fog`: shared, so the hot path allocates none. */
+const LIGHTING: readonly SceneLighting[] = [0, 1, 2].flatMap((night) => [0, 1].map((fog) => Object.freeze({ night, fog })));
+
+const REFUSE: Readonly<Record<string, SceneRefuse>> = Object.freeze({
+  'refuse/corpse': 'corpse',
+  'refuse/part': 'part',
+  'refuse/skeleton': 'skeleton',
+  'refuse/rotten': 'rotten',
+});
+
+const TRAP_STATE: Readonly<Record<string, SceneBuildingState>> = Object.freeze({ armed: 'armed', spent: 'sprung', jammed: 'jammed' });
+
+export class SceneLayers {
+  private readonly buildingRows = new Map<string, BuildingRowLike>();
+  private readonly patternIds = new Set<string>();
+  private readonly itemRows: (ItemRowLike | undefined)[] = [];
+  private readonly speciesIds: string[] = [];
+  private readonly plantByMaterial = new Map<number, string>();
+  private readonly dwarfSpecies: number;
+  private readonly registry: Registry;
+
+  private frameReaders: ReaderSet | null = null;
+  private overlayIds: readonly string[] = DEFAULT_OVERLAYS;
+  private on = { designations: true, zones: true, stations: false, usage: false, light: false, fluidLevels: false, temperature: false, jobs: false, connectivity: false, paths: false, chunks: false };
+  private selected = 0;
+  private frame = 0;
+  private reduced = false;
+  private fluids: FluidsLike | null = null;
+  /** The frame's readers of 03, 07, 13 and 14, read once a frame for the per-tile queries. */
+  private terrainReader: TerrainReader | null = null;
+  private plants: PlantsReader | null = null;
+  private itemsReader: ItemsReader | null = null;
+  private buildings: BuildingsReader | null = null;
+  private materials: MaterialsLike | null = null;
+  private weatherState: string | null = null;
+  private isDay = true;
+  private grassDry = false;
+  private biomeId: string | null = null;
+
+  private readonly projectiles = new Map<TileIndex, EntityId>();
+  /** A glowing wearer's 3×3 this frame: 2 on the wearer's own tile and 1 around it. */
+  private readonly glowTiles = new Map<TileIndex, number>();
+  private readonly glowing = new Set<EntityId>();
+  /** 18 § Siege breakers (T-824): heard tunnels' tiles, 2 dug and 1 still to dig. */
+  private readonly tunnels = new Map<TileIndex, number>();
+  /** 03 § Blasting (T-837): the packed charges, by face tile, as the items row id packed there. */
+  private readonly charges = new Map<TileIndex, string>();
+  private readonly stations = new Set<TileIndex>();
+  private readonly patrols = new Set<TileIndex>();
+  /** Target tiles of claimed jobs, and the tiles of their workers' paths (`jobs`). */
+  private readonly targets = new Set<TileIndex>();
+  private readonly jobPaths = new Set<TileIndex>();
+  /** Every live mover's remaining route (`paths`). */
+  private readonly paths = new Set<TileIndex>();
+  /** Each stockpile's fullness and each zone's type this frame, filled as they are asked. */
+  private readonly usage = new Map<EntityId, number>();
+  private readonly zoneTypes = new Map<EntityId, string>();
+  /** The buildings a worker holds a job at this frame; built when first asked. */
+  private workingIds: Set<EntityId> | null = null;
+
+  private readonly attackedPairs = new Set<string>();
+  private readonly flashUntil = new Map<EntityId, number>();
+  /** 25 § Player-facing behavior: a firebloom's 3×3, by its centre tile, shown until this frame. */
+  private readonly bloomUntil = new Map<TileIndex, number>();
+
+  constructor(registry: Registry) {
+    this.registry = registry;
+    const buildings = registry.table<BuildingRowLike>('buildings');
+    for (const id of buildings.ids()) this.buildingRows.set(id, buildings.byId(id) as BuildingRowLike);
+    for (const id of registry.table<{ id: string }>('patterns').ids()) this.patternIds.add(id);
+    const items = registry.table<ItemRowLike>('items');
+    for (const id of items.ids()) this.itemRows[items.index(id)] = items.byId(id) as ItemRowLike;
+    const species = registry.table<{ id: string }>('creatures');
+    for (const id of species.ids()) this.speciesIds[species.index(id)] = id;
+    this.dwarfSpecies = species.has('dwarf') ? species.index('dwarf') : -1;
+    const materials = registry.table<{ id: string }>('materials');
+    for (const id of registry.table<{ id: string }>('plants').ids()) {
+      if (materials.has(id)) this.plantByMaterial.set(materials.index(id), id);
+    }
+  }
+
+  // ---------- the frame ----------
+
+  /** Read the frame's readers and view once and build the per-frame indexes. */
+  beginFrame(readers: ReaderSet, view: SceneView): void {
+    this.frameReaders = readers;
+    const ids = view.overlays ?? DEFAULT_OVERLAYS;
+    this.overlayIds = ids;
+    this.on = {
+      designations: ids.includes(OVERLAY_DESIGNATIONS),
+      zones: ids.includes(OVERLAY_ZONES),
+      stations: ids.includes(OVERLAY_SQUAD_STATIONS),
+      usage: ids.includes(OVERLAY_STOCKPILE_USAGE),
+      light: ids.includes(OVERLAY_LIGHT),
+      fluidLevels: ids.includes(OVERLAY_FLUID_LEVELS),
+      temperature: ids.includes(OVERLAY_TEMPERATURE),
+      jobs: ids.includes(OVERLAY_JOBS),
+      connectivity: ids.includes(OVERLAY_CONNECTIVITY),
+      paths: ids.includes(OVERLAY_PATHS),
+      chunks: ids.includes(OVERLAY_CHUNKS),
+    };
+    this.selected = view.selectedZone ?? 0;
+    this.frame = view.animFrame ?? 0;
+    this.reduced = view.reducedMotion === true;
+    this.fluids = readers.has('04') ? readers.of<FluidsLike>('04') : null;
+    this.terrainReader = readers.has('03') ? readers.of<TerrainReader>('03') : null;
+    this.plants = readers.has('07') ? readers.of<PlantsReader>('07') : null;
+    this.itemsReader = readers.has('13') ? readers.of<ItemsReader>('13') : null;
+    this.buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+    this.materials = readers.has('05') ? readers.of<MaterialsLike>('05') : null;
+    this.weatherState = readers.has('06') ? readers.of<{ state(): string }>('06').state() : null;
+    this.isDay = readers.calendar.isDaylight;
+    this.grassDry = readers.has('07') && readers.of<PlantsReader>('07').grassIsDry();
+    this.biomeId = readers.has('03') ? (readers.of<TerrainReader>('03').spec()?.biome ?? null) : null;
+    this.usage.clear();
+    this.zoneTypes.clear();
+    this.workingIds = null;
+    this.indexProjectiles(readers);
+    this.indexGlow(readers);
+    this.indexTunnels(readers);
+    this.indexCharges(readers);
+    this.indexSquads(readers);
+    this.indexJobs(readers);
+  }
+
+  /** The same view on other readers, at frame 0 (a caller that asks about one tile with readers of its own). */
+  rebind(readers: ReaderSet): void {
+    this.beginFrame(readers, { overlays: this.overlayIds, selectedZone: this.selected, animFrame: 0, reducedMotion: this.reduced });
+  }
+
+  get readers(): ReaderSet | null {
+    return this.frameReaders;
+  }
+
+  /** The presentation clock of the frame (23 § Animation). */
+  get animFrame(): number {
+    return this.frame;
+  }
+
+  get reducedMotion(): boolean {
+    return this.reduced;
+  }
+
+  /** 06's weather state this frame, or null without 06. */
+  get weather(): string | null {
+    return this.weatherState;
+  }
+
+  get daylight(): boolean {
+    return this.isDay;
+  }
+
+  /** The biome of the map in view (step 2's surface variety), or null. */
+  get biome(): string | null {
+    return this.biomeId;
+  }
+
+  /** An overlay toggle is on this frame. */
+  overlayOn(id: string): boolean {
+    return this.overlayIds.includes(id);
+  }
+
+  /** Presentation events: one flash for the first attack of an attacker/defender pair; a firebloom for one frame. */
+  onEvents(events: readonly GameEvent[], animFrame: number): void {
+    for (const [centre, until] of this.bloomUntil) if (until <= animFrame) this.bloomUntil.delete(centre);
+    for (const event of events) {
+      if (event.type === 'SpellBloomed' && typeof event['tile'] === 'number') this.bloomUntil.set(event['tile'] as TileIndex, animFrame + 1);
+      if (event.type !== 'AttackResolved') continue;
+      if (typeof event.attackerId !== 'number' || typeof event.defenderId !== 'number') continue;
+      const pair = `${event.attackerId}:${event.defenderId}`;
+      if (this.attackedPairs.has(pair)) continue;
+      this.attackedPairs.add(pair);
+      this.flashUntil.set(event.defenderId, animFrame + 2);
+    }
+  }
+
+  // ---------- step 1 and 2 ----------
+
+  discovered(i: TileIndex): boolean {
+    const readers = this.frameReaders;
+    return readers !== null && (readers.map.flagsAt(i) & TileFlag.Discovered) !== 0;
+  }
+
+  terrain(i: TileIndex): SceneTerrain {
+    const readers = this.frameReaders;
+    if (readers === null) throw new Error('SceneLayers.terrain before beginFrame');
+    return this.terrainAt(readers.map, i);
+  }
+
+  /** {@link terrain} on a given map (the compositor's `terrainCell` takes one). */
+  terrainAt(map: MapReader, i: TileIndex): SceneTerrain {
+    return this.terrainInto(map, i, { kind: TileKind.Open, material: 0, finish: 'rough', flags: 0, plant: null, ramp: null, variant: 0 });
+  }
+
+  /**
+   * {@link terrainAt} written into a record the caller owns and reuses: the glyph map asks it for
+   * every tile it composes, so its hot path allocates none. The record is valid until the next call.
+   * Without `variant` the record's `variant` is left at 0: a caller that draws only some tiles varied
+   * asks {@link variant} for those.
+   */
+  terrainInto(map: MapReader, i: TileIndex, out: Mutable<SceneTerrain>, variant = true): SceneTerrain {
+    const raw = map.flagsAt(i);
+    const kind = map.kindAt(i);
+    const material = map.materialAt(i);
+    const outdoor = map.isOutdoor(i);
+    let flags = outdoor ? FLAG_OUTDOOR : 0;
+    if ((raw & TF_GRASS) !== 0) flags |= outdoor ? (this.grassDry ? FLAG_GRASS | FLAG_DRY : FLAG_GRASS) : FLAG_MOSS;
+    if ((raw & TERRAIN_BITS) !== 0) {
+      if ((raw & TF_MUD) !== 0) flags |= SF_MUD;
+      if ((raw & TF_SNOW) !== 0) flags |= SF_SNOW;
+      if ((raw & TF_ASH) !== 0) flags |= SF_ASH;
+      if ((raw & TF_LIT) !== 0) flags |= SF_LIT;
+      if ((raw & TF_WEB) !== 0) flags |= SF_WEB;
+    }
+    if ((raw & TF_CONSTRUCTED) !== 0) {
+      if (kind === TK_FLOOR) flags |= SF_PAVED;
+      if (map.isGlass(i)) flags |= SF_GLASS;
+    }
+    out.kind = kind;
+    out.material = material;
+    out.finish = (raw & TF_CONSTRUCTED) !== 0 ? 'constructed'
+      : (raw & TF_ENGRAVED) !== 0 ? 'engraved'
+        : (raw & TF_SMOOTHED) !== 0 ? 'smoothed' : 'rough';
+    out.flags = flags;
+    out.plant = kind === TK_TREE || kind === TK_SAPLING || kind === TK_SHRUB ? (this.plantByMaterial.get(material) ?? null) : null;
+    out.ramp = kind === TK_RAMP ? rampSide(map, i) : null;
+    out.variant = variant ? this.variant(map, i) : 0;
+    return out;
+  }
+
+  /** The per-tile variant hash of step 2's surface variety (`SceneTerrain.variant`). */
+  variant(map: MapReader, i: TileIndex): number {
+    const x = i % map.w;
+    const row = (i - x) / map.w;
+    const y = row % map.h;
+    return surfaceTileHash(x, y, (row - y) / map.h);
+  }
+
+  /** 07: the crop on a farm tile, its stage and readiness (`plants.cropReady`), or null. */
+  crop(i: TileIndex): SceneCrop | null {
+    const plants = this.plants;
+    if (plants === null) return null;
+    const id = plants.cropAt(i);
+    if (id === 0) return null;
+    const info = plants.cropInfo(id);
+    if (info === undefined) return null;
+    return { species: info.species, stage: info.stage, ready: plants.cropReady(i) };
+  }
+
+  // ---------- step 3 ----------
+
+  /** Water or magma, mist, smoke and fire on a tile; null when there is none of them. */
+  fluid(i: TileIndex): SceneFluid | null {
+    const readers = this.frameReaders;
+    if (readers === null) return null;
+    const f = readers.map.fluidAt(i);
+    const level = f & FLUID_LEVEL_MASK;
+    const mist = this.fluids?.isMisty(i) === true;
+    const smoke = this.materials?.isSmoky?.(i) === true;
+    const burning = this.materials?.isBurning(i) === true || (readers.map.flagsAt(i) & TileFlag.Burning) !== 0;
+    if (level === 0 && !mist && !smoke && !burning) return null;
+    return {
+      kind: level === 0 ? null : (f & FLUID_TYPE_BIT) !== 0 ? 'magma' : 'water',
+      level,
+      active: level > 0 && this.fluids?.isActive?.(i) === true,
+      frozen: (f & FLUID_FROZEN_BIT) !== 0,
+      mist,
+      smoke,
+      burning,
+    };
+  }
+
+  // ---------- step 4 ----------
+
+  building(i: TileIndex): SceneBuilding | null {
+    return this.frameReaders === null ? null : this.buildingIn(this.frameReaders, i);
+  }
+
+  /**
+   * Step 4 on given readers: the building on a tile, or null. A built construction is terrain (step 2
+   * draws it), so it has no building record.
+   */
+  buildingIn(readers: ReaderSet, i: TileIndex): SceneBuilding | null {
+    const id = readers.map.buildingAt(i);
+    if (id === 0 || !readers.has('14')) return null;
+    const reader = readers.of<BuildingsReader>('14');
+    const b = reader.get(id);
+    if (b === undefined) return null;
+    const row = this.buildingRows.get(b.typeId);
+    if (row === undefined) return null;
+    if (b.state === 'built' && row.category === 'construction') return null;
+    const role = this.roleOf(row);
+    let state: SceneBuildingState | null = null;
+    let locked = false;
+    let danger = false;
+    if (role === 'door') {
+      state = reader.doorOpen(id) ? 'open' : 'closed';
+      locked = reader.mechanismState(id) === 'locked';
+    } else if (role === 'lever') {
+      state = b.toggled ? 'on' : 'off';
+    } else if (role === 'bridge') {
+      state = b.toggled ? 'raised' : 'lowered';
+    } else if (role === 'floodgate') {
+      state = b.toggled ? 'open' : 'closed';
+    } else if (role === 'trap' && readers.has('19')) {
+      const defense = readers.of<DefenseReader>('19');
+      const status = defense.trapState(id);
+      state = status === null ? null : (TRAP_STATE[status] ?? null);
+      danger = defense.trapMode(id) === 'anyone' && status === 'armed';
+    }
+    const occupant = role === 'cage' ? reader.cageOccupant(id) : 0;
+    const map = readers.map;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    for (const t of b.footprint) {
+      x0 = Math.min(x0, t % map.w);
+      y0 = Math.min(y0, Math.floor(t / map.w) % map.h);
+    }
+    return {
+      entity: id,
+      typeId: b.typeId,
+      dx: i % map.w - x0,
+      dy: Math.floor(i / map.w) % map.h - y0,
+      orientation: b.orientation,
+      stage: b.state === 'ruined' ? 'wreck' : b.state,
+      role,
+      state,
+      locked,
+      danger,
+      material: b.material,
+      magma: row.magmaVariantOf !== undefined || row.tags.includes('magma'),
+      occupant: occupant === 0 ? null : occupant,
+    };
+  }
+
+  /** What a building is for the state it shows: a pattern first, then by its tags and category. */
+  private roleOf(row: BuildingRowLike): SceneBuildingRole {
+    if (row.pattern !== undefined && this.patternIds.has(row.pattern)) return 'pattern';
+    if (row.tags.includes('door')) return 'door';
+    if (row.tags.includes('lever')) return 'lever';
+    if (row.tags.includes('plate')) return 'plate';
+    if (row.tags.includes('bridge')) return 'bridge';
+    if (row.category === 'trap') return 'trap';
+    if (row.tags.includes('hearth')) return 'hearth';
+    if (row.tags.includes('well')) return 'well';
+    if (row.tags.includes('floodgate')) return 'floodgate';
+    if (row.tags.includes('cage')) return 'cage';
+    return 'plain';
+  }
+
+  /**
+   * A worker holds a job at the building now. A query of its own, not a field of the building record,
+   * so the glyph map, which does not draw it, never pays for the pass over the claimed jobs.
+   */
+  working(building: EntityId): boolean {
+    const readers = this.frameReaders;
+    return readers !== null && this.workingSet(readers).has(building);
+  }
+
+  private workingSet(readers: ReaderSet): Set<EntityId> {
+    if (this.workingIds !== null) return this.workingIds;
+    const set = new Set<EntityId>();
+    if (readers.has('10') && readers.has('11')) {
+      const board = readers.of<JobsReader>('11');
+      for (const dwarf of readers.of<DwarvesReader>('10').list()) {
+        const job = board.forWorker(dwarf);
+        if (job !== undefined && job.target.kind === 'building') set.add(job.target.ref as EntityId);
+      }
+    }
+    this.workingIds = set;
+    return set;
+  }
+
+  // ---------- step 5 ----------
+
+  items(i: TileIndex): SceneItem | null {
+    return this.frameReaders === null ? null : this.itemsIn(this.frameReaders, i);
+  }
+
+  /** Step 5 on given readers: the top item and the count on a tile, and a packed charge on its face. */
+  itemsIn(readers: ReaderSet, i: TileIndex): SceneItem | null {
+    const charge = readers === this.frameReaders ? (this.charges.get(i) ?? null) : null;
+    let top: ItemCandidate | null = null;
+    let count = 0;
+    let reader: ItemsReader | null = null;
+    if (readers.has('13')) {
+      reader = readers.of<ItemsReader>('13');
+      const here: ItemCandidate[] = [];
+      for (const id of readers.entities.at(i)) {
+        if (!readers.entities.has(id, C.Item)) continue;
+        const it = reader.get(id);
+        if (it === undefined) continue;
+        const category = this.itemRows[it.type]?.category ?? '';
+        here.push({ id, corpse: category === 'refuse/corpse', value: reader.value(id) });
+      }
+      top = topItem(here);
+      count = here.length;
+    }
+    const it = top === null || reader === null ? undefined : reader.get(top.id);
+    if (it === undefined || top === null) {
+      return charge === null ? null : { entity: null, type: -1, typeId: null, material: 0, units: 0, count: 0, more: false, refuse: null, inContainer: false, charge };
+    }
+    const row = this.itemRows[it.type];
+    return {
+      entity: top.id,
+      type: it.type,
+      typeId: row?.id ?? null,
+      material: it.material,
+      units: it.count,
+      count,
+      more: count > 1,
+      refuse: REFUSE[row?.category ?? ''] ?? null,
+      inContainer: it.containerId !== 0,
+      charge,
+    };
+  }
+
+  // ---------- step 6 ----------
+
+  /** How a creature ranks: fortress dwarves, hostiles (`hostile*`, `deep`), tame, wild. */
+  rankOf(readers: ReaderSet, id: EntityId): CreatureRank {
+    const c = readers.entities.get(id, C.Creature);
+    if (c === undefined) return CreatureRank.Vermin;
+    if (c.species === this.dwarfSpecies && c.faction === 'fortress') return CreatureRank.Dwarf;
+    if (c.faction.startsWith('hostile') || c.faction === 'deep') return CreatureRank.Hostile;
+    if (readers.entities.has(id, C.Tame)) return CreatureRank.Tame;
+    if (readers.entities.has(id, C.Wild) || c.faction === 'wild') return CreatureRank.Wild;
+    return c.faction === 'fortress' ? CreatureRank.Tame : CreatureRank.Wild;
+  }
+
+  /**
+   * A dwarf's state colour key, in precedence order: wounded or unconscious, asleep, on duty, child,
+   * need, normal (23 § Compositor step 6).
+   */
+  stateKey(readers: ReaderSet, id: EntityId): SceneStateKey {
+    const body = readers.entities.get(id, C.Body);
+    if (body !== undefined && (!body.conscious || body.parts.some((part) => part.wounds.length > 0))) return 'wounded';
+    if (readers.entities.get(id, C.Brain)?.activity === 'sleep') return 'asleep';
+    if (readers.has('16') && readers.of<CombatReader>('16').onDuty(id)) return 'soldier';
+    if (readers.has('10') && readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(id)) return 'child';
+    if (readers.entities.get(id, C.Brain)?.behavior === 'need') return 'need';
+    return 'normal';
+  }
+
+  /** The creatures a tile may show, stealthed hostiles that are not spotted aside, in rank order (ties to the lowest id). */
+  private ranked(readers: ReaderSet, i: TileIndex): readonly { id: EntityId; rank: CreatureRank }[] {
+    let here: { id: EntityId; rank: CreatureRank }[] | null = null;
+    for (const id of readers.entities.at(i)) {
+      if (!readers.entities.has(id, C.Creature)) continue;
+      const hostile = readers.entities.get(id, C.Hostile);
+      if (hostile?.stealthed === true && hostile.spotted !== true) continue;
+      (here ??= []).push({ id, rank: this.rankOf(readers, id) });
+    }
+    if (here === null) return NO_RANKED;
+    if (here.length > 1) here.sort((a, b) => a.rank - b.rank || a.id - b.id);
+    return here;
+  }
+
+  /** The topmost creature of a tile by rank, or null. */
+  topCreature(i: TileIndex): EntityId | null {
+    const readers = this.frameReaders;
+    if (readers === null) return null;
+    return this.ranked(readers, i)[0]?.id ?? null;
+  }
+
+  /** The creatures of a tile in step 6's rank order (ties to the lowest id), stealthed hostiles that are not spotted aside. */
+  creatures(i: TileIndex): readonly SceneCreature[] {
+    const readers = this.frameReaders;
+    if (readers === null) return NO_CREATURES;
+    const here = this.ranked(readers, i);
+    if (here.length === 0) return NO_CREATURES;
+    return here.map((at) => this.creatureRecord(readers, at));
+  }
+
+  /**
+   * Which of `count` creatures on a tile is shown this second (step 6): the topmost, or with several
+   * and motion on, each in turn from the topmost on the 1000 ms clock; frame 0 shows the topmost.
+   */
+  cycle(count: number): number {
+    const turn = this.frame >> 1;
+    return turn === 0 || this.reduced || count < 2 ? 0 : turn % count;
+  }
+
+  private creatureRecord(readers: ReaderSet, at: { id: EntityId; rank: CreatureRank }): SceneCreature {
+    const { id, rank } = at;
+    const entities = readers.entities;
+    const c = entities.get(id, C.Creature);
+    const species = c?.species ?? -1;
+    const carried = entities.get(id, C.Worker)?.carrying ?? 0;
+    return {
+      entity: id,
+      species,
+      speciesId: this.speciesIds[species] ?? '',
+      rank,
+      state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
+      hostile: rank === CreatureRank.Hostile,
+      unconscious: entities.get(id, C.Body)?.conscious === false,
+      asleep: entities.get(id, C.Brain)?.activity === 'sleep',
+      ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
+      flash: (this.flashUntil.get(id) ?? -1) > this.frame,
+      glow: this.glowing.has(id),
+      carrying: carried === 0 ? null : carried,
+    };
+  }
+
+  /** A worn light's 3×3 on its level: 2 under the wearer, 1 around it, 0 elsewhere. */
+  glow(i: TileIndex): number {
+    return this.glowTiles.size === 0 ? 0 : (this.glowTiles.get(i) ?? 0);
+  }
+
+  // ---------- step 7 ----------
+
+  /** The projectile on a tile (the lowest id) and the direction of its last ray segment. */
+  projectile(i: TileIndex): SceneProjectile | null {
+    const readers = this.frameReaders;
+    if (readers === null) return null;
+    const id = this.projectiles.get(i);
+    if (id === undefined) return null;
+    const projectile = readers.entities.get(id, C.Projectile);
+    if (projectile === undefined) return null;
+    const previous = projectile.progress <= 1 ? projectile.from : (projectile.line[Math.floor(projectile.progress) - 2] ?? projectile.from);
+    const a = readers.map.unpack(previous);
+    const b = readers.map.unpack(i);
+    return { entity: id, dx: Math.sign(b.x - a.x), dy: Math.sign(b.y - a.y) };
+  }
+
+  // ---------- step 8 ----------
+
+  /**
+   * The overlays on a tile, the ones switched on, in step 8's fixed order: designations, zones, squad
+   * stations, stockpile usage, light, fluid levels, temperature, jobs, connectivity, paths, chunks;
+   * then a heard tunnel, which is not a toggle. An undiscovered tile has only the overlays the player
+   * placed (designations, zones, usage) and the debug ones that do not read the tile.
+   */
+  overlays(i: TileIndex): readonly SceneOverlay[] {
+    const readers = this.frameReaders;
+    if (readers === null) return NO_OVERLAYS;
+    const map = readers.map;
+    const discovered = (map.flagsAt(i) & TileFlag.Discovered) !== 0;
+    const on = this.on;
+    let out: SceneOverlay[] | null = null;
+    if (on.designations) {
+      const designation = map.designationAt(i);
+      if (designation !== Designation.None) {
+        const work = this.terrainReader === null ? null : this.terrainReader.designationWork(i);
+        (out ??= []).push({ kind: 'designation', designation, work, priority: map.designationPriorityAt(i) });
+      }
+    }
+    const buildings = this.buildings;
+    const zone = buildings !== null && (on.zones || on.usage) ? buildings.zoneAt(i) : 0;
+    if (on.zones && zone !== 0) (out ??= []).push({ kind: 'zone', zone, type: this.zoneType(buildings as BuildingsReader, zone), selected: zone === this.selected });
+    if (discovered && on.stations) {
+      if (this.stations.has(i)) (out ??= []).push({ kind: 'squad', role: 'station' });
+      else if (this.patrols.has(i)) (out ??= []).push({ kind: 'squad', role: 'patrol' });
+    }
+    if (on.usage && zone !== 0 && this.itemsReader !== null && this.zoneType(buildings as BuildingsReader, zone) === 'stockpile') {
+      const fullness = this.fullness(buildings as BuildingsReader, this.itemsReader, zone);
+      (out ??= []).push({ kind: 'usage', zone, fullness, band: fullness >= 1 ? 'full' : fullness >= 0.5 ? 'half' : 'good' });
+    }
+    if (discovered && on.light && buildings !== null && buildings.comfortLightAt(i)) (out ??= []).push({ kind: 'light' });
+    if (discovered && on.fluidLevels) {
+      const f = map.fluidAt(i);
+      const level = f & FLUID_LEVEL_MASK;
+      if (level > 0 && (f & FLUID_FROZEN_BIT) === 0) (out ??= []).push({ kind: 'fluid_level', level });
+    }
+    if (discovered && on.temperature && this.materials !== null) (out ??= []).push({ kind: 'temperature', celsius: this.materials.temperatureAt(i) });
+    if (discovered && on.jobs) {
+      if (this.targets.has(i)) (out ??= []).push({ kind: 'job', role: 'target' });
+      else if (this.jobPaths.has(i)) (out ??= []).push({ kind: 'job', role: 'path' });
+    }
+    if (on.connectivity && readers.has('pathing')) {
+      const label = readers.pathing.labelOf(i, CONNECTIVITY_CLASS);
+      if (label !== 0) (out ??= []).push({ kind: 'connectivity', label });
+    }
+    if (on.paths && this.paths.has(i)) (out ??= []).push({ kind: 'path' });
+    if (on.chunks && (i % map.w % CHUNK_SIZE === 0 || Math.floor(i / map.w) % map.h % CHUNK_SIZE === 0)) (out ??= []).push({ kind: 'chunk_edge' });
+    const tunnel = this.tunnels.size === 0 ? undefined : this.tunnels.get(i);
+    if (tunnel !== undefined) (out ??= []).push({ kind: 'tunnel', dug: tunnel === 2 });
+    return out ?? NO_OVERLAYS;
+  }
+
+  private zoneType(buildings: BuildingsReader, zone: EntityId): string {
+    let type = this.zoneTypes.get(zone);
+    if (type === undefined) {
+      type = buildings.zone(zone)?.type ?? '';
+      this.zoneTypes.set(zone, type);
+    }
+    return type;
+  }
+
+  /** A stockpile's fullness, `(tiles − freeSlots) / tiles` (23 § Compositor step 8, `stockpile usage`). */
+  private fullness(buildings: BuildingsReader, items: ItemsReader, zone: EntityId): number {
+    const known = this.usage.get(zone);
+    if (known !== undefined) return known;
+    const tiles = buildings.zone(zone)?.tiles.length ?? 0;
+    const free = items.freeSlots(zone);
+    const f = tiles === 0 ? 0 : (tiles - free) / tiles;
+    this.usage.set(zone, f);
+    return f;
+  }
+
+  // ---------- step 9 and the bloom ----------
+
+  /** Step 9: outdoor tiles at night dim one step (two under a storm); fog dims the surface one more. */
+  lighting(i: TileIndex): SceneLighting {
+    const readers = this.frameReaders;
+    if (readers === null || !readers.map.isOutdoor(i)) return LIGHTING[0] as SceneLighting;
+    const night = this.isDay ? 0 : this.weatherState === 'storm' ? 2 : 1;
+    const fog = this.weatherState === 'fog' ? 1 : 0;
+    return LIGHTING[night * 2 + fog] as SceneLighting;
+  }
+
+  /** A firebloom's 3×3 on its level, for the frame it blooms in (25 § Player-facing behavior). */
+  bloom(i: TileIndex): boolean {
+    const readers = this.frameReaders;
+    if (this.bloomUntil.size === 0 || readers === null) return false;
+    const map = readers.map;
+    const x = i % map.w;
+    const y = Math.floor(i / map.w) % map.h;
+    const z = Math.floor(i / (map.w * map.h));
+    for (const [centre, until] of this.bloomUntil) {
+      if (until <= this.frame) continue;
+      const c = map.unpack(centre);
+      if (c.z === z && Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= 1) return true;
+    }
+    return false;
+  }
+
+  // ---------- the per-frame indexes ----------
+
+  private indexProjectiles(readers: ReaderSet): void {
+    this.projectiles.clear();
+    for (const id of readers.entities.with(C.Projectile)) {
+      const pos = readers.entities.get(id, C.Position);
+      if (pos === undefined || !readers.map.inBounds(pos.x, pos.y, pos.z)) continue;
+      const tile = readers.map.index(pos.x, pos.y, pos.z);
+      const previous = this.projectiles.get(tile);
+      if (previous === undefined || id < previous) this.projectiles.set(tile, id);
+    }
+  }
+
+  /** The tiles lit by creatures that wear a light piece (25 § Enchantments in combat), the hidden ones aside. */
+  private indexGlow(readers: ReaderSet): void {
+    this.glowTiles.clear();
+    this.glowing.clear();
+    const entities = readers.entities;
+    const map = readers.map;
+    for (const id of entities.with(C.Equipment)) {
+      if (!entities.has(id, C.Creature) || !wearsLight(entities, this.registry, id)) continue;
+      const hostile = entities.get(id, C.Hostile);
+      if (hostile?.stealthed === true && hostile.spotted !== true) continue;
+      const pos = entities.get(id, C.Position);
+      if (pos === undefined) continue;
+      this.glowing.add(id);
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+        if (!map.inBounds(pos.x + dx, pos.y + dy, pos.z)) continue;
+        const tile = map.index(pos.x + dx, pos.y + dy, pos.z);
+        const strength = dx === 0 && dy === 0 ? 2 : 1;
+        if ((this.glowTiles.get(tile) ?? 0) < strength) this.glowTiles.set(tile, strength);
+      }
+    }
+  }
+
+  /**
+   * 18 § Siege breakers, digging heard (T-824): every heard tunnel's tiles, 2 for those dug and 1
+   * for the rest of its planned way, to its mouth in the fortress.
+   */
+  private indexTunnels(readers: ReaderSet): void {
+    this.tunnels.clear();
+    if (!readers.has('18')) return;
+    const threats = readers.of<ThreatsReader>('18');
+    for (const id of threats.activeParties()) {
+      for (const plan of Object.values(threats.party(id)?.breach ?? {})) {
+        if (plan.route === undefined || plan.heard !== true) continue;
+        const step = plan.step ?? 1;
+        for (let k = 1; k < plan.route.length; k += 1) {
+          const t = plan.route[k] as TileIndex;
+          this.tunnels.set(t, Math.max(this.tunnels.get(t) ?? 0, k < step ? 2 : 1));
+        }
+      }
+    }
+  }
+
+  /** 03 § Blasting: the charges packed and waiting, each by its face. */
+  private indexCharges(readers: ReaderSet): void {
+    this.charges.clear();
+    if (!readers.has('03')) return;
+    for (const charge of readers.of<TerrainReader>('03').charges()) this.charges.set(charge.tile, charge.item);
+  }
+
+  private indexSquads(readers: ReaderSet): void {
+    this.stations.clear();
+    this.patrols.clear();
+    if (!this.on.stations || !readers.has('16')) return;
+    for (const squad of readers.of<CombatReader>('16').squads()) {
+      if (squad.station !== null) this.stations.add(squad.station);
+      for (const tile of squad.patrol ?? []) this.patrols.add(tile);
+    }
+  }
+
+  /**
+   * `jobs` and `paths`, once a frame: each worker's claimed job gives its target tile and its route
+   * (a claimed job always has a worker); every mover gives its remaining route.
+   */
+  private indexJobs(readers: ReaderSet): void {
+    this.targets.clear();
+    this.jobPaths.clear();
+    this.paths.clear();
+    if (this.on.jobs && readers.has('10') && readers.has('11')) {
+      const board = readers.of<JobsReader>('11');
+      for (const id of readers.of<DwarvesReader>('10').list()) {
+        const job = board.forWorker(id);
+        if (job === undefined) continue;
+        const target = jobTargetTile(readers, job);
+        if (target !== null) this.targets.add(target);
+        for (const tile of routeOf(readers, id)) this.jobPaths.add(tile);
+      }
+    }
+    if (this.on.paths) {
+      for (const id of readers.entities.with(C.Motion)) {
+        for (const tile of routeOf(readers, id)) this.paths.add(tile);
+      }
+    }
+  }
+}
+
+/** The tiles left of a mover's path, from its current step on. */
+function routeOf(readers: ReaderSet, id: EntityId): readonly TileIndex[] {
+  const motion = readers.entities.get(id, C.Motion);
+  if (motion === undefined || motion.pathId === 0) return [];
+  if (!readers.has('pathing')) return [];
+  const result = readers.pathing.pathResult(motion.pathId);
+  if (result.state !== 'ready') return [];
+  return motion.stepIndex <= 0 ? result.path : result.path.slice(motion.stepIndex);
+}
+
+/** The high side of a ramp: the first of its north, east, south and west neighbours that is a wall. */
+function rampSide(map: MapReader, i: TileIndex): SceneRamp | null {
+  const { x, y, z } = map.unpack(i);
+  const sides: readonly [SceneRamp, number, number][] = [['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]];
+  for (const [side, dx, dy] of sides) {
+    if (map.inBounds(x + dx, y + dy, z) && map.kindAt(map.index(x + dx, y + dy, z)) === TileKind.Wall) return side;
+  }
+  return null;
+}
