@@ -40,27 +40,29 @@ test('T-967 graphics-build-and-stockpile', async ({ page }) => {
   // The view on the wagon.
   await page.keyboard.press('Home');
 
-  // Pick, round the view's centre and up and left of it (the sidebar takes the right of the map):
-  // free floor for a 3×3 stockpile, a free 9×5 patch of floor for the workshop and the wall side by
-  // side, and the wagon's tile.
+  // Pick, round the view's centre, on the left of the picture and clear of the bottom (the sidebar
+  // takes the right of the map, the minimap its bottom right): free floor for a 3×3 stockpile, a free
+  // 8×5 patch of floor for the workshop and the wall side by side, and the wagon's tile.
   const sites = await call<Sites>(page, `
     const v = h.isoView(); const z = v.z; const map = h.readers.map; const b = h.readers.buildings;
-    const free = (x, y) => x >= 0 && y >= 0 && x < map.w && y < map.h && b.ghost('lever', map.index(x, y, z), 0).reason === null && b.zoneAt(map.index(x, y, z)) === 0 && h.isoView().screenOf({ x, y, z }) !== null;
+    const shown = (x, y) => { const p = h.isoView().screenOf({ x, y, z }); return p !== null && p.x > 24 && p.x < innerWidth * 0.5 && p.y > 24 && p.y < innerHeight * 0.7; };
+    const free = (x, y) => x >= 0 && y >= 0 && x < map.w && y < map.h && b.ghost('lever', map.index(x, y, z), 0).reason === null && b.zoneAt(map.index(x, y, z)) === 0 && shown(x, y);
     const wagon = b.get(b.wagon()); const wi = wagon.origin;
     const wx = wi % map.w; const wy = Math.floor(wi / map.w) % map.h;
     const near = (x, y) => x >= wx - 2 && x <= wx + 4 && y >= wy - 2 && y <= wy + 4;
+    const patch = (x, y, c0, c1, a0, a1) => {
+      for (let a = a0; a <= a1; a += 1) for (let c = c0; c <= c1; c += 1) if (!free(x + c, y + a) || near(x + c, y + a)) return false;
+      return true;
+    };
     let pile = null; let site = null;
-    for (let r = 2; r < 14 && (pile === null || site === null); r += 1) {
-      for (let dy = -r; dy <= 1; dy += 1) for (let dx = -r; dx <= 1; dx += 1) {
+    for (let r = 0; r < 24 && (pile === null || site === null); r += 1) {
+      for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const x = v.centre.x + dx; const y = v.centre.y + dy;
         if (pile === null) {
-          let ok = true;
-          for (let a = 0; a < 3 && ok; a += 1) for (let c = 0; c < 3 && ok; c += 1) ok = free(x + c, y + a) && !near(x + c, y + a);
-          if (ok) pile = { x, y, z };
-        } else if (site === null && (x < pile.x - 5 || x > pile.x + 7 || y < pile.y - 3 || y > pile.y + 5)) {
-          let ok = true;
-          for (let a = -2; a <= 2 && ok; a += 1) for (let c = -4; c <= 4 && ok; c += 1) ok = free(x + c, y + a) && !near(x + c, y + a);
-          if (ok) site = { x, y, z };
+          if (patch(x, y, 0, 2, 0, 2)) pile = { x, y, z };
+        } else if (site === null && (x + 3 < pile.x - 1 || x - 4 > pile.x + 3 || y + 2 < pile.y - 1 || y - 2 > pile.y + 3)) {
+          if (patch(x, y, -4, 3, -2, 2)) site = { x, y, z };
         }
       }
     }

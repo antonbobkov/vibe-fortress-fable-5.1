@@ -1,7 +1,8 @@
 /**
  * T-967 `graphics-boot`: `boot` in graphics mode (23 § Graphical mode › The mode). With
- * `?display=graphics` the page loads, the canvas is there, the map rect is the hole the map painter
- * paints and the interface's cells round it are drawn; the map's pixels are a picture (many colours,
+ * `?display=graphics` (and the default embark, so the picture has a fortress in it) the page
+ * loads, the canvas is there, the map rect is the hole the map painter paints and the interface's
+ * cells round it are drawn; the map's pixels are a picture (many colours,
  * not a blank rect); `>` changes the level of the graphics camera and of `readers.ui.z` together.
  * A screenshot is saved and no page error is raised.
  */
@@ -11,7 +12,7 @@ import { call, colourCount, isoState, mapCells, openFortress, shot, watchErrors 
 
 test('T-967 graphics-boot', async ({ page }) => {
   const errors = watchErrors(page);
-  await openFortress(page, '/?start=flat-test&display=graphics');
+  await openFortress(page, '/?start=flat-test&embark=default&display=graphics');
   const canvas = page.locator('canvas#screen');
   await expect(canvas).toBeVisible();
   expect(await call<string>(page, 'return h.display();')).toBe('graphics');
@@ -32,9 +33,12 @@ test('T-967 graphics-boot', async ({ page }) => {
   expect(await colourCount(page, { x: 0, y: 0, w: rect.cols * cell.x, h: rect.rows * cell.y })).toBeGreaterThan(12);
 
   await canvas.click();
+  // On the wagon, and a level up: the surface seen from the air above it.
+  await page.keyboard.press('Home');
+  const z0 = (await isoState(page)).z;
   await page.keyboard.press('>');
-  await expect.poll(async () => (await isoState(page)).z).toBe(before.z + 1);
-  expect(await call<number>(page, 'return h.readers.ui.z;')).toBe(before.z + 1);
+  await expect.poll(async () => (await isoState(page)).z).toBe(z0 + 1);
+  expect(await call<number>(page, 'return h.readers.ui.z;')).toBe(z0 + 1);
 
   await shot(page, 'graphics-boot');
   expect(errors).toEqual([]);

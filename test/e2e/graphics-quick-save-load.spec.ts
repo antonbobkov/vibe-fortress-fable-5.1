@@ -11,7 +11,7 @@ import { call, isoState, openFortress, shot, watchErrors } from './graphics-help
 test('T-967 graphics-quick-save-load', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
-  await openFortress(page, '/?start=flat-test&display=graphics');
+  await openFortress(page, '/?start=flat-test&embark=default&display=graphics');
   expect(await call<string>(page, 'return h.display();')).toBe('graphics');
   await page.locator('canvas#screen').click();
 
@@ -19,9 +19,10 @@ test('T-967 graphics-quick-save-load', async ({ page }) => {
   const saved = await call<string>(page, 'return h.hash();');
   expect(saved.length).toBe(16);
   // The view moved and turned before the save: the save keeps the centre and the level.
+  await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('<');
+  await page.keyboard.press('>');
   await page.keyboard.press('Control+ArrowRight');
   await expect.poll(async () => (await isoState(page)).turn).toBe(1);
   const view = await isoState(page);
@@ -31,7 +32,7 @@ test('T-967 graphics-quick-save-load', async ({ page }) => {
   await call(page, 'h.step(60);');
   expect(await call<string>(page, 'return h.hash();')).not.toBe(saved);
   // Elsewhere before the load.
-  await page.keyboard.press('>');
+  await page.keyboard.press('<');
   await page.keyboard.press('ArrowLeft');
 
   await page.keyboard.press('F9');
@@ -47,7 +48,7 @@ test('T-967 graphics-quick-save-load', async ({ page }) => {
   await shot(page, 'graphics-quick-save-load');
 
   // The same steps in glyph mode: the same world.
-  await openFortress(page, '/?start=flat-test');
+  await openFortress(page, '/?start=flat-test&embark=default');
   expect(await call<string>(page, 'return h.display();')).toBe('glyphs');
   await page.locator('canvas#screen').click();
   await call(page, 'h.step(40);');

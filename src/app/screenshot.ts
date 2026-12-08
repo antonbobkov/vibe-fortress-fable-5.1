@@ -11,6 +11,13 @@
  * - {@link screenOfSave}: a save loaded into a whole {@link Game} on a canvas that draws nothing,
  *   so the log, the status bar and a panel opened by keys and clicks are there too.
  *
+ * And in graphics mode (23 § Graphical mode):
+ *
+ * - {@link isoMapPicture}: the graphical map of a running game at a camera (centre, level, turn,
+ *   zoom), drawn by the iso renderer through the raster backend, as the picture goldens draw it;
+ * - {@link screenOfSave} with `display: 'graphics'`: the whole game drawn in graphics mode on a
+ *   {@link RasterCanvas}, its map by the game's own map painter, the interface by its painter.
+ *
  * Nothing here touches the file system: the callers pass the font's bytes and Node's deflate.
  */
 
@@ -24,7 +31,16 @@ import { ATLAS_FONT_DESIGN_PX, LOG_ROWS } from '@render/constants';
 import { blue, green, Palette, red } from '@render/palette';
 import { fontGlyphMasks } from '@render/font-masks';
 import { STATUS_ROWS } from '@core/constants';
+import { RasterBackend } from '@render/iso/backend-raster';
+import { IsoCamera } from '@render/iso/camera';
+import { ART_MODULES } from '@render/iso/painter';
+import { toTurn } from '@render/iso/projection';
+import { IsoRenderer } from '@render/iso/renderer';
+import type { DisplayMode } from '@render/map-view';
+import { SpriteAtlas } from '@render/sprites/atlas';
+import type { Raster } from '@render/sprites/raster';
 import { Game } from './game';
+import { fontMasksByChar, RasterCanvas, rasterCanvasFactory } from './raster-canvas';
 
 /** A rectangle of the map: its top-left tile, its level and its size in tiles. */
 export interface PictureView {
@@ -210,6 +226,81 @@ export function mapPicture(readers: ReaderSet, registry: Registry, view: Picture
   return encodePng(rasterize(mapCells(readers, registry, view), masks, scale), deflate);
 }
 
+// ---------- the graphical map ----------
+
+/** A camera on the graphical map: the tile at the centre, the level, the turn, the zoom and the picture's size in px. */
+export interface IsoPictureView {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Quarter turns clockwise, 0 … 3. */
+  readonly turn: number;
+  /** A level of `ISO_ZOOM_LEVELS`. */
+  readonly zoom: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** The sprite atlas as the game builds it, every art module loaded, its glyph fallback from the font's masks. */
+export function isoSpriteAtlas(registry: Registry, masks: readonly GlyphMask[]): SpriteAtlas {
+  void ART_MODULES;
+  return SpriteAtlas.build(registry, new Palette(registry), null, { masks });
+}
+
+/** A raster as an RGB picture (its coverage dropped: the map's background is opaque). */
+export function rasterPicture(r: Raster): Picture {
+  const rgb = new Uint8Array(r.width * r.height * 3);
+  for (let p = 0, q = 0; p < r.data.length; p += 4, q += 3) {
+    rgb[q] = r.data[p] as number;
+    rgb[q + 1] = r.data[p + 1] as number;
+    rgb[q + 2] = r.data[p + 2] as number;
+  }
+  return { width: r.width, height: r.height, rgb };
+}
+
+/**
+ * The graphical map at a camera, with Reduced motion and no marks: the iso renderer's draw list
+ * executed by the raster backend into an RGBA buffer, as the picture goldens draw it.
+ */
+export function isoMapPicture(readers: ReaderSet, registry: Registry, atlas: SpriteAtlas, view: IsoPictureView): Picture {
+  const renderer = new IsoRenderer({ registry, palette: new Palette(registry), atlas });
+  const camera = new IsoCamera(readers.map);
+  camera.resize(view.w, view.h);
+  camera.zoom = view.zoom;
+  camera.turnBy(toTurn(view.turn));
+  camera.centreOn(view.x, view.y, view.z);
+  const list = renderer.build({ readers, view: { reducedMotion: true }, camera, marks: [], animMs: 0 });
+  return rasterPicture(new RasterBackend(atlas).draw(list));
+}
+
+/** A rectangle of a picture, in its pixels; what falls outside it is black. */
+export function cropPicture(picture: Picture, x: number, y: number, w: number, h: number): Picture {
+  const rgb = new Uint8Array(w * h * 3);
+  for (let row = 0; row < h; row += 1) {
+    const sy = y + row;
+    if (sy < 0 || sy >= picture.height) continue;
+    for (let col = 0; col < w; col += 1) {
+      const sx = x + col;
+      if (sx < 0 || sx >= picture.width) continue;
+      rgb.set(picture.rgb.subarray((sy * picture.width + sx) * 3, (sy * picture.width + sx) * 3 + 3), (row * w + col) * 3);
+    }
+  }
+  return { width: w, height: h, rgb };
+}
+
+/** Pictures stacked top to bottom, each at the left; what a narrower one leaves is black. */
+export function stackPictures(parts: readonly Picture[]): Picture {
+  const width = Math.max(0, ...parts.map((p) => p.width));
+  const height = parts.reduce((n, p) => n + p.height, 0);
+  const rgb = new Uint8Array(width * height * 3);
+  let top = 0;
+  for (const part of parts) {
+    for (let row = 0; row < part.height; row += 1) rgb.set(part.rgb.subarray(row * part.width * 3, (row + 1) * part.width * 3), ((top + row) * width) * 3);
+    top += part.height;
+  }
+  return { width, height, rgb };
+}
+
 // ---------- a whole screen, from a save ----------
 
 /** A 2D context that draws nothing: the {@link Game}'s own renderer is not what a picture reads. */
@@ -270,20 +361,39 @@ export interface ScreenOptions {
    * first-time hint in the log, over what happened.
    */
   readonly hints?: boolean;
+  /**
+   * The display mode (23 § Graphical mode); glyphs by default. In graphics mode the game draws on a
+   * {@link RasterCanvas} and the result carries its picture; `registry` and `font` are then needed.
+   */
+  readonly display?: DisplayMode;
+  /** The bundled font's bytes, for the raster canvas's text (graphics mode). */
+  readonly font?: Uint8Array;
 }
 
-/** The screen a save shows: loaded paused into a whole game, played, centred, keys and clicks. */
-export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}): Promise<{ cells: CellBuffer; map: Rect; game: Game }> {
+/**
+ * The screen a save shows: loaded paused into a whole game, played, centred, keys and clicks. In
+ * graphics mode `picture` is the canvas the game drew, at its own pixels (a cell is `cellPx` px).
+ */
+export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}): Promise<{ cells: CellBuffer; map: Rect; game: Game; picture?: Picture; cellPx: number }> {
+  let raster: RasterCanvas | null = null;
+  let createCanvas: CanvasFactory = nullCanvasFactory;
+  if (options.display === 'graphics') {
+    if (options.registry === undefined || options.font === undefined) throw new Error('screenshot: graphics mode needs the registry and the font');
+    const masks = fontMasksByChar(options.font, options.registry);
+    raster = new RasterCanvas(1, 1, masks);
+    createCanvas = rasterCanvasFactory(masks);
+  }
   const game = new Game({
-    canvas: new NullCanvas(),
+    canvas: raster ?? new NullCanvas(),
     seed: 'screenshot',
     ...(options.registry === undefined ? {} : { registry: options.registry }),
-    createCanvas: nullCanvasFactory,
+    createCanvas,
     devicePixelRatio: 1,
     width: options.width ?? 1280,
     height: options.height ?? 800,
     reducedMotion: true,
   });
+  if (raster !== null) game.startDisplay('graphics');
   if (options.hints !== true) game.changeSettings({ hints: false });
   game.enterLoaded(await game.host.load(blob));
   if ((options.steps ?? 0) > 0) game.host.step(options.steps as number);
@@ -302,5 +412,17 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   game.render();
   const cells = game.cellBuffer();
   if (cells === null) throw new Error('screenshot: the game drew no screen');
-  return { cells, map: game.compositor.layout.map, game };
+  const cellPx = game.atlas.cellPx;
+  return { cells, map: game.compositor.layout.map, game, cellPx, ...(raster === null ? {} : { picture: rasterCanvasPicture(raster) }) };
+}
+
+/** A raster canvas's pixels as a picture. */
+function rasterCanvasPicture(canvas: RasterCanvas): Picture {
+  const rgb = new Uint8Array(canvas.width * canvas.height * 3);
+  for (let k = 0, j = 0; k < canvas.data.length; k += 4, j += 3) {
+    rgb[j] = canvas.data[k] as number;
+    rgb[j + 1] = canvas.data[k + 1] as number;
+    rgb[j + 2] = canvas.data[k + 2] as number;
+  }
+  return { width: canvas.width, height: canvas.height, rgb };
 }

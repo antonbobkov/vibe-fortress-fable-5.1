@@ -1,7 +1,7 @@
 /**
  * T-967 `graphics-switch`: switching the display mid-game (23 § Graphical mode › The mode, › Camera;
- * 24 § Graphical interface › Switching). In graphics mode the view is panned and taken a level down
- * and a panel is opened; `F6` switches to glyphs with the same centre tile in the middle of the map,
+ * 24 § Graphical interface › Switching). In graphics mode, on `flat-test` with the default embark,
+ * the view is panned and taken a level up and a panel is opened; `F6` switches to glyphs with the same centre tile in the middle of the map,
  * the same level, the same panel and the same world hash, and `F6` again comes back to graphics on
  * the same centre and level, the panel still open. Screenshots of both sides are saved.
  */
@@ -14,16 +14,17 @@ interface Glyph { camX: number; camY: number; z: number; panel: string | null }
 test('T-967 graphics-switch', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
-  await openFortress(page, '/?start=flat-test&display=graphics');
+  await openFortress(page, '/?start=flat-test&embark=default&display=graphics');
   expect(await call<string>(page, 'return h.display();')).toBe('graphics');
   await page.locator('canvas#screen').click();
   await call(page, 'h.step(20);');
 
-  // Pan, a level down, and the log panel open (the sidebar takes part of the map rect).
+  // On the wagon; then a pan, a level up, and the log panel open (the sidebar takes part of the map rect).
+  await page.keyboard.press('Home');
   const start = await isoState(page);
   for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);
-  await page.keyboard.press('<');
-  await expect.poll(async () => (await isoState(page)).z).toBe(start.z - 1);
+  await page.keyboard.press('>');
+  await expect.poll(async () => (await isoState(page)).z).toBe(start.z + 1);
   await page.keyboard.press('a');
   await expect.poll(() => call<string | null>(page, 'return h.readers.ui.panel;')).toBe('log');
   const view = await isoState(page);
