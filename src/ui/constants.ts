@@ -160,6 +160,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   reducedMotion: false,
   wheelUp: 'down a level',
   graphicsZoom: 'auto',
+  minimap: true,
   embarkPreset: '',
 });
 
@@ -321,3 +322,15 @@ export const GUI_FEED_MIN_COLS = 32;
 
 /** The most rows a feed card's words take (*unmeasured*). */
 export const GUI_FEED_ROWS = 3;
+
+/** The minimap's width inside its frame, cells; its rows follow the world's shape (24 § Graphical interface; *unmeasured*). */
+export const GUI_MINIMAP_COLS = 12;
+
+/** The narrowest the minimap is made to fit a small map view, cells; narrower, neither box is drawn (*unmeasured*). */
+export const GUI_MINIMAP_MIN_COLS = 6;
+
+/** The level gauge's width with its frame, cells. */
+export const GUI_GAUGE_COLS = 5;
+
+/** The longest the minimap's picture is kept before it is drawn anew, ms (*unmeasured*). */
+export const GUI_MINIMAP_REFRESH_MS = 500;

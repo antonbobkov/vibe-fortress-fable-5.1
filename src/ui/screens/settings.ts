@@ -29,12 +29,12 @@ export interface SettingsHost {
   back(): void;
 }
 
-/** The rows, top to bottom; each is named by `ui.settings.row.<row>`. The last, `graphics_zoom`, shows only in graphics mode. */
+/** The rows, top to bottom; each is named by `ui.settings.row.<row>`. The last two, `graphics_zoom` and `minimap`, show only in graphics mode. */
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
   'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
   'music_volume', 'music', 'intro', 'intro_style', 'reduced_motion',
-  'wheel_up', 'graphics_zoom',
+  'wheel_up', 'graphics_zoom', 'minimap',
 ] as const;
 
 /** A row of {@link SETTING_ROWS}. */
@@ -75,7 +75,7 @@ export class SettingsScreen implements Screen {
     return this.host.strings.get(`ui.settings.value.${value.replaceAll(' ', '_')}`);
   }
 
-  /** The rows shown: every row, but `Graphics zoom` only while the display is graphics (it scales nothing else). */
+  /** The rows shown: every row, but `Graphics zoom` and `Minimap` only while the display is graphics (they act on nothing else). */
   private rowCount(): number {
     return this.host.settings().display === 'graphics' ? SETTING_ROWS.length : SETTING_ROWS.indexOf('graphics_zoom');
   }
@@ -101,6 +101,7 @@ export class SettingsScreen implements Screen {
       case 'reduced_motion': return onOff(settings.reducedMotion);
       case 'wheel_up': return this.word(settings.wheelUp);
       case 'graphics_zoom': return settings.graphicsZoom === 'auto' ? this.word('auto') : `${settings.graphicsZoom}×`;
+      case 'minimap': return onOff(settings.minimap);
       case 'keybindings': return '';
     }
   }
@@ -127,6 +128,7 @@ export class SettingsScreen implements Screen {
       case 'reduced_motion': this.host.change({ reducedMotion: !current.reducedMotion }); break;
       case 'wheel_up': this.host.change({ wheelUp: cycle(SETTINGS_WHEEL_UP_OPTIONS, current.wheelUp) }); break;
       case 'graphics_zoom': this.host.change({ graphicsZoom: cycle(SETTINGS_GRAPHICS_ZOOM_OPTIONS, current.graphicsZoom) }); break;
+      case 'minimap': this.host.change({ minimap: !current.minimap }); break;
     }
   }
 

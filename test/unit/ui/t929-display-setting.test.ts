@@ -144,6 +144,13 @@ describe('T-929 the display key', () => {
       paint(frame);
       painted = canvas.ctx.calls.length;
     };
+    // The minimap's pixels go into the holes its boxes left, after the map painter (T-963): they are the map's too.
+    const minimap = g.fortress.minimap;
+    const paintMinimap = minimap.paint.bind(minimap);
+    minimap.paint = (ctx, o) => {
+      paintMinimap(ctx, o);
+      painted = canvas.ctx.calls.length;
+    };
     g.render();
     const rect = g.compositor.layout.map;
     const px = g.atlas.cellPx;

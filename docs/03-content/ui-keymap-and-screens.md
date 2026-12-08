@@ -592,6 +592,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 | Left drag | select a rectangle (then `Delete`, `[f]` forbid, `[d]` dump, `[t]` move to depot); in graphics mode it pans, and `Shift` + left drag selects | designate a box on one level / draw zone rectangle |
 | Right click | the tile list: everything the map shows on the tile | cancel the tool |
 | Wheel | z-level on the map: up goes down a level and down goes up a level, or the other way round with Settings' `Wheel up goes` (§ Settings); over the sidebar, scrolls the list under the pointer three rows a notch and never changes the level | same |
+| Left click on the minimap or the level gauge (graphics mode) | the minimap: centre the view on the tile; the gauge's ▲ or ▼: a level up or down; its track: a level toward the click | same |
 | `Ctrl` + wheel | zoom | zoom |
 | `Shift` + wheel | pan vertically | pan vertically |
 | Middle drag | pan | pan |
@@ -905,6 +906,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Intro style | deep / hall | deep |
 | Reduced motion | on / off: the map's designations do not blink | off |
 | Wheel up goes | down a level / up a level: where a notch of the wheel up over the map takes the view; the wheel down goes the other way (T-673) | down a level |
+| Minimap | on / off: the minimap and the level gauge over the map; shown in graphics mode only | on |
 
 ## Strings
 
