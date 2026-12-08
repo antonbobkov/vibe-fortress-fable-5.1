@@ -18,6 +18,7 @@ import { label, type ListState } from '../widgets';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { wrapHang, wrapText } from '../messages';
 import type { KeyContext } from '../keymap';
+import { markCard } from '../graphical/feed';
 
 /** The contexts a hint's keys are read in: the panel letters, the global and map keys, and the building panel's (`hint_gate`). */
 export const HINT_KEY_CONTEXTS: readonly KeyContext[] = ['global', 'fortress_panel', 'map', 'building_panel'];
@@ -296,9 +297,11 @@ function drawLogScrollbar(s: Surface, track: Rect, view: LogView, count: number)
 /**
  * The strip: the last `rect.rows` lines but the combat notes, newest at the bottom; a pinned danger line (shown until
  * any key) takes the bottom row; `flash` draws the strip on the panel background for the alert's
- * second.
+ * second. In graphics mode each line is a card over its rows, with its kind's icon in the strip's
+ * first cell, and a click on a card calls `onFocus` with its line when the line has a focus
+ * (24 § Graphical interface › The status bar, the log and notifications).
  */
-export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings): void {
+export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings, onFocus?: (line: LogLine) => void): void {
   const bg = flash ? s.theme.panelBg : s.theme.black;
   s.fill(rect, bg);
   // The newest lines but the combat notes, which only the Combat tab lists (16 § Combat log).
@@ -311,7 +314,7 @@ export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], 
   // Fill from the newest line back. A hint that does not fit one line wraps over as many of the strip's
   // lines as are left, so an older line is the one cut; every other line is one line, cut with `»`.
   const width = rect.cols - 2;
-  const rows: { text: string; color: Rgb }[] = [];
+  const rows: { text: string; color: Rgb; line: LogLine }[] = [];
   // A line newer than the pinned danger line leaves it a row: a hint that follows it (the alert hint
   // after a raid's line) wraps under it over the rows left, never over it.
   const pin = pinned === null ? -1 : shown.indexOf(pinned);
@@ -322,10 +325,24 @@ export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], 
     const hint = line.category === 'hint';
     const color = hint ? s.theme.value : colorOf(s.theme, line.severity);
     const parts = hint && left >= 2 ? wrapText(shownText(s, line, strings), width, left) : [shownText(s, line, strings)];
-    for (let p = parts.length - 1; p >= 0; p -= 1) rows.unshift({ text: parts[p] as string, color });
+    for (let p = parts.length - 1; p >= 0; p -= 1) rows.unshift({ text: parts[p] as string, color, line });
   }
   const offset = rect.rows - rows.length;
   rows.forEach((row, k) => {
     label(s, rect.col + 1, rect.row + offset + k, row.text, { fg: row.color, bg, width, keys: false });
   });
+  if (s.mode === 'graphics') markStripCards(s, rect, offset, rows.map((r) => r.line), onFocus);
+}
+
+/** Graphics mode: a card over each line's rows of the strip, its icon in the first cell; a click goes to its focus. */
+function markStripCards(s: Surface, rect: Rect, offset: number, rowLines: readonly LogLine[], onFocus?: (line: LogLine) => void): void {
+  for (let k = 0; k < rowLines.length;) {
+    const line = rowLines[k] as LogLine;
+    let n = 1;
+    while (k + n < rowLines.length && rowLines[k + n] === line) n += 1;
+    const card = { col: rect.col, row: rect.row + offset + k, cols: rect.cols, rows: n };
+    markCard(s, card, line);
+    if (onFocus !== undefined && line.focus !== undefined) s.hit(card, () => onFocus(line));
+    k += n;
+  }
 }

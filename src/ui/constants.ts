@@ -303,3 +303,15 @@ export const SITE_LABEL_COLS = 9;
  * divided by this of the centre (Chebyshev), so it never starts in a corner.
  */
 export const START_SITE_REACH_DIVISOR = 4;
+
+/** How long an alert or danger line shows as a card over the map in graphics mode, seconds (24 § Graphical interface; *unmeasured*). */
+export const GUI_FEED_SECONDS = 8;
+
+/** Most cards shown at once over the map in graphics mode (*unmeasured*). */
+export const GUI_FEED_CARDS = 4;
+
+/** The narrowest a feed card is, in cells, while the map view has room; a card is half the view's width (*unmeasured*). */
+export const GUI_FEED_MIN_COLS = 32;
+
+/** The most rows a feed card's words take (*unmeasured*). */
+export const GUI_FEED_ROWS = 3;
