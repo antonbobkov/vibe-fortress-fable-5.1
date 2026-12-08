@@ -1493,6 +1493,64 @@ export function clearDepot(w: TestWorld): void {
   }
 }
 
+/**
+ * T-917: the drink bought from a caravan comes to the depot loose: the merchants unload a barrel of ale as
+ * a barrel and a stack of ale (20 § Movement step 3: every good goes into the depot's container), and the
+ * fortress buys the ale. Loose drink keeps on a stockpile only in a barrel there with room for its whole
+ * stack, or by waiting for a wanted barrel still to come (13 § Stockpiles); a drink stockpile that wanted
+ * barrels on a third of its tiles had them already in the stills' full barrels, so the ale had no home
+ * though the store had free tiles, and lay by the caravan road for weeks, where the parties carried it off.
+ * The player who sees it there has the drink stores take a barrel on every tile (`DRINK_BARRELS`), so an
+ * empty barrel is brought in for the ale, and the stills' brew is poured into the stores' barrels as it
+ * is when every tile holds one (13 § The "wants hauling" set).
+ */
+export const DRINK_BARRELS = 'drink barrels';
+
+/** T-917: the script's drink stockpiles (the Drink preset, nothing else). */
+function drinkStockpiles(w: TestWorld): number[] {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const items = w.readers.of<ItemsReader>('13');
+  return buildings.zonesOfType('stockpile').filter((id) => {
+    const categories = items.stockpile(id)?.filter.categories ?? [];
+    return categories.length === 1 && categories[0] === 'drink';
+  });
+}
+
+/** T-917: drink lying at a depot that no stockpile has room for (`DRINK_BARRELS`). */
+function drinkWithoutHome(w: TestWorld): boolean {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const items = w.readers.of<ItemsReader>('13');
+  const ent = w.game.world.entities;
+  for (const depot of buildings.depots()) {
+    for (const t of buildings.get(depot)?.footprint ?? []) {
+      for (const id of items.at(t)) {
+        const it = ent.get(id, C.Item);
+        if (it === undefined || (it.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Foreign)) !== 0) continue;
+        if ((items.itemCategory(id) ?? '').startsWith('drink') && items.haulState(id) === 'full') return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * T-917 (`DRINK_BARRELS`): once drink has lain at the depot with no home, every drink stockpile, and
+ * each made later, wants a barrel on every tile.
+ */
+export function keepDrinkBarrels(w: TestWorld, state: FortressState): void {
+  const { phases } = state.economy;
+  if (!phases.has(DRINK_BARRELS)) {
+    if (!drinkWithoutHome(w)) return;
+    phases.add(DRINK_BARRELS);
+  }
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const items = w.readers.of<ItemsReader>('13');
+  for (const zoneId of drinkStockpiles(w)) {
+    const tiles = buildings.zone(zoneId)?.tiles.length ?? 0;
+    if ((items.stockpile(zoneId)?.containersWanted.barrel ?? 0) !== tiles) command(w, { type: 'SetStockpileContainers', zoneId, wants: { barrel: tiles } });
+  }
+}
+
 /** T-632: units of the fortress's crafts lying at the depot, of one stone when `material` names one. */
 function craftsAtDepot(w: TestWorld, material: number | string | null): number {
   const ent = w.game.world.entities;
@@ -2434,15 +2492,19 @@ function checkLarder(w: TestWorld, state: FortressState): number {
     if (dig.length) command(w, { type: 'Designate', kind: 'dig', priority: ROUTINE, tiles: dig });
   }
   const larder = economy.larder;
-  if (larder === undefined) return state.pantryTiles.length + DRINK_STOCKPILE_TILES;
+  // T-917: once the drink stores want a barrel on every tile, their tiles.
+  const drinkBarrels = (): number => drinkStockpiles(w).reduce((n, id) => n + (buildings.zone(id)?.tiles.length ?? 0), 0);
+  if (larder === undefined) return state.pantryTiles.length + (economy.phases.has(DRINK_BARRELS) ? drinkBarrels() : DRINK_STOCKPILE_TILES);
   const stock = (part: number[], filter: string): number => {
     const tiles = part.filter((t) => buildings.zoneAt(t) === 0 && buildings.zoneTileQualifies('stockpile', t));
     if (tiles.length === 0 || !command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles }).ok) return 0;
     const zoneId = bSystem.lastCreatedZone;
     command(w, { type: 'SetStockpileFilter', zoneId, filter });
     command(w, { type: 'SetStockpilePriority', zoneId, priority: ROUTINE });
-    // A drink stockpile keeps two thirds of its tiles free for the full barrels the stills make.
-    command(w, { type: 'SetStockpileContainers', zoneId, wants: { barrel: filter === 'drink' ? Math.ceil(tiles.length / 3) : tiles.length } });
+    // A drink stockpile keeps two thirds of its tiles free for the full barrels the stills make, until
+    // bought drink has had no home there (T-917, `keepDrinkBarrels`).
+    const drinkWants = economy.phases.has(DRINK_BARRELS) ? tiles.length : Math.ceil(tiles.length / 3);
+    command(w, { type: 'SetStockpileContainers', zoneId, wants: { barrel: filter === 'drink' ? drinkWants : tiles.length } });
     return zoneId;
   };
   if (larder.zoneId === -1 && [...larder.tiles, ...larder.drinkTiles].every((t) => w.map.kindAt(t) !== TileKind.Wall)) {
@@ -2450,6 +2512,7 @@ function checkLarder(w: TestWorld, state: FortressState): number {
     larder.drinkZoneId = stock(larder.drinkTiles, 'drink');
   }
   const size = (zoneId: number): number => (zoneId > 0 ? buildings.zone(zoneId)?.tiles.length ?? 0 : 0);
+  if (economy.phases.has(DRINK_BARRELS)) return state.pantryTiles.length + size(larder.zoneId) + drinkBarrels();
   return state.pantryTiles.length + DRINK_STOCKPILE_TILES + size(larder.zoneId) + Math.ceil(size(larder.drinkZoneId) / 3);
 }
 
@@ -2497,6 +2560,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   watchSteelRace(w, state);
   keepThanesShare(w, state);
   clearDepot(w);
+  keepDrinkBarrels(w, state);
   if (state.economy.lastDay === day) return;
   const first = state.economy.lastDay < 0;
   state.economy.lastDay = day;
