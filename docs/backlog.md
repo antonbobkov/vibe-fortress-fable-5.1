@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-904 | [A blast opens the gate's ground and the lining stops walling under it](work/T-904-lining-broken-under-blast.md) | [T-893](archive/tasks/T-893-old-tunnel-shaft-reused.md) | — | open |
 | T-910 | [A loose item under furniture built over it is shut in for good, and still counted in stock](work/T-910-items-shut-in-under-furniture.md) | [T-902](archive/tasks/T-902-mason-stone-out-of-reach.md) | — | open |
 | T-913 | [A filled tunnel's stair beside the hollow keeps its foot the outside's](work/T-913-old-stair-beside-hollow.md) | [T-907](archive/tasks/T-907-old-tunnel-floor-under-soil.md) | — | open |
-| T-916 | [the three-year script misses its surface stockpile on six of the thirteen seeds where ambushes come](work/T-916-surface-stockpile-not-found.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
 | T-922 | [A dwarf starves shut in a sealed tunnel's stair](work/T-922-dwarf-shut-in-sealed-tunnel.md) | [T-908](archive/tasks/T-908-sapper-up-into-cave-farm.md) | — | open |
 | T-923 | [The three-year script's fortress digs with two or three picks among dozens of miners](work/T-923-few-picks-many-miners.md) | [T-911](archive/tasks/T-911-digs-open-for-months.md) | — | open |
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |

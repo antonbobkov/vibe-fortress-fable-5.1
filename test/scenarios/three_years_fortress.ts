@@ -252,6 +252,13 @@ export interface FortressState {
   /** T-448: the surface level of the fortress (the wagon's) and the level of its halls below the gate. */
   readonly z: number;
   readonly hallZ: number;
+  /**
+   * T-916: the surface stockpile by the gate (everything) and the drink stockpile by the still, as
+   * set up (0 where none was made). The routines that change what they keep find them by these ids:
+   * where the planned rectangle had no tile that qualifies, setup placed them elsewhere (`siteTiles`).
+   */
+  readonly surfaceStockpileId: number;
+  readonly surfaceDrinkStockpileId: number;
   readonly placedIds: Record<string, number>;
   readonly orderedWorkshops: Set<string>;
   readonly bedroomPlans: BedroomPlan[];
@@ -694,8 +701,10 @@ export function setupThreeYearsFortress(w: TestWorld): FortressState {
   }
   if (drinkSpSurfaceTiles.length === 0) drinkSpSurfaceTiles.push(...siteTiles(w, 'stockpile', cx, cy + 13, 3, 2, z, { x: cx + 6, y: cy + 6 }));
   const rDrinkSp = drinkSpSurfaceTiles.length > 0 ? command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles: drinkSpSurfaceTiles }) : { ok: false };
+  let drinkSpId = 0;
   if (rDrinkSp.ok) {
     const dSpId = bSystem.lastCreatedZone;
+    drinkSpId = dSpId;
     command(w, { type: 'SetStockpileFilter', zoneId: dSpId, filter: 'drink' });
     command(w, { type: 'SetStockpilePriority', zoneId: dSpId, priority: ROUTINE });
     // Loose drink keeps on a stockpile only in a barrel there (13 § Stockpiles), and 10 drinks
@@ -881,6 +890,8 @@ export function setupThreeYearsFortress(w: TestWorld): FortressState {
     cy,
     z,
     hallZ,
+    surfaceStockpileId: spId,
+    surfaceDrinkStockpileId: drinkSpId,
     placedIds,
     orderedWorkshops: new Set<string>(),
     bedroomPlans,

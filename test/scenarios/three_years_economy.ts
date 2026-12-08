@@ -1129,10 +1129,24 @@ function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'd
   store.zoneId = (w.game.world.scheduler.byId('14') as BuildingsSystem).lastCreatedZone;
   command(w, { type: 'SetStockpileFilter', zoneId: store.zoneId, filter });
   if (priority !== undefined) command(w, { type: 'SetStockpilePriority', zoneId: store.zoneId, priority });
-  const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
-  if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
-    command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
-  }
+  keepSurfaceGoods(w, state);
+}
+
+/**
+ * T-916: a stockpile the script made at setup, by its id (`FortressState.surfaceStockpileId`,
+ * `surfaceDrinkStockpileId`), or 0 once it is gone. The routines had found them by one tile of their
+ * planned rectangles, `(cx − 1, cy + 6)` and `(cx + 1, cy + 13)`, and missed them where setup placed
+ * them elsewhere (`siteTiles`): on six of the thirteen seeds where ambushes come the surface stockpile
+ * by the gate kept the food, drink, seed, dressings and bars that the stores below were made for.
+ */
+export function setupStockpile(w: TestWorld, id: number): number {
+  return id !== 0 && w.readers.of<BuildingsReader>('14').zone(id)?.type === 'stockpile' ? id : 0;
+}
+
+/** T-580, T-620, T-889, T-901, T-909: the surface stockpile by the gate is told what it keeps now (`surfaceGoods`). */
+function keepSurfaceGoods(w: TestWorld, state: FortressState): void {
+  const surface = setupStockpile(w, state.surfaceStockpileId);
+  if (surface !== 0) command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
 }
 
 export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): void {
@@ -1209,13 +1223,8 @@ export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): 
   }
   if (day < from || economy.phases.has('fed below')) return;
   economy.phases.add('fed below');
-  const surface = (type: string, x: number, y: number): number => {
-    const zid = buildings.zoneAt(w.index(state.cx + x, state.cy + y, state.z));
-    return zid !== 0 && buildings.zone(zid)?.type === type ? zid : 0;
-  };
-  const store = surface('stockpile', -1, 6);
-  if (store !== 0) command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { preset: 'everything', categories: surfaceGoods(state) } });
-  const drink = surface('stockpile', 1, 13);
+  keepSurfaceGoods(w, state);
+  const drink = setupStockpile(w, state.surfaceDrinkStockpileId);
   if (drink !== 0) command(w, { type: 'RemoveZone', zoneId: drink });
 }
 
@@ -1253,10 +1262,7 @@ function keepFuelStore(w: TestWorld, state: FortressState): void {
   economy.fuelStore = store;
   command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { categories: fuelStoreGoods(state) } });
   command(w, { type: 'SetStockpilePriority', zoneId: store, priority: HAUL_PRIORITY_FOOD });
-  const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
-  if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
-    command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
-  }
+  keepSurfaceGoods(w, state);
 }
 
 /**
