@@ -26,7 +26,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-943 | [Projectiles, spells, hit flashes and blood on the graphical map](work/T-943-iso-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-948 | [Art: weapons, armour, ammunition, tools and containers as items](work/T-948-art-items-gear.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-949 | [Art: food, drink, materials, crafts, medicine and remains as items](work/T-949-art-items-goods.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-952 | [Art: crawlers, serpents, the bird, the fish and the Hollow Maw](work/T-952-art-creatures-other.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-953 | [Art: armour and weapons worn and held by dwarves](work/T-953-art-gear-layers.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |

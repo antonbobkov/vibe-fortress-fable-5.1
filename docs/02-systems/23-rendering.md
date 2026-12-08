@@ -173,7 +173,7 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Items
 
-- The top item of step 5 is drawn on the tile's floor: its row's sprite in its material's colour, or in the row's own colour where the row names one (soap, a burst rune, a meal). A stackable item of more than one unit is drawn as its pile; several items on a tile add a small heap behind the top one.
+- The top item of step 5 is drawn on the tile's floor: its row's sprite in its material's colour, or in the row's own colour where the row names one (soap, a burst rune, a meal). A stackable item of more than one unit is drawn as its pile; a container (a barrel, a bag, a bin, a bucket, a pot, a basket) is drawn full while it holds something and open and empty otherwise; several items on a tile add a small heap behind the top one. An item has no facing: it is drawn as it lies, the same whichever way the camera turns.
 - A corpse is its species' fallen picture, a skeleton its body plan's bones, a body part a small red lump; a rotten item is tinted `rot_green` with flies. Items inside a building's container show as the container.
 
 #### Plants
