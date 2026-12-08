@@ -4,10 +4,17 @@
  * script, all inline. No network access and no libraries.
  *
  * The scene is the raid save of the mock (day 119 of three-years-p2-3, the raiders near the gate)
- * with the watchtower; the recording steps that game on for a day and keeps every creature's tile.
+ * with the watchtower and the showcase of new art; the recording steps a second copy of that game
+ * (with the tower, without the showcase) on for a day and keeps every creature's tile. The page
+ * shows one view: the cut, in the steep diagonal projection.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
+import { encodePng } from '@app/screenshot';
+import { coverage, coverageLine } from '../coverage';
+import { addShowcase, stageWildlife } from './showcase';
+import { creatureSheet, thingsSheet } from './sheets';
 import { join } from 'node:path';
 import { addWatchtower, fortressScenes } from '../scene';
 import { type DemoProjection, SpriteBank, encodeRgbaPng } from './atlas';
@@ -20,12 +27,11 @@ import { isoWorldOf } from '../world-model';
 import { TileFlag, TileKind } from '@core/map3d';
 
 /**
- * The steep diagonal projections, as diamond height x level height (`ISO_STEEP`, a comma list, to
- * try others). Of 32x22 with 12 px, 32x24 with 10 and 32x26 with 8, the last two read best: the
- * first is close to the classic view. Things are drawn with the true height at that pitch:
- * 16·√2·cos(asin(th/32)), so they stand up where a level is drawn short.
+ * The steep diagonal projection, as diamond height x level height: 32x24 with 10 px levels, the one
+ * the owner kept (`ISO_STEEP`, a comma list, builds others to compare). Things are drawn with the
+ * true height at that pitch: 16·√2·cos(asin(th/32)), so they stand up where a level is drawn short.
  */
-const STEEP = (process.env['ISO_STEEP'] ?? '24x10,26x8').split(',');
+const STEEP = (process.env['ISO_STEEP'] ?? '24x10').split(',');
 const NAMES: Readonly<Record<string, string>> = { '24x10': 'Steep', '26x8': 'Steeper' };
 
 function steepProjection(spec: string, several: boolean): DemoProjection {
@@ -56,18 +62,24 @@ function roomLevels(game: Parameters<typeof isoWorldOf>[0], gx: number, gy: numb
   return out;
 }
 
-export async function buildDemo(outDir: string, log: (s: string) => void): Promise<{ file: string; bytes: number }> {
+export async function buildDemo(outDir: string, log: (s: string) => void, sheetsDir?: string): Promise<{ file: string; bytes: number }> {
   const scenes = await fortressScenes(log);
   const { info } = scenes;
   const game = scenes.raid;
   const tower = addWatchtower(game, info);
-  const projections: DemoProjection[] = [{ id: 'iso', label: 'Isometric', terrain: null, object: null }, ...STEEP.map((spec) => steepProjection(spec, STEEP.length > 1))];
+  const shown = addShowcase(game, info, tower);
+  log(`showcase: ${shown.buildings} buildings, ${shown.items} items, ${shown.crops} crops`);
+  // The recording steps its own copy, without the showcase's made-up buildings and crops.
+  const recGame = (await fortressScenes(log)).raid;
+  addWatchtower(recGame, info);
+  const projections: DemoProjection[] = STEEP.map((spec) => steepProjection(spec, STEEP.length > 1));
   const bank = new SpriteBank(projections);
   const rooms = roomLevels(game, info.gx, info.gy, info.hallZ);
   const scene = exportScene(game, info, tower, rooms, bank);
   log(`scene: levels ${scene.zLo}-${scene.zHi}, ${bank.size} sprites`);
   const t0 = Date.now();
-  const recording = record(game, bank, FRAMES, EVERY);
+  const recording = record(recGame, bank, FRAMES, EVERY);
+  stageWildlife(scene, recording, bank);
   log(`recorded ${recording.frames} frames of ${recording.creatures.length} creatures in ${Date.now() - t0} ms`);
   const battle = stageBattle(scene, recording, bank);
   log(`battle: ${battle.shots.length} shots, ${battle.deaths.length} falls, frames ${battle.from}-${battle.to}`);
@@ -79,7 +91,19 @@ export async function buildDemo(outDir: string, log: (s: string) => void): Promi
     const b = pr.terrain;
     return b === null ? { id: pr.id, label: pr.label, a: [16, 8], b: [-16, 8], c: [0, -20] } : { id: pr.id, label: pr.label, a: [b.ax, b.ay], b: [b.bx, b.by], c: [b.cx, b.cy] };
   });
-  const data = { ...scene, sprites: rects, projections: views, recording, battle, bird, atlas: `data:image/png;base64,${Buffer.from(png).toString('base64')}` };
+  const cov = coverage(game.registry);
+  log(coverageLine(cov));
+  if (sheetsDir !== undefined) {
+    mkdirSync(sheetsDir, { recursive: true });
+    const steep = projections[0]?.object;
+    if (steep !== null && steep !== undefined) {
+      for (const [name, r] of [['sheet-creatures', creatureSheet(steep)], ['sheet-things', thingsSheet(steep)]] as const) {
+        writeFileSync(join(sheetsDir, `${name}.png`), encodePng(r.toPicture(0x0e1118), (d) => deflateSync(d, { level: 9 })));
+      }
+    }
+    writeFileSync(join(sheetsDir, 'coverage.json'), JSON.stringify(cov, null, 2));
+  }
+  const data = { ...scene, sprites: rects, projections: views, coverage: coverageLine(cov), recording, battle, bird, atlas: `data:image/png;base64,${Buffer.from(png).toString('base64')}` };
   const viewer = readFileSync(join('test', 'mockups', 'isometric', 'interactive', 'viewer.js'), 'utf8');
   const html = PAGE
     .replace('/*SCENE*/', () => JSON.stringify(data).replace(/</g, '\\u003c'))
@@ -133,8 +157,6 @@ body.ready #loading { display: none; }
 <div id="app">
 <header>
   <h1>Deepholm: isometric views</h1>
-  <div class="group"><button id="m-exploded">1 Exploded levels</button><button id="m-cut">2 Cut</button></div>
-  <div class="group" id="projs"></div>
   <div class="group">
     <button id="down" title="Level down (wheel, [ or PgDn)">&#9660;</button>
     <span id="lvl"></span>
@@ -150,7 +172,6 @@ body.ready #loading { display: none; }
     <select id="speed" title="Playback speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
     <span id="clock"></span>
     <button id="reset" title="Reset the view (R)">Reset</button>
-    <label id="gapBox">gap <input id="gap" type="range" min="0" max="1200" value="300"></label>
   </div>
 </header>
 <main><canvas id="view"></canvas><div id="loading">Loading the fortress...</div></main>

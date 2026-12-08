@@ -55,6 +55,6 @@ it.runIf(process.env['ISO_MOCK'] === '1')('T-921 isometric mock', async () => {
 }, 1_800_000);
 
 it.runIf(process.env['ISO_DEMO'] === '1')('T-921 interactive isometric demo', async () => {
-  const { file, bytes } = await buildDemo(join(OUT, 'interactive'), (s) => console.log(`[t921] ${s}`));
+  const { file, bytes } = await buildDemo(join(OUT, 'interactive'), (s) => console.log(`[t921] ${s}`), process.env['ISO_SHEETS']);
   console.log(`[t921] ${file} ${Math.round(bytes / 1024)} KB`);
 }, 1_800_000);

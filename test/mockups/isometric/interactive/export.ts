@@ -243,7 +243,8 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
         const crop = world.crop(x, y, z);
         if (crop !== null) {
           const seed = Math.floor(hash01(x, y) * 2);
-          things.push(bank.draw(`crop|${crop}|${seed}`, (r, p) => drawCrop(r, mid(p).x, mid(p).y, crop, seed)));
+          const sp = world.cropSpecies(x, y, z) ?? '';
+          things.push(bank.draw(`crop|${sp}|${crop}|${seed}`, (r, p) => drawCrop(r, mid(p).x, mid(p).y, crop, seed, 1, sp)));
         }
         const its = world.items(x, y, z);
         const parts: string[] = [];

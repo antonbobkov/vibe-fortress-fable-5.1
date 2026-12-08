@@ -45,6 +45,7 @@ export function synthWorld(cells: ReadonlyMap<string, SynthCell>, palette: (id: 
     creatures: () => [],
     zone: () => null,
     crop: () => null,
+    cropSpecies: () => null,
     surfaceZ: () => 3,
     palette,
   };
