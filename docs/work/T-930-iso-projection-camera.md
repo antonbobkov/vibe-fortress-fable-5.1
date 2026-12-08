@@ -48,3 +48,7 @@ Made while building it, after rebasing onto the spec (23 § Graphical mode). Not
 - **Picking walks the line of sight** level by level and cell by cell, testing what the cut draws (a block's top or face, a floor's surface), so it agrees with the painted picture pixel for pixel: the unit tests paint every drawn surface in draw order on jumbled maps and compare at every turn. A face seen below the view's level answers the open column it faces (its `+u` or `+v` neighbour), so every pixel of a shaft's or a pit's mouth picks the shaft or the pit; a face on the view's level answers its own block. Where no drawn surface lies under the pixel, the tile on the view's floor plane answers; off the map, null. Ramps and stairs are picked by their surface on the floor plane, as floors.
 - **Occluders** (`OCCLUDERS`) are derived from the geometry (the tiles in front whose block overlaps a thing's 15 px box) and come out as 23's three; a thing below the view's level needs no more, since the levels above it are drawn after it.
 - **The cut caches** each column's lowest seen level until `setView` is called again, once a frame.
+
+## Result
+
+The five modules and their 38 unit tests; CI run 48006280538 on the branch green (`npm test` in four shards, e2e 47 passed), so every golden is byte-identical. No follow-ups.
