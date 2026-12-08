@@ -6,6 +6,7 @@
 
 import { type Box, drawBox, K, lit, type Projection, project, solidBox } from './iso';
 import { hash01, mix, Raster, type Rgb, rgb, shade } from './raster';
+import { drawBuildingRow, drawCropSpecies, drawGear, drawItemRow, SPECIES_COLORS, SPECIES_TEMPLATES } from './assets';
 import type { BuildingInfo, CreatureInfo, ItemInfo } from './world-model';
 
 // ---------- creatures ----------
@@ -159,7 +160,11 @@ export function drawCreature(r: Raster, c: CreatureInfo, fx: number, fy: number,
   const pick = <T>(list: readonly T[], salt: number): T => list[Math.floor(hash01(c.id, salt) * list.length)] as T;
   let tpl: readonly string[];
   const colors: Record<string, Rgb> = { k: DARK };
-  if (c.role === 'wizard') {
+  const own = SPECIES_TEMPLATES[c.species];
+  if (own !== undefined) {
+    tpl = own;
+    Object.assign(colors, SPECIES_COLORS[c.species] ?? {});
+  } else if (c.role === 'wizard') {
     tpl = WIZARD;
     colors['h'] = 0x3a3a9a;
     colors['r'] = 0x4a3aa8;
@@ -242,13 +247,24 @@ export function drawCreature(r: Raster, c: CreatureInfo, fx: number, fy: number,
       r.set(x0 + i, y0 + j, col, alpha);
     }
   }
-  if (c.cls === 'dwarf' && c.soldier) {
+  if (c.cls === 'dwarf' && c.soldier && c.gear === undefined) {
     // A spear held upright.
     const sx = flip ? x0 - 1 : x0 + w;
     for (let j = -4; j < h - 2; j += 1) r.set(sx, y0 + j, 0x7a5a3a, alpha);
     r.set(sx, y0 - 5, 0xd0d8e0, alpha);
     r.set(sx, y0 - 6, 0xd0d8e0, alpha);
   }
+  if (c.gear !== undefined && own === undefined) {
+    drawGear(r, x0, y0, w, h, flip, c.gear, alpha);
+    return;
+  }
+  if (c.species === 'troll') {
+    // A tree-limb club.
+    const sx = flip ? x0 - 1 : x0 + w;
+    for (let j = 4; j < h - 2; j += 1) { r.set(sx, y0 + j, 0x6a4a2a, alpha); if (j < 8) r.set(sx + (flip ? -1 : 1), y0 + j, 0x5a3a20, alpha); }
+    return;
+  }
+  if (own !== undefined) return;
   if (c.role === 'wizard') {
     // A staff with a glowing head.
     const sx = flip ? x0 - 1 : x0 + w;
@@ -351,6 +367,7 @@ export function drawItems(r: Raster, p: Projection, u: number, v: number, z: num
     const it = shown[k] as ItemInfo;
     const [a, b] = spots[k] as readonly [number, number];
     const bu = u + a, bv = v + b;
+    if (drawItemRow(r, p, bu, bv, z, it, alpha)) continue;
     const cat = it.category;
     const c = it.color;
     if (cat === 'wood/log') {
@@ -518,6 +535,7 @@ export function drawBuildingPart(r: Raster, p: Projection, u: number, v: number,
     default:
       break;
   }
+  if (drawBuildingRow(r, p, u, v, z, b, a)) return;
   if (b.category === 'workshop') {
     platform(r, p, u, v, z, b, a);
     workshopPiece(r, p, u, v, z, b, centre, a);
@@ -683,7 +701,8 @@ export function glow(r: Raster, p: Projection, u: number, v: number, z: number, 
 }
 
 /** A crop on a farm tile, grown by stage. */
-export function drawCrop(r: Raster, fx: number, fy: number, stage: number, seed: number, alpha = 1): void {
+export function drawCrop(r: Raster, fx: number, fy: number, stage: number, seed: number, alpha = 1, species = ''): void {
+  if (species !== '' && drawCropSpecies(r, fx, fy, species, stage, seed)) return;
   const h = 2 + stage * 2;
   const green = rgb(70 + stage * 20, 140 + stage * 15, 50);
   for (const dx of [-4, 0, 4]) {

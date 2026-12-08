@@ -1,5 +1,5 @@
-// T-921 interactive isometric demo, v2: the browser viewer. Two views (exploded levels and a plain
-// cut) in two projections (the classic 2:1 isometric and a 3/4 top-down), the recorded day played
+// T-921 interactive isometric demo, v4: the browser viewer. One view, the plain cut (every tile above
+// the level gone), in the steep diagonal projection the owner kept; the recorded day played
 // back with a scripted battle over it (bolts, arrows, a wizard's spells, hit flashes, the fallen)
 // and a bird circling over the map. The scene is drawn back to front from one sprite atlas into a
 // cached offscreen layer per level; creatures, effects and the bird are drawn over them each frame.
@@ -22,13 +22,16 @@
   const atlas = new Image();
 
   // ---------- projections ----------
-  const PROJ = {
-    iso: { name: 'Isometric', a: [16, 8], b: [-16, 8], c: [0, -20], off: 0, uFace: true },
-    top: { name: 'Top-down 3/4', a: [32, 0], b: [0, 24], c: [0, -12], off: 6, uFace: false },
-  };
+  // The projections the atlas was drawn in: the classic isometric and the steep diagonal ones.
+  const PROJ = {};
+  D.projections.forEach((p, k) => {
+    const cu = p.b[0] * p.c[1] - p.c[0] * p.b[1], cv = p.c[0] * p.a[1] - p.a[0] * p.c[1], cz = p.a[0] * p.b[1] - p.b[0] * p.a[1];
+    const sign = cz < 0 ? -1 : 1;
+    PROJ[p.id] = { name: p.label, a: p.a, b: p.b, c: p.c, off: k * 6, uFace: cu * sign > 1e-6, vFace: cv * sign > 1e-6 };
+  });
   const st = {
-    mode: 'exploded', proj: 'iso', turn: 0, zoom: 1, camX: 0, camY: 0, playing: true, speed: 1, t: 0,
-    gap: 0, level: D.surfaceZ, focus: -1, dirty: true, wheel: 0,
+    mode: 'cut', proj: D.projections[0].id, turn: 0, zoom: 1, camX: 0, camY: 0, playing: true, speed: 1, t: 0,
+    level: D.surfaceZ, dirty: true, wheel: 0,
   };
   const pj = () => PROJ[st.proj];
   const U = () => (st.turn % 2 === 0 ? W : H);
@@ -129,7 +132,8 @@
         const outBox = (du, dv) => { if (!o.box) return false; const [nx, ny] = worldOf(u + du, v + dv); return !inBox(nx, ny); };
         const uOut = u + 1 >= U() || outBox(1, 0);
         const vOut = v + 1 >= V() || outBox(0, 1);
-        const exposed = topCut || !above || vOut || !solidView(u, v + 1, z) || (uFace && (uOut || !solidView(u + 1, v, z)));
+        const vFace = pj().vFace;
+        const exposed = topCut || !above || (vFace && (vOut || !solidView(u, v + 1, z))) || (uFace && (uOut || !solidView(u + 1, v, z)));
         if (exposed) {
           blit(D.cubeSprites[cg][(topCut ? 1 : 0) | (uOut ? 2 : 0) | (vOut ? 4 : 0)], px, py);
           drawn += 1;
@@ -156,34 +160,15 @@
   }
 
   // ---------- what each view draws ----------
-  const slabs = D.slabs.map(([from, to, name], k) => ({ from, to, name, k }));
-  /** How far a slab is lifted: the full gap between the dug levels and the surface, a third of it between the tower's small storeys. */
-  function slabOff(k) {
-    let off = 0;
-    for (let j = 1; j <= k; j += 1) off += D.slabs[j][0] > D.surfaceZ + 1 ? st.gap * 0.3 : st.gap;
-    return off;
-  }
-  /** The exploded lift of a point at level z (in the air between slabs, the slab below's). */
-  function liftAt(z) {
-    if (st.mode !== 'exploded') return 0;
-    let k = 0;
-    for (const s of slabs) if (Math.floor(z) >= s.from) k = s.k;
-    return -slabOff(k);
-  }
+  /** Points are never lifted: the one view draws every level where it lies. */
+  const liftAt = () => 0;
   function passes() {
     const out = [];
-    if (st.mode === 'exploded') {
-      for (const s of slabs) {
-        const alpha = st.focus < 0 || st.focus === s.k ? 1 : 0.3;
-        for (let z = s.from; z <= s.to; z += 1) out.push({ z, o: { cut: z === s.to, box: true }, dy: -slabOff(s.k), alpha, slab: s.k });
-      }
-    } else {
-      for (let z = D.zLo; z <= st.level; z += 1) out.push({ z, o: { cut: z === st.level }, dy: 0, alpha: 1 });
-    }
+    for (let z = D.zLo; z <= st.level; z += 1) out.push({ z, o: { cut: z === st.level }, dy: 0, alpha: 1 });
     return out;
   }
-  /** Whether a point at level z is shown: below the cut, or on a slab of the exploded view. */
-  const shownZ = (z) => (st.mode === 'exploded' ? true : z <= st.level + 0.99);
+  /** Whether a point at level z is shown: at or below the cut. */
+  const shownZ = (z) => z <= st.level + 0.99;
 
   // ---------- creatures, the fallen ----------
   const N = R.frames, CN = R.creatures.length;
@@ -254,7 +239,6 @@
   }
   function drawCreatures(list, p, flash) {
     for (const k of list) {
-      if (p.slab !== undefined && !inBox(Math.round(k.x), Math.round(k.y))) continue;
       const cr = R.creatures[k.c];
       if (k.dead) {
         // The fallen: a pool of blood and the creature lying on its side.
@@ -302,7 +286,6 @@
       if (list !== undefined) drawCreatures(list, p, flash);
     }
     drawLights(now);
-    if (st.mode === 'exploded') { drawStairLinks(); drawSlabLabels(); }
     drawBattle(now);
     drawBird(now);
     drawHover();
@@ -312,7 +295,7 @@
   function drawLights(now) {
     ctx.globalCompositeOperation = 'lighter';
     for (const [x, y, z] of D.lights) {
-      if (!shownZ(z) || (st.mode === 'exploded' && !inBox(x, y))) continue;
+      if (!shownZ(z)) continue;
       const [sx, sy] = screenAt(x + 0.5, y + 0.5, z + 0.5);
       const f = 0.75 + 0.25 * Math.sin(now / 90 + x * 3 + y * 7) * Math.sin(now / 37 + y);
       const r = 34 * st.zoom;
@@ -462,12 +445,8 @@
     const s = now / 1000;
     const x = W / 2 + W * 0.36 * Math.sin(s * 0.11), y = H / 2 + H * 0.3 * Math.sin(s * 0.17 + 1);
     const gz = D.ground[Math.max(0, Math.min(H - 1, Math.round(y))) * W + Math.max(0, Math.min(W - 1, Math.round(x)))] || D.surfaceZ;
-    const lift = st.mode === 'exploded' ? -slabOff(slabs.findIndex((q) => q.name === 'surface')) : 0;
+    const lift = 0;
     if (st.mode === 'cut' && gz <= st.level) {
-      const [sx, sy] = screenAt(x, y, gz, lift);
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(sx, sy, 6 * st.zoom, 2.5 * st.zoom, 0, 0, Math.PI * 2); ctx.fill();
-    } else if (st.mode === 'exploded') {
       const [sx, sy] = screenAt(x, y, gz, lift);
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.beginPath(); ctx.ellipse(sx, sy, 6 * st.zoom, 2.5 * st.zoom, 0, 0, Math.PI * 2); ctx.fill();
@@ -477,36 +456,6 @@
     if (r === null) return;
     const [bx, by] = screenAt(x, y, D.zHi + 2.5, lift);
     ctx.drawImage(atlas, r[0], r[1], r[2], r[3], bx - (r[2] * st.zoom * 1.5) / 2, by - (r[3] * st.zoom * 1.5) / 2, r[2] * st.zoom * 1.5, r[3] * st.zoom * 1.5);
-  }
-
-  // ---------- the stair links, labels ----------
-  function drawStairLinks() {
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = 'rgba(255,224,128,0.9)';
-    ctx.lineWidth = 1.5;
-    for (let k = 0; k + 1 < slabs.length; k += 1) {
-      const lo = slabs[k], hi = slabs[k + 1];
-      for (let y = BOX[1]; y <= BOX[3]; y += 1) {
-        for (let x = BOX[0]; x <= BOX[2]; x += 1) {
-          if (!goesUp(kindAt(x, y, lo.to))) continue;
-          let ok = true;
-          for (let z = lo.to + 1; z <= hi.from && ok; z += 1) if (!comesDown(kindAt(x, y, z))) ok = false;
-          if (!ok) continue;
-          const a = screenAt(x + 0.5, y + 0.5, lo.to + 0.3, -slabOff(lo.k)), b = screenAt(x + 0.5, y + 0.5, hi.from + 0.3, -slabOff(hi.k));
-          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-        }
-      }
-    }
-    ctx.setLineDash([]);
-  }
-  function drawSlabLabels() {
-    ctx.font = '12px ui-monospace, Menlo, Consolas, monospace';
-    for (const s of slabs) {
-      const pts = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => screenAt(x, y, s.to, -slabOff(s.k)));
-      const right = pts.reduce((a, b) => (b[0] > a[0] ? b : a));
-      ctx.fillStyle = st.focus === s.k ? '#ffe080' : 'rgba(240,230,200,0.85)';
-      ctx.fillText(`${s.from === s.to ? s.from : `${s.from}-${s.to}`}  ${s.name}`, right[0] + 12, right[1]);
-    }
   }
 
   // ---------- picking and the hover line ----------
@@ -559,115 +508,57 @@
     st.camY = wy + (dy || 0);
     st.dirty = true;
   }
-  /** The screen height of the fortress's box on one level: the default gap is most of it. */
-  const span = () => {
-    const ys = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => P(...viewOfC(x, y), D.zLo)[1]);
-    // Seen from above a level hides the one under it, so there the slabs are pulled wholly apart.
-    return (Math.max(...ys) - Math.min(...ys)) * (st.proj === 'top' ? 1.1 : 0.9);
-  };
   function resetView() {
-    if (st.mode === 'exploded') {
-      st.gap = Math.round(span());
-      const k = slabs.findIndex((q) => q.name === 'surface');
-      centreOn((BOX[0] + BOX[2] + 1) / 2, (BOX[1] + BOX[3] + 1) / 2, slabs[Math.max(0, k - 1)].to, -slabOff(Math.max(0, k - 1)));
-      const total = slabOff(slabs.length - 1) + span() * 1.4 + 200;
-      const xs = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => P(...viewOfC(x, y), D.zLo)[0]);
-      st.zoom = Math.max(0.15, Math.min(2, ch / total, cw / (Math.max(...xs) - Math.min(...xs) + 320)));
-    } else {
-      centreOn(D.gate[0] - 3, D.gate[1] - 1, st.level);
-      st.zoom = Math.max(0.4, Math.min(2.2, cw / 1000));
-    }
+    centreOn(D.gate[0] - 3, D.gate[1] - 1, st.level);
+    st.zoom = Math.max(0.4, Math.min(2.2, cw / 1000));
     syncUi();
   }
+  /** The world tile at the screen's centre, on the level in view, to keep it there on a turn. */
   function centreTile() {
-    const z = st.mode === 'cut' ? st.level : D.surfaceZ;
-    const [fu, fv] = unproject(st.camX, st.camY - (st.mode === 'exploded' ? liftAt(z) : 0), z);
+    const [fu, fv] = unproject(st.camX, st.camY, st.level);
     const u = Math.max(0, Math.min(U(), fu)), v = Math.max(0, Math.min(V(), fv));
-    return [...worldOfC(u, v), z];
+    return [...worldOfC(u, v), st.level];
   }
   function rotate(d) {
     const [x, y, z] = centreTile();
     st.turn = (st.turn + d + 4) % 4;
     cache.clear();
-    centreOn(x, y, z, st.mode === 'exploded' ? liftAt(z) : 0);
+    centreOn(x, y, z, 0);
     syncUi();
   }
-  function setProj(p) {
-    if (p === st.proj) return;
-    const [x, y, z] = centreTile();
-    const zoomWas = st.zoom;
-    st.proj = p;
-    cache.clear();
-    if (st.mode === 'exploded') { st.gap = Math.round(span()); }
-    centreOn(x, y, z, st.mode === 'exploded' ? liftAt(z) : 0);
-    st.zoom = zoomWas;
-    syncUi();
-  }
+  /** Step the cut a level up or down, keeping the same ground under the screen's centre. */
   function stepLevel(d) {
-    if (st.mode === 'exploded') {
-      const n = slabs.length;
-      st.focus = st.focus < 0 ? (d > 0 ? n - 1 : 0) : Math.max(0, Math.min(n - 1, st.focus + d));
-      glideToSlab(st.focus);
-    } else {
-      hover = null;
-      const was = st.level;
-      st.level = Math.max(D.zLo, Math.min(D.zHi, was + d));
-      const p = pj();
-      st.camX += (st.level - was) * p.c[0];
-      st.camY += (st.level - was) * p.c[1];
-    }
+    hover = null;
+    const was = st.level;
+    st.level = Math.max(D.zLo, Math.min(D.zHi, was + d));
+    const p = pj();
+    st.camX += (st.level - was) * p.c[0];
+    st.camY += (st.level - was) * p.c[1];
     syncUi();
     st.dirty = true;
-  }
-  let glide = null;
-  function glideToSlab(k) {
-    const s = slabs[k];
-    if (s === undefined) return;
-    const [u, v] = viewOfC((BOX[0] + BOX[2] + 1) / 2, (BOX[1] + BOX[3] + 1) / 2);
-    const [wx, wy] = P(u, v, s.to);
-    glide = [wx, wy - slabOff(k)];
-  }
-  function setMode(m) {
-    st.mode = m;
-    hover = null;
-    st.focus = -1;
-    resetView();
   }
 
   // ---------- user interface ----------
   const $ = (id) => document.getElementById(id);
   function syncUi() {
-    $('m-exploded').classList.toggle('on', st.mode === 'exploded');
-    $('m-cut').classList.toggle('on', st.mode === 'cut');
-    $('p-iso').classList.toggle('on', st.proj === 'iso');
-    $('p-top').classList.toggle('on', st.proj === 'top');
     $('play').textContent = st.playing ? 'Pause' : 'Play';
-    $('gapBox').style.display = st.mode === 'exploded' ? '' : 'none';
-    $('gap').value = String(st.gap);
-    $('lvl').textContent = st.mode === 'exploded' ? (st.focus < 0 ? 'all levels' : `${D.slabs[st.focus][2]}`) : `level ${st.level}: ${levelName(st.level)}`;
+    $('lvl').textContent = `level ${st.level}: ${levelName(st.level)}`;
     $('turn').textContent = `${st.turn * 90}°`;
-    $('help').textContent = (st.mode === 'exploded'
-      ? 'Exploded: the levels pulled apart, stairs dashed between them. Click a level to focus it. '
-      : 'Cut: everything above the level is gone; what is below shows wherever the space above it is open. ')
-      + 'Wheel: level. Ctrl+wheel or pinch: zoom. Drag: pan. Q/E turn, P projection, 1/2 view, [ ] level, Space play.';
+    $('help').textContent = 'Everything above the level is gone; what is below shows wherever the space above it is open. '
+      + 'Wheel: level. Ctrl+wheel or pinch: zoom. Drag: pan. Q/E turn, [ ] or PgUp/PgDn level, Space play, R reset.';
   }
   function buildUi() {
-    $('m-exploded').addEventListener('click', () => setMode('exploded'));
-    $('m-cut').addEventListener('click', () => setMode('cut'));
-    $('p-iso').addEventListener('click', () => setProj('iso'));
-    $('p-top').addEventListener('click', () => setProj('top'));
     $('rotL').addEventListener('click', () => rotate(-1));
     $('rotR').addEventListener('click', () => rotate(1));
     $('up').addEventListener('click', () => stepLevel(1));
     $('down').addEventListener('click', () => stepLevel(-1));
     $('play').addEventListener('click', () => { st.playing = !st.playing; syncUi(); });
     $('speed').addEventListener('change', (e) => { st.speed = Number(e.target.value); });
-    $('gap').addEventListener('input', (e) => { st.gap = Number(e.target.value); st.dirty = true; });
-    $('reset').addEventListener('click', () => { st.focus = -1; resetView(); });
-    $('meta').textContent = `three-years-p2-3, day ${R.day}: a recorded day (${R.frames} frames of ${R.ticksPerFrame} ticks), looped; the battle, its defenders and the bird are scripted by the mock`;
+    $('reset').addEventListener('click', () => resetView());
+    $('meta').textContent = `three-years-p2-3, day ${R.day}: a recorded day (${R.frames} frames of ${R.ticksPerFrame} ticks), looped; the battle, the showcase and the bird are the mock's. ${D.coverage}.`;
   }
 
-  // Pointer: drag pans, two fingers pinch, a tap picks (and focuses a slab).
+  // Pointer: drag pans, two fingers pinch, a tap picks.
   const pointers = new Map();
   let pinch = null, moved = 0;
   canvas.addEventListener('pointerdown', (e) => {
@@ -694,7 +585,6 @@
     moved += Math.abs(dx) + Math.abs(dy);
     st.camX -= dx / st.zoom;
     st.camY -= dy / st.zoom;
-    glide = null;
     st.dirty = true;
   });
   const up = (e) => {
@@ -703,11 +593,6 @@
     if (moved < 6 && e.type === 'pointerup') {
       const hit = pick(e.offsetX, e.offsetY);
       hover = hit;
-      if (st.mode === 'exploded') {
-        const k = hit === null ? -1 : slabs.findIndex((s) => hit.z >= s.from && hit.z <= s.to);
-        st.focus = k < 0 || st.focus === k ? -1 : k;
-        if (st.focus >= 0) glideToSlab(st.focus);
-      }
       syncUi();
       st.dirty = true;
     }
@@ -738,13 +623,10 @@
     else if (k === 'e' || k === 'E') rotate(1);
     else if (k === ']' || k === 'PageUp') stepLevel(1);
     else if (k === '[' || k === 'PageDown') stepLevel(-1);
-    else if (k === 'p' || k === 'P') setProj(st.proj === 'iso' ? 'top' : 'iso');
-    else if (k === '1') setMode('exploded');
-    else if (k === '2') setMode('cut');
     else if (k === ' ') { st.playing = !st.playing; syncUi(); }
     else if (k === '+' || k === '=') zoomAt(cw / 2, ch / 2, st.zoom * 1.25);
     else if (k === '-') zoomAt(cw / 2, ch / 2, st.zoom / 1.25);
-    else if (k === 'r' || k === 'R') { st.focus = -1; resetView(); }
+    else if (k === 'r' || k === 'R') resetView();
     else if (k.startsWith('Arrow')) {
       const d = 40 / st.zoom;
       if (k === 'ArrowLeft') st.camX -= d;
@@ -763,11 +645,6 @@
     const dt = last === 0 ? 0 : Math.min(0.1, (now - last) / 1000);
     last = now;
     if (st.playing) st.t = (st.t + dt * FPS * st.speed) % N;
-    if (glide !== null) {
-      st.camX += (glide[0] - st.camX) * 0.18;
-      st.camY += (glide[1] - st.camY) * 0.18;
-      if (Math.abs(glide[0] - st.camX) + Math.abs(glide[1] - st.camY) < 0.5) glide = null;
-    }
     draw(now);
     $('clock').textContent = clock();
     requestAnimationFrame(frame);
@@ -784,7 +661,7 @@
     resize();
     resetView();
     document.body.classList.add('ready');
-    window.__demo = { st, setMode, setProj, rotate, stepLevel, pick, resetView };
+    window.__demo = { st, rotate, stepLevel, pick, resetView };
     requestAnimationFrame(frame);
   };
   atlas.src = D.atlas;

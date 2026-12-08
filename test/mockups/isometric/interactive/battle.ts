@@ -13,7 +13,7 @@
  */
 
 import { hash01 } from '../raster';
-import type { CreatureInfo } from '../world-model';
+import type { CreatureInfo, Gear } from '../world-model';
 import { drawCreature } from '../sprites';
 import { project } from '../iso';
 import type { SpriteBank } from './atlas';
@@ -52,6 +52,9 @@ export function stageBattle(scene: DemoScene, rec: DemoRecording, bank: SpriteBa
   defenders.forEach((d, k) => {
     const info: CreatureInfo = {
       id: 900000 + k, cls: 'dwarf', species: 'dwarf', size: 60, color: 0xd0a070, soldier: d.role !== 'wizard', asleep: false, down: false, child: false,
+      // Worn and held gear: steel helms and mail, a shield and a spear or an axe; crossbows on the wall.
+      ...(d.role === 'soldier' ? { gear: { helm: 0xa8b0b8, armor: 0x9aa2aa, shield: 0x8a5a30, weapon: k % 2 === 0 ? 'spear' : 'axe', weaponColor: 0xc8d0d8 } }
+        : d.role === 'crossbow' ? { gear: { helm: 0xa8b0b8, weapon: 'crossbow', weaponColor: 0x9aa0a8 } } : {}),
       ...(d.role === 'soldier' ? {} : { role: d.role }),
     };
     rec.creatures.push({
@@ -62,10 +65,16 @@ export function stageBattle(scene: DemoScene, rec: DemoRecording, bank: SpriteBa
   // A war band the mock adds: it comes in from the north edge, halts before the gate, and its
   // warriors close on the soldiers at the north door while its archers and its hexer shoot.
   const band: { species: string; name: string; path: (f: number) => [number, number] }[] = [];
-  const kinds = ['gloam_warrior', 'gloam_warrior', 'gloam_archer', 'gloam_warrior', 'gloam_archer', 'gloam_hexer', 'gloam_warrior', 'gloam_archer'];
+  const kinds = ['gloam_warrior', 'gloam_captain', 'gloam_archer', 'gloam_warrior', 'troll', 'gloam_hexer', 'gloam_warrior', 'gloam_archer'];
+  const GEAR: Readonly<Record<string, Gear>> = {
+    gloam_warrior: { shield: 0x4a3020, weapon: 'short_sword', weaponColor: 0xb8c0c8 },
+    gloam_captain: { helm: 0x6a6a74, armor: 0x5a5a64, shield: 0x8a2020, weapon: 'great_axe', weaponColor: 0xc8d0d8 },
+    gloam_archer: { weapon: 'bow' },
+    gloam_hexer: { weapon: 'staff' },
+  };
   kinds.forEach((sp, k) => {
     const lane = gx - 6 + k * 1.6;
-    const hold: [number, number] = sp === 'gloam_warrior' ? [gx - 2 + (k % 4), gy - 4 - (k % 2)] : [lane, gy - 8 - (k % 3)];
+    const hold: [number, number] = sp === 'gloam_warrior' || sp === 'troll' || sp === 'gloam_captain' ? [gx - 2 + (k % 4), gy - 4 - (k % 2)] : [lane, gy - 8 - (k % 3)];
     const start: [number, number] = [lane, 1];
     const arrive = from + 10 + k * 3, march = 45;
     band.push({
@@ -79,7 +88,8 @@ export function stageBattle(scene: DemoScene, rec: DemoRecording, bank: SpriteBa
     });
   });
   band.forEach((b, k) => {
-    const info: CreatureInfo = { id: 910000 + k, cls: 'hostile', species: b.species, size: 50, color: 0xc03030, soldier: false, asleep: false, down: false, child: false };
+    const g = GEAR[b.species];
+    const info: CreatureInfo = { id: 910000 + k, cls: 'hostile', species: b.species, size: b.species === 'troll' ? 140 : 50, color: 0xc03030, soldier: false, asleep: false, down: false, child: false, ...(g === undefined ? {} : { gear: g }) };
     rec.creatures.push({
       name: b.name, what: `${b.species.replace('_', ' ')}, hostile (added by the mock)`, cls: 'hostile',
       sprite: bank.draw(`band|${k}|${b.species}`, (r, p) => { const m = project(p, 0.5, 0.5, 0); drawCreature(r, info, m.x, m.y); }),
@@ -109,7 +119,7 @@ export function stageBattle(scene: DemoScene, rec: DemoRecording, bank: SpriteBa
   const raiders = rec.creatures.map((c, k) => (c.cls === 'hostile' ? k : -1)).filter((k) => k >= 0);
   const defIdx = defenders.map((_d, k) => base + k);
   const hp = new Map<number, number>();
-  for (const r of raiders) hp.set(r, r >= base + defenders.length ? 6 : 3);
+  for (const r of raiders) hp.set(r, r >= base + defenders.length ? (rec.creatures[r]?.what.startsWith('troll') ? 12 : 6) : 3);
   for (const d of defIdx) hp.set(d, defenders[d - base]?.role === 'soldier' ? 5 : 4);
   const dead = new Map<number, number>();
   const alive = (c: number, t: number): boolean => !dead.has(c) || (dead.get(c) as number) > t;

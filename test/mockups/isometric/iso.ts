@@ -22,7 +22,7 @@ export let ZH = 20;
 
 /**
  * A general projection's screen vectors for one unit of u, of v and of z. The classic 2:1 isometric
- * is the default and needs none; the interactive demo's top-down view sets one (`setProjection`).
+ * is the default and needs none; the interactive demo's steep diagonal view sets one (`setBasis`).
  */
 export interface Basis {
   readonly ax: number;
@@ -46,19 +46,21 @@ export function setGeometry(k: number): void {
 }
 
 /**
- * The 3/4 top-down view: square-ish tiles 32 wide and 24 deep, the map's rows straight across the
- * screen, and a level only 12 pixels tall, so a wall shows its top and a short front face and hides
- * little behind it. `iso` is the classic 2:1 isometric.
+ * A steep diagonal view: the classic 45° turn (two side faces of a block show), the camera pitched
+ * up so a tile's diamond is `th` tall for its 32 wide, and a level `zh` pixels tall.
  */
-export const TOP_DOWN: Basis = { ax: 32, ay: 0, bx: 0, by: 24, cx: 0, cy: -12 };
+export function steepBasis(th: number, zh: number): Basis {
+  return { ax: 16, ay: th / 2, bx: -16, by: th / 2, cx: 0, cy: -zh };
+}
 
-export function setProjection(kind: 'iso' | 'top', k = 1): void {
-  setGeometry(k);
-  if (kind === 'top') {
-    BASIS = { ax: TOP_DOWN.ax * k, ay: 0, bx: 0, by: TOP_DOWN.by * k, cx: 0, cy: TOP_DOWN.cy * k };
-    TW = 32 * k;
-    TH = 24 * k;
-    ZH = 12 * k;
+/** Draw with a general basis (null: the classic isometric). */
+export function setBasis(b: Basis | null): void {
+  setGeometry(1);
+  BASIS = b;
+  if (b !== null) {
+    TW = 2 * Math.abs(b.ax);
+    TH = 2 * Math.abs(b.ay);
+    ZH = -b.cy;
   }
 }
 

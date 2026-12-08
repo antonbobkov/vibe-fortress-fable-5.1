@@ -51,46 +51,57 @@ The styles read each pixel's surface point, which the renderer records as it dra
 
 ## Interactive demo
 
-[`interactive/index.html`](interactive/index.html) is one self-contained page of about 1.7 MB, in the classic style. It holds the scene, a recorded day, the battle script, the sprite atlas and the viewer. It needs no network and no libraries.
+[`interactive/index.html`](interactive/index.html) is one self-contained page of about 1.5 MB. It needs no network and no libraries. It holds:
+- the scene;
+- a recorded day;
+- the battle script;
+- the sprite atlas;
+- the viewer.
 
-**What it shows.** The scene is the raid save (day 120 of `three-years-p2-3`) plus the watchtower. The game was stepped on for 1,440 ticks, and every creature's tile was kept every 3 ticks. The page loops the recording, gliding each creature between tiles.
+**One view: the cut in the steep projection.** This is the configuration the owner kept.
+- **The cut.** Every tile above the current level is gone, with no fade or ghosts. What is below shows wherever the space above it is open.
+- **The steep diagonal.** The classic 45-degree camera, pitched up: a 32 × 24 diamond and 10-pixel levels, so walls hide little of the tiles behind them.
+- Blocks, floors, ramps, stairs and doors take the short level. Furniture, items, plants and creatures take their true height at that pitch (15 pixels), so they stand upright.
+- The page opens at the surface. The exploded view, the classic isometric and the steeper variant were tried in earlier versions and dropped.
 
-The mock adds three things of its own, which the game did not play:
-- **A battle.** Three crossbowmen and a wizard stand on the battlements, and three soldiers stand before the gate's north door. A war band of eight comes in from the north edge.
-  - Bolts and arrows fly on arcs.
-  - The wizard casts, in turn: a fireball with a trail, a burst and a scorch mark; chain lightning; a frost bolt; and magic missiles.
-  - The band's hexer throws hexes, and soldiers strike raiders who come close.
-  - Hits flash, and the fallen lie in blood.
-  - It is all decided once, from the recorded positions and a hash, by `battle.ts`.
-- **A bird** circling over the map, with its shadow on the ground.
-- **Decorations** placed by hash: grass tufts, flowers, pebbles, cave mushrooms, braziers with flickering light in the halls, and rugs under bedroom beds.
+**What it shows.** The scene is the raid save (day 120 of `three-years-p2-3`) plus the watchtower. The game was stepped on for 1,440 ticks, and every creature's tile was kept every 3 ticks. The page loops the recording.
 
-**Views.** Press 1 or 2, or use the buttons:
-1. **Exploded levels.** The fortress's levels pulled apart: the dug levels 23 to 26, the surface, and the tower's storeys. Stair links between them are dashed. The *gap* slider sets the spacing. Click or tap a level to focus it.
-2. **Cut.** Every tile above the current level is gone, with no fade or ghosts. What is below shows wherever the space above it is open.
+The mock adds things the game did not play:
+- **A battle.**
+  - On the tower's battlements: crossbowmen and a wizard. At the north door: three soldiers in helm and mail, with shields and spears or axes.
+  - From the north edge: a war band of warriors with swords and shields, archers, a hexer, a gloam captain in helm and mail with a great axe, and a troll.
+  - Bolts, arrows and spells fly (fireball, chain lightning, frost bolt, magic missiles, hexes); hits flash, and the fallen lie in blood.
+- **A showcase of the new art**, placed by direct setup:
+  - beside the tower: an archery target, a beehive, a rune circle, a drying rack, a cage, a lever, spike traps and a nest box;
+  - south of the tower: a row of 32 items drawn by their rows;
+  - south-east of the tower: pumpkin and barley at each growth stage;
+  - in the woods: a bear, a boar and a wolf;
+  - in the ore mine two levels under the halls: a giant cave spider.
+- **A bird** circling, with its shadow, and decorations placed by hash.
 
-**Projections.** Both views work in both projections; press P or use the buttons:
-- **Isometric:** the classic 2:1 diamond, with levels 20 pixels tall.
-- **Top-down 3/4:** square-ish tiles, 32 wide and 24 deep, with levels only 12 pixels tall. A wall shows its top and a short front face and hides little behind it. Drawing, picking and the stair links all go through one projection basis (`TOP_DOWN` in `iso.ts`).
+The footer gives the art's coverage of the content tables. [`ASSETS.md`](ASSETS.md) is the full inventory: what a graphical game needs and what the mock draws.
 
 **Controls.**
-- The mouse wheel steps the level, or the focused level in the exploded view.
-- Ctrl+wheel (or a trackpad pinch) zooms; drag pans; pinch zooms on touch.
-- `Q` and `E` turn the camera, `[` `]` or `PgUp` `PgDn` change the level, and `P` switches the projection.
-- Space plays or pauses, the speed menu runs 0.5x to 4x, and `R` resets the view.
+- The mouse wheel steps the level; Ctrl+wheel or a pinch zooms; drag pans.
+- `Q` and `E` turn the camera; `[` `]` or `PgUp` `PgDn` change the level.
+- Space plays or pauses, and `R` resets the view.
 - Hover or tap a tile to see what is on it.
 
-**How it is built.** `ISO_DEMO=1 npx vitest run -c vitest.perf.config.ts test/perf/t921_isometric_mock.test.ts` draws from the cached saves in about 10 seconds. The code is in `test/mockups/isometric/interactive/`:
+**How it is built.**
+```
+ISO_DEMO=1 ISO_SHEETS=<dir> npx vitest run -c vitest.perf.config.ts test/perf/t921_isometric_mock.test.ts
+```
+This draws from the cached saves in about 10 seconds. `ISO_SHEETS` also writes a creature lineup sheet, a buildings-and-items sheet and `coverage.json`.
+
+The code is in `test/mockups/isometric/interactive/`:
 - `export.ts` exports the tiles and records the movement.
 - `battle.ts` scripts the battle.
-- `atlas.ts` draws every sprite once in each projection with the classic drawing code and packs them into one atlas.
+- `showcase.ts` places the new art.
+- `atlas.ts` draws every sprite once with the classic code.
+- `sheets.ts` draws the sheets.
 - `viewer.js` is the page's script, and `build.ts` writes the page.
 
-The richer assets are all drawn in `sprites.ts`:
-- trees by species: birch, willow, ash, conifers, giant cave mushrooms, ferns;
-- creatures: a wizard, crossbowmen, sheep, deer, a bird, and dwarves carrying tools;
-- workshop stations: a loom, tanning vats, a butcher's block, a quern, gears, a potter's wheel, and an anvil at the forge;
-- items: blades, helmets, meat, fish, meals, cloth, gems and crafts.
+The new art is in `assets.ts`, and the coverage count is in `coverage.ts`.
 
 ## How it is drawn
 
