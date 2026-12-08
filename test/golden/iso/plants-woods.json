@@ -1,0 +1,45 @@
+{
+  "$note": "The plants layer on the played fixture's surface by its farm plot (23 § Graphical mode › Plants): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/plants-woods`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-fortress.deepholm",
+  "views": [
+    {
+      "season": 1,
+      "centre": [
+        27,
+        90
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "hash": "5fbee40c0be5cd601f1a6f6fae7005dbdedb5631c9877437b70b0841d177ecca"
+    },
+    {
+      "season": 3,
+      "centre": [
+        27,
+        90
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "hash": "588ff71b1e20f37aae65d07b067c056a1412b6585e2f43928917eee8d9c868e5"
+    },
+    {
+      "season": 1,
+      "centre": [
+        27,
+        90
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "hash": "3b277e52600a6e69fd970f1466d264fe4c9109de3b096e7375231370859d495f"
+    }
+  ]
+}
