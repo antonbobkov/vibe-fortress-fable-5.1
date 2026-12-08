@@ -236,6 +236,9 @@ describe('T-932 the scene\'s rules', () => {
     expect(at(4)).toEqual([0, 0, 2]);
     expect(at(6)).toEqual([0, 1, 0]);
     expect(at(6, true)).toEqual([0, 0, 0]);
+    // The app's clock is past 2^31 (`Date.now() / FLUID_ANIM_MS`): the index stays one of the creatures.
+    const big = 2 ** 33 + 6;
+    expect(at(big)).toEqual([0, (big / 2) % 2, (big / 2) % 3]);
   });
 
   it('items: the corpse beats a log, the count and the refuse; a single stone is alone', () => {

@@ -637,8 +637,9 @@ export class SceneLayers {
    * and motion on, each in turn from the topmost on the 1000 ms clock; frame 0 shows the topmost.
    */
   cycle(count: number): number {
-    const turn = this.frame >> 1;
-    return turn === 0 || this.reduced || count < 2 ? 0 : turn % count;
+    // The app's clock is `Date.now() / FLUID_ANIM_MS`, past 2^31: halve it without `>>`, which wraps negative.
+    const turn = Math.floor(this.frame / 2);
+    return turn <= 0 || this.reduced || count < 2 ? 0 : turn % count;
   }
 
   private creatureRecord(readers: ReaderSet, at: { id: EntityId; rank: CreatureRank }): SceneCreature {
