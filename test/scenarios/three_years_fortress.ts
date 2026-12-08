@@ -308,6 +308,11 @@ export interface FortressState {
   soilLining?: boolean;
   soilDug?: number[];
   soilLinedDay?: number;
+  /**
+   * T-904: every dug tile in front of the line the lining's search has found, sorted; the search goes
+   * on through one of them that a blast has since opened to the sky (`keepSoilLined`).
+   */
+  soilInside?: number[];
   /** T-908: the soil tiles under the cave farm's tiles that the lining has taken to dig and wall (`farmUnderside`). */
   underFarm?: number[];
   /** T-908: the tiles under the farm to dig and wall, each with its distance along the way from the shaft (`keepFarmUnderside`). */
@@ -2725,13 +2730,20 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
   // lining's edge too, and no lining tile of its own.
   const under = farmUnderside(w, state, levels, soil);
   const edge = new Set([...(state.soilDug ?? []), ...(state.tunnels ?? []).flatMap((t) => t.route.slice(0, -1)), ...under]);
+  // T-904: the search stops at a tile open to the sky (the hollow, a cave strip opened to the
+  // hillside), but not at one it found before: on `three-years-p4-1` (T-893's watch, run 47572154803)
+  // a raid's charge at the north gate door opened the paved ground over the coal drifts off the shaft
+  // (a construction with no wall under it opens, 03 § Blasting), the drifts lay under the sky, and
+  // the lining's walls beside them that came down in that raid were never walled again.
+  const before = new Set(state.soilInside ?? []);
   const inside: number[] = [];
   const own = new Set<number>();
   for (const z of levels) {
     const todo = [w.index(gx, gy, z)];
     while (todo.length > 0 && own.size < SOIL_LINING_TILES) {
       const t = todo.pop()!;
-      if (own.has(t) || edge.has(t) || map.kindAt(t) === TileKind.Wall || map.kindAt(t) === TileKind.Open || map.hasFlag(t, TileFlag.Outdoor)) continue;
+      if (own.has(t) || edge.has(t) || map.kindAt(t) === TileKind.Wall || map.kindAt(t) === TileKind.Open ||
+        (map.hasFlag(t, TileFlag.Outdoor) && !before.has(t))) continue;
       own.add(t);
       inside.push(t);
       for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
@@ -2740,6 +2752,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
       }
     }
   }
+  if (inside.some((t) => !before.has(t))) state.soilInside = [...new Set([...before, ...inside])].sort((a, b) => a - b);
   // T-884: the gate's own tiles (its walls, doors and stair, put back after a breach) and the tiles
   // outside its doors are never paved; the rest of its ground over soil is.
   const gateKept = (t: number): boolean => {
@@ -2806,14 +2819,26 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     if (buildings.at(t) === 0 && buildings.zoneAt(t) === 0 && (roomFloor.has(t) || !galleryReserved(w, state, t)) && buildings.ghost('paved_floor', t, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: t, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) paved += 1;
   }
+  // T-904: the ground a blast opened over those tiles is laid again, a built floor on the open tile
+  // over each one under the sky, at the gate's level or lower, ahead of routine work as the gate's
+  // ground is (`keepGateGround`); but for the gate's walls, doors and stair, which are put back by
+  // their own upkeep. Built over, the tiles under it are no longer under the sky.
+  let roofed = 0;
+  for (const t of inside) {
+    const above = map.offset(t, 0, 0, 1);
+    if (!map.hasFlag(t, TileFlag.Outdoor) || above < 0 || map.zOf(above) > state.z || map.kindAt(above) !== TileKind.Open || buildings.at(above) !== 0) continue;
+    if (map.zOf(above) === state.z && Math.abs(map.xOf(above) - gx) <= 1 && Math.abs(map.yOf(above) - gy) <= 1) continue;
+    if (buildings.ghost('floor', above, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'floor', origin: above, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) roofed += 1;
+  }
   const fresh = [...new Set(dig)].filter((t) => !opensToHillside(w, t));
   if (fresh.length > 0) {
     command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: fresh }, ['precondition_failed']);
     state.soilDug = [...new Set([...(state.soilDug ?? []), ...fresh])];
   }
   const farm = keepFarmUnderside(w, state, levels, under, own, soil);
-  if (fresh.length + walls + paved + floored + farm.dig + farm.walls > 0 || farm.cutOff > 0) {
-    note('three_years_soil_lining', { day, dig: fresh.length, walls, paved, ...(floored > 0 ? { floored } : {}),
+  if (fresh.length + walls + paved + floored + roofed + farm.dig + farm.walls > 0 || farm.cutOff > 0) {
+    note('three_years_soil_lining', { day, dig: fresh.length, walls, paved, ...(floored > 0 ? { floored } : {}), ...(roofed > 0 ? { roofed } : {}),
       ...(farm.dig + farm.walls + farm.cutOff > 0 ? { underFarm: farm } : {}) });
   }
 }

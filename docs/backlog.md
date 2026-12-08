@@ -11,7 +11,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-904 | [A blast opens the gate's ground and the lining stops walling under it](work/T-904-lining-broken-under-blast.md) | [T-893](archive/tasks/T-893-old-tunnel-shaft-reused.md) | — | open |
 | T-910 | [A loose item under furniture built over it is shut in for good, and still counted in stock](work/T-910-items-shut-in-under-furniture.md) | [T-902](archive/tasks/T-902-mason-stone-out-of-reach.md) | — | open |
 | T-913 | [A filled tunnel's stair beside the hollow keeps its foot the outside's](work/T-913-old-stair-beside-hollow.md) | [T-907](archive/tasks/T-907-old-tunnel-floor-under-soil.md) | — | open |
 | T-922 | [A dwarf starves shut in a sealed tunnel's stair](work/T-922-dwarf-shut-in-sealed-tunnel.md) | [T-908](archive/tasks/T-908-sapper-up-into-cave-farm.md) | — | open |
@@ -19,5 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-925 | [The script floors a shaft over a dwarf standing on its stairs, who dies of thirst there](work/T-925-shaft-floor-seals-dwarf.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
+| T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
