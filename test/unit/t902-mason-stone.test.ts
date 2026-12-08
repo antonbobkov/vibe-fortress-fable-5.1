@@ -105,9 +105,8 @@ describe('T-902 the three-year script keeps its mason in stone', () => {
 
   it('counts only the stone a job at the mason could claim, not a stone shut in under furniture', () => {
     const { w, mason } = fortress('t902-shut-in');
-    // T-910: a chest built over a stone moves it off first, so the stone is dropped on the chest's tile after.
-    w.build('chest', w.index(16, 20, z));
     w.spawnItem('raw_stone', 'granite', w.index(16, 20, z), 1);
+    w.build('chest', w.index(16, 20, z));
     w.step(1);
     expect(w.readers.of<ItemsReader>('13').available('raw_stone')).toBe(1);
     expect(stoneInReach(w, mason)).toBe(0);

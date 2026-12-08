@@ -978,38 +978,18 @@ export class BuildingStore {
     for (const id of waiting) this.addPending(id);
   }
 
-  /**
-   * 14 § Placement: a footprint tile a walker cannot stand on once the building is built (a wall or
-   * fortification's tile; a piece of furniture, a hearth or a rack that is not passable; a workshop's
-   * impassable tiles). A door, a hatch, a floodgate and a bridge block only by their state, so not here.
-   */
-  private sealsTile(b: Building, row: BuildingRow, tile: TileIndex): boolean {
-    if (row.category === 'construction') {
-      const kind = CONSTRUCTION_KIND[row.id];
-      return kind === TileKind.Wall || kind === TileKind.Fortification;
-    }
-    if (row.tags.some((tag) => tag === 'door' || tag === 'hatch' || tag === 'floodgate' || tag === 'bridge')) return false;
-    if (row.passable === false) return true;
-    return row.impassableTiles !== undefined && row.impassableTiles.includes(b.footprint.indexOf(tile));
-  }
-
-  /**
-   * Plan clearance before consuming inputs: a building may not shut in the loose ground items left on a
-   * tile it makes impassable (T-216 walls; T-910 every building). `keep` is a furniture item to link.
-   */
-  private sealedItemMoves(b: Building, delivered: readonly EntityId[], take?: ReadonlyMap<EntityId, number>, keep: EntityId = 0): readonly [EntityId, TileIndex][] | null {
-    const row = this.row(b.type);
-    const sealed = b.footprint.filter((tile) => this.sealsTile(b, row, tile));
-    if (sealed.length === 0) return [];
+  /** Plan clearance before consuming inputs; a wall may not entomb leftover ground items. */
+  private wallItemMoves(b: Building, delivered: readonly EntityId[], take?: ReadonlyMap<EntityId, number>): readonly [EntityId, TileIndex][] | null {
+    if (CONSTRUCTION_KIND[this.row(b.type).id] !== TileKind.Wall) return [];
     const consumed = new Map<EntityId, number>();
     for (const id of delivered) consumed.set(id, (consumed.get(id) ?? 0) + (take?.get(id) ?? 1));
     const moves: [EntityId, TileIndex][] = [];
-    for (const tile of sealed) {
-      const remaining = this.host.itemsAt(tile).filter((id) => id !== keep &&
+    for (const tile of b.footprint) {
+      const remaining = this.host.itemsAt(tile).filter((id) =>
         (this.host.entities.get(id, C.Item)?.count ?? 0) > (consumed.get(id) ?? 0));
       if (remaining.length === 0) continue;
       const destination = this.map.neighbors8(tile).filter((at) =>
-        !sealed.includes(at) && isSolidBottomed(this.map.kindAt(at)) && this.host.walkable(at))
+        !b.footprint.includes(at) && isSolidBottomed(this.map.kindAt(at)) && this.host.walkable(at))
         .sort((a, other) => a - other)[0];
       if (destination === undefined) return null;
       for (const id of remaining) moves.push([id, destination]);
@@ -1053,9 +1033,8 @@ export class BuildingStore {
   }
 
   /**
-   * A wall or a fortification, which a walker cannot stand on, waits for creatures (T-835: one finished
-   * under a dwarf left it standing in it); every building waits for space to clear the leftover items
-   * on the tiles it makes impassable (T-216, T-910).
+   * A wall waits for creatures and for space to clear leftover items; a fortification, which a walker
+   * cannot stand on either, waits for creatures (T-835: one finished under a dwarf left it standing in it).
    */
   private canComplete(job: JobLike): boolean {
     const id = job.data['building'];
@@ -1063,9 +1042,11 @@ export class BuildingStore {
     const b = this.get(id);
     if (b === undefined) return true;
     const kind = CONSTRUCTION_KIND[this.row(b.type).id];
-    if ((kind === TileKind.Wall || kind === TileKind.Fortification) && b.footprint.some((t) => this.host.creaturesAt(t).length !== 0)) return false;
+    if (kind !== TileKind.Wall && kind !== TileKind.Fortification) return true;
+    if (b.footprint.some((t) => this.host.creaturesAt(t).length !== 0)) return false;
+    if (kind !== TileKind.Wall) return true;
     const { delivered, take } = this.buildInputs(job);
-    return this.sealedItemMoves(b, delivered, take) !== null;
+    return this.wallItemMoves(b, delivered, take) !== null;
   }
 
   private onComplete(job: JobLike, _ctx: TickContext): void {
@@ -1119,7 +1100,7 @@ export class BuildingStore {
     const b = this.get(id) as Building;
     const row = this.row(b.type);
     this.clearPlants(b);
-    const moves = this.sealedItemMoves(b, delivered, take, delivered.length === 0 ? linked : 0);
+    const moves = this.wallItemMoves(b, delivered, take);
     if (moves === null) return;
     const items = this.host.services.items;
     const used: { type: string; material: number }[] = [];
