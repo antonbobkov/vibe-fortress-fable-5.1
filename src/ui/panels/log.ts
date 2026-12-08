@@ -18,7 +18,7 @@ import { label, type ListState } from '../widgets';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { wrapHang, wrapText } from '../messages';
 import type { KeyContext } from '../keymap';
-import { markCard } from '../graphical/feed';
+import { cardGlyphColour, cardKind, markCard } from '../graphical/feed';
 
 /** The contexts a hint's keys are read in: the panel letters, the global and map keys, and the building panel's (`hint_gate`). */
 export const HINT_KEY_CONTEXTS: readonly KeyContext[] = ['global', 'fortress_panel', 'map', 'building_panel'];
@@ -223,6 +223,17 @@ export function drawLogPanel(
     const fg = colorOf(s.theme, line.severity);
     const cells = { col: rect.col + 1, row, cols, rows: entry.rows };
     s.fill(cells, s.theme.black);
+    // Graphics mode: each entry a card in its kind's tone, its kind's icon in the blank cell before it;
+    // the chosen entry on brass, its icon kept.
+    if (s.mode === 'graphics') {
+      const card = { col: rect.col, row, cols: cols + 1, rows: entry.rows };
+      if (view.chosen && entry.index === view.selected) {
+        s.mark({ kind: 'row', rect: card, selected: true, marked: false });
+        const kind = cardKind(line);
+        s.put(rect.col, row, s.glyphs.index(kind.glyph), cardGlyphColour(s, kind.tone), s.theme.black);
+        s.mark({ kind: 'icon', rect: { col: rect.col, row, cols: 1, rows: 1 }, sprite: kind.icon });
+      } else markCard(s, card, line);
+    }
     label(s, rect.col + 1, row, entry.date, { fg: s.theme.dim, width: layout.dateCols, keys: false });
     for (let k = 0; k < entry.rows; k += 1) {
       // The last row of an entry the panel cannot hold whole ends with `»`.
@@ -292,6 +303,7 @@ function drawLogScrollbar(s: Surface, track: Rect, view: LogView, count: number)
     s.hit({ col: track.col, row: track.row + r, cols: 1, rows: 1 }, () => jump(r));
   }
   s.scrollbar(track, (row) => jump(row - track.row));
+  if (s.mode === 'graphics') s.mark({ kind: 'scrollbar', rect: track, at: view.scroll, of: Math.max(count, view.scroll + track.rows) });
 }
 
 /**

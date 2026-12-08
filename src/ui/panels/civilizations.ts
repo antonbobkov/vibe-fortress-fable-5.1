@@ -13,6 +13,8 @@ import type { Surface } from '../surface';
 import { captionButtons, label } from '../widgets';
 import { accel, buildings, type PanelContext } from './context';
 import { drawPanelFilter, PanelFilter } from './filter';
+import { creatureIcon, itemIcon } from './building';
+import { cellIcon, graphics, rowMark } from './gfx';
 
 export const TRADE_CIVILIZATIONS: readonly Civ[] = ['mountainhome', 'hillfolk', 'wildwood'];
 
@@ -261,6 +263,13 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     const banned = trade.isBanned(civ) ? ctx.strings.get('ui.civ.banned') : '';
     const line = ctx.strings.get('ui.civ.row', { name: civName(ctx, civ), rep: `${rep >= 0 ? '+' : ''}${rep}`, when: trade.schedule()[civ] ?? '' });
     label(s, col, row, `${index === panel.selected ? '▶' : ' '} ${line}${here}${banned}`, { fg: index === panel.selected ? s.theme.key : s.theme.text, width });
+    // Graphics mode: the civilization's people as a picture in the blank after the mark, the chosen row on brass.
+    if (graphics(s)) {
+      rowMark(s, { col, row, cols: width, rows: 1 }, index === panel.selected);
+      const species = ctx.registry.table<{ id: string; merchantSpecies?: string; species?: string }>('civilizations').byId(civ);
+      const creature = ctx.registry.table('creatures').index(species?.merchantSpecies ?? species?.species ?? '');
+      cellIcon(s, col + 1, row, creature < 0 ? null : creatureIcon(ctx.registry, creature));
+    }
     s.hit({ col, row, cols: width, rows: 1 }, () => { panel.selected = index; panel.requestSelected = 0; });
     row += 1;
   }
@@ -288,6 +297,12 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     const room = Math.max(1, width - priority.length - 1);
     const shown = Array.from(name).length > room ? `${Array.from(name).slice(0, room - 1).join('')}»` : name.padEnd(room);
     label(s, col, row, `${shown} ${priority}`, { width, keys: false });
+    // Graphics mode: the item asked for as a picture in the blank after the mark.
+    if (graphics(s)) {
+      rowMark(s, { col, row, cols: width, rows: 1 }, index === panel.requestSelected);
+      const material = entry.material === undefined ? undefined : ctx.registry.table('materials').index(entry.material);
+      cellIcon(s, col + 1, row, itemIcon(ctx.registry, entry.itemType, material !== undefined && material >= 0 ? material : undefined));
+    }
     if (Array.from(name).length > room) s.tooltip({ col, row, cols: width, rows: 1 }, name.replace(/^[▶\s]+/, ''));
     s.hit({ col, row, cols: width, rows: 1 }, () => { panel.requestSelected = index; });
     row += 1;

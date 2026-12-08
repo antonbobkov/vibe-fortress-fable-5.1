@@ -36,6 +36,7 @@ import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTo
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext } from '../panels/context';
+import { cellIcon, panelIcon } from '../panels/gfx';
 import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
 import { drawStocksPanel, StocksPanel } from '../panels/stocks';
@@ -991,6 +992,7 @@ export class FortressScreen implements Screen {
     // The title row ends with `[x]`, a button that closes the panel as `Esc` does with no tool armed.
     const key = this.strings.get('ui.panel.close');
     label(surface, inner.col + 1, inner.row, this.panelTitle(panel.id, panel.title, surface), { fg: t.key, width: inner.cols - key.length - 2 });
+    cellIcon(surface, inner.col, inner.row, panelIcon(panel.id));
     const closeAt = inner.col + inner.cols - key.length - 1;
     label(surface, closeAt, inner.row, key, { relabel: false });
     const closeCells = { col: closeAt, row: inner.row, cols: key.length, rows: 1 };

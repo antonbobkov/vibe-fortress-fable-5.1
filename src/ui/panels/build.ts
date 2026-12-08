@@ -27,6 +27,8 @@ import { drawnCols, label, separator, type ListState } from '../widgets';
 import { buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { wrappedList, type GroupRow } from './orders';
+import { buildingIcon } from './building';
+import { cellIcon, graphics, rowMark } from './gfx';
 
 /** The panel's categories, in the wireframe's order, with their accelerators. */
 export const BUILD_CATEGORIES: readonly { readonly key: string; readonly id: BuildingRow['category'] }[] = [
@@ -633,6 +635,11 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
       const n = label(s, col, row, caption(c), { width: (j === 0 ? widths[0] : widths[1]) - 1 });
       if (tool.category === c.id) s.invert({ col, row, cols: n, rows: 1 });
       s.hit({ col, row, cols: n, rows: 1 }, () => void tool.choose(c.key));
+      // Graphics mode: the category's picture, its first building's, in the blank cell before its caption.
+      if (graphics(s)) {
+        const first = buildings(ctx)?.types().find((r) => r.category === c.id && listed(r, ctx));
+        if (first !== undefined) cellIcon(s, col - 1, row, buildingIcon(ctx.registry, first.id));
+      }
     }
     row += 1;
   }
@@ -659,6 +666,12 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
       tool.list.selected = index;
       tool.arm();
     },
+    // Graphics mode: each building's picture in the blank cell before its row, the chosen row on brass.
+    graphics(s) ? (k, cells, selected) => {
+      rowMark(s, cells, selected);
+      const r = rows[k];
+      if (r !== undefined) cellIcon(s, cells.col - 1, cells.row, buildingIcon(ctx.registry, r.id));
+    } : undefined,
   );
   row += height;
   const mats = tool.materials(ctx);

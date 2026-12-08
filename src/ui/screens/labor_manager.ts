@@ -38,6 +38,7 @@ import {
 } from '../constants';
 import type { PanelContext } from '../panels/context';
 import { nameOf, professionOf } from '../panels/units';
+import { cellIcon, cellPortrait, graphics, rowMark, scrollMark } from '../panels/gfx';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
@@ -144,6 +145,20 @@ export class LaborManagerScreen implements Screen {
   }
 
   /** A dwarf's level in the skill of a labor (the best of the skills the content table ties to it), 0 for none. */
+  /** The skill of a labor a dwarf is best at (the labor's first skill when it has none) as a picture, or null. */
+  skillIcon(dwarf: EntityId, labor: string): string | null {
+    const skills = this.host.registry.table<{ id: string; labor: string | null }>('skills');
+    const dwarves = this.host.readers.has('10') ? this.host.readers.of<DwarvesReader>('10') : null;
+    let best: string | null = null;
+    let level = -1;
+    for (const id of skills.ids()) {
+      if (skills.byId(id)?.labor !== labor) continue;
+      const at = dwarves?.skill(dwarf, id) ?? 0;
+      if (at > level) { best = id; level = at; }
+    }
+    return best === null ? null : `icon:skill/${best}`;
+  }
+
   skillLevel(dwarf: EntityId, labor: string): number {
     if (!this.host.readers.has('10')) return 0;
     const dwarves = this.host.readers.of<DwarvesReader>('10');
@@ -405,6 +420,8 @@ export class LaborManagerScreen implements Screen {
         skill: this.skillLevel(infoDwarf, infoLabor.id) === 0 ? strings.get('ui.labor_manager.no_skill') : strings.get('ui.labor_manager.skill', { level: this.skillLevel(infoDwarf, infoLabor.id), tier: this.skillTier(infoDwarf, infoLabor.id) }),
       });
       label(s, 1, 1, info, { fg: t.value, width: s.cols - 2, keys: false });
+      // Graphics mode: the labor's skill (the dwarf's best of it) as a picture before the line.
+      cellIcon(s, 0, 1, this.skillIcon(infoDwarf, infoLabor.id));
     } else if (dwarves.length === 0) {
       label(s, 1, 1, strings.get('ui.labor_manager.no_dwarves'), { fg: t.dim, width: s.cols - 2 });
     }
@@ -423,8 +440,11 @@ export class LaborManagerScreen implements Screen {
       const col = g.gridCol + k * g.cellCols;
       const chars = Array.from(labor.name);
       const here = index === this.cursorCol;
-      for (let r = 0; r < g.headerRows; r += 1) {
-        const ch = chars[r];
+      // Graphics mode: the labor's picture heads its column, its name written down under it (whole in the tooltip).
+      const pictured = graphics(s) ? 1 : 0;
+      if (pictured === 1) cellIcon(s, col, g.headerRow, `icon:labor/${labor.id}`);
+      for (let r = pictured; r < g.headerRows; r += 1) {
+        const ch = chars[r - pictured];
         if (ch !== undefined) s.put(col, g.headerRow + r, s.glyphs.index(ch), here ? t.value : t.text, t.black);
       }
       const head = { col, row: g.headerRow, cols: g.cellCols, rows: g.headerRows };
@@ -461,6 +481,9 @@ export class LaborManagerScreen implements Screen {
       const name = { col: 3, row, cols: g.nameCols - 3, rows: 1 };
       label(s, name.col, row, nameOf(ctx, dwarf), { fg: child ? t.dim : marked ? t.value : t.text, width: name.cols, keys: false });
       if (index === this.cursorRow) s.invert(name);
+      // Graphics mode: the dwarf's portrait between its mark and its name; the cursor's row on brass, a marked one ticked.
+      rowMark(s, name, index === this.cursorRow, marked);
+      cellPortrait(s, ctx, 2, row, dwarf, nameOf(ctx, dwarf));
       s.hit(name, () => {
         this.cursorRow = index;
         if (this.clickShift) this.marks.range(dwarves, dwarf);
@@ -487,6 +510,7 @@ export class LaborManagerScreen implements Screen {
       const thumb = s.glyphs.index('█');
       const at = Math.floor((this.firstRow * (g.height - 1)) / Math.max(1, dwarves.length - g.height));
       for (let r = 0; r < g.height; r += 1) s.put(s.cols - 1, g.dataRow + r, r === at ? thumb : track, t.border, t.black);
+      scrollMark(s, { col: s.cols - 1, row: g.dataRow, cols: 1, rows: g.height }, this.firstRow, dwarves.length);
     }
 
     // The keys, each a button, and the status line.

@@ -26,6 +26,7 @@ import type { BlastDirection } from '@core/system';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { keyCells, label } from '../widgets';
+import { cellIcon } from './gfx';
 
 export type TrafficMode = 'normal' | 'restricted' | 'forbidden';
 
@@ -678,12 +679,15 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
       if (strings.has(tip)) s.tooltip({ col, row, cols: n, rows: 1 }, strings.get(tip));
       if (tool.kind === kind.id) s.invert({ col, row, cols: n, rows: 1 });
       if (kindAvailable(kind)) s.hit({ col, row, cols: n, rows: 1 }, () => void tool.choose(kind.key));
+      // Graphics mode: the tool's picture in the blank cell before its caption.
+      cellIcon(s, col - 1, row, `icon:tool/${kind.id}`);
     }
     row += 1;
   }
   // `Priority [-] n [+]`: the two brackets are buttons that step the priority within 1-9.
   const priorityText = strings.get('ui.tool.designate.priority', { n: tool.priority });
   label(s, rect.col + 1, row, priorityText);
+  cellIcon(s, rect.col, row, 'icon:overlay/priority_digits');
   for (const cell of keyCells(s, priorityText)) {
     if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority - 1));
     if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority + 1));
