@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 | T-929 | [The Display setting, its key and the map painter switch](work/T-929-graphics-mode-setting.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-930 | [The steep projection, the camera, the cut rule and picking math](work/T-930-iso-projection-camera.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-931 | [The sprite atlas: raster, keys, registry, tinting, glyph fallback and the sheet script](work/T-931-sprite-atlas-core.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-932 | [One decision, two drawings: the scene layers under the compositor](work/T-932-scene-layers.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-933 | [The fortress screen hands its map drawings over as marks](work/T-933-map-marks-seam.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
