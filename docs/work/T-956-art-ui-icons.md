@@ -29,3 +29,13 @@ None changes, unless a row's picture needs a rule 23 does not have; then write i
 ## Gates
 
 lint, typecheck, docs:check; the batch's unit test (every key it defines resolves, builds and draws inside its frame; coverage counted); every file under `test/golden/render/` byte-identical and the world hashes unchanged (glyph mode is the regression guard); the batch's `npm run sprites:sheet` sheet looked at frame by frame and named in the hand-back (`out/` is not tracked). Presentation only: nothing under `src/core`, `src/systems` or `src/content` changes, so no sweep.
+
+## Decisions (at closing)
+
+- The art is `src/render/sprites/art/ui-icons.ts` (the module map names it; `icons.ts` read as "the interface's icons" beside the item art). 176 keys: the status bar's fields (every weather state, the night moon, population, spirit, patients, hostiles, caravan, speed, paused), the log's six kinds, T-991's six activities and six needs, the 27 labors, `icon:job/<build|craft|deconstruct>` (the job types with no labor), the 46 skills, the 16 zone types, the Designate panel's 14 tools and `build`, `zone`, `cancel`, `select`, the 12 overlays, 19 panels (`icon:panel/<id>`, for their tabs) and `icon:ui/lock`.
+- Each icon is 16 × 16, one frame, one facing, in its own colours (`tint: 'none'`). Drawn by a small pen (rectangles, 45° lines, discs, polygons), then the classic light by silhouette (a pixel open above or to the left lit, open below or to the right at 0.8) and the raster's one-pixel dark outline. Whole pixels only; no random stream.
+- A labor and its skill, a tool and its labor, show the same picture (mining's pick is the dig tool and the Designate panel's), so one picture means one thing.
+- Done with T-991 and T-994: the GUI painter takes the map painter's atlas (`IsoMapPainter.spriteAtlas()`, built on first use, handed over in `app/game.ts`). An icon mark whose key resolves to art hides its cell's glyph and draws its frame fitted to its cells: its covered box (alpha ≥ 128, so a soft shadow is left out), grown by a whole factor or shrunk to the nearest pixel, centred, no plinth. A key with no art keeps T-957's plinth and glyph.
+- A picture in greys takes its first cell's colour (the material's or row's colour the panel wrote), except the value colour: the panels write `text_value` when no material is named (a recipe's "any wood"), and a cyan log read as wrong, so there the picture keeps its greys. Written into 24 › Marks.
+- Fitted icons are cached per key, colour and size (an LRU of 512 canvases).
+- Goldens: `iso/gui-fortress`, `gui-units`, `gui-units-portraits`, `gui-dwarf`, `gui-workshop`, `gui-stockpile` move (icons drawn); `gui-settings` and every map picture golden are unchanged.

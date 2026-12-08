@@ -10,7 +10,7 @@
 import type { Ctx2D } from '@platform/canvas';
 import type { CellBuffer, Rect } from '@render/cellbuffer';
 import { blend, type Rgb } from '@render/palette';
-import { hash01 } from '@render/sprites/raster';
+import { hash01, Raster } from '@render/sprites/raster';
 import type { BarTone, CardTone, UiMark } from '../ui-marks';
 import { drawPortrait, portraitDrawsPicture } from './portraits';
 import {
@@ -70,6 +70,8 @@ export interface MarkScene {
   isRule(col: number, row: number): boolean;
   /** Whether a cell draws nothing (a blank). */
   isBlank(col: number, row: number): boolean;
+  /** Draw an icon mark's sprite from the atlas in its cells; false when its key has no art (the glyph stands in). */
+  icon(r: Rect, key: string): boolean;
 }
 
 /** A mark's rectangle in px. */
@@ -93,7 +95,7 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'tab': drawTab(scene, m.rect, m.active); break;
     case 'row': drawRow(scene, m.rect, m.selected, m.marked); break;
     case 'keycap': drawKeycap(scene, m.rect); break;
-    case 'icon': drawPlinth(scene, m.rect); break;
+    case 'icon': if (!scene.icon(m.rect, m.sprite)) drawPlinth(scene, m.rect); break;
     case 'portrait': {
       const p = pxRect(scene, m.rect);
       drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look);
@@ -330,12 +332,52 @@ function drawCard(scene: MarkScene, r: Rect, tone: Rgb): void {
   pen.fill(p.x + unit, p.y + unit, Math.max(2, 3 * unit), p.h - 2 * unit, tone);
 }
 
-/** An icon's plinth; the icon is its cells' glyph until the atlas's icons are drawn here. */
+/** An icon's plinth, under its cells' glyph: the stand-in of a key that has no art. */
 function drawPlinth(scene: MarkScene, r: Rect): void {
   const { pen, theme: t, unit } = scene;
   const p = pxRect(scene, r);
   pen.fill(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, t.iron);
   pen.fill(p.x + 2 * unit, p.y + 2 * unit, p.w - 4 * unit, p.h - 4 * unit, t.trough);
+}
+
+/**
+ * A sprite's picture fitted into a `w` × `h` px rectangle, centred: what it covers (pixels of at
+ * least half coverage, so a soft shadow does not count) grown by a whole factor when it fits, else
+ * shrunk to the nearest pixel, so the pixels stay square and sharp.
+ */
+export function fitIcon(src: Raster, w: number, h: number): Raster {
+  const out = new Raster(Math.max(0, w), Math.max(0, h));
+  let x0 = src.width;
+  let y0 = src.height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < src.height; y += 1) {
+    for (let x = 0; x < src.width; x += 1) {
+      if (src.alphaAt(x, y) < 128) continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  }
+  if (x1 < 0 || w <= 0 || h <= 0) return out;
+  const bw = x1 - x0 + 1;
+  const bh = y1 - y0 + 1;
+  const room = Math.min(w / bw, h / bh);
+  const scale = room >= 1 ? Math.floor(room) : room;
+  const dw = Math.max(1, Math.round(bw * scale));
+  const dh = Math.max(1, Math.round(bh * scale));
+  const ox = Math.floor((w - dw) / 2);
+  const oy = Math.floor((h - dh) / 2);
+  for (let y = 0; y < dh; y += 1) {
+    const sy = y0 + Math.min(bh - 1, Math.floor(y / scale));
+    for (let x = 0; x < dw; x += 1) {
+      const sx = x0 + Math.min(bw - 1, Math.floor(x / scale));
+      const { c, a } = src.get(sx, sy);
+      if (a > 0) out.set(ox + x, oy + y, c, a);
+    }
+  }
+  return out;
 }
 
 // ---------- box-drawing rules as iron ----------

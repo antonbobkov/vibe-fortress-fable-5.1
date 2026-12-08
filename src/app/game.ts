@@ -33,6 +33,7 @@ import { Renderer } from '@render/renderer';
 import type { DisplayMode, MapPainter, MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { IsoMapPainter } from '@render/iso/painter';
+import type { SpriteAtlas } from '@render/sprites/atlas';
 import { IsoMapView } from '@render/iso/map-view-iso';
 import { GraphicalUiPainter } from '@ui/graphical/painter';
 import { autoZoom, CellBuffer, computeViewport } from '@render/cellbuffer';
@@ -541,7 +542,10 @@ export class Game {
       this.mapPainter = graphics
         ? new IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera })
         : null;
-      this.uiPainter = graphics ? new GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas) : null;
+      // The interface's icons come from the map painter's sprite atlas, not a second one.
+      const mapPainter = this.mapPainter;
+      const sprites = mapPainter instanceof IsoMapPainter ? (): SpriteAtlas => mapPainter.spriteAtlas() : null;
+      this.uiPainter = graphics ? new GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas, sprites) : null;
     }
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);
   }

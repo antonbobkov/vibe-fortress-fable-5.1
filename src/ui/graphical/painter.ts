@@ -14,7 +14,14 @@
  * 3. the box-drawing rules in the border colour (and a frame mark's) as iron, with rivets at their
  *    corners;
  * 4. every other glyph in its colour, except under a mark that stands for its cells (a bar, a
- *    toggle, a scrollbar), the brackets of a key cap, and a panel's edge, which its frame replaces.
+ *    toggle, a scrollbar, an icon whose key has art), the brackets of a key cap, and a panel's edge,
+ *    which its frame replaces.
+ *
+ * An icon mark draws its key's sprite from the map painter's sprite atlas (23 › The sprite atlas,
+ * the key's fallback chain), fitted to its cells and tinted by its first cell's colour when the
+ * sprite takes a material's or a species' colour (but the value colour, which names no material);
+ * a key that resolves to no art keeps a plinth
+ * under its cell's glyph.
  *
  * A cell with no mark is its glyph in its colours on the stone, so a screen whose widgets record no
  * marks yet is complete and readable.
@@ -23,10 +30,12 @@
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import { GLYPH_MAP_HOLE, isBlankGlyph, type CellBuffer, type Rect } from '@render/cellbuffer';
 import type { Palette, Rgb } from '@render/palette';
+import type { SpriteAtlas } from '@render/sprites/atlas';
+import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
 import type { UiMark } from '../ui-marks';
 import { GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, guiThemeOf, guiUnit, type GuiTheme } from './theme';
-import { boxArms, drawIronCell, drawMark, hidesCells, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
+import { boxArms, drawIronCell, drawMark, fitIcon, hidesCells, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
 
 /** The glyph sheets the text is drawn from: the glyph atlas of the cell size in effect. */
 export interface GlyphSheets {
@@ -49,6 +58,9 @@ const BG_STONE = 2;
 const BG_BRASS = 3;
 const BG_FLAT = 4;
 
+/** The icons fitted to their cells, by key, colour and size: every icon a screen shows fits. */
+const ICON_CACHE = 512;
+
 /** The seeds of the two stones' noise, so they do not repeat each other. */
 const STONE_SEED = 7;
 const STONE_DARK_SEED = 11;
@@ -62,6 +74,7 @@ export class GraphicalUiPainter {
   private fg = new Int32Array(0);
   private bg = new Int32Array(0);
   private kind = new Uint8Array(0);
+  private readonly icons = new Lru<string, CanvasLike>(ICON_CACHE);
   /** Frames drawn since construction. */
   frames = 0;
 
@@ -70,6 +83,8 @@ export class GraphicalUiPainter {
     private readonly palette: Palette,
     private readonly glyphs: GlyphMap,
     private readonly createCanvas: CanvasFactory,
+    /** The sprite atlas the icon marks draw from (the map painter's); without one every icon is its glyph on a plinth. */
+    private readonly sprites: (() => SpriteAtlas) | null = null,
   ) {
     this.pen = new Pen(ctx, (c) => palette.hex(c));
     this.arms = glyphs.chars.map((ch) => boxArms(ch));
@@ -98,6 +113,7 @@ export class GraphicalUiPainter {
       slab: (r) => this.slab(cells, r, cell, stone),
       isRule: (col, row) => this.isRule(cells, col, row),
       isBlank: (col, row) => isBlankGlyph(cells.glyph[row * cells.cols + col] as number),
+      icon: (r, key) => this.icon(cells, r, key, cell, theme),
     };
 
     for (const m of marks) this.flag(cells, m);
@@ -112,7 +128,7 @@ export class GraphicalUiPainter {
 
   private flag(cells: CellBuffer, m: UiMark): void {
     const r = m.rect;
-    if (hidesCells(m)) this.set(cells, r, HIDE);
+    if (hidesCells(m) || (m.kind === 'icon' && this.hasArt(m.sprite))) this.set(cells, r, HIDE);
     else if ((m.kind === 'row' && m.selected) || (m.kind === 'button' && m.state === 'hot') || (m.kind === 'tab' && m.active)) this.set(cells, r, UNINVERT);
     else if (m.kind === 'frame') this.set(cells, r, IRON);
     else if (m.kind === 'keycap') {
@@ -232,6 +248,49 @@ export class GraphicalUiPainter {
 
   private isRule(cells: CellBuffer, col: number, row: number): boolean {
     return (this.arms[cells.glyph[row * cells.cols + col] as number] ?? null) !== null;
+  }
+
+  // ---------- icons ----------
+
+  /** Whether an icon's key resolves to a sprite of the atlas (its own or its chain's), not to its glyph. */
+  hasArt(key: string): boolean {
+    if (this.sprites === null) return false;
+    try {
+      return this.sprites().resolve(key).coverage !== 'glyph';
+    } catch {
+      return false;
+    }
+  }
+
+  /** Draw an icon mark's sprite fitted to its cells; false when its key has no art. */
+  private icon(cells: CellBuffer, r: Rect, key: string, cell: number, theme: GuiTheme): boolean {
+    if (!this.hasArt(key) || this.sprites === null) return false;
+    const atlas = this.sprites();
+    const sprite = atlas.resolve(key);
+    const w = r.cols * cell;
+    const h = r.rows * cell;
+    const at = Math.max(0, Math.min(cells.cols * cells.rows - 1, r.row * cells.cols + r.col));
+    // A picture in greys takes its cell's colour (its material's or its row's); a cell in the value
+    // colour names no material (a recipe's "any wood"), and the picture keeps its greys.
+    const cellColour = this.fg[at] as number;
+    const tinted = sprite.tint !== 'none' && cellColour !== theme.value;
+    const colour = tinted ? cellColour : -1;
+    const name = `${key}|${colour}|${w}x${h}`;
+    let canvas = this.icons.get(name);
+    if (canvas === undefined) {
+      const pixels = atlas.pixels(atlas.frame(sprite, 'idle', 0, 0));
+      const fitted = fitIcon(tinted ? tintRaster(pixels, colour) : pixels, w, h);
+      canvas = this.createCanvas(Math.max(1, w), Math.max(1, h));
+      const ctx = canvas.getContext('2d');
+      if (ctx !== null) {
+        const image = ctx.createImageData(fitted.width, fitted.height);
+        image.data.set(fitted.data);
+        ctx.putImageData(image, 0, 0);
+      }
+      this.icons.set(name, canvas);
+    }
+    this.ctx.drawImage(canvas, 0, 0, w, h, r.col * cell, r.row * cell, w, h);
+    return true;
   }
 
   // ---------- stone ----------

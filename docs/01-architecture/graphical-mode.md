@@ -48,7 +48,7 @@ src/
       appearance.ts    a creature's looks hashed from its name (shared by map sprites and portraits)
       art/             the code-drawn art, one file per batch (tiles.ts, workshops.ts, furniture.ts,
                        items-gear.ts, items-goods.ts, creatures-quadruped.ts, creatures-humanoid.ts,
-                       creatures-other.ts, gear-layers.ts, plants.ts, effects.ts, icons.ts)
+                       creatures-other.ts, gear-layers.ts, plants.ts, effects.ts, ui-icons.ts)
   ui/
     ui-marks.ts        UiMark: what a widget is, recorded beside its cells
     graphical/         the graphical interface
@@ -183,7 +183,7 @@ export type UiMark =
   | { kind: 'card'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade' };
 ```
 
-`Surface.mark(m)` records one, a widget's own mark before the marks of what it holds (a button before its key cap), so the painter draws them in the order recorded; the glyph renderer ignores them, so the cells, and every golden, are what they were. The graphical UI painter draws a mark's graphic in its rectangle and the cells' text over it (a button's label, a row's words); a mark that stands for its cells entirely (a bar, a toggle, a scrollbar, a portrait, an icon) hides them. Hit regions, scroll regions and tooltips stay the `Surface`'s, so every action keeps its key and its click.
+`Surface.mark(m)` records one, a widget's own mark before the marks of what it holds (a button before its key cap), so the painter draws them in the order recorded; the glyph renderer ignores them, so the cells, and every golden, are what they were. The graphical UI painter draws a mark's graphic in its rectangle and the cells' text over it (a button's label, a row's words); a mark that stands for its cells entirely (a bar, a toggle, a scrollbar, a portrait, an icon whose key has a picture) hides them. The UI painter draws icons from the map painter's sprite atlas (`IsoMapPainter.spriteAtlas()`, built on first use; `app/game.ts` hands it over), not a second one. Hit regions, scroll regions and tooltips stay the `Surface`'s, so every action keeps its key and its click.
 
 A key cap is every `[k]` a label colours as a key and draws whole, and the `[k]` of a dim button or menu entry. A bar's tone is the one its caller names, else `good` or `bad` by the theme colour it is drawn in, else `value`. A row is a drawn row of a list, table, tree, menu or open dropdown; a toggle is its `[■]` box, its caption staying text.
 

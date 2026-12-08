@@ -271,7 +271,7 @@ Each widget records what it is beside the cells it writes (a mark): a panel with
 - **Row**: a selected row on brass, a marked row with a tick, hovered rows lit.
 - **Bar**: a sunken trough filled in its tone (value, good, bad, a need's colour by its level, a skill's progress); it stands for its `▓░` cells.
 - **Toggle**: a lever up or down; **scrollbar**: a groove and a thumb; **frame**: an iron rule.
-- **Icon**: a sprite of the atlas (23 § The sprite atlas) in the cells a panel gives it; **portrait**: § Portraits; **card**: § Notifications.
+- **Icon**: a sprite of the atlas (23 § The sprite atlas, the key's fallback chain) in the cells a panel gives it, standing for their glyph: the picture as far as it covers, grown by a whole factor to fill the cells as nearly as it can, or shrunk to the nearest pixel when it is larger, and centred. A picture drawn in greys takes its cell's colour (its material's or its row's), except a cell in the value colour, which names no material (a recipe's "any wood"): there it keeps its greys. The interface's own icons (`icon:<group>/<id>`: the status bar's fields, the log's kinds, the activities and needs, the labors, skills, zone types, tools, overlays and panels, the lock) are 16 × 16 pictures in their own colours. A key that resolves to no picture is its cell's glyph on a small iron plinth; **portrait**: § Portraits; **card**: § Notifications.
 
 A cell with no mark is drawn as a glyph in its colours on the panel's stone, so a panel or screen with no marks yet is complete and readable in graphics mode.
 

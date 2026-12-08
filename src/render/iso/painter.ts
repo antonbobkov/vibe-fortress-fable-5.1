@@ -57,9 +57,9 @@ export class IsoMapPainter implements MapPainter {
   paint(frame: MapFrame): void {
     const { readers, view, rect } = frame;
     const o = this.options;
-    if (this.atlas === null) this.atlas = SpriteAtlas.build(o.registry, o.palette, o.createCanvas, { masks: o.masks() });
-    this.renderer ??= new IsoRenderer({ registry: o.registry, palette: o.palette, atlas: this.atlas });
-    this.backend ??= new CanvasBackend(this.atlas, o.createCanvas, o.palette);
+    const atlas = this.spriteAtlas();
+    this.renderer ??= new IsoRenderer({ registry: o.registry, palette: o.palette, atlas });
+    this.backend ??= new CanvasBackend(atlas, o.createCanvas, o.palette);
     if (this.readers !== readers || this.camera === null) {
       this.readers = readers;
       this.camera = new IsoCamera(readers.map);
@@ -77,6 +77,13 @@ export class IsoMapPainter implements MapPainter {
     }
     const list = this.renderer.build({ readers, view, camera, marks: frame.marks, animMs: frame.animMs });
     this.backend.draw(o.ctx as IsoCtx, list, rect.x, rect.y);
+  }
+
+  /** The sprite atlas, built on first use: the map's, and the graphical interface's icons (24 § Graphical interface › Marks). */
+  spriteAtlas(): SpriteAtlas {
+    const o = this.options;
+    this.atlas ??= SpriteAtlas.build(o.registry, o.palette, o.createCanvas, { masks: o.masks() });
+    return this.atlas;
   }
 
   /** The creatures' pictures of the last frame (none until the creatures layer reports them). */
