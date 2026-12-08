@@ -1,0 +1,60 @@
+/**
+ * UI marks: what a widget is, recorded beside the cells it writes.
+ *
+ * `01-architecture/graphical-mode.md` § `UiMark`; `02-systems/24-ui-and-input.md` § Graphical
+ * interface › Marks. A widget writes its cells as it always has and records one mark per thing it
+ * draws (a bar, a button, a row) over exactly those cells. The glyph renderer ignores the marks, so
+ * the cells and every golden stay what they were; the graphical painter draws each mark's graphic in
+ * its rectangle and the cells' text over it.
+ */
+
+import type { EntityId } from '@core/types';
+import type { Rect } from '@render/cellbuffer';
+
+/**
+ * The display mode (23 § Graphical mode › The mode). Declared here until the mode setting's
+ * `render/map-view.ts` exists; that task points this at its own declaration.
+ */
+export type DisplayMode = 'glyphs' | 'graphics';
+
+/**
+ * A sprite of the atlas (`render/sprites/keys.ts`): `'item:short_sword'`, `'creature:wolf'`.
+ * Declared here until the atlas core exists; that task points this at its own declaration.
+ */
+export type SpriteKey = string;
+
+/** A bar's fill: a plain value, good, bad, a need's colour by its level, a skill's progress. */
+export type BarTone = 'value' | 'good' | 'bad' | 'need' | 'skill';
+
+/** A button as drawn: plain, hot (focused, drawn inverted), or disabled (dim, does nothing). */
+export type ButtonState = 'normal' | 'hot' | 'disabled';
+
+/** A notification card's tone by the kind of its line. */
+export type CardTone = 'note' | 'alert' | 'danger' | 'mood' | 'trade';
+
+export type UiMark =
+  /** A panel box: the sidebar, a modal box; `title` is the title it shows. */
+  | { readonly kind: 'panel'; readonly rect: Rect; readonly title?: string }
+  /** A rule or a frame line (a separator). */
+  | { readonly kind: 'frame'; readonly rect: Rect }
+  /** A meter: `value` of `max`; it stands for its `▓░` cells. */
+  | { readonly kind: 'bar'; readonly rect: Rect; readonly value: number; readonly max: number; readonly tone: BarTone }
+  /** A button; `key` is its accelerator as written (the key cap is a mark of its own). */
+  | { readonly kind: 'button'; readonly rect: Rect; readonly key?: string; readonly state: ButtonState }
+  | { readonly kind: 'tab'; readonly rect: Rect; readonly active: boolean; readonly icon?: SpriteKey }
+  /** One drawn row of a list, table, tree or menu: the selection, and a multi-selection's mark. */
+  | { readonly kind: 'row'; readonly rect: Rect; readonly selected: boolean; readonly marked: boolean }
+  /** The cells of one `[k]` key as drawn, brackets included. */
+  | { readonly kind: 'keycap'; readonly rect: Rect }
+  | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey }
+  | { readonly kind: 'portrait'; readonly rect: Rect; readonly creature: EntityId; readonly name: string }
+  /** A check box's `[■]` cells (not its caption). */
+  | { readonly kind: 'toggle'; readonly rect: Rect; readonly on: boolean }
+  /**
+   * A list's scrollbar track: `at` is the first row in view and `of` the rows in all; the window is
+   * the track's height, so the thumb stands for rows `at` to `at + rect.rows - 1` of `of`.
+   */
+  | { readonly kind: 'scrollbar'; readonly rect: Rect; readonly at: number; readonly of: number }
+  | { readonly kind: 'card'; readonly rect: Rect; readonly tone: CardTone };
+
+export type UiMarkKind = UiMark['kind'];

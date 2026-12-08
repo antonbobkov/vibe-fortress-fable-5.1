@@ -178,6 +178,7 @@ export function tree(
     const nameWidth = Math.max(4, Math.min(fixed, rect.cols - (checked !== null ? 4 : 0) - Array.from(right).length));
     const indent = `${'  '.repeat(item.depth)}${arrow} `;
     const head = n.short !== undefined && Array.from(indent + n.name).length > nameWidth ? indent + n.short : indent + n.name;
+    s.mark({ kind: 'row', rect: { col: rect.col, row, cols: rect.cols, rows: 1 }, selected: index === state.selected, marked: false });
     label(s, rect.col, row, head, { width: nameWidth, keys: false, ...(n.alert === true ? { fg: s.theme.alert } : {}) });
     let col = rect.col + nameWidth;
     if (checked !== null) {

@@ -169,11 +169,13 @@ export type UiMark =
   | { kind: 'icon'; rect: Rect; sprite: SpriteKey }
   | { kind: 'portrait'; rect: Rect; creature: EntityId; name: string }
   | { kind: 'toggle'; rect: Rect; on: boolean }
-  | { kind: 'scrollbar'; rect: Rect; at: number; of: number }
+  | { kind: 'scrollbar'; rect: Rect; at: number; of: number }   // at: the first row in view; of: the rows in all
   | { kind: 'card'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade' };
 ```
 
-`Surface.mark(m)` records one; the glyph renderer ignores them, so the cells, and every golden, are what they were. The graphical UI painter draws a mark's graphic in its rectangle and the cells' text over it (a button's label, a row's words); a mark that stands for its cells entirely (a bar, a toggle, a scrollbar, a portrait, an icon) hides them. Hit regions, scroll regions and tooltips stay the `Surface`'s, so every action keeps its key and its click.
+`Surface.mark(m)` records one, a widget's own mark before the marks of what it holds (a button before its key cap), so the painter draws them in the order recorded; the glyph renderer ignores them, so the cells, and every golden, are what they were. The graphical UI painter draws a mark's graphic in its rectangle and the cells' text over it (a button's label, a row's words); a mark that stands for its cells entirely (a bar, a toggle, a scrollbar, a portrait, an icon) hides them. Hit regions, scroll regions and tooltips stay the `Surface`'s, so every action keeps its key and its click.
+
+A key cap is every `[k]` a label colours as a key and draws whole, and the `[k]` of a dim button or menu entry. A bar's tone is the one its caller names, else `good` or `bad` by the theme colour it is drawn in, else `value`. A row is a drawn row of a list, table, tree, menu or open dropdown; a toggle is its `[■]` box, its caption staying text.
 
 A panel may lay out differently in graphics mode (`surface.mode === 'graphics'`): give a portrait a 4 × 2 cell rectangle, put an icon before a row. It never drops a fact or an action that glyph mode shows, and the glyph layout is untouched.
 

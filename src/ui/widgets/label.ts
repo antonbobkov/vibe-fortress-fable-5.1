@@ -1,7 +1,8 @@
 /**
  * `Label` (24 § Concepts › Widget): one line of text, clipped to its width. A label may carry
  * accelerators written `[k]`: the bracketed key is drawn in `text_key` (23 § Text cells: "yellow
- * for shortcuts"), the rest in the label's color.
+ * for shortcuts"), the rest in the label's color, and each key drawn whole is a `keycap` mark
+ * (24 § Graphical interface › Marks).
  */
 
 import type { Rgb } from '@render/palette';
@@ -46,16 +47,21 @@ export function label(s: Surface, col: number, row: number, text: string, option
   const shown = cut ? width - 1 : width;
   let written = 0;
   let inKey = false;
+  let keyFrom = 0;
   for (let k = 0; k < chars.length && written < shown; k += 1) {
     const ch = chars[k] as string;
     if (ch === '[') {
       const close = chars.indexOf(']', k);
       inKey = close > k && close - k <= 7;
+      keyFrom = written;
     }
     const color = inKey ? s.theme.key : fg;
     s.put(col + written, row, s.glyphs.index(ch), color, bg);
     written += 1;
-    if (ch === ']') inKey = false;
+    if (ch === ']') {
+      if (inKey) s.mark({ kind: 'keycap', rect: { col: col + keyFrom, row, cols: written - keyFrom, rows: 1 } });
+      inKey = false;
+    }
   }
   if (cut) {
     s.put(col + written, row, s.glyphs.index('»'), fg, bg);
