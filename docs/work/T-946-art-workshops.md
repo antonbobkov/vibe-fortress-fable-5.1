@@ -1,4 +1,4 @@
-# T-NEW — Art: the thirty multi-tile workshops
+# T-946 — Art: the thirty multi-tile workshops
 
 **Source:** [T-928's work file](T-928-graphical-mode-design.md) · **Size:** L · **Needs:** T-931, T-930 · **Status:** open
 
