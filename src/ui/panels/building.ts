@@ -12,10 +12,12 @@
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { Command } from '@core/commands';
+import type { Registry } from '@core/registry';
 import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
+import { categoryPaths, SpriteKeyTable, type SpriteKey } from '@render/sprites/keys';
 import type { AnimalsReader } from '@systems/animals';
 import { HIVE_CAPACITY, HIVE_DAYS, HIVE_FLOWERS_MIN, HIVE_FLOWER_RADIUS } from '@systems/animals/constants';
 import { isLamp, type BuildingView, type StandView } from '@systems/buildings';
@@ -63,6 +65,91 @@ export interface BuildingLine {
   readonly cells?: readonly { readonly from: number; readonly cols: number; run(): void }[];
   /** A list of `, `-separated entries (`splint ×4`): when it wraps, it breaks between entries, never inside one. */
   readonly entries?: boolean;
+  /** The picture graphics mode draws before the line (an item, a category, the building, a creature). */
+  readonly icon?: IconCell;
+}
+
+// ---------- icons (24 § Graphical interface › Graphical layouts) ----------
+
+/**
+ * A picture of the atlas in one cell: its sprite key, and the glyph and palette colour the cell holds,
+ * which glyph mode never shows and the graphical painter draws when the atlas has no art for the key.
+ */
+export interface IconCell {
+  readonly sprite: SpriteKey;
+  readonly glyph: string;
+  /** A palette row id. */
+  readonly fg: string;
+}
+
+/** The colour of a picture with no colour of its own: a value's. */
+const ICON_FG = 'text_value';
+
+const keyTables = new WeakMap<Registry, SpriteKeyTable>();
+
+/** The content rows' keys and fallback glyphs, read once per registry. */
+function keyTable(registry: Registry): SpriteKeyTable {
+  let table = keyTables.get(registry);
+  if (table === undefined) {
+    table = new SpriteKeyTable(registry);
+    keyTables.set(registry, table);
+  }
+  return table;
+}
+
+/** A material's palette colour, or null. */
+function materialColour(registry: Registry, material: number | undefined): string | null {
+  if (material === undefined) return null;
+  return registry.table<{ id: string; color?: string }>('materials').byIndex(material)?.color ?? null;
+}
+
+/** An item type's picture (`item:<id>`), coloured by its own colour, else the material's. */
+export function itemIcon(registry: Registry, id: string, material?: number): IconCell | null {
+  const row = keyTable(registry).row(`item:${id}`);
+  if (row === undefined) return null;
+  return { sprite: `item:${id}`, glyph: row.glyph, fg: row.fg ?? materialColour(registry, material) ?? ICON_FG };
+}
+
+/** A stock category's picture (`item-cat:<path>`), falling back to the glyph of the first item filed under it. */
+export function categoryIcon(registry: Registry, path: string): IconCell {
+  const items = registry.table<{ id: string; category: string; glyph: string }>('items');
+  const first = items.ids().map((id) => items.byId(id)).find((row) => row !== undefined && (row.category === path || row.category.startsWith(`${path}/`)));
+  const own = first === undefined ? null : itemIcon(registry, first.id);
+  return { sprite: `item-cat:${path}`, glyph: own?.glyph ?? '*', fg: own?.fg ?? ICON_FG };
+}
+
+/**
+ * The picture of a recipe input or a building want (`log`, `fiber|straw|reed`, `fuel`): its first
+ * alternative's item, else the category it names, else the category it ends ("fuel": `bar/…`).
+ */
+export function matchIcon(registry: Registry, match: string): IconCell {
+  const part = match.split('|')[0] ?? '';
+  const own = itemIcon(registry, part);
+  if (own !== null) return own;
+  const items = registry.table<{ id: string; category: string }>('items');
+  const categories = items.ids().map((id) => items.byId(id)?.category ?? '');
+  if (categories.some((c) => c === part || c.startsWith(`${part}/`))) return categoryIcon(registry, part);
+  const ending = categories.find((c) => categoryPaths(c).some((p) => p.endsWith(`/${part}`)));
+  return ending === undefined ? { sprite: 'item:generic', glyph: '*', fg: ICON_FG } : categoryIcon(registry, categoryPaths(ending).find((p) => p.endsWith(`/${part}`)) as string);
+}
+
+/** A building type's picture (`building:<id>`). */
+export function buildingIcon(registry: Registry, typeId: string): IconCell {
+  const row = keyTable(registry).row(`building:${typeId}`);
+  return { sprite: `building:${typeId}`, glyph: row?.glyph ?? '?', fg: row?.fg ?? ICON_FG };
+}
+
+/** A creature's species picture (`creature:<id>`) by its row index. */
+export function creatureIcon(registry: Registry, species: number): IconCell | null {
+  const id = registry.table<{ id: string }>('creatures').byIndex(species)?.id;
+  const row = id === undefined ? undefined : keyTable(registry).row(`creature:${id}`);
+  return id === undefined || row === undefined ? null : { sprite: `creature:${id}`, glyph: row.glyph, fg: row.fg ?? ICON_FG };
+}
+
+/** Draw a picture in one cell: its fallback glyph in its colour, and an `icon` mark over the cell. */
+export function drawIcon(s: Surface, col: number, row: number, icon: IconCell): void {
+  s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: icon.sprite });
+  s.put(col, row, s.glyphs.index(icon.glyph), s.color(icon.fg), s.theme.black);
 }
 
 /** Shared bedroom/coffin owner picker: the same names, marks and strings in Zones. */
@@ -415,6 +502,13 @@ export class BuildingPanel {
     return materialItemName(material, type);
   }
 
+  /** A held item's picture, in its material's colour; null for no item. */
+  private heldIcon(ctx: PanelContext, itemId: EntityId): IconCell | null {
+    const it = itemId === 0 ? undefined : items(ctx)?.get(itemId);
+    const id = it === undefined ? undefined : ctx.registry.table<{ id: string }>('items').byIndex(it.type)?.id;
+    return it === undefined || id === undefined ? null : itemIcon(ctx.registry, id, it.material);
+  }
+
   /** `[h] take out`: `ReleaseHeld`, every held item to the building's tile. */
   takeOut(ctx: PanelContext): Command | null {
     const reader = buildings(ctx);
@@ -433,7 +527,12 @@ export class BuildingPanel {
     const out: BuildingLine[] = [];
     const tags = this.tags(ctx);
     const wants = reader.wants(this.id);
-    const held = reader.held(this.id).map((id) => this.heldName(ctx, id)).filter((n) => n !== '');
+    const heldIds = reader.held(this.id);
+    const held = heldIds.map((id) => this.heldName(ctx, id)).filter((n) => n !== '');
+    const firstHeld = this.heldIcon(ctx, heldIds[0] ?? 0);
+    const firstWant = wants.find((w) => w.held < w.count);
+    const wantIcon = firstWant === undefined ? {} : { icon: matchIcon(ctx.registry, firstWant.match) };
+    const heldIcon = firstHeld === null ? {} : { icon: firstHeld };
     const missing = wants.filter((w) => w.held < w.count).map((w) => {
       const n = w.count - w.held;
       return n === 1 ? matchName(ctx.registry, w.match, 1, ctx.strings) : `${n} ${matchName(ctx.registry, w.match, n, ctx.strings)}`;
@@ -444,13 +543,13 @@ export class BuildingPanel {
     else if (tags.includes('sleep')) {
       if (wants.length > 0) {
         const made = reader.restPercent(this.id) > (reader.types().find((row) => row.id === this.view(ctx)?.typeId)?.rest ?? 100);
-        out.push({ id: 'made_up', text: made ? s.get('ui.building.made_up', { items: held.join(', ') }) : s.get('ui.building.not_made_up'), tone: made ? 'good' : 'dim' });
-        if (missing.length > 0) out.push({ id: 'wants', text: s.get('ui.building.wants', { items: missing.join(', ') }), tone: 'dim' });
+        out.push({ id: 'made_up', text: made ? s.get('ui.building.made_up', { items: held.join(', ') }) : s.get('ui.building.not_made_up'), tone: made ? 'good' : 'dim', ...heldIcon });
+        if (missing.length > 0) out.push({ id: 'wants', text: s.get('ui.building.wants', { items: missing.join(', ') }), tone: 'dim', ...wantIcon });
       }
       out.push({ id: 'rest', text: s.get('ui.building.rests', { n: reader.restPercent(this.id) }), tone: 'dim', help: s.get('ui.building.rest_help') });
     } else if (wants.length > 0) {
-      out.push({ id: 'holds', text: held.length === 0 ? s.get('ui.building.holds_none') : s.get('ui.building.holds', { items: held.join(', ') }), tone: held.length === 0 ? 'dim' : 'value' });
-      if (missing.length > 0) out.push({ id: 'wants', text: s.get('ui.building.wants', { items: missing.join(', ') }), tone: 'dim' });
+      out.push({ id: 'holds', text: held.length === 0 ? s.get('ui.building.holds_none') : s.get('ui.building.holds', { items: held.join(', ') }), tone: held.length === 0 ? 'dim' : 'value', ...heldIcon });
+      if (missing.length > 0) out.push({ id: 'wants', text: s.get('ui.building.wants', { items: missing.join(', ') }), tone: 'dim', ...wantIcon });
     }
     if (held.length > 0) out.push({ id: 'take_out', text: key('h', s.get('ui.building.take_out')), key: 'h', run: () => void this.takeOut(ctx), help: s.get('ui.building.take_out_help') });
     return out;
@@ -471,7 +570,8 @@ export class BuildingPanel {
       const name = this.heldName(ctx, it.itemId);
       const text = it.row === '' ? s.get('ui.building.rack_with', { item: name })
         : it.left > 0 ? s.get('ui.building.rack_item', { item: name, n: it.left }) : s.get('ui.building.rack_dry', { item: name });
-      out.push({ id: `rack:item:${it.itemId}`, text, tone: 'value' });
+      const icon = this.heldIcon(ctx, it.itemId);
+      out.push({ id: `rack:item:${it.itemId}`, text, tone: 'value', ...(icon === null ? {} : { icon }) });
     }
     out.push({ id: 'rack:dries', text: s.get('ui.building.rack_dries'), tone: 'dim', help: s.get('ui.building.rack_help') });
     const on = reader.rackDrying(this.id);
@@ -482,8 +582,9 @@ export class BuildingPanel {
       const input = types.byId(row.input)?.name ?? row.input;
       const caption = s.get(row.with === undefined ? 'ui.building.rack_row' : 'ui.building.rack_row_with',
         { output, input: row.material === undefined ? input : `${row.material} ${input}`, n: row.days, with: types.byId(row.with?.item ?? '')?.name ?? '' });
+      const icon = itemIcon(ctx.registry, row.output.item);
       out.push({ id: `rack:row:${row.id}`, text: `${enabled ? '[x]' : '[ ]'} ${caption}`, tone: enabled ? 'value' : 'dim',
-        run: () => void this.toggleDrying(ctx, row.id), help: s.get('ui.building.rack_help') });
+        run: () => void this.toggleDrying(ctx, row.id), help: s.get('ui.building.rack_help'), ...(icon === null ? {} : { icon }) });
     }
     return out;
   }
@@ -556,7 +657,7 @@ export class BuildingPanel {
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(view.material)?.name ?? '';
     const doomed = view.settings['deconstruct'] === true;
     const state = s.get(doomed ? 'ui.building.state.doomed' : `ui.building.state.${view.state}`);
-    out.push({ id: 'title', text: name, tone: 'value' });
+    out.push({ id: 'title', text: name, tone: 'value', icon: buildingIcon(ctx.registry, view.typeId) });
     out.push({ id: 'state', text: material === '' ? state : `${capitalize(material)} · ${state}`, tone: view.state === 'built' && !doomed ? 'text' : 'alert' });
     if (view.state === 'ruined') {
       // 14 § Wrecks: a ruin's wreck does nothing; taken apart, it gives back what it still holds.
@@ -644,7 +745,10 @@ export class BuildingPanel {
     }
     if (tags.includes('cage')) {
       const occupant = this.occupant(ctx);
-      out.push({ id: 'cage', text: occupant === 0 ? s.get('ui.building.cage_holds_none') : s.get('ui.building.cage_holds', { creature: this.creatureName(ctx, occupant) }), tone: occupant === 0 ? 'dim' : 'value' });
+      const species = occupant === 0 ? undefined : ctx.readers.entities.get(occupant, C.Creature)?.species;
+      const pictured = species === undefined ? null : creatureIcon(ctx.registry, species);
+      out.push({ id: 'cage', text: occupant === 0 ? s.get('ui.building.cage_holds_none') : s.get('ui.building.cage_holds', { creature: this.creatureName(ctx, occupant) }), tone: occupant === 0 ? 'dim' : 'value',
+        ...(pictured === null ? {} : { icon: pictured }) });
       // 14 § Cages: what a built cage's occupant does there (the beetle jar, the spider ranch).
       const doing = view.state === 'built' ? this.cageWork(ctx, occupant) : '';
       if (doing !== '') out.push({ id: 'cage_work', text: s.get(doing), tone: 'dim' });
@@ -722,7 +826,8 @@ export class BuildingPanel {
       const n = types.reduce((sum, [, count]) => sum + count, 0);
       const only = types.length === 1 && it.def(types[0]?.[0] ?? -1)?.name === top;
       const list = types.map(([type, count]) => s.get('ui.building.contents_type', { name: it.def(type)?.name ?? '', n: count })).join(', ');
-      out.push({ id: `contents:${top}`, text: only ? s.get('ui.building.contents_one', { category: top, n }) : s.get('ui.building.contents_row', { category: top, n, types: list }), entries: true });
+      out.push({ id: `contents:${top}`, text: only ? s.get('ui.building.contents_one', { category: top, n }) : s.get('ui.building.contents_row', { category: top, n, types: list }), entries: true,
+        icon: categoryIcon(ctx.registry, top) });
     }
     // Why goods still wait in it (T-681).
     const wait = goodsWaiting(ctx.readers, this.id, view.itemId);
@@ -744,7 +849,8 @@ export class BuildingPanel {
     const where = whereMade(ctx.registry, wanted, s);
     const dark = where === '' ? s.get('ui.building.stand_dark') : s.get('ui.building.stand_dark_where', { where });
     return [
-      { id: 'stand:candles', text: s.get('ui.building.stand_candles', { n: stand.candles, max: STAND_CANDLES }), tone: stand.candles > 0 ? 'value' : 'dim', help: s.get('ui.building.stand_help') },
+      { id: 'stand:candles', text: s.get('ui.building.stand_candles', { n: stand.candles, max: STAND_CANDLES }), tone: stand.candles > 0 ? 'value' : 'dim', help: s.get('ui.building.stand_help'),
+        ...(wanted[0] === undefined ? {} : { icon: matchIcon(ctx.registry, wanted[0]) }) },
       stand.burning === ''
         ? { id: 'stand:burning', text: dark, tone: 'alert', help: s.get('ui.building.stand_help') }
         : { id: 'stand:burning', text: s.get('ui.building.stand_burning', { material, n: stand.daysLeft }), tone: 'dim', help: s.get('ui.building.stand_help') },
@@ -760,8 +866,9 @@ export class BuildingPanel {
     const combs = animals.hiveCombs(this.id);
     const short = flowers < HIVE_FLOWERS_MIN;
     const winter = ctx.readers.calendar.season === 3;
+    const comb = matchIcon(ctx.registry, 'honeycomb');
     return [
-      { id: 'hive:combs', text: s.get('ui.building.hive_combs', { n: combs, max: HIVE_CAPACITY }), tone: combs > 0 ? 'value' : 'dim' },
+      { id: 'hive:combs', text: s.get('ui.building.hive_combs', { n: combs, max: HIVE_CAPACITY }), tone: combs > 0 ? 'value' : 'dim', icon: comb },
       short
         ? { id: 'hive:flowers', text: s.get('ui.building.hive_short', { n: flowers, min: HIVE_FLOWERS_MIN, r: HIVE_FLOWER_RADIUS }), tone: 'alert', help: s.get('ui.building.hive_help') }
         : { id: 'hive:flowers', text: s.get('ui.building.hive_flowers', { n: flowers, r: HIVE_FLOWER_RADIUS }), tone: 'dim', help: s.get('ui.building.hive_help') },
@@ -866,22 +973,32 @@ export function drawBuildingPanel(s: Surface, rect: Rect, panel: BuildingPanel, 
   drawBuildingLines(s, rect, panel.lines(ctx, takeApart), panel.mode === 'main' ? panel.list : panel.pick);
 }
 
-/** Shared list rendering for building and room owner choices. */
+/** Cells a line's picture takes in graphics mode: the icon and a blank. */
+const ICON_COLS = 2;
+
+/**
+ * Shared list rendering for building and room owner choices. In graphics mode (24 § Graphical
+ * interface › Graphical layouts) a line with a picture draws it in its first cell and its words two
+ * cells in, and each line with an action is a row (the cursor's selected); glyph mode is unchanged.
+ */
 export function drawBuildingLines(s: Surface, rect: Rect, lines: readonly BuildingLine[], cursor: ListState): void {
   const t = s.theme;
   const tones: Record<Tone, typeof t.text> = { text: t.text, dim: t.dim, value: t.value, key: t.key, alert: t.alert, good: t.good };
+  const graphics = s.mode === 'graphics';
   const rows = lines.filter((line) => line.run !== undefined);
   cursor.selected = Math.max(0, Math.min(Math.max(0, rows.length - 1), cursor.selected));
   const chosen = rows[cursor.selected];
   const col = rect.col + 1;
   const width = rect.cols - 2;
   const height = Math.max(1, rect.rows - HELP_ROWS - 1);
+  /** Where a line's words start: after its picture in graphics mode. */
+  const indent = (line: BuildingLine): number => (graphics && line.icon !== undefined && line.cells === undefined ? ICON_COLS : 0);
   // A line that says something (no action) wraps; an action keeps to one row.
   const shown: { line: BuildingLine; text: string; first: boolean }[] = [];
   for (const line of lines) {
     // An entry of a list keeps its words together (no-break spaces), so the line breaks between entries.
     const text = line.entries === true ? line.text.split(', ').map((entry) => entry.replace(/ /g, '\u00a0')).join(', ') : line.text;
-    const parts = line.run === undefined && line.cells === undefined ? wrapText(text, width, WRAP_ROWS) : [line.text];
+    const parts = line.run === undefined && line.cells === undefined ? wrapText(text, width - indent(line), WRAP_ROWS) : [line.text];
     parts.forEach((text, k) => shown.push({ line, text, first: k === 0 }));
   }
   const at = chosen === undefined ? 0 : shown.findIndex((entry) => entry.line === chosen);
@@ -894,13 +1011,16 @@ export function drawBuildingLines(s: Surface, rect: Rect, lines: readonly Buildi
     if (entry === undefined) break;
     const line = entry.line;
     const row = rect.row + r;
-    const n = label(s, col, row, entry.text, { fg: tones[line.tone ?? 'text'], width });
+    const from = col + indent(line);
+    if (graphics && line.run !== undefined) s.mark({ kind: 'row', rect: { col, row, cols: width, rows: 1 }, selected: line === chosen, marked: false });
+    const n = label(s, from, row, entry.text, { fg: tones[line.tone ?? 'text'], width: width - (from - col) });
     if (line.run !== undefined) {
       const index = rows.indexOf(line);
-      if (line === chosen) s.invert({ col, row, cols: Math.max(n, 1), rows: 1 });
+      if (line === chosen) s.invert({ col: from, row, cols: Math.max(n, 1), rows: 1 });
       const run = line.run.bind(line);
       s.hit({ col, row, cols: width, rows: 1 }, () => { cursor.selected = index; run(); });
     }
+    if (from !== col && entry.first && line.icon !== undefined) drawIcon(s, col, row, line.icon);
     for (const cell of line.cells ?? []) s.hit({ col: col + cell.from, row, cols: cell.cols, rows: 1 }, () => cell.run());
   }
   const help = chosen?.help ?? lines.find((line) => line.help !== undefined && line.run === undefined)?.help;

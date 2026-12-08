@@ -7,6 +7,7 @@ import { brokerOnWay, buildingName, caravanUnreachable, materialItemName, tradeB
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Surface } from '../surface';
 import { label, type ListState, clampList } from '../widgets';
+import { drawIcon, itemIcon } from './building';
 import { buildings, type PanelContext } from './context';
 
 /** One row of the depot's list: the stacks of one item type, material and quality, counted together. */
@@ -146,6 +147,7 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
   const rows = panel.rows(ctx);
   const active = ctx.readers.of<TradeReader>('20').activeCaravan();
   const height = Math.max(1, rect.row + rect.rows - 3 - top);
+  const graphics = s.mode === 'graphics';
   clampList(panel.list, rows.length, height);
   for (let index = panel.list.scroll; index < Math.min(rows.length, panel.list.scroll + height); index += 1) {
     const group = rows[index] as DepotRow;
@@ -154,7 +156,17 @@ export function drawDepotPanel(s: Surface, rect: Rect, panel: DepotPanel, ctx: P
     const material = ctx.registry.table<{ id: string; name: string }>('materials').byIndex(group.material)?.name ?? '';
     const name = materialItemName(material, type ?? { name: ctx.readers.of<ItemsReader>('13').def(group.type)?.name ?? ctx.strings.get('ui.item.goods') }, group.count);
     const row = top + index - panel.list.scroll;
-    label(s, col, row, `${index === panel.list.selected ? '▶' : ' '} ${group.count} ${name}  ${Math.round(group.value)} ☼`, { width });
+    const mark = index === panel.list.selected ? '▶' : ' ';
+    const words = `${group.count} ${name}  ${Math.round(group.value)} ☼`;
+    const icon = graphics && type !== undefined ? itemIcon(ctx.registry, type.id, group.material) : null;
+    if (graphics) s.mark({ kind: 'row', rect: { col, row, cols: width, rows: 1 }, selected: index === panel.list.selected, marked: false });
+    // Graphics mode (24 § Graphical interface › Graphical layouts): the goods' picture after the cursor's mark.
+    if (icon === null) label(s, col, row, `${mark} ${words}`, { width });
+    else {
+      label(s, col, row, mark, { width: 1 });
+      drawIcon(s, col + 2, row, icon);
+      label(s, col + 4, row, words, { width: width - 4 });
+    }
     s.hit({ col, row, cols: width, rows: 1 }, () => { panel.list.selected = index; });
   }
   const footer = rect.row + rect.rows - 2;

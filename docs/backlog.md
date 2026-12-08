@@ -26,7 +26,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-956 | [Art: the interface's icons](work/T-956-art-ui-icons.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-961 | [Graphics: workshops, stockpiles and the building panels](work/T-961-gui-workshop-stockpile.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-962 | [Graphics: the raid banner, the red edges and raiders' tags](work/T-962-gui-alert-moment.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-963 | [Graphics: the minimap and the level gauge](work/T-963-gui-minimap-gauge.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-964 | [Graphics: the menus, Settings, Load, Legends and the dialogs](work/T-964-gui-menus-dialogs.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
