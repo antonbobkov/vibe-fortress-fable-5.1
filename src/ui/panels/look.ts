@@ -39,7 +39,7 @@ import { priorityWithWord } from './designate';
 import { creatureActivity } from './look-activity';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
-import { attributeRows, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
+import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
 import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
@@ -704,9 +704,13 @@ export function drawCreatureView(
   const width = rect.cols - 2;
   let row = rect.row;
   const bottom = rect.row + rect.rows;
+  // Graphics mode (24 § Graphical interface › Graphical layouts): the portrait at the top left, the pinned lines beside it.
+  const gfx = s.mode === 'graphics' ? new CreatureGraphics(s, readers, registry, id) : null;
+  let portraitCols = 0;
+  const inset = (at: number): number => (at < rect.row + PORTRAIT_ROWS ? portraitCols : 0);
   const pinned = (text: string, fg: Rgb = t.text): void => {
     if (row >= bottom) return;
-    label(s, rect.col + 1, row, text, { fg, width });
+    label(s, rect.col + 1 + inset(row), row, text, { fg, width: width - inset(row) });
     row += 1;
   };
   const gone = creatureGone(readers, id, creatureShown(readers, id), undefined);
@@ -715,6 +719,7 @@ export function drawCreatureView(
     if (view !== undefined) view.key = `gone:${id}`;
     return;
   }
+  if (gfx !== null) portraitCols = gfx.portrait(rect);
   const dwarf = isDwarf(readers, id);
   // 10 § Registrations, `creature › dwarf`: the identity line, then the activity.
   if (dwarf) pinned(identityLine(readers, registry, strings, id));
@@ -726,9 +731,10 @@ export function drawCreatureView(
     const job = has(readers, '11') ? readers.of<JobsReaderLike>('11').forWorker(id) : undefined;
     // The activity is a fact: too long for its row, it wraps under itself.
     const line = job === undefined ? strings.get('ui.look.activity', { activity }) : strings.get('ui.look.activity_priority', { activity, priority: job.priority });
-    if (row < bottom) row += wrapLabel(s, rect.col + 1, row, line, { width, indent: 2, maxRows: Math.max(1, bottom - row) });
+    if (row < bottom) row += wrapLabel(s, rect.col + 1 + inset(row), row, line, { width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
   }
   pinned(atLine(readers, strings, id, viewZ), t.value);
+  if (portraitCols > 0) row = Math.min(bottom, Math.max(row, rect.row + PORTRAIT_ROWS));
   if (row < bottom) {
     separator(s, rect.col + 1, row, width);
     row += 1;
@@ -738,13 +744,17 @@ export function drawCreatureView(
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (a tame grazer's pasture picker) takes the sections' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf), sink);
+  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx), sink);
 }
 
-/** The sections of a creature under its pinned lines, in the wireframe's order. */
-function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean): void {
+/**
+ * The sections of a creature under its pinned lines, in the wireframe's order; `gfx` adds their
+ * pictures in graphics mode, null in glyph mode.
+ */
+function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null): void {
   const t = s.theme;
   const { line, wrapped, put } = pen;
+  const col = rect.col + 1;
   // 08's `creature › animal` (species, state, owner, pasture, condition, training) and 18's
   // `creature › hostile` (party, role, state): a dim label and a value a row, the values in one column.
   const labels = [...ANIMAL_FIELDS.map((f) => `ui.look.animal.field.${f}`), ...HOSTILE_FIELDS.map((f) => `ui.look.hostile.field.${f}`)];
@@ -771,6 +781,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       for (let k = 0; k < cells.length; k += perRow) {
         put((r) => cells.slice(k, k + perRow).forEach((cell, n) => {
           label(s, rect.col + 1 + n * (cellWidth + 1), r, cell.text, { fg: cell.level === 2 ? t.bad : cell.level === 1 ? t.alert : t.text, width: cellWidth, keys: false });
+          gfx?.need(rect.col + 1 + n * (cellWidth + 1), r, cell);
         }));
       }
     }
@@ -786,7 +797,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       for (const k of known) {
         // A skill whose recipes roll quality says what it makes (12 § Quality).
         const makes = qualitySkills(registry).has(k.sid) ? ` · ${skillMakesText(strings, k.level)}` : '';
-        line(`  ${skills.byId(k.sid)?.name ?? k.sid} ${k.level} (${dwarves.skillTier(id, k.sid)}) ${skillBar(readers, registry, id, k.sid)}${makes}`);
+        const text = `  ${skills.byId(k.sid)?.name ?? k.sid} ${k.level} (${dwarves.skillTier(id, k.sid)}) ${skillBar(readers, registry, id, k.sid)}${makes}`;
+        if (gfx === null) line(text);
+        else gfx.skill(pen, col, text, k.sid);
       }
     }
     if (dwarf) {
@@ -801,7 +814,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     // 15 gives moods to dwarves: a fortress animal has no mood line.
     if (dwarf && has(readers, '15')) {
       const morale = readers.of<MoraleReader>('15');
-      line(strings.get('ui.look.mood', { tier: moodTierName(strings, morale.tier(id)), value: Math.round(morale.mood(id)) }), t.value);
+      const mood = strings.get('ui.look.mood', { tier: moodTierName(strings, morale.tier(id)), value: Math.round(morale.mood(id)) });
+      if (gfx === null) line(mood, t.value);
+      else gfx.mood(pen, col, mood, t.value, morale.mood(id), morale.tier(id));
       // Only a thought that moves the mood by a whole point or more: one that rounds to 0 is not listed.
       // Under the strongest negative thought that has one, what helps (`panels.md` § Mood).
       let helped = helpedThought(strings, weighedThoughts(morale, id));
@@ -809,7 +824,11 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
         if (Math.round(thought.value) === 0) continue;
         wrapped('  ', thoughtText(thought));
         const helps = thought.id === helped ? dwarfHelpsText(readers, strings, id, thought.id) : null;
-        if (helps !== null) { wrapped('    ', helps, t.dim); helped = null; }
+        if (helps !== null) {
+          if (gfx === null) wrapped('    ', helps, t.dim);
+          else gfx.hint(pen, col, helps);
+          helped = null;
+        }
       }
     }
   }
@@ -859,7 +878,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
           const filled = barCells(part.hp, part.maxHp, HEALTH_PART_BAR_CELLS);
           // Wasting takes fractions of a hit point; the panel writes whole ones, as it writes the mood.
           const bar = `${'▓'.repeat(filled)}${'░'.repeat(HEALTH_PART_BAR_CELLS - filled)}`;
-          line(`  ${strings.get('ui.look.health.part', { part: pName, bar, hp: Math.round(part.hp), max: Math.round(part.maxHp) })}`);
+          const text = `  ${strings.get('ui.look.health.part', { part: pName, bar, hp: Math.round(part.hp), max: Math.round(part.maxHp) })}`;
+          if (gfx === null) line(text);
+          else gfx.part(pen, col, text, part.hp, part.maxHp);
           for (const w of part.wounds) {
             // A wound that bleeds unbandaged says so first, in the alert colour; a long line wraps, never cut.
             const bleeding = w.bleed > 0 && !w.bandaged;
@@ -874,6 +895,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   // What the creature holds and wears, then a dwarf's relations and titles (fortress-screen.md § Inspection panel).
   // Names are links (24 § Inspection): an item held or worn opens its view, a friend or a grudge that dwarf's.
   const equipment = equipmentSpans(readers, registry, strings, id, dwarf);
+  gfx?.gear(pen, col, [...(equipment ?? []), ...((dwarf ? wearingSpans(readers, registry, strings, id) : null) ?? [])]);
   if (equipment !== null) pen.spans(equipment);
   const wearing = dwarf ? wearingSpans(readers, registry, strings, id) : null;
   if (wearing !== null) pen.spans(wearing);

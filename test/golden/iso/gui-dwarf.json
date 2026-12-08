@@ -1,0 +1,6 @@
+{
+  "$note": "npm run golden:update -- iso/gui-dwarf",
+  "width": 1280,
+  "height": 800,
+  "sha256": "84d0fbabfd52887a4bb485f0484fc9baddf67db8e744cd733d415b9e2ae445fc"
+}
