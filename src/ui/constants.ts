@@ -5,6 +5,7 @@
  * `01-architecture/constants.md`; they live here verbatim, as `src/render/constants.ts` holds 23's
  * rows (docs/process/tooling.md § Where code constants live outside the systems).
  */
+import { ISO_ZOOM_LEVELS } from '@render/constants';
 import type { UserSettings } from './settings';
 
 /** Presentation-only designation batches retained for undo. */
@@ -70,6 +71,8 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
 
 /** The keyboard cursor keeps at least this many tiles between itself and the edge of the map view; the camera scrolls to keep it. */
 export const CURSOR_SCROLL_MARGIN = 3;
+/** Device px a left press on the map moves before it is a drag that pans (graphics mode, no tool). */
+export const MAP_DRAG_PX = 4;
 
 /** The views Look's Backspace returns through, the oldest dropped first (24 § Inspection). */
 export const LOOK_BACK_MAX = 8;
@@ -134,6 +137,8 @@ export const SETTINGS_INTRO_OPTIONS = ['first time', 'always', 'off'] as const;
 export const SETTINGS_INTRO_STYLE_OPTIONS = ['deep', 'hall'] as const;
 /** Where a notch of the wheel up over the map takes the view (T-673): the default goes deeper. */
 export const SETTINGS_WHEEL_UP_OPTIONS = ['down a level', 'up a level'] as const;
+/** The graphics zoom (23 § Graphical mode › Camera): `auto` or a level of `ISO_ZOOM_LEVELS`. */
+export const SETTINGS_GRAPHICS_ZOOM_OPTIONS: readonly (number | 'auto')[] = ['auto', ...ISO_ZOOM_LEVELS];
 export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   autoPauseDanger: true,
   autoPauseAlert: false,
@@ -154,6 +159,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   introStyle: 'deep',
   reducedMotion: false,
   wheelUp: 'down a level',
+  graphicsZoom: 'auto',
   embarkPreset: '',
 });
 

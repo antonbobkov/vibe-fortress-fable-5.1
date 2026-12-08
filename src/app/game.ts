@@ -30,8 +30,10 @@ import { Compositor, type ViewState } from '@render/compositor';
 import { GlyphAtlas, glyphChars } from '@render/atlas';
 import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
-import type { DisplayMode, MapPainter } from '@render/map-view';
+import type { DisplayMode, MapPainter, MapView } from '@render/map-view';
+import { GlyphMapView } from '@render/map-view-glyph';
 import { IsoMapPainter } from '@render/iso/painter';
+import { IsoMapView } from '@render/iso/map-view-iso';
 import { GraphicalUiPainter } from '@ui/graphical/painter';
 import { autoZoom, CellBuffer, computeViewport } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
@@ -195,6 +197,15 @@ export class Game {
    * compositor's cells are the map. Presentation only: switching it touches no world state.
    */
   private mapPainter: MapPainter | null = null;
+  /** The map of each mode as the fortress screen sees it (graphical-mode.md § `MapView`); the graphics one only in graphics mode. */
+  private readonly glyphView: GlyphMapView = new GlyphMapView({
+    cam: this.ui,
+    rect: () => ({ ...this.compositor.layout.map, cols: this.mapCols(), rows: this.mapRows() }),
+    cellPx: () => this.atlas.cellPx,
+    size: () => (this.host.started ? this.host.readers.map : null),
+    zoomCells: (delta) => this.zoomBy(delta),
+  });
+  private isoView: IsoMapView | null = null;
   /**
    * What draws the cells in graphics mode: the same cells and marks as stone, iron and brass (24 §
    * Graphical interface); null in glyph mode, where the renderer draws them.
@@ -318,7 +329,8 @@ export class Game {
         this.render();
       },
       home: () => this.home(),
-      zoom: (delta) => this.zoomBy(delta),
+      zoom: (delta, at) => this.zoomBy(delta, at),
+      mapView: () => this.mapView,
       layout: () => this.compositor.layout,
       precondition: (i, kind) => {
         facts ??= new TerrainFacts(this.registry);
@@ -522,12 +534,42 @@ export class Game {
     // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
     if (settings.display !== this.display) {
       const graphics = settings.display === 'graphics';
+      // The switch keeps the centre and the level: the glyph camera holds them for both views.
+      this.isoView?.writeBack();
+      this.isoView = graphics ? this.newIsoView() : null;
+      const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
       this.mapPainter = graphics
-        ? new IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx })
+        ? new IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera })
         : null;
       this.uiPainter = graphics ? new GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas) : null;
     }
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);
+  }
+
+  /** The graphics `MapView`: the iso camera over the map rect, writing the glyph camera back as it moves. */
+  private newIsoView(): IsoMapView {
+    return new IsoMapView({
+      glyph: this.ui,
+      map: () => (this.host.started ? this.host.readers.map : null),
+      rect: () => {
+        const r = this.compositor.layout.map;
+        const cell = this.atlas.cellPx;
+        return { x: r.col * cell, y: r.row * cell, w: this.mapCols() * cell, h: this.mapRows() * cell };
+      },
+      cells: () => ({ cols: this.mapCols(), rows: this.mapRows() }),
+      autoWidth: () => this.cols * this.atlas.cellPx,
+      zoomPref: () => this.userSettings.graphicsZoom,
+      setZoomPref: (zoom) => {
+        this.userSettings.graphicsZoom = zoom;
+        this.persistSettings();
+      },
+      creatureBoxes: () => (this.mapPainter instanceof IsoMapPainter ? this.mapPainter.creatureBoxes() : []),
+    });
+  }
+
+  /** The map as the fortress screen sees it in the display mode now. */
+  get mapView(): MapView {
+    return this.isoView ?? this.glyphView;
   }
 
   /** The display mode a launch starts in, not saved (a test build's `?display=`). */
@@ -1139,8 +1181,16 @@ export class Game {
     this.render();
   }
 
-  /** One zoom level in or out (`ZOOM_LEVELS`); the grid refits to the canvas. */
-  zoomBy(delta: number): void {
+  /**
+   * One zoom level in or out: in glyph mode a cell size of `ZOOM_LEVELS`, the grid refitting to the
+   * canvas; in graphics mode a level of `ISO_ZOOM_LEVELS`, keeping the ground under the canvas px `pointer`.
+   */
+  zoomBy(delta: number, pointer?: { x: number; y: number }): void {
+    if (this.isoView !== null && this.top() === FORTRESS && this.host.started) {
+      this.isoView.zoom(delta < 0 ? -1 : 1, pointer);
+      this.render();
+      return;
+    }
     const requested = this.userSettings.zoom;
     const from = requested === 'auto' ? this.ui.zoom : requested;
     const at = ZOOM_LEVELS.indexOf(from as (typeof ZOOM_LEVELS)[number]);
@@ -1624,7 +1674,7 @@ export class Game {
     const camY = this.ui.camY;
     this.clampCamera();
     if (this.ui.camX !== camX || this.ui.camY !== camY) {
-      if (!sidebarOpen) this.widenedCamera = { x: this.ui.camX, y: this.ui.camY, wasX: camX, wasY: camY };
+      if (!sidebarOpen && this.isoView === null) this.widenedCamera = { x: this.ui.camX, y: this.ui.camY, wasX: camX, wasY: camY };
       cells = this.compositor.compose(this.host.readers, { ...view, camX: this.ui.camX, camY: this.ui.camY }, this.cols, this.rows);
     }
     const surface = new Surface(cells, this.glyphs, this.theme, this.palette);
@@ -1717,9 +1767,15 @@ export class Game {
     };
   }
 
+  /** Canvas-local CSS pixels to canvas device px, the pixel a `MapView` picks by. */
+  devicePx(cssX: number, cssY: number): { px: number; py: number } {
+    const scale = this.surface.pixelRatio / this.cssScale;
+    return { px: cssX * scale, py: cssY * scale };
+  }
+
   private cellPointer(action: PointerAction): CellPointer {
     const at = this.cellAt(action.x, action.y);
-    return { ...at, button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta };
+    return { ...at, ...this.devicePx(action.x, action.y), button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta };
   }
 
   pointerDown(action: PointerAction): void {
@@ -1759,7 +1815,7 @@ export class Game {
     this.tutorialInput = true;
     if (screen?.wheel === undefined) return;
     const at = this.cellAt(action.x, action.y);
-    screen.wheel({ ...at, dy: action.dy, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta });
+    screen.wheel({ ...at, ...this.devicePx(action.x, action.y), dy: action.dy, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta });
     this.render();
   }
 
@@ -1771,28 +1827,46 @@ export class Game {
   // ---------- the fortress camera ----------
 
   /** "arrow keys pan by one cell, `Shift` + arrows by ten"; the camera stays inside the map. */
+  /** "arrow keys pan by one cell, `Shift` + arrows by ten" (graphics: a tile along the screen arrow); the camera stays inside the map. */
   pan(dx: number, dy: number): boolean {
-    this.ui.camX += dx;
-    this.ui.camY += dy;
-    this.clampCamera();
+    this.mapView.pan(dx, dy);
     this.render();
     return true;
   }
 
-  /** "`<` and `>` … z-level down and up"; "Changing `z` keeps `camX, camY`". */
+  /** "`<` and `>` … z-level down and up"; "Changing `z` keeps `camX, camY`" (graphics: the ground under the centre). */
   changeZ(dz: number): boolean {
-    const depth = this.host.started ? this.host.readers.map.d : LOCAL_MAP_Z;
-    this.ui.z = Math.max(0, Math.min(depth - 1, this.ui.z + dz));
+    if (this.host.started) this.mapView.changeZ(dz);
+    else this.ui.z = Math.max(0, Math.min(LOCAL_MAP_Z - 1, this.ui.z + dz));
     this.render();
     return true;
   }
 
   /** `render.centerOn(tile)`: "sets the camera so the tile is centered and switches `z`". */
   centerOn(x: number, y: number, z: number): void {
-    this.ui.camX = x - Math.floor(this.mapCols() / 2);
-    this.ui.camY = y - Math.floor(this.mapRows() / 2);
-    this.ui.z = z;
-    this.clampCamera();
+    (this.host.started ? this.mapView : this.glyphView).centreOn({ x, y, z });
+  }
+
+  /** The graphics camera for the e2e hook, in canvas-local CSS px; null in glyph mode or before a world. */
+  isoViewState(): IsoViewState | null {
+    const view = this.isoView;
+    const cam = view?.camera() ?? null;
+    if (view === null || cam === null) return null;
+    const toCss = this.cssScale / this.surface.pixelRatio;
+    return {
+      centre: view.centre(),
+      z: cam.z,
+      turn: cam.turn,
+      zoom: cam.zoom,
+      tileAt: (x, y) => {
+        const d = this.devicePx(x, y);
+        return view.tileAt(d.px, d.py);
+      },
+      screenOf: (tile) => {
+        const at = view.screenOf(tile);
+        return at === null ? null : { x: at.x * toCss, y: at.y * toCss };
+      },
+    };
   }
 
   /** `render.centerOn(tile)` for the whole map: the camera starts at the middle of the map. */
@@ -1806,10 +1880,9 @@ export class Game {
 
   /** "The camera is clamped so the viewport never shows outside the map". */
   clampCamera(): void {
-    if (!this.host.started) return;
-    const map = this.host.readers.map;
-    this.ui.camX = Math.max(0, Math.min(Math.max(0, map.w - this.mapCols()), this.ui.camX));
-    this.ui.camY = Math.max(0, Math.min(Math.max(0, map.h - this.mapRows()), this.ui.camY));
+    // Graphics mode: the graphics view keeps the picture's place when the map rect changes and writes the clamped glyph camera back.
+    if (this.isoView !== null && this.host.started) this.isoView.camera();
+    else this.glyphView.clamp();
   }
 
   private mapCols(): number {
@@ -1819,6 +1892,18 @@ export class Game {
   private mapRows(): number {
     return this.compositor.layout.map.rows > 0 ? this.compositor.layout.map.rows : this.rows;
   }
+}
+
+/** The graphics camera as the e2e hook gives it: pixels are canvas-local CSS px, for driving the real mouse. */
+export interface IsoViewState {
+  readonly centre: { x: number; y: number; z: number };
+  readonly z: number;
+  readonly turn: number;
+  readonly zoom: number;
+  /** The tile of the view's level under a pixel, or null off the map. */
+  tileAt(x: number, y: number): { x: number; y: number; z: number } | null;
+  /** The pixel at a tile's top centre, or null when it is not in view. */
+  screenOf(tile: { x: number; y: number; z: number }): { x: number; y: number } | null;
 }
 
 /** What `window.__deepholm` exposes in test builds (`testing-strategy.md` § E2E harness). */
@@ -1851,6 +1936,8 @@ export interface TestHook {
   worldMapCursor(): { size: number; x: number; y: number } | null;
   /** The display mode the game draws in (23 § Graphical mode). */
   display(): DisplayMode;
+  /** The graphics camera and its picking, in graphics mode; null in glyph mode. */
+  isoView(): IsoViewState | null;
 }
 
 /**
@@ -1948,6 +2035,7 @@ export function testHook(game: Game): TestHook {
     tutorial: () => game.tutorialState(),
     worldMapCursor: () => game.worldMapCursor(),
     display: () => game.display,
+    isoView: () => game.isoViewState(),
   };
 }
 

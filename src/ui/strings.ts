@@ -41,6 +41,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.settings.row.intro_style': 'Intro style',
   'ui.settings.row.reduced_motion': 'Reduced motion',
   'ui.settings.row.wheel_up': 'Wheel up goes',
+  'ui.settings.row.graphics_zoom': 'Graphics zoom',
   'ui.settings.value.on': 'on',
   'ui.settings.value.off': 'off',
   'ui.settings.value.auto': 'Auto',

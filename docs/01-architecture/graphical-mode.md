@@ -18,6 +18,7 @@ Deepholm draws in one of two display modes, chosen in Settings: **glyphs**, the 
 src/
   render/
     map-view.ts        DisplayMode, TilePoint, MapView, MapPainter, MapFrame   (the seams)
+    map-view-glyph.ts  GlyphMapView: the glyph MapView over UiState's camX, camY, z and the map rect
     map-marks.ts       MapMark: what the UI draws on the map (boxes, ghosts, rings, previews)
     scene/             per-tile decisions shared by both modes
       scene.ts         SceneLayers: beginFrame(readers, view) and the per-tile queries
@@ -32,6 +33,7 @@ src/
       layers/          one file per map layer: terrain, fluids, buildings, items, plants,
                        creatures, effects, overlays, marks, weather
       picking.ts       pick(px, py) -> tile or creature
+      map-view-iso.ts  IsoMapView: the graphics MapView over IsoCamera and picking; writes the glyph camera back
       layer-cache.ts   static layer versions by chunk, level, turn and light
       backend-canvas.ts    DrawList onto a Canvas 2D context (the browser)
       backend-raster.ts    DrawList into an RGBA buffer (tests, screenshots, goldens)
@@ -92,6 +94,8 @@ export interface MapView {
   readonly mode: DisplayMode;
   /** The tile of the view's level under a pixel (the drawn surface), or null off the map. */
   tileAt(px: number, py: number): TilePoint | null;
+  /** The tile under a cell's centre: a pointer that came without its pixel. */
+  tileAtCell(col: number, row: number): TilePoint | null;
   /** The creature whose sprite is under a pixel (graphics), or null; glyph mode answers null. */
   creatureAt(px: number, py: number): EntityId | null;
   /** The pixel at a tile's top centre, or null when it is not in view. */
@@ -101,6 +105,8 @@ export interface MapView {
   centreOn(p: TilePoint): void;
   /** One step of the arrows: glyph mode moves the camera a cell; graphics a tile along the screen arrow. */
   pan(dx: number, dy: number): void;
+  /** A drag by (dx, dy) px: the ground under the pointer follows it (glyph mode: whole cells). */
+  panPx(dx: number, dy: number): void;
   changeZ(dz: number): void;
   zoom(delta: 1 | -1, at?: { x: number; y: number }): void;
   /** A quarter turn of the camera; glyph mode does nothing. */
@@ -109,10 +115,14 @@ export interface MapView {
   columns(): { x0: number; y0: number; x1: number; y1: number };
   /** A keyboard step of the map cursor in screen terms, as a world step: glyph mode (dx, dy); graphics turned. */
   cursorStep(dx: number, dy: number): { dx: number; dy: number };
+  /** The `pan` steps that bring a tile at least `margin` tiles inside the view's edges; zero when it is. */
+  marginPan(p: TilePoint, margin: number): { dx: number; dy: number };
+  /** Look's follow: the view moves only as far as it must to keep a tile inside its middle half, and goes to its level. */
+  follow(p: TilePoint): void;
 }
 ```
 
-The glyph `MapView` wraps today's arithmetic over `UiState.camX`, `camY` and the cell layout, so the glyph path keeps its behaviour exactly. The fortress screen reaches the map only through `MapView`: every `this.ui.camX + col - rect.col` becomes `view.tileAt(...)`, every edge or follow box becomes `view.columns()`.
+The glyph `MapView` wraps today's arithmetic over `UiState.camX`, `camY` and the cell layout, so the glyph path keeps its behaviour exactly. The fortress screen reaches the map only through `MapView` (the host's `mapView()`, the mode's view): a pointer's tile is `view.tileAt(px, py)` (a pointer event carries its canvas pixel beside its cell, and `tileAtCell` answers one without), the click ladder asks `creatureAt` before the tile, the fuse zones are gathered over `view.columns()`, the cursor's scroll margin is `view.marginPan`, Look's follow `view.follow`, and the arrows' cursor steps `view.cursorStep`. The camera's moves still go through the host (`pan`, `changeZ`, `centerOn`, `zoom`), which hands them to the view of the mode; the turn and a graphics drag go to the view itself. The graphics view's camera is the one the map painter draws with (`IsoMapPainter`'s `camera` option), and the creatures' pictures it picks from are the painter's `creatureBoxes()`, which the creatures layer fills.
 
 ### The camera
 

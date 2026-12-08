@@ -42,6 +42,8 @@ export interface MapView {
   readonly mode: DisplayMode;
   /** The tile of the view's level under a pixel (the drawn surface), or null off the map. */
   tileAt(px: number, py: number): TilePoint | null;
+  /** The tile under a cell's centre: a pointer that came without its pixel. */
+  tileAtCell(col: number, row: number): TilePoint | null;
   /** The creature whose sprite is under a pixel (graphics), or null; glyph mode answers null. */
   creatureAt(px: number, py: number): EntityId | null;
   /** The pixel at a tile's top centre, or null when it is not in view. */
@@ -51,6 +53,8 @@ export interface MapView {
   centreOn(p: TilePoint): void;
   /** One step of the arrows: glyph mode moves the camera a cell; graphics a tile along the screen arrow. */
   pan(dx: number, dy: number): void;
+  /** A drag by `(dx, dy)` px: the ground under the pointer follows it (glyph mode: whole cells). */
+  panPx(dx: number, dy: number): void;
   changeZ(dz: number): void;
   zoom(delta: 1 | -1, at?: { x: number; y: number }): void;
   /** A quarter turn of the camera; glyph mode does nothing. */
@@ -59,4 +63,8 @@ export interface MapView {
   columns(): { x0: number; y0: number; x1: number; y1: number };
   /** A keyboard step of the map cursor in screen terms, as a world step: glyph mode (dx, dy); graphics turned. */
   cursorStep(dx: number, dy: number): { dx: number; dy: number };
+  /** The `pan` steps that bring a tile at least `margin` tiles inside the view's edges; zero when it is. */
+  marginPan(p: TilePoint, margin: number): { dx: number; dy: number };
+  /** Look's follow: the view moves only as far as it must to keep a tile inside its middle half, and goes to its level. */
+  follow(p: TilePoint): void;
 }

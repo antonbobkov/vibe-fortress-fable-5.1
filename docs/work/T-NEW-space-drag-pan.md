@@ -1,0 +1,20 @@
+# T-NEW — `Space` + left drag pans the map
+
+**Source:** [T-936's work file](T-936-iso-in-game.md) · **Size:** S · **Needs:** — · **Status:** open
+
+## Why
+
+24 § Input model (Mouse: "Middle drag (or `Space` + left drag): pan") and 23 § Graphical mode › Keyboard and mouse ("A middle drag or `Space` + left drag pans in both modes") promise a pan for players without a middle button, and Look's follow lists it among the moves that end follow. The fortress screen pans only on a middle drag: a left drag with `Space` held is a selection (glyph mode) or the graphics pan of D-255, and a press of `Space` pauses. Found while T-936 wired the graphics drags.
+
+## What to do
+
+- `platform/input.ts` reports key releases (or the held `Space`), and the fortress screen treats a left press while `Space` is held as a middle press: it pans (cells in glyph mode, `MapView.panPx` in graphics) and does not open, select or apply a tool.
+- `Space` pressed and released without a drag still pauses; one held through a drag does not.
+
+## Tests
+
+`test/unit/ui/`: `Space` held and a left drag pans in both modes and pauses nothing; `Space` tapped still pauses.
+
+## Gates
+
+lint, typecheck, docs:check; the unit test; every golden byte-identical. Presentation only, no sweep.

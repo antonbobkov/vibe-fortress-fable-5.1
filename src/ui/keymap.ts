@@ -123,6 +123,8 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'z-level up': 'z_up',
   'center on the hearth (or wagon)': 'home',
   'zoom in / out': 'zoom',
+  'turn the camera a quarter left': 'turn_left',
+  'turn the camera a quarter right': 'turn_right',
   'look cursor at the mouse (or map center)': 'look',
   'look at the mouse (or map center)': 'look',
   'with a tool: start/end rectangle at the cursor': 'rect_point',
