@@ -46,3 +46,4 @@ lint, typecheck, docs:check, content:check, strings:check; the unit tests and th
 - **The e2e hook** `isoView()` gives `{ centre, z, turn, zoom, tileAt(x, y), screenOf(tile) }` in canvas-local CSS px, null in glyph mode.
 - **Expectations changed:** none.
 - **Follow-up:** `Space` + left drag, which 23 and 24 say pans in both modes, is not implemented in either (T-NEW-space-drag-pan).
+- **Gates run:** lint, typecheck, content:check, strings:check, interface:check, docs:check; `npx vitest run test/unit/ui test/unit/render test/golden` green locally, every render golden and the world hashes unchanged, `gui-settings` moved by its new row (PNG looked at); the e2e `graphics-designate` and `display-mode` locally; CI run 48080606515 on the branch green (unit in four shards, e2e 50 passed). The real app checked in the browser with `?display=graphics` (pan, `Ctrl+↓` zoom, wheel level, `Ctrl+→` turn, drag pan, click to Look, a dig box dragged), no console errors.
