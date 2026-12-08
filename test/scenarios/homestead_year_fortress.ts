@@ -415,7 +415,7 @@ export function runHomesteadYear(w: TestWorld): void {
       w.game.world.applyCommand({
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
-        order: { recipeId: 'make_barrel_wood', mode: 'once', remaining: 4 },
+        order: { recipeId: 'make_barrel', mode: 'once', remaining: 4 },
       });
       w.game.world.applyCommand({
         type: 'AddWorkOrder',
