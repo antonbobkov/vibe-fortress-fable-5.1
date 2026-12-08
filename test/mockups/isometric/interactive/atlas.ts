@@ -7,7 +7,7 @@
 
 import { deflateSync } from 'node:zlib';
 import { TileKind } from '@core/map3d';
-import { type Projection, setGeometry, setProjection, TOP_DOWN } from '../iso';
+import { type Basis, type Projection, setBasis, setGeometry } from '../iso';
 import { Raster, type Rgb } from '../raster';
 import { renderIso } from '../render';
 import type { IsoWorld, MatClass } from '../world-model';
@@ -50,30 +50,45 @@ export function synthWorld(cells: ReadonlyMap<string, SynthCell>, palette: (id: 
   };
 }
 
-/** The two projections the demo draws in: the classic 2:1 isometric and the 3/4 top-down. */
-export const PROJECTIONS = ['iso', 'top'] as const;
-export type ProjectionKind = (typeof PROJECTIONS)[number];
+/**
+ * A projection the demo draws in: its terrain basis (blocks, floors, ramps, stairs, doors; null for
+ * the classic isometric) and the basis its things are drawn with (furniture, items, plants and
+ * creatures), whose height is the true height at that pitch, so they stand up and are not squashed
+ * even where a level is drawn short.
+ */
+export interface DemoProjection {
+  readonly id: string;
+  readonly label: string;
+  readonly terrain: Basis | null;
+  readonly object: Basis | null;
+}
 
 /**
  * Sprites by concept: each concept (a block, a floor, a tree, a creature) is drawn once in each
- * projection; its id indexes both. `draw` and `tile` set the projection while they draw.
+ * projection; its id indexes them all. `draw` and `tile` set the projection while they draw.
  */
 export class SpriteBank {
   readonly sprites: Sprite[][] = [];
   private readonly byKey = new Map<string, number>();
 
+  constructor(readonly projections: readonly DemoProjection[]) {}
+
   get size(): number {
     return this.sprites.length;
   }
 
-  /** A sprite drawn by `draw` into a scratch raster whose tile corner (u = v = z = 0) is at (64, 120). */
-  draw(key: string, draw: (r: Raster, p: Projection) => void): number {
+  /**
+   * A sprite drawn by `draw` into a scratch raster whose tile corner (u = v = z = 0) is at (80, 140),
+   * with the things' basis, or the terrain's when `terrain` (a door, which must match its wall).
+   */
+  draw(key: string, draw: (r: Raster, p: Projection) => void, terrain = false): number {
     const known = this.byKey.get(key);
     if (known !== undefined) return known;
-    const set = PROJECTIONS.map((kind) => {
-      setProjection(kind);
+    const set = this.projections.map((proj) => {
+      const b = terrain ? proj.terrain : proj.object;
+      setBasis(b);
       const r = new Raster(160, 200);
-      const p: Projection = kind === 'iso' ? { ox: 80, oy: 140, zRef: 0, k: 1 } : { ox: 80, oy: 140, zRef: 0, k: 1, b: TOP_DOWN };
+      const p: Projection = b === null ? { ox: 80, oy: 140, zRef: 0, k: 1 } : { ox: 80, oy: 140, zRef: 0, k: 1, b };
       draw(r, p);
       return crop(r, 80, 140);
     });
@@ -85,8 +100,8 @@ export class SpriteBank {
   tile(key: string, cells: ReadonlyMap<string, SynthCell>, palette: (id: string) => Rgb, x = 1): number {
     const known = this.byKey.get(key);
     if (known !== undefined) return known;
-    const set = PROJECTIONS.map((kind) => {
-      setProjection(kind);
+    const set = this.projections.map((proj) => {
+      setBasis(proj.terrain);
       const pic = renderIso(synthWorld(cells, palette), { x0: x, y0: 1, x1: x, y1: 1, zMin: 1, zMax: 1, pad: 40 });
       const corner = pic.screenOf(x, 1, 1);
       return crop(pic.raster, Math.round(corner.x), Math.round(corner.y));
@@ -107,7 +122,7 @@ export class SpriteBank {
     const flat: { s: Sprite; c: number; k: number }[] = [];
     this.sprites.forEach((set, c) => set.forEach((s, k) => flat.push({ s, c, k })));
     flat.sort((a, b) => b.s.r.height - a.s.r.height || a.c - b.c || a.k - b.k);
-    const rects: number[][] = this.sprites.map(() => new Array<number>(6 * PROJECTIONS.length).fill(0));
+    const rects: number[][] = this.sprites.map(() => new Array<number>(6 * this.projections.length).fill(0));
     let x = 0, y = 0, shelf = 0;
     const placed: { s: Sprite; x: number; y: number }[] = [];
     for (const f of flat) {

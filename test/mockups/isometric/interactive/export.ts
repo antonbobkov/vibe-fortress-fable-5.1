@@ -145,7 +145,7 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
         return (px + py) % 4 === 0 ? shade(base, 0.75) : base;
       }
       return lit(face, c);
-    })));
+    }), true));
     return g;
   };
 
@@ -268,8 +268,10 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
         }
         if (b !== null && !(b.category === 'construction' && b.state === 'built')) {
           const along = solid(world, x - 1, y, z) || solid(world, x + 1, y, z) ? 0 : 1;
-          const a = bank.draw(`b|${b.id}|${b.dx}|${b.dy}|1`, (r, p) => drawBuildingPart(r, p, 0, 0, 0, b, true));
-          const c = bank.draw(`b|${b.id}|${b.dx}|${b.dy}|0`, (r, p) => drawBuildingPart(r, p, 0, 0, 0, b, false));
+          // A door, a hatch, a floodgate fills its wall's gap: drawn with the terrain's basis, to match the wall.
+          const inWall = b.typeId === 'door' || b.typeId === 'hatch' || b.typeId === 'floodgate_building';
+          const a = bank.draw(`b|${b.id}|${b.dx}|${b.dy}|1`, (r, p) => drawBuildingPart(r, p, 0, 0, 0, b, true), inWall);
+          const c = bank.draw(`b|${b.id}|${b.dx}|${b.dy}|0`, (r, p) => drawBuildingPart(r, p, 0, 0, 0, b, false), inWall);
           things.push(a === c ? a : [a, c, along]);
           parts.unshift(`${b.state === 'built' ? '' : `${b.state} `}${bName(b.typeId)}`);
         }

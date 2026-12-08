@@ -10,13 +10,29 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { addWatchtower, fortressScenes } from '../scene';
-import { SpriteBank, encodeRgbaPng } from './atlas';
+import { type DemoProjection, SpriteBank, encodeRgbaPng } from './atlas';
+import { steepBasis } from '../iso';
 import { exportScene, record } from './export';
 import { stageBattle } from './battle';
 import { BIRD_DOWN, BIRD_UP } from '../sprites';
 import type { Raster } from '../raster';
 import { isoWorldOf } from '../world-model';
 import { TileFlag, TileKind } from '@core/map3d';
+
+/**
+ * The steep diagonal projections, as diamond height x level height (`ISO_STEEP`, a comma list, to
+ * try others). Of 32x22 with 12 px, 32x24 with 10 and 32x26 with 8, the last two read best: the
+ * first is close to the classic view. Things are drawn with the true height at that pitch:
+ * 16·√2·cos(asin(th/32)), so they stand up where a level is drawn short.
+ */
+const STEEP = (process.env['ISO_STEEP'] ?? '24x10,26x8').split(',');
+const NAMES: Readonly<Record<string, string>> = { '24x10': 'Steep', '26x8': 'Steeper' };
+
+function steepProjection(spec: string, several: boolean): DemoProjection {
+  const [th, zh] = spec.split('x').map(Number) as [number, number];
+  const objectHeight = Math.max(zh, Math.round(16 * Math.SQRT2 * Math.cos(Math.asin(Math.min(0.95, th / 32)))));
+  return { id: `steep${th}x${zh}`, label: NAMES[spec] ?? (several ? `Steep 32x${th}` : 'Steep'), terrain: steepBasis(th, zh), object: steepBasis(th, objectHeight) };
+}
 
 /** Frames recorded, and ticks between frames (50 ticks are an in-game hour). */
 const FRAMES = 480;
@@ -45,7 +61,8 @@ export async function buildDemo(outDir: string, log: (s: string) => void): Promi
   const { info } = scenes;
   const game = scenes.raid;
   const tower = addWatchtower(game, info);
-  const bank = new SpriteBank();
+  const projections: DemoProjection[] = [{ id: 'iso', label: 'Isometric', terrain: null, object: null }, ...STEEP.map((spec) => steepProjection(spec, STEEP.length > 1))];
+  const bank = new SpriteBank(projections);
   const rooms = roomLevels(game, info.gx, info.gy, info.hallZ);
   const scene = exportScene(game, info, tower, rooms, bank);
   log(`scene: levels ${scene.zLo}-${scene.zHi}, ${bank.size} sprites`);
@@ -58,7 +75,11 @@ export async function buildDemo(outDir: string, log: (s: string) => void): Promi
   const { atlas, rects } = bank.pack();
   const png = encodeRgbaPng(atlas);
   log(`atlas ${atlas.width}x${atlas.height}, ${Math.round(png.length / 1024)} KB`);
-  const data = { ...scene, sprites: rects, recording, battle, bird, atlas: `data:image/png;base64,${Buffer.from(png).toString('base64')}` };
+  const views = projections.map((pr) => {
+    const b = pr.terrain;
+    return b === null ? { id: pr.id, label: pr.label, a: [16, 8], b: [-16, 8], c: [0, -20] } : { id: pr.id, label: pr.label, a: [b.ax, b.ay], b: [b.bx, b.by], c: [b.cx, b.cy] };
+  });
+  const data = { ...scene, sprites: rects, projections: views, recording, battle, bird, atlas: `data:image/png;base64,${Buffer.from(png).toString('base64')}` };
   const viewer = readFileSync(join('test', 'mockups', 'isometric', 'interactive', 'viewer.js'), 'utf8');
   const html = PAGE
     .replace('/*SCENE*/', () => JSON.stringify(data).replace(/</g, '\\u003c'))
@@ -113,7 +134,7 @@ body.ready #loading { display: none; }
 <header>
   <h1>Deepholm: isometric views</h1>
   <div class="group"><button id="m-exploded">1 Exploded levels</button><button id="m-cut">2 Cut</button></div>
-  <div class="group"><button id="p-iso">Isometric</button><button id="p-top">Top-down 3/4</button></div>
+  <div class="group" id="projs"></div>
   <div class="group">
     <button id="down" title="Level down (wheel, [ or PgDn)">&#9660;</button>
     <span id="lvl"></span>

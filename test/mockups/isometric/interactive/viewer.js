@@ -22,10 +22,14 @@
   const atlas = new Image();
 
   // ---------- projections ----------
-  const PROJ = {
-    iso: { name: 'Isometric', a: [16, 8], b: [-16, 8], c: [0, -20], off: 0, uFace: true },
-    top: { name: 'Top-down 3/4', a: [32, 0], b: [0, 24], c: [0, -12], off: 6, uFace: false },
-  };
+  // The projections the atlas was drawn in: the classic isometric and the steep diagonal ones.
+  const PROJ = {};
+  D.projections.forEach((p, k) => {
+    const cu = p.b[0] * p.c[1] - p.c[0] * p.b[1], cv = p.c[0] * p.a[1] - p.a[0] * p.c[1], cz = p.a[0] * p.b[1] - p.b[0] * p.a[1];
+    const sign = cz < 0 ? -1 : 1;
+    PROJ[p.id] = { name: p.label, a: p.a, b: p.b, c: p.c, off: k * 6, uFace: cu * sign > 1e-6, vFace: cv * sign > 1e-6 };
+  });
+  const PROJ_IDS = D.projections.map((p) => p.id);
   const st = {
     mode: 'exploded', proj: 'iso', turn: 0, zoom: 1, camX: 0, camY: 0, playing: true, speed: 1, t: 0,
     gap: 0, level: D.surfaceZ, focus: -1, dirty: true, wheel: 0,
@@ -129,7 +133,8 @@
         const outBox = (du, dv) => { if (!o.box) return false; const [nx, ny] = worldOf(u + du, v + dv); return !inBox(nx, ny); };
         const uOut = u + 1 >= U() || outBox(1, 0);
         const vOut = v + 1 >= V() || outBox(0, 1);
-        const exposed = topCut || !above || vOut || !solidView(u, v + 1, z) || (uFace && (uOut || !solidView(u + 1, v, z)));
+        const vFace = pj().vFace;
+        const exposed = topCut || !above || (vFace && (vOut || !solidView(u, v + 1, z))) || (uFace && (uOut || !solidView(u + 1, v, z)));
         if (exposed) {
           blit(D.cubeSprites[cg][(topCut ? 1 : 0) | (uOut ? 2 : 0) | (vOut ? 4 : 0)], px, py);
           drawn += 1;
@@ -563,7 +568,7 @@
   const span = () => {
     const ys = [[BOX[0], BOX[1]], [BOX[2] + 1, BOX[1]], [BOX[0], BOX[3] + 1], [BOX[2] + 1, BOX[3] + 1]].map(([x, y]) => P(...viewOfC(x, y), D.zLo)[1]);
     // Seen from above a level hides the one under it, so there the slabs are pulled wholly apart.
-    return (Math.max(...ys) - Math.min(...ys)) * (st.proj === 'top' ? 1.1 : 0.9);
+    return (Math.max(...ys) - Math.min(...ys)) * 0.9;
   };
   function resetView() {
     if (st.mode === 'exploded') {
@@ -639,8 +644,7 @@
   function syncUi() {
     $('m-exploded').classList.toggle('on', st.mode === 'exploded');
     $('m-cut').classList.toggle('on', st.mode === 'cut');
-    $('p-iso').classList.toggle('on', st.proj === 'iso');
-    $('p-top').classList.toggle('on', st.proj === 'top');
+    for (const id of PROJ_IDS) $(`p-${id}`).classList.toggle('on', st.proj === id);
     $('play').textContent = st.playing ? 'Pause' : 'Play';
     $('gapBox').style.display = st.mode === 'exploded' ? '' : 'none';
     $('gap').value = String(st.gap);
@@ -654,8 +658,13 @@
   function buildUi() {
     $('m-exploded').addEventListener('click', () => setMode('exploded'));
     $('m-cut').addEventListener('click', () => setMode('cut'));
-    $('p-iso').addEventListener('click', () => setProj('iso'));
-    $('p-top').addEventListener('click', () => setProj('top'));
+    for (const id of PROJ_IDS) {
+      const b = document.createElement('button');
+      b.id = `p-${id}`;
+      b.textContent = PROJ[id].name;
+      b.addEventListener('click', () => setProj(id));
+      $('projs').appendChild(b);
+    }
     $('rotL').addEventListener('click', () => rotate(-1));
     $('rotR').addEventListener('click', () => rotate(1));
     $('up').addEventListener('click', () => stepLevel(1));
@@ -738,7 +747,7 @@
     else if (k === 'e' || k === 'E') rotate(1);
     else if (k === ']' || k === 'PageUp') stepLevel(1);
     else if (k === '[' || k === 'PageDown') stepLevel(-1);
-    else if (k === 'p' || k === 'P') setProj(st.proj === 'iso' ? 'top' : 'iso');
+    else if (k === 'p' || k === 'P') setProj(PROJ_IDS[(PROJ_IDS.indexOf(st.proj) + 1) % PROJ_IDS.length]);
     else if (k === '1') setMode('exploded');
     else if (k === '2') setMode('cut');
     else if (k === ' ') { st.playing = !st.playing; syncUi(); }

@@ -51,7 +51,7 @@ The styles read each pixel's surface point, which the renderer records as it dra
 
 ## Interactive demo
 
-[`interactive/index.html`](interactive/index.html) is one self-contained page of about 1.7 MB, in the classic style. It holds the scene, a recorded day, the battle script, the sprite atlas and the viewer. It needs no network and no libraries.
+[`interactive/index.html`](interactive/index.html) is one self-contained page of about 2 MB, in the classic style. It holds the scene, a recorded day, the battle script, the sprite atlas and the viewer. It needs no network and no libraries.
 
 **What it shows.** The scene is the raid save (day 120 of `three-years-p2-3`) plus the watchtower. The game was stepped on for 1,440 ticks, and every creature's tile was kept every 3 ticks. The page loops the recording, gliding each creature between tiles.
 
@@ -69,9 +69,16 @@ The mock adds three things of its own, which the game did not play:
 1. **Exploded levels.** The fortress's levels pulled apart: the dug levels 23 to 26, the surface, and the tower's storeys. Stair links between them are dashed. The *gap* slider sets the spacing. Click or tap a level to focus it.
 2. **Cut.** Every tile above the current level is gone, with no fade or ghosts. What is below shows wherever the space above it is open.
 
-**Projections.** Both views work in both projections; press P or use the buttons:
-- **Isometric:** the classic 2:1 diamond, with levels 20 pixels tall.
-- **Top-down 3/4:** square-ish tiles, 32 wide and 24 deep, with levels only 12 pixels tall. A wall shows its top and a short front face and hides little behind it. Drawing, picking and the stair links all go through one projection basis (`TOP_DOWN` in `iso.ts`).
+**Projections.** Both views work in every projection; press P or use the buttons:
+- **Isometric:** the classic 2:1 diamond (32 × 16), with levels 20 pixels tall.
+- **Steep:** the same diagonal camera, so two side faces of each block still show, pitched up. The diamond is 32 × 24 and a level only 10 pixels tall, so walls hide much less of the tiles behind them.
+- **Steeper:** 32 × 26 with 8-pixel levels.
+
+32 × 22 with 12-pixel levels was also tried; it is too close to the classic view to be worth a button. `ISO_STEEP=22x12,24x10,26x8` builds all three.
+
+Blocks, floors, ramps, stairs and doors are drawn with the short level. Furniture, items, plants and creatures are drawn with the true height at that pitch (16·√2·cos(asin(h/32)): 15 pixels for Steep, 13 for Steeper), so they stand upright and are not squashed. Trees and creatures are pixel sprites and keep their size.
+
+The atlas holds every sprite in each projection, drawn by the same code with the projection's basis (`steepBasis` in `iso.ts`). Drawing, picking, stair links, the battle and the bird all go through that basis.
 
 **Controls.**
 - The mouse wheel steps the level, or the focused level in the exploded view.
