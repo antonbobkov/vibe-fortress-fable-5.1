@@ -1,0 +1,265 @@
+{
+  "$note": "The items layer (23 § Graphical mode › Items): the reference fortress's stockpile at two turns, and loose goods set down on the played fixture's surface; sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/items-stockpile`; the PNGs go to out/golden-iso/.",
+  "parts": [
+    {
+      "fixture": "reference-fortress.deepholm",
+      "ticks": 0,
+      "views": [
+        {
+          "centre": [
+            43,
+            77
+          ],
+          "z": 27,
+          "turn": 0,
+          "zoom": 3,
+          "w": 640,
+          "h": 480,
+          "hash": "24832b12f92c1f5895cbb0e44427673cd491814d3b7f2121ce3b11a81d1ae36a"
+        },
+        {
+          "centre": [
+            43,
+            77
+          ],
+          "z": 27,
+          "turn": 1,
+          "zoom": 3,
+          "w": 640,
+          "h": 480,
+          "hash": "f08a446273f356c856792f6768013de3cbf76a7ad0a7ff35e3da6cd70f238eb4"
+        }
+      ]
+    },
+    {
+      "fixture": "played-fortress.deepholm",
+      "ticks": 0,
+      "corner": [
+        61,
+        68,
+        27
+      ],
+      "things": [
+        {
+          "item": "short_sword",
+          "material": "iron",
+          "at": [
+            0,
+            0
+          ]
+        },
+        {
+          "item": "short_sword",
+          "material": "iron",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "item": "corpse",
+          "material": "granite",
+          "at": [
+            2,
+            0
+          ],
+          "species": "wolf"
+        },
+        {
+          "item": "corpse",
+          "material": "granite",
+          "at": [
+            4,
+            0
+          ],
+          "species": "wolf",
+          "bones": true
+        },
+        {
+          "item": "helm",
+          "material": "iron",
+          "at": [
+            8,
+            4
+          ]
+        },
+        {
+          "item": "corpse",
+          "material": "granite",
+          "at": [
+            6,
+            0
+          ],
+          "species": "dwarf",
+          "dwarf": "Urist Anvilbeard",
+          "wears": [
+            4
+          ]
+        },
+        {
+          "item": "rotten",
+          "material": "granite",
+          "at": [
+            8,
+            0
+          ]
+        },
+        {
+          "item": "stone_block",
+          "material": "granite",
+          "at": [
+            0,
+            2
+          ],
+          "count": 5
+        },
+        {
+          "item": "arrow",
+          "material": "oak",
+          "at": [
+            2,
+            2
+          ],
+          "count": 20
+        },
+        {
+          "item": "soap",
+          "material": "tallow",
+          "at": [
+            4,
+            2
+          ],
+          "count": 6
+        },
+        {
+          "item": "soap",
+          "material": "tallow",
+          "at": [
+            6,
+            2
+          ]
+        },
+        {
+          "item": "cut_gem",
+          "material": "emerald",
+          "at": [
+            8,
+            2
+          ],
+          "count": 3
+        },
+        {
+          "item": "barrel",
+          "material": "oak",
+          "at": [
+            0,
+            4
+          ]
+        },
+        {
+          "item": "barrel",
+          "material": "oak",
+          "at": [
+            2,
+            4
+          ]
+        },
+        {
+          "item": "drink",
+          "material": "oak",
+          "at": [
+            2,
+            4
+          ],
+          "count": 5,
+          "inPrevious": true
+        },
+        {
+          "item": "bag",
+          "material": "leather",
+          "at": [
+            4,
+            4
+          ]
+        },
+        {
+          "item": "cloth",
+          "material": "flax_cloth",
+          "at": [
+            4,
+            4
+          ],
+          "inPrevious": true
+        },
+        {
+          "item": "bin",
+          "material": "oak",
+          "at": [
+            6,
+            4
+          ]
+        },
+        {
+          "item": "bar",
+          "material": "copper",
+          "at": [
+            6,
+            4
+          ],
+          "count": 3,
+          "inPrevious": true
+        },
+        {
+          "item": "log",
+          "material": "oak",
+          "at": [
+            7,
+            3
+          ]
+        },
+        {
+          "item": "raw_stone",
+          "material": "granite",
+          "at": [
+            7,
+            3
+          ]
+        },
+        {
+          "item": "stone_block",
+          "material": "granite",
+          "at": [
+            7,
+            3
+          ]
+        }
+      ],
+      "views": [
+        {
+          "centre": [
+            65,
+            70
+          ],
+          "z": 27,
+          "turn": 0,
+          "zoom": 3,
+          "w": 640,
+          "h": 480,
+          "hash": "abb2bb3989720ab7142339018d9aad4cc6036a834d083578af6b4a4fddbdcff9"
+        },
+        {
+          "centre": [
+            65,
+            70
+          ],
+          "z": 27,
+          "turn": 1,
+          "zoom": 3,
+          "w": 640,
+          "h": 480,
+          "hash": "86bacc639357c42aba7da7fbea7d8a0bf63c84271d0c846f4c7dfa6f5c3b573b"
+        }
+      ]
+    }
+  ]
+}
