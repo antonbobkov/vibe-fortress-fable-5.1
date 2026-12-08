@@ -21,6 +21,8 @@ import type { AnnouncementSpec, PanelSpec } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Layout, Rect } from '@render/cellbuffer';
+import type { MapMark } from '@render/map-marks';
+import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
@@ -771,19 +773,31 @@ export class FortressScreen implements Screen {
     }
   }
 
+  /** The marks the last draw put on the map, in the order they were painted. */
+  private marks: readonly MapMark[] = [];
+
+  /** What the screen draws on the map this frame, as data for the map painter of the mode (graphical-mode.md § `MapMark`). */
+  mapMarks(): readonly MapMark[] {
+    return this.marks;
+  }
+
   private drawScreen(surface: Surface): void {
     this.ensureRegistered();
     this.last = surface;
     this.landmarks.clear();
     this.syncCursor();
     const layout = this.host.layout();
-    this.drawSelection(surface, layout.map);
-    this.drawSelectionBorder(surface, layout.map);
-    this.drawRoomBorder(surface, layout.map);
-    this.drawDepotGaps(surface, layout.map);
-    this.drawGhost(surface, layout.map);
-    this.drawFuseZones(surface, layout.map);
-    this.drawBlastPreview(surface, layout.map);
+    this.marks = [
+      ...this.marksSelection(),
+      ...this.marksSelectionBorder(),
+      ...this.marksRoomBorder(),
+      ...this.marksDepotGaps(),
+      ...this.marksGhost(),
+      ...this.marksFuseZones(layout.map),
+      ...this.marksBlastPreview(),
+    ];
+    const grid = this.host.readers.map;
+    paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings);
     // A pinned danger line is dismissed by a click on it, as by the first key.
@@ -792,93 +806,53 @@ export class FortressScreen implements Screen {
     drawTooltip(surface, this.pointer, layout.map.rows);
   }
 
+  /** The world columns the glyph map shows on the view's level. */
+  private viewColumns(map: Rect): { x0: number; y0: number; x1: number; y1: number } {
+    return { x0: this.ui.camX, y0: this.ui.camY, x1: this.ui.camX + map.cols - 1, y1: this.ui.camY + map.rows - 1 };
+  }
+
   /** "While dragging: the rectangle is inverted on the map"; a zone rectangle shows valid tiles as ▒ on green and blocked tiles as x on red. */
-  private drawSelection(surface: Surface, map: Rect): void {
+  private marksSelection(): MapMark[] {
     const tool = this.rectTool();
-    if (tool === null) return;
+    if (tool === null) return [];
     const a = tool.anchor;
     const b = tool.end ?? this.aimPoint();
-    if (a === null || b === null) return;
+    if (a === null || b === null) return [];
     // A designation box shows its slice on the current level; a zone rectangle lies on its first corner's.
-    if (tool === this.zones ? a.z !== this.ui.z : this.ui.z < Math.min(a.z, b.z) || this.ui.z > Math.max(a.z, b.z)) return;
-    if (tool === this.zones) {
-      this.drawZoneRect(surface, map, a, b);
-      return;
-    }
-    const x0 = Math.min(a.x, b.x) - this.ui.camX;
-    const y0 = Math.min(a.y, b.y) - this.ui.camY;
-    const x1 = Math.max(a.x, b.x) - this.ui.camX;
-    const y1 = Math.max(a.y, b.y) - this.ui.camY;
-    const c0 = Math.max(0, x0);
-    const r0 = Math.max(0, y0);
-    const c1 = Math.min(map.cols - 1, x1);
-    const r1 = Math.min(map.rows - 1, y1);
-    if (c1 < c0 || r1 < r0) return;
-    surface.invertMap({ col: map.col + c0, row: map.row + r0, cols: c1 - c0 + 1, rows: r1 - r0 + 1 });
+    if (tool === this.zones ? a.z !== this.ui.z : this.ui.z < Math.min(a.z, b.z) || this.ui.z > Math.max(a.z, b.z)) return [];
+    if (tool === this.zones) return this.marksZoneRect(a, b);
+    return [{ kind: 'box', a, b, style: 'drawing' }];
   }
 
   /** 23 § Compositor step 10: "a selection rectangle inverts its border cells". */
-  private drawSelectionBorder(surface: Surface, map: Rect): void {
+  private marksSelectionBorder(): MapMark[] {
     const sel = this.selection;
-    if (sel === null || sel.a.z !== this.ui.z) return;
-    const x0 = Math.min(sel.a.x, sel.b.x) - this.ui.camX;
-    const y0 = Math.min(sel.a.y, sel.b.y) - this.ui.camY;
-    const x1 = Math.max(sel.a.x, sel.b.x) - this.ui.camX;
-    const y1 = Math.max(sel.a.y, sel.b.y) - this.ui.camY;
-    for (let y = y0; y <= y1; y += 1) {
-      for (let x = x0; x <= x1; x += 1) {
-        if (x !== x0 && x !== x1 && y !== y0 && y !== y1) continue;
-        if (x < 0 || y < 0 || x >= map.cols || y >= map.rows) continue;
-        surface.invertMap({ col: map.col + x, row: map.row + y, cols: 1, rows: 1 });
-      }
-    }
+    if (sel === null || sel.a.z !== this.ui.z) return [];
+    return [{ kind: 'box', a: sel.a, b: sel.b, style: 'selection' }];
   }
 
   /** A selected room marks open border tiles with x on red in either palette. */
-  private drawRoomBorder(surface: Surface, rect: Rect): void {
-    if (this.ui.panel !== 'zones' || this.zones.active) return;
-    const map = this.host.readers.map;
-    for (const tile of buildings(this.ctx)?.roomDiagnostics(this.zones.selected)?.openBorder ?? []) {
-      const z = Math.floor(tile / (map.w * map.h));
-      if (z !== this.ui.z) continue;
-      const col = tile % map.w - this.ui.camX;
-      const row = Math.floor(tile / map.w) % map.h - this.ui.camY;
-      if (col < 0 || row < 0 || col >= rect.cols || row >= rect.rows) continue;
-      surface.put(rect.col + col, rect.row + row, surface.glyphs.index('x'), surface.theme.black, surface.theme.bad);
-    }
+  private marksRoomBorder(): MapMark[] {
+    if (this.ui.panel !== 'zones' || this.zones.active) return [];
+    const open = buildings(this.ctx)?.roomDiagnostics(this.zones.selected)?.openBorder ?? [];
+    return open.length === 0 ? [] : [{ kind: 'tiles', tiles: open, style: 'room' }];
   }
 
   /** The depot panel marks where caravans' ways to its depot break with x on the alert colour (`panels.md` § Depot). */
-  private drawDepotGaps(surface: Surface, rect: Rect): void {
-    if (this.ui.panel !== 'depot') return;
-    const map = this.host.readers.map;
-    for (const gap of depotGaps(this.ctx, this.depot.selectedDepot(this.ctx))) {
-      for (const tile of [gap.tile, gap.depotSide]) {
-        const at = map.unpack(tile);
-        if (at.z !== this.ui.z) continue;
-        const col = at.x - this.ui.camX;
-        const row = at.y - this.ui.camY;
-        if (col < 0 || row < 0 || col >= rect.cols || row >= rect.rows) continue;
-        surface.put(rect.col + col, rect.row + row, surface.glyphs.index('x'), surface.theme.black, surface.theme.alert);
-      }
-    }
+  private marksDepotGaps(): MapMark[] {
+    if (this.ui.panel !== 'depot') return [];
+    const tiles = depotGaps(this.ctx, this.depot.selectedDepot(this.ctx)).flatMap((gap) => [gap.tile, gap.depotSide]);
+    return tiles.length === 0 ? [] : [{ kind: 'tiles', tiles, style: 'depot_gap' }];
   }
 
-  /** Zone validity is a glyph as well as a background, in both palettes. */
-  private drawZoneRect(surface: Surface, map: Rect, a: TilePoint, b: TilePoint): void {
-    const t = surface.theme;
+  /** Zone validity is a glyph as well as a background, in both palettes. The cursor's own cell keeps the cursor (23 § Compositor step 10). */
+  private marksZoneRect(a: TilePoint, b: TilePoint): MapMark[] {
     const type = this.zones.resizing ? (this.ctx.readers.has('14') ? (this.ctx.readers.of<{ zone(id: number): { type: string } | undefined }>('14').zone(this.zones.selected)?.type ?? '') : '') : (this.zones.kind ?? '');
     const joins = this.zones.rectOk(this.ctx, type, a, b, this.zones.resizing ? this.zones.selected : 0);
-    for (const i of rectTiles(this.host.readers.map, a, b)) {
-      const m = this.host.readers.map;
-      const col = (i % m.w) - this.ui.camX;
-      const row = (Math.floor(i / m.w) % m.h) - this.ui.camY;
-      if (col < 0 || row < 0 || col >= map.cols || row >= map.rows) continue;
-      // The cursor's own cell keeps the cursor (23 § Compositor step 10).
-      if (surface.isMapCursor(map.col + col, map.row + row)) continue;
-      const ok = joins(i);
-      surface.put(map.col + col, map.row + row, surface.glyphs.index(ok ? '▒' : 'x'), t.black, ok ? t.good : t.bad);
-    }
+    const ok: TileIndex[] = [];
+    const bad: TileIndex[] = [];
+    for (const i of rectTiles(this.host.readers.map, a, b)) (joins(i) ? ok : bad).push(i);
+    return [{ kind: 'tiles', tiles: ok, style: 'zone_ok' }, { kind: 'tiles', tiles: bad, style: 'zone_bad' }];
   }
 
   /**
@@ -887,50 +861,49 @@ export class FortressScreen implements Screen {
    * lists its face. The face keeps the keg the map draws there, and a creature the map shows, or the
    * cursor, keeps its cell.
    */
-  private drawFuseZones(surface: Surface, map: Rect): void {
+  private marksFuseZones(map: Rect): MapMark[] {
     const readers = this.host.readers;
-    if (!readers.has('03') || !this.ui.sidebar) return;
+    if (!readers.has('03') || !this.ui.sidebar) return [];
     const terrain = readers.of<TerrainReader>('03');
     const charges = terrain.charges();
-    if (charges.length === 0) return;
+    if (charges.length === 0) return [];
     let key = 0;
     if (this.ui.panel === 'look' && this.lookAt.kind === 'tile') {
       const tile = this.lookTile();
       key = charges.some((c) => c.tile === tile) ? (tile as TileIndex) + 1 : 0;
-      if (key === 0) return;
+      if (key === 0) return [];
     } else if (this.ui.panel !== 'designate') {
-      return;
+      return [];
     }
     const faces = new Set(charges.map((c) => c.tile));
     const m = readers.map;
-    const t = surface.theme;
-    const dot = surface.glyphs.index('∙');
-    for (let r = 0; r < map.rows; r += 1) {
-      for (let col = 0; col < map.cols; col += 1) {
-        const x = this.ui.camX + col;
-        const y = this.ui.camY + r;
+    const cols = this.viewColumns(map);
+    const tiles: TileIndex[] = [];
+    for (let y = cols.y0; y <= cols.y1; y += 1) {
+      for (let x = cols.x0; x <= cols.x1; x += 1) {
         if (!m.inBounds(x, y, this.ui.z)) continue;
         const i = m.index(x, y, this.ui.z);
         const zone = terrain.fuseZoneAt(i);
         if (zone === 0 || (key !== 0 && zone !== key) || faces.has(i)) continue;
-        if (surface.isMapCursor(map.col + col, map.row + r)) continue;
         if (readers.entities.at(i).some((id) => readers.entities.has(id, C.Creature) && creatureShown(readers, id))) continue;
-        surface.put(map.col + col, map.row + r, dot, t.ghostBad, t.black);
+        tiles.push(i);
       }
     }
+    return tiles.length === 0 ? [] : [{ kind: 'tiles', tiles, style: 'fuse' }];
   }
 
   /**
    * 03 § Blasting: the blast tool shows the cube its kegs clear (▒ on the ghost's red), or a burst
    * rune's line, and the ring of its fuse zone (∙) on the current level, under the pointer before the click.
    */
-  private drawBlastPreview(surface: Surface, map: Rect): void {
-    if (this.tool.kind !== 'blast' || this.tool.anchor !== null) return;
+  private marksBlastPreview(): MapMark[] {
+    if (this.tool.kind !== 'blast' || this.tool.anchor !== null) return [];
     const p = this.aimPoint();
-    if (p === null) return;
+    if (p === null) return [];
     const m = this.host.readers.map;
+    const rune = this.tool.charge === 'rune';
     let box: { x0: number; x1: number; y0: number; y1: number; height: number };
-    if (this.tool.charge === 'rune') {
+    if (rune) {
       const step = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[this.tool.facing];
       const far = BURST_RUNE_LENGTH - 1;
       const ex = p.x + (step[0] ?? 0) * far;
@@ -941,58 +914,49 @@ export class FortressScreen implements Screen {
       const half = (width - 1) >> 1;
       box = { x0: p.x - half, x1: p.x + half, y0: p.y - half, y1: p.y + half, height };
     }
-    if (this.ui.z < p.z - BLAST_KNOCK_RADIUS || this.ui.z > p.z + box.height - 1 + BLAST_KNOCK_RADIUS) return;
+    if (this.ui.z < p.z - BLAST_KNOCK_RADIUS || this.ui.z > p.z + box.height - 1 + BLAST_KNOCK_RADIUS) return [];
     const inCube = this.ui.z >= p.z && this.ui.z <= p.z + box.height - 1;
-    const t = surface.theme;
+    const cube: TileIndex[] = [];
+    const ring: TileIndex[] = [];
     for (let y = box.y0 - BLAST_KNOCK_RADIUS; y <= box.y1 + BLAST_KNOCK_RADIUS; y += 1) {
       for (let x = box.x0 - BLAST_KNOCK_RADIUS; x <= box.x1 + BLAST_KNOCK_RADIUS; x += 1) {
         if (!m.inBounds(x, y, this.ui.z)) continue;
-        const col = x - this.ui.camX;
-        const r = y - this.ui.camY;
-        if (col < 0 || r < 0 || col >= map.cols || r >= map.rows) continue;
-        if (surface.isMapCursor(map.col + col, map.row + r)) continue;
-        const cube = inCube && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
-        surface.put(map.col + col, map.row + r, surface.glyphs.index(cube ? '▒' : '∙'), cube ? t.black : t.ghostBad, cube ? t.ghostBad : t.black);
+        const i = m.index(x, y, this.ui.z);
+        (inCube && x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1 ? cube : ring).push(i);
       }
     }
+    const marks: MapMark[] = [];
+    if (cube.length > 0) marks.push(rune ? { kind: 'line', tiles: cube, style: 'rune' } : { kind: 'tiles', tiles: cube, style: 'blast' });
+    if (ring.length > 0) marks.push({ kind: 'tiles', tiles: ring, style: 'fuse' });
+    return marks;
   }
 
   /** The build tool's footprint ghost under the pointer: "a building ghost uses green or red `bg` by validity" (23 step 10). */
-  private drawGhost(surface: Surface, map: Rect): void {
-    if (!this.build.active) return;
-    const t = surface.theme;
-    const okGlyph = surface.glyphs.index('▒');
-    const badGlyph = surface.glyphs.index('x');
-    const fellGlyph = surface.glyphs.index('♣');
+  private marksGhost(): MapMark[] {
+    if (!this.build.active) return [];
+    const row = this.build.current(this.ctx);
     const m = this.host.readers.map;
     const from = this.build.anchor;
     if (from !== null) {
       // A drag of a 1×1 type: one ghost per tile of the rectangle, blocked tiles marked (D-U6).
-      if (from.z !== this.ui.z) return;
+      if (from.z !== this.ui.z) return [];
       const to = this.build.end ?? this.aimPoint() ?? from;
       const ok = new Set(this.build.plan(this.ctx, from, to).ok);
-      for (const i of rectTiles(m, from, { x: to.x, y: to.y, z: from.z })) {
-        const col = (i % m.w) - this.ui.camX;
-        const r = (Math.floor(i / m.w) % m.h) - this.ui.camY;
-        if (col < 0 || r < 0 || col >= map.cols || r >= map.rows) continue;
-        surface.put(map.col + col, map.row + r, ok.has(i) ? okGlyph : badGlyph, t.black, ok.has(i) ? t.ghostOk : t.ghostBad);
-      }
-      return;
+      return rectTiles(m, from, { x: to.x, y: to.y, z: from.z }).map((i) => ({
+        kind: 'ghost', at: m.unpack(i), building: row?.id ?? '', orientation: this.build.orientation, tiles: [{ tile: i, ok: ok.has(i), fells: false }],
+      }));
     }
     const p = this.aimPoint();
-    if (p === null) return;
+    if (p === null) return [];
     const ghost = this.build.ghost(this.ctx, p);
-    const row = this.build.current(this.ctx);
-    if (ghost === null || row === undefined) return;
-    for (const i of ghost.tiles) {
-      const col = (i % m.w) - this.ui.camX;
-      const r = (Math.floor(i / m.w) % m.h) - this.ui.camY;
-      if (col < 0 || r < 0 || col >= map.cols || r >= map.rows) continue;
+    if (ghost === null || row === undefined) return [];
+    const origin = this.build.origin(this.ctx, p);
+    const tiles = ghost.tiles.map((i) => {
       const bad = ghost.reason !== null && (ghost.bad.includes(i) || ghost.bad.length === 0);
       // 14 § Placement: a tree the placement fells first shows as a tree on the ghost.
-      const glyph = bad ? badGlyph : ghost.fells.includes(i) ? fellGlyph : okGlyph;
-      surface.put(map.col + col, map.row + r, glyph, t.black, bad ? t.ghostBad : t.ghostOk);
-    }
+      return { tile: i, ok: !bad, fells: ghost.fells.includes(i) };
+    });
+    return [{ kind: 'ghost', at: origin === null ? p : m.unpack(origin), building: row.id, orientation: this.build.orientation, tiles }];
   }
 
   private drawSidebar(surface: Surface, rect: Rect): void {
