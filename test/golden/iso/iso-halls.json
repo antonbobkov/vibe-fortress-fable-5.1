@@ -1,0 +1,32 @@
+{
+  "$note": "The graphical map at the hall level of the played fixture, with the hall `digHalls` digs by direct setup (the fixture digs none): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-halls`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-fortress.deepholm",
+  "ticks": 0,
+  "setup": "halls",
+  "views": [
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "44357f10aac99d45f640ebd0cde8159eb53d5c3a78e2b440e987ba3e669b4366"
+    },
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "e0a65fb9a0463b1988d7664c65e8d2488cb602b4c863bc440d7cf7329ddca6bb"
+    }
+  ]
+}

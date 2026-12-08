@@ -99,3 +99,8 @@ export const ISO_LEVELS_BELOW = 8;
 
 /** Tiles across the map view that the graphical `Auto` zoom keeps at least. */
 export const ISO_AUTO_MIN_TILES = 20;
+
+// Graphical mode: renderer
+
+/** Static layers drawn into the canvas backend's cache in one frame; the rest of a turned or relit view is drawn uncached that frame. */
+export const ISO_LAYER_REDRAWS_PER_FRAME = 8;

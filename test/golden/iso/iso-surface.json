@@ -1,0 +1,31 @@
+{
+  "$note": "The graphical map's surface on the played fixture (23 § Graphical mode): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-surface`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-fortress.deepholm",
+  "ticks": 0,
+  "views": [
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "d212e1a3b2bb5c2747daeeb5d9b9983b31663b06c53e5a3b594b1a3277c0008c"
+    },
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "be400da812da7664caa0155a233b34e19dca9d154f59c3624e49c3b7abf0b95a"
+    }
+  ]
+}

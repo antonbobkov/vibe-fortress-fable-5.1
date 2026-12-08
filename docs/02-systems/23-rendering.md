@@ -155,7 +155,7 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 - A wall is a block in its material's colour: rough walls with a broken stone texture (three variants by tile hash), smoothed walls plain, engraved walls carved, constructed walls coursed blocks, ice and glass translucent. A wall of an ore or a gem is rough rock flecked in the vein's colour; ward stone is banded.
 - Floors are diamonds in their material's colour: rough, pebbled and stony by the hash of § Compositor step 2 (natural outdoor surfaces vary as there, with the biome's tints and flowers), smoothed, engraved, paved, grass (cave moss in its blue-green), mud, snow and ash over what they cover. A constructed glass floor is drawn at half opacity over what lies below it.
 - A ramp is a slope rising toward the solid neighbour it leans on, grassy or bare; stairs up, down and up/down are cut steps with their openings; a fortification is a wall with slits; a boulder is a stone (a bone one pale).
-- A sapling, shrub, tree and crop are plants (§ Plants).
+- A sapling, shrub, tree and crop are plants (§ Plants), standing on the ground of their tile: its grass, else the floor of the rock or soil below it. A boulder stands on the same ground.
 
 #### Fluids, fire and weather
 
@@ -222,7 +222,7 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Performance
 
-- The static pictures of each level are drawn into cached layers by chunk, level, turn and lighting step, and a layer is redrawn only when its chunk is render-dirty (§ Events consumed) or the lighting steps. Each frame draws the cached layers, then the moving pictures and the overlays of the tiles in view.
+- The static pictures of each level are drawn into cached layers by chunk, level, turn, lighting step and the view's level (the cut decides what a level shows), and a layer is redrawn only when its chunk is render-dirty (§ Events consumed, and `TilesDiscovered` and the buildings placed, completed and removed; a tile on a chunk's edge dirties the chunk across it too) or the lighting steps. Each frame draws the cached layers, then the moving pictures and the overlays of the tiles in view. After a turn, a level change or a lighting step, at most `ISO_LAYER_REDRAWS_PER_FRAME` layers are drawn into the cache in one frame; the others are drawn uncached that frame, so the picture is always whole.
 - The budget is in [`performance-budget.md`](../01-architecture/performance-budget.md) § Rendering budget.
 
 #### Save, replay and determinism
