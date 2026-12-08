@@ -1,6 +1,8 @@
 # T-988 — The creature view's portrait is T-959's bust
 
-**Source:** [T-960's work file](../archive/tasks/T-960-gui-creature-view.md) · **Size:** S · **Needs:** T-959, T-960 · **Status:** open
+**Closed:** 2026-12-08, in c2f95b56.
+
+**Source:** [T-960's work file](T-960-gui-creature-view.md) · **Size:** S · **Needs:** T-959, T-960 · **Status:** open
 
 Phase 4, the graphical interface. Presentation only.
 
@@ -20,3 +22,7 @@ Unit: the creature view's portrait shows the same bust as the creature's Units r
 ## Gates
 
 lint, typecheck, docs:check, strings:check; `npx vitest run test/unit/ui test/golden`; every file under `test/golden/render/` byte-identical. No sweep.
+
+## Done at the T-959 merge
+
+The T-959 merge (2026-12-08) made the portrait mark carry its look, so the creature view now records its portrait through `markPortrait` (portraits.ts) in `CreatureGraphics.portrait` (look-dwarf.ts): the dwarf's bust or the species' picture shows there. The gui-dwarf picture golden moves with it.

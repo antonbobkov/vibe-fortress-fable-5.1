@@ -27,6 +27,7 @@ import { gearName, heldWeapon, weaponRowOf } from './gear';
 import { joinSpans, spansText, stringSpans, type Span } from './look-links';
 import { itemName, listText, wrapHang } from '../messages';
 import { professionOf } from './units';
+import { markPortrait } from '../graphical/portraits';
 
 const FULL = '▓';
 const EMPTY = '░';
@@ -293,7 +294,7 @@ export class CreatureGraphics {
     if (rect.rows < PORTRAIT_ROWS + 1 || rect.cols < 4 * PORTRAIT_COLS) return 0;
     const r: Rect = { col: rect.col + 1, row: rect.row, cols: PORTRAIT_COLS, rows: PORTRAIT_ROWS };
     const name = creatureNameOf(this.readers, this.registry, this.id);
-    s.mark({ kind: 'portrait', rect: r, creature: this.id, name });
+    markPortrait(s, { readers: this.readers, registry: this.registry }, r, this.id);
     const species = this.registry.table<{ id: string; glyph?: string; fg?: string }>('creatures').byIndex(this.readers.entities.get(this.id, C.Creature)?.species ?? -1);
     const glyph = Array.from(species?.glyph ?? '?')[0] ?? '?';
     s.text(r.col + 1, r.row, glyph, species?.fg === undefined ? s.theme.text : s.color(species.fg));

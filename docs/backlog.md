@@ -27,7 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-956 | [Art: the interface's icons](work/T-956-art-ui-icons.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-958 | [Graphics: the status bar, the log cards and the feed over the map](work/T-958-gui-status-log-feed.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-959 | [Graphics: portraits, and the Units, squads and population lists](work/T-959-gui-portraits-units.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-961 | [Graphics: workshops, stockpiles and the building panels](work/T-961-gui-workshop-stockpile.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-962 | [Graphics: the raid banner, the red edges and raiders' tags](work/T-962-gui-alert-moment.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-963 | [Graphics: the minimap and the level gauge](work/T-963-gui-minimap-gauge.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -54,8 +53,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-985 | [Draw the swing arcs, blasts, blood spray and spell trails on the graphical map](work/T-985-effects-layer-art-keys.md) | [T-955](archive/tasks/T-955-art-effects.md) | — | open |
 | T-986 | [The weather layer draws T-955's rain, snow, storm and veils](work/T-986-weather-uses-effect-art.md) | [T-955](archive/tasks/T-955-art-effects.md) | — | open |
 | T-987 | [The creature view's skill pips, body outline and paper doll](work/T-987-gui-creature-pictures.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
-| T-988 | [The creature view's portrait is T-959's bust](work/T-988-gui-creature-portrait-hook.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
 | T-989 | [Wide static pictures across a chunk seam of the graphical map](work/T-989-iso-chunk-seams.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
 | T-990 | [A played fixture with dug halls for the graphical map's goldens](work/T-990-iso-hall-fixture.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
+| T-991 | [The painter draws icon marks from the atlas, and the activity and need icons exist](work/T-991-gui-icon-marks.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
+| T-992 | [The dwarf look colours live beside appearanceOf](work/T-992-appearance-colours.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
+| T-993 | [Graphics: the immigrants' line shows the newcomers' portraits](work/T-993-immigrant-portraits.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

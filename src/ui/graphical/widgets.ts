@@ -12,6 +12,7 @@ import type { CellBuffer, Rect } from '@render/cellbuffer';
 import { blend, type Rgb } from '@render/palette';
 import { hash01 } from '@render/sprites/raster';
 import type { BarTone, CardTone, UiMark } from '../ui-marks';
+import { drawPortrait, portraitDrawsPicture } from './portraits';
 import {
   GUI_BEVEL_UNITS,
   GUI_IRON_UNITS,
@@ -79,7 +80,7 @@ export function pxRect(scene: MarkScene, r: Rect): { x: number; y: number; w: nu
 
 /** Whether a mark's graphic stands for its cells, so their glyphs are not drawn. */
 export function hidesCells(m: UiMark): boolean {
-  return m.kind === 'bar' || m.kind === 'toggle' || m.kind === 'scrollbar';
+  return m.kind === 'bar' || m.kind === 'toggle' || m.kind === 'scrollbar' || (m.kind === 'portrait' && portraitDrawsPicture(m.look));
 }
 
 /** Draw one mark's graphic in its cells. */
@@ -93,7 +94,11 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'row': drawRow(scene, m.rect, m.selected, m.marked); break;
     case 'keycap': drawKeycap(scene, m.rect); break;
     case 'icon': drawPlinth(scene, m.rect); break;
-    case 'portrait': drawPortraitFrame(scene, m.rect); break;
+    case 'portrait': {
+      const p = pxRect(scene, m.rect);
+      drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look);
+      break;
+    }
     case 'toggle': drawToggle(scene, m.rect, m.on); break;
     case 'scrollbar': drawScrollbar(scene, m.rect, m.at, m.of); break;
     case 'card': drawCard(scene, m.rect, cardColour(scene.theme, m.tone)); break;
@@ -331,15 +336,6 @@ function drawPlinth(scene: MarkScene, r: Rect): void {
   const p = pxRect(scene, r);
   pen.fill(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, t.iron);
   pen.fill(p.x + 2 * unit, p.y + 2 * unit, p.w - 4 * unit, p.h - 4 * unit, t.trough);
-}
-
-/** A portrait's iron frame; the bust is its cells' glyph until the portraits are drawn here. */
-function drawPortraitFrame(scene: MarkScene, r: Rect): void {
-  const { pen, theme: t, unit } = scene;
-  const p = pxRect(scene, r);
-  pen.fill(p.x, p.y, p.w, p.h, t.outline);
-  pen.outline(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, t.iron, Math.max(1, unit));
-  pen.shaded(p.x + 2 * unit, p.y + 2 * unit, p.w - 4 * unit, p.h - 4 * unit, blend(t.stone, t.ironLight, 0.1), t.stoneDark);
 }
 
 // ---------- box-drawing rules as iron ----------
