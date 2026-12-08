@@ -114,7 +114,7 @@ describe('T-910 probe: wealth at each immigration check, and what the site-clear
         if (e.type === 'SeasonChanged') out(`SEASON y${e['year']} s${e['season']} ${wealthLine()}`);
         else if (e.type === 'ImmigrantsArrived') out(`WAVE count=${e['count']} guaranteed=${e['guaranteed'] === true} ${wealthLine()}`);
         else if (e.type === 'ImmigrationSkipped') out(`SKIP ${e['reason']} ${wealthLine()}`);
-        else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') out(`DIED ${e['cause']}`);
+        else if (e.type === 'CreatureDied' && e['faction'] === 'fortress') out(`DIED ${e['cause']} @${at(Number(e['tile'] ?? -1))}`);
       }
     });
 
