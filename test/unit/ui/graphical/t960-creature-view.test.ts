@@ -147,7 +147,8 @@ describe('T-960 the creature view in graphics mode', () => {
 
   it('shows what the dwarf wears as item icons, each named in its tooltip', () => {
     const { s } = draw(dwarf, 'graphics');
-    const icons = marks(s, 'icon') as Extract<UiMark, { kind: 'icon' }>[];
+    // The skill rows' own pictures (T-966) are the skills', not the gear's.
+    const icons = (marks(s, 'icon') as Extract<UiMark, { kind: 'icon' }>[]).filter((m) => !m.sprite.startsWith('icon:skill/'));
     expect(icons.length).toBeGreaterThan(0);
     for (const icon of icons) {
       expect(icon.sprite).toMatch(/^item:/);

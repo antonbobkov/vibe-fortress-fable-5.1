@@ -47,7 +47,8 @@ lint, typecheck, docs:check, strings:check; the unit tests and goldens named; ev
 - `src/ui/widgets/tabs.ts` (`TabSpec.icon`), `src/ui/graphical/widgets.ts` (`drawTab` draws its icon).
 - `src/ui/panels/look-dwarf.ts` (`CreatureGraphics.barLine` takes an optional icon; `skill` passes it).
 - `src/ui/panels/orders.ts`'s shared `wrappedList`: its scrollbar is a mark in graphics mode (the Workshop panel's list too).
+- `test/unit/ui/graphical/t960-creature-view.test.ts`: its gear-strip test reads the icons that are not a skill's (`icon:skill/…`), which the skill rows now carry.
 
 ## Goldens
 
-New: `iso/gui-build`, `iso/gui-labors`, `iso/gui-trade`. Moved, by the panel's icon before the sidebar's title: `iso/gui-alert` (Threats), `iso/gui-units`, `iso/gui-units-portraits` (Units), `iso/gui-stockpile` (Zones, and the zone type's icon before the open zone's rule); `iso/gui-dwarf` (Look) also by the skill icons. Every file under `test/golden/render/` is byte-identical.
+New: `iso/gui-build`, `iso/gui-labors`, `iso/gui-trade`. Moved, by the panel's icon before the sidebar's title: `iso/gui-alert` (Threats), `iso/gui-units`, `iso/gui-units-portraits` (Units), `iso/gui-stockpile` (Zones, and the zone type's icon before the open zone's rule); `iso/gui-dwarf` (Look) also by the skill icons; `iso/gui-workshop` by its recipe list's scrollbar, now a groove and thumb. Every file under `test/golden/render/` is byte-identical.
