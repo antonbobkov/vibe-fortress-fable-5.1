@@ -37,6 +37,9 @@ export interface CellPointer extends Modifiers {
   readonly button: number;
   /** The press's click count; 2 is the § Mouse table's double-click. 1 when omitted. */
   readonly clicks?: number;
+  /** The pointer's pixel, canvas device px, where the app knows it: graphics mode picks by it. */
+  readonly px?: number | undefined;
+  readonly py?: number | undefined;
 }
 
 export interface CellWheel extends Modifiers {
@@ -44,6 +47,9 @@ export interface CellWheel extends Modifiers {
   readonly row: number;
   /** Positive: wheel down. */
   readonly dy: number;
+  /** The pointer's pixel, canvas device px, where the app knows it: graphics mode zooms at it. */
+  readonly px?: number | undefined;
+  readonly py?: number | undefined;
 }
 
 export interface Screen {

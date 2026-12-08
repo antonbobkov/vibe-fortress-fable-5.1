@@ -64,7 +64,7 @@ Keyboard:
 Mouse:
 
 - Left click: with no tool, opens what the map shows there by the click ladder of § Inspection (a creature, else a loose item, else the tile list of a crowd, else the building's panel, else the zone's settings, else the tile list); with a tool, applies it (a single tile) or starts a drag rectangle.
-- Left drag: rectangle for designations, zones, selections; the rectangle is drawn live with its size in the status bar. With no tool and no panel picking, a left drag selects in glyph mode and pans in graphics mode; `Shift` + left drag selects in both (23 § Graphical mode › Keyboard and mouse).
+- Left drag: rectangle for designations, zones, selections; the rectangle is drawn live with its size in the status bar. With no tool and no panel picking, a left drag selects in glyph mode and pans in graphics mode, where a press that does not move `MAP_DRAG_PX` is a click on its release; `Shift` + left drag selects in both (23 § Graphical mode › Keyboard and mouse).
 - Right click: cancels the current tool; with no tool, opens the tile list of the tile, everything the map shows on it.
 - Wheel: z-level; by default the wheel up goes down a level (deeper) and the wheel down up a level, and the Settings row `Wheel up goes` turns it round (T-673). `Ctrl` + wheel: zoom. `Shift` + wheel: pan vertically. Neither changes with the setting, nor does the wheel over a panel, which scrolls it.
 - Middle drag (or `Space` + left drag): pan.
@@ -207,7 +207,7 @@ Modal `confirm` dialogs with `Yes`/`No` (keys `y`/`n`, `Enter` for the default) 
 - **Embark** (02): three tabs (a fourth, Items, in testing mode), footer with budget and `Embark`, and the testing mode switch below it (off by default); Balanced is applied on opening. Missing pick or food/drink asks the default-No confirmation before embarking.
 - **Trade session** (20): modal two-column table; a merchant good priced at the scarcity price says "scarce here" (20 § The scarcity price).
 - **Legend**: the record of a fortress (see 24 › Legend record below), its lines wrapped at the screen's width, scrolled by `↑` `↓` and the wheel, a page by `PageUp` `PageDown`, to its ends by `Home` `End`, and never past its last page; `Back`.
-- **Settings**: keybindings (rebind by selecting a row and pressing a key), auto-pause toggles per severity, hints on/off, zoom, colorblind palette, edge scrolling, autosave on/off, music volume, music on/off, intro at launch (first time, always, off), intro style (deep, hall), reduced motion, which way the wheel up goes over the map (down a level, up a level), display (glyphs, graphics; 23 § Graphical mode), graphics zoom (`Auto` or a level of `ISO_ZOOM_LEVELS`), minimap on or off (graphics mode), `Reset to defaults`.
+- **Settings**: keybindings (rebind by selecting a row and pressing a key), auto-pause toggles per severity, hints on/off, zoom, colorblind palette, edge scrolling, autosave on/off, music volume, music on/off, intro at launch (first time, always, off), intro style (deep, hall), reduced motion, which way the wheel up goes over the map (down a level, up a level), display (glyphs, graphics; 23 § Graphical mode), graphics zoom (`Auto` or a level of `ISO_ZOOM_LEVELS`; graphics mode), minimap on or off (graphics mode), `Reset to defaults`.
 - **Load**: manual saves and autosaves with thumbnails, and the final saves under Finished, each saying how its fortress ended ("fell in Year 4 (view only)"); `Load`, `Delete` (confirm), `Export`, `Import` (the imported save is selected).
 
 ### The legend record
@@ -366,6 +366,7 @@ This entire document.
 | `LOG_BLEEDING_NAMES` | 3 | Most bleeding animals the day's `NoDressing` line names one by one; more are counted (*unmeasured*) |
 | `LOG_STANDING_ALERTS` | `announce.rot_soon`, `announce.workshop_no_container` (by `container`), `announce.workshop_blocked`, `announce.miasma`, `announce.miasma_from` (by `place`), `announce.animal_starving` (by `animal`), `announce.animal_starving.pasture` (by `animal`, `pasture`), `announce.unburied`, `announce.unburied.few`, `announce.unburied.free`, `announce.unburied.order`, `announce.unburied.order_no_tomb`, `announce.unburied.few_order`, `announce.hospital_no_dressing`, `announce.no_hospital`, `announce.starving_shut_in` (by `dwarf`), `announce.thirsting_shut_in` (by `dwarf`) | The standing alerts, whose line of the day before takes the next day's (§ Announcements and the log), and the placeholders that tell one condition of a key from another |
 | `CURSOR_SCROLL_MARGIN` | 3 | Tiles the keyboard cursor keeps from the edge of the map view; the camera scrolls to keep it (*unmeasured*) |
+| `MAP_DRAG_PX` | 4 | Device pixels a left press on the map with no tool moves in graphics mode before it is a drag that pans rather than a click (*unmeasured*) |
 | `LOOK_BACK_MAX` | 8 | Views Look's `Backspace` returns through, the oldest dropped first (*unmeasured*) |
 | `STATUS_HINT_SECONDS` | 4 | Rejection reason display time (*unmeasured*) |
 | `DEPOT_WARNING_ROWS` | 6 | Rows the depot panel gives its warning that caravans cannot reach the depot, and the depot and Civilizations panels a waiting trade request's line (*unmeasured*) |

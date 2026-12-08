@@ -2,9 +2,10 @@
  * The map painter of graphics mode (`01-architecture/graphical-mode.md` § Module map, § The
  * seams; 23 § Graphical mode).
  *
- * Each frame it places an {@link IsoCamera} on the glyph camera's centre and level, at the `Auto`
- * zoom of the map rect, builds the frame's draw list with the {@link IsoRenderer} and draws it into
- * the map rect with the {@link CanvasBackend}. The sprite atlas is built on the first frame, from
+ * Each frame it takes the camera of the graphics `MapView` (`map-view-iso.ts`), or with none a
+ * camera on the glyph camera's centre and level at the `Auto` zoom of the map rect, builds the
+ * frame's draw list with the {@link IsoRenderer} and draws it into the map rect with the
+ * {@link CanvasBackend}. The sprite atlas is built on the first frame, from
  * every art module under `render/sprites/art/` (each registers its sprites when it is imported, so
  * an art batch adds its file and nothing else). Presentation only: it reads the readers and
  * writes nothing.
@@ -13,6 +14,7 @@
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import type { EntityId } from '@core/types';
 import type { CanvasFactory, Ctx2D } from '@platform/canvas';
 import type { GlyphMask } from '../atlas';
 import { FLUID_ANIM_MS } from '../constants';
@@ -21,6 +23,7 @@ import type { Palette } from '../palette';
 import { SpriteAtlas } from '../sprites/atlas';
 import { CanvasBackend, type IsoCtx } from './backend-canvas';
 import { autoZoom, IsoCamera } from './camera';
+import type { SpriteBox } from './picking';
 import { IsoRenderer } from './renderer';
 
 /** Every art module, loaded for the sprites it registers. */
@@ -35,6 +38,8 @@ export interface IsoMapPainterOptions {
   readonly createCanvas: CanvasFactory;
   /** The glyph grid's cell, device px: the map rect in cells is the glyph view the camera centres on. */
   readonly cellPx: () => number;
+  /** The graphics `MapView`'s camera, placed for the frame (`IsoMapView.camera()`); absent, the painter follows the glyph camera. */
+  readonly camera?: () => IsoCamera | null;
 }
 
 export class IsoMapPainter implements MapPainter {
@@ -44,6 +49,8 @@ export class IsoMapPainter implements MapPainter {
   private backend: CanvasBackend | null = null;
   private camera: IsoCamera | null = null;
   private readers: ReaderSet | null = null;
+  /** The creatures' pictures of the last frame, canvas device px: what `creatureAt` picks from (the creatures layer reports them). */
+  private readonly boxes: SpriteBox<EntityId>[] = [];
 
   constructor(private readonly options: IsoMapPainterOptions) {}
 
@@ -58,15 +65,23 @@ export class IsoMapPainter implements MapPainter {
       this.camera = new IsoCamera(readers.map);
       this.renderer.reset();
     }
-    const camera = this.camera;
-    camera.resize(rect.w, rect.h);
-    camera.zoom = autoZoom(rect.w);
-    // With no camera controls yet the view follows the glyph camera: its centre and its level.
-    const cell = Math.max(1, o.cellPx());
-    camera.z = view.z;
-    camera.fromGlyph(view.camX, view.camY, Math.floor(rect.w / cell), Math.floor(rect.h / cell));
+    let camera = o.camera?.() ?? null;
+    if (camera === null) {
+      // With no view the picture follows the glyph camera: its centre and its level.
+      camera = this.camera;
+      camera.resize(rect.w, rect.h);
+      camera.zoom = autoZoom(rect.w);
+      const cell = Math.max(1, o.cellPx());
+      camera.z = view.z;
+      camera.fromGlyph(view.camX, view.camY, Math.floor(rect.w / cell), Math.floor(rect.h / cell));
+    }
     const list = this.renderer.build({ readers, view, camera, marks: frame.marks, animMs: frame.animMs });
     this.backend.draw(o.ctx as IsoCtx, list, rect.x, rect.y);
+  }
+
+  /** The creatures' pictures of the last frame (none until the creatures layer reports them). */
+  creatureBoxes(): readonly SpriteBox<EntityId>[] {
+    return this.boxes;
   }
 
   onEvents(events: readonly GameEvent[]): void {

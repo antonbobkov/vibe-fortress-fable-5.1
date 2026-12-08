@@ -14,7 +14,7 @@ import type { Surface } from '../surface';
 import type { Strings } from '../strings';
 import { bindingConflict, bindingReset, browserBinding, fixedBinding, invalidBindingModifiers } from '../messages';
 import { captionButtons, label, type ListState } from '../widgets';
-import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_DISPLAY_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
+import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_DISPLAY_OPTIONS, SETTINGS_GRAPHICS_ZOOM_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
 
 export interface SettingsHost {
   readonly keymap: Keymap;
@@ -29,12 +29,12 @@ export interface SettingsHost {
   back(): void;
 }
 
-/** The rows, top to bottom; each is named by `ui.settings.row.<row>`. */
+/** The rows, top to bottom; each is named by `ui.settings.row.<row>`. The last, `graphics_zoom`, shows only in graphics mode. */
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
   'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
   'music_volume', 'music', 'intro', 'intro_style', 'reduced_motion',
-  'wheel_up',
+  'wheel_up', 'graphics_zoom',
 ] as const;
 
 /** A row of {@link SETTING_ROWS}. */
@@ -75,6 +75,11 @@ export class SettingsScreen implements Screen {
     return this.host.strings.get(`ui.settings.value.${value.replaceAll(' ', '_')}`);
   }
 
+  /** The rows shown: every row, but `Graphics zoom` only while the display is graphics (it scales nothing else). */
+  private rowCount(): number {
+    return this.host.settings().display === 'graphics' ? SETTING_ROWS.length : SETTING_ROWS.indexOf('graphics_zoom');
+  }
+
   private value(index: number): string {
     const settings = this.host.settings();
     const onOff = (on: boolean): string => this.word(on ? 'on' : 'off');
@@ -95,6 +100,7 @@ export class SettingsScreen implements Screen {
       case 'intro_style': return this.word(settings.introStyle);
       case 'reduced_motion': return onOff(settings.reducedMotion);
       case 'wheel_up': return this.word(settings.wheelUp);
+      case 'graphics_zoom': return settings.graphicsZoom === 'auto' ? this.word('auto') : `${settings.graphicsZoom}×`;
       case 'keybindings': return '';
     }
   }
@@ -120,6 +126,7 @@ export class SettingsScreen implements Screen {
       case 'intro_style': this.host.change({ introStyle: cycle(SETTINGS_INTRO_STYLE_OPTIONS, current.introStyle) }); break;
       case 'reduced_motion': this.host.change({ reducedMotion: !current.reducedMotion }); break;
       case 'wheel_up': this.host.change({ wheelUp: cycle(SETTINGS_WHEEL_UP_OPTIONS, current.wheelUp) }); break;
+      case 'graphics_zoom': this.host.change({ graphicsZoom: cycle(SETTINGS_GRAPHICS_ZOOM_OPTIONS, current.graphicsZoom) }); break;
     }
   }
 
@@ -242,7 +249,7 @@ export class SettingsScreen implements Screen {
     }
     if (k === 'ArrowDown' || k === '↓') {
       if (this.keybindings) this.move(1);
-      else this.selected = Math.min(SETTING_ROWS.length - 1, this.selected + 1);
+      else this.selected = Math.min(this.rowCount() - 1, this.selected + 1);
       return true;
     }
     if (this.keybindings) {
@@ -266,14 +273,16 @@ export class SettingsScreen implements Screen {
     const strings = this.host.strings;
     label(surface, 2, 1, strings.get(this.keybindings ? 'ui.settings.title_keybindings' : 'ui.settings.title'), { fg: t.key });
     if (!this.keybindings) {
-      for (let index = 0; index < SETTING_ROWS.length; index += 1) {
+      const count = this.rowCount();
+      this.selected = Math.min(this.selected, count - 1);
+      for (let index = 0; index < count; index += 1) {
         const row = 3 + index;
         const prefix = index === this.selected ? '▶' : ' ';
         label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${SETTING_ROWS[index] as string}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
         if (index !== KEYBINDINGS_ROW) label(surface, 32, row, `[${this.value(index)}]`, { fg: t.value, width: 18 });
         surface.hit({ col: 2, row, cols: 48, rows: 1 }, () => { this.selected = index; this.change(index); });
       }
-      const below = 3 + SETTING_ROWS.length;
+      const below = 3 + count;
       label(surface, 2, below, this.host.strings.get('ui.settings.zoom_hint'), { fg: t.dim });
       const view = this.host.zoomView?.();
       if (view !== undefined && view.shown < view.requested) {

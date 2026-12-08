@@ -22,11 +22,13 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Layout, Rect } from '@render/cellbuffer';
 import type { MapMark } from '@render/map-marks';
+import type { MapView } from '@render/map-view';
+import { GlyphMapView } from '@render/map-view-glyph';
 import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, MAP_DRAG_PX, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, type KeyContext, type Keymap } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -122,17 +124,7 @@ export type LookSelection =
   | { readonly kind: 'tile'; readonly tile: TileIndex | null }
   | { readonly kind: 'creature' | 'item'; readonly id: EntityId; name: string; last: TileIndex | null; sub?: string; holder?: EntityId };
 
-/**
- * The follow box (24 § Inspection) on one axis: the camera moves only as far as it must to keep `pos`
- * inside the middle half of a view of `size` cells, clamped to a map `extent` wide.
- */
-export function followBox(pos: number, cam: number, size: number, extent: number): number {
-  const margin = Math.floor(size / 4);
-  const lo = cam + margin;
-  const hi = cam + size - 1 - margin;
-  const moved = pos < lo ? cam - (lo - pos) : pos > hi ? cam + (pos - hi) : cam;
-  return Math.max(0, Math.min(Math.max(0, extent - size), moved));
-}
+export { followBox } from '@render/map-view-glyph';
 
 /**
  * Look's view keys (24 § Inspection): centre and follow, Look's own only in a creature's or an item's
@@ -167,8 +159,10 @@ export interface FortressHost {
   centerOn(x: number, y: number, z: number): void;
   /** `Home`: centre on the hearth, or the wagon. */
   home(): void;
-  /** `Ctrl` + wheel / `Ctrl+↑↓`: one zoom level in (+1) or out (−1). */
-  zoom(delta: number): void;
+  /** `Ctrl` + wheel / `Ctrl+↑↓`: one zoom level in (+1) or out (−1), keeping the ground under the pointer's canvas px `at` in graphics mode. */
+  zoom(delta: number, at?: { x: number; y: number }): void;
+  /** The map in the display mode (`render/map-view.ts`); absent, the glyph view over `ui` and the layout. */
+  mapView?(): MapView;
   /** The layout of the last composed frame. */
   layout(): Layout;
   /** 03's precondition for designating a tile. */
@@ -278,14 +272,21 @@ export class FortressScreen implements Screen {
    */
   selection: { a: TilePoint; b: TilePoint } | null = null;
   private selecting: TilePoint | null = null;
-  private middle: { col: number; row: number } | null = null;
+  private middle: { col: number; row: number; px?: number | undefined; py?: number | undefined } | null = null;
+  /**
+   * Graphics mode: a left press with no tool and no panel picking, which pans when it is dragged
+   * (D-255) and is the click ladder's click when it is released where it was pressed.
+   */
+  private pressPan: { at: TilePoint; px: number; py: number; lastX: number; lastY: number; moved: boolean } | null = null;
+  /** The glyph view of a host that gives none (the tests' hosts). */
+  private glyphView: GlyphMapView | null = null;
   private lastSpeed: Speed = 1;
   /** Whether a tick has run since the fortress was entered (embarked or loaded); not saved. */
   private ranSinceEntered = false;
   /** The cells of the speed glyph on row 1: a right click there steps the speed. */
   private speedRegion: Rect | null = null;
   private last: Surface | null = null;
-  pointer: { col: number; row: number } | null = null;
+  pointer: { col: number; row: number; px?: number | undefined; py?: number | undefined } | null = null;
   private registered = false;
   /**
    * Where the last frame drew the parts of the screen a tutorial step can highlight
@@ -796,7 +797,7 @@ export class FortressScreen implements Screen {
       ...this.marksRoomBorder(),
       ...this.marksDepotGaps(),
       ...this.marksGhost(),
-      ...this.marksFuseZones(layout.map),
+      ...this.marksFuseZones(),
       ...this.marksBlastPreview(),
     ];
     const grid = this.host.readers.map;
@@ -810,9 +811,9 @@ export class FortressScreen implements Screen {
     drawTooltip(surface, this.pointer, layout.map.rows);
   }
 
-  /** The world columns the glyph map shows on the view's level. */
-  private viewColumns(map: Rect): { x0: number; y0: number; x1: number; y1: number } {
-    return { x0: this.ui.camX, y0: this.ui.camY, x1: this.ui.camX + map.cols - 1, y1: this.ui.camY + map.rows - 1 };
+  /** The world columns the map shows on the view's level. */
+  private viewColumns(): { x0: number; y0: number; x1: number; y1: number } {
+    return this.mapView().columns();
   }
 
   /** "While dragging: the rectangle is inverted on the map"; a zone rectangle shows valid tiles as ▒ on green and blocked tiles as x on red. */
@@ -865,7 +866,7 @@ export class FortressScreen implements Screen {
    * lists its face. The face keeps the keg the map draws there, and a creature the map shows, or the
    * cursor, keeps its cell.
    */
-  private marksFuseZones(map: Rect): MapMark[] {
+  private marksFuseZones(): MapMark[] {
     const readers = this.host.readers;
     if (!readers.has('03') || !this.ui.sidebar) return [];
     const terrain = readers.of<TerrainReader>('03');
@@ -881,7 +882,7 @@ export class FortressScreen implements Screen {
     }
     const faces = new Set(charges.map((c) => c.tile));
     const m = readers.map;
-    const cols = this.viewColumns(map);
+    const cols = this.viewColumns();
     const tiles: TileIndex[] = [];
     for (let y = cols.y0; y <= cols.y1; y += 1) {
       for (let x = cols.x0; x <= cols.x1; x += 1) {
@@ -1102,7 +1103,7 @@ export class FortressScreen implements Screen {
       const at = rect.col + 1 + date + fieldSpacing;
       surface.put(at, rect.row, surface.glyphs.index(weatherGlyph(weather)), weatherColor(weather, t), t.black);
     }
-    markStatusRow1(surface, rect, readers, this.strings, this.ui.z, speed, { ...this.viewColumns(this.host.layout().map), z: this.ui.z }, loadShedding, viewOnly);
+    markStatusRow1(surface, rect, readers, this.strings, this.ui.z, speed, { ...this.viewColumns(), z: this.ui.z }, loadShedding, viewOnly);
     // A message too long for row 2 wraps onto row 3, the hover line giving way while it shows.
     let wrapped = false;
     if (rect.rows > 1) {
@@ -1338,11 +1339,37 @@ export class FortressScreen implements Screen {
     return map.inBounds(p.x, p.y, p.z) ? map.index(p.x, p.y, p.z) : null;
   }
 
-  private pointOfCell(col: number, row: number): TilePoint | null {
+  /** The map in the display mode: the fortress screen reaches the map only through it. */
+  mapView(): MapView {
+    const given = this.host.mapView?.();
+    if (given !== undefined) return given;
+    this.glyphView ??= new GlyphMapView({ cam: this.ui, rect: () => this.host.layout().map, cellPx: () => 1, size: () => this.host.readers.map });
+    return this.glyphView;
+  }
+
+  /** The tile of the view's level under a pointer on the map rect: by its pixel when it has one (graphics picks the drawn surface), else by its cell. */
+  private pointOfCell(p: { readonly col: number; readonly row: number; readonly px?: number | undefined; readonly py?: number | undefined }): TilePoint | null {
     const rect = this.host.layout().map;
-    if (col < rect.col || row < rect.row || col >= rect.col + rect.cols || row >= rect.row + rect.rows) return null;
-    const p = { x: this.ui.camX + col - rect.col, y: this.ui.camY + row - rect.row, z: this.ui.z };
-    return this.tileOf(p) === null ? null : p;
+    if (p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows) return null;
+    const view = this.mapView();
+    const at = p.px !== undefined && p.py !== undefined ? view.tileAt(p.px, p.py) : view.tileAtCell(p.col, p.row);
+    return at === null || this.tileOf(at) === null ? null : at;
+  }
+
+  /** The pointer's canvas px while it is over the map rect, for a zoom that keeps the ground under it. */
+  private pointerOnMap(): { x: number; y: number } | undefined {
+    const p = this.pointer;
+    if (p === null || p.px === undefined || p.py === undefined) return undefined;
+    const rect = this.host.layout().map;
+    return p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows ? undefined : { x: p.px, y: p.py };
+  }
+
+  /** The click ladder's tile: a creature's picture under the pixel is a click on its tile (23 § Graphical mode › Picking). */
+  private clickPoint(p: { readonly px?: number | undefined; readonly py?: number | undefined }, at: TilePoint): TilePoint {
+    if (p.px === undefined || p.py === undefined) return at;
+    const id = this.mapView().creatureAt(p.px, p.py);
+    const pos = id === null ? undefined : this.host.readers.entities.get(id, C.Position);
+    return pos === undefined ? at : { x: pos.x, y: pos.y, z: pos.z };
   }
 
   private hoverPoint(): TilePoint | null {
@@ -1358,8 +1385,7 @@ export class FortressScreen implements Screen {
 
   /** "k: look cursor at the mouse (or map center)". */
   private centerPoint(): TilePoint {
-    const rect = this.host.layout().map;
-    return { x: this.ui.camX + Math.floor(rect.cols / 2), y: this.ui.camY + Math.floor(rect.rows / 2), z: this.ui.z };
+    return this.mapView().centre();
   }
 
   /**
@@ -1405,18 +1431,18 @@ export class FortressScreen implements Screen {
     if (this.picking()) this.clearNotice();
   }
 
+  /** Move the cursor by a step of the arrows (turned onto the diamond's edges in graphics mode), clamped to the map, and scroll the view to keep it `CURSOR_SCROLL_MARGIN` tiles inside. */
   private moveCursor(dx: number, dy: number): void {
     this.dropPickRefusal();
     const map = this.host.readers.map;
+    const view = this.mapView();
+    const step = view.cursorStep(dx, dy);
     const at = this.actionPoint();
-    const x = Math.max(0, Math.min(map.w - 1, at.x + dx));
-    const y = Math.max(0, Math.min(map.h - 1, at.y + dy));
+    const x = Math.max(0, Math.min(map.w - 1, at.x + step.dx));
+    const y = Math.max(0, Math.min(map.h - 1, at.y + step.dy));
     this.ui.cursor = { x, y };
-    const view = this.host.layout().map;
-    const edge = (v: number, size: number): number => (v < CURSOR_SCROLL_MARGIN ? v - CURSOR_SCROLL_MARGIN : v > size - 1 - CURSOR_SCROLL_MARGIN ? v - (size - 1 - CURSOR_SCROLL_MARGIN) : 0);
-    const px = edge(x - this.ui.camX, view.cols);
-    const py = edge(y - this.ui.camY, view.rows);
-    if (px !== 0 || py !== 0) this.host.pan(px, py);
+    const pan = view.marginPan({ x, y, z: this.ui.z }, CURSOR_SCROLL_MARGIN);
+    if (pan.dx !== 0 || pan.dy !== 0) this.host.pan(pan.dx, pan.dy);
   }
 
   /** The map point the tools and the status row work at: the keyboard cursor when it is live, else the pointer. */
@@ -1954,12 +1980,7 @@ export class FortressScreen implements Screen {
       this.lookFollow = false;
       return;
     }
-    const map = this.host.readers.map;
-    const p = map.unpack(at.last);
-    const view = this.host.layout().map;
-    this.ui.camX = followBox(p.x, this.ui.camX, view.cols, map.w);
-    this.ui.camY = followBox(p.y, this.ui.camY, view.rows, map.h);
-    this.ui.z = p.z;
+    this.mapView().follow(this.host.readers.map.unpack(at.last));
   }
 
   /**
@@ -2658,7 +2679,12 @@ export class FortressScreen implements Screen {
           this.host.home();
           return true;
         case 'zoom':
-          this.host.zoom(Number(map.arg));
+          this.host.zoom(Number(map.arg), this.pointerOnMap());
+          return true;
+        // The turn keys (23 § Graphical mode › Keyboard and mouse): a quarter turn keeping the centre; glyph mode does nothing.
+        case 'turn_left':
+        case 'turn_right':
+          this.mapView().turn(map.id === 'turn_left' ? -1 : 1);
           return true;
         case 'look':
           if (!this.toolActive) {
@@ -3181,10 +3207,11 @@ export class FortressScreen implements Screen {
   }
 
   pointerDown(p: CellPointer): void {
-    this.pointer = { col: p.col, row: p.row };
+    this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
+    this.pressPan = null;
     // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
-    const at = this.pointOfCell(p.col, p.row);
+    const at = this.pointOfCell(p);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) {
       const sr = this.speedRegion;
@@ -3202,7 +3229,7 @@ export class FortressScreen implements Screen {
       return;
     }
     if (p.button === 1) {
-      this.middle = { col: p.col, row: p.row };
+      this.middle = { col: p.col, row: p.row, px: p.px, py: p.py };
       return;
     }
     if (p.button === 2) {
@@ -3261,16 +3288,22 @@ export class FortressScreen implements Screen {
       this.clearNotice();
       return;
     }
+    // D-255: in graphics mode a left drag with no tool pans, and `Shift` + drag selects as in glyph
+    // mode; the press is the click ladder's click when it is released where it was pressed.
+    if (this.mapView().mode === 'graphics' && !p.shift && p.px !== undefined && p.py !== undefined) {
+      this.pressPan = { at: this.clickPoint(p, at), px: p.px, py: p.py, lastX: p.px, lastY: p.py, moved: false };
+      return;
+    }
     this.selection = null;
-    this.clickLook(at);
+    this.clickLook(this.clickPoint(p, at));
   }
 
   pointerMove(p: CellPointer): void {
-    this.pointer = { col: p.col, row: p.row };
+    this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
     // While the button is held on a scrollbar the list follows the pointer's row and the map is left alone.
     if (this.scrollDrag !== null) { this.scrollDrag.set(p.row); return; }
     this.dropPickRefusal();
-    const at = this.pointOfCell(p.col, p.row);
+    const at = this.pointOfCell(p);
     this.hover = at === null ? null : this.tileOf(at);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) this.build.clearPlacement();
@@ -3278,8 +3311,23 @@ export class FortressScreen implements Screen {
     if (this.middle !== null) {
       // Middle drag pans: the map follows the pointer, and follow ends.
       this.lookFollow = false;
-      this.host.pan(this.middle.col - p.col, this.middle.row - p.row);
-      this.middle = { col: p.col, row: p.row };
+      const m = this.middle;
+      const view = this.mapView();
+      if (view.mode === 'graphics' && m.px !== undefined && m.py !== undefined && p.px !== undefined && p.py !== undefined) view.panPx(p.px - m.px, p.py - m.py);
+      else this.host.pan(m.col - p.col, m.row - p.row);
+      this.middle = { col: p.col, row: p.row, px: p.px, py: p.py };
+      return;
+    }
+    const press = this.pressPan;
+    if (press !== null && p.px !== undefined && p.py !== undefined) {
+      // A graphics left drag with no tool: past `MAP_DRAG_PX` the ground under the pointer follows it.
+      if (!press.moved && Math.abs(p.px - press.px) + Math.abs(p.py - press.py) >= MAP_DRAG_PX) press.moved = true;
+      if (press.moved) {
+        this.lookFollow = false;
+        this.mapView().panPx(p.px - press.lastX, p.py - press.lastY);
+        press.lastX = p.px;
+        press.lastY = p.py;
+      }
       return;
     }
     if (this.settings.edgeScrolling && at !== null && !this.dragging) {
@@ -3300,10 +3348,20 @@ export class FortressScreen implements Screen {
   }
 
   pointerUp(p: CellPointer): void {
-    this.pointer = { col: p.col, row: p.row };
+    this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
     if (this.scrollDrag !== null) { this.scrollDrag = null; return; }
     if (p.button === 1) {
       this.middle = null;
+      return;
+    }
+    const press = this.pressPan;
+    if (press !== null && p.button === 0) {
+      this.pressPan = null;
+      if (!press.moved) {
+        this.selection = null;
+        this.clickLook(press.at);
+      }
+      this.selecting = null;
       return;
     }
     this.selecting = null;
@@ -3311,19 +3369,19 @@ export class FortressScreen implements Screen {
     this.dragging = false;
     if (this.build.anchor !== null) {
       const from = this.build.anchor;
-      const up = this.pointOfCell(p.col, p.row);
+      const up = this.pointOfCell(p);
       this.placeMany(from, up ?? this.build.end ?? from);
       return;
     }
     if (this.zones.anchor !== null) {
       const za = this.zones.anchor;
-      const zat = this.pointOfCell(p.col, p.row);
+      const zat = this.pointOfCell(p);
       const zb = zat === null ? this.zones.end : { x: zat.x, y: zat.y, z: za.z };
       if (zb !== null) this.commitZone(za, zb);
       return;
     }
     const a = this.tool.anchor;
-    const at = this.pointOfCell(p.col, p.row);
+    const at = this.pointOfCell(p);
     const b = at === null ? this.tool.end : { x: at.x, y: at.y, z: a?.z ?? this.ui.z };
     if (a === null || b === null) return;
     // A click that stays on its tile is the first corner: the box follows the cursor until the
@@ -3337,7 +3395,7 @@ export class FortressScreen implements Screen {
 
   wheel(w: CellWheel): void {
     if (w.ctrl) {
-      this.host.zoom(w.dy < 0 ? 1 : -1);
+      this.host.zoom(w.dy < 0 ? 1 : -1, w.px !== undefined && w.py !== undefined ? { x: w.px, y: w.py } : undefined);
       return;
     }
     if (w.shift) {

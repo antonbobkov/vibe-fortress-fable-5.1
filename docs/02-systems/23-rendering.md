@@ -128,8 +128,9 @@ The graphical mode draws the map as code-drawn pixel art in the cut view of a st
 #### Camera
 
 - The camera is a centre tile, the view's level `z`, a turn and a zoom. Its level is the same `z` the glyph view shows, and its centre is the glyph view's centre: the saved camera is the glyph one (`camX`, `camY`, `z`), and the graphics camera writes it back as it moves, so either mode opens a save on the same ground. The turn starts at 0 on each load; the graphics zoom is a preference (24 § Settings).
-- The zoom `Auto` takes the largest level of `ISO_ZOOM_LEVELS` at which the map view is at least `ISO_AUTO_MIN_TILES` tiles wide (`ISO_TILE_W × zoom` pixels each), and 1 when none is. `Ctrl` + wheel, `Ctrl+↑` and `Ctrl+↓` step it and keep the point under the pointer fixed.
+- The zoom `Auto` takes the largest level of `ISO_ZOOM_LEVELS` at which the map view, with the sidebar shut, is at least `ISO_AUTO_MIN_TILES` tiles wide (`ISO_TILE_W × zoom` pixels each), and 1 when none is. `Ctrl` + wheel, `Ctrl+↑` and `Ctrl+↓` step it and keep the point under the pointer fixed (the view's centre when the pointer is off the map), and the level reached becomes the Graphics zoom preference.
 - Changing the level keeps the ground under the view's centre on the screen's centre: the picture moves by a level's height. A quarter turn keeps the centre tile. The centre is clamped to the map; the map is not wrapped.
+- Whatever moves the saved camera (a load, `centerOn`, the glyph view before a switch) moves the graphics centre to the glyph view's centre; a switch to glyphs writes the graphics centre and level back first, so the switch keeps them both ways. Look's follow keeps the thing inside the middle half of the map view's pixels, as the glyph follow keeps it inside the middle half of its cells. When the sidebar opens or shuts, the picture keeps its place against the map view's top left, as the glyph map does.
 - `centerOn(tile)` sets the centre and the level, as in glyph mode.
 
 #### The cut
@@ -209,9 +210,9 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Keyboard and mouse
 
-- Every key does what it does in glyph mode. The arrows pan the view one tile along the screen arrow; with the map cursor shown they move it one tile along the diamond's edges, each arrow turned 45° clockwise (`↑` toward the top right, `→` the bottom right, `↓` the bottom left, `←` the top left), so every tile can be reached, and the view scrolls to keep it `CURSOR_SCROLL_MARGIN` tiles from the edge.
-- `Ctrl+←` and `Ctrl+→` turn the camera a quarter left and right (the Map keymap's turn rows; in glyph mode they do nothing). `<` and `>` change the level; `Home` centres on the hearth.
-- The wheel steps the level as in glyph mode, and `Ctrl` + wheel zooms. A left drag with no tool and no panel picking pans the view; `Shift` + left drag makes the no-tool selection of 24 § Input model. A middle drag or `Space` + left drag pans in both modes.
+- Every key does what it does in glyph mode. The arrows pan the view one tile along the screen arrow (a diamond's width across, its height up or down); with the map cursor shown they move it one tile along the diamond's edges, each arrow turned 45° clockwise (`↑` toward the top right, `→` the bottom right, `↓` the bottom left, `←` the top left), so every tile can be reached, and the view scrolls by whole arrow steps to keep it `CURSOR_SCROLL_MARGIN` cursor steps from the edge (a cursor step moves its diamond half a width across and half a height down).
+- `Ctrl+←` and `Ctrl+→` turn the camera a quarter left and right (the Map keymap's turn rows; in glyph mode they do nothing): `Ctrl+→` turns the picture a quarter clockwise on the screen, `Ctrl+←` a quarter anticlockwise. A turn keeps the centre and does not end Look's follow. `<` and `>` change the level; `Home` centres on the hearth.
+- The wheel steps the level as in glyph mode, and `Ctrl` + wheel zooms. A left drag with no tool and no panel picking pans the view: once the pointer has moved `MAP_DRAG_PX` (24 § Tuning constants) from the press, the ground under it follows it; a press released before that is a click, and the click ladder acts on its release. `Shift` + left drag makes the no-tool selection of 24 § Input model, and its press is the click as in glyph mode. A middle drag or `Space` + left drag pans in both modes, the ground following the pointer pixel by pixel in graphics mode.
 
 #### The sprite atlas
 

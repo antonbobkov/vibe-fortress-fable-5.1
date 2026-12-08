@@ -136,6 +136,16 @@
   },
   {
     "context": "map",
+    "key": "Ctrl+←",
+    "action": "turn the camera a quarter left"
+  },
+  {
+    "context": "map",
+    "key": "Ctrl+→",
+    "action": "turn the camera a quarter right"
+  },
+  {
+    "context": "map",
     "key": "k",
     "action": "look at the mouse (or map center)"
   },
