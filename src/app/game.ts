@@ -32,6 +32,7 @@ import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
 import type { DisplayMode, MapPainter } from '@render/map-view';
 import { IsoMapPainter } from '@render/iso/painter';
+import { GraphicalUiPainter } from '@ui/graphical/painter';
 import { autoZoom, CellBuffer, computeViewport } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
@@ -194,6 +195,11 @@ export class Game {
    * compositor's cells are the map. Presentation only: switching it touches no world state.
    */
   private mapPainter: MapPainter | null = null;
+  /**
+   * What draws the cells in graphics mode: the same cells and marks as stone, iron and brass (24 §
+   * Graphical interface); null in glyph mode, where the renderer draws them.
+   */
+  private uiPainter: GraphicalUiPainter | null = null;
   private readonly createCanvas: CanvasFactory;
   private unsubscribe: (() => void) | null = null;
   /** The world of the embark screen, before the game exists. */
@@ -514,7 +520,11 @@ export class Game {
     this.palette.setColorblind(settings.colorblind);
     this.theme = themeOf(this.palette);
     // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
-    if (settings.display !== this.display) this.mapPainter = settings.display === 'graphics' ? new IsoMapPainter(this.surface.ctx, this.palette) : null;
+    if (settings.display !== this.display) {
+      const graphics = settings.display === 'graphics';
+      this.mapPainter = graphics ? new IsoMapPainter(this.surface.ctx, this.palette) : null;
+      this.uiPainter = graphics ? new GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas) : null;
+    }
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);
   }
 
@@ -1561,6 +1571,7 @@ export class Game {
       const buffer = this.screenBuffer;
       buffer.fill(0, this.theme.black, this.theme.black);
       const surface = new Surface(buffer, this.glyphs, this.theme, this.palette);
+      surface.mode = this.display;
       if (this.busy !== null) {
         const text = this.busy;
         surface.text(Math.max(0, Math.floor((this.cols - text.length) / 2)), Math.floor(this.rows / 2), text, this.theme.text);
@@ -1572,7 +1583,7 @@ export class Game {
       }
       this.lastSurface = surface;
       this.cells = buffer;
-      this.renderer.draw(buffer);
+      this.drawCells(buffer, surface);
       return;
     }
     if (!this.host.started) return;
@@ -1615,6 +1626,7 @@ export class Game {
       cells = this.compositor.compose(this.host.readers, { ...view, camX: this.ui.camX, camY: this.ui.camY }, this.cols, this.rows);
     }
     const surface = new Surface(cells, this.glyphs, this.theme, this.palette);
+    surface.mode = this.display;
     surface.mapCursor = this.compositor.cursorAt;
     this.fortress.draw(surface);
     this.checkTutorial();
@@ -1623,7 +1635,13 @@ export class Game {
     this.lastSurface = surface;
     // The map painter paints the map rect, then every cell that is not a hole is drawn over it.
     this.paintMap(view);
-    this.renderer.draw(cells);
+    this.drawCells(cells, surface);
+  }
+
+  /** The cells onto the canvas: the glyph renderer, or in graphics mode the graphical interface's painter. */
+  private drawCells(cells: CellBuffer, surface: Surface): void {
+    if (this.uiPainter === null) this.renderer.draw(cells);
+    else this.uiPainter.draw(cells, surface.marks, this.atlas);
   }
 
   /** Graphics mode: the map painter paints the map rect, in device pixels. */
