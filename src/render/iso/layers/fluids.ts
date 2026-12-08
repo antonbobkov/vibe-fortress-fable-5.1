@@ -28,7 +28,6 @@ import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 /** Water's opacity by band (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows. */
 export const WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
 
-
 /** How much slower than a sprite frame the veils drift (their frames last this many `ISO_FRAME_MS`). */
 export const VEIL_SLOW = 4;
 
