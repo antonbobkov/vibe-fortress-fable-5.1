@@ -1,12 +1,662 @@
 /**
- * The effects layer of the graphical map (23 § Graphical mode › Projectiles and effects): projectiles along their flight and spells' casts, flights and impacts, in the moving pass.
+ * The effects layer of the graphical map (23 § Graphical mode › Projectiles and effects), in the
+ * moving pass: missiles and flying spells along their flight, spells' casts and impacts, melee
+ * blows' swing arcs, hit flashes, blood sprays and the stains they leave, and blasts.
  *
- * Called by the renderer for every tile the cut shows, in the static pass (the chunk's cached
- * layer) and in the moving pass (every frame). Until this layer is drawn it draws nothing.
+ * - **No events.** The renderer hands its events to the layer cache and the scene only, so this
+ *   layer reads everything from the readers, as the creatures layer does: a projectile is an entity
+ *   with `Projectile`; a blow is a new 16 `lastEngagementTick`; a hit is a new wound (a bleeding one
+ *   sprays and stains); a cast is a blow by a creature holding a channel (25's `spellOf` of its
+ *   weapon); a blast is a packed charge (03's `charges`) gone with its face no longer what it was.
+ * - **Presentation memory** (23 § State), per renderer: each creature's last blow, wound and
+ *   bleeding-wound counts, each projectile's last place on its path and when it moved, the casts,
+ *   blows and hits playing, Firebloom's orb on its way, the charges packed, and the blood stains by
+ *   tile. A stain goes when its tile changes (its kind, its material, or a fluid over it) or after
+ *   {@link ISO_STAIN_DAYS}.
+ * - **Clocks.** Effects play on the presentation clock, a frame every `ISO_FRAME_MS`; a missile
+ *   slides between the places the simulation gives it over one tick. With Reduced motion the clock
+ *   is the simulation's (its tick in ms at normal speed), every effect shows its first frame for as
+ *   long as it would play, and nothing slides.
  */
 
+import { C, type Body, type Projectile } from '@core/components';
+import { SIM_TICKS_PER_SECOND, TICKS_PER_DAY } from '@core/constants';
+import type { EntityId, TileIndex } from '@core/types';
+import { TileKind } from '@core/map3d';
+import { PROJECTILE_SPEED } from '@systems/combat/constants';
+import type { SpellView } from '@systems/magic';
+import { FIREBLOOM_DELAY_TICKS } from '@systems/magic/constants';
+import type { ChargeSeen } from '@systems/terrain';
+import { ISO_FRAME_MS, ISO_OBJECT_PX } from '../../constants';
+import type { Rgb } from '../../palette';
+import type { SceneLayers } from '../../scene/scene';
+import { ammoKey, bloodStainKey, flightFrame, spellKey, swingKey } from '../../sprites/art/effects';
+import type { SpriteKey } from '../../sprites/keys';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import { facingOf, shownCreatures, TILE_SLOTS } from './creatures';
 
-export function drawEffects(_ctx: LayerContext, _tile: LayerTile, _pass: LayerPass): void {
-  // Nothing yet.
+/**
+ * 23 › Tuning constants: the days a blood stain stays on a tile that does not change (*unmeasured*).
+ * Its home is `render/constants.ts`; it is here until that file gains it.
+ */
+export const ISO_STAIN_DAYS = 3;
+
+/** A simulation tick at normal speed, ms: what a missile's slide from one place to the next takes. */
+const TICK_MS = 1000 / SIM_TICKS_PER_SECOND;
+
+/** A missile and a flying spell fly half a level up (of a standing thing's `ISO_OBJECT_PX`), whole pixels. */
+export const FLIGHT_LIFT_PX = Math.round(ISO_OBJECT_PX / 2);
+
+/** The trail's sparks: frame k is drawn this many tiles of the path behind the orb, times k + 1. */
+const TRAIL_STEP_TILES = 0.5;
+
+/** Frames of the one-shot animations (T-955's art). */
+const CAST_FRAMES = 4;
+const IMPACT_FRAMES = 6;
+const SWING_FRAMES = 3;
+const HIT_FRAMES = 3;
+const SPRAY_FRAMES = 4;
+const BLAST_FRAMES = 6;
+
+/** A point of a flight: a tile's middle, `(x + 0.5, y + 0.5)`, on its level. */
+interface Point3 {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** A one-shot animation at a tile: a cast, an impact, a swing, a hit, a spray, a blast. */
+interface Shot {
+  readonly key: SpriteKey;
+  readonly anim: string;
+  readonly frames: number;
+  readonly tile: TileIndex;
+  /** World px from the tile's top centre (a creature's place on a shared tile). */
+  readonly ox: number;
+  readonly oy: number;
+  /** When it starts on the layer's clock, ms (a spell's impact waits for its cast). */
+  readonly start: number;
+  /** The world direction it faces (a swing toward what it strikes). */
+  readonly fx: number;
+  readonly fy: number;
+  /** Light carries its own colour: not dimmed by night or fog. */
+  readonly light: boolean;
+}
+
+/** A missile or a spell in flight, as last seen. */
+interface Flight {
+  readonly key: SpriteKey;
+  /** `fly` and `trail` frames of a spell's art; a missile's `fly` is its direction. */
+  readonly spell: boolean;
+  readonly tint: Rgb | undefined;
+  /** Its path: where it was shot from, then each tile of its line. */
+  readonly points: readonly Point3[];
+  /** Its place on the path (16's `progress`), the place before it, and when it moved there. */
+  idx: number;
+  prevIdx: number;
+  movedAt: number;
+  /** Where it lands if it hits: its target's entity (the impact goes to its tile when on the path). */
+  readonly target: EntityId;
+  readonly hits: boolean;
+  seen: number;
+}
+
+/** Firebloom's orb on its way: 25 blooms its 3 × 3 `FIREBLOOM_DELAY_TICKS` after the cast. */
+interface Orb {
+  readonly key: SpriteKey;
+  readonly points: readonly Point3[];
+  readonly castTick: number;
+  readonly to: TileIndex;
+}
+
+/** One creature's last blow, wounds and bleeding wounds. */
+interface Fighter {
+  engaged: number | undefined;
+  wounds: number;
+  bleeding: number;
+  seen: number;
+}
+
+/** A stain and what its tile was when it was made. */
+interface Stain {
+  readonly key: SpriteKey;
+  readonly kind: TileKind;
+  readonly material: number;
+  readonly until: number;
+}
+
+/** A charge packed and waiting, and what its face was. */
+interface Charge {
+  readonly rune: boolean;
+  readonly kind: TileKind;
+}
+
+/** A flight drawn this frame at a tile. */
+interface FlightDraw {
+  readonly key: SpriteKey;
+  readonly spell: boolean;
+  readonly tint: Rgb | undefined;
+  readonly x: number;
+  readonly y: number;
+  readonly frame: number;
+  /** The trail's points, world px, frame k at index k. */
+  readonly trail: readonly (readonly [number, number])[];
+}
+
+/** The layer's state for one renderer (one scene). */
+interface LayerState {
+  frame: number;
+  animMs: number;
+  lastZ: number;
+  visited: Set<TileIndex>;
+  map: unknown;
+  /** The layer's clock this frame, ms; the simulation's tick and when it was first seen. */
+  now: number;
+  tick: number;
+  tickAt: number;
+  readonly fighters: Map<EntityId, Fighter>;
+  readonly flights: Map<EntityId, Flight>;
+  orbs: Orb[];
+  shots: Shot[];
+  readonly stains: Map<TileIndex, Stain>;
+  readonly charges: Map<TileIndex, Charge>;
+  /** This frame's shots and flights by the tile they are drawn at. */
+  shotsAt: Map<TileIndex, Shot[]>;
+  flightsAt: Map<TileIndex, FlightDraw[]>;
+}
+
+const states = new WeakMap<SceneLayers, LayerState>();
+
+function freshState(): LayerState {
+  return {
+    frame: 0,
+    animMs: Number.NaN,
+    lastZ: -1,
+    visited: new Set(),
+    map: null,
+    now: 0,
+    tick: Number.NaN,
+    tickAt: 0,
+    fighters: new Map(),
+    flights: new Map(),
+    orbs: [],
+    shots: [],
+    stains: new Map(),
+    charges: new Map(),
+    shotsAt: new Map(),
+    flightsAt: new Map(),
+  };
+}
+
+function stateOf(scene: SceneLayers): LayerState {
+  let st = states.get(scene);
+  if (st === undefined) {
+    st = freshState();
+    states.set(scene, st);
+  }
+  return st;
+}
+
+/** What this layer asks of 16, 25 and 03 (a reader without a method answers nothing). */
+interface CombatLike {
+  lastEngagementTick(id: EntityId): number | undefined;
+  targetOf(id: EntityId): EntityId;
+  weaponOf?(id: EntityId): EntityId;
+}
+
+interface MagicLike {
+  spellOf?(itemId: EntityId): SpellView | undefined;
+  summonsOf?(id: EntityId): EntityId[];
+}
+
+interface TerrainLike {
+  charges?(): readonly ChargeSeen[];
+}
+
+/** The readers this layer asks, each absent without its system. */
+interface Readers {
+  readonly combat: CombatLike | null;
+  readonly magic: MagicLike | null;
+  readonly terrain: TerrainLike | null;
+}
+
+function readersOf(ctx: LayerContext): Readers {
+  const r = ctx.readers;
+  return {
+    combat: r.has('16') ? r.of<CombatLike>('16') : null,
+    magic: r.has('25') ? r.of<MagicLike>('25') : null,
+    terrain: r.has('03') ? r.of<TerrainLike>('03') : null,
+  };
+}
+
+// ---------- the frame ----------
+
+/**
+ * The frame a call belongs to, as the creatures layer finds it: a new clock, a tile seen again or a
+ * lower level starts a new frame, and the layer's memory is brought up to it once.
+ */
+function enterFrame(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
+  const fresh = st.animMs !== ctx.animMs || st.visited.has(tile.i) || tile.z < st.lastZ;
+  if (fresh) {
+    st.frame += 1;
+    st.animMs = ctx.animMs;
+    st.visited = new Set();
+    update(st, ctx);
+  }
+  st.visited.add(tile.i);
+  st.lastZ = tile.z;
+}
+
+/** The layer's clock: the presentation clock, or with Reduced motion the simulation's. */
+function clockOf(ctx: LayerContext): number {
+  return ctx.reducedMotion ? ctx.readers.calendar.tick * TICK_MS : ctx.animMs;
+}
+
+function update(st: LayerState, ctx: LayerContext): void {
+  const map = ctx.readers.map;
+  if (st.map !== map) {
+    const fresh = freshState();
+    Object.assign(st, { ...fresh, frame: st.frame, animMs: st.animMs, visited: st.visited });
+    st.map = map;
+  }
+  const now = clockOf(ctx);
+  st.now = now;
+  const tick = ctx.readers.calendar.tick;
+  if (tick !== st.tick) {
+    st.tick = tick;
+    st.tickAt = now;
+  }
+  st.shots = st.shots.filter((s) => now - s.start < s.frames * ISO_FRAME_MS);
+  const readers = readersOf(ctx);
+  updateFighters(st, ctx, readers);
+  updateFlights(st, ctx);
+  updateOrbs(st, ctx);
+  updateCharges(st, ctx, readers);
+  for (const [i, s] of st.stains) if (tick >= s.until) st.stains.delete(i);
+  st.shotsAt = new Map();
+  for (const s of st.shots) {
+    const list = st.shotsAt.get(s.tile);
+    if (list === undefined) st.shotsAt.set(s.tile, [s]);
+    else list.push(s);
+  }
+}
+
+// ---------- blows, casts and hits ----------
+
+/** A stealthed hostile not yet spotted is not drawn, and neither is what it does. */
+function hidden(ctx: LayerContext, id: EntityId): boolean {
+  const h = ctx.readers.entities.get(id, C.Hostile);
+  return h !== undefined && h.stealthed && !h.spotted;
+}
+
+function woundsOf(body: Body | undefined): { wounds: number; bleeding: number } {
+  let wounds = 0;
+  let bleeding = 0;
+  if (body !== undefined) {
+    for (const part of body.parts) {
+      for (const w of part.wounds) {
+        wounds += 1;
+        if (w.bleed > 0) bleeding += 1;
+      }
+    }
+  }
+  return { wounds, bleeding };
+}
+
+/** A creature's place on its tile as the creatures layer draws it (23 › Creatures), world px from the top centre. */
+function slotOf(ctx: LayerContext, tile: TileIndex, id: EntityId): readonly [number, number] {
+  const shown = shownCreatures(ctx.scene, ctx.scene.creatures(tile));
+  const k = shown.findIndex((c) => c.entity === id);
+  const slots = TILE_SLOTS[shown.length];
+  return k < 0 || slots === undefined ? [0, 0] : ((slots[k] as readonly [number, number] | undefined) ?? [0, 0]);
+}
+
+function shot(st: LayerState, key: SpriteKey, anim: string, frames: number, tile: TileIndex, options: { ox?: number; oy?: number; start?: number; fx?: number; fy?: number; light?: boolean } = {}): void {
+  st.shots.push({ key, anim, frames, tile, ox: options.ox ?? 0, oy: options.oy ?? 0, start: options.start ?? st.now, fx: options.fx ?? 1, fy: options.fy ?? 0, light: options.light ?? false });
+}
+
+function updateFighters(st: LayerState, ctx: LayerContext, readers: Readers): void {
+  const entities = ctx.readers.entities;
+  const map = ctx.readers.map;
+  for (const id of entities.with(C.Creature, C.Position)) {
+    if (hidden(ctx, id)) continue;
+    const pos = entities.get(id, C.Position);
+    if (pos === undefined || !map.inBounds(pos.x, pos.y, pos.z)) continue;
+    const engaged = readers.combat?.lastEngagementTick(id);
+    const { wounds, bleeding } = woundsOf(entities.get(id, C.Body));
+    const f = st.fighters.get(id);
+    if (f === undefined) {
+      st.fighters.set(id, { engaged, wounds, bleeding, seen: st.frame });
+      continue;
+    }
+    const tile = map.index(pos.x, pos.y, pos.z);
+    if (engaged !== undefined && engaged !== f.engaged) blow(st, ctx, readers, id, pos, tile, engaged);
+    if (wounds > f.wounds) {
+      const [ox, oy] = slotOf(ctx, tile, id);
+      shot(st, 'fx:hit', 'flash', HIT_FRAMES, tile, { ox, oy, light: true });
+      if (bleeding > f.bleeding) {
+        shot(st, 'fx:blood/spray', 'spray', SPRAY_FRAMES, tile, { ox, oy });
+        stain(st, ctx, tile);
+      }
+    }
+    f.engaged = engaged;
+    f.wounds = wounds;
+    f.bleeding = bleeding;
+    f.seen = st.frame;
+  }
+  for (const [id, f] of st.fighters) if (f.seen < st.frame) st.fighters.delete(id);
+}
+
+/** The weapon class a held item swings with (a channel, a staff or a wand, swings as a staff), or null for none. */
+function weaponClass(ctx: LayerContext, weapon: EntityId): string | null {
+  if (weapon === 0) return null;
+  const item = ctx.readers.entities.get(weapon, C.Item);
+  const row = item === undefined ? undefined : ctx.registry.table<{ id: string }>('items').byIndex(item.type)?.id;
+  if (row === undefined) return null;
+  const def = ctx.registry.table<{ id: string; weaponClass?: string }>('weapons').byId(row);
+  if (def === undefined) return 'blow';
+  return def.weaponClass === 'runecraft' ? 'staff' : (def.weaponClass ?? 'blow');
+}
+
+/** A creature's natural attack: its row's first that is not ranged. */
+function naturalAttack(ctx: LayerContext, id: EntityId): { readonly name: string; readonly type: string } | undefined {
+  const c = ctx.readers.entities.get(id, C.Creature);
+  if (c === undefined) return undefined;
+  const row = ctx.registry.table<{ id: string; attacks?: readonly { name: string; type: string; range?: number }[] }>('creatures').byIndex(c.species);
+  return row?.attacks?.find((a) => a.range === undefined || a.range <= 0);
+}
+
+/**
+ * A blow (a new engagement tick): a creature holding a channel casts (a bolt's only when its
+ * target is not beside it: beside it, it clubs); any other blow at a target beside it swings its
+ * weapon class's arc, or its natural attack's, toward the target. A ranged shot draws only its
+ * missile.
+ */
+function blow(st: LayerState, ctx: LayerContext, readers: Readers, id: EntityId, pos: Point3, tile: TileIndex, engaged: number): void {
+  const entities = ctx.readers.entities;
+  const target = readers.combat?.targetOf(id) ?? 0;
+  const tp = target === 0 ? undefined : entities.get(target, C.Position);
+  const beside = tp !== undefined && tp.z === pos.z && Math.max(Math.abs(tp.x - pos.x), Math.abs(tp.y - pos.y)) <= 1 && (tp.x !== pos.x || tp.y !== pos.y);
+  const weapon = readers.combat?.weaponOf?.(id) ?? 0;
+  const spell = weapon === 0 ? undefined : readers.magic?.spellOf?.(weapon);
+  const [ox, oy] = slotOf(ctx, tile, id);
+  if (spell !== undefined && (!beside || spell.kind !== 'bolt')) {
+    cast(st, ctx, readers, id, pos, tile, spell, target, engaged, ox, oy);
+    return;
+  }
+  if (!beside || tp === undefined) return;
+  const cls = weaponClass(ctx, weapon);
+  const key = swingKey(cls, cls === null ? naturalAttack(ctx, id) : undefined);
+  shot(st, key, 'swing', SWING_FRAMES, tile, { ox, oy, fx: tp.x - pos.x, fy: tp.y - pos.y });
+}
+
+/**
+ * A cast: the spell's `cast` at the caster; then a bolt flies as its projectile, Firebloom's orb
+ * flies to its target's tile and blooms there, and every other spell plays its `impact` once the
+ * cast is done: Daze and Dread on the caster's target, Ward on the caster, Call on its newest
+ * summon, Mend on the nearest wounded creature of the caster's faction within its range.
+ */
+function cast(st: LayerState, ctx: LayerContext, readers: Readers, id: EntityId, pos: Point3, tile: TileIndex, spell: SpellView, target: EntityId, engaged: number, ox: number, oy: number): void {
+  const key = spellKey(spell.id);
+  if (!ctx.hasArt(key)) return;
+  const map = ctx.readers.map;
+  const entities = ctx.readers.entities;
+  shot(st, key, 'cast', CAST_FRAMES, tile, { ox, oy, light: true });
+  if (spell.kind === 'bolt') return;
+  const tileOf = (who: EntityId): TileIndex | null => {
+    const p = who === 0 ? undefined : entities.get(who, C.Position);
+    return p === undefined || !map.inBounds(p.x, p.y, p.z) ? null : map.index(p.x, p.y, p.z);
+  };
+  if (spell.kind === 'burst') {
+    const to = tileOf(target);
+    if (to === null) return;
+    const end = map.unpack(to);
+    st.orbs.push({ key, points: straight({ x: pos.x + 0.5, y: pos.y + 0.5, z: pos.z }, { x: end.x + 0.5, y: end.y + 0.5, z: end.z }), castTick: engaged, to });
+    return;
+  }
+  let at: TileIndex | null = tile;
+  if (spell.kind === 'single' || spell.kind === 'dread') at = tileOf(target);
+  else if (spell.kind === 'call') at = tileOf(readers.magic?.summonsOf?.(id).at(-1) ?? 0) ?? tile;
+  else if (spell.kind === 'mend') at = tileOf(mendPatient(ctx, id, pos, spell.range)) ?? tile;
+  if (at === null) return;
+  const [px, py] = at === tile ? [ox, oy] : [0, 0];
+  shot(st, key, 'impact', IMPACT_FRAMES, at, { ox: px, oy: py, start: st.now + CAST_FRAMES * ISO_FRAME_MS, light: true });
+}
+
+/** Mend's patient as the picture guesses it: the nearest wounded creature of the caster's faction on its level within `range`, then the lowest id; 0 for none. */
+function mendPatient(ctx: LayerContext, caster: EntityId, pos: Point3, range: number): EntityId {
+  const entities = ctx.readers.entities;
+  const faction = entities.get(caster, C.Creature)?.faction;
+  let best = 0;
+  let bestD = Infinity;
+  for (const id of entities.with(C.Creature, C.Position)) {
+    if (entities.get(id, C.Creature)?.faction !== faction) continue;
+    const p = entities.get(id, C.Position);
+    if (p === undefined || p.z !== pos.z) continue;
+    const d = Math.max(Math.abs(p.x - pos.x), Math.abs(p.y - pos.y));
+    if (d > range || woundsOf(entities.get(id, C.Body)).wounds === 0) continue;
+    if (d < bestD || (d === bestD && id < best)) {
+      best = id;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+/** A blood stain on a tile that is not open: its picture by the tile's hash, and what the tile is now. */
+function stain(st: LayerState, ctx: LayerContext, tile: TileIndex): void {
+  const map = ctx.readers.map;
+  const kind = map.kindAt(tile);
+  if (kind === TileKind.Open) return;
+  st.stains.set(tile, { key: bloodStainKey(Math.imul(tile, 0x9e3779b1) >>> 16), kind, material: map.materialAt(tile), until: ctx.readers.calendar.tick + ISO_STAIN_DAYS * TICKS_PER_DAY });
+}
+
+// ---------- flights ----------
+
+/** The points of a straight flight, one a tile of its longest side. */
+function straight(a: Point3, b: Point3): Point3[] {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y), Math.abs(b.z - a.z))));
+  const out: Point3[] = [];
+  for (let k = 0; k <= n; k += 1) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
+  return out;
+}
+
+/**
+ * What a projectile is drawn by: a spell bolt by its spell's flight, a missile by its ammunition's
+ * (a sling stone in its stone's colour, an item with no flight art by its own picture), and a
+ * natural ranged attack with no item (the magma wyrm's fire breath) as an Emberbolt if it is fire (`ember`),
+ * else as a stone.
+ */
+function flightLook(ctx: LayerContext, p: Projectile): { key: SpriteKey; spell: boolean; tint: Rgb | undefined } | null {
+  if (p.spell !== undefined) {
+    const id = ctx.registry.table<{ id: string }>('spells').byIndex(p.spell)?.id;
+    const key = id === undefined ? null : spellKey(id);
+    return key !== null && ctx.atlas.resolve(key).def?.frames['fly'] !== undefined ? { key, spell: true, tint: undefined } : null;
+  }
+  if (p.itemId !== 0) {
+    const item = ctx.readers.entities.get(p.itemId, C.Item);
+    const row = item === undefined ? undefined : ctx.registry.table<{ id: string }>('items').byIndex(item.type)?.id;
+    if (item === undefined || row === undefined) return null;
+    const key = ammoKey(row);
+    return { key: ctx.hasArt(key) ? key : `item:${row}`, spell: false, tint: ctx.materialColor(item.material) };
+  }
+  if (p.damageType === 'ember' && ctx.hasArt(spellKey('emberbolt'))) return { key: spellKey('emberbolt'), spell: true, tint: undefined };
+  return { key: ammoKey('sling_stone'), spell: false, tint: undefined };
+}
+
+function updateFlights(st: LayerState, ctx: LayerContext): void {
+  const entities = ctx.readers.entities;
+  const map = ctx.readers.map;
+  const centre = (i: TileIndex): Point3 => {
+    const p = map.unpack(i);
+    return { x: p.x + 0.5, y: p.y + 0.5, z: p.z };
+  };
+  for (const id of entities.with(C.Projectile)) {
+    const p = entities.get(id, C.Projectile);
+    if (p === undefined) continue;
+    const idx = Math.min(p.line.length, Math.max(0, Math.floor(p.progress)));
+    let f = st.flights.get(id);
+    if (f === undefined) {
+      const look = flightLook(ctx, p);
+      if (look === null) continue;
+      f = { ...look, points: [centre(p.from), ...p.line.map(centre)], idx, prevIdx: Math.max(0, idx - PROJECTILE_SPEED), movedAt: st.now, target: p.targetId, hits: p.hitRoll > 0, seen: st.frame };
+      st.flights.set(id, f);
+    } else if (idx !== f.idx) {
+      f.prevIdx = f.idx;
+      f.idx = idx;
+      f.movedAt = st.now;
+    }
+    f.seen = st.frame;
+  }
+  for (const [id, f] of st.flights) {
+    if (f.seen === st.frame) continue;
+    st.flights.delete(id);
+    // A spell lands where its flight ended: its target if it was on the rest of the path, else the next tiles' last.
+    if (!f.spell) continue;
+    const last = Math.min(f.points.length - 1, f.idx + PROJECTILE_SPEED);
+    let end = f.points[last] as Point3;
+    const tp = f.hits && f.target !== 0 ? entities.get(f.target, C.Position) : undefined;
+    if (tp !== undefined) {
+      for (let k = f.idx; k <= last; k += 1) {
+        const q = f.points[k] as Point3;
+        if (Math.floor(q.x) === tp.x && Math.floor(q.y) === tp.y && q.z === tp.z) end = q;
+      }
+    }
+    const tx = Math.floor(end.x);
+    const ty = Math.floor(end.y);
+    if (map.inBounds(tx, ty, end.z)) shot(st, f.key, 'impact', IMPACT_FRAMES, map.index(tx, ty, end.z), { light: true });
+  }
+  st.flightsAt = new Map();
+  for (const f of st.flights.values()) {
+    const t = ctx.reducedMotion ? 1 : Math.min(1, Math.max(0, (st.now - f.movedAt) / TICK_MS));
+    placeFlight(st, ctx, f.key, f.spell, f.tint, f.points, f.prevIdx + (f.idx - f.prevIdx) * t);
+  }
+}
+
+/** Firebloom's orbs: flying over the bloom's delay, sliding within a tick; blooming on their tick. */
+function updateOrbs(st: LayerState, ctx: LayerContext): void {
+  const tick = st.tick;
+  const sub = ctx.reducedMotion ? 0 : Math.min(1, Math.max(0, (st.now - st.tickAt) / TICK_MS));
+  st.orbs = st.orbs.filter((o) => {
+    const due = o.castTick + FIREBLOOM_DELAY_TICKS;
+    if (tick >= due) {
+      shot(st, o.key, 'impact', IMPACT_FRAMES, o.to, { light: true });
+      return false;
+    }
+    const along = Math.min(1, (tick - o.castTick + sub) / FIREBLOOM_DELAY_TICKS);
+    placeFlight(st, ctx, o.key, true, undefined, o.points, along * (o.points.length - 1));
+    return true;
+  });
+}
+
+/** World px of a point of a flight, lifted. */
+function worldPx(ctx: LayerContext, p: Point3): readonly [number, number] {
+  const v = ctx.projection.viewOfC(p.x, p.y);
+  const s = ctx.projection.projectView(v.u, v.v, p.z);
+  return [s.sx, s.sy - FLIGHT_LIFT_PX];
+}
+
+/** The point at place `at` (fractional) along a path. */
+function along(points: readonly Point3[], at: number): Point3 {
+  const k = Math.max(0, Math.min(points.length - 1, Math.floor(at)));
+  const a = points[k] as Point3;
+  const b = points[Math.min(points.length - 1, k + 1)] as Point3;
+  const t = Math.max(0, Math.min(1, at - k));
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+}
+
+/** A flight at place `at` of its path: drawn at the tile under it, turned along its screen direction, its trail behind it. */
+function placeFlight(st: LayerState, ctx: LayerContext, key: SpriteKey, spell: boolean, tint: Rgb | undefined, points: readonly Point3[], at: number): void {
+  const map = ctx.readers.map;
+  const here = along(points, at);
+  const z = Math.round(here.z);
+  const tx = Math.floor(here.x);
+  const ty = Math.floor(here.y);
+  if (!map.inBounds(tx, ty, z)) return;
+  const [x, y] = worldPx(ctx, here);
+  // Its direction on the screen: the segment it is on (the last one at its end).
+  const k = Math.min(points.length - 2, Math.floor(at));
+  const [ax, ay] = worldPx(ctx, points[Math.max(0, k)] as Point3);
+  const [bx, by] = worldPx(ctx, points[Math.max(0, k) + 1] ?? (points[Math.max(0, k)] as Point3));
+  const trail: (readonly [number, number])[] = [];
+  if (spell) {
+    for (let n = 1; n <= 4; n += 1) {
+      const back = at - n * TRAIL_STEP_TILES;
+      if (back < 0) break;
+      const [px, py] = worldPx(ctx, along(points, back));
+      trail.push([Math.round(px), Math.round(py)]);
+    }
+  }
+  const draw: FlightDraw = { key, spell, tint, x: Math.round(x), y: Math.round(y), frame: flightFrame(bx - ax, by - ay), trail };
+  const i = map.index(tx, ty, z);
+  const list = st.flightsAt.get(i);
+  if (list === undefined) st.flightsAt.set(i, [draw]);
+  else list.push(draw);
+}
+
+// ---------- blasts ----------
+
+/** A packed charge gone with its face changed has blown: its blast at the face (a burst rune's in its own colours). */
+function updateCharges(st: LayerState, ctx: LayerContext, readers: Readers): void {
+  const charges = readers.terrain?.charges?.();
+  if (charges === undefined) return;
+  const map = ctx.readers.map;
+  const now = new Map<TileIndex, string>();
+  for (const c of charges) now.set(c.tile, c.rune !== undefined ? 'rune' : c.item);
+  for (const [tile, c] of st.charges) {
+    if (now.has(tile)) continue;
+    st.charges.delete(tile);
+    if (map.kindAt(tile) !== c.kind) shot(st, c.rune ? 'fx:blast/rune' : 'fx:blast', 'burst', BLAST_FRAMES, tile, { light: true });
+  }
+  for (const [tile, item] of now) if (!st.charges.has(tile)) st.charges.set(tile, { rune: item === 'rune' || item === 'burst_rune', kind: map.kindAt(tile) });
+}
+
+// ---------- drawing ----------
+
+export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  if (pass !== 'moving') return;
+  const st = stateOf(ctx.scene);
+  enterFrame(st, ctx, tile);
+  drawStain(st, ctx, tile);
+  for (const s of st.shotsAt.get(tile.i) ?? []) {
+    if (st.now < s.start) continue;
+    const tMs = ctx.reducedMotion ? 0 : st.now - s.start;
+    const facing = facingOf(s.fx, s.fy, ctx.turn);
+    ctx.sprite(tile, s.key, tile.sx + s.ox, tile.sy + s.oy, { anim: s.anim, tMs, facing, ...(s.light ? { steps: 0 } : {}) });
+  }
+  for (const f of st.flightsAt.get(tile.i) ?? []) {
+    if (f.spell) {
+      // The trail's sparks, the faintest (farthest) first, then the orb.
+      for (let k = f.trail.length - 1; k >= 0; k -= 1) {
+        const [x, y] = f.trail[k] as readonly [number, number];
+        ctx.sprite(tile, f.key, x, y, { anim: 'trail', variant: k, steps: 0 });
+      }
+      const flicker = ctx.reducedMotion ? 0 : Math.floor(st.now / ISO_FRAME_MS);
+      ctx.sprite(tile, f.key, f.x, f.y, { anim: 'fly', variant: flicker, steps: 0 });
+    } else {
+      ctx.sprite(tile, f.key, f.x, f.y, { anim: 'fly', variant: f.frame, ...(f.tint === undefined ? {} : { tint: f.tint }) });
+    }
+  }
+}
+
+/**
+ * A tile's blood stain, on its floor: gone when the tile has changed (kind, material, a fluid over
+ * it); not drawn while a creature stands or an item lies on it, which the stain would cover (this
+ * layer draws after them; a corpse lies on its own stain).
+ */
+function drawStain(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
+  const s = st.stains.get(tile.i);
+  if (s === undefined) return;
+  const map = ctx.readers.map;
+  if (map.kindAt(tile.i) !== s.kind || map.materialAt(tile.i) !== s.material || map.fluidLevelAt(tile.i) > 0) {
+    st.stains.delete(tile.i);
+    return;
+  }
+  if (ctx.scene.creatures(tile.i).length > 0 || ctx.scene.items(tile.i) !== null) return;
+  ctx.sprite(tile, s.key, tile.sx, tile.sy, { anim: 'stain' });
+}
+
+/** The blood stains the renderer of `scene` keeps, by tile (for the tests). */
+export function stainsOf(scene: SceneLayers): ReadonlyMap<TileIndex, { readonly key: SpriteKey }> {
+  return states.get(scene)?.stains ?? new Map();
 }
