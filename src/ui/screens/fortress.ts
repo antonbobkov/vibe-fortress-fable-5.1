@@ -60,6 +60,8 @@ import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogF
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { markHoverPicture, markStatusRow1, speedText, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, type Speed } from '../status';
 import { NotificationFeed } from '../graphical/feed';
+import { RaidBanner, type BannerScene } from '../graphical/banner';
+import { raidArrival } from '../raid-lines';
 import { drawCalendarPanel, weatherColor, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
@@ -163,6 +165,8 @@ export interface FortressHost {
   zoom(delta: number, at?: { x: number; y: number }): void;
   /** The map in the display mode (`render/map-view.ts`); absent, the glyph view over `ui` and the layout. */
   mapView?(): MapView;
+  /** Canvas device px a cell: where the graphics map's px fall on the cell grid (the raiders' tags). */
+  cellPx?(): number;
   /** The layout of the last composed frame. */
   layout(): Layout;
   /** 03's precondition for designating a tile. */
@@ -233,6 +237,8 @@ export class FortressScreen implements Screen {
   readonly logView = new LogView();
   /** Graphics mode: the newest alert and danger lines as cards over the map (24 § Graphical interface). */
   readonly feed = new NotificationFeed();
+  /** Graphics mode: the alert moment, a raid's banner, the red edges and the raiders' tags (24 § Graphical interface). */
+  readonly banner = new RaidBanner();
   /**
    * Whether Look was opened from the log by a go-to or `[v]` (T-679): the log then keeps its choice and
    * its filter for the way back (`a`, or `Backspace` with no view before), until another panel opens.
@@ -501,6 +507,7 @@ export class FortressScreen implements Screen {
           if (this.settings.autoPauseAlert) this.host.setSpeed(0);
         }
         if (done.severity === 'danger') {
+          if (raidArrival(event as Readonly<Record<string, unknown>>)) this.banner.open(Number(event['partyId'] ?? 0), done.line);
           this.pinned = done.line;
           if (this.settings.autoPauseDanger) this.host.setSpeed(0);
           if (done.focus !== undefined) this.focusLine(done.focus);
@@ -586,6 +593,7 @@ export class FortressScreen implements Screen {
     this.log.lines.length = 0;
     // A danger line pinned in the fortress before is not a line of this one: it would show twice.
     this.pinned = null;
+    this.banner.reset();
     this.orders.reset();
     this.ui.mark = null;
   }
@@ -804,7 +812,7 @@ export class FortressScreen implements Screen {
     paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings, (line) => this.focusFeedLine(line));
-    this.feed.draw(surface, layout.map, this.log.lines, this.host.now(), this.strings);
+    this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings);
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
@@ -1142,6 +1150,16 @@ export class FortressScreen implements Screen {
       }
       if (hover !== '') markHoverPicture(surface, rect.col, row, readers, this.host.registry, this.hoverTile());
     }
+  }
+
+  /** What the raid's banner reads and what its buttons do: `[m] [3]`, a log line's go-to, the pause key. */
+  private bannerScene(): BannerScene {
+    return {
+      readers: this.host.readers, registry: this.host.registry, strings: this.strings, view: this.mapView(), cellPx: this.host.cellPx?.() ?? 0, z: this.ui.z, paused: this.host.speed() === 0,
+      alarm: () => { this.openPanel('military'); this.military.setAlert(this.ctx, 'hearth', (cmd) => this.host.submit(cmd)); },
+      goTo: (tile) => this.focusLine(tile),
+      pause: () => this.togglePause(),
+    };
   }
 
   /** A click on a log card (graphics mode): the view goes to its line's focus, as a log entry's does. */
@@ -2536,6 +2554,11 @@ export class FortressScreen implements Screen {
     // cancel key backs out as it always does, so `Esc` and then a letter still reaches any panel
     // (a Military panel left open would take `1` and `t` as its alert and mode keys), but it opens
     // no game menu (24 § Announcements and the log).
+    // Graphics mode: `Esc` closes the raid's banner and backs out as after a danger line, with no game menu.
+    if (this.cancelKey(press) && this.banner.close() && this.pinned === null) {
+      this.cancel(false);
+      return true;
+    }
     const dismissed = this.pinned !== null;
     if (dismissed) {
       this.pinned = null;
@@ -3211,6 +3234,7 @@ export class FortressScreen implements Screen {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
     this.pressPan = null;
     // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
+    if (p.button === 0 && this.banner.click(p.col, p.row)) return;
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
     const at = this.pointOfCell(p);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };

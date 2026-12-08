@@ -1,0 +1,249 @@
+/**
+ * The alert moment of graphics mode (24 § Graphical interface › The alert moment): the red edges of
+ * the map view while the hearth alert stands or a raid is on the map, the raiders' name tags over the
+ * map, and the banner of a raid's arrival across the map view's top with its party, its count and
+ * the three things to do, each a button with its keys.
+ *
+ * Everything here is cells over the map's hole cells, as the feed's cards are (`feed.ts`), drawn
+ * only in graphics mode: in glyph mode nothing is written and no key or click is taken. The raiders'
+ * red rings are the creatures layer's (`render/iso/layers/creatures.ts`).
+ */
+
+import { C, type Party } from '@core/components';
+import type { ReaderSet } from '@core/readers';
+import type { Registry } from '@core/registry';
+import type { EntityId, TileIndex } from '@core/types';
+import type { Rect } from '@render/cellbuffer';
+import type { MapView } from '@render/map-view';
+import type { CombatReader } from '@systems/combat';
+import type { ThreatsReader } from '@systems/threats';
+import { lineText, type LogLine } from '../announcements';
+import { creatureNameOf } from '../creature-name';
+import { bannerPartyText, partyLeadTile, raidersShown } from '../raid-lines';
+import type { Strings } from '../strings';
+import type { Surface } from '../surface';
+import { button, drawnCols, label } from '../widgets';
+
+/**
+ * How far over a raider's feet its tag's lower edge stands, in levels of the view's height: a
+ * creature's picture is a little over two levels tall (23 › Creatures). Unmeasured.
+ */
+export const RAIDER_TAG_LIFT_LEVELS = 2.5;
+
+/** The blank cells between two of the banner's buttons. */
+const BUTTON_GAP = 2;
+
+/** What the banner reads and what its buttons do: the fortress screen's. */
+export interface BannerScene {
+  readonly readers: ReaderSet;
+  readonly registry: Registry;
+  readonly strings: Strings;
+  /** The map as the screen sees it: where a tile is drawn, in canvas px. */
+  readonly view: MapView;
+  /** Canvas px a cell; 0 when unknown, and then no tag is drawn. */
+  readonly cellPx: number;
+  /** The view's level: the raiders on it are tagged. */
+  readonly z: number;
+  /** Whether the fortress is paused: the pause button is hot. */
+  readonly paused: boolean;
+  /** What `[m]` `[3]` do: the Military panel opens and the alert goes to Hearth. */
+  alarm(): void;
+  /** The view goes to a tile on its level, marked (a log line's focus). */
+  goTo(tile: TileIndex): void;
+  /** What the pause key does while the fortress runs: it pauses. */
+  pause(): void;
+}
+
+/** A button of the banner as drawn last frame, and what a click on it does. */
+interface Drawn {
+  readonly rect: Rect;
+  readonly press: () => void;
+}
+
+/** The danger edge's cells: the map view's outer ring, a red dither on dark red. */
+function drawEdges(s: Surface, map: Rect): void {
+  const glyph = s.glyphs.index('░');
+  const fg = s.theme.danger;
+  const bg = s.color('ghost_bad');
+  const right = map.col + map.cols - 1;
+  const bottom = map.row + map.rows - 1;
+  for (let col = map.col; col <= right; col += 1) {
+    s.put(col, map.row, glyph, fg, bg);
+    s.put(col, bottom, glyph, fg, bg);
+  }
+  for (let row = map.row + 1; row < bottom; row += 1) {
+    s.put(map.col, row, glyph, fg, bg);
+    s.put(right, row, glyph, fg, bg);
+  }
+}
+
+/**
+ * Each raider on the view's level that the view shows gets a tag over it: a danger card of one row,
+ * its first cell the hostiles' icon and then its name, centred over its feet and its lower edge
+ * {@link RAIDER_TAG_LIFT_LEVELS} levels above them, kept inside `inner`.
+ */
+function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly EntityId[]): void {
+  const cell = scene.cellPx;
+  if (cell <= 0) return;
+  for (const id of raiders) {
+    const p = scene.readers.entities.get(id, C.Position);
+    if (p === undefined || p.z !== scene.z) continue;
+    const feet = scene.view.screenOf(p);
+    if (feet === null) continue;
+    const up = scene.view.screenOf({ x: p.x, y: p.y, z: p.z + 1 });
+    const level = up === null ? 0 : feet.y - up.y;
+    const name = creatureNameOf(scene.readers, scene.registry, id);
+    const cols = Array.from(name).length + 2;
+    const row = Math.floor((feet.y - level * RAIDER_TAG_LIFT_LEVELS) / cell) - 1;
+    if (cols > inner.cols || row < inner.row || row >= inner.row + inner.rows) continue;
+    const col = Math.max(inner.col, Math.min(inner.col + inner.cols - cols, Math.round(feet.x / cell - cols / 2)));
+    const rect = { col, row, cols, rows: 1 };
+    s.fill(rect, s.theme.black);
+    s.mark({ kind: 'card', rect, tone: 'danger' });
+    s.put(col, row, s.glyphs.index('!'), s.theme.danger, s.theme.black);
+    s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: 'icon:status/hostiles' });
+    label(s, col + 1, row, name, { fg: s.theme.text, width: cols - 1, keys: false });
+  }
+}
+
+/**
+ * The banner of the raid that arrived last, opened by its danger line (`RaidArrived` of a raid, a
+ * siege or bandits, or `AmbushSprung`) and shown until `Esc` or a click on it closes it, or its party
+ * is gone; a new raid's line replaces it. It is a card across the map view's top, inside its edge:
+ * the arrival's words, then the party, its count on the map, what it is doing, what it is made of and
+ * its morale, then its buttons: `[m] [3] Sound the alarm` (dim while the alert is Hearth), `Go
+ * there` (the party where it is now, else the line's focus), `[Space] Pause` (hot while paused) and
+ * `[Esc] close`, on as many rows as they take.
+ */
+export class RaidBanner {
+  private raid: { readonly partyId: EntityId; readonly line: LogLine } | null = null;
+  /** The arrival line of the last banner opened: the banner is its news, so the feed never shows it as a card. */
+  private told: LogLine | null = null;
+  /** Whether the banner was drawn in the last frame: only then does `Esc` close it. */
+  private drawn = false;
+  private rect: Rect | null = null;
+  private buttons: Drawn[] = [];
+
+  /** A raid's danger line came: its banner opens, in place of any other. */
+  open(partyId: EntityId, line: LogLine): void {
+    this.raid = { partyId, line };
+    this.told = line;
+  }
+
+  /** The log less the line a banner told (the lines the feed watches): its card would say what the banner says. */
+  feedLines(lines: readonly LogLine[]): readonly LogLine[] {
+    const told = this.told;
+    return told === null || !lines.includes(told) ? lines : lines.filter((l) => l !== told);
+  }
+
+  /** The party of the raid whose banner waits to be shown or is showing, or null. */
+  get partyId(): EntityId | null {
+    return this.raid?.partyId ?? null;
+  }
+
+  /** The party the banner is about, or null (and the banner closes) once it is gone. */
+  private party(readers: ReaderSet): Party | null {
+    const raid = this.raid;
+    if (raid === null || !readers.has('18')) return null;
+    const threats = readers.of<ThreatsReader>('18');
+    const party = threats.party(raid.partyId);
+    if (party === undefined || party.state === 'gone' || !threats.activeParties().includes(raid.partyId)) {
+      this.raid = null;
+      return null;
+    }
+    return party;
+  }
+
+  /**
+   * Draw the alert moment over `map` in graphics mode: the edges, the tags and the banner. Returns
+   * the map rect left under the banner (all of `map` with none), where the feed's cards go.
+   */
+  draw(s: Surface, map: Rect, scene: BannerScene): Rect {
+    this.drawn = false;
+    this.rect = null;
+    this.buttons = [];
+    if (s.mode !== 'graphics' || map.cols < 8 || map.rows < 6) return map;
+    const readers = scene.readers;
+    const hearth = readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth';
+    const raiders = raidersShown(readers);
+    if (hearth || raiders.length > 0) drawEdges(s, map);
+    const inner = { col: map.col + 1, row: map.row + 1, cols: map.cols - 2, rows: map.rows - 2 };
+    drawTags(s, inner, scene, raiders);
+    const party = this.party(readers);
+    const raid = this.raid;
+    if (party === null || raid === null) return map;
+
+    const strings = scene.strings;
+    const textCols = inner.cols - 3;
+    // The buttons, laid out left to right from the text's column, wrapping onto another row.
+    const morale = readers.of<ThreatsReader>('18').moraleWord(raid.partyId);
+    const tile = partyLeadTile(readers, party) ?? raid.line.focus ?? null;
+    const specs: { caption: string; press: () => void; enabled: boolean; hot: boolean; tip: string | null }[] = [
+      { caption: strings.get('ui.banner.alarm'), press: () => scene.alarm(), enabled: !hearth, hot: false, tip: hearth ? strings.get('ui.banner.alarm_sounded') : null },
+      { caption: strings.get('ui.banner.go_there'), press: () => { if (tile !== null) scene.goTo(tile); }, enabled: tile !== null, hot: false, tip: strings.get('ui.banner.go_there_tip') },
+      { caption: strings.get('ui.banner.pause'), press: () => { if (!scene.paused) scene.pause(); }, enabled: true, hot: scene.paused, tip: null },
+      { caption: strings.get('ui.banner.close'), press: () => undefined, enabled: true, hot: false, tip: null },
+    ];
+    const placed: { col: number; line: number; spec: (typeof specs)[number] }[] = [];
+    let col = 0;
+    let line = 0;
+    for (const spec of specs) {
+      const cols = drawnCols(s, spec.caption);
+      if (col > 0 && col + cols > textCols) {
+        line += 1;
+        col = 0;
+      }
+      placed.push({ col, line, spec });
+      col += cols + BUTTON_GAP;
+    }
+    const rows = 3 + line;
+    if (rows > inner.rows) return map;
+    const rect = { col: inner.col, row: inner.row, cols: inner.cols, rows };
+    s.fill(rect, s.theme.black);
+    s.mark({ kind: 'card', rect, tone: 'danger' });
+    s.put(rect.col, rect.row, s.glyphs.index('!'), s.theme.danger, s.theme.black);
+    s.mark({ kind: 'icon', rect: { col: rect.col, row: rect.row, cols: 1, rows: 1 }, sprite: 'icon:log/danger' });
+    const text = rect.col + 2;
+    label(s, text, rect.row, lineText(raid.line, strings), { fg: s.theme.danger, width: textCols });
+    label(s, text, rect.row + 1, bannerPartyText(strings, scene.registry, readers, party, morale), { fg: s.theme.text, width: textCols, keys: false });
+    for (const { col: at, line: k, spec } of placed) {
+      const row = rect.row + 2 + k;
+      const n = button(s, text + at, row, '', spec.caption, spec.press, { enabled: spec.enabled, focused: spec.hot });
+      const cells = { col: text + at, row, cols: n, rows: 1 };
+      if (spec.tip !== null) s.tooltip(cells, spec.tip);
+      if (spec.enabled) this.buttons.push({ rect: cells, press: spec.press });
+    }
+    this.rect = rect;
+    this.drawn = true;
+    return { col: map.col, row: rect.row + rect.rows, cols: map.cols, rows: map.row + map.rows - rect.row - rect.rows };
+  }
+
+  /**
+   * A press on the banner drawn last frame: a button does what its keys do, and any press on the
+   * banner closes it. False off the banner, and in glyph mode.
+   */
+  click(col: number, row: number): boolean {
+    const r = this.rect;
+    if (!this.drawn || r === null || col < r.col || row < r.row || col >= r.col + r.cols || row >= r.row + r.rows) return false;
+    const hit = this.buttons.find((b) => col >= b.rect.col && col < b.rect.col + b.rect.cols && row === b.rect.row);
+    this.close();
+    hit?.press();
+    return true;
+  }
+
+  /** `Esc`: the banner shown last frame closes. False when none showed (glyph mode, or no raid). */
+  close(): boolean {
+    const shown = this.drawn && this.raid !== null;
+    this.raid = null;
+    this.drawn = false;
+    this.rect = null;
+    this.buttons = [];
+    return shown;
+  }
+
+  /** A new or loaded fortress: no banner of the one before. */
+  reset(): void {
+    this.close();
+    this.told = null;
+  }
+}

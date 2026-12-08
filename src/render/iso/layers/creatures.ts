@@ -346,6 +346,39 @@ function ringColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
   return null;
 }
 
+/** What a reader of 18 gives the raider ring: a party's purpose. */
+interface ThreatsLike {
+  party(id: EntityId): { readonly purpose: string } | undefined;
+}
+
+/**
+ * The purposes of a party that is a raid at the fortress, whose members are raiders (24 § Graphical
+ * interface › The alert moment); the same list as `ui/raid-lines.ts`'s, which `render/` does not read.
+ */
+export const RAIDER_PURPOSES: ReadonlySet<string> = new Set(['raid', 'siege', 'bandits', 'ambush']);
+
+/**
+ * 24 › The alert moment: a raider (a member of a raid, a siege, bandits or an ambush) wears a red
+ * ring in `danger` round its hostile ring, and a fainter one round that which swells and fades on
+ * the frame clock (still with Reduced motion). Its name's tag is the interface's, over the map.
+ */
+function drawRaiderRing(ctx: LayerContext, tile: LayerTile, c: SceneCreature, x: number, y: number, small: boolean): void {
+  if (!c.hostile || !ctx.readers.has('18')) return;
+  const partyId = ctx.readers.entities.get(c.entity, C.Hostile)?.partyId ?? 0;
+  const purpose = partyId === 0 ? undefined : ctx.readers.of<ThreatsLike>('18').party(partyId)?.purpose;
+  if (purpose === undefined || !RAIDER_PURPOSES.has(purpose)) return;
+  const red = ctx.palette.color('danger');
+  const color = tile.steps > 0 ? ctx.palette.dim(red, tile.steps) : red;
+  const w = small ? 22 : 30;
+  const h = small ? 12 : 16;
+  ctx.push({ kind: 'diamond', x, y, w, h, color, alpha: 1, fill: false });
+  const beat = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / ISO_FRAME_MS) % RAIDER_GLOW.length;
+  ctx.push({ kind: 'diamond', x, y, w: w + 6, h: h + 3, color, alpha: RAIDER_GLOW[beat] as number, fill: false });
+}
+
+/** The outer raider ring's opacity on each frame of its beat. */
+const RAIDER_GLOW: readonly number[] = [0.6, 0.45, 0.3, 0.45];
+
 /** A small `z` above a sleeper, rising a pixel a step on the fast clock (23 § Animation). */
 function sleepMark(ctx: LayerContext, x: number, y: number, color: Rgb): void {
   const rise = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / FLUID_ANIM_MS) % 3;
@@ -386,6 +419,7 @@ function drawOne(ctx: LayerContext, tile: LayerTile, c: SceneCreature, m: Memory
     ctx.push({ kind: 'diamond', x, y, w, h, color, alpha: 0.35, fill: true });
     ctx.push({ kind: 'diamond', x, y, w, h, color, alpha: 1, fill: false });
   }
+  drawRaiderRing(ctx, tile, c, x, y, small);
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
   const body: FrameRef[] = [];
