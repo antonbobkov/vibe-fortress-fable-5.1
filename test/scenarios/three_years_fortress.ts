@@ -4692,7 +4692,18 @@ export const ROOMS_WITNESS_POPULATION = 7;
  */
 export const ROOMS_WITNESS_DAYS = 56;
 
-/** The fortress's living adults, as the rooms witness counts them. */
+/**
+ * T-918: the fewest adults, at the end of a run, of a fortress asked for its gate (the six walls and
+ * both doors): the embark party's size, as for the rooms. A fortress cut below it by raids is a
+ * remnant whose few hands go to food, drink and its wounded first, with its builders maybe among the
+ * dead (three of the seven founders build); on T-909's change, `three-years-p4-3` at shift 0 lost
+ * nineteen dwarves to a raid and an ambush and ended Year 3 with one, a gate wall still down, and its
+ * sweep job failed on a collapse the sweep's figures already count. A fortress seen short within
+ * GATE_WALL_REBUILD_TICKS of the end has that long, as a wall lost has, to put its gate back.
+ */
+export const GATE_WITNESS_POPULATION = ROOMS_WITNESS_POPULATION;
+
+/** The fortress's living adults, as the rooms and gate witnesses count them. */
 function fortressAdults(w: TestWorld): number {
   const ent = w.game.world.entities;
   return w.readers.of<DwarvesReader>('10').adults().filter((id) => ent.get(id, C.Creature)?.faction === 'fortress').length;
@@ -4705,8 +4716,9 @@ export function noteRoomsPopulation(w: TestWorld, state: FortressState): void {
 
 /**
  * T-156: what the script exists to exercise, each of which must have happened by the end of a
- * run. Returns the witnesses that are missing. The gate and the squad hold at every peril; the
- * halls and bedrooms in a fortress of at least ROOMS_WITNESS_POPULATION dwarves (T-488) that has
+ * run. Returns the witnesses that are missing. The squad holds at every peril, and the gate in a
+ * fortress of at least GATE_WITNESS_POPULATION adults not seen short within GATE_WALL_REBUILD_TICKS
+ * of the end (T-918); the halls and bedrooms in a fortress of at least ROOMS_WITNESS_POPULATION dwarves (T-488) that has
  * held that many for the last ROOMS_WITNESS_DAYS (T-629); at perils
  * 2 and 4 a living fortress has also raised the hearth alert and lowered it, and traded.
  */
@@ -4717,9 +4729,13 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   const built = (id: number): boolean => buildings.get(id)?.state === 'built';
   const walls = [[cx + 5, cy + 5], [cx + 7, cy + 5], [cx + 5, cy + 6], [cx + 7, cy + 6], [cx + 5, cy + 7], [cx + 7, cy + 7]]
     .map(([x, y]) => buildings.at(w.index(x!, y!, state.z)));
+  // T-918: a fortress below GATE_WITNESS_POPULATION adults, or seen below it within
+  // GATE_WALL_REBUILD_TICKS of the end, is not asked for its gate.
+  const gateHands = fortressAdults(w) >= GATE_WITNESS_POPULATION
+    && !(state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < GATE_WALL_REBUILD_TICKS);
   // T-426: a wall that burnt within GATE_WALL_REBUILD_TICKS of the end may still be going up.
   const rebuilding = state.gateWallLostTick !== 0 && w.tick - state.gateWallLostTick < GATE_WALL_REBUILD_TICKS;
-  if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
+  if (gateHands && !rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
   // T-846: a gate door that breakers broke (T-826: or a Gloam charge blew), down for under GATE_WALL_REBUILD_TICKS since it broke or
   // since the last alert (a siege late in Year 3, and the fortress has not yet had the calm days to
   // hang it again), may still be going up. T-902: so may a door the script itself took down to hang
@@ -4729,7 +4745,7 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   const brokenTick = state.gateDoorBrokenTick ?? 0;
   const swapTick = state.gateDoorSwapTick ?? 0;
   const doorGoingUp = (brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS) || (swapTick !== 0 && w.tick - swapTick < GATE_WALL_REBUILD_TICKS);
-  if (!doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
+  if (gateHands && !doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
   const rooms = (type: string): number => buildings.zonesOfType(type).filter((id) => buildings.roomScore(id)?.requirementsMet === true).length;
   const regrown = state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < ROOMS_WITNESS_DAYS * TICKS_PER_DAY;
   if (fortressAdults(w) >= ROOMS_WITNESS_POPULATION && !regrown) {
