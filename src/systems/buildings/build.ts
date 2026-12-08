@@ -1009,7 +1009,7 @@ export class BuildingStore {
         (this.host.entities.get(id, C.Item)?.count ?? 0) > (consumed.get(id) ?? 0));
       if (remaining.length === 0) continue;
       const destination = this.map.neighbors8(tile).filter((at) =>
-        !b.footprint.includes(at) && isSolidBottomed(this.map.kindAt(at)) && this.host.walkable(at))
+        !sealed.includes(at) && isSolidBottomed(this.map.kindAt(at)) && this.host.walkable(at))
         .sort((a, other) => a - other)[0];
       if (destination === undefined) return null;
       for (const id of remaining) moves.push([id, destination]);

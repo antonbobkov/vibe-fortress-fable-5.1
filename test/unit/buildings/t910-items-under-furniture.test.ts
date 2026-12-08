@@ -51,6 +51,22 @@ describe('T-910 furniture built over a loose item moves it off first', () => {
     expect(position(w, onMiddle)).toBe(middle);
   });
 
+  it('a forge in the corner of a room puts its corner item on its own passable tile and is built (descent M8)', () => {
+    const w = new TestWorld({ seed: 't910-forge-room-corner', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    for (let d = 0; d <= 4; d += 1) {
+      w.carve(w.index(19, 19 + d, Z), TileKind.Wall);
+      w.carve(w.index(19 + d, 19, Z), TileKind.Wall);
+    }
+    const id = place(w, 'forge', w.index(20, 20, Z));
+    const footprint = w.game.world.entities.get(id, C.Building)!.footprint;
+    const corner = footprint[0]!;
+    const log = w.spawnItem('log', 'oak', corner);
+    (w.game.world.scheduler.byId('14') as BuildingsSystem).completeNow(id, w.game.registry.table('materials').index('granite'), 0);
+    expect(w.readers.of<BuildingsReader>('14').get(id)?.state).toBe('built');
+    expect(position(w, log)).toBe(footprint[1]);
+    expect(w.game.world.readers.pathing.passable(footprint[1]!, 'walker')).toBe(true);
+  });
+
   it('a coffin waits, consuming nothing, while no tile beside it can take the item; a door moves nothing', () => {
     const w = new TestWorld({ seed: 't910-coffin-waits', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     const tile = w.index(40, 40, Z);
