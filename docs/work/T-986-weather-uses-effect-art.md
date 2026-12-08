@@ -26,3 +26,10 @@ Unit: each weather state draws its `WEATHER_FX` sprites over outdoor tiles only;
 ## Gates
 
 lint, typecheck, docs:check, the unit test; every golden under `test/golden/render/` byte-identical. Presentation only, no sweep.
+
+## Decisions (made in the work)
+
+- **Done with T-938**, in its `layers/weather.ts`: the layer draws, for 06's state, the sprites `WEATHER_FX` names, on the outdoor ground in view (T-938's work file, Decisions: where the weather lands, rain and snow, storm, veils). `art/fluids.ts` draws no drops or flakes.
+- **Rain** draws `fx:weather/rain`'s `fall` frame along a drop's fall and its `splash` frames where it lands; **snow** `fx:weather/snow`'s four `fall` frames as the flake drifts down; the **storm** `fx:weather/storm`'s `strike` frames through a striking slot, with every outdoor ground tile flashing white on the stroke's frame; **fog, heatwave and cold snap** one veil per outdoor ground tile in its first animation (`drift`, `shimmer`, `rime`).
+- **Veils thin and out of step.** Drawn at full opacity and all on one frame, T-955's fog veils over a field overlapped into diagonal stripes. Each is drawn at 0.7 opacity, drifting a frame every four sprite frames, from a frame its tile's hash picks. With Reduced motion each keeps that frame: still, but not every veil on its first frame (the reading of "veils on their first frame" is "veils do not move").
+- **Tests** are in `test/unit/render/iso/t938-fluids.test.ts` (`describe('T-986 …')`): each state draws its `WEATHER_FX` sprites over outdoor ground only; one ground tile in about `PARTICLE_ONE_IN` carries rain; the storm flashes only on a striking slot's stroke frame; Reduced motion drops the particles, strikes and flash.

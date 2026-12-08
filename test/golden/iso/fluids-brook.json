@@ -1,0 +1,62 @@
+{
+  "$note": "The fluids and weather layers on the reference fortress's river, with a brook, a magma pool and a fire set beside it (23 § Graphical mode › Fluids, fire and weather): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/fluids-brook`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "views": [
+    {
+      "weather": "rain",
+      "animMs": 1375,
+      "centre": [
+        43,
+        78
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "67bca1178f268666eef2e32fe44f070984472f9b820b195598b69f901b4ec71c"
+    },
+    {
+      "weather": "rain",
+      "animMs": 1500,
+      "centre": [
+        43,
+        78
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "90f7b6f22b99ebb38a0922f97cddc3f53ab81f6ce277ca9396e64637f904f471"
+    },
+    {
+      "weather": "rain",
+      "animMs": 0,
+      "centre": [
+        43,
+        78
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "adfc51f654c5a09b4025427c3cd7126f6dd1b7d18276e17e8b7bf8233103e19d"
+    },
+    {
+      "weather": "storm",
+      "animMs": "storm-flash",
+      "centre": [
+        43,
+        78
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "9e4f24b3311e70353904398d1230e273f4bffc3571727adcf7c822d3693fbc6b"
+    }
+  ]
+}
