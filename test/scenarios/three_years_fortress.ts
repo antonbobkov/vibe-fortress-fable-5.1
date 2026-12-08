@@ -2411,7 +2411,7 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   // one: from the day `keepWorkBelow` takes the surface forge down (no spare anvil) to the day its
   // twin below is built, it names the forge being taken down, then nothing (the old one gone), then the
   // twin still going up, and a workshop takes orders only once built. On `three-years-p4-2` at shift 0
-  // (d787274e) the order went to the gone forge on day 181 and was rejected `not_found`.
+  // (d787274e) the order went to the twin still going up on day 181 and was rejected `not_found`.
   if (phases.has(GATE_DOORS_OWED)) {
     const working = workingForge(w, state);
     if (working !== 0) {

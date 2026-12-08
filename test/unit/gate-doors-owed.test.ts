@@ -9,8 +9,8 @@ import { HALL_Z, Z, checkFortressDefense, type FortressState } from '../scenario
 /**
  * T-NEW (forge-door-order): a gate door waiting for an iron door the fortress no longer has is
  * cancelled and the forge asked for two more. The three-year script asked `placedIds['forge']`, which
- * on `three-years-p4-2` at shift 0 (d787274e) named a forge `keepWorkBelow` had taken down to move it
- * below: the order was rejected `not_found` and threw. The doors are now owed until a forge takes
+ * on `three-years-p4-2` at shift 0 (d787274e) named the twin below of a forge `keepWorkBelow` had taken down,
+ * not yet built: the order was rejected `not_found` and threw. The doors are now owed until a forge takes
  * orders (built: a forge still going up has no orders either).
  */
 const sx = 46;
