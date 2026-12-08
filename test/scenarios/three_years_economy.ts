@@ -3,6 +3,7 @@ import { C, ItemFlag, type WorkOrder } from '@core/components';
 import { CAVERN_1_Z_MIN, CAVERN_1_Z_MAX, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat/reader';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
 import { HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -133,6 +134,13 @@ const RAISED_JOB_TYPES: ReadonlySet<string> = new Set(['craft', 'build', 'rearm_
  * face, and its faces wait their turn while the miners dig the ones nearer to hand.
  */
 export const DIG_RAISE_AFTER_DAYS = 20;
+
+/**
+ * T-923: the miners outside the squads for each pick the player keeps for digging (*unmeasured*);
+ * at least PICKS_KEPT, and never more picks than miners.
+ */
+export const MINERS_PER_PICK = 6;
+export const PICKS_KEPT = 2;
 
 /** The founder who is Broker from the first day: the mason, who works beside the depot. */
 const BROKER_FOUNDER = 3;
@@ -2073,6 +2081,46 @@ export function raiseWaitingDigs(w: TestWorld): void {
 }
 
 /**
+ * T-923: the player keeps picks for the miners who dig: one for every MINERS_PER_PICK dwarves with
+ * the mining labor outside the squads, at least PICKS_KEPT and no more than there are such miners. A
+ * pick a squad member holds does not count: a soldier keeps its tool through its duty and training
+ * (11 § Assignment), and a miner without one leaves every dig to the holders. Short of that, a once
+ * order of picks for the shortfall stands first at the forge (12 § Operation: a workshop works its
+ * first runnable order). On `three-years-p4-2` the standing `forge_pick` order (keep 2 free) stood
+ * last behind the strong squad's kit orders, each put first as it was added, and the forge made no
+ * pick from day 250 to day 670: 2 picks among 9 to 41 miners, with iron bars free on days 300 and 600
+ * going to bolts, crossbows and armour. On T-911's timeline the 2 picks were held by founders in the
+ * militia, at duty and their needs, while 45 to 48 of 50 miners left the deep drifts for want of one.
+ */
+export function keepPicks(w: TestWorld, state: FortressState): void {
+  const forge = state.placedIds['forge'];
+  const ent = w.game.world.entities;
+  if (forge === undefined || armingSquad(state) || w.readers.of<BuildingsReader>('14').get(forge)?.state !== 'built') return;
+  const jobs = w.readers.of<JobsReader>('11');
+  const combat = w.readers.of<CombatReader>('16');
+  const reg = w.game.registry;
+  const inSquad = (id: number): boolean => combat.squadOf(id) !== undefined;
+  const miners = fortressDwarves(w).filter((id) => jobs.laborEnabled(id, 'mining') && !inSquad(id)).length;
+  const wanted = Math.min(miners, Math.max(PICKS_KEPT, Math.ceil(miners / MINERS_PER_PICK)));
+  const pickType = reg.table('items').index('pick');
+  let digging = 0;
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (it.type !== pickType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+    if (it.carriedBy === 0 || !inSquad(it.carriedBy)) digging += it.count;
+  }
+  const recipe = reg.table('recipes').index('forge_pick');
+  const orders = (): readonly WorkOrder[] => ent.get(forge, C.Workshop)?.orders ?? [];
+  let at = orders().findIndex((o) => o.recipe === recipe && o.mode === 'once');
+  if (at < 0 && digging < wanted) {
+    if (!command(w, { type: 'AddWorkOrder', workshopId: forge,
+      order: { recipeId: 'forge_pick', mode: 'once', remaining: wanted - digging, materialFilter: 'iron', priority: ROUTINE } }).ok) return;
+    at = orders().length - 1;
+  }
+  if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: at, to: 0 });
+}
+
+/**
  * The immigrants free to become the builder or the fuel worker: no founder, specialist or broker,
  * and (T-524) not the brewer, whose dedication to the still the new one would override.
  */
@@ -2590,6 +2638,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   keepMasonAtWork(w, state);
   raiseWaitingWork(w, state);
   raiseWaitingDigs(w);
+  keepPicks(w, state);
   // Masonry includes hundreds of room-finishing jobs. Keep a separate furnace worker on fuel,
   // iron and alloy rather than asking the builder to smelt after every nearby smoothing job.
   if (fortressDwarves(w).length >= SPECIALIST_MIN_POPULATION && !armingSquad(state)) {

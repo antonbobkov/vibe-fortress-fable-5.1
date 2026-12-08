@@ -50,7 +50,7 @@ Run 47716151754, days 200 to 700, master `44102889`.
 - **No designation is dropped.** The trace found none that could not be worked.
 - **Not the picks.** The script keeps two picks free with `forge_pick` (`maintain 2`), yet on the change's timeline 2 or 3 picks served up to 50 miners for most of two years. That is its own follow-up (below). The raise does nothing for a drift when its pick holders are soldiers at duty or at their needs.
 - **No fun feature.**
-- **Filed**: [T-923 few picks among many miners](../../work/T-923-few-picks-many-miners.md).
+- **Filed**: [T-923 few picks among many miners](T-923-few-picks-many-miners.md).
 
 ## Measurements
 

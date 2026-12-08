@@ -32,6 +32,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { MoraleReader } from '@systems/morale/reader';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
+import type { WorkshopsReader } from '@systems/workshops';
 import type { JobsReader } from '@systems/jobs';
 import { TileFlag } from '@core/map3d';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -692,6 +693,44 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       const k = `dig:${type.slice(3).toLowerCase()}${type === 'JobBlocked' || type === 'JobCancelled' ? `:${String(r['reason'])}` : ''}`;
       flow911[k] = (flow911[k] ?? 0) + 1;
     }
+    // T-923: what the forge made, and what it skipped or was blocked on.
+    if (r['workshopId'] !== undefined && r['workshopId'] === state.placedIds['forge']) {
+      const k = type === 'ItemCrafted' ? `forged:${String(r['recipeId'])}`
+        : type === 'WorkOrderSkipped' || type === 'WorkshopBlocked' ? `forge${type.slice(8)}:${String(r['recipeId'] ?? '')}:${String(r['reason'] ?? r['input'] ?? '')}` : '';
+      if (k !== '') flow911[k] = (flow911[k] ?? 0) + 1;
+    }
+  }
+  /**
+   * T-923: the forge as the T911 line sees it: its orders (`recipe:mode:remaining|threshold:material:priority`,
+   * with `!reason` when not runnable and `=stock` for a maintain order), its job, the free iron bars, the
+   * picks available, the iron orders held for steel and the strong squad's paused orders.
+   */
+  function forge923(): Record<string, unknown> {
+    const forge = state.placedIds['forge'];
+    if (forge === undefined) return { forge: 'none' };
+    const shops = w.readers.of<WorkshopsReader>('12');
+    const reg = w.game.registry;
+    const recipes = reg.table<{ id: string }>('recipes');
+    const materials = reg.table<{ id: string }>('materials');
+    const items = w.readers.of<ItemsReader>('13');
+    const jobs = w.readers.of<JobsReader>('11');
+    const ws = ent.get(forge, C.Workshop);
+    const orders = shops.ordersOf(forge).map((o) => {
+      const id = recipes.byIndex(o.recipe)?.id ?? '?';
+      const mat = typeof o.materialFilter === 'number' ? materials.byIndex(o.materialFilter)?.id ?? '?' : o.materialFilter ?? '-';
+      const run = shops.isRunnable(id, forge, o);
+      return `${id}:${o.mode}:${o.mode === 'maintain' ? o.threshold : o.remaining}:${mat}:p${o.priority}${o.mode === 'maintain' ? `=${shops.orderStock(o)}` : ''}${run.runnable ? '' : `!${run.reason}`}`;
+    });
+    const job = ws?.currentJobId ? jobs.get(ws.currentJobId) : undefined;
+    const strong = (state as { strong?: { pausedOrders?: { recipeId: string }[]; steelOwed?: boolean } }).strong;
+    return {
+      state: w.readers.of<BuildingsReader>('14').get(forge)?.state, suspended: ws?.suspended, blocked: ws?.lastBlockedReason,
+      job: job === undefined ? '-' : `${jobs.typeOf(job.id) ?? '?'}:${job.state}${job.blockedReason === null ? '' : `(${job.blockedReason})`}:w${job.workerId}`,
+      orders, ironBars: items.countAvailable({ type: reg.table('items').index('bar'), materialId: materials.index('iron') }),
+      picksFree: items.available('pick'), ironHeld: (state.economy.ironHeld ?? []).map((o) => o.recipeId),
+      phases: ['arming', 'iron goods'].filter((p) => state.economy.phases.has(p)), strongSquad: state.strongSquad === true,
+      steelOwed: strong?.steelOwed, paused: (strong?.pausedOrders ?? []).map((o) => o.recipeId),
+    };
   }
   function digs911(day: number): void {
     const jobs = w.readers.of<JobsReader>('11');
@@ -744,9 +783,11 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       else k = `L${region(t)}${(it.flags & ItemFlag.Forbidden) !== 0 ? 'F' : ''}${(it.flags & ItemFlag.Reserved) !== 0 ? 'R' : ''}`;
       picks[k] = (picks[k] ?? 0) + 1;
     }
+    const forge = forge923();
     lines.push({ day, type: 'T911Digs', fields: { tick: w.tick, alert: w.game.world.fortress.alert, verdicts, oldest, miners: minerLines, picks, flow: flow911,
+      forge,
       inside: `L${region(w.index(gx(), gy() + 2, state.hallZ))}` } });
-    console.log(`T911 ${day} ${JSON.stringify({ verdicts, oldest, miners: minerLines, picks, flow: flow911 })}`);
+    console.log(`T911 ${day} ${JSON.stringify({ verdicts, oldest, miners: minerLines, picks, flow: flow911, forge })}`);
     flow911 = {};
   }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
