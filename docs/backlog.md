@@ -30,7 +30,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-949 | [Art: food, drink, materials, crafts, medicine and remains as items](work/T-949-art-items-goods.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-952 | [Art: crawlers, serpents, the bird, the fish and the Hollow Maw](work/T-952-art-creatures-other.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-953 | [Art: armour and weapons worn and held by dwarves](work/T-953-art-gear-layers.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-954 | [Art: trees, crops and shrubs](work/T-954-art-plants.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-955 | [Art: spells, combat effects, skeletons and weather](work/T-955-art-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-956 | [Art: the interface's icons](work/T-956-art-ui-icons.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-957 | [The graphical interface painter and its theme](work/T-957-gui-painter-theme.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -57,5 +56,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-978 | [The sprite atlas's build time against its budget, with every art batch in](work/T-978-atlas-build-budget.md) | [T-946](archive/tasks/T-946-art-workshops.md) | — | open |
 | T-979 | [An untinted layer for a sprite's own light: fire, glow, magma, runes](work/T-979-sprite-untinted-glow.md) | [T-946](archive/tasks/T-946-art-workshops.md) | — | open |
 | T-980 | [Art: a dark species' creatures read against dark ground](work/T-980-art-dark-species-rim.md) | [T-950](archive/tasks/T-950-art-creatures-quadruped.md) | — | open |
+| T-981 | [When a stump and a withered crop are shown](work/T-981-plant-stump-withered-rules.md) | [T-954](archive/tasks/T-954-art-plants.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
