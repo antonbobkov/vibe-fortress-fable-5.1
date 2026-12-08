@@ -567,3 +567,9 @@ Every new row of every table goes at the end of this table, including generated 
 | tunes | hold_the_breach |
 | tunes | the_gate_holds |
 | tunes | the_empty_seat |
+| palette | gui_stone |
+| palette | gui_stone_dark |
+| palette | gui_iron |
+| palette | gui_iron_light |
+| palette | gui_brass |
+| palette | gui_lantern |

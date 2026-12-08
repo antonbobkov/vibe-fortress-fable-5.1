@@ -1,0 +1,448 @@
+/**
+ * How each UI mark is drawn in graphics mode (24 § Graphical interface › Marks).
+ *
+ * A mark's graphic fills its cells' pixels; the painter then draws the cells' text over it, except
+ * for the marks that stand for their cells entirely (a bar, a toggle, a scrollbar). Everything is
+ * drawn with whole-pixel rectangles in the theme's colours, scaled by the drawing unit, so a frame
+ * is the same picture at every zoom and on the raster backend of the tests.
+ */
+
+import type { Ctx2D } from '@platform/canvas';
+import type { CellBuffer, Rect } from '@render/cellbuffer';
+import { blend, type Rgb } from '@render/palette';
+import { hash01 } from '@render/sprites/raster';
+import type { BarTone, CardTone, UiMark } from '../ui-marks';
+import {
+  GUI_BEVEL_UNITS,
+  GUI_IRON_UNITS,
+  GUI_RIVET_UNITS,
+  GUI_STONE_MOTTLE,
+  GUI_STONE_MOTTLE_PX,
+  GUI_STONE_NOISE,
+  GUI_STONE_STREAK,
+  GUI_STONE_STREAK_EVERY,
+  type GuiTheme,
+} from './theme';
+
+/** Whole-pixel rectangles in palette colours on a 2D context. */
+export class Pen {
+  constructor(readonly ctx: Ctx2D, private readonly hex: (c: Rgb) => string) {}
+
+  fill(x: number, y: number, w: number, h: number, c: Rgb): void {
+    if (w <= 0 || h <= 0) return;
+    this.ctx.fillStyle = this.hex(c);
+    this.ctx.fillRect(x, y, w, h);
+  }
+
+  /** A rectangle's outline, `t` px thick, inside its bounds. */
+  outline(x: number, y: number, w: number, h: number, c: Rgb, t = 1): void {
+    this.fill(x, y, w, t, c);
+    this.fill(x, y + h - t, w, t, c);
+    this.fill(x, y + t, t, h - 2 * t, c);
+    this.fill(x + w - t, y + t, t, h - 2 * t, c);
+  }
+
+  /** A vertical two-tone fill: the top half `top`, the bottom half `bottom`, a blended band between. */
+  shaded(x: number, y: number, w: number, h: number, top: Rgb, bottom: Rgb): void {
+    const half = Math.floor(h / 2);
+    const band = Math.max(1, Math.floor(h / 6));
+    this.fill(x, y, w, half - band, top);
+    this.fill(x, y + half - band, w, 2 * band, blend(top, bottom, 0.5));
+    this.fill(x, y + half + band, w, h - half - band, bottom);
+  }
+}
+
+/** What a mark is drawn with: the pen, the theme, the cell grid and its text. */
+export interface MarkScene {
+  readonly pen: Pen;
+  readonly theme: GuiTheme;
+  /** Pixels a cell. */
+  readonly cell: number;
+  /** Pixels a drawing unit. */
+  readonly unit: number;
+  readonly cells: CellBuffer;
+  /** Fill a rectangle with the panels' stone texture. */
+  stone(x: number, y: number, w: number, h: number): void;
+  /** Lay a panel's stone over the cells of a rectangle that are stone (black or panel), keeping any other colour. */
+  slab(r: Rect): void;
+  /** The cells that are text on a box-drawing rule's place (a panel's title on its top edge). */
+  isRule(col: number, row: number): boolean;
+  /** Whether a cell draws nothing (a blank). */
+  isBlank(col: number, row: number): boolean;
+}
+
+/** A mark's rectangle in px. */
+export function pxRect(scene: MarkScene, r: Rect): { x: number; y: number; w: number; h: number } {
+  const c = scene.cell;
+  return { x: r.col * c, y: r.row * c, w: r.cols * c, h: r.rows * c };
+}
+
+/** Whether a mark's graphic stands for its cells, so their glyphs are not drawn. */
+export function hidesCells(m: UiMark): boolean {
+  return m.kind === 'bar' || m.kind === 'toggle' || m.kind === 'scrollbar';
+}
+
+/** Draw one mark's graphic in its cells. */
+export function drawMark(scene: MarkScene, m: UiMark): void {
+  switch (m.kind) {
+    case 'panel': drawPanel(scene, m.rect); break;
+    case 'frame': break; // its rule is the iron of its box-drawing cells (the painter draws those)
+    case 'bar': drawBar(scene, m.rect, m.value, m.max, barColour(scene, m.rect, m.tone)); break;
+    case 'button': drawButton(scene, m.rect, m.state); break;
+    case 'tab': drawTab(scene, m.rect, m.active); break;
+    case 'row': drawRow(scene, m.rect, m.selected, m.marked); break;
+    case 'keycap': drawKeycap(scene, m.rect); break;
+    case 'icon': drawPlinth(scene, m.rect); break;
+    case 'portrait': drawPortraitFrame(scene, m.rect); break;
+    case 'toggle': drawToggle(scene, m.rect, m.on); break;
+    case 'scrollbar': drawScrollbar(scene, m.rect, m.at, m.of); break;
+    case 'card': drawCard(scene, m.rect, cardColour(scene.theme, m.tone)); break;
+  }
+}
+
+// ---------- plates ----------
+
+/** A bevelled plate: outline, two-tone face, lit top edge, shaded bottom edge. */
+function plate(scene: MarkScene, x: number, y: number, w: number, h: number, top: Rgb, bottom: Rgb, rim: Rgb, lit: Rgb | null): void {
+  const { pen, unit, theme } = scene;
+  const b = GUI_BEVEL_UNITS * unit;
+  pen.outline(x, y, w, h, rim, unit);
+  pen.shaded(x + unit, y + unit, w - 2 * unit, h - 2 * unit, top, bottom);
+  if (lit !== null) pen.fill(x + unit, y + unit, w - 2 * unit, b, lit);
+  pen.fill(x + unit, y + h - unit - b, w - 2 * unit, b, blend(bottom, theme.outline, 0.45));
+}
+
+/** A rectangle shrunk by `dy` px top and bottom (a plate sits inside its row with a gap). */
+function rowInset(scene: MarkScene, r: Rect): { x: number; y: number; w: number; h: number } {
+  const p = pxRect(scene, r);
+  const dy = r.rows === 1 && scene.cell >= 12 ? scene.unit : 0;
+  return { x: p.x, y: p.y + dy, w: p.w, h: p.h - 2 * dy };
+}
+
+function drawButton(scene: MarkScene, r: Rect, state: 'normal' | 'hot' | 'disabled'): void {
+  const t = scene.theme;
+  const p = rowInset(scene, r);
+  if (state === 'disabled') plate(scene, p.x, p.y, p.w, p.h, t.plateOff, t.plateOff, blend(t.outline, t.iron, 0.4), null);
+  else if (state === 'hot') plate(scene, p.x, p.y, p.w, p.h, t.hotTop, t.hotBottom, t.brass, blend(t.hotTop, t.lantern, 0.45));
+  else plate(scene, p.x, p.y, p.w, p.h, t.plateTop, t.plateBottom, t.outline, t.plateLit);
+}
+
+function drawTab(scene: MarkScene, r: Rect, active: boolean): void {
+  const { pen, theme: t, unit } = scene;
+  const p = pxRect(scene, r);
+  const y = p.y + unit;
+  const h = p.h - unit;
+  if (active) {
+    // Joined to its panel: stone, no bottom rim, a brass top edge.
+    pen.fill(p.x, y, p.w, h, t.outline);
+    scene.stone(p.x + unit, y + unit, p.w - 2 * unit, h - unit);
+    pen.fill(p.x + unit, y + unit, p.w - 2 * unit, 2 * unit, t.brass);
+    return;
+  }
+  pen.fill(p.x, y, p.w, h, t.outline);
+  pen.shaded(p.x + unit, y + unit, p.w - 2 * unit, h - 2 * unit, t.plateTop, t.plateBottom);
+  pen.fill(p.x + unit, y + unit, p.w - 2 * unit, GUI_BEVEL_UNITS * unit, t.plateLit);
+}
+
+function drawRow(scene: MarkScene, r: Rect, selected: boolean, marked: boolean): void {
+  const { pen, theme: t, unit } = scene;
+  const p = pxRect(scene, r);
+  if (selected) {
+    pen.fill(p.x, p.y, p.w, p.h, t.brassPlate);
+    pen.fill(p.x, p.y, p.w, unit, t.brassDark);
+    pen.fill(p.x, p.y + p.h - unit, p.w, unit, t.brassDark);
+    pen.fill(p.x, p.y, 2 * unit, p.h, t.brass);
+  } else if (marked) {
+    pen.fill(p.x, p.y, p.w, p.h, t.brassTint);
+  }
+  if (marked) {
+    // The tick: a brass notch down the row's right end.
+    const w = Math.max(2, 2 * unit);
+    pen.fill(p.x + p.w - w - unit, p.y + 2 * unit, w, p.h - 4 * unit, selected ? t.lantern : t.brass);
+  }
+}
+
+function drawKeycap(scene: MarkScene, r: Rect): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const p = pxRect(scene, r);
+  // The glyphs fill their cells, so the cap takes the whole row; its sides are the brackets' cells.
+  const dx = Math.max(1, Math.floor(cell / 4));
+  const dy = 0;
+  const x = p.x + dx;
+  const w = p.w - 2 * dx;
+  const y = p.y + dy;
+  const h = p.h - 2 * dy;
+  pen.fill(x, y, w, h, t.iron);
+  pen.fill(x + unit, y + unit, w - 2 * unit, h - 2 * unit, t.trough);
+  pen.fill(x + unit, y + unit, w - 2 * unit, unit, blend(t.trough, t.ironLight, 0.25));
+}
+
+// ---------- meters and controls ----------
+
+/** A bar's fill colour: good and bad by the theme; a need, a skill or a value by the colour drawn. */
+function barColour(scene: MarkScene, r: Rect, tone: BarTone): Rgb {
+  const t = scene.theme;
+  if (tone === 'good') return t.good;
+  if (tone === 'bad') return t.bad;
+  if (tone === 'skill') return t.brass;
+  const cells = scene.cells;
+  const at = r.row * cells.cols + r.col;
+  const fg = cells.fg[at] as number;
+  return fg === t.dim || fg === t.black ? t.value : fg;
+}
+
+/** The filled width of a bar's trough: `value` of `max` of `inner` px, whole pixels. */
+export function barFillPx(value: number, max: number, inner: number): number {
+  if (max <= 0 || inner <= 0) return 0;
+  return Math.max(0, Math.min(inner, Math.round((value * inner) / max)));
+}
+
+function drawBar(scene: MarkScene, r: Rect, value: number, max: number, colour: Rgb): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const p = pxRect(scene, r);
+  const dy = Math.max(unit, Math.floor(cell / 4));
+  const x = p.x + unit;
+  const w = p.w - 2 * unit;
+  const y = p.y + dy;
+  const h = p.h - 2 * dy;
+  pen.fill(x, y, w, h, t.outline);
+  const inner = w - 2 * unit;
+  pen.fill(x + unit, y + unit, inner, h - 2 * unit, t.trough);
+  const filled = barFillPx(value, max, inner);
+  if (filled > 0) {
+    pen.fill(x + unit, y + unit, filled, h - 2 * unit, colour);
+    pen.fill(x + unit, y + unit, filled, unit, blend(colour, 0xffffff, 0.35));
+    pen.fill(x + unit, y + h - 2 * unit, filled, unit, blend(colour, t.outline, 0.35));
+  }
+}
+
+function drawToggle(scene: MarkScene, r: Rect, on: boolean): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const p = pxRect(scene, r);
+  // A lever in a slotted plate over the `[■]` cells: its handle up and lit when on, down when off.
+  const dx = Math.max(1, Math.floor(cell / 4));
+  const x = p.x + dx;
+  const plateW = p.w - 2 * dx;
+  const y = p.y;
+  const h = p.h;
+  pen.fill(x, y, plateW, h, t.outline);
+  pen.fill(x + unit, y + unit, plateW - 2 * unit, h - 2 * unit, t.trough);
+  const slotW = Math.max(2, 2 * unit);
+  pen.fill(x + Math.floor((plateW - slotW) / 2), y + 2 * unit, slotW, h - 4 * unit, t.plateShade);
+  const knobW = plateW - 4 * unit;
+  const knobH = Math.max(3, Math.floor((h - 2 * unit) / 2));
+  const knobX = x + 2 * unit;
+  const knobY = on ? y + unit : y + h - unit - knobH;
+  const face = on ? t.good : t.iron;
+  pen.fill(knobX, knobY, knobW, knobH, t.outline);
+  pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, knobH - 2 * unit, face);
+  pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, unit, blend(face, 0xffffff, 0.4));
+}
+
+/** The thumb of a scrollbar: its top and height in px within a track `h` px tall. */
+export function thumbPx(at: number, of: number, rows: number, h: number, min: number): { top: number; height: number } {
+  if (of <= rows || of <= 0) return { top: 0, height: h };
+  const height = Math.max(min, Math.round((h * rows) / of));
+  const top = Math.min(h - height, Math.round((h * at) / of));
+  return { top: Math.max(0, top), height };
+}
+
+function drawScrollbar(scene: MarkScene, r: Rect, at: number, of: number): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const p = pxRect(scene, r);
+  const w = Math.max(3 * unit, Math.floor(cell / 2));
+  const x = p.x + Math.floor((p.w - w) / 2);
+  pen.fill(x, p.y, w, p.h, t.outline);
+  pen.fill(x + unit, p.y + unit, w - 2 * unit, p.h - 2 * unit, t.trough);
+  const thumb = thumbPx(at, of, r.rows, p.h - 2 * unit, Math.floor(cell / 2));
+  plate(scene, x, p.y + unit + thumb.top, w, thumb.height, blend(t.iron, t.ironLight, 0.35), t.iron, t.outline, t.ironLight);
+}
+
+// ---------- panels, cards and pictures ----------
+
+/** A rivet: a lit dot `GUI_RIVET_UNITS` units across, centred on (cx, cy). */
+export function rivet(scene: MarkScene, cx: number, cy: number): void {
+  const { pen, theme: t, unit } = scene;
+  const d = Math.max(3, GUI_RIVET_UNITS * unit);
+  const x = cx - Math.floor(d / 2);
+  const y = cy - Math.floor(d / 2);
+  const third = Math.max(1, Math.floor(d / 3));
+  pen.fill(x, y, d, d, t.outline);
+  pen.fill(x, y, d - third, d - third, t.iron);
+  pen.fill(x, y, third, third, t.ironLight);
+}
+
+function drawPanel(scene: MarkScene, r: Rect): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const p = pxRect(scene, r);
+  scene.slab(r);
+  // The iron frame round the slab, in the middle of the edge cells as the box lines were.
+  const i = GUI_IRON_UNITS * unit;
+  const half = Math.floor(cell / 2) - Math.floor(i / 2);
+  const fx = p.x + half;
+  const fy = p.y + half;
+  const fw = p.w - 2 * half;
+  const fh = p.h - 2 * half;
+  pen.outline(fx - unit, fy - unit, fw + 2 * unit, fh + 2 * unit, t.outline, unit);
+  pen.outline(fx, fy, fw, fh, t.iron, i);
+  pen.fill(fx, fy, fw, unit, t.ironLight);
+  pen.fill(fx, fy, unit, fh, blend(t.iron, t.ironLight, 0.5));
+  for (const [cx, cy] of [[fx, fy], [fx + fw - 1, fy], [fx, fy + fh - 1], [fx + fw - 1, fy + fh - 1]] as const) rivet(scene, cx, cy);
+  // The title on a brass-edged plate: the run of text on the top edge.
+  let first = -1;
+  let last = -1;
+  for (let k = 1; k < r.cols - 1; k += 1) {
+    if (!scene.isRule(r.col + k, r.row) && !scene.isBlank(r.col + k, r.row)) {
+      if (first < 0) first = k;
+      last = k;
+    }
+  }
+  if (first < 0) return;
+  const x0 = p.x + first * cell - Math.floor(cell / 2);
+  const w = (last - first + 1) * cell + cell;
+  pen.fill(x0, p.y, w, cell, t.brassDark);
+  pen.fill(x0 + unit, p.y + unit, w - 2 * unit, cell - 2 * unit, t.stoneDark);
+  pen.fill(x0 + unit, p.y + unit, w - 2 * unit, unit, blend(t.stoneDark, t.brass, 0.4));
+}
+
+/** A card's tone colour: note grey, alert amber, danger red, mood violet, trade brass. */
+export function cardColour(t: GuiTheme, tone: CardTone): Rgb {
+  switch (tone) {
+    case 'note': return t.note;
+    case 'alert': return t.alert;
+    case 'danger': return t.danger;
+    case 'mood': return t.mood;
+    case 'trade': return t.brass;
+  }
+}
+
+function drawCard(scene: MarkScene, r: Rect, tone: Rgb): void {
+  const { pen, theme: t, unit } = scene;
+  const p = pxRect(scene, r);
+  pen.fill(p.x, p.y, p.w, p.h, t.outline);
+  pen.fill(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, blend(t.stone, tone, 0.12));
+  pen.fill(p.x + unit, p.y + unit, p.w - 2 * unit, unit, blend(t.stone, tone, 0.3));
+  pen.fill(p.x + unit, p.y + unit, Math.max(2, 3 * unit), p.h - 2 * unit, tone);
+}
+
+/** An icon's plinth; the icon is its cells' glyph until the atlas's icons are drawn here. */
+function drawPlinth(scene: MarkScene, r: Rect): void {
+  const { pen, theme: t, unit } = scene;
+  const p = pxRect(scene, r);
+  pen.fill(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, t.iron);
+  pen.fill(p.x + 2 * unit, p.y + 2 * unit, p.w - 4 * unit, p.h - 4 * unit, t.trough);
+}
+
+/** A portrait's iron frame; the bust is its cells' glyph until the portraits are drawn here. */
+function drawPortraitFrame(scene: MarkScene, r: Rect): void {
+  const { pen, theme: t, unit } = scene;
+  const p = pxRect(scene, r);
+  pen.fill(p.x, p.y, p.w, p.h, t.outline);
+  pen.outline(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, t.iron, Math.max(1, unit));
+  pen.shaded(p.x + 2 * unit, p.y + 2 * unit, p.w - 4 * unit, p.h - 4 * unit, blend(t.stone, t.ironLight, 0.1), t.stoneDark);
+}
+
+// ---------- box-drawing rules as iron ----------
+
+/** The arms of a box-drawing glyph: left, right, up, down, and whether its lines are double. */
+export interface Arms {
+  readonly l: boolean;
+  readonly r: boolean;
+  readonly u: boolean;
+  readonly d: boolean;
+  readonly double: boolean;
+}
+
+/** Box-drawing characters by their arms: `lrud` letters, an uppercase string for double lines. */
+const BOX: Readonly<Record<string, string>> = Object.freeze({
+  '─': 'lr', '│': 'ud', '┌': 'rd', '┐': 'ld', '└': 'ru', '┘': 'lu', '├': 'rud', '┤': 'lud', '┬': 'lrd', '┴': 'lru', '┼': 'lrud',
+  '═': 'LR', '║': 'UD', '╔': 'RD', '╗': 'LD', '╚': 'RU', '╝': 'LU', '╠': 'RUD', '╣': 'LUD', '╦': 'LRD', '╩': 'LRU', '╬': 'LRUD',
+  '╒': 'rd', '╓': 'rd', '╕': 'ld', '╖': 'ld', '╘': 'ru', '╙': 'ru', '╛': 'lu', '╜': 'lu',
+  '╞': 'rud', '╟': 'rud', '╡': 'lud', '╢': 'lud', '╤': 'lrd', '╥': 'lrd', '╧': 'lru', '╨': 'lru', '╪': 'lrud', '╫': 'lrud',
+});
+
+/** The arms of a character, or null when it is not a box-drawing line. */
+export function boxArms(ch: string): Arms | null {
+  const spec = BOX[ch];
+  if (spec === undefined) return null;
+  const s = spec.toLowerCase();
+  return { l: s.includes('l'), r: s.includes('r'), u: s.includes('u'), d: s.includes('d'), double: spec !== s };
+}
+
+/** A box-drawing cell as an iron rule: each arm from the cell's centre to its edge, lit above and left. */
+export function drawIronCell(scene: MarkScene, col: number, row: number, arms: Arms): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const x = col * cell;
+  const y = row * cell;
+  const th = Math.max(2, (GUI_IRON_UNITS + (arms.double ? 2 : 0)) * unit);
+  const o = Math.floor(cell / 2) - Math.floor(th / 2);
+  const cx = x + o;
+  const cy = y + o;
+  if (arms.l || arms.r) {
+    const x0 = arms.l ? x : cx;
+    const x1 = arms.r ? x + cell : cx + th;
+    pen.fill(x0, cy - unit, x1 - x0, th + 2 * unit, t.outline);
+  }
+  if (arms.u || arms.d) {
+    const y0 = arms.u ? y : cy;
+    const y1 = arms.d ? y + cell : cy + th;
+    pen.fill(cx - unit, y0, th + 2 * unit, y1 - y0, t.outline);
+  }
+  if (arms.l || arms.r) {
+    const x0 = arms.l ? x : cx;
+    const x1 = arms.r ? x + cell : cx + th;
+    pen.fill(x0, cy, x1 - x0, th, t.iron);
+    pen.fill(x0, cy, x1 - x0, unit, t.ironLight);
+  }
+  if (arms.u || arms.d) {
+    const y0 = arms.u ? y : cy;
+    const y1 = arms.d ? y + cell : cy + th;
+    pen.fill(cx, y0, th, y1 - y0, t.iron);
+    pen.fill(cx, y0, unit, y1 - y0, blend(t.iron, t.ironLight, 0.5));
+  }
+  const corner = (arms.l !== arms.r) && (arms.u !== arms.d);
+  if (corner) rivet(scene, cx + Math.floor(th / 2), cy + Math.floor(th / 2));
+}
+
+// ---------- stone ----------
+
+/**
+ * The stone texture's pixels: `w × h` RGBA in the colour `c`, with a fine grain, a soft mottling and
+ * faint diagonal tooling. It repeats seamlessly across and down (its size is a multiple of the
+ * mottling's), and it is the same every time: no random stream.
+ */
+export function stonePixels(c: Rgb, w: number, h: number, seed: number): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(w * h * 4);
+  const gx = Math.max(1, Math.round(w / GUI_STONE_MOTTLE_PX));
+  const gy = Math.max(1, Math.round(h / GUI_STONE_MOTTLE_PX));
+  const node = (i: number, j: number): number => hash01(seed, ((i % gx) + gx) % gx, ((j % gy) + gy) % gy) - 0.5;
+  const r0 = (c >> 16) & 255;
+  const g0 = (c >> 8) & 255;
+  const b0 = c & 255;
+  for (let y = 0; y < h; y += 1) {
+    const fy = (y * gy) / h;
+    const j = Math.floor(fy);
+    const ty = smooth(fy - j);
+    for (let x = 0; x < w; x += 1) {
+      const fx = (x * gx) / w;
+      const i = Math.floor(fx);
+      const tx = smooth(fx - i);
+      const top = node(i, j) + (node(i + 1, j) - node(i, j)) * tx;
+      const bottom = node(i, j + 1) + (node(i + 1, j + 1) - node(i, j + 1)) * tx;
+      const mottle = (top + (bottom - top) * ty) * 2 * GUI_STONE_MOTTLE;
+      const grain = (hash01(seed + 1, x, y) - 0.5) * 2 * GUI_STONE_NOISE;
+      const streak = (x + 2 * y) % GUI_STONE_STREAK_EVERY === 0 ? GUI_STONE_STREAK : 0;
+      const f = 1 + mottle + grain + streak;
+      const k = (y * w + x) * 4;
+      out[k] = r0 * f;
+      out[k + 1] = g0 * f;
+      out[k + 2] = b0 * f;
+      out[k + 3] = 255;
+    }
+  }
+  return out;
+}
+
+function smooth(t: number): number {
+  return t * t * (3 - 2 * t);
+}

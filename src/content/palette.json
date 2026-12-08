@@ -484,6 +484,36 @@
     "hex": "#55FF55"
   },
   {
+    "id": "gui_brass",
+    "hex": "#C9963E",
+    "alt": "#C9963E"
+  },
+  {
+    "id": "gui_iron",
+    "hex": "#4A505B",
+    "alt": "#4A505B"
+  },
+  {
+    "id": "gui_iron_light",
+    "hex": "#9AA3B1",
+    "alt": "#9AA3B1"
+  },
+  {
+    "id": "gui_lantern",
+    "hex": "#FFB347",
+    "alt": "#FFB347"
+  },
+  {
+    "id": "gui_stone",
+    "hex": "#211E25",
+    "alt": "#211E25"
+  },
+  {
+    "id": "gui_stone_dark",
+    "hex": "#17151A",
+    "alt": "#17151A"
+  },
+  {
     "id": "hearth_orange",
     "hex": "#FF9A2E"
   },

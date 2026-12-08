@@ -2234,5 +2234,29 @@
   {
     "table": "tunes",
     "id": "the_empty_seat"
+  },
+  {
+    "table": "palette",
+    "id": "gui_stone"
+  },
+  {
+    "table": "palette",
+    "id": "gui_stone_dark"
+  },
+  {
+    "table": "palette",
+    "id": "gui_iron"
+  },
+  {
+    "table": "palette",
+    "id": "gui_iron_light"
+  },
+  {
+    "table": "palette",
+    "id": "gui_brass"
+  },
+  {
+    "table": "palette",
+    "id": "gui_lantern"
   }
 ]
