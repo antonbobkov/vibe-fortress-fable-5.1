@@ -2562,12 +2562,25 @@ export function insideOf(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy'>, 
   return out;
 }
 
-/** T-922: the insides of every tunnel walled or heard (`insideOf`). */
+/**
+ * T-922: the insides of every tunnel walled or heard (`insideOf`). A tunnel that broke through was
+ * heard too (its `TunnelClose`), and its heard route runs on past its wall to the fortress's tile:
+ * nothing from its wall on is inside, for the wall's builder stands there. On `three-years-p4-1`
+ * (the change on `15636ac4`, run 47981534280) the heard route of day 231's tunnel forbade the stair
+ * beyond its wall, the wall's only stand tile; it was never built, the tunnel stayed joined to the
+ * cave farm, and the later tunnels broke into its stairs.
+ */
 export function tunnelInside(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'tunnels' | 'heardTunnels'>): Set<number> {
   const tops = new Set(shaftTops(w, state));
   const inside = new Set<number>();
-  for (const t of state.tunnels ?? []) for (const i of insideOf(w, state, t.route, t.insideEnd ?? t.route.length - 1, tops)) inside.add(i);
-  for (const route of state.heardTunnels ?? []) for (const i of insideOf(w, state, route, route.length - 1, tops)) inside.add(i);
+  const beyond = new Set<number>();
+  for (const t of state.tunnels ?? []) {
+    const end = t.insideEnd ?? t.route.length - 1;
+    for (const i of insideOf(w, state, t.route, end, tops)) inside.add(i);
+    // (One walled beside its mouth has its mouth inside.)
+    if (end < t.route.length) for (const i of [...t.route.slice(end), t.into]) beyond.add(i);
+  }
+  for (const route of state.heardTunnels ?? []) for (const i of insideOf(w, state, route, route.length - 1, tops)) if (!beyond.has(i)) inside.add(i);
   return inside;
 }
 
