@@ -6,17 +6,23 @@
  * an undiscovered block plain in `undiscovered`; a floor by its finish and surface (grass, cave moss,
  * mud, snow, ash; the outdoor surface varied as the glyph map varies it; a glass floor at half
  * opacity); a ramp rising toward its wall; stairs; the ground under a plant or a boulder, and the
- * boulder; and, where an open column runs below the lowest level drawn, the sky outdoors. Blocks
- * are occluders. Every picture is tinted by its material's colour and dimmed by the tile's
- * lighting steps.
+ * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
+ * lowest level drawn, the sky outdoors. Blocks are occluders. Every picture but the web is tinted by
+ * its material's colour, and every one is dimmed by the tile's lighting steps.
+ *
+ * A picture of a material is refined by it (23 § Graphical mode › The sprite atlas): the layer draws
+ * `<key>/<material id>`, else `<key>/<material class>`, else `<key>`, the first with art of its own
+ * (`refinedTileKeys`). The choice is made once per atlas, base key and material and kept.
  */
 
 import { TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { GLYPH_FLOWER } from '../../glyphs';
 import type { Palette, Rgb } from '../../palette';
-import type { SceneTerrain } from '../../scene/types';
+import type { SceneFinish, SceneTerrain } from '../../scene/types';
 import { SceneTerrainFlag } from '../../scene/types';
+import type { SpriteAtlas } from '../../sprites/atlas';
+import { refinedTileKeys } from '../../sprites/art/tiles';
 import { CUT_COLOR, CUT_TINT, mix } from '../../sprites/raster';
 import { CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
 import { viewDelta } from '../projection';
@@ -74,6 +80,67 @@ function rock(registry: Registry): Uint8Array {
   return r;
 }
 
+/** The block picture of each finish of a wall. */
+const WALL_KEY: Readonly<Record<SceneFinish, string>> = {
+  rough: 'tile:wall/rough',
+  smoothed: 'tile:wall/smoothed',
+  engraved: 'tile:wall/engraved',
+  constructed: 'tile:wall/constructed',
+};
+
+/** Each material's id and class by registry index (index 0, no material: null), and the keys chosen by atlas. */
+interface MaterialNames {
+  readonly ids: readonly (string | null)[];
+  readonly classes: readonly (string | null)[];
+  /** Atlas -> base key -> the refined key chosen for each material index. */
+  readonly picks: WeakMap<SpriteAtlas, Map<string, (string | undefined)[]>>;
+}
+
+const namesOf = new WeakMap<Registry, MaterialNames>();
+function names(registry: Registry): MaterialNames {
+  let n = namesOf.get(registry);
+  if (n === undefined) {
+    const materials = registry.table<{ id: string; class?: string }>('materials');
+    const ids: (string | null)[] = [null];
+    const classes: (string | null)[] = [null];
+    for (const id of materials.ids()) {
+      const i = materials.index(id);
+      ids[i] = id;
+      classes[i] = materials.byId(id)?.class ?? null;
+    }
+    n = { ids, classes, picks: new WeakMap() };
+    namesOf.set(registry, n);
+  }
+  return n;
+}
+
+/** The picture of `key` for a material: its id's, else its class's, else `key` itself; chosen once and kept. */
+function refinedKey(ctx: LayerContext, key: string, material: number): string {
+  const n = names(ctx.registry);
+  let byKey = n.picks.get(ctx.atlas);
+  if (byKey === undefined) {
+    byKey = new Map();
+    n.picks.set(ctx.atlas, byKey);
+  }
+  let row = byKey.get(key);
+  if (row === undefined) {
+    row = [];
+    byKey.set(key, row);
+  }
+  let k = row[material];
+  if (k === undefined) {
+    k = key;
+    for (const c of refinedTileKeys(key, n.ids[material] ?? null, n.classes[material] ?? null)) {
+      if (ctx.hasArt(c)) {
+        k = c;
+        break;
+      }
+    }
+    row[material] = k;
+  }
+  return k;
+}
+
 /** The texture variant of a tile, from its surface hash (other bits than the glyph map's). */
 const variantOf = (t: SceneTerrain): number => t.variant >>> 9;
 
@@ -86,6 +153,13 @@ export function drawTerrain(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   if ((tile.mask & CUT_SEEN) === 0) return;
   const map = ctx.readers.map;
   const t = ctx.scene.terrainAt(map, tile.i);
+  terrain(ctx, tile, t);
+  // A web is strung over the tile's terrain, in its own colour.
+  if ((t.flags & SceneTerrainFlag.Web) !== 0) ctx.sprite(tile, 'fx:web', tile.sx, tile.sy);
+}
+
+/** The terrain of a tile the cut shows that is not a block. */
+function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
   switch (t.kind) {
     case TileKind.Open:
       sky(ctx, tile);
@@ -97,14 +171,15 @@ export function drawTerrain(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
       const [dx, dy] = RAMP_STEP[t.ramp ?? 'w'] ?? [-1, 0];
       const { du, dv } = viewDelta(dx, dy, ctx.turn);
       const anim = du > 0 ? 'pu' : du < 0 ? 'mu' : dv > 0 ? 'pv' : 'mv';
-      ctx.sprite(tile, 'tile:ramp/rough', tile.sx, tile.sy, { anim, tint: surfaceColor(ctx, tile, t).color });
+      const s = surfaceColor(ctx, tile, t);
+      ctx.sprite(tile, rampKey(ctx, t, s), tile.sx, tile.sy, { anim, tint: s.color });
       return;
     }
     case TileKind.StairsUp:
     case TileKind.StairsDown:
     case TileKind.StairsUpDown: {
       const key = t.kind === TileKind.StairsUp ? 'tile:stair/up' : t.kind === TileKind.StairsDown ? 'tile:stair/down' : 'tile:stair/updown';
-      ctx.sprite(tile, key, tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
+      ctx.sprite(tile, refinedKey(ctx, key, t.material), tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
       return;
     }
     case TileKind.Tree:
@@ -114,7 +189,7 @@ export function drawTerrain(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
       return;
     case TileKind.Boulder:
       ground(ctx, tile, t);
-      ctx.sprite(tile, 'tile:boulder/rough', tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
+      ctx.sprite(tile, refinedKey(ctx, 'tile:boulder/rough', t.material), tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
       return;
     case TileKind.Wall:
     case TileKind.Fortification:
@@ -131,15 +206,17 @@ function block(ctx: LayerContext, tile: LayerTile): void {
   let tint = colors(ctx.palette).undiscovered;
   let variant = 0;
   let section = false;
+  let material = 0;
   if ((m & CUT_UNDISCOVERED) === 0) {
     const t = ctx.scene.terrainAt(ctx.readers.map, tile.i);
-    tint = ctx.materialColor(t.material);
-    key = t.kind === TileKind.Fortification ? 'tile:fortification/rough' : `tile:wall/${t.finish}`;
+    material = t.material;
+    tint = ctx.materialColor(material);
+    key = refinedKey(ctx, t.kind === TileKind.Fortification ? 'tile:fortification/rough' : WALL_KEY[t.finish], material);
     variant = variantOf(t);
     section = (m & CUT_SECTION) !== 0;
   }
   if ((m & CUT_TOP) !== 0) {
-    if (section) ctx.sprite(tile, 'tile:cut/section', tile.sx, tile.sy, { tint: mix(CUT_COLOR, tint, CUT_TINT) });
+    if (section) ctx.sprite(tile, refinedKey(ctx, 'tile:cut/section', material), tile.sx, tile.sy, { tint: mix(CUT_COLOR, tint, CUT_TINT) });
     else ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'top', variant, tint });
   }
   if ((m & CUT_U_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'u', variant, tint });
@@ -161,36 +238,48 @@ interface Surface {
   readonly color: Rgb;
   /** A flower in the grass, in its colour, or null. */
   readonly flower: Rgb | null;
+  /** Whether the picture shows the material itself (no surface covers it), so it is refined by the material. */
+  readonly bare: boolean;
+  /** Whether the surface is grass or cave moss. */
+  readonly grassy: boolean;
 }
 
 function surfaceColor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): Surface {
   const material = ctx.materialColor(t.material);
-  if (t.finish === 'constructed') return { key: 'tile:floor/constructed', color: material, flower: null };
-  if (t.finish === 'engraved') return { key: 'tile:floor/engraved', color: material, flower: null };
-  if (t.finish === 'smoothed') return { key: 'tile:floor/smoothed', color: material, flower: null };
+  if (t.finish === 'constructed') return { key: 'tile:floor/constructed', color: material, flower: null, bare: true, grassy: false };
+  if (t.finish === 'engraved') return { key: 'tile:floor/engraved', color: material, flower: null, bare: true, grassy: false };
+  if (t.finish === 'smoothed') return { key: 'tile:floor/smoothed', color: material, flower: null, bare: true, grassy: false };
   const c = colors(ctx.palette);
   const f = t.flags;
-  const prefer = (key: string, color: Rgb): Surface => ({ key: ctx.hasArt(key) ? key : 'tile:floor/rough', color, flower: null });
+  const prefer = (key: string, color: Rgb): Surface => ({ key: ctx.hasArt(key) ? key : 'tile:floor/rough', color, flower: null, bare: false, grassy: false });
   // The glyph map's precedence: ash over snow over mud over grass.
   if ((f & SceneTerrainFlag.Ash) !== 0) return prefer('tile:floor/ash', c.ash);
   if ((f & SceneTerrainFlag.Snow) !== 0) return prefer('tile:floor/snow', c.snow);
   if ((f & SceneTerrainFlag.Mud) !== 0) return prefer('tile:floor/mud', c.mud);
   const outdoor = (f & SceneTerrainFlag.Outdoor) !== 0;
-  if ((f & SceneTerrainFlag.Moss) !== 0) return { key: ctx.hasArt('tile:floor/moss') ? 'tile:floor/moss' : 'tile:floor/grass', color: c.moss, flower: null };
+  if ((f & SceneTerrainFlag.Moss) !== 0) return { key: ctx.hasArt('tile:floor/moss') ? 'tile:floor/moss' : 'tile:floor/grass', color: c.moss, flower: null, bare: false, grassy: true };
   if ((f & SceneTerrainFlag.Grass) !== 0) {
     const base = (f & SceneTerrainFlag.Dry) !== 0 ? c.grassDry : c.grass;
-    if (!outdoor) return { key: 'tile:floor/grass', color: base, flower: null };
+    if (!outdoor) return { key: 'tile:floor/grass', color: base, flower: null, bare: false, grassy: true };
     const look = ctx.surface.grass(base, tile.x, tile.y, t.variant);
-    if (look.glyph === GLYPH_FLOWER) return { key: 'tile:floor/grass', color: base, flower: look.fg };
-    return { key: 'tile:floor/grass', color: look.fg, flower: null };
+    if (look.glyph === GLYPH_FLOWER) return { key: 'tile:floor/grass', color: base, flower: look.fg, bare: false, grassy: true };
+    return { key: 'tile:floor/grass', color: look.fg, flower: null, bare: false, grassy: true };
   }
-  if (outdoor) return { key: 'tile:floor/rough', color: ctx.surface.bareFloor(material, rock(ctx.registry)[t.material] === 1, tile.x, tile.y, t.variant).fg, flower: null };
-  return { key: 'tile:floor/rough', color: material, flower: null };
+  // A bare outdoor floor keeps the surface variety's colour over its material's picture.
+  if (outdoor) return { key: 'tile:floor/rough', color: ctx.surface.bareFloor(material, rock(ctx.registry)[t.material] === 1, tile.x, tile.y, t.variant).fg, flower: null, bare: true, grassy: false };
+  return { key: 'tile:floor/rough', color: material, flower: null, bare: true, grassy: false };
+}
+
+/** A ramp's picture: grassed under grass or moss, worked slabs when built, else bare; refined by its material when nothing covers it. */
+function rampKey(ctx: LayerContext, t: SceneTerrain, s: Surface): string {
+  if (s.grassy) return ctx.hasArt('tile:ramp/grass') ? 'tile:ramp/grass' : 'tile:ramp/rough';
+  const key = t.finish === 'constructed' && ctx.hasArt('tile:ramp/constructed') ? 'tile:ramp/constructed' : 'tile:ramp/rough';
+  return s.bare ? refinedKey(ctx, key, t.material) : key;
 }
 
 function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number): void {
   const s = surfaceColor(ctx, tile, t);
-  ctx.sprite(tile, s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
+  ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
   if (s.flower !== null) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.flower, alpha });
 }
 

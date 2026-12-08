@@ -40,7 +40,7 @@ const FRAME_NAMES = new Map<number, string>();
 for (const key of ['tile:wall/rough', 'tile:wall/smoothed', 'tile:undiscovered/rough', 'tile:fortification/rough']) {
   for (const anim of ['top', 'u', 'v']) for (let n = 0; n < 3; n += 1) FRAME_NAMES.set(atlas.frame(atlas.resolve(key), anim, n * 125, 0).id, `${key}:${anim}`);
 }
-for (const key of ['tile:cut/section', 'tile:floor/rough', 'tile:floor/smoothed', 'tile:floor/constructed', 'tile:floor/grass', 'tile:stair/up', 'tile:stair/down', 'tile:stair/updown', 'tile:boulder/rough']) {
+for (const key of ['tile:cut/section', 'tile:floor/rough', 'tile:floor/smoothed', 'tile:floor/constructed', 'tile:floor/constructed/glass', 'tile:floor/grass', 'tile:stair/up', 'tile:stair/down', 'tile:stair/updown', 'tile:boulder/rough']) {
   for (let n = 0; n < 3; n += 1) FRAME_NAMES.set(atlas.frame(atlas.resolve(key), 'idle', n * 125, 0).id, key);
 }
 for (const anim of ['pu', 'pv', 'mu', 'mv']) FRAME_NAMES.set(atlas.frame(atlas.resolve('tile:ramp/rough'), anim, 0, 0).id, `tile:ramp/rough:${anim}`);
@@ -155,7 +155,7 @@ describe('T-935 the iso renderer', () => {
     // (3, 2) leans on the wall at (3, 1): north, which is −v at turn 0.
     expect(opsAt(list, world, 3, 2, Z).map(nameOf)).toEqual(['tile:ramp/rough:mv']);
     const glass = opsAt(list, world, 4, 4, Z);
-    expect(glass.map(nameOf)).toEqual(['tile:floor/constructed']);
+    expect(glass.map(nameOf)).toEqual(['tile:floor/constructed/glass']);
     expect((glass[0] as SpriteOp).alpha).toBe(0.5);
     expect(opsAt(list, world, 4, 4, Z - 2).map(nameOf)).toEqual(['tile:floor/rough']);
   });

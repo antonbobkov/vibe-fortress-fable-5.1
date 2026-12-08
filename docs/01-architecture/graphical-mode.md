@@ -230,7 +230,7 @@ export class SpriteAtlas {
 }
 ```
 
-Keys follow content ids. The chain of `keys.ts` resolves a key to the most specific sprite that exists: `creature:<id>` → `body:<body plan>` → the glyph; `item:<id>` → `item-cat:<category path, longest first>` → `item:generic` → the glyph; `building:<id>` → `building-tag:<function tag>` → the glyph; `plant:<id>` → `plant-kind:<kind>` → the glyph. Tiles (`tile:<kind>/<finish>`) always have art. So a new content row shows at once, as its glyph on a small plinth in its colour, and gains art when an art module registers its key; no table changes.
+Keys follow content ids. The chain of `keys.ts` resolves a key to the most specific sprite that exists: `creature:<id>` → `body:<body plan>` → the glyph; `item:<id>` → `item-cat:<category path, longest first>` → `item:generic` → the glyph; `building:<id>` → `building-tag:<function tag>` → the glyph; `plant:<id>` → `plant-kind:<kind>` → the glyph. Tiles (`tile:<kind>/<finish>`) always have art; a tile picture of a material is refined by its material id, then its class, then the base key (`tile:wall/rough/hematite` → `tile:wall/rough/ore` → `tile:wall/rough`; `refinedTileKeys` in `art/tiles.ts`), the terrain layer choosing once per base key and material. So a new content row shows at once, as its glyph on a small plinth in its colour, and gains art when an art module registers its key; no table changes.
 
 ### Draw lists and backends
 
