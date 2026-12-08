@@ -137,10 +137,12 @@ export type MapMark =
   | { kind: 'box'; a: TilePoint; b: TilePoint; style: 'drawing' | 'selection' }
   | { kind: 'tiles'; tiles: readonly TileIndex[]; style: 'zone_ok' | 'zone_bad' | 'room' | 'depot_gap' | 'fuse' | 'blast' }
   | { kind: 'ghost'; at: TilePoint; building: string; orientation: number; tiles: readonly { tile: TileIndex; ok: boolean; fells: boolean }[] }
-  | { kind: 'line'; tiles: readonly TileIndex[]; style: 'rune' };
+  | { kind: 'line'; tiles: readonly TileIndex[]; style: 'rune' }
+  | { kind: 'cursor'; at: TilePoint }      // graphics only
+  | { kind: 'hover'; at: TilePoint };      // graphics only
 ```
 
-The glyph mark painter (`ui/map-marks-cells.ts`) writes exactly the cells the screen writes today. The iso mark painter (`render/iso/layers/marks.ts`) draws diamonds, outlines and ghost sprites. The map cursor is not a mark: both painters draw it from `ViewState.cursor`.
+The glyph mark painter (`ui/map-marks-cells.ts`) writes exactly the cells the screen writes today, and nothing in graphics mode, where the map is not cells. The iso mark painter (`render/iso/layers/marks.ts`) draws diamonds, outlines and ghost sprites. The glyph compositor draws the map cursor from `ViewState.cursor`; in graphics mode the app hands the iso painter the screen's marks (`mapMarks()`) followed by the cursor shown and the tile under the pointer (the screen's `hoverPoint()`) as `cursor` and `hover` marks, which the glyph mark painter never receives.
 
 ### `SceneLayers` (`render/scene/`)
 

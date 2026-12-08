@@ -1,0 +1,55 @@
+{
+  "$note": "The tools' marks on the played fixture's surface (23 § Graphical mode › Cursor and marks): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/marks-tools`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-fortress.deepholm",
+  "ticks": 0,
+  "dig": [
+    39,
+    79,
+    43,
+    82
+  ],
+  "zone": [
+    47,
+    86,
+    51,
+    89
+  ],
+  "ghost": [
+    47,
+    78
+  ],
+  "cursor": [
+    46,
+    84
+  ],
+  "hover": [
+    52,
+    84
+  ],
+  "views": [
+    {
+      "centre": [
+        45,
+        83
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "f49d48b68f755c08503c0c51d5ea466d72639380967c2cb8a52202aa06b4b08d"
+    },
+    {
+      "centre": [
+        46,
+        82
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "hash": "e82367a9261224b57bee20925bfe5889f6a7aa3b3160ae8abf7cc9e098fae28d"
+    }
+  ]
+}

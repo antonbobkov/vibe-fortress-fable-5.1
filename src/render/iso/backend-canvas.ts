@@ -158,14 +158,14 @@ export class CanvasBackend {
         const x0 = Math.floor(op.x - op.w / 2);
         const y0 = Math.floor(op.y - op.h / 2);
         for (let wy = y0; wy <= y0 + op.h; wy += 1) {
-          // The row's run inside the diamond, or its two outline pixels.
-          let run = -1;
+          // The row's run inside the diamond, or its two outline pixels (world px may be negative, so no sentinel number).
+          let run: number | null = null;
           for (let wx = x0; wx <= x0 + op.w + 1; wx += 1) {
             const inside = wx <= x0 + op.w && inDiamond(wx, wy, op.x, op.y, op.w, op.h) && (op.fill || !diamondInterior(wx, wy, op));
-            if (inside && run < 0) run = wx;
-            if (!inside && run >= 0) {
+            if (inside && run === null) run = wx;
+            if (!inside && run !== null) {
               ctx.fillRect(at.ox + run * z, at.oy + wy * z, (wx - run) * z, z);
-              run = -1;
+              run = null;
             }
           }
         }

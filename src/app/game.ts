@@ -30,6 +30,7 @@ import { Compositor, type ViewState } from '@render/compositor';
 import { GlyphAtlas, glyphChars } from '@render/atlas';
 import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
+import type { MapMark } from '@render/map-marks';
 import type { DisplayMode, MapPainter, MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { IsoMapPainter } from '@render/iso/painter';
@@ -1706,9 +1707,24 @@ export class Game {
       readers: this.host.readers,
       view: { ...view, camX: this.ui.camX, camY: this.ui.camY },
       rect: { x: rect.col * cell, y: rect.row * cell, w: rect.cols * cell, h: rect.rows * cell },
-      marks: [],
+      marks: this.isoMarks(view),
       animMs: view.reducedMotion === true ? 0 : Date.now(),
     });
+  }
+
+  /**
+   * The marks the graphical map draws (23 § Graphical mode › Cursor and marks): the fortress
+   * screen's, then the map cursor shown and the tile under the pointer.
+   */
+  private isoMarks(view: ViewState): MapMark[] {
+    const z = this.ui.z;
+    const cursor = view.cursor ?? null;
+    const hover = this.fortress.hoverPoint();
+    return [
+      ...this.fortress.mapMarks(),
+      ...(cursor === null ? [] : [{ kind: 'cursor', at: { x: cursor.x, y: cursor.y, z } } as const]),
+      ...(hover === null ? [] : [{ kind: 'hover', at: hover } as const]),
+    ];
   }
 
   // ---------- input ----------

@@ -37,8 +37,12 @@ function styleCell(s: Surface, style: MapTileStyle | 'rune'): { glyph: string; f
   }
 }
 
-/** Paints marks in order, each over the cells the one before it wrote. */
+/**
+ * Paints marks in order, each over the cells the one before it wrote. In graphics mode the map is
+ * not cells: the graphical map painter draws the marks, and this writes nothing.
+ */
 export function paintMapMarkCells(view: MarkCellsView, marks: readonly MapMark[]): void {
+  if (view.surface.mode === 'graphics') return;
   for (const mark of marks) paintMark(view, mark);
 }
 
@@ -95,6 +99,10 @@ function paintMark(view: MarkCellsView, mark: MapMark): void {
       }
       return;
     }
+    // The graphical map's own marks: the compositor draws the glyph cursor, and the glyph map has no hover outline.
+    case 'cursor':
+    case 'hover':
+      return;
   }
 }
 

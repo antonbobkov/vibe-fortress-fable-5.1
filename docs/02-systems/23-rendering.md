@@ -200,8 +200,10 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Cursor and marks
 
-- The map cursor is a diamond outlined and filled in `world_cursor` at half opacity on the view's level, blinking as § Animation says; over an open tile a thin line drops from it to the surface seen below. The tile under the pointer is outlined in `text` when no cursor is on it.
-- The marks the interface hands the map (a box being drawn or a selection, a zone rectangle's valid and blocked tiles, the room border, the depot's gaps, the fuse zones, the blast preview) are drawn as diamonds and outlines on the view's level in the colours their cells use. A building ghost is the building's picture at 60% opacity tinted `ghost_ok` or `ghost_bad` per tile, with a red cross on a tree it fells.
+- A mark of a tile is drawn on the tile's drawn surface, the one picking answers: a block's top, else its floor plane. The marks go over everything, in the order the screen paints them, then the hover outline, then the cursor.
+- The map cursor is a diamond on the view's level filled in `world_cursor` at half opacity and outlined in it, blinking as § Animation says; over a see-through tile a thin line drops from it to the surface seen below. The tile under the pointer is outlined in `text` when the cursor is not on it (in the blink's hidden phase as well).
+- The marks the interface hands the map are drawn on the view's level in the colours their cells use. A box being drawn fills every tile in `text` at 35% opacity (the glyph map inverts its cells), a selection only its border tiles, and both outline the box's edge in `text`. A zone rectangle's valid tiles fill in `text_good` and its blocked ones in `text_bad` with a black cross; a room's openings are `text_bad` and the depot's gaps `alert`, each with a black cross; the blast preview's cube and a burst rune's line fill in `ghost_bad`; each of these at half opacity. A fuse zone, and the blast preview's ring, is a `ghost_bad` dot on each tile.
+- A building ghost is drawn where its tiles lie: on each footprint tile the building's picture (a workshop's piece of that tile, by its footprint's quarter turn as § Buildings draws it) at 60% opacity tinted `ghost_ok` or `ghost_bad` by the tile's validity, over the tile's diamond filled in the same colour at 30%, with a `red` cross on a tree it fells.
 
 #### Picking
 

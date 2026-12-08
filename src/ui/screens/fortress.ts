@@ -1372,7 +1372,8 @@ export class FortressScreen implements Screen {
     return pos === undefined ? at : { x: pos.x, y: pos.y, z: pos.z };
   }
 
-  private hoverPoint(): TilePoint | null {
+  /** The tile under the mouse on the view's level, or null: the graphical map's hover outline (23 § Graphical mode › Cursor and marks). */
+  hoverPoint(): TilePoint | null {
     if (this.hover === null) return null;
     const map = this.host.readers.map;
     return { x: this.hover % map.w, y: Math.floor(this.hover / map.w) % map.h, z: this.ui.z };

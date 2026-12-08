@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
-| T-937 | [The cursor, the hover outline and the interface's marks on the graphical map](work/T-937-iso-marks.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-938 | [Water, magma, ice, mist, smoke, fire and weather on the graphical map](work/T-938-iso-fluids-fire-weather.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-940 | [Items, piles, corpses and containers on the graphical map](work/T-940-iso-items.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-943 | [Projectiles, spells, hit flashes and blood on the graphical map](work/T-943-iso-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
