@@ -1,6 +1,8 @@
 # T-985 — Draw the swing arcs, blasts, blood spray and spell trails on the graphical map
 
-**Source:** [T-955](../archive/tasks/T-955-art-effects.md) · **Size:** S · **Needs:** T-943, T-955 · **Status:** open
+**Closed:** 2026-12-08, in 59365bc8.
+
+**Source:** [T-955](T-955-art-effects.md) · **Size:** S · **Needs:** T-943, T-955 · **Status:** open
 
 ## Why
 
@@ -26,3 +28,7 @@ Unit: a blow plays its class's arc, a natural attack its bite, claw, gore or blo
 ## Gates
 
 lint, typecheck, docs:check, the unit test; every golden under `test/golden/render/` byte-identical. Presentation only, no sweep.
+
+## Decisions (made in the work)
+
+Done in T-943's work ([its work file](T-943-iso-effects.md) › Decisions and › Spec text): the swing arc by `swingKey(weaponClass, attack)` toward the target, `fx:hit` and `fx:blood/spray` on a new (bleeding) wound, `trail` frame k k + 1 half-tiles behind a flying spell, `fx:blast` and `fx:blast/rune` at a charge's face, `flightFrame` of the screen direction, and stains by `bloodStainKey(tile hash)`. Tests in `test/unit/render/iso/t943-effects.test.ts` (`T-985 …`).

@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
-| T-943 | [Projectiles, spells, hit flashes and blood on the graphical map](work/T-943-iso-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-962 | [Graphics: the raid banner, the red edges and raiders' tags](work/T-962-gui-alert-moment.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-963 | [Graphics: the minimap and the level gauge](work/T-963-gui-minimap-gauge.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -37,7 +36,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-981 | [When a stump and a withered crop are shown](work/T-981-plant-stump-withered-rules.md) | [T-954](archive/tasks/T-954-art-plants.md) | — | open |
 | T-983 | [The graphical interface lights what is hovered and sinks what is pressed](work/T-983-gui-hover-press.md) | [T-957](archive/tasks/T-957-gui-painter-theme.md) | — | open |
 | T-984 | [A pile's key chain and colour](work/T-984-pile-key-chain.md) | [T-949](archive/tasks/T-949-art-items-goods.md) | — | open |
-| T-985 | [Draw the swing arcs, blasts, blood spray and spell trails on the graphical map](work/T-985-effects-layer-art-keys.md) | [T-955](archive/tasks/T-955-art-effects.md) | — | open |
 | T-987 | [The creature view's skill pips, body outline and paper doll](work/T-987-gui-creature-pictures.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
 | T-989 | [Wide static pictures across a chunk seam of the graphical map](work/T-989-iso-chunk-seams.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
 | T-990 | [A played fixture with dug halls for the graphical map's goldens](work/T-990-iso-hall-fixture.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
@@ -59,5 +57,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
 | T-1011 | [Graphics: the panels show the icons the art has (tabs, tools, overlays, skills, zones)](work/T-1011-gui-panel-icons.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
 | T-1012 | [The terrain layer picks the tile pictures by material, and draws webs](work/T-1012-terrain-picks-tile-art.md) | [T-945](archive/tasks/T-945-art-tiles.md) | — | open |
+| T-1013 | [Hand the map layers the events: every blast, and each spell's true target](work/T-1013-effects-events.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
+| T-1014 | [Draw blood stains under the creatures and items on their tile](work/T-1014-effects-floor-slot.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

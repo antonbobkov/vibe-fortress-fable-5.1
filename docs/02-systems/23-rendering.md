@@ -191,7 +191,13 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Projectiles and effects
 
-- A projectile is its ammunition's sprite (an arrow, a bolt, a stone) turned along its flight, drawn at its tile and lifted half a level; the lift is part of the sprite, which is anchored at the tile's top centre as every picture is. A spell is drawn by its effect's sprite: a cast, a flight for the four that fly (with a trail of sparks behind it), an impact. A melee blow draws its weapon class's swing arc, a natural attack its bite, claw, horn or blow. A hit flashes; blood sprays from it and stays as a stain on the floor until the tile changes. A blast flashes at its charge's face and throws fire, smoke and stone, a burst rune's in cyan.
+- A projectile is its ammunition's sprite (an arrow, a bolt, a stone in its stone's colour) turned along the screen direction of its flight, so it turns with the camera, and drawn half a standing thing's height (`ISO_OBJECT_PX` / 2) above its path; between the places the simulation gives it, it slides over one tick at normal speed. A natural missile with no item flies as an Emberbolt when it is fire, else as a stone.
+- A spell is drawn by its effect's sprite: its cast at the caster on the caster's blow; for a bolt, its flight while it flies, with a trail of sparks behind it, and its impact where it ends; Firebloom's orb flies from the caster to its target's tile over `FIREBLOOM_DELAY_TICKS` and bursts there when the bloom strikes; every other spell's impact follows its cast: Daze and Dread on the target, Ward on the caster, Call on the summon, Mend on the patient.
+- A melee blow at a target beside the striker draws its weapon class's swing arc toward the target (a staff or a wand a staff's, a ranged weapon a blow's), and a creature with no weapon its natural attack's bite, claw, horn or blow.
+- A new wound flashes on the creature; a bleeding one sprays blood and leaves a stain on its tile's floor, unless the tile is open. The stain stays until the tile changes (its kind or material, or a fluid over it) or `ISO_STAIN_DAYS` pass, and is hidden while a creature stands or an item lies on it.
+- A packed charge that blows flashes at its face and throws fire, smoke and stone, a burst rune's in cyan.
+- Light (casts, flights, impacts, the hit flash, a blast) is not dimmed by night or fog. With Reduced motion each effect shows its first frame for as long as it would play, on the simulation's clock, and nothing slides.
+- The map learns all of it from the readers, not from events: a projectile entity, a new blow (16's last engagement), a new wound, a cast (a blow by a channel's holder), a charge gone with its face changed.
 
 #### Overlays
 
@@ -234,7 +240,7 @@ The graphical mode is presentation only: it draws on no random stream (its varie
 
 ## State
 
-Presentation-only: atlases, cell buffers (two, for change detection), camera, animation phase, overlay toggles, last-frame hashes; in graphics mode also the sprite atlas, the cached static layers, the graphics camera's turn and zoom, each creature's last step and facing and the last blow and wounds it was seen with (forgotten when it leaves the view or dies), and the creatures' sprite boxes of the last frame for picking. None of it is saved except camera, `z`, the zoom in effect and overlay toggles (in the `ui` save section). The display mode and the graphics zoom are preferences in the settings store (24 § Settings); the turn is not kept.
+Presentation-only: atlases, cell buffers (two, for change detection), camera, animation phase, overlay toggles, last-frame hashes; in graphics mode also the sprite atlas, the cached static layers, the graphics camera's turn and zoom, each creature's last step and facing and the last blow and wounds it was seen with (forgotten when it leaves the view or dies), the effects playing (each creature's last blow and wound counts, each projectile's last place on its path, the casts, swings, hits and blasts, Firebloom's orbs, the packed charges) and the blood stains by tile, and the creatures' sprite boxes of the last frame for picking. None of it is saved except camera, `z`, the zoom in effect and overlay toggles (in the `ui` save section). The display mode and the graphics zoom are preferences in the settings store (24 § Settings); the turn is not kept.
 
 ## Interfaces
 
@@ -289,6 +295,7 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_LEVELS_BELOW` | 8 | Levels below the view's level the cut draws through open tiles (*unmeasured*) |
 | `ISO_FRAME_MS` | 125 | Length of a sprite's animation frame (*unmeasured*) |
 | `ISO_STEP_TWEEN_MS` | 150 | Time a creature's picture takes to slide from its last tile to its tile (*unmeasured*) |
+| `ISO_STAIN_DAYS` | 3 | Days a blood stain stays on the graphical map's floor (*unmeasured*) |
 | `ISO_LAYER_REDRAWS_PER_FRAME` | 8 | Static layers redrawn in one frame after a turn or a lighting step (*unmeasured*) |
 | `SPRITE_PAGE_PX` | 1024 | Side of an atlas page of sprites, px |
 | `SPRITE_TINT_CACHE` | 512 | Tinted sprite frames kept (*unmeasured*) |
