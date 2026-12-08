@@ -52,3 +52,7 @@ lint, typecheck, docs:check, strings:check; the unit tests and goldens named; ev
 ## Goldens
 
 New: `iso/gui-build`, `iso/gui-labors`, `iso/gui-trade`. Moved, by the panel's icon before the sidebar's title: `iso/gui-alert` (Threats), `iso/gui-units`, `iso/gui-units-portraits` (Units), `iso/gui-stockpile` (Zones, and the zone type's icon before the open zone's rule); `iso/gui-dwarf` (Look) also by the skill icons; `iso/gui-workshop` by its recipe list's scrollbar, now a groove and thumb. Every file under `test/golden/render/` is byte-identical.
+
+## Gates run
+
+lint, typecheck, content:check, strings:check, interface:check, docs:check; `npx vitest run test/unit/ui test/golden` (264 files, 1811 tests); every file under `test/golden/render/` byte-identical. CI on the branch, run 48187473779: checks, e2e (51 passed) and unit shards 1 to 4 green. Screenshots of every panel, the trade session and the labor manager in graphics mode were looked at.
