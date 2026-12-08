@@ -54,7 +54,7 @@ src/
       painter.ts       GraphicalUiPainter: cells and UiMarks onto the canvas
       widgets.ts       how each UiMark kind is drawn
       portraits.ts     portraits from appearance.ts and the dwarf layers' colours; the portrait mark's look
-      feed.ts          the notification cards of the log strip
+      feed.ts          the notification cards: a log line's card, and the feed over the map
 ```
 
 `render/` never imports `ui/`. `ui/` imports `render/` as it does today. Nothing under `core/`, `systems/` or `content/` changes for the graphical mode, and no content table gains a column.

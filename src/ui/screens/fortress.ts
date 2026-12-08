@@ -56,7 +56,8 @@ import { drawPastureChoice, PastureChoice, pastureFootText, pastureGrazer } from
 import type { ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
-import { speedText, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, type Speed } from '../status';
+import { markHoverPicture, markStatusRow1, speedText, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, type Speed } from '../status';
+import { NotificationFeed } from '../graphical/feed';
 import { drawCalendarPanel, weatherColor, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
@@ -236,6 +237,8 @@ export class FortressScreen implements Screen {
   logFilter: LogFilter = 0;
   /** The log panel's selected entry and scroll, in entries. */
   readonly logView = new LogView();
+  /** Graphics mode: the newest alert and danger lines as cards over the map (24 § Graphical interface). */
+  readonly feed = new NotificationFeed();
   /**
    * Whether Look was opened from the log by a go-to or `[v]` (T-679): the log then keeps its choice and
    * its filter for the way back (`a`, or `Backspace` with no view before), until another panel opens.
@@ -799,7 +802,8 @@ export class FortressScreen implements Screen {
     const grid = this.host.readers.map;
     paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
-    drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings);
+    drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings, (line) => this.focusFeedLine(line));
+    this.feed.draw(surface, layout.map, this.log.lines, this.host.now(), this.strings);
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
@@ -1098,6 +1102,7 @@ export class FortressScreen implements Screen {
       const at = rect.col + 1 + date + fieldSpacing;
       surface.put(at, rect.row, surface.glyphs.index(weatherGlyph(weather)), weatherColor(weather, t), t.black);
     }
+    markStatusRow1(surface, rect, readers, this.strings, this.ui.z, speed, { ...this.viewColumns(this.host.layout().map), z: this.ui.z }, loadShedding, viewOnly);
     // A message too long for row 2 wraps onto row 3, the hover line giving way while it shows.
     let wrapped = false;
     if (rect.rows > 1) {
@@ -1134,7 +1139,13 @@ export class FortressScreen implements Screen {
       } else {
         labelRow(surface, rect.col, row, rect.cols, full, { fg: t.text, relabel: false });
       }
+      if (hover !== '') markHoverPicture(surface, rect.col, row, readers, this.host.registry, this.hoverTile());
     }
+  }
+
+  /** A click on a log card (graphics mode): the view goes to its line's focus, as a log entry's does. */
+  private focusFeedLine(line: LogLine): void {
+    if (line.focus !== undefined) this.focusLine(line.focus);
   }
 
   /**
@@ -1310,9 +1321,14 @@ export class FortressScreen implements Screen {
    * with neither.
    */
   hoverLine(): string {
-    const p = this.hoverPoint();
-    const tile = (p === null ? null : this.tileOf(p)) ?? this.cursorTile();
+    const tile = this.hoverTile();
     return tile === null ? '' : tileContents(this.host.readers, this.host.registry, this.strings, tile);
+  }
+
+  /** The tile the hover line describes: under the mouse, else under the map cursor. */
+  private hoverTile(): TileIndex | null {
+    const p = this.hoverPoint();
+    return (p === null ? null : this.tileOf(p)) ?? this.cursorTile();
   }
 
   // ---------- tiles and points ----------
@@ -3166,6 +3182,8 @@ export class FortressScreen implements Screen {
 
   pointerDown(p: CellPointer): void {
     this.pointer = { col: p.col, row: p.row };
+    // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
+    if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
     const at = this.pointOfCell(p.col, p.row);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) {

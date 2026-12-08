@@ -26,7 +26,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-956 | [Art: the interface's icons](work/T-956-art-ui-icons.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-958 | [Graphics: the status bar, the log cards and the feed over the map](work/T-958-gui-status-log-feed.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-961 | [Graphics: workshops, stockpiles and the building panels](work/T-961-gui-workshop-stockpile.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-962 | [Graphics: the raid banner, the red edges and raiders' tags](work/T-962-gui-alert-moment.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-963 | [Graphics: the minimap and the level gauge](work/T-963-gui-minimap-gauge.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -58,5 +57,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-991 | [The painter draws icon marks from the atlas, and the activity and need icons exist](work/T-991-gui-icon-marks.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
 | T-992 | [The dwarf look colours live beside appearanceOf](work/T-992-appearance-colours.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
 | T-993 | [Graphics: the immigrants' line shows the newcomers' portraits](work/T-993-immigrant-portraits.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
+| T-994 | [Graphics: icon marks drawn from the sprite atlas](work/T-994-gui-icon-sprites.md) | [T-958](archive/tasks/T-958-gui-status-log-feed.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
