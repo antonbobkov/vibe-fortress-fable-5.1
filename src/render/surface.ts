@@ -2,14 +2,15 @@
  * Surface variety: `02-systems/23-rendering.md` § Compositor step 2 (natural outdoor surfaces),
  * over the biome's row of `03-content/regions-biomes-and-traits.md` § Biome surface.
  *
- * Presentation only. Every choice is a pure function of the tile's position: a per-tile hash picks
- * glyph variants, flowers and plant shades, and a low-frequency patch field groups the tints, so a
+ * Presentation only. Every choice is a pure function of the tile's position: the scene's per-tile
+ * variant hash (`SceneTerrain.variant`, `core/flowers`'s `surfaceTileHash`) picks glyph variants,
+ * flowers and plant shades, and a low-frequency patch field groups the tints, so a
  * meadow drifts between greens in patches rather than flickering tile by tile. The colours are a
  * small fixed set per biome (blends at two strengths), so the atlas keeps few colour sheets.
  */
 
 import { FIXED_SCALE, type Fixed } from '@core/fixed';
-import { flowerByHash, surfaceTileHash } from '@core/flowers';
+import { flowerByHash } from '@core/flowers';
 import { valueNoise2 } from '@core/noise';
 import type { Registry } from '@core/registry';
 import type { Cell } from './cellbuffer';
@@ -32,7 +33,7 @@ import {
   SURFACE_PATCH_PERIOD,
 } from './constants';
 
-/** The salt of the patch field (presentation only); the per-tile hash is `core/flowers`'s, which 07 counts flowers with. */
+/** The salt of the patch field (presentation only); the per-tile hash is the scene's variant, `core/flowers`'s, which 07 counts flowers with. */
 const SALT_PATCH = 0x2c1b3c6d;
 
 interface SurfaceRow {
@@ -92,10 +93,6 @@ export class SurfaceVariety {
     return c;
   }
 
-  private tileHash(x: number, y: number, z: number): number {
-    return surfaceTileHash(x, y, z);
-  }
-
   /** The patch field at a column: `Fixed` 0 … 1000. */
   private patch(x: number, y: number): number {
     return valueNoise2(SALT_PATCH, x, y, SURFACE_PATCH_PERIOD, 1);
@@ -104,10 +101,9 @@ export class SurfaceVariety {
   /**
    * Outdoor grass: the glyph varies (`"` mostly, `'` and `` ` ``); the colour leans toward one of
    * the biome's grass tints by patch, at half or full `GRASS_TINT_ALPHA`; a `flowers` share of the
-   * tiles is a flower `*` in one of the biome's flower colours.
+   * tiles is a flower `*` in one of the biome's flower colours. `h` is the tile's variant hash.
    */
-  grass(base: Rgb, x: number, y: number, z: number): Cell {
-    const h = this.tileHash(x, y, z);
+  grass(base: Rgb, x: number, y: number, h: number): Cell {
     const look = this.look;
     if (look.flowerColors.length > 0 && flowerByHash(look.flowers, h)) {
       return { glyph: GLYPH_FLOWER, fg: look.flowerColors[(h >>> 20) % look.flowerColors.length] as Rgb, bg: this.black };
@@ -128,8 +124,7 @@ export class SurfaceVariety {
    * An outdoor bare floor of natural rock or soil: loose stones and pebbles (`∙`, `·`) among the
    * plain `.`; rock in a patch above `ROCK_TINT_FROM` leans toward the biome's lichen or moss.
    */
-  bareFloor(material: Rgb, rock: boolean, x: number, y: number, z: number): Cell {
-    const h = this.tileHash(x, y, z);
+  bareFloor(material: Rgb, rock: boolean, x: number, y: number, h: number): Cell {
     const g = h % 10;
     const glyph = g < 6 ? GLYPH_ROUGH_FLOOR : g < 9 ? GLYPH_PEBBLE : GLYPH_STONE;
     let fg = material;
@@ -146,9 +141,9 @@ export class SurfaceVariety {
     return { glyph, fg, bg: this.black };
   }
 
-  /** A tree's or shrub's shade: its species colour, a lighter one or a darker one, by tile. */
-  plantShade(color: Rgb, x: number, y: number, z: number): Rgb {
-    const s = (this.tileHash(x, y, z) >>> 7) % 4;
+  /** A tree's or shrub's shade: its species colour, a lighter one or a darker one, by the tile's variant hash. */
+  plantShade(color: Rgb, h: number): Rgb {
+    const s = (h >>> 7) % 4;
     if (s === 1) return this.lighter(color);
     if (s === 2) return this.mix(color, this.black, PLANT_SHADE_DARK);
     return color;
