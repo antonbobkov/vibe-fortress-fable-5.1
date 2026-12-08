@@ -2,23 +2,30 @@
  * The creature inspector's dwarf sections (`ui-screens/fortress-screen.md` § Inspection panel; 10
  * § Registrations, `creature › dwarf`): the identity line, the needs as bars, the skill bars, what
  * the creature holds and wears, its relations and its titles. The look panel draws them in the
- * wireframe's order.
+ * wireframe's order. In graphics mode {@link CreatureGraphics} adds the view's pictures: the
+ * portrait, the bars, the mood gauge, the hint card and the gear icons (any creature's view).
  */
 
 import { C } from '@core/components';
-import { NEED_MAX, SKILL_MAX_LEVEL } from '@core/constants';
+import { MOOD_MAX, NEED_MAX, SKILL_MAX_LEVEL } from '@core/constants';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import { CRITICAL, cumulativeXp, NEED_NAMES, WANT, xpToNext, type DwarvesReader, type NeedName } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
+import type { Rect } from '@render/cellbuffer';
+import type { Rgb } from '@render/palette';
 import type { Strings } from '../strings';
+import type { Surface } from '../surface';
+import type { BarTone } from '../ui-marks';
+import { creatureNameOf } from '../creature-name';
+import { label } from '../widgets/label';
 import { NEED_BAR_CELLS, SKILL_BAR_CELLS, TITLE_IDS } from '../constants';
-import { barCells } from '../widgets/bar';
+import { bar, barCells } from '../widgets/bar';
 import { gearName, heldWeapon, weaponRowOf } from './gear';
 import { joinSpans, spansText, stringSpans, type Span } from './look-links';
-import { itemName, listText } from '../messages';
+import { itemName, listText, wrapHang } from '../messages';
 import { professionOf } from './units';
 
 const FULL = '▓';
@@ -47,6 +54,8 @@ export function identityLine(readers: ReaderSet, registry: Registry, strings: St
 export interface NeedCell {
   readonly text: string;
   readonly level: 0 | 1 | 2;
+  /** The need's value as written, 0 to `NEED_MAX`. */
+  readonly value: number;
 }
 
 /** Cells a need takes: its name padded to the longest, a space, the bar, a space and three digits. */
@@ -63,18 +72,24 @@ export function needCells(readers: ReaderSet, strings: Strings, id: EntityId): N
     const critical = CRITICAL[need];
     const level = critical !== undefined && value >= critical ? 2 : value >= WANT[need] ? 1 : 0;
     const name = strings.get(`ui.look.dwarf.need.${need}`).padEnd(pad);
-    return { text: `${name} ${meter(barCells(value, NEED_MAX, NEED_BAR_CELLS), NEED_BAR_CELLS)} ${String(value).padStart(3)}`, level };
+    return { text: `${name} ${meter(barCells(value, NEED_MAX, NEED_BAR_CELLS), NEED_BAR_CELLS)} ${String(value).padStart(3)}`, level, value };
   });
 }
 
 /** The progress to a skill's next level as a bar: full at `SKILL_MAX_LEVEL`. */
 export function skillBar(readers: ReaderSet, registry: Registry, id: EntityId, skillId: string): string {
+  const { value, max } = skillProgress(readers, registry, id, skillId);
+  return meter(barCells(value, max, SKILL_BAR_CELLS), SKILL_BAR_CELLS);
+}
+
+/** The experience a skill has toward its next level, of what that level takes; 1 of 1 at `SKILL_MAX_LEVEL`. */
+export function skillProgress(readers: ReaderSet, registry: Registry, id: EntityId, skillId: string): { value: number; max: number } {
   const index = registry.table('skills').index(skillId);
   const skills = readers.entities.get(id, C.Skills);
   const level = index < 0 ? 0 : skills?.level[index] ?? 0;
-  if (level >= SKILL_MAX_LEVEL) return meter(SKILL_BAR_CELLS, SKILL_BAR_CELLS);
+  if (level >= SKILL_MAX_LEVEL) return { value: 1, max: 1 };
   const xp = index < 0 ? 0 : skills?.xp[index] ?? 0;
-  return meter(barCells(xp - cumulativeXp(level), xpToNext(level), SKILL_BAR_CELLS), SKILL_BAR_CELLS);
+  return { value: xp - cumulativeXp(level), max: xpToNext(level) };
 }
 
 /** 10's seven attributes in the order of § Concepts. */
@@ -227,4 +242,172 @@ export function relationsSpans(readers: ReaderSet, strings: Strings, id: EntityI
 export function titleText(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
   const held = readers.of<DwarvesReader>('10').titles(id).filter((title) => (TITLE_IDS as readonly string[]).includes(title));
   return held.length === 0 ? null : strings.get('ui.look.dwarf.title', { titles: held.map((title) => strings.get(`ui.title.${title}`)).join(', ') });
+}
+
+// ---------- the graphics-mode layout (24 § Graphical interface › Graphical layouts) ----------
+
+/** The portrait's cells at the top left of a creature's view in graphics mode, columns by rows. */
+export const PORTRAIT_COLS = 4;
+export const PORTRAIT_ROWS = 2;
+
+/** The part of look.ts's pen the graphical rows write through: a row when it is in view, and the width. */
+export interface GraphicsPen {
+  readonly cols: number;
+  put(draw: (row: number) => void): void;
+}
+
+/** The first run of `▓░` cells in a line, as an offset and a width; null with none. */
+export function meterRun(text: string): { at: number; cols: number } | null {
+  const chars = Array.from(text);
+  const at = chars.findIndex((ch) => ch === FULL || ch === EMPTY);
+  if (at < 0) return null;
+  let end = at;
+  while (end < chars.length && (chars[end] === FULL || chars[end] === EMPTY)) end += 1;
+  return { at, cols: end - at };
+}
+
+/**
+ * A creature's view in graphics mode: the same rows, words and links as the glyph view, with its
+ * pictures recorded as UI marks (24 § Graphical interface › Graphical layouts). The portrait sits
+ * at the top left, its pinned lines beside it; a need, a skill's progress and a body part's health
+ * are bars over their `▓░` cells; the mood has a gauge after its line; the "Helps:" under a thought
+ * is a card; what the creature holds and wears is a strip of item icons over the Equipment line.
+ * Each picture's fact is in its cells' words or in its tooltip. Look draws it only in graphics mode,
+ * so the glyph view makes the calls it always made.
+ */
+export class CreatureGraphics {
+  constructor(
+    private readonly s: Surface,
+    private readonly readers: ReaderSet,
+    private readonly registry: Registry,
+    private readonly id: EntityId,
+  ) {}
+
+  /**
+   * The portrait in the top left of `rect` (a `portrait` mark over `PORTRAIT_COLS × PORTRAIT_ROWS`
+   * cells, the species' glyph in it until the busts are drawn there, its name in the tooltip); the
+   * columns the pinned lines beside it move right by, 0 when the view is too small for one.
+   */
+  portrait(rect: Rect): number {
+    const s = this.s;
+    if (rect.rows < PORTRAIT_ROWS + 1 || rect.cols < 4 * PORTRAIT_COLS) return 0;
+    const r: Rect = { col: rect.col + 1, row: rect.row, cols: PORTRAIT_COLS, rows: PORTRAIT_ROWS };
+    const name = creatureNameOf(this.readers, this.registry, this.id);
+    s.mark({ kind: 'portrait', rect: r, creature: this.id, name });
+    const species = this.registry.table<{ id: string; glyph?: string; fg?: string }>('creatures').byIndex(this.readers.entities.get(this.id, C.Creature)?.species ?? -1);
+    const glyph = Array.from(species?.glyph ?? '?')[0] ?? '?';
+    s.text(r.col + 1, r.row, glyph, species?.fg === undefined ? s.theme.text : s.color(species.fg));
+    if (name !== '') s.tooltip(r, name);
+    return PORTRAIT_COLS + 1;
+  }
+
+  /** A need's cell at `col`: its `▓░` cells as a bar in the need's colour, its name and value in the tooltip. */
+  need(col: number, row: number, cell: NeedCell): void {
+    const run = meterRun(cell.text);
+    if (run === null) return;
+    this.s.mark({ kind: 'bar', rect: { col: col + run.at, row, cols: run.cols, rows: 1 }, value: cell.value, max: NEED_MAX, tone: 'need' });
+    this.s.tooltip({ col, row, cols: Array.from(cell.text).length, rows: 1 }, words(cell.text));
+  }
+
+  /**
+   * A line whose `▓░` cells are a bar (a skill's progress, a body part's health): the line as the
+   * glyph view writes it, the bar over its meter, the line's words in the bar's tooltip.
+   */
+  barLine(pen: GraphicsPen, col: number, text: string, fg: Rgb, value: number, max: number, tone: BarTone): void {
+    const s = this.s;
+    pen.put((row) => {
+      label(s, col, row, text, { fg, width: pen.cols });
+      const run = meterRun(text);
+      if (run === null || run.at + run.cols > pen.cols) return;
+      const rect = { col: col + run.at, row, cols: run.cols, rows: 1 };
+      s.mark({ kind: 'bar', rect, value, max, tone });
+      s.tooltip(rect, words(text));
+    });
+  }
+
+  /** A skill's line, its progress to the next level a brass bar. */
+  skill(pen: GraphicsPen, col: number, text: string, skillId: string): void {
+    const { value, max } = skillProgress(this.readers, this.registry, this.id, skillId);
+    this.barLine(pen, col, text, this.s.theme.text, value, max, 'skill');
+  }
+
+  /** A body part's line, its hit points a bar: good from half, bad below. */
+  part(pen: GraphicsPen, col: number, text: string, hp: number, maxHp: number): void {
+    this.barLine(pen, col, text, this.s.theme.text, hp, maxHp, 2 * hp >= maxHp ? 'good' : 'bad');
+  }
+
+  /**
+   * The mood line with a gauge after it to the row's end: the mood of `MOOD_MAX`, good from
+   * Content, bad at Unhappy and below; the line keeps its words and number.
+   */
+  mood(pen: GraphicsPen, col: number, text: string, fg: Rgb, mood: number, tier: number): void {
+    const s = this.s;
+    const t = s.theme;
+    pen.put((row) => {
+      label(s, col, row, text, { fg, width: pen.cols });
+      const at = Array.from(text).length + 1;
+      const cols = pen.cols - at;
+      if (cols < 3) return;
+      const tone: BarTone = tier >= 3 ? 'good' : tier <= 1 ? 'bad' : 'value';
+      bar(s, col + at, row, Math.max(0, Math.min(MOOD_MAX, mood)), MOOD_MAX, cols, tone === 'good' ? t.good : tone === 'bad' ? t.bad : t.value, tone);
+    });
+  }
+
+  /**
+   * The "Helps:" under a thought as a card: the glyph view's rows (`wrapped('    ', text)`), the
+   * card under them from the indent to the row's end, recorded before their key caps.
+   */
+  hint(pen: GraphicsPen, col: number, text: string): void {
+    const s = this.s;
+    const indent = 2;
+    let at = -1;
+    let first = -1;
+    let last = -1;
+    for (const part of wrapHang(text, pen.cols - 4, 2)) {
+      pen.put((row) => {
+        if (at < 0) at = s.marks.length;
+        if (first < 0) first = row;
+        last = row;
+        label(s, col, row, `    ${part}`, { fg: s.theme.text, width: pen.cols });
+      });
+    }
+    // The card goes under the rows' key caps: into the marks where its first row began.
+    if (at >= 0) s.marks.splice(at, 0, { kind: 'card', rect: { col: col + indent, row: first, cols: pen.cols - indent, rows: last - first + 1 }, tone: 'note' });
+  }
+
+  /**
+   * What the creature holds and wears as a strip of item icons, in the order the Equipment and
+   * Wearing lines name them: one cell each with a cell between, each its item's glyph in its
+   * material's colour on a plinth until the atlas's icons are drawn there, its name in the tooltip.
+   */
+  gear(pen: GraphicsPen, col: number, spans: readonly Span[]): void {
+    const s = this.s;
+    const seen = new Set<EntityId>();
+    const items: { id: EntityId; name: string }[] = [];
+    for (const span of spans) {
+      const target = span.target;
+      if (target?.kind !== 'item' || seen.has(target.id)) continue;
+      seen.add(target.id);
+      items.push({ id: target.id, name: span.text });
+    }
+    const perRow = Math.max(1, Math.floor((pen.cols + 1) / 2));
+    const types = this.registry.table<{ id: string; glyph?: string }>('items');
+    const materials = this.registry.table<{ id: string; color: string }>('materials');
+    for (let k = 0; k < items.length; k += perRow) {
+      pen.put((row) => items.slice(k, k + perRow).forEach((item, n) => {
+        const rec = this.readers.entities.get(item.id, C.Item);
+        const type = rec === undefined ? undefined : types.byIndex(rec.type);
+        const material = rec === undefined ? undefined : materials.byIndex(rec.material);
+        const rect = { col: col + 2 * n, row, cols: 1, rows: 1 };
+        s.mark({ kind: 'icon', rect, sprite: `item:${type?.id ?? 'generic'}` });
+        s.text(rect.col, row, Array.from(type?.glyph ?? '?')[0] ?? '?', material === undefined ? s.theme.text : s.color(material.color));
+        s.tooltip(rect, item.name);
+      }));
+    }
+  }
+}
+
+/** A line's words without its meter cells: "hunger 18". */
+function words(text: string): string {
+  return text.replace(/[▓░]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
