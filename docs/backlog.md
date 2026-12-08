@@ -50,7 +50,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1008 | [The storm's stroke falls where 06's lightning strikes](work/T-1008-iso-lightning-at-strike.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1009 | [Magma's art takes its colours from the palette's magma ramp](work/T-1009-magma-ramp-from-palette.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
-| T-1011 | [Graphics: the panels show the icons the art has (tabs, tools, overlays, skills, zones)](work/T-1011-gui-panel-icons.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
 | T-1013 | [Hand the map layers the events: every blast, and each spell's true target](work/T-1013-effects-events.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
 | T-1014 | [Draw blood stains under the creatures and items on their tile](work/T-1014-effects-floor-slot.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
 | T-1015 | [Graphics: a see-through red edge for the alert moment](work/T-1015-gui-edge-vignette.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |

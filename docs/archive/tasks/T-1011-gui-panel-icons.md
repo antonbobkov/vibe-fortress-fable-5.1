@@ -1,6 +1,8 @@
 # T-1011 — Graphics: the panels show the icons the art has (tabs, tools, overlays, skills, zones)
 
-**Source:** [T-956's work file](../archive/tasks/T-956-art-ui-icons.md) · **Size:** S · **Needs:** T-956 · **Status:** open
+**Closed:** 2026-12-08, in dd3a08b0.
+
+**Source:** [T-956's work file](T-956-art-ui-icons.md) · **Size:** S · **Needs:** T-956 · **Status:** open
 
 Phase 4, the graphical interface. Presentation only.
 
