@@ -10,6 +10,7 @@
 
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
+import type { PortraitLook } from './graphical/portraits';
 
 /**
  * The display mode (23 § Graphical mode › The mode). Declared here until the mode setting's
@@ -47,7 +48,8 @@ export type UiMark =
   /** The cells of one `[k]` key as drawn, brackets included. */
   | { readonly kind: 'keycap'; readonly rect: Rect }
   | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey }
-  | { readonly kind: 'portrait'; readonly rect: Rect; readonly creature: EntityId; readonly name: string }
+  /** A creature's portrait (`graphical/portraits.ts`): who it is and what it looks like. */
+  | { readonly kind: 'portrait'; readonly rect: Rect; readonly creature: EntityId; readonly name: string; readonly look: PortraitLook }
   /** A check box's `[■]` cells (not its caption). */
   | { readonly kind: 'toggle'; readonly rect: Rect; readonly on: boolean }
   /**

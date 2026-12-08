@@ -33,6 +33,8 @@ import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
 import { dwarvesOf, isDown } from './units';
+import { creatureGlyph } from './units-all';
+import { markPortrait } from '../graphical/portraits';
 import type { MagicReader } from '@systems/magic';
 import { soldierTrigger } from '@systems/magic/draughts';
 import { armorStock, gearName, heldWeapon, isChannel, realWeaponFree, weaponRowOf, weaponStock, whereWeaponMade } from './gear';
@@ -389,6 +391,26 @@ export function stationReach(ctx: PanelContext, squad: SquadWithId): 'reach' | '
     }
   }
   return find(from) === find(to) ? 'locked' : 'none';
+}
+
+/**
+ * Graphics mode (24 § Graphical interface › Graphical layouts): the portraits of a line that names
+ * dwarves. Each name was written after its creature's glyph and a no-break space; each such glyph's
+ * cell, in the order the names were written, gets the creature's portrait.
+ */
+function markLinePortraits(s: Surface, ctx: PanelContext, col: number, row: number, text: string, width: number, ids: readonly EntityId[], next: { at: number }): void {
+  const cells = Array.from(text);
+  for (let k = 0; k < cells.length && k < width && next.at < ids.length; k += 1) {
+    const id = ids[next.at] as EntityId;
+    if (cells[k] !== creatureGlyph(ctx.readers, ctx.registry, id) || cells[k + 1] !== ' ') continue;
+    markPortrait(s, ctx, { col: col + k, row, cols: 1, rows: 1 }, id);
+    next.at += 1;
+  }
+}
+
+/** A dwarf's name after its glyph and a no-break space, in graphics mode: the place of its portrait. */
+function withPortrait(s: Surface, ctx: PanelContext, id: EntityId, name: string): string {
+  return s.mode === 'graphics' ? `${creatureGlyph(ctx.readers, ctx.registry, id)} ${name}` : name;
 }
 
 export function shortDwarfName(fullName: string): string {
@@ -969,9 +991,11 @@ export function drawMilitaryPanel(
     const leaderCreature = ctx.readers.entities.get(squad.leaderId, C.Creature);
     const leaderTitle = ctx.readers.entities.get(squad.leaderId, C.Title)?.title;
     const name = leaderCreature?.name ?? ctx.strings.get('ui.military.a_leader');
-    leaderText = leaderTitle ? `${name} (${leaderTitle.charAt(0).toUpperCase() + leaderTitle.slice(1)})` : name;
+    leaderText = withPortrait(s, ctx, squad.leaderId, leaderTitle ? `${name} (${leaderTitle.charAt(0).toUpperCase() + leaderTitle.slice(1)})` : name);
   }
-  label(s, col, row, ctx.strings.get('ui.military.leader', { leader: leaderText }), { width });
+  const leaderLine = ctx.strings.get('ui.military.leader', { leader: leaderText });
+  label(s, col, row, leaderLine, { width });
+  if (squad.leaderId !== 0) markLinePortraits(s, ctx, col, row, leaderLine, width, [squad.leaderId], { at: 0 });
   row += 1;
   captionButtons(s, col, row, ctx.strings.get('ui.military.leader_keys'), [() => panel.openChoice(ctx, 'leader'), () => panel.rename(ctx)], { width });
   row += 1;
@@ -1001,12 +1025,15 @@ export function drawMilitaryPanel(
   const memberNames = squad.members.map((mid) => {
     const c = ctx.readers.entities.get(mid, C.Creature);
     const mark = channelMark(ctx, mid);
-    return c ? `${shortDwarfName(c.name)}${mark === '' ? '' : ` ${mark}`}` : '?';
+    return c ? `${withPortrait(s, ctx, mid, shortDwarfName(c.name))}${mark === '' ? '' : ` ${mark}`}` : '?';
   });
   const membersStr = memberNames.length > 0 ? memberNames.join(', ') : ctx.strings.get('ui.military.none');
   // The members wrap under the caption, so every name is read.
+  const portraitAt = { at: 0 };
+  const shown = squad.members.filter((mid) => ctx.readers.entities.has(mid, C.Creature));
   for (const part of wrapHang(ctx.strings.get('ui.military.members', { list: membersStr }), width, 2)) {
     label(s, col, row, part, { width });
+    if (s.mode === 'graphics') markLinePortraits(s, ctx, col, row, part, width, shown, portraitAt);
     row += 1;
   }
   captionButtons(s, col, row, ctx.strings.get('ui.military.members_keys'), [() => panel.openChoice(ctx, 'add'), () => panel.openChoice(ctx, 'remove')], { width });
@@ -1194,8 +1221,12 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
     }
     const mark = choice.marks.has(id) ? '•' : ' ';
     const cells = { col, row: first + r, cols: width, rows: 1 };
-    label(s, col, cells.row, `${mark} ${text}`, { fg: choice.marks.has(id) ? s.theme.value : s.theme.text, width, keys: false });
+    // Graphics mode: a dwarf's row has its portrait after the mark, and a blank before the name.
+    const dwarfRow = choice.kind === 'add' || choice.kind === 'remove' || choice.kind === 'leader';
+    const portrait = dwarfRow && s.mode === 'graphics';
+    label(s, col, cells.row, portrait ? `${mark}${creatureGlyph(ctx.readers, ctx.registry, id)} ${text}` : `${mark} ${text}`, { fg: choice.marks.has(id) ? s.theme.value : s.theme.text, width, keys: false });
     if (k === choice.selected) s.invert(cells);
+    if (portrait) markPortrait(s, ctx, { col: col + 1, row: cells.row, cols: 1, rows: 1 }, id);
     // A click marks a row of a multi-select list (as `Space`), and chooses one of the others.
     s.hit(cells, () => {
       choice.selected = k;

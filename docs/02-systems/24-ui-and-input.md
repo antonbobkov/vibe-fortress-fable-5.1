@@ -281,7 +281,14 @@ A panel or screen may lay out differently in graphics mode: give a portrait a 4 
 
 #### Portraits
 
-Every creature with a name has a portrait, a 32 × 32 bust drawn from its appearance, which is hashed from its name (hair, beard, skin and clothing) and is the same appearance its map sprite wears, so a dwarf looks the same in the Units list, in Look and on the map. A soldier wears its helm; a creature with no name is its species' portrait. Portraits appear in the Units list, the creature view, the squads, the Threats panel's hostiles, the immigrants and the trade session's merchants.
+Every dwarf has a portrait, a 32 × 32 bust drawn from its appearance, which is hashed from its name (hair, beard, skin and clothing) and drawn in the colours its map sprite's layers wear, so a dwarf looks the same in the Units list, in Look and on the map. A dwarf with a helm on its head (a soldier, mostly) wears it, in the helm's material's colour; a child is a smaller bust with no beard. Any other creature, named or not, is its species' portrait: the head and shoulders of its map picture, standing and facing the viewer (all of a picture wider than tall), on a red ground for a hostile; a species with no picture yet shows its glyph on the portrait's ground. A portrait fits its rectangle's height: in a list row it is one cell, the bust drawn at the cell's size with every part at least a pixel, and from 24 px up it has an iron rim. The interface draws each portrait when it is first shown and keeps it; portraits are not atlas pictures. Portraits appear in the Units list, the creature view, the squads, the Population panel, the Threats panel's hostiles, the immigrants and the trade session's merchants.
+
+In graphics mode the lists of dwarves lay out so:
+
+- **Units, Dwarves tab.** A row is its mark (`▶` or `•`), the dwarf's portrait and a blank, then the name: the name column is two cells wider, so a long name is shortened sooner, its whole name in the row's tooltip as ever. The activity's cells start with an icon of what the dwarf is doing and a blank: `icon:activity/<id>` for one caged, down, shut in, idle, on duty or other, `icon:need/<need>` for a need's errand, `icon:labor/<labor>` for a job of a labor, else `icon:job/<job type>`; a dim `∙` stands in its cell until the icon has a picture, and an activity cut by the icon's cells is whole in its tooltip. The mood glyph keeps its glyph and tooltip, Fine and above in the good colour.
+- **Units, All tab.** Each creature's portrait stands on its glyph's cell; nothing else moves.
+- **Military.** The leader line and the members line put each dwarf's portrait before its name; the add, remove and leader lists put it after a row's mark, the name one cell later.
+- **Population.** Under the count, the fortress's dwarves' portraits, one cell each in the Units list's order, over at most three rows (the count says how many there are in all), each one's tooltip its name; the lines below move down by those rows.
 
 #### The status bar, the log and notifications
 

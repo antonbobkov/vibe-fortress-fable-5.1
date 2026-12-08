@@ -53,7 +53,7 @@ src/
       theme.ts         carved stone, iron and brass: the graphical UI's colour and bevel tokens
       painter.ts       GraphicalUiPainter: cells and UiMarks onto the canvas
       widgets.ts       how each UiMark kind is drawn
-      portraits.ts     portraits from appearance.ts
+      portraits.ts     portraits from appearance.ts and the dwarf layers' colours; the portrait mark's look
       feed.ts          the notification cards of the log strip
 ```
 
@@ -167,7 +167,7 @@ export type UiMark =
   | { kind: 'row'; rect: Rect; selected: boolean; marked: boolean }
   | { kind: 'keycap'; rect: Rect }
   | { kind: 'icon'; rect: Rect; sprite: SpriteKey }
-  | { kind: 'portrait'; rect: Rect; creature: EntityId; name: string }
+  | { kind: 'portrait'; rect: Rect; creature: EntityId; name: string; look: PortraitLook }   // look: a dwarf's appearance, child and helm, or a species
   | { kind: 'toggle'; rect: Rect; on: boolean }
   | { kind: 'scrollbar'; rect: Rect; at: number; of: number }   // at: the first row in view; of: the rows in all
   | { kind: 'card'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade' };
