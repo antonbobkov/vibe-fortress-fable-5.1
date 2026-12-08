@@ -522,7 +522,9 @@ export class Game {
     // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
     if (settings.display !== this.display) {
       const graphics = settings.display === 'graphics';
-      this.mapPainter = graphics ? new IsoMapPainter(this.surface.ctx, this.palette) : null;
+      this.mapPainter = graphics
+        ? new IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx })
+        : null;
       this.uiPainter = graphics ? new GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas) : null;
     }
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);

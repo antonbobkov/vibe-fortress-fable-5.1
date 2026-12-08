@@ -179,6 +179,20 @@ A key cap is every `[k]` a label colours as a key and draws whole, and the `[k]`
 
 A panel may lay out differently in graphics mode (`surface.mode === 'graphics'`): give a portrait a 4 × 2 cell rectangle, put an icon before a row. It never drops a fact or an action that glyph mode shows, and the glyph layout is untouched.
 
+### Map layers (`render/iso/layers/`)
+
+`IsoRenderer` calls one function per layer file for every tile the cut shows, in 23's within-tile order, in two passes:
+
+```ts
+export type LayerPass = 'static' | 'moving';
+export type TileLayerFn = (ctx: LayerContext, tile: LayerTile, pass: LayerPass) => void;
+// LayerTile: the world tile and level, the view tile, the cut's mask, the world px of its top centre, its lighting steps.
+// LayerContext: the scene, the readers, the atlas, the palette, the projection and turn, the view's and the lowest level,
+//   the clock; sprite(tile, key, x, y, options), push(op), occluding(on), materialColor(i), hasArt(key).
+```
+
+The static pass builds a chunk's cached layer (terrain, fluids, overlays, items, buildings, plants); the moving pass runs every frame over the tiles each layer shows (fluids, overlays, items, buildings, plants, creatures, effects, weather), and its ops are sorted into painter's order. A layer marks its solid pictures with `occluding(true)`; the renderer draws them again over a moving picture on a tile behind them. The marks layer (`drawMarks(ctx, marks)`) runs once, after every level. A layer whose static pictures change on an event of its own registers a `DirtyRule` (`layer-cache.ts`'s `registerDirtyRule`) from its file. The painter loads every module under `render/sprites/art/` (`import.meta.glob`), so an art batch adds its file and touches no list.
+
 ### The sprite atlas (`render/sprites/`)
 
 ```ts
@@ -207,7 +221,7 @@ Keys follow content ids. The chain of `keys.ts` resolves a key to the most speci
 
 ### Draw lists and backends
 
-`IsoRenderer.build(frame) → DrawList` is pure: from the scene, the camera and the atlas it lists sprite blits, diamond fills and lines in painter's order, with the static part grouped into layers keyed by `(chunk, level, turn, light)` and a version that the render-dirty chunk marks bump. `backend-canvas.ts` executes a list on the canvas and caches each static layer as an offscreen canvas until its version moves; `backend-raster.ts` executes it into an RGBA buffer with no canvas, which is how the unit tests, the picture goldens and `npm run screenshot` draw the graphical mode in Node.
+`IsoRenderer.build(frame) → DrawList` is pure: from the scene, the camera and the atlas it lists sprite blits, diamond fills and lines in painter's order, with the static part grouped into layers keyed by `(chunk, level, turn, light, view level)` and a version that the render-dirty chunk marks bump. Ops are placed in world px at zoom 1 (the projection's pixels, no camera); the list carries the camera's origin and zoom, so a static layer's ops survive a pan or a zoom. `backend-canvas.ts` executes a list on the canvas and caches each static layer as an offscreen canvas until its version moves; `backend-raster.ts` executes it into an RGBA buffer with no canvas, which is how the unit tests, the picture goldens and `npm run screenshot` draw the graphical mode in Node.
 
 ## Who may change what
 
@@ -229,6 +243,6 @@ Constants: the projection task appends the graphical mode's projection constants
 
 - **Glyph mode is the regression guard.** Every task of the graphical mode leaves every file under `test/golden/` byte-identical and every text test green, unless its work file says a golden moves.
 - **Unit tests** run the pure parts in Node: projection round trips, the cut rule, picking, draw-order keys, the fallback chains, the atlas's packing, the scene's decisions against the compositor's.
-- **Picture goldens** (`test/golden/iso/*.json`): the hash of the RGBA buffer `backend-raster.ts` draws for a fixed save, camera, turn and level, and a PNG written beside it under `out/` for the reviewer to look at. They change only through `npm run golden:update`.
+- **Picture goldens** (`test/golden/iso/iso-<name>.json`): the hash of the RGBA buffer `backend-raster.ts` draws for a fixed save, ticks played, camera, turn and level, and a PNG written under `out/golden-iso/` for the reviewer to look at (a view that fails writes its PNG there too). They change only through `npm run golden:update -- iso-<name>`.
 - **E2E** runs the real app with `?display=graphics` and asserts through the hook's `isoView()` (camera, turn, level, the tile at a pixel) and the readers, as glyph e2e asserts through `cells()`.
 - **No sweep.** The graphical mode changes no rule; a task shows it touched nothing under `core/`, `systems/` or `content/` and that the world hashes did not move.

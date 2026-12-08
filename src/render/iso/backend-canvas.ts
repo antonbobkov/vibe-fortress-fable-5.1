@@ -1,0 +1,181 @@
+/**
+ * The canvas backend: a draw list onto a Canvas 2D context in the browser
+ * (`01-architecture/graphical-mode.md` § Draw lists and backends; 23 § Graphical mode ›
+ * Performance).
+ *
+ * Each static layer is drawn once at zoom 1 into an offscreen canvas and kept until its version
+ * moves; a frame blits the kept canvases, scaled by the list's whole-number zoom with no
+ * smoothing, then draws the moving ops, the occluders and the top ops straight onto the context.
+ * After a turn or a lighting step every layer is new: at most `ISO_LAYER_REDRAWS_PER_FRAME` are
+ * drawn into canvases in one frame, and the rest are drawn straight onto the context that frame,
+ * so the picture is whole every frame and the cache fills over the next few.
+ *
+ * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
+ * Diamonds and lines are filled as runs of whole pixels, as the raster backend draws them.
+ */
+
+import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
+import { ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
+import type { Palette, Rgb } from '../palette';
+import type { SpriteAtlas } from '../sprites/atlas';
+import { TintCache } from '../sprites/tint';
+import { diamondInterior, linePixels } from './backend-raster';
+import { type DrawLayer, type DrawList, type DrawOp, inDiamond } from './draw-list';
+
+/**
+ * The parts of `CanvasRenderingContext2D` the backend uses beyond the platform's {@link Ctx2D}:
+ * the opacity and the clip to the map rect. A context without them (a test's mock) draws unclipped
+ * and opaque.
+ */
+export interface IsoCtx extends Ctx2D {
+  globalAlpha?: number;
+  save?(): void;
+  restore?(): void;
+  beginPath?(): void;
+  rect?(x: number, y: number, w: number, h: number): void;
+  clip?(): void;
+}
+
+/** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
+interface Placement {
+  readonly ox: number;
+  readonly oy: number;
+  readonly zoom: number;
+}
+
+/** A layer drawn into a canvas, at the version it was drawn at. */
+interface KeptLayer {
+  readonly version: number;
+  readonly canvas: CanvasLike;
+  readonly x0: number;
+  readonly y0: number;
+}
+
+/** Layer canvases kept, least recently used first out. */
+const CANVASES_KEPT = 512;
+
+export class CanvasBackend {
+  private readonly tints: TintCache;
+  private readonly kept = new Map<string, KeptLayer>();
+  /** Layers drawn into canvases this frame. */
+  private redraws = 0;
+  private readonly hex = new Map<Rgb, string>();
+
+  constructor(private readonly atlas: SpriteAtlas, private readonly factory: CanvasFactory, private readonly palette: Palette) {
+    this.tints = new TintCache(factory);
+  }
+
+  /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
+  draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+    this.redraws = 0;
+    ctx.save?.();
+    ctx.beginPath?.();
+    ctx.rect?.(x, y, list.viewW, list.viewH);
+    ctx.clip?.();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = this.color(list.background);
+    ctx.fillRect(x, y, list.viewW, list.viewH);
+    const at: Placement = { ox: x + list.originX, oy: y + list.originY, zoom: list.zoom };
+    const view = { x0: (x - at.ox) / at.zoom, y0: (y - at.oy) / at.zoom, x1: (x + list.viewW - at.ox) / at.zoom, y1: (y + list.viewH - at.oy) / at.zoom };
+    for (const level of list.levels) {
+      for (const layer of level.layers) {
+        const b = layer.bounds;
+        if (b.x1 <= view.x0 || b.x0 >= view.x1 || b.y1 <= view.y0 || b.y0 >= view.y1 || layer.ops.length === 0) continue;
+        this.layer(ctx, layer, at);
+      }
+      for (const op of level.moving) this.op(ctx, op, at);
+      for (const op of level.occluders) this.op(ctx, op, at);
+    }
+    for (const op of list.top) this.op(ctx, op, at);
+    ctx.restore?.();
+  }
+
+  /** A static layer: its kept canvas, drawn again when its version moved and the frame's redraws allow. */
+  private layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): void {
+    let kept = this.kept.get(layer.key);
+    if (kept === undefined || kept.version !== layer.version) {
+      if (this.redraws >= ISO_LAYER_REDRAWS_PER_FRAME) {
+        for (const op of layer.ops) this.op(ctx, op, at);
+        return;
+      }
+      this.redraws += 1;
+      kept = this.render(layer);
+    }
+    this.kept.delete(layer.key);
+    this.kept.set(layer.key, kept);
+    if (this.kept.size > CANVASES_KEPT) {
+      const oldest = this.kept.keys().next();
+      if (oldest.done !== true) this.kept.delete(oldest.value);
+    }
+    const w = kept.canvas.width;
+    const h = kept.canvas.height;
+    ctx.drawImage(kept.canvas, 0, 0, w, h, at.ox + kept.x0 * at.zoom, at.oy + kept.y0 * at.zoom, w * at.zoom, h * at.zoom);
+  }
+
+  /** A layer's ops drawn at zoom 1 into a canvas of its bounds. */
+  private render(layer: DrawLayer): KeptLayer {
+    const b = layer.bounds;
+    const canvas = this.factory(Math.max(1, b.x1 - b.x0), Math.max(1, b.y1 - b.y0));
+    const ctx = canvas.getContext('2d') as IsoCtx | null;
+    if (ctx === null) throw new Error('iso canvas: no 2d context');
+    ctx.imageSmoothingEnabled = false;
+    const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
+    for (const op of layer.ops) this.op(ctx, op, at);
+    ctx.globalAlpha = 1;
+    return { version: layer.version, canvas, x0: b.x0, y0: b.y0 };
+  }
+
+  private color(c: Rgb): string {
+    let s = this.hex.get(c);
+    if (s === undefined) {
+      s = this.palette.hex(c);
+      this.hex.set(c, s);
+    }
+    return s;
+  }
+
+  /** One op, at whole pixels. */
+  op(ctx: IsoCtx, op: DrawOp, at: Placement): void {
+    const z = at.zoom;
+    ctx.globalAlpha = op.alpha;
+    switch (op.kind) {
+      case 'sprite': {
+        const f = op.frame;
+        const dx = at.ox + (op.x - f.anchor.x) * z;
+        const dy = at.oy + (op.y - f.anchor.y) * z;
+        if (op.tint === null && !f.flip) {
+          const page = this.atlas.canvases()[f.page];
+          ctx.drawImage(page, f.x, f.y, f.w, f.h, dx, dy, f.w * z, f.h * z);
+        } else {
+          const tinted = this.tints.canvas(this.atlas.tintSource(f), op.tint ?? 0xffffff);
+          ctx.drawImage(tinted, 0, 0, f.w, f.h, dx, dy, f.w * z, f.h * z);
+        }
+        break;
+      }
+      case 'diamond': {
+        ctx.fillStyle = this.color(op.color);
+        const x0 = Math.floor(op.x - op.w / 2);
+        const y0 = Math.floor(op.y - op.h / 2);
+        for (let wy = y0; wy <= y0 + op.h; wy += 1) {
+          // The row's run inside the diamond, or its two outline pixels.
+          let run = -1;
+          for (let wx = x0; wx <= x0 + op.w + 1; wx += 1) {
+            const inside = wx <= x0 + op.w && inDiamond(wx, wy, op.x, op.y, op.w, op.h) && (op.fill || !diamondInterior(wx, wy, op));
+            if (inside && run < 0) run = wx;
+            if (!inside && run >= 0) {
+              ctx.fillRect(at.ox + run * z, at.oy + wy * z, (wx - run) * z, z);
+              run = -1;
+            }
+          }
+        }
+        break;
+      }
+      case 'line':
+        ctx.fillStyle = this.color(op.color);
+        linePixels(op.x0, op.y0, op.x1, op.y1, op.dash, (wx, wy) => ctx.fillRect(at.ox + wx * z, at.oy + wy * z, z, z));
+        break;
+    }
+    ctx.globalAlpha = 1;
+  }
+}

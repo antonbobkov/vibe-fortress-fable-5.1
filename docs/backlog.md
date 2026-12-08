@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
-| T-935 | [The graphical map draws the terrain in the cut view](work/T-935-iso-terrain-renderer.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-936 | [The graphical map in play: MapView, camera controls and picking](work/T-936-iso-in-game.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-937 | [The cursor, the hover outline and the interface's marks on the graphical map](work/T-937-iso-marks.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-938 | [Water, magma, ice, mist, smoke, fire and weather on the graphical map](work/T-938-iso-fluids-fire-weather.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -56,5 +55,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-986 | [The weather layer draws T-955's rain, snow, storm and veils](work/T-986-weather-uses-effect-art.md) | [T-955](archive/tasks/T-955-art-effects.md) | — | open |
 | T-987 | [The creature view's skill pips, body outline and paper doll](work/T-987-gui-creature-pictures.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
 | T-988 | [The creature view's portrait is T-959's bust](work/T-988-gui-creature-portrait-hook.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
+| T-989 | [Wide static pictures across a chunk seam of the graphical map](work/T-989-iso-chunk-seams.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
+| T-990 | [A played fixture with dug halls for the graphical map's goldens](work/T-990-iso-hall-fixture.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

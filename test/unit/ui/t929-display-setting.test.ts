@@ -136,17 +136,26 @@ describe('T-929 the display key', () => {
     await g.start({ embark: 'default' });
     g.handleKey(press('F6'));
     canvas.ctx.calls.length = 0;
+    // The painter's calls are the first of the frame: count them.
+    const painter = (g as unknown as { mapPainter: { paint(frame: unknown): void } }).mapPainter;
+    const paint = painter.paint.bind(painter);
+    let painted = -1;
+    painter.paint = (frame) => {
+      paint(frame);
+      painted = canvas.ctx.calls.length;
+    };
     g.render();
     const rect = g.compositor.layout.map;
     const px = g.atlas.cellPx;
     const calls = canvas.ctx.calls;
     expect(calls[0]?.op).toBe('fillRect');
     expect(calls[0]?.args).toEqual([rect.col * px, rect.row * px, rect.cols * px, rect.rows * px]);
+    expect(painted).toBeGreaterThan(1);
     expect(calls.some((c) => c.op === 'clearRect')).toBe(false);
     const cells = g.cellBuffer();
     if (cells === null) throw new Error('no frame');
     const hole = (x: number, y: number): boolean => cells.glyph[Math.floor(y / px) * cells.cols + Math.floor(x / px)] === GLYPH_MAP_HOLE;
-    for (const call of calls.slice(1)) {
+    for (const call of calls.slice(painted)) {
       const [x, y] = call.op === 'drawImage' ? [call.args[5] as number, call.args[6] as number] : [call.args[0] as number, call.args[1] as number];
       expect(hole(x, y), `${call.op} at ${x},${y}`).toBe(false);
     }

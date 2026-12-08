@@ -1,8 +1,10 @@
 /**
  * T-929: the map hole of graphics mode (23 § Graphical mode › The mode). The compositor leaves the
  * map rect as holes and composes the rest as before; the renderer neither fills nor draws a hole;
- * a hole reads as a space; the placeholder painter fills the map rect with `abyss` and nothing else.
+ * a hole reads as a space; the iso painter fills the map rect with `abyss` before it draws the map.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { STATUS_ROWS } from '@core/constants';
@@ -15,9 +17,11 @@ import { IsoMapPainter } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
 import { GlyphMap, Surface, themeOf } from '@ui/surface';
+import { fontGlyphMasks } from '@render/font-masks';
 import { MockCanvas, mockCanvasFactory } from './canvas-mock';
 import { FIXTURE_H, FIXTURE_W, FIXTURE_Z, buildTerrainFixture } from './terrain-fixture';
 
+const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const COLS = FIXTURE_W;
 const ROWS = FIXTURE_H + LOG_ROWS + STATUS_ROWS;
 
@@ -101,12 +105,15 @@ describe('T-929 renderer and text: a hole is skipped', () => {
     expect(new Surface(cells, glyphs, themeOf(palette), palette).lines()).toEqual([' A ']);
   });
 
-  it('the placeholder painter fills the map rect with abyss and does nothing else', () => {
+  it('the iso painter fills the map rect with abyss, then draws the terrain from the atlas', () => {
     const canvas = new MockCanvas(200, 100);
     const palette = new Palette(registry);
-    const painter = new IsoMapPainter(canvas.ctx, palette);
+    const fixture = buildTerrainFixture();
+    const painter = new IsoMapPainter({ ctx: canvas.ctx, palette, registry: fixture.registry, masks: () => fontGlyphMasks(font, glyphChars(fixture.registry)), createCanvas: mockCanvasFactory(), cellPx: () => 16 });
     expect(painter.mode).toBe('graphics');
-    painter.paint({ readers: buildTerrainFixture().world.readers, view: { camX: 0, camY: 0, z: 0, sidebarOpen: false }, rect: { x: 0, y: 0, w: 160, h: 80 }, marks: [], animMs: 0 });
-    expect(canvas.ctx.calls.map((c) => [c.op, c.args, c.fillStyle])).toEqual([['fillRect', [0, 0, 160, 80], palette.hex(palette.color('abyss'))]]);
+    painter.paint({ readers: fixture.world.readers, view: { camX: 0, camY: 0, z: FIXTURE_Z, sidebarOpen: false }, rect: { x: 0, y: 0, w: 160, h: 80 }, marks: [], animMs: 0 });
+    const calls = canvas.ctx.calls;
+    expect([calls[0]?.op, calls[0]?.args, calls[0]?.fillStyle]).toEqual(['fillRect', [0, 0, 160, 80], palette.hex(palette.color('abyss'))]);
+    expect(canvas.ctx.of('drawImage').length).toBeGreaterThan(0);
   });
 });

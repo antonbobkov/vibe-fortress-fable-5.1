@@ -1,0 +1,145 @@
+/**
+ * What a frame of the graphical map draws, backend-neutral (`01-architecture/graphical-mode.md`
+ * § Draw lists and backends; 23 § Graphical mode › Draw order, Performance).
+ *
+ * `IsoRenderer.build` lists the frame as draw ops in painter's order; `backend-canvas.ts` executes
+ * a list on a canvas and `backend-raster.ts` into an RGBA buffer. Every op is placed in **world px**:
+ * pixels at zoom 1 of the projection under the frame's turn, with no camera. The backend maps them
+ * to the screen (`origin + world px × zoom`), so a static layer's ops stay valid while the view pans
+ * or zooms and change only with what they show.
+ *
+ * Per level, bottom to top: the static layers (one per chunk of the level in view, each with a key
+ * and a version), then the moving ops, then the occluders re-drawn over the moving ones; after every
+ * level, the top ops (the cursor and the marks).
+ */
+
+import type { Rgb } from '../palette';
+import type { FrameRef } from '../sprites/atlas';
+
+/** A sprite frame with its anchor (the tile's top centre in the frame) at world px `(x, y)`. */
+export interface SpriteOp {
+  readonly kind: 'sprite';
+  readonly frame: FrameRef;
+  readonly x: number;
+  readonly y: number;
+  /** Each channel times this colour over 255 (a material's colour, folded with the light step), or null for none. */
+  readonly tint: Rgb | null;
+  /** 0 … 1. */
+  readonly alpha: number;
+}
+
+/** A diamond `w × h` px centred at world px `(x, y)`, filled or outlined one pixel wide. */
+export interface DiamondOp {
+  readonly kind: 'diamond';
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly color: Rgb;
+  readonly alpha: number;
+  readonly fill: boolean;
+}
+
+/** A one-pixel line between world px; `dash` > 0 draws dashes and gaps of that many px. */
+export interface LineOp {
+  readonly kind: 'line';
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly color: Rgb;
+  readonly alpha: number;
+  readonly dash: number;
+}
+
+export type DrawOp = SpriteOp | DiamondOp | LineOp;
+
+/** World px bounds, `x1` and `y1` exclusive. */
+export interface Bounds {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/**
+ * The static pictures of one chunk of one level: what the layer cache keeps. Its key names the
+ * chunk, the level, the turn, the light step and the view's level (the cut decides what a level
+ * shows); its version moves when the chunk is render-dirty. A backend may keep what it drew of a
+ * layer until either changes.
+ */
+export interface DrawLayer {
+  readonly key: string;
+  readonly version: number;
+  readonly ops: readonly DrawOp[];
+  readonly bounds: Bounds;
+}
+
+/** One level of the cut, drawn in this order. */
+export interface DrawLevel {
+  readonly z: number;
+  readonly layers: readonly DrawLayer[];
+  /** Creatures, projectiles, effects, animated fluids and fires, in painter's order. */
+  readonly moving: readonly DrawOp[];
+  /** The solid blocks, buildings and trees in front of a moving picture, drawn again over it. */
+  readonly occluders: readonly DrawOp[];
+}
+
+export interface DrawList {
+  /** The map rect's size in screen px, and the screen px of world px (0, 0). */
+  readonly viewW: number;
+  readonly viewH: number;
+  readonly originX: number;
+  readonly originY: number;
+  /** A whole-number scale of every op. */
+  readonly zoom: number;
+  /** What shows where nothing is drawn. */
+  readonly background: Rgb;
+  /** Bottom to top. */
+  readonly levels: readonly DrawLevel[];
+  /** Over everything: the cursor, the hover outline and the marks. */
+  readonly top: readonly DrawOp[];
+}
+
+/** The bounds of what one op covers, in world px. */
+export function opBounds(op: DrawOp): Bounds {
+  switch (op.kind) {
+    case 'sprite': {
+      const x0 = op.x - op.frame.anchor.x;
+      const y0 = op.y - op.frame.anchor.y;
+      return { x0, y0, x1: x0 + op.frame.w, y1: y0 + op.frame.h };
+    }
+    case 'diamond':
+      return { x0: Math.floor(op.x - op.w / 2), y0: Math.floor(op.y - op.h / 2), x1: Math.ceil(op.x + op.w / 2) + 1, y1: Math.ceil(op.y + op.h / 2) + 1 };
+    case 'line':
+      return { x0: Math.floor(Math.min(op.x0, op.x1)), y0: Math.floor(Math.min(op.y0, op.y1)), x1: Math.floor(Math.max(op.x0, op.x1)) + 1, y1: Math.floor(Math.max(op.y0, op.y1)) + 1 };
+  }
+}
+
+/** The bounds of a list of ops; an empty list has empty bounds at the origin. */
+export function boundsOf(ops: readonly DrawOp[]): Bounds {
+  if (ops.length === 0) return { x0: 0, y0: 0, x1: 0, y1: 0 };
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const op of ops) {
+    const b = opBounds(op);
+    x0 = Math.min(x0, b.x0);
+    y0 = Math.min(y0, b.y0);
+    x1 = Math.max(x1, b.x1);
+    y1 = Math.max(y1, b.y1);
+  }
+  return { x0, y0, x1, y1 };
+}
+
+/**
+ * Whether a pixel centre `(px + 0.5, py + 0.5)` lies inside the diamond `w × h` centred at
+ * `(cx, cy)`: the rule both backends fill diamonds by, so adjacent diamonds of one grid share no pixel.
+ */
+export function inDiamond(px: number, py: number, cx: number, cy: number, w: number, h: number): boolean {
+  const dx = Math.abs(px + 0.5 - cx) / (w / 2);
+  const dy = (py + 0.5 - cy) / (h / 2);
+  // Half-open: the top and left edges belong to the diamond, the bottom and right to the next.
+  return dx + Math.abs(dy) < 1 || (dx + Math.abs(dy) === 1 && dy < 0);
+}

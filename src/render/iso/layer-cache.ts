@@ -1,0 +1,186 @@
+/**
+ * The static layers' versions and the layers built (23 § Graphical mode › Performance;
+ * `01-architecture/graphical-mode.md` § Draw lists and backends).
+ *
+ * The graphical map draws the static pictures of each level by chunk: one layer per chunk column
+ * `(cx, cy)` of `CHUNK_SIZE` tiles, per level, turn, light step and view level. Each chunk column
+ * has a version; the render-dirty events the compositor listens to (23 § Events consumed) bump the
+ * versions of the chunks they touch, and a layer whose version moved is built again. A tile's
+ * change can change what its four neighbours show (a face toward it, a ramp's high side, the cut
+ * through its column), so a tile on a chunk's edge bumps the chunk across that edge too.
+ *
+ * A map layer whose pictures change on an event of its own (an item hauled, a crop grown)
+ * registers a {@link DirtyRule} from its file, so no shared list grows with the layers.
+ */
+
+import type { GameEvent } from '@core/events';
+import type { ReaderSet } from '@core/readers';
+import { C } from '@core/components';
+import { CHUNK_SIZE } from '@core/constants';
+import type { EntityId, TileIndex } from '@core/types';
+
+/** What a dirty rule may mark. */
+export interface DirtyMarks {
+  /** A tile changed: its chunk, and the chunk across an edge it lies on. */
+  tile(i: TileIndex): void;
+  /** A chunk column changed, by chunk coordinates. */
+  chunk(cx: number, cy: number): void;
+  /** A building changed: the chunks round its position, found at the next build. */
+  building(id: EntityId): void;
+  /** Everything changed (a season, a removed building that is no longer there to find). */
+  all(): void;
+}
+
+/** Marks what an event makes render-dirty. */
+export type DirtyRule = (event: GameEvent, marks: DirtyMarks) => void;
+
+const rules: DirtyRule[] = [];
+
+/** A map layer's own render-dirty events; a layer file calls this at import. */
+export function registerDirtyRule(rule: DirtyRule): void {
+  rules.push(rule);
+}
+
+const tilesOf = (event: GameEvent, field: string): readonly number[] => {
+  const v = event[field];
+  return Array.isArray(v) ? (v as number[]) : [];
+};
+
+/**
+ * The events of 23 § Events consumed that change a static picture: `TilesChanged`,
+ * `FluidsChanged` (by chunk), `BuildingStateChanged`, `ZoneChanged`; and those that do the same
+ * without being listed there: `TilesDiscovered` (an undiscovered block becomes what it is),
+ * `BuildingPlaced`, `BuildingCompleted` and `BuildingRemoved`.
+ */
+export const BASE_DIRTY_RULES: readonly DirtyRule[] = [
+  (e, m) => {
+    if (e.type === 'TilesChanged' || e.type === 'TilesDiscovered' || e.type === 'ZoneChanged' || e.type === 'BuildingPlaced') for (const i of tilesOf(e, 'tiles')) m.tile(i);
+  },
+  (e, m) => {
+    if (e.type === 'BuildingStateChanged' || e.type === 'BuildingCompleted') m.building(Number(e['id']));
+    if (e.type === 'BuildingRemoved') m.building(Number(e['id']));
+  },
+];
+
+/** Built layers kept, least recently used first out (a few levels of chunks in view, at two turns). */
+const LAYERS_KEPT = 1024;
+
+/** The building's reach round its position, in tiles: a footprint of up to 7 × 7 centred on it. */
+const BUILDING_REACH = 3;
+
+/** What the cache keeps: anything built for a key at a version. */
+export interface Versioned {
+  readonly key: string;
+  readonly version: number;
+}
+
+export class LayerCache<T extends Versioned = Versioned> {
+  /** Chunk columns along x and y. */
+  readonly cols: number;
+  readonly rows: number;
+  private readonly versions: Uint32Array;
+  private readonly built = new Map<string, T>();
+  private readonly pendingBuildings = new Set<EntityId>();
+  private readonly marks: DirtyMarks;
+
+  constructor(readonly w: number, readonly h: number) {
+    this.cols = Math.ceil(w / CHUNK_SIZE);
+    this.rows = Math.ceil(h / CHUNK_SIZE);
+    this.versions = new Uint32Array(this.cols * this.rows);
+    this.marks = {
+      tile: (i) => this.markTile(i),
+      chunk: (cx, cy) => this.markChunk(cx, cy),
+      building: (id) => this.pendingBuildings.add(id),
+      all: () => this.markAll(),
+    };
+  }
+
+  /** The version of chunk column `(cx, cy)`. */
+  version(cx: number, cy: number): number {
+    return this.versions[cy * this.cols + cx] ?? 0;
+  }
+
+  markChunk(cx: number, cy: number): void {
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return;
+    const at = cy * this.cols + cx;
+    this.versions[at] = ((this.versions[at] ?? 0) + 1) >>> 0;
+  }
+
+  /** A tile changed: its chunk, and each chunk across an edge it lies on (each counted once). */
+  markTile(i: TileIndex): void {
+    const x = i % this.w;
+    const y = Math.floor(i / this.w) % this.h;
+    const cx = Math.floor(x / CHUNK_SIZE);
+    const cy = Math.floor(y / CHUNK_SIZE);
+    this.markChunk(cx, cy);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      const nx = Math.floor((x + dx) / CHUNK_SIZE);
+      const ny = Math.floor((y + dy) / CHUNK_SIZE);
+      if (nx !== cx || ny !== cy) this.markChunk(nx, ny);
+    }
+  }
+
+  markAll(): void {
+    for (let k = 0; k < this.versions.length; k += 1) this.versions[k] = ((this.versions[k] ?? 0) + 1) >>> 0;
+  }
+
+  /** The render-dirty marks of a batch of events. */
+  onEvents(events: readonly GameEvent[]): void {
+    for (const e of events) {
+      if (e.type === 'FluidsChanged') {
+        for (const c of tilesOf(e, 'chunks')) {
+          const col = c % (this.cols * this.rows);
+          this.markChunk(col % this.cols, Math.floor(col / this.cols));
+        }
+      }
+      for (const rule of BASE_DIRTY_RULES) rule(e, this.marks);
+      for (const rule of rules) rule(e, this.marks);
+    }
+  }
+
+  /** The buildings marked since the last frame: the chunks round each one's position, or everything when one is gone. */
+  resolve(readers: ReaderSet): void {
+    if (this.pendingBuildings.size === 0) return;
+    for (const id of this.pendingBuildings) {
+      const pos = readers.entities.alive(id) ? readers.entities.get(id, C.Position) : undefined;
+      if (pos === undefined) {
+        this.markAll();
+        break;
+      }
+      const cx0 = Math.floor((pos.x - BUILDING_REACH) / CHUNK_SIZE);
+      const cx1 = Math.floor((pos.x + BUILDING_REACH) / CHUNK_SIZE);
+      const cy0 = Math.floor((pos.y - BUILDING_REACH) / CHUNK_SIZE);
+      const cy1 = Math.floor((pos.y + BUILDING_REACH) / CHUNK_SIZE);
+      for (let cy = cy0; cy <= cy1; cy += 1) for (let cx = cx0; cx <= cx1; cx += 1) this.markChunk(cx, cy);
+    }
+    this.pendingBuildings.clear();
+  }
+
+  /** The layer built for `key`, if it is still at `version`. */
+  get(key: string, version: number): T | undefined {
+    const hit = this.built.get(key);
+    if (hit === undefined || hit.version !== version) return undefined;
+    this.built.delete(key);
+    this.built.set(key, hit);
+    return hit;
+  }
+
+  put(layer: T): void {
+    this.built.delete(layer.key);
+    this.built.set(layer.key, layer);
+    if (this.built.size > LAYERS_KEPT) {
+      const oldest = this.built.keys().next();
+      if (oldest.done !== true) this.built.delete(oldest.value);
+    }
+  }
+
+  /** Layers kept. */
+  get size(): number {
+    return this.built.size;
+  }
+}
+
+/** The key of a static layer: the chunk column, the level, the turn, the light step and the view's level. */
+export function layerKey(cx: number, cy: number, level: number, turn: number, light: number, viewZ: number): string {
+  return `${cx},${cy},${level},${turn},${light},${viewZ}`;
+}

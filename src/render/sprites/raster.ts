@@ -370,10 +370,10 @@ export function litBox(r: Raster, origin: Point, b: SpriteBasis, box: Box, c: Rg
 export const CUT_COLOR: Rgb = 0x2a303c;
 
 /** How far a cut top leans toward the colour of what was cut. */
-const CUT_TINT = 0.18;
+export const CUT_TINT = 0.18;
 
 /** How dark a cut top's hatching is, as a light level. */
-const CUT_HATCH = 0.72;
+export const CUT_HATCH = 0.72;
 
 /**
  * The cut top of a box: one dark plane, hatched on every fourth diagonal and faintly tinted by the
