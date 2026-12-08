@@ -4,13 +4,13 @@
  */
 
 import type { Rect } from '@render/cellbuffer';
-import { C } from '@core/components';
+import { C, type Party } from '@core/components';
 import type { AnimalsReader } from '@systems/animals';
 import { NEAR_DWARF_RADIUS } from '@systems/animals/constants';
 import type { SchedulePreview, ThreatsReader } from '@systems/threats';
 import type { TerrainReader, VaultSeen } from '@systems/terrain';
 import type { Surface } from '../surface';
-import { label, separator, wrapHang, wrapLabel } from '../widgets';
+import { bar, label, separator, wrapHang, wrapLabel } from '../widgets';
 import type { Strings } from '../strings';
 import { seasonName } from './calendar';
 import type { PanelContext } from './context';
@@ -18,7 +18,10 @@ import type { KeyPress } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { visibleHostileIds } from '../status';
 import { listText, speciesPlural, withArticle } from '../messages';
-import { breakerLines, comingText, memberShown, partyActiveText, partyMakeupText } from '../raid-lines';
+import { breakerLines, comingText, memberShown, partyActiveText, partyLeadTile, partyMakeupText } from '../raid-lines';
+import { moraleOf } from '@systems/threats/morale';
+import { markPortrait } from '../graphical/portraits';
+import { creatureNameOf } from '../creature-name';
 import { fortressLabels, reachesFortress } from '../cavern-reach';
 import { HOLLOW_AT_VEIN_RADIUS } from '../constants';
 
@@ -185,6 +188,7 @@ export function drawThreatsPanel(
   row += 1;
   row += wrapLabel(s, col, row, renownText(ctx.strings, threats), { fg: t.value, width }) - 1;
   row += 1;
+  row += markRenownBar(s, col, row, width, ctx, threats, peril);
   row += wrapLabel(s, col, row, attentionText(ctx.strings, peril, threats), { fg: t.dim, width }) - 1;
   row += 1;
 
@@ -215,7 +219,7 @@ export function drawThreatsPanel(
       const p = threats?.party(pId);
       if (p) {
         // A click centres on the party's leader, or on its first member still on the map: one the map shows.
-        const lead = [p.leaderId, ...p.members].map((m) => (ctx.readers.entities.alive(m) && memberShown(ctx.readers, m) ? tileOf(ctx, m) : null)).find((at) => at !== null);
+        const lead = partyLeadTile(ctx.readers, p);
         for (const part of wrapHang(partyActiveText(ctx.strings, ctx.registry, ctx.readers, p), width, 2)) {
           if (row >= rect.row + rect.rows) break;
           label(s, col, row, part, { fg: t.bad, width, keys: false });
@@ -231,6 +235,7 @@ export function drawThreatsPanel(
             row += 1;
           }
         }
+        row += markRaiderPortraits(s, ctx, col + 2, row, width - 2, p, rect.row + rect.rows);
         // 18 § Siege breakers: what each breaker is working, under the makeup.
         for (const line of breakerLines(ctx.strings, ctx.registry, ctx.readers, p)) {
           for (const part of wrapHang(line, width, 2)) {
@@ -242,7 +247,9 @@ export function drawThreatsPanel(
         // 18 § Morale: the party's morale in words, on a line of its own, while it has not broken.
         const morale = p.state === 'retreat' ? '' : threats?.moraleWord(pId) ?? '';
         if (morale !== '' && row < rect.row + rect.rows) {
-          label(s, col, row, ctx.strings.get('ui.threats.morale', { word: morale }), { fg: t.bad, width });
+          const said = ctx.strings.get('ui.threats.morale', { word: morale });
+          label(s, col, row, said, { fg: t.bad, width });
+          markMoraleGauge(s, col, row, width, Array.from(said).length, ctx, p, morale);
           row += 1;
         }
       }
@@ -375,6 +382,57 @@ export function drawThreatsPanel(
       }
     }
   }
+}
+
+/** 18 § Morale: a party's morale runs from 0 to this. */
+const MORALE_FULL = 100;
+
+/**
+ * Graphics mode (24 › Graphical layouts): renown as a bar on a row of its own under the renown line,
+ * filled toward the renown that next raises the schedule's peril, its words (the renown line and the
+ * line under it) in its tooltip. None where renown cannot raise the peril. Returns the rows it took.
+ */
+function markRenownBar(s: Surface, col: number, row: number, width: number, ctx: PanelContext, threats: ThreatsReader | null, peril: number): number {
+  if (s.mode !== 'graphics' || threats === null) return 0;
+  const at = threats.nextPerilRenown();
+  if (at === null || at <= 0 || width < 4) return 0;
+  bar(s, col, row, Math.min(threats.renown(), at), at, width, s.theme.alert);
+  s.tooltip({ col, row, cols: width, rows: 1 }, `${renownText(ctx.strings, threats)} ${attentionText(ctx.strings, peril, threats)}`);
+  return 1;
+}
+
+/**
+ * Graphics mode: the portraits of a party's members the Active line counts (on the map and shown),
+ * two cells square with a blank between, as many as the row holds, on two rows under its makeup;
+ * each one's tooltip its name. Returns the rows it took (none in glyph mode or with no room).
+ */
+function markRaiderPortraits(s: Surface, ctx: PanelContext, col: number, row: number, width: number, party: Party, limit: number): number {
+  if (s.mode !== 'graphics' || row + 2 > limit) return 0;
+  const shown = party.members.filter((m) => ctx.readers.entities.alive(m) && memberShown(ctx.readers, m) && (ctx.readers.entities.get(m, C.Creature)?.cagedIn ?? 0) === 0);
+  const fit = Math.min(shown.length, Math.floor((width + 1) / 3));
+  if (fit === 0) return 0;
+  const creatures = ctx.registry.table<{ id: string; glyph?: string; fg?: string }>('creatures');
+  shown.slice(0, fit).forEach((id, k) => {
+    const rect = { col: col + 3 * k, row, cols: 2, rows: 2 };
+    // A species with no picture shows its glyph on the portrait's ground.
+    const species = creatures.byIndex(ctx.readers.entities.get(id, C.Creature)?.species ?? -1);
+    s.put(rect.col, rect.row, s.glyphs.index(species?.glyph ?? '?'), species?.fg === undefined ? s.theme.bad : s.color(species.fg), s.theme.black);
+    markPortrait(s, ctx, rect, id);
+    s.tooltip(rect, creatureNameOf(ctx.readers, ctx.registry, id));
+  });
+  return 2;
+}
+
+/**
+ * Graphics mode: after the morale line's words, the rest of its row is a gauge of the party's morale
+ * out of `MORALE_FULL`, its number and word in the tooltip.
+ */
+function markMoraleGauge(s: Surface, col: number, row: number, width: number, used: number, ctx: PanelContext, party: Party, word: string): void {
+  const w = width - used - 1;
+  if (s.mode !== 'graphics' || w < 4) return;
+  const value = moraleOf(party);
+  bar(s, col + used + 1, row, value, MORALE_FULL, w, s.theme.alert);
+  s.tooltip({ col: col + used + 1, row, cols: w, rows: 1 }, ctx.strings.get('ui.threats.morale_tip', { n: Math.round(value), word }));
 }
 
 /** A found vault's row (03 § Sealed vaults): "(31,40,z12): a treasure vault, opened", "(31,40,z12): its carving unread". */

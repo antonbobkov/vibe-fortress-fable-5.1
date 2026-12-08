@@ -333,6 +333,7 @@ export class Game {
       home: () => this.home(),
       zoom: (delta, at) => this.zoomBy(delta, at),
       mapView: () => this.mapView,
+      cellPx: () => this.atlas.cellPx,
       layout: () => this.compositor.layout,
       precondition: (i, kind) => {
         facts ??= new TerrainFacts(this.registry);

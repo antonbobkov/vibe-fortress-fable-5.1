@@ -11,6 +11,7 @@ import { TUNNEL_CLOSE_TILES } from '@systems/threats/constants';
 import { packTicks } from '@systems/threats/powder';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
+import type { EntityId, TileIndex } from '@core/types';
 import { pickTicksOf } from '@systems/buildings/breaking';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { CombatReader } from '@systems/combat';
@@ -299,6 +300,56 @@ export function partyCountWords(strings: Strings, readers: ReaderSet, party: Par
   return here === total ? String(total) : strings.get('ui.threats.party_of', { n: here, total });
 }
 
+/**
+ * 24 § Graphical interface › The alert moment: the raiders the map shows, the members of an active
+ * raid, siege, bandits' or ambush party ({@link RAIDER_PURPOSES}) that are
+ * on the map, alive and out of a cage, and shown (a stealthed member not yet spotted is not).
+ */
+export function raidersShown(readers: ReaderSet): EntityId[] {
+  if (!readers.has('18')) return [];
+  const threats = readers.of<ThreatsReader>('18');
+  const out: EntityId[] = [];
+  for (const id of threats.activeParties()) {
+    const party = threats.party(id);
+    if (party === undefined || party.state === 'gone' || !RAIDER_PURPOSES.has(party.purpose)) continue;
+    for (const m of party.members) if (onMap(readers, m) && memberShown(readers, m) && readers.entities.has(m, C.Position)) out.push(m);
+  }
+  return out;
+}
+
+/** Whether a raid is on the map: a raider of {@link raidersShown}. The map view's edges are red while one is, or while the hearth alert stands. */
+export function raidOnMap(readers: ReaderSet): boolean {
+  return raidersShown(readers).length > 0;
+}
+
+/**
+ * Where a party is now, for a click that centres on it: its leader's tile, else its first member's
+ * still on the map, of those the map shows (the Threats panel's Active line, the banner's Go there);
+ * null with none.
+ */
+export function partyLeadTile(readers: ReaderSet, party: Party): TileIndex | null {
+  for (const m of [party.leaderId, ...party.members]) {
+    if (m === 0 || !readers.entities.alive(m) || !memberShown(readers, m)) continue;
+    const p = readers.entities.get(m, C.Position);
+    if (p !== undefined) return readers.map.index(p.x, p.y, p.z);
+  }
+  return null;
+}
+
+/**
+ * The raid banner's line under the arrival's words: the party, how many of it are on the map and
+ * what it is doing, then what it is made of and its morale while it has not broken: "Bandit raid:
+ * 2, attacking · 2 bandits · morale shaken".
+ */
+export function bannerPartyText(strings: Strings, registry: Registry, readers: ReaderSet, party: Party, morale: string): string {
+  const count = partyCountWords(strings, readers, party, (m) => memberShown(readers, m));
+  let text = strings.get('ui.banner.party', { party: capitalize(partyWords(strings, registry, party)), count, doing: partyDoingWords(strings, readers, party) });
+  const makeup = partyMakeupText(strings, registry, readers, party);
+  if (makeup !== '') text += strings.get('ui.banner.makeup', { makeup });
+  if (morale !== '' && party.state !== 'retreat') text += strings.get('ui.banner.morale', { word: morale });
+  return text;
+}
+
 /** "14 goods", "a stolen item". */
 function goodsWords(strings: Strings, n: number): string {
   return n === 1 ? strings.get('announce.goods_one') : strings.get('announce.goods', { n });
@@ -341,6 +392,13 @@ export function raidEndedText(strings: Strings, registry: Registry, readers: Rea
   if (parts.length === 0 || !strings.has(key)) return null;
   return said(key, { party: partyWords(strings, registry, party), counts: parts.join(', ') });
 }
+
+/**
+ * The purposes of a party that is a raid at the fortress (24 § Graphical interface › The alert
+ * moment): its members are raiders, ringed and tagged on the map, and the map's edges are red while
+ * one is there. The creatures layer keeps the same list (`render/` does not read `ui/`).
+ */
+export const RAIDER_PURPOSES: ReadonlySet<string> = new Set(['raid', 'siege', 'bandits', 'ambush']);
 
 /** The kinds of `RaidArrived` that are announced (a thief comes unseen), and `AmbushSprung`: a raid at the fortress. */
 const ARRIVED_KINDS: readonly unknown[] = ['raid', 'siege', 'bandits'];
