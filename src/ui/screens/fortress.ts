@@ -62,6 +62,7 @@ import { markHoverPicture, markStatusRow1, speedText, statusFields, statusRight,
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
 import { raidArrival } from '../raid-lines';
+import { Minimap, type MinimapFrame } from '../graphical/minimap';
 import { drawCalendarPanel, weatherColor, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
@@ -146,6 +147,8 @@ export interface FortressSettings {
   combatLog: 'all' | 'hits only' | 'off';
   /** Where the wheel up over the map takes the view (Settings, T-673); absent, it goes down a level. */
   wheelUp?: 'down a level' | 'up a level';
+  /** Graphics mode's minimap and level gauge (Settings' `Minimap`); absent, they show. */
+  minimap?: boolean;
 }
 
 export interface FortressHost {
@@ -239,6 +242,8 @@ export class FortressScreen implements Screen {
   readonly feed = new NotificationFeed();
   /** Graphics mode: the alert moment, a raid's banner, the red edges and the raiders' tags (24 § Graphical interface). */
   readonly banner = new RaidBanner();
+  /** Graphics mode: the minimap and the level gauge over the map's bottom right (24 § Graphical interface). */
+  readonly minimap = new Minimap();
   /**
    * Whether Look was opened from the log by a go-to or `[v]` (T-679): the log then keeps its choice and
    * its filter for the way back (`a`, or `Backspace` with no view before), until another panel opens.
@@ -812,6 +817,7 @@ export class FortressScreen implements Screen {
     paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings, (line) => this.focusFeedLine(line));
+    this.minimap.draw(surface, layout.map, surface.mode === 'graphics' ? this.minimapFrame() : null);
     this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings);
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
@@ -1160,6 +1166,24 @@ export class FortressScreen implements Screen {
       goTo: (tile) => this.focusLine(tile),
       pause: () => this.togglePause(),
     };
+  }
+
+  /** What the minimap shows this frame (graphics mode). */
+  private minimapFrame(): MinimapFrame {
+    const view = this.mapView();
+    return { readers: this.host.readers, registry: this.host.registry, strings: this.strings, on: this.settings.minimap !== false, z: this.ui.z, centre: view.centre(), columns: view.columns() };
+  }
+
+  /** A click on the minimap (graphics mode): the view centres on the tile, as the arrows and `Home` move it. */
+  private minimapCentre(x: number, y: number): void {
+    this.lookFollow = false;
+    this.host.centerOn(x, y, this.ui.z);
+  }
+
+  /** A click on the level gauge (graphics mode): a level up or down, as `>` and `<` step it. */
+  private minimapLevel(dz: number): void {
+    this.lookFollow = false;
+    this.host.changeZ(dz);
   }
 
   /** A click on a log card (graphics mode): the view goes to its line's focus, as a log entry's does. */
@@ -3236,6 +3260,8 @@ export class FortressScreen implements Screen {
     // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
     if (p.button === 0 && this.banner.click(p.col, p.row)) return;
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
+    // Graphics mode: a press on the minimap or the level gauge is theirs; it centres or steps the level as the keys do.
+    if (this.minimap.click(p, { centreOn: (x, y) => this.minimapCentre(x, y), changeZ: (dz) => this.minimapLevel(dz) })) return;
     const at = this.pointOfCell(p);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) {

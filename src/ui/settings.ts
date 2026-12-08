@@ -36,6 +36,8 @@ export interface UserSettings {
   wheelUp: 'down a level' | 'up a level';
   /** The graphics mode's zoom: `auto` or a level of `ISO_ZOOM_LEVELS` (23 § Graphical mode › Camera); `Ctrl` + wheel sets it. */
   graphicsZoom: number | 'auto';
+  /** The minimap and the level gauge over the map in graphics mode (24 § Graphical interface). */
+  minimap: boolean;
   /**
    * The preset of the last embark, which the next embark screen opens with (`embark.md` § Presets
    * menu); '' before the first embark. Saved, not shown, and kept by Reset to defaults.
@@ -72,6 +74,7 @@ export function readSettings(value: unknown): UserSettings {
     reducedMotion: bool('reducedMotion'),
     wheelUp: SETTINGS_WHEEL_UP_OPTIONS.includes(row['wheelUp'] as typeof SETTINGS_WHEEL_UP_OPTIONS[number]) ? row['wheelUp'] as UserSettings['wheelUp'] : DEFAULT_USER_SETTINGS.wheelUp,
     graphicsZoom: SETTINGS_GRAPHICS_ZOOM_OPTIONS.includes(row['graphicsZoom'] as number | 'auto') ? row['graphicsZoom'] as number | 'auto' : DEFAULT_USER_SETTINGS.graphicsZoom,
+    minimap: bool('minimap'),
     embarkPreset: typeof row['embarkPreset'] === 'string' ? row['embarkPreset'] : DEFAULT_USER_SETTINGS.embarkPreset,
     introStyle: SETTINGS_INTRO_STYLE_OPTIONS.includes(row['introStyle'] as typeof SETTINGS_INTRO_STYLE_OPTIONS[number]) ? row['introStyle'] as UserSettings['introStyle'] : DEFAULT_USER_SETTINGS.introStyle,
   };

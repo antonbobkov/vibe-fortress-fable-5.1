@@ -1,0 +1,6 @@
+{
+  "$note": "npm run golden:update -- iso/gui-minimap",
+  "width": 1280,
+  "height": 800,
+  "sha256": "03377f74905dfc76a1f2036d54955222ddaa508d3c79f3ef9b20a7f1b9b30834"
+}

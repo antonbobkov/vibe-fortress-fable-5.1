@@ -42,6 +42,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.settings.row.reduced_motion': 'Reduced motion',
   'ui.settings.row.wheel_up': 'Wheel up goes',
   'ui.settings.row.graphics_zoom': 'Graphics zoom',
+  'ui.settings.row.minimap': 'Minimap',
   'ui.settings.value.on': 'on',
   'ui.settings.value.off': 'off',
   'ui.settings.value.auto': 'Auto',
@@ -776,6 +777,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.menu_short': '[Esc]',
   'ui.status.wounded_tip': '{n} wounded',
   'ui.status.hostiles_tip': '{n|hostile creature|hostile creatures} on the map',
+  // The minimap and the level gauge of graphics mode (24 § Graphical interface › The minimap and the level gauge).
+  'ui.minimap.tip': 'Level {z} from above: the view in its brass frame, {dwarves|dwarf|dwarves} in their state colours, {hostiles|hostile|hostiles} in red. A click centres the view there, as the arrows and [Home] move it.',
+  'ui.minimap.gauge_tip': 'Level {z}; the surface here is level {surface} (☼). A click on ▲ or ▼, or on the track above or below the marker, steps a level, as [>] and [<] do.',
   'ui.status.weather_tip_day': '{line} · by day',
   'ui.status.weather_tip_night': '{line} · by night',
   'ui.status.caravan_tip': 'A caravan is on its way, at the depot or leaving',

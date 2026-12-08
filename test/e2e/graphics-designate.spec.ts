@@ -88,7 +88,10 @@ test('T-936 graphics-designate', async ({ page }) => {
   expect(await tileAt(page, grabbedAt.x + 90, grabbedAt.y + 40)).toEqual(fromTile);
   expect(await call<string>(page, 'return h.hash();')).toBe(hash);
 
-  // Dig: a box dragged by the mouse on the turned view designates the tiles under it.
+  // Dig: a box dragged by the mouse on the turned view designates the tiles under it. The pointer
+  // goes back over open map first: the drag left it where the minimap stands once the sidebar opens,
+  // and the minimap's words would take the tool's line.
+  await page.mouse.move(box.x + px, box.y + py);
   await page.keyboard.press('d');
   await expect.poll(() => call<string>(page, 'return h.text().join("\\n");')).toContain('Dig · priority 5');
   const view = await state(page);

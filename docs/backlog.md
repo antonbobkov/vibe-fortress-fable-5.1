@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-963 | [Graphics: the minimap and the level gauge](work/T-963-gui-minimap-gauge.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-964 | [Graphics: the menus, Settings, Load, Legends and the dialogs](work/T-964-gui-menus-dialogs.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-965 | [Graphics: the world map and the embark screen](work/T-965-gui-world-map-embark.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-966 | [Graphics: the remaining sidebar panels, the trade session and the labor manager](work/T-966-gui-panels-rest.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -61,5 +60,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1015 | [Graphics: a see-through red edge for the alert moment](work/T-1015-gui-edge-vignette.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |
 | T-1016 | [A key for the raid banner's Go there](work/T-1016-gui-go-there-key.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |
 | T-1017 | [Graphics: a click on a creature's picture picks nothing](work/T-1017-iso-creature-picking.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |
+| T-1018 | [Graphics: a drag on the minimap moves the view with it](work/T-1018-minimap-drag.md) | [T-963](archive/tasks/T-963-gui-minimap-gauge.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

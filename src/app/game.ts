@@ -532,6 +532,7 @@ export class Game {
     this.fortress.settings.edgeScrolling = settings.edgeScrolling;
     this.fortress.settings.combatLog = settings.combatLog;
     this.fortress.settings.wheelUp = settings.wheelUp;
+    this.fortress.settings.minimap = settings.minimap;
     this.palette.setColorblind(settings.colorblind);
     this.theme = themeOf(this.palette);
     // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
@@ -1715,6 +1716,10 @@ export class Game {
       marks: this.isoMarks(view),
       animMs: view.reducedMotion === true ? 0 : Date.now(),
     });
+    // The minimap and the level gauge, in the holes their boxes left over the map (24 § Graphical interface).
+    const cam = this.isoView?.camera() ?? null;
+    const corners = cam === null ? null : [cam.groundAt(0, 0), cam.groundAt(rect.cols * cell, 0), cam.groundAt(rect.cols * cell, rect.rows * cell), cam.groundAt(0, rect.rows * cell)];
+    this.fortress.minimap.paint(this.surface.ctx, { palette: this.palette, createCanvas: this.createCanvas, cellPx: cell, now: Date.now(), corners });
   }
 
   /**

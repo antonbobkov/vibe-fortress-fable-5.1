@@ -59,6 +59,7 @@ src/
       portraits.ts     portraits from appearance.ts and the dwarf layers' colours; the portrait mark's look
       feed.ts          the notification cards: a log line's card, and the feed over the map
       banner.ts        the alert moment: the raid's banner, the red edges, the raiders' tags
+      minimap.ts       the minimap and the level gauge over the map: their cells, their pixels, their clicks
 ```
 
 `render/` never imports `ui/`. `ui/` imports `render/` as it does today. Nothing under `core/`, `systems/` or `content/` changes for the graphical mode, and no content table gains a column.
@@ -68,6 +69,8 @@ src/
 ### The cell buffer's map hole
 
 In graphics mode the compositor does not compose the map rectangle: it fills it with the sentinel glyph `GLYPH_MAP_HOLE`. The UI then draws into the cell buffer as it does today, so a tooltip box, the tutorial's box or a confirmation dialog that covers the map replaces the hole's cells. The frame is drawn in two passes: the map painter paints the map rectangle in pixels, then the UI painter draws every cell that is not a hole. A test reading `textRows()` in graphics mode reads a hole as a space.
+
+A box over the map that draws a picture of its own (the minimap and the level gauge, `ui/graphical/minimap.ts`) writes its frame and words as cells and leaves its picture's cells holes; the app paints the picture into them right after the map painter, before the UI painter, so whatever the UI draws over those cells (a tooltip box, a dialog) still covers it. Nothing else draws on a hole.
 
 ### `MapPainter` and `MapView` (`render/map-view.ts`)
 
