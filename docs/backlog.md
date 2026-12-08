@@ -18,7 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-925 | [The script floors a shaft over a dwarf standing on its stairs, who dies of thirst there](work/T-925-shaft-floor-seals-dwarf.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
-| T-929 | [The Display setting, its key and the map painter switch](work/T-929-graphics-mode-setting.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-932 | [One decision, two drawings: the scene layers under the compositor](work/T-932-scene-layers.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-935 | [The graphical map draws the terrain in the cut view](work/T-935-iso-terrain-renderer.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-936 | [The graphical map in play: MapView, camera controls and picking](work/T-936-iso-in-game.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |

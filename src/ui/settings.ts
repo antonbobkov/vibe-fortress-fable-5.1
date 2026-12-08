@@ -1,5 +1,6 @@
 /** Presentation preferences stored outside fortress saves (24 § State, T-M7-07). */
-import { DEFAULT_USER_SETTINGS, SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from './constants';
+import type { DisplayMode } from '@render/map-view';
+import { DEFAULT_USER_SETTINGS, SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_DISPLAY_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from './constants';
 
 export { DEFAULT_USER_SETTINGS } from './constants';
 export interface UserSettings {
@@ -9,6 +10,8 @@ export interface UserSettings {
   colorblind: boolean;
   /** The requested zoom: `auto` or a level of `ZOOM_LEVELS` (23 § Canvas and cells). */
   zoom: number | 'auto';
+  /** How the game draws: the glyph grid or the graphical mode (23 § Graphical mode; the display key toggles it). */
+  display: DisplayMode;
   edgeScrolling: boolean;
   autosave: boolean;
   snapshotsKept: 2 | 4 | 8;
@@ -53,6 +56,7 @@ export function readSettings(value: unknown): UserSettings {
     hints: bool('hints'),
     colorblind: bool('colorblind'),
     zoom: SETTINGS_ZOOM_OPTIONS.includes(row['zoom'] as typeof SETTINGS_ZOOM_OPTIONS[number]) ? row['zoom'] as number | 'auto' : DEFAULT_USER_SETTINGS.zoom,
+    display: SETTINGS_DISPLAY_OPTIONS.includes(row['display'] as typeof SETTINGS_DISPLAY_OPTIONS[number]) ? row['display'] as UserSettings['display'] : DEFAULT_USER_SETTINGS.display,
     edgeScrolling: bool('edgeScrolling'),
     autosave: bool('autosave'),
     snapshotsKept: SETTINGS_SNAPSHOT_OPTIONS.includes(row['snapshotsKept'] as typeof SETTINGS_SNAPSHOT_OPTIONS[number]) ? row['snapshotsKept'] as 2 | 4 | 8 : DEFAULT_USER_SETTINGS.snapshotsKept,

@@ -130,14 +130,14 @@ describe('T-428 a caption\'s click regions follow the drawn text', () => {
     f.rebind('military_panel', 'new_squad', key('F7', { ctrl: true }));
     f.rebind('military_panel', 'mode_off', key('F7'));
     f.rebind('military_panel', 'add_members', key('F8'));
-    f.rebind('military_panel', 'alert_hearth', key('F6'), '3');
+    f.rebind('military_panel', 'alert_hearth', key('F10'), '3');
     const drawn = f.draw().lines.join('\n');
     expect(drawn).toContain('[Ctrl+F7] new squad');
     expect(drawn).toContain('[F7] Off [t] Train');
     expectPieces(f, [
       '[1] Calm',
       '[2] Watch',
-      '[F6] Hearth',
+      '[F10] Hearth',
       '[Ctrl+F7] new squad',
       '[x] disband',
       '[l] pick',
@@ -180,7 +180,7 @@ describe('T-428 a caption\'s click regions follow the drawn text', () => {
     const animals = f.draw().lines.join('\n');
     expectPieces(f, [/\[[^\]]+\] cap/.exec(animals)?.[0] ?? 'missing']);
     f.rebind('civilizations_panel', 'depot', key('F8', { ctrl: true }));
-    f.rebind('civilizations_panel', 'trade', key('F6'));
+    f.rebind('civilizations_panel', 'trade', key('F10'));
     f.screen.openPanel('civilizations');
     const civ = f.draw().lines.join('\n');
     expectPieces(f, [/\[[^\]]+\] depot/.exec(civ)?.[0] ?? 'missing', /\[[^\]]+\] trade now/.exec(civ)?.[0] ?? 'missing']);

@@ -318,8 +318,8 @@ describe('T-424 the keybinding editor', () => {
     let saved = 0;
     const screen = new SettingsScreen({ keymap: keys, strings, settings: () => DEFAULT_USER_SETTINGS,
       change: () => {}, bindingsChanged: () => { saved += 1; }, resetDefaults: () => {}, back: () => {} });
-    // Keybindings is the tenth row (T-422: the music rows come after it).
-    for (let k = 0; k < 9; k += 1) screen.key(press('↓'));
+    // Keybindings is the eleventh row (T-422: the music rows come after it; T-929: Display after Zoom).
+    for (let k = 0; k < 10; k += 1) screen.key(press('↓'));
     screen.key(press('Enter'));
     const text = (): string => { const s = surface(90, 42); screen.draw(s); return s.lines().join('\n'); };
     return { screen, saved: () => saved, text };
@@ -409,18 +409,18 @@ describe('T-424 a rebound key is named wherever a key is named', () => {
     expect(keys.relabel('[+] new squad  [x] disband', ['military_panel'])).toBe('[+] new squad  [x] disband');
     expect(keys.rebind(at(keys, 'military_panel', 'disband'), key('F7'))).toBeNull();
     expect(keys.relabel('[+] new squad  [x] disband', ['military_panel'])).toBe('[+] new squad  [F7] disband');
-    expect(keys.rebind(at(keys, 'orders_panel', 'new_order'), key('F6'))).toBeNull();
-    expect(keys.relabel('No order is selected: [n] adds one.', ['orders_panel', 'panel'])).toBe('No order is selected: [F6] adds one.');
+    expect(keys.rebind(at(keys, 'orders_panel', 'new_order'), key('F10'))).toBeNull();
+    expect(keys.relabel('No order is selected: [n] adds one.', ['orders_panel', 'panel'])).toBe('No order is selected: [F10] adds one.');
   });
 
   it('Help lists the key a binding has now, in its notes too', () => {
     const keys = fresh();
-    expect(keys.rebind(at(keys, 'orders_panel', 'repeat'), key('F6'))).toBeNull();
+    expect(keys.rebind(at(keys, 'orders_panel', 'repeat'), key('F10'))).toBeNull();
     expect(keys.rebind(at(keys, 'panel', 'activate'), key('F4'))).toBeNull();
     const rows = helpKeyRows(keys, strings).map((r) => r.text);
-    expect(rows).toContain('F6  repeat the selected order, or the last finished one');
+    expect(rows).toContain('F10  repeat the selected order, or the last finished one');
     // T-429: the key is listed once; no second line of the Orders panel repeats it.
-    expect(rows.filter((r) => r.startsWith('F6 ') || r.includes(' F6 '))).toHaveLength(1);
+    expect(rows.filter((r) => r.startsWith('F10 ') || r.includes(' F10 '))).toHaveLength(1);
     expect(rows.some((r) => r.startsWith('↑↓ F4  choose a mode'))).toBe(true);
     expect(keys.rebind(at(keys, 'global', 'undo'), key('U', { ctrl: true }))).toBeNull();
     expect(keys.rebind(keys.bindings.findIndex((b) => b.context === 'panel' && b.spec.key === '↑'), key('F2'))).toBeNull();

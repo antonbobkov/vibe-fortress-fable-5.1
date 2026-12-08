@@ -34,7 +34,7 @@ async function openKeybindings(page: Page): Promise<void> {
   await expect.poll(() => screenOf(page)).toBe('game_menu');
   await page.keyboard.press('Shift+O');
   await expect.poll(() => screenOf(page)).toBe('settings');
-  for (let n = 0; n < 9; n += 1) await page.keyboard.press('ArrowDown');
+  for (let n = 0; n < 10; n += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('Settings · Keybindings');
 }

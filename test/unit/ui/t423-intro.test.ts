@@ -191,7 +191,7 @@ describe('T-423 intro: when it plays', () => {
     g.handleKey(press('o'));
     expect(g.screen).toBe('settings');
     expect(g.textRows().join('\n')).toMatch(/Intro at launch +\[first time\]/);
-    for (let k = 0; k < 12; k += 1) g.handleKey(press('ArrowDown'));
+    for (let k = 0; k < 13; k += 1) g.handleKey(press('ArrowDown'));
     g.handleKey(press('Enter'));
     expect(g.userSettings.intro).toBe('always');
     g.handleKey(press('Enter'));

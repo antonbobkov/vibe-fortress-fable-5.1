@@ -23,7 +23,7 @@ test('T-M7-07 save-load-settings', async ({ page }) => {
   for (let n = 0; n < 4; n += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowRight');
   expect(await textOf(page)).toContain('[0.75x]');
-  for (let n = 0; n < 5; n += 1) await page.keyboard.press('ArrowDown');
+  for (let n = 0; n < 6; n += 1) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   expect(await textOf(page)).toContain('Keybindings');
   await page.keyboard.press('ArrowDown');

@@ -30,6 +30,8 @@ import { Compositor, type ViewState } from '@render/compositor';
 import { GlyphAtlas, glyphChars } from '@render/atlas';
 import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
+import type { DisplayMode, MapPainter } from '@render/map-view';
+import { IsoMapPainter } from '@render/iso/painter';
 import { autoZoom, CellBuffer, computeViewport } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
@@ -187,6 +189,11 @@ export class Game {
   readonly fortress: FortressScreen;
   /** The music (24 § Music): it follows the events always, and plays once {@link boot} gives it an output. */
   readonly music: Music;
+  /**
+   * What paints the map rect in graphics mode (23 § Graphical mode); null in glyph mode, where the
+   * compositor's cells are the map. Presentation only: switching it touches no world state.
+   */
+  private mapPainter: MapPainter | null = null;
   private readonly createCanvas: CanvasFactory;
   private unsubscribe: (() => void) | null = null;
   /** The world of the embark screen, before the game exists. */
@@ -375,6 +382,7 @@ export class Game {
       this.fortress.onEvents(events);
       this.music.onEvents(events);
       this.compositor.onEvents(events, Math.floor(Date.now() / FLUID_ANIM_MS));
+      this.mapPainter?.onEvents(events);
       // `persistence.md` § Autosave: "On every `SeasonChanged`, the app saves". The world is in the
       // middle of its tick here, so the save waits for the tick to end (D-083).
       for (const e of events) {
@@ -409,6 +417,18 @@ export class Game {
   /** Once a frame: the music chooses and plays (nothing without an audio output). */
   updateMusic(): void {
     this.music.update(this.musicScene, this.userSettings);
+  }
+
+  /** The display mode the game draws in now (23 § Graphical mode). */
+  get display(): DisplayMode {
+    return this.mapPainter?.mode ?? 'glyphs';
+  }
+
+  /** The display key: glyphs or graphics, saved with the settings (24 § Graphical interface). */
+  toggleDisplay(): void {
+    const next: DisplayMode = this.userSettings.display === 'graphics' ? 'glyphs' : 'graphics';
+    if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(next === 'graphics' ? 'ui.display.graphics' : 'ui.display.glyphs'));
+    this.changeSettings({ display: next });
   }
 
   /** The mute key: music on or off, saved with the settings. */
@@ -493,7 +513,14 @@ export class Game {
     this.fortress.settings.wheelUp = settings.wheelUp;
     this.palette.setColorblind(settings.colorblind);
     this.theme = themeOf(this.palette);
+    // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
+    if (settings.display !== this.display) this.mapPainter = settings.display === 'graphics' ? new IsoMapPainter(this.surface.ctx, this.palette) : null;
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);
+  }
+
+  /** The display mode a launch starts in, not saved (a test build's `?display=`). */
+  startDisplay(mode: DisplayMode): void {
+    this.applySettings({ ...this.userSettings, display: mode });
   }
 
   changeSettings(patch: Partial<UserSettings>): void {
@@ -1574,6 +1601,8 @@ export class Game {
       // 23 § Animation: the presentation clock (`algorithms/compositor.md` `animPhase`).
       animFrame: Math.floor(Date.now() / FLUID_ANIM_MS),
       reducedMotion: this.userSettings.reducedMotion || this.forceReducedMotion,
+      // Graphics mode: the map rect is the hole the map painter paints (23 § Graphical mode).
+      ...(this.mapPainter === null ? {} : { holeMap: true }),
     };
     let cells = this.compositor.compose(this.host.readers, view, this.cols, this.rows);
     // A frame whose map view is wider than the last one's (the sidebar has shut) could show past the
@@ -1592,7 +1621,24 @@ export class Game {
     this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
     this.cells = cells;
     this.lastSurface = surface;
+    // The map painter paints the map rect, then every cell that is not a hole is drawn over it.
+    this.paintMap(view);
     this.renderer.draw(cells);
+  }
+
+  /** Graphics mode: the map painter paints the map rect, in device pixels. */
+  private paintMap(view: ViewState): void {
+    const painter = this.mapPainter;
+    if (painter === null) return;
+    const rect = this.compositor.layout.map;
+    const cell = this.atlas.cellPx;
+    painter.paint({
+      readers: this.host.readers,
+      view: { ...view, camX: this.ui.camX, camY: this.ui.camY },
+      rect: { x: rect.col * cell, y: rect.row * cell, w: rect.cols * cell, h: rect.rows * cell },
+      marks: [],
+      animMs: view.reducedMotion === true ? 0 : Date.now(),
+    });
   }
 
   // ---------- input ----------
@@ -1619,6 +1665,11 @@ export class Game {
     // The music key acts on every screen; a screen that uses the key keeps it (24 § Music).
     if (!used && this.keymap.resolve('global', key)?.id === 'music') {
       this.toggleMusic();
+      return true;
+    }
+    // So does the display key (24 § Graphical interface).
+    if (!used && this.keymap.resolve('global', key)?.id === 'toggle_display') {
+      this.toggleDisplay();
       return true;
     }
     this.render();
@@ -1778,6 +1829,8 @@ export interface TestHook {
   tutorial(): { step: string | null; index: number; total: number } | null;
   /** The world map's cursor and the world's size while the world map is on top, else null. */
   worldMapCursor(): { size: number; x: number; y: number } | null;
+  /** The display mode the game draws in (23 § Graphical mode). */
+  display(): DisplayMode;
 }
 
 /**
@@ -1874,6 +1927,7 @@ export function testHook(game: Game): TestHook {
     settled: () => game.settled(),
     tutorial: () => game.tutorialState(),
     worldMapCursor: () => game.worldMapCursor(),
+    display: () => game.display,
   };
 }
 
@@ -1916,6 +1970,9 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     offerTutorial: !testBuild || query?.get('tutorial') === 'offer',
   });
   await game.loadSettings();
+  // A test build starts in glyph mode whatever the store says; `?display=graphics` starts it in
+  // graphics mode. The choice is not saved until a setting changes.
+  if (testBuild) game.startDisplay(query?.get('display') === 'graphics' ? 'graphics' : 'glyphs');
   await game.loadouts.load();
   // 24 § Music: audio waits for the first key press or click, and a test build makes none.
   if (!testBuild) {

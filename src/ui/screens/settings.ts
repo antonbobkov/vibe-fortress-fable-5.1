@@ -14,7 +14,7 @@ import type { Surface } from '../surface';
 import type { Strings } from '../strings';
 import { bindingConflict, bindingReset, browserBinding, fixedBinding, invalidBindingModifiers } from '../messages';
 import { captionButtons, label, type ListState } from '../widgets';
-import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
+import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_DISPLAY_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
 
 export interface SettingsHost {
   readonly keymap: Keymap;
@@ -32,13 +32,16 @@ export interface SettingsHost {
 /** The rows, top to bottom; each is named by `ui.settings.row.<row>`. */
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
-  'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
+  'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
   'music_volume', 'music', 'intro', 'intro_style', 'reduced_motion',
   'wheel_up',
 ] as const;
 
+/** A row of {@link SETTING_ROWS}. */
+type SettingRow = typeof SETTING_ROWS[number];
+
 /** The row of {@link SETTING_ROWS} that opens the keybinding editor, and has no value. */
-const KEYBINDINGS_ROW = 9;
+const KEYBINDINGS_ROW = SETTING_ROWS.indexOf('keybindings');
 
 /** The music volumes, 0 to 100. */
 const VOLUME_OPTIONS: readonly number[] = Array.from({ length: 100 / SETTINGS_VOLUME_STEP + 1 }, (_, k) => k * SETTINGS_VOLUME_STEP);
@@ -75,47 +78,48 @@ export class SettingsScreen implements Screen {
   private value(index: number): string {
     const settings = this.host.settings();
     const onOff = (on: boolean): string => this.word(on ? 'on' : 'off');
-    switch (index) {
-      case 0: return onOff(settings.autoPauseDanger);
-      case 1: return onOff(settings.autoPauseAlert);
-      case 2: return onOff(settings.hints);
-      case 3: return onOff(settings.colorblind);
-      case 4: return settings.zoom === 'auto' ? this.word('auto') : `${settings.zoom}×`;
-      case 5: return onOff(settings.edgeScrolling);
-      case 6: return onOff(settings.autosave);
-      case 7: return String(settings.snapshotsKept);
-      case 8: return this.word(settings.combatLog);
-      case 10: return `${settings.musicVolume}%`;
-      case 11: return onOff(settings.music);
-      case 12: return this.word(settings.intro);
-      case 13: return this.word(settings.introStyle);
-      case 14: return onOff(settings.reducedMotion);
-      case 15: return this.word(settings.wheelUp);
-      default: return '';
+    switch (SETTING_ROWS[index] as SettingRow) {
+      case 'auto_pause_danger': return onOff(settings.autoPauseDanger);
+      case 'auto_pause_alert': return onOff(settings.autoPauseAlert);
+      case 'hints': return onOff(settings.hints);
+      case 'colorblind': return onOff(settings.colorblind);
+      case 'zoom': return settings.zoom === 'auto' ? this.word('auto') : `${settings.zoom}×`;
+      case 'display': return this.word(settings.display);
+      case 'edge_scrolling': return onOff(settings.edgeScrolling);
+      case 'autosave': return onOff(settings.autosave);
+      case 'snapshots': return String(settings.snapshotsKept);
+      case 'combat_log': return this.word(settings.combatLog);
+      case 'music_volume': return `${settings.musicVolume}%`;
+      case 'music': return onOff(settings.music);
+      case 'intro': return this.word(settings.intro);
+      case 'intro_style': return this.word(settings.introStyle);
+      case 'reduced_motion': return onOff(settings.reducedMotion);
+      case 'wheel_up': return this.word(settings.wheelUp);
+      case 'keybindings': return '';
     }
   }
 
   private change(index: number, delta = 1): void {
     const current = this.host.settings();
     const cycle = <T>(options: readonly T[], value: T): T => options[(options.indexOf(value) + delta + options.length) % options.length] as T;
-    switch (index) {
-      case 0: this.host.change({ autoPauseDanger: !current.autoPauseDanger }); break;
-      case 1: this.host.change({ autoPauseAlert: !current.autoPauseAlert }); break;
-      case 2: this.host.change({ hints: !current.hints }); break;
-      case 3: this.host.change({ colorblind: !current.colorblind }); break;
-      case 4: this.host.change({ zoom: cycle(SETTINGS_ZOOM_OPTIONS, current.zoom) }); break;
-      case 5: this.host.change({ edgeScrolling: !current.edgeScrolling }); break;
-      case 6: this.host.change({ autosave: !current.autosave }); break;
-      case 7: this.host.change({ snapshotsKept: cycle(SETTINGS_SNAPSHOT_OPTIONS, current.snapshotsKept) }); break;
-      case 8: this.host.change({ combatLog: cycle(SETTINGS_COMBAT_LOG_OPTIONS, current.combatLog) }); break;
-      case 9: this.openKeybindings(); break;
-      case 10: this.host.change({ musicVolume: cycle(VOLUME_OPTIONS, current.musicVolume) }); break;
-      case 11: this.host.change({ music: !current.music }); break;
-      case 12: this.host.change({ intro: cycle(SETTINGS_INTRO_OPTIONS, current.intro) }); break;
-      case 13: this.host.change({ introStyle: cycle(SETTINGS_INTRO_STYLE_OPTIONS, current.introStyle) }); break;
-      case 14: this.host.change({ reducedMotion: !current.reducedMotion }); break;
-      case 15: this.host.change({ wheelUp: cycle(SETTINGS_WHEEL_UP_OPTIONS, current.wheelUp) }); break;
-      default: break;
+    switch (SETTING_ROWS[index] as SettingRow) {
+      case 'auto_pause_danger': this.host.change({ autoPauseDanger: !current.autoPauseDanger }); break;
+      case 'auto_pause_alert': this.host.change({ autoPauseAlert: !current.autoPauseAlert }); break;
+      case 'hints': this.host.change({ hints: !current.hints }); break;
+      case 'colorblind': this.host.change({ colorblind: !current.colorblind }); break;
+      case 'zoom': this.host.change({ zoom: cycle(SETTINGS_ZOOM_OPTIONS, current.zoom) }); break;
+      case 'display': this.host.change({ display: cycle(SETTINGS_DISPLAY_OPTIONS, current.display) }); break;
+      case 'edge_scrolling': this.host.change({ edgeScrolling: !current.edgeScrolling }); break;
+      case 'autosave': this.host.change({ autosave: !current.autosave }); break;
+      case 'snapshots': this.host.change({ snapshotsKept: cycle(SETTINGS_SNAPSHOT_OPTIONS, current.snapshotsKept) }); break;
+      case 'combat_log': this.host.change({ combatLog: cycle(SETTINGS_COMBAT_LOG_OPTIONS, current.combatLog) }); break;
+      case 'keybindings': this.openKeybindings(); break;
+      case 'music_volume': this.host.change({ musicVolume: cycle(VOLUME_OPTIONS, current.musicVolume) }); break;
+      case 'music': this.host.change({ music: !current.music }); break;
+      case 'intro': this.host.change({ intro: cycle(SETTINGS_INTRO_OPTIONS, current.intro) }); break;
+      case 'intro_style': this.host.change({ introStyle: cycle(SETTINGS_INTRO_STYLE_OPTIONS, current.introStyle) }); break;
+      case 'reduced_motion': this.host.change({ reducedMotion: !current.reducedMotion }); break;
+      case 'wheel_up': this.host.change({ wheelUp: cycle(SETTINGS_WHEEL_UP_OPTIONS, current.wheelUp) }); break;
     }
   }
 
