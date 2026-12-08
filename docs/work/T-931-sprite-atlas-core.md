@@ -1,4 +1,4 @@
-# T-NEW — The sprite atlas: raster, keys, registry, tinting, glyph fallback and the sheet script
+# T-931 — The sprite atlas: raster, keys, registry, tinting, glyph fallback and the sheet script
 
 **Source:** [T-928's work file](T-928-graphical-mode-design.md) · **Size:** L · **Needs:** — · **Status:** open
 
@@ -38,3 +38,16 @@ Written: 23 § Graphical mode › The sprite atlas, Materials, Fallback, Animati
 ## Gates
 
 lint, typecheck, docs:check, the new unit tests, the sheet script run once with its PNG looked at; every golden byte-identical. No sweep.
+
+## Decisions (made in the work)
+
+- **Facings.** Facing 0 is +u (the lower right), 1 is +v, 2 is −u, 3 is −v. A mirror of +u is +v, so the two drawn facings of a `facings: 2` sprite are a front (0, +u) and a back (3, −v), and 1 and 2 are their mirrors. With `facings: 1` the one drawing faces right and the facings to the left (1, 2) mirror it. graphical-mode.md's "drawn facing +u and +v" cannot be right, because those two are mirrors of each other. 23 ("two drawn and two mirrored") holds as it is. The doc fix is T-NEW-graphical-mode-doc-atlas.
+- **Tinting is a plain multiply.** Each channel × the colour's channel / 255, so white takes the colour exactly and a face lit at 0.8 or 0.6 comes out as `lit(face, colour)`. Art draws its brightest material pixel in white; nothing can be brighter than the material's colour. No new constant.
+- **Keys.** A namespace is any lower-case word (hyphens allowed), so the art batches' own part keys (`dwarf:<part>/<style>`, `gear:<item id>`, `skeleton:<plan>`) register without a change here. Only `creature:`, `item:`, `building:` and `plant:` have chains. A building's chain goes through every function tag in its row's order. Its glyph is the row's glyph, else the middle cell of its workshop pattern, else `?`. An item's or building's fallback carries no colour of its own (`fg: null`): the caller colours it by the material, as the glyph mode does. A row that names a colour carries it.
+- **`SpriteAtlas.build(registry, palette, factory | null, { masks, sprites?, pagePx? })`.** The glyph fallback needs the glyph set's masks: the browser passes the glyph atlas's `glyphMasks()`, and Node passes `fontGlyphMasks`. With a null factory (Node, tests) there are no page canvases. `stats` gives ms, bytes, frames and pages. `pixels(ref)` gives a frame as it is shown, for the raster backend. `tintSource(ref)` feeds a `TintCache`.
+- **The draw context** carries `basis` (terrain, a level 10 px tall), `object` (things, 15 px) and `origin` (the tile corner's screen point in the frame) beside `facing`, `anim` and `frame`. The basis is `SpriteBasis` in `raster.ts`, the same six numbers as the iso projection's. The steep numbers (32, 24, 10, 15) are written once in `raster.ts` until the projection's `ISO_*` constants land; T-NEW-sprite-basis-from-projection derives them.
+- **Glyph fallback frame.** 20 × 20 px. The plinth is the middle half of the tile, a fifth of a level tall, in grey 0x30. The 8 × 8 glyph is white with its own dark outline, its bottom row on the plinth's top centre, and the whole frame is outlined. Tinted, the glyph takes the colour and the plinth stays dark.
+- **Appearance.** `APPEARANCE_CHOICES` (6 hair, 6 beards, 4 skins, 6 clothes, after the humanoid batch's six styles) lives in `appearance.ts` as the art's table, not a tuning constant. The humanoid batch changes it if it draws more. The hash is FNV-1a over `species\0name` with a salt for each part.
+- **Constants.** The block after `ATLAS_COLOR_CACHE` holds 23's `SPRITE_PAGE_PX`, `SPRITE_TINT_CACHE` and `ISO_FRAME_MS` with their values. No other constant was added.
+- **Sheet script.** `npm run sprites:sheet -- [prefix] [--scale N] [--out file] [--test-sprites]` loads every module under `src/render/sprites/art/`. It shows the registered keys under the prefix and the four tables' rows as they resolve, labelled `key -> via`, in every animation frame and facing. Material tints are shown in `gray`. `--test-sprites` adds the unit tests' three sprites, to look at the primitives. With no art yet, every one of the 351 rows (62 creatures, 171 items, 71 buildings, 47 plants) is its glyph. The atlas builds 111 glyph frames on one page (4 MB) in about 20 ms.
+- **Spec.** 23 § Graphical mode › The sprite atlas and § Tuning constants already say what this code does, so 23 has no edits.
