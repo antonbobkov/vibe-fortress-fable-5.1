@@ -14,6 +14,7 @@ import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { button, clampList, label, type ListState } from '../widgets';
 import type { TextInputSpec } from './text_input';
+import { markRow } from './embark_lists';
 
 /** Where saved loadouts live: the app keeps them in the settings store (`persistence.md` § Storage). */
 export interface LoadoutLibrary {
@@ -172,6 +173,8 @@ export class LoadoutsPanel {
     const height = listHeight + 4 + notes.length;
     const top = Math.max(2, bottom - height);
     surface.fill({ col, row: top, cols: width, rows: height }, t.panelBg);
+    // Graphics mode: a stone panel, its title on its top edge (24 § Graphical interface › Marks).
+    if (surface.mode === 'graphics') surface.mark({ kind: 'panel', rect: { col, row: top, cols: width, rows: height } });
     label(surface, col + 2, top, s.get('ui.embark.loadouts.title'), { fg: t.key, bg: t.panelBg });
     clampList(this.list, loadouts.length, listHeight);
     if (loadouts.length === 0) label(surface, col + 2, top + 1, s.get('ui.embark.loadouts.none'), { fg: t.dim, bg: t.panelBg, width: inner });
@@ -182,6 +185,7 @@ export class LoadoutsPanel {
       if (loadout === undefined) break;
       const row = top + 1 + r;
       const selected = index === this.list.selected;
+      markRow(surface, { col: col + 2, row, cols: inner, rows: 1 }, selected);
       label(surface, col + 2, row, `${selected ? '▶ ' : '  '}${loadout.name}`, { bg: t.panelBg, width: EMBARK_LOADOUT_NAME_MAX + 2, keys: false });
       const total = this.host.total(loadout);
       const cost = `${String(total).replace(/\B(?=(\d{3})+(?!\d))/g, ',').padStart(6)} ☼`;

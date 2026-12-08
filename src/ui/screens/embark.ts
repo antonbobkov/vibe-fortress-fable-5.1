@@ -52,7 +52,7 @@ import {
   type TextFieldState,
 } from '../widgets';
 import { LoadoutsPanel, type LoadoutLibrary } from './embark_loadouts';
-import { findMatches, presetSummary, skillSummary } from './embark_lists';
+import { findMatches, linePicture, markDwarfPortrait, markLinePicture, markRow, presetSummary, skillSummary } from './embark_lists';
 import type { TextInputSpec } from './text_input';
 import { wrapText } from '../messages';
 
@@ -67,6 +67,9 @@ export interface CatalogRow {
   readonly condition?: string;
   readonly note?: string;
   readonly category?: string;
+  /** The item and its material (a supply line), for its picture in graphics mode. */
+  readonly item?: string;
+  readonly material?: string;
 }
 
 interface SkillRow {
@@ -643,8 +646,12 @@ export class EmbarkScreen implements Screen {
       const mark = i === this.party.selected ? '▶ ' : '  ';
       const pts = this.testing ? String(skillPoints(d)) : `${skillPoints(d)}/${EMBARK_SKILL_POINTS_PER_DWARF}`;
       const text = `${mark}${d.name}`.slice(0, listCols - pts.length - 2).padEnd(listCols - pts.length - 1) + pts;
+      const inverted = i === this.party.selected && this.focus === 'party';
+      markRow(surface, { col: 0, row, cols: listCols, rows: 1 }, inverted);
       label(surface, 0, row, text, { width: listCols });
-      if (i === this.party.selected && this.focus === 'party') surface.invert({ col: 0, row, cols: listCols, rows: 1 });
+      if (inverted) surface.invert({ col: 0, row, cols: listCols, rows: 1 });
+      // Graphics mode: the dwarf's portrait in the blank after the mark.
+      markDwarfPortrait(surface, 1, row, d.name);
       if (perDwarf === 2) {
         const summary = skillSummary(d.skills, this.skillRows, listCols - 4);
         label(surface, 3, row + 1, summary.length > 0 ? summary : s.get('ui.embark.no_skills'), { fg: t.dim, width: listCols - 4, keys: false });
@@ -714,8 +721,11 @@ export class EmbarkScreen implements Screen {
       const level = d.skills[skill.id] ?? 0;
       const selected = index === this.skills.selected;
       const y = row + r;
+      markRow(surface, { col: c, row: y, cols: 18, rows: 1 }, selected && this.focus === 'skills');
       label(surface, c, y, `${selected ? '▶ ' : '  '}${skill.name}`, { width: 18 });
       if (selected && this.focus === 'skills') surface.invert({ col: c, row: y, cols: 18, rows: 1 });
+      // Graphics mode: the skill's icon in the blank after the mark.
+      if (surface.mode === 'graphics') surface.mark({ kind: 'icon', rect: { col: c + 1, row: y, cols: 1, rows: 1 }, sprite: `icon:skill/${skill.id}` });
       surface.hit({ col: c, row: y, cols: 18, rows: 1 }, () => {
         this.skills.selected = index;
         this.setFocus('skills');
@@ -748,6 +758,8 @@ export class EmbarkScreen implements Screen {
         if (k > 0) c += label(surface, c, row, gap, { fg: t.border });
         const n = label(surface, c, row, view);
         const rect = { col: c, row, cols: n, rows: 1 };
+        // Graphics mode: each group is a tab.
+        if (surface.mode === 'graphics') surface.mark({ kind: 'tab', rect, active: k === this.category && !finding });
         // A find lists every group, so no group is marked while it is in use.
         if (k === this.category && !finding) surface.invert(rect);
         surface.hit(rect, () => this.setCategory(k));
@@ -773,8 +785,11 @@ export class EmbarkScreen implements Screen {
       const selected = index === this.items.selected;
       const ok = this.testing || this.available(entry);
       const name = entry.entry.charAt(0).toUpperCase() + entry.entry.slice(1);
+      markRow(surface, { col: 1, row: y, cols: 26, rows: 1 }, selected && this.focus === 'items');
       label(surface, 1, y, `${selected ? '▶ ' : '  '}${name}`, { width: 26, fg: ok ? t.text : t.dim });
       if (selected && this.focus === 'items') surface.invert({ col: 1, row: y, cols: 26, rows: 1 });
+      // Graphics mode: the line's item or animal in the blank after the mark.
+      markLinePicture(surface, 2, y, linePicture(this.registry, entry));
       surface.hit({ col: 1, row: y, cols: 26, rows: 1 }, () => {
         this.items.selected = index;
         this.setFocus('items');

@@ -102,7 +102,7 @@ import { IntroScreen, hallFilm } from '@ui/screens/intro';
 import { deepFilm } from '@ui/screens/intro_deep';
 import type { DeepIntroDef, IntroDef } from '@content/schema';
 import { WorldGenScreen } from '@ui/screens/world_gen';
-import { WorldMapScreen } from '@ui/screens/world_map';
+import { hasPictures, WorldMapScreen, type ScreenPictures } from '@ui/screens/world_map';
 import { EmbarkScreen } from '@ui/screens/embark';
 import type { HeadlessEmbark } from '@app/headless';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
@@ -1639,6 +1639,8 @@ export class Game {
         const captions = top.captionKeys?.();
         if (captions !== undefined) surface.keyNames = (text, only) => this.keymap.relabel(text, only ?? captions);
         top.draw(surface);
+        // Graphics mode: a screen's own pictures in the holes it left (the world map's regions).
+        if (this.uiPainter !== null && hasPictures(top)) this.paintScreenPictures(top);
       }
       this.lastSurface = surface;
       this.cells = buffer;
@@ -1701,6 +1703,13 @@ export class Game {
   private drawCells(cells: CellBuffer, surface: Surface): void {
     if (this.uiPainter === null) this.renderer.draw(cells);
     else this.uiPainter.draw(cells, surface.marks, this.atlas);
+  }
+
+  /** Graphics mode: a screen paints its pictures from the map painter's sprite atlas, before the cells are drawn over them. */
+  private paintScreenPictures(screen: ScreenPictures): void {
+    const painter = this.mapPainter;
+    if (!(painter instanceof IsoMapPainter)) return;
+    screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas });
   }
 
   /** Graphics mode: the map painter paints the map rect, in device pixels. */

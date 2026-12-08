@@ -49,7 +49,7 @@ src/
       art/             the code-drawn art, one file per batch (tiles.ts, buildings-base.ts, workshops.ts,
                        furniture.ts, items-gear.ts, items-goods.ts, items-base.ts, creatures-quadruped.ts,
                        creatures-humanoid.ts, creatures-other.ts, gear-layers.ts, plants.ts, fluids.ts,
-                       effects.ts, ui-icons.ts)
+                       effects.ts, ui-icons.ts, world.ts)
   ui/
     ui-marks.ts        UiMark: what a widget is, recorded beside its cells
     graphical/         the graphical interface
@@ -70,7 +70,7 @@ src/
 
 In graphics mode the compositor does not compose the map rectangle: it fills it with the sentinel glyph `GLYPH_MAP_HOLE`. The UI then draws into the cell buffer as it does today, so a tooltip box, the tutorial's box or a confirmation dialog that covers the map replaces the hole's cells. The frame is drawn in two passes: the map painter paints the map rectangle in pixels, then the UI painter draws every cell that is not a hole. A test reading `textRows()` in graphics mode reads a hole as a space.
 
-A box over the map that draws a picture of its own (the minimap and the level gauge, `ui/graphical/minimap.ts`) writes its frame and words as cells and leaves its picture's cells holes; the app paints the picture into them right after the map painter, before the UI painter, so whatever the UI draws over those cells (a tooltip box, a dialog) still covers it. Nothing else draws on a hole.
+A box over the map that draws a picture of its own (the minimap and the level gauge, `ui/graphical/minimap.ts`) writes its frame and words as cells and leaves its picture's cells holes; the app paints the picture into them right after the map painter, before the UI painter, so whatever the UI draws over those cells (a tooltip box, a dialog) still covers it. A screen outside the fortress that draws pictures of its own does the same: the world map and the world generation preview leave their regions' cells as holes (`WorldMapView.holes`), and the app has the screen paint them (`ui/screens/world_map.ts`'s `ScreenPictures`, through `render/world-map.ts`'s `WorldMapPicture` and the map painter's sprite atlas) after it has drawn and before the UI painter. Nothing else draws on a hole.
 
 ### `MapPainter` and `MapView` (`render/map-view.ts`)
 
