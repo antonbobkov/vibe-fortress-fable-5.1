@@ -47,3 +47,4 @@ lint, typecheck, docs:check; the batch's unit test (every key it defines resolve
 
 - lint, typecheck, docs:check; `test/unit/render/sprites/` 35 passed, with the batch's `art/t947-art-furniture.test.ts` (every row own art, tag pictures, every frame at its size and inside its frame, every state and back drawing distinct, the state names and fallbacks).
 - `npm run sprites:sheet -- building --scale 2`: building coverage 35 own of 71 (the rest are workshops and constructions, glyph). The sheet and tinted previews (oak, granite, gold) were looked at frame by frame.
+- CI `ci.yml` run 48019803174 on `t947-art-furniture`: checks, unit (4 shards) and e2e green; goldens unchanged (nothing outside the art file and its test changed).
