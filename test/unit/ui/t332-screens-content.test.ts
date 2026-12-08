@@ -154,12 +154,13 @@ describe('T-332 screens: what each outside screen says', () => {
   it('Settings lists each option with its current value, explains the Zoom option, and offers reset and back', () => {
     const r = rows('settings');
     expect(r[1]).toBe('Settings');
-    expect(r.slice(3, 19)).toEqual([
+    expect(r.slice(3, 20)).toEqual([
       '► Auto-pause on danger        [on]',
       'Auto-pause on alert         [off]',
       'Hints                       [on]',
       'Colorblind palette          [off]',
       'Zoom                        [Auto]',
+      'Display                     [Glyphs]',
       'Edge scrolling              [off]',
       'Autosave each season        [on]',
       'Snapshots kept              [4]',
@@ -172,8 +173,8 @@ describe('T-332 screens: what each outside screen says', () => {
       'Reduced motion              [off]',
       'Wheel up goes               [down a level]',
     ]);
-    expect(r[19]).toBe('Auto: a larger cell on a large window. A fixed zoom keeps the old look.');
-    expect(r[21]).toBe('[d] Reset to defaults    [Esc] Back');
+    expect(r[20]).toBe('Auto: a larger cell on a large window. A fixed zoom keeps the old look.');
+    expect(r[22]).toBe('[d] Reset to defaults    [Esc] Back');
   });
 
   it('the keybindings list gives the action and key of every binding under its context heading, in the order of the keymap, and how to rebind and reset', () => {
@@ -187,12 +188,14 @@ describe('T-332 screens: what each outside screen says', () => {
     expect(r[9]).toMatch(/^quick save +F5$/);
     // D-253: the calendar is a panel letter (`y`), no longer a global row.
     expect(r[16]).toMatch(/^music on \/ off +Ctrl\+M$/);
+    // T-929: the display key.
+    expect(r[17]).toMatch(/^glyphs \/ graphics display +F6$/);
     // T-439: the tutorial's two keys.
-    expect(r[17]).toMatch(/^skip the tutorial step +F1$/);
-    expect(r[18]).toMatch(/^end the tutorial +Shift\+F1$/);
-    expect(r[19]).toBe('Map');
-    expect(r[20]).toMatch(/^pan or move the map cursor \(Shift: 10\) +←$/);
-    for (const row of [...r.slice(5, 19), ...r.slice(20, 21)]) expect(row).toMatch(/^\S.* {2,}\S+$/);
+    expect(r[18]).toMatch(/^skip the tutorial step +F1$/);
+    expect(r[19]).toMatch(/^end the tutorial +Shift\+F1$/);
+    expect(r[20]).toBe('Map');
+    expect(r[21]).toMatch(/^pan or move the map cursor \(Shift: 10\) +←$/);
+    for (const row of [...r.slice(5, 20), ...r.slice(21, 22)]) expect(row).toMatch(/^\S.* {2,}\S+$/);
     expect(r[23]).toBe('[Enter] rebind  [Del] default  [d] all defaults  [Esc] Back');
   });
 
