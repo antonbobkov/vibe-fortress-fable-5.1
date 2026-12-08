@@ -46,3 +46,40 @@ The hauls bound for a store, counted at each look by age: on p4-4, base 305 unde
 - Instrument 47817796756: pass (median 13, worst 9.63, living 151.88, wildlife-free 9.38, none extinct or starved).
 - CI 47854554205 (with the barrel fix): pass. 47817778400 (before it) failed `homestead_year` as above.
 - `test/unit/items/t915-haul-turns.test.ts`: its first case (the goods waiting for one tile take turns at it) fails on the base and passes on the change.
+
+## The defence drop (7.0 to 6.38 of 8)
+
+**Row by row.** The two `defence_seeds` tables (base 47817815934, change 47817831367) differ in 17 seed-cadence cells' outcomes. The raid was turned back on the base and not on the change in 11 of them, and the other way in 6 (net −5 of 64, so 56 to 51; a sign test of 11 against 6 gives p ≈ 0.33):
+
+| Seed | Cadence | Base | Change |
+|---|---|---|---|
+| defence-year | 30 | looted, 1 killed by the raid | repelled |
+| defence-year | 55 | looted | repelled |
+| defence-year-2 | 30 | repelled | looted |
+| defence-year-2 | 45 | repelled | looted, 1 killed |
+| defence-year-3 | 25 | repelled | looted |
+| defence-year-3 | 50 | looted | repelled |
+| defence-year-5 | 35 | repelled | looted, 1 killed |
+| defence-year-5 | 55 | repelled | looted, 1 killed |
+| defence-year-6 | 45 | repelled | looted |
+| defence-year-7 | 20 | looted, 1 killed (4 living) | repelled (29 living) |
+| defence-year-7 | 25 | repelled (14 living) | looted (7 living) |
+| defence-year-7 | 30 | repelled (9 living) | looted, **7 killed** (0 living) |
+| defence-year-7 | 35 | repelled (14 living) | looted (5 living) |
+| defence-year-7 | 45 | repelled (43 living) | looted (3 living) |
+| defence-year-7 | 50 | repelled (29 living) | looted, 1 killed (3 living) |
+| defence-year-7 | 55 | looted (3 living) | repelled (6 living) |
+| defence-year-8 | 40 | looted | repelled |
+
+Five of the eleven losses are `defence-year-7`, a seed that already collapses on the base: at cadences 20, 40 and 55 it ends with 3 or 4 dwarves, its immigration skipped for `spirit`. On the change it collapses at six cadences. Raids killed 10 dwarves in the worst row (cadence 30): 7 on `defence-year-7` and 3 on `defence-year-6`, where the fortress was already down to none.
+
+**The worst row traced.** `test/perf/t915_defence_probe.test.ts` (`T915_PROBE=1`, read-only) ran both seeds of the cadence-30 row on both sides: base on `t915-probe-base` (the base plus the probe), runs 47956848843 (defence-year-7) and 47956860761 (defence-year-6); change runs 47956885594 and 47956896933. It logs each dwarf's job at its death, the dwarves outdoors while a hostile party is on the map, and each haul a turn made (`TURN`).
+
+- **The timelines part on day 3.** The world hashes are equal on days 1 and 2 and differ from day 3 on. The first turns pass on day 2, 9 to 16 a day, about half of them for a good outdoors.
+- **No dwarf died on a turned haul.** None of the 38 dwarf deaths (base 6 and 9, change 12 and 11) had a turned haul as its last job. The last jobs were soldiers on `duty`, `flee`, a `need`, or a `patient`. In the change runs, a dwarf on a turned haul was outdoors at 3 of the 233 looks taken while hostiles were on the map, and none of the three was hurt. Dwarves on any haul were outdoors at 2 looks on the base and 10 on the change for `defence-year-7`, and at 23 and 1 for `defence-year-6`: no direction.
+- **defence-year-7 at 30.** Both sides take a day-74 ambush (base: 5 dead, change: 3). The change's raid of day 122 is 10 strong (the base's, 9). It found three soldiers on `duty` at the gate and four other dwarves outdoors: at needs, fleeing, feeding a patient, and on a p4 haul raised by T-906's depot clearing (not a turn). It killed 7. The base's raid found two soldiers outdoors and killed none.
+- **defence-year-6 at 30.** On the change, a day-62 ambush by bandits killed 5 of 11: soldiers on duty, and dwarves at needs, fleeing, or patients. None was on a haul. On the base the same bandits looted and killed none.
+  - On day 59, the script's `keepShaftsFilled` floored a shaft over dwarf 16777284, who stood on its stairs one level down. He died of thirst on day 77 with 55 drinks in stock (followed locally: `T915_FOLLOW`). This is a fault of the script, open on the base too, and filed as T-NEW-shaft-floor-seals-dwarf.
+  - Two more dwarves died of thirst on day 120, after the drink ran out in a fortress of five.
+
+So the drop traces to the timelines parting on day 3 and to which dwarves stood outdoors when each raid or ambush came. Haul turns did not send the dead outdoors. No fix inside the rule was made: there was no haul to stop. Restricting turns to indoor goods during an alert would change nothing these probes saw.

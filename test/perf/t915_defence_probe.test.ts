@@ -12,7 +12,9 @@
  * - `out day <d> tick <t> ...`: while a hostile party is on the map, every 100 ticks, the dwarves
  *   outdoors with their job (`TURN` marks a haul made by a turn);
  * - `death day <d> ...`: each dwarf death, its cause, the killer's species, where, and its job at the last look;
- * - `raid`, `raid-end`, `skip`, `wave` and `alert` lines.
+ * - `raid`, `raid-end`, `skip`, `wave` and `alert` lines;
+ * - with T915_FOLLOW=<dwarf id>, `follow` lines every 600 ticks (its needs, place, job, whether it reaches
+ *   each other dwarf, the kinds of the four tiles beside it) and `near` lines when a tile beside it changes.
  */
 
 import { describe, it } from 'vitest';
@@ -64,6 +66,21 @@ describe.skipIf(!ON)('T-915 defence probe', () => {
         log(`hash day ${day} ${w.hash()} living ${fortressDwarves(w).length}`);
       }
       const dwarves = fortressDwarves(w);
+      const follow = Number(process.env['T915_FOLLOW'] ?? 0);
+      if (follow !== 0 && w.tick % 600 < WATCH && w.game.world.entities.alive(follow)) {
+        const ent = w.game.world.entities;
+        const pos = ent.get(follow, C.Position);
+        log(`follow day ${day} tick ${w.tick} thirst ${ent.get(follow, C.Needs)?.thirst.toFixed(1)} hunger ${ent.get(follow, C.Needs)?.hunger.toFixed(1)} ` +
+          `at ${pos === undefined ? '-' : `${pos.x},${pos.y},${pos.z}`} job ${describeJob(w, follow)} patient ${JSON.stringify(ent.get(follow, C.Patient) ?? null)}` +
+          ` reaches ${pos === undefined ? '-' : dwarves.filter((d) => d !== follow).map((d) => {
+            const q = ent.get(d, C.Position);
+            return q === undefined ? '-' : w.reachable(w.index(pos.x, pos.y, pos.z), w.index(q.x, q.y, q.z)) ? 'y' : 'n';
+          }).join('')}` +
+          ` around ${pos === undefined ? '-' : [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => {
+            const t = w.index(pos.x + dx!, pos.y + dy!, pos.z);
+            return `${w.map.kindAt(t)}`;
+          }).join(',')}`);
+      }
       for (const d of dwarves) lastJob.set(d, `${describeJob(w, d)}${outdoors(w, d) ? '@out' : '@in'}`);
       if (w.tick % 100 >= WATCH) return;
       const parties = hostiles(w);
@@ -83,6 +100,16 @@ describe.skipIf(!ON)('T-915 defence probe', () => {
           if (day !== turnDay) {
             if (turns > 0) log(`turns day ${turnDay} ${turns} out ${turnsOut}`);
             turns = 0; turnsOut = 0; turnDay = day;
+          }
+          const follow = Number(process.env['T915_FOLLOW'] ?? 0);
+          const fp = follow !== 0 ? w.game.world.entities.get(follow, C.Position) : undefined;
+          if (fp !== undefined) {
+            const near = batch.filter((e) => e.type === 'TilesChanged').flatMap((e) => (e['tiles'] as number[]))
+              .filter((t) => Math.abs(w.map.xOf(t) - fp.x) <= 1 && Math.abs(w.map.yOf(t) - fp.y) <= 1 && Math.abs(w.map.zOf(t) - fp.z) <= 1);
+            if (near.length > 0) {
+              log(`near day ${day} tick ${w.tick} dwarf at ${fp.x},${fp.y},${fp.z} tiles ${near.map((t) => `${w.map.xOf(t)},${w.map.yOf(t)},${w.map.zOf(t)}=${w.map.kindAt(t)}`).join(' ')}` +
+                ` jobs ${batch.filter((e) => e.type === 'JobCompleted').map((e) => `${String(e['jobType'])}:${String(e['workerId'])}`).join(' ')}`);
+            }
           }
           for (const e of batch) {
             if (e.type === 'JobCancelled' && e['reason'] === 'waited') { turns += 1; pendingTurn += 1; }
