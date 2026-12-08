@@ -21,6 +21,17 @@ export const LOG_ROWS = 3;
 /** Colored atlases kept in the LRU. */
 export const ATLAS_COLOR_CACHE = 128;
 
+// Graphical mode: sprites
+
+/** The side, in pixels, of one square page of the sprite atlas. */
+export const SPRITE_PAGE_PX = 1024;
+
+/** Material-tinted frames kept in the LRU, one per (frame, colour). */
+export const SPRITE_TINT_CACHE = 512;
+
+/** Milliseconds per animation frame of a sprite. */
+export const ISO_FRAME_MS = 125;
+
 /** The bundled font's design grid: each glyph is this many pixels square (23 § Atlas). */
 export const ATLAS_FONT_DESIGN_PX = 8;
 

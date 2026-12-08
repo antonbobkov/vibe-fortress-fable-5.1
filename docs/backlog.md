@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 | T-929 | [The Display setting, its key and the map painter switch](work/T-929-graphics-mode-setting.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-931 | [The sprite atlas: raster, keys, registry, tinting, glyph fallback and the sheet script](work/T-931-sprite-atlas-core.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-932 | [One decision, two drawings: the scene layers under the compositor](work/T-932-scene-layers.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-933 | [The fortress screen hands its map drawings over as marks](work/T-933-map-marks-seam.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-934 | [Widgets say what they are: UI marks beside the cells](work/T-934-ui-marks.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -58,5 +57,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-967 | [Graphics mode: picture goldens of every layer, the e2e suite and the screenshot tool](work/T-967-iso-goldens-e2e.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-968 | [Graphics mode: measure and hold the frame budget](work/T-968-iso-frame-budget.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-969 | [Graphics mode: the parity audit and the default display](work/T-969-graphics-parity-audit.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
+| T-970 | [graphical-mode.md's sprite atlas section to match the atlas as built](work/T-970-graphical-mode-doc-atlas.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
+| T-971 | [The sprite raster's steep basis from the projection's constants](work/T-971-sprite-basis-from-projection.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
