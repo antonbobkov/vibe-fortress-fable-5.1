@@ -27,7 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-952 | [Art: crawlers, serpents, the bird, the fish and the Hollow Maw](work/T-952-art-creatures-other.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-953 | [Art: armour and weapons worn and held by dwarves](work/T-953-art-gear-layers.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-955 | [Art: spells, combat effects, skeletons and weather](work/T-955-art-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-956 | [Art: the interface's icons](work/T-956-art-ui-icons.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-958 | [Graphics: the status bar, the log cards and the feed over the map](work/T-958-gui-status-log-feed.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
