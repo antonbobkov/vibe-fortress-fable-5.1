@@ -31,6 +31,7 @@ import { Palette, type Rgb } from '@render/palette';
 import type { SceneLayers } from '@render/scene/scene';
 import type { SceneBuilding } from '@render/scene/types';
 import { SpriteAtlas } from '@render/sprites/atlas';
+import { SpriteRegistry, SPRITES } from '@render/sprites/registry';
 import type { SpriteKey } from '@render/sprites/keys';
 import type { Raster } from '@render/sprites/raster';
 
@@ -39,7 +40,13 @@ void ART_MODULES;
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
-const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+const defaultAtlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+const atlas = defaultAtlas;
+
+/** The game's sprites without the scaffold's and the wall's pictures: a building with no art, and a site with no scaffold art. */
+const bareSprites = new SpriteRegistry();
+for (const def of SPRITES.all()) if (def.key !== 'building:scaffold' && def.key !== 'building:wall') bareSprites.define(def);
+const bareAtlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)), sprites: bareSprites });
 
 const W = 12;
 const H = 12;
@@ -72,7 +79,7 @@ interface SceneStub {
 }
 
 /** A floor of granite on level `Z` of a small map, walls where asked, and a layer context drawing into lists. */
-function rig(stub: SceneStub, turn: Turn = 0, animMs = 0, walls: readonly (readonly [number, number])[] = []): Rig {
+function rig(stub: SceneStub, turn: Turn = 0, animMs = 0, walls: readonly (readonly [number, number])[] = [], atlas: SpriteAtlas = defaultAtlas): Rig {
   const map = new Map3D(W, H, 3);
   const granite = registry.table('materials').index('granite');
   for (let i = 0; i < map.tileCount; i += 1) {
@@ -323,6 +330,11 @@ describe('T-939 the buildings layer', () => {
     const constructing: SceneStub = { buildings: new Map([[at, building('table', { stage: 'constructing' })]]) };
     r = rig(constructing);
     drawAll(r, constructing, 'static');
+    expect(r.calls.map((c) => c.key)).toEqual(['building:scaffold']);
+    expect(r.calls[0]?.o.tint).toBe(palette.color('brown'));
+    // Where no art draws the scaffold, its poles and rails are lines.
+    r = rig(constructing, 0, 0, [], bareAtlas);
+    drawAll(r, constructing, 'static');
     expect(r.ops.length).toBeGreaterThan(4);
     expect(r.ops.every((o) => o.kind === 'line')).toBe(true);
 
@@ -334,12 +346,12 @@ describe('T-939 the buildings layer', () => {
   });
 
   it('a building with no art draws its glyph fallback', () => {
-    expect(atlas.resolve('building:wall').def).toBeNull();
+    expect(bareAtlas.resolve('building:wall').def).toBeNull();
     const at = 5 + 5 * W + Z * W * H;
     const stub: SceneStub = { buildings: new Map([[at, building('wall', { stage: 'planned' })]]) };
-    const r = rig(stub);
+    const r = rig(stub, 0, 0, [], bareAtlas);
     drawAll(r, stub, 'static');
-    expect((r.ops[0] as SpriteOp).frame).toEqual(atlas.frame(atlas.resolve('building:wall'), 'idle', 0, 0));
+    expect((r.ops[0] as SpriteOp).frame).toEqual(bareAtlas.frame(bareAtlas.resolve('building:wall'), 'idle', 0, 0));
   });
 
   it('states are animations: a lever on, a trap sprung, a raised bridge; a ruin\'s armed trap ringed in red', () => {

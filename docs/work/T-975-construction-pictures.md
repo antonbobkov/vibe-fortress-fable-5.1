@@ -13,3 +13,8 @@ Decide whether the buildings layer draws a planned construction from its tile pi
 ## Tests
 
 A planned construction of each row resolves to a picture that is not the glyph.
+
+## Decisions (as done)
+
+- **Eight `building:<id>` keys borrow the tile drawings** (`art/buildings-base.ts`, `CONSTRUCTION_TILES`), so the buildings layer needs no special case: `wall` the whole built block (`tile:wall/constructed`, its top and both sides in one frame), `floor` the smoothed floor, `paved_floor` the paved floor, `ramp` the built ramp rising toward the back (`mu`), the three stairs and the fortification as their tiles. One facing, one frame (`idle`), `tint: 'material'`; the layer draws them at half opacity in `text_dim` as every planned building.
+- 23 › Buildings says so now. Test: `t945-art-tiles.test.ts` › T-975 (every construction row resolves to its own picture, pixel for pixel its tile's animations drawn one over another; a planned wall shows its sides).

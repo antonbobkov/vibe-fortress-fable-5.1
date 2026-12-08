@@ -46,9 +46,10 @@ src/
       tint.ts          material tinting and the tinted-frame LRU
       glyph-fallback.ts    a content row's glyph as a sprite
       appearance.ts    a creature's looks hashed from its name (shared by map sprites and portraits)
-      art/             the code-drawn art, one file per batch (tiles.ts, workshops.ts, furniture.ts,
-                       items-gear.ts, items-goods.ts, creatures-quadruped.ts, creatures-humanoid.ts,
-                       creatures-other.ts, gear-layers.ts, plants.ts, effects.ts, ui-icons.ts)
+      art/             the code-drawn art, one file per batch (tiles.ts, buildings-base.ts, workshops.ts,
+                       furniture.ts, items-gear.ts, items-goods.ts, items-base.ts, creatures-quadruped.ts,
+                       creatures-humanoid.ts, creatures-other.ts, gear-layers.ts, plants.ts, fluids.ts,
+                       effects.ts, ui-icons.ts)
   ui/
     ui-marks.ts        UiMark: what a widget is, recorded beside its cells
     graphical/         the graphical interface
