@@ -2332,6 +2332,15 @@ const GATE_METAL = 'iron';
 /** T-822: the days before sieges can first come that the forge makes the metal gate doors. */
 const METAL_GATE_LEAD_DAYS = 28;
 
+/** The phase of a gate whose two iron doors are owed by a forge not yet taking orders (`keepMetalGate`). */
+const GATE_DOORS_OWED = 'gate doors owed';
+
+/** The forge that takes work orders now, else 0: `placedIds['forge']` once built (a workshop has its orders only then). */
+export function workingForge(w: TestWorld, state: FortressState): number {
+  const forge = state.placedIds['forge'] ?? 0;
+  return forge !== 0 && w.game.world.entities.get(forge, C.Workshop) !== undefined ? forge : 0;
+}
+
 /** T-822: an iron door to hand for the gate, else 0 (any door). */
 function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
   if (state.economy.phases.has('metal gate') !== true) return 0;
@@ -2395,11 +2404,27 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     const b = id === 0 ? undefined : buildings.get(id);
     if (b !== undefined && b.state !== 'built' && b.state !== 'ruined' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors && !claimed) {
       command(w, { type: 'CancelBuilding', buildingId: id });
-      const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
+      phases.add(GATE_DOORS_OWED);
+    }
+  }
+  // The forge's two doors are ordered once a forge takes orders. `placedIds['forge']` is not always
+  // one: from the day `keepWorkBelow` takes the surface forge down (no spare anvil) to the day its
+  // twin below is built, it names the forge being taken down, then nothing (the old one gone), then the
+  // twin still going up, and a workshop takes orders only once built. On `three-years-p4-2` at shift 0
+  // (d787274e) the order went to the gone forge on day 181 and was rejected `not_found`.
+  if (phases.has(GATE_DOORS_OWED)) {
+    const working = workingForge(w, state);
+    if (working !== 0) {
       const doorRecipe = w.game.registry.table('recipes').index('forge_door');
-      if (forge !== 0 && !orders.some((o) => o.recipe === doorRecipe)) {
-        command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
+      if (!(w.game.world.entities.get(working, C.Workshop)?.orders ?? []).some((o) => o.recipe === doorRecipe)) {
+        command(w, { type: 'AddWorkOrder', workshopId: working, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
       }
+      phases.delete(GATE_DOORS_OWED);
+    } else if (!phases.has(`${GATE_DOORS_OWED} noted`)) {
+      phases.add(`${GATE_DOORS_OWED} noted`);
+      const move = state.economy.moving?.['forge'];
+      note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, owed: forge, forge: buildings.get(forge)?.state ?? 'gone',
+        ...(move === undefined ? {} : { moving: move.twin === 0 ? 'down' : `twin ${buildings.get(move.twin)?.state ?? 'gone'}` }) });
     }
   }
   // T-844: a gate door taken down is the first work of its masons or smiths, as a player who has
