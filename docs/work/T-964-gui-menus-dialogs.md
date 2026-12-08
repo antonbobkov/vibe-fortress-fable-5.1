@@ -43,3 +43,7 @@ lint, typecheck, docs:check, strings:check; the unit tests and goldens named; ev
 ## Spec text (written)
 
 24 › Graphical interface › Menus and dialogs (new, before Keyboard parity); `ui-screens/menus-and-world.md` § Settings (the values in graphics mode); `ui-screens/panels.md` § Help (key caps and the legend's pictures).
+
+## Gates (run)
+
+lint, typecheck, docs:check, strings:check; `npx vitest run test/unit/ui test/golden` (263 files, 1821 tests); every file under `test/golden/render/` byte-identical, nothing under `src/core`, `src/systems` or `src/content` touched (no sweep); CI run 48161576970 on the branch, every job green, e2e: 51 passed. Screenshots of every screen in graphics mode, before and after, were looked at.
