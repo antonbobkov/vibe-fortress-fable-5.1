@@ -1,0 +1,79 @@
+{
+  "$note": "The reference fortress's workshop row at the four turns and its gate at two (23 § Graphical mode › Buildings): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/buildings`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "ticks": 0,
+  "views": [
+    {
+      "centre": [
+        55,
+        85
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "8e0266edd82efb37097f5bbdbde66d1e752337cc4c400b98d28f27c8ccd5b8ff"
+    },
+    {
+      "centre": [
+        55,
+        85
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "ea3cf7e16a84acdecb753e3863c177b8320c15ba2e86d72b94561f34c07a6f0a"
+    },
+    {
+      "centre": [
+        55,
+        85
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "6b6dfe58f0349816214f2b41dd818140657a4d3a6e1d9f12c8eb237b7f855b4d"
+    },
+    {
+      "centre": [
+        55,
+        85
+      ],
+      "z": 27,
+      "turn": 3,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "009c739cc56f7544680a226c594335cff1214aefe3a600a158b92c8e259d0a73"
+    },
+    {
+      "centre": [
+        36,
+        85
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 320,
+      "h": 240,
+      "hash": "007bcfab08c0c46df775553c45be5dcddd5ba9278cbef82e7982679084cf95e7"
+    },
+    {
+      "centre": [
+        36,
+        85
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 2,
+      "w": 320,
+      "h": 240,
+      "hash": "30b87c4813907366d0e405f59916575798a5a97f065ca27d4d630b466f4f1668"
+    }
+  ]
+}
