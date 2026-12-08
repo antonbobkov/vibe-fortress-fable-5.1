@@ -107,6 +107,12 @@ export interface ItemsReader {
   wantsHaulingCount(): number;
   /** Where an item stands with hauling ({@link HaulState}, T-681). */
   haulState(id: EntityId): HaulState;
+  /**
+   * The presentation's render-dirty signal: the chunk columns (`cy * chunksPerRow + cx`) where a
+   * loose item was placed, lifted, contained, taken out, created, destroyed, merged, split or
+   * rotted after `generation`, and the generation now. Presentation only.
+   */
+  renderChangesSince(generation: number): { generation: number; chunks: number[] };
 }
 
 /**
@@ -184,6 +190,7 @@ export function makeReader(
     findSlot: (sp, id) => store.findSlot(sp, id),
     wantsHaulingCount: () => wantsCount(),
     haulState,
+    renderChangesSince: (generation) => core.renderChangesSince(generation),
     itemCategory: (id) => {
       const it = core.get(id);
       return it === undefined ? '' : store.categoryOf(it);

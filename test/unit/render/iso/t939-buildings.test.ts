@@ -434,7 +434,7 @@ describe('T-939 the buildings layer', () => {
   });
   it('the state changes with events of their own mark the chunk round the building, or the face', () => {
     const at = { x: 40, y: 40 };
-    const readers = { entities: { alive: () => true, get: () => at } } as unknown as ReaderSet;
+    const readers = { has: () => false, entities: { alive: () => true, get: () => at } } as unknown as ReaderSet;
     const events: readonly GameEvent[] = [
       { type: 'MechanismToggled', id: 3, newState: 'on' },
       { type: 'TrapSpent', trapId: 3 },

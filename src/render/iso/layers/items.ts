@@ -5,10 +5,15 @@
  *
  * - **What** lies on a tile is the scene's (`SceneLayers.items`: 23 step 5's top item, corpses
  *   first, then the highest value); this layer only draws it.
- * - **Moving pass.** Items are lifted, dropped, stored and taken out with no event a static layer
- *   could be marked dirty by, so they are drawn every frame with the moving pictures, after the
- *   level's cached layers and in painter's order; the occluders in front of an item's tile cover it
- *   as they cover a creature. The static pass draws nothing.
+ * - **Static pass.** Items are drawn into the chunk's cached layer, in painter's order with the
+ *   terrain round them. 13 has no event for an item lifted, dropped, stored or taken out, so the
+ *   layer polls 13's render-dirty generation once a frame (`items.renderChangesSince`) and marks
+ *   the chunk columns whose loose items changed; a cached layer is drawn again only then.
+ * - **Moving pass.** Two kinds of tile keep their items with the moving pictures, drawn every
+ *   frame after the level's cached layers and covered by the occluders in front of them as a
+ *   creature is: a tile whose top item moves (a rotten thing's flies), and a tile with a building,
+ *   whose items are drawn over it. The static pass records those tiles; the moving pass looks up
+ *   no other tile's items.
  * - **Pictures.** An item is its `item:<id>` sprite, whose chain falls back to its category, the
  *   generic heap and its glyph, in its row's own colour where the row names one (soap, a rune, a
  *   meal) and else in its material's. A stack of more than one unit is its pile: the row's
@@ -25,7 +30,9 @@
  */
 
 import { C } from '@core/components';
-import type { EntityId } from '@core/types';
+import { CHUNK_SIZE } from '@core/constants';
+import type { MapReader } from '@core/readers';
+import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
 import type { Rgb } from '../../palette';
 import type { SceneItem } from '../../scene/types';
@@ -36,6 +43,7 @@ import { gearStack } from '../../sprites/art/gear-layers';
 import { GENERIC_HEAP_KEY, GENERIC_PILE_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
+import { registerDirtyPoll } from '../layer-cache';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
 /** Where the small heap of a tile with several items lies, world px from the tile's top centre: behind the top one. */
@@ -68,12 +76,70 @@ interface CreatureRowLike {
   readonly plan: string;
 }
 
-export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
-  if (pass !== 'moving') return;
-  const it = ctx.scene.items(tile.i);
-  if (it === null || it.entity === null) return;
-  for (const layer of itemLayers(ctx, it, tile.i)) blit(ctx, tile, layer);
+/**
+ * The tiles whose items the moving pass draws, by map: written by the static pass whenever it
+ * builds a tile, so they hold what the last build of each tile found (a cached layer is built
+ * again whenever its tiles' items change).
+ */
+const movingTiles = new WeakMap<MapReader, Set<TileIndex>>();
+
+function movingOf(ctx: LayerContext): Set<TileIndex> {
+  let set = movingTiles.get(ctx.readers.map);
+  if (set === undefined) {
+    set = new Set();
+    movingTiles.set(ctx.readers.map, set);
+  }
+  return set;
 }
+
+export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  if (pass === 'moving') {
+    if (!movingOf(ctx).has(tile.i)) return;
+    const it = ctx.scene.items(tile.i);
+    if (it === null || it.entity === null) return;
+    for (const layer of itemLayers(ctx, it, tile.i)) blit(ctx, tile, layer);
+    return;
+  }
+  const moving = movingOf(ctx);
+  const it = ctx.scene.items(tile.i);
+  if (it === null || it.entity === null) {
+    moving.delete(tile.i);
+    return;
+  }
+  const layers = itemLayers(ctx, it, tile.i);
+  if (layers.some((l) => l.animated) || (ctx.readers.map.buildingAt(tile.i) !== 0 && ctx.scene.building(tile.i) !== null)) {
+    moving.add(tile.i);
+    return;
+  }
+  moving.delete(tile.i);
+  // An item covers a creature on a tile behind it, as it did among the moving pictures.
+  ctx.occluding(true);
+  for (const layer of layers) blit(ctx, tile, layer);
+  ctx.occluding(false);
+}
+
+/**
+ * 13's render-dirty generation, asked once a frame: the chunk columns whose loose items changed
+ * since the cache last asked are drawn again. A cache's first look (or a new items reader) marks
+ * every column.
+ */
+registerDirtyPoll(() => {
+  let reader: ItemsReader | null = null;
+  let generation = -1;
+  return (readers, marks) => {
+    if (!readers.has('13')) return;
+    const r = readers.of<ItemsReader>('13');
+    if (r !== reader) {
+      reader = r;
+      generation = -1;
+    }
+    const changes = r.renderChangesSince(generation);
+    generation = changes.generation;
+    if (changes.chunks.length === 0) return;
+    const cols = Math.ceil(readers.map.w / CHUNK_SIZE);
+    for (const c of changes.chunks) marks.chunk(c % cols, Math.floor(c / cols));
+  };
+});
 
 /** What a row is drawn as, worked out once per atlas. */
 interface RowLook {
@@ -203,7 +269,7 @@ function plain(key: SpriteKey, anim: string, tint: Rgb | null, dx = 0, dy = 0): 
   return { key, anim, dx, dy, tint, force: false, animated: false };
 }
 
-/** The first frames drawn, per atlas, by sprite and animation: every item is drawn every frame. */
+/** The first frames drawn, per atlas, by sprite and animation. */
 const stills = new WeakMap<SpriteAtlas, Map<ResolvedSprite, Map<string, FrameRef>>>();
 
 /** A sprite's first frame of an animation at facing 0. */

@@ -12,7 +12,7 @@
  */
 
 import { effectValue } from '@core/effects';
-import { C } from '@core/components';
+import { C, type Item } from '@core/components';
 import { CHUNK_SIZE } from '@core/constants';
 import { surfaceTileHash } from '@core/flowers';
 import { Designation, FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
@@ -540,29 +540,51 @@ export class SceneLayers {
   /** Step 5 on given readers: the top item and the count on a tile, and a packed charge on its face. */
   itemsIn(readers: ReaderSet, i: TileIndex): SceneItem | null {
     const charge = readers === this.frameReaders ? (this.charges.get(i) ?? null) : null;
-    let top: ItemCandidate | null = null;
+    // `topItem`'s rule, kept inline: no candidate list, no copy of a record, and an item's value
+    // asked only when another of the same kind competes with it (most tiles hold one item).
+    let top: EntityId | null = null;
+    let topCorpse = false;
+    let topValue = Number.NaN;
+    let it: Item | undefined;
     let count = 0;
-    let reader: ItemsReader | null = null;
     if (readers.has('13')) {
-      reader = readers.of<ItemsReader>('13');
-      const here: ItemCandidate[] = [];
-      for (const id of readers.entities.at(i)) {
-        if (!readers.entities.has(id, C.Item)) continue;
-        const it = reader.get(id);
-        if (it === undefined) continue;
-        const category = this.itemRows[it.type]?.category ?? '';
-        here.push({ id, corpse: category === 'refuse/corpse', value: reader.value(id) });
+      const reader = readers.of<ItemsReader>('13');
+      const entities = readers.entities;
+      for (const id of entities.at(i)) {
+        const item = entities.get(id, C.Item);
+        if (item === undefined) continue;
+        count += 1;
+        const corpse = this.itemRows[item.type]?.category === 'refuse/corpse';
+        if (top === null) {
+          top = id;
+          topCorpse = corpse;
+          it = item;
+          continue;
+        }
+        if (corpse !== topCorpse) {
+          if (corpse) {
+            top = id;
+            topCorpse = true;
+            topValue = Number.NaN;
+            it = item;
+          }
+          continue;
+        }
+        if (Number.isNaN(topValue)) topValue = reader.value(top);
+        const value = reader.value(id);
+        if (value > topValue || (value === topValue && id < top)) {
+          top = id;
+          topValue = value;
+          it = item;
+        }
       }
-      top = topItem(here);
-      count = here.length;
     }
-    const it = top === null || reader === null ? undefined : reader.get(top.id);
     if (it === undefined || top === null) {
       return charge === null ? null : { entity: null, type: -1, typeId: null, material: 0, units: 0, count: 0, more: false, refuse: null, inContainer: false, charge };
     }
     const row = this.itemRows[it.type];
     return {
-      entity: top.id,
+      entity: top,
       type: it.type,
       typeId: row?.id ?? null,
       material: it.material,

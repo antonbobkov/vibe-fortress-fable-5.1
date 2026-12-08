@@ -9,8 +9,10 @@
  * change can change what its four neighbours show (a face toward it, a ramp's high side, the cut
  * through its column), so a tile on a chunk's edge bumps the chunk across that edge too.
  *
- * A map layer whose pictures change on an event of its own (an item hauled, a crop grown)
- * registers a {@link DirtyRule} from its file, so no shared list grows with the layers.
+ * A map layer whose pictures change on an event of its own (a shrub gathered, a season)
+ * registers a {@link DirtyRule} from its file, so no shared list grows with the layers; one whose
+ * pictures change with no event (an item hauled) registers a {@link DirtyPoll} that asks the
+ * readers once a frame.
  */
 
 import type { GameEvent } from '@core/events';
@@ -39,6 +41,23 @@ const rules: DirtyRule[] = [];
 /** A map layer's own render-dirty events; a layer file calls this at import. */
 export function registerDirtyRule(rule: DirtyRule): void {
   rules.push(rule);
+}
+
+/**
+ * Marks what the readers say changed since this cache last asked: a layer whose pictures change
+ * with no event (the items, by 13's `items.renderChangesSince`). Called once a frame, before the
+ * layers are looked up.
+ */
+export type DirtyPoll = (readers: ReaderSet, marks: DirtyMarks) => void;
+
+const polls: (() => DirtyPoll)[] = [];
+
+/**
+ * A map layer's poll of the readers; a layer file calls this at import. `create` makes one poll
+ * per cache, so each cache keeps what it last saw (a generation) and a new map starts afresh.
+ */
+export function registerDirtyPoll(create: () => DirtyPoll): void {
+  polls.push(create);
 }
 
 const tilesOf = (event: GameEvent, field: string): readonly number[] => {
@@ -82,6 +101,7 @@ export class LayerCache<T extends Versioned = Versioned> {
   private readonly built = new Map<string, T>();
   private readonly pendingBuildings = new Set<EntityId>();
   private readonly marks: DirtyMarks;
+  private readonly polls: readonly DirtyPoll[];
 
   constructor(readonly w: number, readonly h: number) {
     this.cols = Math.ceil(w / CHUNK_SIZE);
@@ -93,6 +113,7 @@ export class LayerCache<T extends Versioned = Versioned> {
       building: (id) => this.pendingBuildings.add(id),
       all: () => this.markAll(),
     };
+    this.polls = polls.map((create) => create());
   }
 
   /** The version of chunk column `(cx, cy)`. */
@@ -138,8 +159,12 @@ export class LayerCache<T extends Versioned = Versioned> {
     }
   }
 
-  /** The buildings marked since the last frame: the chunks round each one's position, or everything when one is gone. */
+  /**
+   * The polls of the readers, then the buildings marked since the last frame: the chunks round each
+   * one's position, or everything when one is gone.
+   */
   resolve(readers: ReaderSet): void {
+    for (const poll of this.polls) poll(readers, this.marks);
     if (this.pendingBuildings.size === 0) return;
     for (const id of this.pendingBuildings) {
       const pos = readers.entities.alive(id) ? readers.entities.get(id, C.Position) : undefined;
