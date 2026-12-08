@@ -177,7 +177,7 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Plants
 
-- A tree is drawn by species in its season (spring, summer, autumn, winter) in one of two shapes by tile hash, its shade varied as step 2 varies it; a fungus tree has its cap. A sapling is a sprig, a shrub a bush, with fruit when it has some to gather.
+- A tree is drawn by species in its season (spring, summer, autumn, winter) in one of two shapes by tile hash, its shade varied as step 2 varies it; a fungus tree has its cap. A sapling is a sprig, a shrub a bush, with fruit when it has some to gather. An outdoor shrub has a winter look (bare twigs, or its leaves under snow); a fungus tree and a cavern patch have no seasons.
 - A crop is drawn at its growth stage, four stages, and a ready crop sparkles on the 500 ms clock as § Animation flashes it; a withered crop is brown.
 
 #### Creatures
