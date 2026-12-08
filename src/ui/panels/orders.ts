@@ -34,6 +34,7 @@ import { accel, confirmThen, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { TITLE_IDS } from '../constants';
 import { markPortrait } from '../graphical/portraits';
+import { cellIcon, graphics, rowMark } from './gfx';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat';
 
@@ -1143,6 +1144,8 @@ export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], s
   for (let r = 0; r < rect.rows; r += 1) {
     s.put(rect.col + rect.cols - 1, rect.row + r, s.glyphs.index(r === Math.min(rect.rows - 1, thumbRow) ? '█' : '│'), s.theme.border, s.theme.black);
   }
+  // Graphics mode: the track is a scrollbar's groove and thumb.
+  if (graphics(s)) s.mark({ kind: 'scrollbar', rect: { col: rect.col + rect.cols - 1, row: rect.row, cols: 1, rows: rect.rows }, at: state.scroll, of: Math.max(rows.length, state.scroll + rect.rows) });
   s.scrollbar({ col: rect.col + rect.cols - 1, row: rect.row, cols: 1, rows: rect.rows }, (row) => {
     const at = Math.max(0, Math.min(rect.rows - 1, row - rect.row));
     const target = Math.round((at * (rows.length - 1)) / Math.max(1, rect.rows - 1));
@@ -1233,7 +1236,12 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       // A click selects; a click on the selected recipe adds it.
       if (index === p.list.selected) panel.pickerAdd(ctx);
       else { p.list.selected = index; p.typing = false; p.chosen = true; panel.move(0, ctx); }
-    });
+    }, graphics(s) ? (k, cells, selected) => {
+      // Graphics mode: each recipe's output as a picture in the blank cell before its row.
+      rowMark(s, cells, selected);
+      const row = rows[k];
+      if (row !== undefined && 'recipe' in row) cellIcon(s, cells.col - 1, cells.row, recipeIcon(ctx, row.recipe));
+    } : undefined);
   }
   let row = top + height;
   separator(s, col, row, width); row += 1;
@@ -1291,16 +1299,26 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     if (panel.workshopId === 0) label(s, col, top + 1, strings.get('ui.orders.empty2'), { fg: t.dim, width });
   } else {
     const grouped: GroupRow[] = [];
+    /** The order of each grouped row (none for a heading). */
+    const orderOf: (OrderRow | undefined)[] = [];
     let group = '';
     for (const row of rows) {
       const heading = row.kind === 'done' ? strings.get('ui.orders.group.finished')
         : row.entry.workshopId === 0 ? strings.get('ui.orders.group.global') : buildingName(ctx, row.entry.workshopId);
-      if (heading !== group) grouped.push({ heading });
+      if (heading !== group) { grouped.push({ heading }); orderOf.push(undefined); }
       group = heading;
       grouped.push({ text: () => keepCounts(panel.rowText(ctx, row)), fg: statusColor(s, panel.status(ctx, row).kind) });
+      orderOf.push(row);
     }
     // A row too long for the panel ("×1 Brew drink · waiting for plant (0)") wraps its status under itself.
-    wrappedList(s, { col, row: rect.row + 1, cols: width, rows: height }, grouped, panel.list, (i) => { panel.list.selected = i; });
+    wrappedList(s, { col, row: rect.row + 1, cols: width, rows: height }, grouped, panel.list, (i) => { panel.list.selected = i; },
+      graphics(s) ? (k, cells, selected) => {
+        // Graphics mode: each order's output as a picture in the blank cell before its row.
+        rowMark(s, cells, selected);
+        const order = orderOf[k];
+        const recipe = order === undefined ? undefined : reader.recipe(order.kind === 'live' ? order.entry.order.recipe : order.done.recipeId);
+        if (recipe !== undefined) cellIcon(s, cells.col - 1, cells.row, recipeIcon(ctx, recipe));
+      } : undefined);
   }
   let row = rect.row + 1 + height;
   const end = rect.row + rect.rows;
@@ -1349,6 +1367,8 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   for (const name of STANDING_ORDERS) {
     if (row >= end) break;
     label(s, col, row, `[${standing?.standingOrder(name) ? '■' : '□'}] ${name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^auto /, '')}`, { width });
+    // Graphics mode: the box is a lever.
+    if (graphics(s)) s.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: standing?.standingOrder(name) === true });
     s.hit({ col, row, cols: width, rows: 1 }, () => ctx.submit({ type: 'SetStandingOrder', name, on: !standing?.standingOrder(name) }));
     row += 1;
   }
@@ -1603,4 +1623,10 @@ function drawWorkerPortraits(s: Surface, rect: Rect, id: EntityId, workshop: Wor
     label(s, from + 2, top + 1, rest.join(' · '), { fg: t.dim, width: rect.cols - 5, keys: false });
     s.hit(cells, () => panel.chooseWorker(ctx, id, index));
   }
+}
+
+/** A recipe's picture in graphics mode: its first output's item, else its workshop. */
+export function recipeIcon(ctx: Pick<PanelContext, 'registry'>, recipe: Pick<RecipeRow, 'outputs' | 'workshop'>): IconCell {
+  const item = recipe.outputs[0]?.item;
+  return (item === undefined ? null : itemIcon(ctx.registry, item)) ?? buildingIcon(ctx.registry, recipe.workshop);
 }

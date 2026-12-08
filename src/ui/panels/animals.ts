@@ -17,6 +17,8 @@ import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName } from '../messages';
 import { overGrazed, pastureFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
+import { creatureIcon } from './building';
+import { cellIcon, listIcons, rowMark } from './gfx';
 
 /**
  * How fed a tame grazer is, from its condition (08: hunger, 0 fed to 100 starving): 3 (fed) to 0
@@ -330,6 +332,9 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       const animal = mark + (named(creature?.name ?? '', def) ? `${species} ${creature?.name ?? ''}` : ids.length > 1 ? `${species} ×${ids.length}` : species);
       return [animal, pastureText(id), fedBar(fedLevel(r, id, creature?.species ?? 0)), trainStatus(ctx, id, tame.trained)];
     }), panel.list, (i) => { panel.list.selected = i; });
+  // Graphics mode: each row's species as a picture in the blank cell before it.
+  listIcons(s, rect.col, rect.row + 2, height - 1, panel.list.scroll, groups.length,
+    (index) => creatureIcon(ctx.registry, ctx.readers.entities.get(groups[index]?.[0] ?? 0, C.Creature)?.species ?? -1));
   let row = rect.row + height + 1;
   for (const line of detail) { label(s, col, row, line, { fg: detailFg, width, keys: false }); row += 1; }
   separator(s, col, row, width); row += 1;
@@ -352,6 +357,9 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
         const cells = { col, row, cols: width, rows: 1 };
         label(s, col, row, `${selected ? '▶ ' : '  '}${labels[i]}`, { fg: selected ? s.theme.value : s.theme.text, width });
         if (selected) s.invert(cells);
+        // Graphics mode: the training on brass when chosen, its picture (war, hunting) in the blank before it.
+        rowMark(s, cells, selected);
+        cellIcon(s, col - 1, row, i === 0 ? 'icon:status/hostiles' : 'icon:labor/hunting');
         const idx = i as 0 | 1;
         s.hit(cells, () => {
           if (panel.trainChoice !== null) panel.trainChoice.selected = idx;

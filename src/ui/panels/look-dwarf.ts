@@ -314,10 +314,12 @@ export class CreatureGraphics {
    * A line whose `▓░` cells are a bar (a skill's progress, a body part's health): the line as the
    * glyph view writes it, the bar over its meter, the line's words in the bar's tooltip.
    */
-  barLine(pen: GraphicsPen, col: number, text: string, fg: Rgb, value: number, max: number, tone: BarTone): void {
+  barLine(pen: GraphicsPen, col: number, text: string, fg: Rgb, value: number, max: number, tone: BarTone, icon?: string): void {
     const s = this.s;
     pen.put((row) => {
       label(s, col, row, text, { fg, width: pen.cols });
+      // A line's picture in its first cell, a blank of the glyph view's indent.
+      if (icon !== undefined) s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: icon });
       const run = meterRun(text);
       if (run === null || run.at + run.cols > pen.cols) return;
       const rect = { col: col + run.at, row, cols: run.cols, rows: 1 };
@@ -326,10 +328,10 @@ export class CreatureGraphics {
     });
   }
 
-  /** A skill's line, its progress to the next level a brass bar. */
+  /** A skill's line, its picture (`icon:skill/<id>`) in its indent and its progress to the next level a brass bar. */
   skill(pen: GraphicsPen, col: number, text: string, skillId: string): void {
     const { value, max } = skillProgress(this.readers, this.registry, this.id, skillId);
-    this.barLine(pen, col, text, this.s.theme.text, value, max, 'skill');
+    this.barLine(pen, col, text, this.s.theme.text, value, max, 'skill', `icon:skill/${skillId}`);
   }
 
   /** A body part's line, its hit points a bar: good from half, bad below. */

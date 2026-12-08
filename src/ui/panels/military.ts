@@ -35,6 +35,8 @@ import type { BuildingsReader } from '@systems/buildings';
 import { dwarvesOf, isDown } from './units';
 import { creatureGlyph } from './units-all';
 import { markPortrait } from '../graphical/portraits';
+import { itemIcon } from './building';
+import { cellIcon, listIcons } from './gfx';
 import type { MagicReader } from '@systems/magic';
 import { soldierTrigger } from '@systems/magic/draughts';
 import { armorStock, gearName, heldWeapon, isChannel, realWeaponFree, weaponRowOf, weaponStock, whereWeaponMade } from './gear';
@@ -903,6 +905,8 @@ export function drawMilitaryPanel(
 
   const alertStr = ctx.strings.get('ui.military.alert', { level: ctx.strings.get(`ui.military.alert_level.${currentAlert}`) });
   label(s, col, row, alertStr, { fg: currentAlert === 'hearth' ? t.danger : currentAlert === 'watchful' ? t.alert : t.good, width });
+  // Graphics mode: the alert's picture before its line (danger, alert, or the military's own when calm).
+  cellIcon(s, rect.col, row, currentAlert === 'hearth' ? 'icon:log/danger' : currentAlert === 'watchful' ? 'icon:log/alert' : 'icon:panel/military');
   row += 1;
   captionButtons(s, col, row, ctx.strings.get('ui.military.alert_keys'), [
     () => panel.setAlert(ctx, 'calm', (cmd) => ctx.submit(cmd)),
@@ -960,6 +964,8 @@ export function drawMilitaryPanel(
     panel.list,
     (idx) => { panel.list.selected = idx; }
   );
+  // Graphics mode: each squad's weapon as a picture in the blank cell before its row.
+  if (squads.length > 0) listIcons(s, rect.col, row + 1, listHeight - 1, panel.list.scroll, squads.length, (index) => weaponIcon(squads[index]?.equipment.weaponClass ?? 'any'));
   row += listHeight + (squads.length === 0 ? 2 : 0);
 
   // [+] new squad  [x] disband
@@ -1065,11 +1071,15 @@ export function drawMilitaryPanel(
   const rangedGlyph = squad.equipment.ranged ? '■' : '□';
   label(s, col, row, ctx.strings.get('ui.military.weapon', { value: squad.equipment.weaponClass }), { width });
   s.hit({ col: col + 5, row, cols: width - 5, rows: 1 }, () => panel.openChoice(ctx, 'weapon'));
+  // Graphics mode: the gear lines' pictures, the weapon's before "Gear", the others in their indent.
+  cellIcon(s, rect.col, row, weaponIcon(squad.equipment.weaponClass));
   row += 1;
   label(s, col, row, ctx.strings.get('ui.military.armor', { value: squad.equipment.armor }), { width });
   s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => panel.openChoice(ctx, 'armor'));
+  cellIcon(s, col, row, 'icon:skill/armor_use');
   row += 1;
   label(s, col, row, ctx.strings.get('ui.military.ranged', { mark: rangedGlyph }), { width });
+  cellIcon(s, col, row, 'icon:skill/bow');
   s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => {
     const cmd = panel.toggleRanged(ctx);
     if (cmd) ctx.submit(cmd);
@@ -1079,6 +1089,8 @@ export function drawMilitaryPanel(
   const listed = (squad.equipment.draughts ?? []).map((d) => ctx.registry.table<{ id: string; name: string }>('items').byId(d)?.name ?? d);
   // The list wraps under its caption, so every draught on it is read.
   const draughtsText = ctx.strings.get('ui.military.draughts', { list: listed.length === 0 ? ctx.strings.get('ui.military.draughts_none') : listed.join(', ') });
+  const firstDraught = squad.equipment.draughts?.[0];
+  if (firstDraught !== undefined) cellIcon(s, col, row, itemIcon(ctx.registry, firstDraught));
   for (const part of wrapHang(draughtsText, width, 4)) {
     label(s, col, row, part, { width });
     s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => panel.openChoice(ctx, 'draughts'));
@@ -1096,6 +1108,7 @@ export function drawMilitaryPanel(
   }
   const stText = panel.settingStation ? ctx.strings.get('ui.military.click_tile') : stationStr;
   label(s, col, row, ctx.strings.get('ui.military.station', { station: stText }), { fg: panel.settingStation ? t.value : t.text, width });
+  cellIcon(s, rect.col, row, 'icon:overlay/squad_stations');
   row += 1;
   captionButtons(s, col, row, ctx.strings.get('ui.military.station_keys'), [
     () => panel.arm(ctx, 'station'),
@@ -1117,6 +1130,7 @@ export function drawMilitaryPanel(
   // Patrol line
   const patrolStr = squad.patrol && squad.patrol.length > 0 ? ctx.strings.get('ui.military.patrol_points', { n: squad.patrol.length }) : ctx.strings.get('ui.military.none');
   const patrolText = panel.settingPatrol ? ctx.strings.get('ui.military.click_tile') : ctx.strings.get('ui.military.patrol_keys', { patrol: patrolStr });
+  cellIcon(s, rect.col, row, 'icon:tool/traffic');
   captionButtons(s, col, row, ctx.strings.get('ui.military.patrol', { patrol: patrolText }), [
     () => panel.arm(ctx, 'patrol'),
     () => ctx.submit({ type: 'SetSquadPatrol', squadId: squad.id, tiles: [] }),
@@ -1156,6 +1170,7 @@ export function drawMilitaryPanel(
   const fg = assigned !== 0 ? t.text : used === 0 && squad.mode === 'train' ? t.alert : t.dim;
   label(s, col, row, barracks, { fg, width });
   s.hit({ col, row, cols: width, rows: 1 }, () => panel.openChoice(ctx, 'barracks'));
+  cellIcon(s, rect.col, row, 'icon:zone/barracks');
   row += 1;
   // 16 § Squads: on pursue the members chase what they see; on hold they keep their posts. Last, so a
   // short screen loses this row before the barracks row's warning.
@@ -1247,4 +1262,12 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
     captionButtons(s, col, foot - 1, strings.get('ui.military.choice_keys_mark'), [() => { panel.toggleMark(ctx); }, () => panel.markAll(ctx)], { width });
   }
   captionButtons(s, col, foot, strings.get('ui.military.choice_keys'), [commit, () => { panel.memberChoice = null; }], { width });
+}
+
+/** The weapon classes the interface's skill icons picture (`icon:skill/<class>`). */
+const WEAPON_SKILL_ICONS: ReadonlySet<string> = new Set(['axe', 'bow', 'crossbow', 'dagger', 'hammer', 'mace', 'pick', 'sling', 'spear', 'sword', 'unarmed']);
+
+/** A squad's weapon as a picture in graphics mode: its class's skill icon, or the military's for any weapon. */
+export function weaponIcon(weaponClass: string): string {
+  return WEAPON_SKILL_ICONS.has(weaponClass) ? `icon:skill/${weaponClass}` : 'icon:panel/military';
 }

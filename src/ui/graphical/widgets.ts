@@ -92,7 +92,7 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'frame': break; // its rule is the iron of its box-drawing cells (the painter draws those)
     case 'bar': drawBar(scene, m.rect, m.value, m.max, barColour(scene, m.rect, m.tone)); break;
     case 'button': drawButton(scene, m.rect, m.state); break;
-    case 'tab': drawTab(scene, m.rect, m.active); break;
+    case 'tab': drawTab(scene, m.rect, m.active, m.icon); break;
     case 'row': drawRow(scene, m.rect, m.selected, m.marked); break;
     case 'keycap': drawKeycap(scene, m.rect); break;
     case 'icon': if (!scene.icon(m.rect, m.sprite)) drawPlinth(scene, m.rect); break;
@@ -134,7 +134,8 @@ function drawButton(scene: MarkScene, r: Rect, state: 'normal' | 'hot' | 'disabl
   else plate(scene, p.x, p.y, p.w, p.h, t.plateTop, t.plateBottom, t.outline, t.plateLit);
 }
 
-function drawTab(scene: MarkScene, r: Rect, active: boolean): void {
+/** A tab: a raised plate, or joined to its panel when active; its icon, when it has one, in its first cell. */
+function drawTab(scene: MarkScene, r: Rect, active: boolean, icon?: string): void {
   const { pen, theme: t, unit } = scene;
   const p = pxRect(scene, r);
   const y = p.y + unit;
@@ -144,11 +145,12 @@ function drawTab(scene: MarkScene, r: Rect, active: boolean): void {
     pen.fill(p.x, y, p.w, h, t.outline);
     scene.stone(p.x + unit, y + unit, p.w - 2 * unit, h - unit);
     pen.fill(p.x + unit, y + unit, p.w - 2 * unit, 2 * unit, t.brass);
-    return;
+  } else {
+    pen.fill(p.x, y, p.w, h, t.outline);
+    pen.shaded(p.x + unit, y + unit, p.w - 2 * unit, h - 2 * unit, t.plateTop, t.plateBottom);
+    pen.fill(p.x + unit, y + unit, p.w - 2 * unit, GUI_BEVEL_UNITS * unit, t.plateLit);
   }
-  pen.fill(p.x, y, p.w, h, t.outline);
-  pen.shaded(p.x + unit, y + unit, p.w - 2 * unit, h - 2 * unit, t.plateTop, t.plateBottom);
-  pen.fill(p.x + unit, y + unit, p.w - 2 * unit, GUI_BEVEL_UNITS * unit, t.plateLit);
+  if (icon !== undefined) scene.icon({ col: r.col, row: r.row, cols: 1, rows: 1 }, icon);
 }
 
 function drawRow(scene: MarkScene, r: Rect, selected: boolean, marked: boolean): void {

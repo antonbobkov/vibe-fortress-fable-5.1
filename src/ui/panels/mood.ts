@@ -17,6 +17,7 @@ import type { Surface } from '../surface';
 import { label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
 import { dwarvesOf, fitName, nameOf } from './units';
 import type { PanelContext } from './context';
+import { cellIcon, cellPortrait, rowMark, scrollMark } from './gfx';
 
 /** A mood tier's name (15 § Tiers), lowest first: `ui.mood_tier.<tier>`. */
 export function moodTierName(strings: Strings, tier: number): string {
@@ -218,6 +219,8 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
   const t = s.theme;
   const r = ctx.readers.of<MoraleReader>('15'); const col = rect.col + 1; const width = rect.cols - 2;
   label(s, col, rect.row, ctx.strings.get('ui.mood.hall_spirit', { tier: moodTierName(ctx.strings, r.hallSpiritTier()), value: Math.round(r.hallSpirit()) }), { fg: t.value, width });
+  // Graphics mode: the hall spirit's picture, as the status bar shows it, before its line.
+  cellIcon(s, rect.col, rect.row, 'icon:status/spirit');
 
   // The summary: the thoughts held by most dwarves, each with its weight and how many hold it.
   const summary = panel.summary(ctx);
@@ -242,6 +245,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
     label(s, col + width - Array.from(count).length, row, count, { fg: t.value, keys: false });
     const cells = { col, row, cols: width, rows };
     if (k === panel.list.selected) s.invert(cells);
+    rowMark(s, cells, k === panel.list.selected, thought.text === panel.held);
     s.hit(cells, () => {
       panel.list.selected = k;
       panel.enter(ctx);
@@ -282,6 +286,9 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
     label(s, col + nameCols, row, d.tier, { width: TIER_COLS - 1, keys: false });
     d.lines.slice(0, rows - 1).forEach((line, n) => label(s, col + THOUGHT_INDENT, row + 1 + n, line, { fg: t.dim, width: listCols - THOUGHT_INDENT, keys: false }));
     if (summary.length + k === panel.list.selected) s.invert(cells);
+    // Graphics mode: the dwarf's portrait in the blank cell before its name, the chosen dwarf on brass.
+    rowMark(s, cells, summary.length + k === panel.list.selected);
+    cellPortrait(s, ctx, col - 1, row, d.id, d.full);
     const index = summary.length + k;
     s.hit(cells, () => { panel.list.selected = index; });
     row += rows;
@@ -299,6 +306,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
       s.hit({ col: track.col, row: track.row + k, cols: 1, rows: 1 }, () => jump(k));
     }
     s.scrollbar(track, (at) => jump(at - track.row));
+    scrollMark(s, track, state.scroll, Math.max(height, dwarves.length));
   }
 
   separator(s, col, bottom, width);

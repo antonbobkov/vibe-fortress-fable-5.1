@@ -47,6 +47,7 @@ import { rectTiles, type TilePoint } from './designate';
 import { buildingName, itemPlace, stockpileName, stockpilePreset, wrapText, zoneEditorMessage, zoneName as zoneTitle } from '../messages';
 import { feedDetailText, feedsText, overGrazed, pastureFeed } from '../pasture';
 import { drawBuildingLines, ownerPickLines, type BuildingLine } from './building';
+import { cellIcon, rowMark } from './gfx';
 import { dwarvesOf, nameOf, professionOf } from './units';
 import { drawStockpileEditor, StockpileEditor, PRESET_ORDER } from './stockpile-editor';
 
@@ -532,6 +533,8 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
       const n = label(s, at, row, `${acceleratorLabel(kind.key, ZONE_TYPE_SHIFT)} ${strings.get(`ui.zone.short.${kind.id}`)}`, { width: colW - 1 });
       if (tool.kind === kind.id) s.invert({ col: at, row, cols: n, rows: 1 });
       s.hit({ col: at, row, cols: n, rows: 1 }, () => void tool.choose(kind.key));
+      // Graphics mode: the zone type's picture in the blank cell before its caption.
+      cellIcon(s, at - 1, row, `icon:zone/${kind.id}`);
     }
     row += 1;
   }
@@ -567,6 +570,8 @@ function drawZoneMenu(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelContext,
     label(s, col + width - sizeCols, row, size, { fg: t.dim, width: sizeCols });
     if (k === tool.listFocus) s.invert({ col, row, cols: width, rows: 1 });
     s.hit({ col, row, cols: width, rows: 1 }, () => onOpen(id));
+    rowMark(s, { col, row, cols: width, rows: 1 }, k === tool.listFocus);
+    if (zone !== undefined) cellIcon(s, col - 1, row, `icon:zone/${zone.type}`);
     row += 1;
   }
   if (row < bottom) label(s, col, bottom - 1, strings.get('ui.zone.list_keys'), { fg: t.dim, width });
@@ -592,6 +597,7 @@ export function drawZonesPanel(s: Surface, rect: Rect, tool: ZoneTool, ctx: Pane
   // The rule names the zone and its size: a name too long for it is cut, never the size.
   const size = strings.get('ui.zone.selected', { name: '', n: zone.tiles.length });
   separator(s, rect.col + 1, row, rect.cols - 2, strings.get('ui.zone.selected', { name: cutText(zoneName(ctx, zone), rect.cols - 7 - Array.from(size).length), n: zone.tiles.length }));
+  cellIcon(s, rect.col, row, `icon:zone/${zone.type}`);
   row += 1;
   const bottom = rect.row + rect.rows - 1;
   if (zone.type === 'stockpile') { drawStockpileEditor(s, { col: rect.col, row, cols: rect.cols, rows: bottom - row }, tool.stockpile, ctx, zone.id, zone.tiles.length); row = bottom; }

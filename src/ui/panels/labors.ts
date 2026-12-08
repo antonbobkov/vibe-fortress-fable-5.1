@@ -18,6 +18,7 @@ import type { Surface } from '../surface';
 import { clampList, label, separator, toggleGlyph } from '../widgets';
 import type { PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
+import { cellIcon, cellPortrait, graphics, rowMark } from './gfx';
 
 const CELL = 4;
 const NAME = 11;
@@ -114,9 +115,13 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   const headOf = (l: string): string => heads[panel.labors(ctx).indexOf(l)] ?? l.slice(0, HEAD);
   for (const l of columns) head += `${headOf(l).padEnd(CELL)}`;
   const more = panel.firstColumn + columns.length < panel.labors(ctx).length ? '…' : '';
-  label(s, rect.col + 1, rect.row, head + more, { fg: t.key, width: rect.cols - 2, keys: false });
+  // Graphics mode: each column's head is its labor's picture over its boxes, its name in the tooltip.
+  const pictures = graphics(s);
+  if (!pictures) label(s, rect.col + 1, rect.row, head + more, { fg: t.key, width: rect.cols - 2, keys: false });
+  else if (more !== '' && Array.from(head).length < rect.cols - 2) label(s, rect.col + 1 + Array.from(head).length, rect.row, more, { fg: t.key, keys: false });
   columns.forEach((l, k) => {
     const cell = { col: rect.col + 1 + NAME + k * CELL, row: rect.row, cols: HEAD, rows: 1 };
+    if (pictures) cellIcon(s, cell.col, cell.row, `icon:labor/${l}`);
     s.tooltip({ ...cell, cols: CELL }, labors.byId(l)?.name ?? l);
     s.hit(cell, () => {
       for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
@@ -134,6 +139,9 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
     const row = rect.row + 1 + r;
     label(s, rect.col + 1, row, shortName(nameOf(ctx, d)).slice(0, NAME - 1), { width: NAME - 1, keys: false });
     if (index === panel.selectedRow) s.invert({ col: rect.col + 1, row, cols: NAME - 1, rows: 1 });
+    // Graphics mode: the dwarf's portrait in the blank cell before its name, the selected row on brass.
+    rowMark(s, { col: rect.col + 1, row, cols: NAME - 1, rows: 1 }, index === panel.selectedRow);
+    cellPortrait(s, ctx, rect.col, row, d, nameOf(ctx, d));
     s.hit({ col: rect.col + 1, row, cols: NAME - 1, rows: 1 }, () => {
       panel.selectedRow = index;
     });
