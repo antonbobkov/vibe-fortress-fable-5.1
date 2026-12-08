@@ -65,3 +65,26 @@ export const PLANT_SHADE_DARK = 0.3;
 
 /** The bundled square bitmap font, loaded before the browser builds any atlas. */
 export const BUNDLED_FONT_FAMILY = 'DeepholmMono';
+
+// Graphical mode: projection
+
+/** The floor diamond's width in px at zoom 1: one tile's step along `u` or `v` moves half of it across. */
+export const ISO_TILE_W = 32;
+
+/** The floor diamond's height in px at zoom 1: one tile's step along `u` or `v` moves half of it down. */
+export const ISO_TILE_H = 24;
+
+/** One level's height in px at zoom 1: the terrain basis' `c`. */
+export const ISO_LEVEL_PX = 10;
+
+/** A thing's height in px at zoom 1: the object basis' `c`, the box a standing sprite is drawn in. */
+export const ISO_OBJECT_PX = 15;
+
+/** The graphical map's integer zoom scales, smallest first. */
+export const ISO_ZOOM_LEVELS: readonly number[] = [1, 2, 3, 4];
+
+/** Levels below the view's level that the cut draws, where the space above them is open. */
+export const ISO_LEVELS_BELOW = 8;
+
+/** Tiles across the map view that the graphical `Auto` zoom keeps at least. */
+export const ISO_AUTO_MIN_TILES = 20;

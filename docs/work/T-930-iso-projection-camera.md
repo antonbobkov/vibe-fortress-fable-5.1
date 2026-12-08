@@ -1,4 +1,4 @@
-# T-NEW — The steep projection, the camera, the cut rule and picking math
+# T-930 — The steep projection, the camera, the cut rule and picking math
 
 **Source:** [T-928's work file](T-928-graphical-mode-design.md) · **Size:** M · **Needs:** — · **Status:** open
 
@@ -35,3 +35,16 @@ Written: 23 § Graphical mode › Projection, Camera, The cut, Draw order, Picki
 ## Gates
 
 lint, typecheck, docs:check, the new unit tests; every golden byte-identical. No sweep.
+
+## Decisions
+
+Made while building it, after rebasing onto the spec (23 § Graphical mode). Nothing here contradicts 23; these are details 23 leaves to the code, and no spec text was written (T-928 owns it).
+
+- **Values from 23, not this file:** `ISO_AUTO_MIN_TILES` is 20 (23 § Tuning constants), and `Auto` measures the view's width only (`autoZoom(viewW)`), 1 when no scale fits. The within-tile order is 23's (terrain, fluid, ground overlays, items, building, plant, creatures, projectile, effects); the cursor and the marks are not tile layers.
+- **The camera holds a ground point,** `(fx, fy)` on the floor plane of `z`, not a pixel offset, so a turn changes only `turn` and a level change only `z`: both keep the centre by construction. The centre is clamped between the middles of the map's edge tiles. The screen origin is rounded to a whole pixel, so tile corners on whole planes land on whole pixels at every zoom; `zoomAt` keeps the pointer's point within a pixel.
+- **The camera is key-agnostic** (D-254 moved the turn keys to `Ctrl+←` / `Ctrl+→`): `turnBy(±1)` (the field is `turn`, so the method is not), `pan(dx, dy)` moves one diamond width (`ISO_TILE_W`) across or one height (`ISO_TILE_H`) down per step, a whole view step, so a centre on a tile's middle stays on one.
+- **Solid** in the cut means a wall, a fortification or any undiscovered tile (`isBlock`); see-through is a discovered open tile, with or without fluid, or a glass floor (`isSeeThrough`). The cut's top of a discovered block on the view level is the cut (`CUT_SECTION`) when the tile above is not `open`; an undiscovered tile never shows the cut. A neighbour off the map counts as not solid, so the map's sides show their faces on every level drawn (the diorama edge of T-921's mock).
+- **The cut's structural map** adds `isGlass(i)` to the five readers the task named; `MapReader` already has it.
+- **Picking walks the line of sight** level by level and cell by cell, testing what the cut draws (a block's top or face, a floor's surface), so it agrees with the painted picture pixel for pixel: the unit tests paint every drawn surface in draw order on jumbled maps and compare at every turn. A face seen below the view's level answers the open column it faces (its `+u` or `+v` neighbour), so every pixel of a shaft's or a pit's mouth picks the shaft or the pit; a face on the view's level answers its own block. Where no drawn surface lies under the pixel, the tile on the view's floor plane answers; off the map, null. Ramps and stairs are picked by their surface on the floor plane, as floors.
+- **Occluders** (`OCCLUDERS`) are derived from the geometry (the tiles in front whose block overlaps a thing's 15 px box) and come out as 23's three; a thing below the view's level needs no more, since the levels above it are drawn after it.
+- **The cut caches** each column's lowest seen level until `setView` is called again, once a frame.
