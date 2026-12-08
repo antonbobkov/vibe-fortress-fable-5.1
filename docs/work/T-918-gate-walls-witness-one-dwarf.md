@@ -16,3 +16,8 @@ On T-909's change, `three-years-p4-3` at shift 0 lost 19 dwarves (a raid on day 
 - **The doors too, not only the walls.** Hanging a door again is the same work for the same hands; asking it of one dwarf would fail the job the same way. The squad is still asked of every living fortress.
 - **A fortress that grows back has five days.** One seen with fewer than seven (`roomsShortTick`, noted by `checkFortressRooms`) within `GATE_WALL_REBUILD_TICKS` of the end is not asked, the time a wall lost is given. The rooms' two seasons are for digging and furnishing; a wall or a door is days.
 - **No sweep.** The witness only reads the world at the end of a run, so no sim figure moves. The existing T-846 and T-902 door-witness tests now field a crew of seven so the gate is asked of them.
+
+## Measurements
+
+- CI 47860867883 on 34c8f261: pass (checks, four unit shards, e2e).
+- The failing case again, `three-years-p4-3` at shift 0 alone (measure 47860874064, suite perf, `THREE_YEARS_SHIFT=0`): pass, but it does not reproduce the one-dwarf ending. On this master the fortress went extinct on day 305 (20 dwarf deaths, 22 raids), so no witness was asked (`y3Pop > 0`). `test/unit/t918-gate-witness.test.ts` is the proof: a one-dwarf fortress with no gate standing is not asked for it (the test fails without the change), a fortress of seven is.
