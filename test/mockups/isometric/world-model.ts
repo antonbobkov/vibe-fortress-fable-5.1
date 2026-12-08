@@ -28,6 +28,8 @@ export interface CreatureInfo {
   readonly asleep: boolean;
   readonly down: boolean;
   readonly child: boolean;
+  /** A part the mock gives a creature it adds itself (the interactive demo's battle). */
+  readonly role?: 'wizard' | 'crossbow';
 }
 
 export interface BuildingInfo {
@@ -65,7 +67,7 @@ export interface IsoWorld {
   color(x: number, y: number, z: number): Rgb;
   matClass(x: number, y: number, z: number): MatClass;
   /** A wild plant's colour and whether it is a conifer, for trees, saplings and shrubs. */
-  plant(x: number, y: number, z: number): { color: Rgb; conifer: boolean };
+  plant(x: number, y: number, z: number): { color: Rgb; conifer: boolean; id: string };
   /** 0 … 7 and the fluid's type. */
   fluid(x: number, y: number, z: number): { level: number; magma: boolean; frozen: boolean };
   building(x: number, y: number, z: number): BuildingInfo | null;
@@ -107,10 +109,10 @@ export function isoWorldOf(game: HeadlessGame): IsoWorld {
     matClass[materials.index(id)] = CLASSES[row.class] ?? 'other';
   }
   const plants = registry.table<PlantRow>('plants');
-  const plantOf = new Map<number, { color: Rgb; conifer: boolean }>();
+  const plantOf = new Map<number, { color: Rgb; conifer: boolean; id: string }>();
   for (const id of plants.ids()) {
     const row = plants.byId(id) as PlantRow;
-    if (materials.has(id)) plantOf.set(materials.index(id), { color: pc(row.fg, 'green'), conifer: row.glyph.includes('♠') || row.glyph.includes('↑') });
+    if (materials.has(id)) plantOf.set(materials.index(id), { color: pc(row.fg, 'green'), conifer: row.glyph.includes('♠') || row.glyph.includes('↑'), id });
   }
   const species = registry.table<CreatureRow>('creatures');
   const buildingRows = registry.table<BuildingRow>('buildings');
@@ -132,7 +134,7 @@ export function isoWorldOf(game: HeadlessGame): IsoWorld {
     flags: (x, y, z) => map.flagsAt(idx(x, y, z)),
     color: (x, y, z) => matColor[map.materialAt(idx(x, y, z))] ?? 0x808080,
     matClass: (x, y, z) => matClass[map.materialAt(idx(x, y, z))] ?? 'other',
-    plant: (x, y, z) => plantOf.get(map.materialAt(idx(x, y, z))) ?? { color: pc('green'), conifer: false },
+    plant: (x, y, z) => plantOf.get(map.materialAt(idx(x, y, z))) ?? { color: pc('green'), conifer: false, id: '' },
     fluid: (x, y, z) => {
       const i = idx(x, y, z);
       return { level: map.fluidLevelAt(i), magma: map.fluidTypeAt(i) === FluidType.Magma, frozen: map.fluidFrozenAt(i) };

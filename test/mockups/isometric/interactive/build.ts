@@ -12,11 +12,14 @@ import { join } from 'node:path';
 import { addWatchtower, fortressScenes } from '../scene';
 import { SpriteBank, encodeRgbaPng } from './atlas';
 import { exportScene, record } from './export';
+import { stageBattle } from './battle';
+import { BIRD_DOWN, BIRD_UP } from '../sprites';
+import type { Raster } from '../raster';
 import { isoWorldOf } from '../world-model';
 import { TileFlag, TileKind } from '@core/map3d';
 
 /** Frames recorded, and ticks between frames (50 ticks are an in-game hour). */
-const FRAMES = 400;
+const FRAMES = 480;
 const EVERY = 3;
 
 /** The dug levels with rooms near the gate (as the mock's exploded view takes them). */
@@ -45,14 +48,17 @@ export async function buildDemo(outDir: string, log: (s: string) => void): Promi
   const bank = new SpriteBank();
   const rooms = roomLevels(game, info.gx, info.gy, info.hallZ);
   const scene = exportScene(game, info, tower, rooms, bank);
-  log(`scene: levels ${scene.zLo}-${scene.zHi}, ${bank.sprites.length} sprites`);
+  log(`scene: levels ${scene.zLo}-${scene.zHi}, ${bank.size} sprites`);
   const t0 = Date.now();
   const recording = record(game, bank, FRAMES, EVERY);
   log(`recorded ${recording.frames} frames of ${recording.creatures.length} creatures in ${Date.now() - t0} ms`);
+  const battle = stageBattle(scene, recording, bank);
+  log(`battle: ${battle.shots.length} shots, ${battle.deaths.length} falls, frames ${battle.from}-${battle.to}`);
+  const bird = [BIRD_UP, BIRD_DOWN].map((tpl, k) => bank.draw(`bird|${k}`, (r) => drawTemplate(r, tpl, 80, 140)));
   const { atlas, rects } = bank.pack();
   const png = encodeRgbaPng(atlas);
   log(`atlas ${atlas.width}x${atlas.height}, ${Math.round(png.length / 1024)} KB`);
-  const data = { ...scene, sprites: rects, recording, atlas: `data:image/png;base64,${Buffer.from(png).toString('base64')}` };
+  const data = { ...scene, sprites: rects, recording, battle, bird, atlas: `data:image/png;base64,${Buffer.from(png).toString('base64')}` };
   const viewer = readFileSync(join('test', 'mockups', 'isometric', 'interactive', 'viewer.js'), 'utf8');
   const html = PAGE
     .replace('/*SCENE*/', () => JSON.stringify(data).replace(/</g, '\\u003c'))
@@ -82,7 +88,7 @@ button:hover { border-color: #5a6a90; }
 button.on { background: #4a3c1c; border-color: var(--accent); color: var(--accent); }
 label { color: var(--dim); display: flex; gap: 4px; align-items: center; white-space: nowrap; }
 input[type=range] { width: 110px; }
-#lvl { min-width: 150px; color: var(--accent); }
+#lvl { min-width: 170px; color: var(--accent); }
 #turn, #clock { color: var(--dim); font-variant-numeric: tabular-nums; }
 main { position: relative; flex: 1; min-height: 0; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
@@ -106,11 +112,12 @@ body.ready #loading { display: none; }
 <div id="app">
 <header>
   <h1>Deepholm: isometric views</h1>
-  <div class="group" id="modes"></div>
+  <div class="group"><button id="m-exploded">1 Exploded levels</button><button id="m-cut">2 Cut</button></div>
+  <div class="group"><button id="p-iso">Isometric</button><button id="p-top">Top-down 3/4</button></div>
   <div class="group">
-    <button id="down" title="Level down ( [ or PgDn )">&#9660;</button>
+    <button id="down" title="Level down (wheel, [ or PgDn)">&#9660;</button>
     <span id="lvl"></span>
-    <button id="up" title="Level up ( ] or PgUp )">&#9650;</button>
+    <button id="up" title="Level up (wheel, ] or PgUp)">&#9650;</button>
   </div>
   <div class="group">
     <button id="rotL" title="Turn left (Q)">&#10226; Q</button>
@@ -119,14 +126,10 @@ body.ready #loading { display: none; }
   </div>
   <div class="group">
     <button id="play">Pause</button>
-    <select id="speed" title="Playback speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option><option value="8">8x</option></select>
+    <select id="speed" title="Playback speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
     <span id="clock"></span>
     <button id="reset" title="Reset the view (R)">Reset</button>
-  </div>
-  <div class="group">
-    <label id="gapBox">gap <input id="gap" type="range" min="0" max="900" value="300"></label>
-    <label id="sliceBox">slice <input id="slice" type="range" min="0" max="47" value="14"></label>
-    <label id="xrayBox">radius <input id="xr" type="range" min="40" max="220" value="90"></label>
+    <label id="gapBox">gap <input id="gap" type="range" min="0" max="1200" value="300"></label>
   </div>
 </header>
 <main><canvas id="view"></canvas><div id="loading">Loading the fortress...</div></main>
@@ -139,3 +142,13 @@ body.ready #loading { display: none; }
 </body>
 </html>
 `;
+
+/** A small pixel template, centred on (cx, cy): w white wing, b body, e eye. */
+function drawTemplate(r: Raster, tpl: readonly string[], cx: number, cy: number): void {
+  const colors: Record<string, number> = { w: 0xe8e4dc, b: 0x6a6460, e: 0x101010 };
+  const w = (tpl[0] ?? '').length, h = tpl.length;
+  tpl.forEach((row, j) => [...row].forEach((ch, i) => {
+    const c = colors[ch];
+    if (c !== undefined) r.set(cx - Math.floor(w / 2) + i, cy - Math.floor(h / 2) + j, c);
+  }));
+}

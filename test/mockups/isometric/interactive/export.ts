@@ -16,14 +16,19 @@ import type { HeadlessGame } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
-import { drawBox, lit } from '../iso';
+import { drawBox, lit, type Projection, project } from '../iso';
 import { hash01, mix, type Rgb, shade } from '../raster';
 import type { SceneInfo, Tower } from '../scene';
-import { drawBuildingPart, drawCreature, drawCrop, drawItems, drawSapling, drawShrub, drawTree } from '../sprites';
+import { drawBrazier, drawBuildingPart, drawCreature, drawCrop, drawItems, drawRug, drawSapling, drawShrub, drawTree, drawTuft } from '../sprites';
 import { has, type CreatureInfo, type IsoWorld, isoWorldOf } from '../world-model';
 import { type SynthCell, SpriteBank } from './atlas';
 
 const CUT: Rgb = 0x2a303c;
+/** The middle of a tile's floor, where a thing stands, in a sprite's scratch projection. */
+const mid = (p: Projection): { x: number; y: number } => project(p, 0.5, 0.5, 0);
+/** Rooms a brazier may stand in (a mock decoration, by hash, beside a wall). */
+const LIT_ROOMS = new Set(['dining_hall', 'hearth_hall', 'meeting_area', 'barracks', 'hospital']);
+const RUGS: readonly Rgb[] = [0x8a2a2a, 0x2a4a8a, 0x3a6a3a, 0x7a3a7a];
 /** The world directions a ramp may rise toward, in the order the viewer indexes them. */
 const DIRS: readonly (readonly [number, number])[] = [[-1, 0], [0, -1], [1, 0], [0, 1]];
 const KIND_NAMES: Readonly<Record<number, string>> = {
@@ -59,6 +64,10 @@ export interface DemoScene {
   readonly deco: Record<number, (number | number[])[]>;
   /** '1' where the tile is drawn as a ghost above a cut (built, dug, a stair, a building). */
   readonly ghost: string;
+  /** Braziers (a mock decoration) whose flames the viewer flickers: [x, y, z]. */
+  readonly lights: [number, number, number][];
+  /** Each column's ground level, for the bird's shadow. */
+  readonly ground: number[];
   /** Each tile's kind, one base-36 digit (the map's TileKind). */
   readonly kinds: string;
   readonly strings: string[];
@@ -104,6 +113,7 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
   const what: Record<number, number> = {};
   const ghost: string[] = new Array<string>(n).fill('0');
   const kinds: string[] = new Array<string>(n).fill('0');
+  const lights: [number, number, number][] = [];
   const strings = new Strings();
   strings.id('');
   const cubeKeys = new Map<string, number>();
@@ -169,6 +179,15 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
           words = `${how} ${matName(x, y, z)} wall`;
         } else if (k === TileKind.Floor) {
           floor[i] = groundSprite(x, y, z, TileKind.Floor);
+          // Mock decorations, by hash: tufts and flowers in the grass, pebbles on bare ground, mushrooms in the dark.
+          const n = hash01(x, y, z, 77);
+          const decor = has(f, TileFlag.Grass) && has(f, TileFlag.Outdoor) ? (n < 0.16 ? 'tuft' : n < 0.24 ? 'flowers' : null)
+            : has(f, TileFlag.Outdoor) ? (n < 0.12 ? 'pebbles' : null)
+            : !has(f, TileFlag.Constructed) && !has(f, TileFlag.Smoothed) && n < 0.05 ? 'mushrooms' : null;
+          if (decor !== null && world.building(x, y, z) === null && world.items(x, y, z).length === 0) {
+            const v = Math.floor(hash01(x, y, z, 78) * 3);
+            things.push(bank.draw(`decor|${decor}|${v}`, (r, p) => drawTuft(r, mid(p).x, mid(p).y, decor, v * 31 + 7)));
+          }
           words = has(f, TileFlag.Grass) ? 'grass' : `${has(f, TileFlag.Constructed) ? 'built ' : ''}${matName(x, y, z)} floor`;
         } else if (k === TileKind.Ramp) {
           const c = world.color(x, y, z), fl = f & (TileFlag.Grass | TileFlag.Outdoor);
@@ -199,13 +218,13 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
           const plantName = matName(x, y, z);
           if (k === TileKind.Tree) {
             const trunk = mix(world.color(x, y, z), 0x5a3a20, 0.3);
-            things.push(bank.draw(`tree|${pl.color}|${trunk}|${pl.conifer}|${seed}`, (r, p) => drawTree(r, p.ox, p.oy + 8, pl.color, trunk, pl.conifer, seed)));
+            things.push(bank.draw(`tree|${pl.id}|${pl.color}|${trunk}|${pl.conifer}|${seed}`, (r, p) => drawTree(r, mid(p).x, mid(p).y, pl.color, trunk, pl.conifer, seed, 1, pl.id)));
             words = `${plantName} tree`;
           } else if (k === TileKind.Shrub) {
-            things.push(bank.draw(`shrub|${pl.color}|${seed}`, (r, p) => drawShrub(r, p.ox, p.oy + 8, pl.color, seed)));
+            things.push(bank.draw(`shrub|${pl.color}|${seed}`, (r, p) => drawShrub(r, mid(p).x, mid(p).y, pl.color, seed)));
             words = `${plantName} shrub`;
           } else if (k === TileKind.Sapling) {
-            things.push(bank.draw(`sapling|${pl.color}`, (r, p) => drawSapling(r, p.ox, p.oy + 8, pl.color)));
+            things.push(bank.draw(`sapling|${pl.color}`, (r, p) => drawSapling(r, mid(p).x, mid(p).y, pl.color)));
             words = `${plantName} sapling`;
           } else {
             const c = world.color(x, y, z);
@@ -224,7 +243,7 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
         const crop = world.crop(x, y, z);
         if (crop !== null) {
           const seed = Math.floor(hash01(x, y) * 2);
-          things.push(bank.draw(`crop|${crop}|${seed}`, (r, p) => drawCrop(r, p.ox, p.oy + 8, crop, seed)));
+          things.push(bank.draw(`crop|${crop}|${seed}`, (r, p) => drawCrop(r, mid(p).x, mid(p).y, crop, seed)));
         }
         const its = world.items(x, y, z);
         const parts: string[] = [];
@@ -237,6 +256,16 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
           parts.push([...counted.entries()].map(([nm, c]) => (c > 1 ? `${c} x ${nm}` : nm)).join(', '));
         }
         const b = world.building(x, y, z);
+        const zoneHere = world.zone(x, y, z);
+        if (b !== null && (b.typeId === 'bed' || b.typeId === 'stone_bed') && zoneHere === 'bedroom') {
+          const c = RUGS[Math.floor(hash01(x, y) * RUGS.length)] as Rgb;
+          things.push(bank.draw(`rug|${c}`, (r, p) => drawRug(r, p, 0, 0, 0, c)));
+        }
+        if (b === null && k === TileKind.Floor && zoneHere !== null && LIT_ROOMS.has(zoneHere) && its.length === 0 && hash01(x, y, z, 91) < 0.3
+          && DIRS.some(([dx, dy]) => solid(world, x + dx, y + dy, z))) {
+          things.push(bank.draw('brazier', (r, p) => drawBrazier(r, p, 0, 0, 0)));
+          lights.push([x, y, z]);
+        }
         if (b !== null && !(b.category === 'construction' && b.state === 'built')) {
           const along = solid(world, x - 1, y, z) || solid(world, x + 1, y, z) ? 0 : 1;
           const a = bank.draw(`b|${b.id}|${b.dx}|${b.dy}|1`, (r, p) => drawBuildingPart(r, p, 0, 0, 0, b, true));
@@ -269,6 +298,8 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
     if (has(world.flags(x, y, z), TileFlag.Outdoor) || z >= world.surfaceZ(x, y)) continue;
     bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y);
   }
+  // And the ground before the gate, where the battle is.
+  bx0 = Math.min(bx0, info.gx - 12); by0 = Math.min(by0, info.gy - 12); bx1 = Math.max(bx1, info.gx + 6); by1 = Math.max(by1, info.gy + 4);
   const box: [number, number, number, number] = [Math.max(0, bx0 - 2), Math.max(0, by0 - 2), Math.min(W - 1, bx1 + 2), Math.min(H - 1, by1 + 2)];
   const slabs: [number, number, string][] = [];
   for (const z of [...rooms].sort((a, b) => a - b)) slabs.push([z, z, levels.find((l) => l.z === z)?.name ?? '']);
@@ -276,7 +307,7 @@ export function exportScene(game: HeadlessGame, info: SceneInfo, tower: Tower, r
   for (let z = info.z + 2; z <= zHi; z += 1) slabs.push([z, z, levels.find((l) => l.z === z)?.name ?? '']);
   return {
     w: W, h: H, zLo, zHi, surfaceZ: info.z, hallZ: info.hallZ, gate: [info.gx, info.gy], tower: [tower.x0, tower.y0, tower.z0, tower.zTop], box,
-    levels, slabs, cube, cubeSprites, lowCube, floor, ramp, rampDir, rampSprites, deco, ghost: ghost.join(''), kinds: kinds.join(''), strings: strings.list, tile, what,
+    levels, slabs, cube, cubeSprites, lowCube, floor, ramp, rampDir, rampSprites, deco, ghost: ghost.join(''), lights, ground: Array.from({ length: W * H }, (_v, k) => world.surfaceZ(k % W, Math.floor(k / W))), kinds: kinds.join(''), strings: strings.list, tile, what,
   };
 }
 
@@ -329,7 +360,7 @@ export function record(game: HeadlessGame, bank: SpriteBank, frames: number, eve
         name: c.name !== '' ? c.name : (sp?.name ?? 'creature'),
         what: kind,
         cls: infoHere.cls,
-        sprite: bank.draw(`creature|${id}`, (r, pr) => drawCreature(r, infoHere, pr.ox, pr.oy + 8)),
+        sprite: bank.draw(`creature|${id}`, (r, pr) => drawCreature(r, infoHere, mid(pr).x, mid(pr).y)),
       });
     }
     snaps.push(snap);

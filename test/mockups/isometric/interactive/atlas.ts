@@ -7,7 +7,7 @@
 
 import { deflateSync } from 'node:zlib';
 import { TileKind } from '@core/map3d';
-import type { Projection } from '../iso';
+import { type Projection, setGeometry, setProjection, TOP_DOWN } from '../iso';
 import { Raster, type Rgb } from '../raster';
 import { renderIso } from '../render';
 import type { IsoWorld, MatClass } from '../world-model';
@@ -38,7 +38,7 @@ export function synthWorld(cells: ReadonlyMap<string, SynthCell>, palette: (id: 
     flags: (x, y, z) => at(x, y, z)?.flags ?? 0,
     color: (x, y, z) => at(x, y, z)?.color ?? 0x808080,
     matClass: (x, y, z) => at(x, y, z)?.cls ?? 'stone',
-    plant: () => ({ color: 0x5f9a3a, conifer: false }),
+    plant: () => ({ color: 0x5f9a3a, conifer: false, id: '' }),
     fluid: (x, y, z) => at(x, y, z)?.fluid ?? { level: 0, magma: false, frozen: false },
     building: () => null,
     items: () => [],
@@ -50,62 +50,89 @@ export function synthWorld(cells: ReadonlyMap<string, SynthCell>, palette: (id: 
   };
 }
 
+/** The two projections the demo draws in: the classic 2:1 isometric and the 3/4 top-down. */
+export const PROJECTIONS = ['iso', 'top'] as const;
+export type ProjectionKind = (typeof PROJECTIONS)[number];
+
+/**
+ * Sprites by concept: each concept (a block, a floor, a tree, a creature) is drawn once in each
+ * projection; its id indexes both. `draw` and `tile` set the projection while they draw.
+ */
 export class SpriteBank {
-  readonly sprites: Sprite[] = [];
+  readonly sprites: Sprite[][] = [];
   private readonly byKey = new Map<string, number>();
 
-  has(key: string): number | undefined {
-    return this.byKey.get(key);
+  get size(): number {
+    return this.sprites.length;
   }
 
   /** A sprite drawn by `draw` into a scratch raster whose tile corner (u = v = z = 0) is at (64, 120). */
   draw(key: string, draw: (r: Raster, p: Projection) => void): number {
     const known = this.byKey.get(key);
     if (known !== undefined) return known;
-    const r = new Raster(128, 176);
-    draw(r, { ox: 64, oy: 120, zRef: 0, k: 1 });
-    return this.add(key, r, 64, 120);
+    const set = PROJECTIONS.map((kind) => {
+      setProjection(kind);
+      const r = new Raster(160, 200);
+      const p: Projection = kind === 'iso' ? { ox: 80, oy: 140, zRef: 0, k: 1 } : { ox: 80, oy: 140, zRef: 0, k: 1, b: TOP_DOWN };
+      draw(r, p);
+      return crop(r, 80, 140);
+    });
+    setGeometry(1);
+    return this.add(key, set);
   }
 
-  /** A sprite of tile (1, 1, 1) of a synthetic world, drawn by the renderer alone in its box. */
+  /** A sprite of tile (x, 1, 1) of a synthetic world, drawn by the renderer alone in its box. */
   tile(key: string, cells: ReadonlyMap<string, SynthCell>, palette: (id: string) => Rgb, x = 1): number {
     const known = this.byKey.get(key);
     if (known !== undefined) return known;
-    const pic = renderIso(synthWorld(cells, palette), { x0: x, y0: 1, x1: x, y1: 1, zMin: 1, zMax: 1, pad: 40 });
-    const corner = pic.screenOf(x, 1, 1);
-    return this.add(key, pic.raster, Math.round(corner.x), Math.round(corner.y));
+    const set = PROJECTIONS.map((kind) => {
+      setProjection(kind);
+      const pic = renderIso(synthWorld(cells, palette), { x0: x, y0: 1, x1: x, y1: 1, zMin: 1, zMax: 1, pad: 40 });
+      const corner = pic.screenOf(x, 1, 1);
+      return crop(pic.raster, Math.round(corner.x), Math.round(corner.y));
+    });
+    setGeometry(1);
+    return this.add(key, set);
   }
 
-  private add(key: string, r: Raster, cx: number, cy: number): number {
-    const b = r.bounds();
+  private add(key: string, set: Sprite[]): number {
     const id = this.sprites.length;
-    this.sprites.push({ r: r.crop(b.x, b.y, b.w, b.h), ax: b.x - cx, ay: b.y - cy });
+    this.sprites.push(set);
     this.byKey.set(key, id);
     return id;
   }
 
-  /** Shelf-pack every sprite into one atlas; returns it and each sprite's [x, y, w, h, ax, ay]. */
+  /** Shelf-pack every sprite into one atlas; returns it and, per concept, [x, y, w, h, ax, ay] for each projection in turn. */
   pack(width = 2048): { atlas: Raster; rects: number[][] } {
-    const order = this.sprites.map((_s, i) => i).sort((a, b) => (this.sprites[b]?.r.height ?? 0) - (this.sprites[a]?.r.height ?? 0) || a - b);
-    const rects: number[][] = new Array<number[]>(this.sprites.length);
+    const flat: { s: Sprite; c: number; k: number }[] = [];
+    this.sprites.forEach((set, c) => set.forEach((s, k) => flat.push({ s, c, k })));
+    flat.sort((a, b) => b.s.r.height - a.s.r.height || a.c - b.c || a.k - b.k);
+    const rects: number[][] = this.sprites.map(() => new Array<number>(6 * PROJECTIONS.length).fill(0));
     let x = 0, y = 0, shelf = 0;
-    for (const i of order) {
-      const s = this.sprites[i] as Sprite;
-      if (x + s.r.width + 1 > width) { x = 0; y += shelf + 1; shelf = 0; }
-      rects[i] = [x, y, s.r.width, s.r.height, s.ax, s.ay];
-      x += s.r.width + 1;
-      shelf = Math.max(shelf, s.r.height);
+    const placed: { s: Sprite; x: number; y: number }[] = [];
+    for (const f of flat) {
+      if (x + f.s.r.width + 1 > width) { x = 0; y += shelf + 1; shelf = 0; }
+      const rect = rects[f.c] as number[];
+      rect.splice(f.k * 6, 6, x, y, f.s.r.width, f.s.r.height, f.s.ax, f.s.ay);
+      placed.push({ s: f.s, x, y });
+      x += f.s.r.width + 1;
+      shelf = Math.max(shelf, f.s.r.height);
     }
     const atlas = new Raster(width, y + shelf + 1);
-    this.sprites.forEach((s, i) => {
-      const [rx, ry] = rects[i] as number[];
+    for (const { s, x: rx, y: ry } of placed) {
       for (let j = 0; j < s.r.height; j += 1) {
         const from = j * s.r.width * 4;
-        atlas.data.set(s.r.data.subarray(from, from + s.r.width * 4), (((ry as number) + j) * width + (rx as number)) * 4);
+        atlas.data.set(s.r.data.subarray(from, from + s.r.width * 4), ((ry + j) * width + rx) * 4);
       }
-    });
+    }
     return { atlas, rects };
   }
+}
+
+/** A sprite cropped to what was drawn, anchored at (cx, cy). */
+function crop(r: Raster, cx: number, cy: number): Sprite {
+  const b = r.bounds();
+  return { r: r.crop(b.x, b.y, b.w, b.h), ax: b.x - cx, ay: b.y - cy };
 }
 
 /** An RGBA PNG (colour type 6) of a raster: the atlas keeps its transparency. */
