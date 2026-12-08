@@ -44,3 +44,7 @@ lint, typecheck, docs:check, strings:check; the unit tests and goldens named; ev
 ## Spec text (for the merge)
 
 Written directly: 24 › The minimap and the level gauge (where, the picture, the gauge, clicks, words) and the four constants in 24 › Tuning constants; `ui-keymap-and-screens.md` § Settings (the `Minimap` row) and § Mouse (the click); `menus-and-world.md` § Settings; `graphical-mode.md` (module map, the hole seam).
+
+## Gates run
+
+lint, typecheck, content:check, strings:check, interface:check, docs:check; locally test/golden/iso, test/unit/ui/graphical, t936, t929 and the settings tests; CI ci.yml run 48145369104 on 463005e0: four unit shards green, e2e: 51 passed. Golden iso/gui-settings moved (the Minimap row), iso/gui-minimap new; no glyph golden moved.
