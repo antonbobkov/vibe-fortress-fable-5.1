@@ -1,0 +1,135 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { loadContent } from '@content/loader';
+import { glyphChars } from '@render/atlas';
+import { ISO_FRAME_MS } from '@render/constants';
+import { fontGlyphMasks } from '@render/font-masks';
+import { Palette } from '@render/palette';
+import { APPEARANCE_CHOICES, appearanceOf } from '@render/sprites/appearance';
+import { SpriteAtlas } from '@render/sprites/atlas';
+import { drawnFacings, SPRITES } from '@render/sprites/registry';
+import {
+  DWARF_CHOICES,
+  DWARF_FRAME,
+  dwarfLayers,
+  HUMANOID_FRAMES,
+  HUMANOID_KEYS,
+  humanoidPose,
+} from '@render/sprites/art/creatures-humanoid';
+
+const registry = loadContent();
+const palette = new Palette(registry);
+const masks = fontGlyphMasks(new Uint8Array(readFileSync('src/assets/unscii-8.ttf')), glyphChars(registry));
+const atlas = SpriteAtlas.build(registry, palette, null, { masks, sprites: SPRITES });
+
+interface CreatureRow {
+  readonly id: string;
+  readonly plan: string;
+}
+const creatures = registry.table<CreatureRow>('creatures');
+const humanoids = creatures.ids().filter((id) => (creatures.byId(id) as CreatureRow).plan === 'humanoid');
+
+describe('T-951 art: the dwarf body and the humanoids', () => {
+  it('gives every humanoid row art of its own', () => {
+    expect(humanoids.length).toBeGreaterThanOrEqual(20);
+    for (const id of humanoids) {
+      const s = atlas.resolve(`creature:${id}`);
+      expect(s.coverage, id).toBe('own');
+      expect(HUMANOID_KEYS).toContain(`creature:${id}`);
+    }
+    expect(atlas.coverage().creature.own).toBe(humanoids.length);
+  });
+
+  it('defines only its own namespaces and keys once each', () => {
+    expect(new Set(HUMANOID_KEYS).size).toBe(HUMANOID_KEYS.length);
+    for (const key of HUMANOID_KEYS) expect(key.startsWith('creature:') || key.startsWith('dwarf:'), key).toBe(true);
+  });
+
+  it('builds every frame of every key at its size, drawn inside the frame, with no missing colour', () => {
+    let frames = 0;
+    for (const key of HUMANOID_KEYS) {
+      const s = atlas.resolve(key);
+      expect(s.coverage, key).toBe('own');
+      const def = s.def;
+      if (def === null) throw new Error(key);
+      expect(def.facings).toBe(2);
+      expect(def.frames).toEqual(HUMANOID_FRAMES);
+      for (const anim of Object.keys(def.frames)) {
+        for (let f = 0; f < (def.frames[anim] as number); f += 1) {
+          for (const facing of drawnFacings(def.facings)) {
+            const ref = atlas.frame(s, anim, f * ISO_FRAME_MS, facing);
+            expect([ref.w, ref.h]).toEqual([def.size.w, def.size.h]);
+            const px = atlas.pixels(ref);
+            expect(px.empty(), `${key} ${anim} ${f} ${facing}`).toBe(false);
+            for (let y = 0; y < px.height; y += 1) {
+              for (let x = 0; x < px.width; x += 1) {
+                const p = px.get(x, y);
+                if (x === 0 || y === 0 || x === px.width - 1 || y === px.height - 1) expect(p.a, `${key} ${anim} ${f} ${facing} edge at ${x},${y}`).toBe(0);
+                if (p.a > 0) expect(p.c, `${key} magenta`).not.toBe(0xff00ff);
+              }
+            }
+            frames += 1;
+          }
+        }
+      }
+    }
+    // 12 frames in each of two drawn facings, for every key.
+    expect(frames).toBe(HUMANOID_KEYS.length * 24);
+  });
+
+  it('draws the creature sprites in colour and the dwarf layers in tintable greys', () => {
+    for (const key of HUMANOID_KEYS) {
+      const def = SPRITES.get(key);
+      expect(def?.tint, key).toBe(key.startsWith('creature:') ? 'none' : 'material');
+    }
+  });
+
+  it('stacks a dwarf from its looks: body, clothes, beard and hair, all at one anchor', () => {
+    expect(DWARF_CHOICES).toEqual(APPEARANCE_CHOICES);
+    for (const name of ['Urist', 'Dolma', 'Kadol', 'Bomrek']) {
+      const a = appearanceOf(name, 'dwarf');
+      const adult = dwarfLayers(a, false);
+      expect(adult.map((l) => l.key.split('/')[0])).toEqual(['dwarf:body', 'dwarf:clothes', 'dwarf:beard', 'dwarf:hair']);
+      const child = dwarfLayers(a, true);
+      expect(child.map((l) => l.key.split('/')[0])).toEqual(['dwarf:body', 'dwarf:clothes', 'dwarf:child-hair']);
+      for (const l of [...adult, ...child]) {
+        const def = SPRITES.get(l.key);
+        expect(def, l.key).toBeDefined();
+        const frame = l.key.includes('child') ? DWARF_FRAME.child : DWARF_FRAME.adult;
+        expect(def?.size).toEqual(frame.size);
+        expect(def?.anchor).toEqual(frame.anchor);
+      }
+      expect(dwarfLayers(a, false)).toEqual(adult);
+    }
+  });
+
+  it('places the hands and head inside the frame for the gear layers', () => {
+    for (const b of ['adult', 'child'] as const) {
+      const { size } = DWARF_FRAME[b];
+      for (const anim of Object.keys(HUMANOID_FRAMES)) {
+        for (let f = 0; f < (HUMANOID_FRAMES[anim] as number); f += 1) {
+          for (const facing of [0, 3] as const) {
+            const g = humanoidPose(b, anim, f, facing);
+            for (const p of [g.handL, g.handR, { x: g.head.x, y: g.head.y }]) {
+              expect(p.x).toBeGreaterThan(0);
+              expect(p.y).toBeGreaterThan(0);
+              expect(p.x).toBeLessThan(size.w);
+              expect(p.y).toBeLessThan(size.h);
+            }
+            expect(g.lying).toBe(anim === 'lying' || anim === 'asleep');
+          }
+        }
+      }
+    }
+    // The weapon hand rises for the wind-up and reaches out for the blow.
+    const rest = humanoidPose('adult', 'idle', 0, 0);
+    expect(humanoidPose('adult', 'attack', 0, 0).handR.y).toBeLessThan(rest.handR.y);
+    expect(humanoidPose('adult', 'attack', 1, 0).handR.x).toBeGreaterThan(rest.handR.x);
+  });
+
+  it('builds the same bytes twice', () => {
+    const again = SpriteAtlas.build(registry, palette, null, { masks, sprites: SPRITES });
+    expect(again.pages.length).toBe(atlas.pages.length);
+    again.pages.forEach((p, i) => expect(Buffer.from(p.data).equals(Buffer.from((atlas.pages[i] as typeof p).data))).toBe(true));
+  });
+});
