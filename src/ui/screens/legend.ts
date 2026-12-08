@@ -140,7 +140,11 @@ export class LegendScreen implements Screen {
     this.last = surface;
     const { text, key, dim } = surface.theme;
     const strings = this.host.strings;
-    surface.text(2, 1, strings.get(this.detail ? 'ui.legend.title_one' : 'ui.legend.title'), key);
+    const title = strings.get(this.detail ? 'ui.legend.title_one' : 'ui.legend.title');
+    // 24 § Graphical interface: the screen is a panel, its title on the top edge and its buttons on
+    // the bottom edge's row; a fortress of the list is a row, the selected one brass. The edge cells are blank.
+    surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 1) }, title });
+    surface.text(2, 1, title, key);
     if (this.detail) {
       const record = this.records[this.selected];
       if (record !== undefined) {
@@ -159,6 +163,7 @@ export class LegendScreen implements Screen {
         const line = strings.get(record.testing === true ? 'ui.legend.row_testing' : 'ui.legend.row', { marker: i === this.selected ? '▶' : ' ', name: record.name, region: record.region, year: Math.floor(record.endedTick / TICKS_PER_YEAR) + 1 });
         // A row too long for the screen keeps one row and ends in `»`.
         const shown = cutText(line, rowWidth(surface.cols));
+        surface.mark({ kind: 'row', rect: { col: 2, row: i + 3, cols: Array.from(shown).length, rows: 1 }, selected: i === this.selected, marked: false });
         surface.text(2, i + 3, shown, i === this.selected ? key : text);
         surface.hit({ col: 2, row: i + 3, cols: Array.from(shown).length, rows: 1 }, () => {
           this.selected = i;

@@ -50,6 +50,8 @@ export interface HelpRow {
   readonly heading?: true;
   /** The palette row the line is drawn in (the legend's colours). */
   readonly fg?: string;
+  /** A legend row's picture in graphics mode: the sprite of the content row its glyph stands for. */
+  readonly sprite?: string;
 }
 
 /** The action wording of `ui-keymap-and-screens.md` § Keymap for each action id. */
@@ -256,7 +258,7 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
   const out: HelpRow[] = [];
   const title = (category: string): string => strings.get(`ui.help.legend.heading.${category}`);
   const heading = (text: string): void => { out.push({ category: text, text, heading: true }); };
-  const fromTable = (category: string, table: string): void => {
+  const fromTable = (category: string, table: string, sprite: string): void => {
     heading(category);
     const rows = registry.table<GlyphRow>(table);
     for (const id of rows.ids()) {
@@ -266,6 +268,7 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
         category,
         text: `${Array.from(row.glyph)[0] ?? '?'}  ${row.name ?? id.replaceAll('_', ' ')}`,
         ...(row.fg === undefined ? {} : { fg: row.fg }),
+        sprite: `${sprite}:${id}`,
       };
       out.push(entry);
     }
@@ -280,9 +283,9 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
   const fluids = title('fluids');
   heading(fluids);
   for (const row of FLUID_LEGEND) out.push({ category: fluids, text: `${row.glyph}  ${strings.get(`ui.help.legend.${row.name}`)}`, fg: row.fg });
-  fromTable(title('creatures'), 'creatures');
-  fromTable(title('items'), 'items');
-  fromTable(title('buildings'), 'buildings');
+  fromTable(title('creatures'), 'creatures', 'creature');
+  fromTable(title('items'), 'items', 'item');
+  fromTable(title('buildings'), 'buildings', 'building');
   const overlays = title('overlays');
   heading(overlays);
   for (const row of OVERLAY_ROWS) out.push({ category: overlays, text: `∙  ${overlayLabel(strings, row)}` });
@@ -301,19 +304,57 @@ export interface HelpLine {
   readonly text: string;
   readonly heading: boolean;
   readonly fg?: string;
+  /** The first line of a keys row: where each key it names is drawn, as a key cap (graphics mode). */
+  readonly caps?: readonly KeySpan[];
+  /** The first line of a legend row: its glyph's picture (graphics mode). */
+  readonly sprite?: string;
+}
+
+/** A key's cells within a line: from its first character, so many. */
+export interface KeySpan {
+  readonly from: number;
+  readonly cols: number;
+}
+
+/**
+ * Where {@link keysLabel} draws each key of a row: a run of digits (`1–9`) and the arrows are one
+ * cap, any other key a cap of its own.
+ */
+export function keySpans(labels: readonly string[], strings: Strings): KeySpan[] {
+  const text = keysLabel(labels, strings);
+  const shown = labels.map((l) => (l === 'any-letter' ? strings.get('ui.help.any_letter') : l));
+  if (text !== shown.join(' ')) return [{ from: 0, cols: Array.from(text).length }];
+  const out: KeySpan[] = [];
+  let at = 0;
+  for (const label of shown) {
+    const n = Array.from(label).length;
+    out.push({ from: at, cols: n });
+    at += n + 1;
+  }
+  return out;
 }
 
 /**
  * The rows as lines at `width`: nothing is cut. A row that does not fit wraps with a hanging indent
  * under its description (after the keys and their two spaces; after the step number on the Start tab).
  */
-export function helpLines(rows: readonly HelpRow[], width: number): HelpLine[] {
+export function helpLines(rows: readonly HelpRow[], width: number, strings?: Strings): HelpLine[] {
   const out: HelpLine[] = [];
   for (const row of rows) {
     if (row.heading === true) { out.push({ text: row.text, heading: true }); continue; }
     const gap = row.text.indexOf('  ');
     const indent = row.keys !== undefined && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
-    for (const text of wrapHang(row.text, width, indent)) out.push({ text, heading: false, ...(row.fg === undefined ? {} : { fg: row.fg }) });
+    wrapHang(row.text, width, indent).forEach((text, k) => {
+      // The marks of a row go with its first line: its keys' caps, its glyph's picture.
+      const caps = k === 0 && row.keys !== undefined && strings !== undefined ? keySpans(row.keys, strings) : undefined;
+      out.push({
+        text,
+        heading: false,
+        ...(row.fg === undefined ? {} : { fg: row.fg }),
+        ...(caps === undefined ? {} : { caps }),
+        ...(k === 0 && row.sprite !== undefined ? { sprite: row.sprite } : {}),
+      });
+    });
   }
   return out;
 }
@@ -359,7 +400,7 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
   tabs(surface, rect.col + 1, rect.row, [{ key: '1', label: strings.get('ui.help.tab.keys') }, { key: '2', label: strings.get('ui.help.tab.legend') }, { key: '3', label: strings.get('ui.help.tab.start') }], panel.tab,
     (index) => panel.setTab(index as HelpTab));
   const width = rect.cols - 2;
-  const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph)), width);
+  const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph)), width, strings);
   const visible = rect.rows - 1;
   if (visible <= 0) return;
   panel.visible = visible;
@@ -372,6 +413,13 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
     // § Help: "glyphs and colors by category" — a heading in the key colour, a legend row in the
     // palette row its content table names.
     const fg = line.heading ? t.key : line.fg === undefined ? t.text : surface.color(line.fg);
+    // 24 § Graphical interface: the keys a row names are key caps, and a legend row's glyph is the
+    // picture of its content row (its glyph on a plinth while the row has no art).
+    for (const cap of line.caps ?? []) {
+      const cols = Math.min(cap.cols, width - cap.from);
+      if (cols > 0) surface.mark({ kind: 'keycap', rect: { col: rect.col + 1 + cap.from, row, cols, rows: 1 } });
+    }
+    if (line.sprite !== undefined) surface.mark({ kind: 'icon', rect: { col: rect.col + 1, row, cols: 1, rows: 1 }, sprite: line.sprite });
     label(surface, rect.col + 1, row, line.text, { fg, width, keys: false });
   }
   if (lines.length > visible) {

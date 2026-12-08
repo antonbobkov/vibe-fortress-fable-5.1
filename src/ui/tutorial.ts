@@ -361,6 +361,8 @@ export class Tutorial {
     const box = { col: map.col, row: map.row, cols, rows };
     this.box = box;
     surface.fill(box, t.panelBg);
+    // 24 § Graphical interface: the box is a panel, its title on its top edge.
+    surface.mark({ kind: 'panel', rect: box, title: this.title() });
     const g = (ch: string): number => surface.glyphs.index(ch);
     for (let c = 1; c < cols - 1; c += 1) {
       surface.put(box.col + c, box.row, g('─'), t.border, t.panelBg);
@@ -383,7 +385,9 @@ export class Tutorial {
     const row = box.row + rows - 2;
     for (const button of buttons) {
       const text = this.keymap.relabel(button.text, ['global']);
-      const n = label(surface, at, row, text, { bg: t.panelBg, width: Math.max(0, box.col + cols - 2 - at), relabel: false });
+      const width = Math.max(0, box.col + cols - 2 - at);
+      surface.mark({ kind: 'button', rect: { col: at, row, cols: Math.min(width, Array.from(text).length), rows: 1 }, state: 'normal' });
+      const n = label(surface, at, row, text, { bg: t.panelBg, width, relabel: false });
       this.buttons.push({ rect: { col: at, row, cols: n, rows: 1 }, run: button.run });
       at += n + 2;
     }

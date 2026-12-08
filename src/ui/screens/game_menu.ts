@@ -11,7 +11,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import { acceleratorOf, type KeyContext } from '../keymap';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
-import { label, menu, moveSelection, type MenuItem } from '../widgets';
+import { drawnCols, label, menu, moveSelection, visibleItems, type MenuItem } from '../widgets';
 import { GAME_MENU_MESSAGE_MS } from '../constants';
 
 export interface GameMenuHost {
@@ -85,10 +85,17 @@ export class GameMenuScreen implements Screen {
     this.last = surface;
     const col = Math.max(2, Math.floor(surface.cols / 2) - 12);
     const row = Math.max(1, Math.floor(surface.rows / 2) - 5);
-    label(surface, col, row, this.strings.get('ui.game_menu.title', { fortress: this.host.fortressName() }), { fg: surface.theme.key });
+    const title = this.strings.get('ui.game_menu.title', { fortress: this.host.fortressName() });
     const message = this.message;
+    const items = this.items();
+    // 24 § Graphical interface › Screens outside the fortress: a panel whose top edge is the title's
+    // row, round the message and the entries; its edge cells are blank in the glyph layout.
+    const widths = [title, message ?? '', ...visibleItems(items).map((item) => `▶ [${item.key}] ${item.label}`)].map((text) => drawnCols(surface, text));
+    const right = Math.min(surface.cols, col + Math.max(...widths) + 2);
+    surface.mark({ kind: 'panel', rect: { col: col - 2, row, cols: right - col + 2, rows: visibleItems(items).length + 4 }, title });
+    label(surface, col, row, title, { fg: surface.theme.key });
     if (message !== null) label(surface, col, row + 1, message, { fg: surface.theme.good, width: Math.max(1, surface.cols - col - 1) });
-    menu(surface, col, row + 2, this.items(), this.selected, (id) => this.choose(id));
+    menu(surface, col, row + 2, items, this.selected, (id) => this.choose(id));
   }
 
   choose(id: string): void {

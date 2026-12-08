@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-964 | [Graphics: the menus, Settings, Load, Legends and the dialogs](work/T-964-gui-menus-dialogs.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-966 | [Graphics: the remaining sidebar panels, the trade session and the labor manager](work/T-966-gui-panels-rest.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-967 | [Graphics mode: picture goldens of every layer, the e2e suite and the screenshot tool](work/T-967-iso-goldens-e2e.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-968 | [Graphics mode: measure and hold the frame budget](work/T-968-iso-frame-budget.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -60,5 +59,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1017 | [Graphics: a click on a creature's picture picks nothing](work/T-1017-iso-creature-picking.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |
 | T-1018 | [Graphics: a drag on the minimap moves the view with it](work/T-1018-minimap-drag.md) | [T-963](archive/tasks/T-963-gui-minimap-gauge.md) | — | open |
 | T-1019 | [Graphics: the world map's pictures under the colorblind palette](work/T-1019-world-map-colorblind.md) | [T-965](archive/tasks/T-965-gui-world-map-embark.md) | — | open |
+| T-1020 | [Graphics: the game menu and dialogs over the dimmed fortress](work/T-1020-gui-dialog-over-fortress.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
+| T-1021 | [Graphics: key caps for long key names](work/T-1021-gui-long-keycaps.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
+| T-1022 | [Graphics: a text field as a sunken field](work/T-1022-gui-text-field-mark.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
