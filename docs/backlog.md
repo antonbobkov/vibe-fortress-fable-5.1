@@ -18,7 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-938 | [Water, magma, ice, mist, smoke, fire and weather on the graphical map](work/T-938-iso-fluids-fire-weather.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-939 | [Buildings, furniture, workshops and their states on the graphical map](work/T-939-iso-buildings.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-940 | [Items, piles, corpses and containers on the graphical map](work/T-940-iso-items.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-941 | [Trees, saplings, shrubs and crops on the graphical map](work/T-941-iso-plants.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-943 | [Projectiles, spells, hit flashes and blood on the graphical map](work/T-943-iso-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -60,5 +59,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-997 | [Dwarves in graphics mode all wear the same pale tunic](work/T-997-dwarf-clothes-colour.md) | [T-942](archive/tasks/T-942-iso-creatures.md) | — | open |
 | T-998 | [The occluder re-draw covers a creature standing in front of the occluder](work/T-998-iso-occluders-in-order.md) | [T-942](archive/tasks/T-942-iso-creatures.md) | — | open |
 | T-999 | [`ISO_STEP_TWEEN_MS` into `render/constants.ts`](work/T-999-iso-step-tween-constant.md) | [T-942](archive/tasks/T-942-iso-creatures.md) | — | open |
+| T-1001 | [The shared plant pictures by kind](work/T-1001-plant-kind-pictures.md) | [T-941](archive/tasks/T-941-iso-plants.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

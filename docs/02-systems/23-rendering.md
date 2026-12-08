@@ -144,7 +144,7 @@ The graphical mode draws the map as code-drawn pixel art in the cut view of a st
 #### Draw order
 
 - Levels are drawn bottom to top. Within a level, tiles are drawn in ascending `u + v`, ties by `u`. Within a tile: the terrain (block or floor, ramp, stairs), the fluid, the ground overlays (designations, zones and the other tints of § Overlays), the items, the building, the plant, the creatures, the projectile and effects. A tree reaches into the level above and is drawn with the tile it stands on.
-- Static pictures (terrain, buildings, plants, items, ground overlays) are drawn first for the level, and the moving ones (creatures, projectiles, effects, animated fluids and fires) after them in the same order; a moving picture is then covered again by the solid blocks, buildings and trees on the three tiles in front of it on its level (the tiles at `(u + 1, v)`, `(u, v + 1)` and `(u + 1, v + 1)`), so a dwarf behind a wall stands behind it.
+- Static pictures (terrain, buildings, trees, saplings and shrubs, items, ground overlays) are drawn first for the level, and the moving ones (crops, creatures, projectiles, effects, animated fluids and fires) after them in the same order; a moving picture is then covered again by the solid blocks, buildings and trees on the three tiles in front of it on its level (the tiles at `(u + 1, v)`, `(u, v + 1)` and `(u + 1, v + 1)`), so a dwarf behind a wall stands behind it.
 - The cursor's outline, the hover outline and the marks of § Cursor and marks are drawn last, over everything.
 
 #### Scene
@@ -179,8 +179,8 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Plants
 
-- A tree is drawn by species in its season (spring, summer, autumn, winter) in one of two shapes by tile hash, its shade varied as step 2 varies it; a fungus tree has its cap. A sapling is a sprig, a shrub a bush, with fruit when it has some to gather. An outdoor shrub has a winter look (bare twigs, or its leaves under snow); a fungus tree and a cavern patch have no seasons.
-- A crop is drawn at its growth stage, four stages, and a ready crop sparkles on the 500 ms clock as § Animation flashes it; a withered crop is brown.
+- A tree is drawn by species in its season (spring, summer, autumn, winter) in one of two shapes by tile hash; a fungus tree has its cap. A sapling is a sprig, a shrub a bush. A tree or shrub on a tile that step 2 draws in the darker shade is drawn darker by the same factor; the lighter shade leaves the picture as drawn, since a picture drawn in its own colours is shaded by multiplying. A shrub shows fruit while it is mature (not regrowing after a gather or a graze). A plant has no facing: it is drawn the same at every turn. A tree is an occluder (§ Draw order); a sapling, a shrub and a crop are not. An outdoor shrub has a winter look (bare twigs, or its leaves under snow); a fungus tree and a cavern patch have no seasons.
+- A crop is drawn at its growth stage, four stages, with the moving pictures, since it grows with no event; a ready crop sparkles, three glints in `green` over it, for the one 500 ms phase in four in which § Animation flashes it, and not at all with Reduced motion; a withered crop is brown.
 
 #### Creatures
 
@@ -223,7 +223,7 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Performance
 
-- The static pictures of each level are drawn into cached layers by chunk, level, turn, lighting step and the view's level (the cut decides what a level shows), and a layer is redrawn only when its chunk is render-dirty (§ Events consumed, and `TilesDiscovered` and the buildings placed, completed and removed; a tile on a chunk's edge dirties the chunk across it too) or the lighting steps. Each frame draws the cached layers, then the moving pictures and the overlays of the tiles in view. After a turn, a level change or a lighting step, at most `ISO_LAYER_REDRAWS_PER_FRAME` layers are drawn into the cache in one frame; the others are drawn uncached that frame, so the picture is always whole.
+- The static pictures of each level are drawn into cached layers by chunk, level, turn, lighting step and the view's level (the cut decides what a level shows), and a layer is redrawn only when its chunk is render-dirty (§ Events consumed, and `TilesDiscovered` and the buildings placed, completed and removed, a new season, and a shrub gathered, grazed or regrown; a tile on a chunk's edge dirties the chunk across it too) or the lighting steps. Each frame draws the cached layers, then the moving pictures and the overlays of the tiles in view. After a turn, a level change or a lighting step, at most `ISO_LAYER_REDRAWS_PER_FRAME` layers are drawn into the cache in one frame; the others are drawn uncached that frame, so the picture is always whole.
 - The budget is in [`performance-budget.md`](../01-architecture/performance-budget.md) § Rendering budget.
 
 #### Save, replay and determinism
