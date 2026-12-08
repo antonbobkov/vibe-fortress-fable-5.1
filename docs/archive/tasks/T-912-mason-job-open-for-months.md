@@ -57,7 +57,7 @@ Run 47725578098, days 360 to 530, at master `44102889`. On master the timeline h
 - **Not the other rule.** The other way was to count such an order not runnable and skip it, with a new reason. Then the slabs would wait for good while the builder lives, and the script would have to unassign him for each slab. A player who puts a stoneworker on the mason's means "this dwarf cuts the stone", not "nobody engraves the dead".
 - **No script change.** T-902's starved test needs nothing more: the workshop no longer holds a job nobody can take, so it reports its waits again.
 - **No fun feature**: the dead's slab is engraved at the mason's bench by a crafts worker, which is what a player expects.
-- **Filed**: [T-914](../../work/T-914-p4-2-falls-in-year-4.md). On master `44102889` the p4-2 six-year probe loses 50 dwarves in Year 4 to a siege of 38, with powder and sappers, and ends empty. T-902 measured 10 deaths and 39 living there on `af1d7cb4`. The base and the change fall alike.
+- **Filed**: [T-914](T-914-p4-2-falls-in-year-4.md). On master `44102889` the p4-2 six-year probe loses 50 dwarves in Year 4 to a siege of 38, with powder and sappers, and ends empty. T-902 measured 10 deaths and 39 living there on `af1d7cb4`. The base and the change fall alike.
 
 ## Measurements
 

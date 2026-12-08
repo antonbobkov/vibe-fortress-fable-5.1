@@ -142,7 +142,9 @@ function stairFits(w: TestWorld, host: GalleryHost, t: number): boolean {
   for (let z = host.hallZ + 1; z < host.z; z += 1) {
     const u = w.index(x, y, z);
     if (map.kindAt(u) !== TileKind.Wall || map.hasFlag(u, TileFlag.Constructed) || map.designationAt(u) !== 0) return false;
-    if (map.neighbors8(u).some((n) => map.kindAt(n) !== TileKind.Wall)) return false;
+    // T-914: nor beside rock designated to dig (a coal drift off the gate's stair, in front of the
+    // line, still to dig), which would join the stairwell to the shaft once dug.
+    if (map.neighbors8(u).some((n) => map.kindAt(n) !== TileKind.Wall || map.designationAt(n) !== 0)) return false;
   }
   const foot = w.index(x, y, host.hallZ);
   const halls = new Set([...host.hearthHallTiles, ...host.diningHallTiles]);

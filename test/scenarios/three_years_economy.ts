@@ -609,6 +609,30 @@ function sealed(w: TestWorld, state: FortressState, t: number): boolean {
 }
 
 /**
+ * T-914: whether digging `t`, on a drift off the gate's stair, would join the stair's side of the
+ * second line to another walker region: a tile beside it on its level is walkable and not of the
+ * shaft's region on that level (`shaftLabel`), or is the gallery's stairwell, dug or still to dig.
+ * The gallery's stair (T-835) goes up from the halls behind the line, and on `three-years-p4-2` at
+ * peril 4 (master `90c3d15c`, run 47805461710) a coal drift four levels down came beside it between
+ * days 341 and 419: the raid of day 419 came in by a sapper's tunnel into the cave farm, down the
+ * gate's stair to that drift, along it and down the gallery's stair into the halls behind the
+ * locked line, and 43 died in three days. The stairwell is told by its place: with the line's
+ * doors unlocked (22 § Connectivity labels) the halls and the shaft are one walker region, as they
+ * are whenever the script digs in calm.
+ */
+export function joinsBehindTheLine(w: TestWorld, state: FortressState, t: number, shaftLabel: number): boolean {
+  const map = w.map;
+  const g = state.gallery;
+  const stairX = g === undefined || g === null ? -1 : map.xOf(g.stair), stairY = g === undefined || g === null ? -1 : map.yOf(g.stair);
+  return map.neighbors8(t).some((n) => {
+    if (map.xOf(n) === stairX && map.yOf(n) === stairY) return true;
+    if (map.kindAt(n) === TileKind.Wall) return false;
+    const label = w.readers.pathing.labelOf(n, 'walker');
+    return label !== 0 && label !== shaftLabel;
+  });
+}
+
+/**
  * Dig to the nearest deposits of a band: an L-shaped drift from the band's shaft on the deposit's
  * own level. In the deep band (the cavern levels and the rock under them) a careful miner drifts
  * only through solid, dry rock, so a drift that would open a cavern or a lake is not dug.
@@ -662,6 +686,10 @@ function mine(w: TestWorld, state: FortressState, band: MineBand, wanted: (id: s
     const fresh = drift.filter((d) => map.kindAt(d) === TileKind.Wall && !(map.xOf(d) === band.x && map.yOf(d) === band.y));
     if (band.deep && !fresh.every((d) => dig.has(d) || sealed(w, state, d))) continue;
     if (band.walled && [...fresh, t].some((d) => opensToHillside(w, d))) continue;
+    // T-914: nor beside another walker region's open tile, nor the gallery's stairwell: the drifts off
+    // the gate's stair lie in front of the second line, and a drift that comes beside the halls' side
+    // joins the shaft to the halls round the line's doors (`joinsBehindTheLine`).
+    if (band.walled && [...fresh, t].some((d) => joinsBehindTheLine(w, state, d, fromLabel))) continue;
     // T-663: no drift comes beside the cistern's water.
     if ([...fresh, t].some((d) => isKeptOff(w, d))) continue;
     for (const d of fresh) { dig.add(d); economy.workings.add(d); }

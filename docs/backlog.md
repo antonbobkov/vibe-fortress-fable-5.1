@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-910 | [A loose item under furniture built over it is shut in for good, and still counted in stock](work/T-910-items-shut-in-under-furniture.md) | [T-902](archive/tasks/T-902-mason-stone-out-of-reach.md) | — | open |
 | T-911 | [The three-year script's dig designations stand open for most of a year](work/T-911-digs-open-for-months.md) | [T-902](archive/tasks/T-902-mason-stone-out-of-reach.md) | — | open |
 | T-913 | [A filled tunnel's stair beside the hollow keeps its foot the outside's](work/T-913-old-stair-beside-hollow.md) | [T-907](archive/tasks/T-907-old-tunnel-floor-under-soil.md) | — | open |
-| T-914 | [`three-years-p4-2` falls to a Year 4 siege on master `44102889`](work/T-914-p4-2-falls-in-year-4.md) | [T-912](archive/tasks/T-912-mason-job-open-for-months.md) | — | open |
 | T-915 | [an open haul that nobody takes holds its stockpile slot for months](work/T-915-waiting-haul-holds-slot.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
 | T-916 | [the three-year script misses its surface stockpile on six of the thirteen seeds where ambushes come](work/T-916-surface-stockpile-not-found.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
 | T-917 | [the drink bought from the caravans lies at the trade depot, and the parties carry most of it off](work/T-917-drink-at-the-depot.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
