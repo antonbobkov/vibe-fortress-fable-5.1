@@ -2,7 +2,16 @@
  * What the embark screen shows about a party and its presets at a glance, and how its find fields
  * match: `04-implementation/ui-screens/embark.md` § Finding things. Pure functions of content
  * rows, so the screen and its tests read the same text.
+ *
+ * And the pictures its lists put before their rows in graphics mode (24 § Graphical interface ›
+ * Screens outside the fortress): a line's item or creature, a dwarf's portrait.
  */
+
+import type { EntityId } from '@core/types';
+import type { Registry } from '@core/registry';
+import { appearanceOf } from '@render/sprites/appearance';
+import { PORTRAIT_DWARF_SPECIES } from '../graphical/portraits';
+import type { Surface } from '../surface';
 
 /** A skill as the lists name it. */
 export interface NamedSkill {
@@ -55,4 +64,59 @@ export function presetSummary(skills: readonly { dwarf: number; skill: string; l
 export function findMatches(needle: string, ...haystack: readonly string[]): boolean {
   const text = haystack.join(' ').toLowerCase();
   return needle.trim().toLowerCase().split(/\s+/).every((w) => text.includes(w));
+}
+
+// ---------- graphics mode ----------
+
+interface PictureRow {
+  readonly id: string;
+  readonly glyph?: string;
+  readonly fg?: string;
+  readonly color?: string;
+}
+
+/** What an embark line shows: an animal its species, anything else its item in its material's colour. */
+export interface LinePicture {
+  /** The atlas key: `creature:<species>` or `item:<item>`. */
+  readonly sprite: string;
+  /** The glyph under the picture: what shows when the key has no art. */
+  readonly glyph: string;
+  /** Its colour's palette row: the species' or the material's, which tints a picture drawn in greys. */
+  readonly color: string;
+}
+
+/** The picture of a catalog line or an Items tab line, or null when its rows are unknown. */
+export function linePicture(registry: Registry, line: { readonly species?: string; readonly item?: string; readonly material?: string }): LinePicture | null {
+  if (line.species !== undefined) {
+    const row = registry.table<PictureRow>('creatures').byId(line.species);
+    return row === undefined ? null : { sprite: `creature:${row.id}`, glyph: row.glyph ?? '?', color: row.fg ?? 'text' };
+  }
+  if (line.item === undefined) return null;
+  const item = registry.table<PictureRow>('items').byId(line.item);
+  if (item === undefined) return null;
+  const material = line.material === undefined ? undefined : registry.table<PictureRow>('materials').byId(line.material);
+  return { sprite: `item:${item.id}`, glyph: item.glyph ?? '?', color: material?.color ?? 'text' };
+}
+
+/**
+ * A line's picture in the blank cell after its `▶` (graphics mode only): the glyph in its colour,
+ * which tints the picture and stands in for one with no art, and the icon over it.
+ */
+export function markLinePicture(s: Surface, col: number, row: number, picture: LinePicture | null): void {
+  if (s.mode !== 'graphics' || picture === null || !s.inside(col, row)) return;
+  s.put(col, row, s.glyphs.index(picture.glyph), s.color(picture.color), s.theme.black);
+  s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: picture.sprite });
+}
+
+/** A party dwarf's portrait, one cell (graphics mode only): its looks hashed from its name, as the dwarf it becomes. */
+export function markDwarfPortrait(s: Surface, col: number, row: number, name: string): void {
+  if (s.mode !== 'graphics' || !s.inside(col, row)) return;
+  const look = { kind: 'dwarf' as const, appearance: appearanceOf(name, PORTRAIT_DWARF_SPECIES), child: false, helm: null };
+  s.mark({ kind: 'portrait', rect: { col, row, cols: 1, rows: 1 }, creature: 0 as EntityId, name, look });
+}
+
+/** A drawn row of a list (graphics mode only): brass when it is the list's selection with the focus, as glyph mode inverts it. */
+export function markRow(s: Surface, rect: { col: number; row: number; cols: number; rows: number }, selected: boolean): void {
+  if (s.mode !== 'graphics') return;
+  s.mark({ kind: 'row', rect, selected, marked: false });
 }

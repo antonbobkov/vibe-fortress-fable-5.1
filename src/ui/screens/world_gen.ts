@@ -7,16 +7,22 @@
  * Fields, top to bottom: the seed (focused on entry; typing edits it, `Enter` or `Tab` leaves
  * it), the size (`←`/`→` choose), `[g] Generate`. `[r]` draws a new random seed. After a world
  * exists, `Enter` continues to the map; `Esc` goes back.
+ *
+ * In graphics mode the preview's cells are holes the screen paints as the world map's pictures
+ * (`render/world-map.ts`), each cell the region it samples (24 § Graphical interface › Screens
+ * outside the fortress).
  */
 
 import { WORLD_SIZE_LARGE, WORLD_SIZE_SMALL, WORLD_SIZE_STANDARD } from '@core/constants';
 import type { KeyPress } from '@platform/input';
-import type { WorldMapCompositor } from '@render/world-map';
+import { GLYPH_MAP_HOLE } from '@render/cellbuffer';
+import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '@render/world-map';
 import type { WorldMap } from '@systems/worldgen';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
+import type { ScreenPictures } from './world_map';
 import { bar, button, editText, label, textField, type TextFieldState } from '../widgets';
 
 export const WORLD_SIZES: readonly { readonly id: 'small' | 'standard' | 'large'; readonly size: number }[] = [
@@ -65,7 +71,7 @@ export function worldStats(world: WorldMap): WorldStats {
   };
 }
 
-export class WorldGenScreen implements Screen {
+export class WorldGenScreen implements Screen, ScreenPictures {
   readonly id = 'world_gen' as const;
 
   /** Its own keys, except while the seed field takes the keys as typed (§ Fixed keys). */
@@ -80,6 +86,8 @@ export class WorldGenScreen implements Screen {
   /** The seed has been typed in since it was drawn: `g` then types, otherwise it generates. */
   seedEdited = false;
   private last: Surface | null = null;
+  /** Graphics mode: the preview's regions, as last drawn; null in glyph mode or before a world. */
+  private picture: WorldPictureFrame | null = null;
 
   constructor(
     private readonly host: WorldGenHost,
@@ -139,15 +147,24 @@ export class WorldGenScreen implements Screen {
     const boxRows = Math.max(5, Math.min(22, surface.rows - 8));
     this.box(surface, 1, 4, boxCols + 2, boxRows + 2);
     const world = this.world;
+    const sample = (q: number, r: number): number => {
+      if (world === null) return -1;
+      const x = Math.floor((q * world.size) / boxCols);
+      const y = Math.floor((r * world.size) / boxRows);
+      return y * world.size + x;
+    };
+    const graphics = surface.mode === 'graphics' && world !== null;
     if (world !== null) {
       for (let r = 0; r < boxRows; r += 1) {
         for (let q = 0; q < boxCols; q += 1) {
-          const x = Math.floor((q * world.size) / boxCols);
-          const y = Math.floor((r * world.size) / boxRows);
-          if (surface.inside(2 + q, 5 + r)) surface.cells.setCell(2 + q, 5 + r, this.preview.regionCell(world, y * world.size + x));
+          if (!surface.inside(2 + q, 5 + r)) continue;
+          if (graphics) surface.put(2 + q, 5 + r, GLYPH_MAP_HOLE, t.black, t.black);
+          else surface.cells.setCell(2 + q, 5 + r, this.preview.regionCell(world, sample(q, r)));
         }
       }
     }
+    const shown = { col: 2, row: 5, cols: Math.max(0, Math.min(boxCols, surface.cols - 2)), rows: Math.max(0, Math.min(boxRows, surface.rows - 5)) };
+    this.picture = graphics && world !== null ? { world, rect: shown, regionAt: sample, cursor: null } : null;
     const side = boxCols + 5;
     if (this.stage.length > 0) {
       const caption = s.get('ui.worldgen.stage', { stage: this.stage });
@@ -163,6 +180,11 @@ export class WorldGenScreen implements Screen {
     const foot = 4 + boxRows + 2;
     button(surface, 1, foot, 'Enter', s.get('ui.worldgen.continue'), () => this.continue(), { enabled: world !== null });
     button(surface, 36, foot, 'Esc', s.get('ui.worldgen.back'), () => this.host.back());
+  }
+
+  /** Graphics mode: the preview's regions, as pictures, in its holes. */
+  paintPictures(target: WorldPictureTarget): void {
+    if (this.picture !== null) this.preview.paintPicture(target, this.picture);
   }
 
   private box(surface: Surface, col: number, row: number, cols: number, rows: number): void {
