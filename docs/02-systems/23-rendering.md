@@ -183,14 +183,18 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Creatures
 
+<<<<<<< HEAD
 - A creature is drawn by species: its sprite, facing the way it last stepped (four facings on the diagonal, two drawn and two mirrored), in one of its animations: idle, walk while it moves, attack on its blows, hurt on a hit, asleep, and lying when unconscious or dead. Dwarves are drawn as a body with hair and beard from their appearance (hashed from the name, the same as the portrait, 24 § Graphical interface) and the armour and weapons they wear and hold drawn over it; a child is the small body. A young animal (one still juvenile) is drawn by its species' young picture, `creature-young:<id>`, idle and walking, in its species' colour, where one is drawn, and as its species otherwise.
+=======
+- A creature is drawn by species: its sprite, facing the way it last stepped (four facings on the diagonal, two drawn and two mirrored), in one of its animations: idle, walk while it moves, attack on its blows, hurt on a hit, asleep, and lying when unconscious or dead. Dwarves are drawn as a body with hair and beard from their appearance (hashed from the name, the same as the portrait, 24 § Graphical interface) and the clothing, armour and weapons they wear and hold drawn over it, each piece in its item's material colour and posed with the body in every frame: the clothes, the worn pieces (clothing under armour, from the legs up, the cloak outermost), the beard and hair, the headgear, then the shield and the weapon. A fallen dwarf's gear lies with it, its weapon on the ground beside it. A child is the small body, with no gear drawn.
+>>>>>>> origin/t953-art-gear-layers
 - State shows as it does in glyph mode, by colour, and not by colour alone: a ring under the feet in the state colour of step 6 (need, wounded, asleep, on duty, child, hostile in `hostile`, a trader in its civilization's colour), with the wounded also limping and the asleep with a `z`; a creature under a ward shimmers in `ward_cyan`; a glowing wearer lights its 3×3 as step 6 says; the attack flash tints the creature red for its second.
 - A creature that has just stepped is drawn sliding from its last tile to its tile over `ISO_STEP_TWEEN_MS`; it is on its tile for picking, hovering and every panel. With Reduced motion it is drawn on its tile, and every animation keeps its first frame.
 - Up to three creatures on one tile are drawn side by side within the diamond, in rank order, the first in front; with more, the rest cycle into the third place on the 1000 ms clock. A stealthed hostile is not drawn.
 
 #### Projectiles and effects
 
-- A projectile is its ammunition's sprite (an arrow, a bolt, a stone) turned along its flight, drawn at its tile and lifted half a level. A spell is drawn by its effect's sprite: a cast, a flight for the four that fly, an impact. A hit flashes; blood stays as a stain on the floor until the tile changes.
+- A projectile is its ammunition's sprite (an arrow, a bolt, a stone) turned along its flight, drawn at its tile and lifted half a level; the lift is part of the sprite, which is anchored at the tile's top centre as every picture is. A spell is drawn by its effect's sprite: a cast, a flight for the four that fly, an impact. A hit flashes; blood stays as a stain on the floor until the tile changes.
 
 #### Overlays
 
