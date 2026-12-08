@@ -1,7 +1,8 @@
 /**
  * T-935: the moving pass and the occluder re-draw (23 § Graphical mode › Draw order). A creatures
  * layer stand-in draws a marker on one tile in the moving pass; the renderer lists it after the
- * level's static layers and then draws again the blocks on the three tiles in front of it.
+ * level's static layers and then draws again the blocks on the three tiles in front of it, in their
+ * places in painter's order after it.
  */
 
 import { readFileSync } from 'node:fs';
@@ -51,13 +52,13 @@ describe('T-935 the moving pass', () => {
     camera.centreOn(5, 5, 2);
     const list = renderer.build({ readers: world.readers, view: {}, camera, marks: [], animMs: 0 });
     const level = list.levels.find((l) => l.z === 2);
-    expect(level?.moving.map((op) => (op.kind === 'diamond' ? op.color : -1))).toEqual([MARK]);
     // In front of (5, 5) at turn 0, in painter's order: (5, 6), (6, 5) and (6, 6), rock whose cut top is its one picture.
     const p = camera.projection;
     const anchor = (x: number, y: number): string => {
       const c = p.projectView(x + 0.5, y + 0.5, 2);
       return `${c.sx},${c.sy}`;
     };
-    expect(level?.occluders.map((op) => (op.kind === 'sprite' ? `${op.x},${op.y}` : op.kind))).toEqual([anchor(5, 6), anchor(6, 5), anchor(6, 6)]);
+    expect(level?.moving.map((op) => (op.kind === 'diamond' && op.color === MARK ? 'marker' : op.kind === 'sprite' ? `${op.x},${op.y}` : op.kind))).toEqual(['marker', anchor(5, 6), anchor(6, 5), anchor(6, 6)]);
+    expect(level?.occluders).toEqual([]);
   });
 });

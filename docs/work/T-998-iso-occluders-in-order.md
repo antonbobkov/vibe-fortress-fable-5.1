@@ -22,3 +22,12 @@ A unit test: a pillar between two creatures; the one behind is covered where the
 ## Gates
 
 lint, typecheck, docs:check; the test; the iso goldens move only where a creature stands in front of a block; every file under `test/golden/render/` byte-identical.
+
+## Decisions (made in the work)
+
+- **Where an occluder goes in the order.** Each occluder op is keyed at its own tile and **its own tile layer**, half a step before that layer's key (`order.thing(u, v, k, layer) − 0.5`): where the static pass drew it, before that tile's moving pictures of the same layer. Not after all of its tile's layers, as "What to do" proposed: a dwarf standing on a workshop's tile would then be covered by its own tile's tall piece whenever another moving picture stood behind that tile, which 23's within-tile order (the building, then the creatures) does not allow. The static pass records with each occluder op the layer that pushed it (`Context.layer`). 23 › Draw order says so.
+- **Which occluders are drawn again** is unchanged: the occluder tiles at `OCCLUDERS` from a tile with a moving picture, each once. Only their place in the list moved.
+- **`DrawLevel.occluders` stays, always empty.** The brief kept this task to `renderer.ts` and the tests; removing the field touches `draw-list.ts`, both backends and the tests that build a `DrawLevel` by hand. That is the follow-up `T-NEW-iso-drop-occluders-list.md`.
+- **The test** (`t998-occluders.test.ts`) uses dwarves at (4, 3) and (4, 5) on either side of a pillar at (4, 4), both always made in the same order so each keeps its id and the facing drawn from it (a dwarf made alone faces otherwise). Before the fix 15 pixels of the front dwarf are the pillar's; after it none, and 14 of the back dwarf's are. T-942's diagonal pair (3, 3) and (5, 5) loses its head too, but the pillar's cut top barely reaches the dwarf two rows behind, so it cannot show "the back one is covered".
+- **Tests changed.** `t935-occluders`, `t941-plants` (a tree hides what is behind it) and `t942-creatures` (a dwarf behind a wall) read `level.occluders`; they now read the same ops in `level.moving`, after the moving picture they cover.
+- **Goldens.** `iso/buildings` views 4 and 5 (the reference workshop row at turn 0 and the gate): dwarves' heads in front of a workshop or a wall are no longer cut, and the gate's door is no longer covered by the wall behind it. `iso/creatures-raid` view 0: 8 pixels of an animal's head in front of a block. Every other iso golden and every file under `test/golden/render/` is unchanged.

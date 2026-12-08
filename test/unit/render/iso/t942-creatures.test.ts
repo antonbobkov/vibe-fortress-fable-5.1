@@ -218,14 +218,21 @@ describe('T-942 the creatures layer', () => {
     const a = new RasterBackend(atlas).draw(withDwarf);
     const b = new RasterBackend(atlas).draw(without);
     const level = withDwarf.levels.find((l) => l.z === Z);
-    // The rock in front of (5, 5) is drawn again over the dwarf.
-    expect(level?.occluders.length ?? 0).toBeGreaterThan(0);
+    // The rock in front of (5, 5), at (6, 5), (5, 6) and (6, 6), is drawn again over the dwarf, after it in the moving ops.
+    const front = new Set(
+      ([[6, 5], [5, 6], [6, 6]] as const).map(([x, y]) => {
+        const c = camera.projection.projectView(x + 0.5, y + 0.5, Z);
+        return `${c.sx},${c.sy}`;
+      }),
+    );
+    const occluders = (level?.moving ?? []).filter((op) => op.kind === 'sprite' && front.has(`${op.x},${op.y}`));
+    expect(occluders.length).toBeGreaterThan(0);
     const box = creatureBoxes(s.renderer.scene).find((bx) => bx.target === dwarf);
     expect(box).toBeDefined();
     const origin = { x: withDwarf.originX, y: withDwarf.originY };
     // Every pixel an occluder covers is the same with and without the dwarf; some of them lie in its box.
     let overlap = 0;
-    for (const op of level?.occluders ?? []) {
+    for (const op of occluders) {
       if (op.kind !== 'sprite') continue;
       const px = atlas.pixels(op.frame);
       for (let y = 0; y < px.height; y += 1) {
@@ -248,7 +255,6 @@ describe('T-942 the creatures layer', () => {
       for (let y = box.y; y < box.y + box.h; y += 1) for (let x = box.x; x < box.x + box.w; x += 1) if (a.get(Math.round(origin.x + x), Math.round(origin.y + y)).c !== b.get(Math.round(origin.x + x), Math.round(origin.y + y)).c) seen += 1;
     }
     expect(seen).toBeGreaterThan(20);
-    void camera;
   });
 
   it('picks a dwarf by its head, where the head stands over the tile behind', () => {
