@@ -128,6 +128,9 @@ describe('T-913 the three-year script fills the ground beside a tunnel\'s stair 
     checkFortressDefense(w, state);
     expect(buildings.get(buildings.at(east))?.typeId, 'the channelled ramp is walled').toBe('wall');
     expect(buildings.get(buildings.at(north))?.typeId).toBe('wall');
+    // The ramp the channel left under it, beside the stair's foot, is forbidden: no builder stands there.
+    expect(w.map.kindAt(w.map.below(east))).toBe(TileKind.Ramp);
+    expect(w.readers.pathing.passable(w.map.below(east), 'walker', { faction: 'fortress' })).toBe(false);
     buildAll(w);
     expect(w.map.kindAt(mid), 'the stair stays a stair').toBe(TileKind.StairsUpDown);
     expect(w.reachable(ground, mid), 'the stair is shut off from the hollow').toBe(false);

@@ -2777,7 +2777,13 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   for (const n of state.hollowSides) {
     if (buildings.at(n) !== 0 || map.hasFlag(n, TileFlag.Constructed)) continue;
     if (map.kindAt(n) === TileKind.Ramp) {
-      if (map.designationAt(n) === Designation.None && channelKeepsShut(w, n, inside)) channel.push(n);
+      if (map.designationAt(n) === Designation.None && channelKeepsShut(w, n, inside)) {
+        channel.push(n);
+        // The ramp the channel leaves under it lies beside the stair's foot: forbidden too, so no
+        // builder of the wall over it stands there (T-922).
+        const below = map.below(n);
+        if (below >= 0 && map.kindAt(below) === TileKind.Wall && !map.hasFlag(below, TileFlag.Constructed)) command(w, { type: 'SetTraffic', tiles: [below], mode: 'forbidden' });
+      }
     } else if (buildings.ghost('wall', n, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) side.push(n);
   }
