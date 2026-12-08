@@ -3,8 +3,10 @@
  * drawn and a selection, a zone rectangle's valid and blocked tiles, a room's open border, the
  * depot's gaps, the building ghost, the fuse zones and the blast preview. The fortress screen
  * hands a frame's marks to the map painter of the mode: the glyph mark painter
- * (`ui/map-marks-cells.ts`) writes them as cells, the graphical one draws them in pixels. The map
- * cursor is not a mark: both painters draw it from the view.
+ * (`ui/map-marks-cells.ts`) writes them as cells, the graphical one draws them in pixels. The glyph
+ * compositor draws the map cursor from the view; in graphics mode the app hands the painter the
+ * cursor and the pointer's tile as two more marks (`cursor`, `hover`), which the glyph mark painter
+ * never receives.
  */
 import type { TileIndex } from '@core/types';
 
@@ -47,4 +49,11 @@ export type MapMark =
    */
   | { readonly kind: 'ghost'; readonly at: TilePoint; readonly building: string; readonly orientation: number; readonly tiles: readonly GhostTile[] }
   /** Tiles in a line: `rune`, the line a burst rune's blast clears, in the blast preview. */
-  | { readonly kind: 'line'; readonly tiles: readonly TileIndex[]; readonly style: 'rune' };
+  | { readonly kind: 'line'; readonly tiles: readonly TileIndex[]; readonly style: 'rune' }
+  /**
+   * Graphics mode only: the map cursor shown (the glyph compositor draws its own from the view),
+   * on the view's level. The app adds it to the screen's marks for the graphical painter.
+   */
+  | { readonly kind: 'cursor'; readonly at: TilePoint }
+  /** Graphics mode only: the tile under the pointer, outlined when the cursor is not on it. */
+  | { readonly kind: 'hover'; readonly at: TilePoint };
