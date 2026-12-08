@@ -1,0 +1,31 @@
+# T-NEW — Graphics: the world map and the embark screen
+
+**Source:** [T-928's work file](T-928-graphical-mode-design.md) · **Size:** M · **Needs:** T-NEW-gui-painter-theme, T-931 · **Status:** open
+
+Phase 4. Owns the named screens' and panels' graphics-mode layouts; parallel with every other phase 4 task (each owns different files).
+
+## Why
+
+Choosing a site is the start of every game ([24 § Graphical interface](../02-systems/24-ui-and-input.md#graphical-interface)).
+
+## What to do
+
+- The world map's regions as biome tile pictures (`world:<biome>`, drawn in this task in `render/sprites/art/world.ts`), rivers and civilizations' homes as icons, the cursor as a brass frame, the region panel and filter as panels; the embark screen's tabs, rows and bars with item and creature icons.
+- The glyph layout of every file touched is unchanged: its tests pass as they are and every render golden is byte-identical.
+- Every fact, number and action of the glyph layout stays, with its key and its click; a picture that stands for a fact carries the fact in its tooltip.
+
+## Files
+
+Owns: `src/ui/screens/{world_map,world_gen,embark,embark_lists,embark_loadouts,embark-testing}.ts`, `src/render/world-map.ts`'s graphics path, `src/render/sprites/art/world.ts` (new).
+
+## Spec
+
+Written: 24 › Graphical interface. Edit only where the screen must differ, and say how in 24 or its `ui-screens/` document.
+
+## Tests
+
+Unit: each biome has its picture; a rejected region by the filter is darkened as in glyph mode. Goldens `gui-world-map`, `gui-embark`.
+
+## Gates
+
+lint, typecheck, docs:check, strings:check; the unit tests and goldens named; every file under `test/golden/render/` byte-identical and the world hashes unchanged (glyph mode is the regression guard); CI on the branch (`e2e: N passed`). Presentation only: nothing under `src/core`, `src/systems` or `src/content` changes, so no sweep.

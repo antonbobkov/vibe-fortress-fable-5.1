@@ -156,6 +156,7 @@ The fixed order and each system's cadence are in [`../02-systems/README.md`](../
 - **View model.** Each frame the UI asks readers for what is visible: the slice of the map in view, the entities on it, overlays, status values, and the active panel's data. The renderer knows nothing about the simulation.
 - **Compositor.** For each screen cell, a priority order chooses what to draw: cursor and selection > designation and zone overlays > creatures > items > buildings > fluids > terrain, with dimming for levels below the slice and a distinct style for undiscovered tiles.
 - **Renderer.** A `Canvas 2D` context drawing from a pre-rendered glyph atlas; full redraw each frame at up to `TARGET_FPS`; interpolation is not used because the map is discrete.
+- **Display modes.** The player draws the game as glyphs or as graphics: code-drawn pixel art in a steep diagonal projection, with a graphical skin over the same interface. Both read the same readers and share what a tile shows; the graphical mode's modules and seams are in [graphical-mode.md](graphical-mode.md).
 - **UI.** A screen stack (main menu, world gen, world map, embark, fortress, legend) and, within the fortress screen, a panel registry. Panels are keyboard-first, mouse-equal, and drawn as text into the same cell grid with a small immediate-mode widget set (list, table, menu, toggle, number field, text field, button, tabs).
 - **Input.** Raw key and mouse events pass through the keymap into UI actions. The keymap is a data table. Mouse and keyboard produce the same actions.
 
