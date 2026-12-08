@@ -292,9 +292,14 @@ export interface FortressState {
   /**
    * T-824: the tunnels sappers dug through (the last tile dug, beside the fortress's), walled up after;
    * T-884: `sealed` once a wall was placed to shut it (none can be, for a tunnel all of stairs with
-   * no floor beside its mouth).
+   * no floor beside its mouth). T-922: `insideEnd`, the index of the route past its inside (`tunnelInside`):
+   * the wall's tile, or the route's length when it is walled beside its mouth.
    */
-  tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean }[];
+  tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean; insideEnd?: number }[];
+  /** T-913: the open ground beside a tunnel's stair under the ground (`hollowSides`), being filled. */
+  hollowSides?: number[];
+  /** T-913: the day and the ground beside a tunnel's stair last left unfilled, as the hollow's only way out (noted once). */
+  hollowKept?: string;
   /** T-893: the routes of the tunnels heard and not (yet) through, whose stairs from the ground are filled in too. */
   heardTunnels?: number[][];
   /** T-835: the soil at the gate's foot is being lined against sappers, the soil tiles dug for its walls, and the day last looked at. */
@@ -2426,7 +2431,6 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
   const wallable = (t: number): boolean => t >= 0 && w.map.kindAt(t) === TileKind.Floor && buildings.at(t) === 0 && buildings.ghost('wall', t, 0).reason === null;
   for (const t of tunnels) {
     if (t.walled) continue;
-    t.walled = true;
     const dug = t.route.slice(1, -1).reverse();
     const at = dug.find(wallable) ?? (wallable(t.into) ? t.into : -1);
     // T-884: a tunnel that is all stairs into a stair it cut up from the fortress's floor (a coal
@@ -2435,6 +2439,14 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
     // are walled instead, shutting it off from the fortress. In the change's six-year probe of
     // `three-years-p4-4` such a tunnel of day 273 stood open, and the raid of day 332 came in by it.
     const beside = at >= 0 ? [] : [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => w.map.offset(t.into, dx!, dy!, 0)).filter(wallable);
+    // T-922: the tunnel's inside, in front of its wall (with its mouth when it is walled beside it),
+    // is forbidden to the fortress before the wall goes up, and only with none of its creatures in
+    // it, so that no builder stands in it to build and nobody is shut in (`forbidInside`).
+    const k = at < 0 ? -1 : t.route.lastIndexOf(at);
+    const end = k > 0 && k < t.route.length - 1 ? k : beside.length > 0 ? t.route.length : t.route.length - 1;
+    if (!forbidInside(w, state, insideOf(w, state, t.route, end))) continue;
+    t.walled = true;
+    t.insideEnd = end;
     const placed = (at >= 0 ? [at] : beside).filter((tile) =>
       command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: tile, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok);
     t.sealed = placed.length > 0;
@@ -2522,6 +2534,146 @@ export function leftoverFloors(w: TestWorld, state: Pick<FortressState, 'cx' | '
   return [...floors].sort((a, b) => a - b);
 }
 
+const STAIR_KINDS: readonly number[] = [TileKind.StairsUp, TileKind.StairsDown, TileKind.StairsUpDown];
+const WALK_KINDS: readonly number[] = [TileKind.Floor, TileKind.Ramp, TileKind.Sapling, TileKind.Shrub, ...STAIR_KINDS];
+/** T-922: a fortress walker's mover, for which a forbidden tile is impassable (22 § Passability). */
+const FORTRESS_MOVER = { faction: 'fortress' } as const;
+
+/**
+ * T-922: the inside of a tunnel's route, the part its seals shut off: the tiles its digger dug past its
+ * start and before `end` (the wall's tile on its route, the route's length for one walled beside its
+ * mouth, which takes its mouth in), each still walkable, and not built on. A heard tunnel's stop at its
+ * first tile not dug (`leftoverFloors`). Its stairs' tops are left out, the miner stands on one to
+ * channel it, and so are its floors open to the sky (ground like the rest) and the gate's stair.
+ */
+export function insideOf(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy'>, route: number[], end: number, tops: ReadonlySet<number> = new Set()): number[] {
+  const map = w.map;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const out: number[] = [];
+  for (let i = 1; i < Math.min(end, route.length); i += 1) {
+    const t = route[i]!;
+    if (t < 0) continue;
+    const kind = map.kindAt(t);
+    if (kind === TileKind.Wall && !map.hasFlag(t, TileFlag.Constructed)) break;
+    if (!WALK_KINDS.includes(kind) || map.hasFlag(t, TileFlag.Constructed) || tops.has(t)) continue;
+    if ((map.xOf(t) === gx && map.yOf(t) === gy) || (!STAIR_KINDS.includes(kind) && map.hasFlag(t, TileFlag.Outdoor))) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/** T-922: the insides of every tunnel walled or heard (`insideOf`). */
+export function tunnelInside(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'tunnels' | 'heardTunnels'>): Set<number> {
+  const tops = new Set(shaftTops(w, state));
+  const inside = new Set<number>();
+  for (const t of state.tunnels ?? []) for (const i of insideOf(w, state, t.route, t.insideEnd ?? t.route.length - 1, tops)) inside.add(i);
+  for (const route of state.heardTunnels ?? []) for (const i of insideOf(w, state, route, route.length - 1, tops)) inside.add(i);
+  return inside;
+}
+
+/**
+ * T-922: a player who seals a tunnel first sees nobody is in it and forbids it (03 § Restricted
+ * traffic), so that no dwarf goes in after: no builder stands in it to build a wall, and no hauler or
+ * soldier is shut in as its top is channelled. On `three-years-p4-1` (master `15636ac4`, run
+ * 47852971325) two dwarves starved in tunnels' stairs a level under the gate's ground after the
+ * builders of the walls in front of a tunnel's wall (T-907) came in from the hollow (T-913) and stood
+ * on the far side of the wall they built, in the stairs of an older tunnel beside it whose top was
+ * filled: a builder stands on the walkable tile beside the wall nearest it as the crow flies, and the
+ * fortress lay that way. Returns false, and forbids nothing, while one of the fortress's creatures
+ * stands on `tiles` and can still walk out (its tile is joined to the halls or to the ground outside
+ * the gate); the sealing waits for it. One already shut in waits for nothing.
+ */
+function forbidInside(w: TestWorld, state: FortressState, tiles: readonly number[]): boolean {
+  // Tiles forbidden before were empty then, and nobody of the fortress has walked in since.
+  const terrain = w.readers.of<TerrainReader>('03');
+  const fresh = tiles.filter((t) => !terrain.isForbidden(t));
+  if (fresh.length === 0) return true;
+  const set = new Set(fresh);
+  const ent = w.game.world.entities;
+  const pathing = w.readers.pathing;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const free = new Set([w.index(gx, gy, state.hallZ), w.index(gx, gy - 2, state.z), w.index(gx, gy + 2, state.z)]
+    .filter((t) => t >= 0).map((t) => pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
+  for (const id of ent.with(C.Position)) {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') continue;
+    const q = ent.get(id, C.Position)!;
+    const t = w.index(q.x, q.y, q.z);
+    if (set.has(t) && free.has(pathing.labelOf(t, 'walker'))) return false;
+  }
+  command(w, { type: 'SetTraffic', tiles: fresh, mode: 'forbidden' });
+  return true;
+}
+
+/**
+ * T-913: the open ground beside a tunnel's stair on a level under its start's, from which a walker
+ * steps onto the stair. A wall cannot go on a stair and an up/down stair cannot be channelled (03 §
+ * Tile transitions), so a stair cut down through the level of a hollow beside it stays the outside's
+ * once its top is filled, and so does its foot: on `three-years-p4-1` (T-907's probe, run 47692079500)
+ * day 324's stair from the ground at (3, −5, 0) went down through (3, −5, −1), beside the hollow's
+ * ramp at (4, −5, −1), and the sappers of days 372, 427 and 478 started at its foot (3, −5, −2).
+ * The ground beside such a stair is filled instead (`keepShaftsFilled`).
+ */
+export function hollowSides(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'tunnels' | 'heardTunnels'>, inside: ReadonlySet<number>): number[] {
+  const map = w.map;
+  const pathing = w.readers.pathing;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const routes = [...(state.tunnels ?? []).map((t) => t.route), ...(state.heardTunnels ?? [])];
+  const onRoute = new Set(routes.flat());
+  const out = new Set<number>();
+  for (const route of routes) {
+    const start = route[0] ?? -1;
+    if (start < 0) continue;
+    for (const s of route.slice(1, -1)) {
+      if (s < 0) continue;
+      if (map.kindAt(s) === TileKind.Wall && !map.hasFlag(s, TileFlag.Constructed)) break;
+      if (!STAIR_KINDS.includes(map.kindAt(s)) || map.zOf(s) >= map.zOf(start)) continue;
+      for (const n of map.neighbors8(s)) {
+        if (onRoute.has(n) || inside.has(n) || (map.xOf(n) === gx && map.yOf(n) === gy) || !map.hasFlag(n, TileFlag.Outdoor) || buildings.at(n) !== 0) continue;
+        if (![TileKind.Floor, TileKind.Ramp, TileKind.Sapling, TileKind.Shrub].includes(map.kindAt(n) as TileKind)) continue;
+        if (pathing.edges(n, 'walker').some(([to]) => to === s)) out.add(n);
+      }
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * T-913: the hollow keeps a way out with `sides` filled: from the walkable tiles beside them on their
+ * level (not themselves, nor a tunnel's inside), a walk reaches the ground outside the gate's doors. Otherwise
+ * the fill would shut the hollow, and whoever is in it, off.
+ */
+function hollowKeepsAWay(w: TestWorld, state: FortressState, sides: readonly number[], inside: ReadonlySet<number>): boolean {
+  const pathing = w.readers.pathing;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const goal = new Set([w.index(gx, gy - 2, state.z), w.index(gx, gy + 2, state.z)].filter((t) => t >= 0));
+  const blocked = new Set([...sides, ...inside]);
+  const seen = new Set<number>();
+  const todo: number[] = [];
+  // From the hollow's tiles beside them on their level (a ramp's own way up goes with it).
+  for (const s of sides) for (const [n] of pathing.edges(s, 'walker')) if (w.map.zOf(n) === w.map.zOf(s) && !blocked.has(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+  if (todo.length === 0) return true;
+  while (todo.length > 0 && seen.size < 6000) {
+    const t = todo.shift()!;
+    if (goal.has(t)) return true;
+    for (const [n] of pathing.edges(t, 'walker')) if (!blocked.has(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+  }
+  return false;
+}
+
+/**
+ * T-913: a ramp beside a tunnel's stair is channelled before it is walled (a wall goes on a floor or
+ * open ground), and a channel turns the natural wall under it into a ramp: only where that ramp would
+ * join nothing walkable but the tunnel's inside.
+ */
+function channelKeepsShut(w: TestWorld, n: number, inside: ReadonlySet<number>): boolean {
+  const map = w.map;
+  const below = map.below(n);
+  if (below < 0) return false;
+  if (map.kindAt(below) !== TileKind.Wall || map.hasFlag(below, TileFlag.Constructed)) return true;
+  return map.neighbors8(below).every((m) => inside.has(m) || !w.readers.pathing.passable(m, 'walker'));
+}
+
 /**
  * T-893: a walled tunnel's stairs from the ground stay open, in the outside's walker region, and a
  * party's loiter tile, the nearest it can reach to the hearth, is then their foot two levels down:
@@ -2540,6 +2692,12 @@ export function leftoverFloors(w: TestWorld, state: Pick<FortressState, 'cx' | '
  * T-907: a tunnel's floors dug under a roof (`leftoverFloors`) get a built wall each, as the soil
  * they were dug from: walled at its tile nearest the fortress, a tunnel dug level from a hollow
  * left its other floors the outside's, inside the soil, and the next sappers started there.
+ * T-922: the tunnels' insides are forbidden first, with nobody in them (`forbidInside`), and so a
+ * floor is walled only from a tile beside it a dwarf may stand on: one the outside or the fortress
+ * reaches. A floor deep in a tunnel, with only its inside beside it, is left: it is shut off with
+ * the inside once the tops and the hollow's sides (T-913) are filled.
+ * T-913: the open ground beside a tunnel's stair under the start's level (`hollowSides`) is walled,
+ * a ramp channelled first, while the hollow keeps another way out.
  */
 function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   if ((state.tunnels ?? []).length + (state.heardTunnels ?? []).length === 0 || w.game.world.fortress.alert !== 'calm') return;
@@ -2547,6 +2705,8 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
   const map = w.map;
   const buildings = w.readers.of<BuildingsReader>('14');
+  const inside = tunnelInside(w, state);
+  if (!forbidInside(w, state, [...inside])) return;
   const channel: number[] = [];
   const floors: number[] = [];
   const walls: number[] = [];
@@ -2564,15 +2724,39 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   // T-907: and a tunnel's floors dug under a roof, in front of its wall or of a tunnel heard and not
   // through, are walled up as the soil they were dug from, so no party stands inside the soil.
   const leftover: number[] = [];
+  const standable = (t: number): boolean => map.neighbors8(t).some((n) => buildings.at(n) === 0 && w.readers.pathing.passable(n, 'walker', FORTRESS_MOVER));
   for (const t of leftoverFloors(w, state)) {
-    if (buildings.ghost('wall', t, 0).reason === null &&
+    if (standable(t) && buildings.ghost('wall', t, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) leftover.push(t);
   }
+  // T-913: the open ground beside a tunnel's stair under the ground, chosen once while the hollow
+  // keeps a way out, is walled; a ramp is channelled first, where that opens nothing.
+  // Ground left as the hollow's only way out is looked at again once a day.
+  const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+  const sides = new Set(state.hollowSides ?? []);
+  const fresh = hollowSides(w, state, inside).filter((n) => !sides.has(n));
+  const key = `${day}:${fresh.join()}`;
+  if (fresh.length > 0 && state.hollowKept !== key) {
+    if (hollowKeepsAWay(w, state, [...sides, ...fresh], inside)) for (const n of fresh) sides.add(n);
+    else {
+      if (state.hollowKept?.endsWith(`:${fresh.join()}`) !== true) note('three_years_hollow_side', { day, kept: fresh.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]) });
+      state.hollowKept = key;
+    }
+  }
+  state.hollowSides = [...sides].sort((a, b) => a - b);
+  const side: number[] = [];
+  for (const n of state.hollowSides) {
+    if (buildings.at(n) !== 0 || map.hasFlag(n, TileFlag.Constructed)) continue;
+    if (map.kindAt(n) === TileKind.Ramp) {
+      if (map.designationAt(n) === Designation.None && channelKeepsShut(w, n, inside)) channel.push(n);
+    } else if (buildings.ghost('wall', n, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) side.push(n);
+  }
   if (channel.length > 0) command(w, { type: 'Designate', kind: 'channel', priority: KIT_FIRST, tiles: channel }, ['precondition_failed']);
-  if (channel.length + floors.length + walls.length + leftover.length > 0) {
+  if (channel.length + floors.length + walls.length + leftover.length + side.length > 0) {
     const at = (ts: number[]): number[][] => ts.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]);
     note('three_years_shaft_filled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, channel: at(channel), floor: at(floors), wall: at(walls),
-      ...(leftover.length > 0 ? { leftover: at(leftover) } : {}) });
+      ...(leftover.length > 0 ? { leftover: at(leftover) } : {}), ...(side.length > 0 ? { side: at(side) } : {}) });
   }
 }
 
