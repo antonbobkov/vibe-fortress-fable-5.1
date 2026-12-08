@@ -15,41 +15,46 @@ import { contentRegistry } from '@content/loader';
 import { EmbarkSession } from '@systems/embark';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { TestWorld } from './test-world';
+import { command } from './script-commands';
 
 export function createHomesteadEmbarkSession(registry: Registry, seed: string): EmbarkSession {
   const session = new EmbarkSession(registry, seed, 0);
+  const step = (c: Parameters<EmbarkSession['apply']>[0]): void => {
+    const r = session.apply(c);
+    if (!r.ok) throw new Error(`${c.type} rejected (${r.reason}): ${JSON.stringify(c)}`);
+  };
   const rPreset = session.apply({ type: 'ApplyPreset', preset: 'balanced' });
   if (!rPreset.ok) throw new Error(`ApplyPreset balanced failed: ${rPreset.reason}`);
 
   // 1. SetSkill: Fisher (dwarf 5: cooking 5, fishing 5)
-  session.apply({ type: 'SetSkill', dwarf: 5, skill: 'herbalism', level: 0 });
-  session.apply({ type: 'SetSkill', dwarf: 5, skill: 'fishing', level: 5 });
+  step({ type: 'SetSkill', dwarf: 5, skill: 'herbalism', level: 0 });
+  step({ type: 'SetSkill', dwarf: 5, skill: 'fishing', level: 5 });
 
   // SetSkill: Hunter (dwarf 6: crossbow 5, hunting 5)
-  session.apply({ type: 'SetSkill', dwarf: 6, skill: 'medicine', level: 0 });
-  session.apply({ type: 'SetSkill', dwarf: 6, skill: 'crossbow', level: 5 });
-  session.apply({ type: 'SetSkill', dwarf: 6, skill: 'hunting', level: 5 });
+  step({ type: 'SetSkill', dwarf: 6, skill: 'medicine', level: 0 });
+  step({ type: 'SetSkill', dwarf: 6, skill: 'crossbow', level: 5 });
+  step({ type: 'SetSkill', dwarf: 6, skill: 'hunting', level: 5 });
 
   // 2. SetSupply: Drop unneeded goods to fund livestock, while keeping table, empty barrels, bags, meals
-  session.apply({ type: 'SetSupply', entry: 'e_chair', count: 0 });     // -16
-  session.apply({ type: 'SetSupply', entry: 'e_bed', count: 0 });       // -36
-  session.apply({ type: 'SetSupply', entry: 'e_turnips', count: 1 });   // -24
-  session.apply({ type: 'SetSupply', entry: 'e_dimcaps', count: 0 });   // -48
+  step({ type: 'SetSupply', entry: 'e_chair', count: 0 });     // -16
+  step({ type: 'SetSupply', entry: 'e_bed', count: 0 });       // -36
+  step({ type: 'SetSupply', entry: 'e_turnips', count: 1 });   // -24
+  step({ type: 'SetSupply', entry: 'e_dimcaps', count: 0 });   // -48
   // The homestead keeps the iron bars instead of the spear (+90, -108).
-  session.apply({ type: 'SetSupply', entry: 'e_spear_iron', count: 0 });
-  session.apply({ type: 'SetSupply', entry: 'e_bars_iron', count: 1 });
-  session.apply({ type: 'SetSupply', entry: 'e_ale', count: 0 });       // -55
-  session.apply({ type: 'SetSupply', entry: 'e_dimcap_ale', count: 1 }); // -55
-  session.apply({ type: 'SetSupply', entry: 'e_leather', count: 0 });   // -36
-  session.apply({ type: 'SetSupply', entry: 'e_cloth', count: 0 });     // -48
-  session.apply({ type: 'SetSupply', entry: 'e_thread', count: 0 });    // -18
+  step({ type: 'SetSupply', entry: 'e_spear_iron', count: 0 });
+  step({ type: 'SetSupply', entry: 'e_bars_iron', count: 1 });
+  step({ type: 'SetSupply', entry: 'e_ale', count: 0 });       // -55
+  step({ type: 'SetSupply', entry: 'e_dimcap_ale', count: 1 }); // -55
+  step({ type: 'SetSupply', entry: 'e_leather', count: 0 });   // -36
+  step({ type: 'SetSupply', entry: 'e_cloth', count: 0 });     // -48
+  step({ type: 'SetSupply', entry: 'e_thread', count: 0 });    // -18
 
   // 3. SetSupply: Add livestock, poultry, hops seeds, and extra empty barrels
-  session.apply({ type: 'SetSupply', entry: 'e_cow', count: 2 });       // +144 (1 milking cow [sex 0], 1 bull [sex 1])
-  session.apply({ type: 'SetSupply', entry: 'e_sheep', count: 3 });     // +108 (2 ewes [sex 0], 1 ram [sex 1])
-  session.apply({ type: 'SetSupply', entry: 'e_chickens', count: 1 });  // +29 (3 hens [sex 0], 1 rooster [sex 1])
-  session.apply({ type: 'SetSupply', entry: 'e_seed_hops', count: 1 }); // +27 (hops seeds for brew_hopped)
-  session.apply({ type: 'SetSupply', entry: 'e_empty_barrel', count: 6 }); // +40 (preserve empty barrels for still)
+  step({ type: 'SetSupply', entry: 'e_cow', count: 2 });       // +144 (1 milking cow [sex 0], 1 bull [sex 1])
+  step({ type: 'SetSupply', entry: 'e_sheep', count: 3 });     // +108 (2 ewes [sex 0], 1 ram [sex 1])
+  step({ type: 'SetSupply', entry: 'e_chickens', count: 1 });  // +29 (3 hens [sex 0], 1 rooster [sex 1])
+  step({ type: 'SetSupply', entry: 'e_seed_hops', count: 1 }); // +27 (hops seeds for brew_hopped)
+  step({ type: 'SetSupply', entry: 'e_empty_barrel', count: 6 }); // +40 (preserve empty barrels for still)
 
   const check = session.canEmbark();
   if (!check.ok) throw new Error(`createHomesteadEmbarkSession cannot embark: ${check.reason}`);
@@ -141,7 +146,7 @@ export function runHomesteadYear(w: TestWorld): void {
       }
     }
   }
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'CreateZone',
     zoneType: 'pasture',
     tiles: pastureTiles,
@@ -171,7 +176,7 @@ export function runHomesteadYear(w: TestWorld): void {
 
   // Assign grazers to pasture
   for (const aId of [...cowIds, ...sheepIds]) {
-    expect(w.game.world.applyCommand({
+    expect(command(w, {
       type: 'AssignPasture',
       animalId: aId,
       zoneId: pastureId,
@@ -188,18 +193,18 @@ export function runHomesteadYear(w: TestWorld): void {
       }
     }
   }
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'CreateZone',
     zoneType: 'stockpile',
     tiles: spTiles,
   }).ok).toBe(true);
   const spId = bSystem.lastCreatedZone;
-  w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: spId, filter: 'everything' });
-  w.game.world.applyCommand({ type: 'SetStockpileContainers', zoneId: spId, wants: { barrel: 1, bag: 4, bin: 4 } });
+  command(w, { type: 'SetStockpileFilter', zoneId: spId, filter: 'everything' });
+  command(w, { type: 'SetStockpileContainers', zoneId: spId, wants: { barrel: 1, bag: 4, bin: 4 } });
 
   // 4. Dump zone
   const dumpTile = w.index(26, 0, wz);
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'CreateZone',
     zoneType: 'dump',
     tiles: [dumpTile],
@@ -230,7 +235,7 @@ export function runHomesteadYear(w: TestWorld): void {
     }
   }
   if (shrubTiles.length > 0) {
-    const rGather = w.game.world.applyCommand({
+    const rGather = command(w, {
       type: 'CreateZone',
       zoneType: 'gather',
       tiles: shrubTiles,
@@ -271,31 +276,31 @@ export function runHomesteadYear(w: TestWorld): void {
   }
 
   const flaxTiles = find2x2Plot()!;
-  expect(w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'farm_plot', tiles: flaxTiles }).ok).toBe(true);
+  expect(command(w, { type: 'CreateZone', zoneType: 'farm_plot', tiles: flaxTiles }).ok).toBe(true);
   const flaxPlotId = bSystem.lastCreatedZone;
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: flaxPlotId, season: 0, speciesId: 'flax' });
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: flaxPlotId, season: 1, speciesId: 'flax' });
+  command(w, { type: 'SetPlotCrop', zoneId: flaxPlotId, season: 0, speciesId: 'flax' });
+  command(w, { type: 'SetPlotCrop', zoneId: flaxPlotId, season: 1, speciesId: 'flax' });
 
   const hopsTiles = find2x2Plot()!;
-  expect(w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'farm_plot', tiles: hopsTiles }).ok).toBe(true);
+  expect(command(w, { type: 'CreateZone', zoneType: 'farm_plot', tiles: hopsTiles }).ok).toBe(true);
   const hopsPlotId = bSystem.lastCreatedZone;
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: hopsPlotId, season: 0, speciesId: 'hops' });
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: hopsPlotId, season: 1, speciesId: 'hops' });
+  command(w, { type: 'SetPlotCrop', zoneId: hopsPlotId, season: 0, speciesId: 'hops' });
+  command(w, { type: 'SetPlotCrop', zoneId: hopsPlotId, season: 1, speciesId: 'hops' });
 
   const barleyTiles = find2x2Plot()!;
-  expect(w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'farm_plot', tiles: barleyTiles }).ok).toBe(true);
+  expect(command(w, { type: 'CreateZone', zoneType: 'farm_plot', tiles: barleyTiles }).ok).toBe(true);
   const barleyPlotId = bSystem.lastCreatedZone;
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: barleyPlotId, season: 0, speciesId: 'barley' });
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: barleyPlotId, season: 1, speciesId: 'barley' });
+  command(w, { type: 'SetPlotCrop', zoneId: barleyPlotId, season: 0, speciesId: 'barley' });
+  command(w, { type: 'SetPlotCrop', zoneId: barleyPlotId, season: 1, speciesId: 'barley' });
 
   const turnipTiles = find2x2Plot()!;
-  expect(w.game.world.applyCommand({ type: 'CreateZone', zoneType: 'farm_plot', tiles: turnipTiles }).ok).toBe(true);
+  expect(command(w, { type: 'CreateZone', zoneType: 'farm_plot', tiles: turnipTiles }).ok).toBe(true);
   const turnipPlotId = bSystem.lastCreatedZone;
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: turnipPlotId, season: 0, speciesId: 'turnip' });
-  w.game.world.applyCommand({ type: 'SetPlotCrop', zoneId: turnipPlotId, season: 1, speciesId: 'turnip' });
+  command(w, { type: 'SetPlotCrop', zoneId: turnipPlotId, season: 0, speciesId: 'turnip' });
+  command(w, { type: 'SetPlotCrop', zoneId: turnipPlotId, season: 1, speciesId: 'turnip' });
 
   // Standing order: autoHarvest
-  w.game.world.applyCommand({ type: 'SetStandingOrder', name: 'autoHarvest', on: true });
+  command(w, { type: 'SetStandingOrder', name: 'autoHarvest', on: true });
 
   // 7. Find 3x3 pure floor locations for workshops
   function find3x3(): number | null {
@@ -336,7 +341,7 @@ export function runHomesteadYear(w: TestWorld): void {
   for (const type of workshopTypes) {
     const origin = find3x3();
     if (origin === null) throw new Error(`Could not place workshop ${type}`);
-    expect(w.game.world.applyCommand({
+    expect(command(w, {
       type: 'PlaceBuilding',
       buildingType: type,
       origin,
@@ -356,7 +361,7 @@ export function runHomesteadYear(w: TestWorld): void {
       break;
     }
   }
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'PlaceBuilding',
     buildingType: 'nest_box',
     origin: nestBoxOrigin,
@@ -366,32 +371,32 @@ export function runHomesteadYear(w: TestWorld): void {
 
   // 8. Scripted Commands:
   // NameAnimal
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'NameAnimal',
     animalId: femaleCow,
     name: 'Bessie',
   }).ok).toBe(true);
 
   // SetBreedingCap
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'SetBreedingCap',
     species: 'sheep',
     cap: 8,
   }).ok).toBe(true);
 
   // SetHuntable (species deer)
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'SetHuntable',
     species: 'deer',
     on: true,
   }).ok).toBe(true);
 
   // MarkSlaughter & UnmarkSlaughter
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'MarkSlaughter',
     animalId: maleCow,
   }).ok).toBe(true);
-  expect(w.game.world.applyCommand({
+  expect(command(w, {
     type: 'UnmarkSlaughter',
     animalId: maleCow,
   }).ok).toBe(true);
@@ -412,37 +417,37 @@ export function runHomesteadYear(w: TestWorld): void {
     // Add work orders as workshops finish construction
     if (!orderedWorkshops.has('carpenter') && buildings.get(workshopIds['carpenter']!)?.state === 'built') {
       orderedWorkshops.add('carpenter');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
-        order: { recipeId: 'make_barrel_wood', mode: 'once', remaining: 4 },
+        order: { recipeId: 'make_barrel', mode: 'once', remaining: 4 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
         order: { recipeId: 'make_table_wood', mode: 'once', remaining: 4 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
         order: { recipeId: 'make_chest_wood', mode: 'once', remaining: 2 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
         order: { recipeId: 'make_nest_box', mode: 'once', remaining: 2 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
         order: { recipeId: 'make_bucket', mode: 'once', remaining: 2 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
         order: { recipeId: 'make_chair_wood', mode: 'once', remaining: 2 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['carpenter']!,
         // T-572: a wooden bed takes bedding stuff beside its log; this homestead brought no cloth and
@@ -453,7 +458,7 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('mason') && buildings.get(workshopIds['mason']!)?.state === 'built') {
       orderedWorkshops.add('mason');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['mason']!,
         order: { recipeId: 'make_stone_block', mode: 'once', remaining: 6 },
@@ -462,12 +467,12 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('still') && buildings.get(workshopIds['still']!)?.state === 'built') {
       orderedWorkshops.add('still');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['still']!,
         order: { recipeId: 'brew_hopped', mode: 'once', remaining: 1 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['still']!,
         order: { recipeId: 'brew', mode: 'once', remaining: 1 },
@@ -476,7 +481,7 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('kitchen') && buildings.get(workshopIds['kitchen']!)?.state === 'built') {
       orderedWorkshops.add('kitchen');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['kitchen']!,
         order: { recipeId: 'cook_easy_meal', mode: 'once', remaining: 4 },
@@ -485,17 +490,17 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('farmers_workshop') && buildings.get(workshopIds['farmers_workshop']!)?.state === 'built') {
       orderedWorkshops.add('farmers_workshop');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['farmers_workshop']!,
         order: { recipeId: 'make_cheese', mode: 'once', remaining: 2 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['farmers_workshop']!,
         order: { recipeId: 'process_flax', mode: 'once', remaining: 4 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['farmers_workshop']!,
         order: { recipeId: 'mill_flour', mode: 'once', remaining: 2 },
@@ -504,12 +509,12 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('loom') && buildings.get(workshopIds['loom']!)?.state === 'built') {
       orderedWorkshops.add('loom');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['loom']!,
         order: { recipeId: 'spin_thread', mode: 'once', remaining: 4 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['loom']!,
         order: { recipeId: 'weave_cloth', mode: 'once', remaining: 2 },
@@ -518,7 +523,7 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('clothier') && buildings.get(workshopIds['clothier']!)?.state === 'built') {
       orderedWorkshops.add('clothier');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['clothier']!,
         order: { recipeId: 'make_tunic', mode: 'once', remaining: 1 },
@@ -527,7 +532,7 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('tannery') && buildings.get(workshopIds['tannery']!)?.state === 'built') {
       orderedWorkshops.add('tannery');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['tannery']!,
         order: { recipeId: 'tan_hide', mode: 'once', remaining: 4 },
@@ -536,12 +541,12 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('leatherworks') && buildings.get(workshopIds['leatherworks']!)?.state === 'built') {
       orderedWorkshops.add('leatherworks');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['leatherworks']!,
         order: { recipeId: 'make_leather_boots', mode: 'once', remaining: 1 },
       });
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['leatherworks']!,
         order: { recipeId: 'make_quiver', mode: 'once', remaining: 1 },
@@ -550,7 +555,7 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('bowyer') && buildings.get(workshopIds['bowyer']!)?.state === 'built') {
       orderedWorkshops.add('bowyer');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['bowyer']!,
         order: { recipeId: 'make_bow', mode: 'once', remaining: 1 },
@@ -559,7 +564,7 @@ export function runHomesteadYear(w: TestWorld): void {
 
     if (!orderedWorkshops.has('craftdwarf') && buildings.get(workshopIds['craftdwarf']!)?.state === 'built') {
       orderedWorkshops.add('craftdwarf');
-      w.game.world.applyCommand({
+      command(w, {
         type: 'AddWorkOrder',
         workshopId: workshopIds['craftdwarf']!,
         order: { recipeId: 'make_bolts_bone', mode: 'once', remaining: 2 },
@@ -569,7 +574,7 @@ export function runHomesteadYear(w: TestWorld): void {
     // Train dog when kennel is built
     if (!dogTrainInitiated && buildings.get(workshopIds['kennel']!)?.state === 'built' && dogIds[0] !== undefined) {
       dogTrainInitiated = true;
-      expect(w.game.world.applyCommand({
+      expect(command(w, {
         type: 'TrainAnimal',
         animalId: dogIds[0],
         kind: 'hunting',
@@ -579,7 +584,7 @@ export function runHomesteadYear(w: TestWorld): void {
     // Assign trained dog to hunter dwarf
     if (!dogAssigned && w.events('AnimalTrained').length > 0 && dogIds[0] !== undefined) {
       dogAssigned = true;
-      expect(w.game.world.applyCommand({
+      expect(command(w, {
         type: 'AssignAnimal',
         animalId: dogIds[0],
         dwarfId: hunter,
@@ -589,8 +594,8 @@ export function runHomesteadYear(w: TestWorld): void {
     // Slaughter male cow and male sheep once butcher and tannery are built
     if (!slaughterInitiated && buildings.get(workshopIds['butcher']!)?.state === 'built' && buildings.get(workshopIds['tannery']!)?.state === 'built') {
       slaughterInitiated = true;
-      w.game.world.applyCommand({ type: 'MarkSlaughter', animalId: maleCow });
-      w.game.world.applyCommand({ type: 'MarkSlaughter', animalId: maleSheep });
+      command(w, { type: 'MarkSlaughter', animalId: maleCow });
+      command(w, { type: 'MarkSlaughter', animalId: maleSheep });
     }
 
     // Issue DumpItem on an item to trigger haul_to_dump
@@ -598,7 +603,7 @@ export function runHomesteadYear(w: TestWorld): void {
       const allItems = w.game.world.entities.with(C.Item);
       if (allItems.length > 0) {
         const itemToDump = allItems[0]!;
-        const rDump = w.game.world.applyCommand({ type: 'DumpItem', itemId: itemToDump, on: true });
+        const rDump = command(w, { type: 'DumpItem', itemId: itemToDump, on: true });
         if (rDump.ok) dumpItemIssued = true;
       }
     }
@@ -606,7 +611,7 @@ export function runHomesteadYear(w: TestWorld): void {
     // Set autoCollectProducts standing order after day 16 (let first egg hatch at day 15)
     if (!standingOrderSet && w.tick >= 16 * TICKS_PER_DAY) {
       standingOrderSet = true;
-      expect(w.game.world.applyCommand({
+      expect(command(w, {
         type: 'SetStandingOrder',
         name: 'autoCollectProducts',
         on: true,
