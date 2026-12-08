@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Designation, TileKind } from '@core/map3d';
 import { contentRegistry } from '@content/loader';
 import type { BuildingsReader } from '@systems/buildings';
+import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z, checkFortressDefense, type FortressState } from '../scenarios/three_years_fortress';
 
@@ -149,5 +150,37 @@ describe('T-922 the three-year script never shuts a dwarf in a tunnel it seals',
     w.step(1);
     checkFortressDefense(w, state);
     expect(buildings.get(buildings.at(top))?.typeId).toBe('floor');
+  });
+
+  it('forbids nothing past a tunnel\'s wall, though the tunnel was heard too, so its builder can stand there', () => {
+    // On `three-years-p4-1` (this change on `15636ac4`, run 47981534280) day 231's tunnel, heard before
+    // it broke through, forbade by its heard route the stair beyond its wall, the wall's only stand
+    // tile; the wall was never built and the later tunnels broke into its stairs.
+    const { w, state, loam } = gatehouse('t922-heard-through');
+    // The tunnel comes up by a stair into the cave farm's level, a level under the ground.
+    for (const [x, y] of [[sx + 1, sy], [sx + 1, sy - 1], [sx + 1, sy - 2]] as const) w.carve(w.index(x, y, Z - 1), TileKind.Floor, loam);
+    const into = w.index(sx + 2, sy - 2, Z - 1);
+    w.carve(into, TileKind.StairsDown, loam);
+    const route = tunnel(w, loam, sx + 2, sy - 4, 2, into);
+    w.carve(route[4]!, TileKind.StairsUp, loam);
+    const builder = w.spawnDwarf({ at: w.index(sx - 2, sy - 1, HALL_Z) });
+    for (const name of w.game.registry.table('labors').ids()) w.setLabor(builder, name, name === 'construction' || name === 'masonry');
+    w.spawnItem('stone_block', 'granite', w.index(sx - 2, sy + 1, HALL_Z), 5);
+    w.step(1);
+    state.tunnels = [{ tile: route[3]!, into, route, walled: false }];
+    state.heardTunnels = [[...route]];
+    checkFortressDefense(w, state);
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const wall = buildings.at(route[3]!);
+    expect(buildings.get(wall)?.typeId, 'walled at its floor nearest the fortress').toBe('wall');
+    expect(forbidden(w, route[4]!), 'the stair beyond the wall is not forbidden').toBe(false);
+    expect(forbidden(w, route[2]!), 'the stairs in front of it are').toBe(true);
+    const jobs = w.readers.of<JobsReader>('11');
+    for (let k = 0; k < 40 && buildings.get(wall)?.state !== 'built'; k += 1) {
+      w.step(100);
+      checkFortressDefense(w, state);
+    }
+    expect(buildings.get(wall)?.state, `the wall is built (its job ${jobs.byKey(`build:${wall}`)?.state ?? 'gone'})`).toBe('built');
+    expect(w.map.kindAt(route[3]!), 'the tunnel is walled off from the cave farm').toBe(TileKind.Wall);
   });
 });
