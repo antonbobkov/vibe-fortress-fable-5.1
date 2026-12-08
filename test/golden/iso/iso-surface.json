@@ -1,5 +1,5 @@
 {
-  "$note": "The graphical map's surface on the played fixture (23 § Graphical mode): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-surface`; the PNGs go to out/golden-iso/.",
+  "$note": "The graphical map's surface on the played fixture (23 § Graphical mode), every layer drawn, at the four turns and two zooms: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-surface`; the PNGs go to out/golden-iso/.",
   "fixture": "played-fortress.deepholm",
   "ticks": 0,
   "views": [
@@ -26,6 +26,78 @@
       "w": 480,
       "h": 320,
       "hash": "aa0335a02b54d1a4200f0b0d1aac4ed046c64a918ed18b28304c9be6d3cdb11d"
+    },
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "39f30d82d4faa77acc5276dd6babccf244a42845d10937c1a8869a0ce7502759"
+    },
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 3,
+      "zoom": 1,
+      "w": 480,
+      "h": 320,
+      "hash": "c020dba9830d66bd5e5c8bfe635213ee212874881235617fdfaa6d1fc680cfc7"
+    },
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 480,
+      "h": 320,
+      "hash": "528f61dcabb8909750fcbcda6bc26ea97dedb626472a5b71c9054245a8cf28f6"
+    },
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 480,
+      "h": 320,
+      "hash": "0f29e3293dadbf24b6ad193c2d3c8aed78cd76bf00a29cb963f6ebcb7999b8f7"
+    },
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 2,
+      "w": 480,
+      "h": 320,
+      "hash": "15b50cfd0c76fe935abfbddcc7138bfa4f600f8b271d1844560514b5c1d69779"
+    },
+    {
+      "centre": [
+        46,
+        86
+      ],
+      "z": 27,
+      "turn": 3,
+      "zoom": 2,
+      "w": 480,
+      "h": 320,
+      "hash": "aa444b653525890578817fa90788247a8e9e8844f7fd935cc764cc7f348776cf"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "$note": "The graphical map at the hall level of the played fixture, with the hall `digHalls` digs by direct setup (the fixture digs none): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-halls`; the PNGs go to out/golden-iso/.",
+  "$note": "The graphical map at the hall level of the played fixture, with the hall `digHalls` digs by direct setup (the fixture digs none), every layer drawn, at the four turns and two zooms: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-halls`; the PNGs go to out/golden-iso/.",
   "fixture": "played-fortress.deepholm",
   "ticks": 0,
   "setup": "halls",
@@ -27,6 +27,78 @@
       "w": 640,
       "h": 400,
       "hash": "8f5c2f4dbec8bdcb149958a8912f0f8131989dead60b99f430cf48a565b4cba6"
+    },
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "d1ffe6d3f54a40e0b3c5d1357fcb4046fff6f61b289d35fbdcae7c989337b51f"
+    },
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 1,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "61f84fa40b493a8279ea03a06b8df73c267b228ecc8f16efa4f108bb6069f5de"
+    },
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 2,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "a629cc7fd4e267444a5e538202128f18b7a3b91454f7b65beb05893c77f575e0"
+    },
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 3,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "fd667b100daab6dfd30a664776464a076142399ada6e6f6139dfbb6d14939c3c"
+    },
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 2,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "bedaadb22b873d86c2a3254caf9edcc60cb269569b594c9fbe3e9fd1efea8a18"
+    },
+    {
+      "centre": [
+        46,
+        84
+      ],
+      "z": 25,
+      "turn": 3,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "c373e796f7d739527a3e00c3d1ff9cb60eac76fbb9b7d85856a1eb8eb64125f4"
     }
   ]
 }
