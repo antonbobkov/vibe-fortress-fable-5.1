@@ -190,7 +190,7 @@ What a tile shows (whether it is discovered, its terrain and finish, its fluid a
 
 #### Projectiles and effects
 
-- A projectile is its ammunition's sprite (an arrow, a bolt, a stone) turned along its flight, drawn at its tile and lifted half a level; the lift is part of the sprite, which is anchored at the tile's top centre as every picture is. A spell is drawn by its effect's sprite: a cast, a flight for the four that fly, an impact. A hit flashes; blood stays as a stain on the floor until the tile changes.
+- A projectile is its ammunition's sprite (an arrow, a bolt, a stone) turned along its flight, drawn at its tile and lifted half a level; the lift is part of the sprite, which is anchored at the tile's top centre as every picture is. A spell is drawn by its effect's sprite: a cast, a flight for the four that fly (with a trail of sparks behind it), an impact. A melee blow draws its weapon class's swing arc, a natural attack its bite, claw, horn or blow. A hit flashes; blood sprays from it and stays as a stain on the floor until the tile changes. A blast flashes at its charge's face and throws fire, smoke and stone, a burst rune's in cyan.
 
 #### Overlays
 

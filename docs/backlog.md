@@ -27,7 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-944 | [Designations, zones and every overlay on the graphical map](work/T-944-iso-overlays.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-945 | [Art: every tile, wall, floor and fluid variant](work/T-945-art-tiles.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-952 | [Art: crawlers, serpents, the bird, the fish and the Hollow Maw](work/T-952-art-creatures-other.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-955 | [Art: spells, combat effects, skeletons and weather](work/T-955-art-effects.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-956 | [Art: the interface's icons](work/T-956-art-ui-icons.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-958 | [Graphics: the status bar, the log cards and the feed over the map](work/T-958-gui-status-log-feed.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-959 | [Graphics: portraits, and the Units, squads and population lists](work/T-959-gui-portraits-units.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
@@ -55,5 +54,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-981 | [When a stump and a withered crop are shown](work/T-981-plant-stump-withered-rules.md) | [T-954](archive/tasks/T-954-art-plants.md) | — | open |
 | T-983 | [The graphical interface lights what is hovered and sinks what is pressed](work/T-983-gui-hover-press.md) | [T-957](archive/tasks/T-957-gui-painter-theme.md) | — | open |
 | T-984 | [A pile's key chain and colour](work/T-984-pile-key-chain.md) | [T-949](archive/tasks/T-949-art-items-goods.md) | — | open |
+| T-985 | [Draw the swing arcs, blasts, blood spray and spell trails on the graphical map](work/T-985-effects-layer-art-keys.md) | [T-955](archive/tasks/T-955-art-effects.md) | — | open |
+| T-986 | [The weather layer draws T-955's rain, snow, storm and veils](work/T-986-weather-uses-effect-art.md) | [T-955](archive/tasks/T-955-art-effects.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
