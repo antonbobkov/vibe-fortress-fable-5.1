@@ -1,0 +1,103 @@
+{
+  "$note": "The graphical map's surface on the reference fixture round its wagon (23 § Graphical mode), every layer drawn, at the four turns and two zooms: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-surface-reference`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "ticks": 0,
+  "views": [
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "56a4e468fcf6e7d130eaaeb986192ad8ce61c5c8a269b78bb688fe2ec1171209"
+    },
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "144b60eead16c88bb077798434ef3dbfb469fc02b25ce942a3fc05d7dfb343f9"
+    },
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "2db590945a26f236649e1e3fc0193f663d3bc3ee086dbde4079f7a7ba55a8349"
+    },
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 3,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "92e4d96a866f6eda556735530a8ea9751403371dfe2ffdda6fdb54f46f48c65f"
+    },
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "680e99ffe34ed0e673b4b68a4e40e6786898fc8bf6dfb218afee6a8bc3b40004"
+    },
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "47707280174711697377fe0cf8ff3704ab553c7aa55625dfd8ce53de2c95c36d"
+    },
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "6547616d1ae673715acfa93b1956f0b46aef40d41e40087a577b35f6dc29e0e8"
+    },
+    {
+      "centre": [
+        51,
+        86
+      ],
+      "z": 27,
+      "turn": 3,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "4ae6df0f612f270a316ac51bdebae347792ae1cb6293a0141602e9a9ccbb2bbc"
+    }
+  ]
+}

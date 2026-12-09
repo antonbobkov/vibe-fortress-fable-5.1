@@ -18,18 +18,29 @@
  *   a graze), and an outdoor shrub its winter look in winter.
  * - **Crops** grow by the hour with no event, so they are drawn every frame: the crop on a farm tile
  *   at its stage, and a ready one with glints in `green` for one 500 ms phase in four, as the glyph
- *   map flashes it; with Reduced motion nothing sparkles.
+ *   map flashes it; with Reduced motion nothing sparkles. A crop seen to lose a stage (07's
+ *   heatwave wilting, which has no event) is drawn `withered` until it is seen to grow one again:
+ *   the layer remembers each crop's stage as it last drew it.
+ * - **Stumps.** A tree felled (03's `TreeFelled`, heard through `layer-events.ts`) leaves its
+ *   `stump` on the floor it became for {@link STUMP_TICKS} from the first frame after, drawn with the
+ *   moving pictures; the memory is the renderer's and is not saved.
+ * - **Kind pictures.** A plant whose row has no art of its own is drawn by its kind's
+ *   (`plant-kind:<kind>`, `art/plants-base.ts`), in greys tinted by its row's colour, and takes the
+ *   plant shade as its own art would: the row's colour times the shade.
  *
  * The static pictures change on a new season and on a shrub gathered, grazed or regrown: the
  * layer's dirty rule marks those.
  */
 
+import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { PlantsReader } from '@systems/plants';
 import type { Rgb } from '../../palette';
+import type { SceneLayers } from '../../scene/scene';
 import { cropAnim, shrubAnim, treeAnim } from '../../sprites/art/plants';
 import { registerDirtyRule } from '../layer-cache';
+import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
 /** The plant shade's multiplier is a grey: white leaves the art as drawn. */
@@ -52,6 +63,57 @@ const GLINT_SPOTS: readonly (readonly [number, number])[] = [
 ];
 const GLINTS = 3;
 
+/** How long a felled tree's stump stays on its floor: a game day. */
+export const STUMP_TICKS = TICKS_PER_DAY;
+
+/** A felled tree's stump: its species, and the tick it goes (NaN until a frame first sees it). */
+interface Stump {
+  readonly species: string;
+  until: number;
+}
+
+/** A crop as the layer last drew it: its species, its stage, and whether it has wilted since it last grew. */
+interface CropSeen {
+  readonly species: string;
+  stage: number;
+  withered: boolean;
+}
+
+/** The layer's memory for one renderer (one scene): the stumps and the crops seen, for one map. */
+interface PlantMemory {
+  map: unknown;
+  readonly stumps: Map<TileIndex, Stump>;
+  readonly crops: Map<TileIndex, CropSeen>;
+  /** Stumps heard of and not yet given their time. */
+  fresh: number;
+}
+
+const memories = new WeakMap<SceneLayers, PlantMemory>();
+
+function memoryOf(scene: SceneLayers): PlantMemory {
+  let m = memories.get(scene);
+  if (m === undefined) {
+    m = { map: null, stumps: new Map(), crops: new Map(), fresh: 0 };
+    memories.set(scene, m);
+  }
+  return m;
+}
+
+/** A tree felled: its stump, to be shown from the next frame. */
+registerEventRule((scene, events) => {
+  for (const e of events) {
+    if (e.type !== 'TreeFelled' || typeof e['tile'] !== 'number') continue;
+    const m = memoryOf(scene);
+    m.stumps.set(e['tile'] as TileIndex, { species: String(e['species'] ?? ''), until: Number.NaN });
+    m.fresh += 1;
+  }
+});
+
+/** The stumps the renderer of `scene` remembers, by tile (for the tests). */
+export function stumpsOf(scene: SceneLayers): ReadonlyMap<TileIndex, { readonly species: string; readonly until: number }> {
+  return memories.get(scene)?.stumps ?? new Map();
+}
+
 /** One of a tree's two shapes, by its tile's surface hash (bits the glyph map's variety does not read). */
 export function treeShape(variant: number): number {
   return (variant >>> 16) & 1;
@@ -63,8 +125,40 @@ export function cropSparkles(animFrame: number, reducedMotion: boolean): boolean
 }
 
 export function drawPlants(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
-  if (pass === 'static') wildPlant(ctx, tile);
-  else crop(ctx, tile);
+  if (pass === 'static') {
+    wildPlant(ctx, tile);
+    return;
+  }
+  const m = memoryOf(ctx.scene);
+  if (m.map !== ctx.readers.map) {
+    // A new map (a load, a new world): what was remembered was of the old one.
+    if (m.map !== null) {
+      m.stumps.clear();
+      m.crops.clear();
+      m.fresh = 0;
+    }
+    m.map = ctx.readers.map;
+  }
+  crop(ctx, tile, m);
+  stump(ctx, tile, m);
+}
+
+/** A felled tree's stump on the floor it left, for a day from the first frame after its felling. */
+function stump(ctx: LayerContext, tile: LayerTile, m: PlantMemory): void {
+  if (m.stumps.size === 0) return;
+  const tick = ctx.readers.calendar.tick;
+  if (m.fresh > 0) {
+    for (const st of m.stumps.values()) if (Number.isNaN(st.until)) st.until = tick + STUMP_TICKS;
+    m.fresh = 0;
+  }
+  const st = m.stumps.get(tile.i);
+  if (st === undefined) return;
+  if (tick >= st.until || ctx.readers.map.kindAt(tile.i) !== TileKind.Floor) {
+    m.stumps.delete(tile.i);
+    return;
+  }
+  if (st.species === '' || ctx.scene.building(tile.i) !== null || ctx.scene.crop(tile.i) !== null) return;
+  ctx.sprite(tile, `plant:${st.species}`, tile.sx, tile.sy, { anim: 'stump' });
 }
 
 /** A tree, sapling or shrub standing on the tile. */
@@ -98,26 +192,45 @@ function shrubFruit(ctx: LayerContext, i: TileIndex): boolean {
 
 /**
  * A plant's picture multiplied by its shade. A `plant:` sprite is drawn in colour (`tint: 'none'`),
- * which the context's sprite does not tint, so its op is made here. A sprite of the fallback chain
- * (a kind's picture, a glyph) is drawn by the context's rule, in its row's colour, unshaded.
+ * which the context's sprite does not tint, so its op is made here. A kind's picture
+ * (`plant-kind:<kind>`, greys tinted by the row's colour) takes the row's colour times the shade;
+ * the glyph fallback is drawn by the context's rule, in its row's colour, unshaded.
  */
 function shaded(ctx: LayerContext, tile: LayerTile, key: string, anim: string, shade: Rgb): void {
   const s = ctx.atlas.resolve(key);
-  if (shade === WHITE || s.def === null || s.tint !== 'none') {
+  if (shade === WHITE || s.def === null || s.tint === 'material') {
     ctx.sprite(tile, key, tile.sx, tile.sy, { anim });
     return;
   }
   const frame = ctx.atlas.frame(s, anim, 0, 0);
-  const tint = tile.steps > 0 ? ctx.palette.dim(shade, tile.steps) : shade;
+  const tinted = s.tint === 'species' ? times(s.fg ?? WHITE, shade) : shade;
+  const tint = tile.steps > 0 ? ctx.palette.dim(tinted, tile.steps) : tinted;
   ctx.push({ kind: 'sprite', frame, x: tile.sx, y: tile.sy, tint, alpha: 1 });
 }
 
-/** The crop on a farm tile at its stage, and a ready one's glints. */
-function crop(ctx: LayerContext, tile: LayerTile): void {
+/** Two colours multiplied channel by channel. */
+function times(a: Rgb, b: Rgb): Rgb {
+  const ch = (shift: number): number => Math.round((((a >> shift) & 0xff) * ((b >> shift) & 0xff)) / 255);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+/** The crop on a farm tile at its stage (withered since it lost one), and a ready one's glints. */
+function crop(ctx: LayerContext, tile: LayerTile, m: PlantMemory): void {
   const c = ctx.scene.crop(tile.i);
-  if (c === null) return;
-  ctx.sprite(tile, `plant:${c.species}`, tile.sx, tile.sy, { anim: cropAnim(c.stage) });
-  if (!c.ready || !cropSparkles(ctx.scene.animFrame, ctx.reducedMotion)) return;
+  if (c === null) {
+    m.crops.delete(tile.i);
+    return;
+  }
+  let seen = m.crops.get(tile.i);
+  if (seen === undefined || seen.species !== c.species) {
+    seen = { species: c.species, stage: c.stage, withered: false };
+    m.crops.set(tile.i, seen);
+  } else if (c.stage !== seen.stage) {
+    seen.withered = c.stage < seen.stage;
+    seen.stage = c.stage;
+  }
+  ctx.sprite(tile, `plant:${c.species}`, tile.sx, tile.sy, { anim: cropAnim(c.stage, seen.withered) });
+  if (seen.withered || !c.ready || !cropSparkles(ctx.scene.animFrame, ctx.reducedMotion)) return;
   const green = ctx.palette.color('green');
   const white = ctx.palette.color('white');
   const first = ctx.scene.variant(ctx.readers.map, tile.i) % GLINT_SPOTS.length;

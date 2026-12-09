@@ -4,19 +4,21 @@
  *
  * The unit tests, the picture goldens and the screenshots of the graphical mode draw through it in
  * Node. It draws what the canvas backend draws: every op at whole pixels, scaled by the list's
- * whole-number zoom with no smoothing, a sprite tinted per pixel by multiplying (`tint.ts`), each
- * pixel blended over what is under it at its coverage times the op's opacity.
+ * whole-number zoom with no smoothing, a sprite tinted per pixel by multiplying (`tint.ts`) and its
+ * accent and glow layers over it as the op says (`SpriteOp.light`),
+ * each pixel blended over what is under it at its coverage times the op's opacity.
  */
 
 import { blue, green, red, type Rgb } from '../palette';
-import type { SpriteAtlas } from '../sprites/atlas';
+import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Raster } from '../sprites/raster';
-import { tintChannel } from '../sprites/tint';
-import { type DrawList, type DrawOp, inDiamond } from './draw-list';
+import { rimMask, tintChannel } from '../sprites/tint';
+import { type Bounds, type DrawList, type DrawOp, inDiamond } from './draw-list';
 
 /** Draws lists into rasters; keeps the atlas frames it has cut out. */
 export class RasterBackend {
   private readonly frames = new Map<number, Raster>();
+  private readonly rims = new Map<number, Uint8Array>();
 
   constructor(private readonly atlas: SpriteAtlas) {}
 
@@ -31,13 +33,60 @@ export class RasterBackend {
     return out;
   }
 
-  private pixels(op: DrawOp & { kind: 'sprite' }): Raster {
-    let r = this.frames.get(op.frame.id);
+  private pixels(frame: FrameRef): Raster {
+    let r = this.frames.get(frame.id);
     if (r === undefined) {
-      r = this.atlas.pixels(op.frame);
-      this.frames.set(op.frame.id, r);
+      r = this.atlas.packedPixels(frame);
+      this.frames.set(frame.id, r);
     }
     return r;
+  }
+
+  private rimOf(frame: FrameRef): Uint8Array {
+    let m = this.rims.get(frame.id);
+    if (m === undefined) {
+      m = rimMask(this.pixels(frame));
+      this.rims.set(frame.id, m);
+    }
+    return m;
+  }
+
+  /** One layer of a sprite at world px `(x, y)`, tinted per pixel by `tint` (null: as it is), its rim by `rim`: its packed cut, at its place in the frame. */
+  private layer(out: Raster, list: DrawList, f: FrameRef, x: number, y: number, tint: Rgb | null, alpha: number, rim: Rgb | null = null, clip?: Bounds): void {
+    const z = list.zoom;
+    const { w, h } = f.cut;
+    const left = x - f.anchor.x + f.cut.x;
+    const top = y - f.anchor.y + f.cut.y;
+    const sx = list.originX + left * z;
+    const sy = list.originY + top * z;
+    if (w === 0 || h === 0 || sx >= out.width || sy >= out.height || sx + w * z <= 0 || sy + h * z <= 0) return;
+    const d = this.pixels(f).data;
+    const rims = rim === null ? null : this.rimOf(f);
+    // The cut's part within the clip (a static picture drawn again over a moving one), in cut px.
+    const i0 = clip === undefined ? 0 : Math.max(0, clip.x0 - left);
+    const i1 = clip === undefined ? w : Math.min(w, clip.x1 - left);
+    const j0 = clip === undefined ? 0 : Math.max(0, clip.y0 - top);
+    const j1 = clip === undefined ? h : Math.min(h, clip.y1 - top);
+    for (let j = j0; j < j1; j += 1) {
+      for (let i = i0; i < i1; i += 1) {
+        const at = (j * w + i) * 4;
+        const a = (d[at + 3] as number) / 255;
+        if (a === 0) continue;
+        let r = d[at] as number;
+        let g = d[at + 1] as number;
+        let b = d[at + 2] as number;
+        const t = rims !== null && rims[j * w + i] === 1 ? rim : tint;
+        if (t !== null) {
+          r = tintChannel(r, red(t));
+          g = tintChannel(g, green(t));
+          b = tintChannel(b, blue(t));
+        }
+        const c = (r << 16) | (g << 8) | b;
+        const x0 = sx + i * z;
+        const y0 = sy + j * z;
+        for (let q = 0; q < z; q += 1) for (let p = 0; p < z; p += 1) out.set(x0 + p, y0 + q, c, a * alpha);
+      }
+    }
   }
 
   /** One op at the list's camera: world px `(x, y)` lands on `origin + (x, y) × zoom`. */
@@ -51,36 +100,11 @@ export class RasterBackend {
     };
     switch (op.kind) {
       case 'sprite': {
+        // The frame tinted; with the light step, its accent lit only by it and its glow as it is, else both tinted too.
         const f = op.frame;
-        const left = op.x - f.anchor.x;
-        const top = op.y - f.anchor.y;
-        const sx = list.originX + left * z;
-        const sy = list.originY + top * z;
-        if (sx >= out.width || sy >= out.height || sx + f.w * z <= 0 || sy + f.h * z <= 0) return;
-        const src = this.pixels(op);
-        const d = src.data;
-        const tint = op.tint;
-        const c = op.clip;
-        const i0 = c === undefined ? 0 : Math.max(0, c.x0 - left);
-        const i1 = c === undefined ? f.w : Math.min(f.w, c.x1 - left);
-        const j0 = c === undefined ? 0 : Math.max(0, c.y0 - top);
-        const j1 = c === undefined ? f.h : Math.min(f.h, c.y1 - top);
-        for (let j = j0; j < j1; j += 1) {
-          for (let i = i0; i < i1; i += 1) {
-            const at = (j * f.w + i) * 4;
-            const a = (d[at + 3] as number) / 255;
-            if (a === 0) continue;
-            let r = d[at] as number;
-            let g = d[at + 1] as number;
-            let b = d[at + 2] as number;
-            if (tint !== null) {
-              r = tintChannel(r, red(tint));
-              g = tintChannel(g, green(tint));
-              b = tintChannel(b, blue(tint));
-            }
-            block(left + i, top + j, (r << 16) | (g << 8) | b, a * op.alpha);
-          }
-        }
+        this.layer(out, list, f, op.x, op.y, op.tint, op.alpha, op.rim ?? null, op.clip);
+        if (f.accent !== undefined) this.layer(out, list, f.accent, op.x, op.y, op.light === undefined ? op.tint : op.light, op.alpha, null, op.clip);
+        if (f.glow !== undefined) this.layer(out, list, f.glow, op.x, op.y, op.light === undefined ? op.tint : null, op.alpha, null, op.clip);
         return;
       }
       case 'diamond': {

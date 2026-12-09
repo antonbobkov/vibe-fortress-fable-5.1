@@ -1,0 +1,104 @@
+{
+  "$note": "The graphical map's raid on the reference fixture: a Gloam raid of six by the wagon (`raidAtWagon`) among the dwarves and the stock (23 § Graphical mode), every layer drawn, at the four turns and two zooms: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-raid-reference`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "ticks": 0,
+  "setup": "raid",
+  "views": [
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "f10cb0650ed0159da924a4ed4f635b360c6be2a501954756a193a1bc33c38def"
+    },
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "bc8a8fe0d8acfa183e81cb8ba687217fe9572a8d2290ffefd843566ca38c70f9"
+    },
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "2395bdafa8d54ffc1897ce28446cb5ddf6cec9b0e2e907e8c38ee515d0123ea6"
+    },
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 3,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "398e5efb0fdde3597d4b8aac95ad342bd1e1339a8efd5b7f04a3f38bfe970a0c"
+    },
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "96cb04239f79958db9ad1955fd29e85a9921b7ec4e1faedcd791fae052dc6a4b"
+    },
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "bb75d2c772052d7a8b81c6a2010b4a2d054a531b8af6d90f79f20bdd59351634"
+    },
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 2,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "130b93fb4eb195071729b27e6e83f5a03ff6cf9f68c9955b76172507e52a5407"
+    },
+    {
+      "centre": [
+        55,
+        89
+      ],
+      "z": 27,
+      "turn": 3,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "8863ff0876aaefa3d0f12879df8c2195d096278ed81b448c70d994e4756a9538"
+    }
+  ]
+}

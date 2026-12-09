@@ -9,7 +9,7 @@
  * or zooms and change only with what they show.
  *
  * Per level, bottom to top: the static layers (one per chunk of the level in view, each with a key
- * and a version), then the moving ops in painter's order, among them the occluders drawn again in
+ * and a version), then the moving ops in painter's order, among them standing static pictures drawn again in
  * their own places; after every level, the top ops (the cursor and the marks).
  */
 
@@ -24,9 +24,17 @@ export interface SpriteOp {
   readonly y: number;
   /** Each channel times this colour over 255 (a material's colour, folded with the light step), or null for none. */
   readonly tint: Rgb | null;
+  /**
+   * How the frame's accent and glow layers are drawn over it: with `light` (the light step alone,
+   * white dimmed by it, or null for none) the accent is tinted by it and the glow drawn as it is;
+   * without it every layer is tinted by `tint`, as one picture (a ghost, a wash in one colour).
+   */
+  readonly light?: Rgb | null;
+  /** A dark creature's rim: the frame's pixels just inside its outline tinted by this colour instead of `tint` (`tint.ts`'s `rimMask`). */
+  readonly rim?: Rgb;
   /** 0 … 1. */
   readonly alpha: number;
-  /** World px the frame is drawn within (an occluder drawn again over a moving picture); everywhere when absent. */
+  /** World px the frame is drawn within (a static picture drawn again over a moving one); everywhere when absent. */
   readonly clip?: Bounds;
 }
 

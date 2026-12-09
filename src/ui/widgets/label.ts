@@ -23,6 +23,21 @@ export interface LabelOptions {
   readonly relabel?: boolean | readonly KeyContext[];
 }
 
+/**
+ * A key name longer than six characters as the keymap writes one: `Ctrl+` and `Shift+` before a named
+ * key or one character (`Shift+F1`, `PageDown`, `Ctrl+Shift+Backspace`, the longest a binding can be).
+ */
+const LONG_KEY = /^(?:Ctrl\+)?(?:Shift\+)?(?:F(?:[1-9]|1[0-2])|Esc|Enter|Space|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|[^\s+])$/u;
+
+/**
+ * Whether the text between a `[` and its `]` is a key: at most six characters of anything (`[d]`,
+ * `[S-m]`, `[Esc]`, `[Ctrl+→]`), or a longer key name as the keymap writes one ({@link LONG_KEY}), so
+ * every key a caption names is a key whatever it is bound to now.
+ */
+export function isKeyText(inner: string): boolean {
+  return Array.from(inner).length <= 6 || LONG_KEY.test(inner);
+}
+
 /** The text of a label with its `[k]` keys named as the live keymap binds them. */
 function named(s: Surface, text: string, options: LabelOptions): string {
   const relabel = options.relabel;
@@ -52,7 +67,7 @@ export function label(s: Surface, col: number, row: number, text: string, option
     const ch = chars[k] as string;
     if (ch === '[') {
       const close = chars.indexOf(']', k);
-      inKey = close > k && close - k <= 7;
+      inKey = close > k && isKeyText(chars.slice(k + 1, close).join(''));
       keyFrom = written;
     }
     const color = inKey ? s.theme.key : fg;

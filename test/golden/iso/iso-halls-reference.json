@@ -1,0 +1,103 @@
+{
+  "$note": "The graphical map at the reference fixture's dug level, the dark farm rooms under the surface (23 § Graphical mode), every layer drawn, at the four turns and two zooms: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-halls-reference`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "ticks": 0,
+  "views": [
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "58cef48a05e532bc1cbeeb5afd136efa86f7709cf674043f5c90d42654ba75c9"
+    },
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 1,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "8300476ec86f96ce6e0accce2ba749cbbf876be36de6ef8ab312fc8d8c172d7c"
+    },
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 2,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "745857ca7df0d264c382f506eb74beac09009e18082eb8bc91774dd1b97e18c4"
+    },
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 3,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "aa65a9463492d076a99f884231cc958e0cb8533ca6d74f0cce0731f09a27eb78"
+    },
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "cf8a70995661addf4e4f614cc856033864497f245dfa7d99f60ab152e0552c4b"
+    },
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "fbfacfdf4107a37c4749222f6b68d1142ba0c8bec9ee5c315c6524a1a5a68c84"
+    },
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 2,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "4ec0b314f4a09b07ef16e2c2f4abe8504ae8ce078d0cd601453b462fb2118585"
+    },
+    {
+      "centre": [
+        52,
+        62
+      ],
+      "z": 26,
+      "turn": 3,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "37a7153b02acf11bdc16bee52482fca9ce0492633f89d34c5844e0d9029abaa2"
+    }
+  ]
+}

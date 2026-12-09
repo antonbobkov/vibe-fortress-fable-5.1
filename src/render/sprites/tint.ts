@@ -6,13 +6,20 @@
  * a pixel times the colour's channel over 255, so a white pixel takes the colour exactly and a
  * shaded face's grey shades it as it would shade the colour. Coverage is kept.
  *
+ * A frame's accent and glow layers (`SpritePaint`) are frames of their own, drawn over it: the
+ * accent tinted by the light step alone, the glow as it is.
+ *
+ * A creature of a dark species is drawn with a **rim**: the pixels just inside its outline are
+ * tinted by its colour lifted toward `text` ({@link rimColor}) instead of by its colour, so it reads
+ * against dark ground and at night (23 § Graphical mode › Creatures).
+ *
  * The raster backend tints per pixel ({@link tintPixel}). The canvas backend draws tinted frames
- * from a {@link TintCache}: one canvas per (frame, colour), kept in an LRU of `SPRITE_TINT_CACHE`.
+ * from a {@link TintCache}: one canvas per (frame, colour, rim), kept in an LRU of `SPRITE_TINT_CACHE`.
  */
 
 import type { CanvasFactory, CanvasLike } from '@platform/canvas';
 import { blue, green, red, type Rgb } from '../palette';
-import { SPRITE_TINT_CACHE } from '../constants';
+import { CREATURE_RIM_LIFT, CREATURE_RIM_LUMINANCE, SPRITE_TINT_CACHE } from '../constants';
 import { Raster } from './raster';
 
 /** One channel of a grey `g` tinted by one channel `c` of the colour. */
@@ -25,24 +32,68 @@ export function tintPixel(pixel: Rgb, color: Rgb): Rgb {
   return (tintChannel(red(pixel), red(color)) << 16) | (tintChannel(green(pixel), green(color)) << 8) | tintChannel(blue(pixel), blue(color));
 }
 
-/** Tint RGBA bytes in place. */
-export function tintBytes(data: Uint8ClampedArray, color: Rgb): void {
-  const cr = red(color);
-  const cg = green(color);
-  const cb = blue(color);
+/** Tint RGBA bytes in place; the pixels `rim` marks (one byte a pixel) by `rimColor` instead. */
+export function tintBytes(data: Uint8ClampedArray, color: Rgb, rim: Uint8Array | null = null, rimColor: Rgb = color): void {
   for (let at = 0; at < data.length; at += 4) {
     if ((data[at + 3] as number) === 0) continue;
-    data[at] = tintChannel(data[at] as number, cr);
-    data[at + 1] = tintChannel(data[at + 1] as number, cg);
-    data[at + 2] = tintChannel(data[at + 2] as number, cb);
+    const c = rim !== null && rim[at >> 2] === 1 ? rimColor : color;
+    data[at] = tintChannel(data[at] as number, red(c));
+    data[at + 1] = tintChannel(data[at + 1] as number, green(c));
+    data[at + 2] = tintChannel(data[at + 2] as number, blue(c));
   }
 }
 
-/** A tinted copy of a raster. */
-export function tintRaster(src: Raster, color: Rgb): Raster {
+/** A tinted copy of a raster; with `rim`, its rim ({@link rimMask}) tinted by that colour. */
+export function tintRaster(src: Raster, color: Rgb, rim: Rgb | null = null): Raster {
   const out = new Raster(src.width, src.height);
   out.data.set(src.data);
-  tintBytes(out.data, color);
+  tintBytes(out.data, color, rim === null ? null : rimMask(src), rim ?? color);
+  return out;
+}
+
+/** The relative luminance of a colour, 0 … 1 (sRGB channels made linear, weighted 0.2126, 0.7152, 0.0722). */
+export function luminance(c: Rgb): number {
+  const lin = (v: number): number => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(red(c)) + 0.7152 * lin(green(c)) + 0.0722 * lin(blue(c));
+}
+
+/**
+ * The rim a creature of colour `color` is drawn with, or null when it needs none: under
+ * `CREATURE_RIM_LUMINANCE`, its colour moved `CREATURE_RIM_LIFT` of the way toward `text`.
+ */
+export function rimColor(color: Rgb, text: Rgb): Rgb | null {
+  if (luminance(color) >= CREATURE_RIM_LUMINANCE) return null;
+  const mixC = (a: number, b: number): number => Math.round(a + (b - a) * CREATURE_RIM_LIFT);
+  return (mixC(red(color), red(text)) << 16) | (mixC(green(color), green(text)) << 8) | mixC(blue(color), blue(text));
+}
+
+/**
+ * A frame's rim, one byte a pixel (1 on it): its opaque pixels just inside its outline. The outline
+ * is the ring of opaque pixels with a four-neighbour that is not opaque (or the frame's edge); the
+ * rim is every other opaque pixel with a four-neighbour on the outline.
+ */
+export function rimMask(src: Raster): Uint8Array {
+  const w = src.width;
+  const h = src.height;
+  const d = src.data;
+  const opaque = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && (d[(y * w + x) * 4 + 3] as number) === 255;
+  const edge = new Uint8Array(w * h);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (opaque(x, y) && !(opaque(x - 1, y) && opaque(x + 1, y) && opaque(x, y - 1) && opaque(x, y + 1))) edge[y * w + x] = 1;
+    }
+  }
+  const onEdge = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && edge[y * w + x] === 1;
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      if (!opaque(x, y) || edge[y * w + x] === 1) continue;
+      if (onEdge(x - 1, y) || onEdge(x + 1, y) || onEdge(x, y - 1) || onEdge(x, y + 1)) out[y * w + x] = 1;
+    }
+  }
   return out;
 }
 
@@ -99,27 +150,27 @@ export class TintCache {
     this.canvases = new Lru(capacity);
   }
 
-  private static key(id: number, color: Rgb): string {
-    return `${id}:${color & 0xffffff}`;
+  private static key(id: number, color: Rgb, rim: Rgb | null): string {
+    return rim === null ? `${id}:${color & 0xffffff}` : `${id}:${color & 0xffffff}:${rim & 0xffffff}`;
   }
 
-  /** The frame tinted by `color`, made on a miss. */
-  raster(src: TintSource, color: Rgb): Raster {
-    const key = TintCache.key(src.id, color);
+  /** The frame tinted by `color` (its rim by `rim`), made on a miss. */
+  raster(src: TintSource, color: Rgb, rim: Rgb | null = null): Raster {
+    const key = TintCache.key(src.id, color, rim);
     const hit = this.rasters.get(key);
     if (hit !== undefined) return hit;
-    const made = tintRaster(src.pixels(), color);
+    const made = tintRaster(src.pixels(), color, rim);
     this.rasters.set(key, made);
     return made;
   }
 
-  /** The frame tinted by `color` on a canvas of its size, made on a miss; needs a factory. */
-  canvas(src: TintSource, color: Rgb): CanvasLike {
+  /** The frame tinted by `color` (its rim by `rim`) on a canvas of its size, made on a miss; needs a factory. */
+  canvas(src: TintSource, color: Rgb, rim: Rgb | null = null): CanvasLike {
     if (this.factory === null) throw new Error('tint: no canvas factory');
-    const key = TintCache.key(src.id, color);
+    const key = TintCache.key(src.id, color, rim);
     const hit = this.canvases.get(key);
     if (hit !== undefined) return hit;
-    const r = tintRaster(src.pixels(), color);
+    const r = tintRaster(src.pixels(), color, rim);
     const canvas = this.factory(r.width, r.height);
     const ctx = canvas.getContext('2d');
     if (ctx === null) throw new Error('tint: no 2d context');

@@ -32,13 +32,14 @@ import type { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, opBounds, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
 import { layerKey, LayerCache } from './layer-cache';
+import { layerEvents } from './layer-events';
 import { drawBuildings } from './layers/buildings';
 import { drawCreatures } from './layers/creatures';
-import { drawEffects } from './layers/effects';
+import { drawEffects, drawStains } from './layers/effects';
 import { drawFluids } from './layers/fluids';
 import { drawItems, drawItemsOver } from './layers/items';
 import { drawMarks } from './layers/marks';
-import { drawOverlays } from './layers/overlays';
+import { drawOverlays, overlayKey } from './layers/overlays';
 import { drawPlants } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
 import { drawWeather } from './layers/weather';
@@ -151,6 +152,7 @@ const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
 const MOVING_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [TileLayer.Fluid, drawFluids],
   [TileLayer.Overlay, drawOverlays],
+  [TileLayer.Overlay, drawStains],
   [TileLayer.Item, drawItems],
   [TileLayer.Building, drawBuildings],
   [TileLayer.Plant, drawPlants],
@@ -286,6 +288,8 @@ class Context implements LayerContext {
   /** The place in the tile's order of the layer the static pass is calling, which a standing op is kept with. */
   layer: number = TileLayer.Terrain;
   private isFlat = false;
+  /** Whether the static pass is drawing a block's tile. */
+  onBlock = false;
   private readonly white: Rgb = 0xffffff;
 
   constructor(
@@ -318,7 +322,10 @@ class Context implements LayerContext {
     let tint: Rgb | null = s.tint === 'none' ? null : (s.fg ?? o.tint ?? this.white);
     if (steps > 0) tint = this.palette.dim(tint ?? this.white, steps);
     if (tint === this.white) tint = null;
-    this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1 });
+    // A frame with layers of its own colour carries the light step alone for them.
+    const layered = frame.accent !== undefined || frame.glow !== undefined;
+    const light = layered ? { light: steps > 0 ? this.palette.dim(this.white, steps) : null } : {};
+    this.push({ kind: 'sprite', frame, x, y, tint, ...light, alpha: o.alpha ?? 1 });
   }
 
   push(op: DrawOp): void {
@@ -326,8 +333,9 @@ class Context implements LayerContext {
     else if (this.isFlat && this.flatOut !== null) this.flatOut.push(op);
     else {
       this.out.push(op);
-      // A see-through picture (a fluid's surface, a planned building) is not drawn again: it would darken itself.
-      if (op.alpha === 1) this.standingOut?.push({ place: this.layer, op, bounds: inkBounds(this.atlas, op) });
+      // A see-through picture (a fluid's surface, a planned building) is not drawn again: it would darken itself. On a block it is
+      // (a tint on its top): the block under it is drawn again first.
+      if (op.alpha === 1 || this.onBlock) this.standingOut?.push({ place: this.layer, op, bounds: inkBounds(this.atlas, op) });
     }
   }
 
@@ -384,6 +392,7 @@ export class IsoRenderer {
   onEvents(events: readonly GameEvent[], animFrame = 0): void {
     this.cache?.onEvents(events);
     this.scene.onEvents(events, animFrame);
+    layerEvents(this.scene, events);
   }
 
   /** Forget every built layer (a new world). */
@@ -432,7 +441,7 @@ export class IsoRenderer {
       const built: BuiltLayer[] = [];
       for (const [cx, cy] of this.chunksInView(camera.projection, k, view)) {
         const version = cache.levelVersion(cx, cy, k);
-        const key = layerKey(cx, cy, k, camera.turn, light, camera.z);
+        const key = layerKey(cx, cy, k, camera.turn, light, camera.z) + overlayKey(frame, cx, cy, k);
         let layer = cache.get(key, version);
         if (layer === undefined) {
           layer = this.buildLayer(cx, cy, k, key, version);
@@ -516,6 +525,7 @@ export class IsoRenderer {
       const tile: LayerTile = { x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: light.night + light.fog };
       const own: StandingOp[] = [];
       ctx.standingOut = own;
+      ctx.onBlock = (mask & CUT_BLOCK) !== 0;
       for (const [layerId, layer] of STATIC_LAYERS) {
         ctx.flat(false);
         ctx.layer = layerId;

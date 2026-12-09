@@ -6,43 +6,39 @@
  *   at `level / FLUID_MAX_LEVEL` of its level's height (whole px, `fluidHeightPx`), and the +u and
  *   +v sides the view sees where the tile in front on the same level is not a block and holds less
  *   of it. Water is `fluid:water` in greys tinted by its band's colour of the water ramp, at
- *   {@link WATER_ALPHA} by band, so the floor shows through at levels 1 and 2, with a few glints in
- *   their own colour; magma is `fluid:magma` in its own colours, opaque, and drawn with no
- *   lighting step since it lights itself. A level change comes with 04's `FluidsChanged`, which
+ *   {@link ISO_WATER_ALPHA} by band, so the floor shows through at levels 1 and 2, with a few glints in
+ *   their own colour; magma is `fluid:magma` the same with the magma ramp, opaque, its seams
+ *   glowing in their own colours, and drawn with no lighting step since it lights itself. A level change comes with 04's `FluidsChanged`, which
  *   dirties the chunk. Frozen water is ice, a block or floor of `ice` that the terrain layer draws.
  * - **Moving pass** (every frame): on an active tile (04's `isActive`, which turns off with no
  *   event when the tile settles, so it is never cached) the surface's light flowing in four frames
  *   on the presentation clock; mist and smoke as veils drifting over the tile; a burning tile's
  *   flames, three frames, unlit by the night like magma, and a burning tree's crown alight too.
  *   With Reduced motion the clock is 0: every animation shows its first frame.
+ * - **A burning block** (a wooden wall or fortification alight; 05) is not among the moving pass's
+ *   tiles, so its flames stand on its top in the static pass, still, in a frame its place picks,
+ *   unlit by the night, standing with the block. The burning flag's change comes with 03's
+ *   `TilesChanged`, which dirties the chunk, so the flames come and go with the fire.
  */
 
 import { TileFlag, TileKind } from '@core/map3d';
-import { ISO_FRAME_MS } from '../../constants';
+import { ISO_FRAME_MS, ISO_LEVEL_PX, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
 import type { Palette, Rgb } from '../../palette';
 import type { SceneFluid } from '../../scene/types';
-import { fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
-import { CUT_BLOCK } from '../cut';
+import { FIRE_FRAMES, fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
+import { CUT_BLOCK, CUT_TOP, CUT_UNDISCOVERED } from '../cut';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-
-/** Water's opacity by band (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows. */
-export const WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
-
-/** How much slower than a sprite frame the veils drift (their frames last this many `ISO_FRAME_MS`). */
-export const VEIL_SLOW = 4;
-
-/** A veil's opacity: neighbouring veils overlap, so each is drawn thin. */
-export const VEIL_ALPHA = 0.7;
 
 /** How far above the floor a burning tree's crown burns, world px. */
 const CROWN_PX = 22;
 
-/** The water ramp's colours by band, read once per palette. */
-const rampOf = new WeakMap<Palette, readonly Rgb[]>();
-function waterRamp(palette: Palette): readonly Rgb[] {
+/** The water and magma ramps' colours by band (levels 1–2, 3–4, 5–6, 7), read once per palette. */
+const rampOf = new WeakMap<Palette, { readonly water: readonly Rgb[]; readonly magma: readonly Rgb[] }>();
+function ramps(palette: Palette): { readonly water: readonly Rgb[]; readonly magma: readonly Rgb[] } {
   let r = rampOf.get(palette);
   if (r === undefined) {
-    r = ['water_1', 'water_2', 'water_3', 'water_7'].map((id) => palette.color(id));
+    const of = (ids: readonly string[]): readonly Rgb[] => ids.map((id) => palette.color(id));
+    r = { water: of(['water_1', 'water_2', 'water_3', 'water_7']), magma: of(['magma_1', 'magma_2', 'magma_3', 'magma_7']) };
     rampOf.set(palette, r);
   }
   return r;
@@ -59,7 +55,10 @@ function liquid(f: SceneFluid | null): f is SceneFluid & { kind: 'water' | 'magm
 }
 
 export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
-  if ((tile.mask & CUT_BLOCK) !== 0) return;
+  if ((tile.mask & CUT_BLOCK) !== 0) {
+    if (pass === 'static') blockFire(ctx, tile);
+    return;
+  }
   const f = ctx.scene.fluid(tile.i);
   if (f === null) return;
   if (pass === 'static') {
@@ -81,8 +80,18 @@ export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
 }
 
 /**
+ * A burning block's flames on its top, where its top is drawn: still, in a frame of its place, unlit
+ * by the night, and standing with the block, so what stands behind the block is covered by both.
+ */
+function blockFire(ctx: LayerContext, tile: LayerTile): void {
+  if ((tile.mask & CUT_TOP) === 0 || (tile.mask & CUT_UNDISCOVERED) !== 0) return;
+  if (ctx.scene.fluid(tile.i)?.burning !== true) return;
+  ctx.sprite(tile, 'fx:fire', tile.sx, tile.sy - ISO_LEVEL_PX, { anim: 'burn', variant: tilePhase(tile) % FIRE_FRAMES, steps: 0 });
+}
+
+/**
  * A veil over a tile (mist, smoke, and the weather's fog, heat and frost), in its first animation,
- * a frame every {@link VEIL_SLOW} sprite frames. Each tile starts its drift at a frame its hash
+ * a frame every {@link ISO_VEIL_SLOW} sprite frames. Each tile starts its drift at a frame its hash
  * picks, so the veils of a field do not line up into stripes; with Reduced motion each keeps that
  * frame, still.
  */
@@ -91,8 +100,8 @@ export function veil(ctx: LayerContext, tile: LayerTile, key: string, x: number,
   const anim = s.def === null ? 'idle' : (Object.keys(s.def.frames)[0] as string);
   const frames = s.def?.frames[anim] ?? 1;
   const phase = tilePhase(tile) % frames;
-  if (ctx.reducedMotion) ctx.sprite(tile, key, x, y, { anim, variant: phase, alpha: VEIL_ALPHA });
-  else ctx.sprite(tile, key, x, y, { anim, tMs: ctx.animMs / VEIL_SLOW + phase * ISO_FRAME_MS, alpha: VEIL_ALPHA });
+  if (ctx.reducedMotion) ctx.sprite(tile, key, x, y, { anim, variant: phase, alpha: ISO_VEIL_ALPHA });
+  else ctx.sprite(tile, key, x, y, { anim, tMs: ctx.animMs / ISO_VEIL_SLOW + phase * ISO_FRAME_MS, alpha: ISO_VEIL_ALPHA });
 }
 
 /** A tile's phase: a hash of its place. */
@@ -111,12 +120,13 @@ function surface(ctx: LayerContext, tile: LayerTile, f: SceneFluid & { kind: 'wa
   const magma = f.kind === 'magma';
   const sides = facesSeen(ctx, tile, level);
   if (magma) {
-    for (const face of sides) ctx.sprite(tile, 'fluid:magma', tile.sx, tile.sy, { anim: `${face}${level}`, steps: 0 });
-    ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: `top${band}`, variant, steps: 0 });
+    const tint = ramps(ctx.palette).magma[band] as Rgb;
+    for (const face of sides) ctx.sprite(tile, 'fluid:magma', tile.sx, tile.sy, { anim: `${face}${level}`, tint, steps: 0 });
+    ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, steps: 0 });
     return;
   }
-  const tint = waterRamp(ctx.palette)[band] as Rgb;
-  const alpha = WATER_ALPHA[band] as number;
+  const tint = ramps(ctx.palette).water[band] as Rgb;
+  const alpha = ISO_WATER_ALPHA[band] as number;
   for (const face of sides) ctx.sprite(tile, 'fluid:water', tile.sx, tile.sy, { anim: `${face}${level}`, tint, alpha });
   ctx.sprite(tile, 'fluid:water-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, alpha });
   ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile) });

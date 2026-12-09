@@ -122,6 +122,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'z-level down': 'z_down',
   'z-level up': 'z_up',
   'center on the hearth (or wagon)': 'home',
+  'go to the newest danger (the raid while its banner shows)': 'go_danger',
   'zoom in / out': 'zoom',
   'turn the camera a quarter left': 'turn_left',
   'turn the camera a quarter right': 'turn_right',

@@ -6,7 +6,7 @@
  */
 
 import type { Surface } from '../surface';
-import { drawnCols, label } from './label';
+import { drawnCols, isKeyText, label } from './label';
 
 export interface ButtonOptions {
   readonly enabled?: boolean;
@@ -40,7 +40,7 @@ export function button(
 
 /** The `keycap` mark of a `[key]` written as it is at `(col, row)` (a dim caption, which `label` does not draw). */
 export function writtenKeycap(s: Surface, col: number, row: number, key: string): void {
-  // As `label` reads a key: at most six characters between the brackets.
+  // As `label` reads a key: at most six characters between the brackets, or a longer key name.
   const n = Array.from(key).length;
-  if (n > 0 && n <= 6) s.mark({ kind: 'keycap', rect: { col, row, cols: n + 2, rows: 1 } });
+  if (n > 0 && isKeyText(key)) s.mark({ kind: 'keycap', rect: { col, row, cols: n + 2, rows: 1 } });
 }

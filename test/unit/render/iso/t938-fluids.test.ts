@@ -12,13 +12,15 @@ import { FLUID_MAX_LEVEL } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_FRAME_MS } from '@render/constants';
+import { ISO_FLASH_FRAME, ISO_FRAME_MS, ISO_RAIN_CYCLE, ISO_RAIN_FALLING, ISO_STORM_SLOT, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '@render/constants';
 import { levelBand, PARTICLE_ONE_IN } from '@render/environment';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CUT_BLOCK, CUT_SEEN } from '@render/iso/cut';
 import type { DrawOp } from '@render/iso/draw-list';
-import { drawFluids, VEIL_ALPHA, VEIL_SLOW, WATER_ALPHA } from '@render/iso/layers/fluids';
-import { drawWeather, FLASH_FRAME, RAIN_CYCLE, RAIN_FALLING, STORM_SLOT, stormStrikes } from '@render/iso/layers/weather';
+import { drawFluids } from '@render/iso/layers/fluids';
+import { drawWeather, stormStrikes, strikesOf } from '@render/iso/layers/weather';
+import { layerEvents } from '@render/iso/layer-events';
+import type { SceneLayers } from '@render/scene/scene';
 import { ART_MODULES } from '@render/iso/painter';
 import type { LayerContext, LayerPass, LayerTile, SpriteOptions } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
@@ -129,9 +131,9 @@ const frameOf = (s: { key: string; o: SpriteOptions }): number => {
 };
 
 describe('T-938 the fluids art', () => {
-  it('draws water in greys for the ramp to tint, and magma, fire, mist and smoke in their own colours', () => {
-    for (const key of ['fluid:water', 'fluid:water-top']) expect(SPRITES.get(key)?.tint, key).toBe('material');
-    for (const key of ['fluid:water-light', 'fluid:magma', 'fluid:magma-top', 'fluid:magma-light', 'fx:fire', 'fx:veil/mist', 'fx:veil/smoke']) expect(SPRITES.get(key)?.tint, key).toBe('none');
+  it('draws water and magma in greys for the ramp to tint, and their light, fire, mist and smoke in their own colours', () => {
+    for (const key of ['fluid:water', 'fluid:water-top', 'fluid:magma', 'fluid:magma-top']) expect(SPRITES.get(key)?.tint, key).toBe('material');
+    for (const key of ['fluid:water-light', 'fluid:magma-light', 'fx:fire', 'fx:veil/mist', 'fx:veil/smoke']) expect(SPRITES.get(key)?.tint, key).toBe('none');
     expect(SPRITES.get('fluid:water-light')?.frames).toEqual({ still: 3, flow: FLOW_FRAMES });
     expect(SPRITES.get('fx:fire')?.frames).toEqual({ burn: FIRE_FRAMES });
     expect(FIRE_FRAMES).toBe(3);
@@ -165,22 +167,25 @@ describe('T-938 the fluids layer', () => {
       const band = levelBand(level);
       expect(top, `level ${level}`).toBeDefined();
       expect(top?.o.tint).toBe(ramp[band]);
-      expect(top?.o.alpha).toBe(WATER_ALPHA[band]);
+      expect(top?.o.alpha).toBe(ISO_WATER_ALPHA[band]);
       expect(top?.y).toBe(80 - fluidHeightPx(level));
       expect(d.sprites.some((s) => s.key === 'fluid:water-light' && s.o.anim === 'still')).toBe(true);
     }
     // The shallows show the floor through them; the deep water hardly.
-    expect(WATER_ALPHA[0]).toBeLessThan(0.7);
-    expect(WATER_ALPHA[3]).toBeGreaterThanOrEqual(0.85);
+    expect(ISO_WATER_ALPHA[0]).toBeLessThan(0.7);
+    expect(ISO_WATER_ALPHA[3]).toBeGreaterThanOrEqual(0.85);
   });
 
   it('draws magma by band, opaque, unlit by the night', () => {
+    const ramp = ['magma_1', 'magma_2', 'magma_3', 'magma_7'].map((id) => palette.color(id));
     for (let level = 1; level <= FLUID_MAX_LEVEL; level += 1) {
       const d = drawFluid(one({ kind: 'magma', level }), { ...tileAt(5, 5), steps: 2 }, 'static');
       const top = d.sprites.find((s) => s.key === 'fluid:magma-top');
-      expect(top?.o.anim, `level ${level}`).toBe(`top${levelBand(level)}`);
+      expect(top?.o.anim, `level ${level}`).toBe('top');
+      expect(top?.o.tint, `level ${level}`).toBe(ramp[levelBand(level)]);
       expect(top?.o.steps).toBe(0);
       expect(top?.o.alpha ?? 1).toBe(1);
+      for (const side of d.sprites.filter((s) => s.key === 'fluid:magma')) expect(side.o.tint).toBe(ramp[levelBand(level)]);
     }
   });
 
@@ -211,10 +216,10 @@ describe('T-938 the fluids layer', () => {
   it('draws mist and smoke veils and a burning tile\'s flames in the moving pass; a burning tree burns in its crown too', () => {
     const d = drawFluid({ ...one({ kind: null, level: 0, mist: true, smoke: true, burning: true }), animMs: 500 }, tileAt(5, 5), 'moving');
     expect(d.sprites.map((s) => `${s.key}/${s.o.anim}`)).toEqual(['fx:veil/mist/drift', 'fx:veil/smoke/drift', 'fx:fire/burn']);
-    expect(d.sprites[0]?.o.alpha).toBe(VEIL_ALPHA);
-    // A veil drifts a frame every VEIL_SLOW sprite frames, from its tile's own frame.
+    expect(d.sprites[0]?.o.alpha).toBe(ISO_VEIL_ALPHA);
+    // A veil drifts a frame every ISO_VEIL_SLOW sprite frames, from its tile's own frame.
     const drift = (animMs: number): number | undefined => drawFluid({ ...one({ kind: null, level: 0, mist: true }), animMs }, tileAt(5, 5), 'moving').sprites[0]?.o.tMs;
-    expect((drift(500) as number) - (drift(0) as number)).toBe(500 / VEIL_SLOW);
+    expect((drift(500) as number) - (drift(0) as number)).toBe(500 / ISO_VEIL_SLOW);
     expect(d.sprites[2]?.o.steps).toBe(0);
     const tree = drawFluid({ spots: new Map([[index(5, 5, 2), { kind: TileKind.Tree, fluid: { kind: null, level: 0, burning: true } }]]) }, tileAt(5, 5), 'moving');
     expect(tree.sprites.filter((s) => s.key === 'fx:fire').length).toBe(2);
@@ -259,7 +264,7 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
       if (state === 'storm') {
         let slot = 1;
         while (!stormStrikes(slot)) slot += 1;
-        for (let k = 0; k < STORM_SLOT; k += 1) for (const s of drawSky({ spots: new Map(), weather: state, animMs: (slot * STORM_SLOT + k) * ISO_FRAME_MS }, FIELD).sprites) drawn.add(s.key);
+        for (let k = 0; k < ISO_STORM_SLOT; k += 1) for (const s of drawSky({ spots: new Map(), weather: state, animMs: (slot * ISO_STORM_SLOT + k) * ISO_FRAME_MS }, FIELD).sprites) drawn.add(s.key);
       } else {
         for (let f = 0; f < 4; f += 1) for (const s of drawSky({ spots: new Map(), weather: state, animMs: f * ISO_FRAME_MS }, FIELD).sprites) drawn.add(s.key);
       }
@@ -271,14 +276,14 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
     for (const [state, anim] of [['fog', 'drift'], ['heatwave', 'shimmer'], ['cold_snap', 'rime']] as const) {
       const d = drawSky({ spots: new Map(), weather: state, animMs: 1000 }, FIELD);
       expect(d.sprites.length, state).toBe(FIELD.length);
-      expect(d.sprites.every((s) => s.o.anim === anim && s.o.alpha === VEIL_ALPHA)).toBe(true);
+      expect(d.sprites.every((s) => s.o.anim === anim && s.o.alpha === ISO_VEIL_ALPHA)).toBe(true);
     }
   });
 
   it('drops rain on one ground tile in PARTICLE_ONE_IN at a time, falling then splashing', () => {
     const counts: number[] = [];
     const anims = new Set<string>();
-    for (let f = 0; f < RAIN_CYCLE * 2; f += 1) {
+    for (let f = 0; f < ISO_RAIN_CYCLE * 2; f += 1) {
       const d = drawSky({ spots: new Map(), weather: 'rain', animMs: f * ISO_FRAME_MS }, FIELD);
       counts.push(d.sprites.length);
       for (const s of d.sprites) anims.add(s.o.anim ?? '');
@@ -287,7 +292,7 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
     expect(mean).toBeGreaterThan(FIELD.length / PARTICLE_ONE_IN / 2);
     expect(mean).toBeLessThan((FIELD.length / PARTICLE_ONE_IN) * 2);
     expect([...anims].sort()).toEqual(['fall', 'splash']);
-    expect(RAIN_FALLING).toBeLessThan(RAIN_CYCLE);
+    expect(ISO_RAIN_FALLING).toBeLessThan(ISO_RAIN_CYCLE);
   });
 
   it('draws the same weather for the same clock: a golden stays reproducible', () => {
@@ -317,12 +322,12 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
     let slot = 1;
     while (!stormStrikes(slot)) slot += 1;
     const at = (frame: number): Drawn => drawSky({ spots: new Map(), weather: 'storm', animMs: frame * ISO_FRAME_MS }, FIELD);
-    const flash = at(slot * STORM_SLOT + FLASH_FRAME);
+    const flash = at(slot * ISO_STORM_SLOT + ISO_FLASH_FRAME);
     expect(flash.ops.filter((o) => o.kind === 'diamond').length).toBe(FIELD.length);
-    expect(at(slot * STORM_SLOT + FLASH_FRAME + 1).ops.length).toBe(0);
+    expect(at(slot * ISO_STORM_SLOT + ISO_FLASH_FRAME + 1).ops.length).toBe(0);
     let calm = 1;
     while (stormStrikes(calm)) calm += 1;
-    expect(at(calm * STORM_SLOT + FLASH_FRAME).ops.length).toBe(0);
+    expect(at(calm * ISO_STORM_SLOT + ISO_FLASH_FRAME).ops.length).toBe(0);
   });
 
   it('drops the particles, strikes and flash with Reduced motion, and keeps the veils on their first frame', () => {
@@ -335,5 +340,60 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
     expect(fog.sprites.every((s) => s.o.tMs === undefined && s.o.variant !== undefined)).toBe(true);
     expect(drawSky({ spots: new Map(), weather: 'clear', animMs: 500 }, FIELD).sprites).toEqual([]);
     expect(drawSky({ spots: new Map(), weather: null, animMs: 500 }, FIELD).sprites).toEqual([]);
+  });
+});
+
+describe("T-1008 the stroke falls where 06's lightning strikes", () => {
+  /** One renderer's frames: the same scene and readers, the clock and the weather moving on. */
+  function sky(): { scene: { fluid: (i: number) => SceneFluid | null; weather: string | null }; frame: (animMs: number, reducedMotion?: boolean) => Drawn } {
+    const world: World = { spots: new Map() };
+    const base = context(world, { sprites: [], ops: [] });
+    const scene = { fluid: () => null, weather: 'storm' as string | null };
+    const readers = base.readers;
+    return {
+      scene,
+      frame: (animMs, reducedMotion = false) => {
+        const out: Drawn = { sprites: [], ops: [] };
+        const ctx = { ...context({ ...world, animMs, reducedMotion }, out), scene, readers } as unknown as LayerContext;
+        for (const t of FIELD) drawWeather(ctx, t, 'moving');
+        return out;
+      },
+    };
+  }
+  /** A clock on which the storm's own strikes are calm for the next eight frames. */
+  function calm(): number {
+    let slot = 1;
+    while (stormStrikes(slot) || stormStrikes(slot + 1)) slot += 1;
+    return slot * ISO_STORM_SLOT * ISO_FRAME_MS;
+  }
+
+  it("draws a LightningStrike's stroke on its tile for four frames, and flashes on its stroke frame", () => {
+    const s = sky();
+    const t0 = calm();
+    const tile = index(7, 9, 2);
+    layerEvents(s.scene as unknown as SceneLayers, [{ type: 'LightningStrike', tile } as never]);
+    for (let k = 0; k < ISO_STORM_SLOT; k += 1) {
+      const d = s.frame(t0 + k * ISO_FRAME_MS);
+      const strokes = d.sprites.filter((x) => x.key === 'fx:weather/storm');
+      expect(strokes, `frame ${k}`).toHaveLength(1);
+      expect(strokes[0]?.o).toMatchObject({ anim: 'strike', variant: k, steps: 0 });
+      const flashes = d.ops.filter((o) => o.kind === 'diamond').length;
+      expect(flashes, `frame ${k}`).toBe(k === ISO_FLASH_FRAME ? FIELD.length : 0);
+    }
+    const after = s.frame(t0 + ISO_STORM_SLOT * ISO_FRAME_MS);
+    expect(after.sprites.filter((x) => x.key === 'fx:weather/storm')).toEqual([]);
+    expect(strikesOf(s.scene as unknown as SceneLayers).size).toBe(0);
+  });
+
+  it('draws it whatever the weather is by then, and none with Reduced motion', () => {
+    const s = sky();
+    s.scene.weather = null;
+    layerEvents(s.scene as unknown as SceneLayers, [{ type: 'LightningStrike', tile: index(3, 3, 2) } as never]);
+    expect(s.frame(1000).sprites.filter((x) => x.key === 'fx:weather/storm')).toHaveLength(1);
+    const r = sky();
+    layerEvents(r.scene as unknown as SceneLayers, [{ type: 'LightningStrike', tile: index(3, 3, 2) } as never]);
+    const d = r.frame(0, true);
+    expect(d.sprites.length + d.ops.length).toBe(0);
+    expect(strikesOf(r.scene as unknown as SceneLayers).size).toBe(0);
   });
 });

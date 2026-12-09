@@ -1,0 +1,93 @@
+{
+  "$note": "Designations, zones and the stockpile usage on the graphical map (23 § Graphical mode › Overlays): the reference fortress's surface with its zones, the first stockpile selected and the usage bands; a dig designated round the farm hall a level down with the priority digits; dig designated into undiscovered rock two levels down. Still (Reduced motion); sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/overlays`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "ticks": 0,
+  "designate": [
+    {
+      "kind": "dig",
+      "box": [
+        50,
+        62,
+        61,
+        64,
+        26
+      ],
+      "priority": 3
+    },
+    {
+      "kind": "dig",
+      "box": [
+        59,
+        57,
+        61,
+        61,
+        26
+      ],
+      "priority": 6
+    },
+    {
+      "kind": "dig",
+      "box": [
+        43,
+        58,
+        48,
+        64,
+        25
+      ],
+      "priority": 4
+    }
+  ],
+  "views": [
+    {
+      "centre": [
+        43,
+        77
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "overlays": [
+        "designations",
+        "zones",
+        "stockpile_usage"
+      ],
+      "selectStockpile": 0,
+      "hash": "c424c99f1a0f9c0e33973d5b8540beaed7f651bf51f0cb3be30555be91630459"
+    },
+    {
+      "centre": [
+        55,
+        61
+      ],
+      "z": 26,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "overlays": [
+        "designations",
+        "priority_digits",
+        "zones"
+      ],
+      "hash": "40ca29f7c8e8fdf35dc2f44c4a14e36d449d8f9c2d36528c1d76b8ecc846ddae"
+    },
+    {
+      "centre": [
+        48,
+        62
+      ],
+      "z": 25,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "overlays": [
+        "designations",
+        "zones"
+      ],
+      "hash": "f601024a0fd6c41a151d6907139004b2eb52587984ce8364d9be9fa1fc2eb686"
+    }
+  ]
+}

@@ -7,9 +7,11 @@
  *   hostiles left out); this layer only draws it.
  * - **Pictures.** A fortress dwarf is its layers: the body, the clothes, the worn gear, the beard and
  *   hair from its looks (`appearanceOf`, as the portrait), the headgear, then the held gear, each
- *   gear piece in its item's material colour; a child is the small body with no gear. A juvenile
- *   animal is `creature-young:<id>` in its species' colour while it idles or walks; every other
- *   creature is `creature:<id>`, whose chain falls back to its body plan and its glyph.
+ *   gear piece in its item's material colour, a piece of clothing of cloth dyed by the looks'
+ *   clothing colour; a child is the small body with no gear. A juvenile animal is
+ *   `creature-young:<id>` in its species' colour while it idles or walks; every other creature is
+ *   `creature:<id>`, whose chain falls back to its body plan and its glyph. A creature of a dark
+ *   species is drawn with a lit rim (`tint.ts`'s `rimColor`).
  * - **Presentation memory** (23 § State), per renderer and dropped when a creature leaves the view
  *   or dies: its last tile and the world direction of its last step (the facing), when it stepped
  *   (the slide and the walk), and the last blow and wound count it was seen with (attack, hurt).
@@ -18,7 +20,7 @@
 
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
-import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
+import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { CreatureRank, type SceneCreature } from '../../scene/types';
@@ -28,16 +30,11 @@ import { gearStack } from '../../sprites/art/gear-layers';
 import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
+import { rimColor, tintPixel } from '../../sprites/tint';
 import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-
-/**
- * 23 › Tuning constants: the time a creature's picture takes to slide from its last tile to its
- * tile, ms. Its home is `render/constants.ts`; it is here until that file gains it.
- */
-export const ISO_STEP_TWEEN_MS = 150;
 
 /** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place. */
 export const CREATURES_PER_TILE = 3;
@@ -256,15 +253,23 @@ function slideOffset(ctx: LayerContext, tile: LayerTile, m: Memory): { dx: numbe
   return { dx: (p.sx - tile.sx) * (1 - t), dy: (p.sy - tile.sy) * (1 - t) };
 }
 
-/** One sprite drawn as `LayerContext.sprite` draws it, returning its frame. */
+/**
+ * One sprite drawn as `LayerContext.sprite` draws it, returning its frame. A species-coloured
+ * picture whose colour is dark has a rim of that colour lifted toward `text` (23 › Creatures).
+ */
 function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: number, anim: string, tMs: number, facing: number, tint: Rgb | null, alpha = 1): FrameRef {
   const s = ctx.atlas.resolve(key);
   const frame = ctx.atlas.frame(s, anim, tMs, facing);
   const white: Rgb = 0xffffff;
-  let c: Rgb | null = s.tint === 'none' ? null : (s.fg ?? tint ?? white);
+  const own = s.tint === 'none' ? null : (s.fg ?? tint ?? white);
+  let c: Rgb | null = own;
   if (tile.steps > 0) c = ctx.palette.dim(c ?? white, tile.steps);
   if (c === white) c = null;
-  ctx.push({ kind: 'sprite', frame, x, y, tint: c, alpha });
+  let rim = s.tint === 'species' && own !== null ? rimColor(own, ctx.palette.color('text')) : null;
+  if (rim !== null && tile.steps > 0) rim = ctx.palette.dim(rim, tile.steps);
+  const layered = frame.accent !== undefined || frame.glow !== undefined;
+  const light = layered ? { light: tile.steps > 0 ? ctx.palette.dim(white, tile.steps) : null } : {};
+  ctx.push({ kind: 'sprite', frame, x, y, tint: c, ...light, ...(rim === null ? {} : { rim }), alpha });
   return frame;
 }
 
@@ -294,19 +299,25 @@ function dwarfPicture(ctx: LayerContext, c: SceneCreature): Layer[] | null {
   const eq = entities.get(c.entity, C.Equipment);
   if (eq === undefined) return body;
   const rows = ctx.registry.table<{ id: string }>('items');
+  const materials = ctx.registry.table<{ id: string; class: string }>('materials');
+  // dwarfLayers: body, clothes, beard (an adult's), hair; the clothes' colour is the looks' dye.
+  const dye = body[1]?.tint ?? null;
   const colorOf = new Map<string, Rgb>();
   const ids: string[] = [];
+  const clothing = new Set(Object.values(eq.clothing));
   for (const itemId of [eq.weapon, eq.shield, ...Object.values(eq.armor), ...Object.values(eq.clothing)]) {
     if (itemId === 0) continue;
     const item = entities.get(itemId, C.Item);
     const row = item === undefined ? undefined : rows.byIndex(item.type)?.id;
     if (item === undefined || row === undefined) continue;
     ids.push(row);
-    colorOf.set(row, ctx.materialColor(item.material));
+    const color = ctx.materialColor(item.material);
+    // Clothing of cloth takes the looks' clothing colour over the cloth's, as a dye would.
+    const cloth = clothing.has(itemId) && materials.byIndex(item.material)?.class === 'cloth';
+    colorOf.set(row, cloth && dye !== null ? tintPixel(color, dye) : color);
   }
   const gear = gearStack(ids).filter((g) => ctx.hasArt(g.key));
   const layer = (g: (typeof gear)[number]): Layer => ({ key: g.key, tint: colorOf.get(g.item) ?? null, body: false });
-  // dwarfLayers: body, clothes, beard (an adult's), hair.
   const [skin, clothes, ...hair] = body;
   return [skin as Layer, clothes as Layer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
 }

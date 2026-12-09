@@ -51,12 +51,14 @@ describe('T-931 sprite atlas: packing', () => {
     expect(atlas.stats.pages).toBe(atlas.pages.length);
     expect(atlas.stats.pages).toBeGreaterThan(1);
     expect(atlas.stats.bytes).toBe(atlas.pages.length * 128 * 128 * 4);
-    for (const r of unique) {
+    // A frame's page rectangle is its packed cut.
+    const packed = unique.map((r) => ({ page: r.page, x: r.x, y: r.y, w: r.cut.w, h: r.cut.h }));
+    for (const r of packed) {
       expect(r.page).toBeLessThan(atlas.pages.length);
       expect(r.x + r.w).toBeLessThanOrEqual(128);
       expect(r.y + r.h).toBeLessThanOrEqual(128);
     }
-    for (let i = 0; i < unique.length; i += 1) for (let j = i + 1; j < unique.length; j += 1) expect(overlaps(unique[i] as FrameRef, unique[j] as FrameRef)).toBe(false);
+    for (let i = 0; i < packed.length; i += 1) for (let j = i + 1; j < packed.length; j += 1) expect(overlaps(packed[i] as never, packed[j] as never)).toBe(false);
   });
 
   it('builds the same bytes twice', () => {
@@ -74,9 +76,11 @@ describe('T-931 sprite atlas: frames', () => {
   const atlas = SpriteAtlas.build(registry, palette, null, { masks, sprites: testSprites(QUADRUPED, MELEE, CUT_WALL) });
   const quad = atlas.resolve('body:quadruped');
 
-  it('a mirrored facing is the drawn one flipped', () => {
-    const front = atlas.frame(quad, 'idle', 0, 0);
-    const mirror = atlas.frame(quad, 'idle', 0, 1);
+  it('a mirrored facing of a drawing not lit by side is the drawn one flipped', () => {
+    // The melee weapon is lines and pixels: no face is lit by side, so its mirror is a flip.
+    const melee = atlas.resolve('item-cat:weapon/melee');
+    const front = atlas.frame(melee, 'idle', 0, 0);
+    const mirror = atlas.frame(melee, 'idle', 0, 1);
     expect(front.flip).toBe(false);
     expect(mirror.flip).toBe(true);
     expect(mirror.page).toBe(front.page);
@@ -84,13 +88,11 @@ describe('T-931 sprite atlas: frames', () => {
     expect(mirror.anchor).toEqual({ x: front.w - front.anchor.x, y: front.anchor.y });
     expect(Buffer.from(atlas.pixels(mirror).data).equals(Buffer.from(atlas.pixels(front).flipped().data))).toBe(true);
     expect(Buffer.from(atlas.pixels(mirror).data).equals(Buffer.from(atlas.pixels(front).data))).toBe(false);
-    const back = atlas.frame(quad, 'idle', 0, 3);
-    expect(back.id).not.toBe(front.id);
-    expect(Buffer.from(atlas.pixels(atlas.frame(quad, 'idle', 0, 2)).data).equals(Buffer.from(atlas.pixels(back).flipped().data))).toBe(true);
     // One drawn facing: the facings to the left mirror it.
-    const melee = atlas.resolve('item-cat:weapon/melee');
     expect(atlas.frame(melee, 'idle', 0, 2).flip).toBe(true);
     expect(atlas.frame(melee, 'idle', 0, 3).flip).toBe(false);
+    // Two drawn facings: the back drawing differs from the front.
+    expect(atlas.frame(quad, 'idle', 0, 3).id).not.toBe(atlas.frame(quad, 'idle', 0, 0).id);
   });
 
   it('steps a frame every ISO_FRAME_MS and loops; an unknown animation shows idle', () => {
@@ -126,7 +128,7 @@ describe('T-931 sprite atlas: frames', () => {
     const ref = withCanvas.frame(withCanvas.resolve('item-cat:weapon/melee'), 'idle', 0, 0);
     const c1 = cache.canvas(withCanvas.tintSource(ref), 0xff0000);
     expect(cache.canvas(withCanvas.tintSource(ref), 0xff0000)).toBe(c1);
-    expect([c1.width, c1.height]).toEqual([ref.w, ref.h]);
+    expect([c1.width, c1.height]).toEqual([ref.cut.w, ref.cut.h]);
     expect(() => atlas.canvases()).toThrow();
   });
 });
