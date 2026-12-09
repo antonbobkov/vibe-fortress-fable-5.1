@@ -12,12 +12,13 @@
  *   has no event for an item lifted, dropped, stored or taken out, so the layer polls 13's
  *   render-dirty generation once a frame (`items.renderChangesSince`) and marks the chunks whose
  *   loose items changed, each on its own level; a cached layer is drawn again only then.
- * - **Over a building or a plant.** The items of a tile shared with a building, a tree, a sapling or
- *   a shrub lie over it: {@link drawItemsOver} draws them in the static layer after the tile's
- *   building and plant.
+ * - **Under a building, over a plant.** The items of a building's tile are drawn before the
+ *   building, which covers them (the furniture and workshops are what the player needs to see);
+ *   those of a tile with a tree, a sapling or a shrub lie over it: {@link drawItemsOver} draws them
+ *   in the static layer after the tile's plant.
  * - **Moving pass.** A tile whose items the static layer would draw otherwise than the moving
  *   pictures do keeps them with the moving pictures, drawn every frame after the level's cached
- *   layers, over the tile's building and plant: a picture that moves (a rotten thing's flies), one
+ *   layers, in their place before the tile's building: a picture that moves (a rotten thing's flies), one
  *   that reaches further to a side than a static picture may ({@link STATIC_REACH_PX}: a big
  *   creature's corpse, a dead dwarf's pike), and a tile with a fluid (whose flowing surface is a
  *   moving picture the items lie over). The static
@@ -136,7 +137,7 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     return;
   }
   moving.delete(tile.i);
-  if (sharesTile(ctx, tile.i)) {
+  if (overPlant(ctx, tile.i)) {
     over = { i: tile.i, blits };
     return;
   }
@@ -175,13 +176,10 @@ export function frameReach(atlas: SpriteAtlas, frame: FrameRef): number {
   return r;
 }
 
-/** A tile's items kept for {@link drawItemsOver}: they lie over the tile's building or plant. */
+/** A tile's items kept for {@link drawItemsOver}: they lie over the tile's plant. */
 let over: { readonly i: TileIndex; readonly blits: readonly Blit[] } | null = null;
 
-/**
- * The static pass after the tile's building and plant: the items that lie over them (an item on a
- * building's tile is drawn over the building, as the glyph map draws step 5 over step 4).
- */
+/** The static pass after the tile's plant: the items that lie over a tree, a sapling or a shrub. */
 export function drawItemsOver(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
   if (pass !== 'static' || over === null) return;
   const o = over;
@@ -194,12 +192,12 @@ function still(ctx: LayerContext, tile: LayerTile, blits: readonly Blit[]): void
   for (const b of blits) push(ctx, tile, b);
 }
 
-/** Whether the tile holds a building, a tree, a sapling or a shrub, which the static layer draws after its items and the items lie over. */
-function sharesTile(ctx: LayerContext, i: TileIndex): boolean {
+/** Whether the items lie over the tile's tree, sapling or shrub: it holds one and no building (a building covers its tile's items). */
+function overPlant(ctx: LayerContext, i: TileIndex): boolean {
   const map = ctx.readers.map;
   const kind = map.kindAt(i);
-  if (kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub) return true;
-  return map.buildingAt(i) !== 0 && ctx.scene.building(i) !== null;
+  if (kind !== TileKind.Tree && kind !== TileKind.Sapling && kind !== TileKind.Shrub) return false;
+  return map.buildingAt(i) === 0 || ctx.scene.building(i) === null;
 }
 
 /**

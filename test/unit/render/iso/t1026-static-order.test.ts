@@ -160,6 +160,22 @@ describe('T-1026 flat pictures first, standing ones in painter\'s order', () => 
   });
 });
 
+describe("T-1026 a building over its tile's items", () => {
+  it('draws a table after the stone block lying on its tile, and the block still in the static layer', () => {
+    const s = new Scene();
+    s.w.buildUnchecked('table', s.at(20, 20), 'oak');
+    s.w.spawnItem('stone_block', 'granite', s.at(20, 20), 1);
+    const level = surface(s.build());
+    const standing = level.layers.filter((l) => !l.key.startsWith('flat:')).flatMap((l) => l.ops);
+    const a = s.anchor(20, 20);
+    const [block] = spritesAt(standing, a, 'item:stone_block');
+    if (block === undefined) throw new Error('no block');
+    const table = standing.findIndex((op) => op.kind === 'sprite' && op !== block && op.x === a.sx && op.y === a.sy && standing.indexOf(op) > standing.indexOf(block));
+    expect(table).toBeGreaterThan(standing.indexOf(block));
+    expect(spritesAt(level.moving, a, 'item:stone_block')).toHaveLength(0);
+  });
+});
+
 describe('T-1026 a moving picture among the standing static pictures', () => {
   /** The RGBA buffer the raster backend draws a list into. */
   function raster(list: DrawList): Uint8ClampedArray | Uint8Array {

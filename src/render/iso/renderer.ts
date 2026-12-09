@@ -131,8 +131,8 @@ export interface LayerContext {
 export type TileLayerFn = (ctx: LayerContext, tile: LayerTile, pass: LayerPass) => void;
 
 /**
- * Where the items that lie over their tile's building or plant stand in the tile's order: after the
- * plant (and a crop), before the creatures (23 › Items: an item on a building's tile is drawn over it).
+ * Where the items that lie over their tile's plant stand in the tile's order: after the plant (and
+ * a crop), before the creatures (23 › Items). Items on a building's tile keep their place before it.
  */
 const ITEMS_OVER = TileLayer.Plant + 0.75;
 
@@ -147,11 +147,11 @@ const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [ITEMS_OVER, drawItemsOver],
 ];
 
-/** The moving pass, in the same order (a layer of both passes is called in each); its items lie over their tile's building and plant. */
+/** The moving pass, in the same order (a layer of both passes is called in each). */
 const MOVING_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [TileLayer.Fluid, drawFluids],
   [TileLayer.Overlay, drawOverlays],
-  [ITEMS_OVER, drawItems],
+  [TileLayer.Item, drawItems],
   [TileLayer.Building, drawBuildings],
   [TileLayer.Plant, drawPlants],
   [TileLayer.Creature, drawCreatures],
