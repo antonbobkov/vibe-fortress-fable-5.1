@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
+import { fontMasks, RasterCanvas, rasterCanvasFactory } from './graphical/raster-canvas';
 import { registry } from './ui-fixture';
 
 async function game(): Promise<Game> {
@@ -35,4 +36,25 @@ describe('T-1031 Look after a load', () => {
     g.enterLoaded(await g.host.load(blob));
     expect(g.ui.panel).toBe('units');
   });
+
+  // Graphics: the flat test map is narrower than a glyph view without the sidebar, which clamps it to its edge.
+  for (const mode of ['graphics'] as const) {
+    it(`${mode}: the load that closes Look opens on the centre the save was made on`, async () => {
+      const masks = fontMasks(registry);
+      const g = new Game({ canvas: new RasterCanvas(1, 1, masks), registry, seed: 't1031-centre', createCanvas: rasterCanvasFactory(masks), devicePixelRatio: 1, width: 1280, height: 800 });
+      if (mode === 'graphics') g.startDisplay('graphics');
+      await g.start({ embark: 'default' });
+      const map = g.host.readers.map;
+      g.mapView.centreOn({ x: Math.floor(map.w / 2), y: Math.floor(map.h / 2), z: g.ui.z });
+      g.fortress.look(g.mapView.centre());
+      g.render();
+      const centre = g.mapView.centre();
+      const blob = await g.host.save({ kind: 'manual', ui: g.uiSection() });
+      g.mapView.pan(5, 3);
+      g.enterLoaded(await g.host.load(blob));
+      g.render();
+      expect(g.ui.panel).toBeNull();
+      expect(g.mapView.centre()).toEqual(centre);
+    }, 60000);
+  }
 });

@@ -37,7 +37,7 @@ import { IsoMapPainter } from '@render/iso/painter';
 import type { SpriteAtlas } from '@render/sprites/atlas';
 import { IsoMapView } from '@render/iso/map-view-iso';
 import { GraphicalUiPainter } from '@ui/graphical/painter';
-import { autoZoom, CellBuffer, computeViewport } from '@render/cellbuffer';
+import { autoZoom, CellBuffer, computeLayout, computeViewport } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
 import {
@@ -1062,12 +1062,22 @@ export class Game {
       // The saved zoom is the one that was in effect; the window fits again from the setting.
       this.resize(this.surface.cssWidth, this.surface.cssHeight);
     } else this.fortress.resetHints();
-    // Look shows a tile, a creature or an item that the save does not hold: a load opens without it.
-    if (this.ui.panel === 'look') this.fortress.openPanel(null);
+    // Look shows a tile, a creature or an item that the save does not hold: a load opens without it,
+    // on the centre the save was made on (the map view is wider with the sidebar shut).
+    let centre: { x: number; y: number; z: number } | null = null;
+    if (this.ui.panel === 'look') {
+      const open = computeLayout(this.cols, this.rows, true).map;
+      centre = { x: this.ui.camX + Math.floor(open.cols / 2), y: this.ui.camY + Math.floor(open.rows / 2), z: this.ui.z };
+      this.fortress.openPanel(null);
+    }
     this.resetTo(FORTRESS);
     this.host.setSpeed(0);
     this.clampCamera();
     this.render();
+    if (centre !== null) {
+      this.mapView.centreOn(centre);
+      this.render();
+    }
   }
 
   /** The Load screen's rows, from the headers only (`persistence.md` § Storage). */
