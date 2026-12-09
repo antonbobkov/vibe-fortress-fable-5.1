@@ -109,9 +109,8 @@ export const ISO_AUTO_MIN_TILES = 24;
 // Graphical mode: renderer
 
 /**
- * Static layers built in one frame while older ones of their places stand in (or while a turn or a
- * level change holds the view last drawn), and drawn into the canvas backend's cache in one frame
- * (the others drawn op by op that frame).
+ * Static layers a paced renderer builds in one frame while older ones of their places stand in (or
+ * while a turn or a level change holds the view last drawn).
  */
 export const ISO_LAYER_REDRAWS_PER_FRAME = 4;
 

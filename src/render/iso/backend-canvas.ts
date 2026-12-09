@@ -9,9 +9,9 @@
  * the top ops straight onto the context. At a zoom above 1 the frame is drawn so at zoom 1 into a
  * canvas of the view and blitted once, its static base kept from frame to frame
  * ({@link FrameComposer}).
- * After a turn or a lighting step every layer is new: at most `ISO_LAYER_REDRAWS_PER_FRAME` are
- * drawn into canvases in one frame, and the rest are drawn straight onto the context that frame,
- * so the picture is whole every frame and the cache fills over the next few.
+ * A layer whose version moved is drawn into its canvas in the frame it is listed (the renderer
+ * bounds how many change in one frame); a held view's layers, listed as `pending`, are drawn into
+ * canvases in the frame they are built.
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
  * A frame's accent and glow layers are drawn over it as the op says (`SpriteOp.light`).
@@ -19,7 +19,6 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
@@ -66,8 +65,6 @@ const CANVASES_KEPT = 512;
 export class CanvasBackend {
   private readonly tints: TintCache;
   private readonly kept = new Map<string, KeptLayer>();
-  /** Layers drawn into canvases this frame. */
-  private redraws = 0;
   private readonly hex = new Map<Rgb, string>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
@@ -87,7 +84,6 @@ export class CanvasBackend {
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
-    this.redraws = 0;
     // A held view's layers built this frame, drawn into canvases now: the frame that shows the view blits them.
     for (const layer of list.pending ?? []) this.keep(layer);
     if (this.composer !== null && list.zoom > 1) {
@@ -116,17 +112,14 @@ export class CanvasBackend {
     ctx.restore?.();
   }
 
-  /** A static layer: its kept canvas, drawn again when its version moved and the frame's redraws allow; false when drawn op by op. */
+  /**
+   * A static layer: its kept canvas, drawn again when its version moved (the renderer bounds how
+   * many layers change in a frame; drawing the others op by op would cost as much, every frame
+   * until they were drawn). Always true: it draws the kept canvas.
+   */
   private layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean {
     let kept = this.kept.get(layer.key);
-    if (kept === undefined || kept.version !== layer.version) {
-      if (this.redraws >= ISO_LAYER_REDRAWS_PER_FRAME) {
-        for (const op of layer.ops) this.op(ctx, op, at);
-        return false;
-      }
-      this.redraws += 1;
-      kept = this.redrawn(kept, layer);
-    }
+    if (kept === undefined || kept.version !== layer.version) kept = this.redrawn(kept, layer);
     this.store(layer.key, kept);
     const w = kept.canvas.width;
     const h = kept.canvas.height;
@@ -140,14 +133,13 @@ export class CanvasBackend {
   }
 
   /**
-   * A kept layer brought up to its new version by a patch, now, while the frame's redraws allow:
-   * the box (world px) its pixels changed within, empty when none did; null when it was not patched
-   * (no canvas kept for it, other bounds, already at the version, or the redraws spent).
+   * A kept layer brought up to its new version by a patch, now: the box (world px) its pixels
+   * changed within, empty when none did; null when it was not patched (no canvas kept for it, other
+   * bounds, or already at the version).
    */
   private patched(layer: DrawLayer): Bounds | null {
     const kept = this.kept.get(layer.key);
-    if (kept === undefined || kept.version === layer.version || !sameBounds(kept.bounds, layer.bounds) || this.redraws >= ISO_LAYER_REDRAWS_PER_FRAME) return null;
-    this.redraws += 1;
+    if (kept === undefined || kept.version === layer.version || !sameBounds(kept.bounds, layer.bounds)) return null;
     const { kept: next, box } = this.patch(kept, layer);
     this.store(layer.key, next);
     return box;

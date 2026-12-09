@@ -13,9 +13,10 @@
  *   it. When they change (a chunk built again, a layer that enters or leaves the view) only the
  *   boxes of the layers that changed are filled with the background and drawn again from every
  *   layer over them, in order; a view that leaves the canvas, or many changes at once, draws it
- *   again whole. A layer drawn op by op (the frame's redraws spent: `ISO_LAYER_REDRAWS_PER_FRAME`)
- *   counts as changed at the next frame, so the base comes to hold every layer's kept canvas, as
- *   the frames drawn without it do. The base is opaque, so copying it into the frame copies its
+ *   again whole; a layer patched to a new version (its kept canvas drawn again within a box of
+ *   its changed ops) is drawn again within that box alone. A layer a backend draws op by op (its
+ *   `layer` false) counts as changed at the next frame, so the base comes to hold every layer's
+ *   kept canvas, as the frames drawn without it do. The base is opaque, so copying it into the frame copies its
  *   pixels as they are.
  * - **The rest**, drawn each frame onto the copy: that level's moving pictures, then every level
  *   above (its layers' kept canvases and its moving pictures), then the top ops.
@@ -34,7 +35,7 @@ export interface Placement {
 
 /** What the composer draws with: the backend's own drawing of a layer and of an op. */
 export interface ComposerDraw {
-  /** Whether it drew the layer's kept canvas (false: its ops one by one, the frame's redraws spent). */
+  /** Whether it drew the layer's kept canvas (false: its ops one by one). */
   layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean;
   /**
    * A layer whose kept canvas holds an older version of it with the same bounds, brought up to this

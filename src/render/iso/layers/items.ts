@@ -51,7 +51,7 @@ import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers } from '../../sprites/art/creatures-humanoid';
 import { bloodStainKey, skeletonKey } from '../../sprites/art/effects';
 import { gearStack } from '../../sprites/art/gear-layers';
-import { GENERIC_HEAP_KEY, GENERIC_PILE_KEY } from '../../sprites/art/items-base';
+import { GENERIC_HEAP_KEY, GENERIC_PILE_KEY, ITEMS_MARK_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import { CUT_BLOCK } from '../cut';
@@ -193,11 +193,6 @@ let over: { readonly i: TileIndex; readonly blits: readonly Blit[] } | null = nu
 /** A building's tile that items lie on, kept for {@link drawItemsOver}'s mark, with the top item's colour. */
 let under: { readonly i: TileIndex; readonly color: Rgb } | null = null;
 
-/** The items' mark on a building: a diamond this many px wide and high, outlined, its middle this far below the tile's top centre (the tile's front corner). */
-const MARK_W = 9;
-const MARK_H = 7;
-const MARK_DY = 6;
-
 /**
  * The static pass after the tile's building and plant: the items that lie over a tree, a sapling or
  * a shrub, and the mark of the items a building covers.
@@ -221,15 +216,9 @@ function topColor(ctx: LayerContext, blits: readonly Blit[]): Rgb {
   return ctx.palette.color('gray');
 }
 
-/**
- * The mark of the items under a building: a small diamond in the top item's colour, outlined in
- * black, at the tile's front corner and inside its diamond, lit as the tile.
- */
+/** The mark of the items under a building (`mark:items`, at the tile's front corner, inside its diamond) in the top item's colour, lit as the tile. */
 function mark(ctx: LayerContext, tile: LayerTile, color: Rgb): void {
-  const lit = (c: Rgb): Rgb => (tile.steps > 0 ? ctx.palette.dim(c, tile.steps) : c);
-  const y = tile.sy + MARK_DY;
-  ctx.push({ kind: 'diamond', x: tile.sx, y, w: MARK_W, h: MARK_H, color: lit(color), alpha: 1, fill: true });
-  ctx.push({ kind: 'diamond', x: tile.sx, y, w: MARK_W, h: MARK_H, color: lit(ctx.palette.color('black')), alpha: 1, fill: false });
+  ctx.sprite(tile, ITEMS_MARK_KEY, tile.sx, tile.sy, { tint: color });
 }
 
 /** Still pictures in the static layer. */
