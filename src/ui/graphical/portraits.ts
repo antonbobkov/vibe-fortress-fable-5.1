@@ -2,7 +2,7 @@
  * Portraits (24 § Graphical interface › Portraits; `01-architecture/graphical-mode.md` § Module map).
  *
  * A dwarf's portrait is a 32 × 32 bust drawn from its appearance (`appearanceOf`, hashed from its
- * name) in the colours its map sprite's layers wear (`dwarfLayers`): the same skin, clothes, hair
+ * name) in the colours its map sprite's layers wear (`dwarfColors`): the same skin, clothes, hair
  * and beard, so a dwarf looks the same in the Units list, in Look and on the map. A dwarf with a helm
  * on its head wears it, in the helm's material's colour; a child is the smaller bust, beardless.
  * Any other creature is its species' portrait: the head and shoulders of its map picture (the whole
@@ -26,8 +26,9 @@ import type { EntityId } from '@core/types';
 import type { Ctx2D, ImageDataLike } from '@platform/canvas';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
-import { appearanceOf, type Appearance } from '@render/sprites/appearance';
-import { DWARF_BEARD_STYLES, DWARF_HAIR_STYLES, dwarfLayers } from '@render/sprites/art/creatures-humanoid';
+import { appearanceOf, type Appearance, DWARF_BEARD_STYLES, DWARF_HAIR_STYLES, dwarfColors as lookColors, type DwarfColors } from '@render/sprites/appearance';
+// The species' pictures: the portraits of creatures other than the dwarves draw from their map art.
+import '@render/sprites/art/creatures-humanoid';
 import '@render/sprites/art/creatures-quadruped';
 import { hash01, mix, outline, Raster, shade, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '@render/sprites/raster';
 import { SPRITES } from '@render/sprites/registry';
@@ -129,21 +130,11 @@ export function portraitDrawsPicture(look: PortraitLook): boolean {
 
 // ---------- the dwarf's bust ----------
 
-/** The colours a dwarf's bust is drawn in: its map sprite's layers' (`dwarfLayers`). */
-export interface DwarfColors {
-  readonly skin: Rgb;
-  readonly clothes: Rgb;
-  readonly hair: Rgb;
-}
+export type { DwarfColors };
 
-/** A dwarf's colours, from the layers its map sprite is drawn with: body, clothes, beard and hair. */
-export function dwarfColors(a: Appearance, child: boolean): DwarfColors {
-  const layers = dwarfLayers(a, child);
-  return {
-    skin: (layers[0] as { color: Rgb }).color,
-    clothes: (layers[1] as { color: Rgb }).color,
-    hair: (layers[layers.length - 1] as { color: Rgb }).color,
-  };
+/** A dwarf's colours: its map sprite's layers' (`appearance.ts`'s `dwarfColors`), a child's as an adult's. */
+export function dwarfColors(a: Appearance, _child: boolean): DwarfColors {
+  return lookColors(a);
 }
 
 const EYE_WHITE: Rgb = 0xf4f0e8;

@@ -1,6 +1,8 @@
 # T-972 — One `TilePoint` for the map seams
 
-**Source:** [T-933](../archive/tasks/T-933-map-marks-seam.md) · **Size:** S · **Needs:** T-933 and the mode-setting task merged · **Status:** open
+**Closed:** 2026-12-09, in eda000a5.
+
+**Source:** [T-933](T-933-map-marks-seam.md) · **Size:** S · **Needs:** T-933 and the mode-setting task merged · **Status:** open
 
 ## Why
 

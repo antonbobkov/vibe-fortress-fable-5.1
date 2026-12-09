@@ -3,7 +3,8 @@
  * draw list built and drawn by the canvas backend onto a 1920 × 1080 canvas, on the reference
  * fortress and the played fixture, by `graphics-frame-page.ts` in a page of the Vite dev server.
  * Run through `playwright.perf.config.ts` (measure.yml's `graphics` suite); with
- * `GRAPHICS_FRAME_OUT` set, the figures are written there as JSON.
+ * `GRAPHICS_FRAME_OUT` set, the figures are written there as JSON. T-1052: it reports the bytes
+ * the map holds beside the times, and holds the atlas's pages and tinted frames to their 64 MB.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -12,10 +13,16 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { PageResult } from './graphics-frame-page';
+import { type BackendBytes, backendTotal, mb } from './graphics-memory';
 
 const FIXTURES = ['reference-fortress.deepholm', 'played-fortress.deepholm'];
 
 const ms = (n: number): string => n.toFixed(2);
+/** The atlas's budget of pages and tinted frames, bytes (performance-budget.md § Rendering budget). */
+const ATLAS_MEMORY_BUDGET = 64 * 1024 * 1024;
+const backendLine = (label: string, b: BackendBytes): string =>
+  `${label}: ${mb(backendTotal(b))} MB = ${b.keptLayers} kept layers ${mb(b.keptLayerBytes)} + base ${mb(b.baseBytes)} + frame ${mb(b.frameBytes)} + ${b.tintCanvases} tinted canvases ${mb(b.tintCanvasBytes)} + tinted rasters ${mb(b.tintRasterBytes)}`;
+
 const range = (t: readonly [number, number, number]): string => `${ms(t[0])} (${ms(t[1])}–${ms(t[2])})`;
 
 test('T-968 graphics frame in the browser', async ({ page }) => {
@@ -42,12 +49,18 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
         `  after a new season: ${r.season.map(ms).join(', ')} ms`,
         `  composed against every layer's own blit: ${r.compared.pixels} pixels differ in ${r.compared.frames} frames (at most by ${r.compared.maxDelta})`,
+        `  memory: atlas ${r.memory.atlas.pages} pages, ${mb(r.memory.atlas.pageBytes)} MB of bytes + ${mb(r.memory.atlas.pageCanvasBytes)} MB of canvases`,
+        `  ${backendLine('memory, the largest case backend', r.memory.caseMax)}`,
+        `  ${backendLine('memory, one backend through every case', r.memory.session)}`,
+        `  memory: JS heap ${r.memory.heap === null ? 'not given' : `${mb(r.memory.heap.used)} MB used of ${mb(r.memory.heap.total)} MB`}`,
       ].join('\n'),
     );
   }
   expect(errors).toEqual([]);
   // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.
   for (const r of results) expect(r.compared.pixels, r.fixture).toBe(0);
+  // The atlas's page canvases, which the backend blits from, and its tinted frames, within their budget.
+  for (const r of results) expect(r.memory.atlas.pageCanvasBytes + r.memory.session.tintCanvasBytes + r.memory.session.tintRasterBytes, r.fixture).toBeLessThanOrEqual(ATLAS_MEMORY_BUDGET);
   expect(results.length).toBe(FIXTURES.length);
   const out = process.env['GRAPHICS_FRAME_OUT'];
   if (out !== undefined && out !== '') {

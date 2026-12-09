@@ -1,10 +1,12 @@
 # T-978 — The sprite atlas's build time against its budget, with every art batch in
 
-**Source:** [T-946](../archive/tasks/T-946-art-workshops.md) · **Size:** S · **Needs:** the art batches · **Status:** open
+**Closed:** 2026-12-09, in eda000a5.
+
+**Source:** [T-946](T-946-art-workshops.md) · **Size:** S · **Needs:** the art batches · **Status:** open
 
 ## Why
 
-The atlas is drawn once at startup in at most 1.5 s ([performance-budget.md](../01-architecture/performance-budget.md) § Rendering budget, unmeasured). The workshops alone are 926 frames and about 0.4 s of it warm in Node (0.55 to 1 s cold), and T-921's inventory counts about 4,600 frames in all.
+The atlas is drawn once at startup in at most 1.5 s ([performance-budget.md](../../01-architecture/performance-budget.md) § Rendering budget, unmeasured). The workshops alone are 926 frames and about 0.4 s of it warm in Node (0.55 to 1 s cold), and T-921's inventory counts about 4,600 frames in all.
 
 ## What to do
 

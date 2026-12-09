@@ -1,104 +1,127 @@
 {
-  "$note": "The graphical map at the hall level of the played fixture, with the hall `digHalls` digs by direct setup (the fixture digs none), every layer drawn, at the four turns and two zooms: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-halls`; the PNGs go to out/golden-iso/.",
-  "fixture": "played-fortress.deepholm",
+  "$note": "The graphical map at the hall levels of the played fixture with dug halls (`test/fixtures/played-halls.deepholm`, the three-year script's fortress at day 71): the dining and hearth halls and the bedrooms at the hall level, at the four turns and two zooms, and the workshops one level below at two turns, every layer drawn: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-halls`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-halls.deepholm",
   "ticks": 0,
-  "setup": "halls",
   "views": [
     {
       "centre": [
-        46,
-        84
+        18,
+        14
       ],
-      "z": 25,
+      "z": 26,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "bc3e6a28d95fdae0566f8e6c9c8bd43d5dfae0224895b6e7d04812d9c3d95b24"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 1,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "1edfbdb681e98d5e205340c9bed2f0cfa352482ea9c4b7fe159be6bf607926e0"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 2,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "35e6e8294903561050cf3b42e172839335cbc95056f7e99c593706665a3cb25d"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 3,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "72c28fa47076db6f2866833ff6aeaef27390d34c7cde51cc29e96c04f99016b7"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
       "turn": 0,
       "zoom": 2,
       "w": 640,
       "h": 400,
-      "hash": "b973891d131bfb0a3618f6ffe898c1ae89a27c06f2e1196a457f8505d9eb9e6f"
+      "hash": "c54abaf38362417889e8872ae8c5a07babc70db863a6f2832a66bfb99d3f8995"
     },
     {
       "centre": [
-        46,
-        84
+        18,
+        14
       ],
-      "z": 25,
+      "z": 26,
       "turn": 1,
       "zoom": 2,
       "w": 640,
       "h": 400,
-      "hash": "8f5c2f4dbec8bdcb149958a8912f0f8131989dead60b99f430cf48a565b4cba6"
+      "hash": "53d3446f8387c6143d014b91b79a980c9c4c7b1d3cea47a1ff657c7121016ef6"
     },
     {
       "centre": [
-        46,
-        84
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 2,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "21856659f4793a35b6072c51d9a67679461e0e9235e5aaa48f37900d2dc5c811"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 3,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "b6e9c21fa10b1b6c626f6fc11e03f5ab6e55b15a904c773f2372b4f078b75c41"
+    },
+    {
+      "centre": [
+        8,
+        20
       ],
       "z": 25,
       "turn": 0,
       "zoom": 1,
       "w": 640,
       "h": 400,
-      "hash": "d1ffe6d3f54a40e0b3c5d1357fcb4046fff6f61b289d35fbdcae7c989337b51f"
+      "hash": "3b027660a22b3cc499e2ec1a24732947cf563a0a197e5ad821345cf26fec3f37"
     },
     {
       "centre": [
-        46,
-        84
-      ],
-      "z": 25,
-      "turn": 1,
-      "zoom": 1,
-      "w": 640,
-      "h": 400,
-      "hash": "61f84fa40b493a8279ea03a06b8df73c267b228ecc8f16efa4f108bb6069f5de"
-    },
-    {
-      "centre": [
-        46,
-        84
+        8,
+        20
       ],
       "z": 25,
       "turn": 2,
       "zoom": 1,
       "w": 640,
       "h": 400,
-      "hash": "a629cc7fd4e267444a5e538202128f18b7a3b91454f7b65beb05893c77f575e0"
-    },
-    {
-      "centre": [
-        46,
-        84
-      ],
-      "z": 25,
-      "turn": 3,
-      "zoom": 1,
-      "w": 640,
-      "h": 400,
-      "hash": "fd667b100daab6dfd30a664776464a076142399ada6e6f6139dfbb6d14939c3c"
-    },
-    {
-      "centre": [
-        46,
-        84
-      ],
-      "z": 25,
-      "turn": 2,
-      "zoom": 2,
-      "w": 640,
-      "h": 400,
-      "hash": "bedaadb22b873d86c2a3254caf9edcc60cb269569b594c9fbe3e9fd1efea8a18"
-    },
-    {
-      "centre": [
-        46,
-        84
-      ],
-      "z": 25,
-      "turn": 3,
-      "zoom": 2,
-      "w": 640,
-      "h": 400,
-      "hash": "c373e796f7d739527a3e00c3d1ff9cb60eac76fbb9b7d85856a1eb8eb64125f4"
+      "hash": "ed9ee3db5a47ef23a4218ad8557d50e0ec0926e9cfec47959dea965cadc8f677"
     }
   ]
 }

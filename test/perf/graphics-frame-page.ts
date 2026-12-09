@@ -5,6 +5,11 @@
  * the canvas backend onto a 1920 × 1080 canvas, timing the build and the draw apart. The draw is
  * timed up to a one-pixel read of the canvas, which waits for the drawing to finish; the read
  * alone is timed too and reported beside it.
+ *
+ * T-1052: after the cases it counts the bytes the graphical map holds (`graphics-memory.ts`): the
+ * atlas's pages, each case's backend's caches, and those of one backend that draws every case in
+ * turn as a session would (the still view, a turn, a level down, a new season), with
+ * `performance.memory` where Chromium gives it.
  */
 
 import { loadGame } from '@app/game-save';
@@ -17,6 +22,7 @@ import type { DrawList } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
+import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
 import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
@@ -48,6 +54,19 @@ export interface PageResult {
   readonly levelShown: number;
   /** The frames drawn again by a backend that blits every layer's own canvas: how many pixels differ, and by how much at most. */
   readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
+  /** T-1052: the bytes held after the cases. */
+  readonly memory: PageMemory;
+}
+
+/** The bytes the graphical map holds (T-1052). */
+export interface PageMemory {
+  readonly atlas: AtlasBytes;
+  /** The most any one case's backend held. */
+  readonly caseMax: BackendBytes;
+  /** One backend that drew every case in turn. */
+  readonly session: BackendBytes;
+  /** Chromium's `performance.memory` after the cases, bytes; null where it is not given. */
+  readonly heap: { readonly used: number; readonly total: number } | null;
 }
 
 const stats = (xs: readonly number[]): [number, number, number] => {
@@ -107,9 +126,11 @@ export async function run(fixture: string): Promise<PageResult> {
     read();
     return [m - a, performance.now() - m, list];
   };
+  const backends: CanvasBackend[] = [];
   const runCase = (each: (b: FrameBench) => void): PageTimes => {
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette);
+    backends.push(backend);
     const bareBackend = new CanvasBackend(atlas, factory, palette);
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     const builds: number[] = [];
@@ -135,6 +156,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const after = (change: (b: FrameBench) => void): { times: number[]; shown: number } => {
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette);
+    backends.push(backend);
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
     change(b);
@@ -157,5 +179,19 @@ export async function run(fixture: string): Promise<PageResult> {
   const turn = after((b) => b.turn());
   const level = after((b) => b.levelDown());
   const season = after((b) => b.season()).times;
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared };
+  // One backend through every case in turn, each change drawn until its layers are built.
+  const session = new CanvasBackend(atlas, factory, palette);
+  const sb = frameBench(game, c, deps);
+  const settle = (): void => {
+    for (let f = 0; f < AFTER; f += 1) one(sb, session);
+  };
+  settle();
+  for (const change of [(): void => sb.turn(), (): void => sb.turn(), (): void => sb.turn(), (): void => sb.turn(), (): void => sb.levelDown(), (): void => sb.season()]) {
+    change();
+    settle();
+  }
+  const caseMax = backends.map(backendBytes).reduce((a, x) => (backendTotal(x) > backendTotal(a) ? x : a));
+  const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
+  const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory };
 }

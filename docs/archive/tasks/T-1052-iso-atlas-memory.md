@@ -1,6 +1,8 @@
 # T-1052 — Measure the sprite atlas's memory in graphics mode
 
-**Source:** [the frame budget's measurement](../../reports/audits/2026-12-08-graphics-frame-budget.md) (T-968) · **Size:** S · **Needs:** T-968 · **Status:** open
+**Closed:** 2026-12-09, in eda000a5.
+
+**Source:** [the frame budget's measurement](../../../reports/audits/2026-12-08-graphics-frame-budget.md) (T-968) · **Size:** S · **Needs:** T-968 · **Status:** open
 
 ## Why
 

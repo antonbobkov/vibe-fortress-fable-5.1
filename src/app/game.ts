@@ -34,7 +34,7 @@ import type { MapMark } from '@render/map-marks';
 import type { DisplayMode, MapPainter, MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
 import { IsoMapPainter } from '@render/iso/painter';
-import type { SpriteAtlas } from '@render/sprites/atlas';
+import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import { IsoMapView } from '@render/iso/map-view-iso';
 import { GraphicalUiPainter } from '@ui/graphical/painter';
 import { autoZoom, CellBuffer, computeLayout, computeViewport } from '@render/cellbuffer';
@@ -1991,6 +1991,11 @@ export class Game {
     (this.host.started ? this.mapView : this.glyphView).centreOn({ x, y, z });
   }
 
+  /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
+  spriteAtlasStats(): AtlasStats | null {
+    return this.mapPainter instanceof IsoMapPainter ? this.mapPainter.spriteAtlas().stats : null;
+  }
+
   /** The graphics camera for the e2e hook, in canvas-local CSS px; null in glyph mode or before a world. */
   isoViewState(): IsoViewState | null {
     const view = this.isoView;
@@ -2085,6 +2090,8 @@ export interface TestHook {
   display(): DisplayMode;
   /** The graphics camera and its picking, in graphics mode; null in glyph mode. */
   isoView(): IsoViewState | null;
+  /** What building the sprite atlas cost, in graphics mode (built on this call if no frame has yet); null in glyph mode. */
+  spriteAtlas(): AtlasStats | null;
 }
 
 /**
@@ -2183,6 +2190,7 @@ export function testHook(game: Game): TestHook {
     worldMapCursor: () => game.worldMapCursor(),
     display: () => game.display,
     isoView: () => game.isoViewState(),
+    spriteAtlas: () => game.spriteAtlasStats(),
   };
 }
 
