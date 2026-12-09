@@ -168,7 +168,7 @@ describe('T-965 the screens in graphics mode', () => {
     legend.mode = 'graphics';
     screen.draw(legend);
     const pictures = legend.marks.filter((m) => m.kind === 'icon').map((m) => (m.kind === 'icon' ? m.sprite : ''));
-    expect(pictures).toEqual([...ids('biomes').map((b) => `world:${b}`), 'world:river', 'world:ruin']);
+    expect(pictures).toEqual([...ids('biomes').map((b) => `world:${b}`), ...ids('civilizations').map((c) => `world:home/${c}`), 'world:river', 'world:ruin']);
   });
 
   it("the world generation preview's regions are holes in graphics mode", () => {

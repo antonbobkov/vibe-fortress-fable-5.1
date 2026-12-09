@@ -23,7 +23,7 @@ import { creatureNameOf } from '../creature-name';
 import { bannerPartyText, partyLeadTile, raidersShown } from '../raid-lines';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { button, drawnCols, label } from '../widgets';
+import { button, drawnCols, label, wrapHang, wrapLabel } from '../widgets';
 import { GUI_ALERT_EDGE_CELLS } from './theme';
 
 /**
@@ -34,6 +34,9 @@ export const RAIDER_TAG_LIFT_LEVELS = 2.5;
 
 /** The blank cells between two of the banner's buttons. */
 const BUTTON_GAP = 2;
+
+/** The rows the banner's party line may take: one, and a second when it does not fit. */
+const PARTY_ROWS_MAX = 2;
 
 /** What the banner reads and what its buttons do: the fortress screen's. */
 export interface BannerScene {
@@ -201,7 +204,10 @@ export class RaidBanner {
       placed.push({ col, line, spec });
       col += cols + BUTTON_GAP;
     }
-    const rows = 3 + line;
+    // The party line wraps onto a second row when it does not fit (the banner grows by it).
+    const partyText = bannerPartyText(strings, scene.registry, readers, party, morale);
+    const partyRows = Math.min(PARTY_ROWS_MAX, wrapHang(partyText, textCols, 0).length);
+    const rows = 2 + partyRows + line;
     if (rows > inner.rows) return map;
     const rect = { col: inner.col, row: inner.row, cols: inner.cols, rows };
     s.fill(rect, s.theme.black);
@@ -210,9 +216,9 @@ export class RaidBanner {
     s.mark({ kind: 'icon', rect: { col: rect.col, row: rect.row, cols: 1, rows: 1 }, sprite: 'icon:log/danger' });
     const text = rect.col + 2;
     label(s, text, rect.row, lineText(raid.line, strings), { fg: s.theme.danger, width: textCols });
-    label(s, text, rect.row + 1, bannerPartyText(strings, scene.registry, readers, party, morale), { fg: s.theme.text, width: textCols, keys: false });
+    wrapLabel(s, text, rect.row + 1, partyText, { fg: s.theme.text, width: textCols, keys: false, maxRows: PARTY_ROWS_MAX });
     for (const { col: at, line: k, spec } of placed) {
-      const row = rect.row + 2 + k;
+      const row = rect.row + 1 + partyRows + k;
       const n = button(s, text + at, row, '', spec.caption, spec.press, { enabled: spec.enabled, focused: spec.hot });
       const cells = { col: text + at, row, cols: n, rows: 1 };
       if (spec.tip !== null) s.tooltip(cells, spec.tip);

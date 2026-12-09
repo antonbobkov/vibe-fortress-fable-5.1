@@ -130,7 +130,7 @@ export class GraphicalUiPainter {
       slab: (r) => this.slab(cells, r, cell, stone),
       isRule: (col, row) => this.isRule(cells, col, row),
       isBlank: (col, row) => isBlankGlyph(cells.glyph[row * cells.cols + col] as number),
-      icon: (r, key) => this.icon(cells, r, key, cell, theme),
+      icon: (r, key, anim) => this.icon(cells, r, key, cell, theme, anim),
       hot,
       sunk,
       wash: (x, y, w, h, c, alpha) => this.wash(x, y, w, h, c, alpha),
@@ -370,7 +370,7 @@ export class GraphicalUiPainter {
   }
 
   /** Draw an icon mark's sprite fitted to its cells; false when its key has no art. */
-  private icon(cells: CellBuffer, r: Rect, key: string, cell: number, theme: GuiTheme): boolean {
+  private icon(cells: CellBuffer, r: Rect, key: string, cell: number, theme: GuiTheme, anim = 'idle'): boolean {
     if (!this.hasArt(key) || this.sprites === null) return false;
     const atlas = this.sprites();
     const sprite = atlas.resolve(key);
@@ -382,10 +382,10 @@ export class GraphicalUiPainter {
     const cellColour = this.fg[at] as number;
     const tinted = sprite.tint !== 'none' && cellColour !== theme.value;
     const colour = tinted ? cellColour : -1;
-    const name = `${key}|${colour}|${w}x${h}`;
+    const name = `${key}|${anim}|${colour}|${w}x${h}`;
     let canvas = this.icons.get(name);
     if (canvas === undefined) {
-      const ref = atlas.frame(sprite, 'idle', 0, 0);
+      const ref = atlas.frame(sprite, anim, 0, 0);
       const fitted = fitIcon(tinted ? tintedIcon(atlas, ref, colour) : atlas.pixels(ref), w, h);
       canvas = this.createCanvas(Math.max(1, w), Math.max(1, h));
       const ctx = canvas.getContext('2d');

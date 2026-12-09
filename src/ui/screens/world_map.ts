@@ -21,7 +21,7 @@ import type { Registry } from '@core/registry';
 import type { Civ, Edge } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '@render/world-map';
-import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey } from '@render/sprites/art/world';
+import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@render/sprites/art/world';
 import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
 import { SITE_LABEL_COLS, SITE_LIST_NAMES, START_SITE_REACH_DIVISOR } from '../constants';
@@ -649,6 +649,16 @@ export class WorldMapScreen implements Screen, ScreenPictures {
       if (surface.inside(panel.col + 1, row)) surface.cells.setCell(panel.col + 1, row, this.compositor.biomeCell(b.id));
       picture(row, worldBiomeKey(b.id));
       label(surface, panel.col + 3, row, b.name);
+      row += 1;
+    }
+    // Each civilization's home, as the map marks it, and whose it is.
+    const civs = this.registry.table<{ id: string; name?: string }>('civilizations');
+    for (const civ of civs.ids()) {
+      const cell = this.compositor.civCell(civ);
+      if (cell === null || this.world.civHomes[civ as keyof WorldMap['civHomes']] === undefined) continue;
+      if (surface.inside(panel.col + 1, row)) surface.cells.setCell(panel.col + 1, row, cell);
+      picture(row, worldHomeKey(civ));
+      label(surface, panel.col + 3, row, s.get('ui.worldmap.legend_home', { civ: civs.byId(civ)?.name ?? civ }));
       row += 1;
     }
     if (surface.inside(panel.col + 1, row)) surface.cells.setCell(panel.col + 1, row, this.compositor.riverCell());

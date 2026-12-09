@@ -47,7 +47,8 @@ export type UiMark =
   | { readonly kind: 'row'; readonly rect: Rect; readonly selected: boolean; readonly marked: boolean }
   /** The cells of one `[k]` key as drawn, brackets included. */
   | { readonly kind: 'keycap'; readonly rect: Rect }
-  | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey }
+  /** A sprite in its cells; `anim` the animation to show (else its `idle`, or its first). */
+  | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey; readonly anim?: string }
   /** A creature's portrait (`graphical/portraits.ts`): who it is and what it looks like. */
   | { readonly kind: 'portrait'; readonly rect: Rect; readonly creature: EntityId; readonly name: string; readonly look: PortraitLook }
   /** A check box's `[■]` cells (not its caption). */
