@@ -44,7 +44,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1001 | [The shared plant pictures by kind](work/T-1001-plant-kind-pictures.md) | [T-941](archive/tasks/T-941-iso-plants.md) | — | open |
 | T-1003 | [A charge taken up redraws its face on the graphical map](work/T-1003-iso-charge-taken-up.md) | [T-939](archive/tasks/T-939-iso-buildings.md) | — | open |
 | T-1004 | [Drop the empty occluders list from the graphical map's draw list](work/T-1004-iso-drop-occluders-list.md) | [T-998](archive/tasks/T-998-iso-occluders-in-order.md) | — | open |
-| T-1005 | [Items cached in the graphical map's static layers](work/T-1005-iso-items-cached.md) | [T-940](archive/tasks/T-940-iso-items.md) | — | open |
 | T-1006 | [Flames on a burning block in the graphical map](work/T-1006-iso-burning-blocks.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1007 | [The fluids and weather layers' numbers into render/constants.ts](work/T-1007-iso-fluid-constants.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1008 | [The storm's stroke falls where 06's lightning strikes](work/T-1008-iso-lightning-at-strike.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
@@ -62,5 +61,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1022 | [Graphics: a text field as a sunken field](work/T-1022-gui-text-field-mark.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
 | T-1023 | [Graphics: the labor grids' one-cell boxes as pictures](work/T-1023-gui-grid-boxes.md) | [T-966](archive/tasks/T-966-gui-panels-rest.md) | — | open |
 | T-1024 | [Graphics: the Units panel's tabs show their icons](work/T-1024-gui-tab-icons.md) | [T-966](archive/tasks/T-966-gui-panels-rest.md) | — | open |
+| T-1025 | [Render-dirty versions per chunk and level](work/T-1025-iso-layer-level-versions.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
+| T-1026 | [More items in the static layers: floors before standing pictures](work/T-1026-iso-items-static-overreach.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

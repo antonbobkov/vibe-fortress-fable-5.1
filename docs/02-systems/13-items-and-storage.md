@@ -227,6 +227,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.unburiedDead(tick)` — some dwarf's remains have lain unburied longer than 15's `UNBURIED_DAYS`
 - `items.carriedItems(carrierId)` — the items a creature carries directly, in entity-table order (held ammunition is read from it)
 - `items.bestUnattendedItems(from?, radius?)` — the highest-valued unattended, unforbidden item of each tile, by descending value and then entity slot. With `from` and `radius`, only the tiles of the same-z Chebyshev square are visited. Thief and loot goals read it; a caller that excludes some items itself (a party's own loot) searches in full when an excluded item could be hiding a tile's next best
+- `items.renderChangesSince(generation)` — `{ generation, chunks }`: the chunk columns (`cy * chunksPerRow + cx`) where something lying on a tile changed after `generation` (an item placed, lifted, put in or taken out of a container, created, destroyed, merged or split; its row, material, units, quality, age, stuffing or rune changed; a container on the ground filled or emptied; a dead dwarf's worn gear changed), and the generation now. Each change counts the generation up by one and stamps its chunk column; a load stamps every column. Derived, never saved and read by no rule, so no world hash sees it: the graphical map's render-dirty signal for its cached items (23 § Graphical mode › Performance). Presentation only
 
 ### Item API (mutation, called by 11, 12, 10, 14, 16, 20)
 
