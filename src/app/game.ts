@@ -97,6 +97,7 @@ import { Keymap, type KeymapRow } from '@ui/keymap';
 import { Strings } from '@ui/strings';
 import { GlyphMap, Surface, themeOf, type Theme } from '@ui/surface';
 import type { CellPointer, Screen, ScreenId } from '@ui/screen';
+import type { UiPointer } from '@ui/ui-marks';
 import { MainMenuScreen } from '@ui/screens/main_menu';
 import { IntroScreen, hallFilm } from '@ui/screens/intro';
 import { deepFilm } from '@ui/screens/intro_deep';
@@ -213,6 +214,8 @@ export class Game {
    * Graphical interface); null in glyph mode, where the renderer draws them.
    */
   private uiPainter: GraphicalUiPainter | null = null;
+  /** The pointer's cell and whether its primary button is held (24 › Marks: lit on hover, sunk when pressed); null off the canvas. */
+  private uiPointer: UiPointer | null = null;
   private readonly createCanvas: CanvasFactory;
   private unsubscribe: (() => void) | null = null;
   /** The world of the embark screen, before the game exists. */
@@ -1624,6 +1627,9 @@ export class Game {
     }
     const top = this.top();
     if (this.busy !== null || top !== FORTRESS) {
+      // Graphics mode: the game menu or a dialog over the fortress floats over it, dimmed (24 › Menus and dialogs).
+      const over = this.busy === null && this.overFortress();
+      if (over) this.paintBackdrop();
       if (this.screenBuffer === null || this.screenBuffer.cols !== this.cols || this.screenBuffer.rows !== this.rows) {
         this.screenBuffer = new CellBuffer(this.cols, this.rows);
       }
@@ -1644,10 +1650,50 @@ export class Game {
       }
       this.lastSurface = surface;
       this.cells = buffer;
-      this.drawCells(buffer, surface);
+      this.drawCells(buffer, surface, over);
       return;
     }
-    if (!this.host.started) return;
+    const frame = this.fortressFrame(true);
+    if (frame === null) return;
+    this.cells = frame.cells;
+    this.lastSurface = frame.surface;
+    // The map painter paints the map rect, then every cell that is not a hole is drawn over it.
+    this.paintMap(frame.view, frame.surface);
+    this.drawCells(frame.cells, frame.surface);
+  }
+
+  /**
+   * Whether the screen on top is the game menu or a dialog over the fortress in graphics mode: the
+   * first screen under it that is neither is the running fortress.
+   */
+  private overFortress(): boolean {
+    if (this.uiPainter === null || !this.host.started) return false;
+    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen;
+    if (!modal(this.top())) return false;
+    for (let k = this.stack.length - 1; k >= 0; k -= 1) {
+      const e = this.stack[k] as StackEntry;
+      if (!modal(e)) return e === FORTRESS;
+    }
+    return false;
+  }
+
+  /** Graphics mode: the fortress's frame painted as it would show, then dimmed, for a dialog to float over. */
+  private paintBackdrop(): void {
+    const painter = this.uiPainter;
+    const frame = this.fortressFrame(false);
+    if (painter === null || frame === null) return;
+    this.paintMap(frame.view, frame.surface);
+    painter.draw(frame.cells, frame.surface.marks, this.atlas);
+    painter.dim(this.cols * this.atlas.cellPx, this.rows * this.atlas.cellPx);
+  }
+
+  /**
+   * Compose the fortress's frame: the map's cells and the fortress screen with its tutorial box over
+   * them. `live` is the fortress on top, which also moves the tutorial on; under a dialog it is a
+   * picture only. Null before a world runs.
+   */
+  private fortressFrame(live: boolean): { cells: CellBuffer; surface: Surface; view: ViewState } | null {
+    if (!this.host.started) return null;
     const sidebarOpen = this.ui.panel !== null && this.ui.sidebar;
     // The sidebar opens again over a camera that its shutting moved and nothing has moved since:
     // the view goes back to where it was, so a panel shut and opened keeps the player's place.
@@ -1690,19 +1736,19 @@ export class Game {
     surface.mode = this.display;
     surface.mapCursor = this.compositor.cursorAt;
     this.fortress.draw(surface);
-    this.checkTutorial();
+    if (live) this.checkTutorial();
     this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
-    this.cells = cells;
-    this.lastSurface = surface;
-    // The map painter paints the map rect, then every cell that is not a hole is drawn over it.
-    this.paintMap(view);
-    this.drawCells(cells, surface);
+    return { cells, surface, view };
   }
 
-  /** The cells onto the canvas: the glyph renderer, or in graphics mode the graphical interface's painter. */
-  private drawCells(cells: CellBuffer, surface: Surface): void {
+  /**
+   * The cells onto the canvas: the glyph renderer, or in graphics mode the graphical interface's
+   * painter, with the pointer (what it is over is lit, a button it presses sunk). `seeThrough`: the
+   * blank black cells outside every panel are not drawn, so the dimmed fortress shows there.
+   */
+  private drawCells(cells: CellBuffer, surface: Surface, seeThrough = false): void {
     if (this.uiPainter === null) this.renderer.draw(cells);
-    else this.uiPainter.draw(cells, surface.marks, this.atlas);
+    else this.uiPainter.draw(cells, surface.marks, this.atlas, this.uiPointer, seeThrough);
   }
 
   /** Graphics mode: a screen paints its pictures from the map painter's sprite atlas, before the cells are drawn over them. */
@@ -1712,8 +1758,8 @@ export class Game {
     screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas });
   }
 
-  /** Graphics mode: the map painter paints the map rect, in device pixels. */
-  private paintMap(view: ViewState): void {
+  /** Graphics mode: the map painter paints the map rect, in device pixels; then the washes over its picture (the alert's red edge). */
+  private paintMap(view: ViewState, surface: Surface): void {
     const painter = this.mapPainter;
     if (painter === null) return;
     const rect = this.compositor.layout.map;
@@ -1725,6 +1771,7 @@ export class Game {
       marks: this.isoMarks(view),
       animMs: view.reducedMotion === true ? 0 : Date.now(),
     });
+    this.uiPainter?.underlay(surface.marks, cell);
     // The minimap and the level gauge, in the holes their boxes left over the map (24 § Graphical interface).
     const cam = this.isoView?.camera() ?? null;
     const corners = cam === null ? null : [cam.groundAt(0, 0), cam.groundAt(rect.cols * cell, 0), cam.groundAt(rect.cols * cell, rect.rows * cell), cam.groundAt(0, rect.rows * cell)];
@@ -1813,9 +1860,24 @@ export class Game {
     return { ...at, ...this.devicePx(action.x, action.y), button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta };
   }
 
+  /** Where the pointer is now, and whether the primary button is held; true when either changed. */
+  private pointAt(col: number, row: number, down: boolean): boolean {
+    const was = this.uiPointer;
+    this.uiPointer = { col, row, down };
+    return was === null || was.col !== col || was.row !== row || was.down !== down;
+  }
+
+  /** The pointer left the canvas: nothing is lit. */
+  pointerLeave(): void {
+    const was = this.uiPointer;
+    this.uiPointer = null;
+    if (was !== null && this.uiPainter !== null && this.busy === null) this.render();
+  }
+
   pointerDown(action: PointerAction): void {
     if (this.busy !== null) return;
     const p = this.cellPointer(action);
+    this.pointAt(p.col, p.row, p.button === 0 || (this.uiPointer?.down ?? false));
     this.tutorialInput = true;
     // A press on the tutorial's box is the box's: its buttons act, and the map under it is not touched.
     if (this.tutorial !== null && this.top() === FORTRESS && this.tutorial.press(p.col, p.row, p.button)) {
@@ -1829,18 +1891,30 @@ export class Game {
 
   pointerMove(action: PointerAction): void {
     if (this.busy !== null) return;
+    const p = this.cellPointer(action);
+    const moved = this.pointAt(p.col, p.row, this.uiPointer?.down ?? false);
     const screen = this.inputScreen();
-    if (screen?.pointerMove === undefined) return;
-    screen.pointerMove(this.cellPointer(action));
+    if (screen?.pointerMove === undefined) {
+      // Graphics mode lights what the pointer is over, so a move to another cell is drawn.
+      if (moved && this.uiPainter !== null) this.render();
+      return;
+    }
+    screen.pointerMove(p);
     this.render();
   }
 
   pointerUp(action: PointerAction): void {
     if (this.busy !== null) return;
+    const p = this.cellPointer(action);
+    const released = this.pointAt(p.col, p.row, action.button === 0 ? false : this.uiPointer?.down ?? false);
     const screen = this.inputScreen();
     this.tutorialInput = true;
-    if (screen?.pointerUp === undefined) return;
-    screen.pointerUp(this.cellPointer(action));
+    if (screen?.pointerUp === undefined) {
+      // A button that was sunk rises again.
+      if (released && this.uiPainter !== null) this.render();
+      return;
+    }
+    screen.pointerUp(p);
     this.render();
   }
 
@@ -2153,6 +2227,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   input.attach();
   // Right click belongs to the game (24 § Input model), not to the browser's context menu.
   element.addEventListener('contextmenu', (event) => event.preventDefault());
+  // Graphics mode lights what the pointer is over; off the canvas, nothing.
+  element.addEventListener('mouseleave', () => game.pointerLeave());
   window.addEventListener('resize', () => {
     game.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
     game.render();

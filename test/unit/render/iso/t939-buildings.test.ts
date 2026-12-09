@@ -240,13 +240,21 @@ describe('T-939 the buildings layer', () => {
       pictures.set(facing, raster);
     }
     expect(Array.from(pictures.keys()).sort()).toEqual([0, 1, 2, 3]);
-    // A mirrored facing is its drawn facing flipped left to right, whole.
+    // A mirrored facing is its drawn facing flipped left to right, whole in shape; its side faces
+    // are lit again, so the light stays on the screen's left and some pixels differ in shade.
     for (const [mirror, drawn] of [[1, 0], [2, 3]] as const) {
       const a = pictures.get(mirror) as Raster;
       const b = pictures.get(drawn) as Raster;
+      let shape = 0;
       let same = 0;
-      for (let y = 0; y < SIDE; y += 1) for (let x = 0; x < SIDE; x += 1) if (rgbAt(a, x, y) === rgbAt(b, SIDE - 1 - x, y)) same += 1;
-      expect(same).toBe(SIDE * SIDE);
+      for (let y = 0; y < SIDE; y += 1) {
+        for (let x = 0; x < SIDE; x += 1) {
+          if ((rgbAt(a, x, y) === MAGENTA) === (rgbAt(b, SIDE - 1 - x, y) === MAGENTA)) shape += 1;
+          if (rgbAt(a, x, y) === rgbAt(b, SIDE - 1 - x, y)) same += 1;
+        }
+      }
+      expect(shape).toBe(SIDE * SIDE);
+      expect(same).toBeLessThan(SIDE * SIDE);
     }
   });
 
@@ -433,5 +441,28 @@ describe('T-939 the buildings layer', () => {
     expect(cache.version(2, 2)).toBe(0);
     cache.onEvents([{ type: 'ChargePacked', tile: 40 + 40 * 96, dwarfId: 1, kegs: 1 } as unknown as GameEvent]);
     expect(cache.version(2, 2)).toBe(1);
+  });
+});
+
+describe('T-1003 a charge taken up redraws its face', () => {
+  it('a charge laid then taken up, with no event, bumps its chunk on the next frame', () => {
+    const face = 40 + 40 * 96;
+    let charges: { tile: number; item: string }[] = [];
+    const terrain = { charges: () => charges };
+    const readers = { has: (id: string) => id === '03', of: () => terrain, entities: { alive: () => true, get: () => undefined } } as unknown as ReaderSet;
+    const cache = new LayerCache(96, 96);
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(0);
+    charges = [{ tile: face, item: 'powder_keg' }];
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(1);
+    // Nothing changed: nothing marked.
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(1);
+    // Taken up (`UndoDesignation` before the fuse is lit): no event, and the face is redrawn.
+    charges = [];
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(2);
+    expect(cache.version(0, 0)).toBe(0);
   });
 });

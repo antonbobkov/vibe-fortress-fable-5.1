@@ -15,6 +15,7 @@ import type { BarTone, CardTone, UiMark } from '../ui-marks';
 import { drawPortrait, portraitDrawsPicture } from './portraits';
 import {
   GUI_BEVEL_UNITS,
+  GUI_HOVER_WASH,
   GUI_IRON_UNITS,
   GUI_RIVET_UNITS,
   GUI_STONE_MOTTLE,
@@ -72,6 +73,38 @@ export interface MarkScene {
   isBlank(col: number, row: number): boolean;
   /** Draw an icon mark's sprite from the atlas in its cells; false when its key has no art (the glyph stands in). */
   icon(r: Rect, key: string): boolean;
+  /** The button, tab or row under the pointer (drawn lit), or null. */
+  readonly hot: UiMark | null;
+  /** The button pressed under the pointer (drawn sunk, its words a unit lower), or null. */
+  readonly sunk: Rect | null;
+  /** A see-through wash of a colour over a px rectangle, `alpha` of it over what is there. */
+  wash(x: number, y: number, w: number, h: number, c: Rgb, alpha: number): void;
+  /** Whether a cell is drawn on a colour of its own, not stone (an inverted cell: a field's caret). */
+  isLit(col: number, row: number): boolean;
+}
+
+/** Whether a rectangle lies inside another. */
+export function within(inner: Rect, outer: Rect): boolean {
+  return inner.col >= outer.col && inner.row >= outer.row && inner.col + inner.cols <= outer.col + outer.cols && inner.row + inner.rows <= outer.row + outer.rows;
+}
+
+/** Whether a cell is in a rectangle. */
+export function holds(r: Rect, col: number, row: number): boolean {
+  return col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows;
+}
+
+/**
+ * The mark the pointer lights: the last button (not a disabled one), tab or row recorded whose cells
+ * hold the pointer's, so a button on a row is lit rather than its row. Null with no pointer or none.
+ */
+export function hoveredMark(marks: readonly UiMark[], col: number, row: number): UiMark | null {
+  for (let k = marks.length - 1; k >= 0; k -= 1) {
+    const m = marks[k] as UiMark;
+    if (m.kind !== 'button' && m.kind !== 'tab' && m.kind !== 'row') continue;
+    if (m.kind === 'button' && m.state === 'disabled') continue;
+    if (holds(m.rect, col, row)) return m;
+  }
+  return null;
 }
 
 /** A mark's rectangle in px. */
@@ -91,10 +124,10 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'panel': drawPanel(scene, m.rect); break;
     case 'frame': break; // its rule is the iron of its box-drawing cells (the painter draws those)
     case 'bar': drawBar(scene, m.rect, m.value, m.max, barColour(scene, m.rect, m.tone)); break;
-    case 'button': drawButton(scene, m.rect, m.state); break;
-    case 'tab': drawTab(scene, m.rect, m.active, m.icon); break;
-    case 'row': drawRow(scene, m.rect, m.selected, m.marked); break;
-    case 'keycap': drawKeycap(scene, m.rect); break;
+    case 'button': drawButton(scene, m.rect, m.state, scene.hot === m, scene.sunk !== null && scene.hot === m); break;
+    case 'tab': drawTab(scene, m.rect, m.active, m.icon, scene.hot === m); break;
+    case 'row': drawRow(scene, m.rect, m.selected, m.marked, scene.hot === m); break;
+    case 'keycap': drawKeycap(scene, m.rect, scene.sunk !== null && within(m.rect, scene.sunk) ? scene.unit : 0); break;
     case 'icon': if (!scene.icon(m.rect, m.sprite)) drawPlinth(scene, m.rect); break;
     case 'portrait': {
       const p = pxRect(scene, m.rect);
@@ -104,6 +137,8 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'toggle': drawToggle(scene, m.rect, m.on); break;
     case 'scrollbar': drawScrollbar(scene, m.rect, m.at, m.of); break;
     case 'card': drawCard(scene, m.rect, cardColour(scene.theme, m.tone)); break;
+    case 'field': drawField(scene, m.rect, m.focused); break;
+    case 'vignette': break; // drawn on the map's picture before the cells (`GraphicalUiPainter.underlay`)
   }
 }
 
@@ -126,16 +161,33 @@ function rowInset(scene: MarkScene, r: Rect): { x: number; y: number; w: number;
   return { x: p.x, y: p.y + dy, w: p.w, h: p.h - 2 * dy };
 }
 
-function drawButton(scene: MarkScene, r: Rect, state: 'normal' | 'hot' | 'disabled'): void {
+/**
+ * A button's plate: greyed when disabled; under the pointer lit (the hot plate's lantern tint, its
+ * lit edge lantern); pressed under the pointer sunk (its bevel reversed: dark above, lit below).
+ */
+function drawButton(scene: MarkScene, r: Rect, state: 'normal' | 'hot' | 'disabled', lit: boolean, sunk: boolean): void {
   const t = scene.theme;
   const p = rowInset(scene, r);
+  const rim = state === 'hot' ? t.brass : t.outline;
   if (state === 'disabled') plate(scene, p.x, p.y, p.w, p.h, t.plateOff, t.plateOff, blend(t.outline, t.iron, 0.4), null);
+  else if (sunk) sunkPlate(scene, p.x, p.y, p.w, p.h, rim);
+  else if (lit) plate(scene, p.x, p.y, p.w, p.h, t.litTop, t.litBottom, state === 'hot' ? t.lantern : rim, t.litEdge);
   else if (state === 'hot') plate(scene, p.x, p.y, p.w, p.h, t.hotTop, t.hotBottom, t.brass, blend(t.hotTop, t.lantern, 0.45));
   else plate(scene, p.x, p.y, p.w, p.h, t.plateTop, t.plateBottom, t.outline, t.plateLit);
 }
 
-/** A tab: a raised plate, or joined to its panel when active; its icon, when it has one, in its first cell. */
-function drawTab(scene: MarkScene, r: Rect, active: boolean, icon?: string): void {
+/** A pressed plate: outline, its face dark above and lit below, a shadow along its top edge and a lit bottom edge. */
+function sunkPlate(scene: MarkScene, x: number, y: number, w: number, h: number, rim: Rgb): void {
+  const { pen, unit, theme: t } = scene;
+  const b = GUI_BEVEL_UNITS * unit;
+  pen.outline(x, y, w, h, rim, unit);
+  pen.shaded(x + unit, y + unit, w - 2 * unit, h - 2 * unit, t.sunkTop, t.sunkBottom);
+  pen.fill(x + unit, y + unit, w - 2 * unit, b, t.outline);
+  pen.fill(x + unit, y + h - unit - b, w - 2 * unit, b, t.litEdge);
+}
+
+/** A tab: a raised plate, or joined to its panel when active; its icon, when it has one, in its first cell; lit under the pointer. */
+function drawTab(scene: MarkScene, r: Rect, active: boolean, icon: string | undefined, lit: boolean): void {
   const { pen, theme: t, unit } = scene;
   const p = pxRect(scene, r);
   const y = p.y + unit;
@@ -144,26 +196,28 @@ function drawTab(scene: MarkScene, r: Rect, active: boolean, icon?: string): voi
     // Joined to its panel: stone, no bottom rim, a brass top edge.
     pen.fill(p.x, y, p.w, h, t.outline);
     scene.stone(p.x + unit, y + unit, p.w - 2 * unit, h - unit);
-    pen.fill(p.x + unit, y + unit, p.w - 2 * unit, 2 * unit, t.brass);
+    pen.fill(p.x + unit, y + unit, p.w - 2 * unit, 2 * unit, lit ? t.lantern : t.brass);
   } else {
     pen.fill(p.x, y, p.w, h, t.outline);
-    pen.shaded(p.x + unit, y + unit, p.w - 2 * unit, h - 2 * unit, t.plateTop, t.plateBottom);
-    pen.fill(p.x + unit, y + unit, p.w - 2 * unit, GUI_BEVEL_UNITS * unit, t.plateLit);
+    pen.shaded(p.x + unit, y + unit, p.w - 2 * unit, h - 2 * unit, lit ? t.litTop : t.plateTop, lit ? t.litBottom : t.plateBottom);
+    pen.fill(p.x + unit, y + unit, p.w - 2 * unit, GUI_BEVEL_UNITS * unit, lit ? t.litEdge : t.plateLit);
   }
   if (icon !== undefined) scene.icon({ col: r.col, row: r.row, cols: 1, rows: 1 }, icon);
 }
 
-function drawRow(scene: MarkScene, r: Rect, selected: boolean, marked: boolean): void {
+/** A row: a selected one on brass, a marked one tinted and ticked; under the pointer a lantern wash over it (a selected one's edge lantern). */
+function drawRow(scene: MarkScene, r: Rect, selected: boolean, marked: boolean, lit: boolean): void {
   const { pen, theme: t, unit } = scene;
   const p = pxRect(scene, r);
   if (selected) {
     pen.fill(p.x, p.y, p.w, p.h, t.brassPlate);
     pen.fill(p.x, p.y, p.w, unit, t.brassDark);
     pen.fill(p.x, p.y + p.h - unit, p.w, unit, t.brassDark);
-    pen.fill(p.x, p.y, 2 * unit, p.h, t.brass);
+    pen.fill(p.x, p.y, 2 * unit, p.h, lit ? t.lantern : t.brass);
   } else if (marked) {
     pen.fill(p.x, p.y, p.w, p.h, t.brassTint);
   }
+  if (lit && !selected) scene.wash(p.x, p.y, p.w, p.h, t.lantern, GUI_HOVER_WASH);
   if (marked) {
     // The tick: a brass notch down the row's right end.
     const w = Math.max(2, 2 * unit);
@@ -171,19 +225,41 @@ function drawRow(scene: MarkScene, r: Rect, selected: boolean, marked: boolean):
   }
 }
 
-function drawKeycap(scene: MarkScene, r: Rect): void {
+/** A key cap: a dark plate with an iron rim over its cells; `dy` px lower on a pressed button. */
+function drawKeycap(scene: MarkScene, r: Rect, dy: number): void {
   const { pen, theme: t, unit, cell } = scene;
   const p = pxRect(scene, r);
   // The glyphs fill their cells, so the cap takes the whole row; its sides are the brackets' cells.
   const dx = Math.max(1, Math.floor(cell / 4));
-  const dy = 0;
   const x = p.x + dx;
   const w = p.w - 2 * dx;
   const y = p.y + dy;
-  const h = p.h - 2 * dy;
+  const h = p.h - dy;
   pen.fill(x, y, w, h, t.iron);
   pen.fill(x + unit, y + unit, w - 2 * unit, h - 2 * unit, t.trough);
   pen.fill(x + unit, y + unit, w - 2 * unit, unit, blend(t.trough, t.ironLight, 0.25));
+}
+
+/**
+ * A text field: a sunken trough with an iron rim over its `[ value___ ]` cells (the brackets and the
+ * `_` fill are not drawn), the rim lantern while it has the focus; the caret (an inverted cell) is a
+ * brass block over the trough.
+ */
+function drawField(scene: MarkScene, r: Rect, focused: boolean): void {
+  const { pen, theme: t, unit, cell } = scene;
+  // The glyphs fill their cells, so the trough takes the whole row, as a key cap does.
+  const p = pxRect(scene, r);
+  const dx = Math.max(1, Math.floor(cell / 4));
+  const x = p.x + dx;
+  const w = p.w - 2 * dx;
+  pen.fill(x, p.y, w, p.h, t.outline);
+  pen.outline(x + unit, p.y + unit, w - 2 * unit, p.h - 2 * unit, focused ? t.lantern : t.iron, unit);
+  pen.fill(x + 2 * unit, p.y + 2 * unit, w - 4 * unit, p.h - 4 * unit, t.trough);
+  // The trough's inner shadow along its top: it is cut into the stone.
+  pen.fill(x + 2 * unit, p.y + 2 * unit, w - 4 * unit, unit, blend(t.trough, t.outline, 0.6));
+  for (let col = r.col; col < r.col + r.cols; col += 1) {
+    if (scene.isLit(col, r.row)) pen.fill(col * cell, p.y + 2 * unit, cell, p.h - 4 * unit, t.brass);
+  }
 }
 
 // ---------- meters and controls ----------
@@ -226,6 +302,10 @@ function drawBar(scene: MarkScene, r: Rect, value: number, max: number, colour: 
 }
 
 function drawToggle(scene: MarkScene, r: Rect, on: boolean): void {
+  if (r.cols === 1 && r.rows === 1) {
+    drawCheckBox(scene, r, on);
+    return;
+  }
   const { pen, theme: t, unit, cell } = scene;
   const p = pxRect(scene, r);
   // A lever in a slotted plate over the `[■]` cells: its handle up and lit when on, down when off.
@@ -246,6 +326,30 @@ function drawToggle(scene: MarkScene, r: Rect, on: boolean): void {
   pen.fill(knobX, knobY, knobW, knobH, t.outline);
   pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, knobH - 2 * unit, face);
   pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, unit, blend(face, 0xffffff, 0.4));
+}
+
+/**
+ * A one-cell box (a labor grid's `■`/`□`): a square socket rimmed in its cell's colour, a plate of
+ * that colour in it when on, so a tint the glyph carried (the labor manager's skill level) stays. An
+ * inverted cell (the grid's cursor) keeps its colour round the socket.
+ */
+function drawCheckBox(scene: MarkScene, r: Rect, on: boolean): void {
+  const { pen, theme: t, unit, cell, cells } = scene;
+  const p = pxRect(scene, r);
+  const at = r.row * cells.cols + r.col;
+  const fg = cells.fg[at] as number;
+  const colour = fg === t.black ? (cells.bg[at] as number) : fg;
+  const d = cell - 2 * Math.max(unit, Math.floor(cell / 6));
+  const x = p.x + Math.floor((p.w - d) / 2);
+  const y = p.y + Math.floor((p.h - d) / 2);
+  pen.fill(x, y, d, d, t.outline);
+  pen.outline(x + unit, y + unit, d - 2 * unit, d - 2 * unit, blend(colour, t.outline, 0.3), unit);
+  pen.fill(x + 2 * unit, y + 2 * unit, d - 4 * unit, d - 4 * unit, t.trough);
+  if (on) {
+    const k = 3 * unit;
+    pen.fill(x + k, y + k, d - 2 * k, d - 2 * k, colour);
+    pen.fill(x + k, y + k, d - 2 * k, unit, blend(colour, 0xffffff, 0.4));
+  }
 }
 
 /** The thumb of a scrollbar: its top and height in px within a track `h` px tall. */
@@ -297,6 +401,7 @@ function drawPanel(scene: MarkScene, r: Rect): void {
   pen.fill(fx, fy, fw, unit, t.ironLight);
   pen.fill(fx, fy, unit, fh, blend(t.iron, t.ironLight, 0.5));
   for (const [cx, cy] of [[fx, fy], [fx + fw - 1, fy], [fx, fy + fh - 1], [fx + fw - 1, fy + fh - 1]] as const) rivet(scene, cx, cy);
+  openWordsOnEdges(scene, r);
   // The title on a brass-edged plate: the run of text on the top edge.
   let first = -1;
   let last = -1;
@@ -312,6 +417,28 @@ function drawPanel(scene: MarkScene, r: Rect): void {
   pen.fill(x0, p.y, w, cell, t.brassDark);
   pen.fill(x0 + unit, p.y + unit, w - 2 * unit, cell - 2 * unit, t.stoneDark);
   pen.fill(x0 + unit, p.y + unit, w - 2 * unit, unit, blend(t.stoneDark, t.brass, 0.4));
+}
+
+/**
+ * A word on a panel's left, right or bottom edge (the sidebar's last line, a list's last column)
+ * stands in a gap of the iron, as the title stands on its plate on the top edge: its cells, and a
+ * single blank between two words, get their stone back, so the frame never strikes through a word.
+ */
+function openWordsOnEdges(scene: MarkScene, r: Rect): void {
+  const { cols, rows } = scene.cells;
+  const word = (col: number, row: number): boolean => col >= 0 && col < cols && row >= 0 && row < rows && !scene.isRule(col, row) && !scene.isBlank(col, row);
+  const open = (col: number, row: number): void => scene.slab({ col, row, cols: 1, rows: 1 });
+  const bottom = r.row + r.rows - 1;
+  if (bottom > r.row) {
+    for (let k = 0; k < r.cols; k += 1) {
+      const col = r.col + k;
+      if (word(col, bottom) || (k > 0 && k < r.cols - 1 && word(col - 1, bottom) && word(col + 1, bottom))) open(col, bottom);
+    }
+  }
+  for (let row = r.row + 1; row < bottom; row += 1) {
+    if (word(r.col, row)) open(r.col, row);
+    if (r.cols > 1 && word(r.col + r.cols - 1, row)) open(r.col + r.cols - 1, row);
+  }
 }
 
 /** A card's tone colour: note grey, alert amber, danger red, mood violet, trade brass. */

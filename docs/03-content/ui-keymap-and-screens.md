@@ -89,6 +89,7 @@ The music key acts on every screen, not only the fortress: a screen that does no
 | `<` `,` | z-level down |
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
+| `End` | go to the newest danger (the raid while its banner shows) |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
 | `Ctrl+←` | turn the camera a quarter left |
 | `Ctrl+→` | turn the camera a quarter right |
@@ -98,6 +99,8 @@ The music key acts on every screen, not only the fortress: a screen that does no
 | `r` | with a building tool: rotate |
 | `x` | with a building tool: cycle material |
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
+
+`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the place of the newest danger line that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
 
 With the map cursor shown (a tool armed, or a panel asking for a tile or a creature), the arrows move the cursor instead of panning, and `Enter` acts at it; with a building tool that places many, `Enter` with `Shift` sets a corner. In the Build list `Enter` picks the highlighted building and, with a building armed, `Backspace` returns to the list. See `02-systems/24-ui-and-input.md` § Rules (input model).
 
@@ -588,7 +591,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 
 | Gesture | With no tool | With a tool |
 |---|---|---|
-| Left click | open what the map shows there (24 § Inspection): a creature's view, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile, and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface) | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building; the minimap and the level gauge as with no tool |
+| Left click | open what the map shows there (24 § Inspection): a creature's view, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface) | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building; the minimap and the level gauge as with no tool |
 | Left drag | select a rectangle (then `Delete`, `[f]` forbid, `[d]` dump, `[t]` move to depot); in graphics mode it pans, and `Shift` + left drag selects | designate a box on one level / draw zone rectangle |
 | Right click | the tile list: everything the map shows on the tile | cancel the tool |
 | Wheel | z-level on the map: up goes down a level and down goes up a level, or the other way round with Settings' `Wheel up goes` (§ Settings); over the sidebar, scrolls the list under the pointer three rows a notch and never changes the level | same |

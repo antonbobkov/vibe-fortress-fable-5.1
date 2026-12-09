@@ -30,6 +30,13 @@ export const GUI_STONE_MOTTLE = 0.07;
 /** The faint diagonal tooling of carved stone: one line in `GUI_STONE_STREAK_EVERY` px, this much lighter. */
 export const GUI_STONE_STREAK_EVERY = 8;
 export const GUI_STONE_STREAK = 0.03;
+/** A row or tab under the pointer: a wash of the lantern's colour this strong over it. */
+export const GUI_HOVER_WASH = 0.16;
+/** The alert moment's red edge: how many cells in it fades out, and how strong it is at the very edge. */
+export const GUI_ALERT_EDGE_CELLS = 4;
+export const GUI_ALERT_EDGE_ALPHA = 0.6;
+/** The fortress under a dialog or the game menu: a black wash this strong over it. */
+export const GUI_DIM_ALPHA = 0.6;
 
 /** The theme's colours, resolved from the live palette. */
 export interface GuiTheme {
@@ -50,6 +57,12 @@ export interface GuiTheme {
   /** A hot plate (focused, lit). */
   readonly hotTop: Rgb;
   readonly hotBottom: Rgb;
+  /** A plate under the pointer (lit) and one pressed (sunk). */
+  readonly litTop: Rgb;
+  readonly litBottom: Rgb;
+  readonly litEdge: Rgb;
+  readonly sunkTop: Rgb;
+  readonly sunkBottom: Rgb;
   /** A disabled plate: flat and grey. */
   readonly plateOff: Rgb;
   /** A selected row's plate and its rim. */
@@ -99,6 +112,11 @@ export function guiThemeOf(palette: Palette): GuiTheme {
     plateShade: blend(stoneDark, outline, 0.5),
     hotTop: blend(blend(stone, ironLight, 0.22), lantern, 0.12),
     hotBottom: blend(blend(stone, ironLight, 0.1), lantern, 0.08),
+    litTop: blend(blend(stone, ironLight, 0.24), lantern, 0.2),
+    litBottom: blend(blend(stone, ironLight, 0.1), lantern, 0.14),
+    litEdge: blend(blend(stone, ironLight, 0.42), lantern, 0.5),
+    sunkTop: blend(stoneDark, outline, 0.3),
+    sunkBottom: blend(blend(stone, ironLight, 0.08), lantern, 0.1),
     plateOff: blend(stoneDark, iron, 0.18),
     brassPlate: blend(stone, brass, 0.3),
     brassDark: blend(stoneDark, brass, 0.5),

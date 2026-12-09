@@ -15,8 +15,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FluidType, Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { ReaderSet } from '@core/readers';
-import { ISO_FRAME_MS } from '@render/constants';
-import { STORM_SLOT, stormStrikes } from '@render/iso/layers/weather';
+import { ISO_FRAME_MS, ISO_STORM_SLOT } from '@render/constants';
+import { stormStrikes } from '@render/iso/layers/weather';
 import { drawView, hashOf, isoFixture, type IsoView, writePng } from './iso-harness';
 
 const NAME = 'iso/fluids-brook';
@@ -53,7 +53,7 @@ function bound(t: object, p: string | symbol): unknown {
 
 /** The first storm frame, after the first, on which a stroke flashes. */
 function stormFlashMs(): number {
-  for (let slot = 1; ; slot += 1) if (stormStrikes(slot)) return (slot * STORM_SLOT + 1) * ISO_FRAME_MS;
+  for (let slot = 1; ; slot += 1) if (stormStrikes(slot)) return (slot * ISO_STORM_SLOT + 1) * ISO_FRAME_MS;
 }
 
 const updating = (): boolean => process.env['DEEPHOLM_GOLDEN_UPDATE'] === NAME || process.env['DEEPHOLM_GOLDEN_UPDATE'] === 'all';

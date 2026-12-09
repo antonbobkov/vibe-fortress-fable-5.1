@@ -38,7 +38,7 @@ import {
 } from '../constants';
 import type { PanelContext } from '../panels/context';
 import { nameOf, professionOf } from '../panels/units';
-import { cellIcon, cellPortrait, graphics, rowMark, scrollMark } from '../panels/gfx';
+import { cellIcon, cellPortrait, cellToggle, graphics, rowMark, scrollMark } from '../panels/gfx';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
@@ -498,6 +498,7 @@ export class LaborManagerScreen implements Screen {
         const tint = child || level === 0 ? t.dim : level >= LABOR_SKILL_GOOD_LEVEL ? t.good : level >= LABOR_SKILL_VALUE_LEVEL ? t.value : t.text;
         s.put(col, row, enabled ? on : off, tint, t.black);
         if (index === this.cursorRow && column === this.cursorCol) s.invert({ col, row, cols: 1, rows: 1 });
+        cellToggle(s, col, row, enabled);
         s.hit({ col, row, cols: g.cellCols, rows: 1 }, () => {
           this.cursorRow = index;
           this.cursorCol = column;

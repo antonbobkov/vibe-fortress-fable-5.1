@@ -126,6 +126,11 @@
   },
   {
     "context": "map",
+    "key": "End",
+    "action": "go to the newest danger (the raid while its banner shows)"
+  },
+  {
+    "context": "map",
     "key": "Ctrl+↑",
     "action": "zoom in / out"
   },

@@ -57,6 +57,24 @@ export type UiMark =
    * the track's height, so the thumb stands for rows `at` to `at + rect.rows - 1` of `of`.
    */
   | { readonly kind: 'scrollbar'; readonly rect: Rect; readonly at: number; readonly of: number }
-  | { readonly kind: 'card'; readonly rect: Rect; readonly tone: CardTone };
+  | { readonly kind: 'card'; readonly rect: Rect; readonly tone: CardTone }
+  /**
+   * A text field's `[ value___ ]` cells, brackets included: whether it has the focus, and how many
+   * `_` cells fill its end after the value (the caret, an inverted cell, stays a cell of its own).
+   */
+  | { readonly kind: 'field'; readonly rect: Rect; readonly focused: boolean; readonly fill: number }
+  /**
+   * A see-through wash over the map's pixels in a card's tone, strongest at the rect's edges and gone
+   * `depth` cells in (the alert moment's red edge). It is drawn on the map's picture before any cell,
+   * so whatever the interface draws over the map covers it.
+   */
+  | { readonly kind: 'vignette'; readonly rect: Rect; readonly tone: CardTone; readonly depth: number };
+
+/** Where the pointer is over the cells, and whether its primary button is held: what is lit and what is sunk. */
+export interface UiPointer {
+  readonly col: number;
+  readonly row: number;
+  readonly down: boolean;
+}
 
 export type UiMarkKind = UiMark['kind'];

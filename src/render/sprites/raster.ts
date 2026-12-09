@@ -120,8 +120,48 @@ export function tileOrigin(anchor: Point, b: SpriteBasis): Point {
 
 export type Face = 'top' | 'u' | 'v';
 
-/** Light on each face: the sun stands high to the viewer's left (top 1, +v 0.8, +u 0.6). */
-export const FACE_LIGHT: Readonly<Record<Face, number>> = Object.freeze({ top: 1, v: 0.8, u: 0.6 });
+/** The side faces' light: +v (lower left, half lit) and +u (lower right, in shade). */
+const LIGHT_V = 0.8;
+const LIGHT_U = 0.6;
+
+/** Whether the side lights are swapped: a frame drawn to be shown mirrored (see {@link drawMirrorLit}). */
+let sidesSwapped = false;
+/** How often a side face's light has been read: whether a drawing depends on which side is lit. */
+let sideReads = 0;
+
+/**
+ * Light on each face: the sun stands high to the viewer's left (top 1, +v 0.8, +u 0.6). While a
+ * frame is drawn to be shown mirrored the two sides' lights are swapped, so once flipped the screen's
+ * lower left is still the lit side.
+ */
+export const FACE_LIGHT: Readonly<Record<Face, number>> = Object.freeze({
+  top: 1,
+  get v(): number {
+    sideReads += 1;
+    return sidesSwapped ? LIGHT_U : LIGHT_V;
+  },
+  get u(): number {
+    sideReads += 1;
+    return sidesSwapped ? LIGHT_V : LIGHT_U;
+  },
+});
+
+/**
+ * Run a drawing with the side faces' light as drawn (`mirrored` false) or swapped, for a frame that
+ * will be flipped left to right (`mirrored` true). Answers whether the drawing read a side's light:
+ * one that did not looks the same either way, so its mirror is a plain flip.
+ */
+export function drawMirrorLit(mirrored: boolean, draw: () => void): boolean {
+  const was = sidesSwapped;
+  const reads = sideReads;
+  sidesSwapped = mirrored;
+  try {
+    draw();
+  } finally {
+    sidesSwapped = was;
+  }
+  return sideReads !== reads;
+}
 
 /** A colour as a face shows it. */
 export function lit(face: Face, c: Rgb): Rgb {
@@ -289,6 +329,14 @@ export class Raster {
     return out;
   }
 
+  /** 1 for every drawn pixel (any coverage), 0 for the rest, row by row: what an outline goes round. */
+  drawnMask(): Uint8Array {
+    const n = this.width * this.height;
+    const out = new Uint8Array(n);
+    for (let i = 0; i < n; i += 1) out[i] = (this.data[i * 4 + 3] as number) > 0 ? 1 : 0;
+    return out;
+  }
+
   /** Whether any pixel is drawn. */
   empty(): boolean {
     for (let at = 3; at < this.data.length; at += 4) if ((this.data[at] as number) !== 0) return false;
@@ -395,8 +443,7 @@ export const OUTLINE_COLOR: Rgb = 0x100c0a;
 export function outline(r: Raster, c: Rgb = OUTLINE_COLOR, alpha = 1): void {
   const w = r.width;
   const h = r.height;
-  const solid = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i += 1) solid[i] = (r.data[i * 4 + 3] as number) > 0 ? 1 : 0;
+  const solid = r.drawnMask();
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       if (solid[y * w + x] === 1) continue;

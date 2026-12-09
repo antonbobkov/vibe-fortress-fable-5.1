@@ -18,7 +18,7 @@ import type { Surface } from '../surface';
 import { clampList, label, separator, toggleGlyph } from '../widgets';
 import type { PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
-import { cellIcon, cellPortrait, graphics, rowMark } from './gfx';
+import { cellIcon, cellPortrait, cellToggle, graphics, rowMark } from './gfx';
 
 const CELL = 4;
 const NAME = 11;
@@ -148,6 +148,7 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
     columns.forEach((l, k) => {
       const col = rect.col + 1 + NAME + k * CELL;
       label(s, col, row, toggleGlyph(panel.enabled(ctx, d, l)), { fg: t.value, keys: false });
+      cellToggle(s, col, row, panel.enabled(ctx, d, l));
       s.hit({ col, row, cols: HEAD, rows: 1 }, () => {
         if (ctx.shiftClick()) for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
         else ctx.submit(panel.toggleCell(ctx, d, l));

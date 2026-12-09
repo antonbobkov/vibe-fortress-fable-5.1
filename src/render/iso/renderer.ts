@@ -32,13 +32,14 @@ import type { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, opBounds, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
+import { layerEvents } from './layer-events';
 import { drawBuildings } from './layers/buildings';
 import { creatureTiles, drawCreatures } from './layers/creatures';
-import { drawEffects, effectTiles } from './layers/effects';
+import { drawEffects, drawStains, effectTiles } from './layers/effects';
 import { drawFluids } from './layers/fluids';
 import { drawItems, drawItemsOver, movingItemTiles } from './layers/items';
 import { drawMarks } from './layers/marks';
-import { drawOverlays } from './layers/overlays';
+import { drawOverlays, overlayKey } from './layers/overlays';
 import { drawPlants } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
 import { drawWeather, weatherTiles } from './layers/weather';
@@ -173,6 +174,7 @@ const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
 const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'marked' | null])[] = [
   [TileLayer.Fluid, drawFluids, null],
   [TileLayer.Overlay, drawOverlays, null],
+  [TileLayer.Overlay, drawStains, effectTiles],
   [TileLayer.Item, drawItems, movingItemTiles],
   [TileLayer.Building, drawBuildings, 'marked'],
   [TileLayer.Plant, drawPlants, null],
@@ -326,6 +328,8 @@ class Context implements LayerContext {
   tileIndex: TileIndex = 0;
   marked: Set<TileIndex> | null = null;
   private isFlat = false;
+  /** Whether the static pass is drawing a block's tile. */
+  onBlock = false;
   private readonly white: Rgb = 0xffffff;
 
   constructor(
@@ -358,7 +362,10 @@ class Context implements LayerContext {
     let tint: Rgb | null = s.tint === 'none' ? null : (s.fg ?? o.tint ?? this.white);
     if (steps > 0) tint = this.palette.dim(tint ?? this.white, steps);
     if (tint === this.white) tint = null;
-    this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1 });
+    // A frame with layers of its own colour carries the light step alone for them.
+    const layered = frame.accent !== undefined || frame.glow !== undefined;
+    const light = layered ? { light: steps > 0 ? this.palette.dim(this.white, steps) : null } : {};
+    this.push({ kind: 'sprite', frame, x, y, tint, ...light, alpha: o.alpha ?? 1 });
   }
 
   push(op: DrawOp): void {
@@ -366,8 +373,9 @@ class Context implements LayerContext {
     else if (this.isFlat && this.flatOut !== null) this.flatOut.push(op);
     else {
       this.out.push(op);
-      // A see-through picture (a fluid's surface, a planned building) is not drawn again: it would darken itself.
-      if (op.alpha === 1) this.standingOut?.push({ place: this.layer, op, bounds: inkBounds(this.atlas, op) });
+      // A see-through picture (a fluid's surface, a planned building) is not drawn again: it would darken itself. On a block it is
+      // (a tint on its top): the block under it is drawn again first.
+      if (op.alpha === 1 || this.onBlock) this.standingOut?.push({ place: this.layer, op, bounds: inkBounds(this.atlas, op) });
     }
   }
 
@@ -445,6 +453,7 @@ export class IsoRenderer {
   onEvents(events: readonly GameEvent[], animFrame = 0): void {
     this.cache?.onEvents(events);
     this.scene.onEvents(events, animFrame);
+    layerEvents(this.scene, events);
   }
 
   /** Forget every built layer (a new world). */
@@ -487,7 +496,13 @@ export class IsoRenderer {
     const view = { x0: -origin.x / zoom, y0: -origin.y / zoom, x1: (camera.viewW - origin.x) / zoom, y1: (camera.viewH - origin.y) / zoom };
     const night = scene.daylight ? 0 : scene.weather === 'storm' ? 2 : 1;
     const light = night * 2 + (scene.weather === 'fog' ? 1 : 0);
-    this.where = MOVING_LAYERS.map(([, , where]) => (where === null || where === 'marked' || this.everyTile ? null : where(ctx)));
+    // Each layer's tiles once a frame: one asked for two of its parts answers once.
+    const asked = new Map<MovingTilesFn, TileSet | null>();
+    this.where = MOVING_LAYERS.map(([, , where]) => {
+      if (where === null || where === 'marked' || this.everyTile) return null;
+      if (!asked.has(where)) asked.set(where, where(ctx));
+      return asked.get(where) ?? null;
+    });
 
     // Every level's layers in view: the kept ones, then the missing ones nearest the view's centre
     // first, at most ISO_LAYER_REDRAWS_PER_FRAME built a frame where an older layer of the place
@@ -498,7 +513,7 @@ export class IsoRenderer {
       const slots: Slot[] = [];
       for (const [cx, cy, distance] of this.chunksInView(camera.projection, k, view)) {
         const version = cache.levelVersion(cx, cy, k);
-        const key = layerKey(cx, cy, k, camera.turn, light, camera.z);
+        const key = layerKey(cx, cy, k, camera.turn, light, camera.z) + overlayKey(frame, cx, cy, k);
         const slot: Slot = { cx, cy, k, key, version, distance, layer: cache.get(key, version) };
         if (slot.layer === undefined) missing.push(slot);
         slots.push(slot);
@@ -598,6 +613,7 @@ export class IsoRenderer {
       const own: StandingOp[] = [];
       ctx.standingOut = own;
       ctx.tileIndex = i;
+      ctx.onBlock = (mask & CUT_BLOCK) !== 0;
       for (const [layerId, layer] of STATIC_LAYERS) {
         ctx.flat(false);
         ctx.layer = layerId;

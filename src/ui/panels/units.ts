@@ -32,9 +32,9 @@ import { CARRIED_ACTIVITY, DWARF_NAME_MAX, NO_JOB, UNCONSCIOUS_ACTIVITY } from '
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
-import { TITLE_IDS, UNITS_ACTIVITY_MIN_COLS } from '../constants';
+import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
-import { clampList, label, Marks, separator, table, tabs, type ListState } from '../widgets';
+import { clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { whimProgressText, whimWhereMade, wrapText } from '../messages';
 import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
@@ -728,11 +728,15 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     drawChoice(s, whole, panel, ctx);
     return;
   }
-  // T-678: `[1] Dwarves (80)  [2] All (134)`, each a button.
-  tabs(s, whole.col + 1, whole.row, [
-    { key: '1', label: strings.get('ui.units.tab_dwarves', { n: dwarvesOf(ctx).length }) },
-    { key: '2', label: strings.get('ui.units.tab_all', { n: allCreatures(ctx.readers, ctx.registry).length }) },
-  ], panel.tab, (index) => panel.setTab(index === 0 ? 0 : 1), 2);
+  // T-678: `[1] Dwarves (80)  [2] All (134)`, each a button. Graphics mode: each tab its icon, a
+  // cell apart, as long as the row fits the panel to its edge; otherwise as glyph mode draws them.
+  const items = [
+    { key: '1', label: strings.get('ui.units.tab_dwarves', { n: dwarvesOf(ctx).length }), icon: 'icon:panel/units' },
+    { key: '2', label: strings.get('ui.units.tab_all', { n: allCreatures(ctx.readers, ctx.registry).length }), icon: 'icon:panel/animals' },
+  ];
+  const icons = s.mode === 'graphics' && tabsWidth(s, items, UI_COMPACT_SPACING) <= whole.cols - 1;
+  tabs(s, whole.col + 1, whole.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab, (index) => panel.setTab(index === 0 ? 0 : 1),
+    icons ? UI_COMPACT_SPACING : 2);
   const rect = { col: whole.col, row: whole.row + 1, cols: whole.cols, rows: whole.rows - 1 };
   if (panel.tab === 1) {
     drawAllTab(s, rect, panel, ctx);
@@ -784,6 +788,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     }),
     panel.list,
     (index) => panel.clickRow(ctx, index),
+    (index) => panel.marks.has(rows[index] as EntityId),
   );
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).
   if (morale !== null) {

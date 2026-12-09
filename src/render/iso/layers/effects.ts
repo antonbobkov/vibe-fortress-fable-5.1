@@ -3,16 +3,22 @@
  * moving pass: missiles and flying spells along their flight, spells' casts and impacts, melee
  * blows' swing arcs, hit flashes, blood sprays and the stains they leave, and blasts.
  *
- * - **No events.** The renderer hands its events to the layer cache and the scene only, so this
- *   layer reads everything from the readers, as the creatures layer does: a projectile is an entity
- *   with `Projectile`; a blow is a new 16 `lastEngagementTick`; a hit is a new wound (a bleeding one
- *   sprays and stains); a cast is a blow by a creature holding a channel (25's `spellOf` of its
- *   weapon); a blast is a packed charge (03's `charges`) gone with its face no longer what it was.
+ * - **Readers first.** What the readers show, this layer reads, as the creatures layer does: a
+ *   projectile is an entity with `Projectile`; a blow is a new 16 `lastEngagementTick`; a hit is a
+ *   new wound (a bleeding one sprays and stains); a cast is a blow by a creature holding a channel
+ *   (25's `spellOf` of its weapon).
+ * - **Events for the rest** (`layer-events.ts`): what leaves nothing in the readers to find. Every
+ *   blast is 03's `Blasted` at its tile (a burst rune's, `cause: 'rune'`, in its own colours); a
+ *   support spell's impact lands where 25 says it does, Daze, Dread and Mend at their `SpellCast`'s
+ *   `tile` (the target's, the patient's) and Ward on each creature of its `Warded`s.
  * - **Presentation memory** (23 § State), per renderer: each creature's last blow, wound and
  *   bleeding-wound counts, each projectile's last place on its path and when it moved, the casts,
- *   blows and hits playing, Firebloom's orb on its way, the charges packed, and the blood stains by
- *   tile. A stain goes when its tile changes (its kind, its material, or a fluid over it) or after
- *   {@link ISO_STAIN_DAYS}.
+ *   blows and hits playing, Firebloom's orb on its way, the events heard since the last frame, and
+ *   the blood stains by tile. A stain goes when its tile changes (its kind, its material, or a fluid
+ *   over it) or after `ISO_STAIN_DAYS`.
+ * - **Two calls a tile.** The stains are drawn by {@link drawStains} at the ground's place in the
+ *   moving pass (after the overlays, before the items), so a creature standing on a stain stands on
+ *   it; everything else by {@link drawEffects}, after the creatures.
  * - **Clocks.** Effects play on the presentation clock, a frame every `ISO_FRAME_MS`; a missile
  *   slides between the places the simulation gives it over one tick. With Reduced motion the clock
  *   is the simulation's (its tick in ms at normal speed), every effect shows its first frame for as
@@ -21,25 +27,20 @@
 
 import { C, type Body, type Projectile } from '@core/components';
 import { SIM_TICKS_PER_SECOND, TICKS_PER_DAY } from '@core/constants';
+import type { GameEvent } from '@core/events';
 import type { EntityId, TileIndex } from '@core/types';
 import { TileKind } from '@core/map3d';
 import { PROJECTILE_SPEED } from '@systems/combat/constants';
 import type { SpellView } from '@systems/magic';
 import { FIREBLOOM_DELAY_TICKS } from '@systems/magic/constants';
-import type { ChargeSeen } from '@systems/terrain';
-import { ISO_FRAME_MS, ISO_OBJECT_PX } from '../../constants';
+import { ISO_FRAME_MS, ISO_OBJECT_PX, ISO_STAIN_DAYS } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { ammoKey, bloodStainKey, flightFrame, spellKey, swingKey } from '../../sprites/art/effects';
 import type { SpriteKey } from '../../sprites/keys';
+import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 import { facingOf, shownCreatures, TILE_SLOTS } from './creatures';
-
-/**
- * 23 › Tuning constants: the days a blood stain stays on a tile that does not change (*unmeasured*).
- * Its home is `render/constants.ts`; it is here until that file gains it.
- */
-export const ISO_STAIN_DAYS = 3;
 
 /** A simulation tick at normal speed, ms: what a missile's slide from one place to the next takes. */
 const TICK_MS = 1000 / SIM_TICKS_PER_SECOND;
@@ -125,12 +126,6 @@ interface Stain {
   readonly until: number;
 }
 
-/** A charge packed and waiting, and what its face was. */
-interface Charge {
-  readonly rune: boolean;
-  readonly kind: TileKind;
-}
-
 /** A flight drawn this frame at a tile. */
 interface FlightDraw {
   readonly key: SpriteKey;
@@ -148,7 +143,9 @@ interface LayerState {
   frame: number;
   animMs: number;
   lastZ: number;
+  /** The tiles each of the layer's two calls has seen this frame: the floor's (stains) and the top's. */
   visited: Set<TileIndex>;
+  visitedFloor: Set<TileIndex>;
   map: unknown;
   /** The layer's clock this frame, ms; the simulation's tick and when it was first seen. */
   now: number;
@@ -159,7 +156,8 @@ interface LayerState {
   orbs: Orb[];
   shots: Shot[];
   readonly stains: Map<TileIndex, Stain>;
-  readonly charges: Map<TileIndex, Charge>;
+  /** The events heard since the last frame, played at the next. */
+  heard: GameEvent[];
   /** This frame's shots and flights by the tile they are drawn at. */
   shotsAt: Map<TileIndex, Shot[]>;
   flightsAt: Map<TileIndex, FlightDraw[]>;
@@ -173,6 +171,7 @@ function freshState(): LayerState {
     animMs: Number.NaN,
     lastZ: -1,
     visited: new Set(),
+    visitedFloor: new Set(),
     map: null,
     now: 0,
     tick: Number.NaN,
@@ -182,7 +181,7 @@ function freshState(): LayerState {
     orbs: [],
     shots: [],
     stains: new Map(),
-    charges: new Map(),
+    heard: [],
     shotsAt: new Map(),
     flightsAt: new Map(),
   };
@@ -209,15 +208,10 @@ interface MagicLike {
   summonsOf?(id: EntityId): EntityId[];
 }
 
-interface TerrainLike {
-  charges?(): readonly ChargeSeen[];
-}
-
 /** The readers this layer asks, each absent without its system. */
 interface Readers {
   readonly combat: CombatLike | null;
   readonly magic: MagicLike | null;
-  readonly terrain: TerrainLike | null;
 }
 
 function readersOf(ctx: LayerContext): Readers {
@@ -225,20 +219,33 @@ function readersOf(ctx: LayerContext): Readers {
   return {
     combat: r.has('16') ? r.of<CombatLike>('16') : null,
     magic: r.has('25') ? r.of<MagicLike>('25') : null,
-    terrain: r.has('03') ? r.of<TerrainLike>('03') : null,
   };
 }
+
+/** The events this layer plays: every blast, and where a support spell lands. */
+const HEARD: ReadonlySet<string> = new Set(['Blasted', 'SpellCast', 'Warded']);
+
+registerEventRule((scene, events) => {
+  let st: LayerState | undefined;
+  for (const e of events) {
+    if (!HEARD.has(e.type)) continue;
+    st ??= stateOf(scene);
+    st.heard.push(e);
+  }
+});
 
 // ---------- the frame ----------
 
 /**
- * The frame a call belongs to, as the creatures layer finds it: a new clock, a tile seen again or a
- * lower level starts a new frame, and the layer's memory is brought up to it once.
+ * The frame a call belongs to, as the creatures layer finds it: a new clock, a tile seen again by
+ * the same call (the floor's or the top's) or a lower level starts a new frame, and the layer's
+ * memory is brought up to it once.
  */
-function enterFrame(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
-  const fresh = st.animMs !== ctx.animMs || st.visited.has(tile.i) || tile.z < st.lastZ;
+function enterFrame(st: LayerState, ctx: LayerContext, tile: LayerTile, floor: boolean): void {
+  const seen = floor ? st.visitedFloor : st.visited;
+  const fresh = st.animMs !== ctx.animMs || seen.has(tile.i) || tile.z < st.lastZ;
   if (fresh) startFrame(st, ctx);
-  st.visited.add(tile.i);
+  (floor ? st.visitedFloor : st.visited).add(tile.i);
   st.lastZ = tile.z;
 }
 
@@ -246,14 +253,16 @@ function startFrame(st: LayerState, ctx: LayerContext): void {
   st.frame += 1;
   st.animMs = ctx.animMs;
   st.visited = new Set();
+  st.visitedFloor = new Set();
   update(st, ctx);
   st.lastZ = -Infinity;
 }
 
 /**
- * Where this layer may draw in the frame the renderer starts (`MovingTilesFn`): the tiles of the
- * shots and flights playing and of the stains kept. Called once a frame before the moving pass, so
- * it brings the layer's memory up to the frame too.
+ * Where this layer's two parts ({@link drawStains} and {@link drawEffects}) may draw in the frame
+ * the renderer starts (`MovingTilesFn`): the tiles of the shots and flights playing and of the
+ * stains kept. Called once a frame before the moving pass, so it brings the layer's memory up to
+ * the frame too.
  */
 export function effectTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
   const st = stateOf(ctx.scene);
@@ -270,7 +279,7 @@ function update(st: LayerState, ctx: LayerContext): void {
   const map = ctx.readers.map;
   if (st.map !== map) {
     const fresh = freshState();
-    Object.assign(st, { ...fresh, frame: st.frame, animMs: st.animMs, visited: st.visited });
+    Object.assign(st, { ...fresh, frame: st.frame, animMs: st.animMs, visited: st.visited, visitedFloor: st.visitedFloor });
     st.map = map;
   }
   const now = clockOf(ctx);
@@ -285,7 +294,7 @@ function update(st: LayerState, ctx: LayerContext): void {
   updateFighters(st, ctx, readers);
   updateFlights(st, ctx);
   updateOrbs(st, ctx);
-  updateCharges(st, ctx, readers);
+  playHeard(st, ctx);
   for (const [i, s] of st.stains) if (tick >= s.until) st.stains.delete(i);
   st.shotsAt = new Map();
   for (const s of st.shots) {
@@ -406,9 +415,8 @@ function blow(st: LayerState, ctx: LayerContext, readers: Readers, id: EntityId,
 
 /**
  * A cast: the spell's `cast` at the caster; then a bolt flies as its projectile, Firebloom's orb
- * flies to its target's tile and blooms there, and every other spell plays its `impact` once the
- * cast is done: Daze and Dread on the caster's target, Ward on the caster, Call on its newest
- * summon, Mend on the nearest wounded creature of the caster's faction within its range.
+ * flies to its target's tile and blooms there, and Call plays its `impact` on its newest summon
+ * once the cast is done. The other spells' impacts are their events' (`playHeard`).
  */
 function cast(st: LayerState, ctx: LayerContext, readers: Readers, id: EntityId, pos: Point3, tile: TileIndex, spell: SpellView, target: EntityId, engaged: number, ox: number, oy: number): void {
   const key = spellKey(spell.id);
@@ -428,33 +436,10 @@ function cast(st: LayerState, ctx: LayerContext, readers: Readers, id: EntityId,
     st.orbs.push({ key, points: straight({ x: pos.x + 0.5, y: pos.y + 0.5, z: pos.z }, { x: end.x + 0.5, y: end.y + 0.5, z: end.z }), castTick: engaged, to });
     return;
   }
-  let at: TileIndex | null = tile;
-  if (spell.kind === 'single' || spell.kind === 'dread') at = tileOf(target);
-  else if (spell.kind === 'call') at = tileOf(readers.magic?.summonsOf?.(id).at(-1) ?? 0) ?? tile;
-  else if (spell.kind === 'mend') at = tileOf(mendPatient(ctx, id, pos, spell.range)) ?? tile;
-  if (at === null) return;
+  if (spell.kind !== 'call') return;
+  const at = tileOf(readers.magic?.summonsOf?.(id).at(-1) ?? 0) ?? tile;
   const [px, py] = at === tile ? [ox, oy] : [0, 0];
   shot(st, key, 'impact', IMPACT_FRAMES, at, { ox: px, oy: py, start: st.now + CAST_FRAMES * ISO_FRAME_MS, light: true });
-}
-
-/** Mend's patient as the picture guesses it: the nearest wounded creature of the caster's faction on its level within `range`, then the lowest id; 0 for none. */
-function mendPatient(ctx: LayerContext, caster: EntityId, pos: Point3, range: number): EntityId {
-  const entities = ctx.readers.entities;
-  const faction = entities.get(caster, C.Creature)?.faction;
-  let best = 0;
-  let bestD = Infinity;
-  for (const id of entities.with(C.Creature, C.Position)) {
-    if (entities.get(id, C.Creature)?.faction !== faction) continue;
-    const p = entities.get(id, C.Position);
-    if (p === undefined || p.z !== pos.z) continue;
-    const d = Math.max(Math.abs(p.x - pos.x), Math.abs(p.y - pos.y));
-    if (d > range || woundsOf(entities.get(id, C.Body)).wounds === 0) continue;
-    if (d < bestD || (d === bestD && id < best)) {
-      best = id;
-      bestD = d;
-    }
-  }
-  return best;
 }
 
 /** A blood stain on a tile that is not open: its picture by the tile's hash, and what the tile is now. */
@@ -608,30 +593,66 @@ function placeFlight(st: LayerState, ctx: LayerContext, key: SpriteKey, spell: b
   else list.push(draw);
 }
 
-// ---------- blasts ----------
+// ---------- what the events say ----------
 
-/** A packed charge gone with its face changed has blown: its blast at the face (a burst rune's in its own colours). */
-function updateCharges(st: LayerState, ctx: LayerContext, readers: Readers): void {
-  const charges = readers.terrain?.charges?.();
-  if (charges === undefined) return;
+/** The spells whose impact its `SpellCast` places: at the event's tile, the target's or the patient's. */
+const IMPACT_AT_TILE: ReadonlySet<string> = new Set(['single', 'dread', 'mend']);
+
+/**
+ * The events heard since the last frame: a blast at every `Blasted`'s tile (a burst rune's in its
+ * own colours); Daze's, Dread's and Mend's impact at its `SpellCast`'s tile, and Ward's on each
+ * creature it wards, each once its cast is done. A spell with no art, or a tile off the map, plays
+ * nothing.
+ */
+function playHeard(st: LayerState, ctx: LayerContext): void {
+  if (st.heard.length === 0) return;
   const map = ctx.readers.map;
-  const now = new Map<TileIndex, string>();
-  for (const c of charges) now.set(c.tile, c.rune !== undefined ? 'rune' : c.item);
-  for (const [tile, c] of st.charges) {
-    if (now.has(tile)) continue;
-    st.charges.delete(tile);
-    if (map.kindAt(tile) !== c.kind) shot(st, c.rune ? 'fx:blast/rune' : 'fx:blast', 'burst', BLAST_FRAMES, tile, { light: true });
+  const entities = ctx.readers.entities;
+  const spells = ctx.registry.table<{ id: string; kind: string }>('spells');
+  const after = st.now + CAST_FRAMES * ISO_FRAME_MS;
+  let ward: SpriteKey | null = null;
+  for (const e of st.heard) {
+    const tile = e['tile'];
+    if (e.type === 'Blasted') {
+      if (typeof tile !== 'number' || tile < 0 || tile >= map.w * map.h * map.d) continue;
+      shot(st, e['cause'] === 'rune' ? 'fx:blast/rune' : 'fx:blast', 'burst', BLAST_FRAMES, tile, { light: true });
+    } else if (e.type === 'SpellCast' && e['burned'] !== true) {
+      const id = String(e['spellId']);
+      const kind = spells.byId(id)?.kind;
+      const key = spellKey(id);
+      if (kind === 'ward') ward = key;
+      if (kind === undefined || !IMPACT_AT_TILE.has(kind) || !ctx.hasArt(key)) continue;
+      if (typeof tile !== 'number' || tile < 0 || tile >= map.w * map.h * map.d) continue;
+      const target = Number(e['targetId']);
+      const [ox, oy] = target > 0 ? slotOf(ctx, tile, target) : [0, 0];
+      shot(st, key, 'impact', IMPACT_FRAMES, tile, { ox, oy, start: after, light: true });
+    } else if (e.type === 'Warded') {
+      const key = ward ?? spellKey('ward');
+      const id = Number(e['id']);
+      const p = entities.get(id, C.Position);
+      if (p === undefined || !map.inBounds(p.x, p.y, p.z) || hidden(ctx, id) || !ctx.hasArt(key)) continue;
+      const at = map.index(p.x, p.y, p.z);
+      const [ox, oy] = slotOf(ctx, at, id);
+      shot(st, key, 'impact', IMPACT_FRAMES, at, { ox, oy, start: after, light: true });
+    }
   }
-  for (const [tile, item] of now) if (!st.charges.has(tile)) st.charges.set(tile, { rune: item === 'rune' || item === 'burst_rune', kind: map.kindAt(tile) });
+  st.heard = [];
 }
 
 // ---------- drawing ----------
 
+/** The stains, at the ground's place in the moving pass: under what stands or lies on their tile. */
+export function drawStains(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  if (pass !== 'moving') return;
+  const st = stateOf(ctx.scene);
+  enterFrame(st, ctx, tile, true);
+  drawStain(st, ctx, tile);
+}
+
 export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
   if (pass !== 'moving') return;
   const st = stateOf(ctx.scene);
-  enterFrame(st, ctx, tile);
-  drawStain(st, ctx, tile);
+  enterFrame(st, ctx, tile, false);
   for (const s of st.shotsAt.get(tile.i) ?? []) {
     if (st.now < s.start) continue;
     const tMs = ctx.reducedMotion ? 0 : st.now - s.start;
@@ -655,8 +676,9 @@ export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
 
 /**
  * A tile's blood stain, on its floor: gone when the tile has changed (kind, material, a fluid over
- * it); not drawn while a creature stands or an item lies on it, which the stain would cover (this
- * layer draws after them; a corpse lies on its own stain).
+ * it). It is drawn under a creature standing on it; it is not drawn while an item lies on it, since
+ * the tile's items may be a static picture drawn before every moving one, which the stain would
+ * cover (a corpse lies on its own stain).
  */
 function drawStain(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
   const s = st.stains.get(tile.i);
@@ -666,7 +688,8 @@ function drawStain(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
     st.stains.delete(tile.i);
     return;
   }
-  if (ctx.scene.creatures(tile.i).length > 0 || ctx.scene.items(tile.i) !== null) return;
+  const items = ctx.scene.items(tile.i);
+  if (items !== null && items.entity !== null) return;
   ctx.sprite(tile, s.key, tile.sx, tile.sy, { anim: 'stain' });
 }
 
