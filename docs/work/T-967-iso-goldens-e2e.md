@@ -47,9 +47,14 @@ lint, typecheck, docs:check; the goldens and the e2e specs above; every file und
 
 ## What the screenshots show
 
-Looked at: the PNGs of the six scene goldens (`out/golden-iso/`), and the screenshots of CI runs 48188282940 and the final run.
+Looked at: the PNGs of the six scene goldens (`out/golden-iso/`), and the screenshots the e2e specs saved on CI runs 48188282940, 48191181734 and 48195340507 (the e2e artifact's `reports/screenshots/`).
 
 - The scenes read as the spec says: the surface with its workshops, stock, trees, shrubs and dwarves at every turn; the reference fixture's dense stock of barrels and its river; the raiders by the wagon each on a red raider ring round a hostile ring; the halls in their cut with hatched rock, smoothed walls, stairs, the glass floor and the corridor; the reference's farm rooms dark in the cut beside the river channel.
 - No designation, zone or other overlay is drawn on the graphical map: `render/iso/layers/overlays.ts` is still the empty stub that T-944 fills. `graphics-designate`'s screenshot shows the cursor but not the 4 × 4 dig box it designated (the designations are in the world; the spec asserts them), and `graphics-build-and-stockpile`'s stockpile is not tinted. T-944 will move the scene goldens where the fixtures have zones and designations.
-- One level down on `flat-test` the view is all `undiscovered` black (as 23 says), so the new specs look a level up instead, over the surface.
+- One level down on `flat-test` the view is all `undiscovered` black (as 23 says), so the new specs look a level up instead, over the surface: `graphics-boot` shows the wagon with the seven dwarves and their animals round it from the air, `graphics-switch` the ground below with the cursor and the hover outline, and its glyph side the same tile in the middle of the glyph map with the log panel open.
+- `graphics-build-and-stockpile` ends at zoom 1 on the carpenter's workshop under its scaffold, a dwarf at work in it, and the pine wall standing beside it; the first two tries chose ground under the level gauge and then found none in the picture's top left at zoom 3, so the spec zooms out first and checks each tile's pixel lies on the map's hole.
 - After a quick-load, in both modes, the Look panel that the first click opened stays open with nothing under its title (`quick-save-load.png`, `graphics-quick-save-load.png`): follow-up `T-NEW-look-panel-after-load`.
+
+## Gates (run)
+
+lint, typecheck, content:check, strings:check, interface:check, docs:check; `npx vitest run test/golden/iso/iso-goldens.test.ts test/unit/t967-screenshot-graphics.test.ts test/unit/t514-screenshots.test.ts`; nothing under `test/golden/render/` or `test/golden/world-hashes.json` changed and nothing under `src/core`, `src/systems` or `src/content` touched (no sweep); CI run 48195340507 on the branch: checks and the four unit shards green, e2e: 55 passed.
