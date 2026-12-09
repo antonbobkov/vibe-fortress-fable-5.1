@@ -14,9 +14,10 @@
  * - `fluid:water-light`: the light on water, in its own colours: `still`, 3 frames, two glints
  *   (every water tile, settled or not; 3 variants); `flow`, 4 frames, pale streaks moving down the view's +u
  *   axis by an eighth of a tile a frame (an active tile). Anchored as `top`.
- * - `fluid:magma`: magma in its own colours (`tint: 'none'`; a multiply would dull its light):
- *   `u1` … `u7`, `v1` … `v7`, its sides glowing in bands. `fluid:magma-top`: `top0` … `top3`, the
- *   crust and its glowing seams by level band (1–2, 3–4, 5–6, 7), 16 frames (pieces) each.
+ * - `fluid:magma`: the melt in greys tinted at draw time by the magma ramp colour of the tile's band
+ *   (`tint: 'material'`), as water is, with its bright seams in the frame's glow layer, in their own
+ *   colours: `u1` … `u7`, `v1` … `v7`, its sides glowing in bands. `fluid:magma-top`, `top`, 16
+ *   frames: the surface, its dark crust drifting on the melt and its seams and bubbles glowing.
  * - `fluid:magma-light`: `flow`, 4 frames, bright seams moving as `fluid:water-light`'s streaks do.
  * - `fx:fire`: `burn`, 3 frames, three flame tongues over embers, anchored at the floor's top centre.
  * - `fx:veil/mist` (`drift`, 4 frames): pale blue banks drifting over a tile; `fx:veil/smoke`
@@ -24,7 +25,7 @@
  */
 
 import { FLUID_MAX_LEVEL } from '@core/constants';
-import { defineSprite, type SpriteDrawContext } from '../registry';
+import { defineSprite, setPaint, type SpriteDrawContext } from '../registry';
 import { ditherThreshold, drawBox, type Face, grey, hash01, lit, mix, type Point, type Raster, type Rgb, shade } from '../raster';
 
 // ---------- geometry ----------
@@ -207,27 +208,26 @@ defineSprite({
 
 // ---------- magma ----------
 
-/** Magma's colours by band (1–2, 3–4, 5–6, 7): the glowing melt, its crust, and the seams' heat. */
-interface MagmaBand {
-  readonly melt: Rgb;
-  readonly crust: Rgb;
-}
-
-const MAGMA_BANDS: readonly MagmaBand[] = [
-  { melt: 0xff8c1a, crust: 0x6a2008 },
-  { melt: 0xff6a00, crust: 0x5a1806 },
-  { melt: 0xe64500, crust: 0x481204 },
-  { melt: 0xc02800, crust: 0x380c04 },
-];
+/** Magma's melt and crust in greys: the band's ramp colour tints them, the melt taking it exactly. */
+const MELT: Rgb = grey(255);
+const CRUST: Rgb = grey(100);
+/** The seams' heat, in their own colours (the glow layer). */
 const SEAM: Rgb = 0xffd040;
 const SEAM_CORE: Rgb = 0xfff0a0;
+
+/** A magma pixel: its colour, and whether it glows (a seam: the glow layer) or is melt and crust (tinted). */
+function magmaPixel(ctx: SpriteDrawContext, c: Rgb, glows: boolean): Rgb {
+  // drawBox sets the pixel right after its shader answers, so the paint set here is the pixel's.
+  setPaint(ctx, glows ? 'glow' : 'tinted');
+  return c;
+}
 
 /**
  * Magma's surface: the glowing melt with islands of dark crust drifting on it, their rims bright
  * where the melt shows through. The field is periodic over the square, so the crust runs on from
  * tile to tile, and a few bubbles of the hottest melt break it, picked by the piece.
  */
-function magmaTop(r: Raster, ctx: SpriteDrawContext, band: MagmaBand, variant: number): void {
+function magmaTop(r: Raster, ctx: SpriteDrawContext, variant: number): void {
   drawBox(r, ctx.origin, ctx.basis, FLAT, (_f, a, b, px, py) => {
     const { U, V } = inSquare(variant, a, b);
     const field =
@@ -235,13 +235,14 @@ function magmaTop(r: Raster, ctx: SpriteDrawContext, band: MagmaBand, variant: n
       0.4 * wave(U, V, -1, 2, 1.3 + 1.0 * wave(U, V, 1, 0, 0.7)) +
       0.3 * wave(U, V, 3, 1, 2.1 + 0.8 * wave(U, V, 1, -1, 0)) +
       0.2 * wave(U, V, 2, -3, 0.5);
-    if (field > 0.42) return hash01(px, py, 59) < 0.08 ? shade(band.crust, 1.35) : band.crust;
-    if (field > 0.3) return mix(band.crust, band.melt, 0.55);
-    if (field > 0.2) return SEAM;
-    if (field > 0.12 && ditherThreshold(px, py) < 0.5) return SEAM;
-    return band.melt;
+    if (field > 0.42) return magmaPixel(ctx, hash01(px, py, 59) < 0.08 ? shade(CRUST, 1.35) : CRUST, false);
+    if (field > 0.3) return magmaPixel(ctx, mix(CRUST, MELT, 0.55), false);
+    if (field > 0.2) return magmaPixel(ctx, SEAM, true);
+    if (field > 0.12 && ditherThreshold(px, py) < 0.5) return magmaPixel(ctx, SEAM, true);
+    return magmaPixel(ctx, MELT, false);
   }, 1, TOP_ONLY);
   // Bubbles: a bright core with a ring, one to a piece.
+  setPaint(ctx, 'glow');
   for (let k = 0; k < 1; k += 1) {
     const a = 0.25 + hash01(variant, k, 51) * 0.5;
     const b = 0.25 + hash01(variant, k, 53) * 0.5;
@@ -250,6 +251,7 @@ function magmaTop(r: Raster, ctx: SpriteDrawContext, band: MagmaBand, variant: n
     r.set(x, y, SEAM_CORE);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]] as const) r.set(x + dx, y + dy, SEAM, 0.9);
   }
+  setPaint(ctx, 'tinted');
 }
 
 defineSprite({
@@ -258,31 +260,30 @@ defineSprite({
   anchor: SIDE_ANCHOR,
   facings: 1,
   frames: sideFrames(),
-  tint: 'none',
+  tint: 'material',
   draw(r, ctx) {
     const s = sideOf(ctx.anim);
     if (s === null) return;
-    const band = MAGMA_BANDS[fluidBand(s.level)] as MagmaBand;
     side(r, ctx, s.face, s.level, (a, b, px, py) => {
       // Glowing bands across the side, a darker crust near the surface.
       const stripe = Math.sin((b * 3 + a * 0.8) * Math.PI * 2) > 0.6;
-      const c = b < 0.15 ? mix(band.crust, band.melt, 0.4) : stripe && ditherThreshold(px, py) < 0.6 ? SEAM : band.melt;
-      return lit(s.face, c);
+      if (b >= 0.15 && stripe && ditherThreshold(px, py) < 0.6) return magmaPixel(ctx, lit(s.face, SEAM), true);
+      return magmaPixel(ctx, lit(s.face, b < 0.15 ? mix(CRUST, MELT, 0.4) : MELT), false);
     });
+    setPaint(ctx, 'tinted');
   },
 });
 
-/** Magma's surface, in the diamond's own frame: `top0` … `top3` by band, one variant a frame. */
+/** Magma's surface, in the diamond's own frame: `top`, one variant a frame. */
 defineSprite({
   key: 'fluid:magma-top',
   size: TOP_SIZE,
   anchor: TOP_ANCHOR,
   facings: 1,
-  frames: Object.fromEntries(MAGMA_BANDS.map((_b, k) => [`top${k}`, FLUID_VARIANTS])),
-  tint: 'none',
+  frames: { top: FLUID_VARIANTS },
+  tint: 'material',
   draw(r, ctx) {
-    const band = MAGMA_BANDS[Number(ctx.anim.slice(3))] as MagmaBand;
-    magmaTop(r, ctx, band, ctx.frame);
+    magmaTop(r, ctx, ctx.frame);
   },
 });
 

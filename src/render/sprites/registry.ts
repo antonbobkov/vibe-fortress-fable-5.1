@@ -10,6 +10,15 @@
 import { parseKey, type SpriteKey } from './keys';
 import type { Point, Raster, SpriteBasis } from './raster';
 
+/**
+ * What the pixels of a frame are, and so how they are coloured at draw time (23 § Graphical mode ›
+ * The sprite atlas, Materials): `tinted` takes the sprite's tint (its material's or species'
+ * colour) and the tile's light; `accent` keeps its own colour and takes only the light (cloth,
+ * paint, straw on a material-tinted thing); `glow` keeps its own colour and is not darkened by the
+ * night (fire, embers, magma, glowing runes and panes).
+ */
+export type SpritePaint = 'tinted' | 'accent' | 'glow';
+
 /** What a frame is drawn with. */
 export interface SpriteDrawContext {
   /** The drawn facing: 0 faces +u (toward the lower right); 3 faces −v (toward the upper right). */
@@ -22,6 +31,19 @@ export interface SpriteDrawContext {
   readonly object: SpriteBasis;
   /** The screen point, in the frame, of the tile's corner (u = v = z = 0): the origin of its boxes. */
   readonly origin: Point;
+  /**
+   * Set what the pixels drawn from now on are (`tinted` when a frame starts) and answer what they
+   * were. The atlas keeps an `accent` and a `glow` layer of a frame apart from its tinted pixels
+   * and draws them over it; a pixel drawn opaque in one layer covers the layers above it. Absent
+   * when a frame is drawn outside the atlas (a portrait, a test): then every pixel is drawn as one
+   * picture, as the atlas's `pixels` shows a frame.
+   */
+  readonly paint?: (paint: SpritePaint) => SpritePaint;
+}
+
+/** Set a drawing's paint when it can be set; answers the paint it was (`tinted` when it cannot be set). */
+export function setPaint(ctx: SpriteDrawContext, paint: SpritePaint): SpritePaint {
+  return ctx.paint === undefined ? 'tinted' : ctx.paint(paint);
 }
 
 export interface SpriteDef {
@@ -30,7 +52,12 @@ export interface SpriteDef {
   readonly size: { readonly w: number; readonly h: number };
   /** The tile's top centre within the frame. */
   readonly anchor: { readonly x: number; readonly y: number };
-  /** 1: one drawing, facing right, mirrored for the facings to the left; 2: a front and a back drawing, each mirrored. */
+  /**
+   * 1: one drawing, facing right, mirrored for the facings to the left; 2: a front and a back
+   * drawing, each mirrored. A drawing whose faces are lit by side (`FACE_LIGHT`) keeps the light on
+   * the screen's left: with two drawings its mirror is drawn again with the side lights swapped;
+   * with one (a symmetric thing) it is shown as drawn in every facing.
+   */
   readonly facings: 1 | 2;
   /** Animation name -> frame count (`'idle': 2`, `'walk': 4`). */
   readonly frames: Readonly<Record<string, number>>;

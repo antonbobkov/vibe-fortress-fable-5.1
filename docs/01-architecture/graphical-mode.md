@@ -222,7 +222,8 @@ export interface SpriteDef {
   readonly facings: 1 | 2;                         // 2: drawn facing +u and +v; the other two are mirrors
   readonly frames: Readonly<Record<string, number>>;   // animation name -> frame count ('idle': 2, 'walk': 4)
   readonly tint: 'material' | 'species' | 'none';  // neutral greys coloured at draw time, or drawn in colour
-  draw(r: Raster, ctx: { facing: number; anim: string; frame: number; basis: IsoBasis }): void;
+  draw(r: Raster, ctx: { facing: number; anim: string; frame: number; basis: IsoBasis;
+                         paint?(p: 'tinted' | 'accent' | 'glow'): void }): void;   // paint: the layer pixels go to
 }
 
 export function defineSprite(def: SpriteDef): void;    // an art module calls this at import
@@ -238,7 +239,7 @@ Keys follow content ids. The chain of `keys.ts` resolves a key to the most speci
 
 ### Draw lists and backends
 
-`IsoRenderer.build(frame) → DrawList` is pure: from the scene, the camera and the atlas it lists sprite blits, diamond fills and lines in painter's order, with the static part grouped into layers keyed by `(chunk, level, turn, light, view level)` and a version that the render-dirty chunk marks bump. Ops are placed in world px at zoom 1 (the projection's pixels, no camera); the list carries the camera's origin and zoom, so a static layer's ops survive a pan or a zoom. `backend-canvas.ts` executes a list on the canvas and caches each static layer as an offscreen canvas until its version moves; `backend-raster.ts` executes it into an RGBA buffer with no canvas, which is how the unit tests, the picture goldens and `npm run screenshot` draw the graphical mode in Node.
+`IsoRenderer.build(frame) → DrawList` is pure: from the scene, the camera and the atlas it lists sprite blits, diamond fills and lines in painter's order, with the static part grouped into layers keyed by `(chunk, level, turn, light, view level)` and a version that the render-dirty chunk marks bump. Ops are placed in world px at zoom 1 (the projection's pixels, no camera); the list carries the camera's origin and zoom, so a static layer's ops survive a pan or a zoom. A sprite op draws its frame tinted, then the frame's accent layer tinted by the tile's light alone and its glow layer as it is (23 › The sprite atlas). `backend-canvas.ts` executes a list on the canvas and caches each static layer as an offscreen canvas until its version moves; `backend-raster.ts` executes it into an RGBA buffer with no canvas, which is how the unit tests, the picture goldens and `npm run screenshot` draw the graphical mode in Node.
 
 ## Who may change what
 

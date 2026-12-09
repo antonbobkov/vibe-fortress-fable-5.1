@@ -129,9 +129,9 @@ const frameOf = (s: { key: string; o: SpriteOptions }): number => {
 };
 
 describe('T-938 the fluids art', () => {
-  it('draws water in greys for the ramp to tint, and magma, fire, mist and smoke in their own colours', () => {
-    for (const key of ['fluid:water', 'fluid:water-top']) expect(SPRITES.get(key)?.tint, key).toBe('material');
-    for (const key of ['fluid:water-light', 'fluid:magma', 'fluid:magma-top', 'fluid:magma-light', 'fx:fire', 'fx:veil/mist', 'fx:veil/smoke']) expect(SPRITES.get(key)?.tint, key).toBe('none');
+  it('draws water and magma in greys for the ramp to tint, and their light, fire, mist and smoke in their own colours', () => {
+    for (const key of ['fluid:water', 'fluid:water-top', 'fluid:magma', 'fluid:magma-top']) expect(SPRITES.get(key)?.tint, key).toBe('material');
+    for (const key of ['fluid:water-light', 'fluid:magma-light', 'fx:fire', 'fx:veil/mist', 'fx:veil/smoke']) expect(SPRITES.get(key)?.tint, key).toBe('none');
     expect(SPRITES.get('fluid:water-light')?.frames).toEqual({ still: 3, flow: FLOW_FRAMES });
     expect(SPRITES.get('fx:fire')?.frames).toEqual({ burn: FIRE_FRAMES });
     expect(FIRE_FRAMES).toBe(3);
@@ -175,12 +175,15 @@ describe('T-938 the fluids layer', () => {
   });
 
   it('draws magma by band, opaque, unlit by the night', () => {
+    const ramp = ['magma_1', 'magma_2', 'magma_3', 'magma_7'].map((id) => palette.color(id));
     for (let level = 1; level <= FLUID_MAX_LEVEL; level += 1) {
       const d = drawFluid(one({ kind: 'magma', level }), { ...tileAt(5, 5), steps: 2 }, 'static');
       const top = d.sprites.find((s) => s.key === 'fluid:magma-top');
-      expect(top?.o.anim, `level ${level}`).toBe(`top${levelBand(level)}`);
+      expect(top?.o.anim, `level ${level}`).toBe('top');
+      expect(top?.o.tint, `level ${level}`).toBe(ramp[levelBand(level)]);
       expect(top?.o.steps).toBe(0);
       expect(top?.o.alpha ?? 1).toBe(1);
+      for (const side of d.sprites.filter((s) => s.key === 'fluid:magma')) expect(side.o.tint).toBe(ramp[levelBand(level)]);
     }
   });
 

@@ -121,7 +121,15 @@ export async function main(argv) {
         }
       }
       const color = s.tint === 'none' ? null : s.fg ?? material;
-      const pictures = frames.map((ref) => (color === null ? atlas.pixels(ref) : tints.raster(atlas.tintSource(ref), color)).scaled(scale));
+      // A tinted frame, with its accent and glow layers over it in their own colours.
+      const tinted = (ref) => {
+        const r = tints.raster(atlas.tintSource(ref), color);
+        if (ref.accent === undefined && ref.glow === undefined) return r;
+        const out = r.crop(0, 0, r.width, r.height);
+        for (const layer of [ref.accent, ref.glow]) if (layer !== undefined) out.draw(atlas.layerPixels(layer), 0, 0);
+        return out;
+      };
+      const pictures = frames.map((ref) => (color === null ? atlas.pixels(ref) : tinted(ref)).scaled(scale));
       return { label, own: s.coverage === 'own', pictures };
     });
 

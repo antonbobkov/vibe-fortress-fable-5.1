@@ -23,11 +23,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-972 | [One `TilePoint` for the map seams](work/T-972-one-tile-point.md) | [T-933](archive/tasks/T-933-map-marks-seam.md) | — | open |
 | T-973 | [Panels and screens record their panel marks and rows](work/T-973-ui-marks-panels.md) | [T-934](archive/tasks/T-934-ui-marks.md) | — | open |
 | T-974 | [A timing of the compositor against the rendering budget](work/T-974-compose-timing.md) | [T-932](archive/tasks/T-932-scene-layers.md) | — | open |
-| T-976 | [Mirrored facings light the wrong side](work/T-976-sprite-mirror-light.md) | [T-947](archive/tasks/T-947-art-furniture.md) | — | open |
-| T-977 | [Material sprites with untinted accents](work/T-977-sprite-untinted-accents.md) | [T-947](archive/tasks/T-947-art-furniture.md) | — | open |
 | T-978 | [The sprite atlas's build time against its budget, with every art batch in](work/T-978-atlas-build-budget.md) | [T-946](archive/tasks/T-946-art-workshops.md) | — | open |
-| T-979 | [An untinted layer for a sprite's own light: fire, glow, magma, runes](work/T-979-sprite-untinted-glow.md) | [T-946](archive/tasks/T-946-art-workshops.md) | — | open |
-| T-980 | [Art: a dark species' creatures read against dark ground](work/T-980-art-dark-species-rim.md) | [T-950](archive/tasks/T-950-art-creatures-quadruped.md) | — | open |
 | T-981 | [When a stump and a withered crop are shown](work/T-981-plant-stump-withered-rules.md) | [T-954](archive/tasks/T-954-art-plants.md) | — | open |
 | T-983 | [The graphical interface lights what is hovered and sinks what is pressed](work/T-983-gui-hover-press.md) | [T-957](archive/tasks/T-957-gui-painter-theme.md) | — | open |
 | T-984 | [A pile's key chain and colour](work/T-984-pile-key-chain.md) | [T-949](archive/tasks/T-949-art-items-goods.md) | — | open |
@@ -39,7 +35,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-982 | [Two peril-4 fortresses lose a dozen or more dwarves to need deaths at the end of Year 3](work/T-982-need-death-collapses.md) | [T-910](archive/tasks/T-910-items-shut-in-under-furniture.md) | — | open |
 | T-995 | [`Space` + left drag pans the map](work/T-995-space-drag-pan.md) | [T-936](archive/tasks/T-936-iso-in-game.md) | — | open |
 | T-996 | [Art: the body plans' shared creature pictures (`body:<plan>`)](work/T-996-art-body-plans.md) | [T-942](archive/tasks/T-942-iso-creatures.md) | — | open |
-| T-997 | [Dwarves in graphics mode all wear the same pale tunic](work/T-997-dwarf-clothes-colour.md) | [T-942](archive/tasks/T-942-iso-creatures.md) | — | open |
 | T-999 | [`ISO_STEP_TWEEN_MS` into `render/constants.ts`](work/T-999-iso-step-tween-constant.md) | [T-942](archive/tasks/T-942-iso-creatures.md) | — | open |
 | T-1001 | [The shared plant pictures by kind](work/T-1001-plant-kind-pictures.md) | [T-941](archive/tasks/T-941-iso-plants.md) | — | open |
 | T-1003 | [A charge taken up redraws its face on the graphical map](work/T-1003-iso-charge-taken-up.md) | [T-939](archive/tasks/T-939-iso-buildings.md) | — | open |
@@ -47,7 +42,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1006 | [Flames on a burning block in the graphical map](work/T-1006-iso-burning-blocks.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1007 | [The fluids and weather layers' numbers into render/constants.ts](work/T-1007-iso-fluid-constants.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1008 | [The storm's stroke falls where 06's lightning strikes](work/T-1008-iso-lightning-at-strike.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
-| T-1009 | [Magma's art takes its colours from the palette's magma ramp](work/T-1009-magma-ramp-from-palette.md) | [T-938](archive/tasks/T-938-iso-fluids-fire-weather.md) | — | open |
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
 | T-1013 | [Hand the map layers the events: every blast, and each spell's true target](work/T-1013-effects-events.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
 | T-1014 | [Draw blood stains under the creatures and items on their tile](work/T-1014-effects-floor-slot.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
@@ -63,5 +57,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1024 | [Graphics: the Units panel's tabs show their icons](work/T-1024-gui-tab-icons.md) | [T-966](archive/tasks/T-966-gui-panels-rest.md) | — | open |
 | T-1025 | [Render-dirty versions per chunk and level](work/T-1025-iso-layer-level-versions.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
 | T-1026 | [More items in the static layers: floors before standing pictures](work/T-1026-iso-items-static-overreach.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
+| T-1027 | [The sprite atlas packs each frame trimmed to what it draws](work/T-1027-atlas-trim-frames.md) | [T-977](archive/tasks/T-977-sprite-untinted-accents.md) | — | open |
+| T-1028 | [One-drawing buildings whose states are not symmetric turn with the camera](work/T-1028-one-drawing-states-turn.md) | [T-977](archive/tasks/T-977-sprite-untinted-accents.md) | — | open |
+| T-1029 | [The interface's sprite icons keep their accent and glow colours](work/T-1029-gui-icon-sprite-layers.md) | [T-977](archive/tasks/T-977-sprite-untinted-accents.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

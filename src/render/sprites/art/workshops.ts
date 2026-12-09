@@ -19,12 +19,14 @@
  *
  * Classic style: lit tops, sides at 0.8 (+v) and 0.6 (+u), a one-pixel dark outline, whole pixels.
  * The masonry, the floor and the frames are neutral greys, so the material colours them (`tint:
- * 'material'`); the trade's props (wood, iron, cloth, fire, water) keep a hue of their own, which the
- * material's colour shades. Nothing here is copied from any game's art.
+ * 'material'`); the trade's props (wood, iron, cloth, water) keep a hue of their own, which the
+ * material's colour shades. The light of a workshop (its fire, embers, magma, furnace mouths, hot
+ * metal and glowing runes, flagged {@link EMIT}) is painted in the frame's glow layer, in its own
+ * colours under any material and at night. Nothing here is copied from any game's art.
  */
 
 import { type Box, drawBox, type Face, grey, hash01, lit, mix, OUTLINE_COLOR, type Point, project, Raster, type Rgb, rgbOf, shade, type SpriteBasis } from '../raster';
-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
+import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
 
 // ---------- the pieces ----------
 
@@ -88,7 +90,10 @@ const EARTH = 0x8a6a4a;
 const NITRE = 0xf6f6ee;
 const LEAF = 0x6aa04a;
 
-/** A colour flagged to be drawn at its own light, unshaded by its face: fire, embers, magma, runes. */
+/**
+ * A colour flagged to be drawn at its own light, unshaded by its face and untinted by the material
+ * (the frame's glow layer): fire, embers, magma, runes. A cluster's pixel may carry it too.
+ */
 const EMIT = 0x1000000;
 const glowing = (c: Rgb): number => c | EMIT;
 
@@ -101,7 +106,7 @@ type Side = 'top' | '+u' | '-u' | '+v' | '-v';
  * A face pixel's colour before light, from its side and its place on the side (`a`, `b`, each 0 …
  * 1): on the top `a` runs along +u and `b` along +v; on a ±u side `a` runs along +v and `b` down
  * from the top edge; on a ±v side `a` runs along +u and `b` down. `-1` leaves a hole; a colour
- * flagged with `EMIT` is drawn as it is.
+ * flagged with `EMIT` is drawn as it is, in the glow layer.
  */
 type Paint = (side: Side, a: number, b: number) => number;
 
@@ -115,7 +120,7 @@ interface BoxPart {
   readonly moving: boolean;
 }
 
-/** Set a pixel `dx`, `dy` from a cluster's anchor; `alpha` below 1 blends. */
+/** Set a pixel `dx`, `dy` from a cluster's anchor; `alpha` below 1 blends; a colour flagged with `EMIT` glows. */
 type Put = (dx: number, dy: number, c: Rgb, alpha?: number) => void;
 
 /** A cluster of pixels drawn at a footprint point: flames, smoke, a heap, a hanging thing. It stands in the tile its point is in. */
@@ -321,9 +326,9 @@ function flames(u: number, v: number, z: number, work: number | null, size = 1):
     0.3 * size,
     (put) => {
       if (t < 0) {
-        for (let i = -2; i <= 2; i += 1) put(i, 0, i % 2 === 0 ? FIRE_RED : EMBER);
-        put(0, -1, FIRE);
-        put(-1, -1, EMBER);
+        for (let i = -2; i <= 2; i += 1) put(i, 0, glowing(i % 2 === 0 ? FIRE_RED : EMBER));
+        put(0, -1, glowing(FIRE));
+        put(-1, -1, glowing(EMBER));
         return;
       }
       const tall = (7 + (t === 1 ? 2 : t === 2 ? 1 : 0)) * size;
@@ -335,7 +340,7 @@ function flames(u: number, v: number, z: number, work: number | null, size = 1):
         for (let j = 0; j < tongue; j += 1) {
           const k = j / tongue;
           const c = k < 0.4 && edge < 0.5 ? FIRE_HOT : k < 0.75 ? FIRE : FIRE_RED;
-          put(i + (j > tall / 2 ? sway : 0), -j, c);
+          put(i + (j > tall / 2 ? sway : 0), -j, glowing(c));
         }
       }
     },
@@ -355,7 +360,7 @@ function glow(u: number, v: number, z: number, radius: number, c: Rgb, strength:
       for (let dy = -radius; dy <= radius; dy += 1) {
         for (let dx = -radius; dx <= radius; dx += 1) {
           const d = Math.hypot(dx * 0.75, dy) / radius;
-          if (d < 1) put(dx, dy, c, strength * (1 - d) * (1 - d));
+          if (d < 1) put(dx, dy, glowing(c), strength * (1 - d) * (1 - d));
         }
       }
     },
@@ -466,9 +471,9 @@ function anvil(u: number, v: number, hot: boolean, work: number | null): Part[] 
         0.05,
         (put) => {
           if (t < 0) return;
-          for (let i = -3; i <= 2; i += 1) put(i, 0, i > -2 ? FIRE : FIRE_RED);
-          if (t === 1) for (const [x, y] of [[-3, -3], [2, -4], [4, -2], [-1, -5]] as const) put(x, y, FIRE_HOT);
-          if (t === 2) for (const [x, y] of [[-4, -2], [3, -5], [1, -3]] as const) put(x, y, FIRE);
+          for (let i = -3; i <= 2; i += 1) put(i, 0, glowing(i > -2 ? FIRE : FIRE_RED));
+          if (t === 1) for (const [x, y] of [[-3, -3], [2, -4], [4, -2], [-1, -5]] as const) put(x, y, glowing(FIRE_HOT));
+          if (t === 2) for (const [x, y] of [[-4, -2], [3, -5], [1, -3]] as const) put(x, y, glowing(FIRE));
         },
         false,
         true,
@@ -617,7 +622,7 @@ function smithy(magma: boolean, rune: boolean): Layout {
       p.push(box(B(1.38, 2.38, FLOOR, 0.2, 0.2, 0.42), masonry(STONE, 3, 1)));
       p.push(dots(1.48, 2.48, FLOOR + 0.42, 0.1, (put) => {
         for (const [x, y, c] of [[0, -1, GEM_VIOLET], [-1, -1, shade(GEM_VIOLET, 1.2)], [1, -1, shade(GEM_VIOLET, 0.8)], [0, -2, 0xffffff], [0, 0, shade(GEM_VIOLET, 0.7)]] as const) put(x, y, c);
-        if (t >= 0) for (const [x, y] of [[-3, -4], [3, -3], [0, -6]] as const) put(x + (t - 1), y - t, RUNE, 0.8);
+        if (t >= 0) for (const [x, y] of [[-3, -4], [3, -3], [0, -6]] as const) put(x + (t - 1), y - t, glowing(RUNE), 0.8);
       }, true, true));
     }
     return p;
@@ -637,7 +642,7 @@ function smelter(magma: boolean): Layout {
     // A spout and the molten trickle into a mould on the work side.
     p.push(box(B(0.44, 0.94, FLOOR + 0.3, 0.12, 0.3, 0.06), flat(IRON_DARK)));
     p.push(box(B(0.3, 1.24, FLOOR, 0.42, 0.42, 0.14), basin(IRON_DARK, work === null ? IRON : glowing(FIRE), flat(IRON_DARK)), true, true));
-    if (work !== null) p.push(dots(0.5, 1.26, FLOOR + 0.3, 0.1, (put) => { for (let j = 0; j < 4; j += 1) put(0, j + (work % 2), j % 2 === work % 2 ? FIRE_HOT : FIRE); }, false, true));
+    if (work !== null) p.push(dots(0.5, 1.26, FLOOR + 0.3, 0.1, (put) => { for (let j = 0; j < 4; j += 1) put(0, j + (work % 2), glowing(j % 2 === work % 2 ? FIRE_HOT : FIRE)); }, false, true));
     // Ore and fuel heaps in stone bins.
     p.push(box(B(2.1, 0.1, FLOOR, 0.8, 0.8, 0.18), basin(STONE_DARK, EARTH, masonry(STONE, 2, 3), 0.1)));
     p.push(heap(2.5, 0.5, [0x9a5a3a, 0x7a6a5a, 0x5a4a3a], 14, 12, 8));
@@ -1228,14 +1233,17 @@ function clipBox(b: Box, u0: number, v0: number, pad = 0): Box | null {
   return { u: lo, v: lv, z: b.z, du: hi - lo, dv: hv - lv, dz: b.dz };
 }
 
-/** Paint a clipped box: its face pixels mapped back to the whole box's sides and places, lit by the view's face. */
-function paintClipped(r: Raster, origin: Point, basis: SpriteBasis, whole: Box, cut: Box, back: boolean, paint: Paint, faces: Readonly<Record<Face, boolean>>): void {
+/**
+ * Paint a clipped box: its face pixels mapped back to the whole box's sides and places, lit by the
+ * view's face; a pixel painted with `EMIT` is drawn as it is and marked in `glows`.
+ */
+function paintClipped(r: Raster, glows: GlowMask, origin: Point, basis: SpriteBasis, whole: Box, cut: Box, back: boolean, paint: Paint, faces: Readonly<Record<Face, boolean>>): void {
   drawBox(
     r,
     origin,
     basis,
     cut,
-    (face, al, be) => {
+    (face, al, be, px, py) => {
       let a: number;
       let b: number;
       if (face === 'top') {
@@ -1261,7 +1269,9 @@ function paintClipped(r: Raster, origin: Point, basis: SpriteBasis, whole: Box, 
       }
       const c = paint(side, Math.min(1, Math.max(0, a)), Math.min(1, Math.max(0, b)));
       if (c < 0) return -1;
-      return (c & EMIT) !== 0 ? c & 0xffffff : lit(face, c);
+      if ((c & EMIT) === 0) return lit(face, c);
+      glows.mark(px, py, true, 1);
+      return c & 0xffffff;
     },
     1,
     faces,
@@ -1269,6 +1279,31 @@ function paintClipped(r: Raster, origin: Point, basis: SpriteBasis, whole: Box, 
 }
 
 const ALL: Readonly<Record<Face, boolean>> = Object.freeze({ top: true, u: true, v: true });
+
+/** Which pixels of a part's raster glow: set by a glowing pixel, cleared by a plain one drawn over it at half coverage or more. */
+class GlowMask {
+  private readonly on: Uint8Array;
+
+  constructor(readonly width: number, readonly height: number) {
+    this.on = new Uint8Array(width * height);
+  }
+
+  clear(): void {
+    this.on.fill(0);
+  }
+
+  mark(x: number, y: number, glowing: boolean, alpha: number): void {
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height || alpha <= 0) return;
+    if (glowing) this.on[y * this.width + x] = 1;
+    else if (alpha >= 0.5) this.on[y * this.width + x] = 0;
+  }
+
+  at(x: number, y: number): boolean {
+    return this.on[y * this.width + x] === 1;
+  }
+}
 
 /** What a piece draws of one part, ready to sort. */
 interface Item {
@@ -1337,9 +1372,10 @@ function dotColumn(d: DotPart, back: boolean, w: number, h: number): { u: number
 /**
  * Lay a part's pixels (`fill`, on a raster with a pixel of margin) onto the piece, with its dark
  * outline first when `shape` is given: every empty pixel beside a filled one that `shape`, the whole
- * thing's silhouette, leaves empty, so a cut gets no outline. Only the filled pixels' bounds are visited.
+ * thing's silhouette, leaves empty, so a cut gets no outline. Only the filled pixels' bounds are
+ * visited. A pixel `glows` marks is painted in the frame's glow layer.
  */
-function composite(r: Raster, fill: Raster, shape: Raster | null): void {
+function composite(r: Raster, ctx: SpriteDrawContext, fill: Raster, glows: GlowMask, shape: Raster | null): void {
   const W = fill.width;
   const H = fill.height;
   const d = fill.data;
@@ -1374,7 +1410,10 @@ function composite(r: Raster, fill: Raster, shape: Raster | null): void {
       const at = (y * W + x) * 4;
       const a = d[at + 3] as number;
       if (a === 0) continue;
+      const glowing = glows.at(x, y);
+      if (glowing) setPaint(ctx, 'glow');
       r.set(x - 1, y - 1, rgbOf(d[at] as number, d[at + 1] as number, d[at + 2] as number), a / 255);
+      if (glowing) setPaint(ctx, 'tinted');
     }
   }
 }
@@ -1403,16 +1442,18 @@ function drawPiece(r: Raster, ctx: SpriteDrawContext, ws: WorkshopArt, pu: numbe
   const W = r.width + 2;
   const H = r.height + 2;
   const fill = new Raster(W, H);
+  const glows = new GlowMask(W, H);
   const silhouette = new Raster(W, H);
   for (const it of painterOrder(items)) {
     fill.data.fill(0);
+    glows.clear();
     let shape: Raster = fill;
     const part = it.part;
     if (part.kind === 'box') {
       const whole = it.whole;
       const cut = it.cut;
       const faces = { top: true, u: cut.u + cut.du >= whole.u + whole.du - EPS, v: cut.v + cut.dv >= whole.v + whole.dv - EPS };
-      paintClipped(fill, origin, basis, whole, cut, back, part.paint, faces);
+      paintClipped(fill, glows, origin, basis, whole, cut, back, part.paint, faces);
       const isCut = cut.u > whole.u + EPS || cut.v > whole.v + EPS || !faces.u || !faces.v;
       if (part.line && isCut) {
         // The whole thing's silhouette near the column, so the outline is drawn round it and not along the cut.
@@ -1424,9 +1465,12 @@ function drawPiece(r: Raster, ctx: SpriteDrawContext, ws: WorkshopArt, pu: numbe
       const at = project(origin, basis, it.whole.u + 0.01, it.whole.v + 0.01, part.z);
       const x0 = Math.round(at.x);
       const y0 = Math.round(at.y);
-      part.draw((dx, dy, c, alpha = 1) => fill.set(x0 + dx, y0 + dy, c, alpha));
+      part.draw((dx, dy, c, alpha = 1) => {
+        fill.set(x0 + dx, y0 + dy, c & 0xffffff, alpha);
+        glows.mark(x0 + dx, y0 + dy, (c & EMIT) !== 0, alpha);
+      });
     }
-    composite(r, fill, part.line ? shape : null);
+    composite(r, ctx, fill, glows, part.line ? shape : null);
   }
 }
 

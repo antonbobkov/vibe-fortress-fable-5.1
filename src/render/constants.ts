@@ -29,6 +29,12 @@ export const SPRITE_PAGE_PX = 1024;
 /** Material-tinted frames kept in the LRU, one per (frame, colour). */
 export const SPRITE_TINT_CACHE = 512;
 
+/** A species colour whose relative luminance (sRGB, 0 … 1) is under this draws its creatures with a lit rim. */
+export const CREATURE_RIM_LUMINANCE = 0.07;
+
+/** How far a dark creature's rim colour is lifted from its species colour toward `text`. */
+export const CREATURE_RIM_LIFT = 0.45;
+
 /** Milliseconds per animation frame of a sprite. */
 export const ISO_FRAME_MS = 125;
 

@@ -228,7 +228,10 @@ class Context implements LayerContext {
     let tint: Rgb | null = s.tint === 'none' ? null : (s.fg ?? o.tint ?? this.white);
     if (steps > 0) tint = this.palette.dim(tint ?? this.white, steps);
     if (tint === this.white) tint = null;
-    this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1 });
+    // A frame with layers of its own colour carries the light step alone for them.
+    const layered = frame.accent !== undefined || frame.glow !== undefined;
+    const light = layered ? { light: steps > 0 ? this.palette.dim(this.white, steps) : null } : {};
+    this.push({ kind: 'sprite', frame, x, y, tint, ...light, alpha: o.alpha ?? 1 });
   }
 
   push(op: DrawOp): void {
