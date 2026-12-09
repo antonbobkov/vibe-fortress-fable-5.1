@@ -29,3 +29,7 @@ Unit: in graphics mode the Labors panel's head row reads the three letters of ea
 ## Gates
 
 lint, typecheck, docs:check, the unit tests and the picture goldens. Glyph goldens and world hashes unchanged; no sweep.
+
+## Done
+
+In graphics mode each head is the icon and then its three letters in the key colour; tooltip and click as before. Unit `t1039-labors-heads`; `iso/gui-labors` did not move (it shows the labor manager). Gates: lint, typecheck, content:check, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (2305 tests); CI run 48246034742 green, e2e: 55 passed; world hashes unchanged.

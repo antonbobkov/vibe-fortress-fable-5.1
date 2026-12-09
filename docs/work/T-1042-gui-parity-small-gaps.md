@@ -39,3 +39,7 @@ Unit, one per item: (1) a creature view with a long second line in graphics mode
 ## Gates
 
 lint, typecheck, strings:check, docs:check, the unit tests and the moved picture goldens. Glyph goldens move only for (5) (the world map's Legend in glyph mode), predicted; world hashes unchanged; no sweep.
+
+## Done
+
+All six: the pinned lines beside the portrait wrap; the banner's party line wraps onto a second row; Fed meters are `need` bars; a `Number` at its bound records a disabled button and key cap (every stepper, not only embark's); the world map's Legend lists each civilization's home (glyph or picture) as "home of the Gloam"; the `Graphics zoom` row. Unit `t1042-parity-gaps`; goldens `iso/gui-alert`, `iso/gui-embark`, `iso/gui-embark-supplies` moved; `iso/gui-world-map` and the glyph goldens did not (no scene shows the Legend). Gates: lint, typecheck, content:check, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (2305 tests); CI run 48246034742 green, e2e: 55 passed; world hashes unchanged.

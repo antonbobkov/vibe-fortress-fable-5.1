@@ -16,3 +16,7 @@ Presentation only.
 ## Tests
 
 Unit: a label `[]] later` in glyph mode has its three first cells in `text_key`. Golden `render/m8-panels` moves on those two rows only.
+
+## Done
+
+`label` colours each key over its `keySpans` span, so `[]]` is yellow over its three cells; a `[` before a later key (`[x [y]`) is now text-coloured as its cap already said. Unit `t1048-bracket-key-colour`; `render/m8-panels` moved on its two sleep-line rows only. Gates: lint, typecheck, content:check, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (2305 tests); CI run 48246034742 green, e2e: 55 passed; world hashes unchanged.
