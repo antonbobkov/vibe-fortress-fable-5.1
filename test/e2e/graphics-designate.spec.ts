@@ -135,13 +135,18 @@ test('T-936 graphics-designate', async ({ page }) => {
   const xs = added.map(([x]) => x);
   const ys = added.map(([, y]) => y);
   const z = (await state(page)).z;
+  // Each corner in view lies outside the boxes (one the view has moved past its top or left edge is out of view, not under them).
+  let shown = 0;
   for (const x of [Math.min(...xs), Math.max(...xs)]) {
     for (const y of [Math.min(...ys), Math.max(...ys)]) {
-      const at = await screenOf(page, { x, y, z });
+      const at = await call<{ x: number; y: number } | null>(page, `return h.isoView().screenOf(${JSON.stringify({ x, y, z })});`);
+      if (at === null) continue;
+      shown += 1;
       const under = at.x >= boxes.x && at.x < boxes.x + boxes.w && at.y >= boxes.y && at.y < boxes.y + boxes.h;
       expect(under, `corner ${x},${y} at ${Math.round(at.x)},${Math.round(at.y)}`).toBe(false);
     }
   }
+  expect(shown).toBeGreaterThan(0);
 
   await page.screenshot({ path: await call<string>(page, "return h.screenshotName('graphics-designate');") });
   expect(errors).toEqual([]);
