@@ -1062,6 +1062,8 @@ export class Game {
       // The saved zoom is the one that was in effect; the window fits again from the setting.
       this.resize(this.surface.cssWidth, this.surface.cssHeight);
     } else this.fortress.resetHints();
+    // Look shows a tile, a creature or an item that the save does not hold: a load opens without it.
+    if (this.ui.panel === 'look') this.fortress.openPanel(null);
     this.resetTo(FORTRESS);
     this.host.setSpeed(0);
     this.clampCamera();

@@ -7,6 +7,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
+import { InputSource, type EventTargetLike } from '@platform/input';
 import type { EntityId } from '@core/types';
 import { GlyphAtlas } from '@render/atlas';
 import { CellBuffer, isBlankGlyph } from '@render/cellbuffer';
@@ -284,6 +285,49 @@ describe('T-1018 a drag on the minimap moves the view with it', () => {
     game.pointerMove({ ...LEFT, ...at(30, 30) });
     expect(game.mapView.centre()).toEqual(stepped);
     game.pointerUp({ ...LEFT, ...at(30, 30) });
+  });
+});
+
+describe('T-1034 a minimap drag released off the canvas ends', () => {
+  /** A DOM target whose listeners a test fires by hand. */
+  function target(): EventTargetLike & { fire(type: string, event: unknown): void } {
+    const listeners: { type: string; fn: (event: never) => void }[] = [];
+    return {
+      addEventListener: (type, fn) => void listeners.push({ type, fn }),
+      removeEventListener: (type, fn) => {
+        const at = listeners.findIndex((l) => l.type === type && l.fn === fn);
+        if (at >= 0) listeners.splice(at, 1);
+      },
+      fire: (type, event) => {
+        for (const l of listeners.filter((x) => x.type === type)) l.fn(event as never);
+      },
+    };
+  }
+
+  it('a press on the minimap, a move, a release over the window: a later move does not centre the view', async () => {
+    const { game } = await gameIn('graphics', 't1034-release');
+    const l = game.fortress.minimap.layout();
+    if (l === null) throw new Error('no minimap');
+    const map = game.host.readers.map;
+    const z = game.ui.z;
+    const g = pictureGeometry(l.picture, game.atlas.cellPx, map.w, map.h);
+    const win = target();
+    const canvas = target();
+    const input = new InputSource(win, canvas, {
+      onPointerDown: (p) => game.pointerDown(p),
+      onPointerMove: (p) => game.pointerMove(p),
+      onPointerUp: (p) => game.pointerUp(p),
+    });
+    input.attach();
+    const mouse = (x: number, y: number): object => ({ clientX: g.x + x * g.k + 1, clientY: g.y + y * g.k + 1, button: 0, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false });
+    canvas.fire('mousedown', mouse(20, 30));
+    canvas.fire('mousemove', mouse(40, 50));
+    expect(game.mapView.centre()).toEqual({ x: 40, y: 50, z });
+    // Released over the window, off the canvas: the canvas hears nothing.
+    win.fire('mouseup', { clientX: -40, clientY: -40, button: 0, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false });
+    canvas.fire('mousemove', mouse(10, 10));
+    expect(game.mapView.centre()).toEqual({ x: 40, y: 50, z });
+    input.dispose();
   });
 });
 

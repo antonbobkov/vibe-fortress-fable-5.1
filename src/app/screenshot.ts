@@ -413,16 +413,5 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   const cells = game.cellBuffer();
   if (cells === null) throw new Error('screenshot: the game drew no screen');
   const cellPx = game.atlas.cellPx;
-  return { cells, map: game.compositor.layout.map, game, cellPx, ...(raster === null ? {} : { picture: rasterCanvasPicture(raster) }) };
-}
-
-/** A raster canvas's pixels as a picture. */
-function rasterCanvasPicture(canvas: RasterCanvas): Picture {
-  const rgb = new Uint8Array(canvas.width * canvas.height * 3);
-  for (let k = 0, j = 0; k < canvas.data.length; k += 4, j += 3) {
-    rgb[j] = canvas.data[k] as number;
-    rgb[j + 1] = canvas.data[k + 1] as number;
-    rgb[j + 2] = canvas.data[k + 2] as number;
-  }
-  return { width: canvas.width, height: canvas.height, rgb };
+  return { cells, map: game.compositor.layout.map, game, cellPx, ...(raster === null ? {} : { picture: raster.picture() }) };
 }

@@ -14,6 +14,7 @@ import { glyphChars, type GlyphMask } from '@render/atlas';
 import type { Registry } from '@core/registry';
 import { ATLAS_FONT_DESIGN_PX } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
+import type { Picture } from './screenshot';
 
 /** The bundled font's design bitmaps by character, from the font's bytes. */
 export function fontMasksByChar(font: Uint8Array, registry: Registry): Map<string, GlyphMask> {
@@ -250,6 +251,23 @@ export class RasterCanvas implements CanvasLike {
 
   getContext(_id: '2d'): Ctx2D | null {
     return this.ctx;
+  }
+
+  /** The pixel at (x, y) as `0xrrggbb`. */
+  pixel(x: number, y: number): number {
+    const k = (y * this.w + x) * 4;
+    return ((this.data[k] as number) << 16) | ((this.data[k + 1] as number) << 8) | (this.data[k + 2] as number);
+  }
+
+  /** The buffer as a picture for `encodePng`. */
+  picture(): Picture {
+    const rgb = new Uint8Array(this.w * this.h * 3);
+    for (let k = 0, j = 0; k < this.data.length; k += 4, j += 3) {
+      rgb[j] = this.data[k] as number;
+      rgb[j + 1] = this.data[k + 1] as number;
+      rgb[j + 2] = this.data[k + 2] as number;
+    }
+    return { width: this.w, height: this.h, rgb };
   }
 }
 

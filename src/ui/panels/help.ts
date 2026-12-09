@@ -32,11 +32,12 @@ import {
   GLYPH_STAIRS_UP,
   GLYPH_STAIRS_UPDOWN,
 } from '@render/glyphs';
+import { UI_NORMAL_SPACING } from '../constants';
 import { ACTION_IDS, KEY_CONTEXTS, acceleratorLabel, keyLabel, type Binding, type KeyContext, type KeySpec, type Keymap } from '../keymap';
 import { wrapHang } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { label, tabs } from '../widgets';
+import { label, tabs, tabsWidth } from '../widgets';
 import { OVERLAY_ROWS, overlayLabel } from './overlays';
 
 export type HelpTab = 0 | 1 | 2;
@@ -397,8 +398,16 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
   if (rect.rows <= 0) return;
   const t = surface.theme;
   const strings = panel.strings;
-  tabs(surface, rect.col + 1, rect.row, [{ key: '1', label: strings.get('ui.help.tab.keys') }, { key: '2', label: strings.get('ui.help.tab.legend') }, { key: '3', label: strings.get('ui.help.tab.start') }], panel.tab,
-    (index) => panel.setTab(index as HelpTab));
+  // Graphics mode: each tab its icon, the tabs side by side (each plate has its own rim), as long as
+  // the row fits the panel to its edge; otherwise as glyph mode draws them.
+  const items = [
+    { key: '1', label: strings.get('ui.help.tab.keys'), icon: 'icon:tab/keys' },
+    { key: '2', label: strings.get('ui.help.tab.legend'), icon: 'icon:tab/legend' },
+    { key: '3', label: strings.get('ui.help.tab.start'), icon: 'icon:tab/start' },
+  ];
+  const icons = surface.mode === 'graphics' && tabsWidth(surface, items, 0) <= rect.cols - 1;
+  tabs(surface, rect.col + 1, rect.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab,
+    (index) => panel.setTab(index as HelpTab), icons ? 0 : UI_NORMAL_SPACING);
   const width = rect.cols - 2;
   const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph)), width, strings);
   const visible = rect.rows - 1;
