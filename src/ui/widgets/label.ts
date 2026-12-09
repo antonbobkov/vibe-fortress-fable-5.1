@@ -87,21 +87,16 @@ export function label(s: Surface, col: number, row: number, text: string, option
   const shown = cut ? width - 1 : width;
   // The keys drawn whole are key caps, a bracket key's too (`[[]`, `[]]`): the mark is a cap's.
   const caps = keySpans(chars);
+  // A key is drawn in the key colour over every cell of its span, the bracket keys' three too.
   let cap = 0;
   let written = 0;
-  let inKey = false;
   for (let k = 0; k < chars.length && written < shown; k += 1) {
     const ch = chars[k] as string;
-    if (ch === '[') {
-      const close = chars.indexOf(']', k);
-      inKey = close > k && isKeyText(chars.slice(k + 1, close).join(''));
-    }
-    const color = inKey ? s.theme.key : fg;
-    s.put(col + written, row, s.glyphs.index(ch), color, bg);
-    written += 1;
-    if (ch === ']') inKey = false;
     while (cap < caps.length && (caps[cap] as KeySpan).close < k) cap += 1;
     const span = caps[cap];
+    const color = span !== undefined && span.from <= k ? s.theme.key : fg;
+    s.put(col + written, row, s.glyphs.index(ch), color, bg);
+    written += 1;
     if (span !== undefined && span.close === k) s.mark({ kind: 'keycap', rect: { col: col + span.from, row, cols: k - span.from + 1, rows: 1 } });
   }
   if (cut) {

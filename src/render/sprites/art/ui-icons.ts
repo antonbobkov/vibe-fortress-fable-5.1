@@ -22,6 +22,8 @@
  * - `icon:tab/<creatures|keys|legend|start>`: the tabs no panel stands for (the Units panel's All,
  *   Help's Keys, Legend and Start).
  * - `icon:ui/lock`: the lock over a recipe that cannot be made.
+ * - `icon:legend/tint` and `icon:legend/ring` ({@link LEGEND_ICONS}): Help › Legend's overlay tint and
+ *   creature ring, the two icons tinted by their cell (`tint: 'material'`).
  *
  * A labor and its skill, or a tool and its labor, show the same picture (mining's pick is the dig
  * tool's), so a picture means one thing wherever it stands.
@@ -1320,5 +1322,39 @@ for (const [key, motif] of Object.entries(UI_ICONS)) {
     frames: { idle: 1 },
     tint: 'none',
     draw: (r) => drawIcon(r, motif),
+  });
+}
+
+/**
+ * Help › Legend's pictures of the map's marks: `icon:legend/tint`, a tile's diamond as an overlay
+ * lays its tint on it (a fill with its edge brighter), and `icon:legend/ring`, the ring under a
+ * creature. Drawn white and grey and tinted at draw time by their cell's colour (`tint: 'material'`),
+ * so one picture shows every designation's, zone's, ghost's and ring's colour.
+ */
+export const LEGEND_ICONS: Readonly<Record<string, Motif>> = Object.freeze({
+  'icon:legend/tint': (p: Pen) => {
+    const diamond = (x: number, y: number, s: number): boolean => Math.abs(x - 8) / 7.5 + Math.abs(y - 8) / 5.5 <= s;
+    p.each((x, y) => diamond(x, y, 1), (x, y) => (diamond(x, y, 0.78) ? 0xa8a8a8 : 0xffffff));
+  },
+  'icon:legend/ring': (p: Pen) => {
+    p.each((x, y) => {
+      const d = ((x - 8) / 7) ** 2 + ((y - 10) / 4) ** 2;
+      return d <= 1 && d >= 0.45;
+    }, 0xffffff);
+  },
+});
+
+for (const [key, motif] of Object.entries(LEGEND_ICONS)) {
+  defineSprite({
+    key,
+    size: { w: ICON_PX, h: ICON_PX },
+    anchor: { x: ICON_PX / 2, y: ICON_PX / 2 },
+    facings: 1,
+    frames: { idle: 1 },
+    tint: 'material',
+    draw: (r) => {
+      motif(new Pen(r));
+      outline(r);
+    },
   });
 }

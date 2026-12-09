@@ -123,6 +123,12 @@ export class WorldMapCompositor {
     return { glyph: this.river.glyph, fg: this.river.fg, bg: this.black };
   }
 
+  /** A civilization's home's glyph and colour, for the legend; null for a civilization the table does not have. */
+  civCell(civ: string): Cell | null {
+    const c = this.civs.find((row) => row.id === civ);
+    return c === undefined ? null : { glyph: c.glyph, fg: c.fg, bg: this.black };
+  }
+
   /** The ruin mark's glyph and color, for the legend. */
   ruinCell(): Cell {
     return { glyph: this.ruin.glyph, fg: this.ruin.fg, bg: this.black };

@@ -908,6 +908,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Intro style | deep / hall | deep |
 | Reduced motion | on / off: the map's designations do not blink | off |
 | Wheel up goes | down a level / up a level: where a notch of the wheel up over the map takes the view; the wheel down goes the other way (T-673) | down a level |
+| Graphics zoom | Auto / 1× / 2× / 3× / 4×: the scale of the graphical map; `Ctrl` + wheel and `Ctrl+↑` `Ctrl+↓` also set it; shown in graphics mode only | Auto |
 | Minimap | on / off: the minimap and the level gauge over the map; shown in graphics mode only | on |
 
 ## Strings

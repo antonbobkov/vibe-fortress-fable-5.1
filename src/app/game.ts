@@ -155,6 +155,9 @@ const START_Z = 32;
 /** The built-in fortress screen of the stack (its keys and drawing live on {@link Game}). */
 const FORTRESS = 'fortress' as const;
 
+/** The panels that show one thing the save does not name (24 § State): a load closes them. */
+const SUBJECT_PANELS: readonly string[] = ['look', 'workshop', 'building', 'depot'];
+
 type StackEntry = Screen | typeof FORTRESS;
 
 let seedCounter = 0;
@@ -1075,10 +1078,11 @@ export class Game {
       // The saved zoom is the one that was in effect; the window fits again from the setting.
       this.resize(this.surface.cssWidth, this.surface.cssHeight);
     } else this.fortress.resetHints();
-    // Look shows a tile, a creature or an item that the save does not hold: a load opens without it,
-    // on the centre the save was made on (the map view is wider with the sidebar shut).
+    // Look shows a tile, a creature or an item, and the Workshop, Building and Depot panels one
+    // building, that the save does not hold: a load opens without them, on the centre the save was
+    // made on (the map view is wider with the sidebar shut).
     let centre: { x: number; y: number; z: number } | null = null;
-    if (this.ui.panel === 'look') {
+    if (this.ui.panel !== null && SUBJECT_PANELS.includes(this.ui.panel)) {
       const open = computeLayout(this.cols, this.rows, true).map;
       centre = { x: this.ui.camX + Math.floor(open.cols / 2), y: this.ui.camY + Math.floor(open.rows / 2), z: this.ui.z };
       this.fortress.openPanel(null);

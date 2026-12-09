@@ -400,7 +400,7 @@ describe('T-964 Help', () => {
     const panel = new HelpPanel(registry, keymap, strings);
     panel.setTab(1);
     const s = surface(40, 30);
-    const rows = panel.rows((g) => s.glyphs.char(g));
+    const rows = panel.rows((g) => s.glyphs.char(g), true);
     panel.scroll = helpLines(rows, rect.cols - 2, strings).findIndex((line) => line.sprite?.startsWith('creature:') === true);
     drawHelpPanel(s, rect, panel);
     const icons = of(s, 'icon');

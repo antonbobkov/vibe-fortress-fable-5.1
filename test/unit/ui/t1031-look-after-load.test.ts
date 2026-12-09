@@ -58,3 +58,23 @@ describe('T-1031 Look after a load', () => {
     }, 60000);
   }
 });
+
+describe('T-1049 the panels of one building after a load', () => {
+  // The Workshop, Building and Depot panels show one building the save does not name.
+  for (const panel of ['workshop', 'building', 'depot'] as const) {
+    it(`the ${panel} panel open at the save is closed by the load, in the same game and in another`, async () => {
+      for (const same of [true, false]) {
+        const before = await game();
+        const g = same ? before : await game();
+        before.fortress.openPanel(panel);
+        before.render();
+        expect(before.ui.panel).toBe(panel);
+        const blob = await before.host.save({ kind: 'manual', ui: before.uiSection() });
+        if (!same) g.fortress.openPanel('units');
+        g.enterLoaded(await g.host.load(blob));
+        g.render();
+        expect(g.ui.panel).toBeNull();
+      }
+    });
+  }
+});

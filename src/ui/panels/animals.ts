@@ -18,7 +18,7 @@ import { rejectionText, speciesPlural, wrapText, zoneName } from '../messages';
 import { overGrazed, pastureFeed } from '../pasture';
 import { hasOwnName } from '../creature-name';
 import { creatureIcon } from './building';
-import { cellIcon, listIcons, rowMark } from './gfx';
+import { cellIcon, graphics, listIcons, rowMark } from './gfx';
 
 /**
  * How fed a tame grazer is, from its condition (08: hunger, 0 fed to 100 starving): 3 (fed) to 0
@@ -30,9 +30,17 @@ export function fedLevel(r: AnimalsReader, id: EntityId, species: number): numbe
   return condition >= 100 ? 0 : condition >= 67 ? 1 : condition >= 34 ? 2 : 3;
 }
 
+/** How many levels the Fed column's bar shows: 0 starving to 3 fed. */
+const FED_LEVELS = 3;
+
+/** The Tame tab's Animal and Pasture columns, in cells: the Fed column starts after them. */
+const ANIMAL_COLS = 13;
+const PASTURE_COLS = 8;
+const FED_COL = ANIMAL_COLS + PASTURE_COLS;
+
 /** The Fed column's bar: one `▓` a level, `░` for the rest; `—` for an animal that does not graze. */
 export function fedBar(level: number | null): string {
-  return level === null ? '—' : `${'▓'.repeat(level)}${'░'.repeat(3 - level)}`;
+  return level === null ? '—' : `${'▓'.repeat(level)}${'░'.repeat(FED_LEVELS - level)}`;
 }
 
 /**
@@ -314,7 +322,7 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   const height = Math.max(2, rect.rows - (panel.tab === 0 ? 8 : 7) - detail.length);
   table(s, { col, row: rect.row + 1, cols: width, rows: height },
     panel.tab === 0
-      ? [{ title: str.get('ui.animals.col.animal'), width: 13, mark: true }, { title: str.get('ui.animals.col.pasture'), width: 8 }, { title: str.get('ui.animals.col.fed'), width: 4 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
+      ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
       : [{ title: str.get('ui.animals.col.species'), width: 14, mark: true }, { title: str.get('ui.animals.col.hunt'), width: 6 }, { title: str.get('ui.animals.col.state'), width: 14 }],
     groups.map((ids) => {
       const id = ids[0] as EntityId;
@@ -335,6 +343,14 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   // Graphics mode: each row's species as a picture in the blank cell before it.
   listIcons(s, rect.col, rect.row + 2, height - 1, panel.list.scroll, groups.length,
     (index) => creatureIcon(ctx.registry, ctx.readers.entities.get(groups[index]?.[0] ?? 0, C.Creature)?.species ?? -1));
+  // Graphics mode: each fed meter is a bar over its `▓░` cells, as a creature's needs are.
+  if (panel.tab === 0 && graphics(s)) {
+    for (let k = 0; k < height - 1 && panel.list.scroll + k < groups.length; k += 1) {
+      const id = groups[panel.list.scroll + k]?.[0] ?? 0;
+      const level = fedLevel(r, id, ctx.readers.entities.get(id, C.Creature)?.species ?? 0);
+      if (level !== null) s.mark({ kind: 'bar', rect: { col: col + FED_COL, row: rect.row + 2 + k, cols: FED_LEVELS, rows: 1 }, value: level, max: FED_LEVELS, tone: 'need' });
+    }
+  }
   let row = rect.row + height + 1;
   for (const line of detail) { label(s, col, row, line, { fg: detailFg, width, keys: false }); row += 1; }
   separator(s, col, row, width); row += 1;

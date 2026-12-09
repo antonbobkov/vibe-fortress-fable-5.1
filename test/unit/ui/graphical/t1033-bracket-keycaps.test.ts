@@ -59,13 +59,13 @@ describe('T-1033 key caps of the [ and ] keys', () => {
     });
   }
 
-  it('the glyph cells of the Units panel\'s sleep line are what they were', () => {
+  it('the glyph cells of the Units panel\'s sleep line: both bracket keys in the key colour', () => {
     const s = surface(28);
     label(s, 0, 0, '[[] earlier  []] later');
     expect(s.lines()[0]).toBe('[[] earlier  []] later      ');
     const fg = (col: number): number => s.cells.fg[col] as number;
-    expect([0, 1, 2, 13, 14].map(fg)).toEqual([theme.key, theme.key, theme.key, theme.key, theme.key]);
-    expect(fg(15)).toBe(theme.text);
+    expect([0, 1, 2, 13, 14, 15].map(fg)).toEqual([theme.key, theme.key, theme.key, theme.key, theme.key, theme.key]);
+    expect(fg(16)).toBe(theme.text);
     expect(s.marks.filter((m) => m.kind === 'keycap').map((m) => m.rect.col)).toEqual([0, 13]);
   });
 

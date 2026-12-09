@@ -30,14 +30,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
 | T-1035 | [Spread the graphical map's static layer rebuilds over frames](work/T-1035-iso-layer-rebuilds-spread.md) | [T-944](archive/tasks/T-944-iso-overlays.md) | — | open |
 | T-1036 | [Graphics: a blood stain shows under the items on its tile](work/T-1036-stain-under-items.md) | [T-1014](archive/tasks/T-1014-effects-floor-slot.md) | — | open |
-| T-1038 | [Graphics: Help's Legend shows the map's pictures](work/T-1038-gui-legend-map-pictures.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
-| T-1039 | [Graphics: the Labors panel's column heads keep their names](work/T-1039-gui-labors-panel-heads.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
-| T-1042 | [Graphics: six small gaps from the parity audit](work/T-1042-gui-parity-small-gaps.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
 | T-1044 | [A burning block's flames move, and a blast shows on a block](work/T-1044-iso-block-fire-moving.md) | [T-1006](archive/tasks/T-1006-iso-burning-blocks.md) | — | open |
-| T-1048 | [Glyph mode: the `]` key's caption in the key colour](work/T-1048-glyph-bracket-key-colour.md) | [T-1033](archive/tasks/T-1033-gui-bracket-keycaps.md) | — | open |
-| T-1049 | [A load and the panels of one building (Workshop, Building, Depot)](work/T-1049-subject-panels-after-load.md) | [T-1031](archive/tasks/T-1031-look-panel-after-load.md) | — | open |
 | T-1045 | [The graphical map's moving pass visits only the tiles that can move](work/T-1045-iso-moving-pass-tiles.md) | [T-1025](archive/tasks/T-1025-iso-layer-level-versions.md) | — | open |
 | T-1046 | [One chunk's static layers within the 2 ms budget](work/T-1046-iso-chunk-build-cost.md) | [T-1025](archive/tasks/T-1025-iso-layer-level-versions.md) | — | open |
 | T-1047 | [A mark on a building that has items on its tile](work/T-1047-iso-items-under-building-mark.md) | [T-1025](archive/tasks/T-1025-iso-layer-level-versions.md) | — | open |
+| T-1050 | [Graphics: Help's Legend explains the open-air view and the raider's marks](work/T-1050-gui-legend-open-air-and-raiders.md) | [T-1038](archive/tasks/T-1038-gui-legend-map-pictures.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

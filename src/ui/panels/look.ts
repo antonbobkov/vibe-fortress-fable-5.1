@@ -708,10 +708,14 @@ export function drawCreatureView(
   const gfx = s.mode === 'graphics' ? new CreatureGraphics(s, readers, registry, id) : null;
   let portraitCols = 0;
   const inset = (at: number): number => (at < rect.row + PORTRAIT_ROWS ? portraitCols : 0);
+  // Beside the portrait a pinned line too long for its row wraps under itself (graphics mode only).
   const pinned = (text: string, fg: Rgb = t.text): void => {
     if (row >= bottom) return;
-    label(s, rect.col + 1 + inset(row), row, text, { fg, width: width - inset(row) });
-    row += 1;
+    if (portraitCols > 0) row += wrapLabel(s, rect.col + 1 + inset(row), row, text, { fg, width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
+    else {
+      label(s, rect.col + 1 + inset(row), row, text, { fg, width: width - inset(row) });
+      row += 1;
+    }
   };
   const gone = creatureGone(readers, id, creatureShown(readers, id), undefined);
   if (gone !== null) {

@@ -115,13 +115,17 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   const headOf = (l: string): string => heads[panel.labors(ctx).indexOf(l)] ?? l.slice(0, HEAD);
   for (const l of columns) head += `${headOf(l).padEnd(CELL)}`;
   const more = panel.firstColumn + columns.length < panel.labors(ctx).length ? '…' : '';
-  // Graphics mode: each column's head is its labor's picture over its boxes, its name in the tooltip.
+  // Graphics mode: each column's head is its labor's picture over its boxes and its letters beside
+  // it, its name in the tooltip.
   const pictures = graphics(s);
   if (!pictures) label(s, rect.col + 1, rect.row, head + more, { fg: t.key, width: rect.cols - 2, keys: false });
   else if (more !== '' && Array.from(head).length < rect.cols - 2) label(s, rect.col + 1 + Array.from(head).length, rect.row, more, { fg: t.key, keys: false });
   columns.forEach((l, k) => {
     const cell = { col: rect.col + 1 + NAME + k * CELL, row: rect.row, cols: HEAD, rows: 1 };
-    if (pictures) cellIcon(s, cell.col, cell.row, `icon:labor/${l}`);
+    if (pictures) {
+      cellIcon(s, cell.col, cell.row, `icon:labor/${l}`);
+      s.text(cell.col + 1, cell.row, headOf(l), t.key, t.black, CELL - 1);
+    }
     s.tooltip({ ...cell, cols: CELL }, labors.byId(l)?.name ?? l);
     s.hit(cell, () => {
       for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);

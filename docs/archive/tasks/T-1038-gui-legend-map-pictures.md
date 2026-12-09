@@ -1,6 +1,8 @@
 # T-1038 — Graphics: Help's Legend shows the map's pictures
 
-**Source:** [T-969's graphics parity audit](../../reports/audits/2026-12-08-graphics-parity.md), finding 2 · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-08, in 0a5afa7a.
+
+**Source:** [T-969's graphics parity audit](../../../reports/audits/2026-12-08-graphics-parity.md), finding 2 · **Size:** M · **Needs:** — · **Status:** open
 
 Presentation only.
 
@@ -32,3 +34,7 @@ Unit: in graphics mode the Legend records an icon mark for every Terrain and Flu
 ## Gates
 
 lint, typecheck, strings:check, docs:check, the unit tests and the new golden. Glyph goldens and world hashes unchanged; no sweep.
+
+## Done
+
+In graphics mode the Legend's Terrain and Fluids rows show the terrain and fluids layers' pictures over their glyphs (icon marks may name an animation), a Cut section follows Terrain (stone, each class of the cut's patterns, undiscovered rock), and Overlays shows each overlay's icon and, after the blink lines, the designation tints by tool, the zone tint, the two ghosts and the hostile ring (two new tinted icons, `icon:legend/tint` and `icon:legend/ring`). Glyph mode unchanged. Unit `t1038-help-legend-pictures`, golden `iso/gui-help-legend`. The open-air view and the raider's marks left to `T-1050.md`. Gates: lint, typecheck, content:check, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (2305 tests); CI run 48246034742 green, e2e: 55 passed; world hashes unchanged.
