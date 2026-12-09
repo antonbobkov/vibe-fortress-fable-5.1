@@ -37,7 +37,7 @@ import { drawEffects } from './layers/effects';
 import { drawFluids } from './layers/fluids';
 import { drawItems } from './layers/items';
 import { drawMarks } from './layers/marks';
-import { drawOverlays } from './layers/overlays';
+import { drawOverlays, overlayKey } from './layers/overlays';
 import { drawPlants } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
 import { drawWeather } from './layers/weather';
@@ -345,7 +345,7 @@ export class IsoRenderer {
       const built: BuiltLayer[] = [];
       for (const [cx, cy] of this.chunksInView(camera.projection, k, view)) {
         const version = cache.version(cx, cy);
-        const key = layerKey(cx, cy, k, camera.turn, light, camera.z);
+        const key = layerKey(cx, cy, k, camera.turn, light, camera.z) + overlayKey(frame, cx, cy, k);
         let layer = cache.get(key, version);
         if (layer === undefined) {
           layer = this.buildLayer(cx, cy, k, key, version);
