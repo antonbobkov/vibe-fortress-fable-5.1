@@ -128,21 +128,51 @@ function stateOf(scene: SceneLayers): LayerState {
  */
 function enterFrame(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
   const fresh = st.animMs !== ctx.animMs || st.visited.has(tile.i) || tile.z < st.lastZ;
-  if (fresh) {
-    for (const [id, m] of st.memory) if (m.seen < st.frame) st.memory.delete(id);
-    st.frame += 1;
-    st.animMs = ctx.animMs;
-    st.visited = new Set();
-    st.boxes = [];
-    const map = ctx.readers.map;
-    if (st.order === null || st.orderW !== map.w || st.orderH !== map.h) {
-      st.order = new DrawOrder(map.w, map.h);
-      st.orderW = map.w;
-      st.orderH = map.h;
-    }
-  }
+  if (fresh) startFrame(st, ctx);
   st.visited.add(tile.i);
   st.lastZ = tile.z;
+}
+
+/** A new frame: the memory of a creature not seen in the frame before dropped, the boxes empty. */
+function startFrame(st: LayerState, ctx: LayerContext): void {
+  for (const [id, m] of st.memory) if (m.seen < st.frame) st.memory.delete(id);
+  st.frame += 1;
+  st.animMs = ctx.animMs;
+  st.visited = new Set();
+  st.lastZ = -Infinity;
+  st.boxes = [];
+  const map = ctx.readers.map;
+  if (st.order === null || st.orderW !== map.w || st.orderH !== map.h) {
+    st.order = new DrawOrder(map.w, map.h);
+    st.orderW = map.w;
+    st.orderH = map.h;
+  }
+}
+
+/**
+ * Where this layer may draw in the frame the renderer starts (`MovingTilesFn`): the tile of every
+ * creature, and round each the tiles a worn light's glow falls on. Called once a frame before the
+ * moving pass, so it starts the layer's frame too.
+ */
+export function creatureTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
+  startFrame(stateOf(ctx.scene), ctx);
+  const readers = ctx.readers;
+  const map = readers.map;
+  const entities = readers.entities;
+  const out = new Set<TileIndex>();
+  for (const id of entities.with(C.Creature, C.Position)) {
+    const p = entities.get(id, C.Position);
+    if (p === undefined || !map.inBounds(p.x, p.y, p.z)) continue;
+    out.add(map.index(p.x, p.y, p.z));
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        if (!map.inBounds(p.x + dx, p.y + dy, p.z)) continue;
+        const i = map.index(p.x + dx, p.y + dy, p.z);
+        if (ctx.scene.glow(i) > 0) out.add(i);
+      }
+    }
+  }
+  return out;
 }
 
 /** The view facing (0 … 3: +u, +v, −u, −v) of a world direction under the frame's turn; a view diagonal takes its u side. */

@@ -106,6 +106,9 @@ export class LayerCache<T extends Versioned = Versioned> {
   /** Per chunk column and level, `(z * rows + cy) * cols + cx`: the marks of that level alone. */
   private readonly levelVersions: Uint32Array;
   private readonly built = new Map<string, T>();
+  /** The layer last put for each place, and each kept key's place: what stands in for a layer not yet built again. */
+  private readonly latest = new Map<string, T>();
+  private readonly placeOf = new Map<string, string>();
   private readonly pendingBuildings = new Set<EntityId>();
   private readonly marks: DirtyMarks;
   private readonly polls: readonly DirtyPoll[];
@@ -215,19 +218,54 @@ export class LayerCache<T extends Versioned = Versioned> {
     return hit;
   }
 
-  put(layer: T): void {
+  /**
+   * Keep a layer built for its key at its version, and as the latest of its `place` (the chunk and
+   * level under one turn and view level: {@link layerPlace}), which {@link standIn} gives.
+   */
+  put(layer: T, place?: string): void {
     this.built.delete(layer.key);
     this.built.set(layer.key, layer);
+    if (place !== undefined) {
+      this.latest.set(place, layer);
+      this.placeOf.set(layer.key, place);
+    }
     if (this.built.size > LAYERS_KEPT) {
       const oldest = this.built.keys().next();
-      if (oldest.done !== true) this.built.delete(oldest.value);
+      if (oldest.done !== true) this.forget(oldest.value);
     }
+  }
+
+  /** The layer kept for `key` at whatever version, without touching its place in the queue. */
+  peek(key: string): T | undefined {
+    return this.built.get(key);
+  }
+
+  /** The layer last built for a place under any key and version, while it is kept: drawn until the place's layer is built again. */
+  standIn(place: string): T | undefined {
+    return this.latest.get(place);
+  }
+
+  private forget(key: string): void {
+    const layer = this.built.get(key);
+    this.built.delete(key);
+    const place = this.placeOf.get(key);
+    this.placeOf.delete(key);
+    if (place !== undefined && layer !== undefined && this.latest.get(place) === layer) this.latest.delete(place);
   }
 
   /** Layers kept. */
   get size(): number {
     return this.built.size;
   }
+}
+
+/**
+ * Where a static layer lies: the chunk column, the level, the turn and the view's level. Layers of
+ * one place differ only in what they show there (the light step), not in where their pictures are,
+ * so one stands in for another while it is built.
+ */
+export function layerPlace(cx: number, cy: number, level: number, turn: number, viewZ: number): string {
+  return `${cx},${cy},${level},${turn},${viewZ}`;
 }
 
 /** The key of a static layer: the chunk column, the level, the turn, the light step and the view's level. */

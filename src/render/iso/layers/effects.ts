@@ -237,14 +237,28 @@ function readersOf(ctx: LayerContext): Readers {
  */
 function enterFrame(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
   const fresh = st.animMs !== ctx.animMs || st.visited.has(tile.i) || tile.z < st.lastZ;
-  if (fresh) {
-    st.frame += 1;
-    st.animMs = ctx.animMs;
-    st.visited = new Set();
-    update(st, ctx);
-  }
+  if (fresh) startFrame(st, ctx);
   st.visited.add(tile.i);
   st.lastZ = tile.z;
+}
+
+function startFrame(st: LayerState, ctx: LayerContext): void {
+  st.frame += 1;
+  st.animMs = ctx.animMs;
+  st.visited = new Set();
+  update(st, ctx);
+  st.lastZ = -Infinity;
+}
+
+/**
+ * Where this layer may draw in the frame the renderer starts (`MovingTilesFn`): the tiles of the
+ * shots and flights playing and of the stains kept. Called once a frame before the moving pass, so
+ * it brings the layer's memory up to the frame too.
+ */
+export function effectTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
+  const st = stateOf(ctx.scene);
+  startFrame(st, ctx);
+  return new Set([...st.shotsAt.keys(), ...st.flightsAt.keys(), ...st.stains.keys()]);
 }
 
 /** The layer's clock: the presentation clock, or with Reduced motion the simulation's. */

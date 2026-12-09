@@ -1,0 +1,191 @@
+/**
+ * T-968: the graphical map's frame, measured (performance-budget.md § Rendering budget; 23 §
+ * Graphical mode › Performance). Shared by the Node measurement (`graphics_frame.test.ts`) and the
+ * browser one (`graphics-frame.spec.ts`), which draws the lists onto a real canvas.
+ *
+ * A fixture's camera at 1920 × 1080 and zoom 3; each case builds the frame's draw list `FRAMES`
+ * times from one renderer, the presentation clock a 60 Hz frame further each time, and takes the
+ * median of the last `KEPT` (the first frames build the cache):
+ *
+ * - `still`: nothing changes between frames;
+ * - `moved`: one item moved a tile each frame (the first loose item in the 7 × 7 square round the
+ *   centre, row by row, to the floor tile beside it and back), so its chunk's layer on its level is
+ *   built again every frame;
+ * - `turn` and `level`: the frames right after a quarter turn and after a level down, each of the
+ *   `AFTER` first frames timed on its own (the static layers in view are all new, none kept for
+ *   their place);
+ * - `season`: the same after a new season marks every layer dirty (each has an older layer of its
+ *   place to stand in while it is built again, as after a light step).
+ */
+
+import type { HeadlessGame } from '@app/headless';
+import { C } from '@core/components';
+import { TileKind } from '@core/map3d';
+import type { EntityId, TileIndex } from '@core/types';
+import { IsoCamera } from '@render/iso/camera';
+import type { DrawList } from '@render/iso/draw-list';
+import { toTurn } from '@render/iso/projection';
+import { IsoRenderer } from '@render/iso/renderer';
+import type { Palette } from '@render/palette';
+import type { Registry } from '@core/registry';
+import type { SpriteAtlas } from '@render/sprites/atlas';
+
+/** A fixture's view to measure. */
+export interface FrameCase {
+  readonly name: string;
+  readonly centre: readonly [number, number];
+  readonly z: number;
+}
+
+/** The reference fortress at its stockpile, and the played fixture at its wagon (T-1005's views). */
+export const FRAME_CASES: Readonly<Record<string, FrameCase>> = {
+  'reference-fortress.deepholm': { name: 'reference fortress', centre: [48, 77], z: 27 },
+  'played-fortress.deepholm': { name: 'played fixture', centre: [45, 93], z: 27 },
+};
+
+export const VIEW_W = 1920;
+export const VIEW_H = 1080;
+export const ZOOM = 3;
+export const FRAMES = 60;
+export const KEPT = 40;
+export const AFTER = 10;
+const FRAME_MS = 1000 / 60;
+
+/** What one frame's list holds. */
+export interface ListStats {
+  readonly levels: number;
+  readonly layers: number;
+  readonly moving: number;
+}
+
+export interface FrameTimes {
+  /** The median and the range of the kept frames, ms. */
+  readonly median: number;
+  readonly min: number;
+  readonly max: number;
+  readonly list: ListStats;
+}
+
+export interface CaseResult {
+  readonly fixture: string;
+  readonly still: FrameTimes;
+  readonly moved: FrameTimes | null;
+  /** The item moved and its two tiles. */
+  readonly item: { readonly id: EntityId; readonly from: readonly [number, number]; readonly to: readonly [number, number] } | null;
+  /** Each of the first frames after a turn, and after a level down, ms. */
+  readonly turn: readonly number[];
+  readonly level: readonly number[];
+  readonly season: readonly number[];
+}
+
+export function statsOf(list: DrawList): ListStats {
+  let layers = 0;
+  let moving = 0;
+  for (const l of list.levels) {
+    layers += l.layers.length;
+    moving += l.moving.length;
+  }
+  return { levels: list.levels.length, layers, moving };
+}
+
+function summary(times: readonly number[], list: ListStats): FrameTimes {
+  const kept = times.slice(-KEPT).sort((a, b) => a - b);
+  return { median: kept[Math.floor(kept.length / 2)] as number, min: kept[0] as number, max: kept[kept.length - 1] as number, list };
+}
+
+/** The first loose item on a floor in the 7 × 7 square round `(cx, cy)`, row by row, and a floor tile beside it to move it to. */
+export function itemToMove(game: HeadlessGame, cx: number, cy: number, z: number): { id: EntityId; from: TileIndex; to: TileIndex } | null {
+  const map = game.world.readers.map;
+  const entities = game.world.readers.entities;
+  for (let y = cy - 3; y <= cy + 3; y += 1) {
+    for (let x = cx - 3; x <= cx + 3; x += 1) {
+      const from = map.index(x, y, z);
+      const id = entities.at(from).find((e) => entities.get(e, C.Item)?.containerId === 0);
+      if (id === undefined) continue;
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+        const to = map.index(x + dx, y + dy, z);
+        if (map.kindAt(to) === TileKind.Floor && map.buildingAt(to) === 0) return { id, from, to };
+      }
+    }
+  }
+  return null;
+}
+
+export interface FrameBench {
+  /** Build one frame and return its list (timed by the caller). */
+  build(): DrawList;
+  /** Move the measured item to its other tile. */
+  move(): void;
+  turn(): void;
+  levelDown(): void;
+  /** A new season: every layer marked dirty. */
+  season(): void;
+}
+
+/** A renderer and a camera on a game's fixture view, its clock a 60 Hz frame further each build. */
+export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
+  const readers = game.world.readers;
+  const renderer = new IsoRenderer(deps);
+  const camera = new IsoCamera(readers.map);
+  camera.resize(VIEW_W, VIEW_H);
+  camera.zoom = ZOOM;
+  camera.turnBy(toTurn(0));
+  camera.centreOn(c.centre[0], c.centre[1], c.z);
+  const item = itemToMove(game, c.centre[0], c.centre[1], c.z);
+  let at = item?.from ?? 0;
+  let frame = 0;
+  return {
+    item,
+    build: () => {
+      frame += 1;
+      const animMs = Math.round(frame * FRAME_MS);
+      return renderer.build({ readers, view: { reducedMotion: false, animFrame: Math.floor(animMs / 500) }, camera, marks: [], animMs });
+    },
+    move: () => {
+      if (item === null) return;
+      at = at === item.from ? item.to : item.from;
+      game.world.services.items?.dropAt(item.id, at);
+    },
+    turn: () => camera.turnBy(1),
+    levelDown: () => {
+      camera.z -= 1;
+    },
+    season: () => renderer.onEvents([{ type: 'SeasonChanged' }]),
+  };
+}
+
+/** Every case of one fixture, timed with `now` (ms). */
+export function measureCase(fixture: string, game: HeadlessGame, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, now: () => number): CaseResult {
+  const c = FRAME_CASES[fixture] as FrameCase;
+  const xy = (i: TileIndex): [number, number] => [i % game.map.w, Math.floor(i / game.map.w) % game.map.h];
+  const run = (each: (b: FrameBench) => void): FrameTimes => {
+    const b = frameBench(game, c, deps);
+    const times: number[] = [];
+    let list: DrawList | null = null;
+    for (let f = 0; f < FRAMES; f += 1) {
+      each(b);
+      const t0 = now();
+      list = b.build();
+      times.push(now() - t0);
+    }
+    return summary(times, statsOf(list as DrawList));
+  };
+  const still = run(() => undefined);
+  const probe = frameBench(game, c, deps);
+  // An even number of moves: the item ends where it lay.
+  const moved = probe.item === null ? null : run((b) => b.move());
+  const after = (change: (b: FrameBench) => void): number[] => {
+    const b = frameBench(game, c, deps);
+    for (let f = 0; f < 5; f += 1) b.build();
+    change(b);
+    const out: number[] = [];
+    for (let f = 0; f < AFTER; f += 1) {
+      const t0 = now();
+      b.build();
+      out.push(now() - t0);
+    }
+    return out;
+  };
+  const item = probe.item === null ? null : { id: probe.item.id, from: xy(probe.item.from), to: xy(probe.item.to) };
+  return { fixture, still, moved, item, turn: after((b) => b.turn()), level: after((b) => b.levelDown()), season: after((b) => b.season()) };
+}

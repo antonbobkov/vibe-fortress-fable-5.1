@@ -33,7 +33,7 @@ import { ISO_FRAME_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import { PARTICLE_ONE_IN } from '../../environment';
 import { WEATHER_FX } from '../../sprites/art/effects';
 import { fluidHeightPx } from '../../sprites/art/fluids';
-import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
 import { veil } from './fluids';
 
 /** A drop's life in sprite frames, and the frames of it spent falling (the rest splash). */
@@ -82,6 +82,15 @@ function landing(h: number): { dx: number; dy: number } {
 /** Whether a storm slot strikes. */
 export function stormStrikes(slot: number): boolean {
   return weatherHash(0, 0, 0, slot) % STORM_ONE_IN === 0;
+}
+
+const NOWHERE: TileSet = { has: () => false };
+
+/** Where this layer may draw in the moving pass (`MovingTilesFn`): the ground in view while the weather shows, else nowhere. */
+export function weatherTiles(ctx: LayerContext): TileSet | null {
+  const state = ctx.scene.weather;
+  const keys = state === null ? undefined : WEATHER_FX[state];
+  return keys === undefined || keys.length === 0 ? NOWHERE : null;
 }
 
 export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {

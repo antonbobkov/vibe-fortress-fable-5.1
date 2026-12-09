@@ -1,0 +1,156 @@
+/**
+ * T-968: the browser half of the graphical map's frame measurement, loaded into a page of the Vite
+ * dev server by `graphics-frame.spec.ts`. It loads a fixture save, builds the atlas as the game
+ * does, and for each of `graphics-frame.ts`'s cases builds the frame's draw list and draws it with
+ * the canvas backend onto a 1920 × 1080 canvas, timing the build and the draw apart. The draw is
+ * timed up to a one-pixel read of the canvas, which waits for the drawing to finish; the read
+ * alone is timed too and reported beside it.
+ */
+
+import { loadGame } from '@app/game-save';
+import { loadContent } from '@content/loader';
+import { domCanvasFactory } from '@platform/canvas';
+import { glyphChars } from '@render/atlas';
+import { fontGlyphMasks } from '@render/font-masks';
+import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
+import type { DrawList } from '@render/iso/draw-list';
+import { ART_MODULES } from '@render/iso/painter';
+import { Palette } from '@render/palette';
+import { SpriteAtlas } from '@render/sprites/atlas';
+import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+
+void ART_MODULES;
+
+/** The median and range of a case's kept frames: the build, the draw and the two together, ms. */
+export interface PageTimes {
+  readonly build: readonly [number, number, number];
+  readonly draw: readonly [number, number, number];
+  readonly frame: readonly [number, number, number];
+  /** The draw of the same lists without their moving and top ops: the static layers' blits alone. */
+  readonly drawStatic: readonly [number, number, number];
+  readonly moving: number;
+  readonly layers: number;
+}
+
+export interface PageResult {
+  readonly fixture: string;
+  readonly atlasMs: number;
+  /** The one-pixel read alone, ms (median). */
+  readonly readMs: number;
+  readonly still: PageTimes;
+  readonly moved: PageTimes | null;
+  /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
+  readonly turn: readonly number[];
+  readonly level: readonly number[];
+  readonly season: readonly number[];
+  /** The frames drawn again by a backend that blits every layer's own canvas: how many pixels differ, and by how much at most. */
+  readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
+}
+
+const stats = (xs: readonly number[]): [number, number, number] => {
+  const s = xs.slice(-KEPT).sort((a, b) => a - b);
+  return [s[Math.floor(s.length / 2)] as number, s[0] as number, s[s.length - 1] as number];
+};
+
+export async function run(fixture: string): Promise<PageResult> {
+  const registry = loadContent();
+  const palette = new Palette(registry);
+  const factory = domCanvasFactory(document);
+  const font = new Uint8Array(await (await fetch('/src/assets/unscii-8.ttf')).arrayBuffer());
+  const t0 = performance.now();
+  const atlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+  const atlasMs = performance.now() - t0;
+  const bytes = new Uint8Array(await (await fetch(`/test/fixtures/${fixture}`)).arrayBuffer());
+  const { game } = await loadGame(bytes, { registry, now: () => 0 });
+  const canvas = document.createElement('canvas');
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const read = (): void => void ctx.getImageData(VIEW_W >> 1, VIEW_H >> 1, 1, 1);
+  // The same lists drawn by a backend that blits every layer's own canvas, compared pixel by pixel.
+  const reference = document.createElement('canvas');
+  reference.width = VIEW_W;
+  reference.height = VIEW_H;
+  const refCtx = reference.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+  const compared = { frames: 0, pixels: 0, maxDelta: 0 };
+  const compare = (backend: CanvasBackend, list: DrawList): void => {
+    // Drawn until every layer has its canvas: a layer past the frame's redraws is drawn op by op, which blends otherwise.
+    for (let k = 0; k < 40; k += 1) backend.draw(refCtx as unknown as IsoCtx, list, 0, 0);
+    const a = ctx.getImageData(0, 0, VIEW_W, VIEW_H).data;
+    const b = refCtx.getImageData(0, 0, VIEW_W, VIEW_H).data;
+    compared.frames += 1;
+    for (let p = 0; p < a.length; p += 4) {
+      const d = Math.max(Math.abs((a[p] as number) - (b[p] as number)), Math.abs((a[p + 1] as number) - (b[p + 1] as number)), Math.abs((a[p + 2] as number) - (b[p + 2] as number)));
+      if (d === 0) continue;
+      compared.pixels += 1;
+      compared.maxDelta = Math.max(compared.maxDelta, d);
+    }
+  };
+  const reads: number[] = [];
+  for (let k = 0; k < 20; k += 1) {
+    const r0 = performance.now();
+    read();
+    reads.push(performance.now() - r0);
+  }
+  const c = FRAME_CASES[fixture];
+  if (c === undefined) throw new Error(`no frame case for ${fixture}`);
+  const deps = { registry, palette, atlas };
+  const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
+    const a = performance.now();
+    const list = b.build();
+    const m = performance.now();
+    backend.draw(ctx as unknown as IsoCtx, list, 0, 0);
+    read();
+    return [m - a, performance.now() - m, list];
+  };
+  const runCase = (each: (b: FrameBench) => void): PageTimes => {
+    const b = frameBench(game, c, deps);
+    const backend = new CanvasBackend(atlas, factory, palette);
+    const bareBackend = new CanvasBackend(atlas, factory, palette);
+    const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
+    const builds: number[] = [];
+    const draws: number[] = [];
+    const statics: number[] = [];
+    let list: DrawList | null = null;
+    for (let f = 0; f < FRAMES; f += 1) {
+      each(b);
+      const [bt, dt, l] = one(b, backend);
+      builds.push(bt);
+      draws.push(dt);
+      list = l;
+      if (f % 10 === 9) compare(refBackend, l);
+      const bare: DrawList = { ...l, levels: l.levels.map((v) => ({ ...v, moving: [] })), top: [] };
+      const s0 = performance.now();
+      bareBackend.draw(ctx as unknown as IsoCtx, bare, 0, 0);
+      read();
+      statics.push(performance.now() - s0);
+    }
+    const s = statsOf(list as DrawList);
+    return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers };
+  };
+  const after = (change: (b: FrameBench) => void): number[] => {
+    const b = frameBench(game, c, deps);
+    const backend = new CanvasBackend(atlas, factory, palette);
+    const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
+    for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
+    change(b);
+    const out: number[] = [];
+    const lists: DrawList[] = [];
+    for (let f = 0; f < AFTER; f += 1) {
+      const [bt, dt, l] = one(b, backend);
+      out.push(bt + dt);
+      lists.push(l);
+    }
+    // Compared after the timed frames: the last one, which the composed runs reached frame by frame.
+    compare(refBackend, lists[lists.length - 1] as DrawList);
+    return out;
+  };
+  const still = runCase(() => undefined);
+  const probe = frameBench(game, c, deps);
+  const moved = probe.item === null ? null : runCase((b) => b.move());
+  const turn = after((b) => b.turn());
+  const level = after((b) => b.levelDown());
+  const season = after((b) => b.season());
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn, level, season, compared };
+}

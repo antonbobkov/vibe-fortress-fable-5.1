@@ -117,6 +117,14 @@ function movingOf(ctx: LayerContext): Map<TileIndex, readonly Blit[]> {
   return map;
 }
 
+/**
+ * Where this layer may draw in the moving pass (`MovingTilesFn`): the tiles the static pass left to
+ * it. The set is the live one, so a layer built later in the frame adds its tiles.
+ */
+export function movingItemTiles(ctx: LayerContext): ReadonlyMap<TileIndex, unknown> {
+  return movingOf(ctx);
+}
+
 export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
   if (pass === 'moving') {
     const blits = movingOf(ctx).get(tile.i);

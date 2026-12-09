@@ -97,6 +97,7 @@ function rig(stub: SceneStub, turn: Turn = 0, animMs = 0, walls: readonly (reado
       const c = stub.charges?.get(i);
       return c === undefined ? null : { charge: c };
     },
+    charge: (i: number) => stub.charges?.get(i) ?? null,
   } as unknown as SceneLayers;
   const readers = {
     map,

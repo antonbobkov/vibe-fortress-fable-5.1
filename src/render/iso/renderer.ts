@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { TileIndex } from '@core/types';
-import { ISO_FRAME_MS } from '../constants';
+import { ISO_FRAME_MS, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -31,17 +31,17 @@ import { SurfaceVariety } from '../surface';
 import type { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, opBounds, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
-import { layerKey, LayerCache } from './layer-cache';
+import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { drawBuildings } from './layers/buildings';
-import { drawCreatures } from './layers/creatures';
-import { drawEffects } from './layers/effects';
+import { creatureTiles, drawCreatures } from './layers/creatures';
+import { drawEffects, effectTiles } from './layers/effects';
 import { drawFluids } from './layers/fluids';
-import { drawItems, drawItemsOver } from './layers/items';
+import { drawItems, drawItemsOver, movingItemTiles } from './layers/items';
 import { drawMarks } from './layers/marks';
 import { drawOverlays } from './layers/overlays';
 import { drawPlants } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
-import { drawWeather } from './layers/weather';
+import { drawWeather, weatherTiles } from './layers/weather';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
 import { viewDelta, type IsoProjection, type Turn } from './projection';
 
@@ -125,10 +125,29 @@ export interface LayerContext {
    * ones, so nothing standing is cut by a floor in front of it (23 › Draw order).
    */
   flat(on: boolean): void;
+  /**
+   * In the static pass: the tile being built has pictures of this layer that the moving pass draws,
+   * so a layer that gates its moving pass by these marks (`'marked'` in `MOVING_LAYERS`) is called
+   * there. A mark holds while the layer is cached, so a layer marks only what changes with a
+   * render-dirty mark of its chunk.
+   */
+  moving?(): void;
 }
 
 /** One map layer: called once per tile the cut shows, in each pass. */
 export type TileLayerFn = (ctx: LayerContext, tile: LayerTile, pass: LayerPass) => void;
+
+/** Tiles, by index (any level). */
+export interface TileSet {
+  has(i: TileIndex): boolean;
+}
+
+/**
+ * Where a moving layer may draw this frame: every tile it would draw on (more is allowed, fewer is
+ * not), or null for any tile. Called once a frame, before the moving pass, so a layer with memory
+ * starts its frame here; the moving pass then calls the layer on those of the cut's tiles alone.
+ */
+export type MovingTilesFn = (ctx: LayerContext) => TileSet | null;
 
 /**
  * Where the items that lie over their tile's plant stand in the tile's order: after the plant (and
@@ -147,16 +166,19 @@ const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [ITEMS_OVER, drawItemsOver],
 ];
 
-/** The moving pass, in the same order (a layer of both passes is called in each). */
-const MOVING_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
-  [TileLayer.Fluid, drawFluids],
-  [TileLayer.Overlay, drawOverlays],
-  [TileLayer.Item, drawItems],
-  [TileLayer.Building, drawBuildings],
-  [TileLayer.Plant, drawPlants],
-  [TileLayer.Creature, drawCreatures],
-  [TileLayer.Projectile, drawEffects],
-  [TileLayer.Effect, drawWeather],
+/**
+ * The moving pass, in the same order (a layer of both passes is called in each), each with where it
+ * may draw; a layer without one is called on every tile the cut shows.
+ */
+const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'marked' | null])[] = [
+  [TileLayer.Fluid, drawFluids, null],
+  [TileLayer.Overlay, drawOverlays, null],
+  [TileLayer.Item, drawItems, movingItemTiles],
+  [TileLayer.Building, drawBuildings, 'marked'],
+  [TileLayer.Plant, drawPlants, null],
+  [TileLayer.Creature, drawCreatures, creatureTiles],
+  [TileLayer.Projectile, drawEffects, effectTiles],
+  [TileLayer.Effect, drawWeather, weatherTiles],
 ];
 
 /** A standing static op, its place in its tile's order (the layer that drew it), and what it paints in world px. */
@@ -179,12 +201,27 @@ interface BuiltLayer {
   readonly layer: DrawLayer;
   readonly tiles: readonly LayerTile[];
   readonly standing: ReadonlyMap<TileIndex, readonly StandingOp[]>;
+  /** The tiles its static pass marked as having moving pictures (`LayerContext.moving`). */
+  readonly marked: ReadonlySet<TileIndex>;
 }
 
 export interface IsoRendererOptions {
   readonly registry: Registry;
   readonly palette: Palette;
   readonly atlas: SpriteAtlas;
+  /** The moving pass calls every layer on every tile the cut shows, as if none said where it draws (the tests' reference). */
+  readonly everyTile?: boolean;
+}
+
+/** A chunk's layer of a level in the frame: its key and version, how far its middle lies from the view's, and the layer drawn. */
+interface Slot {
+  readonly cx: number;
+  readonly cy: number;
+  readonly k: number;
+  readonly key: string;
+  readonly version: number;
+  readonly distance: number;
+  layer: BuiltLayer | undefined;
 }
 
 /** A tile with moving pictures: its view tile, the first place in its order they take, and the box they paint, world px. */
@@ -285,6 +322,9 @@ class Context implements LayerContext {
   standingOut: StandingOp[] | null = null;
   /** The place in the tile's order of the layer the static pass is calling, which a standing op is kept with. */
   layer: number = TileLayer.Terrain;
+  /** The static pass's tile and the tiles it marked as having moving pictures. */
+  tileIndex: TileIndex = 0;
+  marked: Set<TileIndex> | null = null;
   private isFlat = false;
   private readonly white: Rgb = 0xffffff;
 
@@ -334,6 +374,23 @@ class Context implements LayerContext {
   flat(on: boolean): void {
     this.isFlat = on;
   }
+
+  moving(): void {
+    this.marked?.add(this.tileIndex);
+  }
+}
+
+/** Whether two lists of ops draw the same: each op's fields alike (a sprite's frame the same frame). */
+function sameOps(a: readonly DrawOp[], b: readonly DrawOp[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let n = 0; n < a.length; n += 1) {
+    const p = a[n] as unknown as Record<string, unknown>;
+    const q = b[n] as unknown as Record<string, unknown>;
+    const keys = Object.keys(p);
+    if (keys.length !== Object.keys(q).length) return false;
+    for (const k of keys) if (p[k] !== q[k]) return false;
+  }
+  return true;
 }
 
 /** The local tiles of a chunk in painter's order under each turn (a turn orders every chunk alike). */
@@ -364,9 +421,13 @@ export class IsoRenderer {
   private map: CutMap | null = null;
   private order: DrawOrder | null = null;
   private readonly background: Rgb;
+  private readonly everyTile: boolean;
+  /** Where each moving layer may draw this frame, by its place in `MOVING_LAYERS`; null: any tile. */
+  private where: (TileSet | null)[] = MOVING_LAYERS.map(() => null);
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
+    this.everyTile = options.everyTile === true;
     this.scene = new SceneLayers(registry);
     const materials = registry.table<{ id: string; color: string }>('materials');
     const colors = new Int32Array(materials.ids().length + 1);
@@ -426,22 +487,38 @@ export class IsoRenderer {
     const view = { x0: -origin.x / zoom, y0: -origin.y / zoom, x1: (camera.viewW - origin.x) / zoom, y1: (camera.viewH - origin.y) / zoom };
     const night = scene.daylight ? 0 : scene.weather === 'storm' ? 2 : 1;
     const light = night * 2 + (scene.weather === 'fog' ? 1 : 0);
+    this.where = MOVING_LAYERS.map(([, , where]) => (where === null || where === 'marked' || this.everyTile ? null : where(ctx)));
 
-    const levels: DrawLevel[] = [];
+    // Every level's layers in view: the kept ones, then the missing ones nearest the view's centre
+    // first, at most ISO_LAYER_REDRAWS_PER_FRAME built a frame where an older layer of the place
+    // stands in (a light step, a chunk marked dirty); one with none is built at once.
+    const plan: Slot[][] = [];
+    const missing: Slot[] = [];
     for (let k = from; k <= to; k += 1) {
-      const built: BuiltLayer[] = [];
-      for (const [cx, cy] of this.chunksInView(camera.projection, k, view)) {
+      const slots: Slot[] = [];
+      for (const [cx, cy, distance] of this.chunksInView(camera.projection, k, view)) {
         const version = cache.levelVersion(cx, cy, k);
         const key = layerKey(cx, cy, k, camera.turn, light, camera.z);
-        let layer = cache.get(key, version);
-        if (layer === undefined) {
-          layer = this.buildLayer(cx, cy, k, key, version);
-          cache.put(layer);
-        }
-        built.push(layer);
+        const slot: Slot = { cx, cy, k, key, version, distance, layer: cache.get(key, version) };
+        if (slot.layer === undefined) missing.push(slot);
+        slots.push(slot);
       }
-      levels.push(this.level(k, built, order));
+      plan.push(slots);
     }
+    missing.sort((a, b) => a.distance - b.distance);
+    let builds = 0;
+    for (const slot of missing) {
+      const place = layerPlace(slot.cx, slot.cy, slot.k, camera.turn, camera.z);
+      const older = builds >= ISO_LAYER_REDRAWS_PER_FRAME ? cache.standIn(place) : undefined;
+      if (older !== undefined) {
+        slot.layer = older;
+        continue;
+      }
+      slot.layer = this.buildLayer(slot.cx, slot.cy, slot.k, slot.key, slot.version);
+      cache.put(slot.layer, place);
+      builds += 1;
+    }
+    const levels: DrawLevel[] = plan.map((slots, n) => this.level(from + n, slots.map((s) => s.layer as BuiltLayer), order));
 
     // The marks, over everything.
     ctx.keyed = null;
@@ -455,9 +532,11 @@ export class IsoRenderer {
    * The chunk columns whose pictures on level `k` may reach the view, in painter's order of their
    * nearest corner (`u + v`, then `u`): a chunk's pictures never cover those of a chunk after it.
    */
-  private chunksInView(proj: IsoProjection, k: number, view: { x0: number; y0: number; x1: number; y1: number }): (readonly [number, number])[] {
+  private chunksInView(proj: IsoProjection, k: number, view: { x0: number; y0: number; x1: number; y1: number }): (readonly [number, number, number])[] {
     const cache = this.cache as LayerCache<BuiltLayer>;
-    const out: [number, number, number, number][] = [];
+    const out: [number, number, number, number, number][] = [];
+    const mx = (view.x0 + view.x1) / 2;
+    const my = (view.y0 + view.y1) / 2;
     for (let cy = 0; cy < cache.rows; cy += 1) {
       for (let cx = 0; cx < cache.cols; cx += 1) {
         const x0 = cx * CHUNK_SIZE;
@@ -483,11 +562,11 @@ export class IsoRenderer {
           }
         }
         if (bx1 + REACH_SIDE_PX < view.x0 || bx0 - REACH_SIDE_PX > view.x1 || by1 < view.y0 || by0 > view.y1) continue;
-        out.push([cx, cy, nu + nv, nu]);
+        out.push([cx, cy, nu + nv, nu, ((bx0 + bx1) / 2 - mx) ** 2 + ((by0 + by1) / 2 - my) ** 2]);
       }
     }
     out.sort((a, b) => a[2] - b[2] || a[3] - b[3]);
-    return out.map(([cx, cy]) => [cx, cy] as const);
+    return out.map(([cx, cy, , , d]) => [cx, cy, d] as const);
   }
 
   /** The static layer of one chunk column on level `k`: every tile the cut shows, in painter's order, each through the static layers. */
@@ -500,6 +579,8 @@ export class IsoRenderer {
     const flats: DrawOp[] = [];
     const tiles: LayerTile[] = [];
     const standing = new Map<TileIndex, StandingOp[]>();
+    const marked = new Set<TileIndex>();
+    ctx.marked = marked;
     ctx.keyed = null;
     ctx.out = ops;
     ctx.flatOut = flats;
@@ -516,6 +597,7 @@ export class IsoRenderer {
       const tile: LayerTile = { x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: light.night + light.fog };
       const own: StandingOp[] = [];
       ctx.standingOut = own;
+      ctx.tileIndex = i;
       for (const [layerId, layer] of STATIC_LAYERS) {
         ctx.flat(false);
         ctx.layer = layerId;
@@ -527,8 +609,13 @@ export class IsoRenderer {
     }
     ctx.standingOut = null;
     ctx.flatOut = null;
+    ctx.marked = null;
     const flatKey = `flat:${key}`;
-    return { key, version, chunk: cy * (this.cache as LayerCache<BuiltLayer>).cols + cx, flat: { key: flatKey, version, ops: flats, bounds: boundsOf(flats) }, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing };
+    // Flat pictures that came out as they were (an item moved on the chunk's floors) keep their layer
+    // and its version, so a backend keeps what it drew of them.
+    const old = (this.cache as LayerCache<BuiltLayer>).peek(key);
+    const flat = old !== undefined && sameOps(old.flat.ops, flats) ? old.flat : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
+    return { key, version, chunk: cy * (this.cache as LayerCache<BuiltLayer>).cols + cx, flat, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing, marked };
   }
 
   /**
@@ -546,13 +633,18 @@ export class IsoRenderer {
     ctx.keyed = keyed;
     ctx.standingOut = null;
     const movers: Mover[] = [];
+    const where = this.where;
     for (const b of built) {
       for (const tile of b.tiles) {
         const before = keyed.length;
         let first = Infinity;
-        for (const [place, layer] of MOVING_LAYERS) {
+        const at = order.tile(tile.u, tile.v, k);
+        for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
+          const [place, layer, gate] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+          const set = gate === 'marked' && !this.everyTile ? b.marked : where[l];
+          if (set !== null && set !== undefined && !set.has(tile.i)) continue;
           const n = keyed.length;
-          ctx.key = order.tile(tile.u, tile.v, k) + place;
+          ctx.key = at + place;
           layer(ctx, tile, 'moving');
           if (keyed.length > n && place < first) first = place;
         }

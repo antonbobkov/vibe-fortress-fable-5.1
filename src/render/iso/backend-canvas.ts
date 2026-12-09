@@ -6,7 +6,8 @@
  * Each static layer is drawn once at zoom 1 into an offscreen canvas and kept until its version
  * moves; a frame blits the kept canvases, scaled by the list's whole-number zoom with no
  * smoothing, then draws the moving ops (the occluders drawn again among them) and the top ops
- * straight onto the context.
+ * straight onto the context. At a zoom above 1 the frame is drawn so at zoom 1 into a canvas of the
+ * view and blitted once, its static base kept from frame to frame ({@link FrameComposer}).
  * After a turn or a lighting step every layer is new: at most `ISO_LAYER_REDRAWS_PER_FRAME` are
  * drawn into canvases in one frame, and the rest are drawn straight onto the context that frame,
  * so the picture is whole every frame and the cache fills over the next few.
@@ -20,6 +21,7 @@ import { ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
+import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
 import { type DrawLayer, type DrawList, type DrawOp, inDiamond } from './draw-list';
 
@@ -61,14 +63,24 @@ export class CanvasBackend {
   /** Layers drawn into canvases this frame. */
   private redraws = 0;
   private readonly hex = new Map<Rgb, string>();
+  /** The frame at zoom 1; null draws every op scaled onto the context (the composer's reference). */
+  private readonly composer: FrameComposer | null;
 
-  constructor(private readonly atlas: SpriteAtlas, private readonly factory: CanvasFactory, private readonly palette: Palette) {
+  constructor(private readonly atlas: SpriteAtlas, private readonly factory: CanvasFactory, private readonly palette: Palette, options: { readonly compose?: boolean } = {}) {
     this.tints = new TintCache(factory);
+    this.composer =
+      options.compose === false
+        ? null
+        : new FrameComposer(factory, { layer: (ctx, layer, at) => this.layer(ctx, layer, at), op: (ctx, op, at) => this.op(ctx, op, at), fill: (c) => this.color(c) });
   }
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     this.redraws = 0;
+    if (this.composer !== null && list.zoom > 1) {
+      this.composer.draw(ctx, list, x, y);
+      return;
+    }
     ctx.save?.();
     ctx.beginPath?.();
     ctx.rect?.(x, y, list.viewW, list.viewH);
@@ -91,13 +103,13 @@ export class CanvasBackend {
     ctx.restore?.();
   }
 
-  /** A static layer: its kept canvas, drawn again when its version moved and the frame's redraws allow. */
-  private layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): void {
+  /** A static layer: its kept canvas, drawn again when its version moved and the frame's redraws allow; false when drawn op by op. */
+  private layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean {
     let kept = this.kept.get(layer.key);
     if (kept === undefined || kept.version !== layer.version) {
       if (this.redraws >= ISO_LAYER_REDRAWS_PER_FRAME) {
         for (const op of layer.ops) this.op(ctx, op, at);
-        return;
+        return false;
       }
       this.redraws += 1;
       kept = this.render(layer);
@@ -111,6 +123,7 @@ export class CanvasBackend {
     const w = kept.canvas.width;
     const h = kept.canvas.height;
     ctx.drawImage(kept.canvas, 0, 0, w, h, at.ox + kept.x0 * at.zoom, at.oy + kept.y0 * at.zoom, w * at.zoom, h * at.zoom);
+    return true;
   }
 
   /** A layer's ops drawn at zoom 1 into a canvas of its bounds. */

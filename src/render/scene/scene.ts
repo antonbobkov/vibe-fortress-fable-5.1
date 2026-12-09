@@ -537,6 +537,11 @@ export class SceneLayers {
     return this.frameReaders === null ? null : this.itemsIn(this.frameReaders, i);
   }
 
+  /** The charge packed on a tile's face, as `items(i)?.charge` gives it, without the tile's items. */
+  charge(i: TileIndex): string | null {
+    return this.frameReaders === null ? null : (this.charges.get(i) ?? null);
+  }
+
   /** Step 5 on given readers: the top item and the count on a tile, and a packed charge on its face. */
   itemsIn(readers: ReaderSet, i: TileIndex): SceneItem | null {
     const charge = readers === this.frameReaders ? (this.charges.get(i) ?? null) : null;

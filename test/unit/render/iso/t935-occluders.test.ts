@@ -25,6 +25,8 @@ void ART_MODULES;
 const MARK = 0xabcdef;
 
 vi.mock('@render/iso/layers/creatures', () => ({
+  // Where the stand-in draws: any tile.
+  creatureTiles: () => null,
   drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
     if (pass === 'moving' && tile.x === 5 && tile.y === 5) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: 8, h: 6, color: MARK, alpha: 1, fill: true });
   },
