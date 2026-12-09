@@ -1,6 +1,8 @@
 # T-969 — Graphics mode: the parity audit and the default display
 
-**Source:** [T-928's work file](../archive/tasks/T-928-graphical-mode-design.md) · **Size:** M · **Needs:** T-967, T-958, T-959, T-960, T-961, T-962, T-963, T-964, T-965, T-966 · **Status:** open
+**Closed:** 2026-12-08, in 734654a0.
+
+**Source:** [T-928's work file](T-928-graphical-mode-design.md) · **Size:** M · **Needs:** T-967, T-958, T-959, T-960, T-961, T-962, T-963, T-964, T-965, T-966 · **Status:** open
 
 Phase 5, the last task of the plan.
 

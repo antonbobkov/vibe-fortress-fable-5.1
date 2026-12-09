@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 | T-968 | [Graphics mode: measure and hold the frame budget](work/T-968-iso-frame-budget.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
-| T-969 | [Graphics mode: the parity audit and the default display](work/T-969-graphics-parity-audit.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-970 | [graphical-mode.md's sprite atlas section to match the atlas as built](work/T-970-graphical-mode-doc-atlas.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
 | T-971 | [The sprite raster's steep basis from the projection's constants](work/T-971-sprite-basis-from-projection.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
 | T-972 | [One `TilePoint` for the map seams](work/T-972-one-tile-point.md) | [T-933](archive/tasks/T-933-map-marks-seam.md) | — | open |
@@ -45,5 +44,12 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1034 | [A press released off the canvas ends its drag](work/T-1034-pointer-release-off-canvas.md) | [T-983](archive/tasks/T-983-gui-hover-press.md) | — | open |
 | T-1035 | [Spread the graphical map's static layer rebuilds over frames](work/T-1035-iso-layer-rebuilds-spread.md) | [T-944](archive/tasks/T-944-iso-overlays.md) | — | open |
 | T-1036 | [Graphics: a blood stain shows under the items on its tile](work/T-1036-stain-under-items.md) | [T-1014](archive/tasks/T-1014-effects-floor-slot.md) | — | open |
+| T-1037 | [Graphics: the map cursor and its marks stay clear of the minimap and the level gauge](work/T-1037-gui-cursor-clear-of-minimap.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
+| T-1038 | [Graphics: Help's Legend shows the map's pictures](work/T-1038-gui-legend-map-pictures.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
+| T-1039 | [Graphics: the Labors panel's column heads keep their names](work/T-1039-gui-labors-panel-heads.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
+| T-1040 | [Graphics: ore and gem veins stand out in the cut](work/T-1040-iso-cut-veins.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
+| T-1041 | [Graphics: the Auto zoom opens on a wider view](work/T-1041-iso-auto-zoom-wider.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
+| T-1042 | [Graphics: six small gaps from the parity audit](work/T-1042-gui-parity-small-gaps.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
+| T-1043 | [The screenshot tool clicks and keys in graphics mode](work/T-1043-screenshot-graphics-input.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
