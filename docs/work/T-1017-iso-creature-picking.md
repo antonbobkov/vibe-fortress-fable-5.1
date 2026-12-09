@@ -15,3 +15,9 @@ After each frame, fill the painter's boxes from the creatures layer's boxes of t
 ## Tests
 
 A unit test: in graphics mode, a click on a dwarf's picture (on a pixel of its head, above its tile) opens its view.
+
+## Decisions (as done)
+
+- **The painter places the boxes.** `IsoMapPainter.creatureBoxes()` maps the creatures layer's boxes of the last frame (`creatureBoxes(scene)`, world px) to canvas px as the backend drew them: the map rect's corner plus the list's origin plus world px × zoom, a box `zoom` times as large, its opaque test asked at `floor(d / zoom)`. Made once a frame, when first asked. `IsoMapView` and `app/game.ts` are untouched (the `IsoViewSource.creatureBoxes()` seam already asked the painter). `01-architecture/graphical-mode.md` says so.
+- **Tests.** `test/unit/ui/t1017-iso-creature-pick.test.ts`: in a graphics game, a pixel of a dwarf's head that the tile picking answers with another tile picks the dwarf, and a click there opens it (`lookAt`, the creature on its tile). It fails without the fix.
+- **Gates.** The gates of the closing commit (lint, typecheck, content:check, strings:check, interface:check, docs:check; `test/unit/render`, `test/unit/ui/graphical`, T-936, T-1017; `test/golden/render` byte-identical, `test/golden/iso` with only `iso/effects-volley` moved; CI on the branch).

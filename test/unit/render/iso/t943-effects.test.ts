@@ -3,8 +3,10 @@
  * effects). A bolt's sprite turns with its flight and the camera and flies half a level up; a
  * spell's cast, flight and impact follow what the readers show (a blow by its caster, its bolt
  * alive, its bolt gone); a blow plays its weapon class's arc, a natural attack its bite, claw, gore
- * or blow; a bleeding wound flashes, sprays and stains, and the stain goes when its tile changes; a
- * charge gone with its face changed plays its blast there, a burst rune's in its own colours.
+ * or blow; a bleeding wound flashes, sprays and stains, and the stain goes when its tile changes.
+ * T-1013: every `Blasted` plays its blast at its tile, a burst rune's in its own colours, and a
+ * support spell's impact lands where its events say. T-1014: a stain is drawn under the creature
+ * standing on it.
  */
 
 import { readFileSync } from 'node:fs';
@@ -13,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { C, type Creature, type Item, type Projectile } from '@core/components';
 import { START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { ISO_STAIN_DAYS } from '@render/constants';
 import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { SpatialIndex } from '@core/spatial';
@@ -22,7 +25,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, DrawOp, SpriteOp } from '@render/iso/draw-list';
-import { FLIGHT_LIFT_PX, ISO_STAIN_DAYS, stainsOf } from '@render/iso/layers/effects';
+import { FLIGHT_LIFT_PX, stainsOf } from '@render/iso/layers/effects';
 import { ART_MODULES } from '@render/iso/painter';
 import { toTurn } from '@render/iso/projection';
 import { IsoRenderer } from '@render/iso/renderer';
@@ -257,6 +260,7 @@ describe('T-943 the effects layer: missiles and spells', () => {
     s.world.readers.register('25', { spellOf: () => spell, summonsOf: () => [] });
     s.build(1000);
     s.blows.set(caster, 100);
+    s.renderer.onEvents([{ type: 'SpellCast', casterId: caster, spellId: 'daze', targetId: foe, tile: s.tile(5, 4), burned: false } as never]);
     expect(drawn(s.build(1100), 'fx:daze', 'cast')).toHaveLength(1);
     expect(drawn(s.build(1100 + 3 * 125), 'fx:daze', 'impact')).toEqual([]);
     const daze = drawn(s.build(1100 + 4 * 125), 'fx:daze', 'impact');
@@ -321,8 +325,6 @@ describe('T-985 the effects layer: blows, hits, blood and blasts', () => {
     const tile = s.tile(3, 4);
     const stain = stainsOf(s.renderer.scene).get(tile);
     expect(stain).toBeDefined();
-    // Under the wolf it is not drawn; once it walks off, it is, on the floor.
-    expect(drawn(cut, stain?.key ?? '', 'stain')).toEqual([]);
     s.move(wolf, 5, 4);
     const left = drawn(s.build(2000), stain?.key ?? '', 'stain');
     expect(left).toHaveLength(1);
@@ -346,29 +348,102 @@ describe('T-985 the effects layer: blows, hits, blood and blasts', () => {
     expect(stainsOf(s.renderer.scene).size).toBe(0);
   });
 
-  it("plays a blast at a charge's face when the charge is gone and its face blown, a burst rune's in its own colours", () => {
-    for (const [item, rune, key] of [
-      ['powder_keg', undefined, 'fx:blast'],
-      ['burst_rune', 'e', 'fx:blast/rune'],
+  it("plays a blast at every Blasted's tile, whatever set it off, a burst rune's in its own colours", () => {
+    for (const [cause, key] of [
+      ['charge', 'fx:blast'],
+      ['misfire', 'fx:blast'],
+      ['fire', 'fx:blast'],
+      ['jolt', 'fx:blast'],
+      ['trap', 'fx:blast'],
+      ['rune', 'fx:blast/rune'],
     ] as const) {
       const s = new Scene();
-      const face = s.tile(4, 0);
-      s.map.setKind(s.tile(4, 1), TileKind.Floor, materials.index('granite'));
-      let charges = [{ tile: face, kegs: 1, byId: 0, litAt: 0, item, count: 1, ...(rune === undefined ? {} : { rune }) }];
-      s.world.readers.register('03', { charges: () => charges, spec: () => null });
       s.build(1000);
-      // Taken up with the face as it was (drowned, undone): no blast.
-      charges = [];
       expect(drawn(s.build(1100), key, 'burst')).toEqual([]);
-      charges = [{ tile: face, kegs: 1, byId: 0, litAt: 0, item, count: 1, ...(rune === undefined ? {} : { rune }) }];
-      s.build(1200);
-      // Blown: the face is a floor now, and the blast plays on it.
-      charges = [];
-      s.map.setKind(face, TileKind.Floor, materials.index('granite'));
-      s.renderer.onEvents([{ type: 'TilesChanged', tiles: [face] } as never]);
-      const ops = drawn(s.build(1300), key, 'burst');
-      expect(ops, item).toHaveLength(1);
-      expect(ops[0]).toMatchObject({ x: s.at(4, 0).x, y: s.at(4, 0).y });
+      const tile = s.tile(4, 3);
+      s.renderer.onEvents([{ type: 'Blasted', tile, tiles: [tile], kegs: 1, cause, byId: 0 } as never]);
+      const ops = drawn(s.build(1200), key, 'burst');
+      expect(ops, cause).toHaveLength(1);
+      expect(ops[0]).toMatchObject({ x: s.at(4, 3).x, y: s.at(4, 3).y });
+      // Six frames, then nothing; an event is played once.
+      expect(drawn(s.build(1200 + 6 * 125), key, 'burst')).toEqual([]);
     }
+  });
+});
+
+describe('T-1013 the effects layer: the events of a blast and of a spell', () => {
+  it("plays Mend's impact on its SpellCast's patient, not on the nearest wounded", () => {
+    const s = new Scene();
+    const caster = s.add('dwarf', 1, 4, 'fortress');
+    const near = s.add('dwarf', 2, 4, 'fortress');
+    const patient = s.add('dwarf', 6, 4, 'fortress');
+    s.wound(near, 0);
+    s.wound(patient, 0);
+    const staff = s.item('staff', 1, 4, 'oak');
+    s.weapons.set(caster, staff);
+    s.world.readers.register('25', { spellOf: () => ({ id: 'mend', kind: 'mend', range: 6 }), summonsOf: () => [] });
+    s.build(1000);
+    s.blows.set(caster, 100);
+    s.renderer.onEvents([{ type: 'SpellCast', casterId: caster, spellId: 'mend', targetId: patient, tile: s.tile(6, 4), burned: false } as never]);
+    expect(drawn(s.build(1100), 'fx:mend', 'cast')).toHaveLength(1);
+    const ops = drawn(s.build(1100 + 4 * 125), 'fx:mend', 'impact');
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({ x: s.at(6, 4).x, y: s.at(6, 4).y });
+  });
+
+  it('plays Ward on every creature it wards, and nothing without the events', () => {
+    const s = new Scene();
+    const caster = s.add('dwarf', 1, 4, 'fortress');
+    const a = s.add('dwarf', 3, 4, 'fortress');
+    const b = s.add('dwarf', 4, 6, 'fortress');
+    s.world.readers.register('25', { spellOf: () => ({ id: 'ward', kind: 'ward', range: 6 }), summonsOf: () => [] });
+    s.weapons.set(caster, s.item('staff', 1, 4, 'oak'));
+    s.build(1000);
+    s.blows.set(caster, 100);
+    s.build(1100);
+    expect(drawn(s.build(1100 + 4 * 125), 'fx:ward', 'impact')).toEqual([]);
+    s.blows.set(caster, 200);
+    s.renderer.onEvents([
+      { type: 'SpellCast', casterId: caster, spellId: 'ward', targetId: caster, tile: s.tile(1, 4), burned: false },
+      { type: 'Warded', id: caster },
+      { type: 'Warded', id: a },
+      { type: 'Warded', id: b },
+    ] as never);
+    s.build(2000);
+    const ops = drawn(s.build(2000 + 4 * 125), 'fx:ward', 'impact');
+    expect(ops.map((o) => [o.x, o.y]).sort()).toEqual([s.at(1, 4), s.at(3, 4), s.at(4, 6)].map((p) => [p.x, p.y]).sort());
+  });
+});
+
+describe('T-1014 the effects layer: a stain under what stands on it', () => {
+  it('draws a stain under a standing creature, before it', () => {
+    const s = new Scene();
+    const wolf = s.add('wolf', 3, 4);
+    s.build(1000);
+    s.wound(wolf, 1);
+    const list = s.build(1100);
+    const stain = stainsOf(s.renderer.scene).get(s.tile(3, 4));
+    expect(stain).toBeDefined();
+    const ops = moving(list);
+    const stainOp = drawn(list, stain?.key ?? '', 'stain')[0];
+    expect(stainOp).toMatchObject({ x: s.at(3, 4).x, y: s.at(3, 4).y });
+    const wolfFrames = new Set([...animFrames('creature:wolf', 'idle'), ...animFrames('creature:wolf', 'hurt')]);
+    const wolfAt = ops.findIndex((op) => op.kind === 'sprite' && wolfFrames.has(op.frame.id));
+    expect(wolfAt).toBeGreaterThanOrEqual(0);
+    expect(ops.indexOf(stainOp as DrawOp)).toBeLessThan(wolfAt);
+  });
+
+  it('hides a stain under an item that lies on it', () => {
+    const s = new Scene();
+    const wolf = s.add('wolf', 3, 4);
+    s.build(1000);
+    s.wound(wolf, 1);
+    s.build(1100);
+    s.move(wolf, 5, 4);
+    const key = stainsOf(s.renderer.scene).get(s.tile(3, 4))?.key ?? '';
+    expect(drawn(s.build(2000), key, 'stain')).toHaveLength(1);
+    s.world.readers.register('13', { value: () => 0, renderChangesSince: () => ({ generation: 0, chunks: [] }) });
+    s.spatial.insert(s.item('short_sword', 3, 4), s.tile(3, 4));
+    expect(drawn(s.build(3000), key, 'stain')).toEqual([]);
   });
 });

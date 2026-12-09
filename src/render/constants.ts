@@ -110,3 +110,54 @@ export const ISO_AUTO_MIN_TILES = 20;
 
 /** Static layers drawn into the canvas backend's cache in one frame; the rest of a turned or relit view is drawn uncached that frame. */
 export const ISO_LAYER_REDRAWS_PER_FRAME = 8;
+
+// Graphical mode: creatures
+
+/** The time a creature's picture takes to slide from its last tile to its tile, ms. */
+export const ISO_STEP_TWEEN_MS = 150;
+
+// Graphical mode: fluids and weather
+
+/** Water's opacity by band (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows. */
+export const ISO_WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
+
+/** How much slower than a sprite frame the veils drift (their frames last this many `ISO_FRAME_MS`). */
+export const ISO_VEIL_SLOW = 4;
+
+/** A veil's opacity: neighbouring veils overlap, so each is drawn thin. */
+export const ISO_VEIL_ALPHA = 0.7;
+
+/** A raindrop's life in sprite frames. */
+export const ISO_RAIN_CYCLE = 8;
+
+/** The frames of a raindrop's life spent falling; it splashes for the rest. */
+export const ISO_RAIN_FALLING = 5;
+
+/** How far a raindrop falls, world px at zoom 1. */
+export const ISO_RAIN_FALL_PX = 36;
+
+/** A snowflake's life in sprite frames. */
+export const ISO_SNOW_CYCLE = 16;
+
+/** How far a snowflake drifts down, world px at zoom 1. */
+export const ISO_SNOW_FALL_PX = 40;
+
+/** A storm slot's length in sprite frames: the stroke's four. */
+export const ISO_STORM_SLOT = 4;
+
+/** One storm slot in this many strikes now and then. */
+export const ISO_STORM_ONE_IN = 12;
+
+/** One outdoor ground tile in this many takes a striking slot's stroke. */
+export const ISO_STRIKE_ONE_IN = 256;
+
+/** The stroke's frame on which the outdoors flashes. */
+export const ISO_FLASH_FRAME = 1;
+
+/** The flash's opacity: how white the outdoor ground is drawn on the stroke's frame. */
+export const ISO_FLASH_ALPHA = 0.45;
+
+// Graphical mode: effects
+
+/** The days a blood stain stays on a tile of the graphical map that does not change. */
+export const ISO_STAIN_DAYS = 3;

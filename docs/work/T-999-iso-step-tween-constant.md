@@ -18,3 +18,8 @@ Owns: `src/render/constants.ts` (the one line), `src/render/iso/layers/creatures
 ## Gates
 
 lint, typecheck, docs:check; the T-942 unit test; nothing else moves.
+
+## Decisions (as done)
+
+- `ISO_STEP_TWEEN_MS = 150` is in `src/render/constants.ts` under `// Graphical mode: creatures`; `layers/creatures.ts` and `t942-creatures.test.ts` import it. 23's table already had its row.
+- **Gates.** The gates of the closing commit (lint, typecheck, content:check, strings:check, interface:check, docs:check; `test/unit/render`, `test/unit/ui/graphical`, T-936, T-1017; `test/golden/render` byte-identical, `test/golden/iso` with only `iso/effects-volley` moved; CI on the branch).

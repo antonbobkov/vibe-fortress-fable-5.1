@@ -24,3 +24,11 @@ Owns: `src/render/sprites/art/plants-base.ts`.
 ## Gates
 
 lint, typecheck, docs:check; the unit test; every file under `test/golden/` byte-identical (no current row uses a kind picture). No sweep.
+
+## Decisions (as done)
+
+- **The pictures are rows' own drawings turned to greys** (`art/plants-base.ts`, with the shared helper `art/greys.ts`): `tree` from oak, `fungus_tree` from the tower shroom, `crop` from cabbage, `cave_crop` from dimcap, `shrub` from the nutbush, each with that drawing's frame, anchor and every state (`spring-a` … `winter-b`, `sapling`, `stump`; `stage0` … `stage3`, `withered`; `fruit`, `bare`, `winter-fruit`, `winter-bare`), `tint: 'species'`. A drawing in colour is turned to greys by luminance, its accent and glow drawn into the one picture, and lifted so its upper quartile stands at 0.8 of white (`GREY_UPPER_QUARTILE`; the brightest clamp to white), about where the rigs drawn for a tint have theirs, so a dark drawing is not a shadow of its row's colour. A whole tree takes the row's colour, trunk too: a fallback until the row's art is drawn.
+- **Shade: yes.** A kind picture takes the plant shade as a row's own art does: `shaded` in `layers/plants.ts` tints it by the row's colour times the shade (and the night step). 23 › Plants says so.
+- **Seen.** `fallback-before.png` (glyphs on plinths) and `fallback-after.png` (every tree drawn by `plant-kind:tree` in its row's colour), and `shared-pictures-sheet.png`, in the scratchpad's `gfx/t981/`.
+- **Tests.** `test/unit/render/sprites/art/t1001-plant-kinds.test.ts`: one key per kind of the table, each state drawn in greys inside its frame at the plants' frames and anchors; a row with no art of its own (a test sprite registry) resolves to its kind's picture in its row's colour.
+- **Gates.** The gates of the closing commit (lint, typecheck, content:check, strings:check, interface:check, docs:check; `test/unit/render`, `test/unit/ui/graphical`, T-936, T-1017; `test/golden/render` byte-identical, `test/golden/iso` with only `iso/effects-volley` moved; CI on the branch). No golden moves: every row has its own art.

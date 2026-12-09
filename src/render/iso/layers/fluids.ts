@@ -6,7 +6,7 @@
  *   at `level / FLUID_MAX_LEVEL` of its level's height (whole px, `fluidHeightPx`), and the +u and
  *   +v sides the view sees where the tile in front on the same level is not a block and holds less
  *   of it. Water is `fluid:water` in greys tinted by its band's colour of the water ramp, at
- *   {@link WATER_ALPHA} by band, so the floor shows through at levels 1 and 2, with a few glints in
+ *   {@link ISO_WATER_ALPHA} by band, so the floor shows through at levels 1 and 2, with a few glints in
  *   their own colour; magma is `fluid:magma` the same with the magma ramp, opaque, its seams
  *   glowing in their own colours, and drawn with no lighting step since it lights itself. A level change comes with 04's `FluidsChanged`, which
  *   dirties the chunk. Frozen water is ice, a block or floor of `ice` that the terrain layer draws.
@@ -18,21 +18,12 @@
  */
 
 import { TileFlag, TileKind } from '@core/map3d';
-import { ISO_FRAME_MS } from '../../constants';
+import { ISO_FRAME_MS, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
 import type { Palette, Rgb } from '../../palette';
 import type { SceneFluid } from '../../scene/types';
 import { fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
 import { CUT_BLOCK } from '../cut';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-
-/** Water's opacity by band (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows. */
-export const WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
-
-/** How much slower than a sprite frame the veils drift (their frames last this many `ISO_FRAME_MS`). */
-export const VEIL_SLOW = 4;
-
-/** A veil's opacity: neighbouring veils overlap, so each is drawn thin. */
-export const VEIL_ALPHA = 0.7;
 
 /** How far above the floor a burning tree's crown burns, world px. */
 const CROWN_PX = 22;
@@ -83,7 +74,7 @@ export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
 
 /**
  * A veil over a tile (mist, smoke, and the weather's fog, heat and frost), in its first animation,
- * a frame every {@link VEIL_SLOW} sprite frames. Each tile starts its drift at a frame its hash
+ * a frame every {@link ISO_VEIL_SLOW} sprite frames. Each tile starts its drift at a frame its hash
  * picks, so the veils of a field do not line up into stripes; with Reduced motion each keeps that
  * frame, still.
  */
@@ -92,8 +83,8 @@ export function veil(ctx: LayerContext, tile: LayerTile, key: string, x: number,
   const anim = s.def === null ? 'idle' : (Object.keys(s.def.frames)[0] as string);
   const frames = s.def?.frames[anim] ?? 1;
   const phase = tilePhase(tile) % frames;
-  if (ctx.reducedMotion) ctx.sprite(tile, key, x, y, { anim, variant: phase, alpha: VEIL_ALPHA });
-  else ctx.sprite(tile, key, x, y, { anim, tMs: ctx.animMs / VEIL_SLOW + phase * ISO_FRAME_MS, alpha: VEIL_ALPHA });
+  if (ctx.reducedMotion) ctx.sprite(tile, key, x, y, { anim, variant: phase, alpha: ISO_VEIL_ALPHA });
+  else ctx.sprite(tile, key, x, y, { anim, tMs: ctx.animMs / ISO_VEIL_SLOW + phase * ISO_FRAME_MS, alpha: ISO_VEIL_ALPHA });
 }
 
 /** A tile's phase: a hash of its place. */
@@ -118,7 +109,7 @@ function surface(ctx: LayerContext, tile: LayerTile, f: SceneFluid & { kind: 'wa
     return;
   }
   const tint = ramps(ctx.palette).water[band] as Rgb;
-  const alpha = WATER_ALPHA[band] as number;
+  const alpha = ISO_WATER_ALPHA[band] as number;
   for (const face of sides) ctx.sprite(tile, 'fluid:water', tile.sx, tile.sy, { anim: `${face}${level}`, tint, alpha });
   ctx.sprite(tile, 'fluid:water-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, alpha });
   ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile) });

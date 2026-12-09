@@ -20,7 +20,7 @@
 
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
-import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
+import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { CreatureRank, type SceneCreature } from '../../scene/types';
@@ -35,12 +35,6 @@ import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-
-/**
- * 23 › Tuning constants: the time a creature's picture takes to slide from its last tile to its
- * tile, ms. Its home is `render/constants.ts`; it is here until that file gains it.
- */
-export const ISO_STEP_TWEEN_MS = 150;
 
 /** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place. */
 export const CREATURES_PER_TILE = 3;

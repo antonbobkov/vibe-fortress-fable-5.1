@@ -17,3 +17,11 @@
 ## Tests
 
 Unit: a burning constructed wall draws `fx:fire` at its top; a burning wall behind another block is hidden by it.
+
+## Findings (left open)
+
+Not done in this batch: it needs more than a line in `src/render/iso/renderer.ts`, which the iso caching task owns now, and it changes which tiles other agents' layers are called on.
+
+- The moving pass's tiles are a built static layer's `tiles` (`buildLayer`: seen and not a block), cached with the chunk. A wall that starts burning after its chunk was built is not in the list until something dirties the chunk, and every moving layer is called on every listed tile.
+- **Proposed:** each frame, the renderer asks the fluids layer for the burning blocks in view (05 knows its burning tiles; a fire's are few) and calls one function for each, `drawBlockFire(ctx, tile)` in `layers/fluids.ts`, keyed at the block's own `TileLayer.Fluid`, with the occluders in front of it redrawn as for any moving picture. Flames stand on the block's top (`tile.sy − ISO_LEVEL_PX`), unlit; the face the view sees can come later. This keeps the other moving layers off block tiles (the creatures' glow, the items, T-944's overlays and the weather would each need a guard) and needs no dirty rule.
+- The same call would let `fx:blast` play at a blast's tile that is still a block (T-1013's gap).

@@ -18,3 +18,9 @@ T-938 kept its numbers in its layer files, as T-942 kept `ISO_STEP_TWEEN_MS` (T-
 ## Tests
 
 The existing ones; every golden byte-identical.
+
+## Decisions (as done)
+
+- Moved to `src/render/constants.ts` under `// Graphical mode: fluids and weather`, prefixed `ISO_`: `ISO_WATER_ALPHA`, `ISO_VEIL_SLOW`, `ISO_VEIL_ALPHA`, `ISO_RAIN_CYCLE`, `ISO_RAIN_FALLING`, `ISO_RAIN_FALL_PX`, `ISO_SNOW_CYCLE`, `ISO_SNOW_FALL_PX`, `ISO_STORM_SLOT`, `ISO_STORM_ONE_IN`, `ISO_STRIKE_ONE_IN`, `ISO_FLASH_FRAME`, `ISO_FLASH_ALPHA`, values unchanged; their rows are in 23 › Tuning constants, each *unmeasured* but `ISO_FLASH_FRAME` (a choice of frame, not a measure). `CROWN_PX` (a drawing offset of the fire sprite) stays in `fluids.ts`.
+- `layers/fluids.ts`, `layers/weather.ts`, `t938-fluids.test.ts` and the `iso/fluids-brook` golden's test import them from there.
+- **Gates.** The gates of the closing commit (lint, typecheck, content:check, strings:check, interface:check, docs:check; `test/unit/render`, `test/unit/ui/graphical`, T-936, T-1017; `test/golden/render` byte-identical, `test/golden/iso` with only `iso/effects-volley` moved; CI on the branch).

@@ -26,3 +26,12 @@ Unit: a stain under a standing creature is drawn before it.
 ## Gates
 
 lint, typecheck, docs:check, the unit test; `iso/effects-volley` moves only where a stain lies under a creature; every golden under `test/golden/render/` byte-identical. Presentation only, no sweep.
+
+## Decisions (as done)
+
+- **The floor call.** `drawStains` in `layers/effects.ts` runs in the moving pass at `TileLayer.Overlay`, listed after the overlays (one row in `renderer.ts`'s `MOVING_LAYERS`, the caching task's file), so a stain is drawn after the moving overlays and before the items, buildings, plants and creatures of its tile. The layer's frame detection keeps a seen set per call (floor and top), so the two calls a tile do not start two frames.
+- **Under a creature: always. Under an item: still hidden.** A tile's items are usually a static picture, drawn before every moving one, which a stain in the moving pass would cover; so the stain is not drawn while an item lies on its tile (a corpse lies on its own stain). 23 › Projectiles and effects and § Draw order say so.
+- **Constants.** `ISO_STAIN_DAYS` and `ISO_STEP_TWEEN_MS` are in `render/constants.ts` (T-999 for the second).
+- **Golden.** `iso/effects-volley` moves in all three views, only by the bleeding warrior's stain, now drawn under him (176 px each; `effects-volley-*-cmp-region0.png` in the scratchpad's `gfx/t981/`).
+- **Tests.** `t943-effects.test.ts` › T-1014: a stain under a standing creature is drawn before it; a stain under an item is hidden. The T-985 stain test no longer asserts the stain hidden under the wolf.
+- **Gates.** The gates of the closing commit (lint, typecheck, content:check, strings:check, interface:check, docs:check; `test/unit/render`, `test/unit/ui/graphical`, T-936, T-1017; `test/golden/render` byte-identical, `test/golden/iso` with only `iso/effects-volley` moved; CI on the branch).
