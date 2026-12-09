@@ -36,6 +36,11 @@ export interface Placement {
 export interface ComposerDraw {
   /** Whether it drew the layer's kept canvas (false: its ops one by one, the frame's redraws spent). */
   layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean;
+  /**
+   * A layer whose kept canvas holds an older version of it with the same bounds, brought up to this
+   * one now: the box (world px) its pixels changed within; null when it was not (drawn again whole later).
+   */
+  patched(layer: DrawLayer): Bounds | null;
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void;
   /** A colour as a canvas fill style. */
   fill(color: number): string;
@@ -53,9 +58,11 @@ interface Surface {
   readonly ctx: IsoCtx;
 }
 
-/** One layer as drawn into the base. */
+/** One layer as drawn into the base: its id (its key and version), and whether from its kept canvas. */
 interface Drawn {
   readonly id: string;
+  readonly key: string;
+  readonly kept: boolean;
   readonly bounds: Bounds;
 }
 
@@ -166,7 +173,7 @@ export class FrameComposer {
 
   /** The layers as drawn, those drawn op by op marked to be drawn again. */
   private drawnOf(layers: readonly DrawLayer[], loose: ReadonlySet<DrawLayer>): Drawn[] {
-    return layers.map((l) => ({ id: loose.has(l) ? `${idOf(l)} by its ops` : idOf(l), bounds: l.bounds }));
+    return layers.map((l) => ({ id: loose.has(l) ? `${idOf(l)} by its ops` : idOf(l), key: l.key, kept: !loose.has(l), bounds: l.bounds }));
   }
 
   /**
@@ -180,8 +187,21 @@ export class FrameComposer {
     if (kept.length === base.drawn.length && kept.length === layers.length) return;
     const keptNow = layers.filter((l) => before.has(idOf(l))).map(idOf);
     const changed: Bounds[] = [];
-    for (const d of base.drawn) if (!now.has(d.id)) changed.push(d.bounds);
-    for (const l of layers) if (!before.has(idOf(l))) changed.push(l.bounds);
+    // A layer drawn from its kept canvas whose new version keeps its bounds is patched: only the box its pixels changed within is drawn again.
+    const byKey = new Map(base.drawn.map((d) => [d.key, d]));
+    const patched = new Set<string>();
+    for (const l of layers) {
+      if (before.has(idOf(l))) continue;
+      const was = byKey.get(l.key);
+      const box = was !== undefined && was.kept && !now.has(was.id) ? this.draws.patched(l) : null;
+      if (box === null) {
+        changed.push(l.bounds);
+        continue;
+      }
+      patched.add((was as Drawn).id);
+      if (box.x1 > box.x0 && box.y1 > box.y0) changed.push(box);
+    }
+    for (const d of base.drawn) if (!now.has(d.id) && !patched.has(d.id)) changed.push(d.bounds);
     if (changed.length > MOST_CHANGES || kept.some((k, i) => keptNow[i] !== k)) {
       this.whole(base, layers);
       return;

@@ -13,9 +13,10 @@
  *   render-dirty generation once a frame (`items.renderChangesSince`) and marks the chunks whose
  *   loose items changed, each on its own level; a cached layer is drawn again only then.
  * - **Under a building, over a plant.** The items of a building's tile are drawn before the
- *   building, which covers them (the furniture and workshops are what the player needs to see);
- *   those of a tile with a tree, a sapling or a shrub lie over it: {@link drawItemsOver} draws them
- *   in the static layer after the tile's plant.
+ *   building, which covers them (the furniture and workshops are what the player needs to see), and
+ *   a small mark over the building at the tile's front corner, in the top item's colour, says they
+ *   lie there; those of a tile with a tree, a sapling or a shrub lie over it. {@link drawItemsOver}
+ *   draws both in the static layer after the tile's building and plant.
  * - **Moving pass.** A tile whose items the static layer would draw otherwise than the moving
  *   pictures do keeps them with the moving pictures, drawn every frame after the level's cached
  *   layers, in their place before the tile's building: a picture that moves (a rotten thing's flies), one
@@ -132,6 +133,7 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     return;
   }
   over = null;
+  under = null;
   const moving = movingOf(ctx);
   // A block shows its top and faces only: what lies in it is not drawn, as the moving pass never drew it.
   const it = (tile.mask & CUT_BLOCK) !== 0 ? null : ctx.scene.items(tile.i);
@@ -140,6 +142,7 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     return;
   }
   const blits = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
+  if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: topColor(ctx, blits) };
   if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
     moving.set(tile.i, blits);
     return;
@@ -187,12 +190,46 @@ export function frameReach(atlas: SpriteAtlas, frame: FrameRef): number {
 /** A tile's items kept for {@link drawItemsOver}: they lie over the tile's plant. */
 let over: { readonly i: TileIndex; readonly blits: readonly Blit[] } | null = null;
 
-/** The static pass after the tile's plant: the items that lie over a tree, a sapling or a shrub. */
+/** A building's tile that items lie on, kept for {@link drawItemsOver}'s mark, with the top item's colour. */
+let under: { readonly i: TileIndex; readonly color: Rgb } | null = null;
+
+/** The items' mark on a building: a diamond this many px wide and high, outlined, its middle this far below the tile's top centre (the tile's front corner). */
+const MARK_W = 9;
+const MARK_H = 7;
+const MARK_DY = 6;
+
+/**
+ * The static pass after the tile's building and plant: the items that lie over a tree, a sapling or
+ * a shrub, and the mark of the items a building covers.
+ */
 export function drawItemsOver(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
-  if (pass !== 'static' || over === null) return;
+  if (pass !== 'static') return;
   const o = over;
+  const u = under;
   over = null;
-  if (o.i === tile.i) still(ctx, tile, o.blits);
+  under = null;
+  if (o !== null && o.i === tile.i) still(ctx, tile, o.blits);
+  if (u !== null && u.i === tile.i) mark(ctx, tile, u.color);
+}
+
+/** The colour of a tile's top item: its topmost picture's that has one of its own (a body is in its own colours), else `gray`. */
+function topColor(ctx: LayerContext, blits: readonly Blit[]): Rgb {
+  for (let n = blits.length - 1; n >= 0; n -= 1) {
+    const c = (blits[n] as Blit).color;
+    if (c !== null) return c;
+  }
+  return ctx.palette.color('gray');
+}
+
+/**
+ * The mark of the items under a building: a small diamond in the top item's colour, outlined in
+ * black, at the tile's front corner and inside its diamond, lit as the tile.
+ */
+function mark(ctx: LayerContext, tile: LayerTile, color: Rgb): void {
+  const lit = (c: Rgb): Rgb => (tile.steps > 0 ? ctx.palette.dim(c, tile.steps) : c);
+  const y = tile.sy + MARK_DY;
+  ctx.push({ kind: 'diamond', x: tile.sx, y, w: MARK_W, h: MARK_H, color: lit(color), alpha: 1, fill: true });
+  ctx.push({ kind: 'diamond', x: tile.sx, y, w: MARK_W, h: MARK_H, color: lit(ctx.palette.color('black')), alpha: 1, fill: false });
 }
 
 /** Still pictures in the static layer. */

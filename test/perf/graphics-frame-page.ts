@@ -43,6 +43,9 @@ export interface PageResult {
   readonly turn: readonly number[];
   readonly level: readonly number[];
   readonly season: readonly number[];
+  /** The first frame after a turn, and after a level down, that shows the new view (0: none of them). */
+  readonly turnShown: number;
+  readonly levelShown: number;
   /** The frames drawn again by a backend that blits every layer's own canvas: how many pixels differ, and by how much at most. */
   readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
 }
@@ -129,28 +132,30 @@ export async function run(fixture: string): Promise<PageResult> {
     const s = statsOf(list as DrawList);
     return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers };
   };
-  const after = (change: (b: FrameBench) => void): number[] => {
+  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number } => {
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette);
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
     change(b);
-    const out: number[] = [];
+    const times: number[] = [];
     const lists: DrawList[] = [];
+    let shown = 0;
     for (let f = 0; f < AFTER; f += 1) {
       const [bt, dt, l] = one(b, backend);
-      out.push(bt + dt);
+      times.push(bt + dt);
       lists.push(l);
+      if (shown === 0 && b.shows()) shown = f + 1;
     }
     // Compared after the timed frames: the last one, which the composed runs reached frame by frame.
     compare(refBackend, lists[lists.length - 1] as DrawList);
-    return out;
+    return { times, shown };
   };
   const still = runCase(() => undefined);
   const probe = frameBench(game, c, deps);
   const moved = probe.item === null ? null : runCase((b) => b.move());
   const turn = after((b) => b.turn());
   const level = after((b) => b.levelDown());
-  const season = after((b) => b.season());
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn, level, season, compared };
+  const season = after((b) => b.season()).times;
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared };
 }

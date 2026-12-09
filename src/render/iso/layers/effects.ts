@@ -18,7 +18,9 @@
  *   over it) or after `ISO_STAIN_DAYS`.
  * - **Two calls a tile.** The stains are drawn by {@link drawStains} at the ground's place in the
  *   moving pass (after the overlays, before the items), so a creature standing on a stain stands on
- *   it; everything else by {@link drawEffects}, after the creatures.
+ *   it and the items lying there lie on it; everything else by {@link drawEffects}, after the
+ *   creatures. The renderer calls {@link drawEffects} on a block too (a blast at a wall that stands),
+ *   and a one-shot there plays on the block's top.
  * - **Clocks.** Effects play on the presentation clock, a frame every `ISO_FRAME_MS`; a missile
  *   slides between the places the simulation gives it over one tick. With Reduced motion the clock
  *   is the simulation's (its tick in ms at normal speed), every effect shows its first frame for as
@@ -33,11 +35,12 @@ import { TileKind } from '@core/map3d';
 import { PROJECTILE_SPEED } from '@systems/combat/constants';
 import type { SpellView } from '@systems/magic';
 import { FIREBLOOM_DELAY_TICKS } from '@systems/magic/constants';
-import { ISO_FRAME_MS, ISO_OBJECT_PX, ISO_STAIN_DAYS } from '../../constants';
+import { ISO_FRAME_MS, ISO_LEVEL_PX, ISO_OBJECT_PX, ISO_STAIN_DAYS } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { ammoKey, bloodStainKey, flightFrame, spellKey, swingKey } from '../../sprites/art/effects';
 import type { SpriteKey } from '../../sprites/keys';
+import { CUT_BLOCK } from '../cut';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 import { facingOf, shownCreatures, TILE_SLOTS } from './creatures';
@@ -653,11 +656,13 @@ export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   if (pass !== 'moving') return;
   const st = stateOf(ctx.scene);
   enterFrame(st, ctx, tile, false);
+  // On a block (a blast at a wall that stands) a one-shot plays on its top.
+  const lift = (tile.mask & CUT_BLOCK) !== 0 ? ISO_LEVEL_PX : 0;
   for (const s of st.shotsAt.get(tile.i) ?? []) {
     if (st.now < s.start) continue;
     const tMs = ctx.reducedMotion ? 0 : st.now - s.start;
     const facing = facingOf(s.fx, s.fy, ctx.turn);
-    ctx.sprite(tile, s.key, tile.sx + s.ox, tile.sy + s.oy, { anim: s.anim, tMs, facing, ...(s.light ? { steps: 0 } : {}) });
+    ctx.sprite(tile, s.key, tile.sx + s.ox, tile.sy + s.oy - lift, { anim: s.anim, tMs, facing, ...(s.light ? { steps: 0 } : {}) });
   }
   for (const f of st.flightsAt.get(tile.i) ?? []) {
     if (f.spell) {
@@ -676,9 +681,9 @@ export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
 
 /**
  * A tile's blood stain, on its floor: gone when the tile has changed (kind, material, a fluid over
- * it). It is drawn under a creature standing on it; it is not drawn while an item lies on it, since
- * the tile's items may be a static picture drawn before every moving one, which the stain would
- * cover (a corpse lies on its own stain).
+ * it). It is drawn under a creature standing on it, and under the items lying on it: the tile's
+ * static items, standing pictures of a later place in its order, are drawn again over it as an
+ * occluder is over any moving picture, and its moving items come after it in the moving pass.
  */
 function drawStain(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
   const s = st.stains.get(tile.i);
@@ -688,8 +693,6 @@ function drawStain(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
     st.stains.delete(tile.i);
     return;
   }
-  const items = ctx.scene.items(tile.i);
-  if (items !== null && items.entity !== null) return;
   ctx.sprite(tile, s.key, tile.sx, tile.sy, { anim: 'stain' });
 }
 

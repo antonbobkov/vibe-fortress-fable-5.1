@@ -77,12 +77,19 @@ export class CanvasBackend {
     this.composer =
       options.compose === false
         ? null
-        : new FrameComposer(factory, { layer: (ctx, layer, at) => this.layer(ctx, layer, at), op: (ctx, op, at) => this.op(ctx, op, at), fill: (c) => this.color(c) });
+        : new FrameComposer(factory, {
+            layer: (ctx, layer, at) => this.layer(ctx, layer, at),
+            patched: (layer) => this.patched(layer),
+            op: (ctx, op, at) => this.op(ctx, op, at),
+            fill: (c) => this.color(c),
+          });
   }
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     this.redraws = 0;
+    // A held view's layers built this frame, drawn into canvases now: the frame that shows the view blits them.
+    for (const layer of list.pending ?? []) this.keep(layer);
     if (this.composer !== null && list.zoom > 1) {
       this.composer.draw(ctx, list, x, y);
       return;
@@ -118,18 +125,57 @@ export class CanvasBackend {
         return false;
       }
       this.redraws += 1;
-      kept = kept !== undefined && this.composer !== null && sameBounds(kept.bounds, layer.bounds) ? this.patch(kept, layer) : this.render(layer);
+      kept = this.redrawn(kept, layer);
     }
-    this.kept.delete(layer.key);
-    this.kept.set(layer.key, kept);
-    if (this.kept.size > CANVASES_KEPT) {
-      const oldest = this.kept.keys().next();
-      if (oldest.done !== true) this.kept.delete(oldest.value);
-    }
+    this.store(layer.key, kept);
     const w = kept.canvas.width;
     const h = kept.canvas.height;
     ctx.drawImage(kept.canvas, 0, 0, w, h, at.ox + kept.x0 * at.zoom, at.oy + kept.y0 * at.zoom, w * at.zoom, h * at.zoom);
     return true;
+  }
+
+  /** A layer's canvas brought up to its version: patched when it keeps its bounds, else drawn again. */
+  private redrawn(kept: KeptLayer | undefined, layer: DrawLayer): KeptLayer {
+    return kept !== undefined && this.composer !== null && sameBounds(kept.bounds, layer.bounds) ? this.patch(kept, layer).kept : this.render(layer);
+  }
+
+  /**
+   * A kept layer brought up to its new version by a patch, now, while the frame's redraws allow:
+   * the box (world px) its pixels changed within, empty when none did; null when it was not patched
+   * (no canvas kept for it, other bounds, already at the version, or the redraws spent).
+   */
+  private patched(layer: DrawLayer): Bounds | null {
+    const kept = this.kept.get(layer.key);
+    if (kept === undefined || kept.version === layer.version || !sameBounds(kept.bounds, layer.bounds) || this.redraws >= ISO_LAYER_REDRAWS_PER_FRAME) return null;
+    this.redraws += 1;
+    const { kept: next, box } = this.patch(kept, layer);
+    this.store(layer.key, next);
+    return box;
+  }
+
+  /** Keep a layer's canvas, least recently used first out. */
+  private store(key: string, kept: KeptLayer): void {
+    this.kept.delete(key);
+    this.kept.set(key, kept);
+    if (this.kept.size > CANVASES_KEPT) {
+      const oldest = this.kept.keys().next();
+      if (oldest.done !== true) this.kept.delete(oldest.value);
+    }
+  }
+
+  /**
+   * A layer drawn into its kept canvas, not onto the frame, and its drawing finished there (a one-pixel
+   * read): a canvas records what is drawn on it and draws it when first used, which would put the
+   * work of every layer of a held view into the frame that shows it.
+   */
+  private keep(layer: DrawLayer): void {
+    if (layer.ops.length === 0) return;
+    const kept = this.kept.get(layer.key);
+    if (kept !== undefined && kept.version === layer.version) return;
+    const next = this.redrawn(kept, layer);
+    this.store(layer.key, next);
+    const c = next.canvas.getContext('2d');
+    if (typeof c?.getImageData === 'function') c.getImageData(0, 0, 1, 1);
   }
 
   /** A layer's ops drawn at zoom 1 into a canvas of its bounds. */
@@ -150,7 +196,7 @@ export class CanvasBackend {
    * and end with, the box the others cover is cleared and every op over it drawn again, within it,
    * in order: the pixels a whole drawing gives (an item moved draws a few tiles again, not its chunk).
    */
-  private patch(kept: KeptLayer, layer: DrawLayer): KeptLayer {
+  private patch(kept: KeptLayer, layer: DrawLayer): { readonly kept: KeptLayer; readonly box: Bounds } {
     const a = kept.ops;
     const b = layer.ops;
     let p = 0;
@@ -158,7 +204,7 @@ export class CanvasBackend {
     let q = 0;
     while (q < a.length - p && q < b.length - p && sameOp(a[a.length - 1 - q] as DrawOp, b[b.length - 1 - q] as DrawOp)) q += 1;
     const next: KeptLayer = { ...kept, version: layer.version, ops: b };
-    if (p === a.length && p === b.length) return next;
+    if (p === a.length && p === b.length) return { kept: next, box: { x0: 0, y0: 0, x1: 0, y1: 0 } };
     const changed = [...a.slice(p, a.length - q), ...b.slice(p, b.length - q)];
     const c = boundsOf(changed);
     const box = { x0: Math.floor(c.x0), y0: Math.floor(c.y0), x1: Math.ceil(c.x1), y1: Math.ceil(c.y1) };
@@ -176,7 +222,7 @@ export class CanvasBackend {
       if (o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1) this.op(ctx, op, at);
     }
     ctx.restore?.();
-    return next;
+    return { kept: next, box };
   }
 
   private color(c: Rgb): string {

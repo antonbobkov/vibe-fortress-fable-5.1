@@ -32,8 +32,8 @@ describe('T-968 graphics frame', () => {
           `${fixture}`,
           line('  still', r.still),
           line('  one item moved a tile each frame', r.moved),
-          `  after a turn: ${r.turn.map(ms).join(', ')} ms`,
-          `  after a level down: ${r.level.map(ms).join(', ')} ms`,
+          `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
+          `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
           `  after a new season: ${r.season.map(ms).join(', ')} ms`,
         ].join('\n'),
       );

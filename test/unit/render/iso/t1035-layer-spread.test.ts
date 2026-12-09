@@ -3,7 +3,8 @@
  * Performance). At most `ISO_LAYER_REDRAWS_PER_FRAME` layers that have an older layer of their
  * place to stand in are built a frame (and `ISO_LAYER_BUILD_OPS_PER_FRAME` ops past the first),
  * nearest the view's centre first; the others draw the older
- * one until their turn; a layer with none is built at once, so the picture is always whole.
+ * one until their turn; a layer with none is built at once, so the picture is always whole. The
+ * spread is a paced renderer's (the game's painter, T-1051); one that is not builds every layer at once.
  */
 
 import { readFileSync } from 'node:fs';
@@ -59,7 +60,7 @@ const drawn = (list: DrawList): unknown => list.levels.map((l) => [l.z, l.layers
 describe('T-1035 static layer rebuilds spread over frames', () => {
   it('builds at most ISO_LAYER_REDRAWS_PER_FRAME marked layers a frame, nearest the centre first, and draws the older ones meanwhile', () => {
     const s = scene();
-    const r = new IsoRenderer({ registry, palette, atlas });
+    const r = new IsoRenderer({ registry, palette, atlas, paced: true });
     const first = standing(s.frame(r));
     expect(first.size).toBeGreaterThan(2 * ISO_LAYER_REDRAWS_PER_FRAME);
     r.onEvents([{ type: 'SeasonChanged' }]);
@@ -85,7 +86,7 @@ describe('T-1035 static layer rebuilds spread over frames', () => {
 
   it('builds the layers nearest the view centre first', () => {
     const s = scene();
-    const r = new IsoRenderer({ registry, palette, atlas });
+    const r = new IsoRenderer({ registry, palette, atlas, paced: true });
     const list = s.frame(r);
     r.onEvents([{ type: 'SeasonChanged' }]);
     const next = s.frame(r);
