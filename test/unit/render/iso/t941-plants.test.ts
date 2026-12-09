@@ -317,7 +317,7 @@ describe('T-981 a withered crop and a stump', () => {
     const scene = f.scene as unknown as SceneLayers;
     expect(f.draw()).toEqual([]);
     layerEvents(scene, [{ type: 'TreeFelled', tile: 123, species: 'oak' } as unknown as GameEvent]);
-    expect(f.draw()).toEqual([{ key: 'plant:oak', anim: 'stump', tint: undefined, occluding: false }]);
+    expect(f.draw()).toEqual([{ key: 'plant:oak', anim: 'stump', tint: undefined }]);
     expect(stumpsOf(scene).get(123)?.until).toBe(1000 + STUMP_TICKS);
     f.tick = 1000 + STUMP_TICKS - 1;
     expect(f.draw()).toHaveLength(1);
