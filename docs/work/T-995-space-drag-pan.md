@@ -18,3 +18,7 @@
 ## Gates
 
 lint, typecheck, docs:check; the unit test; every golden byte-identical. Presentation only, no sweep.
+
+## Done
+
+`platform/input.ts` reports key releases (`onKeyUp`, `KeyPress.releases`), marks a pointer action while `Space` is down (`PointerAction.space`) and releases `Space` when the window loses focus. The fortress treats a left press on the map with `Space` held as a middle press (pans in both modes, opens nothing). Where releases are reported, `Space` pauses on its release unless a left press on the map came while it was held, and its key repeats do nothing; a press with no release (tests, the screenshot driver) pauses at once. Unit `t995-space-drag-pan`.

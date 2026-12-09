@@ -33,7 +33,8 @@ import {
   GLYPH_STAIRS_UP,
   GLYPH_STAIRS_UPDOWN,
 } from '@render/glyphs';
-import type { Rgb } from '@render/palette';
+import { brighten, type Rgb } from '@render/palette';
+import { DESIGNATION_PULSE_FACTOR } from '@render/constants';
 import { CUT_COLOR, CUT_TINT, mix } from '@render/sprites/raster';
 import { DESIGNATION_TINTS } from '@render/compositor';
 import { UI_NORMAL_SPACING } from '../constants';
@@ -63,15 +64,24 @@ export interface HelpRow {
 }
 
 /**
- * A picture of the graphical map on a Legend row (graphics mode): its sprite (and animation) in the
+ * A picture of the graphical map on a Legend row (graphics mode): its sprite (and animation) from the
  * cell of the row's `at`-th character, tinted by `tint` as the map's layer tints it (a palette row
- * or a colour).
+ * or a colour). A picture of the map (any key but an interface icon's, `icon:`) takes two cells
+ * square ({@link LEGEND_PICTURE_CELLS}), so its row takes two lines at least; an interface icon one cell.
  */
 export interface LegendPicture {
   readonly at: number;
   readonly sprite: string;
   readonly anim?: string;
   readonly tint?: string | Rgb;
+}
+
+/** The cells a side of a map picture takes on the Legend (24 › Marks, Icon: a content picture in two cells square where its row has two lines). */
+export const LEGEND_PICTURE_CELLS = 2;
+
+/** Whether a Legend picture is the map's (two cells square) and not an interface icon (one cell). */
+export function bigPicture(p: { readonly sprite: string }): boolean {
+  return !p.sprite.startsWith('icon:');
 }
 
 /** The action wording of `ui-keymap-and-screens.md` § Keymap for each action id. */
@@ -360,6 +370,9 @@ export const CUT_LEGEND: readonly string[] = ['soil', 'sand', 'clay', 'ore', 'ge
 /** A tint that the cut leans toward: drawn as the terrain layer draws a cut top of that colour. */
 export const CUT_TINT_PREFIX = 'cut:';
 
+/** A tint brightened as an assigned designation's blink brightens it (`DESIGNATION_PULSE_FACTOR`). */
+export const PULSE_TINT_PREFIX = 'pulse:';
+
 /**
  * The colour (a palette row) the terrain layer tints a picture of a class or a material id by: the
  * colour of the material of that id, else of the first material of that class in table order.
@@ -434,14 +447,21 @@ export function helpPictureRows(registry: Registry, charOf: (glyph: number) => s
       continue;
     }
     if (row.category === fluids && row.heading === true) {
-      // The Cut section stands between Terrain and Fluids.
+      // Terrain ends with the ground seen through the open air; the Cut section stands between Terrain and Fluids.
+      out.push({ category: terrain, text: `∙  ${strings.get('ui.help.legend.open_air')}`, pictures: [{ at: 0, ...OPEN_AIR_PICTURE }] });
       out.push(...cutRows(registry, strings, stone));
       out.push(row);
       continue;
     }
     if (row.category === overlays && row.heading !== true) {
       const overlay = OVERLAY_ROWS.find((o) => row.text === `∙  ${overlayLabel(strings, o)}`);
-      out.push({ ...row, pictures: [overlay === undefined ? { at: 0, sprite: LEGEND_TINT, tint: 'des_dig' } : { at: 0, sprite: `icon:overlay/${overlay.id}` }] });
+      out.push({ ...row, pictures: overlay === undefined ? blinkPictures(row.text, strings) : [{ at: 0, sprite: `icon:overlay/${overlay.id}` }] });
+      continue;
+    }
+    // A creature's, an item's or a building's row: its content row's picture, two cells square.
+    if (row.sprite !== undefined) {
+      const { sprite, ...rest } = row;
+      out.push({ ...rest, pictures: [{ at: 0, sprite }] });
       continue;
     }
     out.push(row);
@@ -452,6 +472,28 @@ export function helpPictureRows(registry: Registry, charOf: (glyph: number) => s
 
 /** Help's picture of an overlay's tint on a tile: a diamond tinted by its cell. */
 const LEGEND_TINT = 'icon:legend/tint';
+
+/**
+ * The open-air row's picture: a grass floor as the terrain layer draws it on a level below the view,
+ * at its own colours (23 › The cut: a level below is drawn as it is, with no fog).
+ */
+const OPEN_AIR_PICTURE: Picture = { sprite: 'tile:floor/grass', tint: 'grass_green' };
+
+/**
+ * The pictures of a designation's blink (23 § Animation), the dig tint's diamond in the cell of the
+ * line's mark and in the blank after it: queued, the tint and the bare tile (the diamond in
+ * `gray`); assigned, the tint and the tint brightened by `DESIGNATION_PULSE_FACTOR`;
+ * steady, the tint alone.
+ */
+function blinkPictures(text: string, strings: Strings): LegendPicture[] {
+  const tint = { at: 0, sprite: LEGEND_TINT, tint: 'des_dig' };
+  if (text === `∙  ${strings.get('ui.help.legend.designation_queued')}`) return [tint, { at: 1, sprite: LEGEND_TINT, tint: 'gray' }];
+  if (text === `∙  ${strings.get('ui.help.legend.designation_assigned')}`) return [tint, { at: 1, sprite: LEGEND_TINT, tint: BLINK_PULSE }];
+  return [tint];
+}
+
+/** The tint an assigned designation pulses to: a marker the panel reads as the dig tint brightened. */
+const BLINK_PULSE = `${PULSE_TINT_PREFIX}des_dig`;
 
 /** The Cut section: the plain cut of stone, the cut of each class, and the undiscovered block. */
 function cutRows(registry: Registry, strings: Strings, stone: string | undefined): HelpRow[] {
@@ -492,6 +534,9 @@ function overlayPictureRows(strings: Strings, overlays: string): HelpRow[] {
   row(strings.get('ui.help.legend.ghost_ok'), LEGEND_TINT, 'ghost_ok');
   row(strings.get('ui.help.legend.ghost_bad'), LEGEND_TINT, 'ghost_bad');
   row(strings.get('ui.help.legend.hostile_ring'), 'icon:legend/ring', 'hostile');
+  // A raider (24 › The alert moment): the red ring round its hostile ring, and the tag naming it.
+  out.push({ category: overlays, text: `∙  ${strings.get('ui.help.legend.raider_ring')}`, pictures: [{ at: 0, sprite: 'icon:legend/ring', tint: 'hostile' }, { at: 1, sprite: 'icon:legend/ring', tint: 'danger' }] });
+  out.push({ category: overlays, text: `∙  ${strings.get('ui.help.legend.raider_tag')}`, pictures: [{ at: 0, sprite: 'icon:status/hostiles' }] });
   return out;
 }
 
@@ -546,8 +591,13 @@ export function helpLines(rows: readonly HelpRow[], width: number, strings?: Str
   for (const row of rows) {
     if (row.heading === true) { out.push({ text: row.text, heading: true }); continue; }
     const gap = row.text.indexOf('  ');
-    const indent = row.keys !== undefined && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
-    wrapHang(row.text, width, indent).forEach((text, k) => {
+    // A row with pictures (graphics mode) hangs its later lines under its words; one with a map
+    // picture two cells square takes two lines at least.
+    const big = row.pictures?.some(bigPicture) === true;
+    const indent = (row.keys !== undefined || row.pictures !== undefined) && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
+    const wrapped = wrapHang(row.text, width, indent);
+    if (big) while (wrapped.length < LEGEND_PICTURE_CELLS) wrapped.push('');
+    wrapped.forEach((text, k) => {
       // The marks of a row go with its first line: its keys' caps, its glyph's picture.
       const caps = k === 0 && row.keys !== undefined && strings !== undefined ? keySpans(row.keys, strings) : undefined;
       out.push({
@@ -639,14 +689,18 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
     }
     if (line.sprite !== undefined) surface.mark({ kind: 'icon', rect: { col: rect.col + 1, row, cols: 1, rows: 1 }, sprite: line.sprite });
     label(surface, rect.col + 1, row, line.text, { fg, width, keys: false });
-    // The map's pictures over a graphics legend row's glyphs: the cell under each takes its tint.
+    // The map's pictures over a graphics legend row's glyphs, two cells square (one where the
+    // panel's last line cuts it), an interface icon in its one cell: the first cell takes its tint.
     for (const p of line.pictures ?? []) {
-      if (p.at >= width) continue;
+      const side = bigPicture(p) ? LEGEND_PICTURE_CELLS : 1;
+      if (p.at + side > width) continue;
       const col = rect.col + 1 + p.at;
       const tint = p.tint === undefined ? fg : typeof p.tint === 'number' ? p.tint
-        : p.tint.startsWith(CUT_TINT_PREFIX) ? mix(CUT_COLOR, surface.color(p.tint.slice(CUT_TINT_PREFIX.length)), CUT_TINT) : surface.color(p.tint);
+        : p.tint.startsWith(CUT_TINT_PREFIX) ? mix(CUT_COLOR, surface.color(p.tint.slice(CUT_TINT_PREFIX.length)), CUT_TINT)
+          : p.tint.startsWith(PULSE_TINT_PREFIX) ? brighten(surface.color(p.tint.slice(PULSE_TINT_PREFIX.length)), DESIGNATION_PULSE_FACTOR) : surface.color(p.tint);
       surface.put(col, row, surface.cells.glyph[row * surface.cols + col] as number, tint, t.black);
-      surface.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: p.sprite, ...(p.anim === undefined ? {} : { anim: p.anim }) });
+      const rows = Math.min(side, visible - k);
+      surface.mark({ kind: 'icon', rect: { col, row, cols: side, rows }, sprite: p.sprite, ...(p.anim === undefined ? {} : { anim: p.anim }) });
     }
   }
   if (lines.length > visible) {

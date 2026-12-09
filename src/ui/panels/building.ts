@@ -146,9 +146,12 @@ export function creatureIcon(registry: Registry, species: number): IconCell | nu
   return id === undefined || row === undefined ? null : { sprite: `creature:${id}`, glyph: row.glyph, fg: row.fg ?? ICON_FG };
 }
 
-/** Draw a picture in one cell: its fallback glyph in its colour, and an `icon` mark over the cell. */
-export function drawIcon(s: Surface, col: number, row: number, icon: IconCell): void {
-  s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: icon.sprite });
+/**
+ * Draw a picture in one cell, or `cols` × `rows` cells: its fallback glyph in its colour in the first,
+ * and an `icon` mark over the cells.
+ */
+export function drawIcon(s: Surface, col: number, row: number, icon: IconCell, cols = 1, rows = cols): void {
+  s.mark({ kind: 'icon', rect: { col, row, cols, rows }, sprite: icon.sprite });
   s.put(col, row, s.glyphs.index(icon.glyph), s.color(icon.fg), s.theme.black);
 }
 

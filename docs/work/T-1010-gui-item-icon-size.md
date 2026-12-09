@@ -15,3 +15,7 @@ Decide one of: give the panels' item and category pictures two cells where the l
 ## Tests
 
 The picture goldens that hold item icons move, predicted; a unit test of the chosen fitting.
+
+## Done
+
+Chosen: two cells square where a panel's graphics layout gives the row two lines (24 › Marks, Icon). Help's Legend draws every map picture (terrain, fluid, cut, creature, item, building) 2 × 2 with its row two lines at least, its later lines hanging under its words; interface icons keep one cell. The Workshop panel's recipe cards are two lines, the output's picture 2 × 2, the inputs on the line under the name. The stockpile's category tiles are two rows, the category's picture 2 × 2. The fitting is unchanged (a whole factor up, the nearest pixel down), so most items show at their own size. Build, the trade session and the `Holds:` grid keep one cell: `T-NEW-gui-two-cell-pictures-elsewhere.md`. Unit `t1010-two-cell-pictures`; goldens `iso/gui-help-legend`, `iso/gui-workshop`, `iso/gui-stockpile`.

@@ -50,7 +50,7 @@ import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers } from '../../sprites/art/creatures-humanoid';
 import { bloodStainKey, skeletonKey } from '../../sprites/art/effects';
 import { gearStack } from '../../sprites/art/gear-layers';
-import { GENERIC_HEAP_KEY, GENERIC_PILE_KEY } from '../../sprites/art/items-base';
+import { GENERIC_HEAP_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import { CUT_BLOCK } from '../cut';
@@ -304,14 +304,14 @@ export function itemLayers(ctx: LayerContext, it: SceneItem, tileIndex: number):
   return out;
 }
 
-/** A stack's pile: the row's own pile picture, its sprite's `pile` state, or the generic pile. */
+/** A stack's pile: the row's own pile picture, its sprite's `pile` state, or the rest of `pile:<id>`'s chain (the generic pile). */
 function pileOf(ctx: LayerContext, id: string): readonly [SpriteKey, string] {
   const pile = `pile:${id}`;
-  if (ctx.hasArt(pile)) return [pile, 'idle'];
+  if (ctx.atlas.resolve(pile).coverage === 'own') return [pile, 'idle'];
   const own = `item:${id}`;
   const def = ctx.atlas.resolve(own).def;
   if (def !== null && def.frames['pile'] !== undefined) return [own, 'pile'];
-  return [GENERIC_PILE_KEY, 'idle'];
+  return [pile, 'idle'];
 }
 
 /**

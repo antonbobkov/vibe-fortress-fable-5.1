@@ -1532,52 +1532,49 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
 
 /** Cells a picture takes before the words it stands beside: the icon and a blank. */
 const ICON_COLS = 2;
+/** The side of a card's output picture, in cells (24 › Marks, Icon: two cells square where the card has two lines). */
+const CARD_PICTURE = 2;
+/** Where a card's words start: past its picture and a blank. */
+const CARD_TEXT = CARD_PICTURE + 1;
 /** Where a card's later lines start: under its name, past the picture and the `●`. */
-const CARD_HANG = 4;
+const CARD_HANG = CARD_TEXT + 2;
 /** The lock over a `○` recipe's dot: the interface's icon, its dot the glyph it falls back to. */
 const LOCK_ICON = 'icon:ui/lock';
 
 /** A recipe as a card: its lines at a width, and where its pictures stand in them. */
 export interface RecipeCard {
   readonly lines: string[];
-  /** Each picture: the line and the cell within it. */
-  readonly icons: readonly { readonly line: number; readonly at: number; readonly icon: IconCell }[];
+  /** Each picture: the line and the cell within it, and its side in cells (one when not given). */
+  readonly icons: readonly { readonly line: number; readonly at: number; readonly icon: IconCell; readonly cells?: number }[];
   readonly makeable: boolean;
   /** The glyph row's words with the recipe's whole note, then its inputs by name. */
   readonly tooltip: string;
 }
 
 /**
- * The Workshop panel's recipe as a card in graphics mode: the output's picture, the glyph row's words
- * (`● Barrel`, `○ Bed · no log`), and each input's picture with its count past one, at the right of
- * the first line when they fit beside the words and on a line of their own under them when not.
+ * The Workshop panel's recipe as a card in graphics mode, two lines at least: the output's picture
+ * two cells square at its left, the glyph row's words (`● Barrel`, `○ Bed · no log`) beside it, and
+ * on a line of its own under them each input's picture with its count past one.
  */
 export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boolean, text: string, full: string, width: number): RecipeCard {
   const output = recipe.outputs[0]?.item;
   const outIcon = (output === undefined ? null : itemIcon(ctx.registry, output)) ?? matchIcon(ctx.registry, recipe.inputs[0]?.match ?? output ?? '');
-  const head = `${' '.repeat(ICON_COLS)}${text}`;
+  const head = `${' '.repeat(CARD_TEXT)}${text}`;
   // The inputs as `<picture><count>` groups one blank apart; the pictures' cells are blanks in the text.
   const groups = recipe.inputs.map((input) => ({ icon: matchIcon(ctx.registry, input.match), count: input.count > 1 ? String(input.count) : '' }));
   const tail = groups.map((g) => ` ${g.count}`).join(' ');
-  const tailCols = Array.from(tail).length;
-  const icons: { line: number; at: number; icon: IconCell }[] = [{ line: 0, at: 0, icon: outIcon }];
-  let lines: string[];
-  let tailLine: number;
-  let tailAt: number;
-  if (tailCols === 0 || Array.from(head).length + 1 + tailCols <= width) {
-    lines = [tailCols === 0 ? head : `${head.padEnd(width - tailCols)}${tail}`];
-    tailLine = 0;
-    tailAt = width - tailCols;
-  } else {
-    lines = [...wrapHang(head, width, CARD_HANG), `${' '.repeat(CARD_HANG)}${tail}`];
-    tailLine = lines.length - 1;
-    tailAt = CARD_HANG;
+  const icons: { line: number; at: number; icon: IconCell; cells?: number }[] = [{ line: 0, at: 0, icon: outIcon, cells: CARD_PICTURE }];
+  const lines = wrapHang(head, width, CARD_HANG);
+  if (groups.length > 0) {
+    const tailLine = lines.length;
+    lines.push(`${' '.repeat(CARD_HANG)}${tail}`);
+    let at = CARD_HANG;
+    for (const g of groups) {
+      icons.push({ line: tailLine, at, icon: g.icon });
+      at += 1 + Array.from(g.count).length + 1;
+    }
   }
-  let at = tailAt;
-  for (const g of groups) {
-    icons.push({ line: tailLine, at, icon: g.icon });
-    at += 1 + Array.from(g.count).length + 1;
-  }
+  while (lines.length < CARD_PICTURE) lines.push('');
   const inputs = recipe.inputs.map((input) => `${input.count} ${matchName(ctx.registry, input.match, input.count, ctx.strings)}`).join(', ');
   return { lines, icons, makeable, tooltip: inputs === '' ? full : `${full} · ${inputs}` };
 }
@@ -1586,8 +1583,12 @@ export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boole
 function drawRecipeCard(s: Surface, cells: Rect, card: RecipeCard, selected: boolean): void {
   if (selected) s.mark({ kind: 'row', rect: cells, selected: true, marked: false });
   else s.mark({ kind: 'card', rect: cells, tone: card.makeable ? 'trade' : 'note' });
-  if (!card.makeable) s.mark({ kind: 'icon', rect: { col: cells.col + ICON_COLS, row: cells.row, cols: 1, rows: 1 }, sprite: LOCK_ICON });
-  for (const icon of card.icons) if (icon.line < cells.rows) drawIcon(s, cells.col + icon.at, cells.row + icon.line, icon.icon);
+  if (!card.makeable) s.mark({ kind: 'icon', rect: { col: cells.col + CARD_TEXT, row: cells.row, cols: 1, rows: 1 }, sprite: LOCK_ICON });
+  for (const icon of card.icons) {
+    const side = icon.cells ?? 1;
+    // A picture the list's edge cuts keeps the rows it has.
+    if (icon.line < cells.rows) drawIcon(s, cells.col + icon.at, cells.row + icon.line, icon.icon, side, Math.min(side, cells.rows - icon.line));
+  }
   s.tooltip(cells, card.tooltip);
 }
 

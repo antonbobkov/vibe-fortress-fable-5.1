@@ -103,6 +103,11 @@ function defaultHotkey(panel: PanelSpec): string {
 /** The speeds `+` and `-` step through ("speed up (1× → 2× → 4×)"). */
 const SPEEDS: readonly Speed[] = [1, 2, 4];
 
+/** The space bar, as the platform spells it (or as a test writes it). */
+function isSpace(press: KeyPress): boolean {
+  return press.key === ' ' || press.key === 'Space';
+}
+
 /** The commands that give the dwarves work, after which a paused fortress shows `hint_paused` (24 § Hints). */
 const PAUSED_HINT_COMMANDS: ReadonlySet<string> = new Set(['Designate', 'DesignateStairwell', 'DesignateHarvest', 'CreateZone', 'PlaceBuilding', 'AddWorkOrder']);
 
@@ -284,7 +289,14 @@ export class FortressScreen implements Screen {
    */
   selection: { a: TilePoint; b: TilePoint } | null = null;
   private selecting: TilePoint | null = null;
-  private middle: { col: number; row: number; px?: number | undefined; py?: number | undefined } | null = null;
+  /** A middle drag, or a left one with `Space` held (`left`), which pans the map. */
+  private middle: { col: number; row: number; px?: number | undefined; py?: number | undefined; left?: boolean } | null = null;
+  /**
+   * `Space` pressed where it pauses and not yet released, when the platform reports its release:
+   * the pause waits for the release, and a left press on the map meanwhile (`dragged`, a pan) cancels
+   * it (24 § Input model, Mouse: `Space` + left drag pans).
+   */
+  private spacePause: { dragged: boolean } | null = null;
   /**
    * Graphics mode: a left press with no tool and no panel picking, which pans when it is dragged
    * (D-255) and is the click ladder's click when it is released where it was pressed.
@@ -2625,6 +2637,14 @@ export class FortressScreen implements Screen {
     return this.keymap.resolve('global', press)?.id === 'pause';
   }
 
+  /** `Space` let go: a press that waited for it pauses, unless a left drag used it to pan. */
+  keyUp(press: KeyPress): void {
+    if (!isSpace(press)) return;
+    const pending = this.spacePause;
+    this.spacePause = null;
+    if (pending !== null && !pending.dragged) this.togglePause();
+  }
+
   /** `Esc`, or whatever key cancels. */
   private cancelKey(press: KeyPress): boolean {
     if (['Esc', 'Escape'].includes(press.key)) return true;
@@ -2664,12 +2684,12 @@ export class FortressScreen implements Screen {
             this.notice(viewOnly);
             return true;
           }
-          const speed = this.host.speed();
-          if (speed === 0) this.host.setSpeed(this.lastSpeed);
-          else {
-            this.lastSpeed = speed;
-            this.host.setSpeed(0);
+          // `Space` may begin a pan (held through a left drag): it pauses when it is let go undragged.
+          if (isSpace(press) && press.releases === true) {
+            if (!press.repeat) this.spacePause = { dragged: false };
+            return true;
           }
+          this.togglePause();
           return true;
         }
         case 'speed_up':
@@ -3305,8 +3325,10 @@ export class FortressScreen implements Screen {
       if ((p.clicks ?? 1) >= 2) this.centerOnPanelRow();
       return;
     }
-    if (p.button === 1) {
-      this.middle = { col: p.col, row: p.row, px: p.px, py: p.py };
+    // A middle press pans, and so does a left one with `Space` held, which then does not pause.
+    if (p.button === 1 || (p.button === 0 && p.space === true)) {
+      this.middle = { col: p.col, row: p.row, px: p.px, py: p.py, ...(p.button === 0 ? { left: true } : {}) };
+      if (this.spacePause !== null && p.button === 0) this.spacePause.dragged = true;
       return;
     }
     if (p.button === 2) {
@@ -3394,7 +3416,7 @@ export class FortressScreen implements Screen {
       const view = this.mapView();
       if (view.mode === 'graphics' && m.px !== undefined && m.py !== undefined && p.px !== undefined && p.py !== undefined) view.panPx(p.px - m.px, p.py - m.py);
       else this.host.pan(m.col - p.col, m.row - p.row);
-      this.middle = { col: p.col, row: p.row, px: p.px, py: p.py };
+      this.middle = { col: p.col, row: p.row, px: p.px, py: p.py, ...(m.left === true ? { left: true } : {}) };
       return;
     }
     const press = this.pressPan;
@@ -3430,7 +3452,7 @@ export class FortressScreen implements Screen {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
     if (p.button === 0 && this.minimap.release()) return;
     if (this.scrollDrag !== null) { this.scrollDrag = null; return; }
-    if (p.button === 1) {
+    if (p.button === 1 || (p.button === 0 && this.middle?.left === true)) {
       this.middle = null;
       return;
     }

@@ -45,8 +45,10 @@ describe('T-1038 Help\'s Legend shows the map\'s pictures', () => {
   const section = (rows: readonly HelpRow[], id: string): HelpRow[] => rows.filter((r) => r.category === title(id) && r.heading !== true);
 
   it('every Terrain and Fluids row has a picture per glyph, each a sprite of its own', () => {
+    // T-1050: graphics mode's Terrain ends with the open-air row, which is not glyph mode's.
+    const openAir = `∙  ${strings.get('ui.help.legend.open_air')}`;
     for (const id of ['terrain', 'fluids']) {
-      const rows = section(pictures, id);
+      const rows = section(pictures, id).filter((r) => r.text !== openAir);
       expect(rows.length).toBe(section(glyph, id).length);
       for (const row of rows) {
         expect(row.pictures?.length, row.text).toBeGreaterThan(0);
@@ -74,7 +76,7 @@ describe('T-1038 Help\'s Legend shows the map\'s pictures', () => {
     const glyphTexts = glyph.map((r) => r.text);
     const added = pictures.filter((r) => !glyphTexts.includes(r.text));
     expect(pictures.filter((r) => glyphTexts.includes(r.text)).map((r) => r.text)).toEqual(glyphTexts);
-    expect(added.every((r) => r.category === title('cut') || r.category === title('overlays'))).toBe(true);
+    expect(added.every((r) => r.category === title('cut') || r.category === title('overlays') || r.text === `∙  ${strings.get('ui.help.legend.open_air')}`)).toBe(true);
     const overlays = added.filter((r) => r.category === title('overlays')).map((r) => r.pictures?.[0]?.tint);
     expect(overlays).toEqual(expect.arrayContaining(['des_dig', 'des_channel', 'des_stairs', 'des_chop', 'zone_stockpile', 'ghost_ok', 'ghost_bad', 'hostile']));
     expect(added.find((r) => r.pictures?.[0]?.tint === 'des_dig')?.text).toBe(`∙  ${strings.get('ui.help.legend.designated', { tools: `${strings.get('ui.tool.designate.dig')}, ${strings.get('ui.tool.designate.harvest_ice')}` })}`);
@@ -82,7 +84,12 @@ describe('T-1038 Help\'s Legend shows the map\'s pictures', () => {
 
   it('graphics: the panel records the pictures in the glyphs\' cells, tinted as the map tints them; glyph mode records none', async () => {
     const gfx = await legend('graphics');
+    // T-1010: the map's pictures take two lines a row, so the Cut section is on a later page.
     const marks = icons(gfx.s, gfx.box);
+    gfx.game.fortress.help.page(1);
+    gfx.game.render();
+    const s = gfx.game.uiSurface as Surface;
+    marks.push(...icons(s, gfx.box));
     const sprites = marks.map((m) => m.sprite);
     expect(sprites).toEqual(expect.arrayContaining(['tile:wall/rough', 'tile:floor/rough', 'tile:stair/up', 'tile:cut/section']));
     const wall = marks.find((m) => m.sprite === 'tile:wall/rough') as Extract<UiMark, { kind: 'icon' }>;
@@ -91,7 +98,7 @@ describe('T-1038 Help\'s Legend shows the map\'s pictures', () => {
     const stone = registry.table<{ id: string; class?: string; color: string }>('materials');
     const first = [...stone.ids()].map((id) => stone.byId(id)).find((r) => r?.class === 'stone');
     const cut = marks.find((m) => m.sprite === 'tile:cut/section') as Extract<UiMark, { kind: 'icon' }>;
-    expect(gfx.s.cells.fg[cut.rect.row * gfx.s.cols + cut.rect.col]).toBe(mix(CUT_COLOR, palette.color(first?.color as string), CUT_TINT));
+    expect(s.cells.fg[cut.rect.row * s.cols + cut.rect.col]).toBe(mix(CUT_COLOR, palette.color(first?.color as string), CUT_TINT));
     const plain = await legend('glyphs');
     const mapPictures = (m: Extract<UiMark, { kind: 'icon' }>): boolean => /^(tile|fluid|fx|plant|icon:legend|icon:overlay)[:/]/.test(m.sprite);
     expect(marks.filter(mapPictures).length).toBeGreaterThan(20);
