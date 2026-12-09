@@ -4,7 +4,8 @@
  * down by direct setup, and what 16, 25 and 03 say is scripted through readers that say so: a
  * swordsdwarf's blow at a warrior who bleeds (the arc, the hit, the spray), a staff's cast and its
  * Emberbolt in flight with its trail, a hexer's Dread landing on a dwarf, an arrow, a bolt and a
- * sling stone in flight, a stain left by a raider who fell, and a charge blowing its face. Three
+ * sling stone in flight, a stain left by a raider who fell and one under a warrior who bleeds, and a
+ * charge blowing its face (03's `Blasted`; the Dread's landing is its `SpellCast`). Three
  * builds of one renderer play it (the memory, then the blows, then the volley); the last is drawn
  * at two turns, and once with Reduced motion.
  *
@@ -59,7 +60,6 @@ class Volley {
   readonly targets = new Map<EntityId, EntityId>();
   readonly weapons = new Map<EntityId, EntityId>();
   readonly spells = new Map<EntityId, { id: string; kind: string; range: number }>();
-  charges: { tile: TileIndex; kegs: number; byId: EntityId; litAt: number; item: string; count: number }[] = [];
   readonly readers: ReaderSet;
 
   constructor(readonly game: HeadlessGame) {
@@ -70,10 +70,9 @@ class Volley {
       weaponOf: (id: EntityId) => this.weapons.get(id) ?? 0,
     };
     const magic = { spellOf: (item: EntityId) => this.spells.get(item), summonsOf: () => [] };
-    const terrain = { charges: () => this.charges };
     const of = (id: string): unknown => {
       const r = base.of<object>(id);
-      const over: Record<string, object> = { '16': combat, '25': magic, '03': terrain };
+      const over: Record<string, object> = { '16': combat, '25': magic };
       const o = over[id];
       if (o === undefined) return r;
       return new Proxy(r, { get: (t, p) => (typeof p === 'string' && p in o ? (o as Record<string, unknown>)[p] : bound(t, p)) });
@@ -136,7 +135,6 @@ async function play(fixture: string, view: VolleyView): Promise<Raster> {
   const face = v.tile(61, 91);
   map.setKind(face, TileKind.Wall, registry.table('materials').index('granite'));
   renderer.onEvents([{ type: 'TilesChanged', tiles: [face] } as never]);
-  v.charges = [{ tile: face, kegs: 1, byId: 0, litAt: 0, item: 'powder_keg', count: 1 }];
   // The fighters.
   const sworddwarf = v.creature('dwarf', 58, 88, 'fortress');
   const warrior = v.creature('gloam_warrior', 59, 88, 'hostile:gloam');
@@ -161,6 +159,7 @@ async function play(fixture: string, view: VolleyView): Promise<Raster> {
 
   // The hexer's Dread and the fallen raider's wound, half a second before the volley.
   v.blows.set(hexer, 100);
+  renderer.onEvents([{ type: 'SpellCast', casterId: hexer, spellId: 'dread', targetId: scared, tile: v.tile(60, 85), burned: false } as never]);
   v.wound(fallen, 1);
   build(1300);
 
@@ -173,9 +172,8 @@ async function play(fixture: string, view: VolleyView): Promise<Raster> {
   v.shoot(64, 90, 53, 87, 3, { itemId: v.item('arrow', 'oak'), targetId: crossbow });
   v.shoot(53, 87, 64, 90, 3, { itemId: v.item('bolt', 'iron'), targetId: archer });
   v.shoot(53, 87, 63, 86, 5, { itemId: v.item('sling_stone', 'granite'), targetId: hexer });
-  v.charges = [];
   map.setKind(face, TileKind.Floor, registry.table('materials').index('granite'));
-  renderer.onEvents([{ type: 'TilesChanged', tiles: [face] } as never]);
+  renderer.onEvents([{ type: 'TilesChanged', tiles: [face] } as never, { type: 'Blasted', tile: face, tiles: [face], kegs: 1, cause: 'charge', byId: 0 } as never]);
   build(1900);
   return new RasterBackend(atlas).draw(build(1900 + 150));
 }

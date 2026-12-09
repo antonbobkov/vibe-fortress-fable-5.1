@@ -21,7 +21,9 @@
  *   cage's occupant, a workshop with a working loop, the hearth's pulse, a flickering light) is
  *   drawn in the moving pass, every frame, in painter's order with the creatures; the rest in the
  *   static pass, cached with the chunk. Its state changes that do have events mark the chunk dirty
- *   here ({@link registerDirtyRule}).
+ *   here ({@link registerDirtyRule}); a charge, which a player can take up again with no event,
+ *   is asked of 03 once a frame ({@link registerDirtyPoll}), and a face whose charge came or went
+ *   is marked.
  * - **Occluders.** A static picture that rises above its tile ({@link OCCLUDER_RISE_PX}) is an
  *   occluder: the renderer draws it again over a creature behind it. A flat one (a plate, an armed
  *   trap, a lowered bridge) is not.
@@ -35,6 +37,7 @@ import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
+import type { TerrainReader } from '@systems/terrain';
 import { ISO_OBJECT_PX, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { Palette, Rgb } from '../../palette';
 import type { SceneBuilding } from '../../scene/types';
@@ -42,7 +45,7 @@ import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { SpriteDef } from '../../sprites/registry';
 import { CUT_BLOCK, CUT_SEEN } from '../cut';
-import { registerDirtyRule } from '../layer-cache';
+import { registerDirtyPoll, registerDirtyRule } from '../layer-cache';
 import { viewDelta, worldDelta, type Turn } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
@@ -78,6 +81,22 @@ registerDirtyRule((e, m) => {
   // A planned building becomes a construction site when its build job is claimed.
   else if (e.type === 'JobClaimed' && e['jobType'] === 'build') m.building(Number(e['target']));
   else if (CHARGE_EVENTS.has(e.type) && typeof e['tile'] === 'number') m.tile(e['tile']);
+});
+
+/**
+ * The charges packed, as 03 has them once a frame: a face whose charge came or went is marked,
+ * since a charge taken up again (`UndoDesignation` before its fuse is lit) has no event.
+ */
+registerDirtyPoll(() => {
+  let seen = new Map<TileIndex, string>();
+  return (readers, marks) => {
+    const now = new Map<TileIndex, string>();
+    if (readers.has('03')) for (const c of readers.of<Partial<TerrainReader>>('03').charges?.() ?? []) now.set(c.tile, c.item);
+    if (now.size === 0 && seen.size === 0) return;
+    for (const [tile, item] of now) if (seen.get(tile) !== item) marks.tile(tile);
+    for (const tile of seen.keys()) if (!now.has(tile)) marks.tile(tile);
+    seen = now;
+  };
 });
 
 // ---------- what the layer reads once ----------

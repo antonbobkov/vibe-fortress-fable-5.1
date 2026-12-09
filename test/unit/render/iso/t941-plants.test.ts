@@ -18,10 +18,12 @@ import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawOp } from '@render/iso/draw-list';
 import { LayerCache } from '@render/iso/layer-cache';
-import { cropSparkles, drawPlants, treeShape } from '@render/iso/layers/plants';
+import { layerEvents } from '@render/iso/layer-events';
+import { cropSparkles, drawPlants, STUMP_TICKS, stumpsOf, treeShape } from '@render/iso/layers/plants';
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer, type LayerContext, type LayerPass, type LayerTile, type SpriteOptions } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
+import type { SceneLayers } from '@render/scene/scene';
 import type { SceneCrop } from '@render/scene/types';
 import { cropAnim, shrubAnim, treeAnim } from '@render/sprites/art/plants';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -255,5 +257,84 @@ describe('T-941 a tree hides what is behind it', () => {
     expect(occluders([5, 4])).toEqual([`${anchor.sx},${anchor.sy}`]);
     expect(occluders([6, 5])).toEqual([]);
     expect(occluders([5, 6])).toEqual([]);
+  });
+});
+
+/** A stand-in tile the layer is called on again and again with one scene, as one renderer calls it frame after frame. */
+class Field {
+  kind = TileKind.Floor;
+  crop: SceneCrop | null = null;
+  tick = 1000;
+  building: object | null = null;
+  readonly map = { kindAt: () => this.kind, isOutdoor: () => true };
+  readonly scene = {
+    terrainAt: () => ({ kind: this.kind, material: 1, finish: 'rough', flags: 0, plant: null, ramp: null, variant: PLAIN }),
+    variant: () => PLAIN,
+    crop: () => this.crop,
+    building: () => this.building,
+    animFrame: 0,
+  };
+
+  draw(): Drawn['sprites'] {
+    const out: Drawn['sprites'] = [];
+    const readers = { map: this.map, calendar: { season: 1, tick: this.tick }, has: () => false };
+    const ctx = {
+      readers,
+      scene: this.scene,
+      atlas,
+      palette,
+      surface,
+      registry,
+      reducedMotion: false,
+      sprite: (_tile: LayerTile, key: string, _x: number, _y: number, o: SpriteOptions = {}) => out.push({ key, anim: o.anim, tint: o.tint, occluding: false }),
+      push: () => undefined,
+      occluding: () => undefined,
+    } as unknown as LayerContext;
+    drawPlants(ctx, { x: 3, y: 4, z: 2, u: 3, v: 4, i: 123, mask: 1, sx: 100, sy: 80, steps: 0 }, 'moving');
+    return out;
+  }
+}
+
+describe('T-981 a withered crop and a stump', () => {
+  it('draws a crop that lost a stage withered, until it grows one again, with no sparkle', () => {
+    const f = new Field();
+    f.crop = { species: 'barley', stage: 2, ready: false };
+    expect(f.draw()[0]?.anim).toBe('stage2');
+    // A heatwave hour: a stage lost.
+    f.crop = { species: 'barley', stage: 1, ready: false };
+    expect(f.draw()[0]?.anim).toBe('withered');
+    expect(f.draw()[0]?.anim).toBe('withered');
+    // It grows again: its stage's picture.
+    f.crop = { species: 'barley', stage: 2, ready: false };
+    expect(f.draw()[0]?.anim).toBe('stage2');
+    // Harvested and sown again: a new crop, not withered.
+    f.crop = { species: 'barley', stage: 3, ready: true };
+    f.draw();
+    f.crop = null;
+    expect(f.draw()).toEqual([]);
+    f.crop = { species: 'barley', stage: 0, ready: false };
+    expect(f.draw()[0]?.anim).toBe('stage0');
+  });
+
+  it("leaves a felled tree's stump on its floor for a day after its TreeFelled, and not on a tile that changed", () => {
+    const f = new Field();
+    const scene = f.scene as unknown as SceneLayers;
+    expect(f.draw()).toEqual([]);
+    layerEvents(scene, [{ type: 'TreeFelled', tile: 123, species: 'oak' } as unknown as GameEvent]);
+    expect(f.draw()).toEqual([{ key: 'plant:oak', anim: 'stump', tint: undefined, occluding: false }]);
+    expect(stumpsOf(scene).get(123)?.until).toBe(1000 + STUMP_TICKS);
+    f.tick = 1000 + STUMP_TICKS - 1;
+    expect(f.draw()).toHaveLength(1);
+    // Under a building placed on it, not drawn.
+    f.building = {};
+    expect(f.draw()).toEqual([]);
+    f.building = null;
+    f.tick = 1000 + STUMP_TICKS;
+    expect(f.draw()).toEqual([]);
+    expect(stumpsOf(scene).size).toBe(0);
+    // A tree felled and the floor dug away at once: no stump.
+    layerEvents(scene, [{ type: 'TreeFelled', tile: 123, species: 'oak' } as unknown as GameEvent]);
+    f.kind = TileKind.Open;
+    expect(f.draw()).toEqual([]);
   });
 });

@@ -465,3 +465,26 @@ describe('T-939 the buildings layer', () => {
     expect(cache.version(2, 2)).toBe(1);
   });
 });
+
+describe('T-1003 a charge taken up redraws its face', () => {
+  it('a charge laid then taken up, with no event, bumps its chunk on the next frame', () => {
+    const face = 40 + 40 * 96;
+    let charges: { tile: number; item: string }[] = [];
+    const terrain = { charges: () => charges };
+    const readers = { has: (id: string) => id === '03', of: () => terrain, entities: { alive: () => true, get: () => undefined } } as unknown as ReaderSet;
+    const cache = new LayerCache(96, 96);
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(0);
+    charges = [{ tile: face, item: 'powder_keg' }];
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(1);
+    // Nothing changed: nothing marked.
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(1);
+    // Taken up (`UndoDesignation` before the fuse is lit): no event, and the face is redrawn.
+    charges = [];
+    cache.resolve(readers);
+    expect(cache.version(2, 2)).toBe(2);
+    expect(cache.version(0, 0)).toBe(0);
+  });
+});

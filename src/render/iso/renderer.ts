@@ -31,9 +31,10 @@ import type { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
 import { layerKey, LayerCache } from './layer-cache';
+import { layerEvents } from './layer-events';
 import { drawBuildings } from './layers/buildings';
 import { drawCreatures } from './layers/creatures';
-import { drawEffects } from './layers/effects';
+import { drawEffects, drawStains } from './layers/effects';
 import { drawFluids } from './layers/fluids';
 import { drawItems } from './layers/items';
 import { drawMarks } from './layers/marks';
@@ -142,6 +143,7 @@ const STATIC_LAYERS: readonly (readonly [TileLayer, TileLayerFn])[] = [
 const MOVING_LAYERS: readonly (readonly [TileLayer, TileLayerFn])[] = [
   [TileLayer.Fluid, drawFluids],
   [TileLayer.Overlay, drawOverlays],
+  [TileLayer.Overlay, drawStains],
   [TileLayer.Item, drawItems],
   [TileLayer.Building, drawBuildings],
   [TileLayer.Plant, drawPlants],
@@ -297,6 +299,7 @@ export class IsoRenderer {
   onEvents(events: readonly GameEvent[], animFrame = 0): void {
     this.cache?.onEvents(events);
     this.scene.onEvents(events, animFrame);
+    layerEvents(this.scene, events);
   }
 
   /** Forget every built layer (a new world). */

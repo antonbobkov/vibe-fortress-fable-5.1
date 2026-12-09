@@ -23,6 +23,7 @@ import type { Palette } from '../palette';
 import { SpriteAtlas } from '../sprites/atlas';
 import { CanvasBackend, type IsoCtx } from './backend-canvas';
 import { autoZoom, IsoCamera } from './camera';
+import { creatureBoxes } from './layers/creatures';
 import type { SpriteBox } from './picking';
 import { IsoRenderer } from './renderer';
 
@@ -49,8 +50,10 @@ export class IsoMapPainter implements MapPainter {
   private backend: CanvasBackend | null = null;
   private camera: IsoCamera | null = null;
   private readers: ReaderSet | null = null;
-  /** The creatures' pictures of the last frame, canvas device px: what `creatureAt` picks from (the creatures layer reports them). */
-  private readonly boxes: SpriteBox<EntityId>[] = [];
+  /** Where the last frame's world px landed on the canvas: its origin, device px, and its zoom. */
+  private placed: { readonly x: number; readonly y: number; readonly zoom: number } | null = null;
+  /** The creatures' pictures of the last frame in canvas device px, made when first asked. */
+  private boxes: readonly SpriteBox<EntityId>[] | null = null;
 
   constructor(private readonly options: IsoMapPainterOptions) {}
 
@@ -77,6 +80,8 @@ export class IsoMapPainter implements MapPainter {
     }
     const list = this.renderer.build({ readers, view, camera, marks: frame.marks, animMs: frame.animMs });
     this.backend.draw(o.ctx as IsoCtx, list, rect.x, rect.y);
+    this.placed = { x: rect.x + list.originX, y: rect.y + list.originY, zoom: list.zoom };
+    this.boxes = null;
   }
 
   /** The sprite atlas, built on first use: the map's, and the graphical interface's icons (24 § Graphical interface › Marks). */
@@ -86,8 +91,28 @@ export class IsoMapPainter implements MapPainter {
     return this.atlas;
   }
 
-  /** The creatures' pictures of the last frame (none until the creatures layer reports them). */
+  /**
+   * The creatures' pictures of the last frame, canvas device px: the creatures layer's boxes (world
+   * px) placed as the backend drew them, each pixel of a box `zoom` device px square, picked by the
+   * opaque pixels of its frames. None before the first frame.
+   */
   creatureBoxes(): readonly SpriteBox<EntityId>[] {
+    if (this.boxes !== null) return this.boxes;
+    const at = this.placed;
+    if (at === null || this.renderer === null) return [];
+    const z = at.zoom;
+    this.boxes = creatureBoxes(this.renderer.scene).map((b) => {
+      const pick = b.opaqueAt;
+      return {
+        x: at.x + b.x * z,
+        y: at.y + b.y * z,
+        w: b.w * z,
+        h: b.h * z,
+        key: b.key,
+        target: b.target,
+        ...(pick === undefined ? {} : { opaqueAt: (dx: number, dy: number) => pick(Math.floor(dx / z), Math.floor(dy / z)) }),
+      };
+    });
     return this.boxes;
   }
 
