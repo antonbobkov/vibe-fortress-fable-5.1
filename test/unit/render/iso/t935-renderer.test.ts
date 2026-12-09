@@ -170,10 +170,7 @@ describe('T-935 the iso renderer', () => {
   });
 
   it('marks the blocks as occluders and draws no moving picture of its own', () => {
-    for (const level of list.levels) {
-      expect(level.moving).toEqual([]);
-      expect(level.occluders).toEqual([]);
-    }
+    for (const level of list.levels) expect(level.moving).toEqual([]);
   });
 });
 
@@ -210,8 +207,9 @@ describe('T-935 the layer cache', () => {
     renderer.onEvents([{ type: 'TilesChanged', tiles: [tile] }]);
     const after = renderer.build(frame);
     const top = (l: DrawList) => (l.levels.find((v) => v.z === 2)?.layers ?? []);
+    // A chunk's flat and standing pictures are two layers (T-1026): both of chunk (1, 1), no other.
     const changed = top(after).filter((layer, n) => layer !== top(before)[n]).map((layer) => layer.key.split(',').slice(0, 2).join(','));
-    expect(changed).toEqual(['1,1']);
+    expect(changed).toEqual(['flat:1,1', '1,1']);
   });
 });
 
@@ -228,7 +226,7 @@ describe('T-935 the raster backend', () => {
     const frame = small.frame(small.resolve('test:pixels'), 'idle', 0, 0);
     const list: DrawList = {
       viewW: 6, viewH: 6, originX: 1, originY: 1, zoom: 2, background: 0x000010,
-      levels: [{ z: 0, layers: [{ key: 'k', version: 0, ops: [{ kind: 'sprite', frame, x: 0, y: 0, tint: 0x00ff00, alpha: 1 }], bounds: { x0: 0, y0: 0, x1: 2, y1: 2 } }], moving: [], occluders: [] }],
+      levels: [{ z: 0, layers: [{ key: 'k', version: 0, ops: [{ kind: 'sprite', frame, x: 0, y: 0, tint: 0x00ff00, alpha: 1 }], bounds: { x0: 0, y0: 0, x1: 2, y1: 2 } }], moving: [] }],
       top: [{ kind: 'line', x0: 2, y0: 0, x1: 2, y1: 1, color: 0xff0000, alpha: 0.5, dash: 0 }],
     };
     const out = new RasterBackend(small).draw(list);

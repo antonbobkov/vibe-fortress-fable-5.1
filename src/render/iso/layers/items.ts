@@ -6,19 +6,23 @@
  * - **What** lies on a tile is the scene's (`SceneLayers.items`: 23 step 5's top item, corpses
  *   first, then the highest value); this layer only draws it.
  * - **Static pass.** A tile's items are drawn into the chunk's cached layer, in painter's order
- *   with the terrain round them, and marked occluders, so the renderer draws them again over a
- *   moving picture behind them as the moving pass would have ordered them. 13 has no event for an
- *   item lifted, dropped, stored or taken out, so the layer polls 13's render-dirty generation once
- *   a frame (`items.renderChangesSince`) and marks the chunk columns whose loose items changed; a
- *   cached layer is drawn again only then.
+ *   with the standing pictures round them (after every floor of the level, so the floors in front
+ *   never cut a picture that reaches past its tile); the renderer draws them again over a moving
+ *   picture behind them, as it does every standing static picture. 13
+ *   has no event for an item lifted, dropped, stored or taken out, so the layer polls 13's
+ *   render-dirty generation once a frame (`items.renderChangesSince`) and marks the chunks whose
+ *   loose items changed, each on its own level; a cached layer is drawn again only then.
+ * - **Under a building, over a plant.** The items of a building's tile are drawn before the
+ *   building, which covers them (the furniture and workshops are what the player needs to see);
+ *   those of a tile with a tree, a sapling or a shrub lie over it: {@link drawItemsOver} draws them
+ *   in the static layer after the tile's plant.
  * - **Moving pass.** A tile whose items the static layer would draw otherwise than the moving
  *   pictures do keeps them with the moving pictures, drawn every frame after the level's cached
- *   layers: a picture that moves (a rotten thing's flies), reaches out of its tile's diamond onto
- *   the tiles drawn after it (whose floors would cut it), or stands up as an occluding building
- *   does ({@link OCCLUDER_RISE_PX}); a tile shared with a building, a tree, sapling or shrub, or a
- *   fluid (the items lie over them); and a tile beside a wall, a fortification, an undiscovered
- *   block, a tree or a building (whose redraw over a static item behind it would be wrong). The
- *   static pass works their pictures out and keeps them by tile; the moving pass looks nothing up.
+ *   layers, in their place before the tile's building: a picture that moves (a rotten thing's flies), one
+ *   that reaches further to a side than a static picture may ({@link STATIC_REACH_PX}: a big
+ *   creature's corpse, a dead dwarf's pike), and a tile with a fluid (whose flowing surface is a
+ *   moving picture the items lie over). The static
+ *   pass works their pictures out and keeps them by tile; the moving pass looks nothing up.
  * - **Pictures.** An item is its `item:<id>` sprite, whose chain falls back to its category, the
  *   generic heap and its glyph, in its row's own colour where the row names one (soap, a rune, a
  *   meal) and else in its material's. A stack of more than one unit is its pile: the row's
@@ -35,12 +39,11 @@
  */
 
 import { C } from '@core/components';
-import { TileFlag, TileKind } from '@core/map3d';
+import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
-import { ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneItem } from '../../scene/types';
 import { appearanceOf } from '../../sprites/appearance';
@@ -50,9 +53,9 @@ import { gearStack } from '../../sprites/art/gear-layers';
 import { GENERIC_HEAP_KEY, GENERIC_PILE_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
-import { inDiamond } from '../draw-list';
+import { CUT_BLOCK } from '../cut';
 import { registerDirtyPoll } from '../layer-cache';
-import { OCCLUDER_RISE_PX } from './buildings';
+import { STATIC_REACH_PX } from '../order';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
 /** Where the small heap of a tile with several items lies, world px from the tile's top centre: behind the top one. */
@@ -120,133 +123,88 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     if (blits !== undefined) for (const b of blits) push(ctx, tile, b);
     return;
   }
+  over = null;
   const moving = movingOf(ctx);
-  const it = ctx.scene.items(tile.i);
+  // A block shows its top and faces only: what lies in it is not drawn, as the moving pass never drew it.
+  const it = (tile.mask & CUT_BLOCK) !== 0 ? null : ctx.scene.items(tile.i);
   if (it === null || it.entity === null) {
     moving.delete(tile.i);
     return;
   }
   const blits = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
-  if (blits.some((b) => b.frame === null || overreaches(ctx.atlas, b) || rise(ctx.atlas, b) >= OCCLUDER_RISE_PX) || sharesTile(ctx, tile.i) || besideRaised(ctx, tile)) {
+  if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
     moving.set(tile.i, blits);
     return;
   }
   moving.delete(tile.i);
-  // A low item covers the moving pictures on the tiles behind it, as it did among them.
-  ctx.occluding(true);
-  for (const b of blits) push(ctx, tile, b);
-  ctx.occluding(false);
-}
-
-/**
- * Whether the tile holds something drawn after its items in the static layer that the items are
- * drawn over: a building, a tree, sapling or shrub, or a fluid (whose moving surface would cover
- * them).
- */
-function sharesTile(ctx: LayerContext, i: TileIndex): boolean {
-  const map = ctx.readers.map;
-  const kind = map.kindAt(i);
-  if (kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub) return true;
-  if (map.fluidLevelAt(i) > 0) return true;
-  return map.buildingAt(i) !== 0 && ctx.scene.building(i) !== null;
-}
-
-/**
- * Whether a tile round it holds a raised static picture that is drawn again over the moving
- * pictures behind it (a wall, a fortification, an undiscovered block, a tree, a building): an item
- * next to one is drawn with the moving pictures, so the renderer covers it as it covers a creature.
- * A static item is drawn again over a creature behind it, which would put it over such a picture in
- * front of it. All eight neighbours are asked, so the answer holds at every turn.
- */
-function besideRaised(ctx: LayerContext, tile: LayerTile): boolean {
-  const map = ctx.readers.map;
-  for (let dy = -1; dy <= 1; dy += 1) {
-    for (let dx = -1; dx <= 1; dx += 1) {
-      if ((dx === 0 && dy === 0) || !map.inBounds(tile.x + dx, tile.y + dy, tile.z)) continue;
-      const n = map.index(tile.x + dx, tile.y + dy, tile.z);
-      const kind = map.kindAt(n);
-      if (kind === TileKind.Wall || kind === TileKind.Fortification || kind === TileKind.Tree) return true;
-      if ((map.flagsAt(n) & TileFlag.Discovered) === 0 || map.buildingAt(n) !== 0) return true;
-    }
+  if (overPlant(ctx, tile.i)) {
+    over = { i: tile.i, blits };
+    return;
   }
-  return false;
+  still(ctx, tile, blits);
 }
 
-/** Each frame's topmost opaque row above its anchor, by atlas and frame id. */
-const topOf = new WeakMap<SpriteAtlas, Map<number, number>>();
+/** Each frame's reach, the px its opaque pixels lie left or right of its anchor at most, by atlas and frame id. */
+const reachOf = new WeakMap<SpriteAtlas, Map<number, number>>();
 
-/** How many px a picture rises above the top corner of its tile's diamond (the buildings layer's measure of an occluder). */
-function rise(atlas: SpriteAtlas, b: Blit): number {
+/** How far a picture reaches to either side of its tile's anchor, world px. */
+function reach(atlas: SpriteAtlas, b: Blit): number {
   const frame = b.frame as FrameRef;
-  let m = topOf.get(atlas);
+  let m = reachOf.get(atlas);
   if (m === undefined) {
     m = new Map();
-    topOf.set(atlas, m);
+    reachOf.set(atlas, m);
   }
-  let top = m.get(frame.id);
-  if (top === undefined) {
-    const px = atlas.pixels(frame);
-    let row = px.height;
-    for (let y = 0; y < px.height && row === px.height; y += 1) {
-      for (let x = 0; x < px.width; x += 1) {
-        if ((px.data[(y * px.width + x) * 4 + 3] as number) > 0) {
-          row = y;
-          break;
-        }
-      }
-    }
-    top = frame.anchor.y - row;
-    m.set(frame.id, top);
+  let r = m.get(frame.id);
+  if (r === undefined) {
+    r = frameReach(atlas, frame);
+    m.set(frame.id, r);
   }
-  return top - b.dy - ISO_TILE_H / 2;
+  return r + Math.abs(b.dx);
 }
 
-/** Whether each frame, at each offset, reaches past its tile ({@link overreaches}), by atlas and frame id. */
-const pastOf = new WeakMap<SpriteAtlas, Map<number, Map<string, boolean>>>();
-
-/**
- * Whether a picture at its offset has an opaque pixel outside its tile's diamond where a tile drawn
- * after it lies: below the diamond's middle (the tiles in front) or right of it (the next tile of
- * its row). Such a picture would be cut by those tiles' floors in the static layer, so it is drawn
- * with the moving pictures.
- */
-function overreaches(atlas: SpriteAtlas, b: Blit): boolean {
-  const frame = b.frame as FrameRef;
-  let byFrame = pastOf.get(atlas);
-  if (byFrame === undefined) {
-    byFrame = new Map();
-    pastOf.set(atlas, byFrame);
-  }
-  let byOffset = byFrame.get(frame.id);
-  if (byOffset === undefined) {
-    byOffset = new Map();
-    byFrame.set(frame.id, byOffset);
-  }
-  const key = `${b.dx},${b.dy}`;
-  const hit = byOffset.get(key);
-  if (hit !== undefined) return hit;
+/** How far a frame's opaque pixels lie left or right of its anchor at most, px. */
+export function frameReach(atlas: SpriteAtlas, frame: FrameRef): number {
   const px = atlas.pixels(frame);
-  let past = false;
-  for (let y = 0; y < px.height && !past; y += 1) {
+  let r = 0;
+  for (let y = 0; y < px.height; y += 1) {
     for (let x = 0; x < px.width; x += 1) {
       if ((px.data[(y * px.width + x) * 4 + 3] as number) === 0) continue;
-      const wx = x - frame.anchor.x + b.dx;
-      const wy = y - frame.anchor.y + b.dy;
-      if (inDiamond(wx, wy, 0, 0, ISO_TILE_W, ISO_TILE_H)) continue;
-      if (wy + 0.5 > 0 || wx + 0.5 > ISO_TILE_W / 2) {
-        past = true;
-        break;
-      }
+      r = Math.max(r, frame.anchor.x - x, x + 1 - frame.anchor.x);
     }
   }
-  byOffset.set(key, past);
-  return past;
+  return r;
+}
+
+/** A tile's items kept for {@link drawItemsOver}: they lie over the tile's plant. */
+let over: { readonly i: TileIndex; readonly blits: readonly Blit[] } | null = null;
+
+/** The static pass after the tile's plant: the items that lie over a tree, a sapling or a shrub. */
+export function drawItemsOver(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  if (pass !== 'static' || over === null) return;
+  const o = over;
+  over = null;
+  if (o.i === tile.i) still(ctx, tile, o.blits);
+}
+
+/** Still pictures in the static layer. */
+function still(ctx: LayerContext, tile: LayerTile, blits: readonly Blit[]): void {
+  for (const b of blits) push(ctx, tile, b);
+}
+
+/** Whether the items lie over the tile's tree, sapling or shrub: it holds one and no building (a building covers its tile's items). */
+function overPlant(ctx: LayerContext, i: TileIndex): boolean {
+  const map = ctx.readers.map;
+  const kind = map.kindAt(i);
+  if (kind !== TileKind.Tree && kind !== TileKind.Sapling && kind !== TileKind.Shrub) return false;
+  return map.buildingAt(i) === 0 || ctx.scene.building(i) === null;
 }
 
 /**
- * 13's render-dirty generation, asked once a frame: the chunk columns whose loose items changed
- * since the cache last asked are drawn again. A cache's first look (or a new items reader) marks
- * every column.
+ * 13's render-dirty generation, asked once a frame: the chunks whose loose items changed since the
+ * cache last asked are drawn again, each on its own level only (an item is drawn on the level it
+ * lies on and changes what no other level shows). A cache's first look (or a new items reader)
+ * marks every chunk.
  */
 registerDirtyPoll(() => {
   let reader: ItemsReader | null = null;
@@ -262,7 +220,8 @@ registerDirtyPoll(() => {
     generation = changes.generation;
     if (changes.chunks.length === 0) return;
     const cols = Math.ceil(readers.map.w / CHUNK_SIZE);
-    for (const c of changes.chunks) marks.chunk(c % cols, Math.floor(c / cols));
+    const perLevel = cols * Math.ceil(readers.map.h / CHUNK_SIZE);
+    for (const c of changes.chunks) marks.level((c % perLevel) % cols, Math.floor((c % perLevel) / cols), Math.floor(c / perLevel));
   };
 });
 

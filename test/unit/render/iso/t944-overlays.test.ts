@@ -123,8 +123,9 @@ function fillsAt(ops: readonly DrawOp[], m: { sx: number; sy: number }, color?: 
   return diamonds(ops).filter((d) => d.fill && d.w === ISO_TILE_W && d.h === ISO_TILE_H && d.x === m.sx && d.y === m.sy && (color === undefined || d.color === color));
 }
 
-function layerOf(list: DrawList, p: { x: number; y: number }, z = Z): DrawLayer {
-  const prefix = `${Math.floor(p.x / CHUNK_SIZE)},${Math.floor(p.y / CHUNK_SIZE)},${z},`;
+/** A chunk's cached standing layer, or (`flat`) its flat one, where the overlays on the ground lie (T-1026). */
+function layerOf(list: DrawList, p: { x: number; y: number }, z = Z, flat = false): DrawLayer {
+  const prefix = `${flat ? 'flat:' : ''}${Math.floor(p.x / CHUNK_SIZE)},${Math.floor(p.y / CHUNK_SIZE)},${z},`;
   const layer = levelOf(list, z).layers.find((l) => l.key.startsWith(prefix));
   if (layer === undefined) throw new Error(`no layer for ${p.x},${p.y}`);
   return layer;
@@ -182,7 +183,7 @@ describe('T-944 the overlays layer of the graphical map', () => {
     expect(fillsAt(layerOf(list, WALL).ops, h.middle(WALL, Z + 1), dig)).toHaveLength(1);
     expect(fillsAt(allOps(list), h.middle(WALL, Z), dig)).toHaveLength(0);
     const remove = designationTint(Designation.Remove);
-    expect(fillsAt(layerOf(list, PIT, Z - 1).ops, h.middle(PIT, Z - 1), remove)).toHaveLength(1);
+    expect(fillsAt(layerOf(list, PIT, Z - 1, true).ops, h.middle(PIT, Z - 1), remove)).toHaveLength(1);
     expect(fillsAt(allOps(list), h.middle(PIT, Z), remove)).toHaveLength(0);
     // Its fill, then its outline in the tint, inside the diamond.
     const d = fillsAt(allOps(list), h.middle(WALL, Z + 1), dig)[0] as DiamondOp;
@@ -201,7 +202,7 @@ describe('T-944 the overlays layer of the graphical map', () => {
     const level = levelOf(list);
     const channel = designationTint(Designation.Channel);
     // The dry floor's: in the cached layer, drawn before every moving picture of the level.
-    expect(fillsAt(layerOf(list, UNDER).ops, h.middle(UNDER), channel)).toHaveLength(1);
+    expect(fillsAt(layerOf(list, UNDER, Z, true).ops, h.middle(UNDER), channel)).toHaveLength(1);
     expect(fillsAt(level.moving, h.middle(UNDER), channel)).toHaveLength(0);
     const m = h.middle(UNDER);
     expect(sprites(level.moving).some((s) => s.x === m.sx && s.y === m.sy)).toBe(true);
@@ -241,12 +242,12 @@ describe('T-944 the overlays layer of the graphical map', () => {
     const pile = h.middle(PILE[0] as { x: number; y: number });
     const stock = tint(ZONE_TINTS['stockpile'] as string);
     const plain = h.build({ reducedMotion: true });
-    const before = layerOf(plain, PILE[0] as { x: number; y: number });
+    const before = layerOf(plain, PILE[0] as { x: number; y: number }, Z, true);
     const farBefore = layerOf(plain, far);
     expect(fillsAt(before.ops, pile, stock)[0]?.alpha).toBe(ZONE_TINT_ALPHA);
     expect(lines(before.ops).filter((l) => l.color === stock && l.dash === EDGE_DASH_PX).length).toBeGreaterThan(0);
     const chosen = h.build({ reducedMotion: true, selectedZone: zone });
-    const after = layerOf(chosen, PILE[0] as { x: number; y: number });
+    const after = layerOf(chosen, PILE[0] as { x: number; y: number }, Z, true);
     expect(after).not.toBe(before);
     expect(fillsAt(after.ops, pile, stock)[0]?.alpha).toBe(ZONE_TINT_ALPHA * ZONE_SELECTED_ALPHA_FACTOR);
     expect(lines(after.ops).filter((l) => l.color === stock && l.dash === 0).length).toBeGreaterThan(0);
@@ -291,7 +292,7 @@ function rig(overlays: Map<TileIndex, readonly SceneOverlay[]>, opts: { animFram
     reducedMotion: opts.reducedMotion ?? true,
     sprite: (_t: LayerTile, key: string, x: number, y: number) => ops.push({ kind: 'sprite', frame: atlas.frame(atlas.resolve(key), 'idle', 0, 0), x, y, tint: null, alpha: 1 }),
     push: (op: DrawOp) => ops.push(op),
-    occluding: () => undefined,
+    flat: () => undefined,
   } as unknown as LayerContext;
   const tileAt = (x: number, y: number): LayerTile => {
     const { u, v } = proj.viewOf(x, y);

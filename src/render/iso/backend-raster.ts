@@ -13,7 +13,7 @@ import { blue, green, red, type Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Raster } from '../sprites/raster';
 import { rimMask, tintChannel } from '../sprites/tint';
-import { type DrawList, type DrawOp, inDiamond } from './draw-list';
+import { type Bounds, type DrawList, type DrawOp, inDiamond } from './draw-list';
 
 /** Draws lists into rasters; keeps the atlas frames it has cut out. */
 export class RasterBackend {
@@ -28,7 +28,6 @@ export class RasterBackend {
     for (const level of list.levels) {
       for (const layer of level.layers) for (const op of layer.ops) this.op(out, list, op);
       for (const op of level.moving) this.op(out, list, op);
-      for (const op of level.occluders) this.op(out, list, op);
     }
     for (const op of list.top) this.op(out, list, op);
     return out;
@@ -53,7 +52,7 @@ export class RasterBackend {
   }
 
   /** One layer of a sprite at world px `(x, y)`, tinted per pixel by `tint` (null: as it is), its rim by `rim`: its packed cut, at its place in the frame. */
-  private layer(out: Raster, list: DrawList, f: FrameRef, x: number, y: number, tint: Rgb | null, alpha: number, rim: Rgb | null = null): void {
+  private layer(out: Raster, list: DrawList, f: FrameRef, x: number, y: number, tint: Rgb | null, alpha: number, rim: Rgb | null = null, clip?: Bounds): void {
     const z = list.zoom;
     const { w, h } = f.cut;
     const left = x - f.anchor.x + f.cut.x;
@@ -63,8 +62,13 @@ export class RasterBackend {
     if (w === 0 || h === 0 || sx >= out.width || sy >= out.height || sx + w * z <= 0 || sy + h * z <= 0) return;
     const d = this.pixels(f).data;
     const rims = rim === null ? null : this.rimOf(f);
-    for (let j = 0; j < h; j += 1) {
-      for (let i = 0; i < w; i += 1) {
+    // The cut's part within the clip (a static picture drawn again over a moving one), in cut px.
+    const i0 = clip === undefined ? 0 : Math.max(0, clip.x0 - left);
+    const i1 = clip === undefined ? w : Math.min(w, clip.x1 - left);
+    const j0 = clip === undefined ? 0 : Math.max(0, clip.y0 - top);
+    const j1 = clip === undefined ? h : Math.min(h, clip.y1 - top);
+    for (let j = j0; j < j1; j += 1) {
+      for (let i = i0; i < i1; i += 1) {
         const at = (j * w + i) * 4;
         const a = (d[at + 3] as number) / 255;
         if (a === 0) continue;
@@ -98,9 +102,9 @@ export class RasterBackend {
       case 'sprite': {
         // The frame tinted; with the light step, its accent lit only by it and its glow as it is, else both tinted too.
         const f = op.frame;
-        this.layer(out, list, f, op.x, op.y, op.tint, op.alpha, op.rim ?? null);
-        if (f.accent !== undefined) this.layer(out, list, f.accent, op.x, op.y, op.light === undefined ? op.tint : op.light, op.alpha);
-        if (f.glow !== undefined) this.layer(out, list, f.glow, op.x, op.y, op.light === undefined ? op.tint : null, op.alpha);
+        this.layer(out, list, f, op.x, op.y, op.tint, op.alpha, op.rim ?? null, op.clip);
+        if (f.accent !== undefined) this.layer(out, list, f.accent, op.x, op.y, op.light === undefined ? op.tint : op.light, op.alpha, null, op.clip);
+        if (f.glow !== undefined) this.layer(out, list, f.glow, op.x, op.y, op.light === undefined ? op.tint : null, op.alpha, null, op.clip);
         return;
       }
       case 'diamond': {

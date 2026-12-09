@@ -5,7 +5,8 @@
  *
  * Each static layer is drawn once at zoom 1 into an offscreen canvas and kept until its version
  * moves; a frame blits the kept canvases, scaled by the list's whole-number zoom with no
- * smoothing, then draws the moving ops, the occluders and the top ops straight onto the context.
+ * smoothing, then draws the moving ops (the standing static pictures drawn again among them) and the top ops
+ * straight onto the context.
  * After a turn or a lighting step every layer is new: at most `ISO_LAYER_REDRAWS_PER_FRAME` are
  * drawn into canvases in one frame, and the rest are drawn straight onto the context that frame,
  * so the picture is whole every frame and the cache fills over the next few.
@@ -21,7 +22,7 @@ import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
 import { diamondInterior, linePixels } from './backend-raster';
-import { type DrawLayer, type DrawList, type DrawOp, inDiamond } from './draw-list';
+import { type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond } from './draw-list';
 
 /**
  * The parts of `CanvasRenderingContext2D` the backend uses beyond the platform's {@link Ctx2D}:
@@ -86,7 +87,6 @@ export class CanvasBackend {
         this.layer(ctx, layer, at);
       }
       for (const op of level.moving) this.op(ctx, op, at);
-      for (const op of level.occluders) this.op(ctx, op, at);
     }
     for (const op of list.top) this.op(ctx, op, at);
     ctx.restore?.();
@@ -137,18 +137,26 @@ export class CanvasBackend {
   }
 
   /** One layer of a sprite at world px `(x, y)`: its packed cut at its place in the frame, from its page, or tinted (or mirrored) from the tint cache. */
-  private spriteLayer(ctx: IsoCtx, f: FrameRef, x: number, y: number, tint: Rgb | null, at: Placement, rim: Rgb | null = null): void {
+  private spriteLayer(ctx: IsoCtx, f: FrameRef, x: number, y: number, tint: Rgb | null, at: Placement, rim: Rgb | null = null, clip?: Bounds): void {
     const { w, h } = f.cut;
     if (w === 0 || h === 0) return;
     const z = at.zoom;
-    const dx = at.ox + (x - f.anchor.x + f.cut.x) * z;
-    const dy = at.oy + (y - f.anchor.y + f.cut.y) * z;
+    const left = x - f.anchor.x + f.cut.x;
+    const top = y - f.anchor.y + f.cut.y;
+    // The cut's part within the clip (a static picture drawn again over a moving one), in cut px.
+    const i0 = clip === undefined ? 0 : Math.max(0, clip.x0 - left);
+    const i1 = clip === undefined ? w : Math.min(w, clip.x1 - left);
+    const j0 = clip === undefined ? 0 : Math.max(0, clip.y0 - top);
+    const j1 = clip === undefined ? h : Math.min(h, clip.y1 - top);
+    if (i1 <= i0 || j1 <= j0) return;
+    const dx = at.ox + (left + i0) * z;
+    const dy = at.oy + (top + j0) * z;
     if (tint === null && rim === null && !f.flip) {
       const page = this.atlas.canvases()[f.page];
-      ctx.drawImage(page, f.x, f.y, w, h, dx, dy, w * z, h * z);
+      ctx.drawImage(page, f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     } else {
       const tinted = this.tints.canvas(this.atlas.tintSource(f), tint ?? 0xffffff, rim);
-      ctx.drawImage(tinted, 0, 0, w, h, dx, dy, w * z, h * z);
+      ctx.drawImage(tinted, i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     }
   }
 
@@ -160,9 +168,9 @@ export class CanvasBackend {
       case 'sprite': {
         // The frame tinted; with the light step, its accent lit only by it and its glow as it is, else both tinted too.
         const f = op.frame;
-        this.spriteLayer(ctx, f, op.x, op.y, op.tint, at, op.rim ?? null);
-        if (f.accent !== undefined) this.spriteLayer(ctx, f.accent, op.x, op.y, op.light === undefined ? op.tint : op.light, at);
-        if (f.glow !== undefined) this.spriteLayer(ctx, f.glow, op.x, op.y, op.light === undefined ? op.tint : null, at);
+        this.spriteLayer(ctx, f, op.x, op.y, op.tint, at, op.rim ?? null, op.clip);
+        if (f.accent !== undefined) this.spriteLayer(ctx, f.accent, op.x, op.y, op.light === undefined ? op.tint : op.light, at, null, op.clip);
+        if (f.glow !== undefined) this.spriteLayer(ctx, f.glow, op.x, op.y, op.light === undefined ? op.tint : null, at, null, op.clip);
         break;
       }
       case 'diamond': {

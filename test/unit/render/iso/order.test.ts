@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ISO_TILE_BASIS } from '@render/iso/projection';
-import { DrawOrder, OCCLUDERS, TILE_LAYERS, TileLayer } from '@render/iso/order';
+import { DrawOrder, REDRAW_REACH, TILE_LAYERS, TileLayer } from '@render/iso/order';
 
 interface Cube {
   u: number;
@@ -93,11 +93,16 @@ describe('T-930 the draw order', () => {
     expect(o.thing(7, 7, 1, TileLayer.Effect)).toBeLessThan(o.tile(0, 0, 2));
   });
 
-  it('finds by the geometry the three occluders of 23: (u + 1, v), (u, v + 1), (u + 1, v + 1)', () => {
-    expect(OCCLUDERS).toEqual([
-      { du: 0, dv: 1, dk: 0 },
-      { du: 1, dv: 0, dk: 0 },
-      { du: 1, dv: 1, dk: 0 },
-    ]);
+  it('reaches by the geometry every tile drawn after a thing whose static pictures may overlap it: the three block occluders of 23 and the tall pictures further in front', () => {
+    const o = new DrawOrder(64, 64);
+    const at = (du: number, dv: number): boolean => REDRAW_REACH.some((r) => r.du === du && r.dv === dv && r.dk === 0);
+    // The blocks that cover a thing: (u + 1, v), (u, v + 1), (u + 1, v + 1).
+    expect([at(1, 0), at(0, 1), at(1, 1)]).toEqual([true, true, true]);
+    // Its own row to the right; a tree four rows in front; not five.
+    expect([at(1, -1), at(2, 2), at(5, 0)]).toEqual([true, true, false]);
+    // Every one is drawn after the thing's tile, in draw order, and none behind it.
+    for (const r of REDRAW_REACH) expect(o.tile(10 + r.du, 10 + r.dv, 1)).toBeGreaterThan(o.tile(10, 10, 1));
+    const keys = REDRAW_REACH.map((r) => o.tile(10 + r.du, 10 + r.dv, 1));
+    expect([...keys].sort((p, q) => p - q)).toEqual(keys);
   });
 });

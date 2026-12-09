@@ -9,8 +9,8 @@
  * or zooms and change only with what they show.
  *
  * Per level, bottom to top: the static layers (one per chunk of the level in view, each with a key
- * and a version), then the moving ops, then the occluders re-drawn over the moving ones; after every
- * level, the top ops (the cursor and the marks).
+ * and a version), then the moving ops in painter's order, among them standing static pictures drawn again in
+ * their own places; after every level, the top ops (the cursor and the marks).
  */
 
 import type { Rgb } from '../palette';
@@ -34,6 +34,8 @@ export interface SpriteOp {
   readonly rim?: Rgb;
   /** 0 … 1. */
   readonly alpha: number;
+  /** World px the frame is drawn within (a static picture drawn again over a moving one); everywhere when absent. */
+  readonly clip?: Bounds;
 }
 
 /** A diamond `w × h` px centred at world px `(x, y)`, filled or outlined one pixel wide. */
@@ -87,10 +89,11 @@ export interface DrawLayer {
 export interface DrawLevel {
   readonly z: number;
   readonly layers: readonly DrawLayer[];
-  /** Creatures, projectiles, effects, animated fluids and fires, in painter's order. */
+  /**
+   * Creatures, projectiles, effects, animated fluids and fires, in painter's order, with the solid
+   * blocks, buildings, trees and static items in front of each drawn again in their own places.
+   */
   readonly moving: readonly DrawOp[];
-  /** The solid blocks, buildings and trees in front of a moving picture, drawn again over it. */
-  readonly occluders: readonly DrawOp[];
 }
 
 export interface DrawList {

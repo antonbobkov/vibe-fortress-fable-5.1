@@ -9,10 +9,11 @@
  * A thing standing on a tile is drawn in the object basis, `ISO_OBJECT_PX` tall, and so reaches
  * above its level. Tiles drawn after it that it overlaps on screen are either in front of it (they
  * must cover it) or behind and above it (it must cover them). A renderer that draws the static
- * terrain first and the things over it redraws the occluders, the tiles in front, after them.
+ * pictures first and the moving things over them draws the occluders in front of a moving thing
+ * again among them, each in its own place in this order and only within the thing's box.
  */
 
-import { ISO_OBJECT_BASIS, ISO_TILE_BASIS, type IsoBasis, type Vec2 } from './projection';
+import { ISO_OBJECT_BASIS, ISO_TILE_BASIS } from './projection';
 
 /**
  * The layers of one tile, in the order they are drawn. The cursor, the hover outline and the
@@ -63,77 +64,52 @@ export class DrawOrder {
   }
 }
 
-/** The six screen points of a box: the base diamond of view tile `(du, dv)` on plane `z0` and the same lifted by `liftPx`. */
-function boxPoints(basis: IsoBasis, du: number, dv: number, z0: number, liftPx: number): Vec2[] {
-  const out: Vec2[] = [];
-  for (const [cu, cv] of [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-    [1, 1],
-  ] as const) {
-    const u = du + cu;
-    const v = dv + cv;
-    const x = u * basis.a.x + v * basis.b.x + z0 * basis.c.x;
-    const y = u * basis.a.y + v * basis.b.y + z0 * basis.c.y;
-    out.push({ x, y }, { x, y: y - liftPx });
-  }
-  return out;
-}
+/** How many levels a static picture may reach above its tile's floor (a tree into the level above), and how many px to its sides. */
+export const REACH_UP_LEVELS = 3;
+export const REACH_SIDE_PX = 24;
 
 /**
- * Whether two such boxes overlap on screen with some area. Every edge of their outlines runs along
- * `a`, along `b` or straight up, so the separating axes are those three edges' normals.
+ * How far a picture of a static layer may reach to either side of its anchor, world px: three
+ * quarters of a tile. A level's standing pictures are drawn chunk by chunk, the chunks in painter's
+ * order of their nearest corner, so two tiles of different chunks can be drawn against painter's
+ * order: side by side on one screen row, neither in front of the other (a tile across the seam at
+ * `(−1, +1)` or `(+1, −1)`, a tile apart), or on different rows at least three half-tiles apart
+ * (`(+1, −2)`, `(−2, +1)` or further), twice this reach. So two static pictures that keep within it
+ * never overlap where one should cover the other and their chunks draw them the other way; a
+ * picture that reaches further is drawn with the moving pictures.
  */
-function overlaps(p: readonly Vec2[], q: readonly Vec2[]): boolean {
-  const { a, b } = ISO_TILE_BASIS;
-  const axes: Vec2[] = [
-    { x: -a.y, y: a.x },
-    { x: -b.y, y: b.x },
-    { x: 1, y: 0 },
-  ];
-  for (const n of axes) {
-    let pLo = Infinity;
-    let pHi = -Infinity;
-    let qLo = Infinity;
-    let qHi = -Infinity;
-    for (const s of p) {
-      const d = s.x * n.x + s.y * n.y;
-      pLo = Math.min(pLo, d);
-      pHi = Math.max(pHi, d);
-    }
-    for (const s of q) {
-      const d = s.x * n.x + s.y * n.y;
-      qLo = Math.min(qLo, d);
-      qHi = Math.max(qHi, d);
-    }
-    if (Math.min(pHi, qHi) - Math.max(pLo, qLo) <= 1e-9) return false;
-  }
-  return true;
-}
+export const STATIC_REACH_PX = (ISO_TILE_BASIS.a.x * 3) / 2;
 
 /**
- * The occluders of a thing standing on a tile, by the geometry: the tiles in front of it on its
- * level (`du ≥ 0`, `dv ≥ 0`, not its own) whose block would cover part of its `ISO_OBJECT_PX` box
- * on screen, in draw order. They come out as the three tiles `(+1, 0)`, `(0, +1)` and `(+1, +1)`.
- * A thing below the view's level needs no more: the levels above it are drawn after it.
+ * The tiles whose static pictures may overlap a thing standing on a tile and are drawn after it,
+ * by the screen boxes: the thing's (its diamond and `ISO_OBJECT_PX` above it) against each other
+ * tile's (its diamond, {@link REACH_UP_LEVELS} levels above it, {@link REACH_SIDE_PX} to each side),
+ * for every tile on its level whose key is greater (a row in front, or its own row to the right).
+ * They include the three tiles whose blocks cover a thing, `(+1, 0)`, `(0, +1)` and `(+1, +1)`; a
+ * tall tree up to four rows in front reaches it too. A thing below the view's level needs no more:
+ * the levels above it are drawn after it.
  */
-function sameLevelOccluders(): readonly ViewOffset[] {
-  const thing = boxPoints(ISO_TILE_BASIS, 0, 0, 0, -ISO_OBJECT_BASIS.c.y);
+function redrawReach(): readonly ViewOffset[] {
+  const halfW = ISO_TILE_BASIS.a.x;
+  const halfH = ISO_TILE_BASIS.a.y;
+  const thing = { x0: -halfW, x1: halfW, y0: -halfH + ISO_OBJECT_BASIS.c.y, y1: halfH };
   const out: ViewOffset[] = [];
-  const reach = 4;
-  for (let s = 1; s <= 2 * reach; s += 1) {
-    for (let du = 0; du <= s; du += 1) {
-      const dv = s - du;
-      if (du > reach || dv > reach) continue;
-      if (overlaps(thing, boxPoints(ISO_TILE_BASIS, du, dv, 0, -ISO_TILE_BASIS.c.y))) out.push({ du, dv, dk: 0 });
+  for (let row = 0; row <= 16; row += 1) {
+    for (let du = -16; du <= row + 16; du += 1) {
+      const dv = row - du;
+      if (row === 0 && du <= 0) continue;
+      const cx = (du - dv) * halfW;
+      const cy = row * halfH;
+      const other = { x0: cx - halfW - REACH_SIDE_PX, x1: cx + halfW + REACH_SIDE_PX, y0: cy - halfH + REACH_UP_LEVELS * ISO_TILE_BASIS.c.y, y1: cy + halfH };
+      if (Math.min(thing.x1, other.x1) - Math.max(thing.x0, other.x0) > 0 && Math.min(thing.y1, other.y1) - Math.max(thing.y0, other.y0) > 0) out.push({ du, dv, dk: 0 });
     }
   }
   return out;
 }
 
 /**
- * The tiles a moving picture is covered again by after it is drawn: the solid blocks, buildings
- * and trees on these offsets from its tile, on its level (23 § Graphical mode › Draw order).
+ * The tiles whose occluders (the solid blocks, buildings, trees and static items) a moving picture
+ * is covered again by after it is drawn, on its level, as far as they overlap it on the screen (23 §
+ * Graphical mode › Draw order), in draw order.
  */
-export const OCCLUDERS: readonly ViewOffset[] = sameLevelOccluders();
+export const REDRAW_REACH: readonly ViewOffset[] = redrawReach();

@@ -7,7 +7,8 @@
  * mud, snow, ash; the outdoor surface varied as the glyph map varies it; a glass floor at half
  * opacity); a ramp rising toward its wall; stairs; the ground under a plant or a boulder, and the
  * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
- * lowest level drawn, the sky outdoors. Blocks are occluders. Every picture but the web is tinted by
+ * lowest level drawn, the sky outdoors. Floors, the ground and the sky lie flat (`flat`); every other
+ * picture stands. Every picture but the web is tinted by
  * its material's colour, and every one is dimmed by the tile's lighting steps.
  *
  * A picture of a material is refined by it (23 § Graphical mode › The sprite atlas): the layer draws
@@ -165,7 +166,9 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
       sky(ctx, tile);
       return;
     case TileKind.Floor:
+      ctx.flat(true);
       floor(ctx, tile, t, (t.flags & SceneTerrainFlag.Glass) !== 0 ? 0.5 : 1);
+      ctx.flat(false);
       return;
     case TileKind.Ramp: {
       const [dx, dy] = RAMP_STEP[t.ramp ?? 'w'] ?? [-1, 0];
@@ -185,10 +188,14 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
     case TileKind.Tree:
     case TileKind.Sapling:
     case TileKind.Shrub:
+      ctx.flat(true);
       ground(ctx, tile, t);
+      ctx.flat(false);
       return;
     case TileKind.Boulder:
+      ctx.flat(true);
       ground(ctx, tile, t);
+      ctx.flat(false);
       ctx.sprite(tile, refinedKey(ctx, 'tile:boulder/rough', t.material), tile.sx, tile.sy, { tint: ctx.materialColor(t.material) });
       return;
     case TileKind.Wall:
@@ -201,7 +208,6 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
 /** A block: the faces the cut shows and its top, natural or cut; an undiscovered one plain. */
 function block(ctx: LayerContext, tile: LayerTile): void {
   const m = tile.mask;
-  ctx.occluding(true);
   let key = 'tile:undiscovered/rough';
   let tint = colors(ctx.palette).undiscovered;
   let variant = 0;
@@ -221,7 +227,6 @@ function block(ctx: LayerContext, tile: LayerTile): void {
   }
   if ((m & CUT_U_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'u', variant, tint });
   if ((m & CUT_V_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'v', variant, tint });
-  ctx.occluding(false);
 }
 
 /** An open tile on the lowest level drawn: below it the column goes on, so it shows the sky outdoors (the abyss is the background). */
@@ -229,7 +234,9 @@ function sky(ctx: LayerContext, tile: LayerTile): void {
   if (tile.z !== ctx.fromZ || !ctx.readers.map.isOutdoor(tile.i)) return;
   const c = colors(ctx.palette);
   const color = ctx.scene.daylight ? c.skyDay : c.skyNight;
+  ctx.flat(true);
   ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: 32, h: 24, color, alpha: 1, fill: true });
+  ctx.flat(false);
 }
 
 /** A floor surface's picture and colour: the worked finishes, else grass, moss, mud, snow, ash or bare ground. */

@@ -54,7 +54,7 @@ function untrimmed(atlas: SpriteAtlas): { atlas: SpriteAtlas; whole(f: FrameRef)
 
 /** One sprite op drawn alone, its anchor at `(ax, ay)` world px, on a view of `w × h` at `zoom`. */
 function list(op: SpriteOp, w: number, h: number, zoom: number): DrawList {
-  return { viewW: w * zoom, viewH: h * zoom, originX: 0, originY: 0, zoom, background: 0x101010, levels: [{ z: 0, layers: [], moving: [op], occluders: [] }], top: [] };
+  return { viewW: w * zoom, viewH: h * zoom, originX: 0, originY: 0, zoom, background: 0x101010, levels: [{ z: 0, layers: [], moving: [op] }], top: [] };
 }
 
 function same(a: Raster, b: Raster): boolean {

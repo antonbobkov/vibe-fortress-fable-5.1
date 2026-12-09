@@ -59,6 +59,5 @@ describe('T-935 the moving pass', () => {
       return `${c.sx},${c.sy}`;
     };
     expect(level?.moving.map((op) => (op.kind === 'diamond' && op.color === MARK ? 'marker' : op.kind === 'sprite' ? `${op.x},${op.y}` : op.kind))).toEqual(['marker', anchor(5, 6), anchor(6, 5), anchor(6, 6)]);
-    expect(level?.occluders).toEqual([]);
   });
 });

@@ -17,8 +17,9 @@
  *   usage as a band showing the fullness in its colour, and a heard tunnel as a `hostile` dot (half
  *   strength where still to dig), so its route reads as a dotted line.
  * - **Static pass.** Everything but a moving surface goes into the chunk's cached layer, in its
- *   tile's place between the fluid and the items. A block's overlay is an occluder with its block,
- *   so the block drawn again over a creature behind it keeps its tint. What the cache key cannot see
+ *   tile's place between the fluid and the items: flat on the ground (drawn with the floors, before
+ *   every standing picture), standing on a block's top, so the block drawn again over a creature
+ *   behind it keeps its tint. What the cache key cannot see
  *   comes in through {@link overlayKey}, part of the layer's key: the toggles, the selected zone on
  *   the chunks it touches, the blink phase and the work state of the designations the layer drew,
  *   and the chunks' squad stations, job targets, heard tunnels, stockpile bands, the surface's
@@ -282,9 +283,10 @@ export function drawOverlays(ctx: LayerContext, tile: LayerTile, pass: LayerPass
   if (ov.length > 0 && ov[0]?.kind === 'designation') rec.set(s.iView, tile.z);
   else rec.delete(s.iView);
   if (ov.length === 0) return;
-  ctx.occluding(s.block);
+  // On the ground they lie flat; on a block's top they stand with the block, drawn again with it over a creature behind it.
+  ctx.flat(!s.block);
   draw(ctx, tile, s, ov, 'cached');
-  ctx.occluding(false);
+  ctx.flat(false);
 }
 
 /** The routes of `jobs` and `paths` on a view tile that is not a block, on its column's surface. */

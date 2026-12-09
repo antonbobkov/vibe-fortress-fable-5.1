@@ -4,10 +4,13 @@
  *
  * The graphical map draws the static pictures of each level by chunk: one layer per chunk column
  * `(cx, cy)` of `CHUNK_SIZE` tiles, per level, turn, light step and view level. Each chunk column
- * has a version; the render-dirty events the compositor listens to (23 § Events consumed) bump the
- * versions of the chunks they touch, and a layer whose version moved is built again. A tile's
- * change can change what its four neighbours show (a face toward it, a ramp's high side, the cut
- * through its column), so a tile on a chunk's edge bumps the chunk across that edge too.
+ * has a version, and each chunk of it (the column on one level) a version of its own; a layer's
+ * version is the sum of the two. The render-dirty events the compositor listens to (23 § Events
+ * consumed) bump the versions of the columns they touch, every level of them, since a tile's change
+ * can change what the cut shows below it; a change that shows on its own level only (an item laid
+ * down or lifted) bumps that level's chunk alone. A layer whose version moved is built again. A
+ * tile's change can change what its four neighbours show (a face toward it, a ramp's high side, the
+ * cut through its column), so a tile on a chunk's edge bumps the chunk across that edge too.
  *
  * A map layer whose pictures change on an event of its own (a shrub gathered, a season)
  * registers a {@link DirtyRule} from its file, so no shared list grows with the layers; one whose
@@ -25,8 +28,10 @@ import type { EntityId, TileIndex } from '@core/types';
 export interface DirtyMarks {
   /** A tile changed: its chunk, and the chunk across an edge it lies on. */
   tile(i: TileIndex): void;
-  /** A chunk column changed, by chunk coordinates. */
+  /** A chunk column changed, by chunk coordinates: its layers on every level. */
   chunk(cx: number, cy: number): void;
+  /** One level of a chunk column changed and nothing it shows on another level: that level's layer alone. */
+  level(cx: number, cy: number, z: number): void;
   /** A building changed: the chunks round its position, found at the next build. */
   building(id: EntityId): void;
   /** Everything changed (a season, a removed building that is no longer there to find). */
@@ -98,27 +103,47 @@ export class LayerCache<T extends Versioned = Versioned> {
   readonly cols: number;
   readonly rows: number;
   private readonly versions: Uint32Array;
+  /** Per chunk column and level, `(z * rows + cy) * cols + cx`: the marks of that level alone. */
+  private readonly levelVersions: Uint32Array;
   private readonly built = new Map<string, T>();
   private readonly pendingBuildings = new Set<EntityId>();
   private readonly marks: DirtyMarks;
   private readonly polls: readonly DirtyPoll[];
 
-  constructor(readonly w: number, readonly h: number) {
+  constructor(
+    readonly w: number,
+    readonly h: number,
+    readonly d = 1,
+  ) {
     this.cols = Math.ceil(w / CHUNK_SIZE);
     this.rows = Math.ceil(h / CHUNK_SIZE);
     this.versions = new Uint32Array(this.cols * this.rows);
+    this.levelVersions = new Uint32Array(this.cols * this.rows * d);
     this.marks = {
       tile: (i) => this.markTile(i),
       chunk: (cx, cy) => this.markChunk(cx, cy),
+      level: (cx, cy, z) => this.markLevel(cx, cy, z),
       building: (id) => this.pendingBuildings.add(id),
       all: () => this.markAll(),
     };
     this.polls = polls.map((create) => create());
   }
 
-  /** The version of chunk column `(cx, cy)`. */
+  /** The version of chunk column `(cx, cy)`: the marks of every level. */
   version(cx: number, cy: number): number {
     return this.versions[cy * this.cols + cx] ?? 0;
+  }
+
+  /** The version of the layers of chunk column `(cx, cy)` on level `z`: the column's, plus that level's own marks. */
+  levelVersion(cx: number, cy: number, z: number): number {
+    return (this.version(cx, cy) + (this.levelVersions[(z * this.rows + cy) * this.cols + cx] ?? 0)) >>> 0;
+  }
+
+  /** One level of a chunk column changed: its layers on that level are built again, the column's others are kept. */
+  markLevel(cx: number, cy: number, z: number): void {
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows || z < 0 || z >= this.d) return;
+    const at = (z * this.rows + cy) * this.cols + cx;
+    this.levelVersions[at] = ((this.levelVersions[at] ?? 0) + 1) >>> 0;
   }
 
   markChunk(cx: number, cy: number): void {

@@ -147,7 +147,7 @@ describe('T-980 a dark species\' creatures read against dark ground', () => {
     // The raster backend draws the rim pixels in the rim colour, the rest in the yak's.
     const f = yak?.frame;
     if (f === undefined) throw new Error('no yak');
-    const one = (op: SpriteOp): Raster => new RasterBackend(atlas).draw({ viewW: f.w, viewH: f.h, originX: 0, originY: 0, zoom: 1, background: 0, levels: [{ z: 0, layers: [], moving: [{ ...op, x: f.anchor.x, y: f.anchor.y }], occluders: [] }], top: [] });
+    const one = (op: SpriteOp): Raster => new RasterBackend(atlas).draw({ viewW: f.w, viewH: f.h, originX: 0, originY: 0, zoom: 1, background: 0, levels: [{ z: 0, layers: [], moving: [{ ...op, x: f.anchor.x, y: f.anchor.y }] }], top: [] });
     const withRim = one(yak as SpriteOp);
     const { rim: _rim, ...plain } = yak as SpriteOp;
     const without = one(plain);

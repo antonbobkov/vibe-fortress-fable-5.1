@@ -65,14 +65,13 @@ interface Stand {
 }
 
 interface Drawn {
-  readonly sprites: { key: string; anim: string | undefined; tint: number | undefined; occluding: boolean }[];
-  readonly ops: { op: DrawOp; occluding: boolean }[];
+  readonly sprites: { key: string; anim: string | undefined; tint: number | undefined }[];
+  readonly ops: { op: DrawOp }[];
 }
 
 /** The layer called once on a stand-in tile in `pass`. */
 function draw(stand: Stand, pass: LayerPass): Drawn {
   const out: Drawn = { sprites: [], ops: [] };
-  let occluding = false;
   const map = {
     kindAt: () => stand.kind ?? TileKind.Floor,
     isOutdoor: () => stand.outdoor ?? true,
@@ -98,12 +97,9 @@ function draw(stand: Stand, pass: LayerPass): Drawn {
     registry,
     reducedMotion: stand.reducedMotion ?? false,
     sprite: (_tile: LayerTile, key: string, _x: number, _y: number, o: SpriteOptions = {}) => {
-      out.sprites.push({ key, anim: o.anim, tint: o.tint, occluding });
+      out.sprites.push({ key, anim: o.anim, tint: o.tint });
     },
-    push: (op: DrawOp) => out.ops.push({ op, occluding }),
-    occluding: (on: boolean) => {
-      occluding = on;
-    },
+    push: (op: DrawOp) => out.ops.push({ op }),
   } as unknown as LayerContext;
   const tile: LayerTile = { x: 3, y: 4, z: 2, u: 3, v: 4, i: 123, mask: 1, sx: 100, sy: 80, steps: stand.steps ?? 0 };
   drawPlants(ctx, tile, pass);
@@ -124,7 +120,7 @@ describe('T-941 the plants layer', () => {
     for (let season = 0; season < 4; season += 1) {
       for (const variant of [PLAIN, SHAPE_B]) {
         const d = draw({ kind: TileKind.Tree, plant: 'oak', season, variant }, 'static');
-        expect(d.sprites).toEqual([{ key: 'plant:oak', anim: treeAnim(season, treeShape(variant)), tint: undefined, occluding: true }]);
+        expect(d.sprites).toEqual([{ key: 'plant:oak', anim: treeAnim(season, treeShape(variant)), tint: undefined }]);
       }
     }
     expect(treeShape(PLAIN)).toBe(0);
@@ -137,10 +133,10 @@ describe('T-941 the plants layer', () => {
     expect(anims).toEqual(['spring-a', 'summer-a', 'autumn-a', 'winter-a']);
   });
 
-  it('draws a sapling as its tree\'s sprig, in every season, no occluder', () => {
+  it('draws a sapling as its tree\'s sprig, in every season', () => {
     for (let season = 0; season < 4; season += 1) {
       const d = draw({ kind: TileKind.Sapling, plant: 'pine', season }, 'static');
-      expect(d.sprites).toEqual([{ key: 'plant:pine', anim: 'sapling', tint: undefined, occluding: false }]);
+      expect(d.sprites).toEqual([{ key: 'plant:pine', anim: 'sapling', tint: undefined }]);
     }
   });
 
@@ -148,7 +144,7 @@ describe('T-941 the plants layer', () => {
     for (let season = 0; season < 4; season += 1) {
       for (const ready of [true, false]) {
         const d = draw({ kind: TileKind.Shrub, plant: 'bramble', season, shrubReady: ready }, 'static');
-        expect(d.sprites).toEqual([{ key: 'plant:bramble', anim: shrubAnim(season, ready), tint: undefined, occluding: false }]);
+        expect(d.sprites).toEqual([{ key: 'plant:bramble', anim: shrubAnim(season, ready), tint: undefined }]);
       }
     }
     expect(draw({ kind: TileKind.Shrub, plant: 'bramble', season: 3, shrubReady: true }, 'static').sprites[0]?.anim).toBe('winter-fruit');
@@ -161,7 +157,6 @@ describe('T-941 the plants layer', () => {
     const darker = draw({ kind: TileKind.Tree, plant: 'oak', season: 1, variant: DARKER }, 'static');
     expect(darker.sprites).toEqual([]);
     const op = darker.ops[0];
-    expect(op?.occluding).toBe(true);
     expect(op?.op.kind === 'sprite' ? op.op.tint : null).toBe(surface.plantShade(0xffffff, DARKER));
     expect(animOf(darker, 'plant:oak', [treeAnim(1, 0), treeAnim(1, 1)])).toBe('summer-a');
     const night = draw({ kind: TileKind.Shrub, plant: 'nutbush', season: 2, variant: DARKER, steps: 1 }, 'static');
@@ -177,7 +172,7 @@ describe('T-941 the plants layer', () => {
   it('draws a crop in a field at each growth stage, in the moving pass only', () => {
     for (let stage = 0; stage < 4; stage += 1) {
       const crop: SceneCrop = { species: 'barley', stage, ready: false };
-      expect(draw({ crop }, 'moving').sprites).toEqual([{ key: 'plant:barley', anim: cropAnim(stage), tint: undefined, occluding: false }]);
+      expect(draw({ crop }, 'moving').sprites).toEqual([{ key: 'plant:barley', anim: cropAnim(stage), tint: undefined }]);
       expect(draw({ crop }, 'static')).toEqual({ sprites: [], ops: [] });
     }
     expect(draw({ crop: { species: 'dimcap', stage: 2, ready: false } }, 'moving').sprites[0]?.anim).toBe('stage2');
@@ -221,7 +216,8 @@ const MARK = 0xabcdef;
 
 vi.mock('@render/iso/layers/creatures', () => ({
   drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
-    if (pass === 'moving' && tile.x === marker[0] && tile.y === marker[1]) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: 8, h: 6, color: MARK, alpha: 1, fill: true });
+    // A creature's size: since T-1026 a static picture is drawn again only where it overlaps the moving one.
+    if (pass === 'moving' && tile.x === marker[0] && tile.y === marker[1]) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy - 8, w: 16, h: 24, color: MARK, alpha: 1, fill: true });
   },
 }));
 
@@ -286,9 +282,9 @@ class Field {
       surface,
       registry,
       reducedMotion: false,
-      sprite: (_tile: LayerTile, key: string, _x: number, _y: number, o: SpriteOptions = {}) => out.push({ key, anim: o.anim, tint: o.tint, occluding: false }),
+      sprite: (_tile: LayerTile, key: string, _x: number, _y: number, o: SpriteOptions = {}) => out.push({ key, anim: o.anim, tint: o.tint }),
       push: () => undefined,
-      occluding: () => undefined,
+      flat: () => undefined,
     } as unknown as LayerContext;
     drawPlants(ctx, { x: 3, y: 4, z: 2, u: 3, v: 4, i: 123, mask: 1, sx: 100, sy: 80, steps: 0 }, 'moving');
     return out;
@@ -321,7 +317,7 @@ describe('T-981 a withered crop and a stump', () => {
     const scene = f.scene as unknown as SceneLayers;
     expect(f.draw()).toEqual([]);
     layerEvents(scene, [{ type: 'TreeFelled', tile: 123, species: 'oak' } as unknown as GameEvent]);
-    expect(f.draw()).toEqual([{ key: 'plant:oak', anim: 'stump', tint: undefined, occluding: false }]);
+    expect(f.draw()).toEqual([{ key: 'plant:oak', anim: 'stump', tint: undefined }]);
     expect(stumpsOf(scene).get(123)?.until).toBe(1000 + STUMP_TICKS);
     f.tick = 1000 + STUMP_TICKS - 1;
     expect(f.draw()).toHaveLength(1);

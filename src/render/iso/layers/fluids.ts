@@ -17,7 +17,7 @@
  *   With Reduced motion the clock is 0: every animation shows its first frame.
  * - **A burning block** (a wooden wall or fortification alight; 05) is not among the moving pass's
  *   tiles, so its flames stand on its top in the static pass, still, in a frame its place picks,
- *   unlit by the night, with the block's occluders. The burning flag's change comes with 03's
+ *   unlit by the night, standing with the block. The burning flag's change comes with 03's
  *   `TilesChanged`, which dirties the chunk, so the flames come and go with the fire.
  */
 
@@ -81,14 +81,12 @@ export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
 
 /**
  * A burning block's flames on its top, where its top is drawn: still, in a frame of its place, unlit
- * by the night, and an occluder with the block, so what stands behind the block is covered by both.
+ * by the night, and standing with the block, so what stands behind the block is covered by both.
  */
 function blockFire(ctx: LayerContext, tile: LayerTile): void {
   if ((tile.mask & CUT_TOP) === 0 || (tile.mask & CUT_UNDISCOVERED) !== 0) return;
   if (ctx.scene.fluid(tile.i)?.burning !== true) return;
-  ctx.occluding(true);
   ctx.sprite(tile, 'fx:fire', tile.sx, tile.sy - ISO_LEVEL_PX, { anim: 'burn', variant: tilePhase(tile) % FIRE_FRAMES, steps: 0 });
-  ctx.occluding(false);
 }
 
 /**

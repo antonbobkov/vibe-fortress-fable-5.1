@@ -61,8 +61,8 @@ export class ItemCore implements ItemsApi {
   private looseOrder: EntityId[] | null = null;
   /**
    * The presentation's render-dirty signal (13 § Interfaces › Reader, `items.renderChangesSince`):
-   * a generation counted up by every change to what lies on a tile, and per chunk column the
-   * generation of its last change. Derived and presentation only: never saved, never read by a
+   * a generation counted up by every change to what lies on a tile, and per chunk (`Map3D.chunkOf`)
+   * the generation of its last change. Derived and presentation only: never saved, never read by a
    * rule, no random drawn; a world's hash does not see it.
    */
   private renderGen = 0;
@@ -322,21 +322,18 @@ export class ItemCore implements ItemsApi {
   /** A tile's loose items changed (placed, lifted, contained, taken out, created, destroyed, merged, split, rotted). */
   private markRender(tile: TileIndex): void {
     if (tile < 0) return;
-    const map = this.map;
     this.renderGen += 1;
-    const cx = Math.floor(map.xOf(tile) / CHUNK_SIZE);
-    const cy = Math.floor(map.yOf(tile) / CHUNK_SIZE);
-    this.stamps()[cy * map.chunksPerRow + cx] = this.renderGen;
+    this.stamps()[this.map.chunkOf(tile)] = this.renderGen;
   }
 
-  /** Every chunk column changed (a load). */
+  /** Every chunk changed (a load). */
   private markRenderAll(): void {
     this.renderGen += 1;
     this.stamps().fill(this.renderGen);
   }
 
   private stamps(): Float64Array {
-    this.renderStamps ??= new Float64Array(this.map.chunksPerRow * this.map.chunksPerCol);
+    this.renderStamps ??= new Float64Array(this.map.chunksPerRow * this.map.chunksPerCol * this.map.d);
     return this.renderStamps;
   }
 
@@ -355,8 +352,9 @@ export class ItemCore implements ItemsApi {
   }
 
   /**
-   * `items.renderChangesSince(generation)`: the chunk columns (`cy * chunksPerRow + cx`) whose
-   * loose items changed after `generation`, and the generation now. Presentation only.
+   * `items.renderChangesSince(generation)`: the chunks (`Map3D.chunkOf`: `(z * chunksPerCol + cy) *
+   * chunksPerRow + cx`) whose loose items changed after `generation`, and the generation now.
+   * Presentation only.
    */
   renderChangesSince(generation: number): { generation: number; chunks: number[] } {
     const chunks: number[] = [];

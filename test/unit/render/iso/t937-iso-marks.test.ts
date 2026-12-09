@@ -94,7 +94,7 @@ function rig(turn: Turn = 0, animMs = 0, reducedMotion = true): Rig {
     hasArt: (key: string) => atlas.resolve(key).def !== null,
     sprite: () => { throw new Error('the marks push their ops'); },
     push: (op: DrawOp) => ops.push(op),
-    occluding: () => undefined,
+    flat: () => undefined,
   } as unknown as LayerContext;
   return {
     ops,

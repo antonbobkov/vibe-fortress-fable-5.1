@@ -91,7 +91,7 @@ function sides(r: Raster, level: number): { left: number; right: number } {
 function drawOp(op: Omit<SpriteOp, 'kind' | 'x' | 'y' | 'alpha'>): Raster {
   const f = op.frame;
   const sprite: SpriteOp = { kind: 'sprite', x: f.anchor.x, y: f.anchor.y, alpha: 1, ...op };
-  const list: DrawList = { viewW: f.w, viewH: f.h, originX: 0, originY: 0, zoom: 1, background: 0, levels: [{ z: 0, layers: [], moving: [sprite], occluders: [] }], top: [] };
+  const list: DrawList = { viewW: f.w, viewH: f.h, originX: 0, originY: 0, zoom: 1, background: 0, levels: [{ z: 0, layers: [], moving: [sprite] }], top: [] };
   return backend.draw(list);
 }
 
