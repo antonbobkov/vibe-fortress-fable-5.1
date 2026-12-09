@@ -1,6 +1,8 @@
 # T-1041 — Graphics: the Auto zoom opens on a wider view
 
-**Source:** [T-969's graphics parity audit](../../reports/audits/2026-12-08-graphics-parity.md), finding 5 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-08, in d330155a.
+
+**Source:** [T-969's graphics parity audit](../../../reports/audits/2026-12-08-graphics-parity.md), finding 5 · **Size:** S · **Needs:** — · **Status:** open
 
 Presentation only.
 
@@ -30,3 +32,5 @@ Unit: `Auto` on a map view 1280 px wide is zoom 1, on 1920 px zoom 2, on 2560 px
 ## Gates
 
 lint, typecheck, docs:check, the unit test, the graphics e2e specs on GitHub (`ci.yml`). Glyph goldens and world hashes unchanged; the iso picture goldens fix their zoom and do not move; no sweep.
+
+Run at the close: lint, typecheck, docs:check, strings:check, interface:check; vitest render, ui/graphical, golden, t967, t514 (613 passed); CI run 48239734482 green, e2e: 55 passed.

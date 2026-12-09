@@ -210,4 +210,13 @@ describe('T-930 the graphical camera', () => {
     expect(autoZoom(across(3) + 5)).toBe(3);
     expect(autoZoom(across(4) * 3)).toBe(4);
   });
+
+  it('T-1041 opens Auto on a wide view: zoom 1 at 1280 px, 2 at 1920 px, 3 at 2560 px', () => {
+    expect(autoZoom(1280)).toBe(1);
+    expect(autoZoom(1535)).toBe(1);
+    expect(autoZoom(1536)).toBe(2);
+    expect(autoZoom(1920)).toBe(2);
+    expect(autoZoom(2304)).toBe(3);
+    expect(autoZoom(2560)).toBe(3);
+  });
 });

@@ -9,9 +9,10 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { gameGlyphMasks, isoMapPicture, isoSpriteAtlas, rasterPicture, screenOfSave, type Picture } from '@app/screenshot';
+import { gameGlyphMasks, isoMapPicture, isoSpriteAtlas, rasterPicture, screenOfSave, screenshotKey, type Picture } from '@app/screenshot';
 import { RasterCanvas } from '@app/raster-canvas';
 import { loadContent } from '@content/loader';
+import type { BuildingsReader } from '@systems/buildings/reader';
 import { drawView, isoFixture } from '../golden/iso/iso-harness';
 
 const registry = loadContent();
@@ -84,4 +85,58 @@ describe('T-967 graphics-mode screenshots', () => {
     ctx.drawImage(src, 0, 0, 1, 1, 2, 1, 2, 1);
     expect(Array.from(c.data.subarray((4 + 2) * 4, (4 + 4) * 4))).toEqual([0, 255, 0, 255, 0, 255, 0, 255]);
   });
+});
+
+describe('T-1043 the screenshot tool clicks and keys in graphics mode', () => {
+  const blob = new Uint8Array(readFileSync(resolve('test/fixtures/played-fortress.deepholm')));
+
+  it('reads a key in the keymap’s spelling or the DOM’s, with C- and S- held, and names an unknown one', () => {
+    expect(screenshotKey('ArrowDown')).toEqual({ key: '↓', shift: false, ctrl: false });
+    expect(screenshotKey('↓')).toEqual({ key: '↓', shift: false, ctrl: false });
+    expect(screenshotKey('Escape')).toEqual({ key: 'Esc', shift: false, ctrl: false });
+    expect(screenshotKey('C-↑')).toEqual({ key: '↑', shift: false, ctrl: true });
+    expect(screenshotKey('C-S-ArrowDown')).toEqual({ key: '↓', shift: true, ctrl: true });
+    expect(screenshotKey('S-a')).toEqual({ key: 'a', shift: true, ctrl: false });
+    expect(screenshotKey('S--')).toEqual({ key: '-', shift: true, ctrl: false });
+    expect(() => screenshotKey('Escap')).toThrow(/unknown key "Escap"/);
+  });
+
+  it('ArrowDown and ↓ move the same cursor', async () => {
+    const dom = await screenOfSave(blob, { registry, font, display: 'graphics', keys: ['d', 'd', 'ArrowDown', 'ArrowDown', 'ArrowRight'] });
+    const keymap = await screenOfSave(blob, { registry, font, display: 'graphics', keys: ['d', 'd', '↓', '↓', '→'] });
+    expect(dom.game.ui.cursor).not.toBeNull();
+    expect(dom.game.ui.cursor).toEqual(keymap.game.ui.cursor);
+  }, 60_000);
+
+  it('C-↑ steps the graphics zoom', async () => {
+    const before = await screenOfSave(blob, { registry, font, display: 'graphics' });
+    const after = await screenOfSave(blob, { registry, font, display: 'graphics', keys: ['C-↑'] });
+    const zoom = (g: typeof before.game): number => g.isoViewState()?.zoom ?? 0;
+    expect(zoom(before.game)).toBeGreaterThan(0);
+    expect(zoom(after.game)).toBe(zoom(before.game) + 1);
+  }, 60_000);
+
+  it('a click on a workshop’s tile in graphics mode opens the workshop’s panel', async () => {
+    const probe = await screenOfSave(blob, { registry });
+    const readers = probe.game.host.readers;
+    const map = readers.map;
+    const buildings = readers.of<BuildingsReader>('14');
+    const workshop = buildings
+      .types()
+      .filter((t) => t.category === 'workshop')
+      .flatMap((t) => buildings.byType(t.id).map((id) => ({ row: t, view: buildings.get(id) })))
+      .find((w) => w.view !== undefined && w.view.footprint.length > 0);
+    if (workshop?.view === undefined) throw new Error('the fixture has no workshop');
+    // A tile of it with nothing lying on it, so the click finds the workshop first (24 § Mouse).
+    const tile = workshop.view.footprint.find((i) => readers.entities.at(i).length === 0);
+    if (tile === undefined) throw new Error('the workshop has no bare tile');
+    const at = map.unpack(tile);
+    const name = workshop.row.name;
+    // Centred away from the workshop, so the click must find its tile in the iso view (or bring it into view).
+    const shot = await screenOfSave(blob, { registry, font, display: 'graphics', centre: { x: at.x + 3, y: at.y + 2, z: at.z }, clicks: [{ x: at.x, y: at.y }] });
+    expect(shot.game.textRows().join('\n').toLowerCase()).toContain(name.toLowerCase());
+    // Without the click the panel is not open.
+    const none = await screenOfSave(blob, { registry, font, display: 'graphics', centre: { x: at.x + 3, y: at.y + 2, z: at.z } });
+    expect(none.game.textRows().join('\n').toLowerCase()).not.toContain(name.toLowerCase());
+  }, 120_000);
 });

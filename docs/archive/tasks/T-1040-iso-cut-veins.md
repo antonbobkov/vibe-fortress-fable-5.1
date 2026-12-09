@@ -1,6 +1,8 @@
 # T-1040 — Graphics: ore and gem veins stand out in the cut
 
-**Source:** [T-969's graphics parity audit](../../reports/audits/2026-12-08-graphics-parity.md), finding 4 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-08, in d330155a.
+
+**Source:** [T-969's graphics parity audit](../../../reports/audits/2026-12-08-graphics-parity.md), finding 4 · **Size:** S · **Needs:** — · **Status:** open
 
 Presentation only.
 
@@ -29,3 +31,7 @@ Unit: the cut op of an ore wall on the view's level carries a tint `CUT_TINT_VEI
 ## Gates
 
 lint, typecheck, docs:check, the unit tests and `npm run golden:update -- iso-<name>` for each predicted golden, run on GitHub with the iso goldens. Glyph goldens and world hashes unchanged; no sweep.
+
+Run at the close: lint, typecheck, docs:check, strings:check, interface:check; vitest render, ui/graphical, golden, t967, t514 (613 passed); CI run 48239734482 green, e2e: 55 passed.
+
+At the close: no iso map golden moved, since no fixture has a discovered ore or gem tile on a view's level; gui-minimap and gui-alert moved with T-1041's Auto zoom.

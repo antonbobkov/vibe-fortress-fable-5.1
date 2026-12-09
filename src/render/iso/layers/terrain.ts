@@ -9,7 +9,9 @@
  * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
  * lowest level drawn, the sky outdoors. Floors, the ground and the sky lie flat (`flat`); every other
  * picture stands. Every picture but the web is tinted by
- * its material's colour, and every one is dimmed by the tile's lighting steps.
+ * its material's colour, and every one is dimmed by the tile's lighting steps. The cut leans
+ * `CUT_TINT` toward its material's colour; an ore or gem vein's leans `CUT_TINT_VEIN`, with its
+ * hatching drawn over it in the material's colour lightened (`CUT_VEIN_LIGHT`), so a vein reads at a glance.
  *
  * A picture of a material is refined by it (23 § Graphical mode › The sprite atlas): the layer draws
  * `<key>/<material id>`, else `<key>/<material class>`, else `<key>`, the first with art of its own
@@ -23,8 +25,8 @@ import type { Palette, Rgb } from '../../palette';
 import type { SceneFinish, SceneTerrain } from '../../scene/types';
 import { SceneTerrainFlag } from '../../scene/types';
 import type { SpriteAtlas } from '../../sprites/atlas';
-import { refinedTileKeys } from '../../sprites/art/tiles';
-import { CUT_COLOR, CUT_TINT, mix } from '../../sprites/raster';
+import { CUT_VEIN_CLASSES, refinedTileKeys } from '../../sprites/art/tiles';
+import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
 import { CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
@@ -113,6 +115,12 @@ function names(registry: Registry): MaterialNames {
     namesOf.set(registry, n);
   }
   return n;
+}
+
+/** Whether a material is a vein the player digs for: its class is one of `CUT_VEIN_CLASSES`. */
+function isVein(registry: Registry, material: number): boolean {
+  const cls = names(registry).classes[material] ?? null;
+  return cls !== null && CUT_VEIN_CLASSES.includes(cls);
 }
 
 /** The picture of `key` for a material: its id's, else its class's, else `key` itself; chosen once and kept. */
@@ -222,8 +230,12 @@ function block(ctx: LayerContext, tile: LayerTile): void {
     section = (m & CUT_SECTION) !== 0;
   }
   if ((m & CUT_TOP) !== 0) {
-    if (section) ctx.sprite(tile, refinedKey(ctx, 'tile:cut/section', material), tile.sx, tile.sy, { tint: mix(CUT_COLOR, tint, CUT_TINT) });
-    else ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'top', variant, tint });
+    if (section) {
+      // An ore or gem vein leans further toward its colour, its hatching drawn over in that colour lightened.
+      const vein = isVein(ctx.registry, material);
+      ctx.sprite(tile, refinedKey(ctx, 'tile:cut/section', material), tile.sx, tile.sy, { tint: mix(CUT_COLOR, tint, vein ? CUT_TINT_VEIN : CUT_TINT) });
+      if (vein) ctx.sprite(tile, refinedKey(ctx, 'tile:cut/marks', material), tile.sx, tile.sy, { tint: mix(tint, 0xffffff, CUT_VEIN_LIGHT) });
+    } else ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'top', variant, tint });
   }
   if ((m & CUT_U_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'u', variant, tint });
   if ((m & CUT_V_FACE) !== 0) ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'v', variant, tint });

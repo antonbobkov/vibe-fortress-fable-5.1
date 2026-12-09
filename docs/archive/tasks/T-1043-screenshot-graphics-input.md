@@ -1,6 +1,8 @@
 # T-1043 — The screenshot tool clicks and keys in graphics mode
 
-**Source:** [T-969's graphics parity audit](../../reports/audits/2026-12-08-graphics-parity.md), finding 7 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-08, in d330155a.
+
+**Source:** [T-969's graphics parity audit](../../../reports/audits/2026-12-08-graphics-parity.md), finding 7 · **Size:** S · **Needs:** — · **Status:** open
 
 Tooling only; nothing the game does changes.
 
@@ -34,3 +36,5 @@ Unit: in graphics mode a click on a workshop's tile opens the workshop's panel (
 ## Gates
 
 lint, typecheck, docs:check and the unit tests. Glyph goldens and world hashes unchanged; no sweep.
+
+Run at the close: lint, typecheck, docs:check, strings:check, interface:check; vitest render, ui/graphical, golden, t967, t514 (613 passed); CI run 48239734482 green, e2e: 55 passed.
