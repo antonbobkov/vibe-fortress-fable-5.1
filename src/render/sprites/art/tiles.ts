@@ -39,7 +39,8 @@
  *   stippled, sand finer, clay dashed, ore hatched and dotted, gem in small diamonds, obsidian in
  *   heavy diagonals, ice in small stars, glass in short double strokes, ward in bands, wood in
  *   grain, metal cross-hatched. Each pattern repeats every 16 × 12 px or a divisor of it, so the cut
- *   of neighbouring tiles joins with no seam.
+ *   of neighbouring tiles joins with no seam. A vein's class (`ore`, `gem`) also has its hatching
+ *   alone (`tile:cut/marks/<class>`), drawn over its cut in the material's colour lightened.
  */
 
 import { CUT_HATCH, drawBox, type Face, FACE_LIGHT, grey, hash01, outline, type Raster } from '../raster';
@@ -768,6 +769,37 @@ function defineCut(key: string, pattern: readonly string[] | null): void {
 // hatching of `raster.ts`'s `cutTop`, so tinting it by the cut's colour draws exactly that.
 defineCut('tile:cut/section', null);
 for (const [by, pattern] of Object.entries(CUT_PATTERNS)) defineCut(refined('tile:cut/section', by), pattern);
+
+/** The material classes whose cut is a vein: what the player digs for. */
+export const CUT_VEIN_CLASSES: readonly string[] = ['ore', 'gem'];
+
+/**
+ * A vein's marks on the cut: its class's hatching alone, white, the rest of the diamond empty. The
+ * terrain layer draws it over the vein's cut in the material's colour lightened, so the hatching
+ * shows as coloured marks on the dark plane. The base key (the stone's diagonal) completes the
+ * refinement chain; the layer draws only the vein classes' marks.
+ */
+function defineCutMarks(key: string, pattern: readonly string[] | null): void {
+  defineSprite({
+    key,
+    size: BLOCK_SIZE,
+    anchor: BLOCK_ANCHOR,
+    facings: 1,
+    frames: { idle: 1 },
+    tint: 'material',
+    draw(r: Raster, ctx: SpriteDrawContext): void {
+      const mark = (px: number, py: number): boolean => {
+        if (pattern === null) return (px + py) % 4 === 0;
+        const row = pattern[py % pattern.length] as string;
+        return row[px % row.length] === '#';
+      };
+      drawBox(r, ctx.origin, ctx.basis, { ...UNIT, z: 1, dz: 0 }, (_f, _a, _b, px, py) => (mark(px, py) ? lv(1) : -1), 1, onlyFace('top'));
+    },
+  });
+}
+
+defineCutMarks('tile:cut/marks', null);
+for (const by of CUT_VEIN_CLASSES) defineCutMarks(refined('tile:cut/marks', by), CUT_PATTERNS[by] as readonly string[]);
 
 // ---------- ramps ----------
 

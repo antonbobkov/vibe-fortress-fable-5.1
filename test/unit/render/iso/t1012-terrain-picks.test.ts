@@ -128,7 +128,7 @@ describe('T-1012 the terrain layer picks the tile pictures by material', () => {
 
   it('draws an ore wall, an ice wall and a built wooden wall, faces and cut, by their class; granite by the base key', () => {
     // On the view's level the wall's top is the cut; its +v face looks into the room.
-    expect(keysAt(list, world, 2, 1)).toEqual(['tile:cut/section/ore', 'tile:wall/rough/ore']);
+    expect(keysAt(list, world, 2, 1)).toEqual(['tile:cut/section/ore', 'tile:cut/marks/ore', 'tile:wall/rough/ore']);
     expect(keysAt(list, world, 4, 1)).toEqual(['tile:cut/section/ice', 'tile:wall/rough/ice']);
     expect(keysAt(list, world, 10, 1)).toEqual(['tile:cut/section/wood', 'tile:wall/constructed/wood']);
     expect(keysAt(list, world, 6, 1)).toEqual(['tile:cut/section', 'tile:wall/rough']);
@@ -141,7 +141,7 @@ describe('T-1012 the terrain layer picks the tile pictures by material', () => {
       const c = p.projectView(u + 0.5, v + 0.5, Z);
       return (list.levels.find((l) => l.z === Z)?.layers ?? []).flatMap((l) => l.ops).filter((op): op is SpriteOp => op.kind === 'sprite' && op.x === c.sx && op.y === c.sy);
     };
-    const [cut, face] = ops(2, 1);
+    const [cut, , face] = ops(2, 1);
     expect(face?.tint).toEqual(palette.color(registry.table<{ id: string; color: string }>('materials').byId('hematite')?.color ?? ''));
     expect(cut?.tint).not.toEqual(face?.tint);
   });

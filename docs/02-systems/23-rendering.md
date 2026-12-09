@@ -139,6 +139,7 @@ The graphical mode draws the map as code-drawn pixel art in the cut view of a st
 - A tile below the view's level, to `ISO_LEVELS_BELOW` levels down, is drawn where it can be seen: its top when every tile above it up to the view's level is see-through, and a side face when the neighbour on that side, on its level, is not solid and every tile above that neighbour up to the view's level is see-through. See-through tiles are `open` tiles (with or without fluid) and glass floors. Below that depth the column shows `sky` outdoors and `abyss` underground, as the glyph look-down does. There is no fog: a level below is drawn at its own colours.
 - A solid tile of the view's level whose tile above is not `open` (rock, a floor, a building's ground) shows its top as the **cut**: one dark plane, faintly tinted by its material and hatched, so all the rock of the level reads as one surface and what is dug into it stands out lit. A solid tile with open air above shows its natural top (grass, snow, rock).
 - The cut's hatching is its material class's pattern, as a section drawing hatches: stone diagonal, soil stippled and sand finer, clay dashed, ore hatched and dotted, gem in small diamonds, obsidian in heavy diagonals, ice in small stars, glass in short double strokes, ward stone in bands, wood in grain, metal cross-hatched. Each pattern repeats every 16 × 12 px or a divisor of it, so neighbouring tiles join with no seam.
+- The cut leans `CUT_TINT` of the way from its dark plane toward its material's colour. An ore or gem vein (material class `ore` or `gem`, deepsilver ore among them) leans `CUT_TINT_VEIN` toward it instead, and its hatching is drawn in the material's colour lightened `CUT_VEIN_LIGHT` toward white, so a vein reads at a glance as coloured marks on the dark plane, as the glyph map shows it in its colour.
 - An undiscovered tile is a solid block in `undiscovered` with no texture and no cut hatching, on every level drawn; the overlays the player placed there are drawn on its top, as in glyph mode.
 - Lighting is the glyph rule's: outdoor tiles at night are darkened one step (two under a storm), fog darkens the surface one step, the underground is never darkened. A step multiplies a picture's colours by `DIM_FACTOR`.
 
@@ -298,7 +299,10 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_LEVEL_PX` | 10 | Height of a level: a block's side, px at zoom 1 |
 | `ISO_OBJECT_PX` | 15 | Height a thing standing on a tile is drawn at (furniture, items, plants, creatures), px at zoom 1 |
 | `ISO_ZOOM_LEVELS` | 1, 2, 3, 4 | The graphical map's whole-number scales |
-| `ISO_AUTO_MIN_TILES` | 20 | Tiles across the map view that the graphical `Auto` zoom keeps at least (*unmeasured*) |
+| `ISO_AUTO_MIN_TILES` | 24 | Tiles across the map view that the graphical `Auto` zoom keeps at least (*unmeasured*) |
+| `CUT_TINT` | 0.18 | How far the cut leans from its dark plane toward its material's colour (*unmeasured*) |
+| `CUT_TINT_VEIN` | 0.6 | How far the cut of an ore or gem vein leans toward its material's colour (*unmeasured*) |
+| `CUT_VEIN_LIGHT` | 0.35 | How far a vein's hatching on the cut is lightened from its material's colour toward white (*unmeasured*) |
 | `ISO_LEVELS_BELOW` | 8 | Levels below the view's level the cut draws through open tiles (*unmeasured*) |
 | `ISO_FRAME_MS` | 125 | Length of a sprite's animation frame (*unmeasured*) |
 | `ISO_STEP_TWEEN_MS` | 150 | Time a creature's picture takes to slide from its last tile to its tile (*unmeasured*) |

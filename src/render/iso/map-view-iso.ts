@@ -45,6 +45,12 @@ export interface IsoViewSource {
   setZoomPref(zoom: number): void;
   /** The creatures' pictures of the last frame, device px of the canvas (the creatures layer reports them). */
   creatureBoxes(): readonly SpriteBox<EntityId>[];
+  /**
+   * The boxes drawn over the map's picture this frame (the minimap and the level gauge, as one
+   * rect), device px of the canvas; null when none is drawn. The keyboard cursor and Look's follow
+   * treat it as outside the view.
+   */
+  occluded?(): PxRect | null;
 }
 
 export class IsoMapView implements MapView {
@@ -202,7 +208,10 @@ export class IsoMapView implements MapView {
 
   /**
    * The arrows' steps that bring a tile's diamond at least `margin` cursor steps inside the map
-   * rect: a cursor step moves a diamond half its width across and half its height down.
+   * rect: a cursor step moves a diamond half its width across and half its height down. The boxes
+   * over the map (the minimap and the level gauge, {@link IsoViewSource.occluded}) count as outside
+   * it: a diamond that would lie within the margin of them is moved up or left, whichever takes
+   * fewer steps, until it is clear.
    */
   marginPan(p: TilePoint, margin: number): { dx: number; dy: number } {
     const cam = this.camera();
@@ -211,16 +220,47 @@ export class IsoMapView implements MapView {
     const s = cam.screenOf(p.x + 0.5, p.y + 0.5, p.z);
     const mx = ((margin + 1) * ISO_TILE_W * cam.zoom) / 2;
     const my = ((margin + 1) * ISO_TILE_H * cam.zoom) / 2;
+    const stepX = ISO_TILE_W * cam.zoom;
+    const stepY = ISO_TILE_H * cam.zoom;
     const steps = (v: number, size: number, m: number, step: number): number => {
       if (size <= 2 * m) return 0;
       if (v < m) return -Math.ceil((m - v) / step);
       if (v > size - m) return Math.ceil((v - (size - m)) / step);
       return 0;
     };
-    return { dx: steps(s.x, r.w, mx, ISO_TILE_W * cam.zoom), dy: steps(s.y, r.h, my, ISO_TILE_H * cam.zoom) };
+    const dx = steps(s.x, r.w, mx, stepX);
+    const dy = steps(s.y, r.h, my, stepY);
+    // Where the diamond's centre is once the edges' steps are taken; a step moves the picture the other way.
+    const clear = this.clearOfBoxes(s.x - dx * stepX, s.y - dy * stepY, mx, my);
+    if (clear === null) return { dx, dy };
+    const ux = Math.ceil(clear.x / stepX);
+    const uy = Math.ceil(clear.y / stepY);
+    return ux <= uy ? { dx: dx + ux, dy } : { dx, dy: dy + uy };
   }
 
-  /** Look's follow box on the screen: the tile kept inside the middle half of the map rect, on its level. */
+  /**
+   * The px a point of the map rect (relative to it) must move left (`x`) or up (`y`) to lie at least
+   * `(mx, my)` from the boxes over the map; null when it does already, or when no box is drawn.
+   */
+  private clearOfBoxes(x: number, y: number, mx: number, my: number): { x: number; y: number } | null {
+    const o = this.source.occluded?.() ?? null;
+    if (o === null || o.w <= 0 || o.h <= 0) return null;
+    const r = this.source.rect();
+    const x0 = o.x - r.x - mx;
+    const y0 = o.y - r.y - my;
+    const x1 = o.x - r.x + o.w + mx;
+    const y1 = o.y - r.y + o.h + my;
+    if (x <= x0 || y <= y0 || x >= x1 || y >= y1) return null;
+    return { x: x - x0, y: y - y0 };
+  }
+
+  /**
+   * Look's follow box on the screen: the tile kept inside the middle half of the map rect, on its
+   * level. The middle half can reach the boxes over the map (at 1280 × 800 with the sidebar open
+   * the minimap's top left lies inside it, and at the smallest map rect that still draws them they
+   * cover most of it), so a tile under them, with half a diamond round it, is moved up or left,
+   * whichever is shorter, until it is clear.
+   */
   follow(p: TilePoint): void {
     const cam = this.camera();
     if (cam === null) return;
@@ -233,8 +273,13 @@ export class IsoMapView implements MapView {
       const hi = size - size / 4;
       return v < lo ? v - lo : v > hi ? v - hi : 0;
     };
-    const dx = out(s.x, r.w);
-    const dy = out(s.y, r.h);
+    let dx = out(s.x, r.w);
+    let dy = out(s.y, r.h);
+    const clear = this.clearOfBoxes(s.x - dx, s.y - dy, (ISO_TILE_W * cam.zoom) / 2, (ISO_TILE_H * cam.zoom) / 2);
+    if (clear !== null) {
+      if (clear.x <= clear.y) dx += clear.x;
+      else dy += clear.y;
+    }
     if (dx !== 0 || dy !== 0) cam.panPx(-dx, -dy);
     this.writeBack();
   }

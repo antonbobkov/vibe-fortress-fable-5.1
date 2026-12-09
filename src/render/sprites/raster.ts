@@ -420,6 +420,12 @@ export const CUT_COLOR: Rgb = 0x2a303c;
 /** How far a cut top leans toward the colour of what was cut. */
 export const CUT_TINT = 0.18;
 
+/** How far the cut of an ore or gem vein leans toward its material's colour, so a vein reads at a glance. */
+export const CUT_TINT_VEIN = 0.6;
+
+/** How far a vein's hatching on the cut is lightened from its material's colour toward white. */
+export const CUT_VEIN_LIGHT = 0.35;
+
 /** How dark a cut top's hatching is, as a light level. */
 export const CUT_HATCH = 0.72;
 

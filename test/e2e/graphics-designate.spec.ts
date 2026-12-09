@@ -114,6 +114,35 @@ test('T-936 graphics-designate', async ({ page }) => {
   for (let y = a.y; y <= b.y; y += 1) for (let x = a.x; x <= b.x; x += 1) want.push(`${x},${y}`);
   expect(marked).toEqual(want);
 
+  // T-1037: a dig box drawn with the arrows toward the bottom right corner stays clear of the
+  // minimap and the level gauge: the view moves before the cursor goes under them.
+  const designated = async (): Promise<Set<string>> => new Set(await call<string[]>(page, `
+    const map = h.readers.map; const out = []; const z = h.isoView().z;
+    for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1)
+      if (map.designationAt(map.index(x, y, z)) !== 0) out.push(x + ',' + y);
+    return out;`));
+  const earlier = await designated();
+  for (let k = 0; k < 16; k += 1) await page.keyboard.press('ArrowRight');
+  for (let k = 0; k < 6; k += 1) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Shift+ArrowRight');
+  for (let k = 0; k < 3; k += 1) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const added = [...(await designated())].filter((t) => !earlier.has(t)).map((t) => t.split(',').map(Number) as [number, number]);
+  expect(added.length).toBeGreaterThan(0);
+  const boxes = await call<{ x: number; y: number; w: number; h: number } | null>(page, 'return h.isoView().boxes;');
+  if (boxes === null) throw new Error('no minimap drawn');
+  const xs = added.map(([x]) => x);
+  const ys = added.map(([, y]) => y);
+  const z = (await state(page)).z;
+  for (const x of [Math.min(...xs), Math.max(...xs)]) {
+    for (const y of [Math.min(...ys), Math.max(...ys)]) {
+      const at = await screenOf(page, { x, y, z });
+      const under = at.x >= boxes.x && at.x < boxes.x + boxes.w && at.y >= boxes.y && at.y < boxes.y + boxes.h;
+      expect(under, `corner ${x},${y} at ${Math.round(at.x)},${Math.round(at.y)}`).toBe(false);
+    }
+  }
+
   await page.screenshot({ path: await call<string>(page, "return h.screenshotName('graphics-designate');") });
   expect(errors).toEqual([]);
 });

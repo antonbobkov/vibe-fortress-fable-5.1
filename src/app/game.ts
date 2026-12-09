@@ -574,7 +574,20 @@ export class Game {
         this.persistSettings();
       },
       creatureBoxes: () => (this.mapPainter instanceof IsoMapPainter ? this.mapPainter.creatureBoxes() : []),
+      occluded: () => this.minimapPx(),
     });
+  }
+
+  /** The minimap's and the level gauge's boxes of the last frame as one rect, device px; null when they are not drawn. */
+  private minimapPx(): { x: number; y: number; w: number; h: number } | null {
+    const l = this.fortress.minimap.layout();
+    if (l === null) return null;
+    const cell = this.atlas.cellPx;
+    const col0 = Math.min(l.box.col, l.gauge.col);
+    const row0 = Math.min(l.box.row, l.gauge.row);
+    const col1 = Math.max(l.box.col + l.box.cols, l.gauge.col + l.gauge.cols);
+    const row1 = Math.max(l.box.row + l.box.rows, l.gauge.row + l.gauge.rows);
+    return { x: col0 * cell, y: row0 * cell, w: (col1 - col0) * cell, h: (row1 - row0) * cell };
   }
 
   /** The map as the fortress screen sees it in the display mode now. */
@@ -1855,6 +1868,12 @@ export class Game {
     return { px: cssX * scale, py: cssY * scale };
   }
 
+  /** The canvas-local CSS pixel of a canvas device pixel: the inverse of {@link devicePx}. */
+  cssPx(px: number, py: number): { x: number; y: number } {
+    const scale = this.cssScale / this.surface.pixelRatio;
+    return { x: px * scale, y: py * scale };
+  }
+
   private cellPointer(action: PointerAction): CellPointer {
     const at = this.cellAt(action.x, action.y);
     return { ...at, ...this.devicePx(action.x, action.y), button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta };
@@ -1975,6 +1994,7 @@ export class Game {
         const at = view.screenOf(tile);
         return at === null ? null : { x: at.x * toCss, y: at.y * toCss };
       },
+      boxes: ((r) => (r === null ? null : { x: r.x * toCss, y: r.y * toCss, w: r.w * toCss, h: r.h * toCss }))(this.minimapPx()),
     };
   }
 
@@ -2013,6 +2033,8 @@ export interface IsoViewState {
   tileAt(x: number, y: number): { x: number; y: number; z: number } | null;
   /** The pixel at a tile's top centre, or null when it is not in view. */
   screenOf(tile: { x: number; y: number; z: number }): { x: number; y: number } | null;
+  /** The minimap's and the level gauge's boxes over the map as one rect, or null when they are not drawn. */
+  readonly boxes: { x: number; y: number; w: number; h: number } | null;
 }
 
 /** What `window.__deepholm` exposes in test builds (`testing-strategy.md` § E2E harness). */

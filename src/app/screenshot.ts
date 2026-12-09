@@ -30,6 +30,7 @@ import { Compositor } from '@render/compositor';
 import { ATLAS_FONT_DESIGN_PX, LOG_ROWS } from '@render/constants';
 import { blue, green, Palette, red } from '@render/palette';
 import { fontGlyphMasks } from '@render/font-masks';
+import { normalizeKey } from '@platform/input';
 import { STATUS_ROWS } from '@core/constants';
 import { RasterBackend } from '@render/iso/backend-raster';
 import { IsoCamera } from '@render/iso/camera';
@@ -352,9 +353,16 @@ export interface ScreenOptions {
   readonly steps?: number;
   /** Where the camera is centred (a tile and its level) before the keys and clicks. */
   readonly centre?: { readonly x: number; readonly y: number; readonly z: number };
-  /** Keys pressed in order, in the keymap's spelling (`z`, `Esc`, `S-a` as `{ key: 'a', shift: true }`). */
-  readonly keys?: readonly (string | { readonly key: string; readonly shift?: boolean })[];
-  /** Map tiles left-clicked after the keys, on the level in view. */
+  /**
+   * Keys pressed in order, in the keymap's spelling or the DOM's (`z`, `Esc` or `Escape`, `↓` or
+   * `ArrowDown`); `S-a` is `{ key: 'a', shift: true }`, `C-↑` `{ key: '↑', ctrl: true }`
+   * ({@link screenshotKey}). An unknown key name is an error.
+   */
+  readonly keys?: readonly (string | ScreenshotKey)[];
+  /**
+   * Map tiles left-clicked after the keys, on the level in view: each pressed at its point in the
+   * mode's view (`MapView.screenOf`), the view centred on it first when it is out of view.
+   */
   readonly clicks?: readonly { readonly x: number; readonly y: number }[];
   /**
    * Whether hints are shown. Off by default: a save without its `ui` section would raise every
@@ -368,6 +376,42 @@ export interface ScreenOptions {
   readonly display?: DisplayMode;
   /** The bundled font's bytes, for the raster canvas's text (graphics mode). */
   readonly font?: Uint8Array;
+}
+
+/** A key the screenshot presses, with the modifiers held. */
+export interface ScreenshotKey {
+  readonly key: string;
+  readonly shift?: boolean;
+  readonly ctrl?: boolean;
+}
+
+/** The named keys the keymap knows (24 § Keyboard), besides the single characters. */
+const NAMED_KEYS: ReadonlySet<string> = new Set([
+  'Esc', '←', '→', '↑', '↓', 'Enter', 'Tab', 'Space', 'Backspace', 'Delete', 'Home', 'End', 'PageUp', 'PageDown', 'Insert',
+  ...Array.from({ length: 12 }, (_, k) => `F${k + 1}`),
+]);
+
+/**
+ * A key of the screenshot's `--keys`: `C-` before it holds `Ctrl` and `S-` holds `Shift`, in either
+ * order (`C-S-↓`); the key in the keymap's spelling or the DOM's (`Escape`, `ArrowDown`), which
+ * `normalizeKey` turns into the keymap's. A name that is neither a single character nor a key the
+ * keymap names throws, naming it.
+ */
+export function screenshotKey(spec: string | ScreenshotKey): Required<ScreenshotKey> {
+  let shift = typeof spec === 'string' ? false : spec.shift === true;
+  let ctrl = typeof spec === 'string' ? false : spec.ctrl === true;
+  let key = typeof spec === 'string' ? spec : spec.key;
+  if (typeof spec === 'string') {
+    for (;;) {
+      if (key.length > 2 && key.startsWith('S-')) shift = true;
+      else if (key.length > 2 && key.startsWith('C-')) ctrl = true;
+      else break;
+      key = key.slice(2);
+    }
+  }
+  key = normalizeKey(key);
+  if (Array.from(key).length !== 1 && !NAMED_KEYS.has(key)) throw new Error(`screenshot: unknown key "${typeof spec === 'string' ? spec : spec.key}"`);
+  return { key, shift, ctrl };
 }
 
 /**
@@ -399,13 +443,22 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   if ((options.steps ?? 0) > 0) game.host.step(options.steps as number);
   if (options.centre !== undefined) game.centerOn(options.centre.x, options.centre.y, options.centre.z);
   game.render();
-  for (const k of options.keys ?? []) {
-    const press = typeof k === 'string' ? { key: k, shift: false } : { key: k.key, shift: k.shift === true };
-    game.handleKey({ key: press.key, repeat: false, shift: press.shift, ctrl: false, alt: false, meta: false });
+  const keys = (options.keys ?? []).map(screenshotKey);
+  for (const press of keys) {
+    game.handleKey({ key: press.key, repeat: false, shift: press.shift, ctrl: press.ctrl, alt: false, meta: false });
   }
   for (const tile of options.clicks ?? []) {
-    const at = game.cellCenter(tile.x - game.ui.camX, tile.y - game.ui.camY);
-    const action = { x: at.x, y: at.y, button: 0, shift: false, ctrl: false, alt: false, meta: false };
+    // The tile's point in the mode's view: the cell's centre in glyph mode, the diamond's on the floor in graphics.
+    const p = { x: tile.x, y: tile.y, z: game.ui.z };
+    let at = game.mapView.screenOf(p);
+    if (at === null || underBoxes(game, at)) {
+      game.mapView.centreOn(p);
+      game.render();
+      at = game.mapView.screenOf(p);
+    }
+    if (at === null) throw new Error(`screenshot: the tile ${tile.x},${tile.y} is not on the map`);
+    const css = game.cssPx(at.x, at.y);
+    const action = { x: css.x, y: css.y, button: 0, shift: false, ctrl: false, alt: false, meta: false };
     game.pointerDown(action);
     game.pointerUp(action);
   }
@@ -414,6 +467,15 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   if (cells === null) throw new Error('screenshot: the game drew no screen');
   const cellPx = game.atlas.cellPx;
   return { cells, map: game.compositor.layout.map, game, cellPx, ...(raster === null ? {} : { picture: rasterCanvasPicture(raster) }) };
+}
+
+/** Whether a device px lies under the minimap or the level gauge (graphics mode), whose boxes take a press there. */
+function underBoxes(game: Game, at: { x: number; y: number }): boolean {
+  const l = game.fortress.minimap.layout();
+  if (l === null) return false;
+  const col = Math.floor(at.x / game.atlas.cellPx);
+  const row = Math.floor(at.y / game.atlas.cellPx);
+  return [l.box, l.gauge].some((r) => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows);
 }
 
 /** A raster canvas's pixels as a picture. */

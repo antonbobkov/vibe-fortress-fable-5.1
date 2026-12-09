@@ -20,8 +20,11 @@
 //   --scale N        pixels a design pixel; a cell is 8 x N pixels (default 2)
 //   --steps N        play N ticks after the load first
 //   --screen         the whole fortress screen (map, sidebar, log, status) instead of the map
-//   --keys a,b,S-c   keys pressed in order (with --screen); S- holds Shift
-//   --click X,Y      a map tile left-clicked after the keys (with --screen); repeatable
+//   --keys a,b,S-c   keys pressed in order (with --screen); S- holds Shift, C- holds Ctrl
+//                    (C-↑, C-S-↓); a key in the keymap's spelling (Esc, ↓) or the DOM's
+//                    (Escape, ArrowDown); an unknown key name exits 2, naming it
+//   --click X,Y      a map tile left-clicked after the keys (with --screen), at its point in the
+//                    mode's view, centred on first when out of view; repeatable
 //   --hints          show the first-time hints in the log (with --screen; off by default)
 //   --crop C,R,W,H   the cells of the screen kept (with --screen); repeated, the pieces are
 //                    stacked top to bottom
@@ -121,7 +124,13 @@ export async function main(argv) {
       const wagon = probe.game.arrival?.wagon;
       const z = opts.z ?? wagon?.z;
       const at = opts.at ?? (wagon === undefined ? undefined : [wagon.x, wagon.y]);
-      const keys = (opts.keys ?? []).map((k) => (k.startsWith('S-') ? { key: k.slice(2), shift: true } : k));
+      let keys;
+      try {
+        keys = (opts.keys ?? []).map((k) => shot.screenshotKey(k));
+      } catch (error) {
+        console.error(String(error instanceof Error ? error.message : error));
+        return 2;
+      }
       const screen = await shot.screenOfSave(blob, {
         registry,
         ...(opts.steps === undefined ? {} : { steps: opts.steps }),

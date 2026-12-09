@@ -104,7 +104,7 @@ export const ISO_ZOOM_LEVELS: readonly number[] = [1, 2, 3, 4];
 export const ISO_LEVELS_BELOW = 8;
 
 /** Tiles across the map view that the graphical `Auto` zoom keeps at least. */
-export const ISO_AUTO_MIN_TILES = 20;
+export const ISO_AUTO_MIN_TILES = 24;
 
 // Graphical mode: renderer
 
