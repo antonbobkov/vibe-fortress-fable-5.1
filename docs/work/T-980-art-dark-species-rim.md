@@ -25,3 +25,4 @@ lint, typecheck, docs:check; a unit test of the rule; the creatures golden looke
 - Drawn by the layer and the tint, not the art: `SpriteOp.rim`, set by the creatures layer's `blit`; the raster backend keeps each frame's rim mask, the canvas backend's tint cache keys on (frame, colour, rim). No new atlas frames.
 - 23 › Creatures and the tuning constants table say it; the constants are in `render/constants.ts`'s sprite block.
 - Tests: `t980-t997-creature-colour.test.ts` (which species get a rim; the mask of a square; a yak drawn by the layer carries its rim and only its rim pixels change).
+- Gates: lint, typecheck, content:check, strings:check, interface:check, docs:check; vitest test/unit/render, test/unit/ui/graphical, t936, test/golden/render (byte-identical), world hashes (unchanged), test/golden/iso; CI 48193447396 green (npm test 4 shards, e2e: 51 passed). Presentation only, no sweep.

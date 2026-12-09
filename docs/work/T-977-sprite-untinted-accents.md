@@ -21,3 +21,4 @@ A sprite with an accent tinted by two colours differs only outside its accent pi
 - An accent is darkened at night with its tile; a glow is not (as 23 says of flames and magma).
 - The interface still tints a sprite's whole picture by the icon colour (Help's legend): T-NEW-gui-icon-sprite-layers.
 - 23 › The sprite atlas › Materials are tints and graphical-mode.md § Draw lists say it.
+- Gates: lint, typecheck, content:check, strings:check, interface:check, docs:check; vitest test/unit/render, test/unit/ui/graphical, t936, test/golden/render (byte-identical), world hashes (unchanged), test/golden/iso; CI 48193447396 green (npm test 4 shards, e2e: 51 passed). Presentation only, no sweep.

@@ -28,3 +28,4 @@ lint, typecheck, docs:check; the creatures golden moves as the decision says; ev
 - The played fortress's dwarves now wear six colours on the map (`iso/creatures-raid`, `iso/surface`, `iso/effects-volley`, `iso/marks-tools`, `iso/items-stockpile`, `iso/fluids-brook`).
 - 23 › Creatures says it.
 - Tests: `t980-t997-creature-colour.test.ts` (two dwarves in flax tunics of different looks: different tunic tints, each linen times its looks' colour; leather boots and an iron helm keep theirs).
+- Gates: lint, typecheck, content:check, strings:check, interface:check, docs:check; vitest test/unit/render, test/unit/ui/graphical, t936, test/golden/render (byte-identical), world hashes (unchanged), test/golden/iso; CI 48193447396 green (npm test 4 shards, e2e: 51 passed). Presentation only, no sweep.
