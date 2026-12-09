@@ -25,7 +25,9 @@ import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
 import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
-import { type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond } from './draw-list';
+import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp } from './draw-list';
+
+const sameBounds = (a: Bounds, b: Bounds): boolean => a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
 
 /**
  * The parts of `CanvasRenderingContext2D` the backend uses beyond the platform's {@link Ctx2D}:
@@ -48,12 +50,14 @@ interface Placement {
   readonly zoom: number;
 }
 
-/** A layer drawn into a canvas, at the version it was drawn at. */
+/** A layer drawn into a canvas, at the version it was drawn at, with the ops it was drawn from. */
 interface KeptLayer {
   readonly version: number;
   readonly canvas: CanvasLike;
   readonly x0: number;
   readonly y0: number;
+  readonly ops: readonly DrawOp[];
+  readonly bounds: Bounds;
 }
 
 /** Layer canvases kept, least recently used first out. */
@@ -65,7 +69,7 @@ export class CanvasBackend {
   /** Layers drawn into canvases this frame. */
   private redraws = 0;
   private readonly hex = new Map<Rgb, string>();
-  /** The frame at zoom 1; null draws every op scaled onto the context (the composer's reference). */
+  /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
 
   constructor(private readonly atlas: SpriteAtlas, private readonly factory: CanvasFactory, private readonly palette: Palette, options: { readonly compose?: boolean } = {}) {
@@ -114,7 +118,7 @@ export class CanvasBackend {
         return false;
       }
       this.redraws += 1;
-      kept = this.render(layer);
+      kept = kept !== undefined && this.composer !== null && sameBounds(kept.bounds, layer.bounds) ? this.patch(kept, layer) : this.render(layer);
     }
     this.kept.delete(layer.key);
     this.kept.set(layer.key, kept);
@@ -138,7 +142,41 @@ export class CanvasBackend {
     const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
     for (const op of layer.ops) this.op(ctx, op, at);
     ctx.globalAlpha = 1;
-    return { version: layer.version, canvas, x0: b.x0, y0: b.y0 };
+    return { version: layer.version, canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b };
+  }
+
+  /**
+   * A kept layer brought up to a new version of it with the same bounds: past the ops both start
+   * and end with, the box the others cover is cleared and every op over it drawn again, within it,
+   * in order: the pixels a whole drawing gives (an item moved draws a few tiles again, not its chunk).
+   */
+  private patch(kept: KeptLayer, layer: DrawLayer): KeptLayer {
+    const a = kept.ops;
+    const b = layer.ops;
+    let p = 0;
+    while (p < a.length && p < b.length && sameOp(a[p] as DrawOp, b[p] as DrawOp)) p += 1;
+    let q = 0;
+    while (q < a.length - p && q < b.length - p && sameOp(a[a.length - 1 - q] as DrawOp, b[b.length - 1 - q] as DrawOp)) q += 1;
+    const next: KeptLayer = { ...kept, version: layer.version, ops: b };
+    if (p === a.length && p === b.length) return next;
+    const changed = [...a.slice(p, a.length - q), ...b.slice(p, b.length - q)];
+    const c = boundsOf(changed);
+    const box = { x0: Math.floor(c.x0), y0: Math.floor(c.y0), x1: Math.ceil(c.x1), y1: Math.ceil(c.y1) };
+    const ctx = kept.canvas.getContext('2d') as IsoCtx | null;
+    if (ctx === null) throw new Error('iso canvas: no 2d context');
+    const at: Placement = { ox: -kept.x0, oy: -kept.y0, zoom: 1 };
+    ctx.save?.();
+    ctx.beginPath?.();
+    ctx.rect?.(box.x0 - kept.x0, box.y0 - kept.y0, box.x1 - box.x0, box.y1 - box.y0);
+    ctx.clip?.();
+    ctx.globalAlpha = 1;
+    ctx.clearRect(box.x0 - kept.x0, box.y0 - kept.y0, box.x1 - box.x0, box.y1 - box.y0);
+    for (const op of b) {
+      const o = opBounds(op);
+      if (o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1) this.op(ctx, op, at);
+    }
+    ctx.restore?.();
+    return next;
   }
 
   private color(c: Rgb): string {

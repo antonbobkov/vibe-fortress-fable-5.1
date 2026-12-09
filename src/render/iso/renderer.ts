@@ -20,17 +20,17 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
+import { ISO_FRAME_MS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
 import type { SceneView } from '../scene/types';
-import type { SpriteAtlas } from '../sprites/atlas';
+import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../sprites/atlas';
 import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import type { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
-import { boundsOf, opBounds, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
+import { boundsOf, opBounds, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
 import { drawBuildings } from './layers/buildings';
@@ -328,6 +328,8 @@ class Context implements LayerContext {
   tileIndex: TileIndex = 0;
   marked: Set<TileIndex> | null = null;
   private isFlat = false;
+  /** The atlas's frames asked for, by sprite, then animation: its frame count and each frame and facing's ref. */
+  private readonly frames = new Map<ResolvedSprite, Map<string, { readonly count: number; readonly refs: FrameRef[] }>>();
   /** Whether the static pass is drawing a block's tile. */
   onBlock = false;
   private readonly white: Rgb = 0xffffff;
@@ -357,7 +359,7 @@ class Context implements LayerContext {
       const count = s.def.frames[o.anim ?? 'idle'] ?? 1;
       tMs = (((o.variant % count) + count) % count) * ISO_FRAME_MS;
     }
-    const frame = this.atlas.frame(s, o.anim ?? 'idle', tMs, o.facing ?? 0);
+    const frame = this.frameOf(s, o.anim ?? 'idle', tMs, o.facing ?? 0);
     const steps = o.steps ?? tile.steps;
     let tint: Rgb | null = s.tint === 'none' ? null : (s.fg ?? o.tint ?? this.white);
     if (steps > 0) tint = this.palette.dim(tint ?? this.white, steps);
@@ -366,6 +368,30 @@ class Context implements LayerContext {
     const layered = frame.accent !== undefined || frame.glow !== undefined;
     const light = layered ? { light: steps > 0 ? this.palette.dim(this.white, steps) : null } : {};
     this.push({ kind: 'sprite', frame, x, y, tint, ...light, alpha: o.alpha ?? 1 });
+  }
+
+  /** `atlas.frame`, kept per sprite and animation by its frame and facing (the atlas's answer never changes). */
+  private frameOf(s: ResolvedSprite, anim: string, tMs: number, facing: number): FrameRef {
+    const def = s.def;
+    if (def === null || !(facing === 0 || facing === 1 || facing === 2 || facing === 3)) return this.atlas.frame(s, anim, tMs, facing);
+    let byAnim = this.frames.get(s);
+    if (byAnim === undefined) {
+      byAnim = new Map();
+      this.frames.set(s, byAnim);
+    }
+    let kept = byAnim.get(anim);
+    if (kept === undefined) {
+      const name = def.frames[anim] !== undefined ? anim : def.frames['idle'] !== undefined ? 'idle' : (Object.keys(def.frames).sort()[0] as string);
+      kept = { count: def.frames[name] as number, refs: [] };
+      byAnim.set(anim, kept);
+    }
+    const at = (Math.floor(Math.max(0, tMs) / ISO_FRAME_MS) % kept.count) * 4 + facing;
+    let ref = kept.refs[at];
+    if (ref === undefined) {
+      ref = this.atlas.frame(s, anim, tMs, facing);
+      kept.refs[at] = ref;
+    }
+    return ref;
   }
 
   push(op: DrawOp): void {
@@ -388,16 +414,10 @@ class Context implements LayerContext {
   }
 }
 
-/** Whether two lists of ops draw the same: each op's fields alike (a sprite's frame the same frame). */
+/** Whether two lists of ops draw the same. */
 function sameOps(a: readonly DrawOp[], b: readonly DrawOp[]): boolean {
   if (a.length !== b.length) return false;
-  for (let n = 0; n < a.length; n += 1) {
-    const p = a[n] as unknown as Record<string, unknown>;
-    const q = b[n] as unknown as Record<string, unknown>;
-    const keys = Object.keys(p);
-    if (keys.length !== Object.keys(q).length) return false;
-    for (const k of keys) if (p[k] !== q[k]) return false;
-  }
+  for (let n = 0; n < a.length; n += 1) if (!sameOp(a[n] as DrawOp, b[n] as DrawOp)) return false;
   return true;
 }
 
@@ -505,8 +525,9 @@ export class IsoRenderer {
     });
 
     // Every level's layers in view: the kept ones, then the missing ones nearest the view's centre
-    // first, at most ISO_LAYER_REDRAWS_PER_FRAME built a frame where an older layer of the place
-    // stands in (a light step, a chunk marked dirty); one with none is built at once.
+    // first, at most ISO_LAYER_REDRAWS_PER_FRAME (and ISO_LAYER_BUILD_OPS_PER_FRAME ops past the
+    // first) built a frame where an older layer of the place stands in (a light step, a chunk
+    // marked dirty); one with none is built at once.
     const plan: Slot[][] = [];
     const missing: Slot[] = [];
     for (let k = from; k <= to; k += 1) {
@@ -522,16 +543,20 @@ export class IsoRenderer {
     }
     missing.sort((a, b) => a.distance - b.distance);
     let builds = 0;
+    let ops = 0;
     for (const slot of missing) {
       const place = layerPlace(slot.cx, slot.cy, slot.k, camera.turn, camera.z);
-      const older = builds >= ISO_LAYER_REDRAWS_PER_FRAME ? cache.standIn(place) : undefined;
-      if (older !== undefined) {
+      const older = cache.standIn(place);
+      // An older layer's ops tell what building this one again costs.
+      const cost = older === undefined ? 0 : older.flat.ops.length + older.layer.ops.length;
+      if (older !== undefined && builds > 0 && (builds >= ISO_LAYER_REDRAWS_PER_FRAME || ops + cost > ISO_LAYER_BUILD_OPS_PER_FRAME)) {
         slot.layer = older;
         continue;
       }
       slot.layer = this.buildLayer(slot.cx, slot.cy, slot.k, slot.key, slot.version);
       cache.put(slot.layer, place);
       builds += 1;
+      ops += slot.layer.flat.ops.length + slot.layer.layer.ops.length;
     }
     const levels: DrawLevel[] = plan.map((slots, n) => this.level(from + n, slots.map((s) => s.layer as BuiltLayer), order));
 

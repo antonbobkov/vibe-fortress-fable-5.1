@@ -127,6 +127,16 @@ export function opBounds(op: DrawOp): Bounds {
   }
 }
 
+/** Whether two ops draw the same: each field alike (a sprite's frame the same frame, its clip the same box). */
+export function sameOp(a: DrawOp, b: DrawOp): boolean {
+  const p = a as unknown as Record<string, unknown>;
+  const q = b as unknown as Record<string, unknown>;
+  const keys = Object.keys(p);
+  if (keys.length !== Object.keys(q).length) return false;
+  for (const k of keys) if (p[k] !== q[k]) return false;
+  return true;
+}
+
 /** The bounds of a list of ops; an empty list has empty bounds at the origin. */
 export function boundsOf(ops: readonly DrawOp[]): Bounds {
   if (ops.length === 0) return { x0: 0, y0: 0, x1: 0, y1: 0 };
