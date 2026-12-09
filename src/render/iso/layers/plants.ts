@@ -1,7 +1,7 @@
 /**
  * The plants layer of the graphical map (23 § Graphical mode › Plants): trees, saplings and shrubs
  * by species, season and fruit in the static pass; crops by growth stage, with the ready sparkle,
- * in the moving pass. A tree is an occluder.
+ * in the moving pass.
  *
  * Every plant is its `plant:<id>` sprite (`art/plants.ts`), whose states are one-frame animations
  * named by `treeAnim`, `cropAnim` and `shrubAnim`; the layer always names one, since a sprite asked
@@ -83,9 +83,7 @@ function wildPlant(ctx: LayerContext, tile: LayerTile): void {
   }
   const shade = ctx.surface.plantShade(WHITE, variant);
   if (kind === TileKind.Tree) {
-    ctx.occluding(true);
     shaded(ctx, tile, key, treeAnim(season, treeShape(variant)), shade);
-    ctx.occluding(false);
     return;
   }
   const outdoor = map.isOutdoor(tile.i);

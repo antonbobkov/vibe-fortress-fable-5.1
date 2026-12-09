@@ -22,9 +22,6 @@
  *   drawn in the moving pass, every frame, in painter's order with the creatures; the rest in the
  *   static pass, cached with the chunk. Its state changes that do have events mark the chunk dirty
  *   here ({@link registerDirtyRule}).
- * - **Occluders.** A static picture that rises above its tile ({@link OCCLUDER_RISE_PX}) is an
- *   occluder: the renderer draws it again over a creature behind it. A flat one (a plate, an armed
- *   trap, a lowered bridge) is not.
  * - **A cage holding a creature** is drawn in three passes: its `back`, the creature, its `front`.
  *   **The hearth** glows under itself, the glow pulsing on the 1000 ms clock. **A ruin's unowned
  *   armed trap** is ringed in `red`. **A charge** packed on a face is drawn as what was packed, on
@@ -38,16 +35,12 @@ import type { EntityId, TileIndex } from '@core/types';
 import { ISO_OBJECT_PX, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { Palette, Rgb } from '../../palette';
 import type { SceneBuilding } from '../../scene/types';
-import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { SpriteDef } from '../../sprites/registry';
 import { CUT_BLOCK, CUT_SEEN } from '../cut';
 import { registerDirtyRule } from '../layer-cache';
 import { viewDelta, worldDelta, type Turn } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-
-/** A static picture rising at least this many px above its tile's diamond is an occluder. */
-export const OCCLUDER_RISE_PX = 4;
 
 /** A planned building's opacity (23 › Buildings: half). */
 export const PLANNED_ALPHA = 0.5;
@@ -137,32 +130,6 @@ function pieceInfo(def: SpriteDef | null): PieceInfo {
     piecesOf.set(def, p);
   }
   return p;
-}
-
-/** How many px each frame's opaque pixels rise above its tile's diamond, by atlas and frame id. */
-const riseOf = new WeakMap<SpriteAtlas, Map<number, number>>();
-function rise(atlas: SpriteAtlas, frame: FrameRef): number {
-  let m = riseOf.get(atlas);
-  if (m === undefined) {
-    m = new Map();
-    riseOf.set(atlas, m);
-  }
-  let r = m.get(frame.id);
-  if (r === undefined) {
-    const px = atlas.pixels(frame);
-    let top = px.height;
-    find: for (let y = 0; y < px.height; y += 1) {
-      for (let x = 0; x < px.width; x += 1) {
-        if ((px.data[(y * px.width + x) * 4 + 3] as number) > 0) {
-          top = y;
-          break find;
-        }
-      }
-    }
-    r = frame.anchor.y - ISO_TILE_H / 2 - top;
-    m.set(frame.id, r);
-  }
-  return r;
 }
 
 // ---------- the geometry of facings ----------
@@ -282,12 +249,12 @@ export function drawBuildings(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   const b = ctx.scene.building(tile.i);
   if (b !== null && ctx.scene.discovered(tile.i)) {
     const look = lookOf(ctx, tile, b);
-    if (look.moving === (pass === 'moving')) draw(ctx, tile, b, look, pass);
+    if (look.moving === (pass === 'moving')) draw(ctx, tile, b, look);
   }
   if (pass === 'static') charges(ctx, tile);
 }
 
-function draw(ctx: LayerContext, tile: LayerTile, b: SceneBuilding, look: BuildingLook, pass: LayerPass): void {
+function draw(ctx: LayerContext, tile: LayerTile, b: SceneBuilding, look: BuildingLook): void {
   const c = colors(ctx.palette);
   const tMs = look.animated ? ctx.animMs : 0;
   switch (b.stage) {
@@ -301,28 +268,25 @@ function draw(ctx: LayerContext, tile: LayerTile, b: SceneBuilding, look: Buildi
       scaffold(ctx, tile);
       return;
     case 'wreck':
-      picture(ctx, tile, look.key, look.anim, look.facing, tMs, b.material, tile.steps + 1, pass);
+      picture(ctx, tile, look.key, look.anim, look.facing, tMs, b.material, tile.steps + 1);
       return;
     case 'built':
       break;
   }
   if (b.role === 'hearth') hearthGlow(ctx, tile, c);
   if (b.role === 'cage' && b.occupant !== null) {
-    picture(ctx, tile, look.key, 'back', look.facing, 0, b.material, tile.steps, pass);
+    picture(ctx, tile, look.key, 'back', look.facing, 0, b.material, tile.steps);
     occupant(ctx, tile, b.occupant);
-    picture(ctx, tile, look.key, 'front', look.facing, 0, b.material, tile.steps, pass);
+    picture(ctx, tile, look.key, 'front', look.facing, 0, b.material, tile.steps);
     return;
   }
-  picture(ctx, tile, look.key, look.anim, look.facing, tMs, b.material, tile.steps, pass);
+  picture(ctx, tile, look.key, look.anim, look.facing, tMs, b.material, tile.steps);
   if (b.role === 'trap' && b.danger) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W - 4, h: ISO_TILE_H - 4, color: ctx.palette.dim(c.red, tile.steps), alpha: 1, fill: false });
 }
 
-/** One sprite of a building, in its material's colour; an occluder in the static pass when it rises above its tile. */
-function picture(ctx: LayerContext, tile: LayerTile, key: SpriteKey, anim: string, facing: number, tMs: number, material: number, steps: number, pass: LayerPass): void {
-  const tall = pass === 'static' && rise(ctx.atlas, ctx.atlas.frame(ctx.atlas.resolve(key), anim, tMs, facing)) >= OCCLUDER_RISE_PX;
-  if (tall) ctx.occluding(true);
+/** One sprite of a building, in its material's colour. */
+function picture(ctx: LayerContext, tile: LayerTile, key: SpriteKey, anim: string, facing: number, tMs: number, material: number, steps: number): void {
   ctx.sprite(tile, key, tile.sx, tile.sy, { anim, tMs, facing, tint: ctx.materialColor(material), steps });
-  if (tall) ctx.occluding(false);
 }
 
 /** The hearth's glow on the ground round it, pulsing on the 1000 ms clock. */

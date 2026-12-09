@@ -3,10 +3,11 @@
  * The cut, Draw order, Performance; `01-architecture/graphical-mode.md` § Draw lists and backends).
  *
  * `IsoRenderer.build(frame)` lists the levels the cut draws, bottom to top. Per level: the static
- * layers, one per chunk column in view (built by the layer files' static pass and kept in the
- * {@link LayerCache} until the chunk is render-dirty), then the moving pass over the tiles the cut
- * shows, sorted in painter's order, with the occluders in front of each moving picture drawn again
- * in their own places in that order. Last, the marks.
+ * layers, two per chunk column in view (built by the layer files' static pass and kept in the
+ * {@link LayerCache} until the chunk is render-dirty): every chunk's flat pictures, then every
+ * chunk's standing ones. Then the moving pass over the tiles the cut shows, sorted in painter's
+ * order, with the standing static pictures drawn after each moving picture that overlap it drawn
+ * again in their own places in that order, within its box. Last, the marks.
  *
  * The layers are the files of `layers/`, one per kind of picture, called per tile in 23's
  * within-tile order: terrain, fluids, overlays (on the ground), items, buildings, plants, then
@@ -29,19 +30,19 @@ import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import type { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
-import { boundsOf, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
+import { boundsOf, opBounds, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
 import { layerKey, LayerCache } from './layer-cache';
 import { drawBuildings } from './layers/buildings';
 import { drawCreatures } from './layers/creatures';
 import { drawEffects } from './layers/effects';
 import { drawFluids } from './layers/fluids';
-import { drawItems } from './layers/items';
+import { drawItems, drawItemsOver } from './layers/items';
 import { drawMarks } from './layers/marks';
 import { drawOverlays } from './layers/overlays';
 import { drawPlants } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
 import { drawWeather } from './layers/weather';
-import { DrawOrder, OCCLUDERS, TileLayer } from './order';
+import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
 import { viewDelta, type IsoProjection, type Turn } from './projection';
 
 /** What the painter hands the renderer each frame. */
@@ -119,30 +120,38 @@ export interface LayerContext {
   /** An op as it is. */
   push(op: DrawOp): void;
   /**
-   * Whether the ops pushed from now on are occluders: a solid block, a building or a tree, drawn
-   * again over a moving picture on a tile behind it (23 › Draw order).
+   * Whether the static ops pushed from now on lie flat on the tile's floor (a floor, the ground
+   * under a plant, the sky): the renderer draws every flat picture of a level before its standing
+   * ones, so nothing standing is cut by a floor in front of it (23 › Draw order).
    */
-  occluding(on: boolean): void;
+  flat(on: boolean): void;
 }
 
 /** One map layer: called once per tile the cut shows, in each pass. */
 export type TileLayerFn = (ctx: LayerContext, tile: LayerTile, pass: LayerPass) => void;
 
+/**
+ * Where the items that lie over their tile's building or plant stand in the tile's order: after the
+ * plant (and a crop), before the creatures (23 › Items: an item on a building's tile is drawn over it).
+ */
+const ITEMS_OVER = TileLayer.Plant + 0.75;
+
 /** The static layers in 23's within-tile order, with their place in it. */
-const STATIC_LAYERS: readonly (readonly [TileLayer, TileLayerFn])[] = [
+const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [TileLayer.Terrain, drawTerrain],
   [TileLayer.Fluid, drawFluids],
   [TileLayer.Overlay, drawOverlays],
   [TileLayer.Item, drawItems],
   [TileLayer.Building, drawBuildings],
   [TileLayer.Plant, drawPlants],
+  [ITEMS_OVER, drawItemsOver],
 ];
 
-/** The moving pass, in the same order (a layer of both passes is called in each). */
-const MOVING_LAYERS: readonly (readonly [TileLayer, TileLayerFn])[] = [
+/** The moving pass, in the same order (a layer of both passes is called in each); its items lie over their tile's building and plant. */
+const MOVING_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
   [TileLayer.Fluid, drawFluids],
   [TileLayer.Overlay, drawOverlays],
-  [TileLayer.Item, drawItems],
+  [ITEMS_OVER, drawItems],
   [TileLayer.Building, drawBuildings],
   [TileLayer.Plant, drawPlants],
   [TileLayer.Creature, drawCreatures],
@@ -150,25 +159,104 @@ const MOVING_LAYERS: readonly (readonly [TileLayer, TileLayerFn])[] = [
   [TileLayer.Effect, drawWeather],
 ];
 
-/** An occluder's op and the tile layer that drew it. */
-interface OccluderOp {
-  readonly layer: TileLayer;
+/** A standing static op, its place in its tile's order (the layer that drew it), and what it paints in world px. */
+interface StandingOp {
+  readonly place: number;
   readonly op: DrawOp;
+  readonly bounds: Bounds;
 }
 
-/** What the cache keeps of a built static layer: the layer, the tiles the cut shows in it, and its occluders by tile. */
+/**
+ * What the cache keeps of a built static layer: its flat pictures and its standing ones as two
+ * layers, the tiles the cut shows in it, and its standing ops by tile.
+ */
 interface BuiltLayer {
   readonly key: string;
   readonly version: number;
+  /** The chunk column, `cy * cols + cx`. */
+  readonly chunk: number;
+  readonly flat: DrawLayer;
   readonly layer: DrawLayer;
   readonly tiles: readonly LayerTile[];
-  readonly occluders: ReadonlyMap<TileIndex, readonly OccluderOp[]>;
+  readonly standing: ReadonlyMap<TileIndex, readonly StandingOp[]>;
 }
 
 export interface IsoRendererOptions {
   readonly registry: Registry;
   readonly palette: Palette;
   readonly atlas: SpriteAtlas;
+}
+
+/** A tile with moving pictures: its view tile, the first place in its order they take, and the box they paint, world px. */
+interface Mover {
+  readonly u: number;
+  readonly v: number;
+  readonly first: number;
+  readonly box: Bounds;
+}
+
+/** Each frame's opaque pixels' box, relative to its top left, by atlas and frame id. */
+const inkOf = new WeakMap<SpriteAtlas, Map<number, Bounds>>();
+
+/** What an op paints, world px: a sprite's opaque pixels' box, else its bounds. */
+function inkBounds(atlas: SpriteAtlas, op: DrawOp): Bounds {
+  if (op.kind !== 'sprite') return opBounds(op);
+  const f = op.frame;
+  let byFrame = inkOf.get(atlas);
+  if (byFrame === undefined) {
+    byFrame = new Map();
+    inkOf.set(atlas, byFrame);
+  }
+  let ink = byFrame.get(f.id);
+  if (ink === undefined) {
+    const px = atlas.pixels(f);
+    let x0 = px.width;
+    let y0 = px.height;
+    let x1 = 0;
+    let y1 = 0;
+    for (let y = 0; y < px.height; y += 1) {
+      for (let x = 0; x < px.width; x += 1) {
+        if ((px.data[(y * px.width + x) * 4 + 3] as number) === 0) continue;
+        if (x < x0) x0 = x;
+        if (y < y0) y0 = y;
+        if (x + 1 > x1) x1 = x + 1;
+        if (y + 1 > y1) y1 = y + 1;
+      }
+    }
+    ink = { x0, y0, x1, y1 };
+    byFrame.set(f.id, ink);
+  }
+  const left = op.x - f.anchor.x;
+  const top = op.y - f.anchor.y;
+  return { x0: left + ink.x0, y0: top + ink.y0, x1: left + ink.x1, y1: top + ink.y1 };
+}
+
+/** The box the keyed ops from `from` on paint. */
+function boxOf(atlas: SpriteAtlas, keyed: readonly Keyed[], from: number): Bounds {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (let n = from; n < keyed.length; n += 1) {
+    const b = inkBounds(atlas, (keyed[n] as Keyed).op);
+    if (b.x0 < x0) x0 = b.x0;
+    if (b.y0 < y0) y0 = b.y0;
+    if (b.x1 > x1) x1 = b.x1;
+    if (b.y1 > y1) y1 = b.y1;
+  }
+  return { x0, y0, x1, y1 };
+}
+
+function intersects(a: Bounds, b: Bounds): boolean {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+/** A static op to draw again within `box` only: a sprite clipped to it, unless it lies inside it whole. */
+function clipped(op: DrawOp, bounds: Bounds, box: Bounds): DrawOp {
+  if (op.kind !== 'sprite' || (bounds.x0 >= box.x0 && bounds.y0 >= box.y0 && bounds.x1 <= box.x1 && bounds.y1 <= box.y1)) return op;
+  const c = op.clip;
+  const clip = c === undefined ? box : { x0: Math.max(c.x0, box.x0), y0: Math.max(c.y0, box.y0), x1: Math.min(c.x1, box.x1), y1: Math.min(c.y1, box.y1) };
+  return { ...op, clip };
 }
 
 /** The moving op with its painter's key and its place among the ops of one key. */
@@ -188,14 +276,16 @@ class Context implements LayerContext {
   fromZ = 0;
   animMs = 0;
   reducedMotion = false;
-  /** Where ops go: a static layer's list, or the moving pass's keyed list. */
+  /** Where ops go: a static layer's standing and flat lists, or the moving pass's keyed list. */
   out: DrawOp[] = [];
+  flatOut: DrawOp[] | null = null;
   keyed: Keyed[] | null = null;
   key = 0;
-  occluderOut: OccluderOp[] | null = null;
-  /** The tile layer the static pass is calling, which an occluder op is kept with. */
-  layer: TileLayer = TileLayer.Terrain;
-  private occlude = false;
+  /** A tile's standing ops, as the static pass pushes them. */
+  standingOut: StandingOp[] | null = null;
+  /** The place in the tile's order of the layer the static pass is calling, which a standing op is kept with. */
+  layer: number = TileLayer.Terrain;
+  private isFlat = false;
   private readonly white: Rgb = 0xffffff;
 
   constructor(
@@ -233,12 +323,16 @@ class Context implements LayerContext {
 
   push(op: DrawOp): void {
     if (this.keyed !== null) this.keyed.push({ key: this.key, seq: this.keyed.length, op });
-    else this.out.push(op);
-    if (this.occlude && this.occluderOut !== null) this.occluderOut.push({ layer: this.layer, op });
+    else if (this.isFlat && this.flatOut !== null) this.flatOut.push(op);
+    else {
+      this.out.push(op);
+      // A see-through picture (a fluid's surface, a planned building) is not drawn again: it would darken itself.
+      if (op.alpha === 1) this.standingOut?.push({ place: this.layer, op, bounds: inkBounds(this.atlas, op) });
+    }
   }
 
-  occluding(on: boolean): void {
-    this.occlude = on;
+  flat(on: boolean): void {
+    this.isFlat = on;
   }
 }
 
@@ -261,10 +355,6 @@ function chunkOrder(turn: Turn): readonly (readonly [number, number])[] {
   chunkOrders.set(turn, order);
   return order;
 }
-
-/** World px a picture may reach above its tile's floor plane (a tree into the level above), and to its sides. */
-const REACH_UP_LEVELS = 3;
-const REACH_SIDE_PX = 24;
 
 export class IsoRenderer {
   readonly scene: SceneLayers;
@@ -308,7 +398,7 @@ export class IsoRenderer {
     const map = readers.map;
     if (this.map !== map || this.cache === null || this.cut === null || this.order === null) {
       this.map = map;
-      this.cache = new LayerCache<BuiltLayer>(map.w, map.h);
+      this.cache = new LayerCache<BuiltLayer>(map.w, map.h, map.d);
       this.cut = new IsoCut(map);
       this.order = new DrawOrder(map.w, map.h);
     }
@@ -341,7 +431,7 @@ export class IsoRenderer {
     for (let k = from; k <= to; k += 1) {
       const built: BuiltLayer[] = [];
       for (const [cx, cy] of this.chunksInView(camera.projection, k, view)) {
-        const version = cache.version(cx, cy);
+        const version = cache.levelVersion(cx, cy, k);
         const key = layerKey(cx, cy, k, camera.turn, light, camera.z);
         let layer = cache.get(key, version);
         if (layer === undefined) {
@@ -356,7 +446,7 @@ export class IsoRenderer {
     // The marks, over everything.
     ctx.keyed = null;
     ctx.out = [];
-    ctx.occluderOut = null;
+    ctx.standingOut = null;
     drawMarks(ctx, frame.marks);
     return { viewW: camera.viewW, viewH: camera.viewH, originX: origin.x, originY: origin.y, zoom, background: this.background, levels, top: ctx.out };
   }
@@ -407,10 +497,12 @@ export class IsoRenderer {
     const map = ctx.readers.map;
     const proj = ctx.projection;
     const ops: DrawOp[] = [];
+    const flats: DrawOp[] = [];
     const tiles: LayerTile[] = [];
-    const occluders = new Map<TileIndex, OccluderOp[]>();
+    const standing = new Map<TileIndex, StandingOp[]>();
     ctx.keyed = null;
     ctx.out = ops;
+    ctx.flatOut = flats;
     for (const [dx, dy] of chunkOrder(ctx.turn)) {
       const x = cx * CHUNK_SIZE + dx;
       const y = cy * CHUNK_SIZE + dy;
@@ -422,68 +514,81 @@ export class IsoRenderer {
       const p = proj.projectView(u + 0.5, v + 0.5, k);
       const light = this.scene.lighting(i);
       const tile: LayerTile = { x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: light.night + light.fog };
-      const occ: OccluderOp[] = [];
-      ctx.occluderOut = occ;
+      const own: StandingOp[] = [];
+      ctx.standingOut = own;
       for (const [layerId, layer] of STATIC_LAYERS) {
-        ctx.occluding(false);
+        ctx.flat(false);
         ctx.layer = layerId;
         layer(ctx, tile, 'static');
       }
-      ctx.occluding(false);
-      if (occ.length > 0) occluders.set(i, occ);
+      ctx.flat(false);
+      if (own.length > 0) standing.set(i, own);
       if ((mask & CUT_SEEN) !== 0 && (mask & CUT_BLOCK) === 0) tiles.push(tile);
     }
-    ctx.occluderOut = null;
-    return { key, version, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, occluders };
+    ctx.standingOut = null;
+    ctx.flatOut = null;
+    const flatKey = `flat:${key}`;
+    return { key, version, chunk: cy * (this.cache as LayerCache<BuiltLayer>).cols + cx, flat: { key: flatKey, version, ops: flats, bounds: boundsOf(flats) }, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing };
   }
 
   /**
-   * A level of the list: its static layers, then the moving pass over its shown tiles with the
-   * occluders in front of each moving picture, each tile's once, keyed into painter's order where
-   * its tile layer stands. A moving picture behind an occluder is drawn before it and covered; one
-   * in front of it, or on its tile in a later layer, is drawn after it.
+   * A level of the list: its static layers (every chunk's flat pictures, then every chunk's standing
+   * ones), then the moving pass over its shown tiles, sorted into painter's order. Among the moving
+   * pictures, each standing static picture drawn after a tile's moving pictures (on a tile in front,
+   * or on its own tile in a later layer) that overlaps them on the screen is drawn again, keyed
+   * where it stands in painter's order and clipped to the moving pictures' box. So within that box
+   * everything is drawn in painter's order: a moving picture behind a static one is covered by it,
+   * one in front of it is drawn over it; and outside the box nothing changes.
    */
   private level(k: number, built: readonly BuiltLayer[], order: DrawOrder): DrawLevel {
     const ctx = this.ctx;
     const keyed: Keyed[] = [];
     ctx.keyed = keyed;
-    ctx.occluderOut = null;
-    const movers = new Set<number>();
+    ctx.standingOut = null;
+    const movers: Mover[] = [];
     for (const b of built) {
       for (const tile of b.tiles) {
         const before = keyed.length;
-        for (const [layerId, layer] of MOVING_LAYERS) {
-          ctx.key = order.thing(tile.u, tile.v, k, layerId);
+        let first = Infinity;
+        for (const [place, layer] of MOVING_LAYERS) {
+          const n = keyed.length;
+          ctx.key = order.tile(tile.u, tile.v, k) + place;
           layer(ctx, tile, 'moving');
+          if (keyed.length > n && place < first) first = place;
         }
-        if (keyed.length > before) movers.add(tile.u * 65536 + tile.v);
+        if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(ctx.atlas, keyed, before) });
       }
     }
     ctx.keyed = null;
-    if (movers.size > 0) {
-      const byTile = new Map<number, readonly OccluderOp[]>();
-      for (const b of built) for (const [i, ops] of b.occluders) byTile.set(i, ops);
+    if (movers.length > 0) {
       const proj = ctx.projection;
       const map = ctx.readers.map;
-      const front = new Map<number, readonly [number, number]>();
+      const cols = (this.cache as LayerCache<BuiltLayer>).cols;
+      const byChunk = new Map<number, BuiltLayer>();
+      for (const b of built) byChunk.set(b.chunk, b);
+      const standingAt = (x: number, y: number): readonly StandingOp[] | undefined => byChunk.get(Math.floor(y / CHUNK_SIZE) * cols + Math.floor(x / CHUNK_SIZE))?.standing.get(map.index(x, y, k));
+      const redraw = (u: number, v: number, ops: readonly StandingOp[] | undefined, after: number, box: Bounds): void => {
+        if (ops === undefined) return;
+        // Half a step before its place: where the static pass drew it, before the tile's moving pictures of that layer.
+        for (const { place, op, bounds } of ops) {
+          if (place > after && intersects(bounds, box)) keyed.push({ key: order.tile(u, v, k) + place - 0.5, seq: keyed.length, op: clipped(op, bounds, box) });
+        }
+      };
       for (const m of movers) {
-        const u = Math.floor(m / 65536);
-        const v = m % 65536;
-        for (const o of OCCLUDERS) {
-          const fu = u + o.du;
-          const fv = v + o.dv;
+        const own = proj.worldOf(m.u, m.v);
+        redraw(m.u, m.v, standingAt(own.x, own.y), m.first, m.box);
+        for (const o of REDRAW_REACH) {
+          const fu = m.u + o.du;
+          const fv = m.v + o.dv;
           if (!proj.inView(fu, fv)) continue;
           const w = proj.worldOf(fu, fv);
-          front.set(map.index(w.x, w.y, k), [fu, fv]);
+          redraw(fu, fv, standingAt(w.x, w.y), -Infinity, m.box);
         }
-      }
-      // Half a step before its layer's key: where the static pass drew it, before the tile's moving pictures of that layer.
-      for (const [i, [fu, fv]] of front) {
-        for (const { layer, op } of byTile.get(i) ?? []) keyed.push({ key: order.thing(fu, fv, k, layer) - 0.5, seq: keyed.length, op });
       }
     }
     keyed.sort((a, b) => a.key - b.key || a.seq - b.seq);
     const moving = keyed.map((e) => e.op);
-    return { z: k, layers: built.map((b) => b.layer), moving, occluders: [] };
+    // Every chunk's flat pictures, then every chunk's standing ones: a floor never cuts what stands behind it, across a seam too.
+    return { z: k, layers: [...built.map((b) => b.flat), ...built.map((b) => b.layer)], moving };
   }
 }

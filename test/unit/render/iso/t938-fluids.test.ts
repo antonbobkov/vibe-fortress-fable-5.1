@@ -99,7 +99,7 @@ function context(world: World, out: Drawn): LayerContext {
       out.sprites.push({ key, x, y, o });
     },
     push: (op: DrawOp) => out.ops.push(op),
-    occluding: () => undefined,
+    flat: () => undefined,
   } as unknown as LayerContext;
 }
 

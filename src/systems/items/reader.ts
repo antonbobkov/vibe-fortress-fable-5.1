@@ -108,8 +108,8 @@ export interface ItemsReader {
   /** Where an item stands with hauling ({@link HaulState}, T-681). */
   haulState(id: EntityId): HaulState;
   /**
-   * The presentation's render-dirty signal: the chunk columns (`cy * chunksPerRow + cx`) where a
-   * loose item was placed, lifted, contained, taken out, created, destroyed, merged, split or
+   * The presentation's render-dirty signal: the chunks (`Map3D.chunkOf`: `(z * chunksPerCol + cy) *
+   * chunksPerRow + cx`) where a loose item was placed, lifted, contained, taken out, created, destroyed, merged, split or
    * rotted after `generation`, and the generation now. Presentation only.
    */
   renderChangesSince(generation: number): { generation: number; chunks: number[] };

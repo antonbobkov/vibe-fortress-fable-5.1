@@ -5,7 +5,8 @@
  *
  * Each static layer is drawn once at zoom 1 into an offscreen canvas and kept until its version
  * moves; a frame blits the kept canvases, scaled by the list's whole-number zoom with no
- * smoothing, then draws the moving ops, the occluders and the top ops straight onto the context.
+ * smoothing, then draws the moving ops (the occluders drawn again among them) and the top ops
+ * straight onto the context.
  * After a turn or a lighting step every layer is new: at most `ISO_LAYER_REDRAWS_PER_FRAME` are
  * drawn into canvases in one frame, and the rest are drawn straight onto the context that frame,
  * so the picture is whole every frame and the cache fills over the next few.
@@ -85,7 +86,6 @@ export class CanvasBackend {
         this.layer(ctx, layer, at);
       }
       for (const op of level.moving) this.op(ctx, op, at);
-      for (const op of level.occluders) this.op(ctx, op, at);
     }
     for (const op of list.top) this.op(ctx, op, at);
     ctx.restore?.();
@@ -142,14 +142,23 @@ export class CanvasBackend {
     switch (op.kind) {
       case 'sprite': {
         const f = op.frame;
-        const dx = at.ox + (op.x - f.anchor.x) * z;
-        const dy = at.oy + (op.y - f.anchor.y) * z;
+        const left = op.x - f.anchor.x;
+        const top = op.y - f.anchor.y;
+        // The frame's part within the clip, in frame px.
+        const c = op.clip;
+        const i0 = c === undefined ? 0 : Math.max(0, c.x0 - left);
+        const i1 = c === undefined ? f.w : Math.min(f.w, c.x1 - left);
+        const j0 = c === undefined ? 0 : Math.max(0, c.y0 - top);
+        const j1 = c === undefined ? f.h : Math.min(f.h, c.y1 - top);
+        if (i1 <= i0 || j1 <= j0) break;
+        const dx = at.ox + (left + i0) * z;
+        const dy = at.oy + (top + j0) * z;
         if (op.tint === null && !f.flip) {
           const page = this.atlas.canvases()[f.page];
-          ctx.drawImage(page, f.x, f.y, f.w, f.h, dx, dy, f.w * z, f.h * z);
+          ctx.drawImage(page, f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
         } else {
           const tinted = this.tints.canvas(this.atlas.tintSource(f), op.tint ?? 0xffffff);
-          ctx.drawImage(tinted, 0, 0, f.w, f.h, dx, dy, f.w * z, f.h * z);
+          ctx.drawImage(tinted, i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
         }
         break;
       }

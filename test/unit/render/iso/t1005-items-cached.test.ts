@@ -160,23 +160,23 @@ describe('T-1005 items in the cached static layers', () => {
     expect(at(layer.ops, s.anchor(A), 'item:bag', 'full')).toBe(1);
   });
 
-  it('13 counts a generation per change and names the chunk columns changed since one', () => {
+  it('13 counts a generation per change and names the chunks changed since one', () => {
     const s = new Scene();
     const reader = s.w.readers.of<ItemsReader>('13');
     const block = s.w.spawnItem('stone_block', 'granite', s.at(A), 1);
     const g0 = reader.renderChangesSince(-1).generation;
     expect(reader.renderChangesSince(g0)).toEqual({ generation: g0, chunks: [] });
     s.w.items.dropAt(block, s.at(FAR));
-    const cols = Math.ceil(s.w.map.w / CHUNK_SIZE);
     const changed = reader.renderChangesSince(g0);
     expect(changed.generation).toBeGreaterThan(g0);
-    expect(changed.chunks).toEqual([Math.floor(A.y / CHUNK_SIZE) * cols + Math.floor(A.x / CHUNK_SIZE), Math.floor(FAR.y / CHUNK_SIZE) * cols + Math.floor(FAR.x / CHUNK_SIZE)].sort((a, b) => a - b));
+    // Chunks of one level (T-1025), as Map3D numbers them.
+    expect(changed.chunks).toEqual([s.w.map.chunkOf(s.at(A)), s.w.map.chunkOf(s.at(FAR))].sort((a, b) => a - b));
     // A flag changes nothing drawn.
     s.w.items.setFlag(block, ItemFlag.Forbidden, true);
     expect(reader.renderChangesSince(changed.generation).chunks).toEqual([]);
   });
 
-  it('keeps with the moving pictures what the static layer would draw otherwise: a standing barrel, an item by a wall, a rotten heap', () => {
+  it('keeps with the moving pictures what the static layer would draw otherwise: a rotten heap, not a standing barrel nor an item by a wall (T-1026)', () => {
     const s = new Scene();
     s.w.spawnItem('barrel', 'oak', s.at(A), 1);
     const wall = { x: B.x + 1, y: B.y };
@@ -186,10 +186,11 @@ describe('T-1005 items in the cached static layers', () => {
     const list = s.build();
     const lvl = level(list);
     const statics = lvl.layers.flatMap((l) => l.ops);
-    expect(at(statics, s.anchor(A), 'item:barrel')).toBe(0);
-    expect(at(lvl.moving, s.anchor(A), 'item:barrel')).toBe(1);
-    expect(at(statics, s.anchor(B), 'item:stone_block')).toBe(0);
-    expect(at(lvl.moving, s.anchor(B), 'item:stone_block')).toBe(1);
+    // Since T-1026 the floors are drawn first and the redrawn occluders are clipped: both lie in the static layer.
+    expect(at(statics, s.anchor(A), 'item:barrel')).toBe(1);
+    expect(at(lvl.moving, s.anchor(A), 'item:barrel')).toBe(0);
+    expect(at(statics, s.anchor(B), 'item:stone_block')).toBe(1);
+    expect(at(lvl.moving, s.anchor(B), 'item:stone_block')).toBe(0);
     expect(at(statics, s.anchor(FAR), 'item:rotten')).toBe(0);
     expect(at(lvl.moving, s.anchor(FAR), 'item:rotten')).toBe(1);
   });

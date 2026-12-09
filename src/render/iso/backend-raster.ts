@@ -26,7 +26,6 @@ export class RasterBackend {
     for (const level of list.levels) {
       for (const layer of level.layers) for (const op of layer.ops) this.op(out, list, op);
       for (const op of level.moving) this.op(out, list, op);
-      for (const op of level.occluders) this.op(out, list, op);
     }
     for (const op of list.top) this.op(out, list, op);
     return out;
@@ -61,8 +60,13 @@ export class RasterBackend {
         const src = this.pixels(op);
         const d = src.data;
         const tint = op.tint;
-        for (let j = 0; j < f.h; j += 1) {
-          for (let i = 0; i < f.w; i += 1) {
+        const c = op.clip;
+        const i0 = c === undefined ? 0 : Math.max(0, c.x0 - left);
+        const i1 = c === undefined ? f.w : Math.min(f.w, c.x1 - left);
+        const j0 = c === undefined ? 0 : Math.max(0, c.y0 - top);
+        const j1 = c === undefined ? f.h : Math.min(f.h, c.y1 - top);
+        for (let j = j0; j < j1; j += 1) {
+          for (let i = i0; i < i1; i += 1) {
             const at = (j * f.w + i) * 4;
             const a = (d[at + 3] as number) / 255;
             if (a === 0) continue;

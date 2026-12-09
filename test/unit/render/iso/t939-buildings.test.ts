@@ -5,7 +5,7 @@
  * creature opens it and locked with its bar, between its walls; a planned building is half-opaque in
  * `text_dim`, one under construction the scaffold, a wreck a step darker; a building with no art
  * draws its glyph; the working loop runs while a job does; a cage with a creature is drawn in three
- * passes; the hearth's glow pulses; tall pictures are occluders and flat ones are not.
+ * passes; the hearth's glow pulses.
  */
 
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ import { RasterBackend } from '@render/iso/backend-raster';
 import { CUT_SEEN } from '@render/iso/cut';
 import { LayerCache } from '@render/iso/layer-cache';
 import type { DrawOp, SpriteOp } from '@render/iso/draw-list';
-import { drawBuildings, lookOf, OCCLUDER_RISE_PX, pieceOf, PLANNED_ALPHA, quarterTurn } from '@render/iso/layers/buildings';
+import { drawBuildings, lookOf, pieceOf, PLANNED_ALPHA, quarterTurn } from '@render/iso/layers/buildings';
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoProjection, TURNS, type Turn } from '@render/iso/projection';
 import type { LayerContext, LayerPass, LayerTile, SpriteOptions } from '@render/iso/renderer';
@@ -57,15 +57,12 @@ interface Call {
   readonly key: SpriteKey;
   readonly o: SpriteOptions;
   readonly op: SpriteOp;
-  readonly occluding: boolean;
 }
 
 interface Rig {
   readonly ctx: LayerContext;
   readonly ops: DrawOp[];
   readonly calls: Call[];
-  /** The ops pushed while occluding. */
-  readonly occluders: DrawOp[];
   readonly proj: IsoProjection;
   readonly map: Map3D;
   tile(x: number, y: number): LayerTile;
@@ -92,8 +89,6 @@ function rig(stub: SceneStub, turn: Turn = 0, animMs = 0, walls: readonly (reado
   const proj = new IsoProjection(W, H, turn);
   const ops: DrawOp[] = [];
   const calls: Call[] = [];
-  const occluders: DrawOp[] = [];
-  let occluding = false;
   const scene = {
     building: (i: number) => stub.buildings.get(i) ?? null,
     working: () => stub.working === true,
@@ -110,7 +105,6 @@ function rig(stub: SceneStub, turn: Turn = 0, animMs = 0, walls: readonly (reado
   const white: Rgb = 0xffffff;
   const push = (op: DrawOp): void => {
     ops.push(op);
-    if (occluding) occluders.push(op);
   };
   const ctx: LayerContext = {
     scene,
@@ -134,20 +128,18 @@ function rig(stub: SceneStub, turn: Turn = 0, animMs = 0, walls: readonly (reado
       let tint: Rgb | null = s.tint === 'none' ? null : (s.fg ?? o.tint ?? white);
       if (steps > 0) tint = palette.dim(tint ?? white, steps);
       const op: SpriteOp = { kind: 'sprite', frame, x, y, tint: tint === white ? null : tint, alpha: o.alpha ?? 1 };
-      calls.push({ key, o, op, occluding });
+      calls.push({ key, o, op });
       push(op);
     },
     push,
-    occluding(on) {
-      occluding = on;
-    },
+    flat() {},
   };
   const tile = (x: number, y: number): LayerTile => {
     const { u, v } = proj.viewOf(x, y);
     const p = proj.projectView(u + 0.5, v + 0.5, Z);
     return { x, y, z: Z, u, v, i: map.index(x, y, Z), mask: CUT_SEEN, sx: p.sx, sy: p.sy, steps: 0 };
   };
-  return { ctx, ops, calls, occluders, proj, map, tile };
+  return { ctx, ops, calls, proj, map, tile };
 }
 
 function building(typeId: string, over: Partial<SceneBuilding> = {}): SceneBuilding {
@@ -180,7 +172,7 @@ function picture(r: Rig, ops: readonly DrawOp[]): Raster {
     originY: SIDE / 2 + 20,
     zoom: 1,
     background: MAGENTA,
-    levels: [{ z: Z, layers: [{ key: 'k', version: 0, ops: shifted, bounds: { x0: 0, y0: 0, x1: 0, y1: 0 } }], moving: [], occluders: [] }],
+    levels: [{ z: Z, layers: [{ key: 'k', version: 0, ops: shifted, bounds: { x0: 0, y0: 0, x1: 0, y1: 0 } }], moving: [] }],
     top: [],
   });
 }
@@ -325,7 +317,6 @@ describe('T-939 the buildings layer', () => {
     const op = r.ops[0] as SpriteOp;
     expect(op.alpha).toBe(PLANNED_ALPHA);
     expect(op.tint).toBe(palette.color('text_dim'));
-    expect(r.occluders).toEqual([]);
 
     const constructing: SceneStub = { buildings: new Map([[at, building('table', { stage: 'constructing' })]]) };
     r = rig(constructing);
@@ -396,20 +387,6 @@ describe('T-939 the buildings layer', () => {
       return (r.ops[0] as DrawOp & { alpha: number }).alpha;
     });
     expect(alphas[0]).not.toBe(alphas[1]);
-  });
-
-  it('a static picture that rises above its tile is an occluder; a flat one is not', () => {
-    const at = 5 + 5 * W + Z * W * H;
-    const tall: SceneStub = { buildings: new Map([[at, building('statue')]]) };
-    let r = rig(tall);
-    drawAll(r, tall, 'static');
-    expect(r.occluders).toEqual(r.ops);
-    const flat: SceneStub = { buildings: new Map([[at, building('pressure_plate', { role: 'plate' })]]) };
-    r = rig(flat);
-    drawAll(r, flat, 'static');
-    expect(r.ops.length).toBe(1);
-    expect(r.occluders).toEqual([]);
-    expect(OCCLUDER_RISE_PX).toBeGreaterThan(0);
   });
 
   it('a charge packed on a wall face is drawn as what was packed on the floor before it', () => {

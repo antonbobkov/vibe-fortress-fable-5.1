@@ -22,3 +22,7 @@ None new; the existing iso tests pass unchanged in meaning.
 ## Gates
 
 lint, typecheck, docs:check; `npx vitest run test/unit/render/iso test/golden/iso`; every golden byte-identical.
+
+## Decisions (made in the work)
+
+- **Done as written.** `DrawLevel.occluders` and the two backends' loops over it are gone; the module comments of `draw-list.ts`, `backend-canvas.ts` and `order.ts` say the static pictures are drawn again among the moving ops. The tests that built a `DrawLevel` by hand (`t935-renderer`, `t939-buildings`) drop `occluders: []`, and the `level.occluders` assertions of `t935-renderer` and `t935-occluders` are gone (they asserted the empty list the field always held). Every golden was byte-identical after this step alone.
