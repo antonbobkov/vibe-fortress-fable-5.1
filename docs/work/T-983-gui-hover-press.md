@@ -33,3 +33,7 @@ lint, typecheck, docs:check, strings:check; `npx vitest run test/unit/ui test/go
 ## Tests
 
 `test/unit/ui/graphical/t983-gui-interaction.test.ts` (T-983): a button under the pointer is lit, under a pressed pointer sunk with its words a unit lower, the same button elsewhere neither; a disabled button is never lit; a hovered row is lit and a button on a row is what is lit; through the game, a main-menu row lights under the pointer and not once it leaves.
+
+## Gates (run, for all seven: T-983, T-1015, T-1016, T-1018, T-1020, T-1021, T-1022)
+
+lint, typecheck, content:check, strings:check, interface:check, docs:check; `npx vitest run test/unit/ui test/golden` (271 files, 1852 tests); every file under `test/golden/render/` and the world hashes unchanged; picture goldens moved: `iso/gui-alert` (ring of cells gone), `iso/gui-embark` and `iso/gui-embark-supplies` (fields as troughs), `iso/gui-confirm` new; CI ci.yml run 48198530772 on c5b8f181, every job green, e2e: 51 passed. Screenshots of each changed screen and state looked at.
