@@ -78,7 +78,7 @@ export const REACH_SIDE_PX = 24;
  * never overlap where one should cover the other and their chunks draw them the other way; a
  * picture that reaches further is drawn with the moving pictures.
  */
-export const STATIC_REACH_PX = (ISO_TILE_BASIS.a.x * 3) / 2;
+export const STATIC_REACH_PX = (ISO_TILE_BASIS.ax * 3) / 2;
 
 /**
  * The tiles whose static pictures may overlap a thing standing on a tile and are drawn after it,
@@ -90,9 +90,9 @@ export const STATIC_REACH_PX = (ISO_TILE_BASIS.a.x * 3) / 2;
  * the levels above it are drawn after it.
  */
 function redrawReach(): readonly ViewOffset[] {
-  const halfW = ISO_TILE_BASIS.a.x;
-  const halfH = ISO_TILE_BASIS.a.y;
-  const thing = { x0: -halfW, x1: halfW, y0: -halfH + ISO_OBJECT_BASIS.c.y, y1: halfH };
+  const halfW = ISO_TILE_BASIS.ax;
+  const halfH = ISO_TILE_BASIS.ay;
+  const thing = { x0: -halfW, x1: halfW, y0: -halfH + ISO_OBJECT_BASIS.cy, y1: halfH };
   const out: ViewOffset[] = [];
   for (let row = 0; row <= 16; row += 1) {
     for (let du = -16; du <= row + 16; du += 1) {
@@ -100,7 +100,7 @@ function redrawReach(): readonly ViewOffset[] {
       if (row === 0 && du <= 0) continue;
       const cx = (du - dv) * halfW;
       const cy = row * halfH;
-      const other = { x0: cx - halfW - REACH_SIDE_PX, x1: cx + halfW + REACH_SIDE_PX, y0: cy - halfH + REACH_UP_LEVELS * ISO_TILE_BASIS.c.y, y1: cy + halfH };
+      const other = { x0: cx - halfW - REACH_SIDE_PX, x1: cx + halfW + REACH_SIDE_PX, y0: cy - halfH + REACH_UP_LEVELS * ISO_TILE_BASIS.cy, y1: cy + halfH };
       if (Math.min(thing.x1, other.x1) - Math.max(thing.x0, other.x0) > 0 && Math.min(thing.y1, other.y1) - Math.max(thing.y0, other.y0) > 0) out.push({ du, dv, dk: 0 });
     }
   }

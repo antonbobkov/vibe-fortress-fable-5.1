@@ -1,6 +1,8 @@
 # T-971 — The sprite raster's steep basis from the projection's constants
 
-**Source:** [T-931](../archive/tasks/T-931-sprite-atlas-core.md) · **Size:** S · **Needs:** T-931, the iso projection task · **Status:** open
+**Closed:** 2026-12-09, in eda000a5.
+
+**Source:** [T-931](T-931-sprite-atlas-core.md) · **Size:** S · **Needs:** T-931, the iso projection task · **Status:** open
 
 ## Why
 

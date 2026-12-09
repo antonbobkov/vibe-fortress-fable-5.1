@@ -1,6 +1,8 @@
 # T-990 — A played fixture with dug halls for the graphical map's goldens
 
-**Source:** [T-935's work file](../archive/tasks/T-935-iso-terrain-renderer.md) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-09, in eda000a5.
+
+**Source:** [T-935's work file](T-935-iso-terrain-renderer.md) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

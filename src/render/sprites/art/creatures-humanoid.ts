@@ -20,7 +20,7 @@
  * everything that stands, and a flattened shadow on the ground in the steep basis's proportions.
  */
 
-import { APPEARANCE_CHOICES, type Appearance } from '../appearance';
+import { APPEARANCE_CHOICES, type Appearance, DWARF_BEARD_STYLES, DWARF_CLOTHES, DWARF_HAIR, DWARF_HAIR_STYLES, DWARF_SKINS, dwarfColors } from '../appearance';
 import { grey, hash01, OUTLINE_COLOR, type Point, Raster, type Rgb, shade, type SpriteBasis } from '../raster';
 import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
 
@@ -1199,20 +1199,7 @@ const DWARF_BUILDS: Readonly<Record<DwarfBuild, Build>> = {
   child: build({ headW: 5, headH: 4, torsoW: 5, torsoH: 3, legH: 3, legW: 2, armH: 3 }),
 };
 
-/** The skin tones of `appearanceOf`'s `skin` choice. */
-export const DWARF_SKINS: readonly Rgb[] = [0xf4d0aa, 0xe0ac80, 0xb47c50, 0x7c5438];
-/** The clothing colours of `appearanceOf`'s `clothing` choice. */
-export const DWARF_CLOTHES: readonly Rgb[] = [0x6a7a3a, 0x8a4a2a, 0x3e5a8a, 0x7a4a7a, 0x9a8a5a, 0x6a6a6a];
-/** The hair colours, chosen from the looks by {@link dwarfHairColor}. */
-export const DWARF_HAIR: readonly Rgb[] = [0x2a201a, 0x4e2e18, 0xc8641e, 0xe8c870, 0xd8d4cc, 0x8a2a18];
-/** The hair and beard styles: one sprite each. */
-export const DWARF_HAIR_STYLES = ['bald', 'crop', 'long', 'bun', 'braids', 'flattop'] as const;
-export const DWARF_BEARD_STYLES = ['short', 'full', 'long', 'forked', 'braided', 'chops'] as const;
-
-/** A dwarf's hair colour: from its looks, so the map sprite and the portrait agree. */
-export function dwarfHairColor(a: Appearance): Rgb {
-  return DWARF_HAIR[(a.hair * 5 + a.beard * 3 + a.skin) % DWARF_HAIR.length] as Rgb;
-}
+export { DWARF_BEARD_STYLES, DWARF_CLOTHES, DWARF_HAIR, DWARF_HAIR_STYLES, DWARF_SKINS, dwarfHairColor } from '../appearance';
 
 /** The grey each role of a dwarf's layers is drawn in: the tint colours it (white takes the colour exactly). */
 const DWARF_GREY: Partial<Record<Role, number>> = { skin: 1, eye: 0.12, mouth: 0.55, shirt: 1, sleeve: 0.9, pants: 0.55, boot: 0.3, belt: 0.24, hair: 1, beard: 1 };
@@ -1492,10 +1479,10 @@ export interface DwarfLayer {
  */
 export function dwarfLayers(a: Appearance, child: boolean): DwarfLayer[] {
   const b: DwarfBuild = child ? 'child' : 'adult';
-  const hair = dwarfHairColor(a);
+  const { skin, clothes, hair } = dwarfColors(a);
   const out: DwarfLayer[] = [
-    { key: dwarfKey(b, 'body'), color: DWARF_SKINS[a.skin % DWARF_SKINS.length] as Rgb },
-    { key: dwarfKey(b, 'clothes'), color: DWARF_CLOTHES[a.clothing % DWARF_CLOTHES.length] as Rgb },
+    { key: dwarfKey(b, 'body'), color: skin },
+    { key: dwarfKey(b, 'clothes'), color: clothes },
   ];
   if (!child) out.push({ key: dwarfKey(b, 'beard', a.beard % DWARF_BEARD_STYLES.length), color: hair });
   out.push({ key: dwarfKey(b, 'hair', a.hair % DWARF_HAIR_STYLES.length), color: hair });

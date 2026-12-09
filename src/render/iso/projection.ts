@@ -22,31 +22,31 @@ export type Turn = 0 | 1 | 2 | 3;
 /** The four turns, in order. */
 export const TURNS: readonly Turn[] = [0, 1, 2, 3];
 
-export interface Vec2 {
-  readonly x: number;
-  readonly y: number;
-}
-
-/** A projection basis: the screen step of one unit along `u`, along `v` and one level up. */
+/**
+ * A projection basis: the screen step of one unit along `u` (`ax`, `ay`), along `v` (`bx`, `by`)
+ * and one level up (`cx`, `cy`). The sprite raster draws with the same type (`SpriteBasis`).
+ */
 export interface IsoBasis {
-  readonly a: Vec2;
-  readonly b: Vec2;
-  readonly c: Vec2;
+  readonly ax: number;
+  readonly ay: number;
+  readonly bx: number;
+  readonly by: number;
+  readonly cx: number;
+  readonly cy: number;
 }
 
-/** The terrain basis: `a = (16, 12)` per `u`, `b = (−16, 12)` per `v`, `c = (0, −10)` per level. */
-export const ISO_TILE_BASIS: IsoBasis = {
-  a: { x: ISO_TILE_W / 2, y: ISO_TILE_H / 2 },
-  b: { x: -ISO_TILE_W / 2, y: ISO_TILE_H / 2 },
-  c: { x: 0, y: -ISO_LEVEL_PX },
-};
+/** The terrain basis: `(16, 12)` per `u`, `(−16, 12)` per `v`, `(0, −10)` per level. */
+export const ISO_TILE_BASIS: IsoBasis = Object.freeze({
+  ax: ISO_TILE_W / 2,
+  ay: ISO_TILE_H / 2,
+  bx: -ISO_TILE_W / 2,
+  by: ISO_TILE_H / 2,
+  cx: 0,
+  cy: -ISO_LEVEL_PX,
+});
 
 /** The object basis: the terrain basis with things standing `ISO_OBJECT_PX` tall. */
-export const ISO_OBJECT_BASIS: IsoBasis = {
-  a: ISO_TILE_BASIS.a,
-  b: ISO_TILE_BASIS.b,
-  c: { x: 0, y: -ISO_OBJECT_PX },
-};
+export const ISO_OBJECT_BASIS: IsoBasis = Object.freeze({ ...ISO_TILE_BASIS, cy: -ISO_OBJECT_PX });
 
 /** Normalises any integer to a turn. */
 export function toTurn(n: number): Turn {
@@ -175,8 +175,8 @@ export class IsoProjection {
 
   /** World px of view point `(u, v)` at height `z` (levels). */
   projectView(u: number, v: number, z: number): { sx: number; sy: number } {
-    const { a, b, c } = this.basis;
-    return { sx: u * a.x + v * b.x + z * c.x, sy: u * a.y + v * b.y + z * c.y };
+    const { ax, ay, bx, by, cx, cy } = this.basis;
+    return { sx: u * ax + v * bx + z * cx, sy: u * ay + v * by + z * cy };
   }
 
   /** World px of the continuous world point `(x, y)` at height `z`. */
@@ -187,11 +187,11 @@ export class IsoProjection {
 
   /** The view point on the plane at height `plane` that world px `(sx, sy)` shows. */
   unprojectView(sx: number, sy: number, plane: number): { u: number; v: number } {
-    const { a, b, c } = this.basis;
-    const X = sx - plane * c.x;
-    const Y = sy - plane * c.y;
-    const det = a.x * b.y - a.y * b.x;
-    return { u: (X * b.y - Y * b.x) / det, v: (a.x * Y - a.y * X) / det };
+    const { ax, ay, bx, by, cx, cy } = this.basis;
+    const X = sx - plane * cx;
+    const Y = sy - plane * cy;
+    const det = ax * by - ay * bx;
+    return { u: (X * by - Y * bx) / det, v: (ax * Y - ay * X) / det };
   }
 
   /** The continuous world point on the plane at height `plane` that world px `(sx, sy)` shows. */

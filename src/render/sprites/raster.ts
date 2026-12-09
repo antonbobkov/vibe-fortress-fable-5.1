@@ -14,6 +14,7 @@
  * (lower left, half lit).
  */
 
+import { ISO_OBJECT_BASIS, ISO_TILE_BASIS, type IsoBasis } from '../iso/projection';
 import { blue, green, red, type Rgb } from '../palette';
 
 export type { Rgb } from '../palette';
@@ -74,28 +75,15 @@ export function dither(a: Rgb, b: Rgb, t: number, x: number, y: number): Rgb {
 
 /**
  * A projection's screen vectors for one unit of `u` (`ax`, `ay`), of `v` (`bx`, `by`) and of `z`
- * (`cx`, `cy`). The same six numbers as the iso projection's basis.
+ * (`cx`, `cy`): the iso projection's basis, so a sprite's draw context and `IsoProjection` share one type.
  */
-export interface SpriteBasis {
-  readonly ax: number;
-  readonly ay: number;
-  readonly bx: number;
-  readonly by: number;
-  readonly cx: number;
-  readonly cy: number;
-}
+export type SpriteBasis = IsoBasis;
 
-/** The steep diagonal's floor diamond, in pixels, and its level and thing heights (23 § Graphical mode › Projection). */
-const STEEP_W = 32;
-const STEEP_H = 24;
-const STEEP_LEVEL = 10;
-const STEEP_OBJECT = 15;
+/** The steep diagonal basis of terrain: the projection's floor diamond and level height (23 § Graphical mode › Projection). */
+export const STEEP_TILE_BASIS: SpriteBasis = ISO_TILE_BASIS;
 
-/** The steep diagonal basis of terrain: a 32 × 24 floor diamond and a level 10 px tall. */
-export const STEEP_TILE_BASIS: SpriteBasis = Object.freeze({ ax: STEEP_W / 2, ay: STEEP_H / 2, bx: -STEEP_W / 2, by: STEEP_H / 2, cx: 0, cy: -STEEP_LEVEL });
-
-/** The steep diagonal basis of things (furniture, items, plants, creatures): the same diamond, one unit of height 15 px. */
-export const STEEP_OBJECT_BASIS: SpriteBasis = Object.freeze({ ...STEEP_TILE_BASIS, cy: -STEEP_OBJECT });
+/** The steep diagonal basis of things (furniture, items, plants, creatures): the same diamond, one unit of height a thing's true height. */
+export const STEEP_OBJECT_BASIS: SpriteBasis = ISO_OBJECT_BASIS;
 
 /** A screen point. */
 export interface Point {
