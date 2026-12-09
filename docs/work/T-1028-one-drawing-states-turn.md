@@ -13,3 +13,7 @@ Look at the hatch, the pressure plate and the five traps (`src/render/sprites/ar
 ## Tests
 
 The hatch's open lid moves between the screen's sides across the four facings; its lighter side face stays on the left.
+
+## Outcome
+
+Two drawings for the hatch (its lid), the weapon trap (its axle), the stone-fall trap (its frame) and the blast trap (its fuse); the pressure plate, the cage trap and the spike trap are symmetric and keep one.

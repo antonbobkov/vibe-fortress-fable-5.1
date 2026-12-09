@@ -15,14 +15,18 @@
  *   on the presentation clock; mist and smoke as veils drifting over the tile; a burning tile's
  *   flames, three frames, unlit by the night like magma, and a burning tree's crown alight too.
  *   With Reduced motion the clock is 0: every animation shows its first frame.
+ * - **A burning block** (a wooden wall or fortification alight; 05) is not among the moving pass's
+ *   tiles, so its flames stand on its top in the static pass, still, in a frame its place picks,
+ *   unlit by the night, with the block's occluders. The burning flag's change comes with 03's
+ *   `TilesChanged`, which dirties the chunk, so the flames come and go with the fire.
  */
 
 import { TileFlag, TileKind } from '@core/map3d';
-import { ISO_FRAME_MS, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
+import { ISO_FRAME_MS, ISO_LEVEL_PX, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
 import type { Palette, Rgb } from '../../palette';
 import type { SceneFluid } from '../../scene/types';
-import { fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
-import { CUT_BLOCK } from '../cut';
+import { FIRE_FRAMES, fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
+import { CUT_BLOCK, CUT_TOP, CUT_UNDISCOVERED } from '../cut';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
 /** How far above the floor a burning tree's crown burns, world px. */
@@ -51,7 +55,10 @@ function liquid(f: SceneFluid | null): f is SceneFluid & { kind: 'water' | 'magm
 }
 
 export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
-  if ((tile.mask & CUT_BLOCK) !== 0) return;
+  if ((tile.mask & CUT_BLOCK) !== 0) {
+    if (pass === 'static') blockFire(ctx, tile);
+    return;
+  }
   const f = ctx.scene.fluid(tile.i);
   if (f === null) return;
   if (pass === 'static') {
@@ -70,6 +77,18 @@ export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
     ctx.sprite(tile, 'fx:fire', tile.sx, tile.sy - h, { anim: 'burn', tMs, steps: 0 });
     if (ctx.readers.map.kindAt(tile.i) === TileKind.Tree) ctx.sprite(tile, 'fx:fire', tile.sx, tile.sy - CROWN_PX, { anim: 'burn', tMs: ctx.reducedMotion ? 0 : tMs + ISO_FRAME_MS, steps: 0 });
   }
+}
+
+/**
+ * A burning block's flames on its top, where its top is drawn: still, in a frame of its place, unlit
+ * by the night, and an occluder with the block, so what stands behind the block is covered by both.
+ */
+function blockFire(ctx: LayerContext, tile: LayerTile): void {
+  if ((tile.mask & CUT_TOP) === 0 || (tile.mask & CUT_UNDISCOVERED) !== 0) return;
+  if (ctx.scene.fluid(tile.i)?.burning !== true) return;
+  ctx.occluding(true);
+  ctx.sprite(tile, 'fx:fire', tile.sx, tile.sy - ISO_LEVEL_PX, { anim: 'burn', variant: tilePhase(tile) % FIRE_FRAMES, steps: 0 });
+  ctx.occluding(false);
 }
 
 /**

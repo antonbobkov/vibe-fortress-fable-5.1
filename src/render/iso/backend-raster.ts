@@ -37,7 +37,7 @@ export class RasterBackend {
   private pixels(frame: FrameRef): Raster {
     let r = this.frames.get(frame.id);
     if (r === undefined) {
-      r = this.atlas.layerPixels(frame);
+      r = this.atlas.packedPixels(frame);
       this.frames.set(frame.id, r);
     }
     return r;
@@ -52,25 +52,26 @@ export class RasterBackend {
     return m;
   }
 
-  /** One layer of a sprite at world px `(x, y)`, tinted per pixel by `tint` (null: as it is), its rim by `rim`. */
+  /** One layer of a sprite at world px `(x, y)`, tinted per pixel by `tint` (null: as it is), its rim by `rim`: its packed cut, at its place in the frame. */
   private layer(out: Raster, list: DrawList, f: FrameRef, x: number, y: number, tint: Rgb | null, alpha: number, rim: Rgb | null = null): void {
     const z = list.zoom;
-    const left = x - f.anchor.x;
-    const top = y - f.anchor.y;
+    const { w, h } = f.cut;
+    const left = x - f.anchor.x + f.cut.x;
+    const top = y - f.anchor.y + f.cut.y;
     const sx = list.originX + left * z;
     const sy = list.originY + top * z;
-    if (sx >= out.width || sy >= out.height || sx + f.w * z <= 0 || sy + f.h * z <= 0) return;
+    if (w === 0 || h === 0 || sx >= out.width || sy >= out.height || sx + w * z <= 0 || sy + h * z <= 0) return;
     const d = this.pixels(f).data;
     const rims = rim === null ? null : this.rimOf(f);
-    for (let j = 0; j < f.h; j += 1) {
-      for (let i = 0; i < f.w; i += 1) {
-        const at = (j * f.w + i) * 4;
+    for (let j = 0; j < h; j += 1) {
+      for (let i = 0; i < w; i += 1) {
+        const at = (j * w + i) * 4;
         const a = (d[at + 3] as number) / 255;
         if (a === 0) continue;
         let r = d[at] as number;
         let g = d[at + 1] as number;
         let b = d[at + 2] as number;
-        const t = rims !== null && rims[j * f.w + i] === 1 ? rim : tint;
+        const t = rims !== null && rims[j * w + i] === 1 ? rim : tint;
         if (t !== null) {
           r = tintChannel(r, red(t));
           g = tintChannel(g, green(t));

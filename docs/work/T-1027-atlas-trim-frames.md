@@ -13,3 +13,7 @@ In `src/render/sprites/atlas.ts`: pack each drawn raster cropped to its drawn bo
 ## Tests
 
 The atlas's pages, before and after, in the commit; every iso picture golden byte-identical (the drawing does not change); a trimmed frame and an untrimmed one draw the same pixels through the raster backend.
+
+## Outcome
+
+A frame's `FrameRef` keeps its whole size and anchor and gains `cut`, where its packed pixels lie in the frame as shown: the items, buildings and creatures layers measure frames by `pixels(frame)` with `frame.anchor`, so moving the anchor to the cut would have changed them, and those files were not this batch's. The backends draw each layer's cut at its place (`packedPixels`), and the tint cache tints the cut. The game's atlas: 11 pages (44.0 MB) before, 4 pages (16.0 MB) after; every picture golden byte-identical.
