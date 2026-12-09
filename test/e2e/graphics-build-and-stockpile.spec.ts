@@ -40,12 +40,12 @@ test('T-967 graphics-build-and-stockpile', async ({ page }) => {
   // The view on the wagon.
   await page.keyboard.press('Home');
 
-  // Pick, round the view's centre, on the left of the picture and clear of the bottom (the sidebar
-  // takes the right of the map, the minimap its bottom right): free floor for a 3×3 stockpile, a free
+  // Pick, round the view's centre, in the top left quarter of the picture (the sidebar takes the
+  // right of the map, the minimap and the level gauge its bottom right): free floor for a 3×3 stockpile, a free
   // 8×5 patch of floor for the workshop and the wall side by side, and the wagon's tile.
   const sites = await call<Sites>(page, `
     const v = h.isoView(); const z = v.z; const map = h.readers.map; const b = h.readers.buildings;
-    const shown = (x, y) => { const p = h.isoView().screenOf({ x, y, z }); return p !== null && p.x > 24 && p.x < innerWidth * 0.5 && p.y > 24 && p.y < innerHeight * 0.7; };
+    const shown = (x, y) => { const p = h.isoView().screenOf({ x, y, z }); return p !== null && p.x > 24 && p.x < innerWidth * 0.5 && p.y > 24 && p.y < innerHeight * 0.45; };
     const free = (x, y) => x >= 0 && y >= 0 && x < map.w && y < map.h && b.ghost('lever', map.index(x, y, z), 0).reason === null && b.zoneAt(map.index(x, y, z)) === 0 && shown(x, y);
     const wagon = b.get(b.wagon()); const wi = wagon.origin;
     const wx = wi % map.w; const wy = Math.floor(wi / map.w) % map.h;

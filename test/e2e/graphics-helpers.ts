@@ -50,12 +50,21 @@ export async function tileAtPx(page: Page, x: number, y: number): Promise<Tile |
   return call<Tile | null>(page, `return h.isoView().tileAt(${x}, ${y});`);
 }
 
-/** A tile's top centre in page px, checked to pick that tile back. */
+/**
+ * A tile's top centre in page px, checked to pick that tile back and to lie on a cell of the map's
+ * hole (not under a box drawn over the map: the minimap, the level gauge, a card).
+ */
 export async function pagePxOf(page: Page, t: Tile): Promise<{ x: number; y: number }> {
   const box = await page.locator('canvas#screen').boundingBox();
   if (box === null) throw new Error('no canvas box');
   const at = await screenOfTile(page, t);
   expect(await tileAtPx(page, at.x, at.y)).toEqual(t);
+  const onHole = await call<boolean>(page, `
+    const a = h.cellCenter(0, 0); const b = h.cellCenter(1, 1); const c = h.cells();
+    const col = Math.floor((${at.x} - (a.x - (b.x - a.x) / 2)) / (b.x - a.x));
+    const row = Math.floor((${at.y} - (a.y - (b.y - a.y) / 2)) / (b.y - a.y));
+    return c.glyph[row * c.cols + col] === ${GLYPH_MAP_HOLE};`);
+  expect(onHole, `tile ${JSON.stringify(t)} lies under a box over the map`).toBe(true);
   return { x: box.x + at.x, y: box.y + at.y };
 }
 
