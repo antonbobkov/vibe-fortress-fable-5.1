@@ -10,7 +10,7 @@ interface Cube {
 
 /** A unit cube's outline on screen, as the range of its corners along each edge normal. */
 function overlapOnScreen(p: Cube, q: Cube): boolean {
-  const { a, b, c } = ISO_TILE_BASIS;
+  const { ax, ay, bx, by, cx, cy } = ISO_TILE_BASIS;
   const corners = (t: Cube): { x: number; y: number }[] => {
     const out: { x: number; y: number }[] = [];
     for (const du of [0, 1]) {
@@ -19,7 +19,7 @@ function overlapOnScreen(p: Cube, q: Cube): boolean {
           const u = t.u + du;
           const v = t.v + dv;
           const k = t.k + dk;
-          out.push({ x: u * a.x + v * b.x + k * c.x, y: u * a.y + v * b.y + k * c.y });
+          out.push({ x: u * ax + v * bx + k * cx, y: u * ay + v * by + k * cy });
         }
       }
     }
@@ -28,8 +28,8 @@ function overlapOnScreen(p: Cube, q: Cube): boolean {
   const pc = corners(p);
   const qc = corners(q);
   for (const n of [
-    { x: -a.y, y: a.x },
-    { x: -b.y, y: b.x },
+    { x: -ay, y: ax },
+    { x: -by, y: bx },
     { x: 1, y: 0 },
   ]) {
     const range = (pts: { x: number; y: number }[]): [number, number] => {

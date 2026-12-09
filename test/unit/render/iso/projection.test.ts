@@ -6,9 +6,8 @@ import { ALL_TURNS } from './iso-test-map';
 
 describe('T-930 the steep projection', () => {
   it('has the basis of 23: a = (16, 12), b = (−16, 12), c = (0, −10), and things 15 px tall', () => {
-    expect(ISO_TILE_BASIS).toEqual({ a: { x: 16, y: 12 }, b: { x: -16, y: 12 }, c: { x: 0, y: -10 } });
-    expect(ISO_OBJECT_BASIS.c).toEqual({ x: 0, y: -15 });
-    expect(ISO_OBJECT_BASIS.a).toEqual(ISO_TILE_BASIS.a);
+    expect(ISO_TILE_BASIS).toEqual({ ax: 16, ay: 12, bx: -16, by: 12, cx: 0, cy: -10 });
+    expect(ISO_OBJECT_BASIS).toEqual({ ...ISO_TILE_BASIS, cy: -15 });
   });
 
   it('turns tiles and continuous points both ways at every turn', () => {

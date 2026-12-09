@@ -17,6 +17,7 @@ import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { MapReader } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
+import type { TilePoint } from '@render/map-view';
 import { acceleratorLabel } from '../keymap';
 import { UNDO_BATCHES_MAX } from '../constants';
 import { BLAST_CAP_KEGS } from '@systems/terrain/constants';
@@ -68,11 +69,8 @@ export function kindAvailable(_kind: DesignateKind): boolean {
   return true;
 }
 
-export interface TilePoint {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
+/** A tile by its coordinates: the map seams' `TilePoint` (`render/map-view.ts`). */
+export type { TilePoint };
 
 /** The tiles of the rectangle spanned by two corners on the first corner's level, in index order. */
 export function rectTiles(map: MapReader, a: TilePoint, b: TilePoint): TileIndex[] {

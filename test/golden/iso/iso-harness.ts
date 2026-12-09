@@ -13,7 +13,7 @@ import { encodePng } from '@app/screenshot';
 import { loadGame } from '@app/game-save';
 import type { HeadlessGame } from '@app/headless';
 import { loadContent } from '@content/loader';
-import { TileFlag, TileKind } from '@core/map3d';
+import { TileKind } from '@core/map3d';
 import { arriveParty, spawnHostileMember } from '@systems/threats/parties';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -47,11 +47,8 @@ export interface IsoGolden {
   readonly fixture: string;
   /** Ticks played after the load. */
   readonly ticks: number;
-  /**
-   * A direct setup applied after the ticks: `halls`, the hall the played fixture does not dig;
-   * `raid`, a Gloam raid of six standing by the wagon.
-   */
-  readonly setup?: 'halls' | 'raid';
+  /** A direct setup applied after the ticks: `raid`, a Gloam raid of six standing by the wagon. */
+  readonly setup?: 'raid';
   readonly views: readonly IsoView[];
 }
 
@@ -113,7 +110,6 @@ export function writePng(file: string, r: Raster): void {
 export async function isoFixture(g: Pick<IsoGolden, 'fixture' | 'ticks' | 'setup'>): Promise<HeadlessGame> {
   const { game } = await loadGame(new Uint8Array(readFileSync(resolve('test/fixtures', g.fixture))), { registry: isoRegistry(), now: () => 0 });
   if (g.ticks > 0) game.step(g.ticks);
-  if (g.setup === 'halls') digHalls(game);
   if (g.setup === 'raid') raidAtWagon(game);
   return game;
 }
@@ -155,66 +151,4 @@ export function raidAtWagon(game: HeadlessGame): void {
     taken.add(tile);
     spawnHostileMember(world as never, game.registry, rng, p.partyId, p.species, p.role, tile, p.gearTier, p.isCaptain);
   }
-}
-
-/** Where the hall of `digHalls` lies on the played fixture: north of the wagon, two levels under the surface. */
-export const HALLS = { x0: 40, y0: 80, x1: 52, y1: 88, z: 25 } as const;
-
-/**
- * The played fixture digs nothing below its surface, so the halls golden digs a hall by direct
- * setup: a hall of smoothed walls round an engraved floor, a constructed wall, a fortification,
- * a stair shaft from the surface (down, up/down, up), a ramp against a wall, a glass floor over a pit
- * one level deep, and a rough corridor; every tile next to what is dug is discovered, the rest of
- * the rock stays as the fixture has it.
- */
-export function digHalls(game: HeadlessGame): void {
-  const map = game.map;
-  const reg = game.registry;
-  const materials = reg.table('materials');
-  const mat = (id: string): number => materials.index(id);
-  const { x0, y0, x1, y1, z } = HALLS;
-  const stone = map.materialAt(map.index(x0, y0, z));
-  const reveal = (x: number, y: number, k: number): void => {
-    for (let dz = -1; dz <= 1; dz += 1) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-      if (map.inBounds(x + dx, y + dy, k + dz)) map.setFlag(map.index(x + dx, y + dy, k + dz), TileFlag.Discovered, true);
-    }
-  };
-  const set = (x: number, y: number, k: number, kind: TileKind, material = stone): number => {
-    const i = map.index(x, y, k);
-    map.setKind(i, kind, material);
-    map.setFlag(i, TileFlag.Outdoor, false);
-    reveal(x, y, k);
-    return i;
-  };
-  // The hall: an engraved floor inside smoothed walls.
-  for (let y = y0; y <= y1; y += 1) {
-    for (let x = x0; x <= x1; x += 1) {
-      const edge = x === x0 || x === x1 || y === y0 || y === y1;
-      const i = set(x, y, z, edge ? TileKind.Wall : TileKind.Floor);
-      map.setFlag(i, edge ? TileFlag.Smoothed : TileFlag.Engraved, true);
-    }
-  }
-  // A constructed wall of granite blocks and a fortification across the hall's west end.
-  for (let y = y0 + 1; y <= y1 - 1; y += 1) {
-    const i = set(x0 + 3, y, z, y === y0 + 4 ? TileKind.Fortification : TileKind.Wall, mat('granite'));
-    map.setFlag(i, TileFlag.Constructed, true);
-  }
-  // The stair shaft from the surface, in the hall's north-east corner.
-  const sx = x1 - 2;
-  const sy = y0 + 2;
-  set(sx, sy, z + 2, TileKind.StairsDown);
-  set(sx, sy, z + 1, TileKind.StairsUpDown);
-  set(sx, sy, z, TileKind.StairsUp);
-  // A ramp leaning on the hall's south wall.
-  set(x0 + 5, y1 - 1, z, TileKind.Ramp);
-  // A pit one level deep under a glass floor, and an open pit beside it.
-  set(x0 + 7, y0 + 3, z - 1, TileKind.Floor);
-  const glass = set(x0 + 7, y0 + 3, z, TileKind.Floor, mat('glass'));
-  map.setFlag(glass, TileFlag.Constructed, true);
-  set(x0 + 8, y0 + 3, z - 1, TileKind.Floor);
-  set(x0 + 8, y0 + 3, z, TileKind.Open, 0);
-  // A rough corridor out of the hall's east side.
-  for (let x = x1; x <= x1 + 6; x += 1) set(x, y0 + 4, z, TileKind.Floor);
-  // A boulder in the corridor.
-  set(x1 + 3, y0 + 4, z, TileKind.Boulder);
 }

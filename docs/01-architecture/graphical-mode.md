@@ -220,29 +220,43 @@ The static pass builds a chunk's cached layers (terrain, fluids' still surfaces 
 ```ts
 export type SpriteKey = string;   // 'tile:wall/rough', 'building:forge', 'item:short_sword', 'creature:wolf', ...
 
+export interface SpriteDrawContext {
+  readonly facing: number;       // the drawn facing: 0 (+u, the front, lower right) or 3 (−v, the back, upper right)
+  readonly anim: string;
+  readonly frame: number;
+  readonly basis: IsoBasis;      // the terrain basis: a level −cy px tall
+  readonly object: IsoBasis;     // the things' basis: a unit of height is a thing's true height
+  readonly origin: Point;        // the tile corner (u = v = z = 0) in the frame: the origin of its boxes
+  readonly paint?: (p: 'tinted' | 'accent' | 'glow') => SpritePaint;   // the layer pixels go to; absent outside the atlas
+}
+
 export interface SpriteDef {
   readonly key: SpriteKey;
   readonly size: { w: number; h: number };        // px at scale 1
   readonly anchor: { x: number; y: number };      // the tile's top centre within the frame
-  readonly facings: 1 | 2;                         // 2: drawn facing +u and +v; the other two are mirrors
+  readonly facings: 1 | 2;                         // 1: one drawing facing right; 2: a front and a back drawing
   readonly frames: Readonly<Record<string, number>>;   // animation name -> frame count ('idle': 2, 'walk': 4)
   readonly tint: 'material' | 'species' | 'none';  // neutral greys coloured at draw time, or drawn in colour
-  draw(r: Raster, ctx: { facing: number; anim: string; frame: number; basis: IsoBasis;
-                         paint?(p: 'tinted' | 'accent' | 'glow'): void }): void;   // paint: the layer pixels go to
+  draw(r: Raster, ctx: SpriteDrawContext): void;
 }
 
 export function defineSprite(def: SpriteDef): void;    // an art module calls this at import
 
 export class SpriteAtlas {
-  static build(registry: Registry, palette: Palette, factory: CanvasFactory): SpriteAtlas;   // all frames, once
+  static build(registry: Registry, palette: Palette, factory: CanvasFactory | null,
+               options: { masks: readonly GlyphMask[]; sprites?: SpriteRegistry; pagePx?: number }): SpriteAtlas;   // all frames, once
   resolve(key: SpriteKey): ResolvedSprite;             // the fallback chain, cached
   frame(s: ResolvedSprite, anim: string, t: number, facing: number): FrameRef;
 }
 ```
 
-The pages hold each frame cut to what it draws: every layer of a frame (tinted, accent, glow) is packed as the bounds of its drawn pixels, and its `FrameRef` keeps the whole frame's size and anchor (its sprite's) and names where that cut lies in the frame as shown (`cut`, mirrored with the frame). Whatever places or measures a frame by its size and anchor (the draw list's bounds, the creatures' picking boxes, the layers' rise and reach tests) is unchanged by the cut; the backends draw a layer's cut at its place in the frame (`packedPixels`, which the tint cache tints too), `layerPixels` answers one layer at the whole frame's size, and `pixels` the whole picture with its layers, which the interface's icons and the world map's pictures draw from.
+A sprite is drawn in the facings it is drawn in and mirrored for the rest. In the steep diagonal +u and +v mirror each other, so a two-facing sprite draws facing 0 (+u, its front, toward the lower right) and facing 3 (−v, its back, toward the upper right); facing 1 (+v) is facing 0 mirrored and facing 2 (−u) is facing 3 mirrored. A one-facing sprite draws one picture facing right, which the facings to the left (1 and 2) mirror. A picture whose faces are lit by side keeps the light on the screen's left: a two-facing sprite's mirror is drawn again with its side lights swapped, a one-facing sprite (a symmetric thing) is shown as drawn in every facing.
 
-Keys follow content ids. The chain of `keys.ts` resolves a key to the most specific sprite that exists: `creature:<id>` → `body:<body plan>` → the glyph; `item:<id>` → `item-cat:<category path, longest first>` → `item:generic` → the glyph; `building:<id>` → `building-tag:<function tag>` → the glyph; `plant:<id>` → `plant-kind:<kind>` → the glyph. Tiles (`tile:<kind>/<finish>`) always have art; a tile picture of a material is refined by its material id, then its class, then the base key (`tile:wall/rough/hematite` → `tile:wall/rough/ore` → `tile:wall/rough`; `refinedTileKeys` in `art/tiles.ts`), the terrain layer choosing once per base key and material. So a new content row shows at once, as its glyph on a small plinth in its colour, and gains art when an art module registers its key; no table changes.
+`SpriteAtlas.build` takes the glyph set's design masks (`masks`: the glyph atlas's `glyphMasks()` in the browser, `fontGlyphMasks` over the bundled font in Node) for the glyph fallback, and a canvas factory for the pages' canvases, which is `null` in Node, where the raster backend reads the pages' bytes. `sprites` (the game's registry by default) and `pagePx` (`SPRITE_PAGE_PX` by default) are for tests. A frame is drawn in the projection's own basis type (`SpriteBasis` is `IsoBasis`), with the terrain basis, the things' basis and the screen point of the tile's corner in the frame, from which its boxes are drawn.
+
+The pages are `SPRITE_PAGE_PX` square, the cuts shelf-packed into them tallest first with a pixel between neighbours, as many pages as the art fills. The pages hold each frame cut to what it draws: every layer of a frame (tinted, accent, glow) is packed as the bounds of its drawn pixels, and its `FrameRef` keeps the whole frame's size and anchor (its sprite's) and names where that cut lies in the frame as shown (`cut`, mirrored with the frame). Whatever places or measures a frame by its size and anchor (the draw list's bounds, the creatures' picking boxes, the layers' rise and reach tests) is unchanged by the cut; the backends draw a layer's cut at its place in the frame (`packedPixels`, which the tint cache tints too), `layerPixels` answers one layer at the whole frame's size, and `pixels` the whole picture with its layers, which the interface's icons and the world map's pictures draw from.
+
+Keys are `<namespace>:<id>`, the namespace any lower-case word (hyphens allowed): the art batches' part keys (`dwarf:`, `gear:`, `skeleton:`) are keys as valid as the content keys, but only the four content namespaces (`creature`, `item`, `building`, `plant`) have chains; any other key (`tile:`, `fx:`, `icon:`, the shared keys themselves, the part keys) is the key alone. Keys follow content ids. The chain of `keys.ts` resolves a key to the most specific sprite that exists: `creature:<id>` → `body:<body plan>` → the glyph; `item:<id>` → `item-cat:<category path, longest first>` → `item:generic` → the glyph; `building:<id>` → `building-tag:<function tag>` → the glyph; `plant:<id>` → `plant-kind:<kind>` → the glyph. Tiles (`tile:<kind>/<finish>`) always have art; a tile picture of a material is refined by its material id, then its class, then the base key (`tile:wall/rough/hematite` → `tile:wall/rough/ore` → `tile:wall/rough`; `refinedTileKeys` in `art/tiles.ts`), the terrain layer choosing once per base key and material. So a new content row shows at once, as its glyph on a small plinth in its colour, and gains art when an art module registers its key; no table changes.
 
 ### Draw lists and backends
 

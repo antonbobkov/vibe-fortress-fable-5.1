@@ -9,13 +9,9 @@
  * never receives.
  */
 import type { TileIndex } from '@core/types';
+import type { TilePoint } from './map-view';
 
-/** A tile by its coordinates (the same shape as `render/map-view.ts`'s and the panels' `TilePoint`). */
-export interface TilePoint {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
+export type { TilePoint };
 
 /**
  * The styles of a tile list:
