@@ -14,6 +14,11 @@
  *   drawing paints as `accent` or `glow` (`SpriteDrawContext.paint`) kept apart in two layers of
  *   their own, packed as frames beside it and named by its `FrameRef`'s `accent` and `glow`. The
  *   backends draw a frame tinted, then its accent lit only by the tile's light, then its glow as it is.
+ * - **Frames are packed cut.** A frame's page rectangle holds only its drawn pixels: each layer is cut
+ *   to the bounds of what it draws before packing, and its `FrameRef` names where that cut lies in
+ *   the frame as shown (`cut`). Its size and anchor stay the whole frame's, so whatever places or
+ *   measures a frame by them is unchanged; the backends draw the cut at its place, and `pixels`
+ *   answers the whole frame.
  * - **Mirrors keep the light on the left.** A drawing that reads a side face's light (`FACE_LIGHT`)
  *   is not simply flipped, which would move the sun with the camera's turn: a two-drawing sprite's
  *   mirror is drawn a second time with the two side lights swapped and then flipped, and a
@@ -51,17 +56,33 @@ export interface ResolvedSprite {
   readonly tint: SpriteDef['tint'];
 }
 
-/** A frame in a page: its rectangle, the tile's top centre within it, and whether it is drawn mirrored. */
-export interface FrameRef {
-  /** Unique per (drawn frame, mirroring): the key of a tinted frame. */
-  readonly id: number;
-  readonly page: number;
+/** Where a frame's packed pixels lie in the frame as shown, and their size. */
+export interface FrameCut {
   readonly x: number;
   readonly y: number;
   readonly w: number;
   readonly h: number;
-  /** The tile's top centre within the frame as it is shown (mirrored with it). */
+}
+
+/**
+ * A frame in a page: its packed rectangle, the frame's whole size and the tile's top centre within
+ * it, and whether it is drawn mirrored. The page holds only the frame's drawn pixels (`cut`); the
+ * rest of the frame is transparent.
+ */
+export interface FrameRef {
+  /** Unique per (drawn frame, mirroring): the key of a tinted frame. */
+  readonly id: number;
+  readonly page: number;
+  /** The packed rectangle's top left in its page; its size is `cut`'s. */
+  readonly x: number;
+  readonly y: number;
+  /** The whole frame's size: its sprite's. */
+  readonly w: number;
+  readonly h: number;
+  /** The tile's top centre within the whole frame as it is shown (mirrored with it). */
   readonly anchor: Point;
+  /** Where the packed rectangle lies in the whole frame as shown (mirrored with it), and its size; 0 × 0 when nothing is drawn. */
+  readonly cut: FrameCut;
   /** Draw the page's rectangle mirrored left to right. */
   readonly flip: boolean;
   /** The frame's accent layer: its own colours, lit as its tile; drawn over it. Absent when it has none. */
@@ -174,11 +195,30 @@ export interface AtlasStats {
   readonly pages: number;
 }
 
-/** A drawn frame before packing. */
+/** A drawn frame before packing: the whole raster, and the bounds of its drawn pixels. */
 interface Drawn {
   readonly key: string;
   readonly r: Raster;
   readonly anchor: Point;
+  readonly cut: FrameCut;
+}
+
+/** The bounds of a raster's drawn pixels (any coverage); 0 × 0 at the top left when none is drawn. */
+export function drawnBounds(r: Raster): FrameCut {
+  let x0 = r.width;
+  let y0 = r.height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < r.height; y += 1) {
+    for (let x = 0; x < r.width; x += 1) {
+      if ((r.data[(y * r.width + x) * 4 + 3] as number) === 0) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      y1 = y;
+    }
+  }
+  return x1 < 0 ? { x: 0, y: 0, w: 0, h: 0 } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
 const now = (): number => (typeof performance === 'undefined' ? 0 : performance.now());
@@ -254,7 +294,7 @@ export class SpriteAtlas {
     const glyphAt = new Map<number, number>();
     const add = (key: string, r: Raster | null, anchor: Point): number => {
       if (r === null) return -1;
-      drawn.push({ key, r, anchor });
+      drawn.push({ key, r, anchor, cut: drawnBounds(r) });
       return drawn.length - 1;
     };
     const addLayers = (key: string, l: FrameLayers, anchor: Point): readonly [number, number, number] => [add(key, l.tinted, anchor), add(key, l.accent, anchor), add(key, l.glow, anchor)];
@@ -276,20 +316,21 @@ export class SpriteAtlas {
     for (const key of this.keys.all()) glyphs.add(this.glyphIndex(this.keys.row(key)?.glyph ?? '?'));
     for (const g of Array.from(glyphs).sort((a, b) => a - b)) glyphAt.set(g, add(`glyph:${g}`, glyphSprite(masks[g] ?? new Uint8Array(0)), GLYPH_SPRITE_ANCHOR));
 
-    const placed = shelfPack(drawn.map((d) => ({ w: d.r.width, h: d.r.height })), pagePx);
+    const placed = shelfPack(drawn.map((d) => ({ w: d.cut.w, h: d.cut.h })), pagePx);
     const pageCount = placed.reduce((n, p) => Math.max(n, p.page + 1), drawn.length === 0 ? 0 : 1);
     const pages: Raster[] = [];
     for (let p = 0; p < pageCount; p += 1) pages.push(new Raster(pagePx, pagePx));
     drawn.forEach((d, i) => {
       const at = placed[i] as { page: number; x: number; y: number };
-      (pages[at.page] as Raster).blit(d.r, 0, 0, d.r.width, d.r.height, at.x, at.y);
+      (pages[at.page] as Raster).blit(d.r, d.cut.x, d.cut.y, d.cut.w, d.cut.h, at.x, at.y);
     });
     // A drawn frame's ref: id 2i as drawn, 2i + 1 flipped at draw time.
     const ref = (i: number, flip: boolean): FrameRef => {
       const d = drawn[i] as Drawn;
       const at = placed[i] as { page: number; x: number; y: number };
       const anchor = flip ? { x: d.r.width - d.anchor.x, y: d.anchor.y } : d.anchor;
-      return { id: i * 2 + (flip ? 1 : 0), page: at.page, x: at.x, y: at.y, w: d.r.width, h: d.r.height, anchor, flip };
+      const cut = flip ? { ...d.cut, x: d.r.width - d.cut.x - d.cut.w } : d.cut;
+      return { id: i * 2 + (flip ? 1 : 0), page: at.page, x: at.x, y: at.y, w: d.r.width, h: d.r.height, anchor, cut, flip };
     };
     const withLayers = (l: readonly [number, number, number], flip: boolean): FrameRef => {
       const base = ref(l[0], flip);
@@ -355,23 +396,31 @@ export class SpriteAtlas {
     return flip ? pair.mirrored : pair.plain;
   }
 
-  /** A frame's picture as shown (mirrored when it is), untinted: its pixels with its accent and glow layers over them. */
+  /** A frame's whole picture as shown (mirrored when it is), untinted, at its sprite's size: its pixels with its accent and glow layers over them. */
   pixels(ref: FrameRef): Raster {
     const r = this.layerPixels(ref);
-    if (ref.accent !== undefined) r.draw(this.layerPixels(ref.accent), 0, 0);
-    if (ref.glow !== undefined) r.draw(this.layerPixels(ref.glow), 0, 0);
+    if (ref.accent !== undefined) r.draw(this.packedPixels(ref.accent), ref.accent.cut.x, ref.accent.cut.y);
+    if (ref.glow !== undefined) r.draw(this.packedPixels(ref.glow), ref.glow.cut.x, ref.glow.cut.y);
     return r;
   }
 
-  /** One layer's pixels as shown (mirrored when it is), untinted, without the layers drawn over it: what a backend tints. */
+  /** One layer's whole picture as shown (mirrored when it is), untinted, at its sprite's size, without the layers drawn over it. */
   layerPixels(ref: FrameRef): Raster {
-    const r = (this.pages[ref.page] as Raster).crop(ref.x, ref.y, ref.w, ref.h);
+    const r = new Raster(ref.w, ref.h);
+    const packed = this.packedPixels(ref);
+    r.blit(packed, 0, 0, packed.width, packed.height, ref.cut.x, ref.cut.y);
+    return r;
+  }
+
+  /** One layer's packed pixels as shown (mirrored when it is), untinted: its `cut`, what a backend draws and tints. */
+  packedPixels(ref: FrameRef): Raster {
+    const r = (this.pages[ref.page] as Raster).crop(ref.x, ref.y, ref.cut.w, ref.cut.h);
     return ref.flip ? r.flipped() : r;
   }
 
-  /** A frame's layer as a tint cache takes it. */
+  /** A frame's layer as a tint cache takes it: its packed pixels. */
   tintSource(ref: FrameRef): TintSource {
-    return { id: ref.id, pixels: () => this.layerPixels(ref) };
+    return { id: ref.id, pixels: () => this.packedPixels(ref) };
   }
 
   /** The pages as canvases, made on first use through the factory: what the canvas backend blits from. */

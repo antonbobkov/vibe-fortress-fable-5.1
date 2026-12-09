@@ -1,6 +1,8 @@
 # T-1028 — One-drawing buildings whose states are not symmetric turn with the camera
 
-**Source:** [T-976's work file](../archive/tasks/T-976-sprite-mirror-light.md) · **Size:** S · **Needs:** T-976 · **Status:** open
+**Closed:** 2026-12-08, in 1c019d67.
+
+**Source:** [T-976's work file](T-976-sprite-mirror-light.md) · **Size:** S · **Needs:** T-976 · **Status:** open
 
 ## Why
 
@@ -13,3 +15,9 @@ Look at the hatch, the pressure plate and the five traps (`src/render/sprites/ar
 ## Tests
 
 The hatch's open lid moves between the screen's sides across the four facings; its lighter side face stays on the left.
+
+## Outcome
+
+Two drawings for the hatch (its lid), the weapon trap (its axle), the stone-fall trap (its frame) and the blast trap (its fuse); the pressure plate, the cage trap and the spike trap are symmetric and keep one.
+
+Gates: lint, typecheck, docs, strings, interface; the render, graphical UI and golden tests locally; CI run 48231089144 green (npm test in four shards, e2e: 55 passed).

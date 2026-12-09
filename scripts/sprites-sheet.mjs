@@ -121,11 +121,10 @@ export async function main(argv) {
         }
       }
       const color = s.tint === 'none' ? null : s.fg ?? material;
-      // A tinted frame, with its accent and glow layers over it in their own colours.
+      // A tinted frame, with its accent and glow layers over it in their own colours, each layer's packed cut at its place in the whole frame.
       const tinted = (ref) => {
         const r = tints.raster(atlas.tintSource(ref), color);
-        if (ref.accent === undefined && ref.glow === undefined) return r;
-        const out = r.crop(0, 0, r.width, r.height);
+        const out = r.crop(-ref.cut.x, -ref.cut.y, ref.w, ref.h);
         for (const layer of [ref.accent, ref.glow]) if (layer !== undefined) out.draw(atlas.layerPixels(layer), 0, 0);
         return out;
       };

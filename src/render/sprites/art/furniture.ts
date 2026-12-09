@@ -427,7 +427,7 @@ furniture('door', { head: 16, facings: 2, frames: { idle: 1, open: 1, locked: 1 
   if (open) p.solid(0.4, 0.08, 0, 0.2, 0.84, 0.02, K);
 });
 
-furniture('hatch', { head: 13, facings: 1, frames: { idle: 1, open: 1 } }, (p) => {
+furniture('hatch', { head: 13, facings: 2, frames: { idle: 1, open: 1 } }, (p) => {
   // A frame in the floor; the leaf lies in it, or stands open on its hinge with the dark hole below.
   p.solid(0.08, 0.08, 0, 0.84, 0.84, 0.04, D);
   if (p.ctx.anim === 'open') {
@@ -530,7 +530,7 @@ furniture('spike_trap', { head: 10, facings: 1, frames: { idle: 1, sprung: 1 } }
   }
 });
 
-furniture('weapon_trap', { head: 13, facings: 1, frames: { idle: 1, sprung: 1 } }, (p) => {
+furniture('weapon_trap', { head: 13, facings: 2, frames: { idle: 1, sprung: 1 } }, (p) => {
   trapPlate(p, D);
   // An axle across the plate with three blades: folded flat in their slots, or swung up.
   p.solid(0.12, 0.47, 0.06, 0.76, 0.06, 0.06, K);
@@ -545,7 +545,7 @@ furniture('weapon_trap', { head: 13, facings: 1, frames: { idle: 1, sprung: 1 } 
   }
 });
 
-furniture('stone_fall_trap', { head: 22, facings: 1, frames: { idle: 1, sprung: 1 } }, (p) => {
+furniture('stone_fall_trap', { head: 22, facings: 2, frames: { idle: 1, sprung: 1 } }, (p) => {
   trapPlate(p, D);
   // A frame of two posts and a beam; armed, the stone hangs from it; sprung, it lies on the plate.
   for (const lv of [0.1, 0.84]) p.solid(0.12, lv, 0, 0.06, 0.06, 1.3, M);
@@ -561,7 +561,7 @@ furniture('stone_fall_trap', { head: 22, facings: 1, frames: { idle: 1, sprung: 
   });
 });
 
-furniture('blast_trap', { head: 13, facings: 1, frames: { idle: 1, sprung: 1 } }, (p) => {
+furniture('blast_trap', { head: 13, facings: 2, frames: { idle: 1, sprung: 1 } }, (p) => {
   if (p.ctx.anim === 'sprung') {
     // A scorched plate and the keg's broken staves.
     p.shaded(0.1, 0.1, 0, 0.8, 0.8, 0.04, (side, a, b) => (side !== 'top' ? K : Math.hypot(a - 0.5, b - 0.5) < 0.3 ? X : K));

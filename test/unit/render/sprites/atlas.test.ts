@@ -51,12 +51,14 @@ describe('T-931 sprite atlas: packing', () => {
     expect(atlas.stats.pages).toBe(atlas.pages.length);
     expect(atlas.stats.pages).toBeGreaterThan(1);
     expect(atlas.stats.bytes).toBe(atlas.pages.length * 128 * 128 * 4);
-    for (const r of unique) {
+    // A frame's page rectangle is its packed cut.
+    const packed = unique.map((r) => ({ page: r.page, x: r.x, y: r.y, w: r.cut.w, h: r.cut.h }));
+    for (const r of packed) {
       expect(r.page).toBeLessThan(atlas.pages.length);
       expect(r.x + r.w).toBeLessThanOrEqual(128);
       expect(r.y + r.h).toBeLessThanOrEqual(128);
     }
-    for (let i = 0; i < unique.length; i += 1) for (let j = i + 1; j < unique.length; j += 1) expect(overlaps(unique[i] as FrameRef, unique[j] as FrameRef)).toBe(false);
+    for (let i = 0; i < packed.length; i += 1) for (let j = i + 1; j < packed.length; j += 1) expect(overlaps(packed[i] as never, packed[j] as never)).toBe(false);
   });
 
   it('builds the same bytes twice', () => {
@@ -126,7 +128,7 @@ describe('T-931 sprite atlas: frames', () => {
     const ref = withCanvas.frame(withCanvas.resolve('item-cat:weapon/melee'), 'idle', 0, 0);
     const c1 = cache.canvas(withCanvas.tintSource(ref), 0xff0000);
     expect(cache.canvas(withCanvas.tintSource(ref), 0xff0000)).toBe(c1);
-    expect([c1.width, c1.height]).toEqual([ref.w, ref.h]);
+    expect([c1.width, c1.height]).toEqual([ref.cut.w, ref.cut.h]);
     expect(() => atlas.canvases()).toThrow();
   });
 });

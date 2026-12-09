@@ -136,17 +136,19 @@ export class CanvasBackend {
     return s;
   }
 
-  /** One layer of a sprite at world px `(x, y)`: from its page, or tinted (or mirrored) from the tint cache. */
+  /** One layer of a sprite at world px `(x, y)`: its packed cut at its place in the frame, from its page, or tinted (or mirrored) from the tint cache. */
   private spriteLayer(ctx: IsoCtx, f: FrameRef, x: number, y: number, tint: Rgb | null, at: Placement, rim: Rgb | null = null): void {
+    const { w, h } = f.cut;
+    if (w === 0 || h === 0) return;
     const z = at.zoom;
-    const dx = at.ox + (x - f.anchor.x) * z;
-    const dy = at.oy + (y - f.anchor.y) * z;
+    const dx = at.ox + (x - f.anchor.x + f.cut.x) * z;
+    const dy = at.oy + (y - f.anchor.y + f.cut.y) * z;
     if (tint === null && rim === null && !f.flip) {
       const page = this.atlas.canvases()[f.page];
-      ctx.drawImage(page, f.x, f.y, f.w, f.h, dx, dy, f.w * z, f.h * z);
+      ctx.drawImage(page, f.x, f.y, w, h, dx, dy, w * z, h * z);
     } else {
       const tinted = this.tints.canvas(this.atlas.tintSource(f), tint ?? 0xffffff, rim);
-      ctx.drawImage(tinted, 0, 0, f.w, f.h, dx, dy, f.w * z, f.h * z);
+      ctx.drawImage(tinted, 0, 0, w, h, dx, dy, w * z, h * z);
     }
   }
 

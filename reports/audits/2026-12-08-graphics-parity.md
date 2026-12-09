@@ -57,7 +57,7 @@ Already filed, and confirmed by this walk:
 - [T-1032](../../docs/work/T-1032-gui-tab-icons-art.md): the Units All tab and Help's tabs.
 - [T-987](../../docs/work/T-987-gui-creature-pictures.md): skill pips, body outline and paper doll in the creature view.
 - [T-993](../../docs/work/T-993-immigrant-portraits.md): the immigrants' portraits.
-- [T-1006](../../docs/work/T-1006-iso-burning-blocks.md): burning walls.
+- [T-1006](../../docs/archive/tasks/T-1006-iso-burning-blocks.md): burning walls.
 - [T-968](../../docs/work/T-968-iso-frame-budget.md) and [T-978](../../docs/work/T-978-atlas-build-budget.md): the frame and atlas budgets.
 
 Seen and not filed. These are design choices or not specific to graphics mode:
