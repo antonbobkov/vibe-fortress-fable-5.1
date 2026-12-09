@@ -118,6 +118,57 @@ export function markPortrait(s: Surface, ctx: { readonly readers: ReaderSet; rea
   s.mark({ kind: 'portrait', rect, creature: id, name: ctx.readers.entities.get(id, C.Creature)?.name ?? '', look });
 }
 
+/** What a line's portraits are read with. */
+export interface PortraitContext {
+  readonly readers: ReaderSet;
+  readonly registry: Registry;
+}
+
+/** The cell a portrait stands on before a name: its creature's glyph, then a no-break space. */
+function portraitCell(ctx: PortraitContext, id: EntityId): string {
+  const c = ctx.readers.entities.get(id, C.Creature);
+  const glyph = Array.from(ctx.registry.table<{ id: string; glyph?: string }>('creatures').byIndex(c?.species ?? -1)?.glyph ?? '?')[0] ?? '?';
+  return `${glyph}\u00a0`;
+}
+
+/**
+ * A line's text in graphics mode with a portrait's cell (its creature's glyph and a no-break space)
+ * before each name of `named` it holds, in order: each creature by its name now, found after the
+ * name before it (a creature gone, or renamed, gets none). The words are the line's; the creatures
+ * given a cell are returned in the text's order, for {@link markNamePortraits}.
+ */
+export function namePortraitText(text: string, named: readonly EntityId[] | undefined, ctx: PortraitContext): { text: string; ids: EntityId[] } {
+  if (named === undefined || named.length === 0) return { text, ids: [] };
+  let out = '';
+  let rest = text;
+  const ids: EntityId[] = [];
+  for (const id of named) {
+    const name = ctx.readers.entities.get(id, C.Creature)?.name ?? '';
+    const at = name === '' ? -1 : rest.indexOf(name);
+    if (at < 0) continue;
+    out += `${rest.slice(0, at)}${portraitCell(ctx, id)}${name}`;
+    rest = rest.slice(at + name.length);
+    ids.push(id);
+  }
+  return { text: out + rest, ids };
+}
+
+/**
+ * Mark the portraits of a row of a line drawn from {@link namePortraitText}'s text, at `col`: each
+ * portrait cell among its first `width` cells, in order, gets the next creature of `ids`
+ * (`next.at`, carried from row to row). Glyph mode marks none.
+ */
+export function markNamePortraits(s: Surface, ctx: PortraitContext, col: number, row: number, text: string, width: number, ids: readonly EntityId[], next: { at: number }): void {
+  if (s.mode !== 'graphics') return;
+  const cells = Array.from(text);
+  for (let k = 0; k + 1 < cells.length && k < width && next.at < ids.length; k += 1) {
+    const id = ids[next.at] as EntityId;
+    if (`${cells[k] ?? ''}${cells[k + 1] ?? ''}` !== portraitCell(ctx, id)) continue;
+    markPortrait(s, ctx, { col: col + k, row, cols: 1, rows: 1 }, id);
+    next.at += 1;
+  }
+}
+
 /** The sprite key of a species' map picture. */
 function speciesKey(species: string): string {
   return `creature:${species}`;

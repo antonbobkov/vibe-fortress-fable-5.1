@@ -65,12 +65,23 @@ export interface LogLine {
    * before took the newest words. Presentation state, saved with the line; absent is one day.
    */
   days?: number;
+  /**
+   * The creatures the line names, in the order it names them, when it names each by name: the
+   * immigrants line's newcomers (graphics mode puts each one's portrait before its name).
+   * Presentation state, saved with the line.
+   */
+  named?: EntityId[];
 }
 
 /** A line's words and the string key they were filled from (T-725). */
 export interface Said {
   readonly key: string;
   readonly text: string;
+}
+
+/** The newcomers an `ImmigrantsArrived` names (its `ids`), in its order. */
+function immigrantIds(fields: Record<string, unknown>): EntityId[] {
+  return Array.isArray(fields['ids']) ? (fields['ids'] as unknown[]).filter((id): id is number => typeof id === 'number') : [];
 }
 
 /** The strip's prefix per severity: "danger lines are prefixed `!!`, alerts `!`". */
@@ -546,7 +557,7 @@ export class AnnouncementLog {
    * when the event names nobody, which keeps the plain count.
    */
   private immigrantsLine(fields: Record<string, unknown>, readers: ReaderSet, params: Record<string, string | number>): string | null {
-    const ids = Array.isArray(fields['ids']) ? (fields['ids'] as unknown[]).filter((id): id is number => typeof id === 'number') : [];
+    const ids = immigrantIds(fields);
     if (ids.length === 0) return null;
     const children = typeof fields['children'] === 'number' ? fields['children'] : 0;
     const counted = children === 0 ? 'announce.immigrants_counted' : 'announce.immigrants_counted_children';
@@ -715,6 +726,8 @@ export class AnnouncementLog {
       return this.done(this.append(severity, this.strings.get('announce.attack_harmless', params), tick, focus, category, 'announce.attack_harmless'));
     }
     const done = this.appendStanding(severity, text, tick, focus, category, key);
+    // 21 § Registrations: the newcomers a named wave's line names, in its order.
+    if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
   }

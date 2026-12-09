@@ -13,18 +13,19 @@ import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import { CRITICAL, cumulativeXp, NEED_NAMES, WANT, xpToNext, type DwarvesReader, type NeedName } from '@systems/dwarves';
+import { bodyPartNames } from '@systems/health';
 import type { ItemsReader } from '@systems/items';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import type { BarTone } from '../ui-marks';
+import type { BarTone, BodyPartHealth } from '../ui-marks';
 import { creatureNameOf } from '../creature-name';
 import { label } from '../widgets/label';
 import { NEED_BAR_CELLS, SKILL_BAR_CELLS, TITLE_IDS } from '../constants';
 import { bar, barCells } from '../widgets/bar';
 import { gearName, heldWeapon, weaponRowOf } from './gear';
-import { joinSpans, spansText, stringSpans, type Span } from './look-links';
+import { joinSpans, spansText, stringSpans, type LookTarget, type Span } from './look-links';
 import { itemName, listText, wrapHang } from '../messages';
 import { professionOf } from './units';
 import { markPortrait } from '../graphical/portraits';
@@ -251,6 +252,31 @@ export function titleText(readers: ReaderSet, strings: Strings, id: EntityId): s
 export const PORTRAIT_COLS = 4;
 export const PORTRAIT_ROWS = 2;
 
+/** A skill's pips (graphics mode): the cells of the bar of its levels, and where it starts in its row. */
+export const SKILL_PIP_COLS = 10;
+export const SKILL_PIP_INDENT = 2;
+
+/** The body outline's cells at the right of the Health section, at most; under `BODY_OUTLINE_MIN_COLS` there is none. */
+export const BODY_OUTLINE_COLS = 4;
+export const BODY_OUTLINE_MIN_COLS = 2;
+/** The rows the body outline is drawn over at most (the Health section's first rows). */
+export const BODY_OUTLINE_ROWS = 7;
+
+/** The paper doll's slots, in its order: what a creature holds and what it wears where. */
+export const DOLL_SLOTS = ['hand', 'shield', 'head', 'body', 'arms', 'legs', 'feet'] as const;
+export type DollSlot = (typeof DOLL_SLOTS)[number];
+/** A doll slot's cells at the least when two stand side by side in a row. */
+const DOLL_SLOT_COLS = 16;
+
+/** The body outline of a Health section (graphics mode): its columns, and the rows of the section it is told of. */
+export interface BodyFigure {
+  readonly cols: number;
+  /** Row `k` of the section was drawn at screen row `row`. */
+  row(k: number, row: number): void;
+  /** Record the figure over the section's rows drawn, at the right of `col` + `width`. */
+  done(col: number, width: number): void;
+}
+
 /** The part of look.ts's pen the graphical rows write through: a row when it is in view, and the width. */
 export interface GraphicsPen {
   readonly cols: number;
@@ -282,6 +308,9 @@ export class CreatureGraphics {
     private readonly readers: ReaderSet,
     private readonly registry: Registry,
     private readonly id: EntityId,
+    private readonly strings: Strings,
+    /** What a click on a link does; a doll's icon opens its item as its name does. None: no clicks. */
+    private readonly open?: (target: LookTarget) => void,
   ) {}
 
   /**
@@ -328,10 +357,36 @@ export class CreatureGraphics {
     });
   }
 
-  /** A skill's line, its picture (`icon:skill/<id>`) in its indent and its progress to the next level a brass bar. */
+  /**
+   * A skill over two rows: its line without its meter, its picture (`icon:skill/<id>`) in its indent;
+   * under it a bar of `SKILL_MAX_LEVEL` pips, one lit for each level and the next lit as far as its
+   * progress to that level goes, then what the skill makes. Both rows' tooltip is the line's words
+   * and the progress in words.
+   */
   skill(pen: GraphicsPen, col: number, text: string, skillId: string): void {
+    const s = this.s;
+    const level = this.readers.has('10') ? this.readers.of<DwarvesReader>('10').skill(this.id, skillId) : 0;
     const { value, max } = skillProgress(this.readers, this.registry, this.id, skillId);
-    this.barLine(pen, col, text, this.s.theme.text, value, max, 'skill', `icon:skill/${skillId}`);
+    const chars = Array.from(text);
+    const run = meterRun(text) ?? { at: chars.length, cols: 0 };
+    const head = chars.slice(0, run.at).join('').trimEnd();
+    const rest = chars.slice(run.at + run.cols).join('').trim();
+    const share = level >= SKILL_MAX_LEVEL || max <= 0 ? 0 : Math.max(0, Math.min(1, value / max));
+    const tip = level >= SKILL_MAX_LEVEL ? words(text) : `${words(text)} · ${this.strings.get('ui.look.skill.progress', { pct: Math.floor(share * 100), next: level + 1 })}`;
+    pen.put((row) => {
+      label(s, col, row, head, { fg: s.theme.text, width: pen.cols });
+      s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: `icon:skill/${skillId}` });
+      s.tooltip({ col, row, cols: pen.cols, rows: 1 }, tip);
+    });
+    pen.put((row) => {
+      const at = col + SKILL_PIP_INDENT;
+      const cols = Math.min(SKILL_PIP_COLS, pen.cols - SKILL_PIP_INDENT);
+      if (cols < 2) return;
+      // The pips' cells are blank: the bar stands for them.
+      s.mark({ kind: 'bar', rect: { col: at, row, cols, rows: 1 }, value: Math.min(SKILL_MAX_LEVEL, level + share), max: SKILL_MAX_LEVEL, tone: 'skill', pips: SKILL_MAX_LEVEL });
+      if (rest !== '') label(s, at + cols + 1, row, rest, { fg: s.theme.text, width: pen.cols - SKILL_PIP_INDENT - cols - 1 });
+      s.tooltip({ col, row, cols: pen.cols, rows: 1 }, tip);
+    });
   }
 
   /** A body part's line, its hit points a bar: good from half, bad below. */
@@ -379,35 +434,128 @@ export class CreatureGraphics {
   }
 
   /**
-   * What the creature holds and wears as a strip of item icons, in the order the Equipment and
-   * Wearing lines name them: one cell each with a cell between, each its item's glyph in its
-   * material's colour on a plinth until the atlas's icons are drawn there, its name in the tooltip.
+   * The body outline beside the Health section: a figure of the creature's body plan with each part
+   * toned by its hit points, at the right of the section's first rows (`BODY_OUTLINE_ROWS` at most),
+   * as wide as the section's widest line (`lines`, those it writes unwrapped) leaves, up to
+   * `BODY_OUTLINE_COLS`. The section's lines are drawn narrower by its columns and a blank. Null when
+   * the creature has no body or the widest line leaves under `BODY_OUTLINE_MIN_COLS`.
+   */
+  bodyFigure(cols: number, lines: readonly string[]): BodyFigure | null {
+    const s = this.s;
+    const body = this.readers.entities.get(this.id, C.Body);
+    if (body === undefined) return null;
+    const widest = Math.max(0, ...lines.map((text) => Array.from(text).length));
+    const figCols = Math.min(BODY_OUTLINE_COLS, cols - widest - 1);
+    if (figCols < BODY_OUTLINE_MIN_COLS) return null;
+    const creature = this.readers.entities.get(this.id, C.Creature);
+    const plan = creature === undefined ? 'humanoid' : this.registry.table<{ id: string }>('bodyPlans').byIndex(creature.bodyPlan)?.id ?? 'humanoid';
+    const names = bodyPartNames(this.readers.entities, this.registry, this.id);
+    const parts: (BodyPartHealth | null)[] = names.map((name, k) => {
+      const part = body.parts[k];
+      return name === null || part === undefined ? null : { hp: part.hp, max: part.maxHp, destroyed: part.destroyed };
+    });
+    const tip = lines.map(words).join('; ');
+    const rows: { k: number; row: number }[] = [];
+    let total = 0;
+    return {
+      cols: figCols,
+      row: (k, row) => {
+        total = Math.max(total, k + 1);
+        rows.push({ k, row });
+      },
+      done: (col, width) => {
+        const of = Math.min(total, BODY_OUTLINE_ROWS);
+        for (const { k, row } of rows) {
+          if (k >= of) continue;
+          const rect = { col: col + width - figCols, row, cols: figCols, rows: 1 };
+          s.mark({ kind: 'body', rect, plan, parts, at: k, of });
+          s.tooltip(rect, tip);
+        }
+      },
+    };
+  }
+
+  /**
+   * The paper doll over the Equipment line: what the creature holds and wears laid out by slot
+   * (`DOLL_SLOTS`: hand, shield, head, body, arms, legs, feet), two slots to a row where the view is
+   * wide enough. A slot is a socket for each item in it, a blank between, then its name: an item's
+   * socket is its icon (its glyph in its material's colour on a plinth until the atlas has its
+   * picture), with its name as the Equipment or Wearing line gives it in its tooltip, and a click on
+   * it opens the item's view as its name's link does; an empty slot is one empty socket
+   * (`icon:slot/<slot>`, a plinth until it has a picture) and its name dim. None for a creature that
+   * holds and wears nothing.
    */
   gear(pen: GraphicsPen, col: number, spans: readonly Span[]): void {
     const s = this.s;
-    const seen = new Set<EntityId>();
-    const items: { id: EntityId; name: string }[] = [];
+    const named = new Map<EntityId, string>();
     for (const span of spans) {
       const target = span.target;
-      if (target?.kind !== 'item' || seen.has(target.id)) continue;
-      seen.add(target.id);
-      items.push({ id: target.id, name: span.text });
+      if (target?.kind === 'item' && !named.has(target.id)) named.set(target.id, span.text);
     }
-    const perRow = Math.max(1, Math.floor((pen.cols + 1) / 2));
+    if (named.size === 0) return;
+    const slots = dollSlots(this.readers, this.registry, this.id, [...named.keys()]);
+    const labels = DOLL_SLOTS.map((slot) => this.strings.get(`ui.look.gear.${slot}`));
+    const labelCols = Math.max(...labels.map((text) => Array.from(text).length));
+    // A column's sockets: two cells for each item of its fullest slot (one at the least).
+    const sockets = (slotsOf: readonly DollSlot[]): number => 2 * Math.max(1, ...slotsOf.map((slot) => slots[slot].length));
+    const pair = [0, 1].map((n) => sockets(DOLL_SLOTS.filter((_, k) => k % 2 === n)));
+    const perRow = pen.cols >= Math.max(2 * DOLL_SLOT_COLS, (pair[0] as number) + (pair[1] as number) + 2 * labelCols + 2) ? 2 : 1;
+    const slotCols = perRow === 2 ? Math.floor((pen.cols + 1) / 2) : pen.cols;
+    const socketCols = perRow === 2 ? pair : [sockets(DOLL_SLOTS)];
     const types = this.registry.table<{ id: string; glyph?: string }>('items');
     const materials = this.registry.table<{ id: string; color: string }>('materials');
-    for (let k = 0; k < items.length; k += perRow) {
-      pen.put((row) => items.slice(k, k + perRow).forEach((item, n) => {
-        const rec = this.readers.entities.get(item.id, C.Item);
-        const type = rec === undefined ? undefined : types.byIndex(rec.type);
-        const material = rec === undefined ? undefined : materials.byIndex(rec.material);
-        const rect = { col: col + 2 * n, row, cols: 1, rows: 1 };
-        s.mark({ kind: 'icon', rect, sprite: `item:${type?.id ?? 'generic'}` });
-        s.text(rect.col, row, Array.from(type?.glyph ?? '?')[0] ?? '?', material === undefined ? s.theme.text : s.color(material.color));
-        s.tooltip(rect, item.name);
+    const open = this.open;
+    for (let k = 0; k < DOLL_SLOTS.length; k += perRow) {
+      pen.put((row) => DOLL_SLOTS.slice(k, k + perRow).forEach((slot, n) => {
+        const at = col + n * slotCols;
+        const items = slots[slot];
+        const labelAt = at + (socketCols[n] as number);
+        if (items.length === 0) s.mark({ kind: 'icon', rect: { col: at, row, cols: 1, rows: 1 }, sprite: `icon:slot/${slot}` });
+        items.forEach((item, m) => {
+          const c = at + 2 * m;
+          const rec = this.readers.entities.get(item, C.Item);
+          const type = rec === undefined ? undefined : types.byIndex(rec.type);
+          const material = rec === undefined ? undefined : materials.byIndex(rec.material);
+          const rect = { col: c, row, cols: 1, rows: 1 };
+          s.mark({ kind: 'icon', rect, sprite: `item:${type?.id ?? 'generic'}` });
+          s.text(c, row, Array.from(type?.glyph ?? '?')[0] ?? '?', material === undefined ? s.theme.text : s.color(material.color));
+          s.tooltip(rect, named.get(item) ?? '');
+          if (open !== undefined) s.hit(rect, () => open({ kind: 'item', id: item }));
+        });
+        label(s, labelAt, row, labels[k + n] as string, { fg: items.length === 0 ? s.theme.dim : s.theme.text, width: Math.max(0, at + slotCols - labelAt), keys: false });
       }));
     }
   }
+}
+
+/**
+ * The paper doll's slots of `items` (those the Equipment and Wearing lines name), each slot's items
+ * outermost first: the hand the weapon and the tool, then the quiver and its ammunition; the shield;
+ * head, body, arms, legs and feet their armour, then their clothing (the cloak on the body). An item
+ * held in no slot of these is in the hand.
+ */
+export function dollSlots(readers: ReaderSet, registry: Registry, id: EntityId, items: readonly EntityId[]): Record<DollSlot, EntityId[]> {
+  const out: Record<DollSlot, EntityId[]> = { hand: [], shield: [], head: [], body: [], arms: [], legs: [], feet: [] };
+  const left = new Set(items);
+  const put = (slot: DollSlot, item: EntityId): void => {
+    if (item === 0 || !left.has(item)) return;
+    left.delete(item);
+    out[slot].push(item);
+  };
+  const equip = readers.entities.get(id, C.Equipment);
+  put('hand', heldWeapon(readers, registry, id));
+  put('hand', readers.entities.get(id, C.Worker)?.toolId ?? 0);
+  if (equip !== undefined) {
+    put('shield', equip.shield);
+    for (const slot of ['head', 'body', 'arms', 'legs', 'feet'] as const) put(slot, equip.armor[slot]);
+    put('body', equip.clothing.body);
+    put('body', equip.clothing.over);
+    put('legs', equip.clothing.legs);
+    put('feet', equip.clothing.feet);
+    put('hand', equip.quiver);
+  }
+  for (const item of items) put('hand', item);
+  return out;
 }
 
 /** A line's words without its meter cells: "hunger 18". */

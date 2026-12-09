@@ -15,9 +15,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 | T-984 | [A pile's key chain and colour](work/T-984-pile-key-chain.md) | [T-949](archive/tasks/T-949-art-items-goods.md) | — | open |
-| T-987 | [The creature view's skill pips, body outline and paper doll](work/T-987-gui-creature-pictures.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
 | T-992 | [The dwarf look colours live beside appearanceOf](work/T-992-appearance-colours.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
-| T-993 | [Graphics: the immigrants' line shows the newcomers' portraits](work/T-993-immigrant-portraits.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
 | T-982 | [Two peril-4 fortresses lose a dozen or more dwarves to need deaths at the end of Year 3](work/T-982-need-death-collapses.md) | [T-910](archive/tasks/T-910-items-shut-in-under-furniture.md) | — | open |
 | T-995 | [`Space` + left drag pans the map](work/T-995-space-drag-pan.md) | [T-936](archive/tasks/T-936-iso-in-game.md) | — | open |
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
@@ -28,5 +26,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1053 | [The compositor's hot spots: the surface variety per tile](work/T-1053-compose-hot-spots.md) | [T-974](archive/tasks/T-974-compose-timing.md) | — | open |
 | T-1054 | [The canvas backend's kept layers held to the presentation's memory budget](work/T-1054-iso-layer-canvas-bytes.md) | [T-1052](archive/tasks/T-1052-iso-atlas-memory.md) | — | open |
+| T-1055 | [Graphics: pictures for the paper doll's empty slots](work/T-1055-doll-slot-pictures.md) | [T-987](archive/tasks/T-987-gui-creature-pictures.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

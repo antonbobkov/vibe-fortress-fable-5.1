@@ -817,9 +817,9 @@ export class FortressScreen implements Screen {
     const grid = this.host.readers.map;
     paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
-    drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings, (line) => this.focusFeedLine(line));
+    drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings, (line) => this.focusFeedLine(line), this.ctx);
     this.minimap.draw(surface, layout.map, surface.mode === 'graphics' ? this.minimapFrame() : null);
-    this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings);
+    this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
@@ -1036,7 +1036,7 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null });
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null }, ctx);
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
   }
 

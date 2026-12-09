@@ -1,6 +1,8 @@
 # T-993 — Graphics: the immigrants' line shows the newcomers' portraits
 
-**Source:** [T-959's work file](../archive/tasks/T-959-gui-portraits-units.md) · **Size:** S · **Needs:** T-958 · **Status:** open
+**Closed:** 2026-12-09, in d63afb6e.
+
+**Source:** [T-959's work file](T-959-gui-portraits-units.md) · **Size:** S · **Needs:** T-958 · **Status:** open
 
 Phase 4, the graphical interface. Presentation only.
 
@@ -15,3 +17,8 @@ Phase 4, the graphical interface. Presentation only.
 ## Tests
 
 Unit: the line records one portrait per named newcomer in graphics mode and none in glyph mode; its words are the glyph line's.
+
+## Decisions
+
+- The line keeps its newcomers: `LogLine.named` (set for `announce.immigrant_named` and `announce.immigrants_named`), saved with the line in `logTail[].named`.
+- Drawing (`graphical/portraits.ts`: `namePortraitText`, `markNamePortraits`): in graphics mode each newcomer's name, by its name now and in order, gets the dwarf's glyph and a no-break space before it, and that cell a one-cell portrait, as the Military members line does. The log strip's card, the Log panel and the feed's card over the map (the line is an alert) all do it; the Log panel's filter still matches the words as shown in glyph mode.

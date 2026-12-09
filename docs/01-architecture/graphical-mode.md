@@ -57,6 +57,7 @@ src/
       painter.ts       GraphicalUiPainter: cells and UiMarks onto the canvas
       widgets.ts       how each UiMark kind is drawn
       portraits.ts     portraits from appearance.ts and the dwarf layers' colours; the portrait mark's look
+      body-outline.ts  the body outline's figures by body plan, drawn part by part in a tone by hit points
       feed.ts          the notification cards: a log line's card, and the feed over the map
       banner.ts        the alert moment: the raid's banner, the red edges, the raiders' tags
       minimap.ts       the minimap and the level gauge over the map: their cells, their pixels, their clicks
@@ -178,13 +179,14 @@ A widget records what it is beside the cells it writes:
 export type UiMark =
   | { kind: 'panel'; rect: Rect; title?: string }
   | { kind: 'frame'; rect: Rect }
-  | { kind: 'bar'; rect: Rect; value: number; max: number; tone: 'value' | 'good' | 'bad' | 'need' | 'skill' }
+  | { kind: 'bar'; rect: Rect; value: number; max: number; tone: 'value' | 'good' | 'bad' | 'need' | 'skill'; pips?: number }   // pips: drawn as that many pips, each max / pips
   | { kind: 'button'; rect: Rect; key?: string; state: 'normal' | 'hot' | 'disabled' }
   | { kind: 'tab'; rect: Rect; active: boolean; icon?: SpriteKey }
   | { kind: 'row'; rect: Rect; selected: boolean; marked: boolean }
   | { kind: 'keycap'; rect: Rect }
   | { kind: 'icon'; rect: Rect; sprite: SpriteKey }
   | { kind: 'portrait'; rect: Rect; creature: EntityId; name: string; look: PortraitLook }   // look: a dwarf's appearance, child and helm, or a species
+  | { kind: 'body'; rect: Rect; plan: string; parts: (BodyPartHealth | null)[]; at: number; of: number }   // row `at` of a body outline `of` rows tall
   | { kind: 'toggle'; rect: Rect; on: boolean }
   | { kind: 'scrollbar'; rect: Rect; at: number; of: number }   // at: the first row in view; of: the rows in all
   | { kind: 'card'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade' }

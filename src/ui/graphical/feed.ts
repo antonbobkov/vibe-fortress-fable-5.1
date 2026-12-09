@@ -17,6 +17,7 @@ import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone, SpriteKey } from '../ui-marks';
 import { label } from '../widgets';
+import { markNamePortraits, namePortraitText, type PortraitContext } from './portraits';
 
 /** A log line's kind as a card shows it: its tone, its icon, and the glyph drawn under the icon. */
 export interface CardKind {
@@ -150,7 +151,7 @@ export class NotificationFeed {
    * map leaves), its line's words over at most `GUI_FEED_ROWS` rows (cut with `»`, the whole line its
    * tooltip), a row of the map between two cards.
    */
-  draw(s: Surface, map: Rect, lines: readonly LogLine[], now: number, strings: Strings): void {
+  draw(s: Surface, map: Rect, lines: readonly LogLine[], now: number, strings: Strings, portraits?: PortraitContext): void {
     this.observe(lines, now);
     this.cards = [];
     if (s.mode !== 'graphics' || map.cols < 8 || map.rows < 3) return;
@@ -159,14 +160,20 @@ export class NotificationFeed {
     let row = map.row + 1;
     for (const line of this.shown(now)) {
       const text = lineText(line, strings);
-      const parts = wrapText(text, textCols, GUI_FEED_ROWS);
+      // Each creature the line names by name has its portrait before the name (the immigrants' newcomers).
+      const drawn = portraits === undefined ? { text, ids: [] } : namePortraitText(text, line.named, portraits);
+      const parts = wrapText(drawn.text, textCols, GUI_FEED_ROWS);
       const rows = parts.length;
       if (row + rows > map.row + map.rows) break;
       const rect = { col: map.col + 1, row, cols, rows };
       s.fill(rect, s.theme.black);
       markCard(s, rect, line);
       const fg = line.severity === 'danger' ? s.theme.danger : line.severity === 'alert' ? s.theme.alert : s.theme.note;
-      parts.forEach((part, k) => label(s, rect.col + 2, row + k, part, { fg, width: textCols, keys: false }));
+      const next = { at: 0 };
+      parts.forEach((part, k) => {
+        label(s, rect.col + 2, row + k, part, { fg, width: textCols, keys: false });
+        if (portraits !== undefined) markNamePortraits(s, portraits, rect.col + 2, row + k, part, textCols, drawn.ids, next);
+      });
       if (Array.from(parts[rows - 1] as string).length > textCols) s.tooltip(rect, text);
       this.cards.push({ rect, line });
       row += rows + 1;

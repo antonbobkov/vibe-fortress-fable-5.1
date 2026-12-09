@@ -442,6 +442,29 @@ function scrolled(s: Surface, region: Rect, view: LookScroll | undefined, key: s
   if (below > 0) label(s, edge, bottom - 1, '▼', { fg: t.dim, keys: false });
 }
 
+/**
+ * A pen that writes `cols` cells wide from `col` through `pen`, telling `seen` of each of its rows
+ * drawn (its index among the rows it was given, and the screen row): graphics mode's narrower
+ * Health section beside the body outline. Its spans are the outer pen's.
+ */
+function narrowPen(s: Surface, pen: Pen, col: number, cols: number, seen: (k: number, row: number) => void): Pen {
+  const t = s.theme;
+  let n = 0;
+  const put = (draw: (r: number) => void): void => {
+    const k = n;
+    n += 1;
+    pen.put((r) => {
+      seen(k, r);
+      draw(r);
+    });
+  };
+  const line = (text: string, fg: Rgb = t.text): void => put((r) => label(s, col, r, text, { fg, width: cols }));
+  const wrapped = (prefix: string, text: string, fg: Rgb = t.text): void => {
+    for (const part of wrapHang(text, cols - prefix.length, 2)) line(`${prefix}${part}`, fg);
+  };
+  return { cols, put, line, wrapped, spans: pen.spans };
+}
+
 /** One row of the tile list: a thing on the tile, with what it holds and its notes under it. */
 export interface TileListRow {
   /** What the row opens; null for a thing inside an item (a barrel's drink). A building's goods open. */
@@ -705,7 +728,7 @@ export function drawCreatureView(
   let row = rect.row;
   const bottom = rect.row + rect.rows;
   // Graphics mode (24 § Graphical interface › Graphical layouts): the portrait at the top left, the pinned lines beside it.
-  const gfx = s.mode === 'graphics' ? new CreatureGraphics(s, readers, registry, id) : null;
+  const gfx = s.mode === 'graphics' ? new CreatureGraphics(s, readers, registry, id, strings, sink.open) : null;
   let portraitCols = 0;
   const inset = (at: number): number => (at < rect.row + PORTRAIT_ROWS ? portraitCols : 0);
   // Beside the portrait a pinned line too long for its row wraps under itself (graphics mode only).
@@ -855,8 +878,8 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     if (body !== undefined) {
       const isPatient = readers.entities.has(id, C.Patient);
       const care = careLine(readers, registry, strings, id);
-      const careRows = (): void => {
-        if (care !== null) for (const text of hangingRows(care.text, rect.cols - 2)) line(text, care.urgent ? t.alert : t.text);
+      const careRows = (p: Pen = pen): void => {
+        if (care !== null) for (const text of hangingRows(care.text, p.cols)) p.line(text, care.urgent ? t.alert : t.text);
       };
       if (isPatient && !body.diagnosed) {
         const bleeding = body.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged));
@@ -864,35 +887,46 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
         careRows();
       } else {
         const bloodPct = body.maxBlood > 0 ? Math.floor((body.blood * 100) / body.maxBlood) : 100;
-        line(strings.get('ui.look.health.blood', { blood: bloodPct, pain: body.pain }));
-        careRows();
-        line(`  ${strings.get(body.conscious ? 'ui.look.health.conscious' : 'ui.look.health.unconscious')}`, body.conscious ? t.text : t.bad);
+        const blood = strings.get('ui.look.health.blood', { blood: bloodPct, pain: body.pain });
+        const conscious = `  ${strings.get(body.conscious ? 'ui.look.health.conscious' : 'ui.look.health.unconscious')}`;
         // Each part by its body plan's name ("left foreleg", "left wing"); a slot the plan has no part for is not listed.
         const partNames = bodyPartNames(readers.entities, registry, id);
-        if (body.permanent.length > 0) line(`  ${strings.get('ui.look.health.permanent', { list: body.permanent.map((mark) => permanentText(mark, partNames)).join(', ') })}`, t.dim);
-        for (let pIdx = 0; pIdx < body.parts.length; pIdx += 1) {
-          const part = body.parts[pIdx];
-          if (!part) continue;
+        const permanent = body.permanent.length > 0 ? `  ${strings.get('ui.look.health.permanent', { list: body.permanent.map((mark) => permanentText(mark, partNames)).join(', ') })}` : null;
+        const partLines = body.parts.map((part, pIdx) => {
           const pName = partNames[pIdx];
-          if (pName === null || pName === undefined) continue;
-          if (part.destroyed) {
-            line(`  ${strings.get('ui.look.health.destroyed', { part: pName })}`, t.bad);
-            continue;
-          }
+          if (pName === null || pName === undefined) return null;
+          if (part.destroyed) return `  ${strings.get('ui.look.health.destroyed', { part: pName })}`;
           const filled = barCells(part.hp, part.maxHp, HEALTH_PART_BAR_CELLS);
           // Wasting takes fractions of a hit point; the panel writes whole ones, as it writes the mood.
           const bar = `${'▓'.repeat(filled)}${'░'.repeat(HEALTH_PART_BAR_CELLS - filled)}`;
-          const text = `  ${strings.get('ui.look.health.part', { part: pName, bar, hp: Math.round(part.hp), max: Math.round(part.maxHp) })}`;
-          if (gfx === null) line(text);
-          else gfx.part(pen, col, text, part.hp, part.maxHp);
+          return `  ${strings.get('ui.look.health.part', { part: pName, bar, hp: Math.round(part.hp), max: Math.round(part.maxHp) })}`;
+        });
+        // Graphics mode: the body outline at the right of the section, whose lines are drawn narrower by it.
+        const figure = gfx?.bodyFigure(pen.cols, [blood, conscious, ...(permanent === null ? [] : [permanent]), ...partLines.filter((text): text is string => text !== null)]) ?? null;
+        const hp = figure === null ? pen : narrowPen(s, pen, col, pen.cols - figure.cols - 1, (k, r) => figure.row(k, r));
+        hp.line(blood);
+        careRows(hp);
+        hp.line(conscious, body.conscious ? t.text : t.bad);
+        if (permanent !== null) hp.line(permanent, t.dim);
+        for (let pIdx = 0; pIdx < body.parts.length; pIdx += 1) {
+          const part = body.parts[pIdx];
+          const text = partLines[pIdx];
+          if (!part || text === null || text === undefined) continue;
+          if (part.destroyed) {
+            hp.line(text, t.bad);
+            continue;
+          }
+          if (gfx === null) hp.line(text);
+          else gfx.part(hp, col, text, part.hp, part.maxHp);
           for (const w of part.wounds) {
             // A wound that bleeds unbandaged says so first, in the alert colour; a long line wraps, never cut.
             const bleeding = w.bleed > 0 && !w.bandaged;
             const flags = [...(bleeding ? ['bleeding'] : []), ...WOUND_FLAGS.filter((flag) => w[flag])].map((flag) => strings.get(`ui.look.wound.${flag}`));
             const flagStr = flags.length > 0 ? ` (${flags.join(', ')})` : '';
-            wrapped('    ', `${w.severity} ${w.type}${flagStr}`, bleeding ? t.alert : t.text);
+            hp.wrapped('    ', `${w.severity} ${w.type}${flagStr}`, bleeding ? t.alert : t.text);
           }
         }
+        figure?.done(col, pen.cols);
       }
     }
   }

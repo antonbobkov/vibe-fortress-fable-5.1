@@ -1225,6 +1225,15 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.workshop.pick.busy': '{text} · {busy}',
   'ui.look.skill.makes': '{tier} {k} in {n}',
   'ui.look.skill.makes_always': '{tier} always',
+  // Graphics mode's creature view: a skill's progress in its pips' tooltip, and the paper doll's slots.
+  'ui.look.skill.progress': '{pct}% of the way to level {next}',
+  'ui.look.gear.hand': 'hand',
+  'ui.look.gear.shield': 'shield',
+  'ui.look.gear.head': 'head',
+  'ui.look.gear.body': 'body',
+  'ui.look.gear.arms': 'arms',
+  'ui.look.gear.legs': 'legs',
+  'ui.look.gear.feet': 'feet',
   'ui.item.aged': 'aged',
   'ui.item.named': '{name}, {item}',
   // 13 § Corpses: a corpse by whose it is, its species' name or a dwarf's ("wolf corpse", "corpse of Ketil Ironvein").
