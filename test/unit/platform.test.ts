@@ -137,8 +137,9 @@ describe('T-M0-12 platform: input normalisation', () => {
       preventDefault: prevented,
     });
     expect(keys).toEqual([
-      { key: '↑', repeat: false, shift: true, ctrl: false, alt: false, meta: false },
-      { key: '>', repeat: true, shift: false, ctrl: false, alt: false, meta: false },
+      // T-995: a key the platform reports releases as well.
+      { key: '↑', repeat: false, shift: true, ctrl: false, alt: false, meta: false, releases: true },
+      { key: '>', repeat: true, shift: false, ctrl: false, alt: false, meta: false, releases: true },
     ]);
     expect(prevented).toHaveBeenCalledTimes(1);
   });
@@ -204,7 +205,8 @@ describe('T-M0-12 platform: input normalisation', () => {
     const dom = target();
     const source = new InputSource(dom, dom, {});
     source.attach();
-    expect(dom.listeners.length).toBe(6);
+    // T-995: `keyup` and `blur` too.
+    expect(dom.listeners.length).toBe(8);
     source.dispose();
     expect(dom.listeners.length).toBe(0);
   });
