@@ -17,3 +17,9 @@ T-938 draws magma in its own colours (`tint: 'none'`), as T-979 asks of light, s
 ## Tests
 
 Unit: magma at each band is drawn tinted by its ramp colour; its seams keep their colour; golden `iso/fluids-brook` moves only in the magma pool.
+
+## Decisions
+
+- `fluid:magma` and `fluid:magma-top` are `tint: 'material'`: the melt white (the band's ramp colour exactly), the crust `grey(100)` and its mixes; the seams, the side stripes and the bubbles in the glow layer in their own colours (`SEAM`, `SEAM_CORE`). The layer passes `magma_1`, `magma_2`, `magma_3`, `magma_7` by band as water passes its ramp, with no lighting step as before. `MAGMA_BANDS` and its hex numbers are gone, and the top's four `top0` … `top3` animations are one `top` (the band is the tint now): 48 frames fewer.
+- The crust is now the ramp colour times 0.39 rather than its own dark red: a little browner, hardly visible in `iso/fluids-brook`.
+- Tests: `t938-fluids.test.ts` (the magma sprites are material-tinted; the layer passes the ramp colour, anim `top`), `t977-sprite-colour.test.ts` (a melt pixel is the ramp colour at each band; seams and bubbles the same at every band). `iso/fluids-brook` moved in the magma pool, and with T-977 and T-997 in its beds and dwarves.

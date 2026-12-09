@@ -11,13 +11,14 @@
  * so the picture is whole every frame and the cache fills over the next few.
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
+ * A frame's accent and glow layers are drawn over it as the op says (`SpriteOp.light`).
  * Diamonds and lines are filled as runs of whole pixels, as the raster backend draws them.
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import { ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
 import type { Palette, Rgb } from '../palette';
-import type { SpriteAtlas } from '../sprites/atlas';
+import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
 import { diamondInterior, linePixels } from './backend-raster';
 import { type DrawLayer, type DrawList, type DrawOp, inDiamond } from './draw-list';
@@ -135,22 +136,31 @@ export class CanvasBackend {
     return s;
   }
 
+  /** One layer of a sprite at world px `(x, y)`: from its page, or tinted (or mirrored) from the tint cache. */
+  private spriteLayer(ctx: IsoCtx, f: FrameRef, x: number, y: number, tint: Rgb | null, at: Placement, rim: Rgb | null = null): void {
+    const z = at.zoom;
+    const dx = at.ox + (x - f.anchor.x) * z;
+    const dy = at.oy + (y - f.anchor.y) * z;
+    if (tint === null && rim === null && !f.flip) {
+      const page = this.atlas.canvases()[f.page];
+      ctx.drawImage(page, f.x, f.y, f.w, f.h, dx, dy, f.w * z, f.h * z);
+    } else {
+      const tinted = this.tints.canvas(this.atlas.tintSource(f), tint ?? 0xffffff, rim);
+      ctx.drawImage(tinted, 0, 0, f.w, f.h, dx, dy, f.w * z, f.h * z);
+    }
+  }
+
   /** One op, at whole pixels. */
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void {
     const z = at.zoom;
     ctx.globalAlpha = op.alpha;
     switch (op.kind) {
       case 'sprite': {
+        // The frame tinted; with the light step, its accent lit only by it and its glow as it is, else both tinted too.
         const f = op.frame;
-        const dx = at.ox + (op.x - f.anchor.x) * z;
-        const dy = at.oy + (op.y - f.anchor.y) * z;
-        if (op.tint === null && !f.flip) {
-          const page = this.atlas.canvases()[f.page];
-          ctx.drawImage(page, f.x, f.y, f.w, f.h, dx, dy, f.w * z, f.h * z);
-        } else {
-          const tinted = this.tints.canvas(this.atlas.tintSource(f), op.tint ?? 0xffffff);
-          ctx.drawImage(tinted, 0, 0, f.w, f.h, dx, dy, f.w * z, f.h * z);
-        }
+        this.spriteLayer(ctx, f, op.x, op.y, op.tint, at, op.rim ?? null);
+        if (f.accent !== undefined) this.spriteLayer(ctx, f.accent, op.x, op.y, op.light === undefined ? op.tint : op.light, at);
+        if (f.glow !== undefined) this.spriteLayer(ctx, f.glow, op.x, op.y, op.light === undefined ? op.tint : null, at);
         break;
       }
       case 'diamond': {

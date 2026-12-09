@@ -13,3 +13,11 @@ In the atlas core (`src/render/sprites/{registry,atlas,tint}.ts`): an optional s
 ## Tests
 
 A sprite with an accent tinted by two colours differs only outside its accent pixels.
+
+## Decisions
+
+- **One mechanism with T-979: layers painted apart.** `SpriteDrawContext.paint('tinted' | 'accent' | 'glow')` (optional, `setPaint` helper) sets what the pixels drawn next are. The atlas draws a frame into a `LayeredRaster`: the tinted pixels, and an accent and a glow raster made on first use; a pixel drawn opaque in a lower layer clears the layers above it, a partial one fades them, so painter's order inside a picture still holds; the outline goes round every layer. The layers are packed beside the frame and named by `FrameRef.accent` / `FrameRef.glow`. Both backends draw the frame tinted, then the accent tinted by the light step alone (`SpriteOp.light`, white dimmed by the tile's steps), then the glow as it is. An op without `light` (a planned building's ghost, a mark's ghost, a wash) tints every layer with the rest, so ghosts stay one colour. `atlas.pixels` is the whole picture (the interface's icons, picking, the occluder rise); `atlas.layerPixels` one layer, what the backends tint.
+- **The rows.** The hearth, candle stand, lantern, rune circle, archery target and beehive are `tint: 'material'`: their stone, metal or wood in greys; the logs, the candles' wax, the target's painted straw, the skep and bees in the accent; the fire, embers, flames, lit panes and runes in the glow. The bed's and stone bed's bedding and the pallet's blanket and pillow are an accent of fixed cloth colours (a red-brown blanket, a cream sheet).
+- An accent is darkened at night with its tile; a glow is not (as 23 says of flames and magma).
+- The interface still tints a sprite's whole picture by the icon colour (Help's legend): T-NEW-gui-icon-sprite-layers.
+- 23 › The sprite atlas › Materials are tints and graphical-mode.md § Draw lists say it.

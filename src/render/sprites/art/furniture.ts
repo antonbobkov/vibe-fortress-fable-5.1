@@ -19,14 +19,15 @@
  * - **Facings.** Every drawing is made once in the thing's own frame, its front toward +u; the back
  *   drawing (facing 3) is the same thing turned a quarter, its front toward −v. A door, a floodgate
  *   and a raised bridge lie across the facing: facings 0 and 2 stand along v, 1 and 3 along u.
- * - **Tints.** Most rows are neutral greys coloured by their material. The rows whose look is their
- *   light or their paint (the hearth, the candle stand, the lantern, the rune circle, the archery
- *   target and the beehive) are drawn in colour (`tint: 'none'`), since a multiply would colour
- *   their flames and runes by the stone.
+ * - **Tints.** Every row is neutral greys coloured by its material. What a thing carries of its own
+ *   colour is painted apart from the greys (`SpriteDrawContext.paint`): the light of the hearth,
+ *   the candles, the lantern and the rune circle in the glow layer, in its own colours under any
+ *   material and at night; the logs, the candles' wax, the bedding, the target's painted straw and
+ *   the beehive's skep and bees in the accent layer, in their own colours and lit as the tile.
  */
 
 import { drawBox, grey, hash01, lit, litBox, mix, outline, project, shade, type Box, type Face, type Point, type Raster, type Rgb } from '../raster';
-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
+import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext, type SpritePaint } from '../registry';
 
 // ---------- the frame ----------
 
@@ -48,11 +49,13 @@ const K = grey(84);
 /** A hole, a gap or a shadow: dark whatever the material. */
 const X = grey(40);
 
-/** The fixed colours of the rows drawn in colour. */
-const STONE = 0x8a8478;
-const IRON = 0x5a5a64;
+/** The fixed colours of the accents and lights. */
 const WOOD = 0x8a6038;
 const STRAW = 0xd8b050;
+const WAX = 0xece4d0;
+/** Bedding: a woollen blanket, its turned-down sheet and the pillow. */
+const BLANKET = 0x8a3a34;
+const SHEET = 0xe8e0cc;
 const FLAME_HOT = 0xfff0a0;
 const FLAME = 0xffb030;
 const FLAME_EDGE = 0xe04010;
@@ -149,6 +152,13 @@ class Pen {
     this.late.push(f);
   }
 
+  /** Draw in a paint (an accent, a glow), then go back to the paint it was. */
+  in(paint: SpritePaint, f: () => void): void {
+    const was = setPaint(this.ctx, paint);
+    f();
+    setPaint(this.ctx, was);
+  }
+
   finish(withOutline: boolean): void {
     if (withOutline) outline(this.r);
     for (const f of this.late) f(this.r);
@@ -231,12 +241,14 @@ function furniture(id: string, spec: Spec, draw: Drawer): void {
 // Beds: the head toward −u, the foot toward the viewer.
 
 function bedding(p: Pen, z: number, foot: number): void {
-  // The blanket, turned down at the head; the pillow.
-  p.shaded(0.36, 0.22, z, foot - 0.36, 0.56, 0.08, (side, a, b) => {
-    if (side === 'top') return a < 0.14 ? W : a < 0.2 ? L : (a * 6) % 1 < 0.12 ? K : D;
-    return b < 0.4 ? D : K;
+  // The blanket, turned down at the head; the pillow: cloth of their own colours.
+  p.in('accent', () => {
+    p.shaded(0.36, 0.22, z, foot - 0.36, 0.56, 0.08, (side, a, b) => {
+      if (side === 'top') return a < 0.14 ? SHEET : a < 0.2 ? shade(SHEET, 0.85) : (a * 6) % 1 < 0.12 ? shade(BLANKET, 0.7) : BLANKET;
+      return b < 0.4 ? BLANKET : shade(BLANKET, 0.8);
+    });
+    p.solid(0.15, 0.27, z, 0.19, 0.46, 0.1, SHEET);
   });
-  p.solid(0.15, 0.27, z, 0.19, 0.46, 0.1, W);
 }
 
 furniture('bed', { head: 8, facings: 2 }, (p) => {
@@ -257,9 +269,11 @@ furniture('stone_bed', { head: 8, facings: 2 }, (p) => {
 furniture('pallet', { head: 4, facings: 2 }, (p) => {
   p.shaded(0.12, 0.2, 0, 0.76, 0.6, 0.06, (side, a) => (side === 'top' ? ((a * 6) % 1 < 0.15 ? L : W) : M));
   // A folded blanket at the foot and a rolled pillow at the head.
-  p.solid(0.62, 0.22, 0.06, 0.24, 0.56, 0.06, L);
-  p.solid(0.62, 0.22, 0.12, 0.2, 0.56, 0.04, M);
-  p.solid(0.14, 0.26, 0.06, 0.14, 0.48, 0.08, W);
+  p.in('accent', () => {
+    p.solid(0.62, 0.22, 0.06, 0.24, 0.56, 0.06, BLANKET);
+    p.solid(0.62, 0.22, 0.12, 0.2, 0.56, 0.04, shade(BLANKET, 0.85));
+    p.solid(0.14, 0.26, 0.06, 0.14, 0.48, 0.08, SHEET);
+  });
 });
 
 furniture('straw_pallet', { head: 4, facings: 2 }, (p) => {
@@ -622,87 +636,103 @@ furniture('cage_building', { head: 13, facings: 1, frames: { idle: 1, back: 1, f
   }
 });
 
-furniture('hearth', { head: 14, facings: 1, frames: { idle: 3, off: 1 }, tint: 'none' }, (p) => {
+furniture('hearth', { head: 14, facings: 1, frames: { idle: 3, off: 1 } }, (p) => {
   // A ring of fitted stones round a pit, two logs crossed in it, and the fire.
   p.shaded(0.04, 0.04, 0, 0.92, 0.92, 0.2, (side, a, b, px, py) => {
     if (side === 'top') {
       if (a > 0.2 && a < 0.8 && b > 0.2 && b < 0.8) return -1;
       const seam = (Math.floor(a * 5) + Math.floor(b * 5)) % 2 === 0;
-      return shade(STONE, seam ? 1.08 : 0.94 + hash01(px, py) * 0.08);
+      return shade(L, seam ? 1.08 : 0.94 + hash01(px, py) * 0.08);
     }
-    return (a * 5) % 1 < 0.06 || Math.abs(b - 0.5) < 0.06 ? shade(STONE, 0.7) : STONE;
+    return (a * 5) % 1 < 0.06 || Math.abs(b - 0.5) < 0.06 ? shade(L, 0.7) : L;
   });
-  p.solid(0.2, 0.2, 0.02, 0.6, 0.6, 0.02, 0x201008);
+  p.solid(0.2, 0.2, 0.02, 0.6, 0.6, 0.02, X);
   const off = p.ctx.anim === 'off';
-  p.solid(0.28, 0.44, 0.04, 0.44, 0.12, 0.08, off ? 0x3a3028 : WOOD);
-  p.solid(0.44, 0.28, 0.06, 0.12, 0.44, 0.08, off ? 0x2a2420 : shade(WOOD, 0.9));
+  p.in('accent', () => {
+    p.solid(0.28, 0.44, 0.04, 0.44, 0.12, 0.08, off ? 0x3a3028 : WOOD);
+    p.solid(0.44, 0.28, 0.06, 0.12, 0.44, 0.08, off ? 0x2a2420 : shade(WOOD, 0.9));
+  });
   const c = p.at(0.5, 0.5, 0.12);
   if (off) {
-    p.r.set(c.x - 1, c.y, EMBER);
-    p.r.set(c.x + 2, c.y + 1, EMBER);
+    p.in('glow', () => {
+      p.r.set(c.x - 1, c.y, EMBER);
+      p.r.set(c.x + 2, c.y + 1, EMBER);
+    });
     return;
   }
   const frameNo = p.ctx.frame;
   p.afterOutline((r) => {
-    flame(r, c.x, c.y, 11, frameNo, 5);
-    flame(r, c.x - 3, c.y + 1, 6, frameNo + 1, 9);
-    flame(r, c.x + 3, c.y + 1, 7, frameNo + 2, 13);
+    p.in('glow', () => {
+      flame(r, c.x, c.y, 11, frameNo, 5);
+      flame(r, c.x - 3, c.y + 1, 6, frameNo + 1, 9);
+      flame(r, c.x + 3, c.y + 1, 7, frameNo + 2, 13);
+    });
   });
 });
 
-furniture('candle_stand', { head: 15, facings: 1, frames: { idle: 2, off: 1 }, tint: 'none' }, (p) => {
+furniture('candle_stand', { head: 15, facings: 1, frames: { idle: 2, off: 1 } }, (p) => {
   // A tripod foot, a stem, a dish and three candles.
-  p.solid(0.36, 0.36, 0, 0.28, 0.28, 0.05, shade(IRON, 0.9));
-  p.post(0.5, 0.5, 0.05, 0.08, 0.66, IRON);
-  p.solid(0.32, 0.32, 0.71, 0.36, 0.36, 0.04, shade(IRON, 1.2));
+  p.solid(0.36, 0.36, 0, 0.28, 0.28, 0.05, M);
+  p.post(0.5, 0.5, 0.05, 0.08, 0.66, L);
+  p.solid(0.32, 0.32, 0.71, 0.36, 0.36, 0.04, W);
   const tops: Point[] = [];
-  for (const [u, v] of [[0.38, 0.5], [0.5, 0.38], [0.56, 0.56]] as const) {
-    p.solid(u - 0.03, v - 0.03, 0.75, 0.06, 0.06, 0.18, 0xece4d0);
-    tops.push(p.at(u, v, 0.93));
-  }
+  p.in('accent', () => {
+    for (const [u, v] of [[0.38, 0.5], [0.5, 0.38], [0.56, 0.56]] as const) {
+      p.solid(u - 0.03, v - 0.03, 0.75, 0.06, 0.06, 0.18, WAX);
+      tops.push(p.at(u, v, 0.93));
+    }
+  });
   if (p.ctx.anim === 'off') return;
   const frameNo = p.ctx.frame;
   p.afterOutline((r) => {
-    tops.forEach((t, k) => candleFlame(r, t.x, t.y, frameNo + k));
+    p.in('glow', () => tops.forEach((t, k) => candleFlame(r, t.x, t.y, frameNo + k)));
   });
 });
 
-furniture('lantern', { head: 15, facings: 1, frames: { idle: 2, off: 1 }, tint: 'none' }, (p) => {
-  // A post with a lantern on it: an iron cage round lit panes, a cap and a ring.
-  p.solid(0.38, 0.38, 0, 0.24, 0.24, 0.06, shade(IRON, 0.9));
-  p.post(0.5, 0.5, 0.06, 0.08, 0.5, IRON);
+furniture('lantern', { head: 15, facings: 1, frames: { idle: 2, off: 1 } }, (p) => {
+  // A post with a lantern on it: a metal cage round lit panes, a cap and a ring.
+  p.solid(0.38, 0.38, 0, 0.24, 0.24, 0.06, M);
+  p.post(0.5, 0.5, 0.06, 0.08, 0.5, L);
   const lit_ = p.ctx.anim !== 'off';
   const pane = lit_ ? (p.ctx.frame === 0 ? 0xffd070 : 0xffc050) : 0x3a3a40;
-  p.shaded(0.36, 0.36, 0.56, 0.28, 0.28, 0.3, (side, a, b) => {
-    if (side === 'top') return IRON;
-    if (a < 0.14 || a > 0.86 || b < 0.1 || b > 0.9) return IRON;
-    return lit_ && Math.abs(a - 0.5) < 0.18 && b > 0.3 && b < 0.7 ? 0xfff0b0 : pane;
+  const frameAt = (a: number, b: number): boolean => a < 0.14 || a > 0.86 || b < 0.1 || b > 0.9;
+  p.shaded(0.36, 0.36, 0.56, 0.28, 0.28, 0.3, (side, a, b) => (side === 'top' || frameAt(a, b) ? L : -1));
+  // The panes, in the cage's frame: lit, they glow; out, they are dark glass.
+  p.in(lit_ ? 'glow' : 'accent', () => {
+    p.shaded(0.36, 0.36, 0.56, 0.28, 0.28, 0.3, (side, a, b) => {
+      if (side === 'top' || frameAt(a, b)) return -1;
+      return lit_ && Math.abs(a - 0.5) < 0.18 && b > 0.3 && b < 0.7 ? 0xfff0b0 : pane;
+    });
   });
-  p.solid(0.33, 0.33, 0.86, 0.34, 0.34, 0.05, shade(IRON, 1.15));
-  p.post(0.5, 0.5, 0.91, 0.06, 0.08, IRON);
+  p.solid(0.33, 0.33, 0.86, 0.34, 0.34, 0.05, W);
+  p.post(0.5, 0.5, 0.91, 0.06, 0.08, L);
 });
 
-furniture('beehive', { head: 16, facings: 2, frames: { idle: 2 }, tint: 'none' }, (p) => {
-  // A straw skep of coils on a wooden stand, its door toward the front, and a few bees.
-  p.solid(0.3, 0.3, 0, 0.4, 0.4, 0.28, shade(WOOD, 0.85));
-  p.solid(0.26, 0.26, 0.28, 0.48, 0.48, 0.04, WOOD);
+furniture('beehive', { head: 16, facings: 2, frames: { idle: 2 } }, (p) => {
+  // A straw skep of coils on a stand of the material, its door toward the front, and a few bees.
+  p.solid(0.3, 0.3, 0, 0.4, 0.4, 0.28, L);
+  p.solid(0.26, 0.26, 0.28, 0.48, 0.48, 0.04, W);
   const c = p.at(0.5, 0.5, 0.32);
-  for (let j = 0; j < 12; j += 1) {
-    const half = Math.round(7 * Math.sqrt(1 - ((j - 1) / 12) ** 2));
-    for (let i = -half; i <= half; i += 1) p.r.set(c.x + i, c.y - j, shade(STRAW, (j % 3 === 0 ? 0.78 : 1) * (i < 0 ? 1.04 : 0.86)));
-  }
-  if (!p.isBack) {
-    const d = p.at(0.72, 0.6, 0.32);
-    p.r.rect(Math.min(d.x, c.x + 3) - 1, c.y - 3, 3, 2, 0x2a2010);
-  }
+  p.in('accent', () => {
+    for (let j = 0; j < 12; j += 1) {
+      const half = Math.round(7 * Math.sqrt(1 - ((j - 1) / 12) ** 2));
+      for (let i = -half; i <= half; i += 1) p.r.set(c.x + i, c.y - j, shade(STRAW, (j % 3 === 0 ? 0.78 : 1) * (i < 0 ? 1.04 : 0.86)));
+    }
+    if (!p.isBack) {
+      const d = p.at(0.72, 0.6, 0.32);
+      p.r.rect(Math.min(d.x, c.x + 3) - 1, c.y - 3, 3, 2, 0x2a2010);
+    }
+  });
   const frameNo = p.ctx.frame;
   p.afterOutline((r) => {
-    for (let k = 0; k < 4; k += 1) {
-      const x = c.x + Math.round((hash01(k, frameNo, 1) - 0.5) * 24);
-      const y = c.y - 4 - Math.round(hash01(k, frameNo, 2) * 12);
-      r.set(x, y, 0x201808);
-      r.set(x + 1, y, 0xe8c040);
-    }
+    p.in('accent', () => {
+      for (let k = 0; k < 4; k += 1) {
+        const x = c.x + Math.round((hash01(k, frameNo, 1) - 0.5) * 24);
+        const y = c.y - 4 - Math.round(hash01(k, frameNo, 2) * 12);
+        r.set(x, y, 0x201808);
+        r.set(x + 1, y, 0xe8c040);
+      }
+    });
   });
 });
 
@@ -724,31 +754,35 @@ furniture('nest_box', { head: 7, facings: 2 }, (p) => {
   p.solid(0.5, 0.44, 0.2, 0.1, 0.1, 0.08, W);
 });
 
-furniture('archery_target', { head: 18, facings: 2, tint: 'none' }, (p) => {
-  // Two legs and a straw boss painted with rings, its face toward the front.
-  for (const lv of [0.26, 0.68]) p.solid(0.52, lv, 0, 0.06, 0.06, 0.8, shade(WOOD, 0.8));
-  p.solid(0.4, 0.46, 0, 0.06, 0.06, 0.66, shade(WOOD, 0.7));
-  p.shaded(0.46, 0.18, 0.3, 0.1, 0.64, 0.78, (side, a, b) => {
-    const d = Math.hypot((a - 0.5) * 1.1, b - 0.5);
-    if (d > 0.5) return -1;
-    if (side !== 'front') return shade(STRAW, 0.85);
-    return d < 0.11 ? 0xd03030 : d < 0.24 ? 0xf0f0e8 : d < 0.37 ? 0xd03030 : STRAW;
+furniture('archery_target', { head: 18, facings: 2 }, (p) => {
+  // Two legs of the material and a straw boss painted with rings, its face toward the front.
+  for (const lv of [0.26, 0.68]) p.solid(0.52, lv, 0, 0.06, 0.06, 0.8, L);
+  p.solid(0.4, 0.46, 0, 0.06, 0.06, 0.66, M);
+  p.in('accent', () => {
+    p.shaded(0.46, 0.18, 0.3, 0.1, 0.64, 0.78, (side, a, b) => {
+      const d = Math.hypot((a - 0.5) * 1.1, b - 0.5);
+      if (d > 0.5) return -1;
+      if (side !== 'front') return shade(STRAW, 0.85);
+      return d < 0.11 ? 0xd03030 : d < 0.24 ? 0xf0f0e8 : d < 0.37 ? 0xd03030 : STRAW;
+    });
   });
 });
 
-furniture('rune_circle', { head: 8, facings: 1, frames: { idle: 2 }, tint: 'none', outlined: true }, (p) => {
-  // Four standing stones round a ring of runes cut in the floor, lit.
+furniture('rune_circle', { head: 8, facings: 1, frames: { idle: 2 }, outlined: true }, (p) => {
+  // Four standing stones of the material round a ring of runes cut in the floor, glowing.
   const bright = p.ctx.frame === 0;
-  p.shaded(0.06, 0.06, 0, 0.88, 0.88, 0.01, (_side, a, b) => {
-    const d = Math.hypot(a - 0.5, b - 0.5);
-    if (d > 0.34 && d < 0.42) {
-      const mark = Math.floor((Math.atan2(b - 0.5, a - 0.5) + Math.PI) * 4) % 3;
-      return mark === 0 ? (bright ? 0xc0f8ff : RUNE) : mark === 1 ? RUNE : RUNE_DIM;
-    }
-    if (d < 0.08) return bright ? 0xe0fcff : RUNE;
-    return -1;
+  p.in('glow', () => {
+    p.shaded(0.06, 0.06, 0, 0.88, 0.88, 0.01, (_side, a, b) => {
+      const d = Math.hypot(a - 0.5, b - 0.5);
+      if (d > 0.34 && d < 0.42) {
+        const mark = Math.floor((Math.atan2(b - 0.5, a - 0.5) + Math.PI) * 4) % 3;
+        return mark === 0 ? (bright ? 0xc0f8ff : RUNE) : mark === 1 ? RUNE : RUNE_DIM;
+      }
+      if (d < 0.08) return bright ? 0xe0fcff : RUNE;
+      return -1;
+    });
   });
-  for (const [u, v] of [[0.06, 0.45], [0.84, 0.45], [0.45, 0.06], [0.45, 0.84]] as const) p.solid(u, v, 0, 0.1, 0.1, 0.42, mix(STONE, 0x6a6a78, 0.6));
+  for (const [u, v] of [[0.06, 0.45], [0.84, 0.45], [0.45, 0.06], [0.45, 0.84]] as const) p.solid(u, v, 0, 0.1, 0.1, 0.42, L);
 });
 
 furniture('well', { head: 18, facings: 1 }, (p) => {

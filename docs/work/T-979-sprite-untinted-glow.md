@@ -18,3 +18,9 @@ A `tint: 'material'` sprite is multiplied by its material's colour as a whole (T
 ## Tests
 
 A tinted sprite with a glow keeps the glow's colour under any material; the workshops' fire pixels are the same under granite and basalt.
+
+## Decisions
+
+- The glow layer is T-977's mechanism (see its decisions): a second frame packed beside the tinted one (`FrameRef.glow`), painted with `ctx.paint('glow')`, drawn after the frame and its accent, untinted and never darkened by the night.
+- Workshops: every `EMIT` colour, and now the flames, the soft glows, the hot anvil's sparks and the runeforge's sparks (`glowing(c)` in the clusters too), go to the glow layer. `drawPiece` keeps a per-part `GlowMask` beside its scratch raster (set by a glowing pixel, cleared by a plain one at half coverage or more) and `composite` paints each marked pixel in the glow layer. A granite and a basalt forge now burn the same.
+- Tests: `t977-sprite-colour.test.ts` (the forge's working piece: every glow pixel the same under granite, basalt and two steps of night; a ghost tints it).

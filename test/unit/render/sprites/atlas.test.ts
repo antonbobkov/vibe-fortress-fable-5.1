@@ -74,9 +74,11 @@ describe('T-931 sprite atlas: frames', () => {
   const atlas = SpriteAtlas.build(registry, palette, null, { masks, sprites: testSprites(QUADRUPED, MELEE, CUT_WALL) });
   const quad = atlas.resolve('body:quadruped');
 
-  it('a mirrored facing is the drawn one flipped', () => {
-    const front = atlas.frame(quad, 'idle', 0, 0);
-    const mirror = atlas.frame(quad, 'idle', 0, 1);
+  it('a mirrored facing of a drawing not lit by side is the drawn one flipped', () => {
+    // The melee weapon is lines and pixels: no face is lit by side, so its mirror is a flip.
+    const melee = atlas.resolve('item-cat:weapon/melee');
+    const front = atlas.frame(melee, 'idle', 0, 0);
+    const mirror = atlas.frame(melee, 'idle', 0, 1);
     expect(front.flip).toBe(false);
     expect(mirror.flip).toBe(true);
     expect(mirror.page).toBe(front.page);
@@ -84,13 +86,11 @@ describe('T-931 sprite atlas: frames', () => {
     expect(mirror.anchor).toEqual({ x: front.w - front.anchor.x, y: front.anchor.y });
     expect(Buffer.from(atlas.pixels(mirror).data).equals(Buffer.from(atlas.pixels(front).flipped().data))).toBe(true);
     expect(Buffer.from(atlas.pixels(mirror).data).equals(Buffer.from(atlas.pixels(front).data))).toBe(false);
-    const back = atlas.frame(quad, 'idle', 0, 3);
-    expect(back.id).not.toBe(front.id);
-    expect(Buffer.from(atlas.pixels(atlas.frame(quad, 'idle', 0, 2)).data).equals(Buffer.from(atlas.pixels(back).flipped().data))).toBe(true);
     // One drawn facing: the facings to the left mirror it.
-    const melee = atlas.resolve('item-cat:weapon/melee');
     expect(atlas.frame(melee, 'idle', 0, 2).flip).toBe(true);
     expect(atlas.frame(melee, 'idle', 0, 3).flip).toBe(false);
+    // Two drawn facings: the back drawing differs from the front.
+    expect(atlas.frame(quad, 'idle', 0, 3).id).not.toBe(atlas.frame(quad, 'idle', 0, 0).id);
   });
 
   it('steps a frame every ISO_FRAME_MS and loops; an unknown animation shows idle', () => {

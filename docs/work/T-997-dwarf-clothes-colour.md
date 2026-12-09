@@ -21,3 +21,10 @@ Owns: `src/render/iso/layers/creatures.ts` (the gear tint), or `src/render/sprit
 ## Gates
 
 lint, typecheck, docs:check; the creatures golden moves as the decision says; every file under `test/golden/render/` byte-identical.
+
+## Decisions
+
+- **The second option, as a dye.** A piece in a dwarf's clothing slots made of a `cloth`-class material is tinted by the cloth's colour times the looks' clothing colour (`DWARF_CLOTHES`, the portrait's); leather, metal and every armour piece keep their material's colour. Linen times the looks' colour is the portrait's colour, a shade darker; a green nettle or violet spore cloth keeps some of its hue. Not a fun feature to keep: the pale uniform was the bug.
+- The played fortress's dwarves now wear six colours on the map (`iso/creatures-raid`, `iso/surface`, `iso/effects-volley`, `iso/marks-tools`, `iso/items-stockpile`, `iso/fluids-brook`).
+- 23 › Creatures says it.
+- Tests: `t980-t997-creature-colour.test.ts` (two dwarves in flax tunics of different looks: different tunic tints, each linen times its looks' colour; leather boots and an iron helm keep theirs).

@@ -9,6 +9,16 @@
  * an animation at a time and a facing, a mirrored facing being its drawn one flipped. The canvas
  * backend blits from the page canvases, made through a `CanvasFactory`; the raster backend and the
  * tests read the pages' bytes.
+ *
+ * - **Layers.** A frame is drawn into a {@link LayeredRaster}: its tinted pixels, and the pixels its
+ *   drawing paints as `accent` or `glow` (`SpriteDrawContext.paint`) kept apart in two layers of
+ *   their own, packed as frames beside it and named by its `FrameRef`'s `accent` and `glow`. The
+ *   backends draw a frame tinted, then its accent lit only by the tile's light, then its glow as it is.
+ * - **Mirrors keep the light on the left.** A drawing that reads a side face's light (`FACE_LIGHT`)
+ *   is not simply flipped, which would move the sun with the camera's turn: a two-drawing sprite's
+ *   mirror is drawn a second time with the two side lights swapped and then flipped, and a
+ *   one-drawing sprite (a symmetric thing) is shown as drawn in every facing. Any other drawing's
+ *   mirror is its frame flipped at draw time.
  */
 
 import type { CanvasFactory, CanvasLike } from '@platform/canvas';
@@ -18,8 +28,8 @@ import { ISO_FRAME_MS, SPRITE_PAGE_PX } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import { GLYPH_SPRITE_ANCHOR, glyphSprite } from './glyph-fallback';
 import { CONTENT_NAMESPACES, type ContentNamespace, GENERIC_ITEM_KEY, type SpriteKey, SpriteKeyTable } from './keys';
-import { Raster, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin, type Point } from './raster';
-import { drawnFacing, drawnFacings, SPRITES, type SpriteDef, type SpriteRegistry } from './registry';
+import { drawMirrorLit, Raster, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin, type Point } from './raster';
+import { drawnFacing, drawnFacings, SPRITES, type SpriteDef, type SpritePaint, type SpriteRegistry } from './registry';
 import type { TintSource } from './tint';
 
 /** Where a sprite's art comes from: its own key, a shared key of its chain, the generic item, or its glyph. */
@@ -54,6 +64,97 @@ export interface FrameRef {
   readonly anchor: Point;
   /** Draw the page's rectangle mirrored left to right. */
   readonly flip: boolean;
+  /** The frame's accent layer: its own colours, lit as its tile; drawn over it. Absent when it has none. */
+  readonly accent?: FrameRef;
+  /** The frame's glow layer: its own colours, never darkened; drawn over its accent. Absent when it has none. */
+  readonly glow?: FrameRef;
+}
+
+/** The paints in the order their layers are drawn, bottom first. */
+const PAINTS: readonly SpritePaint[] = ['tinted', 'accent', 'glow'];
+
+/**
+ * A frame drawn in layers (23 § Graphical mode › The sprite atlas): the raster itself holds the
+ * tinted pixels, and two rasters of its size, made on first use, the accent and the glow. A pixel
+ * is written into the layer of the current paint, and covers the layers above it by its coverage
+ * (an opaque pixel clears them), so a thing drawn in front of a flame hides it. The outline goes
+ * round the pixels of every layer.
+ */
+export class LayeredRaster extends Raster {
+  private readonly over: (Raster | null)[] = [null, null];
+  private current = 0;
+
+  /** Set the paint of the pixels drawn from now on; answers the paint it was. */
+  readonly paint = (paint: SpritePaint): SpritePaint => {
+    const was = PAINTS[this.current] as SpritePaint;
+    this.current = PAINTS.indexOf(paint);
+    return was;
+  };
+
+  /** The layer of a paint, or null when nothing was drawn in it; `tinted` is the raster itself. */
+  layer(paint: SpritePaint): Raster | null {
+    const k = PAINTS.indexOf(paint);
+    return k === 0 ? this : (this.over[k - 1] ?? null);
+  }
+
+  override set(x: number, y: number, c: Rgb, alpha = 1): void {
+    const k = this.current;
+    if (k === 0) super.set(x, y, c, alpha);
+    else {
+      let o = this.over[k - 1] ?? null;
+      if (o === null) {
+        o = new Raster(this.width, this.height);
+        this.over[k - 1] = o;
+      }
+      o.set(x, y, c, alpha);
+    }
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height || alpha <= 0) return;
+    const at = (y * this.width + x) * 4 + 3;
+    const keep = Math.max(0, 1 - alpha);
+    for (let j = k; j < this.over.length; j += 1) {
+      const o = this.over[j];
+      if (o === null || o === undefined) continue;
+      o.data[at] = Math.round((o.data[at] as number) * keep);
+    }
+  }
+
+  override alphaAt(x: number, y: number): number {
+    let a = super.alphaAt(x, y);
+    for (const o of this.over) if (o !== null) a = Math.max(a, o.alphaAt(x, y));
+    return a;
+  }
+
+  override drawnMask(): Uint8Array {
+    const out = super.drawnMask();
+    for (const o of this.over) {
+      if (o === null) continue;
+      const m = o.drawnMask();
+      for (let i = 0; i < out.length; i += 1) out[i] = (out[i] as number) | (m[i] as number);
+    }
+    return out;
+  }
+}
+
+/** The rasters of one frame's layers: tinted, accent and glow (null when it has none). */
+interface FrameLayers {
+  readonly tinted: Raster;
+  readonly accent: Raster | null;
+  readonly glow: Raster | null;
+}
+
+/** A layer's raster, or null when nothing of it shows. */
+function shown(r: Raster | null): Raster | null {
+  return r === null || r.empty() ? null : r;
+}
+
+/** Draw one frame of a def in its layers; with `mirrored`, its side lights swapped and the result flipped. Answers whether it read a side's light. */
+function drawLayers(def: SpriteDef, facing: number, anim: string, frame: number, origin: Point, mirrored: boolean): { layers: FrameLayers; sided: boolean } {
+  const r = new LayeredRaster(def.size.w, def.size.h);
+  const sided = drawMirrorLit(mirrored, () => def.draw(r, { facing, anim, frame, basis: STEEP_TILE_BASIS, object: STEEP_OBJECT_BASIS, origin, paint: r.paint }));
+  const flip = (x: Raster | null): Raster | null => (x === null ? null : mirrored ? x.flipped() : x);
+  return { layers: { tinted: flip(r) as Raster, accent: flip(shown(r.layer('accent'))), glow: flip(shown(r.layer('glow'))) }, sided };
 }
 
 export interface AtlasBuildOptions {
@@ -142,26 +243,38 @@ export class SpriteAtlas {
     this.question = Math.max(0, this.chars.indexOf('?'));
 
     const drawn: Drawn[] = [];
-    const where: { lookup: string; glyph: number }[] = [];
+    // Each frame: where its layers are among `drawn`, and those of its relit mirror when it has one.
+    interface Placed {
+      readonly lookup: string;
+      readonly plain: readonly [number, number, number];
+      /** Its mirror: the frame flipped, the frame as drawn (a one-drawing sprite lit by side), or a relit drawing. */
+      readonly mirror: 'flip' | 'same' | readonly [number, number, number];
+    }
+    const frames: Placed[] = [];
+    const glyphAt = new Map<number, number>();
+    const add = (key: string, r: Raster | null, anchor: Point): number => {
+      if (r === null) return -1;
+      drawn.push({ key, r, anchor });
+      return drawn.length - 1;
+    };
+    const addLayers = (key: string, l: FrameLayers, anchor: Point): readonly [number, number, number] => [add(key, l.tinted, anchor), add(key, l.accent, anchor), add(key, l.glow, anchor)];
     for (const def of sprites.all()) {
       const origin = tileOrigin(def.anchor, STEEP_TILE_BASIS);
+      const mirrorAnchor = { x: def.size.w - def.anchor.x, y: def.anchor.y };
       for (const facing of drawnFacings(def.facings)) {
         for (const anim of Object.keys(def.frames).sort()) {
           for (let frame = 0; frame < (def.frames[anim] as number); frame += 1) {
-            const r = new Raster(def.size.w, def.size.h);
-            def.draw(r, { facing, anim, frame, basis: STEEP_TILE_BASIS, object: STEEP_OBJECT_BASIS, origin });
-            drawn.push({ key: def.key, r, anchor: def.anchor });
-            where.push({ lookup: lookupKey(def.key, facing, anim, frame), glyph: -1 });
+            const plain = drawLayers(def, facing, anim, frame, origin, false);
+            const at = addLayers(def.key, plain.layers, def.anchor);
+            const mirror = !plain.sided ? 'flip' : def.facings === 1 ? 'same' : addLayers(def.key, drawLayers(def, facing, anim, frame, origin, true).layers, mirrorAnchor);
+            frames.push({ lookup: lookupKey(def.key, facing, anim, frame), plain: at, mirror });
           }
         }
       }
     }
     const glyphs = new Set<number>([this.question]);
     for (const key of this.keys.all()) glyphs.add(this.glyphIndex(this.keys.row(key)?.glyph ?? '?'));
-    for (const g of Array.from(glyphs).sort((a, b) => a - b)) {
-      drawn.push({ key: `glyph:${g}`, r: glyphSprite(masks[g] ?? new Uint8Array(0)), anchor: GLYPH_SPRITE_ANCHOR });
-      where.push({ lookup: '', glyph: g });
-    }
+    for (const g of Array.from(glyphs).sort((a, b) => a - b)) glyphAt.set(g, add(`glyph:${g}`, glyphSprite(masks[g] ?? new Uint8Array(0)), GLYPH_SPRITE_ANCHOR));
 
     const placed = shelfPack(drawn.map((d) => ({ w: d.r.width, h: d.r.height })), pagePx);
     const pageCount = placed.reduce((n, p) => Math.max(n, p.page + 1), drawn.length === 0 ? 0 : 1);
@@ -170,11 +283,26 @@ export class SpriteAtlas {
     drawn.forEach((d, i) => {
       const at = placed[i] as { page: number; x: number; y: number };
       (pages[at.page] as Raster).blit(d.r, 0, 0, d.r.width, d.r.height, at.x, at.y);
-      const plain: FrameRef = { id: i * 2, page: at.page, x: at.x, y: at.y, w: d.r.width, h: d.r.height, anchor: d.anchor, flip: false };
-      const w = where[i] as { lookup: string; glyph: number };
-      if (w.glyph >= 0) this.glyphFrames.set(w.glyph, plain);
-      else this.frames.set(w.lookup, { plain, mirrored: { ...plain, id: i * 2 + 1, anchor: { x: d.r.width - d.anchor.x, y: d.anchor.y }, flip: true } });
     });
+    // A drawn frame's ref: id 2i as drawn, 2i + 1 flipped at draw time.
+    const ref = (i: number, flip: boolean): FrameRef => {
+      const d = drawn[i] as Drawn;
+      const at = placed[i] as { page: number; x: number; y: number };
+      const anchor = flip ? { x: d.r.width - d.anchor.x, y: d.anchor.y } : d.anchor;
+      return { id: i * 2 + (flip ? 1 : 0), page: at.page, x: at.x, y: at.y, w: d.r.width, h: d.r.height, anchor, flip };
+    };
+    const withLayers = (l: readonly [number, number, number], flip: boolean): FrameRef => {
+      const base = ref(l[0], flip);
+      const accent = l[1] < 0 ? undefined : ref(l[1], flip);
+      const glow = l[2] < 0 ? undefined : ref(l[2], flip);
+      return { ...base, ...(accent === undefined ? {} : { accent }), ...(glow === undefined ? {} : { glow }) };
+    };
+    for (const f of frames) {
+      const plain = withLayers(f.plain, false);
+      const mirrored = f.mirror === 'flip' ? withLayers(f.plain, true) : f.mirror === 'same' ? plain : withLayers(f.mirror, false);
+      this.frames.set(f.lookup, { plain, mirrored });
+    }
+    for (const [g, i] of glyphAt) this.glyphFrames.set(g, ref(i, false));
     this.pages = pages;
     this.stats = { ms: now() - start, bytes: pageCount * pagePx * pagePx * 4, frames: drawn.length, pages: pageCount };
   }
@@ -227,15 +355,23 @@ export class SpriteAtlas {
     return flip ? pair.mirrored : pair.plain;
   }
 
-  /** A frame's pixels as shown (mirrored when it is), untinted. */
+  /** A frame's picture as shown (mirrored when it is), untinted: its pixels with its accent and glow layers over them. */
   pixels(ref: FrameRef): Raster {
+    const r = this.layerPixels(ref);
+    if (ref.accent !== undefined) r.draw(this.layerPixels(ref.accent), 0, 0);
+    if (ref.glow !== undefined) r.draw(this.layerPixels(ref.glow), 0, 0);
+    return r;
+  }
+
+  /** One layer's pixels as shown (mirrored when it is), untinted, without the layers drawn over it: what a backend tints. */
+  layerPixels(ref: FrameRef): Raster {
     const r = (this.pages[ref.page] as Raster).crop(ref.x, ref.y, ref.w, ref.h);
     return ref.flip ? r.flipped() : r;
   }
 
-  /** A frame as a tint cache takes it. */
+  /** A frame's layer as a tint cache takes it. */
   tintSource(ref: FrameRef): TintSource {
-    return { id: ref.id, pixels: () => this.pixels(ref) };
+    return { id: ref.id, pixels: () => this.layerPixels(ref) };
   }
 
   /** The pages as canvases, made on first use through the factory: what the canvas backend blits from. */

@@ -18,3 +18,10 @@ The creatures layer (`render/iso/layers/creatures.ts`) or the tint (`render/spri
 ## Gates
 
 lint, typecheck, docs:check; a unit test of the rule; the creatures golden looked at. Presentation only, no sweep.
+
+## Decisions
+
+- **Looked:** on the cut (`#2a303c`) the yak is a black blot and loses its outline; the bear, mammoth and mole hound read on grass but dim to brown blots one step into the night. So the rule: a species-coloured creature whose colour's relative luminance (sRGB) is under `CREATURE_RIM_LUMINANCE` = 0.07 (*unmeasured*) has a rim: its opaque pixels just inside the outline ring (`tint.ts`'s `rimMask`) are tinted by its colour moved `CREATURE_RIM_LIFT` = 0.45 (*unmeasured*) toward `text`, dimmed with its tile. 0.07 takes the yak (0.025), bear (0.053), mammoth (0.058) and mole hound (0.060) and leaves the boar (0.082) and the hostile red (0.17).
+- Drawn by the layer and the tint, not the art: `SpriteOp.rim`, set by the creatures layer's `blit`; the raster backend keeps each frame's rim mask, the canvas backend's tint cache keys on (frame, colour, rim). No new atlas frames.
+- 23 › Creatures and the tuning constants table say it; the constants are in `render/constants.ts`'s sprite block.
+- Tests: `t980-t997-creature-colour.test.ts` (which species get a rim; the mask of a square; a yak drawn by the layer carries its rim and only its rim pixels change).

@@ -13,3 +13,11 @@ In `src/render/sprites/atlas.ts` (the atlas core): either draw every facing (fou
 ## Tests
 
 A box sprite shown at facings 0 and 1 has its lighter side face on the same screen side.
+
+## Decisions
+
+- **Both of the cheap options, chosen by what a drawing reads.** `raster.ts`'s `FACE_LIGHT` became getters that count their reads and can be swapped (`drawMirrorLit`). The atlas draws each frame once; if the drawing read a side face's light it is "lit by side": a two-drawing sprite then has its mirror drawn a second time with the two sides' light swapped and flipped (its own frame in the pages), and a one-drawing sprite is shown as drawn in every facing (it is symmetric; T-947's note). A drawing that reads no side light (creatures, gear, fx, items drawn by pixels) keeps the plain flip, so a one-drawing arrow still points both ways.
+- **Bytes.** The relit mirrors are 911 frames, almost all the workshops' pieces (34 × 72): the game's atlas went from 8 pages (32 MB) to 10 (40 MB), inside performance-budget's 64 MB. Tiles, items, plants and fluids, which are never shown mirrored, cost nothing (one drawing). Trimming frames to their drawn bounds would win the bytes back: T-NEW-atlas-trim-frames.
+- One-drawing buildings whose states are not symmetric (a hatch's open lid, a sprung trap) no longer swap sides with the camera's turn: T-NEW-one-drawing-states-turn.
+- 23 › The sprite atlas › Animation and facings says the rule; graphical-mode.md's `SpriteDef` sketch and `registry.ts` too.
+- Tests: `t977-sprite-colour.test.ts` (a box's lighter side on the left at facings 0 … 3; a one-drawing box shown as drawn; the bed, chest and forge relit). `atlas.test.ts`'s mirror test now uses the melee sprite (drawn without side light, still flipped); `t939-buildings.test.ts`'s workshop mirror compares the shape, not every shade.

@@ -7,8 +7,8 @@
  *   +v sides the view sees where the tile in front on the same level is not a block and holds less
  *   of it. Water is `fluid:water` in greys tinted by its band's colour of the water ramp, at
  *   {@link WATER_ALPHA} by band, so the floor shows through at levels 1 and 2, with a few glints in
- *   their own colour; magma is `fluid:magma` in its own colours, opaque, and drawn with no
- *   lighting step since it lights itself. A level change comes with 04's `FluidsChanged`, which
+ *   their own colour; magma is `fluid:magma` the same with the magma ramp, opaque, its seams
+ *   glowing in their own colours, and drawn with no lighting step since it lights itself. A level change comes with 04's `FluidsChanged`, which
  *   dirties the chunk. Frozen water is ice, a block or floor of `ice` that the terrain layer draws.
  * - **Moving pass** (every frame): on an active tile (04's `isActive`, which turns off with no
  *   event when the tile settles, so it is never cached) the surface's light flowing in four frames
@@ -37,12 +37,13 @@ export const VEIL_ALPHA = 0.7;
 /** How far above the floor a burning tree's crown burns, world px. */
 const CROWN_PX = 22;
 
-/** The water ramp's colours by band, read once per palette. */
-const rampOf = new WeakMap<Palette, readonly Rgb[]>();
-function waterRamp(palette: Palette): readonly Rgb[] {
+/** The water and magma ramps' colours by band (levels 1–2, 3–4, 5–6, 7), read once per palette. */
+const rampOf = new WeakMap<Palette, { readonly water: readonly Rgb[]; readonly magma: readonly Rgb[] }>();
+function ramps(palette: Palette): { readonly water: readonly Rgb[]; readonly magma: readonly Rgb[] } {
   let r = rampOf.get(palette);
   if (r === undefined) {
-    r = ['water_1', 'water_2', 'water_3', 'water_7'].map((id) => palette.color(id));
+    const of = (ids: readonly string[]): readonly Rgb[] => ids.map((id) => palette.color(id));
+    r = { water: of(['water_1', 'water_2', 'water_3', 'water_7']), magma: of(['magma_1', 'magma_2', 'magma_3', 'magma_7']) };
     rampOf.set(palette, r);
   }
   return r;
@@ -111,11 +112,12 @@ function surface(ctx: LayerContext, tile: LayerTile, f: SceneFluid & { kind: 'wa
   const magma = f.kind === 'magma';
   const sides = facesSeen(ctx, tile, level);
   if (magma) {
-    for (const face of sides) ctx.sprite(tile, 'fluid:magma', tile.sx, tile.sy, { anim: `${face}${level}`, steps: 0 });
-    ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: `top${band}`, variant, steps: 0 });
+    const tint = ramps(ctx.palette).magma[band] as Rgb;
+    for (const face of sides) ctx.sprite(tile, 'fluid:magma', tile.sx, tile.sy, { anim: `${face}${level}`, tint, steps: 0 });
+    ctx.sprite(tile, 'fluid:magma-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, steps: 0 });
     return;
   }
-  const tint = waterRamp(ctx.palette)[band] as Rgb;
+  const tint = ramps(ctx.palette).water[band] as Rgb;
   const alpha = WATER_ALPHA[band] as number;
   for (const face of sides) ctx.sprite(tile, 'fluid:water', tile.sx, tile.sy, { anim: `${face}${level}`, tint, alpha });
   ctx.sprite(tile, 'fluid:water-top', tile.sx, tile.sy - h, { anim: 'top', variant, tint, alpha });
