@@ -34,3 +34,5 @@ Unit: in graphics mode a click on a workshop's tile opens the workshop's panel (
 ## Gates
 
 lint, typecheck, docs:check and the unit tests. Glyph goldens and world hashes unchanged; no sweep.
+
+Run at the close: lint, typecheck, docs:check, strings:check, interface:check; vitest render, ui/graphical, golden, t967, t514 (613 passed); CI run 48239734482 green, e2e: 55 passed.

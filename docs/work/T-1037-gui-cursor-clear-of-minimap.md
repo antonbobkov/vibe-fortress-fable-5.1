@@ -29,3 +29,7 @@ Unit: a cursor stepped toward the bottom right corner of a graphics view with th
 ## Gates
 
 lint, typecheck, docs:check, the unit tests and the graphics e2e specs. Glyph goldens and world hashes unchanged; no sweep.
+
+Run at the close: lint, typecheck, docs:check, strings:check, interface:check; vitest render, ui/graphical, golden, t967, t514 (613 passed); CI run 48239734482 green, e2e: 55 passed.
+
+At the close: the middle half of Look's follow does reach the boxes (at 1280 x 800 with the sidebar open the minimap's top left lies inside it), so follow moves a tile out from under them as marginPan does (24 § The minimap and the level gauge).
