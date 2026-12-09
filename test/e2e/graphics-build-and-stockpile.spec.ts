@@ -37,8 +37,10 @@ test('T-967 graphics-build-and-stockpile', async ({ page }) => {
   if (box === null) throw new Error('no canvas box');
   await page.mouse.click(box.x + 4, box.y + 4);
   await page.keyboard.press('Escape');
-  // The view on the wagon.
+  // The view on the wagon, zoomed out to 1 (`Ctrl+↓`), so the sites below fit in a corner of it.
   await page.keyboard.press('Home');
+  for (let k = 0; k < 3; k += 1) await page.keyboard.press('Control+ArrowDown');
+  await expect.poll(async () => (await call<{ zoom: number }>(page, 'return h.isoView();')).zoom).toBe(1);
 
   // Pick, round the view's centre, in the top left quarter of the picture (the sidebar takes the
   // right of the map, the minimap and the level gauge its bottom right): free floor for a 3×3 stockpile, a free
