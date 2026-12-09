@@ -50,4 +50,4 @@ After the buildings were drawn over their tile's items, one more run (same metho
 
 ## Gates run
 
-lint, typecheck, content, strings, interface, docs; `npx vitest run test/unit/render/iso test/golden test/unit/items` (86 files, 346 passed); `world-hashes`, `world-hash-script`, `t176-seed-hashes` unchanged; CI `ci.yml` run 48228240165 on `t1025-iso-caching` green (checks, four unit shards, e2e 51 passed).
+lint, typecheck, content, strings, interface, docs; `npx vitest run test/unit/render/iso test/golden test/unit/items` (86 files, 346 passed); `world-hashes`, `world-hash-script`, `t176-seed-hashes` unchanged; CI `ci.yml` run 48228240165 on `t1025-iso-caching` green (checks, four unit shards, e2e 51 passed). After the buildings were drawn over their tile's items: 347 passed locally, CI run 48231395529 green (checks, four unit shards, e2e 51 passed).
