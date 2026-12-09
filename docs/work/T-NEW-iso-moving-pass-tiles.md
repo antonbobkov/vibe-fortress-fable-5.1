@@ -19,3 +19,9 @@ After T-1025, T-1026 and T-989 the reference fortress at 1920 × 1080 and zoom 3
 ## Gates
 
 lint, typecheck, docs:check; the iso unit tests; every iso and render golden byte-identical; world hashes unchanged.
+
+## Decisions (made in the work, with T-968)
+
+- **Each moving layer says where it can draw.** `MOVING_LAYERS` entries carry a `MovingTilesFn` called once a frame (the creatures' tiles and a worn light's glow round them, `creatureTiles`; the effects and stains, `effectTiles`, shared by the layer's two parts; the items the static pass left to the moving pass, `movingItemTiles`; the ground while the weather shows or a strike plays, `weatherTiles`), or `'marked'` for the tiles the static pass marked with `ctx.moving()` (the buildings whose picture moves: their look changes only with a dirty mark of the chunk), or nothing (fluids, overlays, crops: asked on every tile). The creatures, effects and weather start their frame in their `MovingTilesFn`, so a frame that shows none of their tiles still starts one (the pass over every tile kept the last frame's creature boxes when no tile was shown).
+- **Same list.** The tiles are visited in the same order and each layer in the same place, so the sorted list is the every-tile pass's; `IsoRendererOptions.everyTile` keeps that pass as the tests' reference (`t968-moving-pass.test.ts`).
+- **Measured:** the reference fortress's still frame build in Node 7.3 → 4.0 ms with this alone (GitHub), 2.98 ms with the rest of T-968.
