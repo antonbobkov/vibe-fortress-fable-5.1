@@ -17,3 +17,5 @@ The hatch's open lid moves between the screen's sides across the four facings; i
 ## Outcome
 
 Two drawings for the hatch (its lid), the weapon trap (its axle), the stone-fall trap (its frame) and the blast trap (its fuse); the pressure plate, the cage trap and the spike trap are symmetric and keep one.
+
+Gates: lint, typecheck, docs, strings, interface; the render, graphical UI and golden tests locally; CI run 48231089144 green (npm test in four shards, e2e: 55 passed).

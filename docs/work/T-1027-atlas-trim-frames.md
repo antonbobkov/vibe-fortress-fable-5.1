@@ -17,3 +17,5 @@ The atlas's pages, before and after, in the commit; every iso picture golden byt
 ## Outcome
 
 A frame's `FrameRef` keeps its whole size and anchor and gains `cut`, where its packed pixels lie in the frame as shown: the items, buildings and creatures layers measure frames by `pixels(frame)` with `frame.anchor`, so moving the anchor to the cut would have changed them, and those files were not this batch's. The backends draw each layer's cut at its place (`packedPixels`), and the tint cache tints the cut. The game's atlas: 11 pages (44.0 MB) before, 4 pages (16.0 MB) after; every picture golden byte-identical.
+
+Gates: lint, typecheck, docs, strings, interface; the render, graphical UI and golden tests locally; CI run 48231089144 green (npm test in four shards, e2e: 55 passed).
