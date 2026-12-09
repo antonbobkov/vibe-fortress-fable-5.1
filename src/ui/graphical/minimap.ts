@@ -179,6 +179,15 @@ export interface MinimapPaint {
   readonly corners: readonly { readonly fx: number; readonly fy: number }[] | null;
 }
 
+/** A press or move over the boxes: its cell, its button and its canvas px when it has them. */
+export interface MinimapPointer {
+  readonly col: number;
+  readonly row: number;
+  readonly button: number;
+  readonly px?: number | undefined;
+  readonly py?: number | undefined;
+}
+
 /** What a press on the boxes does: the camera's moves of the keys. */
 export interface MinimapActions {
   centreOn(x: number, y: number): void;
@@ -212,6 +221,8 @@ export class Minimap {
   private picture: Picture | null = null;
   /** The cell size of the last paint, for a press's px. */
   private cellPx = 0;
+  /** Whether a left press that began on the picture is held: each move centres the view again. */
+  private dragging = false;
 
   /** The boxes of this frame, or null when none is drawn. */
   layout(): MinimapLayout | null {
@@ -277,8 +288,9 @@ export class Minimap {
    * press on the picture centres the view on the tile under it; on ▲ or ▼ it steps the level up or
    * down; on the track it steps the level toward the press. False off the boxes.
    */
-  click(p: { readonly col: number; readonly row: number; readonly button: number; readonly px?: number | undefined; readonly py?: number | undefined }, act: MinimapActions): boolean {
+  click(p: MinimapPointer, act: MinimapActions): boolean {
     const shown = this.shown;
+    this.dragging = false;
     if (shown === null) return false;
     const l = shown.layout;
     if (!inside(l.box, p.col, p.row) && !inside(l.gauge, p.col, p.row)) return false;
@@ -290,6 +302,7 @@ export class Minimap {
     if (inside(l.picture, p.col, p.row)) {
       const tile = pictureTile(pictureGeometry(l.picture, cell, map.w, map.h), px, py, map.w, map.h);
       if (tile !== null) act.centreOn(tile.x, tile.y);
+      this.dragging = true;
     } else if (inside(l.up, p.col, p.row)) act.changeZ(1);
     else if (inside(l.down, p.col, p.row)) act.changeZ(-1);
     else if (inside(l.track, p.col, p.row)) {
@@ -297,6 +310,35 @@ export class Minimap {
       if (level !== shown.z) act.changeZ(level > shown.z ? 1 : -1);
     }
     return true;
+  }
+
+  /**
+   * A pointer move while a left press that began on the picture is held: the view centres on the
+   * tile under the pointer, the pointer cut to the picture's edge, on the same level. False (and
+   * nothing done) when no such press is held.
+   */
+  drag(p: MinimapPointer, act: MinimapActions): boolean {
+    if (!this.dragging) return false;
+    const shown = this.shown;
+    if (shown === null) {
+      this.dragging = false;
+      return false;
+    }
+    const cell = this.cellPx > 0 ? this.cellPx : 1;
+    const map = shown.map;
+    const g = pictureGeometry(shown.layout.picture, cell, map.w, map.h);
+    const px = Math.max(g.x, Math.min(g.x + g.w - 1, p.px ?? (p.col + 0.5) * cell));
+    const py = Math.max(g.y, Math.min(g.y + g.h - 1, p.py ?? (p.row + 0.5) * cell));
+    const tile = pictureTile(g, px, py, map.w, map.h);
+    if (tile !== null) act.centreOn(tile.x, tile.y);
+    return true;
+  }
+
+  /** The press is released: a drag over the picture ends. True when one was held (the release is the minimap's). */
+  release(): boolean {
+    const was = this.dragging;
+    this.dragging = false;
+    return was;
   }
 
   /** After the map painter: the picture and the track, in pixels, into the holes {@link draw} left. */

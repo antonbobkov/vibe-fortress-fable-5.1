@@ -23,7 +23,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-974 | [A timing of the compositor against the rendering budget](work/T-974-compose-timing.md) | [T-932](archive/tasks/T-932-scene-layers.md) | — | open |
 | T-978 | [The sprite atlas's build time against its budget, with every art batch in](work/T-978-atlas-build-budget.md) | [T-946](archive/tasks/T-946-art-workshops.md) | — | open |
 | T-981 | [When a stump and a withered crop are shown](work/T-981-plant-stump-withered-rules.md) | [T-954](archive/tasks/T-954-art-plants.md) | — | open |
-| T-983 | [The graphical interface lights what is hovered and sinks what is pressed](work/T-983-gui-hover-press.md) | [T-957](archive/tasks/T-957-gui-painter-theme.md) | — | open |
 | T-984 | [A pile's key chain and colour](work/T-984-pile-key-chain.md) | [T-949](archive/tasks/T-949-art-items-goods.md) | — | open |
 | T-987 | [The creature view's skill pips, body outline and paper doll](work/T-987-gui-creature-pictures.md) | [T-960](archive/tasks/T-960-gui-creature-view.md) | — | open |
 | T-989 | [Wide static pictures across a chunk seam of the graphical map](work/T-989-iso-chunk-seams.md) | [T-935](archive/tasks/T-935-iso-terrain-renderer.md) | — | open |
@@ -43,14 +42,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
 | T-1013 | [Hand the map layers the events: every blast, and each spell's true target](work/T-1013-effects-events.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
 | T-1014 | [Draw blood stains under the creatures and items on their tile](work/T-1014-effects-floor-slot.md) | [T-943](archive/tasks/T-943-iso-effects.md) | — | open |
-| T-1015 | [Graphics: a see-through red edge for the alert moment](work/T-1015-gui-edge-vignette.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |
-| T-1016 | [A key for the raid banner's Go there](work/T-1016-gui-go-there-key.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |
 | T-1017 | [Graphics: a click on a creature's picture picks nothing](work/T-1017-iso-creature-picking.md) | [T-962](archive/tasks/T-962-gui-alert-moment.md) | — | open |
-| T-1018 | [Graphics: a drag on the minimap moves the view with it](work/T-1018-minimap-drag.md) | [T-963](archive/tasks/T-963-gui-minimap-gauge.md) | — | open |
 | T-1019 | [Graphics: the world map's pictures under the colorblind palette](work/T-1019-world-map-colorblind.md) | [T-965](archive/tasks/T-965-gui-world-map-embark.md) | — | open |
-| T-1020 | [Graphics: the game menu and dialogs over the dimmed fortress](work/T-1020-gui-dialog-over-fortress.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
-| T-1021 | [Graphics: key caps for long key names](work/T-1021-gui-long-keycaps.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
-| T-1022 | [Graphics: a text field as a sunken field](work/T-1022-gui-text-field-mark.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
 | T-1025 | [Render-dirty versions per chunk and level](work/T-1025-iso-layer-level-versions.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
 | T-1026 | [More items in the static layers: floors before standing pictures](work/T-1026-iso-items-static-overreach.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
 | T-1027 | [The sprite atlas packs each frame trimmed to what it draws](work/T-1027-atlas-trim-frames.md) | [T-977](archive/tasks/T-977-sprite-untinted-accents.md) | — | open |
@@ -60,5 +53,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1031 | [The Look panel stays open and empty after a quick-load](work/T-1031-look-panel-after-load.md) | [T-967](archive/tasks/T-967-iso-goldens-e2e.md) | — | open |
 | T-1032 | [Graphics: icons for the Units All tab and Help's tabs](work/T-1032-gui-tab-icons-art.md) | [T-1024](archive/tasks/T-1024-gui-tab-icons.md) | — | open |
 | T-1033 | [Graphics: key caps for the `[` and `]` keys](work/T-1033-gui-bracket-keycaps.md) | [T-1024](archive/tasks/T-1024-gui-tab-icons.md) | — | open |
+| T-1034 | [A press released off the canvas ends its drag](work/T-1034-pointer-release-off-canvas.md) | [T-983](archive/tasks/T-983-gui-hover-press.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

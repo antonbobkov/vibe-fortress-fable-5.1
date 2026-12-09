@@ -4,7 +4,8 @@
  * map, and the banner of a raid's arrival across the map view's top with its party, its count and
  * the three things to do, each a button with its keys.
  *
- * Everything here is cells over the map's hole cells, as the feed's cards are (`feed.ts`), drawn
+ * The banner and the tags are cells over the map's hole cells, as the feed's cards are (`feed.ts`),
+ * and the red edge a `vignette` mark that the graphical painter washes over the map's picture, all
  * only in graphics mode: in glyph mode nothing is written and no key or click is taken. The raiders'
  * red rings are the creatures layer's (`render/iso/layers/creatures.ts`).
  */
@@ -23,6 +24,7 @@ import { bannerPartyText, partyLeadTile, raidersShown } from '../raid-lines';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { button, drawnCols, label } from '../widgets';
+import { GUI_ALERT_EDGE_CELLS } from './theme';
 
 /**
  * How far over a raider's feet its tag's lower edge stands, in levels of the view's height: a
@@ -60,21 +62,9 @@ interface Drawn {
   readonly press: () => void;
 }
 
-/** The danger edge's cells: the map view's outer ring, a red dither on dark red. */
+/** The danger edge: a see-through red over the map's picture, strongest at its edges and gone `GUI_ALERT_EDGE_CELLS` cells in. */
 function drawEdges(s: Surface, map: Rect): void {
-  const glyph = s.glyphs.index('░');
-  const fg = s.theme.danger;
-  const bg = s.color('ghost_bad');
-  const right = map.col + map.cols - 1;
-  const bottom = map.row + map.rows - 1;
-  for (let col = map.col; col <= right; col += 1) {
-    s.put(col, map.row, glyph, fg, bg);
-    s.put(col, bottom, glyph, fg, bg);
-  }
-  for (let row = map.row + 1; row < bottom; row += 1) {
-    s.put(map.col, row, glyph, fg, bg);
-    s.put(right, row, glyph, fg, bg);
-  }
+  s.mark({ kind: 'vignette', rect: map, tone: 'danger', depth: GUI_ALERT_EDGE_CELLS });
 }
 
 /**
@@ -141,6 +131,21 @@ export class RaidBanner {
     return this.raid?.partyId ?? null;
   }
 
+  /** Where `Go there` goes: the party's leader, else its first member the map shows, else the arrival line's focus. */
+  private goal(readers: ReaderSet, party: Party): TileIndex | null {
+    return partyLeadTile(readers, party) ?? this.raid?.line.focus ?? null;
+  }
+
+  /**
+   * Where the danger key goes while the banner shows (drawn last frame): where `Go there` goes, the
+   * raid's party where it is now. Null with no banner showing, or nowhere to go.
+   */
+  target(readers: ReaderSet): TileIndex | null {
+    if (!this.drawn) return null;
+    const party = this.party(readers);
+    return party === null ? null : this.goal(readers, party);
+  }
+
   /** The party the banner is about, or null (and the banner closes) once it is gone. */
   private party(readers: ReaderSet): Party | null {
     const raid = this.raid;
@@ -177,7 +182,7 @@ export class RaidBanner {
     const textCols = inner.cols - 3;
     // The buttons, laid out left to right from the text's column, wrapping onto another row.
     const morale = readers.of<ThreatsReader>('18').moraleWord(raid.partyId);
-    const tile = partyLeadTile(readers, party) ?? raid.line.focus ?? null;
+    const tile = this.goal(readers, party);
     const specs: { caption: string; press: () => void; enabled: boolean; hot: boolean; tip: string | null }[] = [
       { caption: strings.get('ui.banner.alarm'), press: () => scene.alarm(), enabled: !hearth, hot: false, tip: hearth ? strings.get('ui.banner.alarm_sounded') : null },
       { caption: strings.get('ui.banner.go_there'), press: () => { if (tile !== null) scene.goTo(tile); }, enabled: tile !== null, hot: false, tip: strings.get('ui.banner.go_there_tip') },

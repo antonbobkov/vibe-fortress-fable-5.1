@@ -25,6 +25,11 @@
  *
  * A cell with no mark is its glyph in its colours on the stone, so a screen whose widgets record no
  * marks yet is complete and readable.
+ *
+ * With the pointer's cell (24 › Marks), the button, tab or row under it is lit, and a button under a
+ * held primary button is sunk, its words a unit lower. Two washes are drawn apart from the cells:
+ * {@link GraphicalUiPainter.underlay} lays a `vignette` mark over the map's picture before anything
+ * is drawn over it, and {@link GraphicalUiPainter.dim} darkens the whole canvas under a dialog.
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
@@ -33,9 +38,9 @@ import type { Palette, Rgb } from '@render/palette';
 import type { SpriteAtlas } from '@render/sprites/atlas';
 import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
-import type { UiMark } from '../ui-marks';
-import { GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, guiThemeOf, guiUnit, type GuiTheme } from './theme';
-import { boxArms, drawIronCell, drawMark, fitIcon, hidesCells, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
+import type { UiMark, UiPointer } from '../ui-marks';
+import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, guiThemeOf, guiUnit, type GuiTheme } from './theme';
+import { boxArms, cardColour, drawIronCell, drawMark, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
 
 /** The glyph sheets the text is drawn from: the glyph atlas of the cell size in effect. */
 export interface GlyphSheets {
@@ -50,6 +55,8 @@ const UNINVERT = 2;
 const KEY = 4;
 const IRON = 8;
 const PANEL_EDGE = 16;
+const SUNK = 32;
+const INSIDE = 64;
 
 /** How a cell's background is drawn. */
 const BG_HOLE = 0;
@@ -75,6 +82,8 @@ export class GraphicalUiPainter {
   private bg = new Int32Array(0);
   private kind = new Uint8Array(0);
   private readonly icons = new Lru<string, CanvasLike>(ICON_CACHE);
+  /** See-through colour canvases (a 1 × 1 tint, an edge's ramp), by colour, alpha and size. */
+  private readonly tints = new Lru<string, CanvasLike>(ICON_CACHE);
   /** Frames drawn since construction. */
   frames = 0;
 
@@ -90,8 +99,13 @@ export class GraphicalUiPainter {
     this.arms = glyphs.chars.map((ch) => boxArms(ch));
   }
 
-  /** Draw a frame's cells and marks; map holes are left as the map painter painted them. */
-  draw(cells: CellBuffer, marks: readonly UiMark[], sheets: GlyphSheets): void {
+  /**
+   * Draw a frame's cells and marks; map holes are left as the map painter painted them. With the
+   * pointer, what is under it is lit and a button pressed under it sunk; without (the picture
+   * goldens), nothing is. `seeThrough` (a dialog over the dimmed fortress): a blank black cell
+   * outside every panel is left as it is, like a hole, so what is under the frame shows there.
+   */
+  draw(cells: CellBuffer, marks: readonly UiMark[], sheets: GlyphSheets, pointer: UiPointer | null = null, seeThrough = false): void {
     const theme = guiThemeOf(this.palette);
     const cell = sheets.cellPx;
     const n = cells.cols * cells.rows;
@@ -103,6 +117,8 @@ export class GraphicalUiPainter {
     } else this.flags.fill(0);
     const stone = this.texture(theme.stone, cell, STONE_SEED);
     const stoneDark = this.texture(theme.stoneDark, cell, STONE_DARK_SEED);
+    const hot = pointer === null ? null : hoveredMark(marks, pointer.col, pointer.row);
+    const sunk = pointer !== null && pointer.down && hot !== null && hot.kind === 'button' ? hot.rect : null;
     const scene: MarkScene = {
       pen: this.pen,
       theme,
@@ -114,10 +130,16 @@ export class GraphicalUiPainter {
       isRule: (col, row) => this.isRule(cells, col, row),
       isBlank: (col, row) => isBlankGlyph(cells.glyph[row * cells.cols + col] as number),
       icon: (r, key) => this.icon(cells, r, key, cell, theme),
+      hot,
+      sunk,
+      wash: (x, y, w, h, c, alpha) => this.wash(x, y, w, h, c, alpha),
+      isLit: (col, row) => col >= 0 && row >= 0 && col < cells.cols && row < cells.rows && (this.kind[row * cells.cols + col] === BG_BRASS || this.kind[row * cells.cols + col] === BG_FLAT),
     };
 
     for (const m of marks) this.flag(cells, m);
-    this.colours(cells, theme);
+    if (sunk !== null) this.set(cells, sunk, SUNK);
+    if (seeThrough) for (const m of marks) if (m.kind === 'panel') this.set(cells, m.rect, INSIDE);
+    this.colours(cells, theme, seeThrough);
     this.backgrounds(cells, cell, theme, stone, stoneDark);
     for (const m of marks) drawMark(scene, m);
     this.text(cells, scene, sheets);
@@ -138,6 +160,16 @@ export class GraphicalUiPainter {
       if (this.glyphs.char(cells.glyph[at(r.col)] as number) === '[') this.set(cells, { col: r.col, row: r.row, cols: 1, rows: 1 }, HIDE);
       const end = r.col + r.cols - 1;
       if (this.glyphs.char(cells.glyph[at(end)] as number) === ']') this.set(cells, { col: end, row: r.row, cols: 1, rows: 1 }, HIDE);
+    } else if (m.kind === 'field') {
+      // The trough is the field: its brackets and its `_` fill are not drawn, the value and the caret are.
+      const at = (col: number): number => r.row * cells.cols + col;
+      const one = (col: number): Rect => ({ col, row: r.row, cols: 1, rows: 1 });
+      const end = r.col + r.cols - 1;
+      if (this.glyphs.char(cells.glyph[at(r.col)] as number) === '[') this.set(cells, one(r.col), HIDE);
+      if (this.glyphs.char(cells.glyph[at(end)] as number) === ']') this.set(cells, one(end), HIDE);
+      for (let col = Math.max(r.col, end - 1 - m.fill); col < end - 1; col += 1) {
+        if (this.glyphs.char(cells.glyph[at(col)] as number) === '_') this.set(cells, one(col), HIDE);
+      }
     } else if (m.kind === 'panel') {
       this.set(cells, { col: r.col, row: r.row, cols: r.cols, rows: 1 }, PANEL_EDGE);
       this.set(cells, { col: r.col, row: r.row + r.rows - 1, cols: r.cols, rows: 1 }, PANEL_EDGE);
@@ -162,7 +194,7 @@ export class GraphicalUiPainter {
   // ---------- pass 1: the colours in effect, and the backgrounds ----------
 
   /** Each cell's colours: a selected, hot or active mark's cells un-inverted (its plate is the selection now). */
-  private colours(cells: CellBuffer, t: GuiTheme): void {
+  private colours(cells: CellBuffer, t: GuiTheme, seeThrough: boolean): void {
     const n = cells.cols * cells.rows;
     for (let k = 0; k < n; k += 1) {
       let fg = cells.fg[k] as number;
@@ -175,7 +207,8 @@ export class GraphicalUiPainter {
       this.fg[k] = fg;
       this.bg[k] = bg;
       const glyph = cells.glyph[k] as number;
-      this.kind[k] = glyph === GLYPH_MAP_HOLE ? BG_HOLE
+      const clear = seeThrough && bg === t.black && isBlankGlyph(glyph) && !((this.flags[k] as number) & INSIDE);
+      this.kind[k] = glyph === GLYPH_MAP_HOLE || clear ? BG_HOLE
         : bg === t.black ? BG_STONE_DARK
           : bg === t.panelBg ? BG_STONE
             : bg === t.text ? BG_BRASS
@@ -241,13 +274,86 @@ export class GraphicalUiPainter {
           continue;
         }
         const colour = flags & KEY && fg !== t.dim ? t.lantern : fg;
-        this.ctx.drawImage(sheets.sheet(colour), sheets.sourceX(glyph), 0, cell, cell, col * cell, row * cell, cell, cell);
+        // A pressed button's words sit a unit lower, as its plate is sunk.
+        const dy = flags & SUNK ? scene.unit : 0;
+        this.ctx.drawImage(sheets.sheet(colour), sheets.sourceX(glyph), 0, cell, cell - dy, col * cell, row * cell + dy, cell, cell - dy);
       }
     }
   }
 
   private isRule(cells: CellBuffer, col: number, row: number): boolean {
     return (this.arms[cells.glyph[row * cells.cols + col] as number] ?? null) !== null;
+  }
+
+  // ---------- washes ----------
+
+  /**
+   * The `vignette` marks over the map's picture, before the minimap's picture and the cells: each a
+   * wash of its tone strongest (`GUI_ALERT_EDGE_ALPHA`) at its rect's four edges and gone `depth`
+   * cells in, falling off as the square of the distance. Called by the app right after the map
+   * painter; whatever the interface draws over the map covers it.
+   */
+  underlay(marks: readonly UiMark[], cellPx: number): void {
+    const theme = guiThemeOf(this.palette);
+    for (const m of marks) {
+      if (m.kind !== 'vignette') continue;
+      const x = m.rect.col * cellPx;
+      const y = m.rect.row * cellPx;
+      const w = m.rect.cols * cellPx;
+      const h = m.rect.rows * cellPx;
+      const depth = Math.max(1, Math.min(Math.floor(Math.min(w, h) / 2), m.depth * cellPx));
+      const colour = cardColour(theme, m.tone);
+      this.ctx.drawImage(this.ramp(colour, depth, 'left'), 0, 0, depth, 1, x, y, depth, h);
+      this.ctx.drawImage(this.ramp(colour, depth, 'right'), 0, 0, depth, 1, x + w - depth, y, depth, h);
+      this.ctx.drawImage(this.ramp(colour, depth, 'top'), 0, 0, 1, depth, x, y, w, depth);
+      this.ctx.drawImage(this.ramp(colour, depth, 'bottom'), 0, 0, 1, depth, x, y + h - depth, w, depth);
+    }
+  }
+
+  /** The whole frame of `w × h` px darkened by a black wash of `GUI_DIM_ALPHA` (the fortress under a dialog). */
+  dim(w: number, h: number): void {
+    this.wash(0, 0, w, h, 0x000000, GUI_DIM_ALPHA);
+  }
+
+  /** A see-through wash of a colour over a px rectangle: a 1 × 1 canvas of that colour and alpha, stretched. */
+  private wash(x: number, y: number, w: number, h: number, c: Rgb, alpha: number): void {
+    if (w <= 0 || h <= 0) return;
+    const a = Math.max(0, Math.min(255, Math.round(alpha * 255)));
+    const name = `${c}|${a}`;
+    let canvas = this.tints.get(name);
+    if (canvas === undefined) {
+      canvas = this.createCanvas(1, 1);
+      const ctx = canvas.getContext('2d');
+      if (ctx !== null) {
+        const image = ctx.createImageData(1, 1);
+        image.data.set([(c >> 16) & 255, (c >> 8) & 255, c & 255, a]);
+        ctx.putImageData(image, 0, 0);
+      }
+      this.tints.set(name, canvas);
+    }
+    this.ctx.drawImage(canvas, 0, 0, 1, 1, x, y, w, h);
+  }
+
+  /** An edge's ramp: `depth` px of a colour, `GUI_ALERT_EDGE_ALPHA` at the edge it faces fading to nothing. */
+  private ramp(c: Rgb, depth: number, edge: 'left' | 'right' | 'top' | 'bottom'): CanvasLike {
+    const name = `${c}|${depth}|${edge}`;
+    const found = this.tints.get(name);
+    if (found !== undefined) return found;
+    const across = edge === 'left' || edge === 'right';
+    const canvas = this.createCanvas(across ? depth : 1, across ? 1 : depth);
+    const ctx = canvas.getContext('2d');
+    if (ctx !== null) {
+      const image = ctx.createImageData(across ? depth : 1, across ? 1 : depth);
+      for (let i = 0; i < depth; i += 1) {
+        // i px in from the edge; the ramp's first px is the edge for left and top, its last for right and bottom.
+        const k = edge === 'left' || edge === 'top' ? i : depth - 1 - i;
+        const f = 1 - i / depth;
+        image.data.set([(c >> 16) & 255, (c >> 8) & 255, c & 255, Math.round(255 * GUI_ALERT_EDGE_ALPHA * f * f)], k * 4);
+      }
+      ctx.putImageData(image, 0, 0);
+    }
+    this.tints.set(name, canvas);
+    return canvas;
   }
 
   // ---------- icons ----------

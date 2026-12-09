@@ -187,10 +187,14 @@ export type UiMark =
   | { kind: 'portrait'; rect: Rect; creature: EntityId; name: string; look: PortraitLook }   // look: a dwarf's appearance, child and helm, or a species
   | { kind: 'toggle'; rect: Rect; on: boolean }
   | { kind: 'scrollbar'; rect: Rect; at: number; of: number }   // at: the first row in view; of: the rows in all
-  | { kind: 'card'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade' };
+  | { kind: 'card'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade' }
+  | { kind: 'field'; rect: Rect; focused: boolean; fill: number }   // a text field's cells; fill: its `_` cells after the value
+  | { kind: 'vignette'; rect: Rect; tone: 'note' | 'alert' | 'danger' | 'mood' | 'trade'; depth: number };   // a see-through wash over the map's picture
 ```
 
 `Surface.mark(m)` records one, a widget's own mark before the marks of what it holds (a button before its key cap), so the painter draws them in the order recorded; the glyph renderer ignores them, so the cells, and every golden, are what they were. The graphical UI painter draws a mark's graphic in its rectangle and the cells' text over it (a button's label, a row's words); a mark that stands for its cells entirely (a bar, a toggle, a scrollbar, a portrait, an icon whose key has a picture) hides them. The UI painter draws icons from the map painter's sprite atlas (`IsoMapPainter.spriteAtlas()`, built on first use; `app/game.ts` hands it over), not a second one. Hit regions, scroll regions and tooltips stay the `Surface`'s, so every action keeps its key and its click.
+
+The app keeps the pointer's cell and whether its primary button is held (`UiPointer`, from the pointer events it routes; none once the pointer leaves the canvas) and hands it to the UI painter with every frame: the button, tab or row under it is drawn lit, a button under a held press sunk. The picture goldens draw with no pointer. A `vignette` mark draws nothing over the cells: the app has the UI painter lay it over the map's picture (`underlay`) right after the map painter and before the minimap's picture, so everything drawn over the map covers it. Under the game menu, a confirmation or the text dialog over the fortress the app draws the fortress's frame first (the map painter and the UI painter as for the fortress), darkens the canvas (`dim`), then draws the dialog's frame see-through: its blank black cells outside every `panel` mark are left like holes.
 
 A key cap is every `[k]` a label colours as a key and draws whole, and the `[k]` of a dim button or menu entry. A bar's tone is the one its caller names, else `good` or `bad` by the theme colour it is drawn in, else `value`. A row is a drawn row of a list, table, tree, menu or open dropdown; a toggle is its `[■]` box, or a labor grid's one-cell `■`, its caption staying text.
 
