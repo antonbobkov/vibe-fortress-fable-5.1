@@ -108,8 +108,17 @@ export const ISO_AUTO_MIN_TILES = 24;
 
 // Graphical mode: renderer
 
-/** Static layers drawn into the canvas backend's cache in one frame; the rest of a turned or relit view is drawn uncached that frame. */
+/**
+ * Static layers built in one frame while older ones of their places stand in, and drawn into the
+ * canvas backend's cache in one frame (the others drawn op by op that frame).
+ */
 export const ISO_LAYER_REDRAWS_PER_FRAME = 8;
+
+/**
+ * The ops of the older layers standing in that one frame builds again at most, past its first
+ * build: about 2 ms of building on the reference fortress.
+ */
+export const ISO_LAYER_BUILD_OPS_PER_FRAME = 1500;
 
 // Graphical mode: creatures
 

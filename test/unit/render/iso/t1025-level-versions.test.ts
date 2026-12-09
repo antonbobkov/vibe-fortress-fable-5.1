@@ -104,6 +104,8 @@ describe('T-1025 render-dirty versions per chunk and level', () => {
     const before = columnLayers(s.build(), A);
     s.w.carve(s.at(A), TileKind.Wall, registry.table('materials').index('granite'));
     s.renderer.onEvents([{ type: 'TilesChanged', tiles: [s.at(A)] }]);
+    // Two frames: at most ISO_LAYER_REDRAWS_PER_FRAME layers with an older one to stand in are built in one (T-1035).
+    s.build();
     const after = columnLayers(s.build(), A);
     for (const [z, layer] of after) expect(layer, `level ${z}`).not.toBe(before.get(z));
   });

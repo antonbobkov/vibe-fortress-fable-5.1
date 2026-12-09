@@ -1,6 +1,8 @@
 # T-1035 — Spread the graphical map's static layer rebuilds over frames
 
-**Source:** [T-944's work file](../archive/tasks/T-944-iso-overlays.md) (its timings) · **Size:** M · **Needs:** T-944 · **Status:** open
+**Closed:** 2026-12-08, in 569ef373.
+
+**Source:** [T-944's work file](T-944-iso-overlays.md) (its timings) · **Size:** M · **Needs:** T-944 · **Status:** open
 
 ## Why
 

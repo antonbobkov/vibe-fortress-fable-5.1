@@ -1,6 +1,8 @@
 # T-1046 — One chunk's static layers within the 2 ms budget
 
-**Source:** [T-1025's work file](../archive/tasks/T-1025-iso-layer-level-versions.md) (its measurement) · **Size:** M · **Needs:** T-1025 · **Status:** open
+**Closed:** 2026-12-08, in 569ef373.
+
+**Source:** [T-1025's work file](T-1025-iso-layer-level-versions.md) (its measurement) · **Size:** M · **Needs:** T-1025 · **Status:** open
 
 ## Why
 
@@ -20,3 +22,8 @@ performance-budget.md § Rendering budget gives redrawing one chunk's static lay
 ## Gates
 
 lint, typecheck, interface:check, docs:check; the iso unit tests; every iso and render golden byte-identical; world hashes unchanged.
+
+## Decisions (made in the work, with T-968)
+
+- **Done here:** the buildings layer reads a face's charge from the scene's index (`SceneLayers.charge`), not through a tile's items lookup; the renderer's context keeps `atlas.frame`'s answers per sprite and animation; a rebuilt chunk whose flat ops come out alike keeps its flat layer and version; the canvas backend patches a kept layer canvas within the box of the changed ops instead of drawing it again whole.
+- **Not done:** 13's loose-item reader and quarter-chunk layers. Building the hauled item's surface chunk now costs 1.3–2.2 ms in Chromium and 1.2–1.7 ms in Node on GitHub's runners (the moved frame minus the still one, two runs), at the 2 ms budget; the moved frame is 6.8–8.2 ms in Chromium. What margin is left is in `T-1051.md`.

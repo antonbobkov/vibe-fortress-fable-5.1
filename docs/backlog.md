@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-926 | [a caravan's barrel of drink is unloaded as an empty barrel and loose drink](work/T-926-caravan-barrel-unpacked.md) | [T-917](archive/tasks/T-917-drink-at-the-depot.md) | — | open |
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
-| T-968 | [Graphics mode: measure and hold the frame budget](work/T-968-iso-frame-budget.md) | [T-928](archive/tasks/T-928-graphical-mode-design.md) | — | open |
 | T-970 | [graphical-mode.md's sprite atlas section to match the atlas as built](work/T-970-graphical-mode-doc-atlas.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
 | T-971 | [The sprite raster's steep basis from the projection's constants](work/T-971-sprite-basis-from-projection.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
 | T-972 | [One `TilePoint` for the map seams](work/T-972-one-tile-point.md) | [T-933](archive/tasks/T-933-map-marks-seam.md) | — | open |
@@ -28,12 +27,11 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-982 | [Two peril-4 fortresses lose a dozen or more dwarves to need deaths at the end of Year 3](work/T-982-need-death-collapses.md) | [T-910](archive/tasks/T-910-items-shut-in-under-furniture.md) | — | open |
 | T-995 | [`Space` + left drag pans the map](work/T-995-space-drag-pan.md) | [T-936](archive/tasks/T-936-iso-in-game.md) | — | open |
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
-| T-1035 | [Spread the graphical map's static layer rebuilds over frames](work/T-1035-iso-layer-rebuilds-spread.md) | [T-944](archive/tasks/T-944-iso-overlays.md) | — | open |
 | T-1036 | [Graphics: a blood stain shows under the items on its tile](work/T-1036-stain-under-items.md) | [T-1014](archive/tasks/T-1014-effects-floor-slot.md) | — | open |
 | T-1044 | [A burning block's flames move, and a blast shows on a block](work/T-1044-iso-block-fire-moving.md) | [T-1006](archive/tasks/T-1006-iso-burning-blocks.md) | — | open |
-| T-1045 | [The graphical map's moving pass visits only the tiles that can move](work/T-1045-iso-moving-pass-tiles.md) | [T-1025](archive/tasks/T-1025-iso-layer-level-versions.md) | — | open |
-| T-1046 | [One chunk's static layers within the 2 ms budget](work/T-1046-iso-chunk-build-cost.md) | [T-1025](archive/tasks/T-1025-iso-layer-level-versions.md) | — | open |
 | T-1047 | [A mark on a building that has items on its tile](work/T-1047-iso-items-under-building-mark.md) | [T-1025](archive/tasks/T-1025-iso-layer-level-versions.md) | — | open |
 | T-1050 | [Graphics: Help's Legend explains the open-air view and the raider's marks](work/T-1050-gui-legend-open-air-and-raiders.md) | [T-1038](archive/tasks/T-1038-gui-legend-map-pictures.md) | — | open |
+| T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
+| T-1052 | [Measure the sprite atlas's memory in graphics mode](work/T-1052-iso-atlas-memory.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

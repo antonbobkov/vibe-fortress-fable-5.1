@@ -54,7 +54,7 @@ import type { SceneLayers } from '../../scene/scene';
 import { WEATHER_FX } from '../../sprites/art/effects';
 import { fluidHeightPx } from '../../sprites/art/fluids';
 import { registerEventRule } from '../layer-events';
-import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
 import { veil } from './fluids';
 
 const WHITE = 0xffffff;
@@ -142,6 +142,19 @@ function landing(h: number): { dx: number; dy: number } {
 /** Whether a storm slot strikes. */
 export function stormStrikes(slot: number): boolean {
   return weatherHash(0, 0, 0, slot) % ISO_STORM_ONE_IN === 0;
+}
+
+const NOWHERE: TileSet = { has: () => false };
+
+/**
+ * Where this layer may draw in the moving pass (`MovingTilesFn`): the ground in view while the
+ * weather shows or a strike heard plays (its flash lights every ground tile), else nowhere.
+ */
+export function weatherTiles(ctx: LayerContext): TileSet | null {
+  const sky = strikesNow(ctx);
+  const state = ctx.scene.weather;
+  const keys = state === null ? undefined : WEATHER_FX[state];
+  return (keys === undefined || keys.length === 0) && sky.strikes.size === 0 ? NOWHERE : null;
 }
 
 export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {

@@ -215,6 +215,8 @@ let marker: readonly [number, number] = [0, 0];
 const MARK = 0xabcdef;
 
 vi.mock('@render/iso/layers/creatures', () => ({
+  // Where the stand-in draws: any tile.
+  creatureTiles: () => null,
   drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
     // A creature's size: since T-1026 a static picture is drawn again only where it overlaps the moving one.
     if (pass === 'moving' && tile.x === marker[0] && tile.y === marker[1]) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy - 8, w: 16, h: 24, color: MARK, alpha: 1, fill: true });

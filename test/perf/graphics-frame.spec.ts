@@ -1,0 +1,57 @@
+/**
+ * T-968: the graphical map's frame in Chromium (performance-budget.md § Rendering budget): the
+ * draw list built and drawn by the canvas backend onto a 1920 × 1080 canvas, on the reference
+ * fortress and the played fixture, by `graphics-frame-page.ts` in a page of the Vite dev server.
+ * Run through `playwright.perf.config.ts` (measure.yml's `graphics` suite); with
+ * `GRAPHICS_FRAME_OUT` set, the figures are written there as JSON.
+ *
+ *   npx playwright test -c playwright.perf.config.ts
+ */
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { expect, test } from '@playwright/test';
+import type { PageResult } from './graphics-frame-page';
+
+const FIXTURES = ['reference-fortress.deepholm', 'played-fortress.deepholm'];
+
+const ms = (n: number): string => n.toFixed(2);
+const range = (t: readonly [number, number, number]): string => `${ms(t[0])} (${ms(t[1])}–${ms(t[2])})`;
+
+test('T-968 graphics frame in the browser', async ({ page }) => {
+  test.setTimeout(600_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  const results: PageResult[] = [];
+  for (const fixture of FIXTURES) {
+    // The page imports the module from the dev server, which compiles it as it does the game's.
+    const r = await page.evaluate(async ({ f, url }) => {
+      const m = (await import(/* @vite-ignore */ url)) as typeof import('./graphics-frame-page');
+      return m.run(f);
+    }, { f: fixture, url: '/test/perf/graphics-frame-page.ts' });
+    results.push(r);
+    const line = (label: string, t: PageResult['still'] | null): string =>
+      t === null ? `${label}: none` : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops`;
+    console.log(
+      [
+        `${fixture} (atlas ${ms(r.atlasMs)} ms; a one-pixel read ${ms(r.readMs)} ms, in each draw)`,
+        line('  still', r.still),
+        line('  one item moved a tile each frame', r.moved),
+        `  after a turn: ${r.turn.map(ms).join(', ')} ms`,
+        `  after a level down: ${r.level.map(ms).join(', ')} ms`,
+        `  after a new season: ${r.season.map(ms).join(', ')} ms`,
+        `  composed against every layer's own blit: ${r.compared.pixels} pixels differ in ${r.compared.frames} frames (at most by ${r.compared.maxDelta})`,
+      ].join('\n'),
+    );
+  }
+  expect(errors).toEqual([]);
+  // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.
+  for (const r of results) expect(r.compared.pixels, r.fixture).toBe(0);
+  expect(results.length).toBe(FIXTURES.length);
+  const out = process.env['GRAPHICS_FRAME_OUT'];
+  if (out !== undefined && out !== '') {
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`, 'utf8');
+  }
+});

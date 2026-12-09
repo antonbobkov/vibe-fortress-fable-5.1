@@ -269,6 +269,8 @@ export function drawBuildings(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   if (b !== null && ctx.scene.discovered(tile.i)) {
     const look = lookOf(ctx, tile, b);
     if (look.moving === (pass === 'moving')) draw(ctx, tile, b, look);
+    // Left to the moving pass: its look changes only with a mark of the chunk (above), so the mark holds while the layer is kept.
+    else if (pass === 'static') ctx.moving?.();
   }
   if (pass === 'static') charges(ctx, tile);
 }
@@ -374,7 +376,7 @@ const BACK: readonly (readonly [number, number, number, number])[] = [
  * tile is the one the camera sees).
  */
 function charges(ctx: LayerContext, tile: LayerTile): void {
-  const own = ctx.scene.items(tile.i)?.charge ?? null;
+  const own = ctx.scene.charge(tile.i);
   if (own !== null) ctx.sprite(tile, `item:${own}`, tile.sx, tile.sy);
   const map = ctx.readers.map;
   for (const [du, dv, px, py] of BACK) {
@@ -385,7 +387,7 @@ function charges(ctx: LayerContext, tile: LayerTile): void {
     const face: TileIndex = map.index(x, y, tile.z);
     const k = map.kindAt(face);
     if (k !== TileKind.Wall && k !== TileKind.Fortification) continue;
-    const charge = ctx.scene.items(face)?.charge ?? null;
+    const charge = ctx.scene.charge(face);
     if (charge === null) continue;
     ctx.sprite(tile, `item:${charge}`, Math.round(tile.sx + px * CHARGE_TOWARD_FACE), Math.round(tile.sy + py * CHARGE_TOWARD_FACE));
   }
