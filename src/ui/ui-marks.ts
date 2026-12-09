@@ -30,6 +30,13 @@ export type BarTone = 'value' | 'good' | 'bad' | 'need' | 'skill';
 /** A button as drawn: plain, hot (focused, drawn inverted), or disabled (dim, does nothing). */
 export type ButtonState = 'normal' | 'hot' | 'disabled';
 
+/** A body part as a body outline tones it: its hit points of its most, or destroyed. */
+export interface BodyPartHealth {
+  readonly hp: number;
+  readonly max: number;
+  readonly destroyed: boolean;
+}
+
 /** A notification card's tone by the kind of its line. */
 export type CardTone = 'note' | 'alert' | 'danger' | 'mood' | 'trade';
 
@@ -38,8 +45,12 @@ export type UiMark =
   | { readonly kind: 'panel'; readonly rect: Rect; readonly title?: string }
   /** A rule or a frame line (a separator). */
   | { readonly kind: 'frame'; readonly rect: Rect }
-  /** A meter: `value` of `max`; it stands for its `▓░` cells. */
-  | { readonly kind: 'bar'; readonly rect: Rect; readonly value: number; readonly max: number; readonly tone: BarTone }
+  /**
+   * A meter: `value` of `max`; it stands for its `▓░` cells. With `pips` it is a row of that many
+   * pips, each `max / pips` of the value: those it holds whole lit, the next lit as far as the
+   * value goes into it (a skill's levels, and its progress to the next one).
+   */
+  | { readonly kind: 'bar'; readonly rect: Rect; readonly value: number; readonly max: number; readonly tone: BarTone; readonly pips?: number }
   /** A button; `key` is its accelerator as written (the key cap is a mark of its own). */
   | { readonly kind: 'button'; readonly rect: Rect; readonly key?: string; readonly state: ButtonState }
   | { readonly kind: 'tab'; readonly rect: Rect; readonly active: boolean; readonly icon?: SpriteKey }
@@ -51,6 +62,13 @@ export type UiMark =
   | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey; readonly anim?: string }
   /** A creature's portrait (`graphical/portraits.ts`): who it is and what it looks like. */
   | { readonly kind: 'portrait'; readonly rect: Rect; readonly creature: EntityId; readonly name: string; readonly look: PortraitLook }
+  /**
+   * One row of a creature's body outline: the figure of its body plan (`plan`, a body plan's id)
+   * over `of` rows, of which this mark is row `at`, each of the plan's six slots toned by its part's
+   * hit points (null for a slot the plan has no part for). A figure is marked row by row, so a
+   * scrolled view draws only its rows in view.
+   */
+  | { readonly kind: 'body'; readonly rect: Rect; readonly plan: string; readonly parts: readonly (BodyPartHealth | null)[]; readonly at: number; readonly of: number }
   /** A check box's `[■]` cells (not its caption). */
   | { readonly kind: 'toggle'; readonly rect: Rect; readonly on: boolean }
   /**

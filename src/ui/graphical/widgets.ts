@@ -12,6 +12,7 @@ import type { CellBuffer, Rect } from '@render/cellbuffer';
 import { blend, type Rgb } from '@render/palette';
 import { hash01, Raster } from '@render/sprites/raster';
 import type { BarTone, CardTone, UiMark } from '../ui-marks';
+import { drawBodyOutline } from './body-outline';
 import { drawPortrait, portraitDrawsPicture } from './portraits';
 import {
   GUI_BEVEL_UNITS,
@@ -115,7 +116,7 @@ export function pxRect(scene: MarkScene, r: Rect): { x: number; y: number; w: nu
 
 /** Whether a mark's graphic stands for its cells, so their glyphs are not drawn. */
 export function hidesCells(m: UiMark): boolean {
-  return m.kind === 'bar' || m.kind === 'toggle' || m.kind === 'scrollbar' || (m.kind === 'portrait' && portraitDrawsPicture(m.look));
+  return m.kind === 'bar' || m.kind === 'toggle' || m.kind === 'scrollbar' || m.kind === 'body' || (m.kind === 'portrait' && portraitDrawsPicture(m.look));
 }
 
 /** Draw one mark's graphic in its cells. */
@@ -123,7 +124,10 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
   switch (m.kind) {
     case 'panel': drawPanel(scene, m.rect); break;
     case 'frame': break; // its rule is the iron of its box-drawing cells (the painter draws those)
-    case 'bar': drawBar(scene, m.rect, m.value, m.max, barColour(scene, m.rect, m.tone)); break;
+    case 'bar':
+      if (m.pips !== undefined && m.pips > 0) drawPips(scene, m.rect, m.value, m.max, m.pips, barColour(scene, m.rect, m.tone));
+      else drawBar(scene, m.rect, m.value, m.max, barColour(scene, m.rect, m.tone));
+      break;
     case 'button': drawButton(scene, m.rect, m.state, scene.hot === m, scene.sunk !== null && scene.hot === m); break;
     case 'tab': drawTab(scene, m.rect, m.active, m.icon, scene.hot === m); break;
     case 'row': drawRow(scene, m.rect, m.selected, m.marked, scene.hot === m); break;
@@ -132,6 +136,13 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'portrait': {
       const p = pxRect(scene, m.rect);
       drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look);
+      break;
+    }
+    case 'body': {
+      // The whole figure's box, of which this mark draws its own row.
+      const p = pxRect(scene, m.rect);
+      const box = { x: p.x, y: p.y - m.at * scene.cell, w: p.w, h: m.of * scene.cell };
+      drawBodyOutline(scene.pen, scene.theme, box, p.y, p.y + p.h, m.plan, m.parts);
       break;
     }
     case 'toggle': drawToggle(scene, m.rect, m.on); break;
@@ -298,6 +309,36 @@ function drawBar(scene: MarkScene, r: Rect, value: number, max: number, colour: 
     pen.fill(x + unit, y + unit, filled, h - 2 * unit, colour);
     pen.fill(x + unit, y + unit, filled, unit, blend(colour, 0xffffff, 0.35));
     pen.fill(x + unit, y + h - 2 * unit, filled, unit, blend(colour, t.outline, 0.35));
+  }
+}
+
+/**
+ * A bar of pips: `pips` sockets in a row across its cells, each `max / pips` of the value; those the
+ * value holds whole filled, the next filled from its left as far as the value goes into it.
+ */
+function drawPips(scene: MarkScene, r: Rect, value: number, max: number, pips: number, colour: Rgb): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const p = pxRect(scene, r);
+  const dy = Math.max(unit, Math.floor(cell / 4));
+  const y = p.y + dy;
+  const h = p.h - 2 * dy;
+  // Each pip a socket with a unit's rim; a unit of stone between two.
+  const step = Math.max(2, Math.floor((p.w - unit) / pips));
+  const w = step - unit;
+  const x0 = p.x + Math.floor((p.w - step * pips + unit) / 2);
+  const held = max > 0 ? Math.max(0, Math.min(pips, (value * pips) / max)) : 0;
+  for (let k = 0; k < pips; k += 1) {
+    const x = x0 + k * step;
+    pen.fill(x, y, w, h, t.outline);
+    const inner = Math.max(1, w - 2 * unit);
+    pen.fill(x + unit, y + unit, inner, h - 2 * unit, t.trough);
+    const filled = k + 1 <= held ? inner : k < held ? barFillPx(held - k, 1, inner) : 0;
+    if (filled > 0) {
+      // A part-filled pip is a dimmer brass: the way to the next level, not a level.
+      const face = filled === inner ? colour : blend(colour, t.trough, 0.35);
+      pen.fill(x + unit, y + unit, filled, h - 2 * unit, face);
+      pen.fill(x + unit, y + unit, filled, unit, blend(face, 0xffffff, 0.35));
+    }
   }
 }
 
