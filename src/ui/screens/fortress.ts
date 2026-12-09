@@ -63,7 +63,7 @@ import { markHoverPicture, markStatusRow1, speedText, statusFields, statusRight,
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
 import { raidArrival } from '../raid-lines';
-import { Minimap, type MinimapFrame } from '../graphical/minimap';
+import { Minimap, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
 import { drawCalendarPanel, weatherColor, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
@@ -1176,6 +1176,11 @@ export class FortressScreen implements Screen {
     return { readers: this.host.readers, registry: this.host.registry, strings: this.strings, on: this.settings.minimap !== false, z: this.ui.z, centre: view.centre(), columns: view.columns() };
   }
 
+  /** What a press or a drag on the minimap and the level gauge does: the camera's moves of the keys. */
+  private minimapActions(): MinimapActions {
+    return { centreOn: (x, y) => this.minimapCentre(x, y), changeZ: (dz) => this.minimapLevel(dz) };
+  }
+
   /** A click on the minimap (graphics mode): the view centres on the tile, as the arrows and `Home` move it. */
   private minimapCentre(x: number, y: number): void {
     this.lookFollow = false;
@@ -1186,6 +1191,18 @@ export class FortressScreen implements Screen {
   private minimapLevel(dz: number): void {
     this.lookFollow = false;
     this.host.changeZ(dz);
+  }
+
+  /**
+   * The danger key (`End`): the view goes to the raid of the banner showing, its party where it is
+   * now, as `Go there` does; else to the place of the newest danger line that has one; marked either
+   * way. With neither, the status row says so.
+   */
+  goToDanger(): void {
+    const line = [...this.log.lines].reverse().find((l) => l.severity === 'danger' && l.focus !== undefined);
+    const tile = this.banner.target(this.host.readers) ?? line?.focus ?? null;
+    if (tile === null) this.notice(this.strings.get('ui.status.no_danger'));
+    else this.focusLine(tile);
   }
 
   /** A click on a log card (graphics mode): the view goes to its line's focus, as a log entry's does. */
@@ -2728,6 +2745,10 @@ export class FortressScreen implements Screen {
           this.lookFollow = false;
           this.host.home();
           return true;
+        case 'go_danger':
+          this.lookFollow = false;
+          this.goToDanger();
+          return true;
         case 'zoom':
           this.host.zoom(Number(map.arg), this.pointerOnMap());
           return true;
@@ -3263,7 +3284,7 @@ export class FortressScreen implements Screen {
     if (p.button === 0 && this.banner.click(p.col, p.row)) return;
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
     // Graphics mode: a press on the minimap or the level gauge is theirs; it centres or steps the level as the keys do.
-    if (this.minimap.click(p, { centreOn: (x, y) => this.minimapCentre(x, y), changeZ: (dz) => this.minimapLevel(dz) })) return;
+    if (this.minimap.click(p, this.minimapActions())) return;
     const at = this.pointOfCell(p);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) {
@@ -3353,6 +3374,8 @@ export class FortressScreen implements Screen {
 
   pointerMove(p: CellPointer): void {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
+    // Graphics mode: a press held from the minimap's picture sweeps the view with the pointer.
+    if (this.minimap.drag(p, this.minimapActions())) return;
     // While the button is held on a scrollbar the list follows the pointer's row and the map is left alone.
     if (this.scrollDrag !== null) { this.scrollDrag.set(p.row); return; }
     this.dropPickRefusal();
@@ -3402,6 +3425,7 @@ export class FortressScreen implements Screen {
 
   pointerUp(p: CellPointer): void {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
+    if (p.button === 0 && this.minimap.release()) return;
     if (this.scrollDrag !== null) { this.scrollDrag = null; return; }
     if (p.button === 1) {
       this.middle = null;

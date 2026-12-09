@@ -2,7 +2,8 @@
  * `Text` (24 § Concepts › Widget): a single-line text field drawn `[ value________ ]`
  * (`Seed  [ coldmere-4471________ ]`, `Fortress name [ Emberhall__________ ]`). A focused field
  * shows the caret as an inverted cell after the text. Editing is by key: printable characters
- * append, `Backspace` deletes.
+ * append, `Backspace` deletes. Its cells are a `field` mark (24 § Graphical interface › Marks): in
+ * graphics mode a sunken trough stands for the brackets and the `_` fill.
  */
 
 import type { KeyPress } from '@platform/input';
@@ -48,9 +49,11 @@ export function editText(state: TextFieldState, key: KeyPress): boolean {
 /** Draw `[ value___ ]` in `width` cells of content; returns the cells written. */
 export function textField(s: Surface, col: number, row: number, width: number, state: TextFieldState, onFocus?: () => void): number {
   const t = s.theme;
-  s.text(col, row, '[ ', t.border);
   const chars = Array.from(state.value);
   const shown = chars.slice(Math.max(0, chars.length - width + 1));
+  const total = width + 4;
+  s.mark({ kind: 'field', rect: { col, row, cols: total, rows: 1 }, focused: state.focused, fill: Math.max(0, width - shown.length) });
+  s.text(col, row, '[ ', t.border);
   for (let k = 0; k < width; k += 1) {
     const ch = shown[k];
     s.put(col + 2 + k, row, s.glyphs.index(ch ?? '_'), ch === undefined ? t.dim : t.value, t.black);
@@ -60,7 +63,6 @@ export function textField(s: Surface, col: number, row: number, width: number, s
     const caret = Math.min(shown.length, width - 1);
     s.invert({ col: col + 2 + caret, row, cols: 1, rows: 1 });
   }
-  const total = width + 4;
   if (onFocus !== undefined) s.hit({ col, row, cols: total, rows: 1 }, onFocus);
   return total;
 }

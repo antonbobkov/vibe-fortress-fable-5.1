@@ -14,7 +14,9 @@ import { RAIDER_PURPOSES as LAYER_PURPOSES } from '@render/iso/layers/creatures'
 import { arriveParty, spawnHostileMember } from '@systems/threats/parties';
 import type { CombatReader } from '@systems/combat';
 import type { ThreatsReader } from '@systems/threats';
+import { GLYPH_MAP_HOLE } from '@render/cellbuffer';
 import { RaidBanner } from '@ui/graphical/banner';
+import { GUI_ALERT_EDGE_CELLS } from '@ui/graphical/theme';
 import { RAIDER_PURPOSES, raidersShown } from '@ui/raid-lines';
 import type { UiMark } from '@ui/ui-marks';
 import { press, registry } from '../ui-fixture';
@@ -168,11 +170,12 @@ describe('T-962 the red edges and the raiders\' tags', () => {
   it('tints the map view\'s edges while a raid is on the map, and tags each raider on the view\'s level', async () => {
     const game = await gameIn('graphics', 't962-edges');
     const map = game.compositor.layout.map;
-    const edge = (): number => game.uiSurface?.cells.glyph[map.row * (game.uiSurface?.cols ?? 0) + map.col + 5] as number;
-    const hole = edge();
+    // T-1015: the edge is a see-through red wash over the map's picture (a vignette mark), not a ring of cells.
+    const vignette = (): UiMark | undefined => marks(game).find((m) => m.kind === 'vignette');
+    expect(vignette()).toBeUndefined();
     raid(game, 6);
-    expect(edge()).not.toBe(hole);
-    expect(game.uiSurface?.cells.fg[map.row * (game.uiSurface?.cols ?? 0) + map.col + 5]).toBe(game.uiSurface?.theme.danger);
+    expect(vignette()).toEqual({ kind: 'vignette', rect: map, tone: 'danger', depth: GUI_ALERT_EDGE_CELLS });
+    expect(game.uiSurface?.cells.glyph[map.row * (game.uiSurface?.cols ?? 0) + map.col + 5]).toBe(GLYPH_MAP_HOLE);
     // Centre on the raiders: their tags show their names.
     const raiders = raidersShown(game.host.readers);
     expect(raiders.length).toBeGreaterThan(0);
@@ -188,12 +191,11 @@ describe('T-962 the red edges and the raiders\' tags', () => {
   it('tints them while the hearth alert stands, with no raid', async () => {
     const game = await gameIn('graphics', 't962-hearth-edge');
     const map = game.compositor.layout.map;
-    const at = map.row * (game.uiSurface?.cols ?? 0) + map.col;
-    const before = game.uiSurface?.cells.glyph[at];
+    expect(marks(game).some((m) => m.kind === 'vignette')).toBe(false);
     game.host.submit({ type: 'SetAlert', level: 'hearth' });
     game.host.step(1);
     game.render();
-    expect(game.uiSurface?.cells.glyph[at]).not.toBe(before);
+    expect(marks(game).find((m) => m.kind === 'vignette')?.rect).toEqual(map);
   });
 
   it('keeps one list of the raiders\' purposes for the interface and the creatures layer', () => {
