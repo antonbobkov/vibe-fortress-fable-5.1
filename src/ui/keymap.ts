@@ -945,7 +945,8 @@ export class Keymap {
       }
       return null;
     };
-    const bracketed = text.replace(/\[([^\]\s]{1,8})((?: [^\]]*)?)\]/g, (whole, key: string, rest: string) => {
+    // `[]]` is the key `]`, as `[[]` is the key `[`.
+    const bracketed = text.replace(/\[(\](?=\])|[^\]\s]{1,8})((?: [^\]]*)?)\]/g, (whole, key: string, rest: string) => {
       const token = tokenSpec(key);
       const shown = token === null ? null : lookup(token);
       return shown === null ? whole : `[${shown}${rest}]`;

@@ -30,15 +30,8 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-995 | [`Space` + left drag pans the map](work/T-995-space-drag-pan.md) | [T-936](archive/tasks/T-936-iso-in-game.md) | — | open |
 | T-1004 | [Drop the empty occluders list from the graphical map's draw list](work/T-1004-iso-drop-occluders-list.md) | [T-998](archive/tasks/T-998-iso-occluders-in-order.md) | — | open |
 | T-1010 | [Graphics: items, buildings and creatures read small in a one-cell icon](work/T-1010-gui-item-icon-size.md) | [T-956](archive/tasks/T-956-art-ui-icons.md) | — | open |
-| T-1019 | [Graphics: the world map's pictures under the colorblind palette](work/T-1019-world-map-colorblind.md) | [T-965](archive/tasks/T-965-gui-world-map-embark.md) | — | open |
 | T-1025 | [Render-dirty versions per chunk and level](work/T-1025-iso-layer-level-versions.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
 | T-1026 | [More items in the static layers: floors before standing pictures](work/T-1026-iso-items-static-overreach.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
-| T-1029 | [The interface's sprite icons keep their accent and glow colours](work/T-1029-gui-icon-sprite-layers.md) | [T-977](archive/tasks/T-977-sprite-untinted-accents.md) | — | open |
-| T-1030 | [One raster canvas for the screenshot tool and the interface's picture tests](work/T-1030-raster-canvas-shared.md) | [T-967](archive/tasks/T-967-iso-goldens-e2e.md) | — | open |
-| T-1031 | [The Look panel stays open and empty after a quick-load](work/T-1031-look-panel-after-load.md) | [T-967](archive/tasks/T-967-iso-goldens-e2e.md) | — | open |
-| T-1032 | [Graphics: icons for the Units All tab and Help's tabs](work/T-1032-gui-tab-icons-art.md) | [T-1024](archive/tasks/T-1024-gui-tab-icons.md) | — | open |
-| T-1033 | [Graphics: key caps for the `[` and `]` keys](work/T-1033-gui-bracket-keycaps.md) | [T-1024](archive/tasks/T-1024-gui-tab-icons.md) | — | open |
-| T-1034 | [A press released off the canvas ends its drag](work/T-1034-pointer-release-off-canvas.md) | [T-983](archive/tasks/T-983-gui-hover-press.md) | — | open |
 | T-1035 | [Spread the graphical map's static layer rebuilds over frames](work/T-1035-iso-layer-rebuilds-spread.md) | [T-944](archive/tasks/T-944-iso-overlays.md) | — | open |
 | T-1036 | [Graphics: a blood stain shows under the items on its tile](work/T-1036-stain-under-items.md) | [T-1014](archive/tasks/T-1014-effects-floor-slot.md) | — | open |
 | T-1037 | [Graphics: the map cursor and its marks stay clear of the minimap and the level gauge](work/T-1037-gui-cursor-clear-of-minimap.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
@@ -49,5 +42,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1042 | [Graphics: six small gaps from the parity audit](work/T-1042-gui-parity-small-gaps.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
 | T-1043 | [The screenshot tool clicks and keys in graphics mode](work/T-1043-screenshot-graphics-input.md) | [T-969](archive/tasks/T-969-graphics-parity-audit.md) | — | open |
 | T-1044 | [A burning block's flames move, and a blast shows on a block](work/T-1044-iso-block-fire-moving.md) | [T-1006](archive/tasks/T-1006-iso-burning-blocks.md) | — | open |
+| T-1048 | [Glyph mode: the `]` key's caption in the key colour](work/T-1048-glyph-bracket-key-colour.md) | [T-1033](archive/tasks/T-1033-gui-bracket-keycaps.md) | — | open |
+| T-1049 | [A load and the panels of one building (Workshop, Building, Depot)](work/T-1049-subject-panels-after-load.md) | [T-1031](archive/tasks/T-1031-look-panel-after-load.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -119,13 +119,21 @@ export function swallowedByDefault(key: KeyPress): boolean {
 }
 
 /**
- * Attaches to a keyboard target and a pointer target and forwards normalised events. `dispose()`
- * removes every listener it added.
+ * Attaches to a keyboard target and a pointer target and forwards normalised events. A press that
+ * starts on the pointer target ends where its button is released, on it or off it: the keyboard
+ * target (the window) hears a release outside, which is forwarded at the pointer's last position on
+ * the target. `dispose()` removes every listener it added.
  */
 export class InputSource {
   private readonly disposers: (() => void)[] = [];
   private readonly toLocal: (x: number, y: number) => { x: number; y: number };
   private readonly swallow: (key: KeyPress) => boolean;
+  /** The buttons pressed on the pointer target and not yet released. */
+  private readonly held = new Set<number>();
+  /** The pointer's last position on the pointer target. */
+  private last: { x: number; y: number } | null = null;
+  /** The last release the pointer target forwarded, so the window does not forward it again as it bubbles. */
+  private lastUp: unknown = null;
 
   constructor(
     private readonly keyTarget: EventTargetLike,
@@ -147,15 +155,29 @@ export class InputSource {
       if (this.swallow(press)) event.preventDefault?.();
       this.handlers.onKey?.(press);
     });
-    this.on(this.pointerTarget, 'mousedown', (event: MouseEventLike) =>
-      this.handlers.onPointerDown?.(this.pointer(event)),
-    );
-    this.on(this.pointerTarget, 'mouseup', (event: MouseEventLike) =>
-      this.handlers.onPointerUp?.(this.pointer(event)),
-    );
-    this.on(this.pointerTarget, 'mousemove', (event: MouseEventLike) =>
-      this.handlers.onPointerMove?.(this.pointer(event)),
-    );
+    this.on(this.pointerTarget, 'mousedown', (event: MouseEventLike) => {
+      const action = this.pointer(event);
+      this.held.add(action.button);
+      this.handlers.onPointerDown?.(action);
+    });
+    this.on(this.pointerTarget, 'mouseup', (event: MouseEventLike) => {
+      const action = this.pointer(event);
+      this.lastUp = event;
+      this.held.delete(action.button);
+      this.handlers.onPointerUp?.(action);
+    });
+    // A release off the pointer target ends a press that started on it, at the last position seen there.
+    this.on(this.keyTarget, 'mouseup', (event: MouseEventLike) => {
+      if (event === this.lastUp) return;
+      const button = event.button ?? 0;
+      if (!this.held.delete(button)) return;
+      const at = this.last ?? this.toLocal(event.clientX, event.clientY);
+      this.handlers.onPointerUp?.({ x: at.x, y: at.y, button, clicks: Math.max(1, event.detail ?? 1), ...modifiers(event) });
+    });
+    this.on(this.pointerTarget, 'mousemove', (event: MouseEventLike) => {
+      const action = this.pointer(event);
+      this.handlers.onPointerMove?.(action);
+    });
     this.on(this.pointerTarget, 'wheel', (event: MouseEventLike) => {
       // `Ctrl` + wheel is the game's zoom, not the browser's.
       if (event.ctrlKey === true) event.preventDefault?.();
@@ -177,6 +199,7 @@ export class InputSource {
 
   private pointer(event: MouseEventLike): PointerAction {
     const at = this.toLocal(event.clientX, event.clientY);
+    this.last = at;
     return { x: at.x, y: at.y, button: event.button ?? 0, clicks: Math.max(1, event.detail ?? 1), ...modifiers(event) };
   }
 

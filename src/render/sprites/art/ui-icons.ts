@@ -19,6 +19,8 @@
  * - `icon:tool/<id>`: the Designate panel's tools, and `build`, `zone`, `cancel`, `select`.
  * - `icon:overlay/<id>`: every overlay of the overlay list.
  * - `icon:panel/<id>`: the fortress's panels, for their tabs.
+ * - `icon:tab/<creatures|keys|legend|start>`: the tabs no panel stands for (the Units panel's All,
+ *   Help's Keys, Legend and Start).
  * - `icon:ui/lock`: the lock over a recipe that cannot be made.
  *
  * A labor and its skill, or a tool and its labor, show the same picture (mining's pick is the dig
@@ -865,6 +867,44 @@ const dwarves: Motif = (p) => {
   head(p, 5.5, 7.5, C.red, C.hair);
 };
 
+/** A dwarf beside a beast: every creature, the Units panel's All tab. */
+const creatures: Motif = (p) => {
+  // The beast first, behind the dwarf: a body on four legs, its head and ear raised at the right.
+  p.disc(11.5, 11, 3.4, C.wood, 2.2);
+  for (const x of [9, 10.5, 12.5, 14]) p.rect(Math.floor(x), 12, 1, 3, C.woodD);
+  p.ball(13.5, 8.2, 2, C.wood);
+  p.px(13, 5, C.woodD);
+  p.px(14, 6, C.wood);
+  p.px(15, 9, C.woodD);
+  head(p, 5, 5.5, C.red, C.hair);
+};
+
+/** A key cap with a key's letter on its face: Help's Keys tab. */
+const keyCap: Motif = (p) => {
+  p.rect(2, 3, 12, 11, C.steelD);
+  p.rect(3, 2, 10, 9, C.steelL);
+  p.line(6, 4, 6, 8, C.dark);
+  p.line(7, 6, 9, 4, C.dark);
+  p.line(7, 6, 9, 8, C.dark);
+};
+
+/** A glyph on its plinth, as a sprite with no art is drawn: Help's Legend tab. */
+const plinthGlyph: Motif = (p) => {
+  p.rect(2, 12, 12, 3, C.stone);
+  p.rect(3, 11, 10, 1, C.stoneL);
+  p.ring(8, 6, 4.2, 2.6, C.gold);
+  p.rect(7, 5, 2, 2, C.gold);
+  p.rect(9, 7, 3, 1, C.gold);
+};
+
+/** An open door with light beyond it: Help's Start tab. */
+const openDoor: Motif = (p) => {
+  p.rect(3, 1, 10, 14, C.stoneD);
+  p.rect(5, 3, 6, 12, C.goldL);
+  p.poly([[5, 3], [8.5, 4.5], [8.5, 15], [5, 15]], C.wood);
+  p.px(7, 9, C.gold);
+};
+
 const scroll: Motif = (p) => {
   p.rect(3, 3, 10, 9, C.clothL);
   p.rect(2, 1, 12, 2, C.cloth);
@@ -1255,6 +1295,11 @@ export const UI_ICONS: Readonly<Record<string, Motif>> = Object.freeze({
   'icon:panel/threats': skull(C.redL),
   'icon:panel/units': dwarves,
   'icon:panel/zones': zoneRect,
+
+  'icon:tab/creatures': creatures,
+  'icon:tab/keys': keyCap,
+  'icon:tab/legend': plinthGlyph,
+  'icon:tab/start': openDoor,
 
   'icon:ui/lock': padlock,
 });

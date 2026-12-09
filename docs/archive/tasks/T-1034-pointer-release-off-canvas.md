@@ -1,6 +1,8 @@
 # T-1034 — A press released off the canvas ends its drag
 
-**Source:** [T-1018's work file](../archive/tasks/T-1018-minimap-drag.md) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-08, in fb489cea.
+
+**Source:** [T-1018's work file](T-1018-minimap-drag.md) · **Size:** S · **Needs:** — · **Status:** open
 
 Presentation only.
 
@@ -16,3 +18,7 @@ Presentation only.
 ## Tests
 
 Unit (`platform.test.ts`): a `mouseup` on the window after a `mousedown` on the canvas reaches `onPointerUp`; in a graphics game, a minimap drag released off the canvas ends (a later move does not centre the view).
+
+## Done
+
+`InputSource` hears `mouseup` on the key target too, forwarding a release that ends a press on the canvas at the last canvas position, once. Gates: lint, typecheck, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (only `iso/gui-units` and `iso/gui-units-portraits` moved; `test/golden/render` byte-identical); CI run 48234303088 green, e2e: 55 passed.

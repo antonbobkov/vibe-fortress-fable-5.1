@@ -20,7 +20,7 @@ const registry = loadContent();
 const palette = new Palette(registry);
 const ids = (table: string): string[] => [...registry.table<{ id: string }>(table).ids()];
 
-/** The keys 24 § Graphical interface names (the status bar, the log, the Units list) and the lock of T-961. */
+/** The keys 24 § Graphical interface names (the status bar, the log, the Units list, the tabs no panel stands for) and the lock of T-961. */
 const NAMED_IN_24 = [
   ...ids('weatherStates').map((id) => `icon:status/weather/${id}`),
   'icon:status/weather/night',
@@ -30,6 +30,7 @@ const NAMED_IN_24 = [
   ...['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy'].map((id) => `icon:need/${id}`),
   ...ids('labors').map((id) => `icon:labor/${id}`),
   'icon:ui/lock',
+  ...['creatures', 'keys', 'legend', 'start'].map((id) => `icon:tab/${id}`),
 ];
 
 /** The job types whose activity icon is `icon:job/<id>`: those with no labor of the labors table. */

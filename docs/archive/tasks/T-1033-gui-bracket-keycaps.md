@@ -1,6 +1,8 @@
 # T-1033 — Graphics: key caps for the `[` and `]` keys
 
-**Source:** [T-973's work file](../archive/tasks/T-973-ui-marks-panels.md) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-08, in fb489cea.
+
+**Source:** [T-973's work file](T-973-ui-marks-panels.md) · **Size:** S · **Needs:** — · **Status:** open
 
 Presentation only.
 
@@ -16,3 +18,7 @@ The Units panel's last line, `sleep 22h [[] earlier · []] later`, names the `[`
 ## Tests
 
 Unit: a label `[[] earlier` in graphics mode records one key cap over three cells whose middle cell is drawn and whose outer two are hidden; the same for `[]]`. Picture golden `iso/gui-units` moves.
+
+## Done
+
+`keySpans` in `label.ts` (and `keyCells`, `Keymap.relabel` for `[]]`); glyph colours kept (`render/m8-panels` byte-identical), the glyph colour of `[]]`'s last `]` left to `T-1048.md`. Gates: lint, typecheck, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (only `iso/gui-units` and `iso/gui-units-portraits` moved; `test/golden/render` byte-identical); CI run 48234303088 green, e2e: 55 passed.

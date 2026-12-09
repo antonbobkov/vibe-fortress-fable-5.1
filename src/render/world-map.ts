@@ -18,7 +18,9 @@
  * them as pictures of the sprite atlas (`render/sprites/art/world.ts`) before the interface's
  * painter draws the other cells: each region its biome's ground, its river's halves toward its
  * inflow and outflow edges and its lake over it, then a civilization's home or a ruin; a region the
- * filter rejects dimmed one step as its glyph is; the cursor a brass frame.
+ * filter rejects dimmed one step as its glyph is; the cursor a brass frame. Under the colorblind
+ * palette a biome whose colour row has a colorblind colour (`grass_green`) has its ground recoloured
+ * so that its most common colour is that colour, every other pixel moved by the same ratio.
  */
 
 import type { Registry } from '@core/registry';
@@ -26,7 +28,7 @@ import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import type { WorldMap } from '@systems/worldgen';
 import { glyphChars } from './atlas';
 import { GLYPH_MAP_HOLE, type Cell, type CellBuffer, type Rect } from './cellbuffer';
-import type { Palette, Rgb } from './palette';
+import { blue, green, Palette, red, type Rgb } from './palette';
 import type { SpriteAtlas } from './sprites/atlas';
 import { hash01, Raster } from './sprites/raster';
 
@@ -79,6 +81,8 @@ export class WorldMapCompositor {
   private readonly fallback: Rgb;
   private readonly cursorBg: Rgb;
   private picture: WorldMapPicture | null = null;
+  /** Each biome's colour row and that row's colour in the plain palette, for the colorblind ground. */
+  private readonly grounds: ReadonlyMap<string, GroundColour>;
 
   constructor(
     registry: Registry,
@@ -96,6 +100,7 @@ export class WorldMapCompositor {
       const row = biomes.byId(id) as BiomeRow;
       this.biomes.set(id, { glyph: index(row.glyph), fg: color(row.color) });
     }
+    this.grounds = groundColours(registry);
     const civs = registry.table<CivRow>('civilizations');
     for (const id of civs.ids()) {
       const row = civs.byId(id) as CivRow;
@@ -142,7 +147,7 @@ export class WorldMapCompositor {
 
   /** Graphics mode: paint the regions of a frame into the holes `compose` left (`holes`). */
   paintPicture(target: WorldPictureTarget, frame: WorldPictureFrame): void {
-    this.picture ??= new WorldMapPicture(this.palette);
+    this.picture ??= new WorldMapPicture(this.palette, this.grounds);
     this.picture.paint(target, frame);
   }
 
@@ -192,6 +197,24 @@ const WORLD_PICTURE_PX = 16;
 
 /** The region pictures kept, each at the cell size: every region in view, dimmed and not. */
 const WORLD_PICTURE_CACHE = 2048;
+
+/** A biome's colour row (`biomes.color`) and the row's colour in the plain palette. */
+export interface GroundColour {
+  readonly row: string;
+  readonly plain: Rgb;
+}
+
+/** Each biome's colour row and that row's colour in the plain palette, by biome id. */
+export function groundColours(registry: Registry): Map<string, GroundColour> {
+  const plain = new Palette(registry);
+  const biomes = registry.table<BiomeRow>('biomes');
+  const out = new Map<string, GroundColour>();
+  for (const id of biomes.ids()) {
+    const row = biomes.byId(id) as BiomeRow;
+    if (plain.has(row.color)) out.set(id, { row: row.color, plain: plain.color(row.color) });
+  }
+  return out;
+}
 
 /** What a region shows in graphics mode: its ground, its river's halves, its lake, and what stands on it. */
 export interface RegionPicture {
@@ -259,13 +282,26 @@ export function regionPicture(world: WorldMap, id: number, ruined = false): Regi
  */
 export class WorldMapPicture {
   private readonly cells = new Map<string, Raster>();
-  private view: { canvas: CanvasLike; key: Int32Array; cell: number; world: WorldMap; cols: number; rows: number } | null = null;
+  private view: { canvas: CanvasLike; key: Int32Array; cell: number; world: WorldMap; cols: number; rows: number; colorblind: boolean } | null = null;
 
-  constructor(private readonly palette: Palette) {}
+  constructor(
+    private readonly palette: Palette,
+    /** Each biome's colour row, by biome id: a ground whose row the palette in effect recolours is recoloured with it. */
+    private readonly grounds: ReadonlyMap<string, GroundColour> = new Map(),
+  ) {}
+
+  /** The colour a region's ground is recoloured to under the palette in effect, or null when it keeps its own. */
+  private groundColour(ground: string): Rgb | null {
+    const g = this.grounds.get(ground.startsWith('world:') ? ground.slice('world:'.length) : ground);
+    if (g === undefined || !this.palette.has(g.row)) return null;
+    const now = this.palette.color(g.row);
+    return now === g.plain ? null : now;
+  }
 
   /** One region's picture at a cell size, dimmed one step or not, composed from the atlas. */
   regionRaster(atlas: SpriteAtlas, picture: RegionPicture, cell: number, dim: boolean): Raster {
-    const key = `${picture.ground}|${picture.mirrored ? 1 : 0}|${picture.river.join(',')}|${picture.lake ? 1 : 0}|${picture.standing ?? ''}|${dim ? 1 : 0}|${cell}`;
+    const recolour = this.groundColour(picture.ground);
+    const key = `${picture.ground}|${picture.mirrored ? 1 : 0}|${picture.river.join(',')}|${picture.lake ? 1 : 0}|${picture.standing ?? ''}|${dim ? 1 : 0}|${cell}|${recolour ?? ''}`;
     const hit = this.cells.get(key);
     if (hit !== undefined) {
       this.cells.delete(key);
@@ -277,7 +313,8 @@ export class WorldMapPicture {
       return atlas.pixels(atlas.frame(sprite, 'idle', 0, 0));
     };
     const base = new Raster(WORLD_PICTURE_PX, WORLD_PICTURE_PX);
-    const ground = pixels(picture.ground);
+    const drawn = pixels(picture.ground);
+    const ground = recolour === null ? drawn : recoloured(drawn, recolour);
     base.draw(picture.mirrored ? ground.flipped() : ground, 0, 0);
     for (const k of picture.river) base.draw(pixels(k), 0, 0);
     if (picture.lake) base.draw(pixels('world:lake'), 0, 0);
@@ -316,7 +353,7 @@ export class WorldMapPicture {
       }
     }
     const v = this.view;
-    const same = v !== null && v.cell === cell && v.world === frame.world && v.cols === rect.cols && v.rows === rect.rows && v.key.every((k, i) => k === key[i]);
+    const same = v !== null && v.cell === cell && v.world === frame.world && v.cols === rect.cols && v.rows === rect.rows && v.colorblind === this.palette.colorblind && v.key.every((k, i) => k === key[i]);
     if (!same) this.view = this.compose(target, frame, key);
     const view = this.view;
     if (view === null) return;
@@ -351,7 +388,7 @@ export class WorldMapPicture {
       image.data.set(all.data);
       ctx.putImageData(image, 0, 0);
     }
-    return { canvas, key, cell, world: frame.world, cols: rect.cols, rows: rect.rows };
+    return { canvas, key, cell, world: frame.world, cols: rect.cols, rows: rect.rows, colorblind: this.palette.colorblind };
   }
 
   /** The cursor: a brass frame round its cell, a dark rim outside and a lantern-lit inner edge. */
@@ -374,4 +411,36 @@ export class WorldMapPicture {
     ring(1, t, color('gui_brass', 'world_cursor'));
     ring(1, 1, color('gui_lantern', 'world_cursor'));
   }
+}
+
+/**
+ * A ground picture recoloured: its most common colour becomes `to`, and every pixel's channels are
+ * moved by the same ratio, so its shades, tufts and flecks keep their light and dark.
+ */
+export function recoloured(src: Raster, to: Rgb): Raster {
+  const counts = new Map<Rgb, number>();
+  for (let y = 0; y < src.height; y += 1) {
+    for (let x = 0; x < src.width; x += 1) {
+      const { c, a } = src.get(x, y);
+      if (a > 0) counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
+  }
+  let from: Rgb = to;
+  let most = 0;
+  for (const [c, n] of counts) {
+    if (n > most) {
+      most = n;
+      from = c;
+    }
+  }
+  const channel = (v: number, f: number, t: number): number => (f === 0 ? t : Math.min(255, Math.round((v * t) / f)));
+  const out = new Raster(src.width, src.height);
+  for (let y = 0; y < src.height; y += 1) {
+    for (let x = 0; x < src.width; x += 1) {
+      const { c, a } = src.get(x, y);
+      if (a === 0) continue;
+      out.set(x, y, (channel(red(c), red(from), red(to)) << 16) | (channel(green(c), green(from), green(to)) << 8) | channel(blue(c), blue(from), blue(to)), a);
+    }
+  }
+  return out;
 }

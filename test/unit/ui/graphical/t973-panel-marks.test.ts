@@ -10,6 +10,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import type { Rect } from '@render/cellbuffer';
+import { SPRITES } from '@render/sprites/registry';
 import { generate } from '@systems/worldgen';
 import { drawMark, type MarkScene } from '@ui/graphical/widgets';
 import type { EmbarkScreen } from '@ui/screens/embark';
@@ -206,7 +207,7 @@ describe('T-1024 the tabs\' icons', () => {
     const side = gfx.compositor.layout.sidebar as Rect;
     expect(marksOf(a, 'tab', side).map((m) => m.icon)).toEqual([undefined, undefined]);
     const tabMarks = marksOf(b, 'tab', side);
-    expect(tabMarks.map((m) => m.icon)).toEqual(['icon:panel/units', 'icon:panel/animals']);
+    expect(tabMarks.map((m) => m.icon)).toEqual(['icon:panel/units', 'icon:tab/creatures']);
     expect(tabMarks[1]?.active).toBe(false);
     // The row fits the panel to its edge.
     const last = tabMarks[1] as Of<'tab'>;
@@ -246,5 +247,22 @@ describe('T-1024 the tabs\' icons', () => {
     expect(wide.screen.tab).toBe(1);
     const narrow = await open(1280);
     expect(marksOf(narrow.s, 'tab').map((m) => m.icon)).toEqual([undefined, undefined, undefined]);
+  }, 60000);
+});
+
+describe('T-1032 the All tab\'s and Help\'s tab icons', () => {
+  it('Help\'s Keys, Legend and Start tabs carry their icons in graphics mode, none in glyph mode, the row inside the sidebar', async () => {
+    const glyph = await fortress('glyphs');
+    const gfx = await fortress('graphics');
+    const a = frame(glyph, () => glyph.fortress.openPanel('help'));
+    const b = frame(gfx, () => gfx.fortress.openPanel('help'));
+    const side = gfx.compositor.layout.sidebar as Rect;
+    expect(marksOf(a, 'tab', side).map((m) => m.icon)).toEqual([undefined, undefined, undefined]);
+    const tabMarks = marksOf(b, 'tab', side);
+    expect(tabMarks.map((m) => m.icon)).toEqual(['icon:tab/keys', 'icon:tab/legend', 'icon:tab/start']);
+    const last = tabMarks[2] as Of<'tab'>;
+    expect(last.rect.col + last.rect.cols).toBeLessThanOrEqual(side.col + side.cols);
+    // Each icon is a picture of its own (T-956's check covers its art).
+    for (const m of tabMarks) expect(SPRITES.has(m.icon as string), m.icon).toBe(true);
   }, 60000);
 });

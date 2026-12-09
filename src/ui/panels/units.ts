@@ -732,7 +732,7 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   // cell apart, as long as the row fits the panel to its edge; otherwise as glyph mode draws them.
   const items = [
     { key: '1', label: strings.get('ui.units.tab_dwarves', { n: dwarvesOf(ctx).length }), icon: 'icon:panel/units' },
-    { key: '2', label: strings.get('ui.units.tab_all', { n: allCreatures(ctx.readers, ctx.registry).length }), icon: 'icon:panel/animals' },
+    { key: '2', label: strings.get('ui.units.tab_all', { n: allCreatures(ctx.readers, ctx.registry).length }), icon: 'icon:tab/creatures' },
   ];
   const icons = s.mode === 'graphics' && tabsWidth(s, items, UI_COMPACT_SPACING) <= whole.cols - 1;
   tabs(s, whole.col + 1, whole.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab, (index) => panel.setTab(index === 0 ? 0 : 1),

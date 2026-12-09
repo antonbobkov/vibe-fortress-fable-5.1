@@ -19,9 +19,9 @@
  *
  * An icon mark draws its key's sprite from the map painter's sprite atlas (23 › The sprite atlas,
  * the key's fallback chain), fitted to its cells and tinted by its first cell's colour when the
- * sprite takes a material's or a species' colour (but the value colour, which names no material);
- * a key that resolves to no art keeps a plinth
- * under its cell's glyph.
+ * sprite takes a material's or a species' colour (but the value colour, which names no material):
+ * its own layer tinted, its accent and glow layers over it in their own colours. A key that
+ * resolves to no art keeps a plinth under its cell's glyph.
  *
  * A cell with no mark is its glyph in its colours on the stone, so a screen whose widgets record no
  * marks yet is complete and readable.
@@ -35,7 +35,8 @@
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import { GLYPH_MAP_HOLE, isBlankGlyph, type CellBuffer, type Rect } from '@render/cellbuffer';
 import type { Palette, Rgb } from '@render/palette';
-import type { SpriteAtlas } from '@render/sprites/atlas';
+import type { FrameRef, SpriteAtlas } from '@render/sprites/atlas';
+import type { Raster } from '@render/sprites/raster';
 import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
 import type { UiMark, UiPointer } from '../ui-marks';
@@ -384,8 +385,8 @@ export class GraphicalUiPainter {
     const name = `${key}|${colour}|${w}x${h}`;
     let canvas = this.icons.get(name);
     if (canvas === undefined) {
-      const pixels = atlas.pixels(atlas.frame(sprite, 'idle', 0, 0));
-      const fitted = fitIcon(tinted ? tintRaster(pixels, colour) : pixels, w, h);
+      const ref = atlas.frame(sprite, 'idle', 0, 0);
+      const fitted = fitIcon(tinted ? tintedIcon(atlas, ref, colour) : atlas.pixels(ref), w, h);
       canvas = this.createCanvas(Math.max(1, w), Math.max(1, h));
       const ctx = canvas.getContext('2d');
       if (ctx !== null) {
@@ -434,6 +435,17 @@ export class GraphicalUiPainter {
       yy += hh;
     }
   }
+}
+
+/**
+ * A frame tinted as the map tints it (23 › The sprite atlas): its own layer by the colour, then its
+ * accent and glow layers over it in their own colours, untinted (the interface has no night).
+ */
+function tintedIcon(atlas: SpriteAtlas, ref: FrameRef, colour: Rgb): Raster {
+  const out = tintRaster(atlas.layerPixels(ref), colour);
+  if (ref.accent !== undefined) out.draw(atlas.layerPixels(ref.accent), 0, 0);
+  if (ref.glow !== undefined) out.draw(atlas.layerPixels(ref.glow), 0, 0);
+  return out;
 }
 
 function luma(c: Rgb): number {

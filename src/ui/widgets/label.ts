@@ -45,6 +45,31 @@ function named(s: Surface, text: string, options: LabelOptions): string {
   return text;
 }
 
+/** A `[k]` key of a text: the characters of its `[` and its `]`. */
+interface KeySpan {
+  readonly from: number;
+  readonly close: number;
+}
+
+/**
+ * Where a text's `[k]` keys are, in characters ({@link isKeyText}), as `label` draws them whole: a
+ * key's `]` is the first after its `[`, and the bracket keys are written `[[]` (the key `[`) and
+ * `[]]` (the key `]`).
+ */
+export function keySpans(chars: readonly string[]): KeySpan[] {
+  const out: KeySpan[] = [];
+  for (let k = 0; k < chars.length; k += 1) {
+    if (chars[k] !== '[') continue;
+    const close = chars[k + 1] === ']' && chars[k + 2] === ']' ? k + 2 : chars.indexOf(']', k + 1);
+    const inner = chars.slice(k + 1, close).join('');
+    // A `[` inside is a later key's (`[x [y]` is the key `y`), but for the key `[` itself.
+    if (close < 0 || (inner.includes('[') && inner !== '[') || !isKeyText(inner)) continue;
+    out.push({ from: k, close });
+    k = close;
+  }
+  return out;
+}
+
 /** Draw a label; returns the cells written. */
 export function label(s: Surface, col: number, row: number, text: string, options: LabelOptions = {}): number {
   text = named(s, text, options);
@@ -60,23 +85,24 @@ export function label(s: Surface, col: number, row: number, text: string, option
   // 24 § Rules: text that does not fit ends with `»` and has a tooltip with the whole text.
   if (options.keys === false) return s.text(col, row, cut ? `${chars.slice(0, width - 1).join('')}»` : text, fg, bg, width);
   const shown = cut ? width - 1 : width;
+  // The keys drawn whole are key caps, a bracket key's too (`[[]`, `[]]`): the mark is a cap's.
+  const caps = keySpans(chars);
+  let cap = 0;
   let written = 0;
   let inKey = false;
-  let keyFrom = 0;
   for (let k = 0; k < chars.length && written < shown; k += 1) {
     const ch = chars[k] as string;
     if (ch === '[') {
       const close = chars.indexOf(']', k);
       inKey = close > k && isKeyText(chars.slice(k + 1, close).join(''));
-      keyFrom = written;
     }
     const color = inKey ? s.theme.key : fg;
     s.put(col + written, row, s.glyphs.index(ch), color, bg);
     written += 1;
-    if (ch === ']') {
-      if (inKey) s.mark({ kind: 'keycap', rect: { col: col + keyFrom, row, cols: written - keyFrom, rows: 1 } });
-      inKey = false;
-    }
+    if (ch === ']') inKey = false;
+    while (cap < caps.length && (caps[cap] as KeySpan).close < k) cap += 1;
+    const span = caps[cap];
+    if (span !== undefined && span.close === k) s.mark({ kind: 'keycap', rect: { col: col + span.from, row, cols: k - span.from + 1, rows: 1 } });
   }
   if (cut) {
     s.put(col + written, row, s.glyphs.index('»'), fg, bg);
@@ -102,8 +128,10 @@ function bracketed(chars: readonly string[]): { readonly from: number; readonly 
   const out: { from: number; close: number }[] = [];
   for (let k = 0; k < chars.length; k += 1) {
     if (chars[k] !== '[') continue;
-    const close = chars.indexOf(']', k);
-    if (close <= k || close - k > 20 || /[\s[]/.test(chars.slice(k + 1, close).join(''))) continue;
+    // The bracket keys: `[[]` is the key `[`, `[]]` the key `]`.
+    const close = chars[k + 1] === ']' && chars[k + 2] === ']' ? k + 2 : chars.indexOf(']', k);
+    const inner = chars.slice(k + 1, close).join('');
+    if (close <= k || close - k > 20 || (inner !== '[' && /[\s[]/.test(inner))) continue;
     out.push({ from: k, close });
     k = close;
   }
