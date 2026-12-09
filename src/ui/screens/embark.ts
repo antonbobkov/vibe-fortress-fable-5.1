@@ -45,6 +45,8 @@ import {
   numberField,
   separator,
   tabs,
+  TAB_ICON_COLS,
+  type TabSpec,
   textField,
   type DropdownOption,
   type DropdownState,
@@ -91,6 +93,8 @@ export const CHOSEN_VIEW = SUPPLY_CATEGORIES.length;
 
 /** The attributes in the wireframe's order. */
 const ATTRIBUTES: readonly (keyof Attributes)[] = ['str', 'agi', 'tou', 'end', 'wil', 'wit', 'cha'];
+/** Graphics mode: the Dwarves, Supplies and Animals tabs' icons; the testing Items tab has none. */
+const EMBARK_TAB_ICONS: readonly string[] = ['icon:panel/units', 'icon:panel/stocks', 'icon:panel/animals'];
 /** The supplies tab's hint lines, in the order they turn over (`ui-screens/embark.md`). */
 const EMBARK_HINTS: readonly string[] = ['ui.embark.hint', 'ui.embark.hint_beasts', 'ui.embark.hint_linen'];
 
@@ -573,18 +577,27 @@ export class EmbarkScreen implements Screen {
     const s = this.strings;
     const t = surface.theme;
     const cols = surface.cols;
-    const tabItems = [
+    const plainTabs = [
       { key: '1', label: s.get('ui.embark.tab.dwarves') },
       { key: '2', label: s.get('ui.embark.tab.supplies') },
       { key: '3', label: s.get('ui.embark.tab.animals') },
       ...(this.testing ? [{ key: '4', label: s.get('ui.embark.tab.items') }] : []),
     ];
-    const tabWidth = tabItems.reduce((sum, item) => sum + Array.from(`[${item.key}] ${item.label}`).length, 0);
     const presetWidth = Array.from(`[p] ${s.get('ui.embark.presets')}`).length;
     // The Items tab of testing mode moves the tabs left, over the title, rather than off the edge.
-    const compactWidth = tabWidth + (tabItems.length - 1) * UI_COMPACT_SPACING + UI_COMPACT_SPACING + presetWidth;
-    const tabCol = this.testing ? Math.max(Math.min(32, cols - compactWidth), cols - 60) : Math.max(32, cols - 60);
-    const compact = tabCol + tabWidth + (tabItems.length - 1) * UI_NORMAL_SPACING + EMBARK_PRESET_SPACING + presetWidth > cols;
+    const layout = (items: readonly TabSpec[]): { tabCol: number; compact: boolean; fits: boolean } => {
+      const tabWidth = items.reduce((sum, item) => sum + Array.from(`[${item.key}] ${item.label}`).length + (item.icon === undefined ? 0 : TAB_ICON_COLS), 0);
+      const compactWidth = tabWidth + (items.length - 1) * UI_COMPACT_SPACING + UI_COMPACT_SPACING + presetWidth;
+      const tabCol = this.testing ? Math.max(Math.min(32, cols - compactWidth), cols - 60) : Math.max(32, cols - 60);
+      const compact = tabCol + tabWidth + (items.length - 1) * UI_NORMAL_SPACING + EMBARK_PRESET_SPACING + presetWidth > cols;
+      return { tabCol, compact, fits: tabCol + compactWidth <= cols };
+    };
+    // Graphics mode: the tabs' icons, where the row fits with them where it starts without them
+    // (24 § Graphical interface › Marks), so the title keeps its cells.
+    const pictured = plainTabs.map((item, k) => ({ ...item, ...(EMBARK_TAB_ICONS[k] === undefined ? {} : { icon: EMBARK_TAB_ICONS[k] }) }));
+    const withIcons = layout(pictured);
+    const tabItems = surface.mode === 'graphics' && withIcons.fits && withIcons.tabCol === layout(plainTabs).tabCol ? pictured : plainTabs;
+    const { tabCol, compact } = layout(tabItems);
     const title = s.get(this.testing ? 'ui.embark.title_testing' : 'ui.embark.title', { region: this.region.name });
     label(surface, 1, 0, title, { fg: this.testing ? t.bad : t.key, width: this.testing ? tabCol - 2 : 30 });
     const n = tabs(

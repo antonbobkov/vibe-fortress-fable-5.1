@@ -20,7 +20,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-970 | [graphical-mode.md's sprite atlas section to match the atlas as built](work/T-970-graphical-mode-doc-atlas.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
 | T-971 | [The sprite raster's steep basis from the projection's constants](work/T-971-sprite-basis-from-projection.md) | [T-931](archive/tasks/T-931-sprite-atlas-core.md) | — | open |
 | T-972 | [One `TilePoint` for the map seams](work/T-972-one-tile-point.md) | [T-933](archive/tasks/T-933-map-marks-seam.md) | — | open |
-| T-973 | [Panels and screens record their panel marks and rows](work/T-973-ui-marks-panels.md) | [T-934](archive/tasks/T-934-ui-marks.md) | — | open |
 | T-974 | [A timing of the compositor against the rendering budget](work/T-974-compose-timing.md) | [T-932](archive/tasks/T-932-scene-layers.md) | — | open |
 | T-978 | [The sprite atlas's build time against its budget, with every art batch in](work/T-978-atlas-build-budget.md) | [T-946](archive/tasks/T-946-art-workshops.md) | — | open |
 | T-981 | [When a stump and a withered crop are shown](work/T-981-plant-stump-withered-rules.md) | [T-954](archive/tasks/T-954-art-plants.md) | — | open |
@@ -52,8 +51,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1020 | [Graphics: the game menu and dialogs over the dimmed fortress](work/T-1020-gui-dialog-over-fortress.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
 | T-1021 | [Graphics: key caps for long key names](work/T-1021-gui-long-keycaps.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
 | T-1022 | [Graphics: a text field as a sunken field](work/T-1022-gui-text-field-mark.md) | [T-964](archive/tasks/T-964-gui-menus-dialogs.md) | — | open |
-| T-1023 | [Graphics: the labor grids' one-cell boxes as pictures](work/T-1023-gui-grid-boxes.md) | [T-966](archive/tasks/T-966-gui-panels-rest.md) | — | open |
-| T-1024 | [Graphics: the Units panel's tabs show their icons](work/T-1024-gui-tab-icons.md) | [T-966](archive/tasks/T-966-gui-panels-rest.md) | — | open |
 | T-1025 | [Render-dirty versions per chunk and level](work/T-1025-iso-layer-level-versions.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
 | T-1026 | [More items in the static layers: floors before standing pictures](work/T-1026-iso-items-static-overreach.md) | [T-1005](archive/tasks/T-1005-iso-items-cached.md) | — | open |
 | T-1027 | [The sprite atlas packs each frame trimmed to what it draws](work/T-1027-atlas-trim-frames.md) | [T-977](archive/tasks/T-977-sprite-untinted-accents.md) | — | open |
@@ -61,5 +58,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1029 | [The interface's sprite icons keep their accent and glow colours](work/T-1029-gui-icon-sprite-layers.md) | [T-977](archive/tasks/T-977-sprite-untinted-accents.md) | — | open |
 | T-1030 | [One raster canvas for the screenshot tool and the interface's picture tests](work/T-1030-raster-canvas-shared.md) | [T-967](archive/tasks/T-967-iso-goldens-e2e.md) | — | open |
 | T-1031 | [The Look panel stays open and empty after a quick-load](work/T-1031-look-panel-after-load.md) | [T-967](archive/tasks/T-967-iso-goldens-e2e.md) | — | open |
+| T-1032 | [Graphics: icons for the Units All tab and Help's tabs](work/T-1032-gui-tab-icons-art.md) | [T-1024](archive/tasks/T-1024-gui-tab-icons.md) | — | open |
+| T-1033 | [Graphics: key caps for the `[` and `]` keys](work/T-1033-gui-bracket-keycaps.md) | [T-1024](archive/tasks/T-1024-gui-tab-icons.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

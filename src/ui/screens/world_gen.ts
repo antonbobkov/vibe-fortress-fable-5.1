@@ -189,6 +189,8 @@ export class WorldGenScreen implements Screen, ScreenPictures {
 
   private box(surface: Surface, col: number, row: number, cols: number, rows: number): void {
     const t = surface.theme;
+    // 24 § Graphical interface › Marks: the preview's box is a panel, its frame on the box's lines.
+    surface.mark({ kind: 'panel', rect: { col, row, cols, rows } });
     const g = (ch: string): number => surface.glyphs.index(ch);
     for (let c = 0; c < cols; c += 1) {
       surface.put(col + c, row, g(c === 0 ? '┌' : c === cols - 1 ? '┐' : '─'), t.border, t.black);

@@ -36,7 +36,7 @@ import { dwarvesOf, isDown } from './units';
 import { creatureGlyph } from './units-all';
 import { markPortrait } from '../graphical/portraits';
 import { itemIcon } from './building';
-import { cellIcon, listIcons } from './gfx';
+import { cellIcon, listIcons, rowMark } from './gfx';
 import type { MagicReader } from '@systems/magic';
 import { soldierTrigger } from '@systems/magic/draughts';
 import { armorStock, gearName, heldWeapon, isChannel, realWeaponFree, weaponRowOf, weaponStock, whereWeaponMade } from './gear';
@@ -1241,6 +1241,7 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
     const portrait = dwarfRow && s.mode === 'graphics';
     label(s, col, cells.row, portrait ? `${mark}${creatureGlyph(ctx.readers, ctx.registry, id)} ${text}` : `${mark} ${text}`, { fg: choice.marks.has(id) ? s.theme.value : s.theme.text, width, keys: false });
     if (k === choice.selected) s.invert(cells);
+    rowMark(s, cells, k === choice.selected, multi && choice.marks.has(id));
     if (portrait) markPortrait(s, ctx, { col: col + 1, row: cells.row, cols: 1, rows: 1 }, id);
     // A click marks a row of a multi-select list (as `Space`), and chooses one of the others.
     s.hit(cells, () => {

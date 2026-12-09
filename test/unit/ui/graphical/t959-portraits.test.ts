@@ -204,7 +204,8 @@ describe('T-959 the Units list in graphics mode', () => {
     drawUnitsPanel(glyph, rect, g.fortress.units, ctx);
     const gfx = surfaceOf(33, 40, 'graphics');
     drawUnitsPanel(gfx, rect, g.fortress.units, ctx);
-    expect(gfx.lines()).toEqual(glyph.lines());
+    // The tab row is the tabs' own: in graphics mode each tab has its icon (T-1024).
+    expect(gfx.lines().slice(1)).toEqual(glyph.lines().slice(1));
     const portraits = gfx.marks.filter((m) => m.kind === 'portrait');
     expect(portraits.length).toBe(g.fortress.units.creatureRows(ctx).length);
     for (const m of portraits) expect(m.rect.col).toBe(2);

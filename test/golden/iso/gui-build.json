@@ -2,5 +2,5 @@
   "$note": "npm run golden:update -- iso/gui-build",
   "width": 1280,
   "height": 800,
-  "sha256": "a9b9bd80e9dd77a3786e63be02e99993c8a3f92214443c4150cb6fcd777b75ab"
+  "sha256": "ac10b7d779f7bfca616d6792aaee1b968ce0cf85b672c86ae434d3d581105d8c"
 }

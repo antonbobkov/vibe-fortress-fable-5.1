@@ -991,7 +991,10 @@ export class FortressScreen implements Screen {
     this.landmarks.set(`panel:${panel.id}`, { col: inner.col, row: inner.row, cols: inner.cols, rows: 1 });
     // The title row ends with `[x]`, a button that closes the panel as `Esc` does with no tool armed.
     const key = this.strings.get('ui.panel.close');
-    label(surface, inner.col + 1, inner.row, this.panelTitle(panel.id, panel.title, surface), { fg: t.key, width: inner.cols - key.length - 2 });
+    const title = this.panelTitle(panel.id, panel.title, surface);
+    // 24 § Graphical interface › Marks: the sidebar is a panel, its frame on the rule, its title row the top edge.
+    surface.mark({ kind: 'panel', rect, title });
+    label(surface, inner.col + 1, inner.row, title, { fg: t.key, width: inner.cols - key.length - 2 });
     cellIcon(surface, inner.col, inner.row, panelIcon(panel.id));
     const closeAt = inner.col + inner.cols - key.length - 1;
     label(surface, closeAt, inner.row, key, { relabel: false });
