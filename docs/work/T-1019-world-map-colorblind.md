@@ -22,3 +22,7 @@ Unit: with the colorblind palette on, a `temperate_grassland` region's picture d
 ## Gates
 
 lint, typecheck, docs:check; the unit test; every file under `test/golden/render/` byte-identical. Presentation only, no sweep.
+
+## Done
+
+`WorldMapPicture` recolours a ground whose row the palette in effect recolours (most common colour to the row's colour, others by the same ratio); keyed by that colour and by `palette.colorblind`. Gates: lint, typecheck, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (only `iso/gui-units` and `iso/gui-units-portraits` moved; `test/golden/render` byte-identical); CI run 48234303088 green, e2e: 55 passed.

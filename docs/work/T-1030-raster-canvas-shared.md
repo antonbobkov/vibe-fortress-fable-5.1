@@ -18,3 +18,7 @@ Owns: `test/unit/ui/graphical/raster-canvas.ts`, `src/app/raster-canvas.ts`.
 ## Gates
 
 lint, typecheck, docs:check; `test/unit/ui/graphical/` and `test/golden/iso/gui-*.test.ts` green with their goldens byte-identical (or each move explained); every file under `test/golden/render/` byte-identical.
+
+## Done
+
+The test canvas re-exports `@app/raster-canvas`, which gained `pixel` and `picture`; every `gui-*` golden byte-identical through the switch. Gates: lint, typecheck, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (only `iso/gui-units` and `iso/gui-units-portraits` moved; `test/golden/render` byte-identical); CI run 48234303088 green, e2e: 55 passed.

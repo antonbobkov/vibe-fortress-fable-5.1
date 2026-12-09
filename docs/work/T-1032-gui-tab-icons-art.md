@@ -17,3 +17,7 @@ T-1024 gave the Units and embark tabs their icons from the panels' own (`icon:pa
 ## Tests
 
 Unit: the icons resolve to art (T-994's sprite check); Help's tab marks carry them in graphics mode, none in glyph mode. Picture golden `iso/gui-units` does not move (Dwarves tab active); a Help golden, if one exists by then, moves.
+
+## Done
+
+`icon:tab/creatures|keys|legend|start` in `ui-icons.ts`; Help's tabs fit only side by side (no cell between them), which 24's Tab bullet says. `iso/gui-units` moved after all: the All tab's icon shows while Dwarves is active. Gates: lint, typecheck, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (only `iso/gui-units` and `iso/gui-units-portraits` moved; `test/golden/render` byte-identical); CI run 48234303088 green, e2e: 55 passed.

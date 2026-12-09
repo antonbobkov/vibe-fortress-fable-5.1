@@ -18,3 +18,7 @@ Owns: the Look panel's file under `src/ui/panels/`, the load path in `src/app/ga
 ## Gates
 
 lint, typecheck, docs:check, strings:check; the Look panel's unit tests; CI on the branch (`e2e: N passed`); every file under `test/golden/render/` byte-identical.
+
+## Done
+
+A load closes Look and centres on the saved centre (24 § State); `Game.enterLoaded`; unit `t1031-look-after-load`, e2e `quick-save-load` checks the panel. Workshop, Building and Depot left to `T-NEW-subject-panels-after-load.md`. Gates: lint, typecheck, docs:check, strings:check, interface:check; `test/unit/ui`, `test/unit/render`, `test/golden` (only `iso/gui-units` and `iso/gui-units-portraits` moved; `test/golden/render` byte-identical); CI run 48234303088 green, e2e: 55 passed.
