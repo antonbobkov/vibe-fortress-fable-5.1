@@ -351,7 +351,8 @@ export const LITERAL_ALLOWED = new Map([
     '<pre style="color:#FF5555;font:14px monospace;padding:16px">Deepholm failed to start: ${}</pre>',
   ]],
   // The screenshot script's and the simulation host's programming faults, thrown to their callers.
-  ['src/app/screenshot.ts', ['screenshot: bad scale ${}', 'screenshot: the game drew no screen']],
+  ['src/app/screenshot.ts', ['screenshot: bad scale ${}', 'screenshot: the game drew no screen', 'screenshot: graphics mode needs the registry and the font']],
+  ['src/app/raster-canvas.ts', ['raster canvas: fillStyle ${} is not #rrggbb', 'raster canvas: drawImage needs a raster canvas']],
   ['src/app/sim-host.ts', ['host: no game; call newGame() first']],
   // The keymap loader: key names and the key column's notation (`Ctrl+`, `[letter]`, `Bksp`), the
   // binding names of older saves (`global/Ctrl+S`), its errors on a bad keymap row (a content error,
