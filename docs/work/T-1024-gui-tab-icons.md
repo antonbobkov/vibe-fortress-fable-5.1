@@ -16,3 +16,15 @@ T-966 (closing T-1011) gave the `tabs` widget an icon (`TabSpec.icon`: in graphi
 ## Tests
 
 Unit: each tab mark carries its icon in graphics mode and none in glyph mode; a click on a tab's icon chooses it. Picture goldens `iso/gui-units` and `iso/gui-units-portraits` move, predicted.
+
+## Decisions
+
+- **Units**: Dwarves `icon:panel/units`, All `icon:panel/animals` (the paw). `icon:panel/population` is the same picture as `icon:panel/units` (both `dwarves` in `ui-icons.ts`), so two tabs would look alike; a new `icon:tab/creatures` is sprite art (another task's files), left as a follow-up.
+- **Fit.** The tab row starts two cells into the sidebar and has 34 cells to the sidebar's edge. With icons the tabs stand a cell apart (`UI_COMPACT_SPACING`) and fit up to 99 dwarves and 999 creatures; a row that would not fit (`tabsWidth`, new in `widgets/tabs.ts`, measures it) is drawn as in glyph mode, with no icons and the usual two cells apart. The filter is on its own row under the tabs, so nothing beside the tabs moves.
+- **Embark**: Dwarves `icon:panel/units`, Supplies `icon:panel/stocks`, Animals `icon:panel/animals`; the testing Items tab none. The row's layout (`tabCol`, compact or not) is worked out with the icons' cells, and the icons are used only where the row, compact at worst, still fits with its Presets button; at 80 columns (1280 px at zoom 1) it does not, so the 1280 × 800 golden `iso/gui-embark` does not move and a 100-column screen shows them.
+- **Help**: no icons. The atlas has no picture for Keys, Legend or Start, and borrowing other panels' icons would mislead; left as a follow-up with the creatures icon.
+- `TAB_ICON_COLS` (2) names the cells an icon adds, in `widgets/tabs.ts`.
+
+## Goldens
+
+`iso/gui-units` and `iso/gui-units-portraits` move (with T-973's sidebar panel). `iso/gui-embark` does not (no room at 80 columns).

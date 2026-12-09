@@ -25,3 +25,15 @@ Done by T-964: the confirmation dialog, the text dialog, the game menu, the tuto
 ## Gates
 
 lint, typecheck, strings:check, docs:check; `npx vitest run test/unit/ui test/golden`. No sweep.
+
+## Decisions
+
+- **The sidebar's panel** is recorded in `drawSidebar` over the whole sidebar (`rect`), titled by the title row's text (`panelTitle(...)`, computed once and used for the label too), before the title's label, so it precedes the title row's key caps and the panel's icon. Its frame runs on the `│` rule, the sidebar's last column and its last row; its top edge is the title row, whose run of text (the panel's icon to `[x]`) is the title's plate.
+- **A word on a panel's edge stands in a gap of the iron.** The sidebar's last row holds words (Units' `sleep 22h [[] earlier`), and a frame drawn through the middle of that row struck through them. `drawPanel` now gives a word cell on the left, right or bottom edge its stone back after the frame is drawn (`openWordsOnEdges` in `ui/graphical/widgets.ts`), and a single blank between two words too, so a line of words sits in one gap. The top edge keeps the title's plate. Panels whose edges are blank or rules (the menus, Settings, the dialogs, the tutorial's box, the world map's side panel) draw as before; Load's and Legends' buttons on the bottom edge cover the same pixels, so their goldens do not move. Rejected: extending the sidebar's panel a row into the log strip (as the world map's runs off the screen's foot): the strip's first row is often empty, and the frame would show through it.
+- **Marked rows.** The Units list passes `marked` to `table` (a dwarf in `panel.marks`); the All tab has no multi-selection. The squad's member choice (`drawChoice` in `military.ts`) draws its rows by hand: each records a `row` mark (`rowMark`), selected at the cursor and marked while in the add or remove list's marks; graphics mode only, as the other hand-drawn rows.
+- **The world generation box** (the preview, the only `┌─┐` box there) records a `panel` over its lines, with no title, as it has none. The preview's holes stay holes: the slab lays stone on stone cells only.
+- Nothing else draws `┌─┐` without a panel: the tutorial's box and the minimap already record theirs.
+
+## Goldens
+
+Moved, by the sidebar's panel (its slab, frame and title plate): `iso/gui-alert` (Threats), `iso/gui-build`, `iso/gui-dwarf` (Look), `iso/gui-stockpile` (Zones), `iso/gui-units`, `iso/gui-units-portraits` (Units, also its tab icons, T-1024), `iso/gui-workshop`. Every file under `test/golden/render/` is byte-identical.

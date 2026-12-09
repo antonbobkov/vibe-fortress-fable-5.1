@@ -226,6 +226,10 @@ function drawBar(scene: MarkScene, r: Rect, value: number, max: number, colour: 
 }
 
 function drawToggle(scene: MarkScene, r: Rect, on: boolean): void {
+  if (r.cols === 1 && r.rows === 1) {
+    drawCheckBox(scene, r, on);
+    return;
+  }
   const { pen, theme: t, unit, cell } = scene;
   const p = pxRect(scene, r);
   // A lever in a slotted plate over the `[■]` cells: its handle up and lit when on, down when off.
@@ -246,6 +250,30 @@ function drawToggle(scene: MarkScene, r: Rect, on: boolean): void {
   pen.fill(knobX, knobY, knobW, knobH, t.outline);
   pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, knobH - 2 * unit, face);
   pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, unit, blend(face, 0xffffff, 0.4));
+}
+
+/**
+ * A one-cell box (a labor grid's `■`/`□`): a square socket rimmed in its cell's colour, a plate of
+ * that colour in it when on, so a tint the glyph carried (the labor manager's skill level) stays. An
+ * inverted cell (the grid's cursor) keeps its colour round the socket.
+ */
+function drawCheckBox(scene: MarkScene, r: Rect, on: boolean): void {
+  const { pen, theme: t, unit, cell, cells } = scene;
+  const p = pxRect(scene, r);
+  const at = r.row * cells.cols + r.col;
+  const fg = cells.fg[at] as number;
+  const colour = fg === t.black ? (cells.bg[at] as number) : fg;
+  const d = cell - 2 * Math.max(unit, Math.floor(cell / 6));
+  const x = p.x + Math.floor((p.w - d) / 2);
+  const y = p.y + Math.floor((p.h - d) / 2);
+  pen.fill(x, y, d, d, t.outline);
+  pen.outline(x + unit, y + unit, d - 2 * unit, d - 2 * unit, blend(colour, t.outline, 0.3), unit);
+  pen.fill(x + 2 * unit, y + 2 * unit, d - 4 * unit, d - 4 * unit, t.trough);
+  if (on) {
+    const k = 3 * unit;
+    pen.fill(x + k, y + k, d - 2 * k, d - 2 * k, colour);
+    pen.fill(x + k, y + k, d - 2 * k, unit, blend(colour, 0xffffff, 0.4));
+  }
 }
 
 /** The thumb of a scrollbar: its top and height in px within a track `h` px tall. */
@@ -297,6 +325,7 @@ function drawPanel(scene: MarkScene, r: Rect): void {
   pen.fill(fx, fy, fw, unit, t.ironLight);
   pen.fill(fx, fy, unit, fh, blend(t.iron, t.ironLight, 0.5));
   for (const [cx, cy] of [[fx, fy], [fx + fw - 1, fy], [fx, fy + fh - 1], [fx + fw - 1, fy + fh - 1]] as const) rivet(scene, cx, cy);
+  openWordsOnEdges(scene, r);
   // The title on a brass-edged plate: the run of text on the top edge.
   let first = -1;
   let last = -1;
@@ -312,6 +341,28 @@ function drawPanel(scene: MarkScene, r: Rect): void {
   pen.fill(x0, p.y, w, cell, t.brassDark);
   pen.fill(x0 + unit, p.y + unit, w - 2 * unit, cell - 2 * unit, t.stoneDark);
   pen.fill(x0 + unit, p.y + unit, w - 2 * unit, unit, blend(t.stoneDark, t.brass, 0.4));
+}
+
+/**
+ * A word on a panel's left, right or bottom edge (the sidebar's last line, a list's last column)
+ * stands in a gap of the iron, as the title stands on its plate on the top edge: its cells, and a
+ * single blank between two words, get their stone back, so the frame never strikes through a word.
+ */
+function openWordsOnEdges(scene: MarkScene, r: Rect): void {
+  const { cols, rows } = scene.cells;
+  const word = (col: number, row: number): boolean => col >= 0 && col < cols && row >= 0 && row < rows && !scene.isRule(col, row) && !scene.isBlank(col, row);
+  const open = (col: number, row: number): void => scene.slab({ col, row, cols: 1, rows: 1 });
+  const bottom = r.row + r.rows - 1;
+  if (bottom > r.row) {
+    for (let k = 0; k < r.cols; k += 1) {
+      const col = r.col + k;
+      if (word(col, bottom) || (k > 0 && k < r.cols - 1 && word(col - 1, bottom) && word(col + 1, bottom))) open(col, bottom);
+    }
+  }
+  for (let row = r.row + 1; row < bottom; row += 1) {
+    if (word(r.col, row)) open(r.col, row);
+    if (r.cols > 1 && word(r.col + r.cols - 1, row)) open(r.col + r.cols - 1, row);
+  }
 }
 
 /** A card's tone colour: note grey, alert amber, danger red, mood violet, trade brass. */

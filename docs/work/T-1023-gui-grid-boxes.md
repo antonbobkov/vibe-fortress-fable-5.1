@@ -17,3 +17,13 @@ The Labors panel's grid and the labor manager's draw each labor of each dwarf as
 ## Tests
 
 Unit: a one-cell toggle (or icon) mark per box in graphics mode, none in glyph mode; the clicks unchanged. Picture golden `iso/gui-labors` moves, predicted.
+
+## Decisions
+
+- **A `toggle` mark over one cell is a check box** (`drawCheckBox` in `ui/graphical/widgets.ts`, chosen by `drawToggle` when the rectangle is 1 × 1), not a new icon: the sprite art is another task's files, and the tint must follow the cell. The box is a square socket, a cell's sixth inset each side, rimmed in the cell's colour; when on, a plate of that colour fills it with a lit top edge. An inverted cell (the labor manager's cursor) takes its background as the colour, and the cell's background stays round the socket, so the cursor still shows.
+- **The tint stays in the picture.** The labor manager's `■`/`∙` are tinted by the dwarf's skill in the labor (dim, text, value, good); the socket's rim and plate are that colour, so the skill shows on and off, as in glyph mode. No tooltip is added: glyph mode carries the fact by colour alone too, and the info line names it in words for the cell at the cursor.
+- Both grids record the mark through `cellToggle` (`ui/panels/gfx.ts`, a no-op in glyph mode); the glyph, its colours and the click regions are unchanged.
+
+## Goldens
+
+`iso/gui-labors` moves (the labor manager's boxes), as predicted. The Labors panel has no picture golden; its screenshot was looked at.

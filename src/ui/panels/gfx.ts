@@ -54,6 +54,11 @@ export function rowMark(s: Surface, rect: Rect, selected: boolean, marked = fals
   if (graphics(s)) s.mark({ kind: 'row', rect, selected, marked });
 }
 
+/** A one-cell box (`■`/`□`, `■`/`∙`): a socket in its cell's colour, a plate in it when on. */
+export function cellToggle(s: Surface, col: number, row: number, on: boolean): void {
+  if (graphics(s)) s.mark({ kind: 'toggle', rect: { col, row, cols: 1, rows: 1 }, on });
+}
+
 /** A hand-drawn scrollbar's track: `at` the first row shown, `of` the rows in all. */
 export function scrollMark(s: Surface, rect: Rect, at: number, of: number): void {
   if (graphics(s)) s.mark({ kind: 'scrollbar', rect, at, of });
