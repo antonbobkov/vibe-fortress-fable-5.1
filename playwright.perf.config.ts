@@ -18,7 +18,7 @@ export default defineConfig({
     screenshot: 'off',
     viewport: { width: 1920, height: 1080 },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 }, launchOptions: { args: (process.env['PW_ARGS'] ?? '').split(' ').filter(Boolean) } } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1920, height: 1080 } } }],
   webServer: [{
     command: 'npx vite --mode test --host 127.0.0.1 --port 5176 --strictPort',
     url: 'http://127.0.0.1:5176',

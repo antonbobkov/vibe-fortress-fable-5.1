@@ -46,6 +46,8 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
     );
   }
   expect(errors).toEqual([]);
+  // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.
+  for (const r of results) expect(r.compared.pixels, r.fixture).toBe(0);
   expect(results.length).toBe(FIXTURES.length);
   const out = process.env['GRAPHICS_FRAME_OUT'];
   if (out !== undefined && out !== '') {
