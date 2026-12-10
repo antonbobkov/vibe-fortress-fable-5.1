@@ -392,7 +392,7 @@ The input counted is the scarcest at the type's first placement, the one the sto
         └────────────────────────┘
 ```
 
-In graphics mode the keys are caps, the entries' words start in one column after the widest cap (`Resume` in line with `Save`), and the blank row under the last entry reads `ui.panel.shift_note` ("S- is Shift") in the dim colour; the glyph menu is drawn as above.
+In graphics mode the keys are caps, the entries' words start in one column after the widest cap (`Resume` in line with `Save`), each Shift key's cap draws the Shift sign and its letter as a capital (⇧S, 24 § Graphical interface › Marks), and the blank row under the last entry stays blank; the glyph menu is drawn as above.
 
 Strings: `ui.status.date`, `ui.status.pop`, `ui.panel.units.title`, `ui.tool.designate.*`, `ui.build.category.*`, `ui.menu.*`, `ui.game_menu.*` (the menu's title row and its entries); every label above is a key.
 

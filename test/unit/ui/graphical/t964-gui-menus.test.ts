@@ -150,7 +150,7 @@ describe('T-964 the game menu', () => {
     expect(log).toEqual(['resume', 'save', 'load', 'settings', 'rename', 'retire', 'abandon', 'main_menu']);
   });
 
-  it('writes the same cells in both modes but Resume\'s words, lined up with the rest, and the Shift note (T-1101)', () => {
+  it('writes the same cells in both modes but Resume\'s words, lined up with the rest (T-1101; no Shift note since T-1102)', () => {
     const glyphs = surface(80, 25, 'glyphs');
     new GameMenuScreen(gameMenuHost([]), strings).draw(glyphs);
     const graphics = surface(80, 25, 'graphics');
@@ -159,8 +159,7 @@ describe('T-964 the game menu', () => {
     const b = cellRows(graphics);
     const differ = a.flatMap((row, k) => (JSON.stringify(row) === JSON.stringify(b[k]) ? [] : [k]));
     const resume = glyphs.lines().findIndex((line) => line.includes('Resume'));
-    const note = graphics.lines().findIndex((line) => line.includes(strings.get('ui.panel.shift_note')));
-    expect(differ).toEqual([resume, note]);
+    expect(differ).toEqual([resume]);
   });
 });
 

@@ -14,8 +14,9 @@
  * 3. the box-drawing rules in the border colour (and a frame mark's) as iron, with rivets at their
  *    corners;
  * 4. every other glyph in its colour, except under a mark that stands for its cells (a bar, a
- *    toggle, a scrollbar, an icon whose key has art), the brackets of a key cap, and a panel's edge,
- *    which its frame replaces.
+ *    toggle, a scrollbar, an icon whose key has art), the brackets of a key cap, the `S-` of a Shift
+ *    key's cap (`[S-s]`: the Shift sign `icon:key/shift` over those cells, its letter a capital), and
+ *    a panel's edge, which its frame replaces.
  *
  * An icon mark draws its key's sprite from the map painter's sprite atlas (23 › The sprite atlas,
  * the key's fallback chain), fitted to its cells and tinted by its first cell's colour when the
@@ -58,6 +59,11 @@ const IRON = 8;
 const PANEL_EDGE = 16;
 const SUNK = 32;
 const INSIDE = 64;
+/** The letter of a Shift key's cap (`[S-s]`): drawn in upper case, a quarter cell to the left, after the Shift sign. */
+const SHIFTED = 128;
+
+/** The Shift sign a key cap draws for the `S-` of its key (24 › Marks, Key cap). */
+const SHIFT_SIGN = 'icon:key/shift';
 
 /** How a cell's background is drawn. */
 const BG_HOLE = 0;
@@ -77,6 +83,8 @@ export class GraphicalUiPainter {
   private readonly pen: Pen;
   /** The arms of each glyph index that is a box-drawing line. */
   private readonly arms: (Arms | null)[];
+  /** The glyph index of each glyph index's upper case (itself when it has none in the font). */
+  private readonly upper: number[];
   private readonly textures = new Map<string, CanvasLike>();
   private flags = new Uint8Array(0);
   private fg = new Int32Array(0);
@@ -98,6 +106,10 @@ export class GraphicalUiPainter {
   ) {
     this.pen = new Pen(ctx, (c) => palette.hex(c));
     this.arms = glyphs.chars.map((ch) => boxArms(ch));
+    this.upper = glyphs.chars.map((ch, k) => {
+      const up = ch.toUpperCase();
+      return up === ch || Array.from(up).length !== 1 || glyphs.index(up) === glyphs.unknown ? k : glyphs.index(up);
+    });
   }
 
   /**
@@ -145,7 +157,10 @@ export class GraphicalUiPainter {
     if (seeThrough) for (const m of marks) if (m.kind === 'panel') this.set(cells, m.rect, INSIDE);
     this.colours(cells, theme, seeThrough);
     this.backgrounds(cells, cell, theme, stone, stoneDark);
-    for (const m of marks) drawMark(scene, m);
+    for (const m of marks) {
+      drawMark(scene, m);
+      if (m.kind === 'keycap') this.shiftSign(cells, m.rect, cell, theme);
+    }
     this.text(cells, scene, sheets);
     this.frames += 1;
   }
@@ -166,6 +181,11 @@ export class GraphicalUiPainter {
       if (this.glyphs.char(cells.glyph[at(r.col)] as number) === '[') this.set(cells, { col: r.col, row: r.row, cols: 1, rows: 1 }, HIDE);
       const end = r.col + r.cols - 1;
       if (this.glyphs.char(cells.glyph[at(end)] as number) === ']') this.set(cells, { col: end, row: r.row, cols: 1, rows: 1 }, HIDE);
+      // A Shift key's `S-` is the Shift sign, drawn over those two cells, and its letter a capital.
+      if (this.isShiftCap(cells, r) && this.hasArt(SHIFT_SIGN)) {
+        this.set(cells, { col: r.col + 1, row: r.row, cols: 2, rows: 1 }, HIDE);
+        this.set(cells, { col: r.col + 3, row: r.row, cols: 1, rows: 1 }, SHIFTED);
+      }
     } else if (m.kind === 'field') {
       // The trough is the field: its brackets and its `_` fill are not drawn, the value and the caret are.
       const at = (col: number): number => r.row * cells.cols + col;
@@ -182,6 +202,14 @@ export class GraphicalUiPainter {
       this.set(cells, { col: r.col, row: r.row, cols: 1, rows: r.rows }, PANEL_EDGE);
       this.set(cells, { col: r.col + r.cols - 1, row: r.row, cols: 1, rows: r.rows }, PANEL_EDGE);
     }
+  }
+
+  /** Whether a key cap's cells read `[S-x]`: a Shift key as captions write one, `x` any one character. */
+  private isShiftCap(cells: CellBuffer, r: Rect): boolean {
+    if (r.cols !== 5 || r.rows !== 1 || r.col < 0 || r.row < 0 || r.row >= cells.rows || r.col + 5 > cells.cols) return false;
+    const at = r.row * cells.cols + r.col;
+    const ch = (k: number): string => this.glyphs.char(cells.glyph[at + k] as number);
+    return ch(0) === '[' && ch(1) === 'S' && ch(2) === '-' && !isBlankGlyph(cells.glyph[at + 3] as number) && ch(4) === ']';
   }
 
   private clear(cells: CellBuffer, r: Rect): void {
@@ -291,10 +319,14 @@ export class GraphicalUiPainter {
           if (!(flags & PANEL_EDGE)) drawIronCell(scene, col, row, arms);
           continue;
         }
-        const colour = flags & KEY && fg !== t.dim ? t.lantern : fg;
+        const colour = keyColour(t, flags, fg);
         // A pressed button's words sit a unit lower, as its plate is sunk.
         const dy = flags & SUNK ? scene.unit : 0;
-        this.ctx.drawImage(sheets.sheet(colour), sheets.sourceX(glyph), 0, cell, cell - dy, col * cell, row * cell + dy, cell, cell - dy);
+        // A Shift key's letter is a capital, drawn closer to the Shift sign before it.
+        const shifted = (flags & SHIFTED) !== 0;
+        const drawn = shifted ? (this.upper[glyph] ?? glyph) : glyph;
+        const dx = shifted ? -Math.floor(cell / 4) : 0;
+        this.ctx.drawImage(sheets.sheet(colour), sheets.sourceX(drawn), 0, cell, cell - dy, col * cell + dx, row * cell + dy, cell, cell - dy);
       }
     }
   }
@@ -390,6 +422,33 @@ export class GraphicalUiPainter {
 
   // ---------- icons ----------
 
+  /**
+   * A Shift key cap's sign (`[S-s]`, flagged by `flag`): `icon:key/shift` a cell square, centred over
+   * the cells of its `S-`, in the colour its letter is drawn in, sunk with it under a pressed button.
+   */
+  private shiftSign(cells: CellBuffer, r: Rect, cell: number, theme: GuiTheme): void {
+    const k = r.row * cells.cols + r.col + 3;
+    const flags = (this.flags[k] ?? 0) as number;
+    if (!(flags & SHIFTED) || this.sprites === null) return;
+    const colour = keyColour(theme, flags, this.fg[k] as number);
+    const dy = flags & SUNK ? guiUnit(cell) : 0;
+    const name = `${SHIFT_SIGN}|${colour}|${cell}`;
+    let canvas = this.icons.get(name);
+    if (canvas === undefined) {
+      const atlas = this.sprites();
+      const fitted = fitIcon(tintedIcon(atlas, atlas.frame(atlas.resolve(SHIFT_SIGN), 'idle', 0, 0), colour), cell, cell, cell / GUI_UNIT_CELL_PX);
+      canvas = this.createCanvas(cell, cell);
+      const ctx = canvas.getContext('2d');
+      if (ctx !== null) {
+        const image = ctx.createImageData(fitted.width, fitted.height);
+        image.data.set(fitted.data);
+        ctx.putImageData(image, 0, 0);
+      }
+      this.icons.set(name, canvas);
+    }
+    this.ctx.drawImage(canvas, 0, 0, cell, cell - dy, (r.col + 1) * cell + Math.floor(cell / 2), r.row * cell + dy, cell, cell - dy);
+  }
+
   /** Whether an icon's key resolves to a sprite of the atlas (its own or its chain's), not to its glyph. */
   hasArt(key: string): boolean {
     if (this.sprites === null) return false;
@@ -477,6 +536,11 @@ function tintedIcon(atlas: SpriteAtlas, ref: FrameRef, colour: Rgb): Raster {
   if (ref.accent !== undefined) out.draw(atlas.layerPixels(ref.accent), 0, 0);
   if (ref.glow !== undefined) out.draw(atlas.layerPixels(ref.glow), 0, 0);
   return out;
+}
+
+/** The colour a cell's glyph is drawn in: a key cap's in lantern, but a dim one's. */
+function keyColour(t: GuiTheme, flags: number, fg: Rgb): Rgb {
+  return flags & KEY && fg !== t.dim ? t.lantern : fg;
 }
 
 function luma(c: Rgb): number {

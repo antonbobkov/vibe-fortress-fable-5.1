@@ -626,7 +626,8 @@ export class HelpPanel {
 
   /** The tab's rows; the Legend's are the map's pictures in graphics mode. */
   rows(charOf: (glyph: number) => string, graphics = false): HelpRow[] {
-    if (this.tab === 0) return helpKeyRows(this.keymap, this.strings);
+    // Graphics mode's caps draw the Shift sign for `S-`, so its Keys tab does not say what `S-` is.
+    if (this.tab === 0) return graphics ? helpKeyRows(this.keymap, this.strings).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings);
     if (this.tab === 2) return helpStartRows(this.strings);
     if (graphics) {
       this.pictureLegend ??= helpPictureRows(this.registry, charOf, this.strings);
