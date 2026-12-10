@@ -45,7 +45,7 @@ interface TraceEvent {
 /** A V8 CPU profile's part in a trace: its start (µs), or a chunk of its call tree and samples. */
 interface ProfileData {
   readonly startTime?: number;
-  readonly cpuProfile?: { readonly nodes?: readonly { readonly id: number; readonly parent?: number; readonly callFrame: { readonly functionName: string; readonly url: string; readonly lineNumber: number } }[]; readonly samples?: readonly number[] };
+  readonly cpuProfile?: { readonly nodes?: readonly { readonly id: number; readonly parent?: number; readonly callFrame: { readonly functionName?: string; readonly url?: string; readonly lineNumber?: number } }[]; readonly samples?: readonly number[] };
   readonly timeDeltas?: readonly number[];
 }
 
@@ -84,8 +84,9 @@ function profileOf(events: readonly TraceEvent[], which: RegExp): string[] {
     let nodes = names.get(e.id);
     if (nodes === undefined) names.set(e.id, (nodes = new Map()));
     for (const n of d.cpuProfile?.nodes ?? []) {
-      const url = n.callFrame.url.split('/').pop()?.split('?')[0] ?? '';
-      nodes.set(n.id, { name: `${n.callFrame.functionName === '' ? '(anonymous)' : n.callFrame.functionName}${url === '' ? '' : ` ${url}:${n.callFrame.lineNumber + 1}`}`, parent: n.parent });
+      const url = (n.callFrame.url ?? '').split('/').pop()?.split('?')[0] ?? '';
+      const fn = n.callFrame.functionName ?? '';
+      nodes.set(n.id, { name: `${fn === '' ? '(anonymous)' : fn}${url === '' ? '' : ` ${url}:${(n.callFrame.lineNumber ?? 0) + 1}`}`, parent: n.parent });
     }
     let t = clock.get(e.id) ?? 0;
     const samples = d.cpuProfile?.samples ?? [];
