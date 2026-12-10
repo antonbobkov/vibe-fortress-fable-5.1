@@ -20,6 +20,7 @@
     "golden:png": "node scripts/render-goldens-png.mjs",
     "hash": "node scripts/world-hash.mjs",
     "screenshot": "node scripts/screenshot.mjs",
+    "record": "node scripts/record.mjs",
     "sprites:sheet": "node scripts/sprites-sheet.mjs",
     "gate": "node scripts/gate.mjs",
     "interface:check": "node scripts/interface-check.mjs",
