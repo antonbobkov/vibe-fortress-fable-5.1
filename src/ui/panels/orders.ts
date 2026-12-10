@@ -12,6 +12,7 @@ import { TileKind } from '@core/map3d';
 import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { workshopHasWork } from '@core/workshop-use';
 import type { Rect } from '@render/cellbuffer';
@@ -1551,27 +1552,53 @@ export interface RecipeCard {
   readonly tooltip: string;
 }
 
+/** A recipe input as its card shows it: what {@link matchIcon} pictures. */
+type CardInput = RecipeRow['inputs'][number];
+
 /**
- * The Workshop panel's recipe as a card in graphics mode, two lines at least: the output's picture
+ * The palette colour of the material a recipe input names (`plant_food` of hops, `ore` of halite;
+ * of several, the first), or null when it names none, a class or a property ("any wood", fuel).
+ */
+export function inputColour(registry: Registry, input: CardInput): string | null {
+  const id = input.material ?? input.materials?.[0];
+  if (id === undefined) return null;
+  const material = registry.table<{ id: string; color?: string }>('materials').byId(id);
+  if (material !== undefined) return material.color ?? null;
+  // A crop named as an input before its harvest made it a material: the plant's own colour.
+  return registry.hasTable('plants') ? registry.table<{ id: string; fg?: string }>('plants').byId(id)?.fg ?? null : null;
+}
+
+/** An input's picture: {@link matchIcon}'s, in its named material's colour; else its own, the value colour's greys for "any wood". */
+export function inputIcon(registry: Registry, input: CardInput): IconCell {
+  const icon = matchIcon(registry, input.match);
+  const colour = inputColour(registry, input);
+  return colour === null ? icon : { ...icon, fg: colour };
+}
+
+/**
+ * The Workshop panel's recipe as a card in graphics mode, three lines at least: the output's picture
  * two cells square at its left, the glyph row's words (`● Barrel`, `○ Bed · no log`) beside it, and
- * on a line of its own under them each input's picture with its count past one.
+ * under them, on two lines of their own, each input's picture two cells square with its count past
+ * one on the picture's first line.
  */
 export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boolean, text: string, full: string, width: number): RecipeCard {
   const output = recipe.outputs[0]?.item;
   const outIcon = (output === undefined ? null : itemIcon(ctx.registry, output)) ?? matchIcon(ctx.registry, recipe.inputs[0]?.match ?? output ?? '');
   const head = `${' '.repeat(CARD_TEXT)}${text}`;
   // The inputs as `<picture><count>` groups one blank apart; the pictures' cells are blanks in the text.
-  const groups = recipe.inputs.map((input) => ({ icon: matchIcon(ctx.registry, input.match), count: input.count > 1 ? String(input.count) : '' }));
-  const tail = groups.map((g) => ` ${g.count}`).join(' ');
+  const groups = recipe.inputs.map((input) => ({ icon: inputIcon(ctx.registry, input), count: input.count > 1 ? String(input.count) : '' }));
+  const tail = groups.map((g) => `${' '.repeat(CARD_PICTURE)}${g.count}`).join(' ');
   const icons: { line: number; at: number; icon: IconCell; cells?: number }[] = [{ line: 0, at: 0, icon: outIcon, cells: CARD_PICTURE }];
   const lines = wrapHang(head, width, CARD_HANG);
   if (groups.length > 0) {
     const tailLine = lines.length;
     lines.push(`${' '.repeat(CARD_HANG)}${tail}`);
+    // The pictures' lower halves.
+    for (let k = 1; k < CARD_PICTURE; k += 1) lines.push('');
     let at = CARD_HANG;
     for (const g of groups) {
-      icons.push({ line: tailLine, at, icon: g.icon });
-      at += 1 + Array.from(g.count).length + 1;
+      icons.push({ line: tailLine, at, icon: g.icon, cells: CARD_PICTURE });
+      at += CARD_PICTURE + Array.from(g.count).length + 1;
     }
   }
   while (lines.length < CARD_PICTURE) lines.push('');

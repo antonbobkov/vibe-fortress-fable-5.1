@@ -142,3 +142,13 @@ export function guiThemeOf(palette: Palette): GuiTheme {
 export function guiUnit(cellPx: number): number {
   return Math.max(1, Math.round(cellPx / GUI_UNIT_CELL_PX));
 }
+
+/**
+ * The largest growth of at most `room` (at least 1): a whole factor, or where the interface's scale
+ * `unit` is not whole and above 1, a whole multiple of it (1.5, 3, 4.5 at 24 px cells).
+ */
+export function growth(room: number, unit = 1): number {
+  const whole = Math.floor(room);
+  if (unit <= 1 || Number.isInteger(unit)) return whole;
+  return Math.max(whole, Math.floor(room / unit) * unit);
+}

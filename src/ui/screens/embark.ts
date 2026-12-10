@@ -95,6 +95,8 @@ export const CHOSEN_VIEW = SUPPLY_CATEGORIES.length;
 const ATTRIBUTES: readonly (keyof Attributes)[] = ['str', 'agi', 'tou', 'end', 'wil', 'wit', 'cha'];
 /** Graphics mode: the Dwarves, Supplies and Animals tabs' icons; the testing Items tab has none. */
 const EMBARK_TAB_ICONS: readonly string[] = ['icon:panel/units', 'icon:panel/stocks', 'icon:panel/animals'];
+/** The side of a supply or animal line's picture in graphics mode, in cells: the line is as many rows tall (24 › Marks, Icon). */
+const SUPPLY_PICTURE = 2;
 /** The supplies tab's hint lines, in the order they turn over (`ui-screens/embark.md`). */
 const EMBARK_HINTS: readonly string[] = ['ui.embark.hint', 'ui.embark.hint_beasts', 'ui.embark.hint_linen'];
 
@@ -784,26 +786,32 @@ export class EmbarkScreen implements Screen {
     const mixed = this.mixed();
     // Below the list: two lines for the selected line's note or the hint, then the keys line.
     const listHeight = Math.max(1, height - (row - top) - 3);
-    this.shown.items = listHeight;
-    clampList(this.items, rows.length, listHeight);
+    // Graphics mode: each line two rows tall, its picture two cells square (24 › Marks, Icon).
+    const perLine = surface.mode === 'graphics' && listHeight >= SUPPLY_PICTURE ? SUPPLY_PICTURE : 1;
+    const shown = Math.max(1, Math.floor(listHeight / perLine));
+    this.shown.items = shown;
+    clampList(this.items, rows.length, shown);
     if (rows.length === 0) {
       const empty = finding ? s.get('ui.embark.no_match', { text: this.filter.value.trim() }) : s.get('ui.embark.none_chosen');
       label(surface, 3, row, empty, { fg: t.dim, width: surface.cols - 4 });
     }
-    for (let r = 0; r < listHeight; r += 1) {
+    for (let r = 0; r < shown; r += 1) {
       const index = this.items.scroll + r;
       const entry = rows[index];
       if (entry === undefined) break;
-      const y = row + r;
+      const y = row + r * perLine;
       const selected = index === this.items.selected;
       const ok = this.testing || this.available(entry);
       const name = entry.entry.charAt(0).toUpperCase() + entry.entry.slice(1);
-      markRow(surface, { col: 1, row: y, cols: 26, rows: 1 }, selected && this.focus === 'items');
-      label(surface, 1, y, `${selected ? '▶ ' : '  '}${name}`, { width: 26, fg: ok ? t.text : t.dim });
-      if (selected && this.focus === 'items') surface.invert({ col: 1, row: y, cols: 26, rows: 1 });
-      // Graphics mode: the line's item or animal in the blank after the mark.
-      markLinePicture(surface, 2, y, linePicture(this.registry, entry));
-      surface.hit({ col: 1, row: y, cols: 26, rows: 1 }, () => {
+      const box = { col: 1, row: y, cols: 26, rows: perLine };
+      markRow(surface, box, selected && this.focus === 'items');
+      // Graphics mode: the name starts past the two-cell picture and a blank.
+      const gap = perLine > 1 ? ' '.repeat(SUPPLY_PICTURE + 1) : ' ';
+      label(surface, 1, y, `${selected ? '▶' : ' '}${gap}${name}`, { width: 26, fg: ok ? t.text : t.dim });
+      if (selected && this.focus === 'items') surface.invert(box);
+      // Graphics mode: the line's item or animal after the mark, over its two rows.
+      markLinePicture(surface, 2, y, linePicture(this.registry, entry), perLine);
+      surface.hit(box, () => {
         this.items.selected = index;
         this.setFocus('items');
       });

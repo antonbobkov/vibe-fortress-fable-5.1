@@ -34,7 +34,7 @@ import { SPRITES } from '@render/sprites/registry';
 import { Lru, tintRaster } from '@render/sprites/tint';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { Surface } from '../surface';
-import type { GuiTheme } from './theme';
+import { growth, type GuiTheme } from './theme';
 
 /** The species drawn as the dwarf body and its layers (the art's `creature:dwarf`): its named creatures get the bust. */
 export const PORTRAIT_DWARF_SPECIES = 'dwarf';
@@ -45,7 +45,7 @@ export const PORTRAIT_GRID = 32;
 /** A child's bust: the adult's, without a beard, scaled about its bottom centre. */
 const CHILD_SCALE = 0.78;
 
-/** From this size up a portrait has an iron rim; a list row's portrait is the bust on its ground. */
+/** From this size up a portrait over more than one cell has an iron rim; a list row's portrait is the bust on its ground. */
 const RIM_FROM_PX = 24;
 
 /** The portraits drawn, by look and size: a few hundred dwarves at two sizes fit. */
@@ -410,12 +410,15 @@ function speciesPicture(look: Extract<PortraitLook, { kind: 'species' }>): Raste
   return pic.crop(x0, y0, w, h);
 }
 
-/** A picture fitted into a `size` px square (nearest pixel, whole multiples when it grows), bottom centred. */
-function fitted(src: Raster, size: number): Raster {
+/**
+ * A picture fitted into a `size` px square (nearest pixel, whole multiples when it grows, or at an
+ * interface scale `unit` that is not whole, whole multiples of it too), bottom centred.
+ */
+function fitted(src: Raster, size: number, unit: number): Raster {
   const out = new Raster(size, size);
   const room = Math.max(1, size - 2);
   const big = Math.max(src.width, src.height);
-  const scale = big <= room ? Math.max(1, Math.floor(room / big)) : room / big;
+  const scale = big <= room ? Math.max(1, growth(room / big, unit)) : room / big;
   const w = Math.max(1, Math.round(src.width * scale));
   const h = Math.max(1, Math.round(src.height * scale));
   const ox = Math.floor((size - w) / 2);
@@ -469,11 +472,20 @@ function rim(r: Raster, theme: GuiTheme): void {
   }
 }
 
-/** A portrait `w` × `h` px, opaque: its ground, the bust or the species' picture fitted to its height, and a rim when large. */
-export function portraitRaster(look: PortraitLook, w: number, h: number, theme: GuiTheme): Raster {
+/** How a portrait is drawn beyond its size: whether it has a rim, and the interface's scale (the cell's px over 16). */
+export interface PortraitStyle {
+  readonly rim: boolean;
+  readonly unit: number;
+}
+
+/**
+ * A portrait `w` × `h` px, opaque: its ground, the bust or the species' picture fitted to its height,
+ * and a rim when the style says (by default from {@link RIM_FROM_PX} px).
+ */
+export function portraitRaster(look: PortraitLook, w: number, h: number, theme: GuiTheme, style: PortraitStyle = { rim: Math.min(w, h) >= RIM_FROM_PX, unit: 1 }): Raster {
   const r = new Raster(w, h);
   ground(r, theme, look.kind === 'species' && look.hostile);
-  const framed = Math.min(w, h) >= RIM_FROM_PX;
+  const framed = style.rim;
   const inset = framed ? 2 : 0;
   const size = Math.max(1, Math.min(w, h) - 2 * inset);
   const x = Math.floor((w - size) / 2);
@@ -481,7 +493,7 @@ export function portraitRaster(look: PortraitLook, w: number, h: number, theme: 
   if (look.kind === 'dwarf') r.draw(dwarfBust(look, size), x, y);
   else {
     const pic = speciesPicture(look);
-    if (pic !== null) r.draw(fitted(pic, size), x, y);
+    if (pic !== null) r.draw(fitted(pic, size, style.unit), x, y);
   }
   if (framed) rim(r, theme);
   return r;
@@ -496,14 +508,18 @@ function lookKey(look: PortraitLook): string {
 
 const drawn = new Lru<string, ImageDataLike>(PORTRAIT_CACHE);
 
-/** Draw a portrait into a px rectangle of the canvas: drawn once per look, size and theme, then copied. */
-export function drawPortrait(ctx: Ctx2D, theme: GuiTheme, x: number, y: number, w: number, h: number, look: PortraitLook): void {
+/**
+ * Draw a portrait into a px rectangle of the canvas: drawn once per look, size, style and theme, then
+ * copied. A portrait over more than one cell (`cells`, how many tall) has a rim; a list row's has none.
+ */
+export function drawPortrait(ctx: Ctx2D, theme: GuiTheme, x: number, y: number, w: number, h: number, look: PortraitLook, cells: number, unit: number): void {
   if (w <= 0 || h <= 0) return;
-  const key = `${lookKey(look)}|${w}x${h}|${theme.stoneDark},${theme.iron},${theme.lantern},${theme.danger}`;
+  const style: PortraitStyle = { rim: cells > 1 && Math.min(w, h) >= RIM_FROM_PX, unit };
+  const key = `${lookKey(look)}|${w}x${h}|${style.rim ? 1 : 0}:${unit}|${theme.stoneDark},${theme.iron},${theme.lantern},${theme.danger}`;
   let image = drawn.get(key);
   if (image === undefined) {
     const made = ctx.createImageData(w, h);
-    made.data.set(portraitRaster(look, w, h, theme).data);
+    made.data.set(portraitRaster(look, w, h, theme, style).data);
     image = made;
     drawn.set(key, image);
   }
