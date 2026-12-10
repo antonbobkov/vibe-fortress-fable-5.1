@@ -24,6 +24,9 @@
  * - `icon:ui/lock`: the lock over a recipe that cannot be made.
  * - `icon:legend/tint` and `icon:legend/ring` ({@link LEGEND_ICONS}): Help › Legend's overlay tint and
  *   creature ring, the two icons tinted by their cell (`tint: 'material'`).
+ * - `icon:slot/<hand|shield|head|body|arms|legs|feet>` ({@link SLOT_ICONS}): the paper doll's empty
+ *   slots, a faint outline of what goes there (a glove, a shield, a helm, a shirt, a bracer,
+ *   trousers, a boot) in the dim stone colour, with no light and no dark outline.
  *
  * A labor and its skill, or a tool and its labor, show the same picture (mining's pick is the dig
  * tool's), so a picture means one thing wherever it stands.
@@ -1355,6 +1358,65 @@ for (const [key, motif] of Object.entries(LEGEND_ICONS)) {
     draw: (r) => {
       motif(new Pen(r));
       outline(r);
+    },
+  });
+}
+
+/**
+ * The paper doll's empty slots (24 § Graphical layouts): the outline of what the slot holds, one
+ * pixel wide in the dim stone colour, so an empty socket says what goes in it and stays quieter than
+ * any item's picture. Each motif is drawn as a solid shape and only its edge is kept.
+ */
+export const SLOT_ICONS: Readonly<Record<string, Motif>> = Object.freeze({
+  'icon:slot/hand': (p: Pen) => {
+    p.rect(4, 7, 11, 6, C.stone);
+    for (const [x, y] of [[4, 3], [7, 1], [10, 1], [13, 3]] as const) p.rect(x, y, 2, 8 - y, C.stone);
+    p.poly([[4.5, 12.5], [0.5, 8], [0.5, 6], [2.5, 6], [5, 9]], C.stone);
+    p.rect(5, 13, 9, 2, C.stone);
+  },
+  'icon:slot/shield': (p: Pen) => p.poly([[2, 1.5], [14, 1.5], [14, 7.5], [8, 14.8], [2, 7.5]], C.stone),
+  'icon:slot/head': (p: Pen) => {
+    p.ball(8, 9, 6, C.stone, (_x, y) => y <= 9.5);
+    p.rect(2, 9, 12, 2, C.stone);
+    p.rect(2, 11, 3, 3, C.stone);
+    p.rect(11, 11, 3, 3, C.stone);
+  },
+  'icon:slot/body': (p: Pen) => p.poly([[5, 1.5], [11, 1.5], [14.5, 5], [12.5, 7.5], [11.5, 6.5], [11.5, 14.5], [4.5, 14.5], [4.5, 6.5], [3.5, 7.5], [1.5, 5]], C.stone),
+  'icon:slot/arms': (p: Pen) => {
+    p.poly([[3.5, 2.5], [12.5, 2.5], [11.5, 13.5], [4.5, 13.5]], C.stone);
+    p.rect(3, 5, 10, 1, C.stone);
+    p.rect(3, 10, 10, 1, C.stone);
+  },
+  'icon:slot/legs': (p: Pen) => p.poly([[3.5, 1.5], [12.5, 1.5], [13.5, 14.5], [9.5, 14.5], [8, 6], [6.5, 14.5], [2.5, 14.5]], C.stone),
+  'icon:slot/feet': (p: Pen) => p.poly([[4.5, 1.5], [9.5, 1.5], [9.5, 9.5], [14.5, 11], [14.5, 14.5], [3.5, 14.5], [4.5, 9.5]], C.stone),
+});
+
+/** Keep only a picture's edge (a pixel with an empty side), in `c`; the inside is cleared. */
+export function edgeOnly(r: Raster, c: Rgb): void {
+  const solid = (x: number, y: number): boolean => r.alphaAt(x, y) > 0;
+  const edge: [number, number][] = [];
+  const inner: [number, number][] = [];
+  for (let y = 0; y < r.height; y += 1) {
+    for (let x = 0; x < r.width; x += 1) {
+      if (!solid(x, y)) continue;
+      (solid(x - 1, y) && solid(x + 1, y) && solid(x, y - 1) && solid(x, y + 1) ? inner : edge).push([x, y]);
+    }
+  }
+  for (const [x, y] of inner) r.data[(y * r.width + x) * 4 + 3] = 0;
+  for (const [x, y] of edge) r.set(x, y, c);
+}
+
+for (const [key, motif] of Object.entries(SLOT_ICONS)) {
+  defineSprite({
+    key,
+    size: { w: ICON_PX, h: ICON_PX },
+    anchor: { x: ICON_PX / 2, y: ICON_PX / 2 },
+    facings: 1,
+    frames: { idle: 1 },
+    tint: 'none',
+    draw: (r) => {
+      motif(new Pen(r));
+      edgeOnly(r, C.stoneD);
     },
   });
 }

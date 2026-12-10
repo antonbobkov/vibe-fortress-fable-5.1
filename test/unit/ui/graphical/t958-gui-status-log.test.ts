@@ -6,6 +6,8 @@
  * danger lines show as cards over the map for `GUI_FEED_SECONDS`, and a click on one centres on its
  * focus. Glyph mode draws exactly what it drew.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { C } from '@core/components';

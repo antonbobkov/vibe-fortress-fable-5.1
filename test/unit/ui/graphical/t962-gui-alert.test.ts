@@ -6,6 +6,8 @@
  * over them. The Threats panel adds the hostiles' portraits, the morale gauge and renown as a bar.
  * Glyph mode draws exactly what it drew and takes no key or click for any of it.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { C } from '@core/components';

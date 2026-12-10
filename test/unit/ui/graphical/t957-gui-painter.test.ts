@@ -4,6 +4,8 @@
  * for the calls the painter makes; a cell with no mark is its glyph, pixel for pixel as the glyph
  * renderer draws it, on stone.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import { GlyphAtlas } from '@render/atlas';

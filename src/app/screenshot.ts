@@ -41,6 +41,8 @@ import type { DisplayMode } from '@render/map-view';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import type { Raster } from '@render/sprites/raster';
 import { Game } from './game';
+// Graphics mode's code from the start: a screenshot in graphics mode switches at once.
+import './graphics-kit';
 import { fontMasksByChar, RasterCanvas, rasterCanvasFactory } from './raster-canvas';
 
 /** A rectangle of the map: its top-left tile, its level and its size in tiles. */

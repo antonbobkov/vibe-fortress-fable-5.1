@@ -4,6 +4,8 @@
  * sprite wears; the Units rows keep the glyph rows' words, with a portrait, an activity icon and the
  * mood coloured; glyph mode records no portrait and lays out as it did.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import { C } from '@core/components';

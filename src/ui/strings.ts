@@ -2672,6 +2672,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.music.off': 'Music off.',
   'ui.display.glyphs': 'Display: glyphs.',
   'ui.display.graphics': 'Display: graphics.',
+  'ui.display.failed': 'Graphics could not load ({reason}); the display stays glyphs.',
   'ui.look.care.no_hospital': 'Care: no hospital. Make one in Zones [z] > Hospital.',
   'ui.look.care.no_bed': 'Care: no free hospital bed.',
   'ui.look.care.no_medicine': 'Care: no one has Medicine enabled ([l] Labors).',

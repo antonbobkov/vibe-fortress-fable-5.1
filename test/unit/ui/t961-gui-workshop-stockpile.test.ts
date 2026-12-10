@@ -6,6 +6,8 @@
  * the building and depot panels put their goods' pictures before their lines. Glyph mode draws as
  * before (the render goldens and the panels' own tests).
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import type { Command } from '@core/commands';
 import { TICKS_PER_DAY } from '@core/constants';

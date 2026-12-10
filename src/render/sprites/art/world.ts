@@ -23,6 +23,9 @@
 
 import { defineSprite } from '../registry';
 import { hash01, mix, outline, shade, type Raster, type Rgb } from '../raster';
+import { WORLD_LAKE_KEY, WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey, worldRiverKey } from '../world-keys';
+
+export { WORLD_LAKE_KEY, WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey, worldRiverKey };
 
 /** A world picture's side in px. */
 export const WORLD_TILE_PX = 16;
@@ -449,26 +452,6 @@ function define(key: string, draw: (r: Raster) => void): void {
     draw,
   });
 }
-
-/** A biome's key: `world:<biome>`. */
-export function worldBiomeKey(biome: string): string {
-  return `world:${biome}`;
-}
-
-/** Half a river's key: `world:river/<class>/<edge>`. */
-export function worldRiverKey(riverClass: string, edge: string): string {
-  return `world:river/${riverClass}/${edge}`;
-}
-
-/** A civilization's home's key: `world:home/<civ>`. */
-export function worldHomeKey(civ: string): string {
-  return `world:home/${civ}`;
-}
-
-export const WORLD_LAKE_KEY = 'world:lake';
-export const WORLD_RUIN_KEY = 'world:ruin';
-/** The legend's river: a whole river across the tile. */
-export const WORLD_RIVER_KEY = 'world:river';
 
 WORLD_BIOME_IDS.forEach((biome, k) => define(worldBiomeKey(biome), (r) => BIOMES[biome](new Ground(r, 101 + k * 17))));
 for (const [cls, w] of Object.entries(WORLD_RIVER_WIDTH)) {

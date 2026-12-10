@@ -31,12 +31,13 @@ import { GlyphAtlas, glyphChars } from '@render/atlas';
 import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
 import type { MapMark } from '@render/map-marks';
-import type { DisplayMode, MapPainter, MapView } from '@render/map-view';
+import type { DisplayMode, MapView } from '@render/map-view';
 import { GlyphMapView } from '@render/map-view-glyph';
-import { IsoMapPainter } from '@render/iso/painter';
+import type { IsoMapPainter } from '@render/iso/painter';
 import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
-import { IsoMapView } from '@render/iso/map-view-iso';
-import { GraphicalUiPainter } from '@ui/graphical/painter';
+import type { IsoMapView } from '@render/iso/map-view-iso';
+import type { GraphicalUiPainter } from '@ui/graphical/painter';
+import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
 import { autoZoom, CellBuffer, computeLayout, computeViewport } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
@@ -202,7 +203,9 @@ export class Game {
    * What paints the map rect in graphics mode (23 § Graphical mode); null in glyph mode, where the
    * compositor's cells are the map. Presentation only: switching it touches no world state.
    */
-  private mapPainter: MapPainter | null = null;
+  private mapPainter: IsoMapPainter | null = null;
+  /** The graphics kit's load, under way or done (`graphics-slot.ts`); null until graphics mode is first wanted. */
+  private graphicsLoad: Promise<void> | null = null;
   /** The map of each mode as the fortress screen sees it (graphical-mode.md § `MapView`); the graphics one only in graphics mode. */
   private readonly glyphView: GlyphMapView = new GlyphMapView({
     cam: this.ui,
@@ -542,26 +545,63 @@ export class Game {
     this.palette.setColorblind(settings.colorblind);
     this.theme = themeOf(this.palette);
     // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
-    if (settings.display !== this.display) {
-      const graphics = settings.display === 'graphics';
-      // The switch keeps the centre and the level: the glyph camera holds them for both views.
-      this.isoView?.writeBack();
-      this.isoView = graphics ? this.newIsoView() : null;
-      const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
-      this.mapPainter = graphics
-        ? new IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera })
-        : null;
-      // The interface's icons come from the map painter's sprite atlas, not a second one.
-      const mapPainter = this.mapPainter;
-      const sprites = mapPainter instanceof IsoMapPainter ? (): SpriteAtlas => mapPainter.spriteAtlas() : null;
-      this.uiPainter = graphics ? new GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas, sprites) : null;
-    }
+    if (settings.display !== this.display) this.switchDisplay(settings.display);
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);
   }
 
+  /**
+   * Draw in `mode` from the next frame. Graphics mode's code is loaded on its first use
+   * (`graphics-slot.ts`): until it has loaded the game goes on drawing glyphs, and once it has, the
+   * switch is made if graphics mode is still the setting.
+   */
+  private switchDisplay(mode: DisplayMode): void {
+    const kit = mode === 'graphics' ? graphicsKit() : null;
+    if (mode === 'graphics' && kit === null) {
+      void this.loadGraphicsKit();
+      return;
+    }
+    // The switch keeps the centre and the level: the glyph camera holds them for both views.
+    this.isoView?.writeBack();
+    if (kit === null) {
+      this.isoView = null;
+      this.mapPainter = null;
+      this.uiPainter = null;
+      return;
+    }
+    this.isoView = this.newIsoView(kit);
+    const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
+    const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera });
+    this.mapPainter = mapPainter;
+    // The interface's icons come from the map painter's sprite atlas, not a second one.
+    this.uiPainter = new kit.GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas, (): SpriteAtlas => mapPainter.spriteAtlas());
+  }
+
+  /** Load graphics mode's code once; when it arrives, switch to graphics mode if that is still the setting, and draw. */
+  private loadGraphicsKit(): Promise<void> {
+    this.graphicsLoad ??= loadGraphics().then(
+      () => {
+        if (this.userSettings.display !== 'graphics' || this.display === 'graphics') return;
+        this.switchDisplay('graphics');
+        this.render();
+      },
+      (error: unknown) => {
+        // Nothing loaded: glyphs stay, and the next switch tries again.
+        this.graphicsLoad = null;
+        this.userSettings.display = 'glyphs';
+        this.note('danger', this.strings.get('ui.display.failed', { reason: error instanceof Error ? error.message : String(error) }));
+      },
+    );
+    return this.graphicsLoad;
+  }
+
+  /** Resolves when the display mode the settings name is the one the game draws in (graphics mode's code loaded). */
+  async displayReady(): Promise<void> {
+    if (this.userSettings.display === 'graphics' && this.display !== 'graphics') await this.loadGraphicsKit();
+  }
+
   /** The graphics `MapView`: the iso camera over the map rect, writing the glyph camera back as it moves. */
-  private newIsoView(): IsoMapView {
-    return new IsoMapView({
+  private newIsoView(kit: GraphicsKit): IsoMapView {
+    return new kit.IsoMapView({
       glyph: this.ui,
       map: () => (this.host.started ? this.host.readers.map : null),
       rect: () => {
@@ -576,7 +616,7 @@ export class Game {
         this.userSettings.graphicsZoom = zoom;
         this.persistSettings();
       },
-      creatureBoxes: () => (this.mapPainter instanceof IsoMapPainter ? this.mapPainter.creatureBoxes() : []),
+      creatureBoxes: () => this.mapPainter?.creatureBoxes() ?? [],
       occluded: () => this.minimapPx(),
     });
   }
@@ -1783,7 +1823,7 @@ export class Game {
   /** Graphics mode: a screen paints its pictures from the map painter's sprite atlas, before the cells are drawn over them. */
   private paintScreenPictures(screen: ScreenPictures): void {
     const painter = this.mapPainter;
-    if (!(painter instanceof IsoMapPainter)) return;
+    if (painter === null) return;
     screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas });
   }
 
@@ -1993,7 +2033,7 @@ export class Game {
 
   /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
   spriteAtlasStats(): AtlasStats | null {
-    return this.mapPainter instanceof IsoMapPainter ? this.mapPainter.spriteAtlas().stats : null;
+    return this.mapPainter?.spriteAtlas().stats ?? null;
   }
 
   /** The graphics camera for the e2e hook, in canvas-local CSS px; null in glyph mode or before a world. */
@@ -2236,6 +2276,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   // A test build starts in glyph mode whatever the store says; `?display=graphics` starts it in
   // graphics mode. The choice is not saved until a setting changes.
   if (testBuild) game.startDisplay(query?.get('display') === 'graphics' ? 'graphics' : 'glyphs');
+  // A launch in graphics mode loads its code before the first frame (glyph mode never loads it).
+  await game.displayReady();
   await game.loadouts.load();
   // 24 § Music: audio waits for the first key press or click, and a test build makes none.
   if (!testBuild) {

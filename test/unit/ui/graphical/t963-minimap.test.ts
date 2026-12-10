@@ -5,6 +5,8 @@
  * centres the view on the tile under it; a click on the gauge steps the level; Settings' `Minimap`
  * row turns both off; glyph mode draws neither.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { C } from '@core/components';

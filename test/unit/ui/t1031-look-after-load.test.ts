@@ -4,6 +4,8 @@
  * closed instead, as a new world shows nothing chosen. Another panel open at the save comes back.
  */
 
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';

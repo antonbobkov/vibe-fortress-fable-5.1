@@ -3,8 +3,9 @@
  * (24 § Graphical interface › Graphical layouts): the body outline beside the Health section's part
  * lines and the paper doll of what the dwarf holds and wears over the Equipment line, scrolled to
  * with `PageDown`. The dwarf is T-960's (`t960-creature-setup.ts`), armed with an axe and a shield
- * and in a helm and gauntlets of iron, so the doll has a hand, a shield, a head and arms. The map
- * rect is left out. See `gui-pictures.ts`.
+ * and in a helm of iron over its clothes, so the doll has a hand, a shield, a head, a body, legs and
+ * feet, and its arms are an empty slot (T-1055: the outline of a bracer). The map rect is left out.
+ * See `gui-pictures.ts`.
  */
 
 import { describe } from 'vitest';
@@ -15,7 +16,7 @@ import { press } from '../../unit/ui/ui-fixture';
 import { dressDwarf } from '../../unit/ui/graphical/t960-creature-setup';
 import { graphicsGame, pictureGolden } from './gui-pictures';
 
-/** Arm `dwarf` with an iron axe and shield, and put an iron helm and gauntlets on it. */
+/** Arm `dwarf` with an iron axe and shield, and put an iron helm on it; its arms stay bare. */
 export function armDwarf(game: Game, dwarf: EntityId): void {
   const world = game.host.world;
   const registry = game.fortress.ctx.registry;
@@ -29,7 +30,6 @@ export function armDwarf(game: Game, dwarf: EntityId): void {
   equip.weapon = item('axe');
   equip.shield = item('shield');
   equip.armor.head = item('helm');
-  equip.armor.arms = item('gauntlets');
 }
 
 describe('T-987 golden: the body outline and the paper doll in graphics mode', () => {

@@ -6,6 +6,8 @@
  * civilization's home, its glyph in glyph mode and its picture in graphics mode.
  */
 
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { C } from '@core/components';

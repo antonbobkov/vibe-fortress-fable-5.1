@@ -5,6 +5,8 @@
  * game menu and dialogs over the dimmed fortress (T-1020); key caps for long key names (T-1021);
  * a text field as a sunken trough (T-1022). Glyph mode draws what it drew.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import { InputSource, type EventTargetLike } from '@platform/input';

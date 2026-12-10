@@ -13,12 +13,18 @@ export async function verifyBuild(directory = 'dist', testBuild = false) {
     if (matches.length !== 1) throw new Error(`expected one ${extension} asset, got ${matches.length}`);
     return matches[0];
   };
-  const js = one('.js');
   const css = one('.css');
   const font = one('.ttf');
-  if (files.some((file) => ![js, css, font, `${js}.map`].includes(file))) throw new Error('unexpected build asset');
   const html = readFileSync(join(directory, 'index.html'), 'utf8');
-  if (!html.includes(`./assets/${js}`) || !html.includes(`./assets/${css}`)) throw new Error('HTML lacks relative bundle/css references');
+  // The entry bundle is the script the page loads; the others are the chunks it imports when it
+  // needs them (graphics mode's code, `01-architecture/graphical-mode.md` § Loading).
+  const scripts = files.filter((file) => file.endsWith('.js'));
+  const entries = scripts.filter((file) => html.includes(`./assets/${file}`));
+  if (entries.length !== 1) throw new Error(`expected one entry bundle, got ${entries.length}`);
+  const js = entries[0];
+  if (scripts.length < 2) throw new Error('graphics mode is not a chunk of its own');
+  if (files.some((file) => ![css, font, ...scripts, ...scripts.map((s) => `${s}.map`)].includes(file))) throw new Error('unexpected build asset');
+  if (!html.includes(`./assets/${css}`)) throw new Error('HTML lacks relative bundle/css references');
   const stylesheet = readFileSync(join(directory, 'assets', css), 'utf8');
   if (!stylesheet.includes(font) || !stylesheet.includes('DeepholmMono')) throw new Error('CSS lacks the bundled font');
   const bundle = readFileSync(join(directory, 'assets', js), 'utf8');
@@ -32,7 +38,7 @@ export async function verifyBuild(directory = 'dist', testBuild = false) {
   const missing = missingGlyphs(readFileSync(join(directory, 'assets', font)), chars);
   if (missing.length) throw new Error(`font missing glyphs: ${missing.join(' ')}`);
   return { mode: testBuild ? 'test' : 'production', glyphSlots: chars.length,
-    assets: [js, css, font].map((file) => ({ file, bytes: statSync(join(directory, 'assets', file)).size })) };
+    assets: [js, ...scripts.filter((file) => file !== js), css, font].map((file) => ({ file, bytes: statSync(join(directory, 'assets', file)).size })) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

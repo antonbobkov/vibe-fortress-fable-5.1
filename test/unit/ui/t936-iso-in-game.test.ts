@@ -5,6 +5,8 @@
  * walk the cursor to any tile, a mode switch keeps the centre and the level, a turn keeps the
  * centre, `Ctrl` + wheel zooms at the pointer, and a left drag pans while `Shift` + drag selects.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { Game } from '@app/game';
