@@ -219,7 +219,11 @@ function poseOf(anim: string, frame: number, b: Build, reach: boolean): Pose {
     const k = frame % 3;
     p = k === 0 ? { ...REST, lean: -1, handR: [1, -b.armH], weapon: -140 } : k === 1 ? { ...REST, lean: 1, handR: [3, -(b.armH - 2)], weapon: -12 } : { ...REST, handR: [2, -1], weapon: 40 };
   } else if (anim === 'hurt') p = { ...REST, lean: -1, bob: 1, handL: [-1, -2], handR: [1, -2], weapon: -120, eyes: false };
-  else if (anim === 'lying' || anim === 'asleep') p = { ...REST, eyes: false, lying: true };
+  else if (anim === 'lying') {
+    // Fallen on its back, its arms flung out beside its head: laid down, a body and not a bundle.
+    const up = -(b.armH + 1);
+    p = { ...REST, eyes: false, lying: true, handL: [-3, up], handR: [3, up] };
+  } else if (anim === 'asleep') p = { ...REST, eyes: false, lying: true };
   // Arms held out in front, the restless dead's walk.
   if (reach && !p.lying && anim !== 'attack' && anim !== 'hurt') {
     const lift = -(b.armH - 2);
@@ -283,7 +287,8 @@ function geomOf(b: Build, p: Pose, facing: number, a: Point): HumanoidGeom {
     handL: { x: shoulderL.x + p.handL[0], y: shoulderL.y + rest + p.handL[1] },
     handR: { x: shoulderR.x + p.handR[0], y: shoulderR.y + rest + p.handR[1] },
     weapon: p.weapon,
-    back: facing !== 0,
+    // A fallen or sleeping creature lies on its back, its face up, whichever way it faced.
+    back: facing !== 0 && !p.lying,
     eyes: p.eyes,
     lying: p.lying,
     standH: standHeight(b),
@@ -386,25 +391,56 @@ function drawRig(f: Figure, sp: Species, g: HumanoidGeom, k: FrameKey): void {
 
 // ---------- lying down, shadows, frames ----------
 
+/** How steeply a lying body slopes along the floor's diagonal: a pixel down (or up) for every two across. */
+const LYING_SLOPE = 0.5;
+
 /**
- * A standing frame laid on the ground: turned a quarter, the head to the left and the feet to the
- * right of the anchor, the body across the tile's middle. The gear batch lays its worn layers down
- * with the same call, so they stay on the body.
+ * Where pixel `(x, y)` of a standing frame lies when it is laid down: the body along the floor's
+ * diagonal through the tile's middle, fallen the way it faced: from the front (facing 0) its head
+ * toward the lower right and its feet toward the upper left, from behind (facing 3) its head toward
+ * the upper right; the side it is lit on uppermost. Each column of the laid body moves at most a
+ * pixel from its neighbour's, so its outline stays closed.
  */
-export function lieDown(src: Raster, anchor: Point, standH: number): Raster {
-  const out = new Raster(src.width, src.height);
+function layPoint(x: number, y: number, anchor: Point, standH: number, facing: number): readonly [number, number] {
   const half = Math.floor(standH / 2);
+  const nx = anchor.x - half + (anchor.y - y);
+  const along = nx - anchor.x;
+  const slope = facing === 0 ? LYING_SLOPE : -LYING_SLOPE;
+  return [nx, anchor.y - 1 + (x - anchor.x) + Math.floor(along * slope + 0.5)];
+}
+
+/**
+ * A standing frame laid on the ground ({@link layPoint}): drawn from the front (a lying pose is),
+ * so the face, the beard and the hair round the head show at one end and the boots at the other.
+ * The gear batch lays its worn layers down with the same call, so they stay on the body.
+ */
+export function lieDown(src: Raster, anchor: Point, standH: number, facing: number): Raster {
+  const out = new Raster(src.width, src.height);
   for (let y = 0; y < src.height; y += 1) {
     for (let x = 0; x < src.width; x += 1) {
       const at = (y * src.width + x) * 4;
       if ((src.data[at + 3] as number) === 0) continue;
-      const nx = anchor.x + half - (anchor.y - y);
-      const ny = anchor.y - 1 - (x - anchor.x);
+      const [nx, ny] = layPoint(x, y, anchor, standH, facing);
       if (nx < 0 || ny < 0 || nx >= out.width || ny >= out.height) continue;
       const to = (ny * out.width + nx) * 4;
       for (let c = 0; c < 4; c += 1) out.data[to + c] = src.data[at + c] as number;
     }
   }
+  // Where the shear opened a corner of the outline, close it: an empty pixel beside the body and next to the outline.
+  const solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < out.width && y < out.height && (out.data[(y * out.width + x) * 4 + 3] as number) === 255;
+  const lined = (x: number, y: number): boolean => solid(x, y) && out.get(x, y).c === OUTLINE_COLOR;
+  const body = (x: number, y: number): boolean => solid(x, y) && !lined(x, y);
+  const gaps: [number, number][] = [];
+  for (let y = 0; y < out.height; y += 1) {
+    for (let x = 0; x < out.width; x += 1) {
+      if ((out.data[(y * out.width + x) * 4 + 3] as number) !== 0) continue;
+      if (!(body(x - 1, y) || body(x + 1, y) || body(x, y - 1) || body(x, y + 1))) continue;
+      let near = false;
+      for (let j = -1; j <= 1 && !near; j += 1) for (let i = -1; i <= 1; i += 1) if (lined(x + i, y + j)) near = true;
+      if (near) gaps.push([x, y]);
+    }
+  }
+  for (const [x, y] of gaps) out.set(x, y, OUTLINE_COLOR);
   return out;
 }
 
@@ -435,6 +471,7 @@ interface FrameExtent {
   readonly lying: boolean;
   readonly standH: number;
   readonly shadow: number;
+  readonly facing: number;
 }
 
 /**
@@ -460,7 +497,6 @@ function measure(standH: number, extentOf: (w: number, h: number, anchor: Point,
     for (const anim of Object.keys(HUMANOID_FRAMES)) {
       for (let fr = 0; fr < (HUMANOID_FRAMES[anim] as number); fr += 1) {
         const e = extentOf(w, h, anchor, anim, fr, facing);
-        const half = Math.floor(e.standH / 2);
         for (const f of e.figures) {
           for (let i = 0; i < f.role.length; i += 1) {
             if ((f.role[i] as number) < 0) continue;
@@ -472,7 +508,7 @@ function measure(standH: number, extentOf: (w: number, h: number, anchor: Point,
               for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
                 const px = x + ox;
                 const py = y + oy;
-                if (e.lying) add(e.anchor.x + half - (e.anchor.y - py), e.anchor.y - 1 - (px - e.anchor.x));
+                if (e.lying) add(...layPoint(px, py, e.anchor, e.standH, e.facing));
                 else add(px, py);
               }
             }
@@ -504,7 +540,7 @@ function speciesFrame(sp: Species, w: number, h: number, anchor: Point, anim: st
   const f = new Figure(w, h);
   drawRig(f, sp, g, { anim, frame });
   const half = sp.shadow ?? Math.ceil((2 * sp.build.legW + sp.build.legGap) / 2) + 2;
-  return { figures: [f], anchor, lying: pose.lying, standH: g.standH, shadow: pose.lying ? Math.ceil(g.standH / 2) + 1 : half };
+  return { figures: [f], anchor, lying: pose.lying, standH: g.standH, shadow: pose.lying ? Math.ceil(g.standH / 2) + 1 : half, facing };
 }
 
 function drawSpecies(r: Raster, sp: Species, anchor: Point, anim: string, frame: number, facing: number, basis: SpriteBasis): void {
@@ -513,7 +549,7 @@ function drawSpecies(r: Raster, sp: Species, anchor: Point, anim: string, frame:
   const s = new Raster(r.width, r.height);
   paint(s, f, (role) => sp.colors[role]);
   outlineOf(s, (x, y) => f.has(x, y), (x, y) => f.has(x, y));
-  r.draw(e.lying ? lieDown(s, anchor, e.standH) : s, 0, 0);
+  r.draw(e.lying ? lieDown(s, anchor, e.standH, facing) : s, 0, 0);
   groundShadow(r, anchor, e.shadow, basis);
 }
 
@@ -688,6 +724,21 @@ function cloak(f: Figure, g: HumanoidGeom, role: Role, below: number): void {
   for (let x = t.x - 1; x <= t.x + t.w; x += 1) f.put(x, bottom - 1, role, 0.7);
 }
 
+/**
+ * A cloak seen from behind on a slender build: from the shoulders down past the hips, as wide as the
+ * back and a pixel wider each side below the hips, ending `below` rows under the torso: the arms
+ * hang past it and the legs and boots show under its hem.
+ */
+function backCloak(f: Figure, g: HumanoidGeom, role: Role, below: number): void {
+  const t = g.torso;
+  const hips = t.y + t.h;
+  for (let y = t.y; y < hips + below; y += 1) {
+    const grow = y >= hips ? 1 : 0;
+    for (let x = t.x - grow; x < t.x + t.w + grow; x += 1) f.put(x, y, role, (y + x) % 5 === 0 ? 0.85 : x < t.x + t.w / 2 ? 1 : 0.82);
+  }
+  for (let x = t.x - 1; x <= t.x + t.w; x += 1) f.put(x, hips + below - 1, role, 0.7);
+}
+
 // ---------- the species ----------
 
 const HUMAN_BUILD = build({ headW: 5, headH: 5, torsoW: 7, torsoH: 7, legH: 7, legW: 3, armH: 6, belt: true });
@@ -760,18 +811,24 @@ const SPECIES: Readonly<Record<string, Species>> = {
       if (!g.back) cloak(f, g, 'cloak', 6);
     },
     front(f, g) {
-      if (g.back) cloak(f, g, 'cloak', 6);
-      plainHair(f, g, 'hair', 5);
-      // Long pointed ears, and a gold circlet.
       const hd = g.head;
       const ey = hd.y + 2;
       if (g.back) {
-        f.put(hd.x - 1, ey - 1, 'skin', 0.9);
-        f.put(hd.x + hd.w, ey - 1, 'skin', 0.7);
+        // From behind a person and not a bottle: the cloak no wider than the back and hemmed at the
+        // knee, the arms past it and the boots under it; the hair to the shoulders, the long ears past it.
+        backCloak(f, g, 'cloak', 4);
+        plainHair(f, g, 'hair', 1);
+        for (const [x, d, l] of [[hd.x - 1, -1, 0.9], [hd.x + hd.w, 1, 0.7]] as const) {
+          f.put(x, ey - 1, 'skin', l);
+          f.put(x + d, ey - 2, 'skin', l);
+        }
       } else {
+        // Long hair, a long pointed ear.
+        plainHair(f, g, 'hair', 5);
         f.put(hd.x - 1, ey - 1, 'skin', 0.9);
         f.put(hd.x - 2, ey - 2, 'skin', 0.9);
       }
+      // A gold circlet.
       for (let i = 1; i < hd.w - 1; i += 1) f.put(hd.x + i, hd.y + 1, 'trim', i < 3 ? 1 : 0.8);
     },
   },
@@ -789,12 +846,14 @@ const SPECIES: Readonly<Record<string, Species>> = {
     front(f, g) {
       const t = g.torso;
       if (g.back) {
-        for (let y = t.y - 5; y < t.y + t.h + 1; y += 1) for (let x = t.x - 2; x <= t.x + t.w + 1; x += 1) f.put(x, y, 'pack', ((y + 40) % 2 === 0 ? 1 : 0.82) * ((x + y) % 4 === 0 ? 0.85 : 1) * (x <= t.x + 1 ? 1 : 0.8));
-        for (let x = t.x - 1; x <= t.x + t.w; x += 1) {
-          f.put(x, t.y - 6, 'cloth', 1);
-          f.put(x, t.y - 7, 'cloth', 0.85);
-        }
+        // From behind: the head above the pack, its ears showing, and the wicker pack between the
+        // shoulders from the nape to the belt, a bedroll on it, the arms past it.
         plainHair(f, g, 'hair', 0);
+        const hd = g.head;
+        f.put(hd.x - 1, hd.y + 1, 'skin', 0.9);
+        f.put(hd.x + hd.w, hd.y + 1, 'skin', 0.7);
+        for (let y = t.y - 1; y < t.y + t.h - 1; y += 1) for (let x = t.x; x < t.x + t.w; x += 1) f.put(x, y, 'pack', ((y + 40) % 2 === 0 ? 1 : 0.82) * ((x + y) % 4 === 0 ? 0.85 : 1) * (x <= t.x + 1 ? 1 : 0.8));
+        for (let x = t.x; x < t.x + t.w; x += 1) f.put(x, t.y - 2, 'cloth', x < t.x + 2 ? 1 : 0.8);
         return;
       }
       plainHair(f, g, 'hair', 3);
@@ -1380,7 +1439,7 @@ function dwarfFigures(b: DwarfBuild, anim: string, frame: number, facing: number
   return { g, body, pose };
 }
 
-function drawDwarf(r: Raster, b: DwarfBuild, part: DwarfPart, anchor: Point, anim: string, frame: number, facing: number, basis: SpriteBasis): void {
+function drawDwarf(r: Raster, b: DwarfBuild, part: DwarfPart, anchor: Point, anim: string, frame: number, facing: number, basis: SpriteBasis, lay = true): void {
   const { g, body, pose } = dwarfFigures(b, anim, frame, facing, anchor, r.width, r.height);
   const greyOf = (role: Role): Rgb => grey(255 * (DWARF_GREY[role] ?? 1));
   const s = new Raster(r.width, r.height);
@@ -1417,8 +1476,8 @@ function drawDwarf(r: Raster, b: DwarfBuild, part: DwarfPart, anchor: Point, ani
       break;
     }
   }
-  r.draw(pose.lying ? lieDown(s, anchor, g.standH) : s, 0, 0);
-  if (part.kind === 'body' || part.kind === 'all') {
+  r.draw(pose.lying && lay ? lieDown(s, anchor, g.standH, facing) : s, 0, 0);
+  if (lay && (part.kind === 'body' || part.kind === 'all')) {
     const sb = DWARF_BUILDS[b];
     groundShadow(r, anchor, pose.lying ? Math.ceil(g.standH / 2) + 1 : Math.ceil((2 * sb.legW + sb.legGap) / 2) + 2, basis);
   }
@@ -1432,7 +1491,7 @@ function dwarfFrame(b: DwarfBuild): { size: { w: number; h: number }; anchor: Po
     const styles = new Figure(w, h);
     for (let st = 0; st < DWARF_HAIR_STYLES.length; st += 1) dwarfHair(styles, g, st);
     if (b === 'adult') for (let st = 0; st < DWARF_BEARD_STYLES.length; st += 1) dwarfBeard(styles, g, st);
-    return { figures: [body, styles], anchor: a, lying: pose.lying, standH: g.standH, shadow: pose.lying ? Math.ceil(g.standH / 2) + 1 : Math.ceil((2 * sb.legW + sb.legGap) / 2) + 2 };
+    return { figures: [body, styles], anchor: a, lying: pose.lying, standH: g.standH, shadow: pose.lying ? Math.ceil(g.standH / 2) + 1 : Math.ceil((2 * sb.legW + sb.legGap) / 2) + 2, facing };
   });
 }
 
@@ -1441,6 +1500,15 @@ export const DWARF_FRAME: Readonly<Record<DwarfBuild, { readonly size: { readonl
   adult: dwarfFrame('adult'),
   child: dwarfFrame('child'),
 };
+
+/**
+ * An adult dwarf's body or clothes in a pose as it stands, not laid down when the pose lies and with
+ * no shadow, anchored at the anchor of {@link DWARF_FRAME}: what the gear batch masks a lying frame's
+ * layers by before it lays them down.
+ */
+export function dwarfStanding(r: Raster, part: 'body' | 'clothes', anim: string, frame: number, facing: number, basis: SpriteBasis): void {
+  drawDwarf(r, 'adult', { kind: part }, DWARF_FRAME.adult.anchor, anim, frame, facing, basis, false);
+}
 
 /** The key of a dwarf layer. */
 export function dwarfKey(b: DwarfBuild, part: 'body' | 'clothes' | 'hair' | 'beard', style = 0): string {

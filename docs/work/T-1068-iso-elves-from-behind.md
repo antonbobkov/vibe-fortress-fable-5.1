@@ -17,3 +17,9 @@ The caravan is one of the few visits the fortress gets, and the merchants stand 
 ## Tests
 
 Unit: the elf's back frame is at least N px wide at shoulder height and has skin pixels at the ears; the bearer's back frame shows boots below the pack. Graphics goldens with a caravan re-recorded and named.
+
+## Decisions (made in the work)
+
+- The elf's back: a cloak from the shoulders to the knee as wide as the back (a pixel wider each side below the hips), the arms past it, the legs and boots under it; the hair ends a row below the head, the long ears showing past it, two pixels each.
+- The bearer's back: the head and its ears above the pack, the wicker pack between the shoulders from the nape to the belt with a bedroll on it, the arms past it, the legs and boots below it.
+- A member of the caravan (faction `trader:<civ>`) standing or asleep faces the middle of the nearest built depot on its level while 20's caravan is `atDepot` or `unload`; walking, striking or lying it faces as before.

@@ -112,7 +112,7 @@ const NONE = -0x5bd1e995;
 
 /** A hash of what an op draws, at its level (equal ops hash alike). */
 function hashOf(op: DrawOp, level: number): number {
-  let h = level * 31 + (op.kind === 'sprite' ? 1 : op.kind === 'diamond' ? 2 : 3);
+  let h = level * 31 + (op.kind === 'sprite' ? 1 : op.kind === 'diamond' ? 2 : op.kind === 'line' ? 3 : 4);
   const mix = (v: number | null | undefined): void => {
     h = (Math.imul(h, 0x01000193) ^ (v === null || v === undefined ? NONE : Math.round(v * 64))) | 0;
   };
@@ -149,6 +149,13 @@ function hashOf(op: DrawOp, level: number): number {
       mix(op.color);
       mix(op.dash);
       break;
+    case 'silhouette':
+      for (const f of op.frames) mix(f.id);
+      mix(op.x);
+      mix(op.y);
+      mix(op.color);
+      h = (Math.imul(h, 0x01000193) ^ hashOf(op.mask, level)) | 0;
+      break;
   }
   return h;
 }
@@ -170,6 +177,10 @@ function sameDraw(a: DrawOp, b: DrawOp): boolean {
     case 'line': {
       const o = b as typeof a;
       return a.x0 === o.x0 && a.y0 === o.y0 && a.x1 === o.x1 && a.y1 === o.y1 && a.color === o.color && a.dash === o.dash;
+    }
+    case 'silhouette': {
+      const o = b as typeof a;
+      return a.x === o.x && a.y === o.y && a.color === o.color && a.frames.length === o.frames.length && a.frames.every((f, i) => f === o.frames[i]) && sameDraw(a.mask, o.mask);
     }
   }
 }

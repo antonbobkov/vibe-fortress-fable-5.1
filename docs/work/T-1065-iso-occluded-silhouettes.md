@@ -18,3 +18,12 @@ The steep camera puts tall things (the wagon, a workshop's chimney and racks, a 
 ## Tests
 
 Unit: a dwarf placed behind the wagon on a test world leaves pixels of its silhouette colour inside the wagon's picture; a dwarf in the open draws no silhouette. Graphics goldens where a creature is behind something re-recorded and named.
+
+## Decisions (made in the work)
+
+- Silhouettes are for fortress dwarves (in their state colour, normal included) and hostiles (in `hostile`). The followed or selected creature is not plumbed into the renderer today; that is left to a follow-up (T-NEW-iso-silhouette-selected).
+- The occluders are the things drawn again over a creature: items, buildings and plants. Terrain (a cut wall, a block in front) and fluids are not: the cut already shortens the walls on the view's level, and a wall a level up is a follow-up (T-NEW-iso-silhouette-level-above).
+- A silhouette is drawn only when the things hide at least `ISO_SILHOUETTE_MIN_HIDDEN` (0.25) of the creature's picture, so a barrel at a dwarf's feet draws none. Its edge is drawn whole and its inside at `ISO_SILHOUETTE_FILL_ALPHA` (0.35), dimmed by the tile's light as the state ring is.
+- Each silhouette is a draw op of its own (`silhouette`: the creature's frames masked by the thing's sprite op), placed right after the thing it is drawn over, so a picture in front of that thing still covers it. The backends work out its pixels once per frame pair and keep them.
+- Picking is unchanged: the thing's tile answers where the thing is drawn.
+- The test uses a grove of three oaks in front of the dwarf in place of the wagon (the same occluder path; a wagon needs the buildings system in a unit world).

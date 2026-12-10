@@ -142,6 +142,14 @@ export const ISO_LAYER_CANVAS_BYTES = 60 * 1024 * 1024;
 /** The time a creature's picture takes to slide from its last tile to its tile, ms. */
 export const ISO_STEP_TWEEN_MS = 150;
 
+/** The share of a dwarf's or a hostile's picture that things in front of it must hide before its silhouette is drawn over them. */
+export const ISO_SILHOUETTE_MIN_HIDDEN = 0.25;
+
+/** The opacity of a silhouette's inside; its outline is drawn whole. */
+export const ISO_SILHOUETTE_FILL_ALPHA = 0.35;
+/** How far a dead dwarf's colours (skin, hair, clothes, gear) are drawn toward grey, so the dead are told from the fallen alive. */
+export const ISO_CORPSE_PALLOR = 0.5;
+
 // Graphical mode: fluids and weather
 
 /** Water's opacity by band (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows. */

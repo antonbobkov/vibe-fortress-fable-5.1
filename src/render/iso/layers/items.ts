@@ -42,10 +42,11 @@
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
+import { ISO_CORPSE_PALLOR } from '../../constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
-import type { Rgb } from '../../palette';
+import { blend, type Rgb } from '../../palette';
 import type { SceneItem } from '../../scene/types';
 import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers } from '../../sprites/art/creatures-humanoid';
@@ -362,7 +363,13 @@ function refuseLayers(ctx: LayerContext, refuse: NonNullable<SceneItem['refuse']
   return out.concat(dwarf ?? [plain(`creature:${species.id}`, 'lying', null)]);
 }
 
-/** A dead dwarf as the creatures layer draws a fallen one: the body in its looks, its worn gear, its hair. */
+/** The grey a dead dwarf's colours are drawn toward. */
+const PALLOR: Rgb = 0x8c8c8c;
+
+/**
+ * A dead dwarf as the creatures layer draws a fallen one: the body in its looks, its worn gear, its
+ * hair, every colour drawn toward grey by `ISO_CORPSE_PALLOR` (one out cold keeps its colours).
+ */
 function dwarfRemains(ctx: LayerContext, name: string, speciesId: string, worn: readonly EntityId[]): ItemLayer[] | null {
   const looks = dwarfLayers(appearanceOf(name, speciesId), false);
   if (!looks.every((l) => ctx.hasArt(l.key))) return null;
@@ -374,13 +381,17 @@ function dwarfRemains(ctx: LayerContext, name: string, speciesId: string, worn: 
     const row = item === undefined ? undefined : rows.byIndex(item.type)?.id;
     if (item === undefined || row === undefined) continue;
     ids.push(row);
-    colorOf.set(row, ctx.materialColor(item.material));
+    colorOf.set(row, pale(ctx.materialColor(item.material)));
   }
   const gear = gearStack(ids).filter((g) => ctx.hasArt(g.key));
   const layer = (g: (typeof gear)[number]): ItemLayer => plain(g.key, 'lying', colorOf.get(g.item) ?? null);
-  const body = looks.map((l) => plain(l.key, 'lying', l.color));
+  const body = looks.map((l) => plain(l.key, 'lying', pale(l.color)));
   const [skin, clothes, ...hair] = body;
   return [skin as ItemLayer, clothes as ItemLayer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
+}
+
+function pale(color: Rgb): Rgb {
+  return blend(color, PALLOR, ISO_CORPSE_PALLOR);
 }
 
 function plain(key: SpriteKey, anim: string, tint: Rgb | null, dx = 0, dy = 0): ItemLayer {

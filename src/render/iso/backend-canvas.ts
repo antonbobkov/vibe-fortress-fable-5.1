@@ -24,10 +24,11 @@ import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import { ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_PER_FRAME } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
-import { TintCache } from '../sprites/tint';
+import { Lru, TintCache } from '../sprites/tint';
 import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
-import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp } from './draw-list';
+import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
+import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
 
 const sameBounds = (a: Bounds, b: Bounds): boolean => a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
 
@@ -81,6 +82,8 @@ export class CanvasBackend {
   private keptBytes = 0;
   private readonly keptCap: number;
   private readonly hex = new Map<Rgb, string>();
+  /** Silhouettes drawn on canvases of their boxes, by what they are drawn from and their colour. */
+  private readonly silhouettes = new Lru<string, CanvasLike>(256);
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
 
@@ -363,7 +366,39 @@ export class CanvasBackend {
         ctx.fillStyle = this.color(op.color);
         linePixels(op.x0, op.y0, op.x1, op.y1, op.dash, (wx, wy) => ctx.fillRect(at.ox + wx * z, at.oy + wy * z, z, z));
         break;
+      case 'silhouette':
+        this.silhouette(ctx, op, at);
+        break;
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** A silhouette: its pixels on a canvas of its box, kept while it is drawn again (a creature standing still), blitted at the op's opacity. */
+  private silhouette(ctx: IsoCtx, op: SilhouetteOp, at: Placement): void {
+    const s = silhouettePixels(this.atlas, op);
+    if (s.count === 0) return;
+    const key = `${silhouetteKey(op)}|${op.color}`;
+    let canvas = this.silhouettes.get(key);
+    if (canvas === undefined) {
+      canvas = this.factory(s.w, s.h);
+      const c = canvas.getContext('2d');
+      if (c === null) throw new Error('iso canvas: no 2d context');
+      const image = c.createImageData(s.w, s.h);
+      const r = (op.color >> 16) & 255;
+      const g = (op.color >> 8) & 255;
+      const b = op.color & 255;
+      for (let i = 0; i < s.px.length; i += 1) {
+        const k = s.px[i] as number;
+        if (k === 0) continue;
+        image.data[i * 4] = r;
+        image.data[i * 4 + 1] = g;
+        image.data[i * 4 + 2] = b;
+        image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
+      }
+      c.putImageData(image, 0, 0);
+      this.silhouettes.set(key, canvas);
+    }
+    const z = at.zoom;
+    ctx.drawImage(canvas, 0, 0, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
   }
 }

@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
+import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_SILHOUETTE_MIN_HIDDEN } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -30,7 +30,7 @@ import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
-import { boundsOf, opBounds, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
+import { boundsOf, opBounds, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type SilhouetteOp, type SpriteOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
 import { drawBuildings } from './layers/buildings';
@@ -45,6 +45,7 @@ import { drawTerrain } from './layers/terrain';
 import { drawWeather, weatherTiles } from './layers/weather';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
 import { viewDelta, type IsoProjection, type Turn } from './projection';
+import { hiddenShare, type SilhouettePixels, silhouettePixels } from './silhouette';
 
 /** What the painter hands the renderer each frame. */
 export interface IsoFrame {
@@ -138,6 +139,12 @@ export interface LayerContext {
    * render-dirty mark of its chunk.
    */
   moving?(): void;
+  /**
+   * In the moving pass: the picture just pushed (these frames, anchored at world px `(x, y)`) is a
+   * creature to draw as a silhouette in `color` over the things in front of it that hide enough of it
+   * (23 › Draw order).
+   */
+  silhouette?(frames: readonly FrameRef[], x: number, y: number, color: Rgb): void;
 }
 
 /** One map layer: called once per tile the cut shows, in each pass. */
@@ -295,13 +302,32 @@ interface PartialBuild {
   readonly steps: Generator<number, BuiltLayer, void>;
 }
 
-/** A tile with moving pictures: its view tile, the first place in its order they take, and the box they paint, world px. */
+/** A tile with moving pictures: its view tile, the first place in its order they take, the box they paint, world px, and its creatures to silhouette. */
 interface Mover {
   readonly u: number;
   readonly v: number;
   readonly first: number;
   readonly box: Bounds;
+  readonly subjects?: readonly Subject[];
 }
+
+/** A creature to draw as a silhouette where things hide it: its frames at world px `(x, y)`, its colour and its key in painter's order. */
+interface Subject {
+  readonly frames: readonly FrameRef[];
+  readonly x: number;
+  readonly y: number;
+  readonly color: Rgb;
+  readonly key: number;
+  readonly bounds: Bounds;
+}
+
+/** The places of the things in a tile's order (items, buildings, plants, the items over a plant): what a creature's silhouette is drawn over. */
+function isThing(place: number): boolean {
+  return place >= TileLayer.Item && place < TileLayer.Creature;
+}
+
+/** Where a silhouette goes after its mask, in painter's order: past every op drawn again at the mask's key, before the moving pictures of the mask's place. */
+const SILHOUETTE_AFTER = 0.25;
 
 /** A built layer's shown tiles by tile index (`IsoRenderer.tileIndexOf`). */
 const tileIndexes = new WeakMap<object, ReadonlyMap<TileIndex, number>>();
@@ -396,6 +422,9 @@ class Context implements LayerContext {
   standingOut: StandingOp[] | null = null;
   /** The place in the tile's order of the layer the static pass is calling, which a standing op is kept with. */
   layer: number = TileLayer.Terrain;
+  /** The moving pass's creatures to silhouette, by the place of their tile in the pass's order, and the tile being called. */
+  subjects: Map<number, Subject[]> | null = null;
+  ord = 0;
   /** The static pass's tile and the tiles it marked as having moving pictures. */
   tileIndex: TileIndex = 0;
   marked: Set<TileIndex> | null = null;
@@ -483,6 +512,24 @@ class Context implements LayerContext {
 
   moving(): void {
     this.marked?.add(this.tileIndex);
+  }
+
+  silhouette(frames: readonly FrameRef[], x: number, y: number, color: Rgb): void {
+    if (this.subjects === null || frames.length === 0) return;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const f of frames) {
+      x0 = Math.min(x0, x - f.anchor.x);
+      y0 = Math.min(y0, y - f.anchor.y);
+      x1 = Math.max(x1, x - f.anchor.x + f.w);
+      y1 = Math.max(y1, y - f.anchor.y + f.h);
+    }
+    const list = this.subjects.get(this.ord);
+    const subject: Subject = { frames, x, y, color, key: this.key, bounds: { x0, y0, x1, y1 } };
+    if (list === undefined) this.subjects.set(this.ord, [subject]);
+    else list.push(subject);
   }
 }
 
@@ -1047,6 +1094,7 @@ export class IsoRenderer {
       const [place, layer] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
       const n = keyed.length;
       ctx.key = at + place;
+      ctx.ord = ord;
       layer(ctx, tile, 'moving');
       if (keyed.length === n) return;
       if (place < (firsts.get(ord) ?? Infinity)) firsts.set(ord, place);
@@ -1114,9 +1162,31 @@ export class IsoRenderer {
     for (const ord of ords) {
       while (bi + 1 < built.length && (starts[bi + 1] as number) <= ord) bi += 1;
       const tile = (built[bi] as BuiltLayer).tiles[ord - (starts[bi] as number)] as LayerTile;
-      movers.push({ u: tile.u, v: tile.v, first: firsts.get(ord) as number, box: boxes.get(ord) as Bounds });
+      const subjects = ctx.subjects?.get(ord);
+      movers.push({ u: tile.u, v: tile.v, first: firsts.get(ord) as number, box: boxes.get(ord) as Bounds, ...(subjects === undefined ? {} : { subjects }) });
     }
     return movers;
+  }
+
+  /**
+   * The silhouettes of a tile's creatures (23 › Draw order): each thing drawn again over a creature,
+   * after it in painter's order, covers some of its pixels; when they hide `ISO_SILHOUETTE_MIN_HIDDEN`
+   * of it or more, its silhouette is drawn over each of them, just after it, so whatever stands in
+   * front of that thing still covers the silhouette.
+   */
+  private silhouettes(subjects: readonly Subject[], things: readonly { key: number; op: SpriteOp }[], keyed: Keyed[]): void {
+    const atlas = this.ctx.atlas;
+    for (const s of subjects) {
+      const over: { key: number; op: SilhouetteOp; px: SilhouettePixels }[] = [];
+      for (const t of things) {
+        if (t.key <= s.key || !intersects(opBounds(t.op), s.bounds)) continue;
+        const op: SilhouetteOp = { kind: 'silhouette', frames: s.frames, x: s.x, y: s.y, mask: t.op, color: s.color, alpha: 1 };
+        const px = silhouettePixels(atlas, op);
+        if (px.count > 0) over.push({ key: t.key, op, px });
+      }
+      if (over.length === 0 || hiddenShare(atlas, s.frames, over.map((o) => o.px)) < ISO_SILHOUETTE_MIN_HIDDEN) continue;
+      for (const o of over) keyed.push({ key: o.key + SILHOUETTE_AFTER, seq: keyed.length, op: o.op });
+    }
   }
 
   /** A built layer's shown tiles by tile index: where each lies in its `tiles`. */
@@ -1143,7 +1213,9 @@ export class IsoRenderer {
     const keyed: Keyed[] = [];
     ctx.keyed = keyed;
     ctx.standingOut = null;
+    ctx.subjects = new Map();
     const movers: Mover[] = this.movingTiles(k, built, order, keyed);
+    ctx.subjects = null;
     // The blocks with moving pictures, which the tiles above leave out: a block alight (its static
     // pass marked it), and a block an effect plays on (a blast at a wall that stands).
     for (const tile of this.movingBlocks(k, built)) {
@@ -1166,23 +1238,32 @@ export class IsoRenderer {
       const byChunk = new Map<number, BuiltLayer>();
       for (const b of built) byChunk.set(b.chunk, b);
       const standingAt = (x: number, y: number): readonly StandingOp[] | undefined => byChunk.get(Math.floor(y / CHUNK_SIZE) * cols + Math.floor(x / CHUNK_SIZE))?.standing.get(map.index(x, y, k));
-      const redraw = (u: number, v: number, ops: readonly StandingOp[] | undefined, after: number, box: Bounds): void => {
+      // The things drawn again over a mover's creatures to silhouette, each with its key.
+      const things: { key: number; op: SpriteOp }[] = [];
+      const redraw = (u: number, v: number, ops: readonly StandingOp[] | undefined, after: number, m: Mover): void => {
         if (ops === undefined) return;
+        const box = m.box;
         // Half a step before its place: where the static pass drew it, before the tile's moving pictures of that layer.
         for (const { place, op, bounds } of ops) {
-          if (place > after && intersects(bounds, box)) keyed.push({ key: order.tile(u, v, k) + place - 0.5, seq: keyed.length, op: clipped(op, bounds, box) });
+          if (!(place > after && intersects(bounds, box))) continue;
+          const key = order.tile(u, v, k) + place - 0.5;
+          const again = clipped(op, bounds, box);
+          keyed.push({ key, seq: keyed.length, op: again });
+          if (m.subjects !== undefined && again.kind === 'sprite' && isThing(place)) things.push({ key, op: again });
         }
       };
       for (const m of movers) {
+        things.length = 0;
         const own = proj.worldOf(m.u, m.v);
-        redraw(m.u, m.v, standingAt(own.x, own.y), m.first, m.box);
+        redraw(m.u, m.v, standingAt(own.x, own.y), m.first, m);
         for (const o of REDRAW_REACH) {
           const fu = m.u + o.du;
           const fv = m.v + o.dv;
           if (!proj.inView(fu, fv)) continue;
           const w = proj.worldOf(fu, fv);
-          redraw(fu, fv, standingAt(w.x, w.y), -Infinity, m.box);
+          redraw(fu, fv, standingAt(w.x, w.y), -Infinity, m);
         }
+        if (m.subjects !== undefined && things.length > 0) this.silhouettes(m.subjects, things, keyed);
       }
     }
     keyed.sort((a, b) => a.key - b.key || a.seq - b.seq);
