@@ -17,3 +17,12 @@ The camera centres on the wagon or hearth (`Home`, and the first view after emba
 ## Tests
 
 Unit: after `Home` on a site whose wagon is 10 tiles from an edge, at least 80% of the map view's pixels are map, not the clear colour.
+
+## Decisions (2026-12-10)
+
+- **Frame, not paint.** `centerOn` in graphics mode frames the map (`IsoCamera.frameOn`, called by `IsoMapView.centreOn`): from the tile the centre moves toward the map's middle as far as the map's diamond on the view's floor plane needs to cover the whole map view, but no farther than keeps the tile inside the middle half of the view's pixels, Look's follow box (so a followed tile does not move the view at once). A tile far from the edges is centred exactly; a map smaller than the view is centred in it. The outside of the map stays the clear colour.
+- **Every `centerOn`**, not only `Home` and the first view: a jump to a log line, an alert or a panel's row is the same call, and a black third is as bad there. A press or drag on the minimap stays exact (`centerOn(…, exact)`), so the view follows the pointer (T-1018's drag); the arrows, a drag of the map, the edge scroll, the zoom and a load (the saved camera) are not framed: free scrolling to the edge stays.
+- **Glyph mode** is untouched (its `centerOn` already clamps).
+- `IsoCamera.centreOn` stays exact: the screenshot tool's map pictures, the clips and the picture goldens call it.
+- At 1280 × 800 a wagon 10 tiles from an edge now shows 86% map (was about two thirds); a tile in a corner keeps the corner's black where the middle half allows no more.
+- Spec: 23 § Graphical mode › Camera, `graphical-mode.md` § The camera.

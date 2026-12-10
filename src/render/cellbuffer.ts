@@ -177,6 +177,22 @@ export function autoZoom(widthPx: number, heightPx: number): number {
   return best;
 }
 
+/**
+ * `23` § Canvas and cells, the automatic zoom in graphics mode (the interface's scale): the largest
+ * level of `ZOOM_LEVELS` that is at least 1 and keeps the whole least grid, `MIN_VIEW_COLS` x
+ * `MIN_VIEW_ROWS` cells, else 1. The interface keeps its 1280 × 800 layout and grows with the
+ * window: 1920 × 1080 draws 24 px cells, 2560 × 1440 32 px ones.
+ */
+export function graphicsAutoZoom(widthPx: number, heightPx: number): number {
+  let best = 1;
+  for (const zoom of ZOOM_LEVELS) {
+    if (zoom < 1) continue;
+    const cellPx = cellPxFor(zoom);
+    if (Math.floor(widthPx / cellPx) >= MIN_VIEW_COLS && Math.floor(heightPx / cellPx) >= MIN_VIEW_ROWS) best = zoom;
+  }
+  return best;
+}
+
 export function cellPxFor(zoom: number): number {
   return Math.round(CELL_PX_ZOOM_1 * zoom);
 }

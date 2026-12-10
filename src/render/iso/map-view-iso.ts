@@ -151,8 +151,11 @@ export class IsoMapView implements MapView {
     return cam === null ? { x: 0, y: 0, z: this.source.glyph.z } : cam.centreTile();
   }
 
-  centreOn(p: TilePoint): void {
-    this.camera()?.centreOn(p.x, p.y, p.z);
+  /** `centerOn`: the tile centred, framed so the map fills the view where it can (`IsoCamera.frameOn`); `exact`, centred as it is. */
+  centreOn(p: TilePoint, exact = false): void {
+    const cam = this.camera();
+    if (exact) cam?.centreOn(p.x, p.y, p.z);
+    else cam?.frameOn(p.x, p.y, p.z);
     this.writeBack();
   }
 

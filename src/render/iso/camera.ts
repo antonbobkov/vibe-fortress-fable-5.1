@@ -131,6 +131,35 @@ export class IsoCamera {
   }
 
   /**
+   * `centerOn`'s framing (23 § Graphical mode › Camera): centres on tile `(x, y)` of level `z`, then
+   * moves the centre toward the map's middle as far as it must for the map's diamond to fill the
+   * view, but no farther than keeps the tile inside the middle half of the view (Look's follow box).
+   * A tile far enough from the map's edges is centred exactly. Free moves (the arrows, a drag, a
+   * zoom) are not framed.
+   */
+  frameOn(x: number, y: number, z: number): void {
+    this.centreOn(x, y, z);
+    const proj = this.projection;
+    const t = proj.viewOfC(this.fx, this.fy);
+    // Half the view in world px at zoom 1, and how far along u and v its corners reach from its centre.
+    const hw = this.viewW / 2 / this.zoom;
+    const hh = this.viewH / 2 / this.zoom;
+    const reach = hw / ISO_TILE_W + hh / ISO_TILE_H;
+    const fill = (at: number, extent: number): number => (extent <= 2 * reach ? extent / 2 : clampTo(at, reach, extent - reach));
+    const du = fill(t.u, proj.viewW) - t.u;
+    const dv = fill(t.v, proj.viewH) - t.v;
+    if (du === 0 && dv === 0) return;
+    // The move on the screen, world px; the tile moves the other way and stays within the middle half.
+    const ox = Math.abs(((du - dv) * ISO_TILE_W) / 2);
+    const oy = Math.abs(((du + dv) * ISO_TILE_H) / 2);
+    const s = Math.min(1, ox > 0 ? hw / 2 / ox : 1, oy > 0 ? hh / 2 / oy : 1);
+    const c = proj.worldOfC(t.u + du * s, t.v + dv * s);
+    this.fx = c.x;
+    this.fy = c.y;
+    this.clamp();
+  }
+
+  /**
    * One step of the arrows: the map moves one tile along the screen arrow, a diamond's width
    * (`ISO_TILE_W`) across or its height (`ISO_TILE_H`) up or down, at any zoom. Each such step
    * is a whole view step, so a centre on a tile's middle stays on one.

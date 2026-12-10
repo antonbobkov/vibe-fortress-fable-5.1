@@ -167,7 +167,8 @@ export interface FortressHost {
   setSpeed(speed: Speed): void;
   pan(dx: number, dy: number): void;
   changeZ(dz: number): void;
-  centerOn(x: number, y: number, z: number): void;
+  /** Graphics mode frames the map (23 § Graphical mode › Camera) unless `exact`. */
+  centerOn(x: number, y: number, z: number, exact?: boolean): void;
   /** `Home`: centre on the hearth, or the wagon. */
   home(): void;
   /** `Ctrl` + wheel / `Ctrl+↑↓`: one zoom level in (+1) or out (−1), keeping the ground under the pointer's canvas px `at` in graphics mode. */
@@ -1198,10 +1199,10 @@ export class FortressScreen implements Screen {
     return { centreOn: (x, y) => this.minimapCentre(x, y), changeZ: (dz) => this.minimapLevel(dz) };
   }
 
-  /** A click on the minimap (graphics mode): the view centres on the tile, as the arrows and `Home` move it. */
+  /** A click on the minimap (graphics mode): the view centres on the tile exactly, not framed, so a drag follows the pointer. */
   private minimapCentre(x: number, y: number): void {
     this.lookFollow = false;
-    this.host.centerOn(x, y, this.ui.z);
+    this.host.centerOn(x, y, this.ui.z, true);
   }
 
   /** A click on the level gauge (graphics mode): a level up or down, as `>` and `<` step it. */

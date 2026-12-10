@@ -26,6 +26,7 @@
 //   --click X,Y      a map tile left-clicked after the keys (with --screen), at its point in the
 //                    mode's view, centred on first when out of view; repeatable
 //   --hints          show the first-time hints in the log (with --screen; off by default)
+//   --window WxH     the window's size in CSS px (with --screen; default 1280x800)
 //   --crop C,R,W,H   the cells of the screen kept (with --screen); repeated, the pieces are
 //                    stacked top to bottom
 //   --display MODE   glyphs (default) or graphics
@@ -65,6 +66,7 @@ function parse(argv) {
     else if (a === '--steps') out.steps = ints(next(), 1, 'an integer')[0];
     else if (a === '--screen') out.screen = true;
     else if (a === '--hints') out.hints = true;
+    else if (a === '--window') out.window = ints(next(), 2, 'WxH');
     else if (a === '--keys') out.keys = next().split(',').filter((s) => s !== '');
     else if (a === '--click') out.clicks.push(ints(next(), 2, 'X,Y'));
     else if (a === '--crop') (out.crops ??= []).push(ints(next(), 4, 'C,R,W,H'));
@@ -94,7 +96,7 @@ export async function main(argv) {
     opts = null;
   }
   if (opts === null || opts.file === null) {
-    console.error('usage: node scripts/screenshot.mjs <save> [--z N] [--at X,Y] [--size WxH] [--scale N] [--steps N] [--screen [--keys a,b] [--click X,Y] [--crop C,R,W,H]] [--display glyphs|graphics [--turn N] [--zoom N]] [--out file.png]');
+    console.error('usage: node scripts/screenshot.mjs <save> [--z N] [--at X,Y] [--size WxH] [--scale N] [--steps N] [--screen [--window WxH] [--keys a,b] [--click X,Y] [--crop C,R,W,H]] [--display glyphs|graphics [--turn N] [--zoom N]] [--out file.png]');
     return 2;
   }
   const server = await createServer({
@@ -138,12 +140,15 @@ export async function main(argv) {
         keys,
         clicks: opts.clicks.map(([x, y]) => ({ x, y })),
         hints: opts.hints === true,
+        ...(opts.window === undefined ? {} : { width: opts.window[0], height: opts.window[1] }),
         ...(graphics ? { display: 'graphics', font } : {}),
       });
       const crops = opts.crops ?? [opts.size === undefined ? [0, 0, screen.cells.cols, screen.cells.rows] : [0, 0, opts.size[0], opts.size[1]]];
       if (graphics) {
         const px = screen.cellPx;
-        picture = shot.stackPictures(crops.map(([c, r, w, h]) => shot.cropPicture(screen.picture, c * px, r * px, w * px, h * px)));
+        // The whole canvas when nothing is cropped, so the pixels past the last cell are seen too.
+        const whole = opts.crops === undefined && opts.size === undefined;
+        picture = whole ? screen.picture : shot.stackPictures(crops.map(([c, r, w, h]) => shot.cropPicture(screen.picture, c * px, r * px, w * px, h * px)));
       } else cells = shot.stackCells(crops.map(([c, r, w, h]) => shot.cropCells(screen.cells, { col: c, row: r, cols: w, rows: h })));
       where = `${graphics ? 'graphics ' : ''}screen cells ${crops.map(([c, r, w, h]) => `${c},${r} ${w}x${h}`).join(' + ')}, tick ${screen.game.host.readers.calendar.tick}`;
     } else if (graphics) {
