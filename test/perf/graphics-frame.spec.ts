@@ -29,7 +29,14 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // T-1051: the page cross-origin isolated, so its clock reads to 5 µs and not to 100 µs.
+  await page.route('**/*', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' } });
+  });
   await page.goto('/');
+  const isolated = await page.evaluate(() => globalThis.crossOriginIsolated);
+  console.log(`cross-origin isolated: ${isolated}`);
   const results: PageResult[] = [];
   for (const fixture of FIXTURES) {
     // The page imports the module from the dev server, which compiles it as it does the game's.
@@ -39,7 +46,8 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
     }, { f: fixture, url: '/test/perf/graphics-frame-page.ts' });
     results.push(r);
     const line = (label: string, t: PageResult['still'] | null): string =>
-      t === null ? `${label}: none` : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops`;
+      t === null ? `${label}: none` : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}`;
+    const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms: ${ps[k] ?? ''}`)].join('\n');
     console.log(
       [
         `${fixture} (atlas ${ms(r.atlasMs)} ms; a one-pixel read ${ms(r.readMs)} ms, in each draw)`,
@@ -53,6 +61,9 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
         `  ${backendLine('memory, the largest case backend', r.memory.caseMax)}`,
         `  ${backendLine('memory, one backend through every case', r.memory.session)}`,
         `  memory: JS heap ${r.memory.heap === null ? 'not given' : `${mb(r.memory.heap.used)} MB used of ${mb(r.memory.heap.total)} MB`}`,
+        parts('after a turn', r.turn, r.turnParts),
+        parts('after a level down', r.level, r.levelParts),
+        parts('after a new season', r.season, r.seasonParts),
       ].join('\n'),
     );
   }
