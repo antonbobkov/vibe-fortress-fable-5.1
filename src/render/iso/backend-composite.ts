@@ -13,9 +13,10 @@
  *   it. When they change (a chunk built again, a layer that enters or leaves the view) only the
  *   boxes of the layers that changed are filled with the background and drawn again from every
  *   layer over them, in order; a view that leaves the canvas, or many changes at once, draws it
- *   again whole. A layer drawn op by op (the frame's redraws spent: `ISO_LAYER_REDRAWS_PER_FRAME`)
- *   counts as changed at the next frame, so the base comes to hold every layer's kept canvas, as
- *   the frames drawn without it do. The base is opaque, so copying it into the frame copies its
+ *   again whole; a layer patched to a new version (its kept canvas drawn again within a box of
+ *   its changed ops) is drawn again within that box alone. A layer a backend draws op by op (its
+ *   `layer` false) counts as changed at the next frame, so the base comes to hold every layer's
+ *   kept canvas, as the frames drawn without it do. The base is opaque, so copying it into the frame copies its
  *   pixels as they are.
  * - **The rest**, drawn each frame onto the copy: that level's moving pictures, then every level
  *   above (its layers' kept canvases and its moving pictures), then the top ops.
@@ -34,8 +35,13 @@ export interface Placement {
 
 /** What the composer draws with: the backend's own drawing of a layer and of an op. */
 export interface ComposerDraw {
-  /** Whether it drew the layer's kept canvas (false: its ops one by one, the frame's redraws spent). */
+  /** Whether it drew the layer's kept canvas (false: its ops one by one). */
   layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean;
+  /**
+   * A layer whose kept canvas holds an older version of it with the same bounds, brought up to this
+   * one now: the box (world px) its pixels changed within; null when it was not (drawn again whole later).
+   */
+  patched(layer: DrawLayer): Bounds | null;
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void;
   /** A colour as a canvas fill style. */
   fill(color: number): string;
@@ -53,9 +59,11 @@ interface Surface {
   readonly ctx: IsoCtx;
 }
 
-/** One layer as drawn into the base. */
+/** One layer as drawn into the base: its id (its key and version), and whether from its kept canvas. */
 interface Drawn {
   readonly id: string;
+  readonly key: string;
+  readonly kept: boolean;
   readonly bounds: Bounds;
 }
 
@@ -166,7 +174,7 @@ export class FrameComposer {
 
   /** The layers as drawn, those drawn op by op marked to be drawn again. */
   private drawnOf(layers: readonly DrawLayer[], loose: ReadonlySet<DrawLayer>): Drawn[] {
-    return layers.map((l) => ({ id: loose.has(l) ? `${idOf(l)} by its ops` : idOf(l), bounds: l.bounds }));
+    return layers.map((l) => ({ id: loose.has(l) ? `${idOf(l)} by its ops` : idOf(l), key: l.key, kept: !loose.has(l), bounds: l.bounds }));
   }
 
   /**
@@ -180,8 +188,21 @@ export class FrameComposer {
     if (kept.length === base.drawn.length && kept.length === layers.length) return;
     const keptNow = layers.filter((l) => before.has(idOf(l))).map(idOf);
     const changed: Bounds[] = [];
-    for (const d of base.drawn) if (!now.has(d.id)) changed.push(d.bounds);
-    for (const l of layers) if (!before.has(idOf(l))) changed.push(l.bounds);
+    // A layer drawn from its kept canvas whose new version keeps its bounds is patched: only the box its pixels changed within is drawn again.
+    const byKey = new Map(base.drawn.map((d) => [d.key, d]));
+    const patched = new Set<string>();
+    for (const l of layers) {
+      if (before.has(idOf(l))) continue;
+      const was = byKey.get(l.key);
+      const box = was !== undefined && was.kept && !now.has(was.id) ? this.draws.patched(l) : null;
+      if (box === null) {
+        changed.push(l.bounds);
+        continue;
+      }
+      patched.add((was as Drawn).id);
+      if (box.x1 > box.x0 && box.y1 > box.y0) changed.push(box);
+    }
+    for (const d of base.drawn) if (!now.has(d.id) && !patched.has(d.id)) changed.push(d.bounds);
     if (changed.length > MOST_CHANGES || kept.some((k, i) => keptNow[i] !== k)) {
       this.whole(base, layers);
       return;

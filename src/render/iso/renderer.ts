@@ -28,7 +28,7 @@ import type { SceneView } from '../scene/types';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../sprites/atlas';
 import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
-import type { IsoCamera } from './camera';
+import { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, opBounds, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
@@ -36,7 +36,7 @@ import { layerEvents } from './layer-events';
 import { drawBuildings } from './layers/buildings';
 import { creatureTiles, drawCreatures } from './layers/creatures';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
-import { drawFluids } from './layers/fluids';
+import { drawBlockFire, drawFluids } from './layers/fluids';
 import { drawItems, drawItemsOver, movingItemTiles } from './layers/items';
 import { drawMarks } from './layers/marks';
 import { drawOverlays, overlayKey } from './layers/overlays';
@@ -183,6 +183,15 @@ const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'm
   [TileLayer.Effect, drawWeather, weatherTiles],
 ];
 
+/**
+ * The moving pass on a block (a block shows its top and faces, and is not among a layer's tiles), in
+ * the same order: its flames when it burns, and the effects playing on it.
+ */
+const BLOCK_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
+  [TileLayer.Fluid, (ctx, tile) => drawBlockFire(ctx, tile)],
+  [TileLayer.Projectile, drawEffects],
+];
+
 /** A standing static op, its place in its tile's order (the layer that drew it), and what it paints in world px. */
 interface StandingOp {
   readonly place: number;
@@ -205,7 +214,21 @@ interface BuiltLayer {
   readonly standing: ReadonlyMap<TileIndex, readonly StandingOp[]>;
   /** The tiles its static pass marked as having moving pictures (`LayerContext.moving`). */
   readonly marked: ReadonlySet<TileIndex>;
+  /** The blocks among them (a block alight), which the moving pass visits apart from `tiles`. */
+  readonly blocks: readonly LayerTile[];
+  /** Its chunk column's version when it was built: the marks of every level, apart from its level's own. */
+  readonly column: number;
+  /**
+   * Where each tile it built lies in its two lists, `SEG` numbers a tile in chunk order: the tile
+   * and its cut mask, then in `layer.ops` and again in `flat.ops` the starts of its pictures before
+   * its items, of its items, of its pictures between them and the items over its plant, of those,
+   * and its end. A layer whose items alone changed is built again from them.
+   */
+  readonly segs: Int32Array;
 }
+
+/** Numbers per tile in `BuiltLayer.segs`. */
+const SEG = 12;
 
 export interface IsoRendererOptions {
   readonly registry: Registry;
@@ -213,6 +236,12 @@ export interface IsoRendererOptions {
   readonly atlas: SpriteAtlas;
   /** The moving pass calls every layer on every tile the cut shows, as if none said where it draws (the tests' reference). */
   readonly everyTile?: boolean;
+  /**
+   * A turn or a level change whose layers are not built holds the view last drawn while they are
+   * built over the next frames, within each frame's budget (the game's painter); without it they
+   * are built at once, so every list shows the camera's view (a screenshot, the tests).
+   */
+  readonly paced?: boolean;
 }
 
 /** A chunk's layer of a level in the frame: its key and version, how far its middle lies from the view's, and the layer drawn. */
@@ -223,7 +252,30 @@ interface Slot {
   readonly key: string;
   readonly version: number;
   readonly distance: number;
+  /** The chunk, level, turn and view level ({@link layerPlace}), and the layer last built for it, which stands in while this one is built. */
+  readonly place: string;
+  readonly older: BuiltLayer | undefined;
   layer: BuiltLayer | undefined;
+}
+
+/** A view a frame draws or builds for: a camera's turn and level, its cut, and its layers in view by level. */
+interface View {
+  readonly frame: IsoFrame;
+  readonly camera: IsoCamera;
+  readonly cut: IsoCut;
+  readonly projection: IsoProjection;
+  readonly turn: Turn;
+  readonly z: number;
+  readonly from: number;
+  readonly slots: readonly (readonly Slot[])[];
+  /** Its slots with no layer built at their version, nearest the view's centre first. */
+  readonly missing: readonly Slot[];
+}
+
+/** What a frame has built so far: its layers and their ops. */
+interface Spent {
+  builds: number;
+  ops: number;
 }
 
 /** A tile with moving pictures: its view tile, the first place in its order they take, and the box they paint, world px. */
@@ -414,6 +466,9 @@ class Context implements LayerContext {
   }
 }
 
+/** A built layer's ops, flat and standing. */
+const opsOf = (b: BuiltLayer): number => b.flat.ops.length + b.layer.ops.length;
+
 /** Whether two lists of ops draw the same. */
 function sameOps(a: readonly DrawOp[], b: readonly DrawOp[]): boolean {
   if (a.length !== b.length) return false;
@@ -445,17 +500,30 @@ export class IsoRenderer {
   readonly scene: SceneLayers;
   private readonly ctx: Context;
   private cache: LayerCache<BuiltLayer> | null = null;
+  /** The cut of the view the camera asks for, and of the view held while its layers are built. */
   private cut: IsoCut | null = null;
+  private heldCut: IsoCut | null = null;
+  /** The cut the static pass is building with. */
+  private building: IsoCut | null = null;
   private map: CutMap | null = null;
   private order: DrawOrder | null = null;
   private readonly background: Rgb;
   private readonly everyTile: boolean;
+  private readonly paced: boolean;
   /** Where each moving layer may draw this frame, by its place in `MOVING_LAYERS`; null: any tile. */
   private where: (TileSet | null)[] = MOVING_LAYERS.map(() => null);
+  private isSettled = false;
+  /** The tiles the effects play on this frame. */
+  private effectTiles: ReadonlySet<TileIndex> | null = null;
+  /** The turn and level of the view the last frame drew. */
+  private shown: { readonly turn: Turn; readonly z: number } | null = null;
+  /** The camera of a held view: the frame's, at the held view's turn and level. */
+  private heldCamera: IsoCamera | null = null;
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
     this.everyTile = options.everyTile === true;
+    this.paced = options.paced === true;
     this.scene = new SceneLayers(registry);
     const materials = registry.table<{ id: string; color: string }>('materials');
     const colors = new Int32Array(materials.ids().length + 1);
@@ -469,6 +537,16 @@ export class IsoRenderer {
     return this.cache;
   }
 
+  /** The turn and level of the view the last frame drew (null before the first frame): the camera's, unless its view is held. */
+  get drawnView(): { readonly turn: Turn; readonly z: number } | null {
+    return this.shown;
+  }
+
+  /** Whether the last list drew the camera's view with every layer at its version (none held, none standing in for a newer one). */
+  get settled(): boolean {
+    return this.isSettled;
+  }
+
   /** Render-dirty marks and the scene's flashes. */
   onEvents(events: readonly GameEvent[], animFrame = 0): void {
     this.cache?.onEvents(events);
@@ -480,20 +558,23 @@ export class IsoRenderer {
   reset(): void {
     this.cache = null;
     this.cut = null;
+    this.heldCut = null;
     this.map = null;
+    this.shown = null;
   }
 
   build(frame: IsoFrame): DrawList {
     const { readers, camera } = frame;
     const map = readers.map;
-    if (this.map !== map || this.cache === null || this.cut === null || this.order === null) {
+    if (this.map !== map || this.cache === null || this.cut === null || this.heldCut === null || this.order === null) {
       this.map = map;
       this.cache = new LayerCache<BuiltLayer>(map.w, map.h, map.d);
       this.cut = new IsoCut(map);
+      this.heldCut = new IsoCut(map);
       this.order = new DrawOrder(map.w, map.h);
+      this.shown = null;
     }
     const cache = this.cache;
-    const cut = this.cut;
     const order = this.order;
     const scene = this.scene;
     scene.beginFrame(readers, frame.view);
@@ -502,70 +583,143 @@ export class IsoRenderer {
     ctx.surface.setBiome(scene.biome);
     ctx.scene = scene;
     ctx.readers = readers;
-    ctx.turn = camera.turn;
-    ctx.projection = camera.projection;
-    ctx.viewZ = camera.z;
     ctx.animMs = frame.animMs;
     ctx.reducedMotion = frame.view.reducedMotion === true;
-    cut.setView(camera.z, camera.turn);
-    const { from, to } = levelsDrawn(camera.z);
-    ctx.fromZ = from;
-
-    const origin = camera.origin();
-    const zoom = camera.zoom;
-    const view = { x0: -origin.x / zoom, y0: -origin.y / zoom, x1: (camera.viewW - origin.x) / zoom, y1: (camera.viewH - origin.y) / zoom };
     const night = scene.daylight ? 0 : scene.weather === 'storm' ? 2 : 1;
     const light = night * 2 + (scene.weather === 'fog' ? 1 : 0);
+
+    // The view the camera asks for. A turn or a level change whose layers are not all built (none of
+    // their places has an older layer to stand in) holds the view last drawn while they are built,
+    // nearest the view's centre first, within the frame's budget; then the new view is drawn.
+    const spent: Spent = { builds: 0, ops: 0 };
+    const pending: DrawLayer[] = [];
+    const want = this.viewOf(frame, camera, this.cut, light);
+    let drawn = want;
+    const lacking = want.missing.filter((s) => s.older === undefined);
+    const held = this.shown;
+    if (this.paced && lacking.length > 0 && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
+      const heldCamera = this.heldCameraOf(camera, held);
+      const old = this.viewOf({ ...frame, camera: heldCamera }, heldCamera, this.heldCut, light);
+      // Held only when the held view is whole from what is kept (a jump elsewhere is built at once).
+      if (old.missing.every((s) => s.older !== undefined)) {
+        // What building a layer costs is told by the held view's layer of its chunk and level.
+        const cost = new Map<string, number>();
+        for (const level of old.slots) for (const s of level) if (s.layer !== undefined || s.older !== undefined) cost.set(`${s.cx},${s.cy},${s.k}`, opsOf(s.layer ?? (s.older as BuiltLayer)));
+        this.use(want);
+        for (const slot of lacking) {
+          const c = cost.get(`${slot.cx},${slot.cy},${slot.k}`) ?? 0;
+          if (spent.builds > 0 && (spent.builds >= ISO_LAYER_REDRAWS_PER_FRAME || spent.ops + c > ISO_LAYER_BUILD_OPS_PER_FRAME)) continue;
+          const built = this.buildSlot(slot, spent);
+          pending.push(built.flat, built.layer);
+        }
+        drawn = old;
+      }
+    }
+
+    // The drawn view's layers: the kept ones, then the missing ones nearest the view's centre first,
+    // at most ISO_LAYER_REDRAWS_PER_FRAME (and ISO_LAYER_BUILD_OPS_PER_FRAME ops past the first)
+    // built a frame where an older layer of the place stands in (a light step, a chunk marked
+    // dirty); one with none (the first frame, a jump, a pan) is built at once.
+    this.use(drawn);
+    let settled = drawn === want;
+    for (const slot of drawn.missing) {
+      if (slot.layer !== undefined) continue;
+      const older = slot.older;
+      // An older layer's ops tell what building this one again costs.
+      const cost = older === undefined ? 0 : opsOf(older);
+      if (this.paced && older !== undefined && spent.builds > 0 && (spent.builds >= ISO_LAYER_REDRAWS_PER_FRAME || spent.ops + cost > ISO_LAYER_BUILD_OPS_PER_FRAME)) {
+        slot.layer = older;
+        settled = false;
+        continue;
+      }
+      this.buildSlot(slot, spent);
+    }
+    this.shown = { turn: drawn.turn, z: drawn.z };
+    this.isSettled = settled;
+
     // Each layer's tiles once a frame: one asked for two of its parts answers once.
     const asked = new Map<MovingTilesFn, TileSet | null>();
     this.where = MOVING_LAYERS.map(([, , where]) => {
-      if (where === null || where === 'marked' || this.everyTile) return null;
+      if (where === null || where === 'marked') return null;
       if (!asked.has(where)) asked.set(where, where(ctx));
-      return asked.get(where) ?? null;
+      return this.everyTile ? null : (asked.get(where) ?? null);
     });
-
-    // Every level's layers in view: the kept ones, then the missing ones nearest the view's centre
-    // first, at most ISO_LAYER_REDRAWS_PER_FRAME (and ISO_LAYER_BUILD_OPS_PER_FRAME ops past the
-    // first) built a frame where an older layer of the place stands in (a light step, a chunk
-    // marked dirty); one with none is built at once.
-    const plan: Slot[][] = [];
-    const missing: Slot[] = [];
-    for (let k = from; k <= to; k += 1) {
-      const slots: Slot[] = [];
-      for (const [cx, cy, distance] of this.chunksInView(camera.projection, k, view)) {
-        const version = cache.levelVersion(cx, cy, k);
-        const key = layerKey(cx, cy, k, camera.turn, light, camera.z) + overlayKey(frame, cx, cy, k);
-        const slot: Slot = { cx, cy, k, key, version, distance, layer: cache.get(key, version) };
-        if (slot.layer === undefined) missing.push(slot);
-        slots.push(slot);
-      }
-      plan.push(slots);
-    }
-    missing.sort((a, b) => a.distance - b.distance);
-    let builds = 0;
-    let ops = 0;
-    for (const slot of missing) {
-      const place = layerPlace(slot.cx, slot.cy, slot.k, camera.turn, camera.z);
-      const older = cache.standIn(place);
-      // An older layer's ops tell what building this one again costs.
-      const cost = older === undefined ? 0 : older.flat.ops.length + older.layer.ops.length;
-      if (older !== undefined && builds > 0 && (builds >= ISO_LAYER_REDRAWS_PER_FRAME || ops + cost > ISO_LAYER_BUILD_OPS_PER_FRAME)) {
-        slot.layer = older;
-        continue;
-      }
-      slot.layer = this.buildLayer(slot.cx, slot.cy, slot.k, slot.key, slot.version);
-      cache.put(slot.layer, place);
-      builds += 1;
-      ops += slot.layer.flat.ops.length + slot.layer.layer.ops.length;
-    }
-    const levels: DrawLevel[] = plan.map((slots, n) => this.level(from + n, slots.map((s) => s.layer as BuiltLayer), order));
+    this.effectTiles = (asked.get(effectTiles) as ReadonlySet<TileIndex> | null | undefined) ?? null;
+    const levels: DrawLevel[] = drawn.slots.map((slots, n) => this.level(drawn.from + n, slots.map((s) => s.layer as BuiltLayer), order));
 
     // The marks, over everything.
     ctx.keyed = null;
     ctx.out = [];
     ctx.standingOut = null;
     drawMarks(ctx, frame.marks);
-    return { viewW: camera.viewW, viewH: camera.viewH, originX: origin.x, originY: origin.y, zoom, background: this.background, levels, top: ctx.out };
+    const dc = drawn.camera;
+    const origin = dc.origin();
+    const list: DrawList = { viewW: dc.viewW, viewH: dc.viewH, originX: origin.x, originY: origin.y, zoom: dc.zoom, background: this.background, levels, top: ctx.out };
+    return pending.length > 0 ? { ...list, pending } : list;
+  }
+
+  /** A camera at the frame's camera's centre, size and zoom, with the held view's turn and level. */
+  private heldCameraOf(camera: IsoCamera, held: { readonly turn: Turn; readonly z: number }): IsoCamera {
+    let c = this.heldCamera;
+    if (c === null || c.map !== camera.map) {
+      c = new IsoCamera(camera.map);
+      this.heldCamera = c;
+    }
+    c.fx = camera.fx;
+    c.fy = camera.fy;
+    c.zoom = camera.zoom;
+    c.resize(camera.viewW, camera.viewH);
+    c.turn = held.turn;
+    c.z = held.z;
+    return c;
+  }
+
+  /** A view's layers in view, each with its kept layer at its version, or the older one of its place. */
+  private viewOf(frame: IsoFrame, camera: IsoCamera, cut: IsoCut, light: number): View {
+    const cache = this.cache as LayerCache<BuiltLayer>;
+    cut.setView(camera.z, camera.turn);
+    const { from, to } = levelsDrawn(camera.z);
+    const origin = camera.origin();
+    const zoom = camera.zoom;
+    const rect = { x0: -origin.x / zoom, y0: -origin.y / zoom, x1: (camera.viewW - origin.x) / zoom, y1: (camera.viewH - origin.y) / zoom };
+    const slots: Slot[][] = [];
+    const missing: Slot[] = [];
+    for (let k = from; k <= to; k += 1) {
+      const level: Slot[] = [];
+      for (const [cx, cy, distance] of this.chunksInView(camera.projection, k, rect)) {
+        const version = cache.levelVersion(cx, cy, k);
+        const key = layerKey(cx, cy, k, camera.turn, light, camera.z) + overlayKey(frame, cx, cy, k);
+        const layer = cache.get(key, version);
+        const place = layerPlace(cx, cy, k, camera.turn, camera.z);
+        const slot: Slot = { cx, cy, k, key, version, distance, place, older: layer === undefined ? cache.standIn(place) : undefined, layer };
+        if (layer === undefined) missing.push(slot);
+        level.push(slot);
+      }
+      slots.push(level);
+    }
+    missing.sort((a, b) => a.distance - b.distance);
+    return { frame, camera, cut, projection: camera.projection, turn: camera.turn, z: camera.z, from, slots, missing };
+  }
+
+  /** The context and the static pass set to a view. */
+  private use(view: View): void {
+    const ctx = this.ctx;
+    ctx.turn = view.turn;
+    ctx.projection = view.projection;
+    ctx.viewZ = view.z;
+    ctx.fromZ = view.from;
+    this.building = view.cut;
+  }
+
+  /** Build a slot's layer, keep it and count it. */
+  private buildSlot(slot: Slot, spent: Spent): BuiltLayer {
+    const cache = this.cache as LayerCache<BuiltLayer>;
+    const built = this.buildLayer(slot.cx, slot.cy, slot.k, slot.key, slot.version);
+    slot.layer = built;
+    cache.put(built, slot.place);
+    spent.builds += 1;
+    spent.ops += opsOf(built);
+    return built;
   }
 
   /**
@@ -609,21 +763,38 @@ export class IsoRenderer {
     return out.map(([cx, cy, , , d]) => [cx, cy, d] as const);
   }
 
-  /** The static layer of one chunk column on level `k`: every tile the cut shows, in painter's order, each through the static layers. */
+  /**
+   * The static layer of one chunk column on level `k`: every tile the cut shows, in painter's order,
+   * each through the static layers. A layer kept for the same key whose chunk column has not changed
+   * since (its level's items alone have: 13's render-dirty signal) is built again from it: each
+   * tile's pictures before, between and after its items as they were, its items drawn again.
+   */
   private buildLayer(cx: number, cy: number, k: number, key: string, version: number): BuiltLayer {
     const ctx = this.ctx;
-    const cut = this.cut as IsoCut;
+    const cut = this.building as IsoCut;
+    const cache = this.cache as LayerCache<BuiltLayer>;
     const map = ctx.readers.map;
     const proj = ctx.projection;
+    const column = cache.version(cx, cy);
+    const kept = cache.peek(key);
+    const old = kept !== undefined && kept.column === column && kept.version !== version ? kept : undefined;
+    const oldOps = old?.layer.ops;
+    const oldFlats = old?.flat.ops;
     const ops: DrawOp[] = [];
     const flats: DrawOp[] = [];
     const tiles: LayerTile[] = [];
+    const blocks: LayerTile[] = [];
     const standing = new Map<TileIndex, StandingOp[]>();
     const marked = new Set<TileIndex>();
+    const segs: number[] = [];
     ctx.marked = marked;
     ctx.keyed = null;
     ctx.out = ops;
     ctx.flatOut = flats;
+    let n = 0;
+    const copy = (from: readonly DrawOp[], to: DrawOp[], a: number, b: number): void => {
+      for (let p = a; p < b; p += 1) to.push(from[p] as DrawOp);
+    };
     for (const [dx, dy] of chunkOrder(ctx.turn)) {
       const x = cx * CHUNK_SIZE + dx;
       const y = cy * CHUNK_SIZE + dy;
@@ -639,14 +810,50 @@ export class IsoRenderer {
       ctx.standingOut = own;
       ctx.tileIndex = i;
       ctx.onBlock = (mask & CUT_BLOCK) !== 0;
-      for (const [layerId, layer] of STATIC_LAYERS) {
-        ctx.flat(false);
-        ctx.layer = layerId;
-        layer(ctx, tile, 'static');
+      const at = segs.length;
+      segs.push(i, mask, ops.length, 0, 0, 0, 0, flats.length, 0, 0, 0, 0);
+      const s = n * SEG;
+      if (old !== undefined && oldOps !== undefined && oldFlats !== undefined && old.segs[s] === i && old.segs[s + 1] === mask) {
+        // Items-only: the tile's other pictures as they were, its items drawn again.
+        const was = old.standing.get(i) ?? [];
+        const seg = (m: number): number => old.segs[s + m] as number;
+        copy(oldOps, ops, seg(2), seg(3));
+        copy(oldFlats, flats, seg(7), seg(8));
+        for (const st of was) if (st.place < TileLayer.Item) own.push(st);
+        segs[at + 3] = ops.length;
+        segs[at + 8] = flats.length;
+        this.staticLayer(tile, TileLayer.Item, drawItems);
+        segs[at + 4] = ops.length;
+        segs[at + 9] = flats.length;
+        copy(oldOps, ops, seg(4), seg(5));
+        copy(oldFlats, flats, seg(9), seg(10));
+        for (const st of was) if (st.place > TileLayer.Item && st.place < ITEMS_OVER) own.push(st);
+        segs[at + 5] = ops.length;
+        segs[at + 10] = flats.length;
+        this.staticLayer(tile, ITEMS_OVER, drawItemsOver);
+        if (old.marked.has(i)) marked.add(i);
+      } else {
+        for (const [layerId, layer] of STATIC_LAYERS) {
+          if (layerId === TileLayer.Item) {
+            segs[at + 3] = ops.length;
+            segs[at + 8] = flats.length;
+          }
+          this.staticLayer(tile, layerId, layer);
+          if (layerId === TileLayer.Item) {
+            segs[at + 4] = ops.length;
+            segs[at + 9] = flats.length;
+          } else if (layerId === TileLayer.Plant) {
+            segs[at + 5] = ops.length;
+            segs[at + 10] = flats.length;
+          }
+        }
       }
-      ctx.flat(false);
+      segs[at + 6] = ops.length;
+      segs[at + 11] = flats.length;
+      n += 1;
       if (own.length > 0) standing.set(i, own);
       if ((mask & CUT_SEEN) !== 0 && (mask & CUT_BLOCK) === 0) tiles.push(tile);
+      else if ((mask & CUT_BLOCK) !== 0 && marked.has(i)) blocks.push(tile);
     }
     ctx.standingOut = null;
     ctx.flatOut = null;
@@ -654,9 +861,51 @@ export class IsoRenderer {
     const flatKey = `flat:${key}`;
     // Flat pictures that came out as they were (an item moved on the chunk's floors) keep their layer
     // and its version, so a backend keeps what it drew of them.
-    const old = (this.cache as LayerCache<BuiltLayer>).peek(key);
-    const flat = old !== undefined && sameOps(old.flat.ops, flats) ? old.flat : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
-    return { key, version, chunk: cy * (this.cache as LayerCache<BuiltLayer>).cols + cx, flat, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing, marked };
+    const flat = kept !== undefined && sameOps(kept.flat.ops, flats) ? kept.flat : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
+    return { key, version, chunk: cy * cache.cols + cx, flat, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs) };
+  }
+
+  /** One static layer called on a tile, its standing ops kept at its place in the tile's order. */
+  private staticLayer(tile: LayerTile, place: number, layer: TileLayerFn): void {
+    const ctx = this.ctx;
+    ctx.flat(false);
+    ctx.layer = place;
+    layer(ctx, tile, 'static');
+    ctx.flat(false);
+  }
+
+  /**
+   * The blocks of level `k` with moving pictures: those the static pass marked (a block alight) and
+   * those the effects play on this frame, each once, the marked first.
+   */
+  private movingBlocks(k: number, built: readonly BuiltLayer[]): LayerTile[] {
+    const out: LayerTile[] = [];
+    const seen = new Set<TileIndex>();
+    for (const b of built) {
+      for (const tile of b.blocks) {
+        out.push(tile);
+        seen.add(tile.i);
+      }
+    }
+    const effects = this.effectTiles;
+    if (effects === null || effects.size === 0) return out;
+    const map = this.ctx.readers.map;
+    const cut = this.building as IsoCut;
+    const proj = this.ctx.projection;
+    const plane = map.w * map.h;
+    for (const i of effects) {
+      if (Math.floor(i / plane) !== k || seen.has(i)) continue;
+      const x = i % map.w;
+      const y = Math.floor(i / map.w) % map.h;
+      const mask = cut.mask(x, y, k);
+      if ((mask & CUT_BLOCK) === 0) continue;
+      const { u, v } = proj.viewOf(x, y);
+      const p = proj.projectView(u + 0.5, v + 0.5, k);
+      const light = this.scene.lighting(i);
+      out.push({ x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: light.night + light.fog });
+      seen.add(i);
+    }
+    return out;
   }
 
   /**
@@ -691,6 +940,20 @@ export class IsoRenderer {
         }
         if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(ctx.atlas, keyed, before) });
       }
+    }
+    // The blocks with moving pictures, which the tiles above leave out: a block alight (its static
+    // pass marked it), and a block an effect plays on (a blast at a wall that stands).
+    for (const tile of this.movingBlocks(k, built)) {
+      const before = keyed.length;
+      let first = Infinity;
+      const at = order.tile(tile.u, tile.v, k);
+      for (const [place, draw] of BLOCK_LAYERS) {
+        const n = keyed.length;
+        ctx.key = at + place;
+        draw(ctx, tile, 'moving');
+        if (keyed.length > n && place < first) first = place;
+      }
+      if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(ctx.atlas, keyed, before) });
     }
     ctx.keyed = null;
     if (movers.length > 0) {

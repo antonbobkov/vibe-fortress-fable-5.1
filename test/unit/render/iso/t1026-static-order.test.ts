@@ -17,6 +17,7 @@ import { TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
 import { glyphChars } from '@render/atlas';
+import { ISO_TILE_H, ISO_TILE_W } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { RasterBackend } from '@render/iso/backend-raster';
 import { IsoCamera } from '@render/iso/camera';
@@ -24,6 +25,7 @@ import { inDiamond, opBounds, type DrawLevel, type DrawList, type DrawOp, type S
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
+import { ITEMS_MARK_KEY } from '@render/sprites/art/items-base';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { TestWorld } from '../../../scenarios/test-world';
 
@@ -173,6 +175,45 @@ describe("T-1026 a building over its tile's items", () => {
     const table = standing.findIndex((op) => op.kind === 'sprite' && op !== block && op.x === a.sx && op.y === a.sy && standing.indexOf(op) > standing.indexOf(block));
     expect(table).toBeGreaterThan(standing.indexOf(block));
     expect(spritesAt(level.moving, a, 'item:stone_block')).toHaveLength(0);
+  });
+
+  it("T-1047: marks a table with a block on its tile, after the table, in the block's colour inside the tile; a table with nothing on it has none", () => {
+    const markId = atlas.frame(atlas.resolve(ITEMS_MARK_KEY), 'idle', 0, 0).id;
+    const marks = (s: Scene): { standing: readonly DrawOp[]; marks: SpriteOp[] } => {
+      const level = surface(s.build());
+      const standing = level.layers.filter((l) => !l.key.startsWith('flat:')).flatMap((l) => l.ops);
+      return { standing, marks: standing.filter((op): op is SpriteOp => op.kind === 'sprite' && op.frame.id === markId) };
+    };
+    const bare = new Scene();
+    bare.w.buildUnchecked('table', bare.at(20, 20), 'oak');
+    expect(marks(bare).marks).toEqual([]);
+    const s = new Scene();
+    s.w.buildUnchecked('table', s.at(20, 20), 'oak');
+    s.w.spawnItem('stone_block', 'granite', s.at(20, 20), 1);
+    const { standing, marks: found } = marks(s);
+    const a = s.anchor(20, 20);
+    expect(found).toHaveLength(1);
+    const mark = found[0] as SpriteOp;
+    const granite = palette.color(registry.table<{ id: string; color: string }>('materials').byId('granite')?.color as string);
+    expect([mark.x, mark.y, mark.tint]).toEqual([a.sx, a.sy, granite]);
+    // After the table's picture, the last of the tile's.
+    const table = standing.findIndex((op) => op.kind === 'sprite' && op.x === a.sx && op.y === a.sy && op !== mark && !spritesAt([op], a, 'item:stone_block').includes(op as SpriteOp));
+    expect(table).toBeGreaterThanOrEqual(0);
+    expect(standing.indexOf(mark)).toBeGreaterThan(table);
+    // Inside the tile's diamond: every pixel it paints.
+    const f = mark.frame;
+    const px = atlas.pixels(f);
+    let painted = 0;
+    for (let j = 0; j < f.h; j += 1) {
+      for (let i = 0; i < f.w; i += 1) {
+        if ((px.data[(j * f.w + i) * 4 + 3] as number) === 0) continue;
+        painted += 1;
+        const x = mark.x - f.anchor.x + i;
+        const y = mark.y - f.anchor.y + j;
+        expect(inDiamond(x, y, a.sx, a.sy, ISO_TILE_W, ISO_TILE_H), `${x}, ${y}`).toBe(true);
+      }
+    }
+    expect(painted).toBeGreaterThan(20);
   });
 });
 

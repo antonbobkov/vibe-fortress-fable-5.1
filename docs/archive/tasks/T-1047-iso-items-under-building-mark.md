@@ -1,6 +1,8 @@
 # T-1047 — A mark on a building that has items on its tile
 
-**Source:** [T-1026's work file](../archive/tasks/T-1026-iso-items-static-overreach.md) (the owner's note at review) · **Size:** S · **Needs:** T-1026 · **Status:** open
+**Closed:** 2026-12-09, in 26db135c.
+
+**Source:** [T-1026's work file](T-1026-iso-items-static-overreach.md) (the owner's note at review) · **Size:** S · **Needs:** T-1026 · **Status:** open
 
 ## Why
 

@@ -16,9 +16,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-927 | [The soil lining's walls are built of logs and burn when a blast lights them](work/T-927-lining-walls-burn.md) | [T-904](archive/tasks/T-904-lining-broken-under-blast.md) | — | open |
 | T-992 | [The dwarf look colours live beside appearanceOf](work/T-992-appearance-colours.md) | [T-959](archive/tasks/T-959-gui-portraits-units.md) | — | open |
 | T-982 | [Two peril-4 fortresses lose a dozen or more dwarves to need deaths at the end of Year 3](work/T-982-need-death-collapses.md) | [T-910](archive/tasks/T-910-items-shut-in-under-furniture.md) | — | open |
-| T-1036 | [Graphics: a blood stain shows under the items on its tile](work/T-1036-stain-under-items.md) | [T-1014](archive/tasks/T-1014-effects-floor-slot.md) | — | open |
-| T-1044 | [A burning block's flames move, and a blast shows on a block](work/T-1044-iso-block-fire-moving.md) | [T-1006](archive/tasks/T-1006-iso-burning-blocks.md) | — | open |
-| T-1047 | [A mark on a building that has items on its tile](work/T-1047-iso-items-under-building-mark.md) | [T-1025](archive/tasks/T-1025-iso-layer-level-versions.md) | — | open |
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1053 | [The compositor's hot spots: the surface variety per tile](work/T-1053-compose-hot-spots.md) | [T-974](archive/tasks/T-974-compose-timing.md) | — | open |
 | T-1054 | [The canvas backend's kept layers held to the presentation's memory budget](work/T-1054-iso-layer-canvas-bytes.md) | [T-1052](archive/tasks/T-1052-iso-atlas-memory.md) | — | open |

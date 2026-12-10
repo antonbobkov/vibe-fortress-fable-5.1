@@ -25,3 +25,18 @@ The graphical map's still frame and a frame with an item hauled now keep within 
 ## Gates
 
 lint, typecheck, docs:check; the iso unit tests; every iso and render golden byte-identical; the `graphics` suite on GitHub, its pixel comparison at 0.
+
+## Progress (2026-12-09, branch t1051-iso-render)
+
+Left open: the frames are much shorter but not all within 8 ms ([the measurement](../../reports/audits/2026-12-09-graphics-view-change-frames.md)). Done:
+
+- **Turns and level changes.** The game's map holds the view it last drew while the new view's layers are built, and shows the new view once they are all built. On the reference fortress in Chromium that takes 26 frames after a turn and 22 after a level down. The first frame after a turn takes 21 ms, down from 95 ms.
+- **Budgets.** `ISO_LAYER_REDRAWS_PER_FRAME` is now 4 and `ISO_LAYER_BUILD_OPS_PER_FRAME` 500. A new season's frames take 6.7–11 ms, down from 9.5–21 ms.
+- **Items.** A chunk where only items changed is built again from its old layer. A hauled item's frame takes 8.3 ms, down from 9.3 ms.
+- **The canvas backend.** It draws every changed layer's canvas in the frame the layer is listed, and finishes the canvases of layers built for a held view. The composer repaints only the box a patched layer changed.
+
+Left to do:
+
+- In Chromium, drawing a built layer's canvas costs about as much as building it. The frames that build the largest layers take 18–26 ms while a turn's view is held. Spread or cheapen those draws: split the canvases into smaller pieces, or draw them off the main thread.
+- When the held view gives way, the composer repaints the whole frame. Repaint it in bands over a few frames, or build the next turn's layers ahead of time.
+- The still frame takes 7.3 ms, leaving less than 1 ms of margin for a hauled item. Trim the moving pass.

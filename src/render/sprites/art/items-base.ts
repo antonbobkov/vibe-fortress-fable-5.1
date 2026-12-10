@@ -2,7 +2,8 @@
  * T-940: the items layer's shared pictures (23 § Graphical mode › Items, The sprite atlas): the
  * generic heap `item:generic`, the last art an item's chain tries before its glyph and the small
  * heap the layer draws behind the top item of a tile with several, and the generic pile
- * `pile:generic`, drawn for a stack of more than one of a row with no pile of its own.
+ * `pile:generic`, drawn for a stack of more than one of a row with no pile of its own; and the mark
+ * `mark:items`, which the items layer draws over a building whose tile holds items.
  *
  * Both are lumps of neutral greys coloured by the material at draw time (`tint: 'material'`), lit
  * from the upper left as the tile faces are, with the one-pixel dark outline of the item art. One
@@ -17,6 +18,8 @@ import { defineSprite } from '../registry';
 /** The shared keys this file draws (`keys.ts` names them: the chains end in them). */
 export const GENERIC_HEAP_KEY = GENERIC_ITEM_KEY;
 export { GENERIC_PILE_KEY };
+/** The mark of the items a building covers: a small outlined diamond at the tile's front corner, in the top item's colour. */
+export const ITEMS_MARK_KEY = 'mark:items';
 
 const FRAME_W = 34;
 
@@ -98,3 +101,28 @@ function define(key: string, head: number, all: readonly Lump[]): void {
 
 define(GENERIC_HEAP_KEY, 5, HEAP);
 define(GENERIC_PILE_KEY, 10, PILE);
+
+/**
+ * The items' mark: a diamond 8 px wide and 6 high, lit from the upper left (white and a lighter
+ * grey, so the top item's colour shows), in the one-pixel dark outline, 10 × 8 px in all, its middle
+ * 6 px below the tile's top centre: at the tile's front corner, inside the tile's diamond.
+ */
+defineSprite({
+  key: ITEMS_MARK_KEY,
+  size: { w: 12, h: 16 },
+  anchor: { x: 6, y: 3 },
+  facings: 1,
+  frames: { idle: 1 },
+  tint: 'material',
+  draw(r) {
+    for (let y = 0; y < 16; y += 1) {
+      for (let x = 0; x < 12; x += 1) {
+        const dx = (x + 0.5 - 6) / 4;
+        const dy = (y + 0.5 - 9) / 3;
+        if (Math.abs(dx) + Math.abs(dy) >= 1) continue;
+        r.set(x, y, dx + dy < 0 ? (SHADES[0] as Rgb) : (SHADES[1] as Rgb));
+      }
+    }
+    outline(r);
+  },
+});

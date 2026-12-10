@@ -30,6 +30,6 @@ Not done in this batch: it needs more than a line in `src/render/iso/renderer.ts
 
 ## Outcome
 
-Done in the fluids layer alone, with the renderer untouched: a burning block's flames stand on its top in the static pass (`blockFire`), still, in a frame its place picks, unlit, as an occluder with the block. The burning flag's change comes with 03's `TilesChanged`, which already dirties the chunk, so no dirty rule was needed. Moving flames, through the renderer's moving pass as proposed above, are [T-1044.md](../../work/T-1044-iso-block-fire-moving.md).
+Done in the fluids layer alone, with the renderer untouched: a burning block's flames stand on its top in the static pass (`blockFire`), still, in a frame its place picks, unlit, as an occluder with the block. The burning flag's change comes with 03's `TilesChanged`, which already dirties the chunk, so no dirty rule was needed. Moving flames, through the renderer's moving pass as proposed above, are [T-1044.md](T-1044-iso-block-fire-moving.md).
 
 Gates: lint, typecheck, docs, strings, interface; the render, graphical UI and golden tests locally; CI run 48231089144 green (npm test in four shards, e2e: 55 passed).

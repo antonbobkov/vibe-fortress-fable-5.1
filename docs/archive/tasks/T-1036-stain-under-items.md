@@ -1,6 +1,8 @@
 # T-1036 — Graphics: a blood stain shows under the items on its tile
 
-**Source:** [T-1014's work file](../archive/tasks/T-1014-effects-floor-slot.md) › Decisions · **Size:** S · **Needs:** T-1014 · **Status:** open
+**Closed:** 2026-12-09, in 26db135c.
+
+**Source:** [T-1014's work file](T-1014-effects-floor-slot.md) › Decisions · **Size:** S · **Needs:** T-1014 · **Status:** open
 
 Presentation only.
 

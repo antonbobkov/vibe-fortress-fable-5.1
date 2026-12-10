@@ -110,6 +110,12 @@ export interface DrawList {
   readonly levels: readonly DrawLevel[];
   /** Over everything: the cursor, the hover outline and the marks. */
   readonly top: readonly DrawOp[];
+  /**
+   * Layers built this frame for a view not drawn yet (a turn or a level change held while its
+   * layers are built): a backend that keeps what it draws of layers may draw them into its keeping
+   * now, so the frame that shows the view only blits them.
+   */
+  readonly pending?: readonly DrawLayer[];
 }
 
 /** The bounds of what one op covers, in world px. */

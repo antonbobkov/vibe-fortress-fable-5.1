@@ -433,7 +433,7 @@ describe('T-1014 the effects layer: a stain under what stands on it', () => {
     expect(ops.indexOf(stainOp as DrawOp)).toBeLessThan(wolfAt);
   });
 
-  it('hides a stain under an item that lies on it', () => {
+  it('T-1036: draws a stain under a sword dropped on it, the sword drawn again over it; the stain dries away and the sword stays', () => {
     const s = new Scene();
     const wolf = s.add('wolf', 3, 4);
     s.build(1000);
@@ -442,8 +442,24 @@ describe('T-1014 the effects layer: a stain under what stands on it', () => {
     s.move(wolf, 5, 4);
     const key = stainsOf(s.renderer.scene).get(s.tile(3, 4))?.key ?? '';
     expect(drawn(s.build(2000), key, 'stain')).toHaveLength(1);
-    s.world.readers.register('13', { value: () => 0, renderChangesSince: () => ({ generation: 0, chunks: [] }) });
-    s.spatial.insert(s.item('short_sword', 3, 4), s.tile(3, 4));
-    expect(drawn(s.build(3000), key, 'stain')).toEqual([]);
+    // A sword dropped on the stain: 13's render-dirty signal names its chunk, which is built again with the sword in it.
+    const chunk = s.world.readers.map.chunkOf(s.tile(3, 4));
+    s.world.readers.register('13', { value: () => 0, renderChangesSince: (g: number) => ({ generation: 1, chunks: g < 1 ? [chunk] : [] }) });
+    const sword = s.item('short_sword', 3, 4);
+    Object.assign(s.world.entities.get(sword, C.Item) as Item, { containerId: 0, count: 1 });
+    s.spatial.insert(sword, s.tile(3, 4));
+    const swordFrame = atlas.frame(atlas.resolve('item:short_sword'), 'idle', 0, 0).id;
+    const isSword = (op: DrawOp): boolean => op.kind === 'sprite' && op.frame.id === swordFrame;
+    const list = s.build(3000);
+    expect(list.levels.some((l) => l.layers.some((x) => x.ops.some(isSword))), 'the sword in its static layer').toBe(true);
+    const ops = moving(list);
+    const stain = drawn(list, key, 'stain');
+    expect(stain).toHaveLength(1);
+    const stainAt = ops.indexOf(stain[0] as DrawOp);
+    expect(ops.findIndex((op, n) => n > stainAt && isSword(op)), 'the sword drawn again after the stain').toBeGreaterThan(stainAt);
+    s.world.run(ISO_STAIN_DAYS * TICKS_PER_DAY);
+    const dry = s.build(4000);
+    expect(drawn(dry, key, 'stain')).toEqual([]);
+    expect(dry.levels.some((l) => l.layers.some((x) => x.ops.some(isSword)))).toBe(true);
   });
 });

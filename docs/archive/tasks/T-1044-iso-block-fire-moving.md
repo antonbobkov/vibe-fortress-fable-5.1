@@ -1,6 +1,8 @@
 # T-1044 — A burning block's flames move, and a blast shows on a block
 
-**Source:** [T-1006's work file](../archive/tasks/T-1006-iso-burning-blocks.md) · **Size:** S · **Needs:** T-1006 · **Status:** open
+**Closed:** 2026-12-09, in 26db135c.
+
+**Source:** [T-1006's work file](T-1006-iso-burning-blocks.md) · **Size:** S · **Needs:** T-1006 · **Status:** open
 
 ## Why
 

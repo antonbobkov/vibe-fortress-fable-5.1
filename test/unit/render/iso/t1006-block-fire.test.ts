@@ -1,8 +1,9 @@
 /**
- * T-1006: a burning block shows its flames in the graphical map (23 § Graphical mode › Fluids, fire
- * and weather). A wooden wall alight is a block, which the moving pass does not visit, so the
- * fluids layer stands its flames on the block's top in the static pass; the tiles in front cover
- * them in painter's order, and the chunk is drawn again when the fire comes or goes.
+ * T-1006, T-1044: a burning block shows its flames in the graphical map (23 § Graphical mode ›
+ * Fluids, fire and weather). A wooden wall alight is a block: its static pass marks it, and the
+ * renderer's moving pass draws its flames on its top, three frames on the clock; the tiles in front
+ * cover them as they cover any moving picture, and the mark comes and goes with the fire. A blast at
+ * a block that stands plays on its top.
  */
 
 import { readFileSync } from 'node:fs';
@@ -56,7 +57,7 @@ interface Scene {
  * alight if asked, on level 2, or with `low` on level 1 under a hole in the hall's floor; a granite
  * block at `FRONT` on level 2 if asked.
  */
-function scene(burning: boolean, front: boolean, low = false): Scene {
+function scene(burning: boolean, front: boolean, low = false, reducedMotion = true): Scene {
   const map = new Map3D(10, 10, 4);
   for (let i = 0; i < map.tileCount; i += 1) {
     map.kind[i] = TileKind.Wall;
@@ -76,7 +77,19 @@ function scene(burning: boolean, front: boolean, low = false): Scene {
   const camera = new IsoCamera(world.readers.map);
   camera.resize(320, 240);
   camera.centreOn(4, 4, Z);
-  return { world, map, renderer, camera, build: () => renderer.build({ readers: world.readers, view: { reducedMotion: true, animFrame: 0 }, camera, marks: [], animMs: 0 }) };
+  let animMs = 0;
+  return {
+    world,
+    map,
+    renderer,
+    camera,
+    // With Reduced motion the clock is 0; else a sprite frame further each build.
+    build: () => {
+      const list = renderer.build({ readers: world.readers, view: { reducedMotion, animFrame: 0 }, camera, marks: [], animMs: reducedMotion ? 0 : animMs });
+      animMs += ISO_FRAME_MS;
+      return list;
+    },
+  };
 }
 
 /** The flames' sprite ops of a list: in its static layers and in its moving pictures. */
@@ -102,28 +115,54 @@ function diff(a: Raster, b: Raster): [number, number][] {
 }
 
 describe('T-1006 flames on a burning block', () => {
-  it('a burning constructed wall draws fx:fire at its top, unlit by the night, in its chunk\'s static layer', () => {
+  it('a burning constructed wall draws fx:fire at its top, unlit by the night, in the moving pass and not in its chunk\'s static layer', () => {
     const s = scene(true, false);
     const { fixed, moving } = flames(s.build());
-    expect(moving).toEqual([]);
-    expect(fixed).toHaveLength(1);
+    expect(fixed).toEqual([]);
+    expect(moving).toHaveLength(1);
     const { u, v } = s.camera.projection.viewOf(WALL[0], WALL[1]);
     const top = s.camera.projection.projectView(u + 0.5, v + 0.5, Z);
-    expect([fixed[0]?.x, fixed[0]?.y]).toEqual([top.sx, top.sy - ISO_LEVEL_PX]);
-    expect(fixed[0]?.tint).toBeNull();
-    expect(flames(scene(false, false).build()).fixed).toEqual([]);
+    expect([moving[0]?.x, moving[0]?.y]).toEqual([top.sx, top.sy - ISO_LEVEL_PX]);
+    expect(moving[0]?.tint).toBeNull();
+    expect(flames(scene(false, false).build()).moving).toEqual([]);
   });
 
   it('the flames come and go with the fire: the burning flag\'s TilesChanged draws the chunk again', () => {
     const s = scene(false, false);
-    expect(flames(s.build()).fixed).toEqual([]);
+    expect(flames(s.build()).moving).toEqual([]);
     const wall = s.map.index(WALL[0], WALL[1], Z);
     s.map.setFlag(wall, TileFlag.Burning, true);
     s.renderer.onEvents([{ type: 'TilesChanged', tiles: [wall] }]);
-    expect(flames(s.build()).fixed).toHaveLength(1);
+    expect(flames(s.build()).moving).toHaveLength(1);
     s.map.setFlag(wall, TileFlag.Burning, false);
     s.renderer.onEvents([{ type: 'TilesChanged', tiles: [wall] }]);
-    expect(flames(s.build()).fixed).toEqual([]);
+    expect(flames(s.build()).moving).toEqual([]);
+  });
+
+  it('T-1044: the flames step through their three frames on the clock, and stand still with Reduced motion', () => {
+    const playing = scene(true, false, false, false);
+    const ids = Array.from({ length: FIRE_FRAMES * 2 }, () => flames(playing.build()).moving[0]?.frame.id);
+    expect(new Set(ids)).toEqual(fireIds);
+    // A frame every ISO_FRAME_MS, round and round.
+    expect(ids.slice(0, FIRE_FRAMES)).toEqual(ids.slice(FIRE_FRAMES));
+    const still = scene(true, false);
+    const first = atlas.frame(atlas.resolve('fx:fire'), 'burn', 0, 0).id;
+    for (let f = 0; f < FIRE_FRAMES; f += 1) expect(flames(still.build()).moving[0]?.frame.id).toBe(first);
+  });
+
+  it('T-1044: a blast at a block that stands plays on its top, in the moving pass', () => {
+    const s = scene(false, false);
+    s.build();
+    const wall = s.map.index(WALL[0], WALL[1], Z);
+    s.renderer.onEvents([{ type: 'Blasted', tile: wall, cause: 'charge' }]);
+    const blast = new Set(Array.from({ length: 6 }, (_, k) => atlas.frame(atlas.resolve('fx:blast'), 'burst', k * ISO_FRAME_MS, 0).id));
+    const list = s.build();
+    const ops = list.levels.flatMap((l) => l.moving).filter((op): op is SpriteOp => op.kind === 'sprite' && blast.has(op.frame.id));
+    expect(ops).toHaveLength(1);
+    const { u, v } = s.camera.projection.viewOf(WALL[0], WALL[1]);
+    const top = s.camera.projection.projectView(u + 0.5, v + 0.5, Z);
+    expect([ops[0]?.x, ops[0]?.y]).toEqual([top.sx, top.sy - ISO_LEVEL_PX]);
+    expect(list.levels.flatMap((l) => l.layers.flatMap((x) => x.ops)).some((op) => op.kind === 'sprite' && blast.has(op.frame.id))).toBe(false);
   });
 
   it('a burning wall behind another block is hidden by it where the two overlap', () => {
