@@ -587,8 +587,12 @@ export class IsoRenderer {
   private outdoor = 0;
   /** The list last built and the turn and level of the view it drew: a held view's frames draw it as it was. */
   private last: { readonly list: DrawList; readonly turn: Turn; readonly z: number } | null = null;
-  /** The turn and level of the held-back view whose list was handed to the backend as `next` (null: none while it is held). */
+  /**
+   * The turn and level of the held-back view whose list was handed to the backend as `next` (null: none while it is held), and
+   * of the one whose list was handed again once the backend had made the first ready: its moving pictures as they are now.
+   */
   private nextOf: string | null = null;
+  private freshOf: string | null = null;
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
@@ -634,6 +638,7 @@ export class IsoRenderer {
     this.shown = null;
     this.last = null;
     this.nextOf = null;
+    this.freshOf = null;
   }
 
   build(frame: IsoFrame): DrawList {
@@ -649,6 +654,7 @@ export class IsoRenderer {
       this.partial = null;
       this.last = null;
       this.nextOf = null;
+    this.freshOf = null;
     }
     const cache = this.cache;
     const scene = this.scene;
@@ -679,12 +685,13 @@ export class IsoRenderer {
     const held = this.shown;
     let next: DrawList | undefined;
     let frozen: DrawList | null = null;
-    if (this.paced && (lacking.length > 0 || frame.behind === true) && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
+    const wanted = `${want.turn},${want.z}`;
+    // Held too until the new view's list has been handed to the backend (`next`), made ready, handed again and made ready again.
+    if (this.paced && (lacking.length > 0 || frame.behind === true || this.freshOf !== wanted) && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
       const heldCamera = this.heldCameraOf(camera, held);
       const old = this.viewOf({ ...frame, camera: heldCamera }, heldCamera, this.heldCut, light);
       // Held only when the held view is whole from what is kept (a jump elsewhere is built at once).
       if (old.missing.every((s) => s.older !== undefined)) {
-        const wanted = `${want.turn},${want.z}`;
         if (lacking.length > 0) {
           this.use(want);
           spent.held = true;
@@ -695,19 +702,24 @@ export class IsoRenderer {
             pending.push(built.flat, built.layer);
           }
           spent.held = false;
-        } else if (this.nextOf !== wanted) {
-          // Every layer of the new view built: its list, once, for the backend to make ready what the frame that shows it draws
-          // (each layer's older one standing in where it has one).
+        } else if (this.nextOf !== wanted || frame.behind !== true) {
+          // Every layer of the new view built: its list, for the backend to make ready what the frame that shows it draws (each
+          // layer's older one standing in where it has one); once that is ready, its list again, its moving pictures as they are
+          // now, for the frame drawn ahead from it, so the frame that shows the view draws again only what moved since.
           for (const slot of want.missing) slot.layer ??= slot.older;
           this.use(want);
           next = this.listOf(want, frame);
+          if (this.nextOf === wanted) this.freshOf = wanted;
           this.nextOf = wanted;
         }
         drawn = old;
         frozen = this.frozenFor(old);
       }
     }
-    if (drawn === want) this.nextOf = null;
+    if (drawn === want) {
+      this.nextOf = null;
+      this.freshOf = null;
+    }
 
     // The drawn view's layers: the kept ones, then the missing ones nearest the view's centre first.
     // One with an older layer of its place to stand in (a light step, a chunk marked dirty) is built

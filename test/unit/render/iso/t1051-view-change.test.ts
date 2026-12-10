@@ -108,8 +108,8 @@ describe('T-1051 the frames after a view change', () => {
         // The held view as it was, the new view's layers handed to the backend as they are built.
         expect(keysOf(list)).toEqual(keysOf(before));
         const built = list.pending ?? [];
-        // Each frame builds: a layer finished, or one larger than the frame's ops going on.
-        expect(built.length > 0 || (r as unknown as { partial: unknown }).partial !== null).toBe(true);
+        // Each frame builds (a layer finished, or one larger than the frame's ops going on), or hands over the new view's list.
+        expect(built.length > 0 || (r as unknown as { partial: unknown }).partial !== null || list.next !== undefined).toBe(true);
         // Each layer begun counts ISO_LAYER_BEGIN_OPS of the frame's ops (a flat and a standing layer apiece).
         expect(built.length).toBeLessThanOrEqual(2 * (Math.floor(ISO_HELD_BUILD_OPS_PER_FRAME / ISO_LAYER_BEGIN_OPS) + 1));
         const ops = built.map((l) => l.ops.length);

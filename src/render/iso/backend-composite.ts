@@ -303,7 +303,8 @@ function overlaps(a: Bounds, b: Bounds): boolean {
 
 /** A base drawn ahead for a list, a few layers a frame, from the background up. */
 interface Ready {
-  readonly list: DrawList;
+  /** The list it is drawn for: a list handed again for the same base (the same layers at the same place) takes its place. */
+  list: DrawList;
   readonly base: Base;
   readonly layers: readonly DrawLayer[];
   readonly loose: Set<DrawLayer>;
@@ -530,6 +531,12 @@ export class FrameComposer {
    */
   prepare(list: DrawList, layers: number): boolean {
     let r = this.ready;
+    if (r !== null && r.list !== list && r.at === r.layers.length && this.sameBase(r, list)) {
+      // The same base for a list handed again: only its frame is drawn again.
+      r.list = list;
+      r.frame = null;
+      r.done = false;
+    }
     if (r === null || r.list !== list) {
       const g = this.geometry(list);
       const s = this.surface(g.fw + 2 * MARGIN_PX, g.fh + 2 * MARGIN_PX, null);
@@ -565,6 +572,13 @@ export class FrameComposer {
     }
     r.done = true;
     return true;
+  }
+
+  /** Whether a list's base is the one drawn ahead: the same layers at the same place. */
+  private sameBase(r: Ready, list: DrawList): boolean {
+    const g = this.geometry(list);
+    if (list.background !== r.base.background || g.fx0 - MARGIN_PX !== r.base.x0 || g.fy0 - MARGIN_PX !== r.base.y0 || g.baseLayers.length !== r.layers.length) return false;
+    return g.baseLayers.every((l, n) => idOf(l) === idOf(r.layers[n] as DrawLayer));
   }
 
   /** The base for a frame whose view is `fw × fh` world px from `(fx0, fy0)`: kept, brought up to its layers, drawn ahead, or drawn again. */
