@@ -18,7 +18,9 @@
  *   arrow and a bolt have `strewn`, one spent on the ground, small and thin, lying four ways.
  * - **Tints.** Every picture is neutral greys coloured by its material (`tint: 'material'`), its
  *   brightest metal or cloth in white; a haft, a grip or a strap is a darker grey of the same
- *   material. The staff and the wand name their own colour, which tints them the same way.
+ *   material. The staff and the wand name their own colour, which tints them the same way. An
+ *   arrow's and a bolt's fletching and head are drawn in their own colours in every state (pale
+ *   feathers, steel), on the accent layer.
  * - **Frames.** 34 px wide (the tile's diamond and its outline), `head + 26` px tall with the tile's
  *   top centre at (17, head + 13), as the furniture batch's frames.
  */
@@ -640,15 +642,24 @@ function shot(k: Ink, way: Pt, half: number, vanes: number, shaft: Rgb, nock: Rg
   setPaint(k.ctx, was);
 }
 
-/** An arrow as its icon shows it, and in a bundle. */
+/** The bright face of a shot's steel head as its icon shows it. */
+const STEEL_LIGHT = 0xeceef0;
+
+/**
+ * An arrow as its icon shows it, and in a bundle: a bold shaft in its material, and in their own
+ * colours (the accent layer, as `strewn` has them) its pale fletching and its steel head, so an
+ * oak arrow is not a brown club.
+ */
 function arrow(k: Ink): void {
   k.col(-11, 0, [D]);
-  k.seg(-10, 7, 0, [M]);
-  k.seg(-10, -7, -2, [W, L]);
-  k.seg(-10, -7, 1, [L, M]);
-  k.col(8, -1, [L, W, D]);
-  k.col(9, 0, [W]);
-  k.col(10, 0, [L]);
+  k.seg(-10, 7, 0, [W]);
+  const was = setPaint(k.ctx, 'accent');
+  k.seg(-10, -7, -2, [FEATHER, FEATHER]);
+  k.seg(-10, -7, 1, [FEATHER, FEATHER_SHADE]);
+  k.col(8, -1, [STEEL, STEEL_LIGHT, STEEL_SHADE]);
+  k.col(9, 0, [STEEL_LIGHT]);
+  k.col(10, 0, [STEEL]);
+  setPaint(k.ctx, was);
 }
 
 /**
@@ -688,14 +699,16 @@ ammo(
   D,
 );
 
-/** A bolt as its icon shows it, and in a bundle. */
+/** A bolt as its icon shows it, and in a bundle: as {@link arrow}, its short vanes pale and its head steel. */
 function bolt(k: Ink): void {
-  k.seg(-7, -5, -1, [L]);
-  k.seg(-7, -5, 2, [M]);
-  k.seg(-7, 4, 0, [L, M]);
-  k.col(5, -1, [L, W, M, D]);
-  k.col(6, 0, [W, M]);
-  k.col(7, 0, [L]);
+  k.seg(-7, 4, 0, [W, M]);
+  const was = setPaint(k.ctx, 'accent');
+  k.seg(-7, -5, -1, [FEATHER]);
+  k.seg(-7, -5, 2, [FEATHER_SHADE]);
+  k.col(5, -1, [STEEL, STEEL_LIGHT, STEEL_SHADE, STEEL_SHADE]);
+  k.col(6, 0, [STEEL_LIGHT, STEEL_SHADE]);
+  k.col(7, 0, [STEEL]);
+  setPaint(k.ctx, was);
 }
 
 ammo(

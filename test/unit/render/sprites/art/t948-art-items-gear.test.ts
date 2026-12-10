@@ -10,7 +10,7 @@ import {
   GEAR_ITEM_IDS,
   GEAR_TOP_CATEGORIES,
 } from '@render/sprites/art/items-gear';
-import { SpriteAtlas } from '@render/sprites/atlas';
+import { LayeredRaster, SpriteAtlas } from '@render/sprites/atlas';
 import { categoryPaths } from '@render/sprites/keys';
 import {
   OUTLINE_COLOR,
@@ -53,6 +53,14 @@ function drawPadded(def: SpriteDef, facing: number, anim: string, frame: number)
   const r = new Raster(def.size.w + 2 * PAD, def.size.h + 2 * PAD);
   const origin = tileOrigin({ x: def.anchor.x + PAD, y: def.anchor.y + PAD }, STEEP_TILE_BASIS);
   def.draw(r, { facing, anim, frame, basis: STEEP_TILE_BASIS, object: STEEP_OBJECT_BASIS, origin });
+  return r;
+}
+
+/** The tinted layer alone of a frame drawn as the atlas draws it (its accent, own-coloured pixels apart). */
+function drawTinted(def: SpriteDef, anim: string): Raster {
+  const r = new LayeredRaster(def.size.w + 2 * PAD, def.size.h + 2 * PAD);
+  const origin = tileOrigin({ x: def.anchor.x + PAD, y: def.anchor.y + PAD }, STEEP_TILE_BASIS);
+  def.draw(r, { facing: 0, anim, frame: 0, basis: STEEP_TILE_BASIS, object: STEEP_OBJECT_BASIS, origin, paint: r.paint });
   return r;
 }
 
@@ -164,7 +172,8 @@ describe('T-948 gear items art', () => {
   it('draws in neutral greys whose brightest is white, so a material colours it exactly, outlined in the outline colour', () => {
     const dim: string[] = [];
     for (const id of GEAR_ITEM_IDS) {
-      const r = drawPadded(own(id), 0, 'idle', 0);
+      // T-1074: an arrow's and a bolt's fletching and head are accent, in their own colours.
+      const r = drawTinted(own(id), 'idle');
       let brightest = 0;
       for (let at = 0; at < r.data.length; at += 4) {
         if ((r.data[at + 3] as number) === 0) continue;

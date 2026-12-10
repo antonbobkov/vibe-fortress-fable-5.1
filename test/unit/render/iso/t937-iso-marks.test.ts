@@ -11,6 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { EntityId } from '@core/types';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { Map3D, TileFlag, TileKind } from '@core/map3d';
@@ -226,6 +227,14 @@ describe('T-937 the marks layer of the graphical map', () => {
     ]);
     expect(rig(0, FLUID_ANIM_MS, false).draw([{ kind: 'cursor', at: p(4, 4) }])).toEqual([]);
     expect(rig(0, FLUID_ANIM_MS, true).draw([{ kind: 'cursor', at: p(4, 4) }])).toHaveLength(2);
+  });
+
+  it('while Look shows a creature (a focus mark) the cursor is its outline alone, so the creature is not washed over', () => {
+    const at = rig().at(4, 4, Z);
+    const focused = rig().draw([{ kind: 'cursor', at: p(4, 4) }, { kind: 'focus', id: 7 as EntityId }]);
+    expect(diamonds(focused)).toEqual([
+      { kind: 'diamond', x: at.sx, y: at.sy, w: ISO_TILE_W, h: ISO_TILE_H, color: color('world_cursor'), alpha: 1, fill: false },
+    ]);
   });
 
   it('the cursor over an open tile drops a line to the surface seen below; over a wall it sits on the top', () => {

@@ -128,6 +128,7 @@ export class GraphicalUiPainter {
       cells,
       stone: (x, y, w, h) => this.tile(stone, x, y, w, h),
       slab: (r) => this.slab(cells, r, cell, stone),
+      ground: (r) => this.backgrounds(cells, cell, theme, stone, stoneDark, r),
       isRule: (col, row) => this.isRule(cells, col, row),
       isBlank: (col, row) => isBlankGlyph(cells.glyph[row * cells.cols + col] as number),
       icon: (r, key, anim) => this.icon(cells, r, key, cell, theme, anim),
@@ -151,7 +152,9 @@ export class GraphicalUiPainter {
 
   private flag(cells: CellBuffer, m: UiMark): void {
     const r = m.rect;
-    if (hidesCells(m) || (m.kind === 'icon' && this.hasArt(m.sprite))) this.set(cells, r, HIDE);
+    // A box over what was drawn before it: the marks before it say nothing about its cells.
+    if (m.kind === 'cover') this.clear(cells, r);
+    else if (hidesCells(m) || (m.kind === 'icon' && this.hasArt(m.sprite))) this.set(cells, r, HIDE);
     else if ((m.kind === 'row' && m.selected) || (m.kind === 'button' && m.state === 'hot') || (m.kind === 'tab' && m.active)) this.set(cells, r, UNINVERT);
     else if (m.kind === 'frame') this.set(cells, r, IRON);
     else if (m.kind === 'keycap') {
@@ -176,6 +179,13 @@ export class GraphicalUiPainter {
       this.set(cells, { col: r.col, row: r.row + r.rows - 1, cols: r.cols, rows: 1 }, PANEL_EDGE);
       this.set(cells, { col: r.col, row: r.row, cols: 1, rows: r.rows }, PANEL_EDGE);
       this.set(cells, { col: r.col + r.cols - 1, row: r.row, cols: 1, rows: r.rows }, PANEL_EDGE);
+    }
+  }
+
+  private clear(cells: CellBuffer, r: Rect): void {
+    for (let row = Math.max(0, r.row); row < Math.min(cells.rows, r.row + r.rows); row += 1) {
+      const c0 = row * cells.cols + Math.max(0, r.col);
+      this.flags.fill(0, c0, row * cells.cols + Math.min(cells.cols, r.col + r.cols));
     }
   }
 
@@ -217,14 +227,19 @@ export class GraphicalUiPainter {
     }
   }
 
-  private backgrounds(cells: CellBuffer, cell: number, t: GuiTheme, stone: CanvasLike, stoneDark: CanvasLike): void {
-    for (let row = 0; row < cells.rows; row += 1) {
+  /** Each cell's background, in runs; within `only` when given (a `cover` mark's cells drawn again). */
+  private backgrounds(cells: CellBuffer, cell: number, t: GuiTheme, stone: CanvasLike, stoneDark: CanvasLike, only: Rect | null = null): void {
+    const c0 = only === null ? 0 : Math.max(0, only.col);
+    const c1 = only === null ? cells.cols : Math.min(cells.cols, only.col + only.cols);
+    const r0 = only === null ? 0 : Math.max(0, only.row);
+    const r1 = only === null ? cells.rows : Math.min(cells.rows, only.row + only.rows);
+    for (let row = r0; row < r1; row += 1) {
       const base = row * cells.cols;
-      let start = 0;
-      for (let col = 1; col <= cells.cols; col += 1) {
+      let start = c0;
+      for (let col = c0 + 1; col <= c1; col += 1) {
         const a = base + start;
         const kind = this.kind[a] as number;
-        const same = col < cells.cols && this.kind[base + col] === kind && (kind !== BG_FLAT || this.bg[base + col] === this.bg[a]);
+        const same = col < c1 && this.kind[base + col] === kind && (kind !== BG_FLAT || this.bg[base + col] === this.bg[a]);
         if (same) continue;
         const x = start * cell;
         const w = (col - start) * cell;

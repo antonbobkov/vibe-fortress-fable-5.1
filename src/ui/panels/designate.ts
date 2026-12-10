@@ -27,7 +27,7 @@ import type { BlastDirection } from '@core/system';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { keyCells, label } from '../widgets';
-import { cellIcon } from './gfx';
+import { cellIcon, graphics } from './gfx';
 
 export type TrafficMode = 'normal' | 'restricted' | 'forbidden';
 
@@ -661,7 +661,8 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
   const t = s.theme;
   let row = rect.row;
   // The left column is as wide as its longest caption, "[S-b] Set a fire"; the right takes the rest, which holds "[S-t] Chop trees".
-  const leftW = 17;
+  // In graphics mode a cell more: the right column's picture takes the blank cell before its caption, so it never touches "fire".
+  const leftW = graphics(s) ? 18 : 17;
   for (let k = 0; k < DESIGNATE_KINDS.length; k += 2) {
     for (let j = 0; j < 2; j += 1) {
       const kind = DESIGNATE_KINDS[k + j];

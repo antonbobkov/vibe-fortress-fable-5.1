@@ -67,9 +67,13 @@ function icons(s: Surface, box: Rect): string[] {
 const pictures = (s: Surface, box: Rect): UiMark[] => s.marks.filter((m) => (m.kind === 'icon' || m.kind === 'portrait') && inside(m.rect, box));
 
 /** The sidebar panels this task draws, how each is opened, and the pictures it must show in graphics mode. */
-/** `moves`: the graphics layout moves the panel's words past two-cell pictures (Build), so its clicks are its own (`t1057-two-cell-pictures`). */
-const PANELS: readonly { id: string; keys?: readonly string[]; moves?: boolean; expect: (sprites: string[], s: Surface, box: Rect) => void }[] = [
-  { id: 'designate', expect: (sprites) => {
+/**
+ * `moves`: the graphics layout moves the panel's words past two-cell pictures (Build), or its right
+ * column a cell right (Designate), so its clicks are its own (`t1057-two-cell-pictures`,
+ * `t-gui-playtest-fixes`); a panel that only shifts keeps as many clicks of the same sizes (`sameShape`).
+ */
+const PANELS: readonly { id: string; keys?: readonly string[]; moves?: boolean; sameShape?: boolean; expect: (sprites: string[], s: Surface, box: Rect) => void }[] = [
+  { id: 'designate', moves: true, sameShape: true, expect: (sprites) => {
     for (const tool of ['dig', 'channel', 'stairs', 'ramp', 'smooth', 'engrave', 'remove', 'chop', 'gather', 'harvest', 'traffic', 'harvest_ice', 'ignite', 'blast']) expect(sprites).toContain(`icon:tool/${tool}`);
   } },
   { id: 'build', keys: ['w'], moves: true, expect: (sprites) => {
@@ -136,6 +140,8 @@ describe('T-966 the remaining panels in graphics mode', () => {
       if (own !== null) expect(sprites, panel.id).toContain(own);
       panel.expect(sprites, b, box);
       if (panel.moves !== true) expect(hitRects(b, box), panel.id).toEqual(aHits);
+      const shape = (rs: Rect[]): string[] => rs.map((r) => `${r.cols}x${r.rows}`);
+      if (panel.sameShape === true) expect(shape(hitRects(b, box)), panel.id).toEqual(shape(aHits));
     }
   }, 120000);
 

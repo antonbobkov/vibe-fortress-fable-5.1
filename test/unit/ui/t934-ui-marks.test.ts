@@ -154,6 +154,8 @@ describe('T-934 UI marks: each widget', () => {
     dropdown(t, 0, 0, 16, 'Balanced', options, { open: true, highlighted: 1 }, nothing, nothing);
     expect(t.marks).toEqual([
       { kind: 'button', rect: rect(0, 0, 16), state: 'hot' },
+      // The open list covers what was drawn under it.
+      { kind: 'cover', rect: rect(0, 1, 16, 2) },
       { kind: 'row', rect: rect(0, 1, 16), selected: false, marked: false },
       { kind: 'row', rect: rect(0, 2, 16), selected: true, marked: false },
     ]);

@@ -87,7 +87,12 @@ export type UiMark =
    * `depth` cells in (the alert moment's red edge). It is drawn on the map's picture before any cell,
    * so whatever the interface draws over the map covers it.
    */
-  | { readonly kind: 'vignette'; readonly rect: Rect; readonly tone: CardTone; readonly depth: number };
+  | { readonly kind: 'vignette'; readonly rect: Rect; readonly tone: CardTone; readonly depth: number }
+  /**
+   * A box drawn over what the screen drew before it (a dropdown's open list, a tooltip): the marks
+   * recorded before it do not show in its cells, which are drawn from their background up again.
+   */
+  | { readonly kind: 'cover'; readonly rect: Rect };
 
 /** Where the pointer is over the cells, and whether its primary button is held: what is lit and what is sunk. */
 export interface UiPointer {
