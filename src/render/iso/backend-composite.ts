@@ -62,6 +62,19 @@ const MOST_CHANGES = 12;
 const MOST_BURIED = 64;
 const MOST_BURIED_AREA = 1 / 4;
 
+/** Where a list's frame lies and what its base holds ({@link FrameComposer.geometry}). */
+interface Geometry {
+  readonly fx0: number;
+  readonly fy0: number;
+  readonly fw: number;
+  readonly fh: number;
+  readonly inView: (l: DrawLayer) => boolean;
+  readonly last: number;
+  readonly boxes: Bounds[] | null;
+  readonly split: number;
+  readonly baseLayers: readonly DrawLayer[];
+}
+
 /** A canvas and its context. */
 interface Surface {
   readonly canvas: CanvasLike;
@@ -84,6 +97,8 @@ interface Base extends Surface {
   y0: number;
   background: number;
   drawn: readonly Drawn[];
+  /** Where its last drawing changed its pixels (world px) and its stamp before it; null when it was drawn whole. */
+  changes: { readonly from: number; readonly boxes: readonly Bounds[] } | null;
 }
 
 const idOf = (l: DrawLayer): string => `${l.key}@${l.version}`;
@@ -105,8 +120,9 @@ interface Shown {
   readonly drawn: readonly Drawn1[];
 }
 
-/** More changed moving pictures than this, or boxes of them over more than a quarter of the frame, draw the frame again whole. */
-const MOST_REDRAWN = 128;
+/** More changed moving pictures than this, or boxes of them (with the base's changed boxes) over more than half the frame, draw the frame again whole. */
+const MOST_REDRAWN = 384;
+const MOST_REDRAWN_AREA = 1 / 2;
 
 const NONE = -0x5bd1e995;
 
@@ -213,11 +229,11 @@ function joined(boxes: Bounds[]): Bounds[] {
 
 /**
  * The boxes where a frame's moving pictures differ from those the frame canvas holds: the boxes of
- * the pictures drawn in only one of the two. The pictures drawn in both must be drawn in the same
- * order, or null (draw it whole); null too when there are more than `MOST_REDRAWN` or their boxes
- * cover more than a quarter of the frame of `area` px.
+ * the pictures drawn in only one of the two, and of a picture drawn in both whose place in the order
+ * moved against those before it (each pixel outside the boxes is then drawn by the same pictures in
+ * the same order); null (draw it whole) when there are more than `MOST_REDRAWN`.
  */
-function changedBoxes(was: readonly Drawn1[], now: readonly Drawn1[], area: number): Bounds[] | null {
+function changedBoxes(was: readonly Drawn1[], now: readonly Drawn1[]): Bounds[] | null {
   // Each hash's indices in `was`, the last first, so the earliest unused one is popped from the end.
   const byHash = new Map<number, number[]>();
   for (let n = was.length - 1; n >= 0; n -= 1) {
@@ -243,32 +259,53 @@ function changedBoxes(was: readonly Drawn1[], now: readonly Drawn1[], area: numb
         }
       }
     }
-    if (match < 0) {
+    if (match >= 0) used[match] = 1;
+    // New, or drawn before a picture it was drawn after: its box is drawn again, in the new order (its old place drew the same pixels).
+    if (match < 0 || match < last) {
       boxes.push(wholeBox(d.op));
       if (boxes.length > MOST_REDRAWN) return null;
       continue;
     }
-    if (match < last) return null;
     last = match;
-    used[match] = 1;
   }
   for (let n = 0; n < was.length; n += 1) {
     if (used[n] === 1) continue;
     boxes.push(wholeBox((was[n] as Drawn1).op));
     if (boxes.length > MOST_REDRAWN) return null;
   }
-  const out = joined(boxes);
+  return boxes;
+}
+
+/** Boxes cut to `within`, the empty ones dropped, joined; null when they cover more than `MOST_REDRAWN_AREA` of it. */
+function redrawBoxes(boxes: readonly Bounds[], within: Bounds): Bounds[] | null {
+  const cut: Bounds[] = [];
+  for (const b of boxes) {
+    const c = { x0: Math.max(b.x0, within.x0), y0: Math.max(b.y0, within.y0), x1: Math.min(b.x1, within.x1), y1: Math.min(b.y1, within.y1) };
+    if (c.x1 > c.x0 && c.y1 > c.y0) cut.push(c);
+  }
+  const out = joined(cut);
   let covered = 0;
   for (const b of out) covered += (b.x1 - b.x0) * (b.y1 - b.y0);
-  return covered > area * MOST_BURIED_AREA ? null : out;
+  return covered > (within.x1 - within.x0) * (within.y1 - within.y0) * MOST_REDRAWN_AREA ? null : out;
 }
 
 function overlaps(a: Bounds, b: Bounds): boolean {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
+/** A base drawn ahead for a list, a few layers a frame, from the background up. */
+interface Ready {
+  readonly list: DrawList;
+  readonly base: Base;
+  readonly layers: readonly DrawLayer[];
+  readonly loose: Set<DrawLayer>;
+  at: number;
+}
+
 export class FrameComposer {
   private base: Base | null = null;
+  /** The base of a view not drawn yet (`DrawList.next`), drawn ahead; taken as the base by the first frame that draws most of its layers. */
+  private ready: Ready | null = null;
   private frame: Surface | null = null;
   /** What the frame canvas holds, when it was drawn whole from the base with every layer in it: to draw again only where its moving pictures changed. */
   private shown: Shown | null = null;
@@ -287,12 +324,15 @@ export class FrameComposer {
     return { canvas, ctx };
   }
 
-  /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
-  draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+  /**
+   * Where a list's frame lies (world px), which of its layers are in view, its last level with a
+   * layer in view (the moving pictures below it are buried), the boxes of its buried pictures (null:
+   * too many) and the layers of its base: every level's when the buried pictures are drawn again in
+   * boxes, else every level's up to and with the first that has moving pictures (`split`).
+   */
+  private geometry(list: DrawList): Geometry {
     const z = list.zoom;
-    const ox = x + list.originX;
-    const oy = y + list.originY;
-    const view: Bounds = { x0: (x - ox) / z, y0: (y - oy) / z, x1: (x + list.viewW - ox) / z, y1: (y + list.viewH - oy) / z };
+    const view: Bounds = { x0: -list.originX / z, y0: -list.originY / z, x1: (list.viewW - list.originX) / z, y1: (list.viewH - list.originY) / z };
     const inView = (l: DrawLayer): boolean => {
       const b = l.bounds;
       return !(b.x1 <= view.x0 || b.x0 >= view.x1 || b.y1 <= view.y0 || b.y0 >= view.y1 || l.ops.length === 0);
@@ -302,12 +342,9 @@ export class FrameComposer {
     const fw = Math.ceil(view.x1) - fx0;
     const fh = Math.ceil(view.y1) - fy0;
     const levels = list.levels;
-    // The last level with a layer in view: the moving pictures below it are buried.
     let last = -1;
     for (let n = 0; n < levels.length; n += 1) if ((levels[n] as DrawList['levels'][number]).layers.some(inView)) last = n;
     const boxes = this.buriedBoxes(levels, last, fw * fh);
-
-    // The base's layers: every level's when the buried pictures are drawn again in boxes, else every level's up to and with the first that has moving pictures.
     let split = levels.length;
     const baseLayers: DrawLayer[] = [];
     for (let n = 0; n < levels.length; n += 1) {
@@ -318,6 +355,16 @@ export class FrameComposer {
         break;
       }
     }
+    return { fx0, fy0, fw, fh, inView, last, boxes, split, baseLayers };
+  }
+
+  /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
+  draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+    const z = list.zoom;
+    const ox = x + list.originX;
+    const oy = y + list.originY;
+    const { fx0, fy0, fw, fh, inView, last, boxes, split, baseLayers } = this.geometry(list);
+    const levels = list.levels;
     const base = this.baseFor(fx0, fy0, fw, fh, list.background, baseLayers);
 
     const frame = this.surface(fw, fh, this.frame);
@@ -331,10 +378,18 @@ export class FrameComposer {
       for (let n = 0; n < levels.length; n += 1) for (const op of (levels[n] as DrawList['levels'][number]).moving) drawn.push({ op, level: n, hash: hashOf(op, n) });
       for (const op of list.top) drawn.push({ op, level: -1, hash: hashOf(op, -1) });
       const was = this.shown;
-      // The frame canvas as the last frame left it, when that frame was drawn from this base at this place: only where the moving pictures changed is drawn again.
-      const redraw = !fresh && was !== null && was.stamp === base.stamp && was.fx0 === fx0 && was.fy0 === fy0 && was.fw === fw && was.fh === fh ? changedBoxes(was.drawn, drawn, fw * fh) : null;
+      // The frame canvas as the last frame left it, when that frame was drawn at this place from this base, or from the base before
+      // its last change: only where the moving pictures changed, and where the base changed, is drawn again.
+      const baseBoxes = was === null ? null : was.stamp === base.stamp ? [] : base.changes !== null && base.changes.from === was.stamp ? base.changes.boxes : null;
+      const moved = !fresh && was !== null && baseBoxes !== null && was.fx0 === fx0 && was.fy0 === fy0 && was.fw === fw && was.fh === fh ? changedBoxes(was.drawn, drawn) : null;
+      const redraw = moved === null || baseBoxes === null ? null : redrawBoxes([...moved, ...baseBoxes], { x0: fx0, y0: fy0, x1: fx0 + fw, y1: fy0 + fh });
       if (redraw !== null) {
-        for (const box of redraw) this.boxed(f, box, levels, levels.length, list.top, list.background, inView, at);
+        const bounds = levels.map((v) => v.moving.map(opBounds));
+        for (const box of redraw) {
+          // A box no buried picture reaches is the base's pixels and the pictures over every layer; else it is drawn from the background up.
+          if (boxes.some((b) => overlaps(b, box))) this.boxed(f, box, levels, levels.length, list.top, list.background, inView, at, bounds);
+          else this.restored(f, base, box, levels, last, list.top, at, bounds);
+        }
       } else {
         f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
         for (const box of boxes) this.boxed(f, box, levels, last, null, list.background, inView, at);
@@ -408,7 +463,7 @@ export class FrameComposer {
    * moving pictures over it of the levels below `upTo` (every level's: `levels.length`), in order,
    * then the top ops over it when given.
    */
-  private boxed(f: IsoCtx, box: Bounds, levels: DrawList['levels'], upTo: number, top: readonly DrawOp[] | null, background: number, inView: (l: DrawLayer) => boolean, at: Placement): void {
+  private boxed(f: IsoCtx, box: Bounds, levels: DrawList['levels'], upTo: number, top: readonly DrawOp[] | null, background: number, inView: (l: DrawLayer) => boolean, at: Placement, bounds?: readonly (readonly Bounds[])[]): void {
     f.save?.();
     f.beginPath?.();
     f.rect?.(box.x0 + at.ox, box.y0 + at.oy, box.x1 - box.x0, box.y1 - box.y0);
@@ -419,19 +474,91 @@ export class FrameComposer {
     for (let n = 0; n < levels.length; n += 1) {
       const level = levels[n] as DrawList['levels'][number];
       for (const l of level.layers) if (inView(l) && overlaps(l.bounds, box)) this.draws.layer(f, l, at);
-      if (n < upTo) for (const op of level.moving) if (overlaps(opBounds(op), box)) this.draws.op(f, op, at);
+      if (n < upTo) this.over(f, box, level.moving, bounds?.[n], at);
     }
-    for (const op of top ?? []) if (overlaps(opBounds(op), box)) this.draws.op(f, op, at);
+    if (top !== null) this.over(f, box, top, undefined, at);
     f.restore?.();
   }
 
-  /** The base for a frame whose view is `fw × fh` world px from `(fx0, fy0)`: kept, brought up to its layers, or drawn again. */
+  /**
+   * A box of the frame drawn again from the base, which holds every level's layers, within it: its
+   * pixels copied, then the moving pictures over it of the levels from `last` up (none buried below
+   * reaches it), then the top ops over it.
+   */
+  private restored(f: IsoCtx, base: Base, box: Bounds, levels: DrawList['levels'], last: number, top: readonly DrawOp[], at: Placement, bounds: readonly (readonly Bounds[])[]): void {
+    const w = box.x1 - box.x0;
+    const h = box.y1 - box.y0;
+    f.save?.();
+    f.beginPath?.();
+    f.rect?.(box.x0 + at.ox, box.y0 + at.oy, w, h);
+    f.clip?.();
+    f.globalAlpha = 1;
+    f.drawImage(base.canvas, box.x0 - base.x0, box.y0 - base.y0, w, h, box.x0 + at.ox, box.y0 + at.oy, w, h);
+    for (let n = Math.max(0, last); n < levels.length; n += 1) this.over(f, box, (levels[n] as DrawList['levels'][number]).moving, bounds[n], at);
+    this.over(f, box, top, undefined, at);
+    f.restore?.();
+  }
+
+  /** The ops over a box, in order (their bounds given or measured). */
+  private over(f: IsoCtx, box: Bounds, ops: readonly DrawOp[], bounds: readonly Bounds[] | undefined, at: Placement): void {
+    for (let k = 0; k < ops.length; k += 1) {
+      const op = ops[k] as DrawOp;
+      if (overlaps(bounds?.[k] ?? opBounds(op), box)) this.draws.op(f, op, at);
+    }
+  }
+
+  /**
+   * Draw ahead, `layers` of them a frame, the base of a list not drawn yet (a held-back view's), each
+   * frame's drawing finished there (a one-pixel read: a canvas draws what it records when first used):
+   * whether it is drawn whole. The first frame that draws most of its layers takes it as its base.
+   */
+  prepare(list: DrawList, layers: number): boolean {
+    let r = this.ready;
+    if (r === null || r.list !== list) {
+      const g = this.geometry(list);
+      const s = this.surface(g.fw + 2 * MARGIN_PX, g.fh + 2 * MARGIN_PX, null);
+      const base: Base = { ...s, stamp: 0, x0: g.fx0 - MARGIN_PX, y0: g.fy0 - MARGIN_PX, background: list.background, drawn: [], changes: null };
+      s.ctx.globalAlpha = 1;
+      s.ctx.fillStyle = this.draws.fill(list.background);
+      s.ctx.fillRect(0, 0, s.canvas.width, s.canvas.height);
+      r = { list, base, layers: g.baseLayers, loose: new Set(), at: 0 };
+      this.ready = r;
+    }
+    const c = r.base.ctx;
+    const at: Placement = { ox: -r.base.x0, oy: -r.base.y0, zoom: 1 };
+    const end = Math.min(r.layers.length, r.at + layers);
+    for (; r.at < end; r.at += 1) {
+      const l = r.layers[r.at] as DrawLayer;
+      if (!this.draws.layer(c, l, at)) r.loose.add(l);
+    }
+    c.globalAlpha = 1;
+    if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+    if (r.at < r.layers.length) return false;
+    r.base.drawn = this.drawnOf(r.layers, r.loose);
+    return true;
+  }
+
+  /** The base for a frame whose view is `fw × fh` world px from `(fx0, fy0)`: kept, brought up to its layers, drawn ahead, or drawn again. */
   private baseFor(fx0: number, fy0: number, fw: number, fh: number, background: number, layers: readonly DrawLayer[]): Base {
+    const r = this.ready;
+    if (r !== null && r.at === r.layers.length && r.base.background === background && fx0 >= r.base.x0 && fy0 >= r.base.y0 && fx0 + fw <= r.base.x0 + r.base.canvas.width && fy0 + fh <= r.base.y0 + r.base.canvas.height) {
+      // The base drawn ahead, when it holds most of this frame's layers: the rest are brought up to date as a kept base's are.
+      const ids = new Set(r.base.drawn.map((d) => d.id));
+      let shared = 0;
+      for (const l of layers) if (ids.has(idOf(l))) shared += 1;
+      if (2 * shared > layers.length) {
+        this.ready = null;
+        r.base.stamp = (this.base?.stamp ?? 0) + 1;
+        this.base = r.base;
+        this.update(r.base, layers);
+        return r.base;
+      }
+    }
     let base = this.base;
     const fits = base !== null && base.background === background && fx0 >= base.x0 && fy0 >= base.y0 && fx0 + fw <= base.x0 + base.canvas.width && fy0 + fh <= base.y0 + base.canvas.height;
     if (base === null || !fits) {
       const s = this.surface(fw + 2 * MARGIN_PX, fh + 2 * MARGIN_PX, base);
-      base = { ...s, stamp: (base?.stamp ?? 0) + 1, x0: fx0 - MARGIN_PX, y0: fy0 - MARGIN_PX, background, drawn: [] };
+      base = { ...s, stamp: (base?.stamp ?? 0) + 1, x0: fx0 - MARGIN_PX, y0: fy0 - MARGIN_PX, background, drawn: [], changes: null };
       this.base = base;
       this.whole(base, layers);
       return base;
@@ -443,6 +570,7 @@ export class FrameComposer {
   private whole(base: Base, layers: readonly DrawLayer[]): void {
     const loose = this.repaint(base, { x0: base.x0, y0: base.y0, x1: base.x0 + base.canvas.width, y1: base.y0 + base.canvas.height }, layers, false);
     base.drawn = this.drawnOf(layers, loose);
+    base.changes = null;
     base.stamp += 1;
   }
 
@@ -482,6 +610,7 @@ export class FrameComposer {
       return;
     }
     const loose = new Set<DrawLayer>();
+    const boxes: Bounds[] = [];
     for (const b of changed) {
       // The box in whole world px, within the canvas.
       const box: Bounds = {
@@ -490,9 +619,12 @@ export class FrameComposer {
         x1: Math.min(base.x0 + base.canvas.width, Math.ceil(b.x1)),
         y1: Math.min(base.y0 + base.canvas.height, Math.ceil(b.y1)),
       };
-      if (box.x1 > box.x0 && box.y1 > box.y0) for (const l of this.repaint(base, box, layers, true)) loose.add(l);
+      if (box.x1 <= box.x0 || box.y1 <= box.y0) continue;
+      boxes.push(box);
+      for (const l of this.repaint(base, box, layers, true)) loose.add(l);
     }
     base.drawn = this.drawnOf(layers, loose);
+    base.changes = { from: base.stamp, boxes };
     base.stamp += 1;
   }
 

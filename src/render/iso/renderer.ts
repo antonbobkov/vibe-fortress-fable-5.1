@@ -591,6 +591,10 @@ export class IsoRenderer {
   private partial: PartialBuild | null = null;
   /** The outdoor tiles' lighting steps this frame: night or a gloomy day, and fog (`light.ts`). */
   private outdoor = 0;
+  /** The list last built and the turn and level of the view it drew: a held view's frames draw it as it was. */
+  private last: { readonly list: DrawList; readonly turn: Turn; readonly z: number } | null = null;
+  /** The turn and level of the held-back view whose list was handed to the backend as `next` (null: none while it is held). */
+  private nextOf: string | null = null;
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
@@ -634,6 +638,8 @@ export class IsoRenderer {
     this.heldCut = null;
     this.map = null;
     this.shown = null;
+    this.last = null;
+    this.nextOf = null;
   }
 
   build(frame: IsoFrame): DrawList {
@@ -647,9 +653,10 @@ export class IsoRenderer {
       this.order = new DrawOrder(map.w, map.h);
       this.shown = null;
       this.partial = null;
+      this.last = null;
+      this.nextOf = null;
     }
     const cache = this.cache;
-    const order = this.order;
     const scene = this.scene;
     scene.beginFrame(readers, frame.view);
     cache.resolve(readers);
@@ -676,49 +683,75 @@ export class IsoRenderer {
     let drawn = want;
     const lacking = this.partialFirst(want.missing.filter((s) => s.older === undefined));
     const held = this.shown;
+    let next: DrawList | undefined;
+    let frozen: DrawList | null = null;
     if (this.paced && (lacking.length > 0 || frame.behind === true) && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
       const heldCamera = this.heldCameraOf(camera, held);
       const old = this.viewOf({ ...frame, camera: heldCamera }, heldCamera, this.heldCut, light);
       // Held only when the held view is whole from what is kept (a jump elsewhere is built at once).
       if (old.missing.every((s) => s.older !== undefined)) {
-        this.use(want);
-        spent.held = true;
-        for (const slot of lacking) {
-          if (!this.budgetLeft(spent)) break;
-          const built = this.buildPaced(slot, spent);
-          if (built === null) break;
-          pending.push(built.flat, built.layer);
+        const wanted = `${want.turn},${want.z}`;
+        if (lacking.length > 0) {
+          this.use(want);
+          spent.held = true;
+          for (const slot of lacking) {
+            if (!this.budgetLeft(spent)) break;
+            const built = this.buildPaced(slot, spent);
+            if (built === null) break;
+            pending.push(built.flat, built.layer);
+          }
+          spent.held = false;
+        } else if (this.nextOf !== wanted) {
+          // Every layer of the new view built: its list, once, for the backend to make ready what the frame that shows it draws
+          // (each layer's older one standing in where it has one).
+          for (const slot of want.missing) slot.layer ??= slot.older;
+          this.use(want);
+          next = this.listOf(want, frame);
+          this.nextOf = wanted;
         }
-        spent.held = false;
         drawn = old;
+        frozen = this.frozenFor(old);
       }
     }
+    if (drawn === want) this.nextOf = null;
 
     // The drawn view's layers: the kept ones, then the missing ones nearest the view's centre first.
     // One with an older layer of its place to stand in (a light step, a chunk marked dirty) is built
     // within the frame's budget, ISO_LAYER_REDRAWS_PER_FRAME layers and ISO_LAYER_BUILD_OPS_PER_FRAME
     // ops drawn, a large one over several frames, the older layer drawn meanwhile; one with none (the
-    // first frame, a jump, a pan) is built at once.
+    // first frame, a jump, a pan) is built at once. A held view drawn at the place of the list last
+    // drawn is that list as it was (its layers and moving pictures), only its marks drawn again.
     this.use(drawn);
     let settled = drawn === want;
-    for (const slot of this.partialFirst(drawn.missing)) {
-      if (slot.layer !== undefined) continue;
-      const older = slot.older;
-      if (this.paced && older !== undefined) {
-        const built = this.budgetLeft(spent) ? this.buildPaced(slot, spent) : null;
-        if (built === null) {
-          slot.layer = older;
-          settled = false;
+    let list: DrawList;
+    if (frozen !== null) list = { ...frozen, top: this.marksOf(frame) };
+    else {
+      for (const slot of this.partialFirst(drawn.missing)) {
+        if (slot.layer !== undefined) continue;
+        const older = slot.older;
+        if (this.paced && older !== undefined) {
+          const built = this.budgetLeft(spent) ? this.buildPaced(slot, spent) : null;
+          if (built === null) {
+            slot.layer = older;
+            settled = false;
+          }
+          continue;
         }
-        continue;
+        this.buildSlot(slot, spent);
       }
-      this.buildSlot(slot, spent);
+      list = this.listOf(drawn, frame);
     }
     // A build begun for a layer no longer wanted is dropped.
     if (this.partial === going && going !== null && !spent.resumed) this.partial = null;
     this.shown = { turn: drawn.turn, z: drawn.z };
     this.isSettled = settled;
+    this.last = { list, turn: drawn.turn, z: drawn.z };
+    return pending.length === 0 && next === undefined ? list : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }) };
+  }
 
+  /** A view's list: its levels (each with its moving pass) and the marks; every slot of the view has its layer. */
+  private listOf(view: View, frame: IsoFrame): DrawList {
+    const ctx = this.ctx;
     // Each layer's tiles once a frame: one asked for two of its parts answers once.
     const asked = new Map<MovingTilesFn, TileSet | null>();
     this.where = MOVING_LAYERS.map(([, , where]) => {
@@ -727,17 +760,36 @@ export class IsoRenderer {
       return this.everyTile ? null : (asked.get(where) ?? null);
     });
     this.effectTiles = (asked.get(effectTiles) as ReadonlySet<TileIndex> | null | undefined) ?? null;
-    const levels: DrawLevel[] = drawn.slots.map((slots, n) => this.level(drawn.from + n, slots.map((s) => s.layer as BuiltLayer), order));
+    const order = this.order as DrawOrder;
+    const levels: DrawLevel[] = view.slots.map((slots, n) => this.level(view.from + n, slots.map((s) => s.layer as BuiltLayer), order));
+    const dc = view.camera;
+    const origin = dc.origin();
+    return { viewW: dc.viewW, viewH: dc.viewH, originX: origin.x, originY: origin.y, zoom: dc.zoom, background: this.background, levels, top: this.marksOf(frame) };
+  }
 
-    // The marks, over everything.
+  /** The marks, over everything, drawn in the view the context is set to. */
+  private marksOf(frame: IsoFrame): DrawOp[] {
+    const ctx = this.ctx;
     ctx.keyed = null;
     ctx.out = [];
     ctx.standingOut = null;
     drawMarks(ctx, frame.marks);
-    const dc = drawn.camera;
-    const origin = dc.origin();
-    const list: DrawList = { viewW: dc.viewW, viewH: dc.viewH, originX: origin.x, originY: origin.y, zoom: dc.zoom, background: this.background, levels, top: ctx.out };
-    return pending.length > 0 ? { ...list, pending } : list;
+    return ctx.out;
+  }
+
+  /**
+   * The list last drawn, when it drew this view at the same place, size and zoom: a held view is
+   * drawn as it was while the new one is made ready (its moving pictures still), so a held frame
+   * spends its time on the new view. Its pending layers and next list are not its own.
+   */
+  private frozenFor(view: View): DrawList | null {
+    const last = this.last;
+    if (last === null || last.turn !== view.turn || last.z !== view.z) return null;
+    const l = last.list;
+    const c = view.camera;
+    const origin = c.origin();
+    if (l.originX !== origin.x || l.originY !== origin.y || l.zoom !== c.zoom || l.viewW !== c.viewW || l.viewH !== c.viewH) return null;
+    return { viewW: l.viewW, viewH: l.viewH, originX: l.originX, originY: l.originY, zoom: l.zoom, background: l.background, levels: l.levels, top: l.top };
   }
 
   /** A camera at the frame's camera's centre, size and zoom, with the held view's turn and level. */

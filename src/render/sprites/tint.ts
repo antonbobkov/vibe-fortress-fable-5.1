@@ -181,6 +181,11 @@ export class TintCache {
     return canvas;
   }
 
+  /** Whether the frame tinted by `color` (its rim by `rim`) is held on a canvas, without touching its place in the LRU. */
+  hasCanvas(id: number, color: Rgb, rim: Rgb | null = null): boolean {
+    return this.canvases.has(TintCache.key(id, color, rim));
+  }
+
   /** Tinted frames held (rasters and canvases). */
   get size(): number {
     return this.rasters.size + this.canvases.size;

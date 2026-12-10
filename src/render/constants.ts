@@ -131,6 +131,13 @@ export const ISO_LAYER_BEGIN_OPS = 60;
 export const ISO_LAYER_DRAW_OPS_PER_FRAME = 300;
 
 /**
+ * Once a held view's layers are drawn, the canvas backend makes ready what the frame that shows it
+ * draws: this many tinted frames of its moving pictures a frame, then its base, this many layers a frame.
+ */
+export const ISO_READY_TINTS_PER_FRAME = 24;
+export const ISO_READY_LAYERS_PER_FRAME = 48;
+
+/**
  * The bytes (width × height × 4) of the static layers' canvases the canvas backend keeps at most,
  * least recently used out: with the atlas's pages and the composer's canvases, within the
  * presentation's 100 MB.

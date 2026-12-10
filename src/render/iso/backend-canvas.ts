@@ -21,7 +21,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_PER_FRAME } from '../constants';
+import { ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Lru, TintCache } from '../sprites/tint';
@@ -78,6 +78,8 @@ export class CanvasBackend {
   private readonly kept = new Map<string, KeptLayer>();
   /** A held view's layers handed over as pending and not yet drawn into their canvases, the first handed first. */
   private readonly drawing = new Map<string, Drawing>();
+  /** The held-back view's list (`DrawList.next`), made ready over the frames after its layers are drawn: its pictures' tinted frames (`at`), then its base. */
+  private readying: { readonly list: DrawList; readonly ops: readonly DrawOp[]; at: number } | null = null;
   /** The bytes of the kept layers' canvases, and the most they may come to. */
   private keptBytes = 0;
   private readonly keptCap: number;
@@ -111,7 +113,7 @@ export class CanvasBackend {
    * holds the view they are for until they are (`IsoFrame.behind`).
    */
   get behind(): boolean {
-    return this.drawing.size > 0;
+    return this.drawing.size > 0 || this.readying !== null;
   }
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
@@ -122,7 +124,10 @@ export class CanvasBackend {
       this.drawing.delete(layer.key);
       this.drawing.set(layer.key, { layer, canvas: null, next: 0 });
     }
-    this.drawHeld();
+    // The frame that hands over the held-back view's list (its moving pass made it) draws none of the held work.
+    if (list.next !== undefined) this.readying = { list: list.next, ops: [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0 };
+    else if (this.drawing.size > 0) this.drawHeld();
+    else this.readyNext();
     if (this.composer !== null && list.zoom > 1) {
       this.composer.draw(ctx, list, x, y);
       return;
@@ -251,6 +256,45 @@ export class CanvasBackend {
     }
   }
 
+  /**
+   * The held-back view made ready, once its layers are drawn: the tinted frames its moving pictures
+   * and marks draw, ISO_READY_TINTS_PER_FRAME made a frame, then its base, ISO_READY_LAYERS_PER_FRAME
+   * layers a frame (from the next frame on, when this one made tinted frames). Then the backend is
+   * no longer behind, and the frame that shows the view finds them made.
+   */
+  private readyNext(): void {
+    const r = this.readying;
+    if (r === null) return;
+    let made = 0;
+    while (r.at < r.ops.length && made < ISO_READY_TINTS_PER_FRAME) {
+      made += this.warm(r.ops[r.at] as DrawOp);
+      r.at += 1;
+    }
+    if (r.at < r.ops.length || made > 0) return;
+    if (this.composer !== null && r.list.zoom > 1 && !this.composer.prepare(r.list, ISO_READY_LAYERS_PER_FRAME)) return;
+    this.readying = null;
+  }
+
+  /** The tinted frames (and a silhouette's canvas) an op draws, made now: how many were made. */
+  private warm(op: DrawOp): number {
+    if (op.kind === 'silhouette') return this.silhouetteCanvas(op).made ? 1 : 0;
+    if (op.kind !== 'sprite') return 0;
+    const f = op.frame;
+    let made = this.warmLayer(f, op.tint, op.rim ?? null);
+    if (f.accent !== undefined) made += this.warmLayer(f.accent, op.light === undefined ? op.tint : op.light, null);
+    if (f.glow !== undefined) made += this.warmLayer(f.glow, op.light === undefined ? op.tint : null, null);
+    return made;
+  }
+
+  /** One layer of a sprite as {@link spriteLayer} draws it: its tinted (or mirrored) frame made if it is not held. */
+  private warmLayer(f: FrameRef, tint: Rgb | null, rim: Rgb | null): number {
+    if (f.cut.w === 0 || f.cut.h === 0 || (tint === null && rim === null && !f.flip)) return 0;
+    const color = tint ?? 0xffffff;
+    if (this.tints.hasCanvas(f.id, color, rim)) return 0;
+    this.tints.canvas(this.atlas.tintSource(f), color, rim);
+    return 1;
+  }
+
   /** A layer's ops drawn at zoom 1 into a canvas of its bounds. */
   private render(layer: DrawLayer): KeptLayer {
     const b = layer.bounds;
@@ -375,10 +419,19 @@ export class CanvasBackend {
 
   /** A silhouette: its pixels on a canvas of its box, kept while it is drawn again (a creature standing still), blitted at the op's opacity. */
   private silhouette(ctx: IsoCtx, op: SilhouetteOp, at: Placement): void {
+    const { canvas, s } = this.silhouetteCanvas(op);
+    if (canvas === null) return;
+    const z = at.zoom;
+    ctx.drawImage(canvas, 0, 0, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
+  }
+
+  /** A silhouette's pixels on a canvas of its box (null when it has none), kept by what it is drawn from and its colour; whether it was made now. */
+  private silhouetteCanvas(op: SilhouetteOp): { readonly canvas: CanvasLike | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
     const s = silhouettePixels(this.atlas, op);
-    if (s.count === 0) return;
+    if (s.count === 0) return { canvas: null, s, made: false };
     const key = `${silhouetteKey(op)}|${op.color}`;
     let canvas = this.silhouettes.get(key);
+    const made = canvas === undefined;
     if (canvas === undefined) {
       canvas = this.factory(s.w, s.h);
       const c = canvas.getContext('2d');
@@ -398,7 +451,6 @@ export class CanvasBackend {
       c.putImageData(image, 0, 0);
       this.silhouettes.set(key, canvas);
     }
-    const z = at.zoom;
-    ctx.drawImage(canvas, 0, 0, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
+    return { canvas, s, made };
   }
 }

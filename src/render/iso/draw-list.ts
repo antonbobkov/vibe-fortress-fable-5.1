@@ -132,6 +132,12 @@ export interface DrawList {
    * now, so the frame that shows the view only blits them.
    */
   readonly pending?: readonly DrawLayer[];
+  /**
+   * The list of the view held back (a turn or a level change), once every layer of it is built: a
+   * backend may make ready now what the frame that shows it draws (its layers' canvases, its base, its
+   * tinted frames), so that frame is not longer than the others.
+   */
+  readonly next?: DrawList;
 }
 
 /** The bounds of what one op covers, in world px. */
