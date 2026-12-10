@@ -1,6 +1,8 @@
 # T-1097 — A soil hill's cut is a quilt of three greys over half the first view
 
-**Source:** the second graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest-2.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in de7a47cf.
+
+**Source:** the second graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest-2.md)) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why
 
@@ -17,3 +19,9 @@
 ## Tests
 
 Unit: two neighbouring cut tiles of different soils differ in colour by at most a small step (say 6 in a channel); an ore vein still differs from the stone round it by its vein tint. Graphics goldens with soil cut re-recorded and named.
+
+## Decisions (made in the task)
+
+- **One tone per material class.** The cut leans `CUT_TINT` toward its class's tone, the mean of the colours of the class's materials (soil, stone, wood, metal …), not each tile's own colour; `CUT_TINT` stays 0.18. Loam, peat, silt, sand and clay all cut in the soil tone; sand and clay keep their own hatching (finer stipple, dashes), so the classes and those two soils still tell apart. A soil hill beside stone shows the boundary as a faint step of tone and a change of hatching. Rejected: the level's commonest material (a scan of the level, and a chunk's layer would change when another chunk is dug); a smaller `CUT_TINT` for soil and stone (the step shrinks but the quilt stays).
+- Veins (`ore`, `gem`) keep `CUT_TINT_VEIN` toward their own colour and their marks, so ore reads at a glance against the plane.
+- Glyph mode unchanged. Before and after stills of the play-test's embark: `out/t1097-terrain-shots/` (not committed).

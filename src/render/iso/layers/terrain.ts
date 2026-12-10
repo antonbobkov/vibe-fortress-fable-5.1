@@ -13,8 +13,11 @@
  * lowest level drawn, the sky outdoors. Floors, the ground and the sky lie flat (`flat`); every other
  * picture stands. Every picture but the web is tinted by
  * its material's colour, and every one is dimmed by the tile's lighting steps. The cut leans
- * `CUT_TINT` toward its material's colour; an ore or gem vein's leans `CUT_TINT_VEIN`, with its
- * hatching drawn over it in the material's colour lightened (`CUT_VEIN_LIGHT`), so a vein reads at a glance.
+ * `CUT_TINT` toward its material class's tone, so the soils of a hill cut as one plane; an ore or
+ * gem vein's leans `CUT_TINT_VEIN` toward its own colour, with its hatching drawn over it in the
+ * material's colour lightened (`CUT_VEIN_LIGHT`), so a vein reads at a glance. A plant or a boulder
+ * on a meadow (two of its four sides grass) stands on the meadow's grass, with a small patch of the
+ * bare ground at its foot (`tile:floor/foot`), not on a bare diamond.
  *
  * A picture of a material is refined by it (23 § Graphical mode › The sprite atlas): the layer draws
  * `<key>/<material id>`, else `<key>/<material class>`, else `<key>`, the first with art of its own
@@ -22,9 +25,10 @@
  */
 
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
-import { ISO_PUDDLE_ONE_IN, ISO_WET_GRASS_DARK } from '../../constants';
+import { ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
 import type { Palette, Rgb } from '../../palette';
+import type { Mutable } from '../../scene/scene';
 import type { SceneFinish, SceneTerrain } from '../../scene/types';
 import { SceneTerrainFlag } from '../../scene/types';
 import type { SpriteAtlas } from '../../sprites/atlas';
@@ -125,6 +129,42 @@ function names(registry: Registry): MaterialNames {
 function isVein(registry: Registry, material: number): boolean {
   const cls = names(registry).classes[material] ?? null;
   return cls !== null && CUT_VEIN_CLASSES.includes(cls);
+}
+
+/**
+ * The cut's colour of each material, by registry index: `CUT_TINT` of the way from `CUT_COLOR`
+ * toward its class's tone (the mean of the colours of the class's materials), so neighbouring
+ * materials of a class (loam, peat and silt) cut as one plane; a vein's `CUT_TINT_VEIN` toward its
+ * own colour. Kept per palette (the renderer's material colours are the palette's).
+ */
+const cutTintsOf = new WeakMap<Palette, Rgb[]>();
+function cutTint(ctx: LayerContext, material: number, vein: boolean): Rgb {
+  let tints = cutTintsOf.get(ctx.palette);
+  if (tints === undefined) {
+    const n = names(ctx.registry);
+    const sums = new Map<string, [number, number, number, number]>();
+    for (let i = 1; i < n.ids.length; i += 1) {
+      const cls = n.classes[i] ?? null;
+      if (cls === null) continue;
+      const c = ctx.materialColor(i);
+      const s = sums.get(cls) ?? [0, 0, 0, 0];
+      s[0] += (c >> 16) & 255;
+      s[1] += (c >> 8) & 255;
+      s[2] += c & 255;
+      s[3] += 1;
+      sums.set(cls, s);
+    }
+    const tone = new Map<string, Rgb>();
+    for (const [cls, [r, g, b, k]] of sums) tone.set(cls, (Math.round(r / k) << 16) | (Math.round(g / k) << 8) | Math.round(b / k));
+    tints = [];
+    for (let i = 0; i < n.ids.length; i += 1) {
+      const cls = n.classes[i] ?? null;
+      const own = ctx.materialColor(i);
+      tints[i] = mix(CUT_COLOR, cls === null ? own : (tone.get(cls) ?? own), CUT_TINT);
+    }
+    cutTintsOf.set(ctx.palette, tints);
+  }
+  return vein ? mix(CUT_COLOR, ctx.materialColor(material), CUT_TINT_VEIN) : (tints[material] ?? mix(CUT_COLOR, ctx.materialColor(material), CUT_TINT));
 }
 
 /** The picture of `key` for a material: its id's, else its class's, else `key` itself; chosen once and kept. */
@@ -238,7 +278,7 @@ function block(ctx: LayerContext, tile: LayerTile): void {
     if (section) {
       // An ore or gem vein leans further toward its colour, its hatching drawn over in that colour lightened.
       const vein = isVein(ctx.registry, material);
-      ctx.sprite(tile, refinedKey(ctx, 'tile:cut/section', material), tile.sx, tile.sy, { tint: mix(CUT_COLOR, tint, vein ? CUT_TINT_VEIN : CUT_TINT) });
+      ctx.sprite(tile, refinedKey(ctx, 'tile:cut/section', material), tile.sx, tile.sy, { tint: cutTint(ctx, material, vein) });
       if (vein) ctx.sprite(tile, refinedKey(ctx, 'tile:cut/marks', material), tile.sx, tile.sy, { tint: mix(tint, 0xffffff, CUT_VEIN_LIGHT) });
     } else ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'top', variant, tint });
   }
@@ -320,10 +360,10 @@ function wetGrass(tone: Rgb): Rgb {
 /** Whether wet grass shows the mud's puddles: one tile in `ISO_PUDDLE_ONE_IN`, by bits of its hash nothing else reads. */
 const puddled = (t: SceneTerrain): boolean => (t.variant >>> 24) % ISO_PUDDLE_ONE_IN === 0;
 
-function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number): void {
+function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number, flowers = true): void {
   const s = surfaceColor(ctx, tile, t);
   ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
-  if (s.flower !== null) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
+  if (s.flower !== null && flowers) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
   if (s.wet === true && puddled(t)) ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: colors(ctx.palette).mud, alpha });
 }
 
@@ -383,19 +423,25 @@ export function snowSides(ctx: LayerContext, tile: LayerTile): number {
  * beside unsnowed ground draws the surface under its snow and the snow over it thinning raggedly
  * toward those sides; an unsnowed tile beside snow draws a ragged fringe of it along those sides.
  */
-function feathered(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
+function feathered(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, flowers = true): void {
   const mask = snowSides(ctx, tile);
   if (mask === 0) {
-    floor(ctx, tile, t, 1);
+    floor(ctx, tile, t, 1, flowers);
     return;
   }
   const snowed = (t.flags & (SceneTerrainFlag.Snow | SceneTerrainFlag.Ash)) === SceneTerrainFlag.Snow;
-  if (snowed) floor(ctx, tile, { ...t, flags: t.flags & ~SceneTerrainFlag.Snow }, 1);
-  else floor(ctx, tile, t, 1);
+  if (snowed) floor(ctx, tile, { ...t, flags: t.flags & ~SceneTerrainFlag.Snow }, 1, flowers);
+  else floor(ctx, tile, t, 1, flowers);
   ctx.sprite(tile, snowed ? 'tile:floor/snow-edge' : 'tile:floor/snow-fringe', tile.sx, tile.sy, { anim: snowMaskAnim(mask), variant: variantOf(t), tint: colors(ctx.palette).snow });
 }
 
-/** The ground under a plant or a boulder: its grass, else the floor of the rock or soil below it. */
+/**
+ * The ground under a plant or a boulder: its grass, else the floor of the rock or soil below it. On
+ * a meadow (an outdoor tile with no grass of its own, `ISO_PLANT_GRASS_SIDES` of its four sides
+ * outdoor grass) it is the meadow's grass in its tone, with no flowers, and a small patch of the bare
+ * ground at the foot (`tile:floor/foot`) unless snow or ash covers it; so a forest stands in its
+ * meadow, not on a bare diamond per tree.
+ */
 function ground(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
   const map = ctx.readers.map;
   let material = t.material;
@@ -403,5 +449,40 @@ function ground(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
     const below = map.index(tile.x, tile.y, tile.z - 1);
     if (map.kindAt(below) !== TileKind.Open) material = map.materialAt(below);
   }
-  feathered(ctx, tile, { ...t, material, finish: 'rough' });
+  const bare: SceneTerrain = { ...t, material, finish: 'rough' };
+  const grass = meadowGrass(ctx, tile, t);
+  if (grass === 0) {
+    feathered(ctx, tile, bare);
+    return;
+  }
+  feathered(ctx, tile, { ...bare, flags: bare.flags | grass }, false);
+  if ((t.flags & (SceneTerrainFlag.Snow | SceneTerrainFlag.Ash)) === 0) {
+    ctx.sprite(tile, 'tile:floor/foot', tile.sx, tile.sy, { variant: variantOf(t), tint: surfaceColor(ctx, tile, bare).color });
+  }
+}
+
+/** A neighbour's terrain, read into one record (the scene's flags carry 07's dry grass). */
+const SIDE: Mutable<SceneTerrain> = { kind: TileKind.Open, material: 0, finish: 'rough', flags: 0, plant: null, ramp: null, variant: 0 };
+
+/**
+ * The grass flags a plant's or boulder's ground takes from its meadow: the scene's flags of outdoor
+ * grass (with `Dry` when 07's grass is dry) when the tile is outdoor with no grass or moss of its
+ * own and at least `ISO_PLANT_GRASS_SIDES` of its four side neighbours on its level are outdoor
+ * grass; else 0. Only the sides are read, since a tile's change dirties the chunk across a side.
+ */
+function meadowGrass(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): number {
+  if ((t.flags & SceneTerrainFlag.Outdoor) === 0 || (t.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Moss)) !== 0) return 0;
+  const map = ctx.readers.map;
+  let sides = 0;
+  let flags = 0;
+  for (const [dx, dy] of STEPS) {
+    const x = tile.x + dx;
+    const y = tile.y + dy;
+    if (!map.inBounds(x, y, tile.z)) continue;
+    const s = ctx.scene.terrainInto(map, map.index(x, y, tile.z), SIDE, false);
+    if ((s.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Outdoor)) !== (SceneTerrainFlag.Grass | SceneTerrainFlag.Outdoor)) continue;
+    sides += 1;
+    flags = s.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Dry);
+  }
+  return sides >= ISO_PLANT_GRASS_SIDES ? flags : 0;
 }

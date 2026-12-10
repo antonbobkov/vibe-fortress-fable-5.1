@@ -1,6 +1,7 @@
 /**
  * T-1040: ore and gem veins stand out in the cut (23 § Graphical mode › The cut). The cut of a
- * granite wall on the view's level leans `CUT_TINT` toward granite's colour; the cut of a hematite
+ * granite wall on the view's level leans `CUT_TINT` toward its class's tone (stone's: the mean of
+ * the stone materials' colours); the cut of a hematite
  * (ore) or an emerald (gem) wall leans `CUT_TINT_VEIN` toward its colour, and its class's hatching
  * is drawn over it (`tile:cut/marks/<class>`) in the material's colour lightened `CUT_VEIN_LIGHT`.
  */
@@ -37,6 +38,12 @@ const Z = 2;
 const materials = registry.table<{ id: string; color: string }>('materials');
 const mat = (id: string): number => materials.index(id);
 const colourOf = (id: string): number => palette.color(materials.byId(id)?.color ?? '');
+/** A material class's tone: the mean of its materials' colours. */
+function classTone(cls: string): number {
+  const cs = materials.ids().filter((id) => (materials.byId(id) as { class?: string } | undefined)?.class === cls).map(colourOf);
+  const avg = (s: number): number => Math.round(cs.reduce((t, c) => t + ((c >> s) & 255), 0) / cs.length);
+  return (avg(16) << 16) | (avg(8) << 8) | avg(0);
+}
 
 /** The frame of each key the test names, to read a sprite op's key back. */
 const KEY_OF_FRAME = new Map<number, string>();
@@ -84,8 +91,8 @@ describe('T-1040 ore and gem veins stand out in the cut', () => {
   const world = handMade();
   const list = build(world);
 
-  it('leans a granite wall’s cut CUT_TINT toward granite, with no marks', () => {
-    expect(cutOps(list, world, 7, 2)).toEqual([{ key: 'tile:cut/section', tint: mix(CUT_COLOR, colourOf('granite'), CUT_TINT) }]);
+  it('leans a granite wall’s cut CUT_TINT toward the stone class’s tone, with no marks', () => {
+    expect(cutOps(list, world, 7, 2)).toEqual([{ key: 'tile:cut/section', tint: mix(CUT_COLOR, classTone('stone'), CUT_TINT) }]);
   });
 
   it('leans an ore wall’s cut CUT_TINT_VEIN toward its colour and draws its hatching in that colour lightened', () => {

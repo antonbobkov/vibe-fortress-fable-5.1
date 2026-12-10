@@ -54,7 +54,7 @@
         "stockpile_usage"
       ],
       "selectStockpile": 0,
-      "hash": "5b7e808ef27b00cffc41bcae2a785b4d46c5a43b8c05bf7d60bf46144f8f7be2"
+      "hash": "c37b1a9fa264838cb527f73c2712006f65b549b4713c20f07151ba6734bc5867"
     },
     {
       "centre": [
@@ -71,7 +71,7 @@
         "priority_digits",
         "zones"
       ],
-      "hash": "8209c88e0492d779ea7155b6c7d98394f6a35a4a518eef4d8512499943d4819b"
+      "hash": "79bc3cf092f860851a66509650f4518adba7f78b4ebcf416121031045902ad38"
     },
     {
       "centre": [
@@ -87,7 +87,7 @@
         "designations",
         "zones"
       ],
-      "hash": "60729734aaca85e2910f45986cbd4f1c059b886aa28ae7435d49e05c05afc2bc"
+      "hash": "78efa9d491fa29f7c5b24ee16a18c656a29c187bd2cdaf2b9a0e69619939339c"
     }
   ]
 }
