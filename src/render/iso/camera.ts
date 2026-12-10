@@ -134,10 +134,13 @@ export class IsoCamera {
    * `centerOn`'s framing (23 § Graphical mode › Camera): centres on tile `(x, y)` of level `z`, then
    * moves the centre toward the map's middle as far as it must for the map's diamond to fill the
    * view, but no farther than keeps the tile inside the middle half of the view (Look's follow box).
-   * A tile far enough from the map's edges is centred exactly. Free moves (the arrows, a drag, a
-   * zoom) are not framed.
+   * `keepW` (screen px), when given, is the width of the view's left part that stays in view when a
+   * sidebar opens (the picture keeps its place against the top left): the tile is not moved right of
+   * the centre past three quarters of it. Of the centres that keep the tile so, the one nearest to
+   * filling the view is taken, and of those the nearest to the tile. A tile far enough from the
+   * map's edges is centred exactly. Free moves (the arrows, a drag, a zoom) are not framed.
    */
-  frameOn(x: number, y: number, z: number): void {
+  frameOn(x: number, y: number, z: number, keepW?: number): void {
     this.centreOn(x, y, z);
     const proj = this.projection;
     const t = proj.viewOfC(this.fx, this.fy);
@@ -145,15 +148,16 @@ export class IsoCamera {
     const hw = this.viewW / 2 / this.zoom;
     const hh = this.viewH / 2 / this.zoom;
     const reach = hw / ISO_TILE_W + hh / ISO_TILE_H;
-    const fill = (at: number, extent: number): number => (extent <= 2 * reach ? extent / 2 : clampTo(at, reach, extent - reach));
-    const du = fill(t.u, proj.viewW) - t.u;
-    const dv = fill(t.v, proj.viewH) - t.v;
-    if (du === 0 && dv === 0) return;
-    // The move on the screen, world px; the tile moves the other way and stays within the middle half.
-    const ox = Math.abs(((du - dv) * ISO_TILE_W) / 2);
-    const oy = Math.abs(((du + dv) * ISO_TILE_H) / 2);
-    const s = Math.min(1, ox > 0 ? hw / 2 / ox : 1, oy > 0 ? hh / 2 / oy : 1);
-    const c = proj.worldOfC(t.u + du * s, t.v + dv * s);
+    // The centre moves that fill the view (a box in view tiles, a point when the map is smaller than the view).
+    const range = (at: number, extent: number): [number, number] =>
+      extent <= 2 * reach ? [extent / 2 - at, extent / 2 - at] : [reach - at, extent - reach - at];
+    const [u0, u1] = range(t.u, proj.viewW);
+    const [v0, v1] = range(t.v, proj.viewH);
+    // Where the tile may lie, world px from the view's centre: the middle half, and left of the kept part's three quarters.
+    const keep = keepW === undefined ? hw / 2 : Math.max(0, Math.min(hw / 2, (keepW * 0.75) / this.zoom - hw));
+    const move = bestMove({ u0, u1, v0, v1 }, { x0: -hw / 2, x1: keep, y0: -hh / 2, y1: hh / 2 });
+    if (move.du === 0 && move.dv === 0) return;
+    const c = proj.worldOfC(t.u + move.du, t.v + move.dv);
     this.fx = c.x;
     this.fy = c.y;
     this.clamp();
@@ -230,12 +234,126 @@ export class IsoCamera {
     this.clamp();
   }
 
-  /** The glyph camera whose `cols × rows` view has this centre tile in its middle, clamped as the glyph view clamps. */
-  toGlyph(cols: number, rows: number): GlyphCamera {
+  /**
+   * The glyph camera whose `cols × rows` view has this centre tile in its middle, clamped as the
+   * glyph view clamps; with `clamped` false not clamped, so a centre nearer an edge than half the
+   * glyph view (a framed one) comes back from it whole.
+   */
+  toGlyph(cols: number, rows: number, clamped = true): GlyphCamera {
     const t = this.centreTile();
+    if (!clamped) return { camX: t.x - Math.floor(cols / 2), camY: t.y - Math.floor(rows / 2) };
     return {
       camX: clampTo(t.x - Math.floor(cols / 2), 0, Math.max(0, this.map.w - cols)),
       camY: clampTo(t.y - Math.floor(rows / 2), 0, Math.max(0, this.map.h - rows)),
     };
   }
+}
+
+/** A point of view tiles (a centre move `(du, dv)`). */
+interface Pt {
+  readonly u: number;
+  readonly v: number;
+}
+
+/**
+ * The tile's place on the screen, world px from the view's centre, after the centre moves by
+ * `(du, dv)` view tiles: the tile moves the other way.
+ */
+function tileOffset(p: Pt): { x: number; y: number } {
+  return { x: (-(p.u - p.v) * ISO_TILE_W) / 2, y: (-(p.u + p.v) * ISO_TILE_H) / 2 };
+}
+
+/** The centre move of a tile offset (the inverse of {@link tileOffset}). */
+function moveOf(x: number, y: number): Pt {
+  const a = (-2 * x) / ISO_TILE_W;
+  const b = (-2 * y) / ISO_TILE_H;
+  return { u: (a + b) / 2, v: (b - a) / 2 };
+}
+
+/** The point of a segment nearest to `q`. */
+function nearestOnSegment(a: Pt, b: Pt, q: Pt): Pt {
+  const du = b.u - a.u;
+  const dv = b.v - a.v;
+  const len = du * du + dv * dv;
+  const k = len === 0 ? 0 : clampTo(((q.u - a.u) * du + (q.v - a.v) * dv) / len, 0, 1);
+  return { u: a.u + k * du, v: a.v + k * dv };
+}
+
+const dist2 = (a: Pt, b: Pt): number => (a.u - b.u) ** 2 + (a.v - b.v) ** 2;
+
+/** A convex polygon clipped to one side of an axis line (Sutherland–Hodgman). */
+function clipSide(poly: readonly Pt[], inside: (p: Pt) => boolean, cut: (a: Pt, b: Pt) => Pt): Pt[] {
+  const out: Pt[] = [];
+  for (let k = 0; k < poly.length; k += 1) {
+    const a = poly[k] as Pt;
+    const b = poly[(k + 1) % poly.length] as Pt;
+    if (inside(a)) out.push(a);
+    if (inside(a) !== inside(b)) out.push(cut(a, b));
+  }
+  return out;
+}
+
+/** The point of a convex polygon nearest to `q` (`q` itself when it is inside). */
+function nearestInPolygon(poly: readonly Pt[], q: Pt): Pt {
+  let inside = poly.length >= 3;
+  for (let k = 0; k < poly.length && inside; k += 1) {
+    const a = poly[k] as Pt;
+    const b = poly[(k + 1) % poly.length] as Pt;
+    if ((b.u - a.u) * (q.v - a.v) - (b.v - a.v) * (q.u - a.u) < -1e-9) inside = false;
+  }
+  if (inside) return q;
+  let best = poly[0] as Pt;
+  for (let k = 0; k < poly.length; k += 1) {
+    const p = nearestOnSegment(poly[k] as Pt, poly[(k + 1) % poly.length] as Pt, q);
+    if (dist2(p, q) < dist2(best, q) - 1e-12) best = p;
+  }
+  return best;
+}
+
+/**
+ * The centre move for {@link IsoCamera.frameOn}: among the moves that keep the tile inside `place`
+ * (world px from the view's centre; it holds the unmoved tile), one that fills the view (inside
+ * `fill`, view tiles) and moves least; when none does, the one nearest to filling it.
+ */
+function bestMove(fill: { u0: number; u1: number; v0: number; v1: number }, place: { x0: number; x1: number; y0: number; y1: number }): { du: number; dv: number } {
+  const zero = { u: 0, v: 0 };
+  const want = { u: clampTo(0, fill.u0, fill.u1), v: clampTo(0, fill.v0, fill.v1) };
+  const at = tileOffset(want);
+  const eps = 1e-9;
+  if (at.x >= place.x0 - eps && at.x <= place.x1 + eps && at.y >= place.y0 - eps && at.y <= place.y1 + eps) return { du: want.u, dv: want.v };
+  // The moves the tile's place allows: a parallelogram in view tiles, counter-clockwise.
+  const allowed = [moveOf(place.x0, place.y0), moveOf(place.x0, place.y1), moveOf(place.x1, place.y1), moveOf(place.x1, place.y0)];
+  const area = allowed.reduce((sum, a, k) => {
+    const b = allowed[(k + 1) % allowed.length] as Pt;
+    return sum + a.u * b.v - b.u * a.v;
+  }, 0);
+  if (area < 0) allowed.reverse();
+  const cutU = (u: number) => (a: Pt, b: Pt): Pt => ({ u, v: a.v + ((b.v - a.v) * (u - a.u)) / (b.u - a.u) });
+  const cutV = (v: number) => (a: Pt, b: Pt): Pt => ({ u: a.u + ((b.u - a.u) * (v - a.v)) / (b.v - a.v), v });
+  let both: Pt[] = allowed;
+  both = clipSide(both, (p) => p.u >= fill.u0 - eps, cutU(fill.u0));
+  both = clipSide(both, (p) => p.u <= fill.u1 + eps, cutU(fill.u1));
+  both = clipSide(both, (p) => p.v >= fill.v0 - eps, cutV(fill.v0));
+  both = clipSide(both, (p) => p.v <= fill.v1 + eps, cutV(fill.v1));
+  if (both.length > 0) {
+    const p = both.length >= 3 ? nearestInPolygon(both, zero) : both.reduce((a, b) => (dist2(b, zero) < dist2(a, zero) ? b : a));
+    return { du: p.u, dv: p.v };
+  }
+  // No allowed move fills the view: the allowed move nearest to the moves that do.
+  const box = (p: Pt): Pt => ({ u: clampTo(p.u, fill.u0, fill.u1), v: clampTo(p.v, fill.v0, fill.v1) });
+  const corners = [{ u: fill.u0, v: fill.v0 }, { u: fill.u0, v: fill.v1 }, { u: fill.u1, v: fill.v1 }, { u: fill.u1, v: fill.v0 }];
+  let best = allowed[0] as Pt;
+  let bestD = dist2(best, box(best));
+  const consider = (p: Pt): void => {
+    const d = dist2(p, box(p));
+    if (d < bestD - 1e-12 || (Math.abs(d - bestD) <= 1e-12 && dist2(p, zero) < dist2(best, zero))) {
+      best = p;
+      bestD = d;
+    }
+  };
+  for (const a of allowed) consider(a);
+  for (let k = 0; k < allowed.length; k += 1) {
+    for (const c of corners) consider(nearestOnSegment(allowed[k] as Pt, allowed[(k + 1) % allowed.length] as Pt, c));
+  }
+  return { du: best.u, dv: best.v };
 }

@@ -3,7 +3,9 @@
  * moves from the tile toward the map's middle as far as the map's diamond needs to fill the view,
  * but no farther than keeps the tile inside the middle half of the view; a tile far from the edges
  * is centred exactly, and the arrows and a drag still go to the edge. `Home` on a site whose wagon
- * is 10 tiles from an edge shows at least 80% map, where an exact centre showed about two thirds.
+ * is 10 tiles from an edge shows at least 80% map, where an exact centre showed three quarters; with
+ * the sidebar shut the tile stays in the part of the view a panel opened after leaves; and a save and
+ * a load keep a framed centre that lies nearer an edge than half the glyph view.
  */
 // Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
 import '@app/graphics-kit';
@@ -142,7 +144,7 @@ describe('T-1082 centerOn frames the map in graphics mode', () => {
 });
 
 describe('T-1082 Home in a graphics game', () => {
-  it('on a site whose wagon is 10 tiles from an edge, at least 80% of the map view is map', async () => {
+  async function graphicsGame(): Promise<Game> {
     const g = new Game({ canvas: new MockCanvas(), seed: 't1082', registry, createCanvas: mockCanvasFactory(),
       devicePixelRatio: 1, width: 1280, height: 800, settingsStore: new SettingsStore(new MemoryStorage()) });
     await g.start({ embark: 'default' });
@@ -150,11 +152,56 @@ describe('T-1082 Home in a graphics game', () => {
     g.handleKey(press('F6'));
     expect(g.display).toBe('graphics');
     g.render();
+    return g;
+  }
+
+  /** Puts the arrival's wagon at a tile of its level: `Home` goes there (no hearth is built yet). */
+  function wagonAt(g: Game, x: number, y: number): TilePoint {
+    const arrival = g.host.headless.arrival;
+    if (arrival === null) throw new Error('no arrival');
+    const wagon = { x, y, z: arrival.wagon.z };
+    (arrival as { wagon: TilePoint }).wagon = wagon;
+    return wagon;
+  }
+
+  it('a wagon at an east edge stays in view when a panel opens after Home', async () => {
+    const g = await graphicsGame();
+    const map = g.host.readers.map;
+    for (const [x, y] of [[map.w - 6, Math.floor(map.h / 2)], [Math.floor(map.w / 2), 1], [map.w - 3, 2]] as const) {
+      const wagon = wagonAt(g, x, y);
+      g.home();
+      g.render();
+      g.handleKey(press('u'));
+      g.render();
+      const rect = g.compositor.layout.map;
+      const s = g.mapView.screenOf(wagon);
+      expect(s, `${x},${y}`).not.toBeNull();
+      expect((s as { x: number }).x, `${x},${y}`).toBeLessThan(rect.cols * g.atlas.cellPx);
+      g.handleKey(press('Esc'));
+      g.render();
+    }
+  });
+
+  it('a save and a load keep a framed centre near the edge', async () => {
+    const g = await graphicsGame();
+    wagonAt(g, Math.floor(g.host.readers.map.w / 2), 1);
+    g.home();
+    g.render();
+    const before = g.mapView.centre();
+    const blob = await g.host.save({ kind: 'manual', ui: g.uiSection() });
+    g.handleKey(press('←'));
+    g.render();
+    g.enterLoaded(await g.host.load(blob));
+    g.render();
+    expect(g.mapView.centre()).toEqual(before);
+  });
+
+  it('on a site whose wagon is 10 tiles from an edge, at least 80% of the map view is map', async () => {
+    const g = await graphicsGame();
     const map = g.host.readers.map;
     const arrival = g.host.headless.arrival;
     if (arrival === null) throw new Error('no arrival');
-    // The wagon 10 tiles from the west edge, on its own level: Home goes there (no hearth is built yet).
-    (arrival as { wagon: TilePoint }).wagon = { x: 10, y: Math.floor(map.h / 2), z: arrival.wagon.z };
+    wagonAt(g, 10, Math.floor(map.h / 2));
     g.home();
     const cam = (g.mapView as IsoMapView).camera() as IsoCamera;
     expect(mapShare(cam, map)).toBeGreaterThanOrEqual(0.8);

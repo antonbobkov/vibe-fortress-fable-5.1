@@ -572,8 +572,9 @@ export class Game {
       const map = this.mapGrid();
       this.ui.camX = centre.x - Math.floor(map.cols / 2);
       this.ui.camY = centre.y - Math.floor(map.rows / 2);
-      if (this.isoView === null) this.glyphView.clamp();
     }
+    // The graphics camera writes the glyph one back unclamped: glyph mode clamps it at once.
+    if (this.isoView === null && this.host.started) this.glyphView.clamp();
   }
 
   /** The painters and the view of a display mode: graphics with the kit, glyphs without. */
@@ -637,6 +638,10 @@ export class Game {
       },
       creatureBoxes: () => this.mapPainter?.creatureBoxes() ?? [],
       occluded: () => this.minimapPx(),
+      keepWidth: () => {
+        const open = computeLayout(this.cols, this.rows, true).map.cols;
+        return this.mapGrid().cols > open ? open * this.atlas.cellPx : null;
+      },
     });
   }
 

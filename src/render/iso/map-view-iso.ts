@@ -51,6 +51,12 @@ export interface IsoViewSource {
    * treat it as outside the view.
    */
   occluded?(): PxRect | null;
+  /**
+   * The map view's width with the sidebar open, device px, while it is shut (null when open): the
+   * part of the view that stays in view when a panel opens, which `centerOn`'s framing keeps the
+   * tile in.
+   */
+  keepWidth?(): number | null;
 }
 
 export class IsoMapView implements MapView {
@@ -103,7 +109,8 @@ export class IsoMapView implements MapView {
     const cam = this.cam;
     if (cam === null) return;
     const c = this.source.cells();
-    const g = cam.toGlyph(c.cols, c.rows);
+    // Not clamped: the glyph view clamps its own when it draws, and a load in graphics mode gets this centre back whole.
+    const g = cam.toGlyph(c.cols, c.rows, false);
     const glyph = this.source.glyph;
     glyph.camX = g.camX;
     glyph.camY = g.camY;
@@ -155,7 +162,7 @@ export class IsoMapView implements MapView {
   centreOn(p: TilePoint, exact = false): void {
     const cam = this.camera();
     if (exact) cam?.centreOn(p.x, p.y, p.z);
-    else cam?.frameOn(p.x, p.y, p.z);
+    else cam?.frameOn(p.x, p.y, p.z, this.source.keepWidth?.() ?? undefined);
     this.writeBack();
   }
 
