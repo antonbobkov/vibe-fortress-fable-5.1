@@ -16,7 +16,8 @@
  *   the layer tints with the cut's colour leaning toward the material's;
  * - floors (`tile:floor/<finish or surface>`): the floor diamond, variants as frames; the surfaces
  *   `moss`, `snow`, `mud` and `ash` are drawn over what they cover, in the surface's colour;
- *   `tile:floor/puddles`, the mud's puddles alone, over wet grass; the snow's feathering at its
+ *   `tile:floor/puddles`, the mud's puddles alone, over wet grass; `tile:floor/foot`, a small patch
+ *   of bare ground fraying into the grass, at a plant's foot on a meadow; the snow's feathering at its
  *   edge, `tile:floor/snow-edge` (a snowed tile's cover thinning toward the unsnowed sides) and
  *   `tile:floor/snow-fringe` (an unsnowed tile's ragged fringe of snow along the snowed sides),
  *   one animation `m<mask>` per set of view sides ({@link SNOW_SIDE}), the variants as frames;
@@ -705,6 +706,23 @@ const snowFringe = (mask: number): FloorTexture => (a, b, px, py, variant) => {
   return clump(px, py, variant) < cover ? snow(a, b, px, py, variant) : -1;
 };
 
+/** How far a plant's foot patch reaches from the tile's middle, as a share of the tile's side. */
+const FOOT_RADIUS = 0.32;
+
+/**
+ * The bare ground at a plant's foot on a meadow: a small patch of rough ground about the tile's
+ * middle, its outline wavering by variant and its outer part breaking up in clumps into the grass
+ * round it; below 0 off the patch.
+ */
+function plantFoot(a: number, b: number, px: number, py: number, variant: number): number {
+  const angle = Math.atan2(b - 0.5, a - 0.5);
+  const reach = FOOT_RADIUS * (1 + 0.16 * Math.sin(angle * 3 + variant * 2.1) + 0.08 * Math.sin(angle * 5 + variant));
+  const d = Math.hypot(a - 0.5, b - 0.5) / reach;
+  if (d >= 1) return -1;
+  if (d > 0.5 && clump(px, py, variant) < (d - 0.5) / 0.5) return -1;
+  return roughFloor(a, b, px, py, 0);
+}
+
 /** A floor diamond in pieces: one animation per texture, the variants as frames; a pixel a texture leaves below 0 is not drawn. */
 function definePartialFloor(key: string, textures: Readonly<Record<string, FloorTexture>>, variants: number): void {
   const frames: Record<string, number> = {};
@@ -751,6 +769,7 @@ defineFloor('tile:floor/moss', moss, VARIANTS);
 defineFloor('tile:floor/snow', snow, VARIANTS);
 defineFloor('tile:floor/mud', mud, VARIANTS);
 definePartialFloor('tile:floor/puddles', { idle: puddles }, VARIANTS);
+definePartialFloor('tile:floor/foot', { idle: plantFoot }, VARIANTS);
 definePartialFloor('tile:floor/snow-edge', Object.fromEntries(MASKS.map((m) => [snowMaskAnim(m), snowEdge(m)])), VARIANTS);
 definePartialFloor('tile:floor/snow-fringe', Object.fromEntries(MASKS.map((m) => [snowMaskAnim(m), snowFringe(m)])), VARIANTS);
 defineFloor('tile:floor/ash', ash, 2);
