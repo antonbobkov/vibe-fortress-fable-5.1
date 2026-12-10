@@ -760,13 +760,15 @@ const HEAP: Paint = (x, y, nx, ny) =>
       ? D
       : round(nx * 0.6, ny * 0.6, 0.12);
 
+// A barrel stands a little lower than a dwarf's shoulder (the play-test of 2026-12-10 found the
+// first one, 14 px of staves and a mouth 15 px wide, a head taller than the dwarves beside it).
 item(
   'barrel',
-  14,
+  10,
   (k, anim) => {
-    const rx = 7;
-    const ry = 5;
-    const h = 14;
+    const rx = 6;
+    const ry = 4;
+    const h = 7;
     k.cyl(
       0,
       4,
@@ -775,7 +777,7 @@ item(
       h,
       (x, y, nx) => {
         const band = y - (4 - h);
-        const hoop = band === 2 || band === 3 || band === h - 3 || band === h - 2;
+        const hoop = band === 1 || band === 2 || band === h - 2 || band === h - 1;
         const stave = (x + 8) % 3 === 0;
         return shade(hoop ? D : stave ? M : W, sideLight(nx));
       },

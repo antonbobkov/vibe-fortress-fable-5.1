@@ -338,6 +338,11 @@ export const LITERAL_ALLOWED = new Map([
   ['src/app/clip-scenes.ts', [
     'raidAtWagon: the fixture has no wagon', 'raidAtWagon: no free ground by the wagon', 'storm: no centre and no wagon',
     'storm: no weather system', 'fire: no centre and no wagon', 'fire: no weather or materials system', 'fire: nothing burnable near the centre',
+    'snow: no weather system', 'caravan: no trade system', 'caravan: no caravan scheduled', 'caravan: no caravan came',
+    'flood: no centre and no wagon', 'flood: no fluids system', 'flood: no floor near the centre', 'dig: no centre and no wagon',
+    'dig: nothing to dig or fell near the centre',
+    // The command type `Designate` (command-catalog.md) the `dig` scene applies.
+    'Designate',
   ]],
   // `no save store` is a `WordedError` the player reads as `ui.load.error.no_store`; `first time` is a
   // Settings value (above); a page without the canvas fails before the strings load, and `main.ts` says so.

@@ -12,7 +12,8 @@
 // Options:
 //   --save FILE        the save to load (or the first bare argument)
 //   --fixture NAME     a save under test/fixtures/ (`.deepholm` may be left off)
-//   --scene NAME       a scene set down after the load (`src/app/clip-scenes.ts`): raid, hexers, storm
+//   --scene NAME       a scene set down after the load (`src/app/clip-scenes.ts`): raid, hexers, storm,
+//                      fire, snow, caravan, flood, dig
 //   --skip N           ticks played after the load, before the scene and the first frame (default 0)
 //   --ticks N          ticks played over the clip (default 80)
 //   --every K          ticks a frame (default 2)
@@ -94,7 +95,7 @@ export async function main(argv) {
     opts = null;
   }
   if (opts === null || opts.file === null) {
-    console.error('usage: node scripts/record.mjs (--save FILE | --fixture NAME) [--scene raid|hexers|storm] [--skip N] [--ticks N] [--every K] [--fps F] [--zoom N] [--turn N] [--spin K] [--center X,Y,Z | --follow C] [--size WxH] [--colors N] [--stills K] [--out file.png]');
+    console.error('usage: node scripts/record.mjs (--save FILE | --fixture NAME) [--scene raid|hexers|storm|fire|snow|caravan|flood|dig] [--skip N] [--ticks N] [--every K] [--fps F] [--zoom N] [--turn N] [--spin K] [--center X,Y,Z | --follow C] [--size WxH] [--colors N] [--stills K] [--out file.png]');
     return 2;
   }
   const server = await createServer({

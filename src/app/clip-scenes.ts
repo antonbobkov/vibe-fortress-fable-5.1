@@ -8,13 +8,21 @@
  *   centre, one every `STORM_STRIKE_TICKS` (06's `LightningStrike`, which 05's fire hears: the
  *   struck trees burn while the rain lets them);
  * - `fire`: the weather held `clear` and the burnable tile nearest the clip's centre set alight
- *   as lightning or magma sets one (05's pending ignition), so the fire spreads as it would.
+ *   as lightning or magma sets one (05's pending ignition), so the fire spreads as it would;
+ * - `snow`: {@link snowScene}, the weather held at `snow` with a few hours fallen before the clip;
+ * - `caravan`: {@link caravanScene}, a caravan sent now and the clip opening as it nears the centre;
+ * - `flood`: {@link floodScene}, full water sources poured on the floor nearest the centre;
+ * - `dig`: {@link digScene}, the rock and trees round the centre designated to dig and fell.
  */
 
-import { TileKind } from '@core/map3d';
+import { C } from '@core/components';
+import { FLUID_MAX_LEVEL, TICKS_PER_HOUR } from '@core/constants';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import { arriveParty, spawnHostileMember } from '@systems/threats/parties';
+import type { FluidsSystem } from '@systems/fluids';
 import type { MaterialsSystem } from '@systems/materials';
+import type { ActiveCaravan } from '@systems/trade/state';
 import type { WeatherSystem } from '@systems/weather';
 import type { HeadlessGame } from './headless';
 
@@ -154,6 +162,118 @@ export function fireScene(game: HeadlessGame, centre: { x: number; y: number; z:
   throw new Error('fire: nothing burnable near the centre');
 }
 
+/** Hours the snow scene lets fall before the clip's first frame, so some ground is white already. */
+const SNOW_LEAD_HOURS = 4;
+
+/**
+ * The snow: the weather held at `snow` (06's `force`) and `SNOW_LEAD_HOURS` hours played before the
+ * clip, so the first chunk columns are covered and the clip shows more of them whiten as it falls.
+ */
+export function snowScene(game: HeadlessGame): ClipScene {
+  const weather = game.world.scheduler.byId('06') as unknown as WeatherSystem | undefined;
+  if (weather === undefined) throw new Error('snow: no weather system');
+  weather.force('snow', game.tick);
+  game.step(SNOW_LEAD_HOURS * TICKS_PER_HOUR);
+  return {};
+}
+
+/** The most ticks the caravan scene plays waiting for the caravan to come near the centre. */
+const CARAVAN_WAIT_TICKS = 6000;
+/** How near (Chebyshev, tiles) the caravan's first member comes to the centre before the clip starts. */
+const CARAVAN_NEAR = 9;
+
+/**
+ * A caravan arriving: the next civilisation's arrival (20's schedule) brought to now, the game
+ * played to the next `DayPassed` that sends it, then on until one of its members walks within
+ * `CARAVAN_NEAR` tiles of the centre (the depot, given as `--center`) or `CARAVAN_WAIT_TICKS` pass,
+ * so the clip opens on the merchants, guards and pack animals coming in.
+ */
+export function caravanScene(game: HeadlessGame, centre: { x: number; y: number; z: number } | undefined): ClipScene {
+  const trade = game.world.scheduler.byId('20') as unknown as { scheduleState: Record<string, { nextArrivalTick: number; banUntilYear: number }>; active: ActiveCaravan | null } | undefined;
+  if (trade === undefined) throw new Error('caravan: no trade system');
+  if (trade.active === null) {
+    const civ = Object.keys(trade.scheduleState).sort()[0];
+    const entry = civ === undefined ? undefined : trade.scheduleState[civ];
+    if (entry === undefined) throw new Error('caravan: no caravan scheduled');
+    entry.nextArrivalTick = game.tick;
+    entry.banUntilYear = 0;
+  }
+  const at = centre ?? game.arrival?.wagon;
+  const e = game.world.entities;
+  const near = (): boolean => {
+    const a = trade.active;
+    if (a === null) return false;
+    if (a.state !== 'toDepot' || at === undefined) return true;
+    for (const id of [...a.merchants, ...a.guards, ...a.animals]) {
+      const p = e.get(id, C.Position);
+      if (p !== undefined && p.z === at.z && Math.max(Math.abs(p.x - at.x), Math.abs(p.y - at.y)) <= CARAVAN_NEAR) return true;
+    }
+    return false;
+  };
+  for (let t = 0; t < CARAVAN_WAIT_TICKS && !near(); t += 1) game.step(1);
+  if (trade.active === null) throw new Error('caravan: no caravan came');
+  return {};
+}
+
+/** Tiles of water the flood scene pours as sources round its first. */
+const FLOOD_SOURCES = 3;
+
+/**
+ * A flood: full water sources (04's `pour`, the source bit set) on the open floor tiles nearest
+ * the centre, so water spreads over the level and down what opens below it as the clip plays.
+ */
+export function floodScene(game: HeadlessGame, centre: { x: number; y: number; z: number } | undefined): ClipScene {
+  const map = game.map;
+  const at = centre ?? game.arrival?.wagon;
+  if (at === undefined) throw new Error('flood: no centre and no wagon');
+  const fluids = game.world.scheduler.byId('04') as unknown as FluidsSystem | undefined;
+  if (fluids === undefined) throw new Error('flood: no fluids system');
+  let poured = 0;
+  for (let r = 0; r <= STORM_RADIUS && poured < FLOOD_SOURCES; r += 1) {
+    for (let dy = -r; dy <= r && poured < FLOOD_SOURCES; dy += 1) {
+      for (let dx = -r; dx <= r && poured < FLOOD_SOURCES; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !map.inBounds(at.x + dx, at.y + dy, at.z)) continue;
+        const i = map.index(at.x + dx, at.y + dy, at.z);
+        if (map.kindAt(i) !== TileKind.Floor) continue;
+        fluids.sim.pour(i, FLUID_MAX_LEVEL, false, true);
+        poured += 1;
+      }
+    }
+  }
+  if (poured === 0) throw new Error('flood: no floor near the centre');
+  return {};
+}
+
+/** The dig scene's reach round the centre, tiles (Chebyshev, on the centre's level). */
+const DIG_RADIUS = 5;
+
+/**
+ * Digging and felling: every natural wall within `DIG_RADIUS` of the centre on its level designated
+ * `dig`, and every tree there `chop` (03's `Designate`), so the clip shows the miners and woodcutters
+ * at work, the rock falling to floor and boulders, the trees to stumps and logs.
+ */
+export function digScene(game: HeadlessGame, centre: { x: number; y: number; z: number } | undefined): ClipScene {
+  const map = game.map;
+  const at = centre ?? game.arrival?.wagon;
+  if (at === undefined) throw new Error('dig: no centre and no wagon');
+  const dig: TileIndex[] = [];
+  const chop: TileIndex[] = [];
+  for (let dy = -DIG_RADIUS; dy <= DIG_RADIUS; dy += 1) {
+    for (let dx = -DIG_RADIUS; dx <= DIG_RADIUS; dx += 1) {
+      if (!map.inBounds(at.x + dx, at.y + dy, at.z)) continue;
+      const i = map.index(at.x + dx, at.y + dy, at.z);
+      const kind = map.kindAt(i);
+      if (kind === TileKind.Wall && !map.hasFlag(i, TileFlag.Constructed)) dig.push(i);
+      else if (kind === TileKind.Tree) chop.push(i);
+    }
+  }
+  let ok = false;
+  if (dig.length > 0) ok = game.world.applyCommand({ type: 'Designate', kind: 'dig', tiles: dig } as never).ok || ok;
+  if (chop.length > 0) ok = game.world.applyCommand({ type: 'Designate', kind: 'chop', tiles: chop } as never).ok || ok;
+  if (!ok) throw new Error('dig: nothing to dig or fell near the centre');
+  return {};
+}
+
 /** The scenes by name. */
 export const CLIP_SCENES: Readonly<Record<string, ClipSceneFn>> = Object.freeze({
   raid: (game) => {
@@ -166,4 +286,8 @@ export const CLIP_SCENES: Readonly<Record<string, ClipSceneFn>> = Object.freeze(
   },
   storm: stormScene,
   fire: fireScene,
+  snow: snowScene,
+  caravan: caravanScene,
+  flood: floodScene,
+  dig: digScene,
 });
