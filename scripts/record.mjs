@@ -18,7 +18,7 @@
 //   --ticks N          ticks played over the clip (default 80)
 //   --every K          ticks a frame (default 2)
 //   --fps F            frames a second (default 10)
-//   --zoom N           1 or 2 (default 1); the page scales the picture up, pixelated
+//   --zoom N           1 to 4 (default 1); the page scales the picture up, pixelated
 //   --turn N           the camera's quarter turns clockwise, 0 to 3 (default 0)
 //   --spin K           a quarter turn of the camera every K frames
 //   --center X,Y,Z     the tile the camera is centred on (default: the wagon)
