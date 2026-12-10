@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
+import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -281,6 +281,8 @@ interface View {
 interface Spent {
   builds: number;
   ops: number;
+  /** Whether the layers built are a held view's, drawn by the backend over the frames after: each begun counts ISO_LAYER_BEGIN_OPS ops, and their number is not capped. */
+  held?: boolean;
   /** Whether the build begun in an earlier frame went on in this one. */
   resumed?: boolean;
 }
@@ -627,12 +629,14 @@ export class IsoRenderer {
       // Held only when the held view is whole from what is kept (a jump elsewhere is built at once).
       if (old.missing.every((s) => s.older !== undefined)) {
         this.use(want);
+        spent.held = true;
         for (const slot of lacking) {
           if (!this.budgetLeft(spent)) break;
           const built = this.buildPaced(slot, spent);
           if (built === null) break;
           pending.push(built.flat, built.layer);
         }
+        spent.held = false;
         drawn = old;
       }
     }
@@ -749,7 +753,7 @@ export class IsoRenderer {
 
   /** Whether the frame may build more: fewer than ISO_LAYER_REDRAWS_PER_FRAME layers, ISO_LAYER_BUILD_OPS_PER_FRAME ops drawn. */
   private budgetLeft(spent: Spent): boolean {
-    return spent.builds < ISO_LAYER_REDRAWS_PER_FRAME && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
+    return (spent.held === true || spent.builds < ISO_LAYER_REDRAWS_PER_FRAME) && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
   }
 
   /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */
@@ -767,7 +771,10 @@ export class IsoRenderer {
   private buildPaced(slot: Slot, spent: Spent): BuiltLayer | null {
     let p = this.partial;
     if (p !== null && p.key === slot.key && p.version === slot.version && p.place === slot.place) spent.resumed = true;
-    else p = { key: slot.key, version: slot.version, place: slot.place, steps: this.layerSteps(slot.cx, slot.cy, slot.k, slot.key, slot.version) };
+    else {
+      p = { key: slot.key, version: slot.version, place: slot.place, steps: this.layerSteps(slot.cx, slot.cy, slot.k, slot.key, slot.version) };
+      if (spent.held === true) spent.ops += ISO_LAYER_BEGIN_OPS;
+    }
     this.partial = null;
     spent.builds += 1;
     for (;;) {

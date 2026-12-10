@@ -120,6 +120,13 @@ export const ISO_LAYER_REDRAWS_PER_FRAME = 4;
  */
 export const ISO_LAYER_BUILD_OPS_PER_FRAME = 300;
 
+/**
+ * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
+ * (its set-up costs about as much as drawing this many ops): those builds are not counted against
+ * ISO_LAYER_REDRAWS_PER_FRAME, since their canvases are drawn over the frames after.
+ */
+export const ISO_LAYER_BEGIN_OPS = 60;
+
 /** The ops of the layers built for a held view the canvas backend draws into their canvases in one frame. */
 export const ISO_LAYER_DRAW_OPS_PER_FRAME = 300;
 

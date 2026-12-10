@@ -49,7 +49,7 @@ export const VIEW_H = 1080;
 export const ZOOM = 3;
 export const FRAMES = 60;
 export const KEPT = 40;
-export const AFTER = 30;
+export const AFTER = 60;
 const FRAME_MS = 1000 / 60;
 
 /** What one frame's list holds. */
