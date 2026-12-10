@@ -40,7 +40,7 @@ Left to do (V8's profile of the 4× frame, 6.9 ms on a fast runner, `measure.yml
 
 Still open, at low priority: the 4× frame is within 8 ms on fast runners and 7.1–7.7 ms, with frames over 8, on slower ones ([the measurement](../../reports/audits/2026-12-10-graphics-frame-allocations.md)). GitHub's runners differ by about 1.5×, more than the gap. Against its own still frame the 4× frame takes 2.1–2.3 times it, in the base and the change alike. Done:
 
-- **Fewer objects a frame**, a third fewer bytes allocated (most of what the 4× cases still make is the simulation's: [a follow-up](T-1103-spatial-query-allocations.md)).
+- **Fewer objects a frame**, a third fewer bytes allocated (most of what the 4× cases still make is the simulation's: [a follow-up](../archive/tasks/T-1103-spatial-query-allocations.md)).
 - **The played fixture's lighting-step frames at 4×** make their tinted frames over the frames their layers are built in: 19–22 ms became 12–13 ms on a runner of the same speed.
 - **The one-pixel read stays.** The 1.1–2.4 ms of `getImageData` in the 4× frame's profile is the measurement's own read after each frame, its fence that the GPU has drawn it. The canvas backend reads only in a held view's frames and while it makes the new view ready.
 

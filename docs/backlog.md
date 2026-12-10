@@ -16,6 +16,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1090 | [The graphical map's frame at 4× on the reference fortress](work/T-1090-iso-frame-at-4x.md) | [T-1051](work/T-1051-iso-new-view-frames.md) | — | open |
 | T-1096 | [A channel's miner steps off into a nook the channel shuts off](work/T-1096-channel-step-off-into-nook.md) | [T-1089](archive/tasks/T-1089-p4-1-dwarf-shut-in-south.md) | — | open |
 | T-1102 | [Shift keys on caps read "S-s" everywhere in graphics mode](work/T-1102-gui-shift-cap-glyph.md) | [T-1101](archive/tasks/T-1101-gui-shift-keys-and-menu-paths.md) | — | open |
-| T-1103 | [The spatial index's box and radius queries allocate less](work/T-1103-spatial-query-allocations.md) | [frame allocations](../reports/audits/2026-12-10-graphics-frame-allocations.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
