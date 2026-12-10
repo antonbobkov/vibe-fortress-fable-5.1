@@ -18,7 +18,8 @@
  *   a graze), and an outdoor shrub its winter look in winter.
  * - **Snow.** A tree, sapling or shrub whose tile is snowed (and not ashen) wears snow whatever the
  *   season: out of winter its season's look with a snow cap (`treeAnim`'s, `saplingAnim`'s and
- *   `shrubAnim`'s `snowed`). The snow comes and goes with 03's `TilesChanged`, which dirties the chunk.
+ *   `shrubAnim`'s `snowed`). The snow comes and goes with 03's `TilesChanged`, which dirties the chunk,
+ *   staggered tile by tile as the ground's (`snow-stagger.ts`).
  * - **Crops** grow by the hour with no event, so they are drawn every frame: the crop on a farm tile
  *   at its stage, and a ready one with glints in `green` for one 500 ms phase in four, as the glyph
  *   map flashes it; with Reduced motion nothing sparkles. A crop seen to lose a stage (07's
@@ -47,6 +48,7 @@ import { cropAnim, saplingAnim, shrubAnim, treeAnim } from '../../sprites/art/pl
 import { registerDirtyRule } from '../layer-cache';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import { shownTerrain } from '../snow-stagger';
 
 /** The plant shade's multiplier is a grey: white leaves the art as drawn. */
 const WHITE: Rgb = 0xffffff;
@@ -196,7 +198,7 @@ function wildPlant(ctx: LayerContext, tile: LayerTile): void {
   const map = ctx.readers.map;
   const kind = map.kindAt(tile.i);
   if (kind !== TileKind.Tree && kind !== TileKind.Sapling && kind !== TileKind.Shrub) return;
-  const t = ctx.scene.terrainAt(map, tile.i);
+  const t = shownTerrain(ctx.scene, map, tile.i, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, tile.i));
   if (t.plant === null) return;
   const key = `plant:${t.plant}`;
   const variant = t.variant;

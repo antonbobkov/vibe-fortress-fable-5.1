@@ -232,7 +232,7 @@ interface BuiltLayer {
   readonly marked: ReadonlyMap<number, ReadonlySet<TileIndex>>;
   /** The blocks among them (a block alight), which the moving pass visits apart from `tiles`. */
   readonly blocks: readonly LayerTile[];
-  /** Its chunk column's version when it was built: the marks of every level, apart from its level's own. */
+  /** Its chunk column's version when it was built (`LayerCache.wholeVersion`): the marks of every level, and its level's own that are not of its items alone. */
   readonly column: number;
   /**
    * Where each tile it built lies in its two lists, `SEG` numbers a tile in chunk order: the tile
@@ -763,7 +763,7 @@ export class IsoRenderer {
     const map = readers.map;
     if (this.map !== map || this.cache === null || this.cut === null || this.heldCut === null || this.order === null) {
       this.map = map;
-      this.cache = new LayerCache<BuiltLayer>(map.w, map.h, map.d);
+      this.cache = new LayerCache<BuiltLayer>(map.w, map.h, map.d, this.scene);
       this.cut = new IsoCut(map);
       this.heldCut = new IsoCut(map);
       this.order = new DrawOrder(map.w, map.h);
@@ -773,7 +773,7 @@ export class IsoRenderer {
       this.partial = null;
       this.last = null;
       this.nextOf = null;
-    this.freshOf = null;
+      this.freshOf = null;
     }
     const cache = this.cache;
     const scene = this.scene;
@@ -1000,9 +1000,9 @@ export class IsoRenderer {
     return spent.held === true ? spent.ops < ISO_HELD_BUILD_OPS_PER_FRAME && !this.heldTimeSpent(spent) : spent.builds < ISO_LAYER_REDRAWS_PER_FRAME && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
   }
 
-  /** Whether a held view's frame has spent ISO_HELD_BUILD_MS on its builds (with a clock). */
+  /** Whether a held view's frame has spent ISO_HELD_BUILD_MS (with a clock), past its first step of a build: each frame builds some. */
   private heldTimeSpent(spent: Spent): boolean {
-    return this.clock !== null && spent.t0 !== undefined && this.clock() - spent.t0 >= ISO_HELD_BUILD_MS;
+    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= ISO_HELD_BUILD_MS;
   }
 
   /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */
@@ -1123,7 +1123,7 @@ export class IsoRenderer {
     const cache = this.cache as LayerCache<BuiltLayer>;
     const map = ctx.readers.map;
     const proj = ctx.projection;
-    const column = cache.version(cx, cy);
+    const column = cache.wholeVersion(cx, cy, k);
     const kept = cache.peek(key);
     const old = kept !== undefined && kept.column === column && kept.version !== version ? kept : undefined;
     const oldOps = old?.layer.ops;

@@ -253,6 +253,13 @@ export const ISO_SNOW_CYCLE = 16;
 /** How far a snowflake drifts down, world px at zoom 1. */
 export const ISO_SNOW_FALL_PX = 40;
 
+/**
+ * The snow's coming and going on the graphical map spread over this many ticks after 06 changes a
+ * chunk, in this many stages: a tile takes its new snow at its stage's tick, picked by its place.
+ */
+export const ISO_SNOW_STAGGER_TICKS = 45;
+export const ISO_SNOW_STAGGER_STAGES = 3;
+
 /** A storm slot's length in sprite frames: the stroke's four. */
 export const ISO_STORM_SLOT = 4;
 
