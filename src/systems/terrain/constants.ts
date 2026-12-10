@@ -15,6 +15,8 @@ export const SOIL_DROP_PERMILLE = 500;
 /** Base time to dig one wall tile of hardness 100. */
 export const DIG_BASE_TICKS = 60;
 export const CHANNEL_BASE_TICKS = 80;
+/** `03` § Digging as a job: the most tiles a channeller's step-off counts on a neighbour's walk before it leads on (T-1096; *unmeasured*). */
+export const STEP_OFF_LOOK = 200;
 export const SMOOTH_BASE_TICKS = 120;
 export const ENGRAVE_BASE_TICKS = 300;
 export const CHOP_BASE_TICKS = 90;
