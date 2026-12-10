@@ -1,6 +1,8 @@
 # T-1070 — Cut rock tops stay daylight-bright at night
 
-**Source:** the graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest.md)) · **Size:** S · **Needs:** decide · **Status:** open
+**Closed:** 2026-12-10, in 1dfc5e20.
+
+**Source:** the graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest.md)) · **Size:** S · **Needs:** decide · **Status:** open
 
 ## Why
 
@@ -12,6 +14,11 @@ A block cut by the view's level is drawn as its cut top (the grey hatched slab o
 ## What to do
 
 - Decide whether a cut top is "map furniture" (always one colour, so the player sees where the rock is) or ground (lit as the outdoors is when the column above it is open to the sky). Recommended: dim an outdoor column's cut top by the outdoor lighting steps, and keep an underground one undimmed, as 23 § Lighting does for tiles.
+
+## Decisions
+
+- (The orchestrator.) A cut top is ground, not map furniture: an outdoor column's cut top is darkened by the outdoor lighting steps (night, a gloomy day, fog), an underground one is not, as 23 § Lighting does for tiles.
+- An outdoor column's cut top is one whose tile above, the tile the cut takes away, is outdoor: a hill rising a level over the view's level, or the first level under open ground. A cut deeper under the rock than that is underground and keeps its colour. Its faces take the same light as its top.
 
 ## Tests
 

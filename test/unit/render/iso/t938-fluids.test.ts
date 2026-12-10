@@ -12,8 +12,8 @@ import { FLUID_MAX_LEVEL } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_FLASH_FRAME, ISO_FRAME_MS, ISO_RAIN_CYCLE, ISO_RAIN_FALLING, ISO_STORM_SLOT, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '@render/constants';
-import { levelBand, PARTICLE_ONE_IN } from '@render/environment';
+import { ISO_FLASH_FRAME, ISO_FRAME_MS, ISO_RAIN_CYCLE, ISO_RAIN_FALLING, ISO_RAIN_ONE_IN, ISO_STORM_SLOT, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '@render/constants';
+import { levelBand } from '@render/environment';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CUT_BLOCK, CUT_SEEN } from '@render/iso/cut';
 import type { DrawOp } from '@render/iso/draw-list';
@@ -273,14 +273,14 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
   });
 
   it('puts a veil on every ground tile, in the veil\'s own animation', () => {
-    for (const [state, anim] of [['fog', 'drift'], ['heatwave', 'shimmer'], ['cold_snap', 'rime']] as const) {
+    for (const [state, anim] of [['heatwave', 'shimmer'], ['cold_snap', 'rime']] as const) {
       const d = drawSky({ spots: new Map(), weather: state, animMs: 1000 }, FIELD);
       expect(d.sprites.length, state).toBe(FIELD.length);
       expect(d.sprites.every((s) => s.o.anim === anim && s.o.alpha === ISO_VEIL_ALPHA)).toBe(true);
     }
   });
 
-  it('drops rain on one ground tile in PARTICLE_ONE_IN at a time, falling then splashing', () => {
+  it('drops rain on one ground tile in ISO_RAIN_ONE_IN at a time, falling then splashing', () => {
     const counts: number[] = [];
     const anims = new Set<string>();
     for (let f = 0; f < ISO_RAIN_CYCLE * 2; f += 1) {
@@ -289,8 +289,8 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
       for (const s of d.sprites) anims.add(s.o.anim ?? '');
     }
     const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
-    expect(mean).toBeGreaterThan(FIELD.length / PARTICLE_ONE_IN / 2);
-    expect(mean).toBeLessThan((FIELD.length / PARTICLE_ONE_IN) * 2);
+    expect(mean).toBeGreaterThan(FIELD.length / ISO_RAIN_ONE_IN / 2);
+    expect(mean).toBeLessThan((FIELD.length / ISO_RAIN_ONE_IN) * 2);
     expect([...anims].sort()).toEqual(['fall', 'splash']);
     expect(ISO_RAIN_FALLING).toBeLessThan(ISO_RAIN_CYCLE);
   });
@@ -335,9 +335,9 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
       const d = drawSky({ spots: new Map(), weather: state, animMs: 0, reducedMotion: true }, FIELD);
       expect(d.sprites.length + d.ops.length, state).toBe(0);
     }
-    const fog = drawSky({ spots: new Map(), weather: 'fog', animMs: 0, reducedMotion: true }, FIELD);
-    expect(fog.sprites.length).toBe(FIELD.length);
-    expect(fog.sprites.every((s) => s.o.tMs === undefined && s.o.variant !== undefined)).toBe(true);
+    const frost = drawSky({ spots: new Map(), weather: 'cold_snap', animMs: 0, reducedMotion: true }, FIELD);
+    expect(frost.sprites.length).toBe(FIELD.length);
+    expect(frost.sprites.every((s) => s.o.tMs === undefined && s.o.variant !== undefined)).toBe(true);
     expect(drawSky({ spots: new Map(), weather: 'clear', animMs: 500 }, FIELD).sprites).toEqual([]);
     expect(drawSky({ spots: new Map(), weather: null, animMs: 500 }, FIELD).sprites).toEqual([]);
   });

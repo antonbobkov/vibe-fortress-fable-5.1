@@ -16,7 +16,8 @@
  *   their place: the renderer holds the view last drawn while it builds them), and the first frame
  *   that shows the new view;
  * - `season`: the same after a new season marks every layer dirty (each has an older layer of its
- *   place to stand in while it is built again, as after a light step).
+ *   place to stand in while it is built again, as after a lighting step: each part of a step at dusk
+ *   and dawn, T-1059), and the first frame whose layers are all built again.
  */
 
 import type { HeadlessGame } from '@app/headless';
@@ -126,6 +127,8 @@ export interface FrameBench {
   season(): void;
   /** Whether the last list built shows the camera's view (not one held while the camera's is built). */
   shows(): boolean;
+  /** Whether the last list built drew every layer at its version (none standing in for a newer one). */
+  settled(): boolean;
 }
 
 /** A renderer and a camera on a game's fixture view, its clock a 60 Hz frame further each build. */
@@ -158,6 +161,7 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
     },
     season: () => renderer.onEvents([{ type: 'SeasonChanged' }]),
     shows: () => renderer.drawnView?.turn === camera.turn && renderer.drawnView.z === camera.z,
+    settled: () => renderer.settled,
   };
 }
 

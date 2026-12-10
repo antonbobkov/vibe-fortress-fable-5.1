@@ -1,6 +1,8 @@
 # T-1060 — A storm by day looks like a sunny day with a few drops
 
-**Source:** the graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 1dfc5e20.
+
+**Source:** the graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -15,6 +17,13 @@
 - Give the graphics renderer its own particle density (a constant beside `ISO_RAIN_CYCLE`), by weather: rain about one tile in six, a storm one in three, snow one in five; leave `PARTICLE_ONE_IN` to glyph mode.
 - By day, `overcast` and `rain` dim the outdoors half a step and `storm` a full step (through the same light key as night, or a cool grey overlay of the outdoor ground), so the strike's white flash reads against a dark sky.
 - Snowflakes: a 5 px flake (a cross with a lit centre) with its shade, so it reads on snow.
+
+## Decisions
+
+- By day `ISO_GLOOM_STEPS` darkens the outdoors: overcast and rain half a step, a storm a whole step, through the same parts of a step as dusk (T-1059), so a gloomy dusk falls from the gloom to the night. Night is unchanged (one step, two in a storm).
+- The graphical map's own densities: `ISO_RAIN_ONE_IN` 6, `ISO_STORM_RAIN_ONE_IN` 3, `ISO_SNOW_ONE_IN` 5; `PARTICLE_ONE_IN` stays glyph mode's.
+- The flake is five pixels across (a plus, then a cross, as it turns) with a white centre and a blue-grey shade one pixel below and right of each of its pixels.
+- The played fixture loads on an overcast afternoon, so every golden drawn on it by day darkens half a step: `creatures-raid`, `effects-volley`, `iso-raid`, `iso-surface`, `items-stockpile`, `marks-tools`, `plants-woods`; `fluids-brook` draws rain and a storm.
 
 ## Tests
 

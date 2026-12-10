@@ -55,7 +55,7 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
         line('  one item moved a tile each frame', r.moved),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
-        `  after a new season: ${r.season.map(ms).join(', ')} ms`,
+        `  after a new season (as after a lighting step): ${r.season.map(ms).join(', ')} ms; every layer built again from frame ${r.seasonSettled}`,
         `  composed against every layer's own blit: ${r.compared.pixels} pixels differ in ${r.compared.frames} frames (at most by ${r.compared.maxDelta})`,
         `  memory: atlas ${r.memory.atlas.pages} pages, ${mb(r.memory.atlas.pageBytes)} MB of bytes + ${mb(r.memory.atlas.pageCanvasBytes)} MB of canvases`,
         `  ${backendLine('memory, the largest case backend', r.memory.caseMax)}`,

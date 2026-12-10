@@ -1,22 +1,25 @@
 /**
  * The weather layer of the graphical map (23 § Graphical mode › Fluids, fire and weather): rain and
- * snow over the outdoor ground in view, the storm's strikes and flash, and the fog, heatwave and
- * cold-snap veils, in the moving pass. The sprites are T-955's, as `WEATHER_FX` names them for 06's
- * weather state (`art/effects.ts`); the night and fog steps are the renderer's lighting, already in
- * every layer's key.
+ * snow over the outdoor ground in view, the storm's strikes and flash, the fog's banks, and the
+ * heatwave and cold-snap veils, in the moving pass. The sprites are T-955's, as `WEATHER_FX` names
+ * them for 06's weather state (`art/effects.ts`); the night, gloom and fog steps are the renderer's
+ * lighting (`light.ts`), already in every layer's key.
  *
  * The weather falls on the **ground**: a tile the cut shows (not a block) under the open sky
  * (`isOutdoor`) that is not empty air, so each column takes it once, where it lands: a floor, a
  * ramp, stairs, the ground under a plant or a boulder, or a liquid's surface (lifted by its height).
  *
- * - **Rain** (and the storm's rain): one ground tile in `PARTICLE_ONE_IN` carries a drop at a time.
- *   A tile's drop lives {@link ISO_RAIN_CYCLE} sprite frames (`ISO_FRAME_MS` each): it falls
- *   {@link ISO_RAIN_FALL_PX} px for the first {@link ISO_RAIN_FALLING} frames (`fall`) and splashes for the
- *   rest (`splash`, 3 frames). Whether a tile has a drop in a cycle is the hash of the tile and the
- *   cycle (23 § Animation's hash, so a golden stays reproducible); each tile's cycle starts at its
- *   own offset, so the drops do not fall in step, and lands at a point of the diamond its hash picks.
- * - **Snow**: the same with a slower cycle ({@link ISO_SNOW_CYCLE} frames), the flake drifting down
- *   {@link ISO_SNOW_FALL_PX} px and turning through its four `fall` frames.
+ * - **Rain**: one ground tile in {@link ISO_RAIN_ONE_IN} carries a drop at a time, one in
+ *   {@link ISO_STORM_RAIN_ONE_IN} in a storm (the graphical map's own density: glyph mode keeps
+ *   `PARTICLE_ONE_IN`). A tile's drop lives {@link ISO_RAIN_CYCLE} sprite frames (`ISO_FRAME_MS`
+ *   each): it falls {@link ISO_RAIN_FALL_PX} px for the first {@link ISO_RAIN_FALLING} frames (`fall`)
+ *   and splashes for the rest (`splash`, 3 frames). Whether a tile has a drop in a cycle is the hash
+ *   of the tile and the cycle (23 § Animation's hash, so a golden stays reproducible); each tile's
+ *   cycle starts at its own offset, so the drops do not fall in step, and lands at a point of the
+ *   diamond its hash picks.
+ * - **Snow**: the same, one tile in {@link ISO_SNOW_ONE_IN}, with a slower cycle
+ *   ({@link ISO_SNOW_CYCLE} frames), the flake drifting down {@link ISO_SNOW_FALL_PX} px and turning
+ *   through its four `fall` frames.
  * - **Storm**: the presentation clock is cut in slots of {@link ISO_STORM_SLOT} frames; one slot in
  *   {@link ISO_STORM_ONE_IN}, by the slot's hash, strikes: the stroke (`strike`, its four frames through
  *   the slot) lands on the ground tiles whose hash picks them, one in {@link ISO_STRIKE_ONE_IN}, and on
@@ -26,10 +29,17 @@
  *   outdoor ground flashes white on its stroke frame, as a storm's own strike does, so the stroke
  *   meets the fire 05 may light there. The renderer remembers each strike until its frames are
  *   done; one heard with Reduced motion is dropped.
- * - **Veils** (fog, heatwave, cold snap): one per ground tile, drawn as the fluids layer draws
- *   mist (`veil`): thin, drifting slowly, each tile from its own frame.
+ * - **Fog**: soft banks, not a pattern: each ground tile carries a puff (`fx:fog/bank`, a round of
+ *   mist two tiles across fading smoothly to its rim), tinted pale and as opaque (between the two of
+ *   {@link ISO_FOG_ALPHA}) as a noise field sampled in world space is thick there, its cells
+ *   {@link ISO_FOG_BANK_TILES} tiles across; neighbouring puffs overlap, so the banks lie soft over
+ *   several tiles. The field drifts {@link ISO_FOG_DRIFT} tiles each veil frame; with Reduced motion
+ *   it stands still. The puff is darkened by the night as the ground is.
+ * - **Veils** (heatwave, cold snap): one per ground tile, drawn as the fluids layer draws mist
+ *   (`veil`): thin, drifting slowly, each tile from its own frame.
  *
- * With Reduced motion no particle, strike or flash is drawn, and each veil keeps one frame.
+ * With Reduced motion no particle, strike or flash is drawn, each veil keeps one frame and the fog
+ * stands still.
  */
 
 import { TileKind } from '@core/map3d';
@@ -37,19 +47,25 @@ import type { TileIndex } from '@core/types';
 import {
   ISO_FLASH_ALPHA,
   ISO_FLASH_FRAME,
+  ISO_FOG_ALPHA,
+  ISO_FOG_BANK_TILES,
+  ISO_FOG_DRIFT,
   ISO_FRAME_MS,
   ISO_RAIN_CYCLE,
   ISO_RAIN_FALL_PX,
   ISO_RAIN_FALLING,
+  ISO_RAIN_ONE_IN,
   ISO_SNOW_CYCLE,
   ISO_SNOW_FALL_PX,
+  ISO_SNOW_ONE_IN,
   ISO_STORM_ONE_IN,
+  ISO_STORM_RAIN_ONE_IN,
   ISO_STORM_SLOT,
   ISO_STRIKE_ONE_IN,
   ISO_TILE_H,
   ISO_TILE_W,
+  ISO_VEIL_SLOW,
 } from '../../constants';
-import { PARTICLE_ONE_IN } from '../../environment';
 import type { SceneLayers } from '../../scene/scene';
 import { WEATHER_FX } from '../../sprites/art/effects';
 import { fluidHeightPx } from '../../sprites/art/fluids';
@@ -58,6 +74,8 @@ import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
 import { veil } from './fluids';
 
 const WHITE = 0xffffff;
+/** The fog's wash, before the night darkens it. */
+const FOG = 0xd8dce4;
 
 /** The strikes heard, for one renderer (one scene): each tile's first frame on the clock, NaN until a frame sees it. */
 interface Sky {
@@ -173,9 +191,11 @@ export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   let flash = heard && sky.flash;
   for (const key of keys ?? []) {
     if (key === 'fx:weather/rain') {
-      if (!ctx.reducedMotion) rain(ctx, tile, gx, gy, frame);
+      if (!ctx.reducedMotion) rain(ctx, tile, gx, gy, frame, state === 'storm' ? ISO_STORM_RAIN_ONE_IN : ISO_RAIN_ONE_IN);
     } else if (key === 'fx:weather/snow') {
       if (!ctx.reducedMotion) snow(ctx, tile, gx, gy, frame);
+    } else if (key === 'fx:fog/bank') {
+      fogBank(ctx, tile, gx, gy);
     } else if (key === 'fx:weather/storm') {
       if (!ctx.reducedMotion) flash = storm(ctx, tile, gx, gy, frame) || flash;
     } else {
@@ -188,17 +208,17 @@ export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
 }
 
 /** The particle of a tile in its current cycle, or null: its frame within the cycle and its landing point. */
-function particle(tile: LayerTile, frame: number, cycle: number): { k: number; dx: number; dy: number } | null {
+function particle(tile: LayerTile, frame: number, cycle: number, oneIn: number): { k: number; dx: number; dy: number } | null {
   const offset = weatherHash(tile.x, tile.y, tile.z, -1) % cycle;
   const t = frame + offset;
   const slot = Math.floor(t / cycle);
   const h = weatherHash(tile.x, tile.y, tile.z, slot);
-  if (h % PARTICLE_ONE_IN !== 0) return null;
+  if (h % oneIn !== 0) return null;
   return { k: t - slot * cycle, ...landing(h) };
 }
 
-function rain(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame: number): void {
-  const p = particle(tile, frame, ISO_RAIN_CYCLE);
+function rain(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame: number, oneIn: number): void {
+  const p = particle(tile, frame, ISO_RAIN_CYCLE, oneIn);
   if (p === null) return;
   const x = gx + p.dx;
   const y = gy + p.dy;
@@ -211,7 +231,7 @@ function rain(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame:
 }
 
 function snow(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame: number): void {
-  const p = particle(tile, frame, ISO_SNOW_CYCLE);
+  const p = particle(tile, frame, ISO_SNOW_CYCLE, ISO_SNOW_ONE_IN);
   if (p === null) return;
   const up = Math.round((ISO_SNOW_FALL_PX * (ISO_SNOW_CYCLE - 1 - p.k)) / (ISO_SNOW_CYCLE - 1));
   ctx.sprite(tile, 'fx:weather/snow', gx + p.dx, gy + p.dy - up - 1, { anim: 'fall', variant: p.k });
@@ -224,4 +244,44 @@ function storm(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame
   const k = frame - slot * ISO_STORM_SLOT;
   if (weatherHash(tile.x, tile.y, tile.z, slot) % ISO_STRIKE_ONE_IN === 0) ctx.sprite(tile, 'fx:weather/storm', gx, gy, { anim: 'strike', variant: k, steps: 0 });
   return k === ISO_FLASH_FRAME;
+}
+
+/** A lattice value of the fog's noise field, 0 … 1. */
+function lattice(x: number, y: number, octave: number): number {
+  return (weatherHash(x, y, octave, -7) & 0xffff) / 0xffff;
+}
+
+/** The fog's value noise at world tiles `(x, y)`, cells `size` tiles across, smoothly interpolated: 0 … 1. */
+function noise(x: number, y: number, size: number, octave: number): number {
+  const fx = x / size;
+  const fy = y / size;
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const sx = fx - x0;
+  const sy = fy - y0;
+  const ex = sx * sx * (3 - 2 * sx);
+  const ey = sy * sy * (3 - 2 * sy);
+  const a = lattice(x0, y0, octave) + (lattice(x0 + 1, y0, octave) - lattice(x0, y0, octave)) * ex;
+  const b = lattice(x0, y0 + 1, octave) + (lattice(x0 + 1, y0 + 1, octave) - lattice(x0, y0 + 1, octave)) * ex;
+  return a + (b - a) * ey;
+}
+
+/**
+ * The fog's thickness at world tiles `(x, y)` on level `z` at drift `d` (tiles the field has moved):
+ * two octaves of the noise, stretched so the banks stand apart with thin air between, 0 … 1.
+ */
+export function fogDensity(x: number, y: number, z: number, d: number): number {
+  const n = 0.75 * noise(x - d, y - d * 0.5, ISO_FOG_BANK_TILES, z) + 0.25 * noise(x - d * 1.6, y + d * 0.3, ISO_FOG_BANK_TILES / 2, z + 101);
+  return Math.min(1, Math.max(0, (n - 0.15) / 0.7));
+}
+
+/** The fog over one ground tile: a puff at its place, as thick as the field is there (none where the air is clear). */
+function fogBank(ctx: LayerContext, tile: LayerTile, gx: number, gy: number): void {
+  const d = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / (ISO_FRAME_MS * ISO_VEIL_SLOW)) * ISO_FOG_DRIFT;
+  const [lo, hi] = ISO_FOG_ALPHA;
+  // Whole 32nds, so a frame whose field has not moved draws the same ops.
+  const alpha = Math.round((lo + (hi - lo) * fogDensity(tile.x + 0.5, tile.y + 0.5, tile.z, d)) * 32) / 32;
+  if (alpha <= 0) return;
+  // The puff is darkened by the night and a gloomy day, not by the fog's own step.
+  ctx.sprite(tile, 'fx:fog/bank', gx, gy, { tint: FOG, alpha, steps: Math.max(0, tile.steps - 1) });
 }
