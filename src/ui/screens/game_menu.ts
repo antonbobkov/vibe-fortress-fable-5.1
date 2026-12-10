@@ -91,16 +91,13 @@ export class GameMenuScreen implements Screen {
     // 24 § Graphical interface › Screens outside the fortress: a panel whose top edge is the title's
     // row, round the message and the entries; its edge cells are blank in the glyph layout.
     const shown = visibleItems(items);
-    // Graphics mode: the blank row under the entries says what `S-` on a cap is, as the panels do.
-    const note = surface.mode === 'graphics' && shown.some((item) => item.key.startsWith('S-')) ? this.strings.get('ui.panel.shift_note') : null;
     const keys = surface.mode === 'graphics' ? Math.max(...shown.map((item) => drawnCols(surface, `[${item.key}]`))) : 0;
-    const widths = [title, message ?? '', note ?? '', ...shown.map((item) => `▶ ${surface.mode === 'graphics' ? ' '.repeat(keys) : `[${item.key}]`} ${item.label}`)].map((text) => drawnCols(surface, text));
+    const widths = [title, message ?? '', ...shown.map((item) => `▶ ${surface.mode === 'graphics' ? ' '.repeat(keys) : `[${item.key}]`} ${item.label}`)].map((text) => drawnCols(surface, text));
     const right = Math.min(surface.cols, col + Math.max(...widths) + 2);
     surface.mark({ kind: 'panel', rect: { col: col - 2, row, cols: right - col + 2, rows: shown.length + 4 }, title });
     label(surface, col, row, title, { fg: surface.theme.key });
     if (message !== null) label(surface, col, row + 1, message, { fg: surface.theme.good, width: Math.max(1, surface.cols - col - 1) });
-    const drawn = menu(surface, col, row + 2, items, this.selected, (id) => this.choose(id));
-    if (note !== null) label(surface, col + 2, row + 2 + drawn, note, { fg: surface.theme.dim, keys: false });
+    menu(surface, col, row + 2, items, this.selected, (id) => this.choose(id));
   }
 
   choose(id: string): void {

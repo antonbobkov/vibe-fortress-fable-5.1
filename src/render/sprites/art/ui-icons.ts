@@ -22,6 +22,7 @@
  * - `icon:tab/<creatures|keys|legend|start>`: the tabs no panel stands for (the Units panel's All,
  *   Help's Keys, Legend and Start).
  * - `icon:ui/lock`: the lock over a recipe that cannot be made.
+ * - `icon:key/shift` ({@link SHIFT_SIGN_ROWS}): the Shift sign a key cap draws for its `S-`.
  * - `icon:legend/tint` and `icon:legend/ring` ({@link LEGEND_ICONS}): Help › Legend's overlay tint and
  *   creature ring, the two icons tinted by their cell (`tint: 'material'`).
  * - `icon:slot/<hand|shield|head|body|arms|legs|feet>` ({@link SLOT_ICONS}): the paper doll's empty
@@ -1361,6 +1362,38 @@ for (const [key, motif] of Object.entries(LEGEND_ICONS)) {
     },
   });
 }
+
+/**
+ * The Shift sign on a key cap (24 § Graphical interface › Marks, Key cap): `icon:key/shift`, a hollow
+ * up-arrow (⇧), which the bundled font lacks. It is drawn as a glyph of the font is, on its 8 × 8
+ * grid at two pixels a design pixel, one pixel stroke wide and as tall as a capital, so it stands
+ * beside the cap's letter as a glyph would; white, with no light and no outline, and tinted at draw
+ * time by the colour the cap's letter takes (`tint: 'material'`).
+ */
+export const SHIFT_SIGN_ROWS: readonly string[] = Object.freeze([
+  '...#...',
+  '..#.#..',
+  '.#...#.',
+  '###.###',
+  '..#.#..',
+  '..#.#..',
+  '..###..',
+]);
+
+defineSprite({
+  key: 'icon:key/shift',
+  size: { w: ICON_PX, h: ICON_PX },
+  anchor: { x: ICON_PX / 2, y: ICON_PX / 2 },
+  facings: 1,
+  frames: { idle: 1 },
+  tint: 'material',
+  draw: (r) => {
+    // Seven design pixels wide, centred in the 16 px square; its top row a capital's.
+    SHIFT_SIGN_ROWS.forEach((row, y) => {
+      for (let x = 0; x < row.length; x += 1) if (row[x] === '#') r.rect(2 * x + 1, 2 * y, 2, 2, 0xffffff);
+    });
+  },
+});
 
 /**
  * The paper doll's empty slots (24 § Graphical layouts): the outline of what the slot holds, one

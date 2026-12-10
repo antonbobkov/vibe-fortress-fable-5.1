@@ -1053,9 +1053,12 @@ export class FortressScreen implements Screen {
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
   }
 
-  /** A panel that shows an `[S-x]` caption ends with a dim "S- is Shift" line when its last row is free (24 § Rules). */
+  /**
+   * A panel that shows an `[S-x]` caption ends with a dim "S- is Shift" line when its last row is
+   * free (24 § Rules); in glyph mode only, as graphics mode's caps draw the Shift sign for `S-`.
+   */
   private drawShiftNote(surface: Surface, body: Rect): void {
-    if (body.rows < 2) return;
+    if (body.rows < 2 || surface.mode === 'graphics') return;
     const glyphs = surface.cells.glyph;
     const blank = (row: number): boolean => {
       for (let col = body.col; col < body.col + body.cols; col += 1) { const g = glyphs[row * surface.cols + col] as number; if (g !== 0 && g !== 32) return false; }

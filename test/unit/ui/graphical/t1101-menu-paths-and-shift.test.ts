@@ -2,8 +2,8 @@
  * T-1101: the last key text that was not a cap (24 § Graphical interface). In graphics mode a hint's
  * menu path `[b > Workshops]` is drawn `[b] > Workshops`, its key a cap and its entries words, cell
  * for cell as long; glyph mode draws it as written, with no cap. The game menu's words start in one
- * column whatever its keys' widths, and its blank row under the entries says "S- is Shift"; glyph
- * mode's menu is as it was.
+ * column whatever its keys' widths, and its blank row under the entries is blank (T-1102: the caps
+ * draw the Shift sign, so nothing says what `S-` is); glyph mode's menu is as it was.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -53,7 +53,7 @@ describe('T-1101 menu paths and Shift keys read as caps', () => {
     }
   });
 
-  it('the game menu\'s words start in one column in graphics mode, under a note that S- is Shift; glyph mode unchanged', () => {
+  it('the game menu\'s words start in one column in graphics mode, its row under the entries blank; glyph mode unchanged', () => {
     const host: GameMenuHost = {
       fortressName: () => 'Silverstair', resume: () => {}, save: () => {}, load: () => {}, settings: () => {},
       rename: () => {}, retire: () => {}, abandon: () => {}, canAbandon: () => true, mainMenu: () => {}, viewOnly: () => false,
@@ -67,12 +67,12 @@ describe('T-1101 menu paths and Shift keys read as caps', () => {
     const g = inMode('graphics');
     menu.draw(g);
     expect(new Set(starts(g)).size).toBe(1);
-    expect(g.lines().some((l) => l.includes(strings.get('ui.panel.shift_note')))).toBe(true);
-    // The note stands inside the panel, on the blank row under the last entry.
+    expect(g.lines().some((l) => l.includes(strings.get('ui.panel.shift_note')))).toBe(false);
+    // The row under the last entry stands inside the panel, blank.
     const panel = g.marks.find((m) => m.kind === 'panel') as Of<'panel'>;
-    const noteRow = g.lines().findIndex((l) => l.includes(strings.get('ui.panel.shift_note')));
-    expect(noteRow).toBeLessThan(panel.rect.row + panel.rect.rows - 1);
-    expect(noteRow).toBe(g.lines().findIndex((l) => l.includes('Main menu')) + 1);
+    const under = g.lines().findIndex((l) => l.includes('Main menu')) + 1;
+    expect(under).toBeLessThan(panel.rect.row + panel.rect.rows - 1);
+    expect((g.lines()[under] as string).slice(panel.rect.col + 1, panel.rect.col + panel.rect.cols - 1).trim()).toBe('');
     // Glyph mode: the menu as it was, its words after each key, no note.
     const a = inMode('glyphs');
     menu.draw(a);
