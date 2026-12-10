@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN } from '../constants';
+import { ISO_FRAME_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -333,50 +333,44 @@ const SILHOUETTE_AFTER = 0.25;
 /** A built layer's shown tiles by tile index (`IsoRenderer.tileIndexOf`). */
 const tileIndexes = new WeakMap<object, ReadonlyMap<TileIndex, number>>();
 
-/** Each frame's opaque pixels' box, relative to its top left, by atlas and frame id. */
-const inkOf = new WeakMap<SpriteAtlas, Map<number, Bounds>>();
-
-/** What an op paints, world px: a sprite's opaque pixels' box, else its bounds. */
-function inkBounds(atlas: SpriteAtlas, op: DrawOp): Bounds {
+/**
+ * What an op paints, world px: a sprite's drawn pixels' box (the union of its layers' cuts, each the
+ * bounds of the pixels that layer draws: the box of the whole picture's drawn pixels), else its bounds.
+ */
+function inkBounds(op: DrawOp): Bounds {
   if (op.kind !== 'sprite') return opBounds(op);
   const f = op.frame;
-  let byFrame = inkOf.get(atlas);
-  if (byFrame === undefined) {
-    byFrame = new Map();
-    inkOf.set(atlas, byFrame);
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const l of [f, f.accent, f.glow]) {
+    if (l === undefined || l.cut.w === 0 || l.cut.h === 0) continue;
+    x0 = Math.min(x0, l.cut.x);
+    y0 = Math.min(y0, l.cut.y);
+    x1 = Math.max(x1, l.cut.x + l.cut.w);
+    y1 = Math.max(y1, l.cut.y + l.cut.h);
   }
-  let ink = byFrame.get(f.id);
-  if (ink === undefined) {
-    const px = atlas.pixels(f);
-    let x0 = px.width;
-    let y0 = px.height;
-    let x1 = 0;
-    let y1 = 0;
-    for (let y = 0; y < px.height; y += 1) {
-      for (let x = 0; x < px.width; x += 1) {
-        if ((px.data[(y * px.width + x) * 4 + 3] as number) === 0) continue;
-        if (x < x0) x0 = x;
-        if (y < y0) y0 = y;
-        if (x + 1 > x1) x1 = x + 1;
-        if (y + 1 > y1) y1 = y + 1;
-      }
-    }
-    ink = { x0, y0, x1, y1 };
-    byFrame.set(f.id, ink);
+  // Nothing drawn: an empty box at the frame's far corner.
+  if (x0 === Infinity) {
+    x0 = f.w;
+    y0 = f.h;
+    x1 = 0;
+    y1 = 0;
   }
   const left = op.x - f.anchor.x;
   const top = op.y - f.anchor.y;
-  return { x0: left + ink.x0, y0: top + ink.y0, x1: left + ink.x1, y1: top + ink.y1 };
+  return { x0: left + x0, y0: top + y0, x1: left + x1, y1: top + y1 };
 }
 
 /** The box the keyed ops from `from` on paint. */
-function boxOf(atlas: SpriteAtlas, keyed: readonly Keyed[], from: number): Bounds {
+function boxOf(keyed: readonly Keyed[], from: number): Bounds {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
   for (let n = from; n < keyed.length; n += 1) {
-    const b = inkBounds(atlas, (keyed[n] as Keyed).op);
+    const b = inkBounds((keyed[n] as Keyed).op);
     if (b.x0 < x0) x0 = b.x0;
     if (b.y0 < y0) y0 = b.y0;
     if (b.x1 > x1) x1 = b.x1;
@@ -503,7 +497,7 @@ class Context implements LayerContext {
       this.out.push(op);
       // A see-through picture (a fluid's surface, a planned building) is not drawn again: it would darken itself. On a block it is
       // (a tint on its top): the block under it is drawn again first.
-      if (op.alpha === 1 || this.onBlock) this.standingOut?.push({ place: this.layer, op, bounds: inkBounds(this.atlas, op) });
+      if (op.alpha === 1 || this.onBlock) this.standingOut?.push({ place: this.layer, op, bounds: inkBounds(op) });
     }
   }
 
@@ -856,9 +850,12 @@ export class IsoRenderer {
     return built;
   }
 
-  /** Whether the frame may build more: fewer than ISO_LAYER_REDRAWS_PER_FRAME layers, ISO_LAYER_BUILD_OPS_PER_FRAME ops drawn. */
+  /**
+   * Whether the frame may build more: fewer than ISO_LAYER_REDRAWS_PER_FRAME layers, ISO_LAYER_BUILD_OPS_PER_FRAME ops drawn; a
+   * held view's frame (its picture drawn as it was) builds the new view's layers, as many as fit in ISO_HELD_BUILD_OPS_PER_FRAME.
+   */
   private budgetLeft(spent: Spent): boolean {
-    return (spent.held === true || spent.builds < ISO_LAYER_REDRAWS_PER_FRAME) && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
+    return spent.held === true ? spent.ops < ISO_HELD_BUILD_OPS_PER_FRAME : spent.builds < ISO_LAYER_REDRAWS_PER_FRAME && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
   }
 
   /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */
@@ -891,7 +888,7 @@ export class IsoRenderer {
         return built;
       }
       spent.ops += step.value;
-      if (spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
+      if (spent.ops >= (spent.held === true ? ISO_HELD_BUILD_OPS_PER_FRAME : ISO_LAYER_BUILD_OPS_PER_FRAME)) {
         this.partial = p;
         // The context let go of the build's lists until it goes on.
         const ctx = this.ctx;
@@ -1168,7 +1165,7 @@ export class IsoRenderer {
       layer(ctx, tile, 'moving');
       if (keyed.length === n) return;
       if (place < (firsts.get(ord) ?? Infinity)) firsts.set(ord, place);
-      const box = boxOf(ctx.atlas, keyed, n);
+      const box = boxOf(keyed, n);
       const was = boxes.get(ord);
       boxes.set(ord, was === undefined ? box : { x0: Math.min(was.x0, box.x0), y0: Math.min(was.y0, box.y0), x1: Math.max(was.x1, box.x1), y1: Math.max(was.y1, box.y1) });
     };
@@ -1298,7 +1295,7 @@ export class IsoRenderer {
         draw(ctx, tile, 'moving');
         if (keyed.length > n && place < first) first = place;
       }
-      if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(ctx.atlas, keyed, before) });
+      if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(keyed, before) });
     }
     ctx.keyed = null;
     if (movers.length > 0) {

@@ -289,6 +289,14 @@ function redrawBoxes(boxes: readonly Bounds[], within: Bounds): Bounds[] | null 
   return covered > (within.x1 - within.x0) * (within.y1 - within.y0) * MOST_REDRAWN_AREA ? null : out;
 }
 
+/** A list's moving pictures and top ops as a frame draws them, with their levels and hashes. */
+function drawnOf1(list: DrawList): Drawn1[] {
+  const drawn: Drawn1[] = [];
+  for (let n = 0; n < list.levels.length; n += 1) for (const op of (list.levels[n] as DrawList['levels'][number]).moving) drawn.push({ op, level: n, hash: hashOf(op, n) });
+  for (const op of list.top) drawn.push({ op, level: -1, hash: hashOf(op, -1) });
+  return drawn;
+}
+
 function overlaps(a: Bounds, b: Bounds): boolean {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
@@ -300,6 +308,10 @@ interface Ready {
   readonly layers: readonly DrawLayer[];
   readonly loose: Set<DrawLayer>;
   at: number;
+  /** The frame drawn whole from it, once it is drawn (in the frame after its last layers), and what it drew; null while it is not. */
+  frame: { readonly surface: Surface; readonly shown: Shown } | null;
+  /** Whether nothing is left to draw ahead (a list whose base stops below a level, as with many buried pictures, has no frame drawn ahead). */
+  done: boolean;
 }
 
 export class FrameComposer {
@@ -374,9 +386,7 @@ export class FrameComposer {
     f.globalAlpha = 1;
     const at: Placement = { ox: -fx0, oy: -fy0, zoom: 1 };
     if (boxes !== null) {
-      const drawn: Drawn1[] = [];
-      for (let n = 0; n < levels.length; n += 1) for (const op of (levels[n] as DrawList['levels'][number]).moving) drawn.push({ op, level: n, hash: hashOf(op, n) });
-      for (const op of list.top) drawn.push({ op, level: -1, hash: hashOf(op, -1) });
+      const drawn = drawnOf1(list);
       const was = this.shown;
       // The frame canvas as the last frame left it, when that frame was drawn at this place from this base, or from the base before
       // its last change: only where the moving pictures changed, and where the base changed, is drawn again.
@@ -390,12 +400,7 @@ export class FrameComposer {
           if (boxes.some((b) => overlaps(b, box))) this.boxed(f, box, levels, levels.length, list.top, list.background, inView, at, bounds);
           else this.restored(f, base, box, levels, last, list.top, at, bounds);
         }
-      } else {
-        f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
-        for (const box of boxes) this.boxed(f, box, levels, last, null, list.background, inView, at);
-        for (let n = Math.max(0, last); n < levels.length; n += 1) for (const op of (levels[n] as DrawList['levels'][number]).moving) this.draws.op(f, op, at);
-        for (const op of list.top) this.draws.op(f, op, at);
-      }
+      } else this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
       this.shown = { fx0, fy0, fw, fh, stamp: base.stamp, drawn };
     } else {
       this.shown = null;
@@ -419,6 +424,17 @@ export class FrameComposer {
     ctx.fillRect(x, y, list.viewW, list.viewH);
     ctx.drawImage(frame.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
     ctx.restore?.();
+  }
+
+  /** A frame drawn whole over a copy of a base that holds every level's layers: the buried pictures' boxes from the background up, then the pictures over every layer and the top ops. */
+  private wholeFrame(f: IsoCtx, base: Base, list: DrawList, fx0: number, fy0: number, fw: number, fh: number, boxes: readonly Bounds[], last: number, inView: (l: DrawLayer) => boolean): void {
+    const levels = list.levels;
+    const at: Placement = { ox: -fx0, oy: -fy0, zoom: 1 };
+    f.globalAlpha = 1;
+    f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
+    for (const box of boxes) this.boxed(f, box, levels, last, null, list.background, inView, at);
+    for (let n = Math.max(0, last); n < levels.length; n += 1) for (const op of (levels[n] as DrawList['levels'][number]).moving) this.draws.op(f, op, at);
+    for (const op of list.top) this.draws.op(f, op, at);
   }
 
   /**
@@ -521,27 +537,40 @@ export class FrameComposer {
       s.ctx.globalAlpha = 1;
       s.ctx.fillStyle = this.draws.fill(list.background);
       s.ctx.fillRect(0, 0, s.canvas.width, s.canvas.height);
-      r = { list, base, layers: g.baseLayers, loose: new Set(), at: 0 };
+      r = { list, base, layers: g.baseLayers, loose: new Set(), at: 0, frame: null, done: false };
       this.ready = r;
     }
-    const c = r.base.ctx;
-    const at: Placement = { ox: -r.base.x0, oy: -r.base.y0, zoom: 1 };
-    const end = Math.min(r.layers.length, r.at + layers);
-    for (; r.at < end; r.at += 1) {
-      const l = r.layers[r.at] as DrawLayer;
-      if (!this.draws.layer(c, l, at)) r.loose.add(l);
+    if (r.done) return true;
+    if (r.at < r.layers.length) {
+      const c = r.base.ctx;
+      const at: Placement = { ox: -r.base.x0, oy: -r.base.y0, zoom: 1 };
+      const end = Math.min(r.layers.length, r.at + layers);
+      for (; r.at < end; r.at += 1) {
+        const l = r.layers[r.at] as DrawLayer;
+        if (!this.draws.layer(c, l, at)) r.loose.add(l);
+      }
+      c.globalAlpha = 1;
+      if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+      if (r.at < r.layers.length) return false;
+      r.base.drawn = this.drawnOf(r.layers, r.loose);
+      // The frame from it in a frame of its own.
+      return false;
     }
-    c.globalAlpha = 1;
-    if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
-    if (r.at < r.layers.length) return false;
-    r.base.drawn = this.drawnOf(r.layers, r.loose);
+    const g = this.geometry(list);
+    if (g.boxes !== null) {
+      const s = this.surface(g.fw, g.fh, null);
+      this.wholeFrame(s.ctx, r.base, list, g.fx0, g.fy0, g.fw, g.fh, g.boxes, g.last, g.inView);
+      if (typeof s.ctx.getImageData === 'function') s.ctx.getImageData(0, 0, 1, 1);
+      r.frame = { surface: s, shown: { fx0: g.fx0, fy0: g.fy0, fw: g.fw, fh: g.fh, stamp: r.base.stamp, drawn: drawnOf1(list) } };
+    }
+    r.done = true;
     return true;
   }
 
   /** The base for a frame whose view is `fw × fh` world px from `(fx0, fy0)`: kept, brought up to its layers, drawn ahead, or drawn again. */
   private baseFor(fx0: number, fy0: number, fw: number, fh: number, background: number, layers: readonly DrawLayer[]): Base {
     const r = this.ready;
-    if (r !== null && r.at === r.layers.length && r.base.background === background && fx0 >= r.base.x0 && fy0 >= r.base.y0 && fx0 + fw <= r.base.x0 + r.base.canvas.width && fy0 + fh <= r.base.y0 + r.base.canvas.height) {
+    if (r !== null && r.done && r.base.background === background && fx0 >= r.base.x0 && fy0 >= r.base.y0 && fx0 + fw <= r.base.x0 + r.base.canvas.width && fy0 + fh <= r.base.y0 + r.base.canvas.height) {
       // The base drawn ahead, when it holds most of this frame's layers: the rest are brought up to date as a kept base's are.
       const ids = new Set(r.base.drawn.map((d) => d.id));
       let shared = 0;
@@ -550,6 +579,11 @@ export class FrameComposer {
         this.ready = null;
         r.base.stamp = (this.base?.stamp ?? 0) + 1;
         this.base = r.base;
+        // With the frame drawn from it: the first frame draws again only where its pictures and its base changed since.
+        if (r.frame !== null) {
+          this.frame = r.frame.surface;
+          this.shown = { ...r.frame.shown, stamp: r.base.stamp };
+        }
         this.update(r.base, layers);
         return r.base;
       }

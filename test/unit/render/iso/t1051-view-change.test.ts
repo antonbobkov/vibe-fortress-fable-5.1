@@ -1,7 +1,7 @@
 /**
  * T-1051: the frames after a view change keep within the frame budget (23 § Graphical mode ›
  * Performance). A paced renderer (the game's painter) holds the view last drawn after a turn or a
- * level change while the new view's layers are built, `ISO_LAYER_BUILD_OPS_PER_FRAME` ops a frame
+ * level change while the new view's layers are built, `ISO_HELD_BUILD_OPS_PER_FRAME` ops a frame
  * (each layer begun counting `ISO_LAYER_BEGIN_OPS`), hands them to the backend as they are built, and
  * then shows the new view as a renderer drawing it at once would; a jump elsewhere, whose held view
  * is not kept whole, is built at once. A chunk whose items alone changed is built again from its
@@ -16,7 +16,7 @@ import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_DRAW_OPS_PER_FRAME } from '@render/constants';
+import { ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_DRAW_OPS_PER_FRAME } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { IsoCamera } from '@render/iso/camera';
@@ -111,10 +111,10 @@ describe('T-1051 the frames after a view change', () => {
         // Each frame builds: a layer finished, or one larger than the frame's ops going on.
         expect(built.length > 0 || (r as unknown as { partial: unknown }).partial !== null).toBe(true);
         // Each layer begun counts ISO_LAYER_BEGIN_OPS of the frame's ops (a flat and a standing layer apiece).
-        expect(built.length).toBeLessThanOrEqual(2 * (Math.floor(ISO_LAYER_BUILD_OPS_PER_FRAME / ISO_LAYER_BEGIN_OPS) + 1));
+        expect(built.length).toBeLessThanOrEqual(2 * (Math.floor(ISO_HELD_BUILD_OPS_PER_FRAME / ISO_LAYER_BEGIN_OPS) + 1));
         const ops = built.map((l) => l.ops.length);
         // Past the first layer built, the frame's ops stay within the budget.
-        if (built.length > 2) expect(ops.reduce((a, b) => a + b, 0) - ((ops[0] ?? 0) + (ops[1] ?? 0))).toBeLessThanOrEqual(ISO_LAYER_BUILD_OPS_PER_FRAME);
+        if (built.length > 2) expect(ops.reduce((a, b) => a + b, 0) - ((ops[0] ?? 0) + (ops[1] ?? 0))).toBeLessThanOrEqual(ISO_HELD_BUILD_OPS_PER_FRAME);
         pending.push(...built.map((l) => l.key));
         expect(frames).toBeLessThan(200);
         list = s.frame(r);
@@ -171,7 +171,7 @@ describe('T-1051 the frames after a view change', () => {
     expect(drawn(list)).toEqual(drawn(s.whole()));
   });
 
-  it('paced, a frame draws at most ISO_LAYER_BUILD_OPS_PER_FRAME ops into the layers it builds (past one tile), a layer larger over several frames, as a whole build makes it', () => {
+  it('paced, a frame draws at most ISO_HELD_BUILD_OPS_PER_FRAME ops into the layers it builds (past one tile), a layer larger over several frames, as a whole build makes it', () => {
     const s = scene();
     const r = new IsoRenderer({ registry, palette, atlas, paced: true });
     s.frame(r);
@@ -187,7 +187,7 @@ describe('T-1051 the frames after a view change', () => {
       most = Math.max(most, count.take());
     }
     expect(most).toBeGreaterThan(0);
-    expect(most).toBeLessThanOrEqual(ISO_LAYER_BUILD_OPS_PER_FRAME + count.tile);
+    expect(most).toBeLessThanOrEqual(ISO_HELD_BUILD_OPS_PER_FRAME + count.tile);
     // Some layer's build went on over more than one frame.
     const spans = new Map<string, number>();
     for (const keys of count.frames) for (const k of keys) spans.set(k, (spans.get(k) ?? 0) + 1);
