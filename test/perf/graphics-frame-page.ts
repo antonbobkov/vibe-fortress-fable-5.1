@@ -50,6 +50,10 @@ export interface PageResult {
   readonly readMs: number;
   readonly still: PageTimes;
   readonly moved: PageTimes | null;
+  /** T-1075: the game at 4× in a snowfall (`FrameBench.snowfall`). */
+  readonly snowfall: PageTimes;
+  /** The same with no snow: the game at 4×, its reference. */
+  readonly played: PageTimes;
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -79,6 +83,9 @@ export interface PageMemory {
   /** Chromium's `performance.memory` after the cases, bytes; null where it is not given. */
   readonly heap: { readonly used: number; readonly total: number } | null;
 }
+
+/** The game's painter's clock, which the backends weigh a held view's drawing by. */
+const clock = (): number => performance.now();
 
 const stats = (xs: readonly number[]): [number, number, number] => {
   const s = xs.slice(-KEPT).sort((a, b) => a - b);
@@ -141,9 +148,9 @@ export async function run(fixture: string): Promise<PageResult> {
   const backends: CanvasBackend[] = [];
   const runCase = (each: (b: FrameBench) => void): PageTimes => {
     const b = frameBench(game, c, deps);
-    const backend = new CanvasBackend(atlas, factory, palette);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
-    const bareBackend = new CanvasBackend(atlas, factory, palette);
+    const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     const builds: number[] = [];
     const draws: number[] = [];
@@ -176,7 +183,7 @@ export async function run(fixture: string): Promise<PageResult> {
   };
   const after = (change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
     const b = frameBench(game, c, deps);
-    const backend = new CanvasBackend(atlas, factory, palette);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
@@ -207,7 +214,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const seasonAfter = after((b) => b.season());
   const season = seasonAfter.times;
   // One backend through every case in turn, each change drawn until its layers are built.
-  const session = new CanvasBackend(atlas, factory, palette);
+  const session = new CanvasBackend(atlas, factory, palette, { clock });
   const sb = frameBench(game, c, deps);
   const settle = (): void => {
     for (let f = 0; f < AFTER; f += 1) one(sb, session);
@@ -220,5 +227,8 @@ export async function run(fixture: string): Promise<PageResult> {
   const caseMax = backends.map(backendBytes).reduce((a, x) => (backendTotal(x) > backendTotal(a) ? x : a));
   const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
   const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  // Last: it steps the world and changes its snow.
+  const played = runCase((b) => b.snowfall(false));
+  const snowfall = runCase((b) => b.snowfall());
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

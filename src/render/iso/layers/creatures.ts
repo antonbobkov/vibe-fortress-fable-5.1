@@ -18,7 +18,7 @@
  * - **Picking.** The sprite boxes of the last frame drawn, in world px, for `creatureAt`.
  */
 
-import { C } from '@core/components';
+import { C, type Equipment } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { Rgb } from '../../palette';
@@ -101,6 +101,18 @@ interface LayerState {
   orderH: number;
   /** The frame's waiting caravan: its members' faction and the middles of the depots, world tiles; null when no caravan waits at a depot. */
   stall: Stall | null;
+  /** Each fortress dwarf's layers as last worked out, with what they were worked out from; dropped with its memory. */
+  readonly pictures: Map<EntityId, DwarfPictureMemo>;
+}
+
+/** A dwarf's layers ({@link dwarfPicture}) and what they follow: its name, species and childhood, and its equipment's items. */
+interface DwarfPictureMemo {
+  readonly name: string;
+  readonly species: string;
+  readonly child: boolean;
+  /** Per piece of equipment in the order it is read: the item id, its type and its material (-1 for an item not found). */
+  readonly gear: readonly number[];
+  readonly layers: Layer[] | null;
 }
 
 /** A caravan waiting at its depot (`atDepot`, `unload`): its members face the depot's middle. */
@@ -119,7 +131,7 @@ const NEVER = -1e15;
 function stateOf(scene: SceneLayers): LayerState {
   let st = states.get(scene);
   if (st === undefined) {
-    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null };
+    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map() };
     states.set(scene, st);
   }
   return st;
@@ -140,7 +152,11 @@ function enterFrame(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
 
 /** A new frame: the memory of a creature not seen in the frame before dropped, the boxes empty. */
 function startFrame(st: LayerState, ctx: LayerContext): void {
-  for (const [id, m] of st.memory) if (m.seen < st.frame) st.memory.delete(id);
+  for (const [id, m] of st.memory) {
+    if (m.seen >= st.frame) continue;
+    st.memory.delete(id);
+    st.pictures.delete(id);
+  }
   st.frame += 1;
   st.animMs = ctx.animMs;
   st.visited = new Set();
@@ -383,18 +399,48 @@ interface Layer {
   readonly body: boolean;
 }
 
-/** A fortress dwarf's layers (23 › Creatures): body, clothes, worn gear, beard and hair, headgear, held gear. */
-function dwarfPicture(ctx: LayerContext, c: SceneCreature): Layer[] | null {
+/** The equipment's pieces in the order {@link dwarfLayersOf} reads them. */
+function gearIds(eq: Equipment): EntityId[] {
+  return [eq.weapon, eq.shield, ...Object.values(eq.armor), ...Object.values(eq.clothing)];
+}
+
+/**
+ * A fortress dwarf's layers (23 › Creatures), worked out again only when its name, childhood or
+ * equipment's items have changed since the last frame that drew it.
+ */
+function dwarfPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Layer[] | null {
   const entities = ctx.readers.entities;
   const creature = entities.get(c.entity, C.Creature);
   if (creature === undefined) return null;
   const child = ctx.readers.has('10') && ctx.readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(c.entity);
-  const looks = dwarfLayers(appearanceOf(creature.name, c.speciesId), child);
+  const eq = child ? undefined : entities.get(c.entity, C.Equipment);
+  const gear: number[] = [];
+  if (eq !== undefined) {
+    for (const itemId of gearIds(eq)) {
+      const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
+      gear.push(itemId, item?.type ?? -1, item?.material ?? -1);
+    }
+  }
+  const kept = st.pictures.get(c.entity);
+  if (kept !== undefined && kept.name === creature.name && kept.species === c.speciesId && kept.child === child && sameNumbers(kept.gear, gear)) return kept.layers;
+  const layers = dwarfLayersOf(ctx, c, creature.name, child, eq);
+  st.pictures.set(c.entity, { name: creature.name, species: c.speciesId, child, gear, layers });
+  return layers;
+}
+
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let n = 0; n < a.length; n += 1) if (a[n] !== b[n]) return false;
+  return true;
+}
+
+/** A fortress dwarf's layers (23 › Creatures): body, clothes, worn gear, beard and hair, headgear, held gear. */
+function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child: boolean, eq: Equipment | undefined): Layer[] | null {
+  const entities = ctx.readers.entities;
+  const looks = dwarfLayers(appearanceOf(name, c.speciesId), child);
   if (!looks.every((l) => ctx.hasArt(l.key))) return null;
   const body: Layer[] = looks.map((l) => ({ key: l.key, tint: l.color, body: true }));
-  if (child) return body;
-  const eq = entities.get(c.entity, C.Equipment);
-  if (eq === undefined) return body;
+  if (child || eq === undefined) return body;
   const rows = ctx.registry.table<{ id: string }>('items');
   const materials = ctx.registry.table<{ id: string; class: string }>('materials');
   // dwarfLayers: body, clothes, beard (an adult's), hair; the clothes' colour is the looks' dye.
@@ -402,7 +448,7 @@ function dwarfPicture(ctx: LayerContext, c: SceneCreature): Layer[] | null {
   const colorOf = new Map<string, Rgb>();
   const ids: string[] = [];
   const clothing = new Set(Object.values(eq.clothing));
-  for (const itemId of [eq.weapon, eq.shield, ...Object.values(eq.armor), ...Object.values(eq.clothing)]) {
+  for (const itemId of gearIds(eq)) {
     if (itemId === 0) continue;
     const item = entities.get(itemId, C.Item);
     const row = item === undefined ? undefined : rows.byIndex(item.type)?.id;
@@ -426,9 +472,9 @@ function juvenile(ctx: LayerContext, id: EntityId): boolean {
 }
 
 /** The layers of any creature. */
-function pictureOf(ctx: LayerContext, c: SceneCreature, anim: string): Layer[] {
+function pictureOf(ctx: LayerContext, st: LayerState, c: SceneCreature, anim: string): Layer[] {
   if (c.rank === CreatureRank.Dwarf) {
-    const dwarf = dwarfPicture(ctx, c);
+    const dwarf = dwarfPicture(ctx, st, c);
     if (dwarf !== null) return dwarf;
   }
   const own = `creature:${c.speciesId}`;
@@ -533,7 +579,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
   const body: FrameRef[] = [];
-  for (const layer of pictureOf(ctx, c, anim)) {
+  for (const layer of pictureOf(ctx, st, c, anim)) {
     const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint);
     if (layer.body) body.push(frame);
   }

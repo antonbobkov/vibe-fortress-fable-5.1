@@ -18,7 +18,8 @@
  *   a graze), and an outdoor shrub its winter look in winter.
  * - **Snow.** A tree, sapling or shrub whose tile is snowed (and not ashen) wears snow whatever the
  *   season: out of winter its season's look with a snow cap (`treeAnim`'s, `saplingAnim`'s and
- *   `shrubAnim`'s `snowed`). The snow comes and goes with 03's `TilesChanged`, which dirties the chunk.
+ *   `shrubAnim`'s `snowed`). The snow comes and goes with 03's `TilesChanged`, which dirties the chunk,
+ *   staggered tile by tile as the ground's (`snow-stagger.ts`).
  * - **Crops** grow by the hour with no event, so they are drawn every frame: the crop on a farm tile
  *   at its stage, and a ready one with glints in `green` for one 500 ms phase in four, as the glyph
  *   map flashes it; with Reduced motion nothing sparkles. A crop seen to lose a stage (07's
@@ -35,6 +36,7 @@
  * layer's dirty rule marks those.
  */
 
+import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
@@ -46,6 +48,7 @@ import { cropAnim, saplingAnim, shrubAnim, treeAnim } from '../../sprites/art/pl
 import { registerDirtyRule } from '../layer-cache';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import { shownTerrain } from '../snow-stagger';
 
 /** The plant shade's multiplier is a grey: white leaves the art as drawn. */
 const WHITE: Rgb = 0xffffff;
@@ -133,6 +136,13 @@ export function drawPlants(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
     wildPlant(ctx, tile);
     return;
   }
+  const m = memoryOn(ctx);
+  crop(ctx, tile, m);
+  stump(ctx, tile, m);
+}
+
+/** The layer's memory, on the frame's map (a new map, a load or a new world, forgets the old one's), its fresh stumps given their time. */
+function memoryOn(ctx: LayerContext): PlantMemory {
   const m = memoryOf(ctx.scene);
   if (m.map !== ctx.readers.map) {
     // A new map (a load, a new world): what was remembered was of the old one.
@@ -143,18 +153,36 @@ export function drawPlants(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
     }
     m.map = ctx.readers.map;
   }
-  crop(ctx, tile, m);
-  stump(ctx, tile, m);
+  if (m.fresh > 0) {
+    const tick = ctx.readers.calendar.tick;
+    for (const st of m.stumps.values()) if (Number.isNaN(st.until)) st.until = tick + STUMP_TICKS;
+    m.fresh = 0;
+  }
+  return m;
+}
+
+/**
+ * Where this layer may draw in the moving pass (`MovingTilesFn`): the tile of every crop, of every
+ * crop it remembers (so a crop gone is forgotten when its tile is seen) and of every stump.
+ */
+export function plantTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
+  const m = memoryOn(ctx);
+  const out = new Set<TileIndex>(m.crops.keys());
+  for (const i of m.stumps.keys()) out.add(i);
+  if (ctx.readers.has('07')) {
+    const entities = ctx.readers.entities;
+    for (const id of entities.with(C.Crop)) {
+      const c = entities.get(id, C.Crop);
+      if (c !== undefined) out.add(c.tile);
+    }
+  }
+  return out;
 }
 
 /** A felled tree's stump on the floor it left, for a day from the first frame after its felling. */
 function stump(ctx: LayerContext, tile: LayerTile, m: PlantMemory): void {
   if (m.stumps.size === 0) return;
   const tick = ctx.readers.calendar.tick;
-  if (m.fresh > 0) {
-    for (const st of m.stumps.values()) if (Number.isNaN(st.until)) st.until = tick + STUMP_TICKS;
-    m.fresh = 0;
-  }
   const st = m.stumps.get(tile.i);
   if (st === undefined) return;
   if (tick >= st.until || ctx.readers.map.kindAt(tile.i) !== TileKind.Floor) {
@@ -170,7 +198,7 @@ function wildPlant(ctx: LayerContext, tile: LayerTile): void {
   const map = ctx.readers.map;
   const kind = map.kindAt(tile.i);
   if (kind !== TileKind.Tree && kind !== TileKind.Sapling && kind !== TileKind.Shrub) return;
-  const t = ctx.scene.terrainAt(map, tile.i);
+  const t = shownTerrain(ctx.scene, map, tile.i, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, tile.i));
   if (t.plant === null) return;
   const key = `plant:${t.plant}`;
   const variant = t.variant;

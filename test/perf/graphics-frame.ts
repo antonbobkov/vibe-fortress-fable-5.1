@@ -17,12 +17,21 @@
  *   that shows the new view;
  * - `season`: the same after a new season marks every layer dirty (each has an older layer of its
  *   place to stand in while it is built again, as after a lighting step: each part of a step at dusk
- *   and dawn, T-1059), and the first frame whose layers are all built again.
+ *   and dawn, T-1059), and the first frame whose layers are all built again;
+ * - `snowfall` (T-1075): the game at 4× in a snowfall, the world stepped a tick at a time as the
+ *   frames pass (80 ticks a second at 60 frames), 06's cover changing `SNOW_CHUNKS_PER_HOUR`
+ *   chunks an hour, each the next of the 5 × 5 chunks round the centre on the view's level, covered
+ *   then melted in turn (every floor of it), with the events 06 and 03 send, so the renderer's
+ *   staggered snow builds each chunk's level again at its stages; `played` the same with no snow, its
+ *   reference (at 4× the creatures move every frame).
  */
 
 import type { HeadlessGame } from '@app/headless';
 import { C } from '@core/components';
-import { TileKind } from '@core/map3d';
+import { CHUNK_SIZE, SIM_TICKS_PER_SECOND, TICKS_PER_HOUR } from '@core/constants';
+import type { GameEvent } from '@core/events';
+import { TileFlag, TileKind } from '@core/map3d';
+import { SNOW_CHUNKS_PER_HOUR } from '@systems/weather/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList } from '@render/iso/draw-list';
@@ -125,6 +134,8 @@ export interface FrameBench {
   levelDown(): void;
   /** A new season: every layer marked dirty. */
   season(): void;
+  /** One frame's time of the game at 4×: the world stepped; in a snowfall, a chunk's snow changed when its time comes. */
+  snowfall(snow?: boolean): void;
   /** Whether the last list built shows the camera's view (not one held while the camera's is built). */
   shows(): boolean;
   /** Whether the last list built drew every layer at its version (none standing in for a newer one). */
@@ -134,7 +145,8 @@ export interface FrameBench {
 /** A renderer and a camera on a game's fixture view, its clock a 60 Hz frame further each build. */
 export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
   const readers = game.world.readers;
-  const renderer = new IsoRenderer({ ...deps, paced: true });
+  // The game's painter's renderer: paced, on the presentation's clock.
+  const renderer = new IsoRenderer({ ...deps, paced: true, clock: () => performance.now() });
   const camera = new IsoCamera(readers.map);
   camera.resize(VIEW_W, VIEW_H);
   camera.zoom = ZOOM;
@@ -143,6 +155,35 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
   const item = itemToMove(game, c.centre[0], c.centre[1], c.z);
   let at = item?.from ?? 0;
   let frame = 0;
+  // The snowfall's clock: ticks owed, chunks owed, and the next chunk.
+  let ticksOwed = 0;
+  let chunksOwed = 0;
+  let nextChunk = 0;
+  const map = game.map;
+  const cols = Math.ceil(map.w / CHUNK_SIZE);
+  const perLevel = cols * Math.ceil(map.h / CHUNK_SIZE);
+  const snowChunk = (): void => {
+    const k = nextChunk % 25;
+    const snow = Math.floor(nextChunk / 25) % 2 === 0;
+    nextChunk += 1;
+    const cx = Math.floor(c.centre[0] / CHUNK_SIZE) + (k % 5) - 2;
+    const cy = Math.floor(c.centre[1] / CHUNK_SIZE) + Math.floor(k / 5) - 2;
+    if (cx < 0 || cy < 0 || cx >= cols || cy * CHUNK_SIZE >= map.h) return;
+    const tiles: TileIndex[] = [];
+    for (let y = cy * CHUNK_SIZE; y < Math.min(map.h, (cy + 1) * CHUNK_SIZE); y += 1) {
+      for (let x = cx * CHUNK_SIZE; x < Math.min(map.w, (cx + 1) * CHUNK_SIZE); x += 1) {
+        const i = map.index(x, y, c.z);
+        if (map.kindAt(i) !== TileKind.Floor || ((map.flagsAt(i) & TileFlag.Snow) !== 0) === snow) continue;
+        map.setFlag(i, TileFlag.Snow, snow);
+        tiles.push(i);
+      }
+    }
+    const events = [
+      { type: 'TilesChanged', tiles },
+      { type: 'SnowCoverChanged', chunks: [(c.z * perLevel) + cy * cols + cx] },
+    ] as unknown as GameEvent[];
+    renderer.onEvents(events);
+  };
   return {
     item,
     build: (behind = false) => {
@@ -160,6 +201,18 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
       camera.z -= 1;
     },
     season: () => renderer.onEvents([{ type: 'SeasonChanged' }]),
+    snowfall: (snow = true) => {
+      ticksOwed += (4 * SIM_TICKS_PER_SECOND) / 60;
+      while (ticksOwed >= 1) {
+        ticksOwed -= 1;
+        game.step(1);
+        chunksOwed += SNOW_CHUNKS_PER_HOUR / TICKS_PER_HOUR;
+        while (chunksOwed >= 1) {
+          chunksOwed -= 1;
+          if (snow) snowChunk();
+        }
+      }
+    },
     shows: () => renderer.drawnView?.turn === camera.turn && renderer.drawnView.z === camera.z,
     settled: () => renderer.settled,
   };

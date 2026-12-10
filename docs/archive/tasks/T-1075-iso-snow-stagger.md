@@ -1,6 +1,8 @@
 # T-1075 — Stagger the snow's coming and going on the graphical map
 
-**Source:** T-1063 (the graphics play-test of 2026-12-10, [report](../../reports/audits/2026-12-10-graphics-playtest.md)) · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in c5d57468.
+
+**Source:** T-1063 (the graphics play-test of 2026-12-10, [report](../../../reports/audits/2026-12-10-graphics-playtest.md)) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -16,3 +18,8 @@
 ## Tests
 
 Unit: within the stagger window a changed chunk draws some tiles in the old state and some in the new; after it, all in the new; the poll marks the chunk's level at each stage and not between.
+
+## Done (2026-12-10, branch t1051-moving)
+
+`src/render/iso/snow-stagger.ts`: each changed tile shows its old snow until its stage (one of `ISO_SNOW_STAGGER_STAGES` = 3 within `ISO_SNOW_STAGGER_TICKS` = 45), the chunk's level (and the one across an edge a tile of that stage lies on) built again whole at each stage. A fresh renderer draws the snow as it lies. At 4× on the reference fortress it adds 1.3–2.8 ms a frame ([the measurement](../../../reports/audits/2026-12-10-graphics-moving-pass-and-snow.md)).
+

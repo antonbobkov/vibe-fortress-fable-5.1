@@ -6,7 +6,8 @@
  * an undiscovered block plain in `undiscovered`; a floor by its finish and surface (grass, cave moss,
  * mud, snow, ash; the outdoor surface varied as the glyph map varies it, but outdoor grass in its
  * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with the mud's puddles on
- * one tile in `ISO_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}; a glass floor at
+ * one tile in `ISO_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}, and its coming and
+ * going staggered tile by tile (`snow-stagger.ts`); a glass floor at
  * half opacity); a ramp rising toward its wall; stairs; the ground under a plant or a boulder, and the
  * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
  * lowest level drawn, the sky outdoors. Floors, the ground and the sky lie flat (`flat`); every other
@@ -28,6 +29,7 @@ import type { SceneFinish, SceneTerrain } from '../../scene/types';
 import { SceneTerrainFlag } from '../../scene/types';
 import type { SpriteAtlas } from '../../sprites/atlas';
 import { CUT_VEIN_CLASSES, refinedTileKeys, SNOW_SIDE, snowMaskAnim } from '../../sprites/art/tiles';
+import { shownTerrain, shownTileFlags } from '../snow-stagger';
 import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
 import { CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
 import { viewDelta } from '../projection';
@@ -163,7 +165,7 @@ export function drawTerrain(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   }
   if ((tile.mask & CUT_SEEN) === 0) return;
   const map = ctx.readers.map;
-  const t = ctx.scene.terrainAt(map, tile.i);
+  const t = shownTerrain(ctx.scene, map, tile.i, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, tile.i));
   terrain(ctx, tile, t);
   // A web is strung over the tile's terrain, in its own colour.
   if ((t.flags & SceneTerrainFlag.Web) !== 0) ctx.sprite(tile, 'fx:web', tile.sx, tile.sy);
@@ -361,14 +363,15 @@ function snowGround(ctx: LayerContext, i: number): boolean {
 export function snowSides(ctx: LayerContext, tile: LayerTile): number {
   const map = ctx.readers.map;
   if (!snowGround(ctx, tile.i)) return 0;
-  const mine = snowLook(map.flagsAt(tile.i));
+  const tick = ctx.readers.calendar.tick;
+  const mine = snowLook(shownTileFlags(ctx.scene, map, tile.i, tick, map.flagsAt(tile.i)));
   let mask = 0;
   for (const [dx, dy] of STEPS) {
     const x = tile.x + dx;
     const y = tile.y + dy;
     if (!map.inBounds(x, y, tile.z)) continue;
     const j = map.index(x, y, tile.z);
-    if (snowLook(map.flagsAt(j)) === mine || !snowGround(ctx, j)) continue;
+    if (snowLook(shownTileFlags(ctx.scene, map, j, tick, map.flagsAt(j))) === mine || !snowGround(ctx, j)) continue;
     const { du, dv } = viewDelta(dx, dy, ctx.turn);
     mask |= sideBit(du, dv);
   }

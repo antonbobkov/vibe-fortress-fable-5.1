@@ -30,8 +30,13 @@ export interface DirtyMarks {
   tile(i: TileIndex): void;
   /** A chunk column changed, by chunk coordinates: its layers on every level. */
   chunk(cx: number, cy: number): void;
-  /** One level of a chunk column changed and nothing it shows on another level: that level's layer alone. */
+  /**
+   * One level of a chunk column changed in its items alone, and nothing it shows on another level:
+   * that level's layer alone, built again from its older one with its items drawn again.
+   */
   level(cx: number, cy: number, z: number): void;
+  /** One level of a chunk column changed in more than its items, and nothing it shows on another level: that level's layer alone, built whole. */
+  redraw(cx: number, cy: number, z: number): void;
   /** A building changed: the chunks round its position, found at the next build. */
   building(id: EntityId): void;
   /** Everything changed (a season, a removed building that is no longer there to find). */
@@ -55,13 +60,14 @@ export function registerDirtyRule(rule: DirtyRule): void {
  */
 export type DirtyPoll = (readers: ReaderSet, marks: DirtyMarks) => void;
 
-const polls: (() => DirtyPoll)[] = [];
+const polls: ((owner: object | null) => DirtyPoll)[] = [];
 
 /**
  * A map layer's poll of the readers; a layer file calls this at import. `create` makes one poll
- * per cache, so each cache keeps what it last saw (a generation) and a new map starts afresh.
+ * per cache, so each cache keeps what it last saw (a generation) and a new map starts afresh; it is
+ * handed the cache's owner (the renderer's scene), whose memory a layer keeps by it.
  */
-export function registerDirtyPoll(create: () => DirtyPoll): void {
+export function registerDirtyPoll(create: (owner: object | null) => DirtyPoll): void {
   polls.push(create);
 }
 
@@ -103,8 +109,9 @@ export class LayerCache<T extends Versioned = Versioned> {
   readonly cols: number;
   readonly rows: number;
   private readonly versions: Uint32Array;
-  /** Per chunk column and level, `(z * rows + cy) * cols + cx`: the marks of that level alone. */
+  /** Per chunk column and level, `(z * rows + cy) * cols + cx`: the marks of that level alone, and those of them that are not of its items alone. */
   private readonly levelVersions: Uint32Array;
+  private readonly levelRedraws: Uint32Array;
   private readonly built = new Map<string, T>();
   /** The layer last put for each place, and each kept key's place: what stands in for a layer not yet built again. */
   private readonly latest = new Map<string, T>();
@@ -117,19 +124,22 @@ export class LayerCache<T extends Versioned = Versioned> {
     readonly w: number,
     readonly h: number,
     readonly d = 1,
+    owner: object | null = null,
   ) {
     this.cols = Math.ceil(w / CHUNK_SIZE);
     this.rows = Math.ceil(h / CHUNK_SIZE);
     this.versions = new Uint32Array(this.cols * this.rows);
     this.levelVersions = new Uint32Array(this.cols * this.rows * d);
+    this.levelRedraws = new Uint32Array(this.cols * this.rows * d);
     this.marks = {
       tile: (i) => this.markTile(i),
       chunk: (cx, cy) => this.markChunk(cx, cy),
       level: (cx, cy, z) => this.markLevel(cx, cy, z),
+      redraw: (cx, cy, z) => this.markRedraw(cx, cy, z),
       building: (id) => this.pendingBuildings.add(id),
       all: () => this.markAll(),
     };
-    this.polls = polls.map((create) => create());
+    this.polls = polls.map((create) => create(owner));
   }
 
   /** The version of chunk column `(cx, cy)`: the marks of every level. */
@@ -140,6 +150,23 @@ export class LayerCache<T extends Versioned = Versioned> {
   /** The version of the layers of chunk column `(cx, cy)` on level `z`: the column's, plus that level's own marks. */
   levelVersion(cx: number, cy: number, z: number): number {
     return (this.version(cx, cy) + (this.levelVersions[(z * this.rows + cy) * this.cols + cx] ?? 0)) >>> 0;
+  }
+
+  /**
+   * The version a layer of chunk column `(cx, cy)` on level `z` was built whole at: the column's,
+   * plus that level's marks that are not of its items alone. A layer kept at the same is built again
+   * from it, its items drawn again.
+   */
+  wholeVersion(cx: number, cy: number, z: number): number {
+    return (this.version(cx, cy) + (this.levelRedraws[(z * this.rows + cy) * this.cols + cx] ?? 0)) >>> 0;
+  }
+
+  /** One level of a chunk column changed in more than its items: its layers on that level are built again whole, the column's others are kept. */
+  markRedraw(cx: number, cy: number, z: number): void {
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows || z < 0 || z >= this.d) return;
+    const at = (z * this.rows + cy) * this.cols + cx;
+    this.levelRedraws[at] = ((this.levelRedraws[at] ?? 0) + 1) >>> 0;
+    this.levelVersions[at] = ((this.levelVersions[at] ?? 0) + 1) >>> 0;
   }
 
   /** One level of a chunk column changed: its layers on that level are built again, the column's others are kept. */

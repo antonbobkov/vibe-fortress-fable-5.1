@@ -27,7 +27,10 @@
  *   placed or removed, a zone, a fluid level, a building's light).
  * - **Moving pass.** A liquid surface (its tile's fluid layer draws moving pictures over it) has its
  *   overlays drawn every frame over its fluid; the routes of `jobs` and `paths` change every step,
- *   so they are drawn every frame on a view tile that is not a block, over its cached layer.
+ *   so they are drawn every frame on a view tile that is not a block, over its cached layer. The
+ *   static pass marks the liquid tiles (a level changes with 04's `FluidsChanged`, which dirties the
+ *   chunk), so while neither route overlay is on the moving pass visits those alone
+ *   ({@link overlayTiles}).
  */
 
 import { CHUNK_SIZE } from '@core/constants';
@@ -67,7 +70,7 @@ import {
 import { fluidHeightPx } from '../../sprites/art/fluids';
 import { digitKey, DIGIT_W } from '../../sprites/art/marks';
 import { ZONE_TINTS } from '../../things';
-import { isBlock } from '../cut';
+import { CUT_BLOCK, isBlock } from '../cut';
 import type { IsoFrame, LayerContext, LayerPass, LayerTile } from '../renderer';
 
 /** A designation's fill: stronger than a zone's, as the glyph map paints its whole cell. */
@@ -272,6 +275,8 @@ export function drawOverlays(ctx: LayerContext, tile: LayerTile, pass: LayerPass
     routes(ctx, tile);
     return;
   }
+  // A liquid tile has overlays the moving pass draws over its fluid.
+  if ((tile.mask & CUT_BLOCK) === 0 && liquidAt(map, tile.i) > 0) ctx.moving?.();
   const s = surfaceOf(ctx, tile);
   if (s === null) return;
   const rec = recordOf(map, Math.floor(tile.x / CHUNK_SIZE), Math.floor(tile.y / CHUNK_SIZE), ctx.viewZ, true) as Map<TileIndex, number>;
@@ -287,6 +292,14 @@ export function drawOverlays(ctx: LayerContext, tile: LayerTile, pass: LayerPass
   ctx.flat(!s.block);
   draw(ctx, tile, s, ov, 'cached');
   ctx.flat(false);
+}
+
+/**
+ * Where this layer may draw in the moving pass (`MovingTilesFn`): the liquid tiles its static pass
+ * marked, or any tile while the `jobs` or `paths` overlay is on (their routes have no event).
+ */
+export function overlayTiles(ctx: LayerContext): 'marked' | null {
+  return ctx.scene.overlayOn(OVERLAY_JOBS) || ctx.scene.overlayOn(OVERLAY_PATHS) ? null : 'marked';
 }
 
 /** The routes of `jobs` and `paths` on a view tile that is not a block, on its column's surface. */

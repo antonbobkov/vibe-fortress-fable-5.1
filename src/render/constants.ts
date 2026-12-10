@@ -143,6 +143,12 @@ export const ISO_LAYER_BUILD_OPS_PER_FRAME = 300;
 export const ISO_HELD_BUILD_OPS_PER_FRAME = 480;
 
 /**
+ * The most time, ms, a held view's frame spends building on the game's clock: it stops at the tile
+ * past it, within ISO_HELD_BUILD_OPS_PER_FRAME too, so a slow machine builds fewer ops a frame.
+ */
+export const ISO_HELD_BUILD_MS = 2;
+
+/**
  * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
  * (its set-up costs about as much as drawing this many ops): those builds are not counted against
  * ISO_LAYER_REDRAWS_PER_FRAME, since their canvases are drawn over the frames after.
@@ -151,6 +157,14 @@ export const ISO_LAYER_BEGIN_OPS = 60;
 
 /** The ops of the layers built for a held view the canvas backend draws into their canvases in one frame. */
 export const ISO_LAYER_DRAW_OPS_PER_FRAME = 400;
+
+/**
+ * The time, ms, the canvas backend aims to spend drawing a held view's layers in one frame on the
+ * game's clock: it draws as many ops (within ISO_LAYER_DRAW_OPS_PER_FRAME) as the frames before
+ * drew in that time, at least ISO_LAYER_DRAW_OPS_MIN.
+ */
+export const ISO_HELD_DRAW_MS = 2;
+export const ISO_LAYER_DRAW_OPS_MIN = 60;
 
 /** What a tinted frame made while drawing a held view's layers counts for in a frame's `ISO_LAYER_DRAW_OPS_PER_FRAME`: about as long as that many ops. */
 export const ISO_TINT_MADE_OPS = 5;
@@ -238,6 +252,13 @@ export const ISO_SNOW_CYCLE = 16;
 
 /** How far a snowflake drifts down, world px at zoom 1. */
 export const ISO_SNOW_FALL_PX = 40;
+
+/**
+ * The snow's coming and going on the graphical map spread over this many ticks after 06 changes a
+ * chunk, in this many stages: a tile takes its new snow at its stage's tick, picked by its place.
+ */
+export const ISO_SNOW_STAGGER_TICKS = 45;
+export const ISO_SNOW_STAGGER_STAGES = 3;
 
 /** A storm slot's length in sprite frames: the stroke's four. */
 export const ISO_STORM_SLOT = 4;
