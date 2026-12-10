@@ -1,6 +1,8 @@
 # T-1100 — The stockpile tiles glue a long name, its ▸ and its switch together
 
-**Source:** the second graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest-2.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 6285e0b1.
+
+**Source:** the second graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest-2.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -16,3 +18,8 @@ The stockpile editor's category tiles (`drawCategoryTiles`, `src/ui/panels/stock
 ## Tests
 
 Unit: on a tile whose name fills its width, a blank cell separates the name from the arrow and the arrow from the switch's cells; the tile's hits are unchanged.
+
+## Decisions
+
+- The arrow goes to the tile's second row, under the name's last cell. The first row keeps the name and the switch, and the cell between them (where the arrow stood) is blank, so a name that fills its cells ("Furniture", "Container") ends a cell short of the switch. A tile the panel's foot cuts to one row keeps its arrow in that blank cell. The name keeps its width; the hits and the tooltip are unchanged.
+- Spec: `ui-screens/panels.md` › the stockpile editor's graphics layout.

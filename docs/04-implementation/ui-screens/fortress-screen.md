@@ -392,6 +392,8 @@ The input counted is the scarcest at the type's first placement, the one the sto
         └────────────────────────┘
 ```
 
+In graphics mode the keys are caps, the entries' words start in one column after the widest cap (`Resume` in line with `Save`), and the blank row under the last entry reads `ui.panel.shift_note` ("S- is Shift") in the dim colour; the glyph menu is drawn as above.
+
 Strings: `ui.status.date`, `ui.status.pop`, `ui.panel.units.title`, `ui.tool.designate.*`, `ui.build.category.*`, `ui.menu.*`, `ui.game_menu.*` (the menu's title row and its entries); every label above is a key.
 
 The status bar fits 80 columns. Row 1 keeps its field order and complete numbers, reducing spaces between fields before cutting any text; the help field stays at the right edge.

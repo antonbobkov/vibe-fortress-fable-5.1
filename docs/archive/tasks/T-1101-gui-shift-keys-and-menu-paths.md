@@ -1,6 +1,8 @@
 # T-1101 — Shift keys read "S-s" and menu paths "[b > Workshops]" where every other key is a cap
 
-**Source:** the second graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest-2.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 6285e0b1.
+
+**Source:** the second graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest-2.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -19,3 +21,10 @@ Since T-1085 every `[k]` in a hint, a log line, a card or a tooltip is a key cap
 ## Tests
 
 Unit: a hint with `[b > Workshops]` marks a keycap over the `b` alone in graphics mode and none in glyph mode; the game menu's entry words start in one column in graphics mode; glyph cells unchanged.
+
+## Decisions
+
+- **Menu paths.** In graphics mode a label draws `[b > Workshops]` as `[b] > Workshops` (and `[b > Furniture > Statue]` as `[b] > Furniture > Statue`): the key is a cap, the entries words in the line's colour, the same number of cells, so wrapping and layout are untouched. Every label does it (hints on the strip and the feed's cards, the Log panel, a keys label); glyph mode draws the text as written. `>` is kept rather than `›`, which the glyph set lacks.
+- **Shift keys.** No `⇧` cap: the glyph set has no such glyph, and adding one is a content change for one menu. The game menu instead says, dim, on the blank row under its last entry, "S- is Shift" (`ui.panel.shift_note`, the panels' note), graphics mode only.
+- **One column.** In graphics mode the menu widget pads each key cap to the widest key's cells, so the entries' words start in one column (the game menu's "Resume" in line with "Save"; the main menu, whose keys are one letter, is as before). Glyph mode's menus are unchanged.
+- Spec: 24 § Graphical interface (the log strip's caps; the main menu and the game menu), `ui-screens/fortress-screen.md` § Game menu.

@@ -7,6 +7,8 @@
  * - `mark:digit/<0 … 9>`: a numeral three pixels wide and five tall in white, outlined one pixel
  *   dark, so it reads on any ground; tinted at draw time (`tint: 'material'`), so the layer gives it
  *   its colour. Anchored at its middle: the layer puts it on a tile's diamond centre.
+ * - `mark:times`: a times sign the numerals' size, three pixels across, drawn the same way; the
+ *   creatures layer puts it before the count over a crowd.
  */
 
 import { defineSprite } from '../registry';
@@ -35,6 +37,11 @@ export function digitKey(n: number): string {
   return `mark:digit/${Math.max(0, Math.min(9, Math.floor(n)))}`;
 }
 
+/** The key of the times sign. */
+export const TIMES_KEY = 'mark:times';
+
+const TIMES: readonly string[] = ['...', '#.#', '.#.', '#.#', '...'];
+
 function drawNumeral(r: Raster, rows: readonly string[]): void {
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x += 1) if (row[x] === '#') r.set(x + 1, y + 1, 0xffffff);
@@ -52,4 +59,14 @@ NUMERALS.forEach((rows, n) => {
     tint: 'material',
     draw: (r) => drawNumeral(r, rows),
   });
+});
+
+defineSprite({
+  key: TIMES_KEY,
+  size: { w: DIGIT_W, h: DIGIT_H },
+  anchor: { x: Math.floor(DIGIT_W / 2), y: Math.floor(DIGIT_H / 2) },
+  facings: 1,
+  frames: { idle: 1 },
+  tint: 'material',
+  draw: (r) => drawNumeral(r, TIMES),
 });

@@ -1,7 +1,8 @@
 /**
  * `Menu` (24 § Concepts › Widget): a vertical list of `[k] Label` entries with a `▶` marking the
  * selection, as the main menu draws it (`ui-screens/menus-and-world.md` § Main menu). Hidden
- * entries take no row; disabled ones are dim and cannot be chosen.
+ * entries take no row; disabled ones are dim and cannot be chosen. In graphics mode the entries'
+ * words start in one column, after the widest key.
  */
 
 import type { Surface } from '../surface';
@@ -45,10 +46,14 @@ export function menu(
   onChoose: (id: string) => void,
 ): number {
   let r = row;
-  for (const item of visibleItems(items)) {
+  const shown = visibleItems(items);
+  const keyCols = (item: MenuItem): number => (item.enabled !== false ? drawnCols(s, `[${item.key}]`) : Array.from(`[${item.key}]`).length);
+  // Graphics mode: the words start in one column whatever the keys' widths (a `[r]` cap above `[S-s]` ones).
+  const widest = s.mode === 'graphics' ? Math.max(0, ...shown.map(keyCols)) : 0;
+  for (const item of shown) {
     const enabled = item.enabled !== false;
     if (item.id === selected) s.text(col, r, MENU_MARK, s.theme.key);
-    const caption = `[${item.key}] ${item.label}`;
+    const caption = `[${item.key}]${' '.repeat(Math.max(0, widest - keyCols(item)))} ${item.label}`;
     const detail = item.detail === undefined ? '' : `   ${item.detail}`;
     // The row's cells are the ones a click on it reaches: the `▶`, the caption and the detail.
     const drawn = (enabled ? drawnCols(s, caption) : Array.from(caption).length) + Array.from(detail).length;

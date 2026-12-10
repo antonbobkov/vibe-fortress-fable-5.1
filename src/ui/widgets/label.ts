@@ -44,6 +44,18 @@ export function isKeyText(inner: string): boolean {
   return Array.from(inner).length <= 6 || LONG_KEY.test(inner);
 }
 
+/** A menu path as hints write one: a key, then the menu's entries (`[b > Workshops]`, `[b > Furniture > Statue]`). */
+const MENU_PATH = /\[([^\s[\]]{1,6}) > ([^[\]]+)\]/gu;
+
+/**
+ * The text as graphics mode draws it: a menu path's key closed on its own, so it is a key cap, and
+ * its entries words after it (`[b] > Workshops`), cell for cell as long as the text as written.
+ * Glyph mode draws the text as written.
+ */
+export function graphicsKeyText(s: Surface, text: string): string {
+  return s.mode === 'graphics' && text.includes(' > ') ? text.replace(MENU_PATH, '[$1] > $2') : text;
+}
+
 /** The text of a label with its `[k]` keys named as the live keymap binds them. */
 function named(s: Surface, text: string, options: LabelOptions): string {
   const relabel = options.relabel;
@@ -83,7 +95,7 @@ export function keySpans(chars: readonly string[]): KeySpan[] {
  */
 export function markKeyCaps(s: Surface, col: number, row: number, text: string, width = Infinity): void {
   if (s.mode !== 'graphics') return;
-  for (const span of keySpans(Array.from(text))) {
+  for (const span of keySpans(Array.from(graphicsKeyText(s, text)))) {
     if (span.close >= width) break;
     s.mark({ kind: 'keycap', rect: { col: col + span.from, row, cols: span.close - span.from + 1, rows: 1 } });
   }
@@ -91,7 +103,7 @@ export function markKeyCaps(s: Surface, col: number, row: number, text: string, 
 
 /** Draw a label; returns the cells written. */
 export function label(s: Surface, col: number, row: number, text: string, options: LabelOptions = {}): number {
-  text = named(s, text, options);
+  text = graphicsKeyText(s, named(s, text, options));
   const fg = options.fg ?? s.theme.text;
   const bg = options.bg ?? s.theme.black;
   const width = options.width ?? Infinity;
