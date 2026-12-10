@@ -124,7 +124,7 @@ export const ISO_LAYER_BUILD_OPS_PER_FRAME = 300;
  * The same for the layers of a view held back while they are built (a turn or a level change): the
  * held view's frames draw its picture as it was, with no moving pass, so they build more.
  */
-export const ISO_HELD_BUILD_OPS_PER_FRAME = 600;
+export const ISO_HELD_BUILD_OPS_PER_FRAME = 480;
 
 /**
  * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
@@ -134,7 +134,10 @@ export const ISO_HELD_BUILD_OPS_PER_FRAME = 600;
 export const ISO_LAYER_BEGIN_OPS = 60;
 
 /** The ops of the layers built for a held view the canvas backend draws into their canvases in one frame. */
-export const ISO_LAYER_DRAW_OPS_PER_FRAME = 450;
+export const ISO_LAYER_DRAW_OPS_PER_FRAME = 400;
+
+/** What a tinted frame made while drawing a held view's layers counts for in a frame's `ISO_LAYER_DRAW_OPS_PER_FRAME`: about as long as that many ops. */
+export const ISO_TINT_MADE_OPS = 5;
 
 /**
  * Once a held view's layers are drawn, the canvas backend makes ready what the frame that shows it

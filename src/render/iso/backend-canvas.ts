@@ -21,7 +21,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME } from '../constants';
+import { ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Lru, TintCache } from '../sprites/tint';
@@ -222,6 +222,7 @@ export class CanvasBackend {
    * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
   private drawHeld(): void {
+    // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more.
     let left = ISO_LAYER_DRAW_OPS_PER_FRAME;
     for (const [key, d] of this.drawing) {
       if (left <= 0) break;
@@ -244,10 +245,13 @@ export class CanvasBackend {
       if (c === null) throw new Error('iso canvas: no 2d context');
       c.imageSmoothingEnabled = false;
       const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
-      const end = Math.min(layer.ops.length, d.next + left);
-      for (let n = d.next; n < end; n += 1) this.op(c, layer.ops[n] as DrawOp, at);
+      let end = d.next;
+      for (; end < layer.ops.length && left > 0; end += 1) {
+        const made = this.tints.canvasesMade;
+        this.op(c, layer.ops[end] as DrawOp, at);
+        left -= 1 + ISO_TINT_MADE_OPS * (this.tints.canvasesMade - made);
+      }
       c.globalAlpha = 1;
-      left -= end - d.next;
       d.next = end;
       if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
       if (end < layer.ops.length) break;

@@ -121,7 +121,7 @@ interface Shown {
 }
 
 /** More changed moving pictures than this, or boxes of them (with the base's changed boxes) over more than half the frame, draw the frame again whole. */
-const MOST_REDRAWN = 384;
+const MOST_REDRAWN = 1024;
 const MOST_REDRAWN_AREA = 1 / 2;
 
 const NONE = -0x5bd1e995;
