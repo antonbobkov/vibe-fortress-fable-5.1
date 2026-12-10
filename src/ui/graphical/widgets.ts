@@ -24,6 +24,8 @@ import {
   GUI_STONE_NOISE,
   GUI_STONE_STREAK,
   GUI_STONE_STREAK_EVERY,
+  GUI_UNIT_CELL_PX,
+  growth,
   type GuiTheme,
 } from './theme';
 
@@ -137,7 +139,7 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'icon': if (!scene.icon(m.rect, m.sprite, m.anim)) drawPlinth(scene, m.rect); break;
     case 'portrait': {
       const p = pxRect(scene, m.rect);
-      drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look);
+      drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look, m.rect.rows, scene.cell / GUI_UNIT_CELL_PX);
       break;
     }
     case 'body': {
@@ -576,9 +578,12 @@ function drawPlinth(scene: MarkScene, r: Rect): void {
 /**
  * A sprite's picture fitted into a `w` × `h` px rectangle, centred: what it covers (pixels of at
  * least half coverage, so a soft shadow does not count) grown by a whole factor when it fits, else
- * shrunk to the nearest pixel, so the pixels stay square and sharp.
+ * shrunk to the nearest pixel, so the pixels stay square and sharp. `unit` is the interface's scale
+ * (the cell's px over 16): where it is not whole (1.5 at 24 px cells) the picture may also grow by a
+ * whole multiple of it, to the nearest pixel, so a 16 px picture fills a 24 px cell as it fills a
+ * 16 px one.
  */
-export function fitIcon(src: Raster, w: number, h: number): Raster {
+export function fitIcon(src: Raster, w: number, h: number, unit = 1): Raster {
   const out = new Raster(Math.max(0, w), Math.max(0, h));
   let x0 = src.width;
   let y0 = src.height;
@@ -597,7 +602,7 @@ export function fitIcon(src: Raster, w: number, h: number): Raster {
   const bw = x1 - x0 + 1;
   const bh = y1 - y0 + 1;
   const room = Math.min(w / bw, h / bh);
-  const scale = room >= 1 ? Math.floor(room) : room;
+  const scale = room >= 1 ? growth(room, unit) : room;
   const dw = Math.max(1, Math.round(bw * scale));
   const dh = Math.max(1, Math.round(bh * scale));
   const ox = Math.floor((w - dw) / 2);

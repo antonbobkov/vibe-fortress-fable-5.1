@@ -99,13 +99,14 @@ export function linePicture(registry: Registry, line: { readonly species?: strin
 }
 
 /**
- * A line's picture in the blank cell after its `▶` (graphics mode only): the glyph in its colour,
- * which tints the picture and stands in for one with no art, and the icon over it.
+ * A line's picture after its `▶` (graphics mode only), `side` cells square (one, or two where the
+ * line is two rows tall): the glyph in its colour in the first cell, which tints the picture and
+ * stands in for one with no art, and the icon over the cells.
  */
-export function markLinePicture(s: Surface, col: number, row: number, picture: LinePicture | null): void {
+export function markLinePicture(s: Surface, col: number, row: number, picture: LinePicture | null, side = 1): void {
   if (s.mode !== 'graphics' || picture === null || !s.inside(col, row)) return;
   s.put(col, row, s.glyphs.index(picture.glyph), s.color(picture.color), s.theme.black);
-  s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: picture.sprite });
+  s.mark({ kind: 'icon', rect: { col, row, cols: side, rows: side }, sprite: picture.sprite });
 }
 
 /** A party dwarf's portrait, one cell (graphics mode only): its looks hashed from its name, as the dwarf it becomes. */

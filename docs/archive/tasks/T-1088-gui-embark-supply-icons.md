@@ -1,6 +1,8 @@
 # T-1088 — The embark supply list's one-cell icons are too small to read
 
-**Source:** the graphics interface play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-interface-playtest.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 766e520a.
+
+**Source:** the graphics interface play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-interface-playtest.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -16,3 +18,10 @@ Embark's Supplies tab puts each item's picture in one 16 px cell before its name
 ## Tests
 
 Unit: in graphics mode each supply row's icon is 2 × 2; glyph mode unchanged. `iso/gui-embark-supplies` re-recorded and named.
+
+## Decisions
+
+- Two rows a line in graphics mode, on the Supplies and the Animals tabs (the same list): the picture two cells square after the `▶`, the name a blank past it (three cells further in than glyph mode's), the price, the count's field and its total on the first row, the second row the picture's lower half. A page holds half as many lines; the keys page by lines, as before. A list shorter than two rows keeps one row a line.
+- The testing Items tab keeps one-cell pictures: its form and lines are drawn whole, and testing is not a new player's screen.
+- Glyph mode is unchanged cell for cell.
+- Spec: 24 › Marks, Icon and › Screens outside the fortress; `ui-screens/embark.md`.

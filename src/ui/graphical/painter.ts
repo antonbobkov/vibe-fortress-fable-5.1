@@ -40,7 +40,7 @@ import type { Raster } from '@render/sprites/raster';
 import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
 import type { UiMark, UiPointer } from '../ui-marks';
-import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, guiThemeOf, guiUnit, type GuiTheme } from './theme';
+import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, GUI_UNIT_CELL_PX, guiThemeOf, guiUnit, type GuiTheme } from './theme';
 import { boxArms, cardColour, drawIronCell, drawMark, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
 
 /** The glyph sheets the text is drawn from: the glyph atlas of the cell size in effect. */
@@ -415,7 +415,7 @@ export class GraphicalUiPainter {
     let canvas = this.icons.get(name);
     if (canvas === undefined) {
       const ref = atlas.frame(sprite, anim, 0, 0);
-      const fitted = fitIcon(tinted ? tintedIcon(atlas, ref, colour) : atlas.pixels(ref), w, h);
+      const fitted = fitIcon(tinted ? tintedIcon(atlas, ref, colour) : atlas.pixels(ref), w, h, cell / GUI_UNIT_CELL_PX);
       canvas = this.createCanvas(Math.max(1, w), Math.max(1, h));
       const ctx = canvas.getContext('2d');
       if (ctx !== null) {
