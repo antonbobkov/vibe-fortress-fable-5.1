@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN } from '../constants';
+import { ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -30,7 +30,7 @@ import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, IsoCut, levelsDrawn, type CutMap } from './cut';
-import { boundsOf, opBounds, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type SilhouetteOp, type SpriteOp } from './draw-list';
+import { boundsOf, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type SilhouetteOp, type SpriteOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
 import { outdoorSteps } from './light';
@@ -251,8 +251,15 @@ const SEG = 12;
 
 const NO_TILES: ReadonlySet<TileIndex> = new Set();
 
+/** What a pooled keyed op holds while free. */
+const NO_OP: DrawOp = { kind: 'line', x0: 0, y0: 0, x1: 0, y1: 0, color: 0, alpha: 0, dash: 0 };
+
+/** No sprite options. */
+const NO_OPTIONS: SpriteOptions = {};
+
 /** Whether any layer's static pass marked a tile. */
 function anyMarked(marked: ReadonlyMap<number, ReadonlySet<TileIndex>>, i: TileIndex): boolean {
+  if (marked.size === 0) return false;
   for (const set of marked.values()) if (set.has(i)) return true;
   return false;
 }
@@ -292,6 +299,14 @@ interface Slot {
   readonly place: string;
   readonly older: BuiltLayer | undefined;
   layer: BuiltLayer | undefined;
+}
+
+/** A chunk column's layer key (without its overlays') and place on a level under a turn, for a light step and a view level. */
+interface LayerNames {
+  light: number;
+  viewZ: number;
+  key: string;
+  place: string;
 }
 
 /** A view a frame draws or builds for: a camera's turn and level, its cut, and its layers in view by level. */
@@ -436,45 +451,80 @@ const tileIndexes = new WeakMap<object, ReadonlyMap<TileIndex, number>>();
  * bounds of the pixels that layer draws: the box of the whole picture's drawn pixels), else its bounds.
  */
 function inkBounds(op: DrawOp): Bounds {
-  if (op.kind !== 'sprite') return opBounds(op);
-  const f = op.frame;
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const l of [f, f.accent, f.glow]) {
-    if (l === undefined || l.cut.w === 0 || l.cut.h === 0) continue;
-    x0 = Math.min(x0, l.cut.x);
-    y0 = Math.min(y0, l.cut.y);
-    x1 = Math.max(x1, l.cut.x + l.cut.w);
-    y1 = Math.max(y1, l.cut.y + l.cut.h);
+  inkInto(op, oneInk);
+  return { x0: oneInk[0] as number, y0: oneInk[1] as number, x1: oneInk[2] as number, y1: oneInk[3] as number };
+}
+
+const oneInk = new Float64Array(4);
+
+/** {@link inkBounds}' box, its four numbers. */
+const ink = new Float64Array(4);
+
+/** One layer of a frame widening the box of its drawn pixels (frame px) in {@link ink}. */
+function inkLayer(l: FrameRef | undefined): void {
+  if (l === undefined || l.cut.w === 0 || l.cut.h === 0) return;
+  ink[0] = Math.min(ink[0] as number, l.cut.x);
+  ink[1] = Math.min(ink[1] as number, l.cut.y);
+  ink[2] = Math.max(ink[2] as number, l.cut.x + l.cut.w);
+  ink[3] = Math.max(ink[3] as number, l.cut.y + l.cut.h);
+}
+
+/** {@link inkBounds} written into `out` (`x0, y0, x1, y1`), with nothing made. */
+function inkInto(op: DrawOp, out: Float64Array): void {
+  if (op.kind !== 'sprite') {
+    opBoundsInto(op, out, 0);
+    return;
   }
+  const f = op.frame;
+  ink[0] = Infinity;
+  ink[1] = Infinity;
+  ink[2] = -Infinity;
+  ink[3] = -Infinity;
+  inkLayer(f);
+  inkLayer(f.accent);
+  inkLayer(f.glow);
   // Nothing drawn: an empty box at the frame's far corner.
-  if (x0 === Infinity) {
-    x0 = f.w;
-    y0 = f.h;
-    x1 = 0;
-    y1 = 0;
+  if (ink[0] === Infinity) {
+    ink[0] = f.w;
+    ink[1] = f.h;
+    ink[2] = 0;
+    ink[3] = 0;
   }
   const left = op.x - f.anchor.x;
   const top = op.y - f.anchor.y;
-  return { x0: left + x0, y0: top + y0, x1: left + x1, y1: top + y1 };
+  out[0] = left + (ink[0] as number);
+  out[1] = top + (ink[1] as number);
+  out[2] = left + (ink[2] as number);
+  out[3] = top + (ink[3] as number);
 }
 
-/** The box the keyed ops from `from` on paint. */
-function boxOf(keyed: readonly Keyed[], from: number): Bounds {
+/** The box the keyed ops from `from` on paint, written into `out` (`x0, y0, x1, y1`). */
+function boxInto(keyed: readonly Keyed[], from: number, out: Float64Array): void {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
   for (let n = from; n < keyed.length; n += 1) {
-    const b = inkBounds((keyed[n] as Keyed).op);
-    if (b.x0 < x0) x0 = b.x0;
-    if (b.y0 < y0) y0 = b.y0;
-    if (b.x1 > x1) x1 = b.x1;
-    if (b.y1 > y1) y1 = b.y1;
+    inkInto((keyed[n] as Keyed).op, opInk);
+    if ((opInk[0] as number) < x0) x0 = opInk[0] as number;
+    if ((opInk[1] as number) < y0) y0 = opInk[1] as number;
+    if ((opInk[2] as number) > x1) x1 = opInk[2] as number;
+    if ((opInk[3] as number) > y1) y1 = opInk[3] as number;
   }
-  return { x0, y0, x1, y1 };
+  out[0] = x0;
+  out[1] = y0;
+  out[2] = x1;
+  out[3] = y1;
+}
+
+/** One op's ink, and a run of ops' box, as {@link boxInto} works them out. */
+const opInk = new Float64Array(4);
+const runBox = new Float64Array(4);
+
+/** The box the keyed ops from `from` on paint. */
+function boxOf(keyed: readonly Keyed[], from: number): Bounds {
+  boxInto(keyed, from, runBox);
+  return { x0: runBox[0] as number, y0: runBox[1] as number, x1: runBox[2] as number, y1: runBox[3] as number };
 }
 
 function intersects(a: Bounds, b: Bounds): boolean {
@@ -489,12 +539,15 @@ function clipped(op: DrawOp, bounds: Bounds, box: Bounds): DrawOp {
   return { ...op, clip };
 }
 
-/** The moving op with its painter's key and its place among the ops of one key. */
+/** The moving op with its painter's key and its place among the ops of one key (pooled: {@link Context.keyedOf}). */
 interface Keyed {
-  readonly key: number;
-  readonly seq: number;
-  readonly op: DrawOp;
+  key: number;
+  seq: number;
+  op: DrawOp;
 }
+
+/** Painter's order: by key, then by place among the ops of one key. */
+const byKeyed = (a: Keyed, b: Keyed): number => a.key - b.key || a.seq - b.seq;
 
 /** The layer context: the sink the layers push into, switched between a static layer and the moving pass. */
 class Context implements LayerContext {
@@ -528,6 +581,9 @@ class Context implements LayerContext {
   /** Whether the static pass is drawing a block's tile. */
   onBlock = false;
   private readonly white: Rgb = 0xffffff;
+  /** The moving pass's keyed ops, made once and used again each list ({@link keyedOf}), and how many of them this list has used. */
+  private readonly keyedPool: Keyed[] = [];
+  private keyedUsed = 0;
 
   constructor(
     readonly registry: Registry,
@@ -547,7 +603,7 @@ class Context implements LayerContext {
     return this.atlas.resolve(key).def !== null;
   }
 
-  sprite(tile: LayerTile, key: SpriteKey, x: number, y: number, o: SpriteOptions = {}): void {
+  sprite(tile: LayerTile, key: SpriteKey, x: number, y: number, o: SpriteOptions = NO_OPTIONS): void {
     const s = this.atlas.resolve(key);
     let tMs = o.tMs ?? 0;
     if (o.variant !== undefined && s.def !== null) {
@@ -559,10 +615,9 @@ class Context implements LayerContext {
     let tint: Rgb | null = s.tint === 'none' ? null : (s.fg ?? o.tint ?? this.white);
     if (steps > 0) tint = this.palette.dim(tint ?? this.white, steps);
     if (tint === this.white) tint = null;
-    // A frame with layers of its own colour carries the light step alone for them.
-    const layered = frame.accent !== undefined || frame.glow !== undefined;
-    const light = layered ? { light: steps > 0 ? this.palette.dim(this.white, steps) : null } : {};
-    this.push({ kind: 'sprite', frame, x, y, tint, ...light, alpha: o.alpha ?? 1 });
+    // A frame with layers of its own colour carries the light step alone for them (the op made with the field, not spread into it).
+    if (frame.accent !== undefined || frame.glow !== undefined) this.push({ kind: 'sprite', frame, x, y, tint, light: steps > 0 ? this.palette.dim(this.white, steps) : null, alpha: o.alpha ?? 1 });
+    else this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1 });
   }
 
   /** `atlas.frame`, kept per sprite and animation by its frame and facing (the atlas's answer never changes). */
@@ -589,8 +644,29 @@ class Context implements LayerContext {
     return ref;
   }
 
+  /** A keyed op pushed onto `keyed`, from the pool: a list's keyed ops live until its levels are listed. */
+  keyedOf(keyed: Keyed[], key: number, op: DrawOp): void {
+    let e = this.keyedPool[this.keyedUsed];
+    if (e === undefined) {
+      e = { key, seq: keyed.length, op };
+      this.keyedPool.push(e);
+    } else {
+      e.key = key;
+      e.seq = keyed.length;
+      e.op = op;
+    }
+    this.keyedUsed += 1;
+    keyed.push(e);
+  }
+
+  /** A list begun: the pool's keyed ops free again (the last list's levels hold their ops alone). */
+  freeKeyed(): void {
+    for (let n = 0; n < this.keyedUsed; n += 1) (this.keyedPool[n] as Keyed).op = NO_OP;
+    this.keyedUsed = 0;
+  }
+
   push(op: DrawOp): void {
-    if (this.keyed !== null) this.keyed.push({ key: this.key, seq: this.keyed.length, op });
+    if (this.keyed !== null) this.keyedOf(this.keyed, this.key, op);
     else if (this.isFlat && this.flatOut !== null) this.flatOut.push(op);
     else {
       this.out.push(op);
@@ -700,6 +776,22 @@ export class IsoRenderer {
   private viewBox: Bounds = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
   /** The movers' redraws of the last frame, by level. */
   private readonly redraws = new Map<number, LevelRedraws>();
+  /**
+   * The tinted frames the static layers built have asked for (each frame's colours, by its id), as
+   * many as the canvas backend's tint cache keeps (then forgotten), and how many of those the tile
+   * last built asked for first: each counts ISO_LAYER_TINT_OPS in a paced frame's budget.
+   */
+  private readonly tintsSeen = new Map<number, Set<number>>();
+  private tintsCount = 0;
+  private stepTints = 0;
+  /**
+   * The ops of the tiles a paced frame built whose tinted frames were asked for first: handed with the
+   * frame's list as `warm`, so the backend makes them in the frames the layer is built over, not all in
+   * the frame it is first drawn.
+   */
+  private firstTinted: DrawOp[] = [];
+  /** Each chunk column's layer key and place by level and turn, for the light step and view level last asked ({@link namesOf}). */
+  private readonly names = new Map<number, LayerNames>();
   /** The chunk columns found in view, by turn, level and view box, for the map drawn. */
   private readonly inView = new Map<string, readonly (readonly [number, number, number])[]>();
   /** The list last built and the turn and level of the view it drew: a held view's frames draw it as it was. */
@@ -770,6 +862,7 @@ export class IsoRenderer {
       this.heldCut = new IsoCut(map);
       this.order = new DrawOrder(map.w, map.h);
       this.inView.clear();
+      this.names.clear();
       this.redraws.clear();
       this.shown = null;
       this.partial = null;
@@ -874,24 +967,36 @@ export class IsoRenderer {
     this.shown = { turn: drawn.turn, z: drawn.z };
     this.isSettled = settled;
     this.last = { list, turn: drawn.turn, z: drawn.z };
-    return pending.length === 0 && next === undefined ? list : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }) };
+    const warm = this.firstTinted;
+    if (warm.length > 0) this.firstTinted = [];
+    return pending.length === 0 && next === undefined && warm.length === 0
+      ? list
+      : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }), ...(warm.length > 0 ? { warm } : {}) };
   }
 
   /** A view's list: its levels (each with its moving pass) and the marks; every slot of the view has its layer. */
   private listOf(view: View, frame: IsoFrame): DrawList {
     const ctx = this.ctx;
     // Each layer's tiles once a frame: one asked for two of its parts answers once.
+    ctx.freeKeyed();
     const asked = new Map<MovingTilesFn, TileSet | 'marked' | null>();
-    this.where = MOVING_LAYERS.map(([, , where]) => {
-      if (where === null) return null;
-      if (where === 'marked') return this.everyTile ? null : 'marked';
-      if (!asked.has(where)) asked.set(where, where(ctx));
-      return this.everyTile ? null : (asked.get(where) ?? null);
-    });
+    for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
+      const where = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[2];
+      if (where === null) this.where[l] = null;
+      else if (where === 'marked') this.where[l] = this.everyTile ? null : 'marked';
+      else {
+        if (!asked.has(where)) asked.set(where, where(ctx));
+        this.where[l] = this.everyTile ? null : (asked.get(where) ?? null);
+      }
+    }
     this.effectTiles = (asked.get(effectTiles) as ReadonlySet<TileIndex> | null | undefined) ?? null;
     const order = this.order as DrawOrder;
     const layersOf = view.slots.map((slots) => slots.map((s) => s.layer as BuiltLayer));
-    this.levelChunks = layersOf.map((built) => new Map(built.map((b) => [b.chunk, b])));
+    this.levelChunks = layersOf.map((built) => {
+      const byChunk = new Map<number, BuiltLayer>();
+      for (const b of built) byChunk.set(b.chunk, b);
+      return byChunk;
+    });
     this.levelBuilt = layersOf;
     this.levelFrom = view.from;
     this.above.clear();
@@ -961,11 +1066,18 @@ export class IsoRenderer {
     const missing: Slot[] = [];
     for (let k = from; k <= to; k += 1) {
       const level: Slot[] = [];
-      for (const [cx, cy, distance] of this.chunksInView(camera.projection, k, rect)) {
+      const inView = this.chunksInView(camera.projection, k, rect);
+      // Index loops, not destructured: a destructured element is iterated, which makes objects every frame.
+      for (let c = 0; c < inView.length; c += 1) {
+        const chunk = inView[c] as readonly [number, number, number];
+        const cx = chunk[0];
+        const cy = chunk[1];
+        const distance = chunk[2];
         const version = cache.levelVersion(cx, cy, k);
-        const key = layerKey(cx, cy, k, camera.turn, light, camera.z) + overlayKey(frame, cx, cy, k);
+        const names = this.namesOf(cx, cy, k, camera.turn, light, camera.z);
+        const key = names.key + overlayKey(frame, cx, cy, k);
         const layer = cache.get(key, version);
-        const place = layerPlace(cx, cy, k, camera.turn, camera.z);
+        const place = names.place;
         const slot: Slot = { cx, cy, k, key, version, distance, place, older: layer === undefined ? cache.standIn(place) : undefined, layer };
         if (layer === undefined) missing.push(slot);
         level.push(slot);
@@ -974,6 +1086,26 @@ export class IsoRenderer {
     }
     missing.sort((a, b) => a.distance - b.distance);
     return { frame, camera, cut, projection: camera.projection, turn: camera.turn, z: camera.z, from, slots, missing };
+  }
+
+  /**
+   * A chunk column's layer key (but its overlays') and place on level `k` under a turn, light step and
+   * view level: kept by column, level and turn, so a frame of the same view makes no strings.
+   */
+  private namesOf(cx: number, cy: number, k: number, turn: Turn, light: number, viewZ: number): LayerNames {
+    const cache = this.cache as LayerCache<BuiltLayer>;
+    const at = ((k * 4 + turn) * cache.rows + cy) * cache.cols + cx;
+    let n = this.names.get(at);
+    if (n === undefined) {
+      n = { light, viewZ, key: layerKey(cx, cy, k, turn, light, viewZ), place: layerPlace(cx, cy, k, turn, viewZ) };
+      this.names.set(at, n);
+    } else if (n.light !== light || n.viewZ !== viewZ) {
+      if (n.viewZ !== viewZ) n.place = layerPlace(cx, cy, k, turn, viewZ);
+      n.light = light;
+      n.viewZ = viewZ;
+      n.key = layerKey(cx, cy, k, turn, light, viewZ);
+    }
+    return n;
   }
 
   /** The context and the static pass set to a view. */
@@ -989,7 +1121,10 @@ export class IsoRenderer {
   /** Build a slot's layer, keep it and count it. */
   private buildSlot(slot: Slot, spent: Spent): BuiltLayer {
     const cache = this.cache as LayerCache<BuiltLayer>;
+    const mark = this.firstTinted.length;
     const built = this.buildLayer(slot.cx, slot.cy, slot.k, slot.key, slot.version);
+    // Built at once and drawn in this frame: its tinted frames are made as it is drawn.
+    this.firstTinted.length = mark;
     slot.layer = built;
     cache.put(built, slot.place);
     spent.builds += 1;
@@ -1039,7 +1174,9 @@ export class IsoRenderer {
         (this.cache as LayerCache<BuiltLayer>).put(built, slot.place);
         return built;
       }
-      spent.ops += step.value;
+      // A held view's layers are drawn by the backend over the frames after, its tinted frames weighed there.
+      if (spent.held === true) this.firstTinted.length = 0;
+      spent.ops += step.value + (spent.held === true ? 0 : ISO_LAYER_TINT_OPS * this.stepTints);
       if (spent.held === true ? spent.ops >= ISO_HELD_BUILD_OPS_PER_FRAME || this.heldTimeSpent(spent) : spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
         this.partial = p;
         // The context let go of the build's lists until it goes on.
@@ -1148,13 +1285,17 @@ export class IsoRenderer {
     const copy = (from: readonly DrawOp[], to: DrawOp[], a: number, b: number): void => {
       for (let p = a; p < b; p += 1) to.push(from[p] as DrawOp);
     };
-    for (const [dx, dy] of chunkOrder(ctx.turn)) {
-      const x = cx * CHUNK_SIZE + dx;
-      const y = cy * CHUNK_SIZE + dy;
+    const local = chunkOrder(ctx.turn);
+    for (let t = 0; t < local.length; t += 1) {
+      const d = local[t] as readonly [number, number];
+      const x = cx * CHUNK_SIZE + d[0];
+      const y = cy * CHUNK_SIZE + d[1];
       if (x >= map.w || y >= map.h) continue;
       const mask = cut.mask(x, y, k);
       if (mask === 0) continue;
       const opsBefore = ops.length + flats.length;
+      const opsAt = ops.length;
+      const flatsAt = flats.length;
       let copied = 0;
       const i = map.index(x, y, k);
       const { u, v } = proj.viewOf(x, y);
@@ -1193,7 +1334,9 @@ export class IsoRenderer {
           else to.add(i);
         }
       } else {
-        for (const [layerId, layer] of STATIC_LAYERS) {
+        for (let sl = 0; sl < STATIC_LAYERS.length; sl += 1) {
+          const layerId = (STATIC_LAYERS[sl] as (typeof STATIC_LAYERS)[number])[0];
+          const layer = (STATIC_LAYERS[sl] as (typeof STATIC_LAYERS)[number])[1];
           if (layerId === TileLayer.Item) {
             segs[at + 3] = ops.length;
             segs[at + 8] = flats.length;
@@ -1214,6 +1357,7 @@ export class IsoRenderer {
       if (own.length > 0) standing.set(i, own);
       if ((mask & CUT_SEEN) !== 0 && (mask & CUT_BLOCK) === 0) tiles.push(tile);
       else if ((mask & CUT_BLOCK) !== 0 && anyMarked(marked, i)) blocks.push(tile);
+      this.stepTints = this.tintsAskedFirst(ops, opsAt) + this.tintsAskedFirst(flats, flatsAt);
       yield ops.length + flats.length - opsBefore - copied;
       // Going on, perhaps in a later frame: the context back on this build's lists.
       ctx.marked = marked;
@@ -1229,6 +1373,42 @@ export class IsoRenderer {
     // and its version, so a backend keeps what it drew of them.
     const flat = kept !== undefined && sameOps(kept.flat.ops, flats) ? kept.flat : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
     return { key, version, chunk: cy * cache.cols + cx, flat, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs) };
+  }
+
+  /** The tinted frames the ops from `from` on ask for (as the canvas backend draws them) that no layer built has asked for before. */
+  private tintsAskedFirst(ops: readonly DrawOp[], from: number): number {
+    let first = 0;
+    for (let n = from; n < ops.length; n += 1) {
+      const op = ops[n] as DrawOp;
+      if (op.kind !== 'sprite') continue;
+      const f = op.frame;
+      let mine = this.tintAskedFirst(f, op.tint, op.rim ?? null);
+      if (f.accent !== undefined) mine += this.tintAskedFirst(f.accent, op.light === undefined ? op.tint : op.light, null);
+      if (f.glow !== undefined) mine += this.tintAskedFirst(f.glow, op.light === undefined ? op.tint : null, null);
+      if (mine > 0) this.firstTinted.push(op);
+      first += mine;
+    }
+    return first;
+  }
+
+  /** 1 when a layer of a frame drawn tinted (or mirrored) is asked for first, else 0 (a rim's colour is not told apart). */
+  private tintAskedFirst(f: FrameRef, tint: Rgb | null, rim: Rgb | null): number {
+    if (f.cut.w === 0 || f.cut.h === 0 || (tint === null && rim === null && !f.flip)) return 0;
+    const color = (tint ?? 0xffffff) & 0xffffff;
+    let seen = this.tintsSeen.get(f.id);
+    if (seen?.has(color) === true) return 0;
+    if (this.tintsCount >= SPRITE_TINT_CACHE) {
+      this.tintsSeen.clear();
+      this.tintsCount = 0;
+      seen = undefined;
+    }
+    if (seen === undefined) {
+      seen = new Set();
+      this.tintsSeen.set(f.id, seen);
+    }
+    seen.add(color);
+    this.tintsCount += 1;
+    return 1;
   }
 
   /**
@@ -1303,7 +1483,7 @@ export class IsoRenderer {
     const named: number[] = [];
     let interleaved = false;
     for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
-      const [place] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const place = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[0];
       if (where[l] !== null) named.push(l);
       else {
         anywhere.push(l);
@@ -1322,18 +1502,26 @@ export class IsoRenderer {
       count += b.tiles.length;
     }
     const firsts = new Map<number, number>();
-    const boxes = new Map<number, Bounds>();
+    const boxes = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
     const call = (tile: LayerTile, ord: number, at: number, l: number): void => {
-      const [place, layer] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const place = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[0];
+      const layer = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[1];
       const n = keyed.length;
       ctx.key = at + place;
       ctx.ord = ord;
       layer(ctx, tile, 'moving');
       if (keyed.length === n) return;
       if (place < (firsts.get(ord) ?? Infinity)) firsts.set(ord, place);
-      const box = boxOf(keyed, n);
+      boxInto(keyed, n, runBox);
       const was = boxes.get(ord);
-      boxes.set(ord, was === undefined ? box : { x0: Math.min(was.x0, box.x0), y0: Math.min(was.y0, box.y0), x1: Math.max(was.x1, box.x1), y1: Math.max(was.y1, box.y1) });
+      if (was === undefined) boxes.set(ord, { x0: runBox[0] as number, y0: runBox[1] as number, x1: runBox[2] as number, y1: runBox[3] as number });
+      else {
+        // Widened in place: the tile's box is its own until its mover is made.
+        was.x0 = Math.min(was.x0, runBox[0] as number);
+        was.y0 = Math.min(was.y0, runBox[1] as number);
+        was.x1 = Math.max(was.x1, runBox[2] as number);
+        was.y1 = Math.max(was.y1, runBox[3] as number);
+      }
     };
     for (let bi = 0; bi < built.length; bi += 1) {
       const b = built[bi] as BuiltLayer;
@@ -1341,7 +1529,8 @@ export class IsoRenderer {
       for (let t = 0; t < b.tiles.length; t += 1) {
         const tile = b.tiles[t] as LayerTile;
         const at = order.tile(tile.u, tile.v, k);
-        for (const l of anywhere) {
+        for (let a = 0; a < anywhere.length; a += 1) {
+          const l = anywhere[a] as number;
           const w = where[l];
           const set = w === 'marked' ? b.marked.get((MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[0]) : w;
           if (w !== null && (set === undefined || set === null || !set.has(tile.i))) continue;
@@ -1396,7 +1585,8 @@ export class IsoRenderer {
       while (bi + 1 < built.length && (starts[bi + 1] as number) <= ord) bi += 1;
       const tile = (built[bi] as BuiltLayer).tiles[ord - (starts[bi] as number)] as LayerTile;
       const subjects = ctx.subjects?.get(ord);
-      movers.push({ u: tile.u, v: tile.v, first: firsts.get(ord) as number, box: boxes.get(ord) as Bounds, ...(subjects === undefined ? {} : { subjects }) });
+      const box = boxes.get(ord) as Bounds;
+      movers.push(subjects === undefined ? { u: tile.u, v: tile.v, first: firsts.get(ord) as number, box } : { u: tile.u, v: tile.v, first: firsts.get(ord) as number, box, subjects });
     }
     return movers;
   }
@@ -1424,7 +1614,7 @@ export class IsoRenderer {
       if (!s.always && hiddenShare(atlas, s.frames, over.map((o) => o.px)) < ISO_SILHOUETTE_MIN_HIDDEN) continue;
       for (const o of over) {
         if (o.k === k) {
-          keyed.push({ key: o.key + SILHOUETTE_AFTER, seq: keyed.length, op: o.op });
+          this.ctx.keyedOf(keyed, o.key + SILHOUETTE_AFTER, o.op);
           continue;
         }
         aboveOut.push({ k: o.k, a: { u: o.u, v: o.v, place: o.place, op: o.op } });
@@ -1487,8 +1677,8 @@ export class IsoRenderer {
       let u1 = -Infinity;
       let v0 = Infinity;
       let v1 = -Infinity;
-      for (const [x, y] of [[cx0, cy0], [cx1, cy0], [cx0, cy1], [cx1, cy1]] as const) {
-        const p = proj.unprojectView(x, y, j);
+      for (let corner = 0; corner < 4; corner += 1) {
+        const p = proj.unprojectView(corner % 2 === 0 ? cx0 : cx1, corner < 2 ? cy0 : cy1, j);
         u0 = Math.min(u0, p.u);
         u1 = Math.max(u1, p.u);
         v0 = Math.min(v0, p.v);
@@ -1546,7 +1736,9 @@ export class IsoRenderer {
       const before = keyed.length;
       let first = Infinity;
       const at = order.tile(tile.u, tile.v, k);
-      for (const [place, draw] of BLOCK_LAYERS) {
+      for (let bl = 0; bl < BLOCK_LAYERS.length; bl += 1) {
+        const place = (BLOCK_LAYERS[bl] as (typeof BLOCK_LAYERS)[number])[0];
+        const draw = (BLOCK_LAYERS[bl] as (typeof BLOCK_LAYERS)[number])[1];
         const n = keyed.length;
         ctx.key = at + place;
         draw(ctx, tile, 'moving');
@@ -1557,7 +1749,7 @@ export class IsoRenderer {
     // The silhouettes of the creatures below over this level's pictures: each just after its picture,
     // and what stands in front of that picture drawn again over it, as over any moving picture.
     for (const a of this.above.get(k) ?? []) {
-      keyed.push({ key: order.tile(a.u, a.v, k) + a.place - 0.5 + SILHOUETTE_AFTER, seq: keyed.length, op: a.op });
+      ctx.keyedOf(keyed, order.tile(a.u, a.v, k) + a.place - 0.5 + SILHOUETTE_AFTER, a.op);
       movers.push({ u: a.u, v: a.v, first: a.place, box: opBounds(a.op) });
     }
     ctx.keyed = null;
@@ -1581,7 +1773,7 @@ export class IsoRenderer {
           if (!(place > after && intersects(bounds, box))) continue;
           const key = order.tile(u, v, k) + place - 0.5;
           const again = clipped(op, bounds, box);
-          keyed.push({ key, seq: keyed.length, op: again });
+          ctx.keyedOf(keyed, key, again);
           if (m.subjects !== undefined && again.kind === 'sprite' && isThing(place)) things.push({ key, op: again });
         }
       };
@@ -1591,7 +1783,7 @@ export class IsoRenderer {
         const tileKey = order.tile(m.u, m.v, k);
         let r = kept.get(tileKey)?.find((e) => e.u === m.u && e.v === m.v && e.first === m.first && sameBox(e.box, m.box) && sameSubjects(e.subjects, m.subjects));
         if (r !== undefined) {
-          for (const e of r.out) keyed.push({ key: e.key, seq: keyed.length, op: e.op });
+          for (const e of r.out) ctx.keyedOf(keyed, e.key, e.op);
         } else {
           things.length = 0;
           const start = keyed.length;
@@ -1619,9 +1811,15 @@ export class IsoRenderer {
     } else this.redraws.delete(k);
     // The moving pictures wholly outside the view are left out: the layers were asked on their tiles all the same (they remember what they drew).
     const view = this.viewBox;
-    const shown = keyed.filter((e) => intersects(opBounds(e.op), view));
-    shown.sort((a, b) => a.key - b.key || a.seq - b.seq);
-    const moving = shown.map((e) => e.op);
+    let kept = 0;
+    for (let n = 0; n < keyed.length; n += 1) {
+      const e = keyed[n] as Keyed;
+      if (opOverlaps(e.op, view)) keyed[kept++] = e;
+    }
+    keyed.length = kept;
+    keyed.sort(byKeyed);
+    const moving: DrawOp[] = new Array<DrawOp>(kept);
+    for (let n = 0; n < kept; n += 1) moving[n] = (keyed[n] as Keyed).op;
     // Every chunk's flat pictures, then every chunk's standing ones: a floor never cuts what stands behind it, across a seam too.
     return { z: k, layers: [...built.map((b) => b.flat), ...built.map((b) => b.layer)], moving };
   }

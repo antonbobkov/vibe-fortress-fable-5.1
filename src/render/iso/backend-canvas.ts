@@ -100,6 +100,8 @@ export class CanvasBackend {
   private readonly silhouettes = new Map<string, CanvasLike>();
   private readonly spareSilhouettes = new Map<number, CanvasLike[]>();
   private readonly silhouetteContexts = new WeakMap<CanvasLike, NonNullable<ReturnType<CanvasLike['getContext']>>>();
+  /** Each silhouette op's pixels and key, worked out once: a creature standing still lists the same op frame after frame. */
+  private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
@@ -138,6 +140,9 @@ export class CanvasBackend {
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+    // The tinted frames of the layers being built, made in the frames they are built over.
+    const warm = list.warm;
+    if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
     // A held view's layers, drawn into canvases over the frames it is held, ISO_LAYER_DRAW_OPS_PER_FRAME ops a frame: the frame that shows the view blits them.
     for (const layer of list.pending ?? []) {
       if (layer.ops.length === 0) continue;
@@ -250,6 +255,8 @@ export class CanvasBackend {
     }
     this.kept.set(key, kept);
     this.keptBytes += bytesOf(kept.canvas);
+    // Most calls keep a layer already kept: within the cap, nothing to let go (and no iterator made).
+    if (this.keptBytes <= this.keptCap) return;
     for (const [k, old] of this.kept) {
       if (this.keptBytes <= this.keptCap || k === key) break;
       this.kept.delete(k);
@@ -430,7 +437,9 @@ export class CanvasBackend {
       const page = this.atlas.canvases()[f.page];
       ctx.drawImage(page, f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     } else {
-      const tinted = this.tints.canvas(this.atlas.tintSource(f), tint ?? 0xffffff, rim);
+      const color = tint ?? 0xffffff;
+      // Asked by the frame's id first: the source, a closure, is made only to tint it.
+      const tinted = this.tints.heldCanvas(f.id, color, rim) ?? this.tints.canvas(this.atlas.tintSource(f), color, rim);
       ctx.drawImage(tinted, i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     }
   }
@@ -487,9 +496,14 @@ export class CanvasBackend {
 
   /** A silhouette's pixels on a canvas of its box (null when it has none), kept by what it is drawn from and its colour; whether it was made now. */
   private silhouetteCanvas(op: SilhouetteOp): { readonly canvas: CanvasLike | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
-    const s = silhouettePixels(this.atlas, op);
+    let known = this.silhouetteOps.get(op);
+    if (known === undefined) {
+      const pixels = silhouettePixels(this.atlas, op);
+      known = { s: pixels, key: pixels.count === 0 ? '' : `${silhouetteKey(op)}|${op.color}` };
+      this.silhouetteOps.set(op, known);
+    }
+    const { s, key } = known;
     if (s.count === 0) return { canvas: null, s, made: false };
-    const key = `${silhouetteKey(op)}|${op.color}`;
     let canvas = this.silhouettes.get(key);
     const made = canvas === undefined;
     if (canvas !== undefined) this.silhouettes.delete(key);

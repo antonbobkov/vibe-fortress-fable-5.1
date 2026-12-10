@@ -8,7 +8,11 @@
  * T-1051: with `GRAPHICS_TRACE` set, Chromium is traced through the cases, and each frame over 8 ms
  * (the page marks it) is reported with the garbage collections of the page's main thread within it.
  * T-1090: with `GRAPHICS_PROFILE` set, V8's CPU profile is sampled in the trace, and the functions
- * the kept frames of the reference fortress at 4× spend their time in are reported.
+ * the kept frames of the reference fortress at 4× spend their time in are reported. T-1051: a trace
+ * also reports the page's garbage collections, minor and major, over the run and within each case's
+ * frames; with `GRAPHICS_ALLOC` set, V8's sampling heap profiler runs through each case (the objects
+ * collected counted too), and what each case allocated and the functions that allocated the most are
+ * reported.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -168,6 +172,106 @@ function longFrames(events: readonly TraceEvent[]): string[] {
   return [`  frames over 8 ms, traced: ${frames.length}, ${ms(all)} ms, ${ms(inGc)} ms of it in garbage collection`, ...out];
 }
 
+/** A collection as Chromium's timeline names it: a scavenge of the young space, or a major mark-compact. */
+const MINOR_GC = 'MinorGC';
+const MAJOR_GC = 'MajorGC';
+
+/**
+ * The garbage collections of the page's main thread: over the whole trace, and within each case's
+ * frames (the page marks every frame `frame: <case> <n>`), the minor and the major ones, their
+ * number and time (ms), and per frame.
+ */
+function gcSummary(events: readonly TraceEvent[]): string[] {
+  const begun = new Map<string, TraceEvent>();
+  const spans: { kase: string; pid: number; tid: number; t0: number; t1: number }[] = [];
+  for (const e of events) {
+    if (!e.cat.includes('blink.user_timing') || !e.name.startsWith('frame: ')) continue;
+    if (e.ph === 'b') begun.set(e.name, e);
+    else if (e.ph === 'e') {
+      const b = begun.get(e.name);
+      if (b !== undefined) spans.push({ kase: e.name.slice(7).replace(/ \d+$/, ''), pid: b.pid, tid: b.tid, t0: b.ts, t1: e.ts });
+    }
+  }
+  if (spans.length === 0) return ['  garbage collections: no frames marked'];
+  const { pid, tid } = spans[0] as (typeof spans)[number];
+  spans.sort((a, b) => a.t0 - b.t0);
+  const gcs = events.filter((e) => e.ph === 'X' && e.dur !== undefined && e.pid === pid && e.tid === tid && (e.name === MINOR_GC || e.name === MAJOR_GC));
+  type Count = { frames: number; minor: number; minorMs: number; major: number; majorMs: number };
+  const blank = (): Count => ({ frames: 0, minor: 0, minorMs: 0, major: 0, majorMs: 0 });
+  const total = blank();
+  const byCase = new Map<string, Count>();
+  for (const s of spans) {
+    let c = byCase.get(s.kase);
+    if (c === undefined) byCase.set(s.kase, (c = blank()));
+    c.frames += 1;
+  }
+  const add = (c: Count, e: TraceEvent): void => {
+    if (e.name === MINOR_GC) {
+      c.minor += 1;
+      c.minorMs += (e.dur as number) / 1000;
+    } else {
+      c.major += 1;
+      c.majorMs += (e.dur as number) / 1000;
+    }
+  };
+  let k = 0;
+  for (const e of gcs.sort((a, b) => a.ts - b.ts)) {
+    add(total, e);
+    while (k < spans.length && (spans[k] as (typeof spans)[number]).t1 < e.ts) k += 1;
+    const s = spans[k];
+    if (s !== undefined && s.t0 <= e.ts) add(byCase.get(s.kase) as Count, e);
+  }
+  const line = (label: string, c: Count): string =>
+    `    ${label}: minor ${c.minor} (${ms(c.minorMs)} ms), major ${c.major} (${ms(c.majorMs)} ms)${c.frames > 0 ? `; in ${c.frames} frames, ${ms((c.minorMs + c.majorMs) / c.frames)} ms a frame` : ''}`;
+  return ['  garbage collections of the page (the whole trace, then within each case\'s frames):', line('all', total), ...[...byCase].map(([n, c]) => line(n, c))];
+}
+
+/** A node of V8's sampling heap profile. */
+interface HeapNode {
+  readonly callFrame: { readonly functionName: string; readonly url: string; readonly lineNumber: number };
+  readonly selfSize: number;
+  readonly children: readonly HeapNode[];
+}
+
+/** What V8's sampling heap profiler saw allocated: each case's bytes and its functions', and each function's over every case. */
+class Allocations {
+  readonly byCase: [string, number, Map<string, number>][] = [];
+  readonly byFunction = new Map<string, number>();
+
+  /**
+   * Fold one case's profile in (the objects collected counted too). A function is named with its file
+   * and line; a built-in (no file: an iterator's `next`, a Map's `set`) with its caller's too.
+   */
+  add(label: string, head: HeapNode): void {
+    let all = 0;
+    const own = new Map<string, number>();
+    const nameOf = (n: HeapNode): string => {
+      const url = n.callFrame.url.split('/').pop()?.split('?')[0] ?? '';
+      return `${n.callFrame.functionName === '' ? '(anonymous)' : n.callFrame.functionName}${url === '' ? '' : ` ${url}:${n.callFrame.lineNumber + 1}`}`;
+    };
+    const walk = (n: HeapNode, caller: string): void => {
+      const self = nameOf(n);
+      const name = n.callFrame.url === '' ? `${self} < ${caller}` : self;
+      own.set(name, (own.get(name) ?? 0) + n.selfSize);
+      this.byFunction.set(name, (this.byFunction.get(name) ?? 0) + n.selfSize);
+      all += n.selfSize;
+      for (const c of n.children) walk(c, n.callFrame.url === '' ? caller : self);
+    };
+    walk(head, '(root)');
+    this.byCase.push([label, all, own]);
+  }
+
+  lines(count: number, perCase: number): string[] {
+    const top = (m: Map<string, number>, k: number): [string, number][] => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, k);
+    return [
+      '  allocated, sampled (MB), by case, with its functions that allocated the most:',
+      ...this.byCase.flatMap(([l, b, own]) => [`      ${mb(b)} ${l}`, ...top(own, perCase).map(([n, x]) => `          ${mb(x)} ${n}`)]),
+      '    by function, over the cases:',
+      ...top(this.byFunction, count).map(([n, b]) => `      ${mb(b)} ${n}`),
+    ];
+  }
+}
+
 test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
@@ -183,6 +287,18 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   const trace = (process.env['GRAPHICS_TRACE'] ?? '') !== '';
   const profile = (process.env['GRAPHICS_PROFILE'] ?? '') !== '';
   if (trace || profile) await browser.startTracing(page, { categories: ['blink.user_timing', 'devtools.timeline', 'v8', 'disabled-by-default-v8.gc', ...(profile ? ['disabled-by-default-v8.cpu_profiler'] : [])] });
+  // T-1051: with GRAPHICS_ALLOC set, V8's sampling heap profiler through each case (the page marks them), the objects collected counted too: what allocates.
+  const alloc = (process.env['GRAPHICS_ALLOC'] ?? '') !== '';
+  const cdp = alloc ? await page.context().newCDPSession(page) : null;
+  const allocations = new Allocations();
+  if (cdp !== null) {
+    let current: string | null = null;
+    await page.exposeFunction('__graphicsAlloc', async (label: string | null): Promise<void> => {
+      if (current !== null) allocations.add(current, ((await cdp.send('HeapProfiler.stopSampling')) as unknown as { profile: { head: HeapNode } }).profile.head);
+      current = label;
+      if (label !== null) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    });
+  }
   const results: PageResult[] = [];
   for (const fixture of FIXTURES) {
     // The page imports the module from the dev server, which compiles it as it does the game's.
@@ -219,10 +335,11 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   }
   if (trace || profile) {
     const events = (JSON.parse((await browser.stopTracing()).toString('utf8')) as { traceEvents: TraceEvent[] }).traceEvents;
-    if (trace) console.log(longFrames(events).join('\n'));
+    if (trace) console.log([...longFrames(events), ...gcSummary(events)].join('\n'));
     // The kept frames (after the first 20) of the reference fortress at 4×.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }
+  if (cdp !== null) console.log(allocations.lines(60, 15).join('\n'));
   expect(errors).toEqual([]);
   // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.
   for (const r of results) expect(r.compared.pixels, r.fixture).toBe(0);

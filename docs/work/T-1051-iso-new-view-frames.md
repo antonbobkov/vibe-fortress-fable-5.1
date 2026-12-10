@@ -101,3 +101,19 @@ Left to do:
 - Fewer allocations in the frame, so a major collection comes less often: the draw list's ops and the composer's bookkeeping are made afresh each frame.
 - The new season's frames of 8–10.6 ms on a slow runner: its layers built and drawn again.
 
+
+## Progress (2026-12-10, branch t1051-alloc)
+
+Still open, at low priority: the remaining frames over 8 ms are within what GitHub's runners differ by ([the measurement](../../reports/audits/2026-12-10-graphics-frame-allocations.md)). In one set of runs started together the still frame took 2.3–4.9 ms (about 1.5×), more than any change here moves a case. Done:
+
+- **Fewer objects a frame.** The renderer's moving ops, the composer's bookkeeping and the bounds work reuse arrays and buffers from frame to frame: a third fewer bytes allocated in most cases (the reference still frames 159 → 104 MB over 60 frames, a session 354 → 266 MB).
+- **Major collections are not rarer for it** (12–16 a run in the base, 13–14 in the change). Within the measured frames they land in 3–6 cases a run, at different places each run, in the base and the change alike. Minor collections cost 0.0–0.3 ms a frame. The rest of the page sets when the major ones come: canvases, the measurement's full-frame reads, and the simulation (the item search's spatial queries, [a follow-up](T-1103-spatial-query-allocations.md)).
+- **A lighting step's tinted frames are made over the frames its layers are built in.** A paced frame counts a tinted frame asked for first as `ISO_LAYER_TINT_OPS` ops and hands the ops for the backend to make then.
+
+| Run (still frame) | After a turn | After a level down | After a new season |
+|---|---|---|---|
+| base (3.57 ms) | 1.9–8.1 ms, 1 over 8 | 1.2–5.9, none | 2.5–6.6, none |
+| change (2.29 ms) | 1.4–5.9, none | 0.9–4.0, none | 1.7–4.7, none |
+| change (3.42 ms) | 1.8–8.1, 1 | 1.5–4.8, none | 2.6–6.0, none |
+
+Left to do: nothing that a measurement on these runners can tell from noise. A runner of steady speed (or the ratio to the still frame of the same run) would show the rest.

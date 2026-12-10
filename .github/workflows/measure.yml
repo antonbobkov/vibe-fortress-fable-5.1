@@ -55,7 +55,7 @@ on:
         type: string
         default: ''
       perf_env:
-        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl); for suite=graphics, the browser half's (GRAPHICS_TRACE=1: the garbage collections in the long frames; GRAPHICS_PROFILE=1: the functions the frames at 4× spend their time in)"
+        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl); for suite=graphics, the browser half's (GRAPHICS_TRACE=1: the garbage collections in the long frames; GRAPHICS_PROFILE=1: the functions the frames at 4× spend their time in; GRAPHICS_ALLOC=1: the functions that allocate the most)"
         type: string
         default: ''
       perf_filter:

@@ -96,6 +96,15 @@ const clock = (): number => performance.now();
 let caseName = '';
 let caseFrame = 0;
 
+/**
+ * T-1051: the spec's sampling heap profiler, when it runs (`GRAPHICS_ALLOC`): each case sampled apart,
+ * from its mark to the next (null: stop).
+ */
+const allocMark = async (label: string | null): Promise<void> => {
+  const f = (globalThis as { __graphicsAlloc?: (label: string | null) => Promise<void> }).__graphicsAlloc;
+  if (f !== undefined) await f(label);
+};
+
 const stats = (xs: readonly number[]): [number, number, number] => {
   const s = xs.slice(-KEPT).sort((a, b) => a - b);
   return [s[Math.floor(s.length / 2)] as number, s[0] as number, s[s.length - 1] as number];
@@ -225,16 +234,22 @@ export async function run(fixture: string): Promise<PageResult> {
     compare(refBackend, lists[lists.length - 1] as DrawList);
     return { times, shown, settled, parts };
   };
+  await allocMark(`${fixture} still`);
   const still = runCase('still', () => undefined);
   const probe = frameBench(game, c, deps);
+  await allocMark(`${fixture} moved`);
   const moved = probe.item === null ? null : runCase('moved', (b) => b.move());
+  await allocMark(`${fixture} turn`);
   const turn = after('turn', (b) => b.turn());
+  await allocMark(`${fixture} level`);
   const level = after('level', (b) => b.levelDown());
+  await allocMark(`${fixture} season`);
   const seasonAfter = after('season', (b) => b.season());
   const season = seasonAfter.times;
   // One backend through every case in turn, each change drawn until its layers are built.
   const session = new CanvasBackend(atlas, factory, palette, { clock });
   const sb = frameBench(game, c, deps);
+  await allocMark(`${fixture} session`);
   caseName = `${fixture} session`;
   caseFrame = 0;
   const settle = (): void => {
@@ -249,7 +264,10 @@ export async function run(fixture: string): Promise<PageResult> {
   const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
   const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
   // Last: it steps the world and changes its snow.
+  await allocMark(`${fixture} at 4×`);
   const played = runCase('at 4×', (b) => b.snowfall(false));
+  await allocMark(`${fixture} at 4× in a snowfall`);
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
+  await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

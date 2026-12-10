@@ -138,6 +138,12 @@ export interface DrawList {
    * tinted frames), so that frame is not longer than the others.
    */
   readonly next?: DrawList;
+  /**
+   * Ops of the layers a paced frame went on building (not listed yet) whose tinted frames no layer
+   * built had asked for: a backend that makes tinted frames as it draws may make them now, so a layer
+   * built over several frames does not make them all in the frame it is first drawn.
+   */
+  readonly warm?: readonly DrawOp[];
 }
 
 /** The bounds of what one op covers, in world px. */
@@ -177,6 +183,72 @@ export function opBounds(op: DrawOp): Bounds {
       return { x0, y0, x1, y1 };
     }
   }
+}
+
+/** {@link opBounds} written into `out` from `at` (`x0, y0, x1, y1`), with nothing made: for the loops that run every frame. */
+export function opBoundsInto(op: DrawOp, out: Float64Array, at: number): void {
+  switch (op.kind) {
+    case 'sprite': {
+      const x0 = op.x - op.frame.anchor.x;
+      const y0 = op.y - op.frame.anchor.y;
+      out[at] = x0;
+      out[at + 1] = y0;
+      out[at + 2] = x0 + op.frame.w;
+      out[at + 3] = y0 + op.frame.h;
+      return;
+    }
+    case 'diamond':
+      out[at] = Math.floor(op.x - op.w / 2);
+      out[at + 1] = Math.floor(op.y - op.h / 2);
+      out[at + 2] = Math.ceil(op.x + op.w / 2) + 1;
+      out[at + 3] = Math.ceil(op.y + op.h / 2) + 1;
+      return;
+    case 'line':
+      out[at] = Math.floor(Math.min(op.x0, op.x1));
+      out[at + 1] = Math.floor(Math.min(op.y0, op.y1));
+      out[at + 2] = Math.floor(Math.max(op.x0, op.x1)) + 1;
+      out[at + 3] = Math.floor(Math.max(op.y0, op.y1)) + 1;
+      return;
+    case 'silhouette': {
+      // The creature's frames' box within the mask's box and clip, as opBounds.
+      const m = op.mask;
+      const mx0 = m.x - m.frame.anchor.x;
+      const my0 = m.y - m.frame.anchor.y;
+      const c = m.clip;
+      let x0 = c === undefined ? mx0 : Math.max(mx0, c.x0);
+      let y0 = c === undefined ? my0 : Math.max(my0, c.y0);
+      let x1 = c === undefined ? mx0 + m.frame.w : Math.min(mx0 + m.frame.w, c.x1);
+      let y1 = c === undefined ? my0 + m.frame.h : Math.min(my0 + m.frame.h, c.y1);
+      let fx0 = Infinity;
+      let fy0 = Infinity;
+      let fx1 = -Infinity;
+      let fy1 = -Infinity;
+      for (let n = 0; n < op.frames.length; n += 1) {
+        const f = op.frames[n] as FrameRef;
+        fx0 = Math.min(fx0, op.x - f.anchor.x);
+        fy0 = Math.min(fy0, op.y - f.anchor.y);
+        fx1 = Math.max(fx1, op.x - f.anchor.x + f.w);
+        fy1 = Math.max(fy1, op.y - f.anchor.y + f.h);
+      }
+      x0 = Math.max(x0, fx0);
+      y0 = Math.max(y0, fy0);
+      x1 = Math.max(x0, Math.min(x1, fx1));
+      y1 = Math.max(y0, Math.min(y1, fy1));
+      out[at] = x0;
+      out[at + 1] = y0;
+      out[at + 2] = x1;
+      out[at + 3] = y1;
+      return;
+    }
+  }
+}
+
+const scratchBox = new Float64Array(4);
+
+/** Whether an op's bounds ({@link opBounds}) overlap a box, with nothing made. */
+export function opOverlaps(op: DrawOp, box: Bounds): boolean {
+  opBoundsInto(op, scratchBox, 0);
+  return (scratchBox[0] as number) < box.x1 && box.x0 < (scratchBox[2] as number) && (scratchBox[1] as number) < box.y1 && box.y0 < (scratchBox[3] as number);
 }
 
 /** Whether two ops draw the same: each field alike (a sprite's frame the same frame, its clip the same box). */
