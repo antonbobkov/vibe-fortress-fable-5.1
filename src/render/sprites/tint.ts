@@ -156,9 +156,38 @@ export class TintCache {
     return rim === null ? `${id}:${color & 0xffffff}` : `${id}:${color & 0xffffff}:${rim & 0xffffff}`;
   }
 
+  /**
+   * The keys made, by frame and colour (with no rim), so asking again makes no string: a frame is
+   * asked for every time it is drawn. Forgotten once there are four times the LRU's capacity.
+   */
+  private readonly keys = new Map<number, Map<number, string>>();
+  private keysMade = 0;
+
+  private keyOf(id: number, color: Rgb, rim: Rgb | null): string {
+    if (rim !== null) return TintCache.key(id, color, rim);
+    let byColor = this.keys.get(id);
+    if (byColor === undefined) {
+      byColor = new Map();
+      this.keys.set(id, byColor);
+    }
+    const c = color & 0xffffff;
+    let key = byColor.get(c);
+    if (key === undefined) {
+      if (this.keysMade >= 4 * this.canvases.capacity) {
+        this.keys.clear();
+        this.keysMade = 0;
+        this.keys.set(id, byColor);
+      }
+      key = TintCache.key(id, color, null);
+      byColor.set(c, key);
+      this.keysMade += 1;
+    }
+    return key;
+  }
+
   /** The frame tinted by `color` (its rim by `rim`), made on a miss. */
   raster(src: TintSource, color: Rgb, rim: Rgb | null = null): Raster {
-    const key = TintCache.key(src.id, color, rim);
+    const key = this.keyOf(src.id, color, rim);
     const hit = this.rasters.get(key);
     if (hit !== undefined) return hit;
     const made = tintRaster(src.pixels(), color, rim);
@@ -169,7 +198,7 @@ export class TintCache {
   /** The frame tinted by `color` (its rim by `rim`) on a canvas of its size, made on a miss; needs a factory. */
   canvas(src: TintSource, color: Rgb, rim: Rgb | null = null): CanvasLike {
     if (this.factory === null) throw new Error('tint: no canvas factory');
-    const key = TintCache.key(src.id, color, rim);
+    const key = this.keyOf(src.id, color, rim);
     const hit = this.canvases.get(key);
     if (hit !== undefined) return hit;
     const r = tintRaster(src.pixels(), color, rim);
@@ -186,7 +215,12 @@ export class TintCache {
 
   /** Whether the frame tinted by `color` (its rim by `rim`) is held on a canvas, without touching its place in the LRU. */
   hasCanvas(id: number, color: Rgb, rim: Rgb | null = null): boolean {
-    return this.canvases.has(TintCache.key(id, color, rim));
+    return this.canvases.has(this.keyOf(id, color, rim));
+  }
+
+  /** The frame `id` tinted by `color` (its rim by `rim`) when it is held on a canvas (kept as the most recently used), else undefined: {@link canvas} with no source to make. */
+  heldCanvas(id: number, color: Rgb, rim: Rgb | null = null): CanvasLike | undefined {
+    return this.canvases.get(this.keyOf(id, color, rim));
   }
 
   /** Tinted frames held (rasters and canvases). */

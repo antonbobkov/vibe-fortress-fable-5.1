@@ -250,6 +250,8 @@ export class CanvasBackend {
     }
     this.kept.set(key, kept);
     this.keptBytes += bytesOf(kept.canvas);
+    // Most calls keep a layer already kept: within the cap, nothing to let go (and no iterator made).
+    if (this.keptBytes <= this.keptCap) return;
     for (const [k, old] of this.kept) {
       if (this.keptBytes <= this.keptCap || k === key) break;
       this.kept.delete(k);
@@ -430,7 +432,9 @@ export class CanvasBackend {
       const page = this.atlas.canvases()[f.page];
       ctx.drawImage(page, f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     } else {
-      const tinted = this.tints.canvas(this.atlas.tintSource(f), tint ?? 0xffffff, rim);
+      const color = tint ?? 0xffffff;
+      // Asked by the frame's id first: the source, a closure, is made only to tint it.
+      const tinted = this.tints.heldCanvas(f.id, color, rim) ?? this.tints.canvas(this.atlas.tintSource(f), color, rim);
       ctx.drawImage(tinted, i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     }
   }

@@ -33,7 +33,8 @@
 
 import type { CanvasFactory, CanvasLike } from '@platform/canvas';
 import type { IsoCtx } from './backend-canvas';
-import { type Bounds, type DrawLayer, type DrawList, type DrawOp, opBounds } from './draw-list';
+import type { FrameRef } from '../sprites/atlas';
+import { type Bounds, type DrawLayer, type DrawList, type DrawOp, opBounds, opBoundsInto } from './draw-list';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -91,6 +92,7 @@ interface Surface {
 interface Drawn {
   readonly id: string;
   readonly key: string;
+  readonly version: number;
   readonly kept: boolean;
   readonly bounds: Bounds;
 }
@@ -109,17 +111,10 @@ interface Base extends Surface {
 
 const idOf = (l: DrawLayer): string => `${l.key}@${l.version}`;
 
-/** A moving picture (or a top op) as a frame drew it: the level it was drawn at (-1: the top ops) and a hash of what it draws. */
-interface Drawn1 {
-  readonly op: DrawOp;
-  readonly level: number;
-  readonly hash: number;
-}
-
-/** A layer drawn over the base's copy each frame (above the base's levels): its key, its id and its bounds. */
+/** A layer drawn over the base's copy each frame (above the base's levels): its key, its version and its bounds. */
 interface Above {
   readonly key: string;
-  readonly id: string;
+  readonly version: number;
   readonly bounds: Bounds;
   readonly layer: DrawLayer;
 }
@@ -138,7 +133,7 @@ interface Shown {
   readonly split: number;
   readonly last: number;
   readonly above: readonly Above[];
-  readonly drawn: readonly Drawn1[];
+  readonly drawn: DrawnOps;
 }
 
 /** More changed moving pictures than this, or cells of their boxes (with the base's changed boxes) over more than half the frame, draw the frame again whole. */
@@ -147,50 +142,52 @@ const MOST_REDRAWN_AREA = 1 / 2;
 
 const NONE = -0x5bd1e995;
 
+/** One value mixed into a hash. */
+function mixed(h: number, v: number | null | undefined): number {
+  return (Math.imul(h, 0x01000193) ^ (v === null || v === undefined ? NONE : Math.round(v * 64))) | 0;
+}
+
 /** A hash of what an op draws, at its level (equal ops hash alike). */
 function hashOf(op: DrawOp, level: number): number {
   let h = level * 31 + (op.kind === 'sprite' ? 1 : op.kind === 'diamond' ? 2 : op.kind === 'line' ? 3 : 4);
-  const mix = (v: number | null | undefined): void => {
-    h = (Math.imul(h, 0x01000193) ^ (v === null || v === undefined ? NONE : Math.round(v * 64))) | 0;
-  };
-  mix(op.alpha);
+  h = mixed(h, op.alpha);
   switch (op.kind) {
     case 'sprite':
-      mix(op.frame.id);
-      mix(op.frame.page);
-      mix(op.x);
-      mix(op.y);
-      mix(op.tint);
-      mix(op.light);
-      mix(op.rim);
+      h = mixed(h, op.frame.id);
+      h = mixed(h, op.frame.page);
+      h = mixed(h, op.x);
+      h = mixed(h, op.y);
+      h = mixed(h, op.tint);
+      h = mixed(h, op.light);
+      h = mixed(h, op.rim);
       if (op.clip !== undefined) {
-        mix(op.clip.x0);
-        mix(op.clip.y0);
-        mix(op.clip.x1);
-        mix(op.clip.y1);
+        h = mixed(h, op.clip.x0);
+        h = mixed(h, op.clip.y0);
+        h = mixed(h, op.clip.x1);
+        h = mixed(h, op.clip.y1);
       }
       break;
     case 'diamond':
-      mix(op.x);
-      mix(op.y);
-      mix(op.w);
-      mix(op.h);
-      mix(op.color);
-      mix(op.fill ? 1 : 0);
+      h = mixed(h, op.x);
+      h = mixed(h, op.y);
+      h = mixed(h, op.w);
+      h = mixed(h, op.h);
+      h = mixed(h, op.color);
+      h = mixed(h, op.fill ? 1 : 0);
       break;
     case 'line':
-      mix(op.x0);
-      mix(op.y0);
-      mix(op.x1);
-      mix(op.y1);
-      mix(op.color);
-      mix(op.dash);
+      h = mixed(h, op.x0);
+      h = mixed(h, op.y0);
+      h = mixed(h, op.x1);
+      h = mixed(h, op.y1);
+      h = mixed(h, op.color);
+      h = mixed(h, op.dash);
       break;
     case 'silhouette':
-      for (const f of op.frames) mix(f.id);
-      mix(op.x);
-      mix(op.y);
-      mix(op.color);
+      for (let n = 0; n < op.frames.length; n += 1) h = mixed(h, (op.frames[n] as FrameRef).id);
+      h = mixed(h, op.x);
+      h = mixed(h, op.y);
+      h = mixed(h, op.color);
       h = (Math.imul(h, 0x01000193) ^ hashOf(op.mask, level)) | 0;
       break;
   }
@@ -217,42 +214,141 @@ function sameDraw(a: DrawOp, b: DrawOp): boolean {
     }
     case 'silhouette': {
       const o = b as typeof a;
-      return a.x === o.x && a.y === o.y && a.color === o.color && a.frames.length === o.frames.length && a.frames.every((f, i) => f === o.frames[i]) && sameDraw(a.mask, o.mask);
+      if (a.x !== o.x || a.y !== o.y || a.color !== o.color || a.frames.length !== o.frames.length) return false;
+      for (let n = 0; n < a.frames.length; n += 1) if (a.frames[n] !== o.frames[n]) return false;
+      return sameDraw(a.mask, o.mask);
     }
   }
 }
 
-/** An op's box in whole world px. */
-function wholeBox(op: DrawOp): Bounds {
-  const b = opBounds(op);
-  return { x0: Math.floor(b.x0), y0: Math.floor(b.y0), x1: Math.ceil(b.x1), y1: Math.ceil(b.y1) };
+/** Boxes (world px), four numbers each, in a buffer kept from frame to frame. */
+class Boxes {
+  xs = new Float64Array(256);
+  n = 0;
+
+  clear(): void {
+    this.n = 0;
+  }
+
+  push(x0: number, y0: number, x1: number, y1: number): void {
+    if ((this.n + 1) * 4 > this.xs.length) {
+      const more = new Float64Array(this.xs.length * 2);
+      more.set(this.xs);
+      this.xs = more;
+    }
+    const k = this.n * 4;
+    this.xs[k] = x0;
+    this.xs[k + 1] = y0;
+    this.xs[k + 2] = x1;
+    this.xs[k + 3] = y1;
+    this.n += 1;
+  }
+
+  pushBounds(b: Bounds): void {
+    this.push(b.x0, b.y0, b.x1, b.y1);
+  }
 }
 
 /**
- * The boxes where a frame's moving pictures differ from those the frame canvas holds: the boxes of
- * the pictures drawn in only one of the two, and of a picture drawn in both whose place in the order
- * moved against those before it (each pixel outside the boxes is then drawn by the same pictures in
- * the same order); null (draw it whole) when there are more than `MOST_REDRAWN`.
+ * A list's moving pictures and top ops as a frame draws them, in order: each op, the level it is drawn
+ * at (-1: the top ops), a hash of what it draws and its box (world px, as `opBounds` gives it). Kept
+ * with the frame canvas, to tell the next frame what changed, and filled again two frames on.
  */
-function changedBoxes(was: readonly Drawn1[], now: readonly Drawn1[]): Bounds[] | null {
-  // Each hash's indices in `was`, in order: the first, and each one's next of its hash.
-  const head = new Map<number, number>();
-  const next = new Int32Array(was.length);
-  for (let n = was.length - 1; n >= 0; n -= 1) {
-    const h = (was[n] as Drawn1).hash;
-    next[n] = head.get(h) ?? -1;
-    head.set(h, n);
+class DrawnOps {
+  readonly ops: DrawOp[] = [];
+  level = new Int32Array(64);
+  hash = new Int32Array(64);
+  box = new Float64Array(256);
+  /** Where each level's moving pictures start among them, and (at the levels' count) the top ops. */
+  starts = new Int32Array(8);
+  n = 0;
+
+  /** Filled from a list. */
+  fill(list: DrawList): this {
+    const levels = list.levels;
+    let count = list.top.length;
+    for (let n = 0; n < levels.length; n += 1) count += (levels[n] as DrawList['levels'][number]).moving.length;
+    if (count > this.level.length) {
+      const cap = Math.max(count, this.level.length * 2);
+      this.level = new Int32Array(cap);
+      this.hash = new Int32Array(cap);
+      this.box = new Float64Array(cap * 4);
+    }
+    if (levels.length + 1 > this.starts.length) this.starts = new Int32Array(levels.length + 1);
+    this.ops.length = count;
+    let k = 0;
+    for (let n = 0; n < levels.length; n += 1) {
+      this.starts[n] = k;
+      const moving = (levels[n] as DrawList['levels'][number]).moving;
+      for (let j = 0; j < moving.length; j += 1) k = this.put(k, moving[j] as DrawOp, n);
+    }
+    this.starts[levels.length] = k;
+    for (let j = 0; j < list.top.length; j += 1) k = this.put(k, list.top[j] as DrawOp, -1);
+    this.n = k;
+    return this;
   }
-  const used = new Uint8Array(was.length);
-  const boxes: Bounds[] = [];
+
+  private put(k: number, op: DrawOp, level: number): number {
+    this.ops[k] = op;
+    this.level[k] = level;
+    this.hash[k] = hashOf(op, level);
+    opBoundsInto(op, this.box, k * 4);
+    return k + 1;
+  }
+
+  /** Op `k`'s box in whole world px, pushed onto `out`. */
+  pushWhole(k: number, out: Boxes): void {
+    const b = this.box;
+    out.push(Math.floor(b[k * 4] as number), Math.floor(b[k * 4 + 1] as number), Math.ceil(b[k * 4 + 2] as number), Math.ceil(b[k * 4 + 3] as number));
+  }
+}
+
+/** {@link changedBoxes}' table of hashes (open addressing: each slot the index + 1 of the first op of its hash) and its chains. */
+let hashTable = new Int32Array(1024);
+let hashNext = new Int32Array(256);
+let hashUsed = new Uint8Array(256);
+
+/**
+ * The boxes (whole world px, onto `out`) where a frame's moving pictures differ from those the frame
+ * canvas holds: the boxes of the pictures drawn in only one of the two, and of a picture drawn in both
+ * whose place in the order moved against those before it (each pixel outside the boxes is then drawn
+ * by the same pictures in the same order); false (draw it whole) when there are more than `MOST_REDRAWN`.
+ */
+function changedBoxes(was: DrawnOps, now: DrawnOps, out: Boxes): boolean {
+  let size = 1024;
+  while (size < was.n * 2) size *= 2;
+  if (hashTable.length < size) hashTable = new Int32Array(size);
+  if (hashNext.length < was.n) {
+    hashNext = new Int32Array(was.n * 2);
+    hashUsed = new Uint8Array(was.n * 2);
+  }
+  const table = hashTable;
+  const next = hashNext;
+  const used = hashUsed;
+  const mask = size - 1;
+  table.fill(0, 0, size);
+  used.fill(0, 0, was.n);
+  // Each hash's indices in `was`, in order: the first, and each one's next of its hash.
+  for (let n = was.n - 1; n >= 0; n -= 1) {
+    const h = was.hash[n] as number;
+    let s = (Math.imul(h, 0x9e3779b1) >>> 0) & mask;
+    while (table[s] !== 0 && was.hash[(table[s] as number) - 1] !== h) s = (s + 1) & mask;
+    next[n] = (table[s] as number) - 1;
+    table[s] = n + 1;
+  }
+  const start = out.n;
   let last = -1;
-  for (const d of now) {
+  for (let d = 0; d < now.n; d += 1) {
+    const h = now.hash[d] as number;
+    const level = now.level[d] as number;
+    const op = now.ops[d] as DrawOp;
+    let s = (Math.imul(h, 0x9e3779b1) >>> 0) & mask;
+    while (table[s] !== 0 && was.hash[(table[s] as number) - 1] !== h) s = (s + 1) & mask;
     // The earliest unused picture of `was` that draws the same at the same level.
     let match = -1;
-    for (let n = head.get(d.hash) ?? -1; n >= 0; n = next[n] as number) {
+    for (let n = (table[s] as number) - 1; n >= 0; n = next[n] as number) {
       if (used[n] === 1) continue;
-      const w = was[n] as Drawn1;
-      if (w.level === d.level && sameDraw(w.op, d.op)) {
+      if (was.level[n] === level && sameDraw(was.ops[n] as DrawOp, op)) {
         match = n;
         break;
       }
@@ -260,18 +356,18 @@ function changedBoxes(was: readonly Drawn1[], now: readonly Drawn1[]): Bounds[] 
     if (match >= 0) used[match] = 1;
     // New, or drawn before a picture it was drawn after: its box is drawn again, in the new order (its old place drew the same pixels).
     if (match < 0 || match < last) {
-      boxes.push(wholeBox(d.op));
-      if (boxes.length > MOST_REDRAWN) return null;
+      now.pushWhole(d, out);
+      if (out.n - start > MOST_REDRAWN) return false;
       continue;
     }
     last = match;
   }
-  for (let n = 0; n < was.length; n += 1) {
+  for (let n = 0; n < was.n; n += 1) {
     if (used[n] === 1) continue;
-    boxes.push(wholeBox((was[n] as Drawn1).op));
-    if (boxes.length > MOST_REDRAWN) return null;
+    was.pushWhole(n, out);
+    if (out.n - start > MOST_REDRAWN) return false;
   }
-  return boxes;
+  return true;
 }
 
 /** The side of a cell of {@link Cells}, world px. */
@@ -298,30 +394,41 @@ interface Cells {
   readonly mark: Uint8Array;
 }
 
-/** The cells a box (world px) reaches, as `[cx0, cy0, cx1, cy1]` inclusive; null when it reaches none. */
-function cellRange(c: Cells, b: Bounds): readonly [number, number, number, number] | null {
-  const x0 = Math.max(c.fx0, b.x0);
-  const y0 = Math.max(c.fy0, b.y0);
-  const x1 = Math.min(c.fx0 + c.fw, b.x1);
-  const y1 = Math.min(c.fy0 + c.fh, b.y1);
-  if (x1 <= x0 || y1 <= y0) return null;
-  return [Math.floor((x0 - c.fx0) / CELL), Math.floor((y0 - c.fy0) / CELL), Math.ceil((x1 - c.fx0) / CELL) - 1, Math.ceil((y1 - c.fy0) / CELL) - 1];
+/** The cells {@link cellRange} found: `cx0, cy0, cx1, cy1`, inclusive. */
+const range = new Int32Array(4);
+
+/** Whether a box (world px) reaches any cell: the cells it reaches put in {@link range}. */
+function cellRange(c: Cells, bx0: number, by0: number, bx1: number, by1: number): boolean {
+  const x0 = Math.max(c.fx0, bx0);
+  const y0 = Math.max(c.fy0, by0);
+  const x1 = Math.min(c.fx0 + c.fw, bx1);
+  const y1 = Math.min(c.fy0 + c.fh, by1);
+  if (x1 <= x0 || y1 <= y0) return false;
+  range[0] = Math.floor((x0 - c.fx0) / CELL);
+  range[1] = Math.floor((y0 - c.fy0) / CELL);
+  range[2] = Math.ceil((x1 - c.fx0) / CELL) - 1;
+  range[3] = Math.ceil((y1 - c.fy0) / CELL) - 1;
+  return true;
 }
 
-/** The cells of a frame `fw × fh` from `(fx0, fy0)` that boxes reach; null when they cover more than `MOST_REDRAWN_AREA` of it. */
-function dirtyCells(boxes: readonly Bounds[], fx0: number, fy0: number, fw: number, fh: number): Cells | null {
+/** The cells of a frame `fw × fh` from `(fx0, fy0)` that boxes reach, marked in `mark` (cleared first); null when they cover more than `MOST_REDRAWN_AREA` of it. */
+function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: number, mark: Uint8Array): Cells | null {
   const gw = Math.ceil(fw / CELL);
   const gh = Math.ceil(fh / CELL);
-  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark: new Uint8Array(gw * gh) };
+  mark.fill(0, 0, gw * gh);
+  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark };
   let covered = 0;
-  for (const b of boxes) {
-    const r = cellRange(c, b);
-    if (r === null) continue;
-    for (let cy = r[1]; cy <= r[3]; cy += 1) {
-      for (let cx = r[0]; cx <= r[2]; cx += 1) {
+  const xs = boxes.xs;
+  for (let b = 0; b < boxes.n; b += 1) {
+    if (!cellRange(c, xs[b * 4] as number, xs[b * 4 + 1] as number, xs[b * 4 + 2] as number, xs[b * 4 + 3] as number)) continue;
+    const cx0 = range[0] as number;
+    const cx1 = range[2] as number;
+    const cy1 = range[3] as number;
+    for (let cy = range[1] as number; cy <= cy1; cy += 1) {
+      for (let cx = cx0; cx <= cx1; cx += 1) {
         const k = cy * gw + cx;
-        if (c.mark[k] !== 0) continue;
-        c.mark[k] = 1;
+        if (mark[k] !== 0) continue;
+        mark[k] = 1;
         covered += Math.min(CELL, fw - cx * CELL) * Math.min(CELL, fh - cy * CELL);
       }
     }
@@ -331,50 +438,70 @@ function dirtyCells(boxes: readonly Bounds[], fx0: number, fy0: number, fw: numb
 
 /** The marked cells that a box reaches marked `to` (a buried picture's box: 2). */
 function markWithin(c: Cells, b: Bounds, to: number): void {
-  const r = cellRange(c, b);
-  if (r === null) return;
-  for (let cy = r[1]; cy <= r[3]; cy += 1) for (let cx = r[0]; cx <= r[2]; cx += 1) if (c.mark[cy * c.gw + cx] !== 0) c.mark[cy * c.gw + cx] = to;
+  if (!cellRange(c, b.x0, b.y0, b.x1, b.y1)) return;
+  const cx0 = range[0] as number;
+  const cx1 = range[2] as number;
+  const cy1 = range[3] as number;
+  for (let cy = range[1] as number; cy <= cy1; cy += 1) for (let cx = cx0; cx <= cx1; cx += 1) if (c.mark[cy * c.gw + cx] !== 0) c.mark[cy * c.gw + cx] = to;
 }
 
 /** Whether a box (world px) reaches a cell marked `kind`. */
-function reaches(c: Cells, b: Bounds, kind: number): boolean {
-  const r = cellRange(c, b);
-  if (r === null) return false;
-  for (let cy = r[1]; cy <= r[3]; cy += 1) for (let cx = r[0]; cx <= r[2]; cx += 1) if (c.mark[cy * c.gw + cx] === kind) return true;
+function reaches(c: Cells, bx0: number, by0: number, bx1: number, by1: number, kind: number): boolean {
+  if (!cellRange(c, bx0, by0, bx1, by1)) return false;
+  const cx0 = range[0] as number;
+  const cx1 = range[2] as number;
+  const cy1 = range[3] as number;
+  for (let cy = range[1] as number; cy <= cy1; cy += 1) for (let cx = cx0; cx <= cx1; cx += 1) if (c.mark[cy * c.gw + cx] === kind) return true;
   return false;
 }
 
-/** The cells marked `kind` as boxes (world px, within the frame): each row's runs, a run joined to the one below it when they span the same columns. */
-function cellBoxes(c: Cells, kind: number): Bounds[] {
-  const out: Bounds[] = [];
-  // The boxes still open, by their run's first and last column.
-  let open = new Map<number, { x0: number; x1: number; cy0: number }>();
-  const close = (o: { x0: number; x1: number; cy0: number }, cy1: number): void => {
-    out.push({ x0: c.fx0 + o.x0 * CELL, y0: c.fy0 + o.cy0 * CELL, x1: c.fx0 + Math.min(c.fw, (o.x1 + 1) * CELL), y1: c.fy0 + Math.min(c.fh, cy1 * CELL) });
+/** {@link cellBoxes}' runs still open, three numbers each (first and last column, first row), in column order; and the next row's. */
+let openRuns = new Int32Array(3 * 64);
+let nextRuns = new Int32Array(3 * 64);
+
+/**
+ * The cells marked `kind` as boxes (world px, within the frame), onto `out`: each row's runs, a run
+ * joined to the one below it when they span the same columns.
+ */
+function cellBoxes(c: Cells, kind: number, out: Boxes): void {
+  if (openRuns.length < 3 * c.gw) {
+    openRuns = new Int32Array(3 * c.gw);
+    nextRuns = new Int32Array(3 * c.gw);
+  }
+  let open = openRuns;
+  let next = nextRuns;
+  let openN = 0;
+  const close = (k: number, cy1: number): void => {
+    out.push(c.fx0 + (open[k * 3] as number) * CELL, c.fy0 + (open[k * 3 + 2] as number) * CELL, c.fx0 + Math.min(c.fw, ((open[k * 3 + 1] as number) + 1) * CELL), c.fy0 + Math.min(c.fh, cy1 * CELL));
   };
   for (let cy = 0; cy <= c.gh; cy += 1) {
-    const next = new Map<number, { x0: number; x1: number; cy0: number }>();
+    let nextN = 0;
+    let p = 0;
     for (let cx = 0; cy < c.gh && cx < c.gw; cx += 1) {
       if (c.mark[cy * c.gw + cx] !== kind) continue;
       const x0 = cx;
       while (cx + 1 < c.gw && c.mark[cy * c.gw + cx + 1] === kind) cx += 1;
-      const key = x0 * 65536 + cx;
-      const was = open.get(key);
-      if (was !== undefined) open.delete(key);
-      next.set(key, was ?? { x0, x1: cx, cy0: cy });
+      // The open runs that began left of this one end above it.
+      while (p < openN && (open[p * 3] as number) < x0) close(p++, cy);
+      if (p < openN && open[p * 3] === x0 && open[p * 3 + 1] === cx) {
+        next[nextN * 3] = x0;
+        next[nextN * 3 + 1] = cx;
+        next[nextN * 3 + 2] = open[p * 3 + 2] as number;
+        p += 1;
+      } else {
+        if (p < openN && open[p * 3] === x0) close(p++, cy);
+        next[nextN * 3] = x0;
+        next[nextN * 3 + 1] = cx;
+        next[nextN * 3 + 2] = cy;
+      }
+      nextN += 1;
     }
-    for (const o of open.values()) close(o, cy);
+    while (p < openN) close(p++, cy);
+    const t = open;
     open = next;
+    next = t;
+    openN = nextN;
   }
-  return out;
-}
-
-/** A list's moving pictures and top ops as a frame draws them, with their levels and hashes. */
-function drawnOf1(list: DrawList): Drawn1[] {
-  const drawn: Drawn1[] = [];
-  for (let n = 0; n < list.levels.length; n += 1) for (const op of (list.levels[n] as DrawList['levels'][number]).moving) drawn.push({ op, level: n, hash: hashOf(op, n) });
-  for (const op of list.top) drawn.push({ op, level: -1, hash: hashOf(op, -1) });
-  return drawn;
 }
 
 function overlaps(a: Bounds, b: Bounds): boolean {
@@ -405,6 +532,12 @@ export class FrameComposer {
   private spareFrame: Surface | null = null;
   /** What the frame canvas holds, when it was drawn whole from the base with every layer in it: to draw again only where its moving pictures changed. */
   private shown: Shown | null = null;
+  /** Kept from frame to frame, not to make them anew each frame: the pictures of the frame before the last, filled again; the boxes changed; the cells' marks; the cells' boxes; a box. */
+  private spareDrawn: DrawnOps | null = null;
+  private readonly changed = new Boxes();
+  private marks = new Uint8Array(0);
+  private readonly rects = new Boxes();
+  private readonly box = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
   constructor(
     private readonly factory: CanvasFactory,
@@ -469,27 +602,35 @@ export class FrameComposer {
     const f = frame.ctx;
     f.globalAlpha = 1;
     const at: Placement = { ox: -fx0, oy: -fy0, zoom: 1 };
-    const drawn = drawnOf1(list);
+    const drawn = (this.spareDrawn ?? new DrawnOps()).fill(list);
+    this.spareDrawn = null;
     const above: Above[] = [];
-    for (let n = split + 1; n < levels.length; n += 1) for (const l of (levels[n] as DrawList['levels'][number]).layers) if (inView(l)) above.push({ key: l.key, id: idOf(l), bounds: l.bounds, layer: l });
+    for (let n = split + 1; n < levels.length; n += 1) for (const l of (levels[n] as DrawList['levels'][number]).layers) if (inView(l)) above.push({ key: l.key, version: l.version, bounds: l.bounds, layer: l });
     // The frame canvas as the last frame left it, when that frame was drawn at this place, from this base or from the base before its
     // last change, the same way: only the cells where the moving pictures, the base or a layer over it changed are drawn again.
     const was = this.shown;
     const baseBoxes = was === null ? null : was.stamp === base.stamp ? [] : base.changes !== null && base.changes.from === was.stamp ? base.changes.boxes : null;
     let cells: Cells | null = null;
     if (!fresh && was !== null && baseBoxes !== null && was.fx0 === fx0 && was.fy0 === fy0 && was.fw === fw && was.fh === fh && was.split === split && was.last === last) {
-      const moved = changedBoxes(was.drawn, drawn);
-      const layers = moved === null ? null : this.aboveChanged(was.above, above);
-      if (moved !== null && layers !== null) cells = dirtyCells([...moved, ...baseBoxes, ...layers], fx0, fy0, fw, fh);
+      const changed = this.changed;
+      changed.clear();
+      const layers = changedBoxes(was.drawn, drawn, changed) ? this.aboveChanged(was.above, above) : null;
+      if (layers !== null) {
+        for (const b of baseBoxes) changed.pushBounds(b);
+        for (const b of layers) changed.pushBounds(b);
+        const gw = Math.ceil(fw / CELL);
+        const gh = Math.ceil(fh / CELL);
+        if (this.marks.length < gw * gh) this.marks = new Uint8Array(gw * gh);
+        cells = dirtyCells(changed, fx0, fy0, fw, fh, this.marks);
+      }
     }
     if (cells !== null) {
-      const bounds = levels.map((v) => v.moving.map(opBounds));
       if (boxes !== null) {
         // A cell a buried picture reaches is drawn from the background up; the others are copied from the base and the pictures over every layer drawn over them.
         for (const b of boxes) markWithin(cells, b, 2);
-        this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, bounds);
-        this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, bounds);
-      } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, bounds);
+        this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn);
+        this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
+      } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
     } else if (boxes !== null) this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
     else {
       f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
@@ -501,6 +642,8 @@ export class FrameComposer {
       for (const op of list.top) this.draws.op(f, op, at);
     }
     this.shown = { fx0, fy0, fw, fh, stamp: base.stamp, split, last, above, drawn };
+    // The last frame's pictures, compared now, filled again for the next frame.
+    if (was !== null && was.drawn !== drawn) this.spareDrawn = was.drawn;
 
     ctx.save?.();
     ctx.beginPath?.();
@@ -591,38 +734,69 @@ export class FrameComposer {
    * then, level by level, the layers in view of the levels from `layersFrom` and the moving pictures
    * of the levels from `movingFrom` that reach those cells, in order; then the top ops that do.
    */
-  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, bounds: readonly (readonly Bounds[])[]): void {
-    const rects = cellBoxes(cells, kind);
-    if (rects.length === 0) return;
+  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): void {
+    const rects = this.rects;
+    rects.clear();
+    cellBoxes(cells, kind, rects);
+    if (rects.n === 0) return;
+    const r = rects.xs;
     f.save?.();
     f.beginPath?.();
-    for (const r of rects) f.rect?.(r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
+    for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
     f.clip?.();
     f.globalAlpha = 1;
     // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
     // a canvas drawn whole under the clip costs about as much as `WHOLE_UNDER_CLIP` boxes drawn.
-    if (from !== null && rects.length > WHOLE_UNDER_CLIP) f.drawImage(from.canvas, 0, 0, from.canvas.width, from.canvas.height, from.x0 + at.ox, from.y0 + at.oy, from.canvas.width, from.canvas.height);
-    else if (from !== null) for (const r of rects) f.drawImage(from.canvas, r.x0 - from.x0, r.y0 - from.y0, r.x1 - r.x0, r.y1 - r.y0, r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
-    else {
+    if (from !== null && rects.n > WHOLE_UNDER_CLIP) f.drawImage(from.canvas, 0, 0, from.canvas.width, from.canvas.height, from.x0 + at.ox, from.y0 + at.oy, from.canvas.width, from.canvas.height);
+    else if (from !== null) {
+      for (let k = 0; k < rects.n * 4; k += 4) {
+        const x0 = r[k] as number;
+        const y0 = r[k + 1] as number;
+        const w = (r[k + 2] as number) - x0;
+        const h = (r[k + 3] as number) - y0;
+        f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, w, h, x0 + at.ox, y0 + at.oy, w, h);
+      }
+    } else {
       f.fillStyle = this.draws.fill(list.background);
-      for (const r of rects) f.fillRect(r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
+      for (let k = 0; k < rects.n * 4; k += 4) f.fillRect((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
     }
     const levels = list.levels;
+    const box = drawn.box;
+    const part = this.box;
     for (let n = Math.min(layersFrom, movingFrom); n < levels.length; n += 1) {
       const level = levels[n] as DrawList['levels'][number];
       if (n >= layersFrom) {
         for (const l of level.layers) {
-          if (!inView(l) || !reaches(cells, l.bounds, kind)) continue;
-          const within = rects.filter((r) => overlaps(r, l.bounds));
-          if (within.length > WHOLE_UNDER_CLIP) this.draws.layer(f, l, at);
-          else for (const r of within) this.draws.layerWithin(f, l, at, r);
+          const lb = l.bounds;
+          if (!inView(l) || !reaches(cells, lb.x0, lb.y0, lb.x1, lb.y1, kind)) continue;
+          let within = 0;
+          for (let k = 0; k < rects.n * 4; k += 4) if ((r[k] as number) < lb.x1 && lb.x0 < (r[k + 2] as number) && (r[k + 1] as number) < lb.y1 && lb.y0 < (r[k + 3] as number)) within += 1;
+          if (within > WHOLE_UNDER_CLIP) {
+            this.draws.layer(f, l, at);
+            continue;
+          }
+          for (let k = 0; k < rects.n * 4; k += 4) {
+            if (!((r[k] as number) < lb.x1 && lb.x0 < (r[k + 2] as number) && (r[k + 1] as number) < lb.y1 && lb.y0 < (r[k + 3] as number))) continue;
+            part.x0 = r[k] as number;
+            part.y0 = r[k + 1] as number;
+            part.x1 = r[k + 2] as number;
+            part.y1 = r[k + 3] as number;
+            this.draws.layerWithin(f, l, at, part);
+          }
         }
       }
       if (n < movingFrom) continue;
-      const b = bounds[n] as readonly Bounds[];
-      for (let k = 0; k < level.moving.length; k += 1) if (reaches(cells, b[k] as Bounds, kind)) this.draws.op(f, level.moving[k] as DrawOp, at);
+      const first = drawn.starts[n] as number;
+      for (let k = 0; k < level.moving.length; k += 1) {
+        const b = (first + k) * 4;
+        if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, level.moving[k] as DrawOp, at);
+      }
     }
-    for (const op of list.top) if (reaches(cells, opBounds(op), kind)) this.draws.op(f, op, at);
+    const top = drawn.starts[levels.length] as number;
+    for (let k = 0; k < list.top.length; k += 1) {
+      const b = (top + k) * 4;
+      if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, list.top[k] as DrawOp, at);
+    }
     f.restore?.();
   }
 
@@ -638,7 +812,7 @@ export class FrameComposer {
       const a = was[k] as Above;
       const b = now[k] as Above;
       if (a.key !== b.key) return null;
-      if (a.id === b.id) continue;
+      if (a.version === b.version) continue;
       const box = this.draws.patched(b.layer);
       if (box === null) out.push(a.bounds, b.bounds);
       else if (box.x1 > box.x0 && box.y1 > box.y0) out.push(box);
@@ -702,7 +876,7 @@ export class FrameComposer {
       if (s === this.spareFrame) this.spareFrame = null;
       this.wholeFrame(s.ctx, r.base, list, g.fx0, g.fy0, g.fw, g.fh, g.boxes, g.last, g.inView);
       if (typeof s.ctx.getImageData === 'function') s.ctx.getImageData(0, 0, 1, 1);
-      r.frame = { surface: s, shown: { fx0: g.fx0, fy0: g.fy0, fw: g.fw, fh: g.fh, stamp: r.base.stamp, split: g.split, last: g.last, above: [], drawn: drawnOf1(list) } };
+      r.frame = { surface: s, shown: { fx0: g.fx0, fy0: g.fy0, fw: g.fw, fh: g.fh, stamp: r.base.stamp, split: g.split, last: g.last, above: [], drawn: new DrawnOps().fill(list) } };
     }
     r.done = true;
     return true;
@@ -772,7 +946,7 @@ export class FrameComposer {
 
   /** The layers as drawn, those drawn op by op marked to be drawn again. */
   private drawnOf(layers: readonly DrawLayer[], loose: ReadonlySet<DrawLayer>): Drawn[] {
-    return layers.map((l) => ({ id: loose.has(l) ? `${idOf(l)} by its ops` : idOf(l), key: l.key, kept: !loose.has(l), bounds: l.bounds }));
+    return layers.map((l) => ({ id: loose.has(l) ? `${idOf(l)} by its ops` : idOf(l), key: l.key, version: l.version, kept: !loose.has(l), bounds: l.bounds }));
   }
 
   /**
@@ -780,6 +954,17 @@ export class FrameComposer {
    * those new, when the layers both lists hold keep their order; else the base whole.
    */
   private update(base: Base, layers: readonly DrawLayer[]): void {
+    // The same layers in the same order, each from its kept canvas at the version drawn: nothing to do (most frames), with nothing made.
+    const drawn = base.drawn;
+    if (drawn.length === layers.length) {
+      let same = true;
+      for (let n = 0; n < layers.length && same; n += 1) {
+        const d = drawn[n] as Drawn;
+        const l = layers[n] as DrawLayer;
+        same = d.kept && d.key === l.key && d.version === l.version;
+      }
+      if (same) return;
+    }
     const now = new Set(layers.map(idOf));
     const before = new Set(base.drawn.map((d) => d.id));
     const kept = base.drawn.filter((d) => now.has(d.id)).map((d) => d.id);
