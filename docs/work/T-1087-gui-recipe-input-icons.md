@@ -16,3 +16,10 @@ On the Workshop panel's recipe cards the inputs' icons are drawn a cell square i
 ## Tests
 
 Unit: a recipe card's input icon is 2 × 2 and, for a named material, its cell's colour is the material's. `iso/gui-workshop` re-recorded and named.
+
+## Decisions
+
+- The inputs keep their own lines under the card's words, now two lines tall (a card is three lines at least, four when its note wraps): each input's picture two cells square from the card's hang, its count past one after it on the picture's first line, a blank between inputs. Putting the inputs at the card's right on its first two lines would keep cards two lines tall, but the output and the inputs would be the same size side by side and read alike; under the name they read as "made from". The workshop's list scrolls further for it.
+- An input's colour is its named material's (`material`, or the first of `materials`), read from the materials table, else the plant's own colour for a crop named before it is a material. An input naming no material, a class or a property (`materialProperty`, fuel) keeps the value colour's greys.
+- No carpenter's recipe names a wood: every one takes "log" (any wood), so the carpenter's cards stay grey and only grow. The named-material colour shows on the still (barley, hops), the kiln (clay, sand), the smelter (ores) and the loom.
+- Spec: 24 › Marks, Icon; `ui-screens/panels.md` § the workshop panel (graphics mode).
