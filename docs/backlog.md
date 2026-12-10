@@ -13,12 +13,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
-| T-1077 | [The Load screen's save previews are glyph maps in graphics mode](work/T-1077-gui-load-previews-glyphs.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
-| T-1078 | [The fortress's legend after retiring or losing is plain text in graphics mode](work/T-1078-gui-legend-plain-text.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
-| T-1084 | [The world map's cursor is a thin small square that is easy to lose](work/T-1084-gui-world-map-cursor.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
-| T-1085 | [Hints, log lines and tooltips show keys as raw "[d]" brackets](work/T-1085-gui-hint-keys-raw-brackets.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
 | T-1089 | [A dwarf of `three-years-p4-1` starves shut in at (19, 40, 31) in Year 3](work/T-1089-p4-1-dwarf-shut-in-south.md) | [T-1076](archive/tasks/T-1076-stills-run-dry-year-three.md) | — | open |
 | T-1090 | [The graphical map's frame at 4× on the reference fortress](work/T-1090-iso-frame-at-4x.md) | [T-1051](work/T-1051-iso-new-view-frames.md) | — | open |
 | T-1092 | [The remaining three-cell levers read as green stripes; draw them as switches](work/T-1092-gui-levers-to-switches.md) | [T-1081](archive/tasks/T-1081-gui-settings-double-toggle.md) | — | open |
+| T-1093 | [The legend's kills of note keep only the doer's name](work/T-1093-legend-kill-doer-kind.md) | [T-1078](archive/tasks/T-1078-gui-legend-plain-text.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

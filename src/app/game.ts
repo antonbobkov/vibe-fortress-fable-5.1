@@ -900,6 +900,7 @@ export class Game {
     }
     this.resetTo(new LegendScreen([record], {
       strings: this.strings,
+      registry: this.registry,
       back: () => void this.showMainMenu(),
       ...(ruined === null ? {} : { embarkAgain: () => void this.reembark(ruined, regionId) }),
     }, record.id));
@@ -952,7 +953,7 @@ export class Game {
 
   async openLegends(): Promise<void> {
     const records = await this.legends?.list() ?? [];
-    this.pushScreen(new LegendScreen(records, { strings: this.strings, back: () => { this.popScreen(); this.render(); } }));
+    this.pushScreen(new LegendScreen(records, { strings: this.strings, registry: this.registry, back: () => { this.popScreen(); this.render(); } }));
     this.render();
   }
 

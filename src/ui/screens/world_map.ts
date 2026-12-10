@@ -11,7 +11,7 @@
  *
  * In graphics mode (24 § Graphical interface › Screens outside the fortress) the map's cells are
  * holes that the app has the screen paint ({@link ScreenPictures}): each region its biome's picture
- * with its river, lake, home or ruin over it, the cursor a brass frame (`render/world-map.ts`). The
+ * with its river, lake, home or ruin over it, the cursor a thick `world_cursor` frame (`render/world-map.ts`). The
  * side panel is a stone panel; the filter's check boxes are toggles and its biomes, and the legend's,
  * show their pictures. Every word, key and click is the glyph layout's.
  */
@@ -283,7 +283,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
       this.world,
       { camX: this.camX, camY: this.camY, cursor: this.cursor, animFrame: animation.animFrame, reducedMotion: animation.reducedMotion, ruined: (id) => this.ruined(id), holes: graphics, ...(matches === undefined ? {} : { matches }) },
     );
-    this.picture = graphics ? this.pictureFrame(mapRect, matches) : null;
+    this.picture = graphics ? { ...this.pictureFrame(mapRect, matches), cursorLit: animation.reducedMotion || (animation.animFrame & 1) === 0 } : null;
     surface.hit(mapRect, () => {});
     const rule = surface.glyphs.index('│');
     for (let r = 0; r < surface.rows; r += 1) surface.put(this.mapCols, r, rule, surface.theme.border, surface.theme.black);

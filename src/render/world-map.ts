@@ -18,7 +18,7 @@
  * them as pictures of the sprite atlas (`render/sprites/art/world.ts`) before the interface's
  * painter draws the other cells: each region its biome's ground, its river's halves toward its
  * inflow and outflow edges and its lake over it, then a civilization's home or a ruin; a region the
- * filter rejects dimmed one step as its glyph is; the cursor a brass frame. Under the colorblind
+ * filter rejects dimmed one step as its glyph is; the cursor a thick `world_cursor` frame. Under the colorblind
  * palette a biome whose colour row has a colorblind colour (`grass_green`) has its ground recoloured
  * so that its most common colour is that colour, every other pixel moved by the same ratio.
  */
@@ -67,6 +67,9 @@ export const WORLD_CURSOR_COLOR = 'world_cursor';
 /** The river glyph and color. */
 export const WORLD_RIVER_CHAR = '~';
 export const WORLD_RIVER_COLOR = 'blue';
+
+/** How much of `world_cursor` the graphics cursor's fill lays over its region. */
+export const WORLD_CURSOR_FILL = 0.3;
 
 /** The ruin mark (T-690): a region where a fortress ended. */
 export const WORLD_RUIN_CHAR = 'Ω';
@@ -246,8 +249,10 @@ export interface WorldPictureFrame {
   /** When given, the regions it rejects are dimmed one step. */
   readonly matches?: (regionId: number) => boolean;
   readonly ruined?: (regionId: number) => boolean;
-  /** The cursor's cell in the rectangle, framed in brass; null for none. */
+  /** The cursor's cell in the rectangle, framed in `world_cursor`; null for none. */
   readonly cursor: { readonly col: number; readonly row: number } | null;
+  /** The cursor's light fill shows: the designation blink's first phase, or always with Reduced motion. Omitted is true. */
+  readonly cursorLit?: boolean;
 }
 
 /** Where a picture is painted: the canvas, the cell size, the sprite atlas, offscreen canvases. */
@@ -289,6 +294,8 @@ export function regionPicture(world: WorldMap, id: number, ruined = false): Regi
 export class WorldMapPicture {
   private readonly cells = new Map<string, Raster>();
   private view: { canvas: CanvasLike; key: Int32Array; cell: number; world: WorldMap; cols: number; rows: number; colorblind: boolean } | null = null;
+  /** The cursor's fill colour as a 1 × 1 see-through canvas. */
+  private fillDot: { colour: Rgb; canvas: CanvasLike } | null = null;
 
   constructor(
     private readonly palette: Palette,
@@ -343,7 +350,7 @@ export class WorldMapPicture {
     return out;
   }
 
-  /** Paint a frame's regions into its rectangle, then the cursor's brass frame. */
+  /** Paint a frame's regions into its rectangle, then the cursor's frame and fill. */
   paint(target: WorldPictureTarget, frame: WorldPictureFrame): void {
     const cell = target.cellPx;
     const { rect } = frame;
@@ -364,7 +371,7 @@ export class WorldMapPicture {
     const view = this.view;
     if (view === null) return;
     target.ctx.drawImage(view.canvas, 0, 0, rect.cols * cell, rect.rows * cell, rect.col * cell, rect.row * cell, rect.cols * cell, rect.rows * cell);
-    if (frame.cursor !== null) this.cursorFrame(target.ctx, (rect.col + frame.cursor.col) * cell, (rect.row + frame.cursor.row) * cell, cell);
+    if (frame.cursor !== null) this.cursorFrame(target, (rect.col + frame.cursor.col) * cell, (rect.row + frame.cursor.row) * cell, cell, frame.cursorLit !== false);
   }
 
   private compose(target: WorldPictureTarget, frame: WorldPictureFrame, key: Int32Array): WorldMapPicture['view'] {
@@ -397,25 +404,67 @@ export class WorldMapPicture {
     return { canvas, key, cell, world: frame.world, cols: rect.cols, rows: rect.rows, colorblind: this.palette.colorblind };
   }
 
-  /** The cursor: a brass frame round its cell, a dark rim outside and a lantern-lit inner edge. */
-  private cursorFrame(ctx: Ctx2D, x: number, y: number, cell: number): void {
+  /**
+   * The cursor (24 › Graphical interface › Screens outside the fortress): a thick frame in
+   * `world_cursor` round its cell, outside it, rimmed in black on both sides, with a tick at the
+   * middle of each side pointing at it, so it shows on any ground; and a light fill of
+   * `world_cursor` over the region, which blinks with the designation blink (steady with Reduced
+   * motion), the region's picture showing through it.
+   */
+  private cursorFrame(target: WorldPictureTarget, x: number, y: number, cell: number, lit: boolean): void {
+    const ctx = target.ctx;
     const p = this.palette;
-    const color = (id: string, fallback: string): string => p.hex(p.has(id) ? p.color(id) : p.color(fallback));
+    const colour = (id: string, fallback: string): Rgb => (p.has(id) ? p.color(id) : p.color(fallback));
+    const yellow = colour(WORLD_CURSOR_COLOR, 'yellow');
+    const black = p.hex(colour('black', 'black'));
     const t = Math.max(2, Math.floor(cell / 8));
-    const ring = (inset: number, width: number, fill: string): void => {
-      const x0 = x + inset;
-      const y0 = y + inset;
-      const s = cell - 2 * inset;
-      if (s <= 0) return;
-      ctx.fillStyle = fill;
-      ctx.fillRect(x0, y0, s, width);
-      ctx.fillRect(x0, y0 + s - width, s, width);
-      ctx.fillRect(x0, y0 + width, width, s - 2 * width);
-      ctx.fillRect(x0 + s - width, y0 + width, width, s - 2 * width);
+    const e = t + 2;
+    if (lit) this.wash(target, x, y, cell, cell, yellow);
+    const fill = (fx: number, fy: number, w: number, h: number, c: string): void => {
+      if (w <= 0 || h <= 0) return;
+      ctx.fillStyle = c;
+      ctx.fillRect(fx, fy, w, h);
     };
-    ring(0, 1, color('black', 'black'));
-    ring(1, t, color('gui_brass', 'world_cursor'));
-    ring(1, 1, color('gui_lantern', 'world_cursor'));
+    const ring = (inset: number, width: number, c: string): void => {
+      const x0 = x - e + inset;
+      const y0 = y - e + inset;
+      const s = cell + 2 * e - 2 * inset;
+      if (s <= 0) return;
+      fill(x0, y0, s, width, c);
+      fill(x0, y0 + s - width, s, width, c);
+      fill(x0, y0 + width, width, s - 2 * width, c);
+      fill(x0 + s - width, y0 + width, width, s - 2 * width, c);
+    };
+    // The ticks first, so the frame's rim closes over their roots.
+    const mid = Math.floor((cell - t) / 2);
+    const len = Math.max(e, Math.floor(cell / 2));
+    for (const [tx, ty, w, h] of [
+      [x + mid, y - e - len, t, len], [x + mid, y + cell + e, t, len],
+      [x - e - len, y + mid, len, t], [x + cell + e, y + mid, len, t],
+    ] as const) {
+      fill(tx - 1, ty - 1, w + 2, h + 2, black);
+      fill(tx, ty, w, h, p.hex(yellow));
+    }
+    ring(0, 1, black);
+    ring(1, t, p.hex(yellow));
+    ring(1 + t, 1, black);
+  }
+
+  /** The cursor's light fill: `WORLD_CURSOR_FILL` of a colour over a px rectangle, through a 1 × 1 canvas stretched. */
+  private wash(target: WorldPictureTarget, x: number, y: number, w: number, h: number, c: Rgb): void {
+    let dot = this.fillDot;
+    if (dot === null || dot.colour !== c) {
+      const canvas = dot?.canvas ?? target.createCanvas(1, 1);
+      const ctx = canvas.getContext('2d');
+      if (ctx !== null) {
+        const image = ctx.createImageData(1, 1);
+        image.data.set([red(c), green(c), blue(c), Math.round(WORLD_CURSOR_FILL * 255)]);
+        ctx.putImageData(image, 0, 0);
+      }
+      dot = { colour: c, canvas };
+      this.fillDot = dot;
+    }
+    target.ctx.drawImage(dot.canvas, 0, 0, 1, 1, x, y, w, h);
   }
 }
 

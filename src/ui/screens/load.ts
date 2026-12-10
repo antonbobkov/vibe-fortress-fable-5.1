@@ -10,11 +10,16 @@
 import type { KeyPress } from '@platform/input';
 import { formatDate, yearOf } from '@core/calendar';
 import { base64ToBytes } from '@core/serialize';
+import type { CanvasLike } from '@platform/canvas';
+import { GLYPH_MAP_HOLE, type Rect } from '@render/cellbuffer';
+import { blend, type Rgb } from '@render/palette';
+import type { WorldPictureTarget } from '@render/world-map';
 import { clickHit, type CellPointer, type Screen } from '../screen';
 import type { KeyContext, Keymap } from '../keymap';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { button, label } from '../widgets';
+import type { ScreenPictures } from './world_map';
 
 /** What the screen shows of one save: its id and the fields of its header it draws. */
 export interface SaveListing {
@@ -62,7 +67,123 @@ export function decodeThumbnail(cells: string): { glyph: number; fg: number; bg:
   return out;
 }
 
-export class LoadScreen implements Screen {
+/** How far a tile's glyph colour is laid over its background in a graphics preview: its ink, not the black around it. */
+const PREVIEW_INK = 0.8;
+
+/** How far a glyph over a coloured background (water, a designation) is laid over it in a graphics preview. */
+const PREVIEW_INK_ON_COLOUR = 0.5;
+
+/** How much darker the shaded third of a graphics preview's tiles are, as the minimap's. */
+const PREVIEW_SHADE = 0.12;
+
+/** The glyphs of ground in a graphics preview: blanks, floors, grass, water and their like. */
+const PREVIEW_GROUND = new Set(Array.from(' \u00a0.,\'"`·:;-_~≈░'));
+
+/** How far a ground tile of a graphics preview is drawn toward the mean of the ground around it. */
+const PREVIEW_SOFTEN = 0.6;
+
+/** The ground neighbours (of four) a thing needs to be drawn as a dot on the ground, not a tile of its own. */
+const PREVIEW_DOT_GROUND = 3;
+
+/** A graphics preview's tiles: each its ground colour, and the colour of the dot on it or −1 for none. */
+export interface PreviewTiles {
+  readonly ground: Int32Array;
+  readonly dot: Int32Array;
+}
+
+/**
+ * A graphics preview's tiles, one a thumbnail cell, as the minimap colours a tile (24 › Graphical
+ * interface › Menus and dialogs). A ground glyph's tile (a blank, a floor, grass, water) is its
+ * glyph's colour laid over its background, `PREVIEW_INK` over black and `PREVIEW_INK_ON_COLOUR`
+ * over a colour, a blank its background. Any other glyph (a tree, a flower, a creature, a building,
+ * a wall) standing alone, with at least `PREVIEW_DOT_GROUND` of its four neighbours ground, is a dot
+ * in its own colour on the mean of those neighbours' ground; among other things it is a tile of its
+ * colour. A ground tile is drawn `PREVIEW_SOFTEN` of the way toward the mean of the ground tiles
+ * around it and itself. A third of the tiles, by a hash of the cell, are a shade darker.
+ */
+export function previewTiles(cells: readonly { glyph: number; fg: number; bg: number }[], cols: number, char: (glyph: number) => string, black: Rgb): PreviewTiles {
+  const rows = Math.ceil(cells.length / cols);
+  const isGround = cells.map((c) => c.glyph === 0 || c.glyph === GLYPH_MAP_HOLE || PREVIEW_GROUND.has(char(c.glyph)));
+  const tile = (c: { glyph: number; fg: number; bg: number }, ground: boolean): Rgb => {
+    if (ground && (c.glyph === 0 || c.glyph === GLYPH_MAP_HOLE || char(c.glyph).trim() === '')) return c.bg;
+    return blend(c.bg, c.fg, c.bg === black ? PREVIEW_INK : PREVIEW_INK_ON_COLOUR);
+  };
+  const own = cells.map((c, i) => tile(c, isGround[i] === true));
+  // Ground is softened toward the mean of the ground around it, so a meadow reads as one field and
+  // not as a mosaic of its tufts' colours; things keep their own colour.
+  const ground = Int32Array.from(own);
+  const dot = new Int32Array(cells.length).fill(-1);
+  cells.forEach((_, i) => {
+    if (isGround[i] !== true) return;
+    const x = i % cols;
+    const y = Math.floor(i / cols);
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const j = ny * cols + nx;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || isGround[j] !== true) continue;
+        const c = own[j] as number;
+        r += (c >> 16) & 255;
+        g += (c >> 8) & 255;
+        b += c & 255;
+        n += 1;
+      }
+    }
+    ground[i] = blend(own[i] as number, (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n), PREVIEW_SOFTEN);
+  });
+  cells.forEach((c, i) => {
+    if (isGround[i] === true) return;
+    const x = i % cols;
+    const y = Math.floor(i / cols);
+    const around: number[] = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      const j = ny * cols + nx;
+      if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && isGround[j] === true) around.push(ground[j] as number);
+    }
+    if (around.length < PREVIEW_DOT_GROUND) return;
+    const mean = (shift: number): number => Math.round(around.reduce((sum, g) => sum + ((g >> shift) & 255), 0) / around.length);
+    ground[i] = (mean(16) << 16) | (mean(8) << 8) | mean(0);
+    dot[i] = c.fg;
+  });
+  ground.forEach((g, i) => {
+    const x = i % cols;
+    const y = Math.floor(i / cols);
+    if (((Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) >>> 0) % 3 === 0) ground[i] = blend(g, black, PREVIEW_SHADE);
+  });
+  return { ground, dot };
+}
+
+/** A graphics preview's tile, in quarters of a cell. */
+const PREVIEW_TILE_QUARTERS = 3;
+
+/** The cells a graphics preview of a `cols × rows` thumbnail takes: three quarters of a cell a tile. */
+export function previewCells(cols: number, rows: number): { cols: number; rows: number } {
+  return { cols: Math.ceil((cols * PREVIEW_TILE_QUARTERS) / 4), rows: Math.ceil((rows * PREVIEW_TILE_QUARTERS) / 4) };
+}
+
+/** A graphics preview's tile in px at a cell size. */
+export function previewTilePx(cellPx: number): number {
+  return Math.max(1, Math.floor((cellPx * PREVIEW_TILE_QUARTERS) / 4));
+}
+
+/** What a graphics preview paints: the holes it fills and its tiles' colours. */
+interface Preview {
+  readonly holes: Rect;
+  readonly cols: number;
+  readonly rows: number;
+  readonly tiles: PreviewTiles;
+  readonly black: Rgb;
+  readonly key: string;
+}
+
+export class LoadScreen implements Screen, ScreenPictures {
   readonly id = 'load' as const;
 
   translatedKeys(): readonly KeyContext[] { return ['load']; }
@@ -70,6 +191,11 @@ export class LoadScreen implements Screen {
   selected: string | null = null;
   message: string | null = null;
   private last: Surface | null = null;
+  /** Graphics mode: the selected save's preview this frame paints, or null. */
+  private preview: Preview | null = null;
+  /** The last preview's colours, by its thumbnail, and its picture at a cell size. */
+  private colourCache: { cells: string; tiles: PreviewTiles } | null = null;
+  private canvas: { key: string; cell: number; canvas: CanvasLike } | null = null;
 
   constructor(
     private readonly host: LoadHost,
@@ -109,6 +235,7 @@ export class LoadScreen implements Screen {
 
   draw(surface: Surface): void {
     this.last = surface;
+    this.preview = null;
     const t = surface.theme;
     const current = this.current();
     let row = 1;
@@ -138,6 +265,10 @@ export class LoadScreen implements Screen {
           this.selected = s.id;
         });
         row += 1;
+        if (selected && s.thumbnail !== undefined && surface.mode === 'graphics') {
+          row += this.markPreview(surface, row, s.thumbnail);
+          continue;
+        }
         if (selected && s.thumbnail !== undefined && row + s.thumbnail.rows < surface.rows - 2) {
           const cells = decodeThumbnail(s.thumbnail.cells);
           for (let r = 0; r < s.thumbnail.rows; r += 1) {
@@ -161,6 +292,79 @@ export class LoadScreen implements Screen {
     c += button(surface, c, r, 'e', this.strings.get('ui.load.export'), () => this.exportSelected(), { enabled: readable }) + 2;
     c += button(surface, c, r, 'i', this.strings.get('ui.load.import'), () => this.host.importSave()) + 2;
     button(surface, c, r, 'Esc', this.strings.get('ui.load.back'), () => this.host.back());
+  }
+
+  /**
+   * Graphics mode: the selected save's preview under its row, a picture in a framed box (24 ›
+   * Graphical interface › Menus and dialogs): its cells left holes, which {@link paintPictures}
+   * fills. Returns the rows it takes, none when the screen has no room for it.
+   */
+  private markPreview(surface: Surface, row: number, thumbnail: NonNullable<SaveListing['thumbnail']>): number {
+    const inner = previewCells(thumbnail.cols, thumbnail.rows);
+    const box: Rect = { col: 4, row, cols: inner.cols + 2, rows: inner.rows + 2 };
+    if (row + box.rows >= surface.rows - 2 || box.col + box.cols > surface.cols - 1) return 0;
+    const t = surface.theme;
+    surface.fill(box, t.panelBg);
+    surface.mark({ kind: 'panel', rect: box });
+    const holes: Rect = { col: box.col + 1, row: box.row + 1, cols: inner.cols, rows: inner.rows };
+    for (let r = holes.row; r < holes.row + holes.rows; r += 1) {
+      for (let c = holes.col; c < holes.col + holes.cols; c += 1) surface.put(c, r, GLYPH_MAP_HOLE, t.black, t.black);
+    }
+    let cached = this.colourCache;
+    if (cached === null || cached.cells !== thumbnail.cells) {
+      cached = { cells: thumbnail.cells, tiles: previewTiles(decodeThumbnail(thumbnail.cells), thumbnail.cols, (glyph) => surface.glyphs.char(glyph), t.black) };
+      this.colourCache = cached;
+    }
+    this.preview = { holes, cols: thumbnail.cols, rows: thumbnail.rows, tiles: cached.tiles, black: t.black, key: thumbnail.cells };
+    return box.rows;
+  }
+
+  /** Graphics mode: the preview's picture in its holes, three quarters of a cell a tile, centred, on black. */
+  paintPictures(target: WorldPictureTarget): void {
+    const p = this.preview;
+    const cell = target.cellPx;
+    if (p === null || cell <= 0) return;
+    const w = p.holes.cols * cell;
+    const h = p.holes.rows * cell;
+    let held = this.canvas;
+    if (held === null || held.key !== p.key || held.cell !== cell) {
+      const k = previewTilePx(cell);
+      const x0 = Math.floor((w - p.cols * k) / 2);
+      const y0 = Math.floor((h - p.rows * k) / 2);
+      // A dot is half a tile square, at least 2 px, centred on its tile.
+      const d = Math.min(k, Math.max(2, Math.round(k / 2)));
+      const d0 = Math.floor((k - d) / 2);
+      const canvas = held !== null && held.canvas.width === w && held.canvas.height === h ? held.canvas : target.createCanvas(w, h);
+      const ctx = canvas.getContext('2d');
+      if (ctx !== null) {
+        const image = ctx.createImageData(w, h);
+        const data = image.data;
+        for (let y = 0; y < h; y += 1) {
+          for (let x = 0; x < w; x += 1) {
+            const tx = Math.floor((x - x0) / k);
+            const ty = Math.floor((y - y0) / k);
+            const inside = x >= x0 && y >= y0 && tx < p.cols && ty < p.rows;
+            let c = p.black;
+            if (inside) {
+              const i = ty * p.cols + tx;
+              const dot = p.tiles.dot[i] as number;
+              const ix = x - x0 - tx * k - d0;
+              const iy = y - y0 - ty * k - d0;
+              c = dot >= 0 && ix >= 0 && iy >= 0 && ix < d && iy < d ? dot : (p.tiles.ground[i] as number);
+            }
+            const at = (y * w + x) * 4;
+            data[at] = (c >> 16) & 255;
+            data[at + 1] = (c >> 8) & 255;
+            data[at + 2] = c & 255;
+            data[at + 3] = 255;
+          }
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+      held = { key: p.key, cell, canvas };
+      this.canvas = held;
+    }
+    target.ctx.drawImage(held.canvas, 0, 0, w, h, p.holes.col * cell, p.holes.row * cell, w, h);
   }
 
   setMessage(msg: string | null): void {

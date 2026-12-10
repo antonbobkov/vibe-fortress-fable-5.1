@@ -1,6 +1,6 @@
 /**
  * T-964 picture golden `gui-load`: the Load screen in graphics mode (24 § Graphical interface ›
- * Menus and dialogs): a panel, a row per save with the selected one brass and its glyph thumbnail
+ * Menus and dialogs): a panel, a row per save with the selected one brass and its thumbnail's picture
  * under it, and the buttons on the panel's bottom edge. The saves are listed by a host of the test's
  * own, their thumbnail the played fortress's. See `gui-pictures.ts`.
  */

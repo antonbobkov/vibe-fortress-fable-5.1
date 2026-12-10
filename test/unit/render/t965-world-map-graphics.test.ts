@@ -4,7 +4,7 @@
  *
  * Every biome has its picture and every civilization its home; a region's picture is its ground,
  * its river's halves toward its edges, its lake, then its home or ruin; a region the filter rejects
- * is dimmed one step, as its glyph is; the cursor is a brass frame. The screens leave the map's
+ * is dimmed one step, as its glyph is; the cursor is a world_cursor frame. The screens leave the map's
  * cells as holes in graphics mode and record their marks, and draw exactly their glyph cells and no
  * marks in glyph mode.
  */
@@ -106,17 +106,19 @@ describe('T-965 the world map pictures', () => {
     expect(canvas.pixel(5, 5)).toBe(keptPlain.get(5, 5).c);
   });
 
-  it('the cursor is a brass frame round its cell', () => {
+  it('the cursor is a world_cursor frame round its cell, outside it, rimmed in black (T-1084)', () => {
     const cell = 16;
     const masks = fontMasks(registry);
-    const canvas = new RasterCanvas(cell, cell, masks);
+    const canvas = new RasterCanvas(3 * cell, 3 * cell, masks);
     new WorldMapPicture(palette).paint(
       { ctx: canvas.ctx, cellPx: cell, sprites: () => atlas, createCanvas: rasterCanvasFactory(masks) },
-      { world, rect: { col: 0, row: 0, cols: 1, rows: 1 }, regionAt: () => 0, cursor: { col: 0, row: 0 } },
+      { world, rect: { col: 0, row: 0, cols: 3, rows: 3 }, regionAt: () => 0, cursor: { col: 1, row: 1 } },
     );
-    expect(canvas.pixel(0, 0)).toBe(palette.color('black'));
-    expect(canvas.pixel(2, 8)).toBe(palette.color('gui_brass'));
-    expect(canvas.pixel(1, 8)).toBe(palette.color('gui_lantern'));
+    // Off the ticks, on the left side: black, two px of world_cursor, black, then the cell.
+    expect(canvas.pixel(cell - 4, cell + 2)).toBe(palette.color('black'));
+    expect(canvas.pixel(cell - 3, cell + 2)).toBe(palette.color('world_cursor'));
+    expect(canvas.pixel(cell - 2, cell + 2)).toBe(palette.color('world_cursor'));
+    expect(canvas.pixel(cell - 1, cell + 2)).toBe(palette.color('black'));
   });
 });
 
