@@ -394,8 +394,9 @@ const HOLD_ROWS = 2;
 
 /**
  * The category tree as toggle tiles, two a line in the tree's order, each two rows tall: each tile its
- * category's picture two cells square, its name with the tree's arrow, and its check box as a slide
- * switch (a partial `[▪]` one with its knob mid-way). The tree's cursor, keys and clicks are the tiles': a click on the name selects and opens,
+ * category's picture two cells square, its name and its check box as a slide switch (a partial `[▪]`
+ * one with its knob mid-way) on the first row a blank cell apart, the tree's arrow on the second row
+ * under the name's last cell. The tree's cursor, keys and clicks are the tiles': a click on the name selects and opens,
  * a click on the box toggles, as the tree's row does. Under the tiles, what the stockpile holds now.
  */
 function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx: PanelContext, zoneId: EntityId, forest: readonly TreeNode[], selected: readonly string[]): void {
@@ -432,7 +433,10 @@ function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx:
       s.mark({ kind: 'row', rect: { col, row, cols: tileCols, rows: tall }, selected: index === state.selected, marked: false });
       drawIcon(s, col, row, categoryIcon(ctx.registry, n.id), TILE_ROWS, tall);
       label(s, col + TILE_ROWS + 1, row, n.name, { width: nameCols, keys: false, ...(index === state.selected ? { fg: s.theme.value } : {}) });
-      label(s, col + TILE_ROWS + 1 + nameCols, row, arrow, { keys: false });
+      // The arrow under the name's last cell, on the tile's second row: a blank cell keeps the name and the arrow off the switch.
+      // A tile the panel's foot cuts to one row keeps it in the blank cell.
+      if (tall > 1) label(s, col + TILE_ROWS + nameCols, row + 1, arrow, { keys: false });
+      else label(s, col + TILE_ROWS + 1 + nameCols, row, arrow, { keys: false });
       label(s, box, row, `[${stateGlyph(tri)}]`, { fg: s.theme.value, keys: false });
       s.mark({ kind: 'toggle', rect: { col: box, row, cols: 3, rows: 1 }, on: tri === 'all', look: 'switch', ...(tri === 'partial' ? { part: true } : {}) });
       // The tile's words as the tree's row says them, for the picture and the toggle.

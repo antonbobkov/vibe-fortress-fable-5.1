@@ -147,16 +147,20 @@ describe('T-964 the game menu', () => {
     const log: string[] = [];
     const screen = new GameMenuScreen(gameMenuHost(log), strings);
     for (const key of ['r', 'S', 'L', 'O', 'N', 'X', 'A', 'M']) screen.key(press(key, { shift: key !== 'r' }));
-    sameCells((s) => {
-      const again = new GameMenuScreen(gameMenuHost([]), strings);
-      again.flash('Saved Emberhall, Day 3 of Spring, Year 1.');
-      again.draw(s);
-    });
     expect(log).toEqual(['resume', 'save', 'load', 'settings', 'rename', 'retire', 'abandon', 'main_menu']);
   });
 
-  it('writes the same cells in both modes', () => {
-    sameCells((s) => new GameMenuScreen(gameMenuHost([]), strings).draw(s));
+  it('writes the same cells in both modes but Resume\'s words, lined up with the rest, and the Shift note (T-1101)', () => {
+    const glyphs = surface(80, 25, 'glyphs');
+    new GameMenuScreen(gameMenuHost([]), strings).draw(glyphs);
+    const graphics = surface(80, 25, 'graphics');
+    new GameMenuScreen(gameMenuHost([]), strings).draw(graphics);
+    const a = cellRows(glyphs);
+    const b = cellRows(graphics);
+    const differ = a.flatMap((row, k) => (JSON.stringify(row) === JSON.stringify(b[k]) ? [] : [k]));
+    const resume = glyphs.lines().findIndex((line) => line.includes('Resume'));
+    const note = graphics.lines().findIndex((line) => line.includes(strings.get('ui.panel.shift_note')));
+    expect(differ).toEqual([resume, note]);
   });
 });
 

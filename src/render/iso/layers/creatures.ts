@@ -1,7 +1,8 @@
 /**
  * The creatures layer of the graphical map (23 § Graphical mode › Creatures): every creature the
  * scene shows on a tile, in the moving pass, by species, facing and animation, with its state ring
- * and marks, up to three side by side.
+ * and marks, up to three side by side, far enough apart that their silhouettes do not run into one
+ * blob, and a count over a bigger crowd.
  *
  * - **What** is on a tile is the scene's (`SceneLayers.creatures`: step 6's rank order, stealthed
  *   hostiles left out); this layer only draws it.
@@ -30,13 +31,14 @@ import { gearStack } from '../../sprites/art/gear-layers';
 import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
+import { DIGIT_H, DIGIT_W, digitKey, TIMES_KEY } from '../../sprites/art/marks';
 import { rimColor, tintPixel } from '../../sprites/tint';
 import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
-/** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place. */
+/** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place, and a count shows how many stand there. */
 export const CREATURES_PER_TILE = 3;
 
 /**
@@ -47,13 +49,13 @@ export const TILE_SLOTS: readonly (readonly (readonly [number, number])[])[] = [
   [],
   [[0, 0]],
   [
-    [-5, 2],
-    [5, -2],
+    [-6, 2],
+    [6, -2],
   ],
   [
     [0, 4],
-    [-7, -1],
-    [7, -1],
+    [-11, -1],
+    [11, -1],
   ],
 ];
 
@@ -641,6 +643,7 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
   const order = st.order as DrawOrder;
   const base = order.thing(tile.u, tile.v, tile.z, TileLayer.Creature);
+  let top = Infinity;
   // Back to front: the last of the rank first, the first in front.
   for (let k = shown.length - 1; k >= 0; k -= 1) {
     const c = shown[k] as SceneCreature;
@@ -653,6 +656,7 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
     const first = frames[0];
     if (first === undefined) continue;
     const atlas = ctx.atlas;
+    for (const f of frames) top = Math.min(top, y - f.anchor.y + opaqueTop(atlas, f));
     st.boxes.push({
       x: x - first.anchor.x,
       y: y - first.anchor.y,
@@ -663,6 +667,40 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
       opaqueAt: (dx, dy) => frames.some((f) => pixelsOf(atlas, f).alphaAt(dx - first.anchor.x + f.anchor.x, dy - first.anchor.y + f.anchor.y) > 0),
     });
   }
+  if (all.length > CREATURES_PER_TILE && top !== Infinity) drawCount(ctx, tile, all.length, top);
+}
+
+/**
+ * The count over a crowd of more than {@link CREATURES_PER_TILE} (23 › Creatures): a times sign and
+ * the number of creatures on the tile in numerals, centred over the tile, its bottom a pixel over the highest
+ * head drawn there.
+ */
+function drawCount(ctx: LayerContext, tile: LayerTile, n: number, top: number): void {
+  const keys = [TIMES_KEY, ...[...String(n)].map((d) => digitKey(Number(d)))];
+  const y = top - 1 - (DIGIT_H - Math.floor(DIGIT_H / 2));
+  const step = DIGIT_W - 1;
+  const x0 = Math.round(tile.sx - ((keys.length - 1) * step) / 2);
+  const tint = ctx.palette.color('white');
+  keys.forEach((key, k) => ctx.sprite(tile, key, x0 + k * step, y, { tint }));
+}
+
+/** The first row of a frame with an opaque pixel (its height when it has none), by atlas and frame id. */
+const topCache = new WeakMap<SpriteAtlas, Map<number, number>>();
+
+function opaqueTop(atlas: SpriteAtlas, frame: FrameRef): number {
+  let cache = topCache.get(atlas);
+  if (cache === undefined) {
+    cache = new Map();
+    topCache.set(atlas, cache);
+  }
+  let t = cache.get(frame.id);
+  if (t === undefined) {
+    const px = pixelsOf(atlas, frame);
+    t = frame.h;
+    for (let j = 0; j < frame.h && t === frame.h; j += 1) for (let i = 0; i < frame.w; i += 1) if (px.alphaAt(i, j) > 0) { t = j; break; }
+    cache.set(frame.id, t);
+  }
+  return t;
 }
 
 /** The sprite boxes of the creatures in the frame last drawn by the renderer of `scene`, in world px at zoom 1. */

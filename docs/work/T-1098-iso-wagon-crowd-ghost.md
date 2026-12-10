@@ -19,3 +19,10 @@ The pile-up itself is fun and stays (it is logged in `docs/fun-features.md`); th
 ## Tests
 
 Unit: seven dwarves on one tile behind a building draw at least four distinct silhouette outlines (or one with a count badge, by the choice made); one dwarf alone draws as today.
+
+## Decisions
+
+- **Fan out, and count.** The two or three creatures drawn on one tile stand far enough apart that their pictures barely overlap and their silhouettes never touch: two 12 px apart, three with the first in the middle and the others 11 px to either side (`TILE_SLOTS`, was 10 and 7). With more than three on the tile, the rest still cycle into the third place, and a count is drawn over the crowd: a times sign (`mark:times`, new beside the overlays' numerals) and the number of creatures on the tile, white, centred on the tile a pixel above the highest head drawn there. So the seven in the wagon read as three white figures side by side through the planks under `×7`, and the pile-up itself (the fun) stays.
+- Silhouettes are unchanged (no merge rule): with the wider places they do not run together. The renderer's silhouette code (owned by the frame work) is not touched.
+- A click on the crowd stays a click on its tile; Look lists the creatures there. The count is not a pick target.
+- Glyph mode unchanged. Spec: 23 § Graphical mode › Creatures.
