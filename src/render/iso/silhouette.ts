@@ -89,23 +89,87 @@ export function silhouettePixels(atlas: SpriteAtlas, op: Pick<SilhouetteOp, 'fra
   return { x0: op.x + k.dx, y0: op.y + k.dy, w: k.w, h: k.h, px: k.px, count: k.count };
 }
 
+/** A stack of frames' pixels round their anchor: 0 none, 1 inside, 2 on the outline (a four-neighbour not solid). */
+interface Body {
+  readonly dx: number;
+  readonly dy: number;
+  readonly w: number;
+  readonly h: number;
+  readonly px: Uint8Array;
+}
+
+/** Bodies kept by their frames' ids: a creature's own, wherever it stands. */
+const bodies = new WeakMap<SpriteAtlas, Lru<string, Body>>();
+
+function bodyOf(atlas: SpriteAtlas, frames: readonly FrameRef[]): Body {
+  let cache = bodies.get(atlas);
+  if (cache === undefined) {
+    cache = new Lru(SILHOUETTES_KEPT);
+    bodies.set(atlas, cache);
+  }
+  const key = frames.map((f) => f.id).join('.');
+  let b = cache.get(key);
+  if (b !== undefined) return b;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const f of frames) {
+    x0 = Math.min(x0, -f.anchor.x);
+    y0 = Math.min(y0, -f.anchor.y);
+    x1 = Math.max(x1, f.w - f.anchor.x);
+    y1 = Math.max(y1, f.h - f.anchor.y);
+  }
+  const w = Math.max(0, x1 - x0);
+  const h = Math.max(0, y1 - y0);
+  const solid = new Uint8Array(w * h);
+  for (const f of frames) {
+    const m = solidOf(atlas, f);
+    const fx = -f.anchor.x - x0;
+    const fy = -f.anchor.y - y0;
+    for (let j = 0; j < f.h; j += 1) for (let i = 0; i < f.w; i += 1) if (m[j * f.w + i] === 1) solid[(j + fy) * w + i + fx] = 1;
+  }
+  const px = new Uint8Array(w * h);
+  const at = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < w && j < h && solid[j * w + i] === 1;
+  for (let j = 0; j < h; j += 1) {
+    for (let i = 0; i < w; i += 1) {
+      if (solid[j * w + i] !== 1) continue;
+      px[j * w + i] = !at(i - 1, j) || !at(i + 1, j) || !at(i, j - 1) || !at(i, j + 1) ? 2 : 1;
+    }
+  }
+  b = { dx: x0, dy: y0, w, h, px };
+  cache.set(key, b);
+  return b;
+}
+
 function made(atlas: SpriteAtlas, op: Pick<SilhouetteOp, 'frames' | 'x' | 'y' | 'mask'>): Kept {
   const box = boxOf(op.frames, op.x, op.y, op.mask);
   const w = Math.max(0, box.x1 - box.x0);
   const h = Math.max(0, box.y1 - box.y0);
   const px = new Uint8Array(w * h);
-  const frames = op.frames.map((f) => ({ f, m: solidOf(atlas, f) }));
+  const body = bodyOf(atlas, op.frames);
   const mask = op.mask;
   const maskSolid = solidOf(atlas, mask.frame);
-  const body = (wx: number, wy: number): boolean => frames.some(({ f, m }) => solidAt(m, f, op.x, op.y, wx, wy));
+  const mx = mask.x - mask.frame.anchor.x;
+  const my = mask.y - mask.frame.anchor.y;
+  const mw = mask.frame.w;
+  const mh = mask.frame.h;
+  const bx = op.x + body.dx;
+  const by = op.y + body.dy;
   let count = 0;
   for (let j = 0; j < h; j += 1) {
+    const wy = box.y0 + j;
+    const mj = wy - my;
+    const bj = wy - by;
+    if (mj < 0 || mj >= mh || bj < 0 || bj >= body.h) continue;
     for (let i = 0; i < w; i += 1) {
       const wx = box.x0 + i;
-      const wy = box.y0 + j;
-      if (!solidAt(maskSolid, mask.frame, mask.x, mask.y, wx, wy) || !body(wx, wy)) continue;
-      const edge = !body(wx - 1, wy) || !body(wx + 1, wy) || !body(wx, wy - 1) || !body(wx, wy + 1);
-      px[j * w + i] = edge ? 2 : 1;
+      const mi = wx - mx;
+      const bi = wx - bx;
+      if (mi < 0 || mi >= mw || bi < 0 || bi >= body.w || maskSolid[mj * mw + mi] !== 1) continue;
+      const k = body.px[bj * body.w + bi] as number;
+      if (k === 0) continue;
+      px[j * w + i] = k;
       count += 1;
     }
   }
