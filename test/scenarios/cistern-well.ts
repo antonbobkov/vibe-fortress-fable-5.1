@@ -219,6 +219,40 @@ export function feedSeal(w: TestWorld, plan: CisternPlan): TileIndex[] {
   return tiles;
 }
 
+/** T-1089: the most tiles a walk from beside a channelled tile counts before it is no pocket (*unmeasured*). */
+export const POCKET_LOOK = 200;
+
+/**
+ * T-1089: the tiles a channel at `tile` would shut off: each walkable 8-neighbour (for the fortress,
+ * so forbidden traffic counts as shut) whose walk, not through `tile`, ends within `POCKET_LOOK`
+ * tiles, with every tile that walk reaches. A channel's miner steps off onto the first walkable
+ * 8-neighbour in tile order (03 § Digging as a job), whatever lies beyond it: on `three-years-p4-1`
+ * at shift 0 the miner who opened the bank (the breach, (20, 41, 31), day 259) stepped onto
+ * (19, 40, 31), between the brook, the open shaft and three trees, rather than onto the stair, and
+ * starved there by day 282 drinking from the brook. None when every walkable neighbour is in a
+ * pocket: forbidding them all would drop the miner into the channel.
+ */
+export function channelPockets(w: TestWorld, tile: TileIndex): TileIndex[] {
+  const pathing = w.readers.pathing;
+  const mover = { faction: 'fortress' } as const;
+  const out = new Set<TileIndex>();
+  let open = false;
+  for (const n of w.map.neighbors8(tile)) {
+    if (out.has(n) || !pathing.passable(n, 'walker', mover)) continue;
+    const seen = new Set<TileIndex>([n]);
+    const todo = [n];
+    while (todo.length > 0 && seen.size < POCKET_LOOK) {
+      const t = todo.pop() as TileIndex;
+      for (const [m] of pathing.edges(t, 'walker', mover)) {
+        if (m !== tile && !seen.has(m)) { seen.add(m); todo.push(m); }
+      }
+    }
+    if (seen.size >= POCKET_LOOK) open = true;
+    else for (const t of seen) out.add(t);
+  }
+  return open ? [...out].sort((a, b) => a - b) : [];
+}
+
 /** Where the building of a cistern stands: each step is taken once, when the map allows it. */
 export interface CisternWork {
   readonly plan: CisternPlan;
@@ -284,7 +318,24 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
   };
   const built = (id: EntityId): boolean => id !== 0 && b.get(id)?.state === 'built';
   const dug = (c: Col, z: number): boolean => kind(c, z) !== TileKind.Wall;
-  const channel = (c: Col, z: number): boolean => send({ type: 'Designate', kind: 'channel', priority, tiles: [at(c, z)] });
+  const empty = (tileList: readonly TileIndex[]): boolean => {
+    const ent = w.game.world.entities;
+    const tiles = new Set(tileList);
+    return !ent.with(C.Labors, C.Position).some((id) => {
+      const p = ent.get(id, C.Position);
+      return p !== undefined && ent.alive(id) && tiles.has(w.index(p.x, p.y, p.z));
+    });
+  };
+  // T-1089: the tiles beside the channel that it would shut off are forbidden first, once nobody is
+  // in them, so that its miner steps off onto a tile joined to the rest (`channelPockets`).
+  const channel = (c: Col, z: number): boolean => {
+    const pocket = channelPockets(w, at(c, z));
+    if (pocket.length > 0) {
+      if (!empty(pocket) || !send({ type: 'SetTraffic', tiles: pocket, mode: 'forbidden' })) return false;
+      work.log.push(`pocket ${pocket.length} @${w.tick}`);
+    }
+    return send({ type: 'Designate', kind: 'channel', priority, tiles: [at(c, z)] });
+  };
 
   for (const c of plan.cistern) work.hallWater = Math.max(work.hallWater, map.fluidLevelAt(at(c, H)));
 
@@ -374,14 +425,6 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
   // be empty.
   const flooded = feedSeal(w, plan);
   const ready = linked && bankReady && kind(plan.s, L + 1) === TileKind.Open && plan.tunnel.every((c) => dug(c, L));
-  const empty = (tileList: readonly TileIndex[]): boolean => {
-    const ent = w.game.world.entities;
-    const tiles = new Set(tileList);
-    return !ent.with(C.Labors, C.Position).some((id) => {
-      const p = ent.get(id, C.Position);
-      return p !== undefined && ent.alive(id) && tiles.has(w.index(p.x, p.y, p.z));
-    });
-  };
   // Forbidden only once nobody is in them: forbidden traffic blocks a dwarf already inside from
   // walking out (22), and in `three-years-p0-3` a miner shut in the tunnel starved there.
   once('seal', ready && empty(flooded), () => send({ type: 'SetTraffic', tiles: flooded, mode: 'forbidden' }));
