@@ -15,6 +15,13 @@ The renderer lights the outdoors in whole steps: `night = daylight ? 0 : storm ?
 - Reduced motion keeps today's single step.
 - Glyph mode is untouched.
 
+## Decisions
+
+- The graphical map lights the outdoors in parts of a step, `ISO_LIGHT_PARTS` = 4 (quarters), and each part is a key of the cached static layers, as a whole step was. No overlay: an overlay of the ground would leave trees, buildings and creatures at the old light until the whole step, and a second key at half a step alone would still pop twice. A part costs what a lighting step costs (every layer in view built again over the next frames, the older ones standing in), so an evening costs four of them; `measure.yml`'s graphics suite reports the frames of one and the frame the layers are all built again by (`graphics-frame.spec.ts`, after a new season, which is the same work).
+- The fall runs over the last game hour before 06's sunset (`daylightHours`), the rise over the first hour after sunrise, the share of the hour gone deciding the part. An hour past sunset that 06 has not yet flagged dark (it sets the daylight at its weather tick) is drawn as night.
+- With Reduced motion the light keeps the day's until dusk and the night's until dawn, one change each.
+- Glyph mode keeps step 9's whole steps through the scene's `lighting`; the graphical map computes its own (`render/iso/light.ts`).
+
 ## Tests
 
 Unit: three frames across dusk on a test world show the outdoor ground's colour falling in at least two steps between day and night. Graphics goldens at dusk only, re-recorded and named.

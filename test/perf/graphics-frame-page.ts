@@ -63,6 +63,8 @@ export interface PageResult {
   readonly turnParts: readonly string[];
   readonly levelParts: readonly string[];
   readonly seasonParts: readonly string[];
+  /** T-1059: the first frame after a new season (as after a lighting step) whose layers are all built again (0: none of them). */
+  readonly seasonSettled: number;
 }
 
 /** The bytes the graphical map holds (T-1052). */
@@ -165,7 +167,7 @@ export async function run(fixture: string): Promise<PageResult> {
     const parts = probeLine(meanProbe(probes.slice(-KEPT)));
     return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts };
   };
-  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number; parts: string[] } => {
+  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette);
     backends.push(backend);
@@ -176,6 +178,7 @@ export async function run(fixture: string): Promise<PageResult> {
     const lists: DrawList[] = [];
     const parts: string[] = [];
     let shown = 0;
+    let settled = 0;
     for (let f = 0; f < AFTER; f += 1) {
       takeProbe();
       const [bt, dt, l] = one(b, backend);
@@ -183,10 +186,11 @@ export async function run(fixture: string): Promise<PageResult> {
       times.push(bt + dt);
       lists.push(l);
       if (shown === 0 && b.shows()) shown = f + 1;
+      if (settled === 0 && b.settled()) settled = f + 1;
     }
     // Compared after the timed frames: the last one, which the composed runs reached frame by frame.
     compare(refBackend, lists[lists.length - 1] as DrawList);
-    return { times, shown, parts };
+    return { times, shown, settled, parts };
   };
   const still = runCase(() => undefined);
   const probe = frameBench(game, c, deps);
@@ -209,5 +213,5 @@ export async function run(fixture: string): Promise<PageResult> {
   const caseMax = backends.map(backendBytes).reduce((a, x) => (backendTotal(x) > backendTotal(a) ? x : a));
   const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
   const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

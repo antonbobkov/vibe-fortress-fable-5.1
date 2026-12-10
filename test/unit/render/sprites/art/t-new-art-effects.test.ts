@@ -50,9 +50,9 @@ const EXPECTED: [string, Record<string, number>, number, number][] = [
   ['fx:blood/spray', { spray: 4 }, 28, 32],
   ...ids('bodyPlans').map((p): [string, Record<string, number>, number, number] => [skeletonKey(p), { idle: 1 }, 36, 28]),
   ['fx:weather/rain', { fall: 1, splash: 3 }, 14, 22],
-  ['fx:weather/snow', { fall: 4 }, 9, 9],
+  ['fx:weather/snow', { fall: 4 }, 11, 11],
   ['fx:weather/storm', { strike: 4 }, 44, 148],
-  ['fx:veil/fog', { drift: 4 }, 36, 48],
+  ['fx:fog/bank', { idle: 1 }, 64, 44],
   ['fx:veil/heat', { shimmer: 4 }, 36, 48],
   ['fx:veil/frost', { rime: 2 }, 36, 48],
   ['fx:blast', { burst: 6 }, 72, 80],
@@ -90,7 +90,7 @@ describe('T-955 effects art', () => {
       expect(def, key).toBeDefined();
       expect(def.frames, key).toEqual(frames);
       expect(def.size, key).toEqual({ w, h });
-      expect(def.tint, key).toBe(key === 'fx:ammo/sling_stone' ? 'material' : 'none');
+      expect(def.tint, key).toBe(key === 'fx:ammo/sling_stone' || key === 'fx:fog/bank' ? 'material' : 'none');
       expect(def.facings, key).toBe(key.startsWith('fx:swing/') ? 2 : 1);
     }
   });

@@ -29,8 +29,9 @@
  * - `skeleton:<body plan>`, every row of `bodyPlans`: the bones lying on the floor, `idle` 1 frame.
  * - Weather ({@link WEATHER_FX}): `fx:weather/rain` (`fall` 1, `splash` 3), `fx:weather/snow`
  *   (`fall` 4), `fx:weather/storm` (`strike` 4, a lightning stroke down to its tile; the white flash
- *   of the outdoors is the layer's fill), and the veils `fx:veil/fog` (`drift` 4), `fx:veil/heat`
- *   (`shimmer` 4) and `fx:veil/frost` (`rime` 2), one per outdoor tile.
+ *   of the outdoors is the layer's fill), and the veils `fx:veil/heat` (`shimmer` 4) and
+ *   `fx:veil/frost` (`rime` 2), one per outdoor tile. Fog is `fx:fog/bank` (`idle` 1), a soft puff
+ *   in white that the layer tints and thins tile by tile into banks.
  * - `fx:blast` and `fx:blast/rune`: a charge's blast at its face, `burst` 6 frames (a keg or a cask
  *   of oil; a burst rune).
  *
@@ -106,7 +107,7 @@ export const WEATHER_FX: Readonly<Record<string, readonly string[]>> = Object.fr
   rain: ['fx:weather/rain'],
   storm: ['fx:weather/rain', 'fx:weather/storm'],
   snow: ['fx:weather/snow'],
-  fog: ['fx:veil/fog'],
+  fog: ['fx:fog/bank'],
   heatwave: ['fx:veil/heat'],
   cold_snap: ['fx:veil/frost'],
 });
@@ -1294,25 +1295,25 @@ define({
 
 define({
   key: 'fx:weather/snow',
-  w: 9,
-  h: 9,
-  ax: 4,
-  ay: 4,
+  w: 11,
+  h: 11,
+  ax: 5,
+  ay: 5,
   frames: { fall: 4 },
   draw(r, at, ctx) {
-    // A flake turning as it drifts: a plus, a cross, a plus, a dot cluster, with a shade beneath so it reads on snow.
+    // A flake turning as it drifts, five pixels across: a plus with a lit centre, then a cross, each
+    // ringed below and to the right in a blue-grey shade, so it reads on snowed ground as on grass.
     const f = ctx.frame;
     const sway = [0, 1, 0, -1][f] as number;
     const x = at.x + sway;
     const y = at.y;
-    put(r, x, y + 1, SNOW_SHADE, 0.7);
-    put(r, x, y, SNOW_FLAKE);
-    if (f % 2 === 0) {
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1]] as const) put(r, x + dx, y + dy, SNOW_FLAKE, f === 0 ? 1 : 0.8);
-      put(r, x + 1, y + 1, SNOW_SHADE, 0.6);
-    } else {
-      for (const [dx, dy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]] as const) put(r, x + dx, y + dy, SNOW_FLAKE, 0.85);
-    }
+    const arms: readonly (readonly [number, number])[] = f % 2 === 0
+      ? [[1, 0], [2, 0], [-1, 0], [-2, 0], [0, 1], [0, 2], [0, -1], [0, -2]]
+      : [[1, 1], [2, 2], [-1, -1], [-2, -2], [1, -1], [2, -2], [-1, 1], [-2, 2]];
+    for (const [dx, dy] of arms) put(r, x + dx + 1, y + dy + 1, SNOW_SHADE, 0.85);
+    put(r, x + 1, y + 1, SNOW_SHADE, 0.85);
+    for (const [dx, dy] of arms) put(r, x + dx, y + dy, SNOW_FLAKE, Math.abs(dx) === 2 || Math.abs(dy) === 2 ? 0.8 : 1);
+    put(r, x, y, WHITE);
   },
 });
 
@@ -1343,34 +1344,38 @@ define({
   },
 });
 
+/** A fog bank's puff: twice a tile across, so neighbouring puffs overlap into one soft bank. */
+export const FOG_PUFF_W = 64;
+export const FOG_PUFF_H = 44;
+
+define({
+  key: 'fx:fog/bank',
+  w: FOG_PUFF_W,
+  h: FOG_PUFF_H,
+  ax: FOG_PUFF_W / 2,
+  ay: 26,
+  frames: { idle: 1 },
+  tint: 'material',
+  draw(r, at) {
+    // A soft round of mist in white, for the layer to tint and thin: opaque at its heart, fading
+    // smoothly to nothing at its rim, with no dither, so puffs laid tile by tile add up to banks.
+    for (let y = 0; y < FOG_PUFF_H; y += 1) {
+      for (let x = 0; x < FOG_PUFF_W; x += 1) {
+        const dx = (x + 0.5 - at.x) / (FOG_PUFF_W / 2);
+        const dy = (y + 0.5 - (at.y - 4)) / (FOG_PUFF_H / 2);
+        const d = Math.min(1, Math.sqrt(dx * dx + dy * dy));
+        const a = (1 - d) * (1 - d) * (1 + 2 * d);
+        if (a > 1 / 64) r.set(x, y, WHITE, a);
+      }
+    }
+  },
+});
+
 /** The veils' frame: a tile's top and the air a creature's height over it. */
 const VEIL_W = 36;
 const VEIL_H = 48;
 const VEIL_AX = 18;
 const VEIL_AY = 32;
-
-define({
-  key: 'fx:veil/fog',
-  w: VEIL_W,
-  h: VEIL_H,
-  ax: VEIL_AX,
-  ay: VEIL_AY,
-  frames: { drift: 4 },
-  draw(r, at, ctx) {
-    // Pale banks drifting to the right, wrapping within the tile so neighbours join.
-    const f = ctx.frame;
-    for (let y = at.y - 26; y < at.y + 12; y += 1) {
-      for (let x = at.x - 16; x < at.x + 16; x += 1) {
-        const rel = x - at.x + 16;
-        const band = Math.sin(((rel - f * 8) / 32) * 2 * Math.PI + Math.floor(y / 3) * 1.1) * 0.5 + 0.5;
-        const low = 1 - Math.abs(y - (at.y - 6)) / 20;
-        const side = 1 - Math.abs(rel - 15.5) / 16;
-        const t = band * band * low * Math.min(1, side * 2.5) * 0.7;
-        if (t > ditherThreshold(x, y)) r.set(x, y, mix(0xd8dce0, 0xffffff, band * 0.5), 0.3 + 0.25 * band);
-      }
-    }
-  },
-});
 
 define({
   key: 'fx:veil/heat',

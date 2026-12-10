@@ -15,6 +15,12 @@ The fog veil (`fx:veil/fog`, `art/effects.ts`) is drawn per outdoor tile with or
 - Keep the one lighting step fog gives (23 § Lighting).
 - With Reduced motion the banks stand still.
 
+## Decisions
+
+- Fog is a puff per outdoor ground tile (`fx:fog/bank`, a round of mist two tiles across, 64 × 44 px, its alpha falling smoothly to its rim, no dither), tinted pale and darkened by the night like the ground, its opacity (`ISO_FOG_ALPHA`, 0.03 to 0.3) from a world-space value noise of two octaves whose cells are `ISO_FOG_BANK_TILES` (8) tiles across; the puffs overlap, so the banks are soft. The field drifts `ISO_FOG_DRIFT` (1/8 tile) each veil frame; with Reduced motion it stands still. The old `fx:veil/fog` sprite is gone.
+- Not done: denser toward the view's edge or far from the fortress. A density by the view's edge would change the fog as the camera pans, and one by distance from the fortress needs an extent of the fortress the renderer does not have; the banks are the same over the whole map.
+- The fog's one lighting step stays.
+
 ## Tests
 
 Unit: a foggy frame's ground pixels, compared with the same frame clear, change smoothly (no repeating 4×4 pattern: the difference image's 4×4 autocorrelation stays below a bound). Graphics goldens with fog re-recorded and named.

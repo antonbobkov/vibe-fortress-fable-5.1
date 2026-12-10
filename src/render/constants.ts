@@ -153,6 +153,30 @@ export const ISO_VEIL_SLOW = 4;
 /** A veil's opacity: neighbouring veils overlap, so each is drawn thin. */
 export const ISO_VEIL_ALPHA = 0.7;
 
+/** The graphical map draws the outdoors' light in parts of a step this fine (dusk, dawn, a day's gloom). */
+export const ISO_LIGHT_PARTS = 4;
+
+/** Lighting steps the outdoors is darkened by day, by 06's weather state (a gloomy day); none for the rest. */
+export const ISO_GLOOM_STEPS: Readonly<Record<string, number>> = Object.freeze({ overcast: 0.5, rain: 0.5, storm: 1 });
+
+/** One outdoor ground tile in this many carries a raindrop at a time, in rain. */
+export const ISO_RAIN_ONE_IN = 6;
+
+/** One outdoor ground tile in this many carries a raindrop at a time, in a storm. */
+export const ISO_STORM_RAIN_ONE_IN = 3;
+
+/** One outdoor ground tile in this many carries a snowflake at a time. */
+export const ISO_SNOW_ONE_IN = 5;
+
+/** The size of the fog's banks: its noise field's cell, in tiles. */
+export const ISO_FOG_BANK_TILES = 8;
+
+/** A fog puff's opacity, where the banks are thinnest and thickest (neighbouring puffs overlap, so each is thin). */
+export const ISO_FOG_ALPHA: readonly [number, number] = [0.03, 0.3];
+
+/** How far the fog's banks drift each veil frame (`ISO_FRAME_MS × ISO_VEIL_SLOW`), tiles. */
+export const ISO_FOG_DRIFT = 0.125;
+
 /** A raindrop's life in sprite frames. */
 export const ISO_RAIN_CYCLE = 8;
 

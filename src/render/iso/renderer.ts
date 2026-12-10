@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
+import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LIGHT_PARTS } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -29,10 +29,11 @@ import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../sprites/atlas';
 import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
-import { CUT_BLOCK, CUT_SEEN, IsoCut, levelsDrawn, type CutMap } from './cut';
+import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, IsoCut, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, opBounds, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
+import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
 import { creatureTiles, drawCreatures } from './layers/creatures';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
@@ -81,7 +82,7 @@ export interface LayerTile {
   /** World px of the tile's top centre on its floor plane: where a picture's anchor goes. */
   readonly sx: number;
   readonly sy: number;
-  /** Its lighting steps (night and fog outdoors), each a `DIM_FACTOR`. */
+  /** Its lighting steps (night, a gloomy day and fog outdoors, in parts of a step: `light.ts`), each a `DIM_FACTOR`. */
   readonly steps: number;
 }
 
@@ -541,6 +542,8 @@ export class IsoRenderer {
   private heldCamera: IsoCamera | null = null;
   /** The layer whose build a frame's budget ran out in, which the next frame goes on with. */
   private partial: PartialBuild | null = null;
+  /** The outdoor tiles' lighting steps this frame: night or a gloomy day, and fog (`light.ts`). */
+  private outdoor = 0;
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
@@ -609,8 +612,11 @@ export class IsoRenderer {
     ctx.readers = readers;
     ctx.animMs = frame.animMs;
     ctx.reducedMotion = frame.view.reducedMotion === true;
-    const night = scene.daylight ? 0 : scene.weather === 'storm' ? 2 : 1;
-    const light = night * 2 + (scene.weather === 'fog' ? 1 : 0);
+    // The outdoors' light in parts of a step (dusk, dawn, a gloomy day), each part a key of the layers.
+    const sky = outdoorSteps(readers, scene.daylight, scene.weather, ctx.reducedMotion);
+    const fog = scene.weather === 'fog' ? 1 : 0;
+    this.outdoor = sky + fog;
+    const light = Math.round(sky * ISO_LIGHT_PARTS) * 2 + fog;
 
     // The view the camera asks for. A turn or a level change whose layers are not all built (none of
     // their places has an older layer to stand in), or not all drawn by the backend yet, holds the
@@ -895,8 +901,7 @@ export class IsoRenderer {
       const i = map.index(x, y, k);
       const { u, v } = proj.viewOf(x, y);
       const p = proj.projectView(u + 0.5, v + 0.5, k);
-      const light = this.scene.lighting(i);
-      const tile: LayerTile = { x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: light.night + light.fog };
+      const tile: LayerTile = { x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: this.stepsOf(i, mask) };
       const own: StandingOp[] = [];
       ctx.standingOut = own;
       ctx.tileIndex = i;
@@ -963,6 +968,20 @@ export class IsoRenderer {
     return { key, version, chunk: cy * cache.cols + cx, flat, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs) };
   }
 
+  /**
+   * A tile's lighting steps: the outdoors' for an outdoor tile, and for a cut top whose tile above
+   * (the one the cut takes away) is outdoor, so a hill cut by the view's level darkens with the land
+   * round it; none underground.
+   */
+  private stepsOf(i: TileIndex, mask: number): number {
+    const map = this.ctx.readers.map;
+    if (this.outdoor === 0) return 0;
+    if (map.isOutdoor(i)) return this.outdoor;
+    if ((mask & CUT_SECTION) === 0) return 0;
+    const above = i + map.w * map.h;
+    return above < map.w * map.h * map.d && map.isOutdoor(above) ? this.outdoor : 0;
+  }
+
   /** One static layer called on a tile, its standing ops kept at its place in the tile's order. */
   private staticLayer(tile: LayerTile, place: number, layer: TileLayerFn): void {
     const ctx = this.ctx;
@@ -999,8 +1018,7 @@ export class IsoRenderer {
       if ((mask & CUT_BLOCK) === 0) continue;
       const { u, v } = proj.viewOf(x, y);
       const p = proj.projectView(u + 0.5, v + 0.5, k);
-      const light = this.scene.lighting(i);
-      out.push({ x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: light.night + light.fog });
+      out.push({ x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: this.stepsOf(i, mask) });
       seen.add(i);
     }
     return out;
