@@ -99,9 +99,10 @@ function paintMark(view: MarkCellsView, mark: MapMark): void {
       }
       return;
     }
-    // The graphical map's own marks: the compositor draws the glyph cursor, and the glyph map has no hover outline.
+    // The graphical map's own marks: the compositor draws the glyph cursor, and the glyph map has no hover outline or silhouette.
     case 'cursor':
     case 'hover':
+    case 'focus':
       return;
   }
 }

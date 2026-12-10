@@ -150,7 +150,8 @@ describe('T-940 the items layer', () => {
     expect(spritesAt(list, s.anchor(0, 0), 'item:stone_block')).toHaveLength(0);
     expect(spritesAt(list, s.anchor(2, 0), 'item:arrow', 'pile')).toHaveLength(1);
     expect(spritesAt(list, s.anchor(4, 0), GENERIC_PILE_KEY)).toHaveLength(1);
-    expect(spritesAt(list, s.anchor(6, 0), 'item:arrow')).toHaveLength(1);
+    // One arrow lies spent, as one of its `strewn` ways (T-1073).
+    expect(spritesAt(list, s.anchor(6, 0), 'item:arrow', 'strewn')).toHaveLength(1);
     expect(spritesAt(list, s.anchor(6, 0), 'item:arrow', 'pile')).toHaveLength(0);
     expect(framesOf('item:arrow', 'pile')).not.toEqual(framesOf('item:arrow'));
   });

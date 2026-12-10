@@ -13,3 +13,11 @@ T-1065's silhouettes are drawn over the things drawn again over a creature (item
 ## Tests
 
 Unit: a dwarf behind a hill's block a level up draws a silhouette over it; a dwarf behind a cut wall on the view's level draws none.
+
+## Decisions (made in the work)
+
+- The pictures that hide a creature from a level above are every opaque standing picture of the levels drawn above its level, up to the view's: the terrain (a hill's block, a ramp, stairs, a wall a level up seen from below) and the things (items, buildings, plants), on the tiles whose pictures may reach the creature's box (a tile's diamond, `REACH_UP_LEVELS` above it and `REACH_SIDE_PX` to its sides). A block a level up behind a creature that covers its head (levels are drawn bottom to top) counts as well, so the head shows.
+- The terrain of the creature's own level is never silhouetted over, outdoors or under the cut: a wall of its own level is a level tall (`ISO_LEVEL_PX`, shorter than a creature's `ISO_OBJECT_PX`) and hides no more than its legs, and the T-942 and T-998 tests keep a wall covering what stands behind it. Fluids are not either.
+- One threshold over all of them: the things of its level and the pictures above together must hide `ISO_SILHOUETTE_MIN_HIDDEN` (any share for the focus, T-1071).
+- A silhouette over a picture of a level above is drawn among that level's moving pictures, keyed just after the picture, and its box is treated as a moving picture of that level: the standing pictures of that level in front of the picture are drawn again over it, clipped to the box, so what stands in front still covers it.
+- The test builds an outdoor floor with a hill's three blocks a level up in front of the dwarf (view on the hill's level), and the cut-wall case of T-998 on the view's level.

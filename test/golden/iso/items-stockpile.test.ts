@@ -4,7 +4,8 @@
  * direct setup, a row of each kind: a sword alone and under a wolf's corpse, a wolf's bones, a dead
  * dwarf in a helm, a rotten heap; piles of blocks (the row's own), arrows (the gear's state), soap
  * and cut gems (the generic pile, in soap's white and the gem's colour) beside one soap; barrels
- * empty and full, a full bag and bin, and a tile of several things with the heap behind. Drawn by
+ * empty and full, a full bag and bin, a tile of several things with the heap behind, and spent arrows
+ * and bolts lying alone, each one of its four ways. Drawn by
  * the iso renderer through the raster backend. `npm run golden:update -- iso/items-stockpile`
  * rewrites the hashes and writes the PNGs to `out/golden-iso/items-stockpile-<n>.png`; a view that
  * fails writes its PNG there too.

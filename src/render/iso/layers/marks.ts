@@ -285,6 +285,9 @@ export function drawMarks(ctx: LayerContext, marks: readonly MapMark[]): void {
       case 'hover':
         hoverAt = mark.at;
         break;
+      // The creature Look shows: the creatures layer draws its silhouette (`LayerContext.focus`).
+      case 'focus':
+        break;
     }
   }
   if (hoverAt !== null && (cursorAt === null || cursorAt.x !== hoverAt.x || cursorAt.y !== hoverAt.y)) hover(ctx, hoverAt, c);

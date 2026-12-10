@@ -546,14 +546,16 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
     }
   }
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
-  const outline = silhouetteColor(ctx, c);
-  if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline);
+  const focused = ctx.focus === c.entity;
+  const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : null);
+  if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
   return body;
 }
 
 /**
- * The colour a creature's silhouette is drawn in over the things that hide it (23 › Draw order), or
- * null for none: a fortress dwarf's state colour (`dwarf_normal` too), a hostile's `hostile`.
+ * The colour a creature's silhouette is drawn in over the pictures that hide it (23 › Draw order),
+ * or null for none: a fortress dwarf's state colour (`dwarf_normal` too), a hostile's `hostile`.
+ * The creature Look shows has one whatever it is: its ring's colour, else `world_cursor`.
  */
 function silhouetteColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
   if (c.state !== null) return ctx.palette.color(`dwarf_${c.state}`);
