@@ -1056,7 +1056,13 @@ export class IsoRenderer {
     const missing: Slot[] = [];
     for (let k = from; k <= to; k += 1) {
       const level: Slot[] = [];
-      for (const [cx, cy, distance] of this.chunksInView(camera.projection, k, rect)) {
+      const inView = this.chunksInView(camera.projection, k, rect);
+      // Index loops, not destructured: a destructured element is iterated, which makes objects every frame.
+      for (let c = 0; c < inView.length; c += 1) {
+        const chunk = inView[c] as readonly [number, number, number];
+        const cx = chunk[0];
+        const cy = chunk[1];
+        const distance = chunk[2];
         const version = cache.levelVersion(cx, cy, k);
         const names = this.namesOf(cx, cy, k, camera.turn, light, camera.z);
         const key = names.key + overlayKey(frame, cx, cy, k);
@@ -1265,9 +1271,11 @@ export class IsoRenderer {
     const copy = (from: readonly DrawOp[], to: DrawOp[], a: number, b: number): void => {
       for (let p = a; p < b; p += 1) to.push(from[p] as DrawOp);
     };
-    for (const [dx, dy] of chunkOrder(ctx.turn)) {
-      const x = cx * CHUNK_SIZE + dx;
-      const y = cy * CHUNK_SIZE + dy;
+    const local = chunkOrder(ctx.turn);
+    for (let t = 0; t < local.length; t += 1) {
+      const d = local[t] as readonly [number, number];
+      const x = cx * CHUNK_SIZE + d[0];
+      const y = cy * CHUNK_SIZE + d[1];
       if (x >= map.w || y >= map.h) continue;
       const mask = cut.mask(x, y, k);
       if (mask === 0) continue;
@@ -1312,7 +1320,9 @@ export class IsoRenderer {
           else to.add(i);
         }
       } else {
-        for (const [layerId, layer] of STATIC_LAYERS) {
+        for (let sl = 0; sl < STATIC_LAYERS.length; sl += 1) {
+          const layerId = (STATIC_LAYERS[sl] as (typeof STATIC_LAYERS)[number])[0];
+          const layer = (STATIC_LAYERS[sl] as (typeof STATIC_LAYERS)[number])[1];
           if (layerId === TileLayer.Item) {
             segs[at + 3] = ops.length;
             segs[at + 8] = flats.length;
@@ -1457,7 +1467,7 @@ export class IsoRenderer {
     const named: number[] = [];
     let interleaved = false;
     for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
-      const [place] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const place = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[0];
       if (where[l] !== null) named.push(l);
       else {
         anywhere.push(l);
@@ -1478,7 +1488,8 @@ export class IsoRenderer {
     const firsts = new Map<number, number>();
     const boxes = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
     const call = (tile: LayerTile, ord: number, at: number, l: number): void => {
-      const [place, layer] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const place = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[0];
+      const layer = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[1];
       const n = keyed.length;
       ctx.key = at + place;
       ctx.ord = ord;
@@ -1502,7 +1513,8 @@ export class IsoRenderer {
       for (let t = 0; t < b.tiles.length; t += 1) {
         const tile = b.tiles[t] as LayerTile;
         const at = order.tile(tile.u, tile.v, k);
-        for (const l of anywhere) {
+        for (let a = 0; a < anywhere.length; a += 1) {
+          const l = anywhere[a] as number;
           const w = where[l];
           const set = w === 'marked' ? b.marked.get((MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[0]) : w;
           if (w !== null && (set === undefined || set === null || !set.has(tile.i))) continue;
@@ -1649,8 +1661,8 @@ export class IsoRenderer {
       let u1 = -Infinity;
       let v0 = Infinity;
       let v1 = -Infinity;
-      for (const [x, y] of [[cx0, cy0], [cx1, cy0], [cx0, cy1], [cx1, cy1]] as const) {
-        const p = proj.unprojectView(x, y, j);
+      for (let corner = 0; corner < 4; corner += 1) {
+        const p = proj.unprojectView(corner % 2 === 0 ? cx0 : cx1, corner < 2 ? cy0 : cy1, j);
         u0 = Math.min(u0, p.u);
         u1 = Math.max(u1, p.u);
         v0 = Math.min(v0, p.v);
@@ -1708,7 +1720,9 @@ export class IsoRenderer {
       const before = keyed.length;
       let first = Infinity;
       const at = order.tile(tile.u, tile.v, k);
-      for (const [place, draw] of BLOCK_LAYERS) {
+      for (let bl = 0; bl < BLOCK_LAYERS.length; bl += 1) {
+        const place = (BLOCK_LAYERS[bl] as (typeof BLOCK_LAYERS)[number])[0];
+        const draw = (BLOCK_LAYERS[bl] as (typeof BLOCK_LAYERS)[number])[1];
         const n = keyed.length;
         ctx.key = at + place;
         draw(ctx, tile, 'moving');
