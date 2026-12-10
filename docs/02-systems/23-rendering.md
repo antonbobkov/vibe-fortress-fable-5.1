@@ -323,8 +323,8 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_FLASH_FRAME` | 1 | The stroke's frame on which the outdoors flashes white |
 | `ISO_FLASH_ALPHA` | 0.45 | The flash's opacity (*unmeasured*) |
 | `ISO_STAIN_DAYS` | 3 | Days a blood stain stays on the graphical map's floor (*unmeasured*) |
-| `ISO_LAYER_REDRAWS_PER_FRAME` | 8 | Static layers built, and drawn into the canvas backend's cache, in one frame while older ones stand in |
-| `ISO_LAYER_BUILD_OPS_PER_FRAME` | 1500 | Ops of the older layers standing in that one frame builds again at most, past its first build (about 2 ms on the reference fortress) |
+| `ISO_LAYER_REDRAWS_PER_FRAME` | 4 | Static layers built in one frame of the game's map while older ones, or a held view, stand in |
+| `ISO_LAYER_BUILD_OPS_PER_FRAME` | 500 | Ops of the older layers standing in that one frame builds again at most, past its first build (with drawing their canvases, about 3 ms in Chromium on the reference fortress) |
 | `SPRITE_PAGE_PX` | 1024 | Side of an atlas page of sprites, px |
 | `SPRITE_TINT_CACHE` | 512 | Tinted sprite frames kept (*unmeasured*) |
 | `CREATURE_RIM_LUMINANCE` | 0.07 | Relative luminance of a species colour under which its creatures are drawn with a rim (*unmeasured*) |
