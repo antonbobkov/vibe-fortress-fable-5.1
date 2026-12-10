@@ -2231,6 +2231,34 @@ function barrelsForDrink(w: TestWorld, state: FortressState, carpenter: number):
   if (ws.suspended !== hold) command(w, { type: 'SuspendWorkshop', workshopId: furnace, on: hold });
 }
 
+/** T-1076: the drink one brewable plant makes (`brew`: four plants, twenty drinks). */
+export const DRINK_PER_PLANT = 5;
+
+/**
+ * T-1076: the meals the lavish order keeps. The kitchens and the stills take the same plants, and in
+ * `three-years-p4-1` at shift 0 the three kitchens kept cooking to their 999 meals through the winter
+ * of Year 3 (435 meals on day 304, 684 on day 322, 51 dwarves eating about 18 a day) while the stills'
+ * plants fell from 94 to none: the drink ran from 277 to 0 by day 333 and the dwarves drank at the
+ * well. So while the brewable plants in stock are fewer than the stills need to fill their order
+ * (`drinkStock` less the drink, DRINK_PER_PLANT a plant), the kitchens keep no more days of meals
+ * than the stills keep of drink (DRINK_DAYS), as a player would hold the cooks once the larder is
+ * well ahead of the barrels.
+ */
+export function lavishStock(population: number, drink: number, brewablePlants: number): number {
+  const full = Math.min(ORDER_STOCK_MAX, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS)));
+  const wanted = Math.ceil(Math.max(0, drinkStock(population) - drink) / DRINK_PER_PLANT);
+  if (brewablePlants >= wanted) return full;
+  return Math.min(full, Math.max(120, Math.ceil(population * 0.48 * DRINK_DAYS)));
+}
+
+/** T-1076: the brewable plants available, as the still's `brew` takes them. */
+function brewablePlants(w: TestWorld): number {
+  const plants = w.game.registry.table<{ id: string; brew?: string }>('plants');
+  const materials = w.game.registry.table('materials');
+  const materialIds = plants.ids().filter((id) => plants.byId(id)?.brew !== undefined && materials.has(id)).map((id) => materials.index(id));
+  return w.readers.of<ItemsReader>('13').countAvailable({ type: w.game.registry.table('items').index('plant_food'), materialIds });
+}
+
 /** Kitchens and stills follow the dwarf count, and the lavish order follows it too. */
 function checkKitchens(w: TestWorld, state: FortressState): void {
   const { phases } = state.economy;
@@ -2239,7 +2267,7 @@ function checkKitchens(w: TestWorld, state: FortressState): void {
   const ent = w.game.world.entities;
   const population = ent.with(C.Labors).filter((id) => ent.get(id, C.Creature)?.faction === 'fortress').length;
   const recipes = w.game.registry.table('recipes');
-  const lavish = Math.min(999, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS)));
+  const lavish = lavishStock(population, w.readers.of<ItemsReader>('13').available('drink'), brewablePlants(w));
   for (let n = 1; n <= 3; n += 1) {
     const key = n === 1 ? 'kitchen' : `kitchen${n}`;
     if (n > 1 && population > (n - 1) * DWARVES_PER_KITCHEN) placeEconomyBuilding(w, state, 'kitchen', 4 * n, 14, BUILD, key);
