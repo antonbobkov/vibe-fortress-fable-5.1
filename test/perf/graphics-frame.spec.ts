@@ -5,6 +5,8 @@
  * Run through `playwright.perf.config.ts` (measure.yml's `graphics` suite); with
  * `GRAPHICS_FRAME_OUT` set, the figures are written there as JSON. T-1052: it reports the bytes
  * the map holds beside the times, and holds the atlas's pages and tinted frames to their 64 MB.
+ * T-1051: with `GRAPHICS_TRACE` set, Chromium is traced through the cases, and each frame over 8 ms
+ * (the page marks it) is reported with the garbage collections of the page's main thread within it.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -25,7 +27,57 @@ const backendLine = (label: string, b: BackendBytes): string =>
 
 const range = (t: readonly [number, number, number]): string => `${ms(t[0])} (${ms(t[1])}–${ms(t[2])})`;
 
-test('T-968 graphics frame in the browser', async ({ page }) => {
+/** A Chromium trace event (µs). */
+interface TraceEvent {
+  readonly name: string;
+  readonly cat: string;
+  readonly ph: string;
+  readonly ts: number;
+  readonly dur?: number;
+  readonly pid: number;
+  readonly tid: number;
+}
+
+/** A garbage collection's trace event, by its name. */
+const GC_EVENT = /GC|Scavenge|MarkCompact|Sweep/;
+
+/** Each frame the page marked over 8 ms, with the time the main thread spent in garbage collection within it (the union of its GC events). */
+function longFrames(events: readonly TraceEvent[]): string[] {
+  const begun = new Map<string, TraceEvent>();
+  const frames: { name: string; pid: number; tid: number; t0: number; t1: number }[] = [];
+  for (const e of events) {
+    if (!e.cat.includes('blink.user_timing') || !e.name.startsWith('frame over 8 ms')) continue;
+    if (e.ph === 'b') begun.set(e.name, e);
+    else if (e.ph === 'e') {
+      const b = begun.get(e.name);
+      if (b !== undefined) frames.push({ name: e.name, pid: b.pid, tid: b.tid, t0: b.ts, t1: e.ts });
+    }
+  }
+  const gcs = events.filter((e) => e.ph === 'X' && e.dur !== undefined && GC_EVENT.test(e.name));
+  const out: string[] = [];
+  let all = 0;
+  let inGc = 0;
+  for (const f of frames) {
+    const spans = gcs
+      .filter((e) => e.pid === f.pid && e.tid === f.tid && e.ts < f.t1 && e.ts + (e.dur as number) > f.t0)
+      .map((e) => [Math.max(f.t0, e.ts), Math.min(f.t1, e.ts + (e.dur as number)), e.name] as const)
+      .sort((a, b) => a[0] - b[0]);
+    let gc = 0;
+    let end = -Infinity;
+    for (const [a, b] of spans) {
+      if (b <= end) continue;
+      gc += b - Math.max(a, end);
+      end = b;
+    }
+    const names = [...new Set(spans.map((x) => x[2]))].join(', ');
+    all += (f.t1 - f.t0) / 1000;
+    inGc += gc / 1000;
+    out.push(`    ${f.name}: ${ms((f.t1 - f.t0) / 1000)} ms, ${ms(gc / 1000)} ms of it in garbage collection${names === '' ? '' : ` (${names})`}`);
+  }
+  return [`  frames over 8 ms, traced: ${frames.length}, ${ms(all)} ms, ${ms(inGc)} ms of it in garbage collection`, ...out];
+}
+
+test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -37,6 +89,8 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
   await page.goto('/');
   const isolated = await page.evaluate(() => globalThis.crossOriginIsolated);
   console.log(`cross-origin isolated: ${isolated}`);
+  const trace = (process.env['GRAPHICS_TRACE'] ?? '') !== '';
+  if (trace) await browser.startTracing(page, { categories: ['blink.user_timing', 'devtools.timeline', 'v8', 'disabled-by-default-v8.gc'] });
   const results: PageResult[] = [];
   for (const fixture of FIXTURES) {
     // The page imports the module from the dev server, which compiles it as it does the game's.
@@ -70,6 +124,10 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
         parts('after a new season', r.season, r.seasonParts),
       ].join('\n'),
     );
+  }
+  if (trace) {
+    const events = (JSON.parse((await browser.stopTracing()).toString('utf8')) as { traceEvents: TraceEvent[] }).traceEvents;
+    console.log(longFrames(events).join('\n'));
   }
   expect(errors).toEqual([]);
   // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.
