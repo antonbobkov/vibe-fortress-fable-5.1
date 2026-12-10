@@ -669,15 +669,18 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
     (index) => panel.setTab(index as HelpTab), icons ? 0 : UI_NORMAL_SPACING);
   const width = rect.cols - 2;
   const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph), surface.mode === 'graphics'), width, strings);
-  const visible = rect.rows - 1;
-  if (visible <= 0) return;
+  const room = rect.rows - 1;
+  if (room <= 0) return;
+  // When the lines do not fit, the page mark takes the last row to itself (§ Help: no line is cut).
+  const paged = lines.length > room;
+  const visible = paged ? Math.max(1, room - 1) : room;
   panel.visible = visible;
   panel.scroll = Math.max(0, Math.min(Math.max(0, lines.length - visible), panel.scroll));
-  for (let k = 0; k < visible; k += 1) {
+  for (let k = 0; k < room; k += 1) {
     const line = lines[panel.scroll + k];
     const row = rect.row + 1 + k;
     surface.fill({ col: rect.col + 1, row, cols: width, rows: 1 }, t.black);
-    if (line === undefined) continue;
+    if (line === undefined || k >= visible) continue;
     // § Help: "glyphs and colors by category" — a heading in the key colour, a legend row in the
     // palette row its content table names.
     const fg = line.heading ? t.key : line.fg === undefined ? t.text : surface.color(line.fg);
@@ -703,7 +706,7 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
       surface.mark({ kind: 'icon', rect: { col, row, cols: side, rows }, sprite: p.sprite, ...(p.anim === undefined ? {} : { anim: p.anim }) });
     }
   }
-  if (lines.length > visible) {
+  if (paged) {
     const step = Math.max(1, visible - 1);
     const pages = 1 + Math.ceil((lines.length - visible) / step);
     const page = Math.min(pages, 1 + Math.ceil(panel.scroll / step));

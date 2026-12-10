@@ -22,3 +22,7 @@ T-1010 draws a map picture (an item's, a category's, a building's, a creature's)
 ## Tests
 
 Unit: the marks are 2 × 2 in graphics mode; glyph mode's cells and marks unchanged. Picture goldens `iso/gui-build`, `iso/gui-trade` and `iso/gui-stockpile` move.
+
+## Done
+
+Build in graphics mode: each category's and each building's picture two cells square, the words two cells in; a line of categories is two rows, and each building's row two lines at least, its name and under it its inputs and count (`buildRowCard`), on brass with its picture when chosen, a click on the picture picking the row. At the default 1280 × 800 the first category column is a cell short for `[c] Constructions`, which is cut with `»` and its tooltip (a name may be). The trade session: the good's picture 2 × 2 after the cursor mark, its name and its `[-] n [+]` one cell further in. The holds grid: each stack two rows, its picture 2 × 2 and its count beside its top; `+n` and the tooltips kept, and the grid keeps four rows (its heading and one line of stacks). Glyph mode unchanged. Unit `t1057-two-cell-pictures`; goldens `iso/gui-build`, `iso/gui-trade`, `iso/gui-stockpile`.

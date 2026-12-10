@@ -67,11 +67,12 @@ function icons(s: Surface, box: Rect): string[] {
 const pictures = (s: Surface, box: Rect): UiMark[] => s.marks.filter((m) => (m.kind === 'icon' || m.kind === 'portrait') && inside(m.rect, box));
 
 /** The sidebar panels this task draws, how each is opened, and the pictures it must show in graphics mode. */
-const PANELS: readonly { id: string; keys?: readonly string[]; expect: (sprites: string[], s: Surface, box: Rect) => void }[] = [
+/** `moves`: the graphics layout moves the panel's words past two-cell pictures (Build), so its clicks are its own (`t1057-two-cell-pictures`). */
+const PANELS: readonly { id: string; keys?: readonly string[]; moves?: boolean; expect: (sprites: string[], s: Surface, box: Rect) => void }[] = [
   { id: 'designate', expect: (sprites) => {
     for (const tool of ['dig', 'channel', 'stairs', 'ramp', 'smooth', 'engrave', 'remove', 'chop', 'gather', 'harvest', 'traffic', 'harvest_ice', 'ignite', 'blast']) expect(sprites).toContain(`icon:tool/${tool}`);
   } },
-  { id: 'build', keys: ['w'], expect: (sprites) => {
+  { id: 'build', keys: ['w'], moves: true, expect: (sprites) => {
     expect(sprites).toContain('building:carpenter');
   } },
   { id: 'zones', expect: (sprites) => {
@@ -134,7 +135,7 @@ describe('T-966 the remaining panels in graphics mode', () => {
       const own = panelIcon(panel.id);
       if (own !== null) expect(sprites, panel.id).toContain(own);
       panel.expect(sprites, b, box);
-      expect(hitRects(b, box), panel.id).toEqual(aHits);
+      if (panel.moves !== true) expect(hitRects(b, box), panel.id).toEqual(aHits);
     }
   }, 120000);
 
@@ -175,7 +176,10 @@ describe('T-966 the remaining panels in graphics mode', () => {
     const faces = b.marks.filter((m) => m.kind === 'portrait');
     expect(faces).toHaveLength(3);
     expect(faces.every((m) => m.rect.row === 2 && b.tooltipAt(m.rect.col, m.rect.row) !== null)).toBe(true);
-    expect(hitRects(b, all)).toEqual(hitRects(a, all));
+    // The same clicks, on the same rows; a quantity's buttons one cell further in, past the good's two-cell picture.
+    const onSecond = (r: Rect): boolean => rows.some((m) => r.row === m.rect.row + 1 && r.col >= m.rect.col && r.col < m.rect.col + m.rect.cols);
+    const shifted = hitRects(a, all).map((r) => (onSecond(r) ? { ...r, col: r.col + 1 } : r));
+    expect(hitRects(b, all)).toEqual(shifted);
   }, 120000);
 
   it('the labor manager heads each column with its labor\'s picture and each dwarf\'s row with its portrait, its clicks kept', async () => {

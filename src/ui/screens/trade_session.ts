@@ -15,8 +15,11 @@ import type { Surface } from '../surface';
 import { materialItemName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
 import { clampList, keyCells, label, type ListState } from '../widgets';
-import { itemIcon } from '../panels/building';
-import { cellIcon, cellPortrait, graphics, rowMark } from '../panels/gfx';
+import { drawIcon, itemIcon } from '../panels/building';
+import { cellPortrait, graphics, rowMark } from '../panels/gfx';
+
+/** Graphics mode: the side of a good's picture, in cells, over its row's two lines (24 › Marks, Icon). */
+const GOOD_PICTURE = 2;
 
 export interface TradeSessionHost {
   readonly readers: ReaderSet;
@@ -280,20 +283,23 @@ export class TradeSessionScreen implements Screen {
         const row = rows[i] as GoodsRow;
         const y = 4 + (i - state.scroll) * 2;
         const selected = state.selected === i && this.side === side;
-        label(surface, col, y, `${selected ? '▶' : ' '} ${row.count} ${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
+        // Graphics mode: the good's words start past its two-cell picture, on both lines.
+        const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
+        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.count} ${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
         // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
-        // the offer; its item's picture in the blank after the mark.
+        // the offer; its item's picture two cells square after the mark (24 › Marks, Icon).
         if (graphics(surface)) {
           rowMark(surface, { col, row: y, cols: width, rows: 2 }, selected, this.quantity(side, row.id) > 0);
-          cellIcon(surface, col + 1, y, itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material));
+          const icon = itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material);
+          if (icon !== null) drawIcon(surface, col + 1, y, icon, GOOD_PICTURE);
         }
         label(surface, col + width - 9, y, String(Math.round(row.value)), { fg: t.value, width: 9 });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
         const q = this.quantity(side, row.id);
         // The buttons are measured on the caption as drawn: a rebound `-` or `+` has another name.
         const caption = `[-] ${q} [+]`;
-        const captionOptions = { fg: t.text, width: width - 2 };
-        const drawn = label(surface, col + 2, y + 1, caption, captionOptions);
+        const captionOptions = { fg: t.text, width: width - words };
+        const drawn = label(surface, col + words, y + 1, caption, captionOptions);
         // 20 § The scarcity price: a merchant good the site lacks says so beside its quantity.
         const scarce = side === 'merchant' && row.members.some((member) => this.trade().isScarce(member.id));
         // 17 § Player-facing behavior: cloth or bandages while the hospitals hold fewer dressings than they want.
@@ -301,7 +307,7 @@ export class TradeSessionScreen implements Screen {
         // 03 § Blasting, blasting oil: the merchants say what a cask does, ahead of any other mark.
         const oil = side === 'merchant' && this.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(row.type)?.tags?.includes('oil') === true;
         const mark = oil ? 'ui.trade.blasting_oil' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
-        const scarceCol = col + 2 + drawn + 2;
+        const scarceCol = col + words + drawn + 2;
         if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
           if (oil) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
@@ -309,10 +315,10 @@ export class TradeSessionScreen implements Screen {
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');
         const plus = cells.find((c) => c.key === '+');
-        if (minus !== undefined) surface.hit({ col: col + 2 + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q - 1));
-        if (plus !== undefined) surface.hit({ col: col + 2 + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q + 1));
+        if (minus !== undefined) surface.hit({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q - 1));
+        if (plus !== undefined) surface.hit({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q + 1));
         if (minus !== undefined) {
-          const digits = col + 2 + minus.from + minus.cols + 1;
+          const digits = col + words + minus.from + minus.cols + 1;
           surface.hit({ col: digits, row: y + 1, cols: Math.max(1, String(q).length), rows: 1 }, () => {
             this.side = side; state.selected = i; this.scrub = { id: row.id, side, col: digits, quantity: q };
           });

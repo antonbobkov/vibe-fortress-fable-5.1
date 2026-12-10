@@ -137,7 +137,8 @@ describe('T-M7-08 help screen, legend of glyphs, overlays panel, debug panel', (
       panel.move(10_000);
       drawHelpPanel(s, rect, panel);
       const lines = helpLines(panel.rows((g) => glyphs.char(g)), rect.cols - 2);
-      expect(panel.scroll).toBe(lines.length - (rect.rows - 1));
+      // The last page's lines end a row above its page mark.
+      expect(panel.scroll).toBe(lines.length - (rect.rows - 2));
 
       panel.setTab(1);
       expect(panel.scroll).toBe(0);

@@ -20,15 +20,18 @@ import type { WorkshopsReader } from '@systems/workshops';
 import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { acceleratorLabel } from '../keymap';
-import { alternativesName, blockedText, capitalize, itemName, sourceOf } from '../messages';
+import { alternativesName, blockedText, capitalize, itemName, sourceOf, wrapHang } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { drawnCols, label, separator, type ListState } from '../widgets';
 import { buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
 import { wrappedList, type GroupRow } from './orders';
-import { buildingIcon } from './building';
-import { cellIcon, graphics, rowMark } from './gfx';
+import { buildingIcon, drawIcon } from './building';
+import { graphics, rowMark } from './gfx';
+
+/** Graphics mode: the side of a category's and a building's picture, in cells, its words past it (24 › Marks, Icon). */
+const BUILD_PICTURE = 2;
 
 /** The panel's categories, in the wireframe's order, with their accelerators. */
 export const BUILD_CATEGORIES: readonly { readonly key: string; readonly id: BuildingRow['category'] }[] = [
@@ -90,6 +93,18 @@ export function buildRowLines(name: string, inputs: string, count: string, width
   if (Array.from(`${name} ${inputs}${count}`).length <= width) return buildRowText(name, inputs, count, width);
   const kept = inputs.replace(/(^|\+)(\d+|n) /g, '$1$2\u00a0');
   return `${name} ${kept}${count.replace(/(?<=\S) /g, '\u00a0')}`;
+}
+
+/**
+ * A row of the build list in graphics mode, two lines at least beside its two-cell picture: the name,
+ * then under it the inputs and the count, kept whole as {@link buildRowLines} keeps them.
+ */
+export function buildRowCard(name: string, inputs: string, count: string, width: number): string[] {
+  const kept = inputs.replace(/(^|\+)(\d+|n) /g, '$1$2\u00a0');
+  const under = `${kept}${count.replace(/(?<=\S) /g, '\u00a0')}`.trimStart();
+  const lines = [...wrapHang(name, width, 0), ...(under === '' ? [] : wrapHang(under, width, 0))];
+  while (lines.length < BUILD_PICTURE) lines.push('');
+  return lines;
 }
 
 /**
@@ -626,22 +641,26 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const strings = ctx.strings;
   let row = rect.row;
   const caption = (c: typeof BUILD_CATEGORIES[number]): string => `${acceleratorLabel(c.key, ctx.shiftLetters)} ${strings.get(`ui.build.category.${c.id}`)}`;
-  const widths = twoColumnWidths(s, BUILD_CATEGORIES.map(caption), rect.cols - 2);
+  // Graphics mode: each caption two cells past its column's start, its picture two cells square there, a line two rows.
+  const gfx = graphics(s);
+  const pic = gfx ? BUILD_PICTURE : 0;
+  const lineRows = gfx ? BUILD_PICTURE : 1;
+  const widths = twoColumnWidths(s, BUILD_CATEGORIES.map(caption), gfx ? rect.cols - 2 * pic : rect.cols - 2);
   for (let k = 0; k < BUILD_CATEGORIES.length; k += 2) {
     for (let j = 0; j < 2; j += 1) {
       const c = BUILD_CATEGORIES[k + j];
       if (c === undefined) continue;
-      const col = rect.col + 1 + (j === 0 ? 0 : widths[0]);
+      const col = gfx ? rect.col + pic + (j === 0 ? 0 : widths[0] + pic) : rect.col + 1 + (j === 0 ? 0 : widths[0]);
       const n = label(s, col, row, caption(c), { width: (j === 0 ? widths[0] : widths[1]) - 1 });
       if (tool.category === c.id) s.invert({ col, row, cols: n, rows: 1 });
-      s.hit({ col, row, cols: n, rows: 1 }, () => void tool.choose(c.key));
-      // Graphics mode: the category's picture, its first building's, in the blank cell before its caption.
-      if (graphics(s)) {
+      s.hit({ col: col - pic, row, cols: n + pic, rows: lineRows }, () => void tool.choose(c.key));
+      // Graphics mode: the category's picture, its first building's, in the two cells before its caption.
+      if (gfx) {
         const first = buildings(ctx)?.types().find((r) => r.category === c.id && listed(r, ctx));
-        if (first !== undefined) cellIcon(s, col - 1, row, buildingIcon(ctx.registry, first.id));
+        if (first !== undefined) drawIcon(s, col - pic, row, buildingIcon(ctx.registry, first.id), pic, lineRows);
       }
     }
-    row += 1;
+    row += lineRows;
   }
   if (tool.category === null) {
     label(s, rect.col + 1, row + 1, strings.get('ui.build.pick_category'), { fg: t.dim, width: rect.cols - 2 });
@@ -652,25 +671,39 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const rows = tool.rows(ctx);
   const height = Math.max(1, rect.rows - (row - rect.row) - (tool.current(ctx)?.footprint.variable === undefined ? 4 : 5));
   // A row whose inputs do not fit beside its name wraps them under it, as the Workshop panel's recipes do.
+  // Graphics mode: each row two lines at least, its name and under it its inputs, two cells in past its picture.
+  const listCol = rect.col + (gfx ? BUILD_PICTURE : 1);
+  const listCols = rect.cols - 1 - (listCol - rect.col);
+  const rowParts = (r: BuildingRow): { name: string; inputs: string; count: string } => {
+    const figure = tool.countText(ctx, r);
+    return { name: tool.rowName(ctx, r), inputs: inputText(r, ctx.registry, ctx.strings), count: figure === '' ? '' : ` (${figure})` };
+  };
   wrappedList(
     s,
-    { col: rect.col + 1, row, cols: rect.cols - 2, rows: height },
-    rows.map((r): GroupRow => ({ text: () => {
-      const name = tool.rowName(ctx, r);
-      const figure = tool.countText(ctx, r);
-      const count = figure === '' ? '' : ` (${figure})`;
-      return buildRowLines(name, inputText(r, ctx.registry, ctx.strings), count, rect.cols - 3);
-    } })),
+    { col: listCol, row, cols: listCols, rows: height },
+    rows.map((r): GroupRow => gfx ? { lines: (width) => {
+      const { name, inputs, count } = rowParts(r);
+      return buildRowCard(name, inputs, count, width);
+    } } : { text: () => {
+      const { name, inputs, count } = rowParts(r);
+      return buildRowLines(name, inputs, count, rect.cols - 3);
+    } }),
     tool.list,
     (index) => {
       tool.list.selected = index;
       tool.arm();
     },
-    // Graphics mode: each building's picture in the blank cell before its row, the chosen row on brass.
-    graphics(s) ? (k, cells, selected) => {
-      rowMark(s, cells, selected);
+    // Graphics mode: each building's picture two cells square before its row (one row where the list's
+    // edge cuts it), the row and its picture on brass when chosen; a click on the picture picks the row.
+    gfx ? (k, cells, selected) => {
+      const card = { col: cells.col - BUILD_PICTURE, row: cells.row, cols: cells.cols + BUILD_PICTURE, rows: cells.rows };
+      rowMark(s, card, selected);
       const r = rows[k];
-      if (r !== undefined) cellIcon(s, cells.col - 1, cells.row, buildingIcon(ctx.registry, r.id));
+      if (r !== undefined) drawIcon(s, card.col, cells.row, buildingIcon(ctx.registry, r.id), BUILD_PICTURE, Math.min(BUILD_PICTURE, cells.rows));
+      s.hit({ col: card.col, row: cells.row, cols: BUILD_PICTURE, rows: cells.rows }, () => {
+        tool.list.selected = k;
+        tool.arm();
+      });
     } : undefined,
   );
   row += height;
