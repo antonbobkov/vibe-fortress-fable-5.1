@@ -29,7 +29,7 @@ export interface SettingsHost {
   back(): void;
 }
 
-/** The rows, top to bottom; each is named by `ui.settings.row.<row>`. The last two, `graphics_zoom` and `minimap`, show only in graphics mode. */
+/** The rows, top to bottom; each is named by `ui.settings.row.<row>` (Zoom by `zoom_graphics` in graphics mode). The last two, `graphics_zoom` and `minimap`, show only in graphics mode. */
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
   'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
@@ -79,6 +79,14 @@ export class SettingsScreen implements Screen {
   /** A stored value as the row shows it: `ui.settings.value.<value>`, its spaces as `_`. */
   private word(value: string): string {
     return this.host.strings.get(`ui.settings.value.${value.replaceAll(' ', '_')}`);
+  }
+
+  /**
+   * A row's string name: in graphics mode Zoom sizes the interface's cells and Graphics zoom the
+   * map, so it is named Interface size there (24 § Settings).
+   */
+  private rowName(row: SettingRow): string {
+    return row === 'zoom' && this.host.settings().display === 'graphics' ? 'zoom_graphics' : row;
   }
 
   /** The rows shown: every row, but `Graphics zoom` and `Minimap` only while the display is graphics (they act on nothing else). */
@@ -299,7 +307,7 @@ export class SettingsScreen implements Screen {
         const row = 3 + index;
         const prefix = index === this.selected ? '▶' : ' ';
         surface.mark({ kind: 'row', rect: { col: 2, row, cols: VALUE_COL + VALUE_WIDTH - 2, rows: 1 }, selected: index === this.selected, marked: false });
-        label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${SETTING_ROWS[index] as string}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
+        label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${this.rowName(SETTING_ROWS[index] as SettingRow)}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
         if (index !== KEYBINDINGS_ROW) {
           if (surface.mode === 'graphics') this.drawValue(surface, index, row);
           else label(surface, VALUE_COL, row, `[${this.value(index)}]`, { fg: t.value, width: VALUE_WIDTH });

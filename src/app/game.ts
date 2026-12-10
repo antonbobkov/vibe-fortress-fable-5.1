@@ -38,7 +38,7 @@ import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
-import { autoZoom, CellBuffer, computeLayout, computeViewport } from '@render/cellbuffer';
+import { autoZoom, CellBuffer, computeLayout, computeViewport, graphicsAutoZoom, type Rect } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
 import {
@@ -335,8 +335,8 @@ export class Game {
       setSpeed: (speed) => this.host.setSpeed(speed),
       pan: (dx, dy) => void this.pan(dx, dy),
       changeZ: (dz) => void this.changeZ(dz),
-      centerOn: (x, y, z) => {
-        this.centerOn(x, y, z);
+      centerOn: (x, y, z, exact) => {
+        this.centerOn(x, y, z, exact);
         this.render();
       },
       home: () => this.home(),
@@ -562,6 +562,23 @@ export class Game {
     }
     // The switch keeps the centre and the level: the glyph camera holds them for both views.
     this.isoView?.writeBack();
+    const centre = this.host.started ? this.mapView.centre() : null;
+    this.makeDisplay(kit);
+    // `Auto` picks the cell size by the mode (23 § Canvas and cells): the grid fits again, and a
+    // new grid keeps the centre.
+    const cell = this.atlas.cellPx;
+    this.resize(this.surface.cssWidth, this.surface.cssHeight);
+    if (centre !== null && this.atlas.cellPx !== cell) {
+      const map = this.mapGrid();
+      this.ui.camX = centre.x - Math.floor(map.cols / 2);
+      this.ui.camY = centre.y - Math.floor(map.rows / 2);
+    }
+    // The graphics camera writes the glyph one back unclamped: glyph mode clamps it at once.
+    if (this.isoView === null && this.host.started) this.glyphView.clamp();
+  }
+
+  /** The painters and the view of a display mode: graphics with the kit, glyphs without. */
+  private makeDisplay(kit: GraphicsKit | null): void {
     if (kit === null) {
       this.isoView = null;
       this.mapPainter = null;
@@ -605,11 +622,14 @@ export class Game {
       glyph: this.ui,
       map: () => (this.host.started ? this.host.readers.map : null),
       rect: () => {
-        const r = this.compositor.layout.map;
+        const r = this.mapGrid();
         const cell = this.atlas.cellPx;
-        return { x: r.col * cell, y: r.row * cell, w: this.mapCols() * cell, h: this.mapRows() * cell };
+        return { x: r.col * cell, y: r.row * cell, w: r.cols * cell, h: r.rows * cell };
       },
-      cells: () => ({ cols: this.mapCols(), rows: this.mapRows() }),
+      cells: () => {
+        const r = this.mapGrid();
+        return { cols: r.cols, rows: r.rows };
+      },
       autoWidth: () => this.cols * this.atlas.cellPx,
       zoomPref: () => this.userSettings.graphicsZoom,
       setZoomPref: (zoom) => {
@@ -618,6 +638,10 @@ export class Game {
       },
       creatureBoxes: () => this.mapPainter?.creatureBoxes() ?? [],
       occluded: () => this.minimapPx(),
+      keepWidth: () => {
+        const open = computeLayout(this.cols, this.rows, true).map.cols;
+        return this.mapGrid().cols > open ? open * this.atlas.cellPx : null;
+      },
     });
   }
 
@@ -1132,7 +1156,8 @@ export class Game {
     this.clampCamera();
     this.render();
     if (centre !== null) {
-      this.mapView.centreOn(centre);
+      // The save's own centre, not framed (23 § Graphical mode › Camera: a load is not framed).
+      this.mapView.centreOn(centre, true);
       this.render();
     }
   }
@@ -1631,10 +1656,14 @@ export class Game {
 
   // ---------- layout and drawing ----------
 
-  /** The zoom the setting asks for at a canvas size: its level, or the automatic pick (23 § Canvas and cells). */
+  /**
+   * The zoom the setting asks for at a canvas size: its level, or the automatic pick (23 § Canvas and
+   * cells), which in graphics mode is the interface's scale (the largest that keeps the least grid).
+   */
   private requestedZoom(widthPx: number, heightPx: number): number {
     const zoom = this.userSettings.zoom;
-    return zoom === 'auto' ? autoZoom(widthPx, heightPx) : zoom;
+    if (zoom !== 'auto') return zoom;
+    return this.display === 'graphics' ? graphicsAutoZoom(widthPx, heightPx) : autoZoom(widthPx, heightPx);
   }
 
   /** Fit the grid to the canvas and rebuild the atlas when the cell size changed. */
@@ -1753,7 +1782,8 @@ export class Game {
     if (painter === null || frame === null) return;
     this.paintMap(frame.view, frame.surface);
     painter.draw(frame.cells, frame.surface.marks, this.atlas);
-    painter.dim(this.cols * this.atlas.cellPx, this.rows * this.atlas.cellPx);
+    painter.margins(this.surface.widthPx, this.surface.heightPx, this.cols, this.rows, this.atlas.cellPx);
+    painter.dim(Math.max(this.surface.widthPx, this.cols * this.atlas.cellPx), Math.max(this.surface.heightPx, this.rows * this.atlas.cellPx));
   }
 
   /**
@@ -1817,7 +1847,11 @@ export class Game {
    */
   private drawCells(cells: CellBuffer, surface: Surface, seeThrough = false): void {
     if (this.uiPainter === null) this.renderer.draw(cells);
-    else this.uiPainter.draw(cells, surface.marks, this.atlas, this.uiPointer, seeThrough);
+    else {
+      this.uiPainter.draw(cells, surface.marks, this.atlas, this.uiPointer, seeThrough);
+      // The pixels past the last cell are stone, not black (24 › Graphical interface); under a dialog the backdrop painted them.
+      if (!seeThrough) this.uiPainter.margins(this.surface.widthPx, this.surface.heightPx, cells.cols, cells.rows, this.atlas.cellPx);
+    }
   }
 
   /** Graphics mode: a screen paints its pictures from the map painter's sprite atlas, before the cells are drawn over them. */
@@ -2038,8 +2072,8 @@ export class Game {
   }
 
   /** `render.centerOn(tile)`: "sets the camera so the tile is centered and switches `z`". */
-  centerOn(x: number, y: number, z: number): void {
-    (this.host.started ? this.mapView : this.glyphView).centreOn({ x, y, z });
+  centerOn(x: number, y: number, z: number, exact = false): void {
+    (this.host.started ? this.mapView : this.glyphView).centreOn({ x, y, z }, exact);
   }
 
   /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
@@ -2088,6 +2122,17 @@ export class Game {
 
   private mapCols(): number {
     return this.compositor.layout.map.cols > 0 ? this.compositor.layout.map.cols : this.cols;
+  }
+
+  /**
+   * The graphics view's map rect in cells: the last frame's, or when the grid has been fitted again
+   * since (a display switch, whose `Auto` cell may differ), the same layout on the grid now.
+   */
+  private mapGrid(): Rect {
+    const layout = this.compositor.layout;
+    const fitted = layout.cols > 0 && (layout.cols !== this.cols || layout.rows !== this.rows);
+    if (!fitted) return { ...layout.map, cols: this.mapCols(), rows: this.mapRows() };
+    return computeLayout(this.cols, this.rows, layout.sidebar !== null).map;
   }
 
   private mapRows(): number {

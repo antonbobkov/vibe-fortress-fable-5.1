@@ -18,8 +18,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1079 | [The labor manager's column headers are cut-off letter stacks and its toggles are tiny](work/T-1079-gui-labor-manager-headers.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
 | T-1080 | [The Labors panel's column headers run together in graphics mode](work/T-1080-gui-labors-panel-headers.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
 | T-1081 | [Settings shows each switch twice: the words "[on]" and a toggle lamp](work/T-1081-gui-settings-double-toggle.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
-| T-1082 | [The first view of a fortress at the map's edge is a third black void](work/T-1082-gui-camera-void-at-edge.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
-| T-1083 | [At 1920 × 1080 the interface stays at 16 px cells: tiny menus and a black strip](work/T-1083-gui-large-window-scale.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
 | T-1084 | [The world map's cursor is a thin small square that is easy to lose](work/T-1084-gui-world-map-cursor.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
 | T-1085 | [Hints, log lines and tooltips show keys as raw "[d]" brackets](work/T-1085-gui-hint-keys-raw-brackets.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
 | T-1086 | [The standing orders' toggles read as green stripes](work/T-1086-gui-standing-orders-toggles.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
@@ -27,5 +25,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1088 | [The embark supply list's one-cell icons are too small to read](work/T-1088-gui-embark-supply-icons.md) | [interface play-test](../reports/audits/2026-12-10-graphics-interface-playtest.md) | — | open |
 | T-1089 | [A dwarf of `three-years-p4-1` starves shut in at (19, 40, 31) in Year 3](work/T-1089-p4-1-dwarf-shut-in-south.md) | [T-1076](archive/tasks/T-1076-stills-run-dry-year-three.md) | — | open |
 | T-1090 | [The graphical map's frame at 4× on the reference fortress](work/T-1090-iso-frame-at-4x.md) | [T-1051](work/T-1051-iso-new-view-frames.md) | — | open |
+| T-1091 | [At 24 px cells the one-cell pictures stay 16 px](work/T-1091-gui-one-cell-pictures-at-24px.md) | [T-1083](archive/tasks/T-1083-gui-large-window-scale.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

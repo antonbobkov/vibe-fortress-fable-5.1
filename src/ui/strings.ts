@@ -29,6 +29,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.settings.row.hints': 'Hints',
   'ui.settings.row.colorblind': 'Colorblind palette',
   'ui.settings.row.zoom': 'Zoom',
+  'ui.settings.row.zoom_graphics': 'Interface size',
   'ui.settings.row.display': 'Display',
   'ui.settings.row.edge_scrolling': 'Edge scrolling',
   'ui.settings.row.autosave': 'Autosave each season',

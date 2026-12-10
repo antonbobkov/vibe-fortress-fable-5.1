@@ -50,7 +50,8 @@ export interface MapView {
   screenOf(p: TilePoint): { x: number; y: number } | null;
   /** The tile at the view's centre, on the view's level. */
   centre(): TilePoint;
-  centreOn(p: TilePoint): void;
+  /** `centerOn`: graphics mode frames the map unless `exact` (a minimap press, which follows the pointer). */
+  centreOn(p: TilePoint, exact?: boolean): void;
   /** One step of the arrows: glyph mode moves the camera a cell; graphics a tile along the screen arrow. */
   pan(dx: number, dy: number): void;
   /** A drag by `(dx, dy)` px: the ground under the pointer follows it (glyph mode: whole cells). */

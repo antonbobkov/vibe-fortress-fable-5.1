@@ -108,7 +108,7 @@ export interface MapView {
   screenOf(p: TilePoint): { x: number; y: number } | null;
   /** The tile at the view's centre, on the view's level. */
   centre(): TilePoint;
-  centreOn(p: TilePoint): void;
+  centreOn(p: TilePoint, exact?: boolean): void;   // graphics frames the map unless exact (a minimap press)
   /** One step of the arrows: glyph mode moves the camera a cell; graphics a tile along the screen arrow. */
   pan(dx: number, dy: number): void;
   /** A drag by (dx, dy) px: the ground under the pointer follows it (glyph mode: whole cells). */
@@ -132,7 +132,7 @@ The glyph `MapView` wraps today's arithmetic over `UiState.camX`, `camY` and the
 
 ### The camera
 
-`UiState.camX`, `camY` and `z` stay the saved camera, as today: the glyph view's top-left tile and its level. The graphics camera is derived from them when the mode is switched on (its centre is the glyph view's centre) and writes them back as it moves (`camX = centre.x − floor(cols / 2)`, clamped as 23 clamps), so a save made in either mode opens on the same ground, and a switch keeps the centre and the level. The turn and the graphics zoom are presentation state of the session: the zoom is a preference in the settings store, the turn starts at 0 on every load. Nothing new is written to a fortress save.
+`UiState.camX`, `camY` and `z` stay the saved camera, as today: the glyph view's top-left tile and its level. The graphics camera is derived from them when the mode is switched on (its centre is the glyph view's centre) and writes them back as it moves (`camX = centre.x − floor(cols / 2)`, not clamped: the glyph view clamps them when it draws, and a framed centre may lie nearer an edge than half the glyph view), so a save made in either mode opens on the same ground, and a switch keeps the centre and the level (a switch fits the grid again, since `Auto`'s cell differs by mode, and sets the glyph camera from the centre on the new grid). `IsoMapView.centreOn` (the host's `centerOn`) frames the map, `IsoCamera.frameOn`: of the centres that keep the tile inside the view's middle half (and, with the sidebar shut, left of three quarters of the view a panel would leave: `IsoViewSource.keepWidth`), the one nearest to filling the view with map, then the nearest the tile (23 § Graphical mode › Camera); `IsoCamera.centreOn` itself, which the tools and the picture goldens call, stays exact. The turn and the graphics zoom are presentation state of the session: the zoom is a preference in the settings store, the turn starts at 0 on every load. Nothing new is written to a fortress save.
 
 ### `MapMark` (`render/map-marks.ts`)
 

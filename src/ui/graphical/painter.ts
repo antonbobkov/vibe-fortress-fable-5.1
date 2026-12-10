@@ -326,6 +326,20 @@ export class GraphicalUiPainter {
     }
   }
 
+  /**
+   * The canvas's pixels past the last cell (a window that is not a whole number of cells: a strip
+   * at the right and the bottom) as the dark stone of the status bar's cells, not black (24 ›
+   * Graphical interface). `w × h` is the canvas, `cols × rows` the grid of `cellPx` cells.
+   */
+  margins(w: number, h: number, cols: number, rows: number, cellPx: number): void {
+    const gw = cols * cellPx;
+    const gh = rows * cellPx;
+    if (gw >= w && gh >= h) return;
+    const stoneDark = this.texture(guiThemeOf(this.palette).stoneDark, cellPx, STONE_DARK_SEED);
+    if (gw < w) this.tile(stoneDark, gw, 0, w - gw, h);
+    if (gh < h) this.tile(stoneDark, 0, gh, gw, h - gh);
+  }
+
   /** The whole frame of `w × h` px darkened by a black wash of `GUI_DIM_ALPHA` (the fortress under a dialog). */
   dim(w: number, h: number): void {
     this.wash(0, 0, w, h, 0x000000, GUI_DIM_ALPHA);

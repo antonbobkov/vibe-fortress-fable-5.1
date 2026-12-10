@@ -32,11 +32,13 @@ describe('T-962 golden: the alert moment in graphics mode', () => {
     const { pendingSpawns } = arriveParty(world as never, game.registry, rng, 'raid', 'gloam', 6, 'e', world.readers.calendar.tick, 0, 1, false);
     for (const p of pendingSpawns) spawnHostileMember(world as never, game.registry, rng, p.partyId, p.species, p.role, p.tile, p.gearTier, p.isCaptain);
     game.host.step(1);
-    // The view on the raiders, and the Threats panel open.
+    // The Threats panel open, then the view on the raiders: `centerOn` frames the map in the view
+    // the open sidebar leaves (T-1082), so the raiders at the map's corner stay in it.
+    game.handleKey({ key: 't', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
+    game.render();
     const first = raidersShown(game.host.readers)[0];
     const at = first === undefined ? undefined : game.host.readers.entities.get(first, C.Position);
     if (at !== undefined) game.centerOn(at.x, at.y, at.z);
-    game.handleKey({ key: 't', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
     game.render();
     // The map's pixels out, the interface's cells over it kept.
     const rect = game.compositor.layout.map;
