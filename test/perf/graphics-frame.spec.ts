@@ -66,19 +66,21 @@ function profileOf(events: readonly TraceEvent[], which: RegExp): string[] {
     }
   }
   if (spans.length === 0) return [`  profile of ${which.source}: no frames`];
+  const counts = new Map<string, number>();
+  for (const e of events) if (e.name === 'Profile' || e.name === 'ProfileChunk') counts.set(`${e.name} ${e.pid === spans[0]?.pid ? 'page' : 'other'} ${e.tid === spans[0]?.tid ? 'main' : 'other'}`, (counts.get(`${e.name} ${e.pid === spans[0]?.pid ? 'page' : 'other'} ${e.tid === spans[0]?.tid ? 'main' : 'other'}`) ?? 0) + 1);
   spans.sort((a, b) => a.t0 - b.t0);
   const { pid, tid } = spans[0] as (typeof spans)[number];
   const names = new Map<string, Map<number, { name: string; parent: number | undefined }>>();
   const clock = new Map<string, number>();
   const own = new Map<string, number>();
   const under = new Map<string, number>();
+  // The main thread's profiles: started on it (their chunks come from the sampling thread).
+  for (const e of events) if (e.name === 'Profile' && e.pid === pid && e.tid === tid && e.id !== undefined && e.args?.data?.startTime !== undefined) clock.set(e.id, e.args.data.startTime);
   let k = 0;
   for (const e of events) {
-    if (e.pid !== pid || e.tid !== tid || e.id === undefined) continue;
+    if (e.name !== 'ProfileChunk' || e.pid !== pid || e.id === undefined || !clock.has(e.id)) continue;
     const d = e.args?.data;
     if (d === undefined) continue;
-    if (e.name === 'Profile' && d.startTime !== undefined) clock.set(e.id, d.startTime);
-    if (e.name !== 'ProfileChunk') continue;
     let nodes = names.get(e.id);
     if (nodes === undefined) names.set(e.id, (nodes = new Map()));
     for (const n of d.cpuProfile?.nodes ?? []) {
@@ -113,7 +115,7 @@ function profileOf(events: readonly TraceEvent[], which: RegExp): string[] {
       .slice(0, count)
       .map(([n, us]) => `      ${ms(us / 1000 / spans.length)} ${n}`)
       .join('\n');
-  return [`  profile of ${which.source}, ${spans.length} frames, ms a frame; their own time:`, top(own, 30), '    the time under them:', top(under, 40)];
+  return [`  profile of ${which.source}, ${spans.length} frames (${[...counts].map(([n, c]) => `${n}: ${c}`).join(', ')}), ms a frame; their own time:`, top(own, 30), '    the time under them:', top(under, 40)];
 }
 
 /** A garbage collection's trace event, by its name. */
