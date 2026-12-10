@@ -10,11 +10,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { encodePng } from '@app/screenshot';
+import { raidAtWagon } from '@app/clip-scenes';
 import { loadGame } from '@app/game-save';
 import type { HeadlessGame } from '@app/headless';
 import { loadContent } from '@content/loader';
-import { TileKind } from '@core/map3d';
-import { arriveParty, spawnHostileMember } from '@systems/threats/parties';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
@@ -114,41 +113,5 @@ export async function isoFixture(g: Pick<IsoGolden, 'fixture' | 'ticks' | 'setup
   return game;
 }
 
-/**
- * A raid at the fortress, set down by direct setup: a Gloam party of six arrives as the threats
- * system has a raid arrive, and its members stand on the open ground north-east of the wagon, the
- * nearest free floor tiles of the surface to a point five tiles north and four east of it, rather
- * than at the map's edge. They are raiders (the party's purpose is `raid`), so they wear the
- * raider's rings (23 § Graphical mode › Creatures).
- */
-export function raidAtWagon(game: HeadlessGame): void {
-  const world = game.world;
-  const map = game.map;
-  const wagon = game.arrival?.wagon;
-  if (wagon === undefined) throw new Error('raidAtWagon: the fixture has no wagon');
-  const rng = world.rngFor('18');
-  const { pendingSpawns } = arriveParty(world as never, game.registry, rng, 'raid', 'gloam', 6, 'e', world.readers.calendar.tick, 0, 1, false);
-  const taken = new Set<number>();
-  const gx = wagon.x + 4;
-  const gy = wagon.y - 5;
-  const z = wagon.z;
-  for (const p of pendingSpawns) {
-    let tile = -1;
-    for (let r = 0; r < 12 && tile < 0; r += 1) {
-      for (let dy = -r; dy <= r && tile < 0; dy += 1) {
-        for (let dx = -r; dx <= r && tile < 0; dx += 1) {
-          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || (dx + dy) % 2 !== 0) continue;
-          const x = gx + dx;
-          const y = gy + dy;
-          if (!map.inBounds(x, y, z)) continue;
-          const i = map.index(x, y, z);
-          if (taken.has(i) || map.kindAt(i) !== TileKind.Floor || world.readers.of<{ at(i: number): number }>('14').at(i) !== 0) continue;
-          tile = i;
-        }
-      }
-    }
-    if (tile < 0) throw new Error('raidAtWagon: no free ground by the wagon');
-    taken.add(tile);
-    spawnHostileMember(world as never, game.registry, rng, p.partyId, p.species, p.role, tile, p.gearTier, p.isCaptain);
-  }
-}
+/** The raid set down by the wagon (`clip-scenes.ts`, shared with the clip recorder). */
+export { raidAtWagon };

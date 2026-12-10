@@ -333,6 +333,12 @@ export const LITERAL_ALLOWED = new Map([
     'SaveLoadError', 'the save has no ${} section', 'section ${} is unreadable: ${}',
     'the save needs content that is missing: ${}', 'map.${} has ${} tiles, the map ${}',
   ]],
+  // The clip recorder's faults (`tooling.md` § Clips), thrown to the script.
+  ['src/app/apng.ts', ['encodeApng: no frames', 'encodeApng: frames of different sizes']],
+  ['src/app/clip-scenes.ts', [
+    'raidAtWagon: the fixture has no wagon', 'raidAtWagon: no free ground by the wagon', 'storm: no centre and no wagon',
+    'storm: no weather system', 'fire: no centre and no wagon', 'fire: no weather or materials system', 'fire: nothing burnable near the centre',
+  ]],
   // `no save store` is a `WordedError` the player reads as `ui.load.error.no_store`; `first time` is a
   // Settings value (above); a page without the canvas fails before the strings load, and `main.ts` says so.
   ['src/app/game.ts', ['no save store', 'first time', 'boot: no canvas element']],

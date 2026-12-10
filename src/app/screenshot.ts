@@ -154,13 +154,15 @@ const CRC_TABLE = ((): Uint32Array => {
   return table;
 })();
 
-function crc32(bytes: Uint8Array): number {
+/** The CRC-32 a PNG chunk carries (ISO 3309, as zlib computes it). */
+export function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
   for (let i = 0; i < bytes.length; i += 1) c = (CRC_TABLE[(c ^ (bytes[i] as number)) & 0xff] as number) ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function chunk(type: string, data: Uint8Array): Uint8Array {
+/** A PNG chunk: its length, its type, its data and the CRC of the type and data. */
+export function chunk(type: string, data: Uint8Array): Uint8Array {
   const out = new Uint8Array(12 + data.length);
   const view = new DataView(out.buffer);
   view.setUint32(0, data.length);
