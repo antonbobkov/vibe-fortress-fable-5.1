@@ -35,3 +35,19 @@ Left to do (V8's profile of the 4× frame, 6.9 ms on a fast runner, `measure.yml
 - The moving pass takes 1.7–3.2 ms: the creatures' and the effects' layers asked on every mover's tiles each frame.
 - Silhouettes' pixels put take 0.3–0.9 ms, and the tinted frames made 0.4 ms.
 
+
+## Progress (2026-12-10, branch t1051-alloc)
+
+Still open, at low priority: the 4× frame is within 8 ms on fast runners and 7.1–7.7 ms, with frames over 8, on slower ones ([the measurement](../../reports/audits/2026-12-10-graphics-frame-allocations.md)). GitHub's runners differ by about 1.5×, more than the gap. Against its own still frame the 4× frame takes 2.1–2.3 times it, in the base and the change alike. Done:
+
+- **Fewer objects a frame**, a third fewer bytes allocated (most of what the 4× cases still make is the simulation's: [a follow-up](T-NEW-spatial-query-allocations.md)).
+- **The played fixture's lighting-step frames at 4×** make their tinted frames over the frames their layers are built in: 19–22 ms became 12–13 ms on a runner of the same speed.
+- **The one-pixel read stays.** The 1.1–2.4 ms of `getImageData` in the 4× frame's profile is the measurement's own read after each frame, its fence that the GPU has drawn it. The canvas backend reads only in a held view's frames and while it makes the new view ready.
+
+| Run (still frame) | At 4× | Frames over 8 ms of 60 | In a snowfall | Played fixture at 4× (longest) |
+|---|---|---|---|---|
+| base (3.57 ms) | 7.32 ms | 13 | 7.80 | 6.18 (22.4) |
+| change (2.29 ms) | 5.33 | 0 | 5.54 | 3.94 (9.4) |
+| change (3.42 ms) | 7.12 | 8 | 7.21 | 5.25 (17.7) |
+
+Left to do: canvas work is most of the frame (`drawImage` 2.2–2.9 ms a frame, silhouettes' `putImageData` 0.4–0.7 ms), then the moving pass's walk of the cut's tiles.
