@@ -430,7 +430,7 @@ export class Compositor {
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
     if (!sky) cell = this.lighting(cell, i);
-    if (!creature) cell = this.tunnelOver(cell, marks);
+    if (!creature && marks.length > 0) cell = this.tunnelOver(cell, marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     return scene.bloom(i) ? { ...cell, bg: this.emberOrange } : cell;
   }

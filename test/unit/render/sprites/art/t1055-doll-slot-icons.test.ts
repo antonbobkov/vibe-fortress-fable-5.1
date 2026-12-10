@@ -4,6 +4,7 @@
  * slots resolves to a 16 × 16 picture of its own, not the plinth: a faint one-pixel outline in the
  * dim stone colour, every slot's different.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { glyphChars } from '@render/atlas';
@@ -32,7 +33,7 @@ describe('T-1055 the paper doll slot icons', () => {
 
   it('every slot of the doll resolves to a picture of its own in the atlas', () => {
     expect(Object.keys(SLOT_ICONS).sort()).toEqual([...keys].sort());
-    const atlas = SpriteAtlas.build(registry, new Palette(registry), null, { masks: fontGlyphMasks(glyphChars(registry)) });
+    const atlas = SpriteAtlas.build(registry, new Palette(registry), null, { masks: fontGlyphMasks(new Uint8Array(readFileSync('src/assets/unscii-8.ttf')), glyphChars(registry)) });
     for (const key of keys) {
       const s = atlas.resolve(key);
       expect(s.via, key).toBe(key);

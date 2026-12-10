@@ -17,6 +17,13 @@ import { TestWorld } from '../../scenarios/test-world';
 const registry = contentRegistry();
 const view = (z: number): ViewState => ({ camX: 20, camY: 20, z, sidebarOpen: false, cursor: null });
 
+/** A frame's cells, copied (a compositor reuses its buffer). */
+interface Frame { glyph: number[]; fg: number[]; bg: number[]; cols: number }
+function frame(c: Compositor, readers: TestWorld['readers'], z: number): Frame {
+  const b = c.compose(readers, view(z), 60, 40);
+  return { glyph: Array.from(b.glyph), fg: Array.from(b.fg), bg: Array.from(b.bg), cols: b.cols };
+}
+
 function fresh(): Compositor {
   const r = loadContent();
   return new Compositor({ registry: r, palette: new Palette(r) });
@@ -30,10 +37,9 @@ describe('T-1053 the surface cells kept by column', () => {
     const map = w.map;
     const z = map.columnSurfaceZ(40, 40);
     const kept = fresh();
-    const first = kept.compose(w.readers, view(z), 60, 40);
-    const again = kept.compose(w.readers, view(z), 60, 40);
-    expect(Array.from(again.glyph)).toEqual(Array.from(first.glyph));
-    expect(Array.from(again.fg)).toEqual(Array.from(first.fg));
+    const first = frame(kept, w.readers, z);
+    expect(frame(kept, w.readers, z)).toEqual(first);
+    expect(frame(fresh(), w.readers, z)).toEqual(first);
 
     // Change tiles of the view's level: grass taken away, a floor's material changed, a floor walled.
     const granite = registry.table('materials').index('granite');
@@ -55,12 +61,10 @@ describe('T-1053 the surface cells kept by column', () => {
       }
     }
     expect(changed.length).toBe(30);
-    const after = kept.compose(w.readers, view(z), 60, 40);
-    const truth = fresh().compose(w.readers, view(z), 60, 40);
-    expect(Array.from(after.glyph)).toEqual(Array.from(truth.glyph));
-    expect(Array.from(after.fg)).toEqual(Array.from(truth.fg));
-    expect(Array.from(after.bg)).toEqual(Array.from(truth.bg));
-    const moved = changed.filter(([col, row]) => after.get(col, row).glyph !== first.get(col, row).glyph || after.get(col, row).fg !== first.get(col, row).fg);
+    const after = frame(kept, w.readers, z);
+    expect(after).toEqual(frame(fresh(), w.readers, z));
+    const at = (f: Frame, col: number, row: number): string => `${f.glyph[row * f.cols + col]}:${f.fg[row * f.cols + col]}`;
+    const moved = changed.filter(([col, row]) => at(after, col, row) !== at(first, col, row));
     expect(moved.length).toBeGreaterThan(20);
   });
 
