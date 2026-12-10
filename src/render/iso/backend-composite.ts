@@ -574,6 +574,12 @@ export class FrameComposer {
     return true;
   }
 
+  /** Whether a base drawn ahead whole is a list's. */
+  readyFor(list: DrawList): boolean {
+    const r = this.ready;
+    return r !== null && r.at === r.layers.length && this.sameBase(r, list);
+  }
+
   /** Whether a list's base is the one drawn ahead: the same layers at the same place. */
   private sameBase(r: Ready, list: DrawList): boolean {
     const g = this.geometry(list);

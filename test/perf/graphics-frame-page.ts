@@ -39,6 +39,8 @@ export interface PageTimes {
   readonly layers: number;
   /** T-1051: where the kept frames' time went, on the mean ({@link probeLine}). */
   readonly parts: string;
+  /** The kept frames over 8 ms: their number in the case, time and parts. */
+  readonly slow: readonly string[];
 }
 
 export interface PageResult {
@@ -165,7 +167,12 @@ export async function run(fixture: string): Promise<PageResult> {
     }
     const s = statsOf(list as DrawList);
     const parts = probeLine(meanProbe(probes.slice(-KEPT)));
-    return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts };
+    const slow: string[] = [];
+    for (let k = FRAMES - KEPT; k < FRAMES; k += 1) {
+      const t = (builds[k] as number) + (draws[k] as number);
+      if (t > 8) slow.push(`${k + 1}: ${t.toFixed(2)} ms: ${probeLine(probes[k] as Probe)}`);
+    }
+    return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow };
   };
   const after = (change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
     const b = frameBench(game, c, deps);

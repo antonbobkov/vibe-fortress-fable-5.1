@@ -46,7 +46,9 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
     }, { f: fixture, url: '/test/perf/graphics-frame-page.ts' });
     results.push(r);
     const line = (label: string, t: PageResult['still'] | null): string =>
-      t === null ? `${label}: none` : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}`;
+      t === null
+        ? `${label}: none`
+        : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}`;
     const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms: ${ps[k] ?? ''}`)].join('\n');
     console.log(
       [

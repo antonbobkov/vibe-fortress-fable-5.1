@@ -125,7 +125,11 @@ export class CanvasBackend {
       this.drawing.set(layer.key, { layer, canvas: null, next: 0 });
     }
     // The frame that hands over the held-back view's list (its moving pass made it) draws none of the held work.
-    if (list.next !== undefined) this.readying = { list: list.next, ops: [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0 };
+    // A list handed again for the base made ready makes no tinted frames ahead: the frame drawn ahead from it, in the next frame, makes the few it lacks.
+    if (list.next !== undefined) {
+      const again = this.composer !== null && list.next.zoom > 1 && this.composer.readyFor(list.next);
+      this.readying = { list: list.next, ops: again ? [] : [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0 };
+    }
     else if (this.drawing.size > 0) this.drawHeld();
     else this.readyNext();
     if (this.composer !== null && list.zoom > 1) {
