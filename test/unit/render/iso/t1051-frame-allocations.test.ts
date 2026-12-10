@@ -4,10 +4,19 @@
  * id with no source made; the renderer's keyed moving ops come from a pool and its layer keys are
  * kept by chunk column, so a list it built stays as it was while the next ones are built, and two
  * renderers list the same frames alike; and the frame composer, which keeps its bookkeeping in
- * buffers from frame to frame, draws each frame of a run as the backend drawing every op does.
+ * buffers from frame to frame, draws each frame of a run as the backend drawing every op does. And a
+ * paced frame counts a tinted frame its layers ask for first as `ISO_LAYER_TINT_OPS` ops, so layers
+ * that ask for many new ones (a lighting step's) are built over more frames, to the same picture.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FLAT_TEST_SURFACE_Z } from '@app/headless';
+import { loadContent } from '@content/loader';
+import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
+import { glyphChars } from '@render/atlas';
+import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { IsoCamera } from '@render/iso/camera';
 import { type DrawList, type DrawOp, opBounds, opBoundsInto, opOverlaps, type SilhouetteOp, type SpriteOp } from '@render/iso/draw-list';
@@ -15,10 +24,11 @@ import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer } from '@render/iso/renderer';
 import { Palette as RealPalette } from '@render/palette';
 import type { Palette } from '@render/palette';
-import type { FrameRef, SpriteAtlas } from '@render/sprites/atlas';
+import { type FrameRef, SpriteAtlas } from '@render/sprites/atlas';
 import { Raster } from '@render/sprites/raster';
 import { TintCache } from '@render/sprites/tint';
 import { isoAtlas, isoFixture, isoRegistry } from '../../../golden/iso/iso-harness';
+import { TestWorld } from '../../../scenarios/test-world';
 import { PixelCanvas, pixelCanvasFactory } from './pixel-canvas';
 
 void ART_MODULES;
@@ -128,5 +138,42 @@ describe('T-1051 the frame composer\'s kept bookkeeping', () => {
       for (let p = 0; p < a.data.length; p += 1) if (a.data[p] !== b.data[p]) differ += 1;
       expect(differ, `frame ${f}`).toBe(0);
     }
+  });
+});
+
+describe('T-1051 a tinted frame asked for first weighs on a paced frame\'s build', () => {
+  it('a renderer that has seen none of its layers\' tinted frames takes more frames to build them again after a new season, and ends on the same picture', () => {
+    const registry = loadContent();
+    const palette = new RealPalette(registry);
+    const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
+    const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+    const w = new TestWorld({ seed: 't1051-tints', world: 'flat-test', embark: 'none', startTick: START_HOUR * TICKS_PER_HOUR });
+    const camera = new IsoCamera(w.readers.map);
+    camera.resize(1280, 720);
+    camera.centreOn(28, 20, FLAT_TEST_SURFACE_Z);
+    const frame = (r: IsoRenderer): DrawList => r.build({ readers: w.readers, view: { reducedMotion: true }, camera, marks: [], animMs: 0 });
+    const versions = (l: DrawList): Map<string, number> => new Map(l.levels.flatMap((v) => v.layers.map((x) => [x.key, x.version] as const)));
+    /** Frames after a new season until every layer is built again: the layers built in each. */
+    const after = (r: IsoRenderer, forget: boolean): { built: number[]; last: DrawList } => {
+      const first = versions(frame(r));
+      // Forgotten: every tinted frame the layers ask for is asked for first.
+      if (forget) (r as unknown as { tintsSeen: Map<number, Set<number>> }).tintsSeen.clear();
+      r.onEvents([{ type: 'SeasonChanged' }]);
+      let before = new Map(first);
+      const built: number[] = [];
+      for (let f = 0; f < 400; f += 1) {
+        const last = frame(r);
+        const now = versions(last);
+        built.push([...now].filter(([k, v]) => v !== before.get(k)).length);
+        before = now;
+        if ([...now].filter(([k]) => !k.startsWith('flat:')).every(([k, v]) => v !== first.get(k))) return { built, last };
+      }
+      throw new Error('never settled');
+    };
+    const seen = after(new IsoRenderer({ registry, palette, atlas, paced: true }), false);
+    const unseen = after(new IsoRenderer({ registry, palette, atlas, paced: true }), true);
+    expect(unseen.built.length).toBeGreaterThan(seen.built.length);
+    const picture = (l: DrawList): unknown => l.levels.map((v) => [v.z, v.layers.map((x) => [x.key, x.ops]), v.moving]);
+    expect(picture(unseen.last)).toEqual(picture(seen.last));
   });
 });

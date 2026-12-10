@@ -137,6 +137,14 @@ export const ISO_LAYER_REDRAWS_PER_FRAME = 4;
 export const ISO_LAYER_BUILD_OPS_PER_FRAME = 300;
 
 /**
+ * What a tinted frame counts for in a paced frame's ISO_LAYER_BUILD_OPS_PER_FRAME when the layers it
+ * builds ask for it and the renderer has not seen it asked for before (the canvas backend makes it
+ * as it draws the layer, in the same frame): about as long as this many ops built and drawn. A
+ * lighting step's tinted frames are so made over several frames.
+ */
+export const ISO_LAYER_TINT_OPS = 20;
+
+/**
  * The same for the layers of a view held back while they are built (a turn or a level change): the
  * held view's frames draw its picture as it was, with no moving pass, so they build more.
  */

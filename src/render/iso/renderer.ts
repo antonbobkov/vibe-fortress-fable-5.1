@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN } from '../constants';
+import { ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -776,6 +776,14 @@ export class IsoRenderer {
   private viewBox: Bounds = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
   /** The movers' redraws of the last frame, by level. */
   private readonly redraws = new Map<number, LevelRedraws>();
+  /**
+   * The tinted frames the static layers built have asked for (each frame's colours, by its id), as
+   * many as the canvas backend's tint cache keeps (then forgotten), and how many of those the tile
+   * last built asked for first: each counts ISO_LAYER_TINT_OPS in a paced frame's budget.
+   */
+  private readonly tintsSeen = new Map<number, Set<number>>();
+  private tintsCount = 0;
+  private stepTints = 0;
   /** Each chunk column's layer key and place by level and turn, for the light step and view level last asked ({@link namesOf}). */
   private readonly names = new Map<number, LayerNames>();
   /** The chunk columns found in view, by turn, level and view box, for the map drawn. */
@@ -1147,7 +1155,8 @@ export class IsoRenderer {
         (this.cache as LayerCache<BuiltLayer>).put(built, slot.place);
         return built;
       }
-      spent.ops += step.value;
+      // A held view's layers are drawn by the backend over the frames after, its tinted frames weighed there.
+      spent.ops += step.value + (spent.held === true ? 0 : ISO_LAYER_TINT_OPS * this.stepTints);
       if (spent.held === true ? spent.ops >= ISO_HELD_BUILD_OPS_PER_FRAME || this.heldTimeSpent(spent) : spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
         this.partial = p;
         // The context let go of the build's lists until it goes on.
@@ -1263,6 +1272,8 @@ export class IsoRenderer {
       const mask = cut.mask(x, y, k);
       if (mask === 0) continue;
       const opsBefore = ops.length + flats.length;
+      const opsAt = ops.length;
+      const flatsAt = flats.length;
       let copied = 0;
       const i = map.index(x, y, k);
       const { u, v } = proj.viewOf(x, y);
@@ -1322,6 +1333,7 @@ export class IsoRenderer {
       if (own.length > 0) standing.set(i, own);
       if ((mask & CUT_SEEN) !== 0 && (mask & CUT_BLOCK) === 0) tiles.push(tile);
       else if ((mask & CUT_BLOCK) !== 0 && anyMarked(marked, i)) blocks.push(tile);
+      this.stepTints = this.tintsAskedFirst(ops, opsAt) + this.tintsAskedFirst(flats, flatsAt);
       yield ops.length + flats.length - opsBefore - copied;
       // Going on, perhaps in a later frame: the context back on this build's lists.
       ctx.marked = marked;
@@ -1337,6 +1349,40 @@ export class IsoRenderer {
     // and its version, so a backend keeps what it drew of them.
     const flat = kept !== undefined && sameOps(kept.flat.ops, flats) ? kept.flat : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
     return { key, version, chunk: cy * cache.cols + cx, flat, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs) };
+  }
+
+  /** The tinted frames the ops from `from` on ask for (as the canvas backend draws them) that no layer built has asked for before. */
+  private tintsAskedFirst(ops: readonly DrawOp[], from: number): number {
+    let first = 0;
+    for (let n = from; n < ops.length; n += 1) {
+      const op = ops[n] as DrawOp;
+      if (op.kind !== 'sprite') continue;
+      const f = op.frame;
+      first += this.tintAskedFirst(f, op.tint, op.rim ?? null);
+      if (f.accent !== undefined) first += this.tintAskedFirst(f.accent, op.light === undefined ? op.tint : op.light, null);
+      if (f.glow !== undefined) first += this.tintAskedFirst(f.glow, op.light === undefined ? op.tint : null, null);
+    }
+    return first;
+  }
+
+  /** 1 when a layer of a frame drawn tinted (or mirrored) is asked for first, else 0 (a rim's colour is not told apart). */
+  private tintAskedFirst(f: FrameRef, tint: Rgb | null, rim: Rgb | null): number {
+    if (f.cut.w === 0 || f.cut.h === 0 || (tint === null && rim === null && !f.flip)) return 0;
+    const color = (tint ?? 0xffffff) & 0xffffff;
+    let seen = this.tintsSeen.get(f.id);
+    if (seen?.has(color) === true) return 0;
+    if (this.tintsCount >= SPRITE_TINT_CACHE) {
+      this.tintsSeen.clear();
+      this.tintsCount = 0;
+      seen = undefined;
+    }
+    if (seen === undefined) {
+      seen = new Set();
+      this.tintsSeen.set(f.id, seen);
+    }
+    seen.add(color);
+    this.tintsCount += 1;
+    return 1;
   }
 
   /**

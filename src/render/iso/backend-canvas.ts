@@ -100,6 +100,8 @@ export class CanvasBackend {
   private readonly silhouettes = new Map<string, CanvasLike>();
   private readonly spareSilhouettes = new Map<number, CanvasLike[]>();
   private readonly silhouetteContexts = new WeakMap<CanvasLike, NonNullable<ReturnType<CanvasLike['getContext']>>>();
+  /** Each silhouette op's pixels and key, worked out once: a creature standing still lists the same op frame after frame. */
+  private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
@@ -491,9 +493,14 @@ export class CanvasBackend {
 
   /** A silhouette's pixels on a canvas of its box (null when it has none), kept by what it is drawn from and its colour; whether it was made now. */
   private silhouetteCanvas(op: SilhouetteOp): { readonly canvas: CanvasLike | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
-    const s = silhouettePixels(this.atlas, op);
+    let known = this.silhouetteOps.get(op);
+    if (known === undefined) {
+      const pixels = silhouettePixels(this.atlas, op);
+      known = { s: pixels, key: pixels.count === 0 ? '' : `${silhouetteKey(op)}|${op.color}` };
+      this.silhouetteOps.set(op, known);
+    }
+    const { s, key } = known;
     if (s.count === 0) return { canvas: null, s, made: false };
-    const key = `${silhouetteKey(op)}|${op.color}`;
     let canvas = this.silhouettes.get(key);
     const made = canvas === undefined;
     if (canvas !== undefined) this.silhouettes.delete(key);
