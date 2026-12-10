@@ -1,6 +1,6 @@
 # Graphics play-test, 2026-12-10
 
-**Build:** `master` @ `e288f7a3` plus this branch (`t-gfx-playtest`) · **Tool:** the clip recorder (`npm run record`, `tooling.md` § Clips), stills with `--stills K` · **Scope:** the graphical map in motion, on the four fixtures of `test/fixtures/`: what still looks wrong or dull, filed as work, the small things fixed.
+**Build:** `master` @ `e288f7a3` plus this branch (`t-gfx-playtest`) · **CI:** run 48509477809 green (e2e: 55 passed) · **Tool:** the clip recorder (`npm run record`, `tooling.md` § Clips), stills with `--stills K` · **Scope:** the graphical map in motion, on the four fixtures of `test/fixtures/`: what still looks wrong or dull, filed as work, the small things fixed.
 
 **Method.** I recorded 20 situations (some at several zooms; 30 clips in all) and looked at their stills frame by frame, at zooms 1 to 4 and turns 0 to 2, by day, at dusk, at night and in fog, rain, storm and snow. Where a fixture had nothing to show (a caravan arriving, a flood, snow, digging) I added a scene to `src/app/clip-scenes.ts`. The stills cited live under `out/t-gfx-playtest-shots/` (not committed; every one is made again by its command). The commands below are run from the repo root; `O=out/t-gfx-playtest-shots`.
 
