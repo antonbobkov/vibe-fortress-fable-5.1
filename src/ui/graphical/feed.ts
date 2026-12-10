@@ -171,7 +171,7 @@ export class NotificationFeed {
       const fg = line.severity === 'danger' ? s.theme.danger : line.severity === 'alert' ? s.theme.alert : s.theme.note;
       const next = { at: 0 };
       parts.forEach((part, k) => {
-        label(s, rect.col + 2, row + k, part, { fg, width: textCols, keys: false });
+        label(s, rect.col + 2, row + k, part, { fg, width: textCols, keys: false, caps: true });
         if (portraits !== undefined) markNamePortraits(s, portraits, rect.col + 2, row + k, part, textCols, drawn.ids, next);
       });
       if (Array.from(parts[rows - 1] as string).length > textCols) s.tooltip(rect, text);

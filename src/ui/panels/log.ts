@@ -14,7 +14,7 @@ import type { Rgb } from '@render/palette';
 import { combatOnly, lineText, type LogLine, type Severity } from '../announcements';
 import type { Strings } from '../strings';
 import type { Surface, Theme } from '../surface';
-import { label, type ListState } from '../widgets';
+import { label, markKeyCaps, type ListState } from '../widgets';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { wrapHang, wrapText } from '../messages';
 import type { KeyContext } from '../keymap';
@@ -253,7 +253,7 @@ export function drawLogPanel(
     for (let k = 0; k < entry.rows; k += 1) {
       // The last row of an entry the panel cannot hold whole ends with `»`.
       const text = k === entry.rows - 1 && !whole(entry) ? entry.parts.slice(k).join(' ') : entry.parts[k] as string;
-      label(s, rect.col + 1 + layout.dateCols, row + k, text, { fg, width: layout.textCols, keys: false });
+      label(s, rect.col + 1 + layout.dateCols, row + k, text, { fg, width: layout.textCols, keys: false, caps: true });
       if (portraits !== undefined) markNamePortraits(s, portraits, rect.col + 1 + layout.dateCols, row + k, text, layout.textCols, ids, next);
     }
     // Such an entry's tooltip is the whole entry.
@@ -362,6 +362,10 @@ export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], 
   });
   if (s.mode !== 'graphics') return;
   markStripCards(s, rect, offset, rows.map((r) => r.line), onFocus);
+  // Over the cards, the keys a line or a hint names whole are key caps.
+  rows.forEach((row, k) => {
+    markKeyCaps(s, rect.col + 1, rect.row + offset + k, row.text, Array.from(row.text).length > width ? width - 1 : width);
+  });
   // Over its card, each name's portrait (the immigrants' newcomers).
   if (portraits === undefined) return;
   const next = new Map<LogLine, { at: number }>();

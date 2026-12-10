@@ -17,3 +17,10 @@ The legend screen shown at the end of a fortress (retire, or game over) is the m
 ## Tests
 
 Unit: the graphics legend has a `panel` mark and a portrait for each notable dwarf; glyph mode unchanged. A new picture golden of the legend recorded and named.
+
+## Decisions
+
+- The page already was a panel; what it lacked was its dressing. Its words, wrapping and cells stay glyph mode's; graphics adds the name and headings in the key colour, an iron rule after each heading and a blank row before it (the scroll counts it), the calendar's icon before each milestone with its date dim, and the log's danger or alert icon before each last word, its mark in that colour.
+- The record knows a kill's doer by name alone, so the portrait is read from the name: a species when the name is a creature's id or name (an unnamed animal is named by its species), else a dwarf of that name's looks (`appearanceOf`), grown and bare-headed. The record gains no field. One cell, before the line, as the log's portraits.
+- No new icon art (that is t-gui-icons' area): milestones use `icon:panel/calendar`.
+- Spec: `ui-screens/menus-and-world.md` § Legend, 24 › Menus and dialogs. Golden `iso/gui-legend` added.

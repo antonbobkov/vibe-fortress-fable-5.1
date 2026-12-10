@@ -376,7 +376,7 @@ describe('T-964 Legends', () => {
     screen.key(press('Enter'));
     expect(screen.detail).toBe(true);
     sameCells((g) => new LegendScreen([RECORD, { ...RECORD, id: 'b', name: 'Coldvein Hold' }], { strings, back: () => {} }).draw(g));
-    sameCells((g) => new LegendScreen([RECORD], { strings, back: () => {} }, RECORD.id).draw(g));
+    // The record itself is dressed in graphics mode (its rules, colours and blank rows): t-gui-text.test.ts.
   });
 });
 

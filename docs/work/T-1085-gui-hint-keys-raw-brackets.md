@@ -16,3 +16,8 @@ Labels draw their `[k]` keys as key caps in graphics mode, but text drawn throug
 ## Tests
 
 Unit: in graphics mode a hint naming `[d]` records a `keycap` mark over it; glyph mode cells unchanged.
+
+## Decisions
+
+- A `[k]` drawn whole in a log line or a hint (the strip, the Log panel, the feed's cards) and in a tooltip box is a `keycap` mark in graphics mode (`label`'s `caps` option, `markKeyCaps`); the cells keep their colours, so glyph mode is unchanged, and the cap draws the key in lantern as every cap does. A key cut by the width is not a cap.
+- Spec: 24 › The status bar, the log and notifications; `graphical-mode.md` § `UiMark`.

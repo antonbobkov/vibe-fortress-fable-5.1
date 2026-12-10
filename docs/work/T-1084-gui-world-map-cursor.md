@@ -16,3 +16,9 @@ On the world map in graphics mode the chosen region is marked by a one-pixel out
 ## Tests
 
 Unit: the world map's cursor draws at least two pixels of outline in `world_cursor`. `iso/gui-world-map` re-recorded and named.
+
+## Decisions
+
+- The frame stands outside the region's cell (black rim, `world_cursor` an eighth of a cell thick and at least 2 px, black rim), with a tick at the middle of each side half a cell long, so the region's own picture is not covered and the mark is found at a glance.
+- Only the light fill (`WORLD_CURSOR_FILL`, 30% of `world_cursor`) blinks, with the designation blink, steady with Reduced motion; the frame never blinks, so the cursor is never lost between blinks. The region's river, home or ruin shows through the fill.
+- Spec: `ui-screens/menus-and-world.md` § World map, 24 › Screens outside the fortress.

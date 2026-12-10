@@ -1,7 +1,7 @@
 /**
  * T-965 picture golden `gui-world-map`: the world map in graphics mode (24 § Graphical interface ›
  * Screens outside the fortress): each region its biome's picture, the rivers' halves meeting across
- * the regions, the civilizations' homes over their ground, the cursor a brass frame, and the region
+ * the regions, the civilizations' homes over their ground, the cursor a world_cursor frame, and the region
  * panel as a stone panel titled by the region's name. The whole frame is hashed. See `gui-pictures.ts`.
  */
 

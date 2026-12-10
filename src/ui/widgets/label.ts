@@ -21,6 +21,12 @@ export interface LabelOptions {
    * in always, and by default whenever the keys are coloured.
    */
   readonly relabel?: boolean | readonly KeyContext[];
+  /**
+   * With `keys: false`, still draw the `[k]` keys the text shows whole as key caps in graphics mode
+   * (a hint, a log line, a notification card): the words keep their colour, and glyph mode is as
+   * with `keys: false` alone.
+   */
+  readonly caps?: boolean;
 }
 
 /**
@@ -70,6 +76,19 @@ export function keySpans(chars: readonly string[]): KeySpan[] {
   return out;
 }
 
+/**
+ * Graphics mode: a `keycap` mark over each `[k]` key ({@link keySpans}) that a text drawn at
+ * `(col, row)` shows whole in its first `width` cells, its cells' colours as they were written.
+ * Glyph mode records nothing, so its cells and marks are what they were.
+ */
+export function markKeyCaps(s: Surface, col: number, row: number, text: string, width = Infinity): void {
+  if (s.mode !== 'graphics') return;
+  for (const span of keySpans(Array.from(text))) {
+    if (span.close >= width) break;
+    s.mark({ kind: 'keycap', rect: { col: col + span.from, row, cols: span.close - span.from + 1, rows: 1 } });
+  }
+}
+
 /** Draw a label; returns the cells written. */
 export function label(s: Surface, col: number, row: number, text: string, options: LabelOptions = {}): number {
   text = named(s, text, options);
@@ -83,7 +102,11 @@ export function label(s: Surface, col: number, row: number, text: string, option
     s.tooltip({ col, row, cols: width, rows: 1 }, cleanText.length > 0 ? cleanText : text);
   }
   // 24 § Rules: text that does not fit ends with `»` and has a tooltip with the whole text.
-  if (options.keys === false) return s.text(col, row, cut ? `${chars.slice(0, width - 1).join('')}»` : text, fg, bg, width);
+  if (options.keys === false) {
+    const written = s.text(col, row, cut ? `${chars.slice(0, width - 1).join('')}»` : text, fg, bg, width);
+    if (options.caps === true) markKeyCaps(s, col, row, text, cut ? width - 1 : width);
+    return written;
+  }
   const shown = cut ? width - 1 : width;
   // The keys drawn whole are key caps, a bracket key's too (`[[]`, `[]]`): the mark is a cap's.
   const caps = keySpans(chars);
@@ -283,6 +306,9 @@ export function drawTooltip(s: Surface, pointer: { col: number; row: number } | 
   s.fill({ col: boxCol, row: boxRow, cols: width, rows }, t.panelBg);
   s.mark({ kind: 'cover', rect: { col: boxCol, row: boxRow, cols: width, rows } });
   s.put(boxCol, boxRow, s.glyphs.index('['), t.border, t.panelBg);
-  shown.forEach((line, k) => s.text(boxCol + 1, boxRow + k, line, t.value, t.panelBg, width - 2));
+  shown.forEach((line, k) => {
+    s.text(boxCol + 1, boxRow + k, line, t.value, t.panelBg, width - 2);
+    markKeyCaps(s, boxCol + 1, boxRow + k, line, width - 2);
+  });
   s.put(boxCol + width - 1, boxRow + rows - 1, s.glyphs.index(']'), t.border, t.panelBg);
 }
