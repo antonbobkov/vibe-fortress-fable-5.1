@@ -1177,8 +1177,10 @@ export class FortressScreen implements Screen {
 
   /** What the raid's banner reads and what its buttons do: `[m] [3]`, a log line's go-to, the pause key. */
   private bannerScene(): BannerScene {
+    const boxes = this.minimap.layout();
     return {
       readers: this.host.readers, registry: this.host.registry, strings: this.strings, view: this.mapView(), cellPx: this.host.cellPx?.() ?? 0, z: this.ui.z, paused: this.host.speed() === 0,
+      avoid: boxes === null ? [] : [boxes.box, boxes.gauge],
       alarm: () => { this.openPanel('military'); this.military.setAlert(this.ctx, 'hearth', (cmd) => this.host.submit(cmd)); },
       goTo: (tile) => this.focusLine(tile),
       pause: () => this.togglePause(),

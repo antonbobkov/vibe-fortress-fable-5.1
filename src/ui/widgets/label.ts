@@ -281,6 +281,7 @@ export function drawTooltip(s: Surface, pointer: { col: number; row: number } | 
   const width = Math.min(s.cols, Math.max(...shown.map(length)) + 2);
   const boxCol = Math.max(0, Math.min(s.cols - width, tip.rect.col));
   s.fill({ col: boxCol, row: boxRow, cols: width, rows }, t.panelBg);
+  s.mark({ kind: 'cover', rect: { col: boxCol, row: boxRow, cols: width, rows } });
   s.put(boxCol, boxRow, s.glyphs.index('['), t.border, t.panelBg);
   shown.forEach((line, k) => s.text(boxCol + 1, boxRow + k, line, t.value, t.panelBg, width - 2));
   s.put(boxCol + width - 1, boxRow + rows - 1, s.glyphs.index(']'), t.border, t.panelBg);

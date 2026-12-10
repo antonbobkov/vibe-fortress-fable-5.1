@@ -14,7 +14,7 @@ import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
 import { materialItemName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
-import { clampList, keyCells, label, type ListState } from '../widgets';
+import { captionButtons, clampList, keyCells, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
 import { cellPortrait, graphics, rowMark } from '../panels/gfx';
 
@@ -210,11 +210,21 @@ export class TradeSessionScreen implements Screen {
     this.host.back();
   }
 
+  private switchSide(): void {
+    this.side = this.side === 'merchant' ? 'fortress' : 'merchant';
+  }
+
+  /** `[a]`: all of the row, or none when all of it is chosen already. */
+  private allOrNone(): void {
+    const row = this.selected();
+    if (row) this.setQuantity(this.side, row.id, this.quantity(this.side, row.id) >= row.count ? 0 : row.count);
+  }
+
   key(press: KeyPress): boolean {
     const k = press.key;
     if (k === 'Esc' || k === 'Escape') { this.hide(); return true; }
     if (k.toLowerCase() === 'x') { this.done(); return true; }
-    if (k === 'Tab') { this.side = this.side === 'merchant' ? 'fortress' : 'merchant'; return true; }
+    if (k === 'Tab') { this.switchSide(); return true; }
     const state = this.side === 'merchant' ? this.left : this.right;
     const rows = this.goods(this.side);
     if (k === 'ArrowUp' || k === '↑') { state.selected = Math.max(0, state.selected - 1); return true; }
@@ -223,8 +233,7 @@ export class TradeSessionScreen implements Screen {
     if (k === '-') { this.change(press.shift ? -10 : -1); return true; }
     if (k === 'Home') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, 0); return true; }
     if (k === 'End') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, row.count); return true; }
-    // `[a]`: all of the row, or none when all of it is chosen already.
-    if (k.toLowerCase() === 'a') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, this.quantity(this.side, row.id) >= row.count ? 0 : row.count); return true; }
+    if (k.toLowerCase() === 'a') { this.allOrNone(); return true; }
     if (k === 'Enter') { this.offer(false); return true; }
     if (k.toLowerCase() === 'g') { this.offer(true); return true; }
     return false;
@@ -344,7 +353,20 @@ export class TradeSessionScreen implements Screen {
     const wood = trade.session()?.woodWarning ?? false;
     if (this.notice !== null) surface.text(2, footer + 1, this.notice, t.alert);
     else surface.text(2, footer + 1, wood ? this.strings.get('ui.trade.verdict.wooden') : totals.shortfall > 0 ? this.strings.get('ui.trade.verdict.short', { n: totals.shortfall }) : this.strings.get('ui.trade.verdict.fair'), totals.shortfall > 0 ? t.bad : t.good);
-    label(surface, 2, footer + 2, this.strings.get('ui.trade.keys'), { fg: t.dim, keys: false, relabel: ['trade_session', 'panel'] });
+    // The keys line: a click on a key or its word does what the key does; in graphics mode each key is a cap (glyph mode keeps its dim line).
+    const keysText = this.strings.get('ui.trade.keys');
+    const keysOptions = { fg: t.dim, keys: graphics(surface), relabel: ['trade_session', 'panel'] as KeyContext[] };
+    const byKey: Readonly<Record<string, () => void>> = {
+      Tab: () => this.switchSide(),
+      '+': () => this.change(1),
+      '-': () => this.change(-1),
+      a: () => this.allOrNone(),
+      Enter: () => this.offer(false),
+      g: () => this.offer(true),
+      x: () => this.done(),
+      Esc: () => this.hide(),
+    };
+    captionButtons(surface, 2, footer + 2, keysText, keyCells(surface, keysText, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions);
   }
 
   /**

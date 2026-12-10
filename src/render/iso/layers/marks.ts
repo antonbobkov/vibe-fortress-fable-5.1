@@ -21,7 +21,8 @@
  *   {@link GHOST_ALPHA} tinted `ghost_ok` or `ghost_bad` by the tile's validity, over its diamond
  *   filled in the same colour at {@link GHOST_FLOOR_ALPHA}; a tree the placement fells has a `red`
  *   cross.
- * - **The cursor** is a diamond filled at half opacity and outlined in `world_cursor`, blinking on
+ * - **The cursor** is a diamond filled at half opacity and outlined in `world_cursor` (its outline
+ *   alone while Look shows a creature, a `focus` mark, so the creature is not washed over), blinking on
  *   the presentation clock (hidden in the odd `FLUID_ANIM_MS` phase, steady with Reduced motion);
  *   over a see-through tile a line drops from it to the surface seen below. **The hover outline**
  *   is the pointer's tile outlined in `text`, unless the cursor is on that tile.
@@ -243,12 +244,13 @@ function surfaceBelow(ctx: LayerContext, x: number, y: number, z: number): numbe
   return ctx.fromZ;
 }
 
-function cursor(ctx: LayerContext, at: TilePoint, c: Colors): void {
+/** The cursor; `filled` false while Look shows a creature, whose tile it marks: its outline alone, so the creature shows. */
+function cursor(ctx: LayerContext, at: TilePoint, c: Colors, filled: boolean): void {
   const map = ctx.readers.map;
   if (!map.inBounds(at.x, at.y, ctx.viewZ)) return;
   if (!cursorShown(ctx.animMs, ctx.reducedMotion)) return;
   const s = spot(ctx, at.x, at.y, ctx.viewZ);
-  diamond(ctx, s, c.cursor, CURSOR_FILL_ALPHA, true);
+  if (filled) diamond(ctx, s, c.cursor, CURSOR_FILL_ALPHA, true);
   diamond(ctx, s, c.cursor, 1, false);
   if (!isSeeThrough(map, map.index(at.x, at.y, ctx.viewZ))) return;
   const below = surfaceBelow(ctx, at.x, at.y, ctx.viewZ);
@@ -267,6 +269,7 @@ export function drawMarks(ctx: LayerContext, marks: readonly MapMark[]): void {
   const c = colors(ctx.palette);
   let cursorAt: TilePoint | null = null;
   let hoverAt: TilePoint | null = null;
+  let focus = false;
   for (const mark of marks) {
     switch (mark.kind) {
       case 'box':
@@ -287,9 +290,10 @@ export function drawMarks(ctx: LayerContext, marks: readonly MapMark[]): void {
         break;
       // The creature Look shows: the creatures layer draws its silhouette (`LayerContext.focus`).
       case 'focus':
+        focus = true;
         break;
     }
   }
   if (hoverAt !== null && (cursorAt === null || cursorAt.x !== hoverAt.x || cursorAt.y !== hoverAt.y)) hover(ctx, hoverAt, c);
-  if (cursorAt !== null) cursor(ctx, cursorAt, c);
+  if (cursorAt !== null) cursor(ctx, cursorAt, c, !focus);
 }

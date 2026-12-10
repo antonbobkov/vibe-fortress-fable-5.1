@@ -1,5 +1,7 @@
 # T-1074 — The arrow's and the bolt's icons read as a club
 
+**Closed:** 2026-12-10, in e1c4b100.
+
 **Source:** T-1073 (the spent shots on the ground) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why

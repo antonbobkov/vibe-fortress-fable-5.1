@@ -29,6 +29,7 @@ Modal over the fortress screen; the simulation is paused while it is shown. `Esc
 
 Rules of the display:
 
+- The keys line is a row of buttons: a click on a key or the word after it does what the key does (`[Enter] Offer`, `[x] Done`, `[Esc] Hide` and the rest), so a trade can be made with the mouse alone; in graphics mode each key is drawn as a key cap.
 - The title names the Broker, the dwarf who holds the title, and the trading skill of the dwarf who trades. When someone else trades (no dwarf holds the title, or the Broker's `trading` labor is off), it names both: "Broker: none (Torgeir Grimfoot trades, skill 0)"; the compact title says "Broker: none (Torgeir Grimfoot trades)" and keeps the skill and reputation at the right.
 - Goods are named as the stocks name them, with the plural of `items.md` § Plurals: "40 dung", "50 flour", "70 salt".
 - A packed good (20 § Party) is one row named by its container and what it holds: "1 pine barrel of 20 ale", "2 pine bags of 10 barley seeds". Containers are one row only when they hold the same goods (type, material, state and count).

@@ -118,6 +118,12 @@ export function twoColumnWidths(s: Surface, captions: readonly string[], width: 
   return [first, width - first];
 }
 
+/** Whether two columns of captions (each with a blank after it) fit side by side in `width` cells. */
+export function twoColumnsFit(s: Surface, captions: readonly string[], width: number): boolean {
+  const need = (j: number): number => Math.max(0, ...captions.filter((_, k) => k % 2 === j).map((c) => drawnCols(s, c) + 1));
+  return need(0) + need(1) <= width;
+}
+
 /** The material choice "blocks": a workshop of blocks in place of its logs (14 § Placement, Workshops of stone). */
 export const OF_BLOCKS = -1;
 
@@ -641,13 +647,16 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const strings = ctx.strings;
   let row = rect.row;
   const caption = (c: typeof BUILD_CATEGORIES[number]): string => `${acceleratorLabel(c.key, ctx.shiftLetters)} ${strings.get(`ui.build.category.${c.id}`)}`;
-  // Graphics mode: each caption two cells past its column's start, its picture two cells square there, a line two rows.
+  // Graphics mode: each caption two cells past its column's start, its picture two cells square there, a line two rows;
+  // two to a line when both captions fit beside their pictures, else one to a line, so no caption is cut.
   const gfx = graphics(s);
   const pic = gfx ? BUILD_PICTURE : 0;
   const lineRows = gfx ? BUILD_PICTURE : 1;
-  const widths = twoColumnWidths(s, BUILD_CATEGORIES.map(caption), gfx ? rect.cols - 2 * pic : rect.cols - 2);
-  for (let k = 0; k < BUILD_CATEGORIES.length; k += 2) {
-    for (let j = 0; j < 2; j += 1) {
+  const captions = BUILD_CATEGORIES.map(caption);
+  const perLine = gfx && !twoColumnsFit(s, captions, rect.cols - 2 * pic) ? 1 : 2;
+  const widths = perLine === 1 ? [rect.cols - pic, 0] as const : twoColumnWidths(s, captions, gfx ? rect.cols - 2 * pic : rect.cols - 2);
+  for (let k = 0; k < BUILD_CATEGORIES.length; k += perLine) {
+    for (let j = 0; j < perLine; j += 1) {
       const c = BUILD_CATEGORIES[k + j];
       if (c === undefined) continue;
       const col = gfx ? rect.col + pic + (j === 0 ? 0 : widths[0] + pic) : rect.col + 1 + (j === 0 ? 0 : widths[0]);

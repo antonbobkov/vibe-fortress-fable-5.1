@@ -68,6 +68,8 @@ export interface MarkScene {
   stone(x: number, y: number, w: number, h: number): void;
   /** Lay a panel's stone over the cells of a rectangle that are stone (black or panel), keeping any other colour. */
   slab(r: Rect): void;
+  /** Draw the cells of a rectangle's backgrounds again, over whatever marks were drawn there (a `cover` mark). */
+  ground(r: Rect): void;
   /** The cells that are text on a box-drawing rule's place (a panel's title on its top edge). */
   isRule(col: number, row: number): boolean;
   /** Whether a cell draws nothing (a blank). */
@@ -150,6 +152,7 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'card': drawCard(scene, m.rect, cardColour(scene.theme, m.tone)); break;
     case 'field': drawField(scene, m.rect, m.focused); break;
     case 'vignette': break; // drawn on the map's picture before the cells (`GraphicalUiPainter.underlay`)
+    case 'cover': scene.ground(m.rect); break;
   }
 }
 

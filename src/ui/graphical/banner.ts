@@ -51,6 +51,8 @@ export interface BannerScene {
   readonly z: number;
   /** Whether the fortress is paused: the pause button is hot. */
   readonly paused: boolean;
+  /** The boxes drawn over the map (the minimap and the level gauge): no tag covers them. */
+  readonly avoid?: readonly Rect[];
   /** What `[m]` `[3]` do: the Military panel opens and the alert goes to Hearth. */
   alarm(): void;
   /** The view goes to a tile on its level, marked (a log line's focus). */
@@ -73,7 +75,8 @@ function drawEdges(s: Surface, map: Rect): void {
 /**
  * Each raider on the view's level that the view shows gets a tag over it: a danger card of one row,
  * its first cell the hostiles' icon and then its name, centred over its feet and its lower edge
- * {@link RAIDER_TAG_LIFT_LEVELS} levels above them, kept inside `inner`.
+ * {@link RAIDER_TAG_LIFT_LEVELS} levels above them, kept inside `inner`; a tag that would lie over a
+ * box drawn over the map (`BannerScene.avoid`: the raider is behind it or just under it) is not drawn.
  */
 function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly EntityId[]): void {
   const cell = scene.cellPx;
@@ -91,12 +94,17 @@ function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly
     if (cols > inner.cols || row < inner.row || row >= inner.row + inner.rows) continue;
     const col = Math.max(inner.col, Math.min(inner.col + inner.cols - cols, Math.round(feet.x / cell - cols / 2)));
     const rect = { col, row, cols, rows: 1 };
+    if ((scene.avoid ?? []).some((box) => overlaps(rect, box))) continue;
     s.fill(rect, s.theme.black);
     s.mark({ kind: 'card', rect, tone: 'danger' });
     s.put(col, row, s.glyphs.index('!'), s.theme.danger, s.theme.black);
     s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: 'icon:status/hostiles' });
     label(s, col + 1, row, name, { fg: s.theme.text, width: cols - 1, keys: false });
   }
+}
+
+function overlaps(a: Rect, b: Rect): boolean {
+  return a.col < b.col + b.cols && b.col < a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
 }
 
 /**
