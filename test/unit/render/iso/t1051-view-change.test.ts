@@ -1,8 +1,8 @@
 /**
  * T-1051: the frames after a view change keep within the frame budget (23 § Graphical mode ›
  * Performance). A paced renderer (the game's painter) holds the view last drawn after a turn or a
- * level change while the new view's layers are built, at most `ISO_LAYER_REDRAWS_PER_FRAME` and
- * `ISO_LAYER_BUILD_OPS_PER_FRAME` ops a frame, hands them to the backend as they are built, and
+ * level change while the new view's layers are built, `ISO_LAYER_BUILD_OPS_PER_FRAME` ops a frame
+ * (each layer begun counting `ISO_LAYER_BEGIN_OPS`), hands them to the backend as they are built, and
  * then shows the new view as a renderer drawing it at once would; a jump elsewhere, whose held view
  * is not kept whole, is built at once. A chunk whose items alone changed is built again from its
  * kept layer, as a whole build would make it.
@@ -16,7 +16,7 @@ import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '@render/constants';
+import { ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_DRAW_OPS_PER_FRAME } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { IsoCamera } from '@render/iso/camera';
@@ -108,8 +108,10 @@ describe('T-1051 the frames after a view change', () => {
         // The held view as it was, the new view's layers handed to the backend as they are built.
         expect(keysOf(list)).toEqual(keysOf(before));
         const built = list.pending ?? [];
-        expect(built.length).toBeGreaterThan(0);
-        expect(built.length).toBeLessThanOrEqual(2 * ISO_LAYER_REDRAWS_PER_FRAME);
+        // Each frame builds: a layer finished, or one larger than the frame's ops going on.
+        expect(built.length > 0 || (r as unknown as { partial: unknown }).partial !== null).toBe(true);
+        // Each layer begun counts ISO_LAYER_BEGIN_OPS of the frame's ops (a flat and a standing layer apiece).
+        expect(built.length).toBeLessThanOrEqual(2 * (Math.floor(ISO_LAYER_BUILD_OPS_PER_FRAME / ISO_LAYER_BEGIN_OPS) + 1));
         const ops = built.map((l) => l.ops.length);
         // Past the first layer built, the frame's ops stay within the budget.
         if (built.length > 2) expect(ops.reduce((a, b) => a + b, 0) - ((ops[0] ?? 0) + (ops[1] ?? 0))).toBeLessThanOrEqual(ISO_LAYER_BUILD_OPS_PER_FRAME);
@@ -206,7 +208,10 @@ describe('T-1051 the frames after a view change', () => {
         if (inHeld) heldOps += 1;
         return orig.apply(this, a);
       })(CanvasBackend.prototype.op));
+    // A backend slower than the builds: it draws none of the held layers while they are being built, so it is behind when the builds end.
+    let building = false;
     priv.drawHeld = () => {
+      if (building) return;
       inHeld = true;
       drawHeld();
       inHeld = false;
@@ -221,6 +226,7 @@ describe('T-1051 the frames after a view change', () => {
       const list = r.build({ readers: s.w.readers, view: { reducedMotion: true }, camera: s.camera, marks: [], animMs: 0, behind: backend.behind });
       heldOps = 0;
       renders = 0;
+      building = (list.pending?.length ?? 0) > 0 || (r as unknown as { partial: unknown }).partial !== null;
       backend.draw(new MockCtx() as unknown as IsoCtx, list, 0, 0);
       return list;
     };
