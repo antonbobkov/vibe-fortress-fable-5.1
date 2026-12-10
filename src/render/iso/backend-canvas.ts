@@ -25,7 +25,7 @@ import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import { ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
-import { Lru, TintCache } from '../sprites/tint';
+import { TintCache } from '../sprites/tint';
 import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
 import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
@@ -74,6 +74,12 @@ interface Drawing {
 /** A canvas's bytes. */
 const bytesOf = (c: CanvasLike): number => c.width * c.height * 4;
 
+/** Silhouette canvases kept, and the step their sizes are rounded up to, px (so a canvas let go fits another of its size). */
+const SILHOUETTES_KEPT = 256;
+const SILHOUETTE_CANVAS_STEP = 8;
+/** Canvases let go kept for each size, at most. */
+const SILHOUETTE_SPARES = 4;
+
 export class CanvasBackend {
   private readonly tints: TintCache;
   private readonly kept = new Map<string, KeptLayer>();
@@ -85,8 +91,14 @@ export class CanvasBackend {
   private keptBytes = 0;
   private readonly keptCap: number;
   private readonly hex = new Map<Rgb, string>();
-  /** Silhouettes drawn on canvases of their boxes, by what they are drawn from and their colour. */
-  private readonly silhouettes = new Lru<string, CanvasLike>(256);
+  /**
+   * Silhouettes drawn on canvases of their boxes (a box rounded up to `SILHOUETTE_CANVAS_STEP` px each
+   * way), by what they are drawn from and their colour, the least recently drawn first; the canvases
+   * of those let go, by their size, to draw the next ones on (a creature moving at 4× makes a few
+   * dozen a frame, and a canvas made costs ten times one drawn on again).
+   */
+  private readonly silhouettes = new Map<string, CanvasLike>();
+  private readonly spareSilhouettes = new Map<number, CanvasLike[]>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
@@ -108,6 +120,7 @@ export class CanvasBackend {
         ? null
         : new FrameComposer(factory, {
             layer: (ctx, layer, at) => this.layer(ctx, layer, at),
+            layerWithin: (ctx, layer, at, box) => this.layerWithin(ctx, layer, at, box),
             patched: (layer) => this.patched(layer),
             op: (ctx, op, at) => this.op(ctx, op, at),
             fill: (c) => this.color(c),
@@ -170,16 +183,34 @@ export class CanvasBackend {
    * until they were drawn). Always true: it draws the kept canvas.
    */
   private layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean {
+    const kept = this.keptOf(layer);
+    const w = kept.canvas.width;
+    const h = kept.canvas.height;
+    ctx.drawImage(kept.canvas, 0, 0, w, h, at.ox + kept.x0 * at.zoom, at.oy + kept.y0 * at.zoom, w * at.zoom, h * at.zoom);
+    return true;
+  }
+
+  /** The part of a static layer's kept canvas within a box (world px, whole), brought up to its version first. */
+  private layerWithin(ctx: IsoCtx, layer: DrawLayer, at: Placement, box: Bounds): void {
+    const kept = this.keptOf(layer);
+    const x0 = Math.max(box.x0, kept.x0);
+    const y0 = Math.max(box.y0, kept.y0);
+    const x1 = Math.min(box.x1, kept.x0 + kept.canvas.width);
+    const y1 = Math.min(box.y1, kept.y0 + kept.canvas.height);
+    if (x1 <= x0 || y1 <= y0) return;
+    const z = at.zoom;
+    ctx.drawImage(kept.canvas, x0 - kept.x0, y0 - kept.y0, x1 - x0, y1 - y0, at.ox + x0 * z, at.oy + y0 * z, (x1 - x0) * z, (y1 - y0) * z);
+  }
+
+  /** A layer's kept canvas at its version: patched or drawn again when it moved; kept as the most recently used. */
+  private keptOf(layer: DrawLayer): KeptLayer {
     let kept = this.kept.get(layer.key);
     if (kept === undefined || kept.version !== layer.version) {
       kept = this.redrawn(kept, layer);
       if (this.drawing.get(layer.key)?.layer.version === layer.version) this.drawing.delete(layer.key);
     }
     this.store(layer.key, kept);
-    const w = kept.canvas.width;
-    const h = kept.canvas.height;
-    ctx.drawImage(kept.canvas, 0, 0, w, h, at.ox + kept.x0 * at.zoom, at.oy + kept.y0 * at.zoom, w * at.zoom, h * at.zoom);
-    return true;
+    return kept;
   }
 
   /** A layer's canvas brought up to its version: patched when it keeps its bounds, else drawn again. */
@@ -460,8 +491,11 @@ export class CanvasBackend {
     const key = `${silhouetteKey(op)}|${op.color}`;
     let canvas = this.silhouettes.get(key);
     const made = canvas === undefined;
-    if (canvas === undefined) {
-      canvas = this.factory(s.w, s.h);
+    if (canvas !== undefined) this.silhouettes.delete(key);
+    else {
+      const cw = Math.ceil(s.w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
+      const ch = Math.ceil(s.h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
+      canvas = this.spareSilhouettes.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
       const c = canvas.getContext('2d');
       if (c === null) throw new Error('iso canvas: no 2d context');
       const image = c.createImageData(s.w, s.h);
@@ -476,9 +510,18 @@ export class CanvasBackend {
         image.data[i * 4 + 2] = b;
         image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
       }
+      // Every pixel of the box written, the transparent ones too: a canvas drawn on before holds another's.
       c.putImageData(image, 0, 0);
-      this.silhouettes.set(key, canvas);
+      if (this.silhouettes.size >= SILHOUETTES_KEPT) {
+        const [oldKey, old] = this.silhouettes.entries().next().value as [string, CanvasLike];
+        this.silhouettes.delete(oldKey);
+        const size = old.width * 65536 + old.height;
+        const spare = this.spareSilhouettes.get(size);
+        if (spare === undefined) this.spareSilhouettes.set(size, [old]);
+        else if (spare.length < SILHOUETTE_SPARES) spare.push(old);
+      }
     }
+    this.silhouettes.set(key, canvas);
     return { canvas, s, made };
   }
 }

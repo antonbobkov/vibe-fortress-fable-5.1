@@ -42,6 +42,8 @@ export interface Placement {
 export interface ComposerDraw {
   /** Whether it drew the layer's kept canvas (false: its ops one by one). */
   layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean;
+  /** The part of the layer's kept canvas within a box (world px). */
+  layerWithin(ctx: IsoCtx, layer: DrawLayer, at: Placement, box: Bounds): void;
   /**
    * A layer whose kept canvas holds an older version of it with the same bounds, brought up to this
    * one now: the box (world px) its pixels changed within; null when it was not (drawn again whole later).
@@ -586,22 +588,13 @@ export class FrameComposer {
   private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, bounds: readonly (readonly Bounds[])[]): void {
     const rects = cellBoxes(cells, kind);
     if (rects.length === 0) return;
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
     f.save?.();
     f.beginPath?.();
-    for (const r of rects) {
-      f.rect?.(r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
-      x0 = Math.min(x0, r.x0);
-      y0 = Math.min(y0, r.y0);
-      x1 = Math.max(x1, r.x1);
-      y1 = Math.max(y1, r.y1);
-    }
+    for (const r of rects) f.rect?.(r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
     f.clip?.();
     f.globalAlpha = 1;
-    if (from !== null) f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, x1 - x0, y1 - y0, x0 + at.ox, y0 + at.oy, x1 - x0, y1 - y0);
+    // The base and the layers drawn box by box, each the part of its canvas within the box: a canvas drawn whole under a clip of many boxes costs far more.
+    if (from !== null) for (const r of rects) f.drawImage(from.canvas, r.x0 - from.x0, r.y0 - from.y0, r.x1 - r.x0, r.y1 - r.y0, r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
     else {
       f.fillStyle = this.draws.fill(list.background);
       for (const r of rects) f.fillRect(r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
@@ -609,7 +602,7 @@ export class FrameComposer {
     const levels = list.levels;
     for (let n = Math.min(layersFrom, movingFrom); n < levels.length; n += 1) {
       const level = levels[n] as DrawList['levels'][number];
-      if (n >= layersFrom) for (const l of level.layers) if (inView(l) && reaches(cells, l.bounds, kind)) this.draws.layer(f, l, at);
+      if (n >= layersFrom) for (const l of level.layers) if (inView(l) && reaches(cells, l.bounds, kind)) for (const r of rects) if (overlaps(r, l.bounds)) this.draws.layerWithin(f, l, at, r);
       if (n < movingFrom) continue;
       const b = bounds[n] as readonly Bounds[];
       for (let k = 0; k < level.moving.length; k += 1) if (reaches(cells, b[k] as Bounds, kind)) this.draws.op(f, level.moving[k] as DrawOp, at);

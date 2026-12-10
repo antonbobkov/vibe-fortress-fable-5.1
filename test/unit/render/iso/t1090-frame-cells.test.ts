@@ -4,7 +4,8 @@
  * layers (few buried pictures) or stops below the first level with moving pictures (many), as the
  * game at 4× has; a layer drawn over the base's copy that changes draws its box again. Each frame is
  * the backend drawing every layer and op scaled, pixel for pixel. And a silhouette's pixels, now made
- * from the creature's kept body, are those of the rule as it reads.
+ * from the creature's kept body, are those of the rule as it reads; its canvas, drawn on again once
+ * another silhouette's is let go, draws what a canvas made for it draws.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -198,5 +199,35 @@ describe('T-1090 a silhouette made from its creature\'s kept body', () => {
       }
     }
     expect(drawn).toBeGreaterThan(0);
+  });
+
+  it('a silhouette drawn on a canvas let go by another draws what one on a canvas of its own does', () => {
+    const creature = [frame(20, 14, 20, 7, 18, 1)];
+    const maskFrame = frame(21, 32, 40, 16, 30, 1.2);
+    let made = 0;
+    const counting = (w: number, h: number): PixelCanvas => {
+      made += 1;
+      return pixelCanvasFactory(w, h) as PixelCanvas;
+    };
+    const ops: SilhouetteOp[] = [];
+    // More silhouettes than the backend keeps, each of its own shape (the creature a pixel further each time).
+    for (let k = 0; k < 400; k += 1) {
+      const mask: SpriteOp = { kind: 'sprite', frame: maskFrame, x: 40, y: 50, tint: null, alpha: 1 };
+      ops.push({ kind: 'silhouette', frames: creature, x: 30 + (k % 20), y: 40 + Math.floor(k / 20), mask, color: 0x30c0f0 + k, alpha: k % 2 === 0 ? 1 : 0.5 });
+    }
+    const pooled = new CanvasBackend(atlas, counting, palette, { compose: false });
+    const list1 = (op: SilhouetteOp): DrawList => ({ viewW: 96, viewH: 96, originX: 0, originY: 0, zoom: 1, background: 0x000000, levels: [{ z: 0, layers: [], moving: [op] }], top: [] });
+    let compared = 0;
+    for (const op of [...ops, ...ops.slice(0, 60)]) {
+      const a = new PixelCanvas(96, 96);
+      pooled.draw(a.getContext('2d') as unknown as IsoCtx, list1(op), 0, 0);
+      const b = new PixelCanvas(96, 96);
+      new CanvasBackend(atlas, pixelCanvasFactory, palette, { compose: false }).draw(b.getContext('2d') as unknown as IsoCtx, list1(op), 0, 0);
+      expect(differing(a, b)).toBe(0);
+      compared += 1;
+    }
+    expect(compared).toBe(460);
+    // Canvases were drawn on again: fewer made than silhouettes drawn.
+    expect(made).toBeLessThan(400);
   });
 });
