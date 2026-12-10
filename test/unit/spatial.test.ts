@@ -4,6 +4,7 @@ import { C, createEntityStore, type Position } from '@core/components';
 import { NO_ENTITY } from '@core/entities';
 import { Map3D } from '@core/map3d';
 import { SpatialIndex, chebyshev } from '@core/spatial';
+import { CHUNK_SIZE } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 
 const W = 40;
@@ -161,6 +162,115 @@ describe('T-M0-09 spatial: inRadius and inBox against brute force', () => {
         },
       ),
       { numRuns: 40 },
+    );
+  });
+});
+
+describe('T-1103 spatial: box and radius queries allocate only their result', () => {
+  /** Counts the iterators and `Set` insertions made while `run` runs. */
+  function counting(run: () => void): { iterators: number; setAdds: number } {
+    const arrayIter = Array.prototype[Symbol.iterator];
+    const setIter = Set.prototype[Symbol.iterator];
+    const setValues = Set.prototype.values;
+    const setAdd = Set.prototype.add;
+    const counts = { iterators: 0, setAdds: 0 };
+    /* eslint-disable @typescript-eslint/no-explicit-any */
+    (Array.prototype as any)[Symbol.iterator] = function (this: unknown[]) { counts.iterators += 1; return arrayIter.call(this); };
+    (Set.prototype as any)[Symbol.iterator] = function (this: Set<unknown>) { counts.iterators += 1; return setIter.call(this); };
+    (Set.prototype as any).values = function (this: Set<unknown>) { counts.iterators += 1; return setValues.call(this); };
+    (Set.prototype as any).add = function (this: Set<unknown>, v: unknown) { counts.setAdds += 1; return setAdd.call(this, v); };
+    try {
+      run();
+    } finally {
+      (Array.prototype as any)[Symbol.iterator] = arrayIter;
+      (Set.prototype as any)[Symbol.iterator] = setIter;
+      (Set.prototype as any).values = setValues;
+      (Set.prototype as any).add = setAdd;
+    }
+    /* eslint-enable @typescript-eslint/no-explicit-any */
+    return counts;
+  }
+
+  it('inRadius, inBox and the reader make no iterator and fill no set', () => {
+    const { map, entities, spatial } = world();
+    for (let k = 0; k < 30; k += 1) spawn(map, entities, spatial, map.index((k * 7) % W, (k * 11) % H, k % D), k % 3 === 0 ? 'item' : 'creature');
+    const origin = map.index(20, 20, 2);
+    const reader = spatial.reader();
+    let found = 0;
+    const counts = counting(() => {
+      found += spatial.inRadius(origin, 30).length;
+      found += spatial.inBox(map.index(0, 0, 0), map.index(W - 1, H - 1, D - 1)).length;
+      found += reader.inRadius(origin, 30, 'creature').length;
+      found += reader.inBox(map.index(0, 0, 0), map.index(W - 1, H - 1, D - 1), 'item').length;
+      found += reader.inRadiusWhere(origin, 30, () => true).length;
+    });
+    expect(found).toBe(30 + 30 + 20 + 10 + 30);
+    expect(counts).toEqual({ iterators: 0, setAdds: 0 });
+  });
+
+  it('an entity left in two chunks is answered once', () => {
+    const { map, entities, spatial } = world();
+    const a = map.index(1, 1, 0);
+    const b = map.index(30, 30, 0);
+    const id = spawn(map, entities, spatial, a);
+    spatial.insert(id, b);
+    expect(map.chunkOf(a)).not.toBe(map.chunkOf(b));
+    expect(spatial.inBox(a, b)).toEqual([id]);
+    expect(spatial.inRadius(a, 40, undefined, 'creature')).toEqual([id]);
+  });
+
+  it('kind queries agree with a scan after moves within and across chunks, destruction and reuse', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            op: fc.constantFrom('spawn', 'spawnItem', 'move', 'destroy'),
+            pick: fc.nat(),
+            x: fc.integer({ min: 0, max: W - 1 }),
+            y: fc.integer({ min: 0, max: H - 1 }),
+            z: fc.integer({ min: 0, max: D - 1 }),
+          }),
+          { minLength: 1, maxLength: 80 },
+        ),
+        fc.integer({ min: 0, max: 20 }),
+        (ops, r) => {
+          const { map, entities, spatial } = world();
+          const live: EntityId[] = [];
+          for (const o of ops) {
+            const tile = map.index(o.x, o.y, o.z);
+            if (o.op === 'spawn' || o.op === 'spawnItem' || live.length === 0) {
+              live.push(spawn(map, entities, spatial, tile, o.op === 'spawnItem' ? 'item' : 'creature'));
+              continue;
+            }
+            const id = live[o.pick % live.length] as EntityId;
+            const from = spatial.tileOf(id);
+            if (o.op === 'move') {
+              // Half the moves stay in the chunk they start in.
+              const near = o.pick % 2 === 0
+                ? map.index(map.xOf(from) - (map.xOf(from) % CHUNK_SIZE) + (o.x % CHUNK_SIZE), map.yOf(from) - (map.yOf(from) % CHUNK_SIZE) + (o.y % CHUNK_SIZE), map.zOf(from))
+                : tile;
+              entities.add<Position>(id, C.Position, map.unpack(near));
+              spatial.move(id, from, near);
+            } else {
+              entities.destroy(id);
+              spatial.remove(id, from);
+              live.splice(live.indexOf(id), 1);
+            }
+          }
+          const origin = map.index(20, 20, 2);
+          const reader = spatial.reader();
+          for (const kind of ['creature', 'item'] as const) {
+            const brute = live
+              .filter((id) => entities.kind(id) === kind && chebyshev(map, origin, spatial.tileOf(id)) <= r)
+              .sort((a, b) => a - b);
+            expect([...reader.inRadius(origin, r, kind)]).toEqual(brute);
+            expect([...reader.inBox(map.index(0, 0, 0), map.index(W - 1, H - 1, D - 1), kind)])
+              .toEqual(live.filter((id) => entities.kind(id) === kind).sort((a, b) => a - b));
+          }
+          return true;
+        },
+      ),
+      { numRuns: 60 },
     );
   });
 });
