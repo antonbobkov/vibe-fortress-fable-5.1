@@ -14,9 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1090 | [The graphical map's frame at 4× on the reference fortress](work/T-1090-iso-frame-at-4x.md) | [T-1051](work/T-1051-iso-new-view-frames.md) | — | open |
-| T-1093 | [The legend's kills of note keep only the doer's name](work/T-1093-legend-kill-doer-kind.md) | [T-1078](archive/tasks/T-1078-gui-legend-plain-text.md) | — | open |
-| T-1094 | [The drying rack's rows draw their `[x]` box as a key cap in graphics mode](work/T-1094-gui-rack-row-switches.md) | [T-1092](archive/tasks/T-1092-gui-levers-to-switches.md) | — | open |
-| T-1095 | [The stockpile materials checklist shows the raw key "ui.stockpile.class.ward"](work/T-1095-stockpile-ward-class-name.md) | [T-1092](archive/tasks/T-1092-gui-levers-to-switches.md) | — | open |
 | T-1096 | [A channel's miner steps off into a nook the channel shuts off](work/T-1096-channel-step-off-into-nook.md) | [T-1089](archive/tasks/T-1089-p4-1-dwarf-shut-in-south.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

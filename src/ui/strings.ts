@@ -1179,6 +1179,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.stockpile.class.soil': 'Soil',
   'ui.stockpile.class.stone': 'Stone',
   'ui.stockpile.class.wood': 'Wood',
+  'ui.stockpile.class.ward': 'Wardstone',
   'ui.help.zones.select': 'The menu: a letter chooses a kind to make; Tab next zone of the list, Enter its settings (or the zone at the cursor); click a zone on the map or in the list. Esc from a zone\'s settings goes back to the menu',
   'ui.help.zones.preset': 'Preset dropdown: ↑↓ choose, Enter apply, accelerator letters jump; click an option',
   'ui.help.zones.tree': 'Category tree: ↑↓ select, → expand, ← collapse/parent, Space checkbox; click a name or box',

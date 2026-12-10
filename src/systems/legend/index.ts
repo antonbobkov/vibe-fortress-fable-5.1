@@ -5,18 +5,30 @@ import type { EventType } from '@core/event-types';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
 import { LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION } from './constants';
 
+/**
+ * A doer's kill tally: its name, its count, and the doer as of its latest kill: its species' content
+ * id, and `child` when it was a child then. An older save's entries have neither: the legend then
+ * knows its doer by name alone.
+ */
+export interface LegendKill {
+  readonly name: string;
+  readonly count: number;
+  readonly species?: string;
+  readonly child?: true;
+}
+
 export interface LegendStateV1 {
   readonly stateVersion: 1;
   readonly peakPopulation: number;
   readonly seeded: boolean;
   readonly deepestZ: number;
-  readonly kills: readonly { readonly name: string; readonly count: number }[];
+  readonly kills: readonly LegendKill[];
 }
 
 export interface LegendReader {
   peakPopulation(): number;
   deepestZ(): number;
-  kills(): readonly { name: string; count: number }[];
+  kills(): readonly LegendKill[];
 }
 
 interface MilestoneRow { readonly id: string; readonly trigger: string; readonly text: string }
@@ -33,7 +45,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
   private peak = 0;
   private seeded = false;
   private deepest = 0;
-  private readonly killCounts = new Map<string, number>();
+  private readonly killCounts = new Map<string, LegendKill>();
   private registry!: InitContext['registry'];
   private rows: readonly MilestoneRow[] = [];
   private readerRef!: LegendReader;
@@ -47,7 +59,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.readerRef = {
       peakPopulation: () => this.peak,
       deepestZ: () => this.deepest,
-      kills: () => Array.from(this.killCounts, ([name, count]) => ({ name, count }))
+      kills: () => Array.from(this.killCounts.values())
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     };
   }
@@ -122,10 +134,7 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
         const killer = ctx.world.entities.get(killerId, C.Creature);
         if (killer?.faction !== 'fortress') break;
         // A summon's kills are the fortress's, but it is no name in the legend (25 § Summons).
-        if (ctx.world.entities.get(killerId, C.Summoned) === undefined) {
-          const name = killer.name;
-          this.killCounts.set(name, (this.killCounts.get(name) ?? 0) + 1);
-        }
+        if (ctx.world.entities.get(killerId, C.Summoned) === undefined) this.countKill(killerId, killer, ctx);
         const speciesIndex = Number(event['species'] ?? 0);
         const species = this.registry.table<{ id: string }>('creatures').byIndex(speciesIndex)?.id ?? '';
         if (species.startsWith('hollow_')) this.award('m_hollow', ctx);
@@ -146,6 +155,21 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     }
   }
 
+  /**
+   * A kill counts to its doer's name, and keeps the doer as it is now: its species, and for a dwarf
+   * (a creature with a personality) whether it is a child (the dwarves' reader says), so the
+   * legend's portrait is the doer's own.
+   */
+  private countKill(id: number, killer: { readonly name: string; readonly species: number }, ctx: TickContext): void {
+    const name = killer.name;
+    const count = (this.killCounts.get(name)?.count ?? 0) + 1;
+    const species = this.registry.table<{ id: string }>('creatures').byIndex(killer.species)?.id;
+    if (species === undefined) { this.killCounts.set(name, { name, count }); return; }
+    const dwarf = ctx.world.entities.has(id, C.Personality) && ctx.readers.has('10');
+    const child = dwarf && ctx.readers.of<{ isChild(id: number): boolean }>('10').isChild(id);
+    this.killCounts.set(name, { name, count, species, ...(child ? { child: true } : {}) });
+  }
+
   override serialize(): LegendStateV1 {
     return { stateVersion: 1, peakPopulation: this.peak, seeded: this.seeded, deepestZ: this.deepest, kills: this.reader().kills() };
   }
@@ -156,6 +180,12 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.seeded = state.seeded ?? true;
     this.deepest = state.deepestZ;
     this.killCounts.clear();
-    for (const entry of state.kills) this.killCounts.set(entry.name, entry.count);
+    for (const entry of state.kills) {
+      this.killCounts.set(entry.name, {
+        name: entry.name, count: entry.count,
+        ...(entry.species === undefined ? {} : { species: entry.species }),
+        ...(entry.child === true ? { child: true } : {}),
+      });
+    }
   }
 }
