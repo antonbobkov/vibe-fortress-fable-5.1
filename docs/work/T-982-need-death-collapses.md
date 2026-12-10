@@ -42,6 +42,6 @@ T-926's six-year probes of `three-years-p4-1:4:1` (change 48484445783, base 4848
 
 ## Measurements
 
-- **Replays with the fixes on T-910's code** (`t982-probe-oldfix`, the two fixes on `33418bb1`): `three-years-p4-1` shift 0 (run 48535093368) to day 336: no need death (8 before), 51 living on day 336 against 43; `three-years-p4-3` shift 0 (run 48535107794) to day 340: no need death (30 before), 36 living on day 337 against 1, the drink 218 to 296 all along.
+- **Replays with the fixes on T-910's code** (`t982-probe-oldfix`, the two fixes on `33418bb1`): `three-years-p4-1` shift 0 (run 48535093368) to day 336: no need death (8 before), 51 living on day 336 against 43; `three-years-p4-3` shift 0 (run 48535107794) to day 340: no need death (30 before), 36 living on day 337 against 1, the drink 218 to 296 all along. Again with the final `besideWalls` (the most sides walled; runs 48540121086 and 48540134172): no need death in either; p4-1 47 living on day 337 (drink 10, the stills dry as in the T-NEW file), p4-3 47 living on day 341 (drink 241).
 - In the `p4-1` replay the eight saved dwarves bring the fortress to 51, and the brewable plants run out at the end of Year 3 (drink 0 on days 333 and 334, the dwarves drink at the well, no death by day 336): filed as a follow-up.
 - **Unit tests** `test/unit/t982-tomb-way-through.test.ts` and `test/unit/t982-tunnel-beside-farm-door.test.ts`, each failing without its fix.
