@@ -681,6 +681,9 @@ function impactBloom(r: Raster, at: Point, f: number, seed: number): void {
   if (f >= 2 && f <= 4) sparks(r, seed, at.x, at.y - 10, 22, 40, (f - 1) / 3, [RUBY.core, FIRE.hot, RUBY.mid], 1, 18);
 }
 
+/** How opaque Frostbind's cold flash is over the struck creature's chest. */
+const FROST_FLASH_ALPHA = 0.5;
+
 /** Frostbind landing: a cold flash, shards flying, an icy ring and rime round the struck creature's feet. */
 function impactFrost(r: Raster, at: Point, f: number, seed: number): void {
   const chest = { x: at.x, y: at.y + CHEST };
@@ -698,14 +701,15 @@ function impactFrost(r: Raster, at: Point, f: number, seed: number): void {
       put(r, x + 1, y, FROST.edge, 0.8);
     }
   }
+  // The cold flash is see-through, so the struck creature shows through it; the star is not.
   if (f === 0) {
-    glow(r, chest.x, chest.y, 9, FROST);
+    glow(r, chest.x, chest.y, 9, FROST, FROST_FLASH_ALPHA);
     star(r, chest.x, chest.y, 7, WHITE, FROST.hot);
     return;
   }
   if (f <= 3) {
     ring(r, at.x, at.y, 6 + f * 4, (6 + f * 4) * FLOOR, FROST.mid, 1 - f * 0.2);
-    glow(r, chest.x, chest.y, 8 - f * 2, FROST, 0.9);
+    glow(r, chest.x, chest.y, 8 - f * 2, FROST, FROST_FLASH_ALPHA);
   }
   // Shards: little diamonds of ice flying out.
   for (let k = 0; k < 10; k += 1) {

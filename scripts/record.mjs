@@ -13,7 +13,7 @@
 //   --save FILE        the save to load (or the first bare argument)
 //   --fixture NAME     a save under test/fixtures/ (`.deepholm` may be left off)
 //   --scene NAME       a scene set down after the load (`src/app/clip-scenes.ts`): raid, hexers, storm,
-//                      fire, snow, caravan, flood, dig
+//                      fire, snow, caravan, flood, dig, sulk, funeral, blast, ward, trade
 //   --skip N           ticks played after the load, before the scene and the first frame (default 0)
 //   --ticks N          ticks played over the clip (default 80)
 //   --every K          ticks a frame (default 2)
@@ -29,6 +29,8 @@
 //                      pixels of a later frame; 0 keeps every colour, RGB past 256)
 //   --stills K         also write every Kth frame as a PNG under <out>-frames/, to look at
 //   --out FILE         where the APNG goes (default: out/clips/<save name>.png)
+//   --keep FILE        also write the game as a save at the clip's last frame, to look at with
+//                      `screenshot.mjs --screen` (Look, the log) as it stood then
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -80,6 +82,7 @@ function parse(argv) {
     else if (a === '--colors') out.colors = ints(next(), 1, 'a whole number')[0];
     else if (a === '--stills') out.stills = positive(next());
     else if (a === '--out') out.out = next();
+    else if (a === '--keep') out.keep = next();
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else out.file = a;
   }
@@ -95,7 +98,7 @@ export async function main(argv) {
     opts = null;
   }
   if (opts === null || opts.file === null) {
-    console.error('usage: node scripts/record.mjs (--save FILE | --fixture NAME) [--scene raid|hexers|storm|fire|snow|caravan|flood|dig] [--skip N] [--ticks N] [--every K] [--fps F] [--zoom N] [--turn N] [--spin K] [--center X,Y,Z | --follow C] [--size WxH] [--colors N] [--stills K] [--out file.png]');
+    console.error('usage: node scripts/record.mjs (--save FILE | --fixture NAME) [--scene raid|hexers|storm|fire|snow|caravan|flood|dig|sulk|funeral|blast|ward|trade] [--skip N] [--ticks N] [--every K] [--fps F] [--zoom N] [--turn N] [--spin K] [--center X,Y,Z | --follow C] [--size WxH] [--colors N] [--stills K] [--out file.png] [--keep save.deepholm]');
     return 2;
   }
   const server = await createServer({
@@ -168,6 +171,10 @@ export async function main(argv) {
     const apng = encodeApng(frames, { fps }, deflate);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, apng.bytes);
+    if (opts.keep !== undefined) {
+      mkdirSync(dirname(opts.keep), { recursive: true });
+      writeFileSync(opts.keep, await saves.saveGame(game, { kind: 'manual' }));
+    }
     const where = follow === undefined ? `${centre.x},${centre.y},${centre.z}` : `following ${opts.follow} (${follow})`;
     console.log(`${out}: ${frames.length} frames (${apng.frames} stored) at ${fps} fps, ${w}x${h} px zoom ${opts.zoom ?? 1}, ${where}, ${apng.indexed ? `${apng.colors} colours` : 'RGB'}, tick ${game.tick}, ${apng.bytes.length} bytes, ${((Date.now() - started) / 1000).toFixed(1)} s`);
     return 0;
