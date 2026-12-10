@@ -5,12 +5,12 @@ import type { Registry } from '@core/registry';
 import type { StorageAdapter } from '@platform/storage';
 import type { WorldMap } from '@systems/worldgen';
 import type { DwarvesReader } from '@systems/dwarves';
-import type { LegendReader } from '@systems/legend';
+import type { LegendKill, LegendReader } from '@systems/legend';
 import { LEGEND_LOG_LINES, LEGEND_NOTABLE_KILLS } from '@systems/legend/constants';
 import type { LogLine } from '@ui/announcements';
 import { deathLineKey, lineText } from '@ui/announcements';
 import { Strings } from '@ui/strings';
-import type { LegendRecord } from '@ui/screens/legend';
+import type { LegendDoer, LegendRecord } from '@ui/screens/legend';
 import type { HeadlessGame } from './headless';
 import { finalSaveId } from './save-manager';
 
@@ -54,6 +54,7 @@ export function composeLegend(
   const readers = game.world.readers;
   const population = readers.has('10') ? readers.of<DwarvesReader>('10').population() : fortress.populationCached;
   const strings = new Strings(registry);
+  const notable = journal.kills().filter((entry) => entry.count > 0).slice(0, LEGEND_NOTABLE_KILLS);
   return {
     id: finalSaveId(fortress.name),
     name: fortress.name,
@@ -76,12 +77,19 @@ export function composeLegend(
       date: formatDate(entry.tick),
       text: milestoneTable.byId(entry.id)?.text ?? entry.id,
     })),
-    killsOfNote: journal.kills().filter((entry) => entry.count > 0)
-      .slice(0, LEGEND_NOTABLE_KILLS).map((entry) => strings.get('ui.legend.kill', { name: entry.name, n: entry.count })),
+    killsOfNote: notable.map((entry) => strings.get('ui.legend.kill', { name: entry.name, n: entry.count })),
+    // Each kill's doer by its species, for the graphics portrait; a journal entry from an older save has none.
+    ...(notable.some((entry) => entry.species !== undefined) ? { killDoers: notable.map(doerOf) } : {}),
     lastWords: lastWords(log, strings),
     cause: endText(tick, population, reason, strings),
     ...(fortress.testing === true ? { testing: true } : {}),
   };
+}
+
+/** A kill of note's doer as the record keeps it: its species and whether it was a child; null when the journal does not say. */
+function doerOf(entry: LegendKill): LegendDoer | null {
+  if (entry.species === undefined) return null;
+  return { species: entry.species, ...(entry.child === true ? { child: true } : {}) };
 }
 
 /** A placeholder as `fill` reads it: `{name}` or `{n|day|days}`. */

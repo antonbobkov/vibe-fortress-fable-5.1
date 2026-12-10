@@ -466,6 +466,25 @@ export const MIRRORED = [
   { ns: 'thought', table: 'thoughts' },
 ];
 
+/**
+ * The namespaces whose keys a content field names: every distinct value of `field` in `table` has
+ * its key `<prefix><value>` (a template prefix reaches the keys, but cannot tell one is missing).
+ */
+export const KEYED = [
+  { prefix: 'ui.stockpile.class.', table: 'materials', field: 'class' },
+];
+
+/** The content values of {@link KEYED} that have no key, one line each. */
+export function keyedMissing(keys, dir = root) {
+  const out = [];
+  for (const { prefix, table, field } of KEYED) {
+    const rows = JSON.parse(readFileSync(join(dir, `src/content/${table}.json`), 'utf8'));
+    const values = Array.from(new Set(rows.map((row) => row[field]).filter((value) => typeof value === 'string'))).sort();
+    for (const value of values) if (!keys.has(`${prefix}${value}`)) out.push(`${table} ${field} "${value}" has no strings key "${prefix}${value}"`);
+  }
+  return out;
+}
+
 export function check(dir = root) {
   const content = JSON.parse(readFileSync(join(dir, 'src/content/strings.json'), 'utf8'));
   const ui = uiStringKeys(readFileSync(join(dir, 'src/ui/strings.ts'), 'utf8'));
@@ -523,6 +542,8 @@ export function check(dir = root) {
 
   const reaches = (key) => mirrored.has(key) || exact.has(key) || soft.has(key) ||
     Array.from(prefixes).some((prefix) => key === prefix || key.startsWith(prefix));
+  for (const line of keyedMissing(keys, dir)) mismatched.push(line);
+
   const missing = Array.from(exact).filter((key) => !keys.has(key) &&
     !Array.from(keys).some((k) => k.startsWith(`${key}.`))).sort();
   const unused = Array.from(keys).filter((key) => !reaches(key)).sort();

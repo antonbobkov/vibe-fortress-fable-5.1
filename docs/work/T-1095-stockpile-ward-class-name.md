@@ -15,3 +15,8 @@ The materials checklist (`v` in a stockpile's editor) lists every material class
 ## Tests
 
 Unit: every class of the materials table has a `ui.stockpile.class.<class>` string; the checklist shows no raw key.
+
+## Decisions
+
+- The class is named "Wardstone", as its one material is (03-content › materials: class `ward`, "a natural stone of its own").
+- `strings:check` gains `KEYED`: a key namespace a content field names (`ui.stockpile.class.` by `materials.class`); every distinct value must have its key, else the check fails naming it. Specified in process/tooling.md and agent-workflow.md.

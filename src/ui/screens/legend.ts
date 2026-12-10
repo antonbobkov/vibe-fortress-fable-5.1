@@ -33,10 +33,22 @@ export interface LegendRecord {
   readonly finalWealth: number;
   readonly milestones: readonly { id: string; date: string; text: string }[];
   readonly killsOfNote: readonly string[];
+  /**
+   * Each kill of note's doer, by index: its species and whether it was a child, null where the
+   * journal did not say; absent in a record written before the journal kept them, whose doers are
+   * known by name alone.
+   */
+  readonly killDoers?: readonly (LegendDoer | null)[];
   readonly lastWords: readonly string[];
   readonly cause: string;
   /** Started in the embark's testing mode (`02` § Testing mode); absent for a normal fortress. */
   readonly testing?: boolean;
+}
+
+/** A kill of note's doer: its species' content id, and `child` when it was a child at its latest kill. */
+export interface LegendDoer {
+  readonly species: string;
+  readonly child?: true;
 }
 
 /**
@@ -53,6 +65,8 @@ interface LegendLine {
   readonly kind: LegendLineKind;
   /** A milestone's date, a deed's doer, a last word's mark (`!` or `!!`): what the graphics layout draws apart. */
   readonly part?: string;
+  /** A deed's doer by species, when the record keeps it. */
+  readonly doer?: LegendDoer;
 }
 
 /** A row of the record as drawn: its words, its line's kind, and whether it is its line's first row. */
@@ -61,6 +75,7 @@ export interface LegendRow {
   readonly kind: LegendLineKind;
   readonly first: boolean;
   readonly part?: string;
+  readonly doer?: LegendDoer;
 }
 
 /** The record's own indent: a milestone, a deed and a last word stand two cells in. */
@@ -118,9 +133,10 @@ function legendEntries(record: LegendRecord, strings: Strings): LegendLine[] {
     top(strings.get(testing ? 'ui.legend.milestones_testing' : 'ui.legend.milestones'), 'heading'),
     ...record.milestones.map((entry): LegendLine => ({ text: `${INDENT}${entry.date}${INDENT}${entry.text}`, hang: INDENT.length * 2 + Array.from(entry.date).length, kind: 'milestone', part: entry.date })),
     top(strings.get('ui.legend.notable'), 'heading'),
-    ...record.killsOfNote.map((entry): LegendLine => {
+    ...record.killsOfNote.map((entry, i): LegendLine => {
       const doer = deedDoer(entry, strings);
-      return { text: `${INDENT}${entry}`, hang: INDENT.length * 2, kind: 'deed', ...(doer === null ? {} : { part: doer }) };
+      const kind = record.killDoers?.[i] ?? null;
+      return { text: `${INDENT}${entry}`, hang: INDENT.length * 2, kind: 'deed', ...(doer === null ? {} : { part: doer }), ...(kind === null ? {} : { doer: kind }) };
     }),
     top(strings.get('ui.legend.last_words'), 'heading'),
     ...record.lastWords.map((entry): LegendLine => {
@@ -156,6 +172,7 @@ export function legendRowsOf(record: LegendRecord, strings: Strings, width: numb
       kind: line.kind,
       first: k === 0,
       ...(line.part === undefined ? {} : { part: line.part }),
+      ...(line.doer === undefined ? {} : { doer: line.doer }),
     })),
   ]);
 }
@@ -173,13 +190,20 @@ interface CreatureRow {
 }
 
 /**
- * The portrait of a deed's doer, whom the record knows by name alone (24 › Graphical interface ›
- * Graphical layouts): a species whose id or name the name is (an animal with no name of its own is
- * named by its species), else a dwarf of that name's looks, grown and bare-headed.
+ * The portrait of a deed's doer (24 › Graphical interface › Graphical layouts). When the record keeps
+ * the doer's species: a dwarf of the name's looks, a child's bust for a child, bare-headed; any
+ * other species its own portrait. When it does not (an older record), by name alone: a species whose
+ * id or name the name is (an animal with no name of its own is named by its species), else a dwarf
+ * of that name's looks, grown and bare-headed.
  */
-export function doerLook(name: string, registry: Registry | undefined, color: (row: string) => Rgb): PortraitLook {
+export function doerLook(name: string, registry: Registry | undefined, color: (row: string) => Rgb, doer?: LegendDoer): PortraitLook {
   const lower = name.toLowerCase();
   const rows = registry?.hasTable('creatures') === true ? registry.table<CreatureRow>('creatures') : null;
+  if (doer !== undefined) {
+    if (doer.species === PORTRAIT_DWARF_SPECIES) return { kind: 'dwarf', appearance: appearanceOf(name, PORTRAIT_DWARF_SPECIES), child: doer.child === true, helm: null };
+    const row = rows?.byId(doer.species);
+    if (row !== undefined) return { kind: 'species', species: doer.species, color: color(row.fg ?? 'text'), hostile: false };
+  }
   for (const id of rows?.ids() ?? []) {
     const row = rows?.byId(id);
     if (row === undefined || id === PORTRAIT_DWARF_SPECIES) continue;
@@ -298,7 +322,7 @@ export class LegendScreen implements Screen {
       icon(MILESTONE_ICON);
       surface.text(2 + INDENT.length, row, line.part, t.dim);
     } else if (line.kind === 'deed') {
-      const look = doerLook(line.part, this.host.registry, (id) => surface.color(id));
+      const look = doerLook(line.part, this.host.registry, (id) => surface.color(id), line.doer);
       surface.mark({ kind: 'portrait', rect: { col: 2 + INDENT.length - 1, row, cols: 1, rows: 1 }, creature: 0, name: line.part, look });
     } else if (line.kind === 'word') {
       const sprite = WORD_ICONS[line.part];

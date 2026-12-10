@@ -14,3 +14,10 @@ A legend record stores each kill of note as finished text (`src/app/legend.ts`: 
 ## Tests
 
 Unit: a record whose named war dog slew a goblin draws the dog's species portrait; an old record without the field draws as now.
+
+## Decisions
+
+- The journal (system 24) keeps each name's kill entry as `{ name, count, species?, child? }`: the doer as of its latest kill. Kills still count by name, as before. `child` is kept only for a doer with a personality (a dwarf), from the dwarves' reader, so an animal's youth never marks it. Both fields are optional; `stateVersion` stays 1 (save-format.md § Migration: an absent field means the legend knows the doer by name).
+- The record keeps `killDoers` beside `killsOfNote`, by index, a null where the journal did not say; it is written only when some kill of note has a species, so a record from an older journal is as before.
+- With a doer kept: `dwarf` is the dwarf bust of the name's looks, bare-headed, a child's bust for a child; any other species its own portrait (not hostile). Without (older records, or a species the content no longer has): the name rule as before.
+- World hashes include system 24's state, so a world in which a fortress creature has killed hashes differently; one with no fortress kill is unchanged.

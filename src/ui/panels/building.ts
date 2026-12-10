@@ -67,6 +67,11 @@ export interface BuildingLine {
   readonly entries?: boolean;
   /** The picture graphics mode draws before the line (an item, a category, the building, a creature). */
   readonly icon?: IconCell;
+  /**
+   * The line starts with a check box (`[x]` or `[ ]`), on as given: graphics mode draws it as a
+   * slide switch over its three cells, never a key cap (24 § Graphical interface › Marks, Toggle).
+   */
+  readonly toggle?: boolean;
 }
 
 // ---------- icons (24 § Graphical interface › Graphical layouts) ----------
@@ -586,7 +591,7 @@ export class BuildingPanel {
       const caption = s.get(row.with === undefined ? 'ui.building.rack_row' : 'ui.building.rack_row_with',
         { output, input: row.material === undefined ? input : `${row.material} ${input}`, n: row.days, with: types.byId(row.with?.item ?? '')?.name ?? '' });
       const icon = itemIcon(ctx.registry, row.output.item);
-      out.push({ id: `rack:row:${row.id}`, text: `${enabled ? '[x]' : '[ ]'} ${caption}`, tone: enabled ? 'value' : 'dim',
+      out.push({ id: `rack:row:${row.id}`, text: `${enabled ? '[x]' : '[ ]'} ${caption}`, tone: enabled ? 'value' : 'dim', toggle: enabled,
         run: () => void this.toggleDrying(ctx, row.id), help: s.get('ui.building.rack_help'), ...(icon === null ? {} : { icon }) });
     }
     return out;
@@ -1016,7 +1021,10 @@ export function drawBuildingLines(s: Surface, rect: Rect, lines: readonly Buildi
     const row = rect.row + r;
     const from = col + indent(line);
     if (graphics && line.run !== undefined) s.mark({ kind: 'row', rect: { col, row, cols: width, rows: 1 }, selected: line === chosen, marked: false });
-    const n = label(s, from, row, entry.text, { fg: tones[line.tone ?? 'text'], width: width - (from - col) });
+    // Graphics mode: a check box's brackets are its switch, not a key.
+    const box = graphics && entry.first && line.toggle !== undefined;
+    const n = label(s, from, row, entry.text, { fg: tones[line.tone ?? 'text'], width: width - (from - col), ...(box ? { keys: false } : {}) });
+    if (box) s.mark({ kind: 'toggle', rect: { col: from, row, cols: 3, rows: 1 }, on: line.toggle === true, look: 'switch' });
     if (line.run !== undefined) {
       const index = rows.indexOf(line);
       if (line === chosen) s.invert({ col: from, row, cols: Math.max(n, 1), rows: 1 });

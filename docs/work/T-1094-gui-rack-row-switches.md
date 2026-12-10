@@ -15,3 +15,7 @@ The drying rack's building panel lists what it may dry as rows `[x] <output> fro
 ## Tests
 
 Unit: each rack row's box is a `switch` toggle in graphics mode, on as the row is; glyph mode has no toggle marks.
+
+## Decisions
+
+- `BuildingLine.toggle` (on or off) marks a line that starts with a check box; `drawBuildingLines` records a `switch` toggle over its first three cells in graphics mode and draws the label with `keys: false`, so no key cap is recorded there. Only the rack rows set it. No tooltip: the row's words already say what it dries.
