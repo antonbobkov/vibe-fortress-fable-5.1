@@ -16,3 +16,9 @@ What follows:
 
 - Decide the rule: a good packed in a container stays in it through the unload and the pack, and is offered and priced with it (the trade screen showing "a barrel of ale"), or it is unpacked at the depot as now, which 20 then says.
 - If packed goods stay packed, the session's valuation, the trade screen's lines, `merchantItems` and the three-year script's purchases (`trade` reads the goods lying in the depot's container) follow; measure it by a paired sweep (it is a rule change).
+
+## Decisions
+
+- **Packed goods stay packed** (decided by the implementing agent under the owner's standing "decide without asking"): the caravan table and the trade screen's wireframe ("bag of 10 barley seeds") already read a packed good as one good, and DF trades a barrel of ale as one. The unload moves a packed good's container to the depot with its contents in it; `merchantItems` lists the container only; `valuation` and `price` count the container and its contents, each part at its own preference and scarcity price; a trade moves the contents' owner with the container, on both sides (a fortress barrel of ale sold goes with its ale, and the ale goes with the caravan). Written into 20 § Party (Packed goods), § Movement step 3, § Valuation and the reader.
+- The three-year script wishes for a packed good by what it holds (`priority` reads the first content), and buys seed by the bag up to its seed per visit.
+- The trade screen still names the row by its container alone ("pine barrel"), and merges containers of the same type and material whatever they hold: the row naming and grouping by contents are UI work, outside this batch's scope (src/ui belonged to the graphics agents), and are T-NEW `docs/work/T-NEW-trade-row-packed-goods.md`.

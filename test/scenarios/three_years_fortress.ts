@@ -2914,6 +2914,34 @@ function sapperFirstDay(w: TestWorld): number | null {
   return (sapper.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * (DAYS_PER_YEAR / 4);
 }
 
+/** T-927: the raw stones looked at to choose the soil lining's stone, nearest first (*unmeasured*). */
+export const LINING_STONE_LOOK = 40;
+
+/**
+ * T-927: the material the soil lining's walls are built of: the stone most found among the
+ * LINING_STONE_LOOK raw stones nearest the wall's tile within a walker's reach (flux stones, which
+ * the smelter wants, aside; the lowest index on a tie), as a player who knows that powder crews come
+ * builds the lining of stone. A wall of any material (`materialChoice: 0`) may be of logs, and a
+ * blast lights every burnable tile in its shape and the ring of 1 around it (03 § Blasting): on
+ * `three-years-p4-1` the charges at the gate's doors on days 349 and 323 burnt the lining's log walls
+ * a level down to floors, gaps a sapper digs through. 0, any material, when no stone is in reach,
+ * since a wall of logs is better than none.
+ */
+export function liningStone(w: TestWorld, tile: number): number {
+  const items = w.readers.of<ItemsReader>('13');
+  const materials = w.game.registry.table<{ id: string; class: string; tags?: readonly string[] }>('materials');
+  const units = new Map<number, number>();
+  for (const id of items.findItems({ type: w.game.registry.table('items').index('raw_stone') }, LINING_STONE_LOOK, tile, 'walker')) {
+    const it = w.game.world.entities.get(id, C.Item);
+    const material = materials.byIndex(it?.material ?? -1);
+    if (it === undefined || material === undefined || material.class !== 'stone' || material.tags?.includes('flux') === true) continue;
+    units.set(it.material, (units.get(it.material) ?? 0) + it.count);
+  }
+  let best = 0, most = 0;
+  for (const [m, n] of [...units].sort((a, b) => a[0] - b[0])) if (n > most) { best = m; most = n; }
+  return best;
+}
+
 /**
  * T-835 (T-824's cost, the orchestrator's 2026-11-30 note): a sapper digs soil only and never
  * anything built (18 § Siege breakers, diggers), and every tunnel of T-824's sweep was one stair from
@@ -3034,7 +3062,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
         // floors of what lay under them, soil or a built wall's stone, and to open air over a floor;
         // the soil test of the dug tile no longer passed, old tunnel stairs beside them joined the
         // fortress, and the sappers of days 396 and 485 broke into those stairs from the hollow).
-        if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
+        if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: liningStone(w, n), priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
       }
     }
     // The open ground over the dug tiles is paved: over a tile one level down, and (T-884) over one
@@ -3217,7 +3245,7 @@ function wallFarmUnderside(w: TestWorld, state: FortressState): number {
       return dist.has(n) && (dist.get(n) as number) > d && !built(n);
     })) continue;
     if (buildings.ghost('wall', t, 0).reason === null &&
-        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
+        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: liningStone(w, t), priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
   }
   if (plan.every(([t]) => built(t))) state.underFarmPlan = [];
   return walls;

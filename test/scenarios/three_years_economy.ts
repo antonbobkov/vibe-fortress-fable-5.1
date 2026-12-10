@@ -1677,7 +1677,12 @@ export function trade(w: TestWorld, state: FortressState): void {
   }
   // T-588: from year 2, Making Do's tallow candles for the dining hall, and honey for the Thane's mead.
   const makingDoWants = makingDoPurchases(w, state);
+  // T-926: a good packed in a container (a barrel of ale, a bag of seed) is bought with it, and wished
+  // for by what it holds (20 § Party).
+  const packed = (id: number): number | undefined => ent.get(id, C.Container)?.contents[0];
   const priority = (id: number): number => {
+    const inner = packed(id);
+    if (inner !== undefined) return priority(inner);
     const it = ent.get(id, C.Item);
     const type = types.byIndex(it?.type ?? -1)?.id ?? '';
     if (type === 'anvil' && awaitingAnvil && id === anvil) return 0;
@@ -1728,11 +1733,13 @@ export function trade(w: TestWorld, state: FortressState): void {
     if (free(id) || (wanted ? priority(id) === 6 : take.length > 0)) continue;
     const it = ent.get(id, C.Item)!;
     const unitPrice = reader.price(caravan.civ, id) / it.count;
-    // Seed is bought for the strips still to be sown, not by the hundred.
-    const isSeed = types.byIndex(it.type)?.id === 'seed';
-    const wantedUnits = isSeed ? Math.max(0, SEED_PER_VISIT - seedTaken) : it.count;
+    // Seed is bought for the strips still to be sown, not by the hundred; a bag of seed whole.
+    const seed = ent.get(packed(id) ?? id, C.Item);
+    const isSeed = types.byIndex(seed?.type ?? -1)?.id === 'seed';
+    const perUnit = packed(id) === undefined ? 1 : seed?.count ?? 0;
+    const wantedUnits = isSeed ? Math.ceil(Math.max(0, SEED_PER_VISIT - seedTaken) / Math.max(1, perUnit)) : it.count;
     const count = Math.min(it.count, wantedUnits, Math.floor((Math.floor(spending) / (1 + reader.marginPercent(caravan.civ) / 100) - cost) / unitPrice));
-    if (count > 0) { take.push({ itemId: id, count }); cost += unitPrice * count; if (isSeed) seedTaken += count; }
+    if (count > 0) { take.push({ itemId: id, count }); cost += unitPrice * count; if (isSeed) seedTaken += count * perUnit; }
   }
   if (take.length > 0) for (const id of goods) if (free(id) && priority(id) !== 6) take.push({ itemId: id, count: ent.get(id, C.Item)!.count });
   if (!take.length || requiredValue(cost, reader.marginPercent(caravan.civ)) > budget) {
@@ -1757,7 +1764,7 @@ export function trade(w: TestWorld, state: FortressState): void {
   // T-455: a good may be claimed for a haul or a guard between the script's look and its offer; it offers again next look.
   const result = command(w, { type: 'TradeOffer', give: selected, take }, ['not_at_depot']);
   note('three_years_trade', { day, civ: caravan.civ, ok: result.ok, reason: result.ok ? null : result.reason, budget: Math.floor(budget), cost: Math.floor(cost),
-    take: take.map((t) => `${types.byIndex(ent.get(t.itemId, C.Item)?.type ?? -1)?.id ?? 'gone'}${metalOf(t.itemId)}x${t.count}`),
+    take: take.map((t) => `${types.byIndex(ent.get(t.itemId, C.Item)?.type ?? -1)?.id ?? 'gone'}${metalOf(t.itemId)}${packed(t.itemId) === undefined ? '' : `(${types.byIndex(ent.get(packed(t.itemId)!, C.Item)?.type ?? -1)?.id ?? 'gone'})`}x${t.count}`),
     // T-616: the steel the caravan brought, bars and kit pieces, whether bought or not.
     steelOnOffer: onOffer.filter((id) => metalOf(id) === ':steel').map((id) => `${types.byIndex(ent.get(id, C.Item)!.type)?.id}x${ent.get(id, C.Item)!.count}`) });
   const acquired = w.game.world.entities.with(C.Item).filter((id) => (foreign.has(id) && (ent.get(id, C.Item)!.flags & ItemFlag.Merchant) === 0) ||

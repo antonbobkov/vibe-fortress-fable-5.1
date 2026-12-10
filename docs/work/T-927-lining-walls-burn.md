@@ -10,3 +10,7 @@ The three-year script places the soil lining's walls with any material (`materia
 
 - Have the script build the lining's walls of stone (raw stone or blocks; a material choice that refuses logs), as a player who knows that powder crews come would do. At least do this for the walls within reach of the gate's doors.
 - Measure with the six-year probe `three-years-p4-1:4:1` (with `T893_WATCH` on the lining's walls at y −3), and with the batched sweep.
+
+## Decisions
+
+- The engine's `materialChoice` names one material, so the script chooses one per wall: the stone most found among the 40 raw stones nearest the wall's tile within a walker's reach (`liningStone`, `LINING_STONE_LOOK`, *unmeasured*), flux stones aside (the smelter wants them) and ores aside; with no stone in reach, any material as before, since a wall of logs beats a gap. It applies to every wall of the lining and of the farm's underside, not only those near the gate's doors. No rule of the game changes (no `PlaceBuilding` choice of "any stone"), so this is a script-only change.
