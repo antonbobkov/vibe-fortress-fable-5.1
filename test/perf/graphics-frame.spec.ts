@@ -233,32 +233,41 @@ interface HeapNode {
   readonly children: readonly HeapNode[];
 }
 
-/** What V8's sampling heap profiler saw allocated: each case's bytes, and each function's over every case. */
+/** What V8's sampling heap profiler saw allocated: each case's bytes and its functions', and each function's over every case. */
 class Allocations {
-  readonly byCase: [string, number][] = [];
+  readonly byCase: [string, number, Map<string, number>][] = [];
   readonly byFunction = new Map<string, number>();
 
-  /** Fold one case's profile in (the objects collected counted too). */
+  /**
+   * Fold one case's profile in (the objects collected counted too). A function is named with its file
+   * and line; a built-in (no file: an iterator's `next`, a Map's `set`) with its caller's too.
+   */
   add(label: string, head: HeapNode): void {
     let all = 0;
-    const walk = (n: HeapNode): void => {
+    const own = new Map<string, number>();
+    const nameOf = (n: HeapNode): string => {
       const url = n.callFrame.url.split('/').pop()?.split('?')[0] ?? '';
-      const name = `${n.callFrame.functionName === '' ? '(anonymous)' : n.callFrame.functionName}${url === '' ? '' : ` ${url}`}`;
+      return `${n.callFrame.functionName === '' ? '(anonymous)' : n.callFrame.functionName}${url === '' ? '' : ` ${url}:${n.callFrame.lineNumber + 1}`}`;
+    };
+    const walk = (n: HeapNode, caller: string): void => {
+      const self = nameOf(n);
+      const name = n.callFrame.url === '' ? `${self} < ${caller}` : self;
+      own.set(name, (own.get(name) ?? 0) + n.selfSize);
       this.byFunction.set(name, (this.byFunction.get(name) ?? 0) + n.selfSize);
       all += n.selfSize;
-      for (const c of n.children) walk(c);
+      for (const c of n.children) walk(c, n.callFrame.url === '' ? caller : self);
     };
-    walk(head);
-    this.byCase.push([label, all]);
+    walk(head, '(root)');
+    this.byCase.push([label, all, own]);
   }
 
-  lines(count: number): string[] {
-    const top = [...this.byFunction.entries()].sort((a, b) => b[1] - a[1]).slice(0, count);
+  lines(count: number, perCase: number): string[] {
+    const top = (m: Map<string, number>, k: number): [string, number][] => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, k);
     return [
-      '  allocated, sampled (MB), by case:',
-      ...this.byCase.map(([l, b]) => `      ${mb(b)} ${l}`),
+      '  allocated, sampled (MB), by case, with its functions that allocated the most:',
+      ...this.byCase.flatMap(([l, b, own]) => [`      ${mb(b)} ${l}`, ...top(own, perCase).map(([n, x]) => `          ${mb(x)} ${n}`)]),
       '    by function, over the cases:',
-      ...top.map(([n, b]) => `      ${mb(b)} ${n}`),
+      ...top(this.byFunction, count).map(([n, b]) => `      ${mb(b)} ${n}`),
     ];
   }
 }
@@ -330,7 +339,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     // The kept frames (after the first 20) of the reference fortress at 4×.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }
-  if (cdp !== null) console.log(allocations.lines(50).join('\n'));
+  if (cdp !== null) console.log(allocations.lines(60, 15).join('\n'));
   expect(errors).toEqual([]);
   // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.
   for (const r of results) expect(r.compared.pixels, r.fixture).toBe(0);
