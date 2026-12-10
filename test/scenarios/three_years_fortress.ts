@@ -1695,11 +1695,29 @@ export function tombSite(w: TestWorld, state: FortressState, tiles: readonly num
     }
     return dist;
   };
+  // T-982: the groups of the tomb's entries joined to one another through its open tiles (or side
+  // by side), without the tile `without`.
+  const joined = (without: number): number => {
+    const nodes = new Set([...entries, ...open.filter((t) => t !== without)]);
+    const seen = new Set<number>();
+    let groups = 0;
+    for (const e of entries) {
+      if (seen.has(e)) continue;
+      groups += 1;
+      const todo = [e];
+      seen.add(e);
+      while (todo.length > 0) for (const n of sides(todo.pop()!)) if (nodes.has(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+    }
+    return groups;
+  };
   const full = reach(-1);
+  const through = joined(-1);
   const order = open.filter((t) => full.has(t)).sort((a, b) => full.get(b)! - full.get(a)! || a - b);
   for (const t of order) {
     const dist = reach(t);
     if (open.some((o) => o !== t && !dist.has(o))) continue;
+    // T-982: a tomb that is a way through (a dormitory dug off its far side) keeps that way open.
+    if (joined(t) > through) continue;
     if ([...taken, t].every((b) => sides(b).some((n) => entries.has(n) || dist.has(n)))) return t;
   }
   return -1;
@@ -2457,6 +2475,47 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   }
 }
 
+/** T-982: how far round a tunnel's mouth, on its level, `besideWalls` looks for the fortress's tiles joined (*unmeasured*). */
+export const BESIDE_LOOK = 8;
+
+/**
+ * T-982: of the floors beside a tunnel's mouth (`sides`), those that can be walled while every
+ * tile a dwarf may stand on beside the mouth and the walls stays joined to the others on the
+ * mouth's level within BESIDE_LOOK tiles, the mouth itself left out (it is forbidden with the
+ * tunnel's inside): none when leaving out the mouth alone parts them. On `three-years-p4-3` at
+ * shift 0 (T-910's change sweep, `33418bb1`, run 47991490325) a tunnel came up by a stair into the
+ * cave farm beside the tile the gate's stair opens onto, and the wall on that tile (day 302) shut
+ * the farm and its 300 plants off from the halls: no brew or meal again, the drink gone by day 315,
+ * and 30 dead of thirst and hunger by day 335 (T-982's probe, run 48532427081). A wall that would
+ * part the fortress is left out, as a player walls a stair's sides that lead nowhere; the tunnel's
+ * top is still sealed (`shaftTops`).
+ */
+export function besideWalls(w: TestWorld, mouth: number, sides: readonly number[]): number[] {
+  const map = w.map;
+  const pathing = w.readers.pathing;
+  const mx = map.xOf(mouth), my = map.yOf(mouth);
+  const four = (t: number): number[] => [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => map.offset(t, dx!, dy!, 0)).filter((n) => n >= 0);
+  const open = (t: number, cut: ReadonlySet<number>): boolean => !cut.has(t) &&
+    Math.max(Math.abs(map.xOf(t) - mx), Math.abs(map.yOf(t) - my)) <= BESIDE_LOOK && pathing.passable(t, 'walker', { faction: 'fortress' });
+  const joined = (cut: ReadonlySet<number>): boolean => {
+    const edge = [...cut].flatMap(four).filter((n) => open(n, cut));
+    if (edge.length === 0) return true;
+    const seen = new Set([edge[0]!]);
+    const todo = [edge[0]!];
+    while (todo.length > 0) for (const n of four(todo.pop()!)) if (!seen.has(n) && open(n, cut)) { seen.add(n); todo.push(n); }
+    return edge.every((e) => seen.has(e));
+  };
+  const cut = new Set([mouth]);
+  if (!joined(cut)) return [];
+  const walls: number[] = [];
+  for (const s of sides) {
+    cut.add(s);
+    if (joined(cut)) walls.push(s);
+    else cut.delete(s);
+  }
+  return walls;
+}
+
 /**
  * T-824: a tunnel the Gloam's sappers dug into the fortress stays open to the next raid, so once
  * the alert is Calm and no threat party is on the map, a built wall goes up in it, as a player walls
@@ -2479,7 +2538,8 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
     // on a floor or open ground, not a stair), so the floors beside its mouth on the mouth's level
     // are walled instead, shutting it off from the fortress. In the change's six-year probe of
     // `three-years-p4-4` such a tunnel of day 273 stood open, and the raid of day 332 came in by it.
-    const beside = at >= 0 ? [] : [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => w.map.offset(t.into, dx!, dy!, 0)).filter(wallable);
+    // T-982: only those whose walling leaves the fortress round the mouth joined (`besideWalls`).
+    const beside = at >= 0 ? [] : besideWalls(w, t.into, [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => w.map.offset(t.into, dx!, dy!, 0)).filter(wallable));
     // T-922: the tunnel's inside, in front of its wall (with its mouth when it is walled beside it),
     // is forbidden to the fortress before the wall goes up, and only with none of its creatures in
     // it, so that no builder stands in it to build and nobody is shut in (`forbidInside`).
