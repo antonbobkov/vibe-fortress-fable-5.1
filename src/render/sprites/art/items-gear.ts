@@ -14,7 +14,8 @@
  *   facings to the left are its mirror.
  * - **States are animations.** `idle` is one item. A stackable row (ammunition, candles,
  *   firebrands, spikes) has `pile`, drawn for a stack of more than one; a container (barrel, bag,
- *   bin, bucket, pot, basket) has `full`, drawn while it holds something, `idle` being empty.
+ *   bin, bucket, pot, basket) has `full`, drawn while it holds something, `idle` being empty. An
+ *   arrow and a bolt have `strewn`, one spent on the ground, small and thin, lying four ways.
  * - **Tints.** Every picture is neutral greys coloured by its material (`tint: 'material'`), its
  *   brightest metal or cloth in white; a haft, a grip or a strap is a darker grey of the same
  *   material. The staff and the wand name their own colour, which tints them the same way.
@@ -34,7 +35,7 @@ import {
   type Raster,
   type Rgb,
 } from '../raster';
-import { defineSprite, type SpriteDef, type SpriteDrawContext } from '../registry';
+import { defineSprite, setPaint, type SpriteDef, type SpriteDrawContext } from '../registry';
 
 // ---------- the frame ----------
 
@@ -302,6 +303,8 @@ interface GearArt {
   readonly head: number;
   readonly frames: Readonly<Record<string, number>>;
   readonly draw: Draw;
+  /** The outline's opacity in an animation (1 by default): a spent shot's is faint, so the ground shows past it. */
+  readonly edge?: (anim: string) => number;
 }
 
 const ART = new Map<string, GearArt>();
@@ -316,7 +319,7 @@ function defOf(key: string, art: GearArt): SpriteDef {
     tint: 'material',
     draw(r: Raster, ctx: SpriteDrawContext) {
       art.draw(new Ink(r, ctx), ctx.anim);
-      outline(r);
+      outline(r, undefined, art.edge?.(ctx.anim) ?? 1);
     },
   };
 }
@@ -586,6 +589,58 @@ item('wand', 4, (k) => {
 
 // ---------- ammunition ----------
 
+/** A spent shot lying alone on the ground (`strewn`) points one of these ways, head first (screen px, the floor's 3:4 squash in them); the tile picks one. */
+const SHOT_WAYS: readonly Pt[] = [
+  [3, -1],
+  [-3, -1],
+  [3, 1.6],
+  [-2.4, 1.6],
+];
+
+/** A shot's fletching: pale feathers in their own colour, which read on grass, rock and blood alike; and its steel head. */
+const FEATHER = 0xe8e2d4;
+const FEATHER_SHADE = 0xb4ac9c;
+const STEEL = 0xd0d4d8;
+const STEEL_SHADE = 0x8c9298;
+
+/** The outline of a spent shot: faint, so a stain or the grass under it shows past it. */
+const SHOT_EDGE = 0.35;
+
+/**
+ * A spent arrow or bolt lying on the floor along `way`: a one-pixel shaft in its material `half` px
+ * each side of the tile's middle, and in their own colours its steel head with a barb each side and
+ * its fletching, two vanes either side of the tail in {@link FEATHER} over `vanes` px. Every pixel is
+ * sampled along the one axis, so the shaft never steps off its line.
+ */
+function shot(k: Ink, way: Pt, half: number, vanes: number, shaft: Rgb, nock: Rgb): void {
+  const n = Math.hypot(way[0], way[1]);
+  const dx = way[0] / n;
+  const dy = way[1] / n;
+  const along = (s: number, side = 0): Pt => [Math.floor(dx * s - dy * side + 0.5), Math.floor(1 + dy * s + dx * side + 0.5)];
+  for (let s = -half; s <= half - 2; s += 0.25) {
+    const [x, y] = along(s);
+    k.px(x, y, s < -half + 0.75 ? nock : shaft);
+  }
+  const was = setPaint(k.ctx, 'accent');
+  for (let s = half - 1.75; s <= half; s += 0.25) {
+    const [x, y] = along(s);
+    k.px(x, y, STEEL);
+  }
+  for (const side of [1, -1]) {
+    const [x, y] = along(half - 2, side);
+    k.px(x, y, STEEL_SHADE);
+  }
+  for (let s = -half + 1; s <= -half + vanes; s += 0.5) {
+    for (const side of [1, -1]) {
+      const [x, y] = along(s, side);
+      // The vane on the upper side catches the light.
+      k.px(x, y, side * dx <= 0 ? FEATHER : FEATHER_SHADE);
+    }
+  }
+  setPaint(k.ctx, was);
+}
+
+/** An arrow as its icon shows it, and in a bundle. */
 function arrow(k: Ink): void {
   k.col(-11, 0, [D]);
   k.seg(-10, 7, 0, [M]);
@@ -596,11 +651,27 @@ function arrow(k: Ink): void {
   k.col(10, 0, [L]);
 }
 
-item(
+/**
+ * Ammunition: `idle` is one shot drawn bold, as its icon shows it; `pile` a bundle of them; and
+ * `strewn` one spent on the ground, a thin shot with pale fletching lying one of {@link SHOT_WAYS}.
+ */
+function ammo(id: string, one: (k: Ink) => void, bundle: (k: Ink) => void, half: number, vanes: number, shaft: Rgb, nock: Rgb): void {
+  ART.set(id, {
+    head: 6,
+    frames: { idle: 1, strewn: SHOT_WAYS.length, pile: 1 },
+    draw: (k, anim) => {
+      if (anim === 'pile') return bundle(k);
+      if (anim === 'strewn') return shot(k, SHOT_WAYS[k.ctx.frame % SHOT_WAYS.length] as Pt, half, vanes, shaft, nock);
+      return one(k);
+    },
+    edge: (anim) => (anim === 'strewn' ? SHOT_EDGE : 1),
+  });
+}
+
+ammo(
   'arrow',
-  6,
-  (k, anim) => {
-    if (anim !== 'pile') return arrow(k);
+  arrow,
+  (k) => {
     for (const [dx, dy] of [
       [-1, -4],
       [1, -2],
@@ -611,9 +682,13 @@ item(
     // The bundle's cord.
     for (let y = -4; y <= 4; y += 1) k.px(-1, ly(-1) + y, K);
   },
-  'pile',
+  6,
+  3,
+  M,
+  D,
 );
 
+/** A bolt as its icon shows it, and in a bundle. */
 function bolt(k: Ink): void {
   k.seg(-7, -5, -1, [L]);
   k.seg(-7, -5, 2, [M]);
@@ -623,11 +698,10 @@ function bolt(k: Ink): void {
   k.col(7, 0, [L]);
 }
 
-item(
+ammo(
   'bolt',
-  6,
-  (k, anim) => {
-    if (anim !== 'pile') return bolt(k);
+  bolt,
+  (k) => {
     for (const [dx, dy] of [
       [0, -4],
       [1, -1],
@@ -636,7 +710,10 @@ item(
       k.at(dx, dy, () => bolt(k));
     for (let y = -4; y <= 5; y += 1) k.px(-2, ly(-2) + y, K);
   },
-  'pile',
+  4.5,
+  2.5,
+  L,
+  K,
 );
 
 function pebble(k: Ink, x: number, y: number, rx: number): void {

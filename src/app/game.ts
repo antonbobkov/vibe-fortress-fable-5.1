@@ -1849,16 +1849,18 @@ export class Game {
 
   /**
    * The marks the graphical map draws (23 § Graphical mode › Cursor and marks): the fortress
-   * screen's, then the map cursor shown and the tile under the pointer.
+   * screen's, then the map cursor shown, the tile under the pointer and the creature Look shows.
    */
   private isoMarks(view: ViewState): MapMark[] {
     const z = this.ui.z;
     const cursor = view.cursor ?? null;
     const hover = this.fortress.hoverPoint();
+    const focus = this.fortress.focusCreature();
     return [
       ...this.fortress.mapMarks(),
       ...(cursor === null ? [] : [{ kind: 'cursor', at: { x: cursor.x, y: cursor.y, z } } as const]),
       ...(hover === null ? [] : [{ kind: 'hover', at: hover } as const]),
+      ...(focus === null ? [] : [{ kind: 'focus', id: focus } as const]),
     ];
   }
 

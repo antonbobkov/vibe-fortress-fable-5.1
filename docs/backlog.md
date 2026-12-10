@@ -19,8 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1063 | [Snow falls and melts in 16-tile squares with ruler-straight edges](work/T-1063-iso-snow-chunk-squares.md) | [graphics play-test](../reports/audits/2026-12-10-graphics-playtest.md) | — | open |
 | T-1064 | [Trees and shrubs stay summer-green on fresh snow](work/T-1064-iso-plants-under-snow.md) | [graphics play-test](../reports/audits/2026-12-10-graphics-playtest.md) | — | open |
 | T-1069 | [The grass is a quilt of hard-edged squares](work/T-1069-iso-grass-quilt.md) | [graphics play-test](../reports/audits/2026-12-10-graphics-playtest.md) | — | open |
-| T-1071 | [Silhouette the followed and the selected creature](work/T-1071-iso-silhouette-selected.md) | [T-1065](archive/tasks/T-1065-iso-occluded-silhouettes.md) | — | open |
-| T-1072 | [Silhouette a creature hidden by the terrain in front of it](work/T-1072-iso-silhouette-level-above.md) | [T-1065](archive/tasks/T-1065-iso-occluded-silhouettes.md) | — | open |
-| T-1073 | [Spent arrows on a blood stain read as a fallen body](work/T-1073-iso-arrow-on-blood.md) | [T-1067](archive/tasks/T-1067-iso-fallen-dwarf-unreadable.md) | — | open |
+| T-1074 | [The arrow's and the bolt's icons read as a club](work/T-1074-arrow-icon-fletching.md) | [T-1073](archive/tasks/T-1073-iso-arrow-on-blood.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

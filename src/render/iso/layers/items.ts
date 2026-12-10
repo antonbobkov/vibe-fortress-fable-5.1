@@ -28,8 +28,9 @@
  *   generic heap and its glyph, in its row's own colour where the row names one (soap, a rune, a
  *   meal) and else in its material's. A stack of more than one unit is its pile: the row's
  *   `pile:<id>` (the goods), else its sprite's `pile` state (the gear), else `pile:generic`. A
- *   container is drawn `full` while it holds something. An item has no facing: facing 0 at every
- *   turn. Several items on the tile add `item:generic` in `gray` behind the top one.
+ *   container is drawn `full` while it holds something; one alone whose sprite has `strewn` (a spent
+ *   arrow or bolt) is drawn by the one of those the tile's hash picks. An item has no facing: facing
+ *   0 at every turn. Several items on the tile add `item:generic` in `gray` behind the top one.
  * - **The dead.** A corpse is its species' `lying` picture over a blood stain (a dwarf's in its
  *   looks and worn gear, as the creatures layer draws it); a skeleton is its body plan's bones
  *   (`skeleton:<plan>`); a body part is its picture in `corpse_red`; a rotten item is its row's,
@@ -42,7 +43,7 @@
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
-import { ISO_CORPSE_PALLOR } from '../../constants';
+import { ISO_CORPSE_PALLOR, ISO_FRAME_MS } from '../../constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
@@ -74,8 +75,9 @@ export interface ItemLayer {
   readonly tint: Rgb | null;
   /** The tint wins over the row's own colour (a body part's red). */
   readonly force: boolean;
-  /** On the animation clock (a rotten thing's flies); else its first frame. */
+  /** On the animation clock (a rotten thing's flies); else its first frame, or this frame of it. */
   readonly animated: boolean;
+  readonly frame?: number;
 }
 
 interface ItemRowLike {
@@ -327,8 +329,19 @@ export function itemLayers(ctx: LayerContext, it: SceneItem, tileIndex: number):
     const full = (ctx.readers.entities.get(entity, C.Container)?.contents.length ?? 0) > 0;
     out.push(plain(look.own, full ? 'full' : 'idle', tint));
   } else if (units > 1 && look.stackable) out.push(plain(look.pile[0], look.pile[1], tint));
-  else out.push(plain(look.own, 'idle', tint));
+  else out.push(strewn(ctx, look.own, tint, tileIndex));
   return out;
+}
+
+/**
+ * One item lying alone: its `idle`, or, when its sprite has `strewn` pictures (a spent arrow or
+ * bolt), the one of them the tile's hash picks, so the shots on the ground lie every way.
+ */
+function strewn(ctx: LayerContext, own: SpriteKey, tint: Rgb, tileIndex: number): ItemLayer {
+  const count = ctx.atlas.resolve(own).def?.frames['strewn'] ?? 0;
+  if (count === 0) return plain(own, 'idle', tint);
+  // Past the bits that pick a blood stain's picture, so a shot does not lie the same way on every stain alike.
+  return { ...plain(own, 'strewn', tint), frame: (ctx.scene.variant(ctx.readers.map, tileIndex) >>> 3) % count };
 }
 
 /** A stack's pile: the row's own pile picture, its sprite's `pile` state, or the rest of `pile:<id>`'s chain (the generic pile). */
@@ -401,8 +414,8 @@ function plain(key: SpriteKey, anim: string, tint: Rgb | null, dx = 0, dy = 0): 
 /** The first frames drawn, per atlas, by sprite and animation. */
 const stills = new WeakMap<SpriteAtlas, Map<ResolvedSprite, Map<string, FrameRef>>>();
 
-/** A sprite's first frame of an animation at facing 0. */
-function stillFrame(atlas: SpriteAtlas, s: ResolvedSprite, anim: string): FrameRef {
+/** A sprite's first frame of an animation at facing 0, or its frame `n`. */
+function stillFrame(atlas: SpriteAtlas, s: ResolvedSprite, anim: string, n = 0): FrameRef {
   let bySprite = stills.get(atlas);
   if (bySprite === undefined) {
     bySprite = new Map();
@@ -413,10 +426,11 @@ function stillFrame(atlas: SpriteAtlas, s: ResolvedSprite, anim: string): FrameR
     byAnim = new Map();
     bySprite.set(s, byAnim);
   }
-  let frame = byAnim.get(anim);
+  const at = n === 0 ? anim : `${anim}/${n}`;
+  let frame = byAnim.get(at);
   if (frame === undefined) {
-    frame = atlas.frame(s, anim, 0, 0);
-    byAnim.set(anim, frame);
+    frame = atlas.frame(s, anim, n * ISO_FRAME_MS, 0);
+    byAnim.set(at, frame);
   }
   return frame;
 }
@@ -425,7 +439,7 @@ function stillFrame(atlas: SpriteAtlas, s: ResolvedSprite, anim: string): FrameR
 function blitOf(ctx: LayerContext, l: ItemLayer): Blit {
   const s = ctx.atlas.resolve(l.key);
   const color: Rgb | null = s.tint === 'none' && !l.force ? null : l.force ? l.tint : (s.fg ?? l.tint ?? WHITE);
-  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim), color, dx: l.dx, dy: l.dy };
+  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim, l.frame), color, dx: l.dx, dy: l.dy };
 }
 
 const WHITE: Rgb = 0xffffff;
@@ -436,5 +450,8 @@ function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
   let c = b.color;
   if (tile.steps > 0) c = ctx.palette.dim(c ?? WHITE, tile.steps);
   if (c === WHITE) c = null;
-  ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, alpha: 1 });
+  // A frame with layers of its own colour (a spent shot's head and fletching) carries the light step alone for them.
+  const layered = frame.accent !== undefined || frame.glow !== undefined;
+  const light = layered ? { light: tile.steps > 0 ? ctx.palette.dim(WHITE, tile.steps) : null } : {};
+  ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, alpha: 1 });
 }

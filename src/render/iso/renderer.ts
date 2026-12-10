@@ -19,7 +19,7 @@ import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
-import type { TileIndex } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
@@ -45,7 +45,7 @@ import { drawPlants } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
 import { drawWeather, weatherTiles } from './layers/weather';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
-import { viewDelta, type IsoProjection, type Turn } from './projection';
+import { ISO_TILE_BASIS, viewDelta, type IsoProjection, type Turn } from './projection';
 import { hiddenShare, type SilhouettePixels, silhouettePixels } from './silhouette';
 
 /** What the painter hands the renderer each frame. */
@@ -119,6 +119,8 @@ export interface LayerContext {
   readonly fromZ: number;
   readonly animMs: number;
   readonly reducedMotion: boolean;
+  /** The creature Look shows, selected or followed (the frame's `focus` mark), or null. */
+  readonly focus?: EntityId | null;
   /** The palette colour of a material, by registry index. */
   materialColor(index: number): Rgb;
   /** Whether a key has art of its own (not only a glyph fallback). */
@@ -142,10 +144,10 @@ export interface LayerContext {
   moving?(): void;
   /**
    * In the moving pass: the picture just pushed (these frames, anchored at world px `(x, y)`) is a
-   * creature to draw as a silhouette in `color` over the things in front of it that hide enough of it
-   * (23 › Draw order).
+   * creature to draw as a silhouette in `color` over the pictures in front of it that hide enough of
+   * it, or with `always` (the creature Look shows) any of it (23 › Draw order).
    */
-  silhouette?(frames: readonly FrameRef[], x: number, y: number, color: Rgb): void;
+  silhouette?(frames: readonly FrameRef[], x: number, y: number, color: Rgb, always?: boolean): void;
 }
 
 /** One map layer: called once per tile the cut shows, in each pass. */
@@ -312,7 +314,10 @@ interface Mover {
   readonly subjects?: readonly Subject[];
 }
 
-/** A creature to draw as a silhouette where things hide it: its frames at world px `(x, y)`, its colour and its key in painter's order. */
+/**
+ * A creature to draw as a silhouette where pictures in front of it hide it: its frames at world px
+ * `(x, y)`, its colour, its key in painter's order, and whether it is drawn whatever share is hidden.
+ */
 interface Subject {
   readonly frames: readonly FrameRef[];
   readonly x: number;
@@ -320,6 +325,7 @@ interface Subject {
   readonly color: Rgb;
   readonly key: number;
   readonly bounds: Bounds;
+  readonly always: boolean;
 }
 
 /** The places of the things in a tile's order (items, buildings, plants, the items over a plant): what a creature's silhouette is drawn over. */
@@ -329,6 +335,34 @@ function isThing(place: number): boolean {
 
 /** Where a silhouette goes after its mask, in painter's order: past every op drawn again at the mask's key, before the moving pictures of the mask's place. */
 const SILHOUETTE_AFTER = 0.25;
+
+/**
+ * A silhouette over a picture of a level above its creature's (23 › Draw order), waiting for that
+ * level's moving pass: the picture's view tile and place in the tile's order, and the op.
+ */
+interface Above {
+  readonly u: number;
+  readonly v: number;
+  readonly place: number;
+  readonly op: SilhouetteOp;
+}
+
+/** One picture in front of a creature that its silhouette is drawn over: its level, tile and place, the op and its pixels. */
+interface Over {
+  readonly k: number;
+  readonly u: number;
+  readonly v: number;
+  readonly place: number;
+  readonly key: number;
+  readonly op: SilhouetteOp;
+  readonly px: SilhouettePixels;
+}
+
+/** The creature Look shows, from a frame's marks (its `focus` mark), or null. */
+function focusOf(marks: readonly MapMark[]): EntityId | null {
+  for (const m of marks) if (m.kind === 'focus') return m.id;
+  return null;
+}
 
 /** A built layer's shown tiles by tile index (`IsoRenderer.tileIndexOf`). */
 const tileIndexes = new WeakMap<object, ReadonlyMap<TileIndex, number>>();
@@ -414,6 +448,7 @@ class Context implements LayerContext {
   fromZ = 0;
   animMs = 0;
   reducedMotion = false;
+  focus: EntityId | null = null;
   /** Where ops go: a static layer's standing and flat lists, or the moving pass's keyed list. */
   out: DrawOp[] = [];
   flatOut: DrawOp[] | null = null;
@@ -515,7 +550,7 @@ class Context implements LayerContext {
     this.marked?.add(this.tileIndex);
   }
 
-  silhouette(frames: readonly FrameRef[], x: number, y: number, color: Rgb): void {
+  silhouette(frames: readonly FrameRef[], x: number, y: number, color: Rgb, always = false): void {
     if (this.subjects === null || frames.length === 0) return;
     let x0 = Infinity;
     let y0 = Infinity;
@@ -528,7 +563,7 @@ class Context implements LayerContext {
       y1 = Math.max(y1, y - f.anchor.y + f.h);
     }
     const list = this.subjects.get(this.ord);
-    const subject: Subject = { frames, x, y, color, key: this.key, bounds: { x0, y0, x1, y1 } };
+    const subject: Subject = { frames, x, y, color, key: this.key, bounds: { x0, y0, x1, y1 }, always };
     if (list === undefined) this.subjects.set(this.ord, [subject]);
     else list.push(subject);
   }
@@ -591,6 +626,11 @@ export class IsoRenderer {
   private partial: PartialBuild | null = null;
   /** The outdoor tiles' lighting steps this frame: night or a gloomy day, and fog (`light.ts`). */
   private outdoor = 0;
+  /** While a frame's levels are listed: each drawn level's built layers by chunk, from the lowest, and the lowest's level. */
+  private levelChunks: Map<number, BuiltLayer>[] = [];
+  private levelFrom = 0;
+  /** While a frame's levels are listed: the silhouettes over the pictures of a level above their creature's, by that level. */
+  private readonly above = new Map<number, Above[]>();
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
@@ -659,6 +699,7 @@ export class IsoRenderer {
     ctx.readers = readers;
     ctx.animMs = frame.animMs;
     ctx.reducedMotion = frame.view.reducedMotion === true;
+    ctx.focus = focusOf(frame.marks);
     // The outdoors' light in parts of a step (dusk, dawn, a gloomy day), each part a key of the layers.
     const sky = outdoorSteps(readers, scene.daylight, scene.weather, ctx.reducedMotion);
     const fog = scene.weather === 'fog' ? 1 : 0;
@@ -727,7 +768,13 @@ export class IsoRenderer {
       return this.everyTile ? null : (asked.get(where) ?? null);
     });
     this.effectTiles = (asked.get(effectTiles) as ReadonlySet<TileIndex> | null | undefined) ?? null;
-    const levels: DrawLevel[] = drawn.slots.map((slots, n) => this.level(drawn.from + n, slots.map((s) => s.layer as BuiltLayer), order));
+    const layersOf = drawn.slots.map((slots) => slots.map((s) => s.layer as BuiltLayer));
+    this.levelChunks = layersOf.map((built) => new Map(built.map((b) => [b.chunk, b])));
+    this.levelFrom = drawn.from;
+    this.above.clear();
+    const levels: DrawLevel[] = layersOf.map((built, n) => this.level(drawn.from + n, built, order));
+    this.levelChunks = [];
+    this.above.clear();
 
     // The marks, over everything.
     ctx.keyed = null;
@@ -1188,22 +1235,90 @@ export class IsoRenderer {
 
   /**
    * The silhouettes of a tile's creatures (23 › Draw order): each thing drawn again over a creature,
-   * after it in painter's order, covers some of its pixels; when they hide `ISO_SILHOUETTE_MIN_HIDDEN`
-   * of it or more, its silhouette is drawn over each of them, just after it, so whatever stands in
-   * front of that thing still covers the silhouette.
+   * after it in painter's order, and each standing picture of a level above it (its terrain and its
+   * things) covers some of its pixels; when they hide `ISO_SILHOUETTE_MIN_HIDDEN` of it or more (any
+   * of it, for the creature Look shows), its silhouette is drawn over each of them, just after it, so
+   * whatever stands in front of that picture still covers the silhouette. One over a level above
+   * waits for that level's moving pass.
    */
-  private silhouettes(subjects: readonly Subject[], things: readonly { key: number; op: SpriteOp }[], keyed: Keyed[]): void {
+  private silhouettes(k: number, subjects: readonly Subject[], things: readonly { key: number; op: SpriteOp }[], keyed: Keyed[]): void {
     const atlas = this.ctx.atlas;
     for (const s of subjects) {
-      const over: { key: number; op: SilhouetteOp; px: SilhouettePixels }[] = [];
+      const over: Over[] = [];
       for (const t of things) {
         if (t.key <= s.key || !intersects(opBounds(t.op), s.bounds)) continue;
         const op: SilhouetteOp = { kind: 'silhouette', frames: s.frames, x: s.x, y: s.y, mask: t.op, color: s.color, alpha: 1 };
         const px = silhouettePixels(atlas, op);
-        if (px.count > 0) over.push({ key: t.key, op, px });
+        if (px.count > 0) over.push({ k, u: 0, v: 0, place: 0, key: t.key, op, px });
       }
-      if (over.length === 0 || hiddenShare(atlas, s.frames, over.map((o) => o.px)) < ISO_SILHOUETTE_MIN_HIDDEN) continue;
-      for (const o of over) keyed.push({ key: o.key + SILHOUETTE_AFTER, seq: keyed.length, op: o.op });
+      this.overAbove(k, s, over);
+      if (over.length === 0) continue;
+      if (!s.always && hiddenShare(atlas, s.frames, over.map((o) => o.px)) < ISO_SILHOUETTE_MIN_HIDDEN) continue;
+      for (const o of over) {
+        if (o.k === k) {
+          keyed.push({ key: o.key + SILHOUETTE_AFTER, seq: keyed.length, op: o.op });
+          continue;
+        }
+        const list = this.above.get(o.k);
+        const a: Above = { u: o.u, v: o.v, place: o.place, op: o.op };
+        if (list === undefined) this.above.set(o.k, [a]);
+        else list.push(a);
+      }
+    }
+  }
+
+  /**
+   * The standing pictures of the levels drawn above level `k` that cover a creature of it: the
+   * terrain (a hill's block, a ramp, a wall) and the things (items, buildings, plants), opaque, on
+   * every tile whose pictures may reach its box; each with the silhouette it would draw over it.
+   */
+  private overAbove(k: number, s: Subject, out: Over[]): void {
+    const chunks = this.levelChunks;
+    const top = this.levelFrom + chunks.length - 1;
+    if (k >= top) return;
+    const ctx = this.ctx;
+    const proj = ctx.projection;
+    const map = ctx.readers.map;
+    const cols = (this.cache as LayerCache<BuiltLayer>).cols;
+    const order = this.order as DrawOrder;
+    const b = s.bounds;
+    const halfW = ISO_TILE_BASIS.ax;
+    const halfH = ISO_TILE_BASIS.ay;
+    // A tile's standing pictures lie within its diamond, REACH_UP_LEVELS levels above it and
+    // REACH_SIDE_PX to each side: the centres of the tiles that may reach the creature's box.
+    const cx0 = b.x0 - halfW - REACH_SIDE_PX;
+    const cx1 = b.x1 + halfW + REACH_SIDE_PX;
+    const cy0 = b.y0 - halfH;
+    const cy1 = b.y1 + halfH - REACH_UP_LEVELS * ISO_TILE_BASIS.cy;
+    for (let j = k + 1; j <= top; j += 1) {
+      const byChunk = chunks[j - this.levelFrom] as Map<number, BuiltLayer>;
+      let u0 = Infinity;
+      let u1 = -Infinity;
+      let v0 = Infinity;
+      let v1 = -Infinity;
+      for (const [x, y] of [[cx0, cy0], [cx1, cy0], [cx0, cy1], [cx1, cy1]] as const) {
+        const p = proj.unprojectView(x, y, j);
+        u0 = Math.min(u0, p.u);
+        u1 = Math.max(u1, p.u);
+        v0 = Math.min(v0, p.v);
+        v1 = Math.max(v1, p.v);
+      }
+      for (let u = Math.floor(u0 - 0.5); u <= Math.ceil(u1); u += 1) {
+        for (let v = Math.floor(v0 - 0.5); v <= Math.ceil(v1); v += 1) {
+          if (!proj.inView(u, v)) continue;
+          const c = proj.projectView(u + 0.5, v + 0.5, j);
+          if (c.sx <= cx0 || c.sx >= cx1 || c.sy <= cy0 || c.sy >= cy1) continue;
+          const w = proj.worldOf(u, v);
+          const ops = byChunk.get(Math.floor(w.y / CHUNK_SIZE) * cols + Math.floor(w.x / CHUNK_SIZE))?.standing.get(map.index(w.x, w.y, j));
+          if (ops === undefined) continue;
+          for (const { place, op, bounds } of ops) {
+            if (op.kind !== 'sprite' || op.alpha !== 1 || !(place === TileLayer.Terrain || isThing(place)) || !intersects(bounds, b)) continue;
+            const sil: SilhouetteOp = { kind: 'silhouette', frames: s.frames, x: s.x, y: s.y, mask: op, color: s.color, alpha: 1 };
+            const px = silhouettePixels(ctx.atlas, sil);
+            if (px.count > 0) out.push({ k: j, u, v, place, key: order.tile(u, v, j) + place - 0.5, op: sil, px });
+          }
+        }
+      }
     }
   }
 
@@ -1248,6 +1363,12 @@ export class IsoRenderer {
       }
       if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(ctx.atlas, keyed, before) });
     }
+    // The silhouettes of the creatures below over this level's pictures: each just after its picture,
+    // and what stands in front of that picture drawn again over it, as over any moving picture.
+    for (const a of this.above.get(k) ?? []) {
+      keyed.push({ key: order.tile(a.u, a.v, k) + a.place - 0.5 + SILHOUETTE_AFTER, seq: keyed.length, op: a.op });
+      movers.push({ u: a.u, v: a.v, first: a.place, box: opBounds(a.op) });
+    }
     ctx.keyed = null;
     if (movers.length > 0) {
       const proj = ctx.projection;
@@ -1281,7 +1402,7 @@ export class IsoRenderer {
           const w = proj.worldOf(fu, fv);
           redraw(fu, fv, standingAt(w.x, w.y), -Infinity, m);
         }
-        if (m.subjects !== undefined && things.length > 0) this.silhouettes(m.subjects, things, keyed);
+        if (m.subjects !== undefined) this.silhouettes(k, m.subjects, things, keyed);
       }
     }
     keyed.sort((a, b) => a.key - b.key || a.seq - b.seq);

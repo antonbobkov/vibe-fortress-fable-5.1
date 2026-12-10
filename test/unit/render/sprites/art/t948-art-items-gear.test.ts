@@ -43,6 +43,8 @@ const rows = allRows.filter((r) =>
 );
 
 const CONTAINERS = ['bag', 'barrel', 'basket', 'bin', 'bucket', 'pot'];
+/** The shots that lie spent on the ground as well (T-1073). */
+const SHOTS = ['arrow', 'bolt'];
 
 const PAD = 24;
 
@@ -140,7 +142,7 @@ describe('T-948 gear items art', () => {
       const def = own(r.id);
       const states = Object.keys(def.frames).sort();
       const expected =
-        r.stack > 1 ? ['idle', 'pile'] : CONTAINERS.includes(r.id) ? ['full', 'idle'] : ['idle'];
+        r.stack > 1 ? (SHOTS.includes(r.id) ? ['idle', 'pile', 'strewn'] : ['idle', 'pile']) : CONTAINERS.includes(r.id) ? ['full', 'idle'] : ['idle'];
       expect(states, r.id).toEqual(expected);
       for (const state of states)
         if (state !== 'idle')

@@ -5,10 +5,10 @@
  * hands a frame's marks to the map painter of the mode: the glyph mark painter
  * (`ui/map-marks-cells.ts`) writes them as cells, the graphical one draws them in pixels. The glyph
  * compositor draws the map cursor from the view; in graphics mode the app hands the painter the
- * cursor and the pointer's tile as two more marks (`cursor`, `hover`), which the glyph mark painter
- * never receives.
+ * cursor, the pointer's tile and the creature Look shows as three more marks (`cursor`, `hover`,
+ * `focus`), which the glyph mark painter never receives.
  */
-import type { TileIndex } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { TilePoint } from './map-view';
 
 export type { TilePoint };
@@ -52,4 +52,9 @@ export type MapMark =
    */
   | { readonly kind: 'cursor'; readonly at: TilePoint }
   /** Graphics mode only: the tile under the pointer, outlined when the cursor is not on it. */
-  | { readonly kind: 'hover'; readonly at: TilePoint };
+  | { readonly kind: 'hover'; readonly at: TilePoint }
+  /**
+   * Graphics mode only: the creature Look shows, selected or followed (or the one a clip follows),
+   * which the renderer draws as a silhouette wherever the pictures in front of it hide any of it.
+   */
+  | { readonly kind: 'focus'; readonly id: EntityId };

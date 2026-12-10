@@ -1455,6 +1455,11 @@ export class FortressScreen implements Screen {
     return { x: this.hover % map.w, y: Math.floor(this.hover / map.w) % map.h, z: this.ui.z };
   }
 
+  /** The creature Look shows, selected or followed, or null: the graphical map draws its silhouette (23 § Graphical mode › Draw order). */
+  focusCreature(): EntityId | null {
+    return this.ui.panel === 'look' && this.ui.sidebar && this.lookAt.kind === 'creature' ? this.lookAt.id : null;
+  }
+
   private cursorTile(): TileIndex | null {
     const c = this.ui.cursor;
     return c === null ? null : this.tileOf({ x: c.x, y: c.y, z: this.ui.z });

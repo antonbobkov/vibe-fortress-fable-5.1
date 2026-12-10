@@ -99,7 +99,9 @@ export function recordClip(game: HeadlessGame, registry: Registry, atlas: Sprite
   };
   const draw = (): void => {
     place();
-    const list = renderer.build({ readers: game.world.readers, view: { animFrame: animFrame(), reducedMotion: false }, camera, marks: [], animMs: clock });
+    // The followed creature is Look's, silhouetted wherever it is hidden.
+    const marks = options.follow === undefined ? [] : [{ kind: 'focus', id: options.follow } as const];
+    const list = renderer.build({ readers: game.world.readers, view: { animFrame: animFrame(), reducedMotion: false }, camera, marks, animMs: clock });
     const picture = rasterPicture(backend.draw(list));
     frames.push(picture);
     onFrame?.(picture, frames.length - 1);
