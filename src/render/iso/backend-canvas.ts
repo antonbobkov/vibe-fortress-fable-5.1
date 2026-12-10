@@ -99,6 +99,7 @@ export class CanvasBackend {
    */
   private readonly silhouettes = new Map<string, CanvasLike>();
   private readonly spareSilhouettes = new Map<number, CanvasLike[]>();
+  private readonly silhouetteContexts = new WeakMap<CanvasLike, NonNullable<ReturnType<CanvasLike['getContext']>>>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
@@ -496,8 +497,14 @@ export class CanvasBackend {
       const cw = Math.ceil(s.w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
       const ch = Math.ceil(s.h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
       canvas = this.spareSilhouettes.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
-      const c = canvas.getContext('2d');
-      if (c === null) throw new Error('iso canvas: no 2d context');
+      // Its context kept with it: asked again each time costs a few µs in Chromium.
+      let c = this.silhouetteContexts.get(canvas);
+      if (c === undefined) {
+        const made2d = canvas.getContext('2d');
+        if (made2d === null) throw new Error('iso canvas: no 2d context');
+        c = made2d;
+        this.silhouetteContexts.set(canvas, c);
+      }
       const image = c.createImageData(s.w, s.h);
       const r = (op.color >> 16) & 255;
       const g = (op.color >> 8) & 255;

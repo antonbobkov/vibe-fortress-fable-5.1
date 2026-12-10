@@ -276,6 +276,11 @@ function changedBoxes(was: readonly Drawn1[], now: readonly Drawn1[]): Bounds[] 
 
 /** The side of a cell of {@link Cells}, world px. */
 const CELL = 8;
+/**
+ * Boxes under one clip past which a canvas (the base, a layer) is drawn whole under the clip and not
+ * box by box: in Chromium a part drawn costs about 3 µs and a whole canvas under a clip of cells about 35.
+ */
+const WHOLE_UNDER_CLIP = 12;
 
 /**
  * The cells of a frame, `CELL` px square from its top left, that boxes drawn again reach: 0 none, 1
@@ -594,8 +599,10 @@ export class FrameComposer {
     for (const r of rects) f.rect?.(r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
     f.clip?.();
     f.globalAlpha = 1;
-    // The base and the layers drawn box by box, each the part of its canvas within the box: a canvas drawn whole under a clip of many boxes costs far more.
-    if (from !== null) for (const r of rects) f.drawImage(from.canvas, r.x0 - from.x0, r.y0 - from.y0, r.x1 - r.x0, r.y1 - r.y0, r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
+    // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
+    // a canvas drawn whole under the clip costs about as much as `WHOLE_UNDER_CLIP` boxes drawn.
+    if (from !== null && rects.length > WHOLE_UNDER_CLIP) f.drawImage(from.canvas, 0, 0, from.canvas.width, from.canvas.height, from.x0 + at.ox, from.y0 + at.oy, from.canvas.width, from.canvas.height);
+    else if (from !== null) for (const r of rects) f.drawImage(from.canvas, r.x0 - from.x0, r.y0 - from.y0, r.x1 - r.x0, r.y1 - r.y0, r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
     else {
       f.fillStyle = this.draws.fill(list.background);
       for (const r of rects) f.fillRect(r.x0 + at.ox, r.y0 + at.oy, r.x1 - r.x0, r.y1 - r.y0);
@@ -603,7 +610,14 @@ export class FrameComposer {
     const levels = list.levels;
     for (let n = Math.min(layersFrom, movingFrom); n < levels.length; n += 1) {
       const level = levels[n] as DrawList['levels'][number];
-      if (n >= layersFrom) for (const l of level.layers) if (inView(l) && reaches(cells, l.bounds, kind)) for (const r of rects) if (overlaps(r, l.bounds)) this.draws.layerWithin(f, l, at, r);
+      if (n >= layersFrom) {
+        for (const l of level.layers) {
+          if (!inView(l) || !reaches(cells, l.bounds, kind)) continue;
+          const within = rects.filter((r) => overlaps(r, l.bounds));
+          if (within.length > WHOLE_UNDER_CLIP) this.draws.layer(f, l, at);
+          else for (const r of within) this.draws.layerWithin(f, l, at, r);
+        }
+      }
       if (n < movingFrom) continue;
       const b = bounds[n] as readonly Bounds[];
       for (let k = 0; k < level.moving.length; k += 1) if (reaches(cells, b[k] as Bounds, kind)) this.draws.op(f, level.moving[k] as DrawOp, at);

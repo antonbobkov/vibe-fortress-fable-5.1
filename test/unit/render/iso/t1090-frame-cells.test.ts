@@ -33,9 +33,9 @@ const ZOOM = 2;
 
 const diamond = (x: number, y: number, color: number, alpha: number, w = 16, h = 12): DrawOp => ({ kind: 'diamond', x, y, w, h, color, alpha, fill: true });
 
-function layer(key: string, version: number, x0: number, y0: number, level: number): DrawLayer {
+function layer(key: string, version: number, x0: number, y0: number, level: number, cols = 5, rows = 4): DrawLayer {
   const ops: DrawOp[] = [];
-  for (let j = 0; j < 4; j += 1) for (let i = 0; i < 5; i += 1) ops.push(diamond(x0 + i * 10, y0 + j * 7 - level * 6, 0x203040 + level * 0x301000 + version * 0x000a0a + (i + j) * 0x010203, (i + j + level) % 3 === 0 ? 0.6 : 1));
+  for (let j = 0; j < rows; j += 1) for (let i = 0; i < cols; i += 1) ops.push(diamond(x0 + i * 10, y0 + j * 7 - level * 6, 0x203040 + level * 0x301000 + version * 0x000a0a + (i + j) * 0x010203, (i + j + level) % 3 === 0 ? 0.6 : 1));
   let bx0 = Infinity;
   let by0 = Infinity;
   let bx1 = -Infinity;
@@ -123,6 +123,22 @@ describe('T-1090 the frame composer draws again only the cells changed pictures 
     expect(calls[1]).toBeGreaterThan(0);
     expect(calls[1]).toBeLessThan(moving(first) / 2);
     expect(calls[2]).toBeLessThan(moving(first));
+  });
+
+  it('pictures moved all over the frame: the base and a layer reached by many boxes drawn whole under the clip, the pixels the same', () => {
+    // Few buried pictures (the base holds every layer), scattered pictures moved.
+    const few = list([2, 3, 60]);
+    const fewMoved = withMoving(few, 2, (ops) => ops.map((op, k) => (k % 4 === 0 ? shift(op, 1) : op)));
+    drawAll([few, fewMoved, few]);
+    // Many buried pictures, and a layer over the base's copy as wide as the frame, small pictures spread over it moved.
+    const grid = (dx: number): DrawList => {
+      const l = list([35, 35, 0]);
+      const top = l.levels[2] as DrawLevel;
+      const small: DrawOp[] = [];
+      for (let j = 0; j < 4; j += 1) for (let i = 0; i < 6; i += 1) small.push(diamond(8 + i * 20 + dx, 8 + j * 20, 0xf0e020 + i * 16 + j, 1, 4, 3));
+      return { ...l, levels: [...l.levels.slice(0, 2), { ...top, layers: [...top.layers, layer('wide', 0, 2, 6, 2, 12, 11)], moving: small }] };
+    };
+    drawAll([grid(0), grid(1), grid(0)]);
   });
 });
 
