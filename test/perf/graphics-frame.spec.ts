@@ -10,8 +10,9 @@
  * T-1090: with `GRAPHICS_PROFILE` set, V8's CPU profile is sampled in the trace, and the functions
  * the kept frames of the reference fortress at 4× spend their time in are reported. T-1051: a trace
  * also reports the page's garbage collections, minor and major, over the run and within each case's
- * frames; with `GRAPHICS_ALLOC` set, V8's sampling heap profiler runs through the cases (the objects
- * collected counted too) and the functions that allocated the most are reported.
+ * frames; with `GRAPHICS_ALLOC` set, V8's sampling heap profiler runs through each case (the objects
+ * collected counted too), and what each case allocated and the functions that allocated the most are
+ * reported.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -232,20 +233,34 @@ interface HeapNode {
   readonly children: readonly HeapNode[];
 }
 
-/** The functions that allocated the most in a sampling heap profile (the collected objects counted too), MB, the most first. */
-function allocTop(head: HeapNode, count: number): string[] {
-  const own = new Map<string, number>();
-  let all = 0;
-  const walk = (n: HeapNode): void => {
-    const url = n.callFrame.url.split('/').pop()?.split('?')[0] ?? '';
-    const name = `${n.callFrame.functionName === '' ? '(anonymous)' : n.callFrame.functionName}${url === '' ? '' : ` ${url}:${n.callFrame.lineNumber + 1}`}`;
-    own.set(name, (own.get(name) ?? 0) + n.selfSize);
-    all += n.selfSize;
-    for (const c of n.children) walk(c);
-  };
-  walk(head);
-  const top = [...own.entries()].sort((a, b) => b[1] - a[1]).slice(0, count);
-  return [`  allocated in the run, sampled: ${mb(all)} MB; by function:`, ...top.map(([n, b]) => `      ${mb(b)} ${n}`)];
+/** What V8's sampling heap profiler saw allocated: each case's bytes, and each function's over every case. */
+class Allocations {
+  readonly byCase: [string, number][] = [];
+  readonly byFunction = new Map<string, number>();
+
+  /** Fold one case's profile in (the objects collected counted too). */
+  add(label: string, head: HeapNode): void {
+    let all = 0;
+    const walk = (n: HeapNode): void => {
+      const url = n.callFrame.url.split('/').pop()?.split('?')[0] ?? '';
+      const name = `${n.callFrame.functionName === '' ? '(anonymous)' : n.callFrame.functionName}${url === '' ? '' : ` ${url}`}`;
+      this.byFunction.set(name, (this.byFunction.get(name) ?? 0) + n.selfSize);
+      all += n.selfSize;
+      for (const c of n.children) walk(c);
+    };
+    walk(head);
+    this.byCase.push([label, all]);
+  }
+
+  lines(count: number): string[] {
+    const top = [...this.byFunction.entries()].sort((a, b) => b[1] - a[1]).slice(0, count);
+    return [
+      '  allocated, sampled (MB), by case:',
+      ...this.byCase.map(([l, b]) => `      ${mb(b)} ${l}`),
+      '    by function, over the cases:',
+      ...top.map(([n, b]) => `      ${mb(b)} ${n}`),
+    ];
+  }
 }
 
 test('T-968 graphics frame in the browser', async ({ page, browser }) => {
@@ -263,10 +278,18 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   const trace = (process.env['GRAPHICS_TRACE'] ?? '') !== '';
   const profile = (process.env['GRAPHICS_PROFILE'] ?? '') !== '';
   if (trace || profile) await browser.startTracing(page, { categories: ['blink.user_timing', 'devtools.timeline', 'v8', 'disabled-by-default-v8.gc', ...(profile ? ['disabled-by-default-v8.cpu_profiler'] : [])] });
-  // T-1051: with GRAPHICS_ALLOC set, V8's sampling heap profiler through the run, the objects collected counted too: what allocates.
+  // T-1051: with GRAPHICS_ALLOC set, V8's sampling heap profiler through each case (the page marks them), the objects collected counted too: what allocates.
   const alloc = (process.env['GRAPHICS_ALLOC'] ?? '') !== '';
   const cdp = alloc ? await page.context().newCDPSession(page) : null;
-  if (cdp !== null) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+  const allocations = new Allocations();
+  if (cdp !== null) {
+    let current: string | null = null;
+    await page.exposeFunction('__graphicsAlloc', async (label: string | null): Promise<void> => {
+      if (current !== null) allocations.add(current, ((await cdp.send('HeapProfiler.stopSampling')) as unknown as { profile: { head: HeapNode } }).profile.head);
+      current = label;
+      if (label !== null) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    });
+  }
   const results: PageResult[] = [];
   for (const fixture of FIXTURES) {
     // The page imports the module from the dev server, which compiles it as it does the game's.
@@ -307,10 +330,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     // The kept frames (after the first 20) of the reference fortress at 4×.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }
-  if (cdp !== null) {
-    const { profile: heap } = (await cdp.send('HeapProfiler.stopSampling')) as unknown as { profile: { head: HeapNode } };
-    console.log(allocTop(heap.head, 40).join('\n'));
-  }
+  if (cdp !== null) console.log(allocations.lines(50).join('\n'));
   expect(errors).toEqual([]);
   // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.
   for (const r of results) expect(r.compared.pixels, r.fixture).toBe(0);
