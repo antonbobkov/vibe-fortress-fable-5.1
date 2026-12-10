@@ -10,6 +10,11 @@
  *     item:<id>      -> item-cat:<category path, longest first> -> item:generic -> the glyph
  *     building:<id>  -> building-tag:<function tag, in the row's order>     -> the glyph
  *     plant:<id>     -> plant-kind:<kind>                                   -> the glyph
+ *     pile:<item id> -> pile:generic -> item:<id> and its chain                -> the glyph
+ *
+ * A `pile:` key is an items row's pile (a stack of more than one unit): it has the row's glyph and
+ * colour, as the row's `item:` key has them, but no namespace of its own among the content
+ * namespaces (it adds no row to the coverage counts).
  *
  * `tile:<kind>/<finish>`, `fx:`, `icon:`, `portrait:`, the shared keys themselves (`body:`,
  * `item-cat:`, `building-tag:`, `plant-kind:`) and the art's own part keys (`dwarf:<part>/<style>`,
@@ -33,6 +38,12 @@ export type ContentNamespace = (typeof CONTENT_NAMESPACES)[number];
 
 /** The shared sprite every item without art of its own or of its category falls back to. */
 export const GENERIC_ITEM_KEY: SpriteKey = 'item:generic';
+
+/** The shared pile every items row's `pile:<id>` without art of its own falls back to. */
+export const GENERIC_PILE_KEY: SpriteKey = 'pile:generic';
+
+/** The namespace of an items row's pile. */
+export const PILE_NAMESPACE = 'pile';
 
 /** A key split at its first colon. */
 export interface ParsedKey {
@@ -122,7 +133,10 @@ export class SpriteKeyTable {
     for (const id of items.ids()) {
       const row = items.byId(id) as ItemRowLike;
       const fg = row.fg === undefined || row.fg === 'material' ? null : row.fg;
-      add('item', id, { shared: [...categoryPaths(row.category).map((p) => `item-cat:${p}`), GENERIC_ITEM_KEY], glyph: firstChar(row.glyph), fg });
+      const shared = [...categoryPaths(row.category).map((p) => `item-cat:${p}`), GENERIC_ITEM_KEY];
+      add('item', id, { shared, glyph: firstChar(row.glyph), fg });
+      // Its pile: the generic pile, then the row's own picture and its chain; not a content namespace.
+      this.rows.set(`${PILE_NAMESPACE}:${id}`, { shared: [GENERIC_PILE_KEY, `item:${id}`, ...shared], glyph: firstChar(row.glyph), fg });
     }
     const patterns = new Map<string, readonly string[]>();
     const patternTable = registry.table<PatternRowLike>('patterns');
@@ -139,7 +153,7 @@ export class SpriteKeyTable {
     }
   }
 
-  /** The row of a content key (`creature:wolf`), or undefined for another key or an unknown id. */
+  /** The row of a content key (`creature:wolf`, or an items row's pile, `pile:cheese`), or undefined for another key or an unknown id. */
   row(key: SpriteKey): KeyRow | undefined {
     return this.rows.get(key);
   }

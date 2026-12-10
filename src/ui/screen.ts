@@ -40,6 +40,8 @@ export interface CellPointer extends Modifiers {
   /** The pointer's pixel, canvas device px, where the app knows it: graphics mode picks by it. */
   readonly px?: number | undefined;
   readonly py?: number | undefined;
+  /** `Space` is held (the platform's `PointerAction.space`): a left press is the pan's, as a middle one. */
+  readonly space?: boolean;
 }
 
 export interface CellWheel extends Modifiers {
@@ -58,6 +60,8 @@ export interface Screen {
   draw(surface: Surface): void;
   /** Returns whether the key was consumed. */
   key(press: KeyPress): boolean;
+  /** A key's release, where the platform reports it (`KeyPress.releases`). */
+  keyUp?(press: KeyPress): void;
   /**
    * The key contexts whose keys this screen's code reads as their defaults: the app passes each
    * press through `Keymap.translate` with them before {@link key} (`ui-keymap-and-screens.md` § Keymap).

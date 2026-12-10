@@ -401,12 +401,15 @@ describe('T-964 Help', () => {
     panel.setTab(1);
     const s = surface(40, 30);
     const rows = panel.rows((g) => s.glyphs.char(g), true);
-    panel.scroll = helpLines(rows, rect.cols - 2, strings).findIndex((line) => line.sprite?.startsWith('creature:') === true);
+    const creature = (p: { readonly pictures?: readonly { readonly sprite: string }[] }): boolean => p.pictures?.[0]?.sprite.startsWith('creature:') === true;
+    panel.scroll = helpLines(rows, rect.cols - 2, strings).findIndex(creature);
     drawHelpPanel(s, rect, panel);
     const icons = of(s, 'icon');
     expect(icons.length).toBeGreaterThan(5);
-    const first = rows.find((row) => row.sprite?.startsWith('creature:') === true);
-    expect(icons[0]?.sprite).toBe(first?.sprite);
-    expect(textOf(s, icons[0]?.rect ?? rect)).toBe(Array.from(first?.text ?? '')[0]);
+    const first = rows.find(creature);
+    expect(icons[0]?.sprite).toBe(first?.pictures?.[0]?.sprite);
+    // The picture is two cells square from its glyph's cell (T-1010).
+    expect(icons[0]?.rect).toMatchObject({ cols: 2, rows: 2 });
+    expect(textOf(s, { ...(icons[0]?.rect ?? rect), cols: 1, rows: 1 })).toBe(Array.from(first?.text ?? '')[0]);
   });
 });

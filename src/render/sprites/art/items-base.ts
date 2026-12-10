@@ -10,12 +10,13 @@
  * `head + 26` tall, the tile's top centre at (17, head + 13)).
  */
 
+import { GENERIC_ITEM_KEY, GENERIC_PILE_KEY } from '../keys';
 import { grey, outline, type Raster, type Rgb } from '../raster';
 import { defineSprite } from '../registry';
 
-/** The shared keys this file draws. */
-export const GENERIC_HEAP_KEY = 'item:generic';
-export const GENERIC_PILE_KEY = 'pile:generic';
+/** The shared keys this file draws (`keys.ts` names them: the chains end in them). */
+export const GENERIC_HEAP_KEY = GENERIC_ITEM_KEY;
+export { GENERIC_PILE_KEY };
 
 const FRAME_W = 34;
 

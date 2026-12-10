@@ -52,7 +52,7 @@ Severity: **blocks** (a player of graphics mode cannot do or learn something a g
 
 Already filed, and confirmed by this walk:
 
-- [T-1010](../../docs/work/T-1010-gui-item-icon-size.md): building and item icons are a few pixels in one cell. Seen in the Build list, the stockpile's tiles, its `Holds:` list and the Legend's creatures.
+- [T-1010](../../docs/archive/tasks/T-1010-gui-item-icon-size.md): building and item icons are a few pixels in one cell. Seen in the Build list, the stockpile's tiles, its `Holds:` list and the Legend's creatures.
 - [T-1033](../../docs/archive/tasks/T-1033-gui-bracket-keycaps.md): the `[` `]` key caps on the Units panel's sleep line.
 - [T-1032](../../docs/archive/tasks/T-1032-gui-tab-icons-art.md): the Units All tab and Help's tabs.
 - [T-987](../../docs/archive/tasks/T-987-gui-creature-pictures.md): skill pips, body outline and paper doll in the creature view.

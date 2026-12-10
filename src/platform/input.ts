@@ -27,6 +27,11 @@ export interface KeyPress extends Modifiers {
   /** The keymap's spelling: `Esc`, `←`, `>`, `a`, `F5`. */
   readonly key: string;
   readonly repeat: boolean;
+  /**
+   * The platform reports this key's release (`onKeyUp`). A press without it (a test's, a replayed
+   * one) is never followed by a release, so nothing may wait for one.
+   */
+  readonly releases?: true;
 }
 
 export interface PointerAction extends Modifiers {
@@ -40,6 +45,8 @@ export interface PointerAction extends Modifiers {
    * `ui-keymap-and-screens.md` § Mouse gives its own row. Omitted means one click.
    */
   readonly clicks?: number;
+  /** `Space` is held (pressed and not yet released): `Space` + left drag pans (24 § Input model). Omitted means not. */
+  readonly space?: boolean;
 }
 
 export interface WheelAction extends Modifiers {
@@ -51,6 +58,8 @@ export interface WheelAction extends Modifiers {
 
 export interface InputHandlers {
   onKey?(key: KeyPress): void;
+  /** A key's release, spelled as its press was. */
+  onKeyUp?(key: KeyPress): void;
   onPointerDown?(action: PointerAction): void;
   onPointerUp?(action: PointerAction): void;
   onPointerMove?(action: PointerAction): void;
@@ -64,6 +73,9 @@ const KEY_ALIASES: Readonly<Record<string, string>> = {
   ArrowUp: '↑',
   ArrowDown: '↓',
 };
+
+/** The DOM `KeyboardEvent.key` of the space bar. */
+const SPACE = ' ';
 
 /** The keymap's spelling of a DOM `KeyboardEvent.key`. */
 export function normalizeKey(key: string): string {
@@ -134,6 +146,8 @@ export class InputSource {
   private last: { x: number; y: number } | null = null;
   /** The last release the pointer target forwarded, so the window does not forward it again as it bubbles. */
   private lastUp: unknown = null;
+  /** `Space` is down: pressed on the keyboard target and not released (the window losing focus releases it). */
+  private spaceDown = false;
 
   constructor(
     private readonly keyTarget: EventTargetLike,
@@ -151,9 +165,21 @@ export class InputSource {
         key: normalizeKey(event.key),
         repeat: event.repeat === true,
         ...modifiers(event),
+        releases: true,
       };
+      if (event.key === SPACE) this.spaceDown = true;
       if (this.swallow(press)) event.preventDefault?.();
       this.handlers.onKey?.(press);
+    });
+    this.on(this.keyTarget, 'keyup', (event: KeyboardEventLike) => {
+      if (event.key === SPACE) this.spaceDown = false;
+      this.handlers.onKeyUp?.({ key: normalizeKey(event.key), repeat: false, ...modifiers(event), releases: true });
+    });
+    // A key held while the window loses focus is never released there: `Space` is released then.
+    this.on(this.keyTarget, 'blur', () => {
+      if (!this.spaceDown) return;
+      this.spaceDown = false;
+      this.handlers.onKeyUp?.({ key: SPACE, repeat: false, shift: false, ctrl: false, alt: false, meta: false, releases: true });
     });
     this.on(this.pointerTarget, 'mousedown', (event: MouseEventLike) => {
       const action = this.pointer(event);
@@ -200,7 +226,7 @@ export class InputSource {
   private pointer(event: MouseEventLike): PointerAction {
     const at = this.toLocal(event.clientX, event.clientY);
     this.last = at;
-    return { x: at.x, y: at.y, button: event.button ?? 0, clicks: Math.max(1, event.detail ?? 1), ...modifiers(event) };
+    return { x: at.x, y: at.y, button: event.button ?? 0, clicks: Math.max(1, event.detail ?? 1), ...modifiers(event), ...(this.spaceDown ? { space: true } : {}) };
   }
 
   private on<T>(target: EventTargetLike, type: string, listener: (event: T) => void): void {

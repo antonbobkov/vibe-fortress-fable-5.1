@@ -1,6 +1,8 @@
 # T-1050 — Graphics: Help's Legend explains the open-air view and the raider's marks
 
-**Source:** [T-1038's work file](../archive/tasks/T-1038-gui-legend-map-pictures.md) (its Why names these; its What to do did not) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-09, in f490d7c4.
+
+**Source:** [T-1038's work file](T-1038-gui-legend-map-pictures.md) (its Why names these; its What to do did not) · **Size:** S · **Needs:** — · **Status:** open
 
 Presentation only.
 
@@ -22,3 +24,7 @@ T-1038 gave Help › Legend the map's pictures in graphics mode: the terrain and
 ## Tests
 
 Unit: the graphics Legend has the three rows with their pictures; glyph mode's rows are unchanged. Picture golden `iso/gui-help-legend` moves.
+
+## Done
+
+In graphics mode Terrain ends with "ground seen through open air, on a lower level" and the grass floor's picture, undimmed: 23 › The cut draws a level below at its own colours (no fog), so the picture is the map's. Overlays adds "a raider: a red ring round its hostile ring" (the ring in `hostile`, the `danger` ring beside it) and "the tag over a raider names it" (`icon:status/hostiles`); the blink lines show the bare tile's diamond (`gray`) beside the tint for the blink and the pulse colour (`DESIGNATION_PULSE_FACTOR`) for the pulse. Glyph mode unchanged. Found: Help's page mark covers the last line's end (`T-1058.md`). Unit `t1010-two-cell-pictures` (T-1050 block); golden `iso/gui-help-legend`.

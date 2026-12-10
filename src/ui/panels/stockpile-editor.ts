@@ -375,6 +375,8 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
 
 /** Category tiles a line of the graphics layout holds. */
 const TILES_PER_LINE = 2;
+/** The rows a line of tiles takes: its picture is two cells square (24 › Marks, Icon). */
+const TILE_ROWS = 2;
 /** Rows the graphics layout keeps at least for what the stockpile holds (its heading and three lines), when the tiles keep six. */
 const HOLDS_ROWS = 4;
 const HOLDS_MIN_TILE_ROWS = 6;
@@ -382,9 +384,9 @@ const HOLDS_MIN_TILE_ROWS = 6;
 const HOLD_COLS = 7;
 
 /**
- * The category tree as toggle tiles, two a line in the tree's order: each tile its category's
- * picture, its name with the tree's arrow, and its check box as a toggle (a partial one stays its
- * `[▪]`). The tree's cursor, keys and clicks are the tiles': a click on the name selects and opens,
+ * The category tree as toggle tiles, two a line in the tree's order, each two rows tall: each tile its
+ * category's picture two cells square, its name with the tree's arrow, and its check box as a toggle
+ * (a partial one stays its `[▪]`). The tree's cursor, keys and clicks are the tiles': a click on the name selects and opens,
  * a click on the box toggles, as the tree's row does. Under the tiles, what the stockpile holds now.
  */
 function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx: PanelContext, zoneId: EntityId, forest: readonly TreeNode[], selected: readonly string[]): void {
@@ -394,8 +396,9 @@ function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx:
   const lines = Math.ceil(rows.length / TILES_PER_LINE);
   // The tiles take the lines they need, keeping `HOLDS_ROWS` for the holds grid when there is room; the grid takes the rest.
   const room = rect.rows - HOLDS_ROWS >= HOLDS_MIN_TILE_ROWS ? rect.rows - HOLDS_ROWS : rect.rows;
-  const height = Math.min(lines, room);
-  const holds = room < rect.rows ? rect.rows - height : 0;
+  const height = Math.max(1, Math.min(lines, Math.floor(room / TILE_ROWS)));
+  const used = Math.min(rect.rows, height * TILE_ROWS);
+  const holds = room < rect.rows ? rect.rows - used : 0;
   const at = Math.floor(state.selected / TILES_PER_LINE);
   let first = Math.floor(state.scroll / TILES_PER_LINE);
   if (at < first) first = at;
@@ -404,8 +407,9 @@ function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx:
   state.scroll = first * TILES_PER_LINE;
   const tileCols = Math.floor((rect.cols - (TILES_PER_LINE - 1)) / TILES_PER_LINE);
   for (let r = 0; r < height; r += 1) {
-    const row = rect.row + r;
-    s.fill({ col: rect.col, row, cols: rect.cols, rows: 1 }, s.theme.black);
+    const row = rect.row + r * TILE_ROWS;
+    const tall = Math.min(TILE_ROWS, rect.row + used - row);
+    s.fill({ col: rect.col, row, cols: rect.cols, rows: tall }, s.theme.black);
     for (let k = 0; k < TILES_PER_LINE; k += 1) {
       const index = (first + r) * TILES_PER_LINE + k;
       const item = rows[index];
@@ -416,15 +420,15 @@ function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx:
       const arrow = !openable(n) ? ' ' : state.expanded.has(n.id) ? '▾' : '▸';
       const box = col + tileCols - 3;
       const nameCols = Math.max(1, tileCols - 3 - 4);
-      s.mark({ kind: 'row', rect: { col, row, cols: tileCols, rows: 1 }, selected: index === state.selected, marked: false });
-      drawIcon(s, col, row, categoryIcon(ctx.registry, n.id));
-      label(s, col + 2, row, n.name, { width: nameCols, keys: false, ...(index === state.selected ? { fg: s.theme.value } : {}) });
-      label(s, col + 2 + nameCols, row, arrow, { keys: false });
+      s.mark({ kind: 'row', rect: { col, row, cols: tileCols, rows: tall }, selected: index === state.selected, marked: false });
+      drawIcon(s, col, row, categoryIcon(ctx.registry, n.id), TILE_ROWS, tall);
+      label(s, col + TILE_ROWS + 1, row, n.name, { width: nameCols, keys: false, ...(index === state.selected ? { fg: s.theme.value } : {}) });
+      label(s, col + TILE_ROWS + 1 + nameCols, row, arrow, { keys: false });
       label(s, box, row, `[${stateGlyph(tri)}]`, { fg: s.theme.value, keys: false });
       if (tri !== 'partial') s.mark({ kind: 'toggle', rect: { col: box, row, cols: 3, rows: 1 }, on: tri === 'all' });
       // The tile's words as the tree's row says them, for the picture and the toggle.
-      s.tooltip({ col, row, cols: tileCols, rows: 1 }, `${arrow} ${n.name} [${stateGlyph(tri)}]`);
-      s.hit({ col, row, cols: box - col, rows: 1 }, () => {
+      s.tooltip({ col, row, cols: tileCols, rows: tall }, `${arrow} ${n.name} [${stateGlyph(tri)}]`);
+      s.hit({ col, row, cols: box - col, rows: tall }, () => {
         state.selected = index;
         if (openable(n)) {
           if (state.expanded.has(n.id)) state.expanded.delete(n.id);
@@ -432,10 +436,10 @@ function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx:
         }
         editor.focus = 'tree';
       });
-      s.hit({ col: box, row, cols: 3, rows: 1 }, () => { editor.focus = 'tree'; editor.toggleCategory(ctx, zoneId, n.id); });
+      s.hit({ col: box, row, cols: 3, rows: tall }, () => { editor.focus = 'tree'; editor.toggleCategory(ctx, zoneId, n.id); });
     }
   }
-  if (holds > 0) drawHolds(s, { col: rect.col, row: rect.row + height, cols: rect.cols, rows: holds }, ctx, zoneId);
+  if (holds > 0) drawHolds(s, { col: rect.col, row: rect.row + used, cols: rect.cols, rows: holds }, ctx, zoneId);
 }
 
 /** One held stack of the holds grid: an item type of one material, its units summed. */

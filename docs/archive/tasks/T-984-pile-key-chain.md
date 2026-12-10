@@ -1,6 +1,8 @@
 # T-984 — A pile's key chain and colour
 
-**Source:** [T-949's work file](../archive/tasks/T-949-art-items-goods.md) · **Size:** S · **Needs:** T-940 · **Status:** open
+**Closed:** 2026-12-09, in f490d7c4.
+
+**Source:** [T-949's work file](T-949-art-items-goods.md) · **Size:** S · **Needs:** T-940 · **Status:** open
 
 ## Why
 
@@ -15,3 +17,7 @@ T-949 draws the piles of the stackable goods rows under `pile:<item id>`, beside
 ## Tests
 
 Unit: `pile:cheese` resolves to its own art in `cheese_yellow`; a stackable row with no pile of its own resolves to `pile:generic`.
+
+## Done
+
+`keys.ts` gives every items row a `pile:<id>` row: chain `pile:<id>` → `pile:generic` → `item:<id>` and its chain, the row's glyph and colour; not a content namespace, so coverage counts are unchanged. The items layer asks the pile's own art by coverage (`own`) before the gear's `pile` state, then draws `pile:<id>` through its chain; pictures unchanged (every iso golden byte-identical). 23 › The sprite atlas names the key and its fallback. Unit `t984-pile-chain`.

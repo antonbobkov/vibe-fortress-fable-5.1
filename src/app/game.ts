@@ -1857,6 +1857,15 @@ export class Game {
     return used;
   }
 
+  /** A key's release, routed to the screen on top (a `Space` held for a pan, then let go). */
+  handleKeyUp(key: KeyPress): void {
+    if (this.busy !== null) return;
+    const screen = this.inputScreen();
+    if (screen?.keyUp === undefined) return;
+    screen.keyUp(key);
+    this.render();
+  }
+
   /**
    * Canvas-local CSS pixels to a cell (`algorithms/compositor.md` § Mouse mapping:
    * `cellAt(px, py) = (floor(px / cellPx), floor(py / cellPx))`, in device pixels).
@@ -1892,7 +1901,7 @@ export class Game {
 
   private cellPointer(action: PointerAction): CellPointer {
     const at = this.cellAt(action.x, action.y);
-    return { ...at, ...this.devicePx(action.x, action.y), button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta };
+    return { ...at, ...this.devicePx(action.x, action.y), button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta, ...(action.space === true ? { space: true } : {}) };
   }
 
   /** Where the pointer is now, and whether the primary button is held; true when either changed. */
@@ -2258,6 +2267,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     element as unknown as EventTargetLike,
     {
       onKey: (key) => void game.handleKey(key),
+      onKeyUp: (key) => game.handleKeyUp(key),
       onPointerDown: (p) => game.pointerDown(p),
       onPointerMove: (p) => game.pointerMove(p),
       onPointerUp: (p) => game.pointerUp(p),
