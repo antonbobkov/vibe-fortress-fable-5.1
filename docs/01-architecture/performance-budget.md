@@ -59,7 +59,7 @@ The pathfinding budget is the one that stretches: if the budget is exhausted in 
 
 ## Rendering budget
 
-- Full redraw of the viewport (up to 160 × 60 cells) from the atlas: ≤ 4 ms at zoom 1. Not yet met: the compose alone of a 160 × 60 view of the played fortress takes 8.2 ms in Node on GitHub's runners, a third of it the surface variety's noise ([the measurement](../../reports/audits/2026-12-09-compose-timing.md); `test/perf/compose_timing.test.ts`, `measure.yml`'s `timing` suite).
+- Full redraw of the viewport (up to 160 × 60 cells) from the atlas: ≤ 4 ms at zoom 1. The compose alone of a 160 × 60 view of the played fortress takes 2.25 ms (median of 400) in Node on GitHub's runners (`test/perf/compose_timing.test.ts`, `measure.yml`'s `timing` suite; [the first measurement](../../reports/audits/2026-12-09-compose-timing.md) found 8.2 ms, a third of it the surface variety's noise). The surface variety's cells are kept by map column and drawn again only when the tile's kind, colour or level, or the biome, changes (`render/surface.ts`'s `SurfaceMemo`), so the noise is not hashed every frame; the canvas draw is not in this figure.
 - The compositor does one pass over visible cells and one over entities in visible chunks.
 - The sidebar and status bar are text cells in the same pass.
 - No per-frame allocations in the hot path: cell buffers are reused.
