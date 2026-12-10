@@ -7,6 +7,8 @@
  * the map holds beside the times, and holds the atlas's pages and tinted frames to their 64 MB.
  * T-1051: with `GRAPHICS_TRACE` set, Chromium is traced through the cases, and each frame over 8 ms
  * (the page marks it) is reported with the garbage collections of the page's main thread within it.
+ * T-1090: with `GRAPHICS_PROFILE` set, V8's CPU profile is sampled in the trace, and the functions
+ * the kept frames of the reference fortress at 4× spend their time in are reported.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -36,6 +38,82 @@ interface TraceEvent {
   readonly dur?: number;
   readonly pid: number;
   readonly tid: number;
+  readonly id?: string;
+  readonly args?: { readonly data?: ProfileData };
+}
+
+/** A V8 CPU profile's part in a trace: its start (µs), or a chunk of its call tree and samples. */
+interface ProfileData {
+  readonly startTime?: number;
+  readonly cpuProfile?: { readonly nodes?: readonly { readonly id: number; readonly parent?: number; readonly callFrame: { readonly functionName: string; readonly url: string; readonly lineNumber: number } }[]; readonly samples?: readonly number[] };
+  readonly timeDeltas?: readonly number[];
+}
+
+/**
+ * The functions the page's main thread spent the frames named by `which` in (the page marks every
+ * frame), from V8's CPU profile sampled in the trace: their own time and the time under them, ms a
+ * frame, the most first.
+ */
+function profileOf(events: readonly TraceEvent[], which: RegExp): string[] {
+  const begun = new Map<string, TraceEvent>();
+  const spans: { pid: number; tid: number; t0: number; t1: number }[] = [];
+  for (const e of events) {
+    if (!e.cat.includes('blink.user_timing') || !e.name.startsWith('frame: ') || !which.test(e.name.slice(7))) continue;
+    if (e.ph === 'b') begun.set(e.name, e);
+    else if (e.ph === 'e') {
+      const b = begun.get(e.name);
+      if (b !== undefined) spans.push({ pid: b.pid, tid: b.tid, t0: b.ts, t1: e.ts });
+    }
+  }
+  if (spans.length === 0) return [`  profile of ${which.source}: no frames`];
+  spans.sort((a, b) => a.t0 - b.t0);
+  const { pid, tid } = spans[0] as (typeof spans)[number];
+  const names = new Map<string, Map<number, { name: string; parent: number | undefined }>>();
+  const clock = new Map<string, number>();
+  const own = new Map<string, number>();
+  const under = new Map<string, number>();
+  let k = 0;
+  for (const e of events) {
+    if (e.pid !== pid || e.tid !== tid || e.id === undefined) continue;
+    const d = e.args?.data;
+    if (d === undefined) continue;
+    if (e.name === 'Profile' && d.startTime !== undefined) clock.set(e.id, d.startTime);
+    if (e.name !== 'ProfileChunk') continue;
+    let nodes = names.get(e.id);
+    if (nodes === undefined) names.set(e.id, (nodes = new Map()));
+    for (const n of d.cpuProfile?.nodes ?? []) {
+      const url = n.callFrame.url.split('/').pop()?.split('?')[0] ?? '';
+      nodes.set(n.id, { name: `${n.callFrame.functionName === '' ? '(anonymous)' : n.callFrame.functionName}${url === '' ? '' : ` ${url}:${n.callFrame.lineNumber + 1}`}`, parent: n.parent });
+    }
+    let t = clock.get(e.id) ?? 0;
+    const samples = d.cpuProfile?.samples ?? [];
+    const deltas = d.timeDeltas ?? [];
+    for (let i = 0; i < samples.length; i += 1) {
+      const dt = deltas[i] ?? 0;
+      t += dt;
+      while (k > 0 && (spans[k - 1] as (typeof spans)[number]).t0 > t) k -= 1;
+      while (k < spans.length && (spans[k] as (typeof spans)[number]).t1 < t) k += 1;
+      const span = spans[k];
+      if (span === undefined || span.t0 > t) continue;
+      const leaf = nodes.get(samples[i] as number);
+      if (leaf === undefined) continue;
+      own.set(leaf.name, (own.get(leaf.name) ?? 0) + dt);
+      const seen = new Set<string>();
+      for (let n: typeof leaf | undefined = leaf; n !== undefined; n = n.parent === undefined ? undefined : nodes.get(n.parent)) {
+        if (seen.has(n.name)) continue;
+        seen.add(n.name);
+        under.set(n.name, (under.get(n.name) ?? 0) + dt);
+      }
+    }
+    clock.set(e.id, t);
+  }
+  const top = (m: Map<string, number>, count: number): string =>
+    [...m.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, count)
+      .map(([n, us]) => `      ${ms(us / 1000 / spans.length)} ${n}`)
+      .join('\n');
+  return [`  profile of ${which.source}, ${spans.length} frames, ms a frame; their own time:`, top(own, 30), '    the time under them:', top(under, 40)];
 }
 
 /** A garbage collection's trace event, by its name. */
@@ -100,7 +178,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   const isolated = await page.evaluate(() => globalThis.crossOriginIsolated);
   console.log(`cross-origin isolated: ${isolated}`);
   const trace = (process.env['GRAPHICS_TRACE'] ?? '') !== '';
-  if (trace) await browser.startTracing(page, { categories: ['blink.user_timing', 'devtools.timeline', 'v8', 'disabled-by-default-v8.gc'] });
+  const profile = (process.env['GRAPHICS_PROFILE'] ?? '') !== '';
+  if (trace || profile) await browser.startTracing(page, { categories: ['blink.user_timing', 'devtools.timeline', 'v8', 'disabled-by-default-v8.gc', ...(profile ? ['disabled-by-default-v8.cpu_profiler'] : [])] });
   const results: PageResult[] = [];
   for (const fixture of FIXTURES) {
     // The page imports the module from the dev server, which compiles it as it does the game's.
@@ -135,9 +214,11 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
       ].join('\n'),
     );
   }
-  if (trace) {
+  if (trace || profile) {
     const events = (JSON.parse((await browser.stopTracing()).toString('utf8')) as { traceEvents: TraceEvent[] }).traceEvents;
-    console.log(longFrames(events).join('\n'));
+    if (trace) console.log(longFrames(events).join('\n'));
+    // The kept frames (after the first 20) of the reference fortress at 4×.
+    if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }
   expect(errors).toEqual([]);
   // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.

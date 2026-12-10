@@ -13,7 +13,8 @@
  *
  * T-1051: each frame over 8 ms is marked on the page's timeline (`performance.measure`, named for
  * its case and number), so a trace of the page (`graphics-frame.spec.ts` with `GRAPHICS_TRACE`)
- * shows what else ran in it, a garbage collection or nothing.
+ * shows what else ran in it, a garbage collection or nothing; T-1090: every frame is marked too
+ * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
  */
 
 import { loadGame } from '@app/game-save';
@@ -154,6 +155,7 @@ export async function run(fixture: string): Promise<PageResult> {
     const end = performance.now();
     caseFrame += 1;
     if (end - a > 8) performance.measure(`frame over 8 ms: ${caseName} ${caseFrame}`, { start: a, end });
+    performance.measure(`frame: ${caseName} ${caseFrame}`, { start: a, end });
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];

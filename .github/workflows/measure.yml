@@ -15,7 +15,7 @@ name: Measure
 #   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t824_sapper_arena.test.ts -f perf_env="T824_ARENA=1 T824_OUT=out/arena.jsonl"
 #                                                                        (one perf file: an arena or a probe; its env vars, and -f perf_filter=<name> for vitest -t)
 #   gh workflow run measure.yml --ref <branch> -f suite=graphics        (T-968: the graphical map's frame, built in Node and built and drawn in Chromium, and its memory; T-978: the atlas's build by batch, and cold in the release build;
-#                                                                        -f perf_env=GRAPHICS_TRACE=1: Chromium traced, the garbage collections in each frame over 8 ms)
+#                                                                        -f perf_env=GRAPHICS_TRACE=1: Chromium traced, the garbage collections in each frame over 8 ms; GRAPHICS_PROFILE=1: the functions the reference fortress's frames at 4× spend their time in)
 # Results: gh run download <run-id>   (one folder per job; the verdicts are in "sweep", "instrument" and "defence")
 # How to run it and read it: docs/04-implementation/tooling.md § Running tests on GitHub.
 on:
@@ -55,7 +55,7 @@ on:
         type: string
         default: ''
       perf_env:
-        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl); for suite=graphics, the browser half's (GRAPHICS_TRACE=1: the garbage collections in the long frames)"
+        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl); for suite=graphics, the browser half's (GRAPHICS_TRACE=1: the garbage collections in the long frames; GRAPHICS_PROFILE=1: the functions the frames at 4× spend their time in)"
         type: string
         default: ''
       perf_filter:
