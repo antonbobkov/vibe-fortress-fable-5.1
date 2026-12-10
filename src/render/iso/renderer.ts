@@ -784,6 +784,12 @@ export class IsoRenderer {
   private readonly tintsSeen = new Map<number, Set<number>>();
   private tintsCount = 0;
   private stepTints = 0;
+  /**
+   * The ops of the tiles a paced frame built whose tinted frames were asked for first: handed with the
+   * frame's list as `warm`, so the backend makes them in the frames the layer is built over, not all in
+   * the frame it is first drawn.
+   */
+  private firstTinted: DrawOp[] = [];
   /** Each chunk column's layer key and place by level and turn, for the light step and view level last asked ({@link namesOf}). */
   private readonly names = new Map<number, LayerNames>();
   /** The chunk columns found in view, by turn, level and view box, for the map drawn. */
@@ -961,7 +967,11 @@ export class IsoRenderer {
     this.shown = { turn: drawn.turn, z: drawn.z };
     this.isSettled = settled;
     this.last = { list, turn: drawn.turn, z: drawn.z };
-    return pending.length === 0 && next === undefined ? list : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }) };
+    const warm = this.firstTinted;
+    if (warm.length > 0) this.firstTinted = [];
+    return pending.length === 0 && next === undefined && warm.length === 0
+      ? list
+      : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }), ...(warm.length > 0 ? { warm } : {}) };
   }
 
   /** A view's list: its levels (each with its moving pass) and the marks; every slot of the view has its layer. */
@@ -1111,7 +1121,10 @@ export class IsoRenderer {
   /** Build a slot's layer, keep it and count it. */
   private buildSlot(slot: Slot, spent: Spent): BuiltLayer {
     const cache = this.cache as LayerCache<BuiltLayer>;
+    const mark = this.firstTinted.length;
     const built = this.buildLayer(slot.cx, slot.cy, slot.k, slot.key, slot.version);
+    // Built at once and drawn in this frame: its tinted frames are made as it is drawn.
+    this.firstTinted.length = mark;
     slot.layer = built;
     cache.put(built, slot.place);
     spent.builds += 1;
@@ -1162,6 +1175,7 @@ export class IsoRenderer {
         return built;
       }
       // A held view's layers are drawn by the backend over the frames after, its tinted frames weighed there.
+      if (spent.held === true) this.firstTinted.length = 0;
       spent.ops += step.value + (spent.held === true ? 0 : ISO_LAYER_TINT_OPS * this.stepTints);
       if (spent.held === true ? spent.ops >= ISO_HELD_BUILD_OPS_PER_FRAME || this.heldTimeSpent(spent) : spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
         this.partial = p;
@@ -1368,9 +1382,11 @@ export class IsoRenderer {
       const op = ops[n] as DrawOp;
       if (op.kind !== 'sprite') continue;
       const f = op.frame;
-      first += this.tintAskedFirst(f, op.tint, op.rim ?? null);
-      if (f.accent !== undefined) first += this.tintAskedFirst(f.accent, op.light === undefined ? op.tint : op.light, null);
-      if (f.glow !== undefined) first += this.tintAskedFirst(f.glow, op.light === undefined ? op.tint : null, null);
+      let mine = this.tintAskedFirst(f, op.tint, op.rim ?? null);
+      if (f.accent !== undefined) mine += this.tintAskedFirst(f.accent, op.light === undefined ? op.tint : op.light, null);
+      if (f.glow !== undefined) mine += this.tintAskedFirst(f.glow, op.light === undefined ? op.tint : null, null);
+      if (mine > 0) this.firstTinted.push(op);
+      first += mine;
     }
     return first;
   }

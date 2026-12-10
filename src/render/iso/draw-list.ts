@@ -138,6 +138,12 @@ export interface DrawList {
    * tinted frames), so that frame is not longer than the others.
    */
   readonly next?: DrawList;
+  /**
+   * Ops of the layers a paced frame went on building (not listed yet) whose tinted frames no layer
+   * built had asked for: a backend that makes tinted frames as it draws may make them now, so a layer
+   * built over several frames does not make them all in the frame it is first drawn.
+   */
+  readonly warm?: readonly DrawOp[];
 }
 
 /** The bounds of what one op covers, in world px. */

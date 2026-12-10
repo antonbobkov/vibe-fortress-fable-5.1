@@ -176,4 +176,41 @@ describe('T-1051 a tinted frame asked for first weighs on a paced frame\'s build
     const picture = (l: DrawList): unknown => l.levels.map((v) => [v.z, v.layers.map((x) => [x.key, x.ops]), v.moving]);
     expect(picture(unseen.last)).toEqual(picture(seen.last));
   });
+
+  it('hands the ops whose tinted frames were asked for first with the frames that build their layers, before the layer is listed', () => {
+    const registry = loadContent();
+    const palette = new RealPalette(registry);
+    const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
+    const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+    const w = new TestWorld({ seed: 't1051-warm', world: 'flat-test', embark: 'none', startTick: START_HOUR * TICKS_PER_HOUR });
+    const camera = new IsoCamera(w.readers.map);
+    camera.resize(1280, 720);
+    camera.centreOn(28, 20, FLAT_TEST_SURFACE_Z);
+    const frame = (r: IsoRenderer): DrawList => r.build({ readers: w.readers, view: { reducedMotion: true }, camera, marks: [], animMs: 0 });
+    const r = new IsoRenderer({ registry, palette, atlas, paced: true });
+    const first = frame(r);
+    // The first frame builds every layer at once and hands none: what it builds is drawn in it.
+    expect(first.warm).toBeUndefined();
+    (r as unknown as { tintsSeen: Map<number, Set<number>> }).tintsSeen.clear();
+    r.onEvents([{ type: 'SeasonChanged' }]);
+    const listed = (l: DrawList): Set<DrawOp> => new Set(l.levels.flatMap((v) => v.layers.flatMap((x) => x.ops)));
+    let ahead = 0;
+    let handed = 0;
+    let before = listed(first);
+    for (let f = 0; f < 100; f += 1) {
+      const l = frame(r);
+      const now = listed(l);
+      for (const op of l.warm ?? []) {
+        handed += 1;
+        expect(op.kind).toBe('sprite');
+        // Not drawn before; handed in a frame that does not list it yet, or lists it as its layer is finished.
+        expect(before.has(op)).toBe(false);
+        if (!now.has(op)) ahead += 1;
+      }
+      before = now;
+      if (r.settled) break;
+    }
+    expect(handed).toBeGreaterThan(0);
+    expect(ahead).toBeGreaterThan(0);
+  });
 });

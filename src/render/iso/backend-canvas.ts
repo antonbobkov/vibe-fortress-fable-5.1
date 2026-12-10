@@ -140,6 +140,9 @@ export class CanvasBackend {
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+    // The tinted frames of the layers being built, made in the frames they are built over.
+    const warm = list.warm;
+    if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
     // A held view's layers, drawn into canvases over the frames it is held, ISO_LAYER_DRAW_OPS_PER_FRAME ops a frame: the frame that shows the view blits them.
     for (const layer of list.pending ?? []) {
       if (layer.ops.length === 0) continue;
