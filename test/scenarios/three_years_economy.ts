@@ -2231,6 +2231,51 @@ function barrelsForDrink(w: TestWorld, state: FortressState, carpenter: number):
   if (ws.suspended !== hold) command(w, { type: 'SuspendWorkshop', workshopId: furnace, on: hold });
 }
 
+/** T-1076: the drink one brewable plant makes (`brew`: four plants, twenty drinks). */
+export const DRINK_PER_PLANT = 5;
+
+/** T-1076: the days of meals the lavish order keeps while the stills want the plants. */
+export const MEAL_DAYS_FOR_STILLS = 14;
+
+/**
+ * T-1076: the stills want the plants: the brewable plants in stock are fewer than the stills need to
+ * fill their order (`drinkStock` less the drink, DRINK_PER_PLANT drinks a plant).
+ */
+export function stillsWantPlants(population: number, drink: number, brewablePlants: number): boolean {
+  return brewablePlants < Math.ceil(Math.max(0, drinkStock(population) - drink) / DRINK_PER_PLANT);
+}
+
+/**
+ * T-1076: the meals the lavish order keeps. The kitchens and the stills take the same plants (a
+ * meal's ingredients are any plant, and nothing keeps the brewable ones for the stills, 12 § Materials
+ * kept for orders), and in `three-years-p4-1` at shift 0 the three kitchens kept cooking to their 999
+ * meals through the winter of Year 3 (435 meals on day 304, 684 on day 322, 51 dwarves eating about
+ * 18 a day) while the stills' plants fell from 94 to none: the drink ran from 277 to 0 by day 333 and
+ * the dwarves drank at the well. So while the stills want the plants, the kitchens keep
+ * MEAL_DAYS_FOR_STILLS days of meals, as a player holds the cooks once the larder is well ahead of
+ * the barrels (a raw plant is food too).
+ */
+export function lavishStock(population: number, stillsShort: boolean): number {
+  const full = Math.min(ORDER_STOCK_MAX, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS)));
+  if (!stillsShort) return full;
+  return Math.min(full, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS_FOR_STILLS)));
+}
+
+/** T-1076: the plants a still can brew (a `brew` row). */
+function isBrewable(w: TestWorld, species: string): boolean {
+  return w.game.registry.table<{ id: string; brew?: string }>('plants').byId(species)?.brew !== undefined;
+}
+
+/** T-1076: whether the stills want the plants now (`stillsWantPlants`), read from the stock. */
+function stillsShort(w: TestWorld): boolean {
+  const plants = w.game.registry.table<{ id: string; brew?: string }>('plants');
+  const materials = w.game.registry.table('materials');
+  const materialIds = plants.ids().filter((id) => plants.byId(id)?.brew !== undefined && materials.has(id)).map((id) => materials.index(id));
+  const items = w.readers.of<ItemsReader>('13');
+  const brewable = items.countAvailable({ type: w.game.registry.table('items').index('plant_food'), materialIds });
+  return stillsWantPlants(fortressDwarves(w).length, items.available('drink'), brewable);
+}
+
 /** Kitchens and stills follow the dwarf count, and the lavish order follows it too. */
 function checkKitchens(w: TestWorld, state: FortressState): void {
   const { phases } = state.economy;
@@ -2239,7 +2284,7 @@ function checkKitchens(w: TestWorld, state: FortressState): void {
   const ent = w.game.world.entities;
   const population = ent.with(C.Labors).filter((id) => ent.get(id, C.Creature)?.faction === 'fortress').length;
   const recipes = w.game.registry.table('recipes');
-  const lavish = Math.min(999, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS)));
+  const lavish = lavishStock(population, stillsShort(w));
   for (let n = 1; n <= 3; n += 1) {
     const key = n === 1 ? 'kitchen' : `kitchen${n}`;
     if (n > 1 && population > (n - 1) * DWARVES_PER_KITCHEN) placeEconomyBuilding(w, state, 'kitchen', 4 * n, 14, BUILD, key);
@@ -2390,6 +2435,19 @@ function seedSupply(w: TestWorld, sown = true): Map<string, number> {
 
 
 /**
+ * T-1076: a season's surface crops in the order a plot tries them. The list is food first, and a
+ * brewable crop (barley, strawberry) was sown only where the turnip seed ran short, so the stills'
+ * plants came from the cave plots, which stay the size of the wagon's cave seed: in
+ * `three-years-p4-1` at shift 0 a fortress of 50 had 188 plants on day 295, 68 of them brewable, and
+ * 2 plants and no drink on day 322. While the stills want the plants (`stillsWantPlants`) the
+ * brewable crops go first, and a plot sown with a crop that is not brewable is sown again with one
+ * where its seed allows, as a player short of ale sows barley.
+ */
+export function surfaceCrops(list: readonly string[], brewable: (species: string) => boolean, stillsShort: boolean): readonly string[] {
+  return stillsShort ? [...list.filter(brewable), ...list.filter((sp) => !brewable(sp))] : list;
+}
+
+/**
  * The crops follow the seed. Each plot sows, season by season, the first crop of its list whose
  * seed (in stock or in the ground) covers half the plot after the plots before it have taken
  * theirs, and failing that the crop with the most seed left: a player reads the seed counts of the
@@ -2425,8 +2483,11 @@ function checkCrops(w: TestWorld): void {
     const row = plants.def(speciesId);
     return row !== undefined && ripensInTime(row, calendar.season, calendar.dayOfSeason);
   };
+  // T-1076: while the stills want the plants, a surface plot sows a brew crop first.
+  const short = stillsShort(w);
+  const brewable = (species: string): boolean => isBrewable(w, species);
   for (const [season, all] of SURFACE_CROPS.entries()) {
-    const list = season === calendar.season ? all.filter(ripens) : all;
+    const list = surfaceCrops(season === calendar.season ? all.filter(ripens) : all, brewable, short);
     const left = new Map(supply);
     for (const zoneId of plots.filter((z) => plants.plotKind(z) === 'surface')) {
       const tiles = buildings.zone(zoneId)!.tiles.length;
@@ -2435,7 +2496,7 @@ function checkCrops(w: TestWorld): void {
         if (current !== '') command(w, { type: 'SetPlotCrop', zoneId, season, speciesId: 0 });
         continue;
       }
-      const chosen = pick(tiles, current, list, left);
+      const chosen = pick(tiles, short && !brewable(current) ? '' : current, list, left);
       if (chosen === '' || !list.includes(chosen)) {
         if (current !== '' && !list.includes(current)) command(w, { type: 'SetPlotCrop', zoneId, season, speciesId: 0 });
         continue;
