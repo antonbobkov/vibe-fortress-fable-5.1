@@ -876,6 +876,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.gift_takes_nothing': 'A gift takes nothing: clear their side first.',
   'ui.trade.choose_goods': 'Choose goods to offer.',
   'ui.trade.scarce': 'scarce here',
+  'ui.trade.packed': '{container} of {contents}',
   'ui.trade.hospital_wants': 'the hospital wants',
   'ui.trade.scarce_hospital': 'scarce here · the hospital wants',
   'ui.trade.more_on_way': '{n} more on the way',

@@ -20,3 +20,7 @@ On the base timelines this is rare. Over the 13 sweeps of 2026-12-02 to 12-08 th
 - Probe `three-years-p4-1` at shift 0 on the code of `33418bb1` from day 280. Find where the eight dwarves on level 26 were from day 285 and whether they could reach drink and food. If they were shut in, find what walled them in (the soil lining's walls of days 286 and 287, a door, a construction).
 - Probe `three-years-p4-3` at shift 0 from day 280. Find why the drink fell from 266 to none at 38 dwarves: the brewer, the plants and the barrels.
 - Fix whatever the script or a rule does that a player would not.
+
+## More evidence (T-926's probes, 2026-12-10)
+
+T-926's six-year probes of `three-years-p4-1:4:1` (change 48484445783, base 48484452651 at `a538fbc1`; logs were kept locally only) died mostly of thirst on both sides: 28 of 37 death notes on the change and 26 of 35 on the base. So thirst is the main killer on this seed at peril 4 whatever the trade rule, not a one-off of T-910's timelines.

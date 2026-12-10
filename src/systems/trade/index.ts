@@ -82,8 +82,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       reputationLog: (civ) => this.reputationEntries.filter((entry) => entry.civ === civ).map((entry) => ({ ...entry })),
       marginPercent: (civ) => this.margin(ctx, civ),
       valuation: (civ, id) => this.valuation(ctx, civ, id),
-      price: (civ, id) => merchantPrice(this.valuation(ctx, civ, id)) * this.scarcityPercent(ctx, id) / 100,
-      isScarce: (id) => this.scarcityPercent(ctx, id) !== 100,
+      price: (civ, id) => this.parts(ctx, id).reduce((sum, part) => sum + merchantPrice(this.ownValuation(ctx, civ, part)) * this.scarcityPercent(ctx, part) / 100, 0),
+      isScarce: (id) => this.parts(ctx, id).some((part) => this.scarcityPercent(ctx, part) !== 100),
       depotItems: () => {
         const ids: EntityId[] = [];
         for (const id of ctx.world.entities.with(C.Item)) {
@@ -92,7 +92,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
         }
         return ids;
       },
-      merchantItems: () => this.active?.goods.filter((id) => (ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) ?? [],
+      // § Party: a good packed in a container is offered with it, so only the container is listed.
+      merchantItems: () => this.active?.goods.filter((id) => ((ctx.world.entities.get(id, C.Item)?.flags ?? 0) & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ?? [],
       requests: (civ) => (this.requestsState[civ] ?? []).map((r) => ({ ...r })),
       lastBrought: (civ) => (this.lastBroughtState[civ] ?? []).slice(),
       caravanReach: (tiles) => TRADE_CIVS.map((civ) => {
@@ -172,7 +173,28 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     }
   }
 
+  /** The items inside an item container (a barrel's drink, a bag's seed); none for any other item. */
+  private contents(ctx: InitContext, id: EntityId): readonly EntityId[] {
+    return ctx.world.entities.get(id, C.Container)?.contents ?? [];
+  }
+
+  /** An item and what it holds (an item container never goes inside another, 13), as one good is traded. */
+  private parts(ctx: InitContext, id: EntityId): EntityId[] {
+    return [id, ...this.contents(ctx, id)];
+  }
+
+  /** § Party: a good packed in another item (a barrel's drink), which moves and is traded with it. */
+  private packed(ctx: InitContext, id: EntityId): boolean {
+    const holder = ctx.world.entities.get(id, C.Item)?.containerId ?? 0;
+    return holder !== 0 && ctx.world.entities.has(holder, C.Item);
+  }
+
+  /** § Valuation: an item's valuation, with what it holds (a barrel of ale is the barrel's and the ale's, each by its own preference). */
   private valuation(ctx: InitContext, civ: Civ, id: EntityId): number {
+    return this.parts(ctx, id).reduce((sum, part) => sum + this.ownValuation(ctx, civ, part), 0);
+  }
+
+  private ownValuation(ctx: InitContext, civ: Civ, id: EntityId): number {
     const items = ctx.readers.of<ItemsReader>('13');
     const item = items.get(id);
     if (!item) return 0;
@@ -346,7 +368,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       if ((item.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned)) !== 0) return -1;
       const count = line.count || item.count;
       if (count > item.count) return -1;
-      return this.valuation(ctx, a.civ, line.itemId) * count / item.count * (merchant ? this.scarcityPercent(ctx, line.itemId) / 100 : 1);
+      return this.parts(ctx, line.itemId).reduce((sum, part) => sum +
+        this.ownValuation(ctx, a.civ, part) * count / item.count * (merchant ? this.scarcityPercent(ctx, part) / 100 : 1), 0);
     };
     const g = give.map((line) => value(line, false));
     const t = take.map((line) => value(line, true));
@@ -384,6 +407,11 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, toMerchant);
       ctx.world.services.items?.setFlag(id, ItemFlag.AtDepot, !toMerchant);
       if (toMerchant && !a.goods.includes(id)) a.goods.push(id);
+      // § Party: what the container holds changes owner with it.
+      for (const inner of this.contents(ctx, id)) {
+        ctx.world.services.items?.setFlag(inner, ItemFlag.Merchant, toMerchant);
+        if (toMerchant && !a.goods.includes(inner)) a.goods.push(inner);
+      }
       const occupant = ctx.world.entities.get(items.get(id)?.occupantId ?? 0, C.Creature);
       if (occupant) ctx.world.entities.add(items.get(id)?.occupantId ?? 0, C.Creature, { ...occupant, faction: toMerchant ? `trader:${a.civ}` : 'fortress' });
     };
@@ -625,8 +653,9 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
     }
     for (const id of a.goods) {
       // A dead pack animal's load lies where it fell and is no longer the merchants' (13, T-579).
+      // A good packed in a container stays in it (§ Party).
       const it = ctx.world.entities.get(id, C.Item);
-      if (it !== undefined && (it.flags & ItemFlag.Merchant) !== 0) ctx.world.services.items?.putIn(id, a.depotId);
+      if (it !== undefined && (it.flags & ItemFlag.Merchant) !== 0 && !this.packed(ctx, id)) ctx.world.services.items?.putIn(id, a.depotId);
     }
     a.state = 'atDepot';
     a.stateSince = ctx.tick;

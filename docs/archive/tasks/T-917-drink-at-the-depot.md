@@ -28,7 +28,7 @@ Traced with a read-only drink trace in `depot_watch.ts` (`T917_TRACE=1`, on top 
 
 - **The script's answer, as a player's** (no rule changed): once bought drink lies at the depot with no home, the player has every drink stockpile take a barrel on every tile (`keepDrinkBarrels`, phase `DRINK_BARRELS`), and so does each drink stockpile made later (the larder's, `checkLarder`). An empty barrel is then wanted on each free tile, the bought drink waits for it (`container`) instead of having no home, and the stills' brew is poured into the stores' barrels as 13 says it is when every tile holds one. The carpenter's barrel order counts the drink stores' tiles from then on (`checkLarder`'s barrels). A fortress whose drink never waits at the depot plays as before.
 - **Not done: a larger drink store.** On `p2-3` the 12 tiles held 6 to 11 barrels; what the drink waited for after the change was empty barrels (none free at most looks while the carpenter's order caught up), not tiles. Both sides of `p2-3` run out of drink at the end of Year 3 (73 dwarves), the stills behind the population; that is outside this task.
-- **The unpacking itself is a rule question**, filed ([T-926](../../work/T-926-caravan-barrel-unpacked.md)): whether a good packed in a container stays in it through the depot. It also leaves `makingDoWant`'s "a barrel of honey by its contents" reading an empty barrel.
+- **The unpacking itself is a rule question**, filed ([T-926](T-926-caravan-barrel-unpacked.md)): whether a good packed in a container stays in it through the depot. It also leaves `makingDoWant`'s "a barrel of honey by its contents" reading an empty barrel.
 - **No new fun feature.**
 
 ## Measurements
@@ -52,4 +52,4 @@ At `e44e07d9` (the change) against `t917-base` (`15636ac4`). Under the owner's b
 
 ## Follow-ups
 
-- [T-926](../../work/T-926-caravan-barrel-unpacked.md): a caravan's barrel of drink is unloaded as an empty barrel and loose drink.
+- [T-926](T-926-caravan-barrel-unpacked.md): a caravan's barrel of drink is unloaded as an empty barrel and loose drink.

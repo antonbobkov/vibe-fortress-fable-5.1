@@ -95,11 +95,25 @@ export class TradeSessionScreen implements Screen {
     return ids.flatMap((id) => {
       const rec = items.get(id);
       if (!rec || rec.count <= 0) return [];
-      const def = items.def(rec.type);
-      const material = this.host.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '';
       const value = side === 'merchant' ? trade.price(civ, id) : trade.valuation(civ, id);
-      return [{ id, count: rec.count, value, name: materialItemName(material, this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byIndex(rec.type) ?? { name: def?.name ?? this.strings.get('ui.item.goods') }, rec.count), type: rec.type, material: rec.material, quality: rec.quality, key: goodsKey(rec), members: [{ id, count: rec.count, value }] }];
+      // 20 § Party: a packed good is one row with what it holds, grouped only with containers holding the same.
+      const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
+      const key = [goodsKey(rec), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
+      return [{ id, count: rec.count, value, name: this.rowName(id, rec.count), type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
     });
+  }
+
+  /** A good as its row names it; a packed good by its container and what it holds, "pine barrel of 20 ale" (20 § Party). */
+  private rowName(id: EntityId, count: number): string {
+    const items = this.items();
+    const name = (type: number, material: number, n: number): string => materialItemName(
+      this.host.registry.table<{ id: string; name: string }>('materials').byIndex(material)?.name ?? '',
+      this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byIndex(type) ?? { name: items.def(type)?.name ?? this.strings.get('ui.item.goods') }, n);
+    const rec = items.get(id);
+    if (rec === undefined) return '';
+    const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
+    if (inner.length === 0) return name(rec.type, rec.material, count);
+    return this.strings.get('ui.trade.packed', { container: name(rec.type, rec.material, count), contents: inner.map((r) => `${r.count} ${name(r.type, r.material, r.count)}`).join(', ') });
   }
 
   /**
@@ -115,11 +129,7 @@ export class TradeSessionScreen implements Screen {
       if (group === undefined) groups.set(key, { ...row });
       else { group.count += row.count; group.value += row.value; group.members = [...group.members, ...row.members]; }
     }
-    return [...groups.values()].map(row => {
-      const material = this.host.registry.table<{ id: string; name: string }>('materials').byIndex(row.material)?.name ?? '';
-      const id = this.host.registry.table('items').idOf(row.type);
-      return { ...row, name: materialItemName(material, this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byId(id) ?? { name: id }, row.count) };
-    });
+    return [...groups.values()].map(row => ({ ...row, name: this.rowName(row.id, row.count) }));
   }
 
   totals(): TradeTotals {
