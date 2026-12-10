@@ -2479,10 +2479,11 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
 export const BESIDE_LOOK = 8;
 
 /**
- * T-982: of the floors beside a tunnel's mouth (`sides`), those that can be walled while every
+ * T-982: the most of the floors beside a tunnel's mouth (`sides`) that can be walled while every
  * tile a dwarf may stand on beside the mouth and the walls stays joined to the others on the
  * mouth's level within BESIDE_LOOK tiles, the mouth itself left out (it is forbidden with the
- * tunnel's inside): none when leaving out the mouth alone parts them. On `three-years-p4-3` at
+ * tunnel's inside): none when no choice keeps them joined. A drift's dead end beside the mouth is
+ * walled with the mouth, and nothing is left beyond it. On `three-years-p4-3` at
  * shift 0 (T-910's change sweep, `33418bb1`, run 47991490325) a tunnel came up by a stair into the
  * cave farm beside the tile the gate's stair opens onto, and the wall on that tile (day 302) shut
  * the farm and its 300 plants off from the halls: no brew or meal again, the drink gone by day 315,
@@ -2505,15 +2506,14 @@ export function besideWalls(w: TestWorld, mouth: number, sides: readonly number[
     while (todo.length > 0) for (const n of four(todo.pop()!)) if (!seen.has(n) && open(n, cut)) { seen.add(n); todo.push(n); }
     return edge.every((e) => seen.has(e));
   };
-  const cut = new Set([mouth]);
-  if (!joined(cut)) return [];
-  const walls: number[] = [];
-  for (const s of sides) {
-    cut.add(s);
-    if (joined(cut)) walls.push(s);
-    else cut.delete(s);
+  // The most sides (at most four, so every choice is tried), the first in `sides`' order on a tie.
+  let best: number[] | null = null;
+  for (let mask = (1 << sides.length) - 1; mask >= 0; mask -= 1) {
+    const walls = sides.filter((_, k) => (mask & (1 << k)) !== 0);
+    if (best !== null && walls.length <= best.length) continue;
+    if (joined(new Set([mouth, ...walls]))) best = walls;
   }
-  return walls;
+  return best ?? [];
 }
 
 /**
