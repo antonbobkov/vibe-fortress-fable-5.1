@@ -118,6 +118,16 @@ export function pxRect(scene: MarkScene, r: Rect): { x: number; y: number; w: nu
   return { x: r.col * c, y: r.row * c, w: r.cols * c, h: r.rows * c };
 }
 
+/**
+ * The marks as drawn: a key cap inside a toggle's cells is left out, as the toggle stands for those
+ * cells (a list or label that reads a check box's `[x]` or `[■]` as a key does not give it a cap).
+ */
+export function drawnMarks(marks: readonly UiMark[]): readonly UiMark[] {
+  const toggles = marks.filter((m) => m.kind === 'toggle');
+  if (toggles.length === 0) return marks;
+  return marks.filter((m) => m.kind !== 'keycap' || !toggles.some((t) => within(m.rect, t.rect)));
+}
+
 /** Whether a mark's graphic stands for its cells, so their glyphs are not drawn. */
 export function hidesCells(m: UiMark): boolean {
   return m.kind === 'bar' || m.kind === 'toggle' || m.kind === 'scrollbar' || m.kind === 'body' || (m.kind === 'portrait' && portraitDrawsPicture(m.look));
@@ -150,9 +160,9 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
       break;
     }
     case 'toggle':
-      if (m.look === 'switch') drawSwitch(scene, m.rect, m.on);
-      else if (m.look === 'lamp') drawLamp(scene, m.rect, m.on);
-      else drawToggle(scene, m.rect, m.on);
+      if (m.look === 'lamp') drawLamp(scene, m.rect, m.on);
+      else if (m.look === undefined && m.rect.cols === 1 && m.rect.rows === 1) drawCheckBox(scene, m.rect, m.on);
+      else drawSwitch(scene, m.rect, m.on, m.part === true);
       break;
     case 'scrollbar': drawScrollbar(scene, m.rect, m.at, m.of); break;
     case 'card': drawCard(scene, m.rect, cardColour(scene.theme, m.tone)); break;
@@ -351,33 +361,6 @@ function drawPips(scene: MarkScene, r: Rect, value: number, max: number, pips: n
   }
 }
 
-function drawToggle(scene: MarkScene, r: Rect, on: boolean): void {
-  if (r.cols === 1 && r.rows === 1) {
-    drawCheckBox(scene, r, on);
-    return;
-  }
-  const { pen, theme: t, unit, cell } = scene;
-  const p = pxRect(scene, r);
-  // A lever in a slotted plate over the `[■]` cells: its handle up and lit when on, down when off.
-  const dx = Math.max(1, Math.floor(cell / 4));
-  const x = p.x + dx;
-  const plateW = p.w - 2 * dx;
-  const y = p.y;
-  const h = p.h;
-  pen.fill(x, y, plateW, h, t.outline);
-  pen.fill(x + unit, y + unit, plateW - 2 * unit, h - 2 * unit, t.trough);
-  const slotW = Math.max(2, 2 * unit);
-  pen.fill(x + Math.floor((plateW - slotW) / 2), y + 2 * unit, slotW, h - 4 * unit, t.plateShade);
-  const knobW = plateW - 4 * unit;
-  const knobH = Math.max(3, Math.floor((h - 2 * unit) / 2));
-  const knobX = x + 2 * unit;
-  const knobY = on ? y + unit : y + h - unit - knobH;
-  const face = on ? t.good : t.iron;
-  pen.fill(knobX, knobY, knobW, knobH, t.outline);
-  pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, knobH - 2 * unit, face);
-  pen.fill(knobX + unit, knobY + unit, knobW - 2 * unit, unit, blend(face, 0xffffff, 0.4));
-}
-
 /**
  * A one-cell box (a labor grid's `■`/`□`): a square socket rimmed in its cell's colour, a plate of
  * that colour in it when on, so a tint the glyph carried (the labor manager's skill level) stays. An
@@ -403,11 +386,13 @@ function drawCheckBox(scene: MarkScene, r: Rect, on: boolean): void {
 }
 
 /**
- * A slide switch (a toggle's `switch` look): a track two cells wide at the rect's left, a cell tall
- * less a margin above and below (so switches on rows one under another stand apart), its knob at the
- * left on dark when off and at the right on the good colour when on. The rest of the rect is blank.
+ * A slide switch (a toggle's `switch` look, and any box wider than a cell): a track two cells wide at
+ * the rect's left, a cell tall less a margin above and below (so switches on rows one under another
+ * stand apart), its knob at the left on dark when off and at the right on the good colour when on; a
+ * `part` switch (a group some of whose members are on) has its knob mid-way on a dimmed good colour.
+ * The rest of the rect is blank.
  */
-function drawSwitch(scene: MarkScene, r: Rect, on: boolean): void {
+function drawSwitch(scene: MarkScene, r: Rect, on: boolean, part = false): void {
   const { pen, theme: t, unit, cell } = scene;
   const p = pxRect(scene, r);
   const mx = Math.max(unit, Math.floor(cell / 8));
@@ -418,18 +403,19 @@ function drawSwitch(scene: MarkScene, r: Rect, on: boolean): void {
   const y = p.y + my;
   if (w <= 2 * unit || h <= 2 * unit) return;
   // The track, its corners cut: a rim, then its bed, green when on.
-  const bed = on ? t.good : t.trough;
+  const lit = on || part;
+  const bed = on ? t.good : part ? blend(t.good, t.trough, 0.55) : t.trough;
   pen.fill(x + unit, y, w - 2 * unit, h, t.outline);
   pen.fill(x, y + unit, w, h - 2 * unit, t.outline);
   pen.fill(x + unit, y + unit, w - 2 * unit, h - 2 * unit, bed);
-  if (on) pen.fill(x + unit, y + unit, w - 2 * unit, unit, blend(bed, 0xffffff, 0.35));
+  if (lit) pen.fill(x + unit, y + unit, w - 2 * unit, unit, blend(bed, 0xffffff, 0.35));
   else pen.fill(x + unit, y + h - 2 * unit, w - 2 * unit, unit, blend(bed, t.plateShade, 0.5));
-  // The knob: a square plate the track's height, at the end the switch is set to.
+  // The knob: a square plate the track's height, at the end the switch is set to (mid-way for a part).
   const k = h;
-  const kx = on ? x + w - k : x;
+  const kx = on ? x + w - k : part ? x + Math.floor((w - k) / 2) : x;
   pen.fill(kx, y, k, k, t.outline);
-  pen.fill(kx + unit, y + unit, k - 2 * unit, k - 2 * unit, on ? t.ironLight : t.iron);
-  pen.fill(kx + unit, y + unit, k - 2 * unit, unit, blend(on ? t.ironLight : t.iron, 0xffffff, 0.4));
+  pen.fill(kx + unit, y + unit, k - 2 * unit, k - 2 * unit, lit ? t.ironLight : t.iron);
+  pen.fill(kx + unit, y + unit, k - 2 * unit, unit, blend(lit ? t.ironLight : t.iron, 0xffffff, 0.4));
 }
 
 /**

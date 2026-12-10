@@ -123,8 +123,8 @@ describe('T-934 UI marks: each widget', () => {
     toggle(s, 2, 0, true, 'Hauling', nothing);
     toggle(s, 2, 1, false, 'Mining', nothing);
     expect(s.marks).toEqual([
-      { kind: 'toggle', rect: rect(2, 0, 3), on: true },
-      { kind: 'toggle', rect: rect(2, 1, 3), on: false },
+      { kind: 'toggle', rect: rect(2, 0, 3), on: true, look: 'switch' },
+      { kind: 'toggle', rect: rect(2, 1, 3), on: false, look: 'switch' },
     ]);
     expect(textOf(s, rect(2, 0, 3))).toBe('[■]');
   });

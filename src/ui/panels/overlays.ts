@@ -75,9 +75,9 @@ export function drawOverlaysPanel(s: Surface, rect: Rect, menu: OverlayMenu, ove
     const on = overlays.includes(row.id);
     const r = { col: rect.col + 1, row: line, cols: rect.cols - 2, rows: 1 };
     label(s, r.col, r.row, `${on ? '[■]' : '[ ]'} ${overlayLabel(strings, row)}`, { width: r.cols, fg: k === menu.selected ? t.key : t.text });
-    // Graphics mode: the selected row on brass, the box a lever, the overlay's picture before the row.
+    // Graphics mode: the selected row on brass, the box a slide switch, the overlay's picture before the row.
     rowMark(s, r, k === menu.selected);
-    if (graphics(s)) s.mark({ kind: 'toggle', rect: { col: r.col, row: r.row, cols: 3, rows: 1 }, on });
+    if (graphics(s)) s.mark({ kind: 'toggle', rect: { col: r.col, row: r.row, cols: 3, rows: 1 }, on, look: 'switch' });
     cellIcon(s, rect.col, line, `icon:overlay/${row.name}`);
     s.hit(r, () => {
       menu.selected = k;
