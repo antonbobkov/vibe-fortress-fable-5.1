@@ -1274,8 +1274,11 @@ define({
   frames: { fall: 1, splash: 3 },
   draw(r, at, ctx) {
     if (ctx.anim === 'fall') {
-      // A drop falling, slanted by the wind: a streak, brightest at its foot.
-      for (let k = 0; k < 8; k += 1) put(r, at.x - 2 + Math.floor(k / 3), at.y - 12 + k, RAIN, 0.35 + k * 0.08);
+      // Drops falling, slanted by the wind: a long streak brightest at its foot, and a shorter one
+      // behind it up the wind, so a shower reads at the zooms the map is played at (the play-test of
+      // 2026-12-10 found one faint streak of eight pixels a tile in sixteen lost on the grass).
+      for (let k = 0; k < 10; k += 1) put(r, at.x - 3 + Math.floor(k / 3), at.y - 14 + k, RAIN, 0.45 + k * 0.06);
+      for (let k = 0; k < 6; k += 1) put(r, at.x + 3 + Math.floor(k / 3), at.y - 17 + k, RAIN, 0.3 + k * 0.08);
       return;
     }
     const f = ctx.frame;
