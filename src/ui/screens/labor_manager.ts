@@ -38,7 +38,7 @@ import {
 } from '../constants';
 import type { PanelContext } from '../panels/context';
 import { nameOf, professionOf } from '../panels/units';
-import { cellIcon, cellPortrait, cellToggle, graphics, rowMark, scrollMark } from '../panels/gfx';
+import { cellIcon, cellPortrait, graphics, rowMark, scrollMark } from '../panels/gfx';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
@@ -74,8 +74,10 @@ interface Grid {
   /** The first cell column of the grid. */
   readonly gridCol: number;
   readonly headerRow: number;
-  /** Rows of the column heads: the labor names written downward. */
+  /** Rows of the column heads: the labor names written downward, or in graphics mode the cursor's name over the pictures. */
   readonly headerRows: number;
+  /** Graphics mode: each column headed by its labor's picture, not its name. */
+  readonly pictures: boolean;
   readonly priorityRow: number;
   readonly dataRow: number;
   /** Dwarf rows that fit. */
@@ -85,6 +87,8 @@ interface Grid {
 /** Rows above the grid (title, info) and below it (rule, two key rows, status). */
 const TOP_ROWS = 2;
 const BOTTOM_ROWS = 4;
+/** Graphics mode's head: a row for the cursor's labor's name, then the labors' pictures two cells square. */
+const PICTURE_HEADER_ROWS = 3;
 
 export class LaborManagerScreen implements Screen {
   readonly id = 'labor_manager' as const;
@@ -335,7 +339,8 @@ export class LaborManagerScreen implements Screen {
 
   // ---------- layout ----------
 
-  grid(cols: number, rows: number): Grid {
+  /** The grid's layout on a screen of `cols` × `rows` cells; `pictures` for graphics mode's head. */
+  grid(cols: number, rows: number, pictures = false): Grid {
     const count = Math.max(1, this.labors().length);
     // One column for the mark, the name, one for the scrollbar.
     const room = cols - 2;
@@ -347,10 +352,10 @@ export class LaborManagerScreen implements Screen {
     const headerRow = TOP_ROWS;
     // A tall window writes every name in full; a short one cuts them (every name is unique within the cut).
     const longest = Math.max(...this.labors().map((l) => Array.from(l.name).length), 0);
-    const headerRows = rows >= LABOR_TALL_WINDOW_ROWS ? Math.max(LABOR_HEADER_ROWS, longest) : LABOR_HEADER_ROWS;
+    const headerRows = pictures ? PICTURE_HEADER_ROWS : rows >= LABOR_TALL_WINDOW_ROWS ? Math.max(LABOR_HEADER_ROWS, longest) : LABOR_HEADER_ROWS;
     const priorityRow = headerRow + headerRows;
     const dataRow = priorityRow + 1;
-    return { nameCols, cellCols, fit, gridCol: 1 + nameCols, headerRow, headerRows, priorityRow, dataRow, height: Math.max(1, rows - dataRow - BOTTOM_ROWS) };
+    return { nameCols, cellCols, fit, gridCol: 1 + nameCols, headerRow, headerRows, pictures, priorityRow, dataRow, height: Math.max(1, rows - dataRow - BOTTOM_ROWS) };
   }
 
   /** Keep the cursor inside the rows and columns shown. */
@@ -395,7 +400,7 @@ export class LaborManagerScreen implements Screen {
     const dwarves = this.dwarves();
     const labors = this.labors();
     this.marks.prune(dwarves);
-    const g = this.grid(s.cols, s.rows);
+    const g = this.grid(s.cols, s.rows, graphics(s));
     this.lastGrid = g;
     this.clamp(g);
     const ctx = this.ctx;
@@ -430,22 +435,35 @@ export class LaborManagerScreen implements Screen {
     label(s, 1, g.headerRow, strings.get('ui.labor_manager.marked', { n: this.marks.size, total: dwarves.length }), { fg: this.marks.size > 0 ? t.value : t.dim, width: g.nameCols - 1, keys: false });
     label(s, 3, g.headerRow + g.headerRows - 1, strings.get('ui.labor_manager.dwarf'), { fg: t.key, width: g.nameCols - 3, keys: false });
     label(s, 3, g.priorityRow, strings.get('ui.labor_manager.priority'), { fg: t.key, width: g.nameCols - 3, keys: false });
+    // Graphics mode: the cursor's labor named on the head's first row, from its column (or as far
+    // right as it fits), before the scroll marks so they stay.
+    const cursorLabor = labors[this.cursorCol];
+    if (g.pictures && cursorLabor !== undefined && this.cursorCol >= this.firstCol && this.cursorCol < this.firstCol + g.fit) {
+      const name = Array.from(cursorLabor.name);
+      const end = g.gridCol + g.fit * g.cellCols - 1;
+      const at = Math.max(g.gridCol, Math.min(g.gridCol + (this.cursorCol - this.firstCol) * g.cellCols, end - name.length));
+      label(s, at, g.headerRow, cursorLabor.name, { fg: t.value, width: end - at, keys: false });
+    }
     if (this.firstCol > 0) label(s, g.gridCol - 1, g.headerRow, '«', { fg: t.dim, keys: false });
     if (this.firstCol + g.fit < labors.length) label(s, g.gridCol + g.fit * g.cellCols - 1, g.headerRow, '»', { fg: t.dim, keys: false });
 
-    // The labor names written downward, and the priority row under them.
+    // The labor names written downward (graphics mode: the labors' pictures), and the priority row under them.
     for (let k = 0; k < g.fit && this.firstCol + k < labors.length; k += 1) {
       const index = this.firstCol + k;
       const labor = labors[index] as LaborRow;
       const col = g.gridCol + k * g.cellCols;
       const chars = Array.from(labor.name);
       const here = index === this.cursorCol;
-      // Graphics mode: the labor's picture heads its column, its name written down under it (whole in the tooltip).
-      const pictured = graphics(s) ? 1 : 0;
-      if (pictured === 1) cellIcon(s, col, g.headerRow, `icon:labor/${labor.id}`);
-      for (let r = pictured; r < g.headerRows; r += 1) {
-        const ch = chars[r - pictured];
-        if (ch !== undefined) s.put(col, g.headerRow + r, s.glyphs.index(ch), here ? t.value : t.text, t.black);
+      if (g.pictures) {
+        // The picture two cells square under the name row, the cursor's on brass (the name whole in the tooltip).
+        const picture = { col, row: g.headerRow + 1, cols: Math.min(2, g.cellCols), rows: g.headerRows - 1 };
+        if (here) rowMark(s, picture, true);
+        s.mark({ kind: 'icon', rect: picture, sprite: `icon:labor/${labor.id}` });
+      } else {
+        for (let r = 0; r < g.headerRows; r += 1) {
+          const ch = chars[r];
+          if (ch !== undefined) s.put(col, g.headerRow + r, s.glyphs.index(ch), here ? t.value : t.text, t.black);
+        }
       }
       const head = { col, row: g.headerRow, cols: g.cellCols, rows: g.headerRows };
       s.tooltip(head, labor.name);
@@ -497,8 +515,12 @@ export class LaborManagerScreen implements Screen {
         const level = this.skillLevel(dwarf, labor.id);
         const tint = child || level === 0 ? t.dim : level >= LABOR_SKILL_GOOD_LEVEL ? t.good : level >= LABOR_SKILL_VALUE_LEVEL ? t.value : t.text;
         s.put(col, row, enabled ? on : off, tint, t.black);
-        if (index === this.cursorRow && column === this.cursorCol) s.invert({ col, row, cols: 1, rows: 1 });
-        cellToggle(s, col, row, enabled);
+        const cursor = index === this.cursorRow && column === this.cursorCol;
+        if (cursor) s.invert({ col, row, cols: 1, rows: 1 });
+        // Graphics mode: the cell is a lamp across its column in its skill tint, the cursor's on brass.
+        const cells = { col, row, cols: g.cellCols, rows: 1 };
+        if (cursor) rowMark(s, cells, true);
+        if (graphics(s)) s.mark({ kind: 'toggle', rect: cells, on: enabled, look: 'lamp' });
         s.hit({ col, row, cols: g.cellCols, rows: 1 }, () => {
           this.cursorRow = index;
           this.cursorCol = column;

@@ -198,7 +198,8 @@ describe('T-963 the minimap and the gauge in the game', () => {
     const { game } = await graphicsGame('t963-settings');
     game.openSettings();
     const text = (): string => game.textRows().join('\n');
-    expect(text()).toMatch(/Graphics zoom +\[Auto\] *\n +Minimap +\[on\]/);
+    // Graphics zoom is a stepper in graphics mode; Minimap's words stay under its switch.
+    expect(text()).toMatch(/Graphics zoom +\[←\] Auto +\[→\] *\n +Minimap +\[on\]/);
     for (let k = 0; k < 30; k += 1) game.handleKey(press('ArrowDown'));
     game.handleKey(press('Enter'));
     expect(game.userSettings.minimap).toBe(false);

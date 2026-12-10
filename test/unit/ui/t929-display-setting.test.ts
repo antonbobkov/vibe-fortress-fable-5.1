@@ -49,7 +49,8 @@ describe('T-929 the Display setting', () => {
     first.handleKey(press('Enter'));
     expect(first.userSettings.display).toBe('graphics');
     expect(first.display).toBe('graphics');
-    expect(text()).toMatch(/Display +\[Graphics\]/);
+    // Graphics mode draws the value as a stepper, its word between the arrows.
+    expect(text()).toMatch(/Display +\[←\] Graphics +\[→\]/);
     first.handleKey(press('ArrowLeft'));
     expect(first.userSettings.display).toBe('glyphs');
     first.handleKey(press('ArrowRight'));

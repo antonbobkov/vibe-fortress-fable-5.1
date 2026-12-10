@@ -17,3 +17,9 @@ The labor manager writes each labor's name down its column one letter a row, so 
 ## Tests
 
 Unit: in graphics mode no header is cut (no `»`, no stack longer than the header rows) and every labor's icon heads its column; each cell is a `toggle` mark of its whole cell. Glyph mode unchanged.
+
+## Decisions
+
+- In graphics mode the head is three rows (glyph mode keeps its nine or more): the first names the cursor's labor in the value colour from its column, moved left as far as it must to end inside the grid; the other two hold each column's labor icon two cells square (a one-cell icon was too small to read at 16 px cells), the cursor's on brass. No letters are written in the head, so nothing is cut; the name stays whole in each head's tooltip, and the info line on row 2 still names the labor under the mouse. The grid starts six rows higher and shows that many more dwarves.
+- Each cell is a toggle mark with a new `lamp` look across its column's 2 to 4 cells: a socket rimmed in the cell's skill tint, lit with the tint when on and dark when off, so a skilled-but-off cell reads as an outline in its tint. The cursor's cell keeps glyph mode's inversion (so the lamp's colour is the same) and stands on brass. The click region was already the whole column cell.
+- Spec: 24 › Marks (Toggle) and › Graphical layouts (the labor manager), `graphical-mode.md` § `UiMark`, `ui-screens/panels.md` § Labor manager.

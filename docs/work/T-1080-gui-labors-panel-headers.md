@@ -16,3 +16,8 @@ In the Labors panel the column headers are three-letter abbreviations with each 
 ## Tests
 
 Unit: in graphics mode each header icon has a blank cell (or the column's edge) on each side; glyph mode unchanged.
+
+## Decisions
+
+- In graphics mode the head is three rows: each column's labor icon two cells square from the column's first cell (over its boxes), the column's other two cells blank, and under the icons the glyph head's three-letter row unchanged. No icon touches a letter or another icon. The panel shows two dwarves fewer than glyph mode, which has room to spare at 1280 × 800. The boxes stay one-cell toggles.
+- Spec: 24 › Graphical layouts (Labors).

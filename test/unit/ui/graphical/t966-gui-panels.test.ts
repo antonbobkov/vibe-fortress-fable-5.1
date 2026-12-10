@@ -69,8 +69,9 @@ const pictures = (s: Surface, box: Rect): UiMark[] => s.marks.filter((m) => (m.k
 /** The sidebar panels this task draws, how each is opened, and the pictures it must show in graphics mode. */
 /**
  * `moves`: the graphics layout moves the panel's words past two-cell pictures (Build), or its right
- * column a cell right (Designate), so its clicks are its own (`t1057-two-cell-pictures`,
- * `t-gui-playtest-fixes`); a panel that only shifts keeps as many clicks of the same sizes (`sameShape`).
+ * column a cell right (Designate), its head to three rows (Labors) or its list a row shorter
+ * (Orders), so its clicks are its own (`t1057-two-cell-pictures`, `t-gui-playtest-fixes`,
+ * `t1079-gui-panel-toggles`); a panel that only shifts keeps as many clicks of the same sizes (`sameShape`).
  */
 const PANELS: readonly { id: string; keys?: readonly string[]; moves?: boolean; sameShape?: boolean; expect: (sprites: string[], s: Surface, box: Rect) => void }[] = [
   { id: 'designate', moves: true, sameShape: true, expect: (sprites) => {
@@ -82,11 +83,11 @@ const PANELS: readonly { id: string; keys?: readonly string[]; moves?: boolean; 
   { id: 'zones', expect: (sprites) => {
     for (const kind of ZONE_KINDS) expect(sprites).toContain(`icon:zone/${kind.id}`);
   } },
-  { id: 'labors', expect: (sprites, s, box) => {
+  { id: 'labors', moves: true, expect: (sprites, s, box) => {
     expect(sprites.filter((k) => k.startsWith('icon:labor/')).length).toBeGreaterThan(2);
     expect(s.marks.filter((m) => m.kind === 'portrait' && inside(m.rect, box))).toHaveLength(7);
   } },
-  { id: 'orders', expect: (sprites, s, box) => {
+  { id: 'orders', moves: true, expect: (sprites, s, box) => {
     expect(sprites).toEqual(expect.arrayContaining(['item:bed', 'item:bucket']));
     expect(s.marks.filter((m) => m.kind === 'toggle' && inside(m.rect, box)).length).toBeGreaterThan(3);
   } },
@@ -201,8 +202,10 @@ describe('T-966 the remaining panels in graphics mode', () => {
     // The info line's skill, the dwarf at the cursor's best of the labor at the cursor.
     expect(sprites.some((k) => k.startsWith('icon:skill/'))).toBe(true);
     expect(b.marks.filter((m) => m.kind === 'portrait')).toHaveLength(7);
-    expect(b.marks.filter((m) => m.kind === 'row' && m.selected)).toHaveLength(1);
-    expect(hitRects(b, all)).toEqual(hitRects(a, all));
+    // The cursor's dwarf row, its labor's head picture and its cell are on brass.
+    expect(b.marks.filter((m) => m.kind === 'row' && m.selected)).toHaveLength(3);
+    // The head is three rows, not nine (T-1079), so the clicks move up, but there are as many.
+    expect(hitRects(b, all).length).toBe(hitRects(a, all).length);
   }, 120000);
 });
 

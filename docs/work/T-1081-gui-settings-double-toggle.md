@@ -17,3 +17,9 @@ In graphics mode each on/off setting has a toggle lamp and, beside it, the glyph
 ## Tests
 
 Unit: in graphics mode no settings row shows both a toggle mark and the words "[on]"/"[off]"; a value row's arrows are clickable. `iso/gui-settings` re-recorded and named.
+
+## Decisions
+
+- An on-or-off setting is a toggle mark with a new `switch` look over its `[on]` / `[off]` cells: the words stay in the cells (the screen's text) but are hidden under the switch, drawn two cells wide at the mark's left (green, knob right, when on); its tooltip is the word. The old lever three cells to the right is gone.
+- Any other value is a stepper: a `[←]` button, the word on a plate as wide as the widest value shown, a `[→]` button, so the arrows stand in two columns. A click on an arrow chooses the row and steps the setting back or on, as `←` / `→`; the row's own click still steps it on. The rows, the brass and the panel widen to the stepper when it runs past glyph mode's 18 value cells (`down a level`).
+- Spec: `ui-screens/menus-and-world.md` § Settings, 24 › Menus and dialogs and › Marks (Toggle), `graphical-mode.md` § `UiMark`.

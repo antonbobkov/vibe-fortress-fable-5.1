@@ -1553,6 +1553,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.orders.actions.move': '[S-↑↓] move',
   'ui.orders.actions.clear': '[x] clear',
   'ui.orders.standing': 'Standing orders',
+  'ui.orders.standing_on': '{order}: on',
+  'ui.orders.standing_off': '{order}: off',
   'ui.orders.added': 'Ordered: {qty} {recipe} · {where}',
   'ui.orders.added_no_workshop': 'Ordered: {qty} {recipe}. No {workshop} is built yet: [b] Build > Workshops.',
   'ui.orders.added_planned': 'Ordered: {qty} {recipe}. The {workshop} is placed and will be built once time runs.',

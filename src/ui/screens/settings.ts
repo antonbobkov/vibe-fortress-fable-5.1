@@ -49,8 +49,8 @@ const VOLUME_OPTIONS: readonly number[] = Array.from({ length: 100 / SETTINGS_VO
 /** A setting's value: its first cell and the cells it may take. */
 const VALUE_COL = 32;
 const VALUE_WIDTH = 18;
-/** Graphics mode: an on-or-off setting's lever, a blank cell after its longest word (`[off]`). */
-const LEVER_COL = VALUE_COL + 6;
+/** Graphics mode: the cells a stepper (`[←] word [→]`) takes besides its word's. */
+const STEPPER_COLS = 8;
 
 /** The editor's columns: the action from here, the key from {@link KEY_COL}. */
 const ACTION_COL = 4;
@@ -300,19 +300,25 @@ export class SettingsScreen implements Screen {
       const footer = strings.get('ui.settings.footer');
       // 24 § Graphical interface: the screen is a panel, its title on the top edge and its right edge
       // a blank cell past the widest line; a row per setting, the selected one brass.
-      const right = Math.min(surface.cols - 1, 1 + Math.max(VALUE_COL + VALUE_WIDTH, ...[hint, shown ?? '', footer].map((text) => 2 + drawnCols(surface, text))));
+      // Graphics mode: a value of many steps is a stepper (`[←] 50% [→]`), its word's plate as wide as
+      // the widest value shown so the arrows stand in columns; it may run past the glyph value's cells.
+      const graphics = surface.mode === 'graphics';
+      let words = 0;
+      if (graphics) for (let index = 0; index < count; index += 1) if (index !== KEYBINDINGS_ROW && this.onOff(index) === null) words = Math.max(words, Array.from(this.value(index)).length);
+      const valueEnd = Math.max(VALUE_COL + VALUE_WIDTH, VALUE_COL + STEPPER_COLS + words);
+      const right = Math.min(surface.cols - 1, 1 + Math.max(valueEnd, ...[hint, shown ?? '', footer].map((text) => 2 + drawnCols(surface, text))));
       surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: right, rows: count + 6 }, title });
       label(surface, 2, 1, title, { fg: t.key });
       for (let index = 0; index < count; index += 1) {
         const row = 3 + index;
         const prefix = index === this.selected ? '▶' : ' ';
-        surface.mark({ kind: 'row', rect: { col: 2, row, cols: VALUE_COL + VALUE_WIDTH - 2, rows: 1 }, selected: index === this.selected, marked: false });
+        surface.mark({ kind: 'row', rect: { col: 2, row, cols: valueEnd - 2, rows: 1 }, selected: index === this.selected, marked: false });
         label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${this.rowName(SETTING_ROWS[index] as SettingRow)}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
+        surface.hit({ col: 2, row, cols: valueEnd - 2, rows: 1 }, () => { this.selected = index; this.change(index); });
         if (index !== KEYBINDINGS_ROW) {
-          if (surface.mode === 'graphics') this.drawValue(surface, index, row);
+          if (graphics) this.drawValue(surface, index, row, words);
           else label(surface, VALUE_COL, row, `[${this.value(index)}]`, { fg: t.value, width: VALUE_WIDTH });
         }
-        surface.hit({ col: 2, row, cols: 48, rows: 1 }, () => { this.selected = index; this.change(index); });
       }
       label(surface, 2, below, hint, { fg: t.dim });
       if (shown !== null) label(surface, 2, below + 1, shown, { fg: t.alert });
@@ -327,17 +333,33 @@ export class SettingsScreen implements Screen {
   }
 
   /**
-   * Graphics mode: a setting's value as a control (24 § Graphical interface › Menus and dialogs). Its
-   * words stay the glyph layout's (`[on]`, `[Graphics]`) in the value colour, not as a key; an
-   * on-or-off setting has a lever (a `toggle`) in the blank cells after its word, and any other value
-   * stands on a plate (a `button`). The row is still the click, and the keys are unchanged.
+   * Graphics mode: a setting's value as a control (24 § Graphical interface › Menus and dialogs). An
+   * on-or-off setting is a switch over its `[on]` or `[off]` cells, which stay in the cells (the
+   * screen's text) but are not drawn, its word in its tooltip; any other value is a stepper: `[←]`,
+   * its word on a plate, `[→]`, the arrows buttons that step it back and on. The row is still the
+   * click that steps it on, and the keys are unchanged.
    */
-  private drawValue(surface: Surface, index: number, row: number): void {
-    const text = `[${this.value(index)}]`;
+  private drawValue(surface: Surface, index: number, row: number, words: number): void {
+    const t = surface.theme;
+    const word = this.value(index);
     const on = this.onOff(index);
-    if (on !== null) surface.mark({ kind: 'toggle', rect: { col: LEVER_COL, row, cols: 3, rows: 1 }, on });
-    else surface.mark({ kind: 'button', rect: { col: VALUE_COL, row, cols: Math.min(VALUE_WIDTH, Array.from(text).length), rows: 1 }, state: 'normal' });
-    label(surface, VALUE_COL, row, text, { fg: surface.theme.value, width: VALUE_WIDTH, keys: false });
+    if (on !== null) {
+      const n = label(surface, VALUE_COL, row, `[${word}]`, { fg: t.value, width: VALUE_WIDTH, keys: false });
+      const cells = { col: VALUE_COL, row, cols: n, rows: 1 };
+      surface.mark({ kind: 'toggle', rect: cells, on, look: 'switch' });
+      surface.tooltip(cells, word);
+      return;
+    }
+    const arrow = (col: number, key: string, delta: number): void => {
+      const cells = { col, row, cols: 3, rows: 1 };
+      surface.mark({ kind: 'button', rect: cells, key, state: 'normal' });
+      label(surface, col, row, `[${key}]`, { relabel: false });
+      surface.hit(cells, () => { this.selected = index; this.change(index, delta); });
+    };
+    arrow(VALUE_COL, '←', -1);
+    surface.mark({ kind: 'button', rect: { col: VALUE_COL + 4, row, cols: words, rows: 1 }, state: 'normal' });
+    label(surface, VALUE_COL + 4, row, word, { fg: t.value, width: words, keys: false });
+    arrow(VALUE_COL + 5 + words, '→', 1);
   }
 
   /** Whether an on-or-off setting is on; null for a setting of other values. */
