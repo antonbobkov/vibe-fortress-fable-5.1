@@ -67,3 +67,17 @@ Left to do:
 
 - The moving pass takes 1.5–6.5 ms a frame on the reference fortress, most of the frames still over 8 ms. Cache its static parts (a creature's tile, a stain), or ask the creatures and the effects only where something moved.
 - The held frames that build 480 ops and draw 400 take up to 9.4 ms on a slow runner. Weigh each frame's building by its time, not its ops.
+
+## Progress (2026-12-10, branch t1051-moving)
+
+Still open: a run's new season can have 1–2 frames of 8.4–8.7 ms, and single frames of 15–350 ms come on both branches ([the measurement](../../reports/audits/2026-12-10-graphics-moving-pass-and-snow.md)). Done:
+
+- **The moving pass** takes 1.1–1.6 ms, down from 1.9–2.9 ms. It asks the overlays only where liquid lies and the plants only on their crops and stumps, keeps each mover's redraws while nothing changes, and keeps each dwarf's pictures.
+- **Held frames are weighed by time** on the game's clock: building stops after `ISO_HELD_BUILD_MS` (a step at least), and the backend draws as many ops as fit in `ISO_HELD_DRAW_MS`. No held frame went over 8 ms in four runs.
+
+Left to do:
+
+- Find the single long frames (a still or hauled frame of 15–350 ms, on the base too): a pause of the page, or a garbage collection the frame's allocations cause.
+- The new season's frames of 8.4–8.7 ms.
+- The frame at 4× is [its own follow-up](T-NEW-iso-frame-at-4x.md).
+
