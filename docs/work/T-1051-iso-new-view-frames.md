@@ -54,3 +54,16 @@ Left to do:
 - Every frame on the reference fortress spends about 2 ms on the moving pass and 3 ms on the compose before it builds anything. Water and creatures change some picture in most frames. Every few frames the changed pictures cover more than a quarter of the frame, and the frame is drawn whole. Draw animated water into its own layer, or redraw only the changed pictures in more frames.
 - The frame that shows a held turn takes about 20 ms: it makes about 100 tinted frames and draws every new layer into the base. Make the tinted frames ahead, while the view is held, and spread the base's drawing.
 - A turn now shows after about 0.8 s on the reference fortress. Build the next turn's layers ahead of time in frames with time to spare.
+
+## Progress (2026-12-10, branch t1051-frames)
+
+Still open: on the reference fortress one or two frames of a run still take 8–9.5 ms ([the measurement](../../reports/audits/2026-12-10-graphics-view-change-ahead.md)). Done:
+
+- **Held frames** draw the list last drawn, as it was, with no moving pass. They build 480 ops and draw 400 a frame. After a turn they take 1.9–9.4 ms (1 of 40 over 8 ms), and the turn shows from frame 41, not 47.
+- **The frame that shows a turn** takes 4.8–5.8 ms, down from 24 ms. The backend makes the new view's tinted frames, base and a frame of it ahead, while the view is held.
+- **The composer** draws a frame over the last one, only where pictures or the base changed, in more frames: a light step's and a hauled item's too. The still frame takes 4.1 ms and a hauled item's 4.5–5.1 ms.
+
+Left to do:
+
+- The moving pass takes 1.5–6.5 ms a frame on the reference fortress, most of the frames still over 8 ms. Cache its static parts (a creature's tile, a stain), or ask the creatures and the effects only where something moved.
+- The held frames that build 480 ops and draw 400 take up to 9.4 ms on a slow runner. Weigh each frame's building by its time, not its ops.

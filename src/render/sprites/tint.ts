@@ -144,6 +144,8 @@ export interface TintSource {
 export class TintCache {
   private readonly rasters: Lru<string, Raster>;
   private readonly canvases: Lru<string, CanvasLike>;
+  /** How many tinted canvases it has made. */
+  canvasesMade = 0;
 
   constructor(private readonly factory: CanvasFactory | null = null, capacity = SPRITE_TINT_CACHE) {
     this.rasters = new Lru(capacity);
@@ -171,6 +173,7 @@ export class TintCache {
     const hit = this.canvases.get(key);
     if (hit !== undefined) return hit;
     const r = tintRaster(src.pixels(), color, rim);
+    this.canvasesMade += 1;
     const canvas = this.factory(r.width, r.height);
     const ctx = canvas.getContext('2d');
     if (ctx === null) throw new Error('tint: no 2d context');
@@ -179,6 +182,11 @@ export class TintCache {
     ctx.putImageData(image, 0, 0);
     this.canvases.set(key, canvas);
     return canvas;
+  }
+
+  /** Whether the frame tinted by `color` (its rim by `rim`) is held on a canvas, without touching its place in the LRU. */
+  hasCanvas(id: number, color: Rgb, rim: Rgb | null = null): boolean {
+    return this.canvases.has(TintCache.key(id, color, rim));
   }
 
   /** Tinted frames held (rasters and canvases). */

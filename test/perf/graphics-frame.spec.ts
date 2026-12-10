@@ -21,7 +21,7 @@ const ms = (n: number): string => n.toFixed(2);
 /** The atlas's budget of pages and tinted frames, bytes (performance-budget.md § Rendering budget). */
 const ATLAS_MEMORY_BUDGET = 64 * 1024 * 1024;
 const backendLine = (label: string, b: BackendBytes): string =>
-  `${label}: ${mb(backendTotal(b))} MB = ${b.keptLayers} kept layers ${mb(b.keptLayerBytes)} + base ${mb(b.baseBytes)} + frame ${mb(b.frameBytes)} + ${b.tintCanvases} tinted canvases ${mb(b.tintCanvasBytes)} + tinted rasters ${mb(b.tintRasterBytes)}`;
+  `${label}: ${mb(backendTotal(b))} MB = ${b.keptLayers} kept layers ${mb(b.keptLayerBytes)} + base ${mb(b.baseBytes)} + frame ${mb(b.frameBytes)} + ahead ${mb(b.aheadBytes)} + ${b.tintCanvases} tinted canvases ${mb(b.tintCanvasBytes)} + tinted rasters ${mb(b.tintRasterBytes)}`;
 
 const range = (t: readonly [number, number, number]): string => `${ms(t[0])} (${ms(t[1])}–${ms(t[2])})`;
 
@@ -46,7 +46,9 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
     }, { f: fixture, url: '/test/perf/graphics-frame-page.ts' });
     results.push(r);
     const line = (label: string, t: PageResult['still'] | null): string =>
-      t === null ? `${label}: none` : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}`;
+      t === null
+        ? `${label}: none`
+        : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}`;
     const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms: ${ps[k] ?? ''}`)].join('\n');
     console.log(
       [
