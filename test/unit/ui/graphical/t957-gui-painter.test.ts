@@ -135,19 +135,20 @@ describe('T-957 the marks on the raster backend', () => {
     expect(canvas.pixel(tickX, CELL / 2)).toBe(gui.brassPlate);
   });
 
-  it('a toggle is a lever, up and lit when on, down when off, and hides its [■]', () => {
+  it('a toggle is a slide switch two cells wide, green with its knob right when on, dark with its knob left when off, and hides its [■]', () => {
     const s = surface(20, 2);
     toggle(s, 0, 0, true, 'Hints');
     toggle(s, 0, 1, false, 'Music');
     const canvas = paint(s);
-    const cx = Math.floor(1.5 * CELL);
-    const column = (row: number): number[] => Array.from({ length: CELL }, (_, y) => canvas.pixel(cx - 2, row * CELL + y));
-    const on = column(0);
-    const off = column(1);
-    expect(on.slice(0, CELL / 2)).toContain(gui.good);
-    expect(on.slice(CELL / 2)).not.toContain(gui.good);
-    expect(off.slice(CELL / 2)).toContain(gui.iron);
+    const line = (row: number, from: number, to: number): number[] => Array.from({ length: to - from }, (_, x) => canvas.pixel(from + x, row * CELL + CELL / 2));
+    const on = line(0, 0, 2 * CELL);
+    const off = line(1, 0, 2 * CELL);
+    expect(on).toContain(gui.good);
+    expect(on.slice(CELL)).toContain(gui.ironLight);
     expect(off).not.toContain(gui.good);
+    expect(off.slice(0, CELL)).toContain(gui.iron);
+    // The box's third cell is blank: no switch, no lever (T-1092).
+    for (const row of [0, 1]) for (const c of line(row, 2 * CELL, 3 * CELL)) expect([gui.good, gui.iron, gui.ironLight, gui.outline]).not.toContain(c);
     // No glyph of the value colour is drawn in the box.
     for (let y = 0; y < CELL; y += 1) for (let x = 0; x < 3 * CELL; x += 1) expect(canvas.pixel(x, y)).not.toBe(theme.value);
   });

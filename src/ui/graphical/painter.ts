@@ -41,7 +41,7 @@ import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
 import type { UiMark, UiPointer } from '../ui-marks';
 import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, GUI_UNIT_CELL_PX, guiThemeOf, guiUnit, type GuiTheme } from './theme';
-import { boxArms, cardColour, drawIronCell, drawMark, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
+import { boxArms, cardColour, drawIronCell, drawMark, drawnMarks, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
 
 /** The glyph sheets the text is drawn from: the glyph atlas of the cell size in effect. */
 export interface GlyphSheets {
@@ -104,9 +104,11 @@ export class GraphicalUiPainter {
    * Draw a frame's cells and marks; map holes are left as the map painter painted them. With the
    * pointer, what is under it is lit and a button pressed under it sunk; without (the picture
    * goldens), nothing is. `seeThrough` (a dialog over the dimmed fortress): a blank black cell
-   * outside every panel is left as it is, like a hole, so what is under the frame shows there.
+   * outside every panel is left as it is, like a hole, so what is under the frame shows there. A key
+   * cap recorded inside a toggle's cells is not drawn (`drawnMarks`).
    */
-  draw(cells: CellBuffer, marks: readonly UiMark[], sheets: GlyphSheets, pointer: UiPointer | null = null, seeThrough = false): void {
+  draw(cells: CellBuffer, recorded: readonly UiMark[], sheets: GlyphSheets, pointer: UiPointer | null = null, seeThrough = false): void {
+    const marks = drawnMarks(recorded);
     const theme = guiThemeOf(this.palette);
     const cell = sheets.cellPx;
     const n = cells.cols * cells.rows;

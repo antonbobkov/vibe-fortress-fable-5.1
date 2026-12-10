@@ -609,7 +609,7 @@ export class WorldMapScreen implements Screen, ScreenPictures {
 
   /**
    * The filter's graphics (24 § Graphical interface › Graphical layouts): a check box (`[x]`, `[ ]`)
-   * is a toggle, and a biome's glyph its picture. The rows are `filterRows`' in their order: the
+   * is a slide switch (no key cap), and a biome's glyph its picture. The rows are `filterRows`' in their order: the
    * biomes, the six rating bounds, river and volcano, then the traits.
    */
   private markFilter(surface: Surface, col: number, top: number, height: number, count: number): void {
@@ -620,11 +620,11 @@ export class WorldMapScreen implements Screen, ScreenPictures {
       const row = top + r;
       if (index < this.biomes.length) {
         const biome = this.biomes[index] as BiomeRow;
-        surface.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: !this.filter.excludedBiomes.includes(biome.id) });
+        surface.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: !this.filter.excludedBiomes.includes(biome.id), look: 'switch' });
         surface.mark({ kind: 'icon', rect: { col: col + 4, row, cols: 1, rows: 1 }, sprite: worldBiomeKey(biome.id) });
       } else if (index >= traits) {
         const id = Array.from(this.traitNames.keys()).sort((a, b) => a.localeCompare(b))[index - traits];
-        if (id !== undefined) surface.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: this.filter.traits.includes(id) });
+        if (id !== undefined) surface.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: this.filter.traits.includes(id), look: 'switch' });
       }
     }
   }

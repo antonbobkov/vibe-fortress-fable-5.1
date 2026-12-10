@@ -301,11 +301,18 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
     label(s, col, row++, strings.get('ui.stockpile.material_title'), { width });
     const classes = editor.classes(ctx);
     const checked = (id: string): boolean => sp.filter.materialClasses === 'any' || sp.filter.materialClasses.includes(id);
-    const rows = [`[${sp.filter.materialClasses === 'any' ? '■' : '□'}] ${strings.get('ui.build.any')}`,
-      ...classes.map((id) => `[${checked(id) ? '■' : '□'}] ${strings.get(`ui.stockpile.class.${id}`)}`),
-      ...STOCKPILE_MATERIAL_TAGS.map((tag) => `[${sp.filter.materialTags?.includes(tag) === true ? '■' : '□'}] ${strings.get(`ui.stockpile.tag.${tag}`)}`)];
-    list(s, { col, row, cols: width, rows: Math.max(1, rect.rows - 3) }, rows, editor.materials,
+    const on = [sp.filter.materialClasses === 'any', ...classes.map(checked), ...STOCKPILE_MATERIAL_TAGS.map((tag) => sp.filter.materialTags?.includes(tag) === true)];
+    const names = [strings.get('ui.build.any'), ...classes.map((id) => strings.get(`ui.stockpile.class.${id}`)), ...STOCKPILE_MATERIAL_TAGS.map((tag) => strings.get(`ui.stockpile.tag.${tag}`))];
+    const rows = names.map((name, k) => `[${on[k] === true ? '■' : '□'}] ${name}`);
+    const height = Math.max(1, rect.rows - 3);
+    list(s, { col, row, cols: width, rows: height }, rows, editor.materials,
       (index) => { editor.materials.selected = index; editor.toggleMaterial(ctx, zoneId, index); });
+    // Graphics mode: each row's box is a slide switch (24 § Graphical interface › Marks, Toggle).
+    if (s.mode === 'graphics') {
+      for (let r = 0; r < height && editor.materials.scroll + r < rows.length; r += 1) {
+        s.mark({ kind: 'toggle', rect: { col, row: row + r, cols: 3, rows: 1 }, on: on[editor.materials.scroll + r] === true, look: 'switch' });
+      }
+    }
     label(s, col, rect.row + rect.rows - 1, strings.get('ui.stockpile.material_help'), { width, fg: s.theme.dim });
     return;
   }
@@ -387,8 +394,8 @@ const HOLD_ROWS = 2;
 
 /**
  * The category tree as toggle tiles, two a line in the tree's order, each two rows tall: each tile its
- * category's picture two cells square, its name with the tree's arrow, and its check box as a toggle
- * (a partial one stays its `[▪]`). The tree's cursor, keys and clicks are the tiles': a click on the name selects and opens,
+ * category's picture two cells square, its name with the tree's arrow, and its check box as a slide
+ * switch (a partial `[▪]` one with its knob mid-way). The tree's cursor, keys and clicks are the tiles': a click on the name selects and opens,
  * a click on the box toggles, as the tree's row does. Under the tiles, what the stockpile holds now.
  */
 function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx: PanelContext, zoneId: EntityId, forest: readonly TreeNode[], selected: readonly string[]): void {
@@ -427,7 +434,7 @@ function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx:
       label(s, col + TILE_ROWS + 1, row, n.name, { width: nameCols, keys: false, ...(index === state.selected ? { fg: s.theme.value } : {}) });
       label(s, col + TILE_ROWS + 1 + nameCols, row, arrow, { keys: false });
       label(s, box, row, `[${stateGlyph(tri)}]`, { fg: s.theme.value, keys: false });
-      if (tri !== 'partial') s.mark({ kind: 'toggle', rect: { col: box, row, cols: 3, rows: 1 }, on: tri === 'all' });
+      s.mark({ kind: 'toggle', rect: { col: box, row, cols: 3, rows: 1 }, on: tri === 'all', look: 'switch', ...(tri === 'partial' ? { part: true } : {}) });
       // The tile's words as the tree's row says them, for the picture and the toggle.
       s.tooltip({ col, row, cols: tileCols, rows: tall }, `${arrow} ${n.name} [${stateGlyph(tri)}]`);
       s.hit({ col, row, cols: box - col, rows: tall }, () => {
