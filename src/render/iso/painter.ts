@@ -30,6 +30,9 @@ import { IsoRenderer } from './renderer';
 /** Every art module, loaded for the sprites it registers. */
 export const ART_MODULES: Readonly<Record<string, unknown>> = import.meta.glob('../sprites/art/*.ts', { eager: true });
 
+/** The presentation's clock, ms: what a held view's frame weighs its work by (`IsoRenderer`'s and the canvas backend's `clock`). */
+export const presentationClock = (): number => performance.now();
+
 export interface IsoMapPainterOptions {
   readonly ctx: Ctx2D;
   readonly palette: Palette;
@@ -61,8 +64,8 @@ export class IsoMapPainter implements MapPainter {
     const { readers, view, rect } = frame;
     const o = this.options;
     const atlas = this.spriteAtlas();
-    this.renderer ??= new IsoRenderer({ registry: o.registry, palette: o.palette, atlas, paced: true });
-    this.backend ??= new CanvasBackend(atlas, o.createCanvas, o.palette);
+    this.renderer ??= new IsoRenderer({ registry: o.registry, palette: o.palette, atlas, paced: true, clock: presentationClock });
+    this.backend ??= new CanvasBackend(atlas, o.createCanvas, o.palette, { clock: presentationClock });
     if (this.readers !== readers || this.camera === null) {
       this.readers = readers;
       this.camera = new IsoCamera(readers.map);

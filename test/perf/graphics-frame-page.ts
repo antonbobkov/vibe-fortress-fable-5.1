@@ -80,6 +80,9 @@ export interface PageMemory {
   readonly heap: { readonly used: number; readonly total: number } | null;
 }
 
+/** The game's painter's clock, which the backends weigh a held view's drawing by. */
+const clock = (): number => performance.now();
+
 const stats = (xs: readonly number[]): [number, number, number] => {
   const s = xs.slice(-KEPT).sort((a, b) => a - b);
   return [s[Math.floor(s.length / 2)] as number, s[0] as number, s[s.length - 1] as number];
@@ -141,9 +144,9 @@ export async function run(fixture: string): Promise<PageResult> {
   const backends: CanvasBackend[] = [];
   const runCase = (each: (b: FrameBench) => void): PageTimes => {
     const b = frameBench(game, c, deps);
-    const backend = new CanvasBackend(atlas, factory, palette);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
-    const bareBackend = new CanvasBackend(atlas, factory, palette);
+    const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     const builds: number[] = [];
     const draws: number[] = [];
@@ -176,7 +179,7 @@ export async function run(fixture: string): Promise<PageResult> {
   };
   const after = (change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
     const b = frameBench(game, c, deps);
-    const backend = new CanvasBackend(atlas, factory, palette);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
@@ -207,7 +210,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const seasonAfter = after((b) => b.season());
   const season = seasonAfter.times;
   // One backend through every case in turn, each change drawn until its layers are built.
-  const session = new CanvasBackend(atlas, factory, palette);
+  const session = new CanvasBackend(atlas, factory, palette, { clock });
   const sb = frameBench(game, c, deps);
   const settle = (): void => {
     for (let f = 0; f < AFTER; f += 1) one(sb, session);

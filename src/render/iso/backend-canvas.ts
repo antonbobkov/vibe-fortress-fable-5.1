@@ -11,8 +11,9 @@
  * ({@link FrameComposer}).
  * A layer whose version moved is drawn into its canvas in the frame it is listed (the renderer
  * bounds how many change in one frame); a held view's layers, listed as `pending`, are drawn into
- * canvases over the frames the view is held, `ISO_LAYER_DRAW_OPS_PER_FRAME` ops a frame, and the
- * renderer holds the view until they are all drawn ({@link CanvasBackend.behind}). The kept canvases
+ * canvases over the frames the view is held, `ISO_LAYER_DRAW_OPS_PER_FRAME` ops a frame (with the
+ * game's clock, as many as the frames before drew in `ISO_HELD_DRAW_MS`), and the renderer holds
+ * the view until they are all drawn ({@link CanvasBackend.behind}). The kept canvases
  * hold at most `ISO_LAYER_CANVAS_BYTES`, the least recently used let go first.
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
@@ -21,7 +22,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Lru, TintCache } from '../sprites/tint';
@@ -88,14 +89,19 @@ export class CanvasBackend {
   private readonly silhouettes = new Lru<string, CanvasLike>(256);
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
+  /** The game's clock, ms; null counts the held view's ops alone (the tests). */
+  private readonly clock: (() => number) | null;
+  /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
+  private msPerOp: number | null = null;
 
   constructor(
     private readonly atlas: SpriteAtlas,
     private readonly factory: CanvasFactory,
     private readonly palette: Palette,
-    options: { readonly compose?: boolean; readonly keptBytes?: number } = {},
+    options: { readonly compose?: boolean; readonly keptBytes?: number; readonly clock?: () => number } = {},
   ) {
     this.tints = new TintCache(factory);
+    this.clock = options.clock ?? null;
     this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
     this.composer =
       options.compose === false
@@ -221,13 +227,26 @@ export class CanvasBackend {
 
   /**
    * The held view's layers drawn into their canvases, the first handed over first, until the frame's
-   * ISO_LAYER_DRAW_OPS_PER_FRAME ops are drawn; each canvas drawn into is finished there (a one-pixel
+   * ops are drawn (ISO_LAYER_DRAW_OPS_PER_FRAME, or with a clock as many as the frames before drew in
+   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (a one-pixel
    * read): a canvas records what is drawn on it and draws it when first used, which would put the work
    * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
   private drawHeld(): void {
-    // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more.
-    let left = ISO_LAYER_DRAW_OPS_PER_FRAME;
+    // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more. With a clock, as many as the frames before drew in ISO_HELD_DRAW_MS.
+    const clock = this.clock;
+    const rate = this.msPerOp;
+    const budget = clock === null || rate === null || rate <= 0 ? ISO_LAYER_DRAW_OPS_PER_FRAME : Math.max(ISO_LAYER_DRAW_OPS_MIN, Math.min(ISO_LAYER_DRAW_OPS_PER_FRAME, Math.floor(ISO_HELD_DRAW_MS / rate)));
+    const t0 = clock === null ? 0 : clock();
+    const left = this.drawHeldOps(budget);
+    if (clock === null || budget - left <= 0) return;
+    const now = (clock() - t0) / (budget - left);
+    this.msPerOp = rate === null ? now : (rate + now) / 2;
+  }
+
+  /** {@link drawHeld}'s drawing, `budget` ops at most: what is left of them. */
+  private drawHeldOps(budget: number): number {
+    let left = budget;
     for (const [key, d] of this.drawing) {
       if (left <= 0) break;
       const layer = d.layer;
@@ -262,6 +281,7 @@ export class CanvasBackend {
       this.drawing.delete(key);
       this.store(key, { version: layer.version, canvas: d.canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b });
     }
+    return left;
   }
 
   /**

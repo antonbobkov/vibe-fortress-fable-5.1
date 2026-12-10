@@ -35,6 +35,7 @@
  * layer's dirty rule marks those.
  */
 
+import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
@@ -133,6 +134,13 @@ export function drawPlants(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
     wildPlant(ctx, tile);
     return;
   }
+  const m = memoryOn(ctx);
+  crop(ctx, tile, m);
+  stump(ctx, tile, m);
+}
+
+/** The layer's memory, on the frame's map (a new map, a load or a new world, forgets the old one's), its fresh stumps given their time. */
+function memoryOn(ctx: LayerContext): PlantMemory {
   const m = memoryOf(ctx.scene);
   if (m.map !== ctx.readers.map) {
     // A new map (a load, a new world): what was remembered was of the old one.
@@ -143,18 +151,36 @@ export function drawPlants(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
     }
     m.map = ctx.readers.map;
   }
-  crop(ctx, tile, m);
-  stump(ctx, tile, m);
+  if (m.fresh > 0) {
+    const tick = ctx.readers.calendar.tick;
+    for (const st of m.stumps.values()) if (Number.isNaN(st.until)) st.until = tick + STUMP_TICKS;
+    m.fresh = 0;
+  }
+  return m;
+}
+
+/**
+ * Where this layer may draw in the moving pass (`MovingTilesFn`): the tile of every crop, of every
+ * crop it remembers (so a crop gone is forgotten when its tile is seen) and of every stump.
+ */
+export function plantTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
+  const m = memoryOn(ctx);
+  const out = new Set<TileIndex>(m.crops.keys());
+  for (const i of m.stumps.keys()) out.add(i);
+  if (ctx.readers.has('07')) {
+    const entities = ctx.readers.entities;
+    for (const id of entities.with(C.Crop)) {
+      const c = entities.get(id, C.Crop);
+      if (c !== undefined) out.add(c.tile);
+    }
+  }
+  return out;
 }
 
 /** A felled tree's stump on the floor it left, for a day from the first frame after its felling. */
 function stump(ctx: LayerContext, tile: LayerTile, m: PlantMemory): void {
   if (m.stumps.size === 0) return;
   const tick = ctx.readers.calendar.tick;
-  if (m.fresh > 0) {
-    for (const st of m.stumps.values()) if (Number.isNaN(st.until)) st.until = tick + STUMP_TICKS;
-    m.fresh = 0;
-  }
   const st = m.stumps.get(tile.i);
   if (st === undefined) return;
   if (tick >= st.until || ctx.readers.map.kindAt(tile.i) !== TileKind.Floor) {

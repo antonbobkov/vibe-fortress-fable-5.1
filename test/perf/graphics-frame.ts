@@ -134,7 +134,8 @@ export interface FrameBench {
 /** A renderer and a camera on a game's fixture view, its clock a 60 Hz frame further each build. */
 export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
   const readers = game.world.readers;
-  const renderer = new IsoRenderer({ ...deps, paced: true });
+  // The game's painter's renderer: paced, on the presentation's clock.
+  const renderer = new IsoRenderer({ ...deps, paced: true, clock: () => performance.now() });
   const camera = new IsoCamera(readers.map);
   camera.resize(VIEW_W, VIEW_H);
   camera.zoom = ZOOM;
