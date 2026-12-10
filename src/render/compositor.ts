@@ -52,7 +52,7 @@ import {
 } from './glyphs';
 import type { Palette, Rgb } from './palette';
 import { ThingLayers } from './things';
-import { SurfaceVariety } from './surface';
+import { SurfaceKind, SurfaceMemo, SurfaceVariety } from './surface';
 import { EnvironmentLayers } from './environment';
 import { DebugOverlayLayers } from './debug-overlays';
 import { blend, brighten } from './palette';
@@ -213,6 +213,8 @@ export class Compositor {
   private readonly debug: DebugOverlayLayers;
   /** Step 2's variety of natural outdoor surfaces and plants (T-436). */
   private readonly surface: SurfaceVariety;
+  /** Step 2's cells kept by map column, drawn again only when what they are drawn for changes. */
+  private readonly surfaceMemo = new SurfaceMemo();
   /** Per material index: 1 natural rock (stone, obsidian), 0 otherwise. */
   private readonly rockMaterial: Uint8Array;
   /** Materials of class `bone` (`giant_bone`, `ivory`): a boulder of one draws `•` (23 § Compositor). */
@@ -319,6 +321,7 @@ export class Compositor {
   private startFrame(): void {
     this.env.beginFrame(this.scene.animFrame);
     this.surface.setBiome(this.scene.biome);
+    this.surfaceMemo.setBiome(this.scene.biome);
     this.things.pulse = this.env.slowPhase;
   }
 
@@ -427,7 +430,7 @@ export class Compositor {
     const marks = scene.overlays(i);
     cell = this.overlays(cell, marks, false, creature);
     if (!sky) cell = this.lighting(cell, i);
-    if (!creature) cell = this.tunnelOver(cell, marks);
+    if (!creature && marks.length > 0) cell = this.tunnelOver(cell, marks);
     // A firebloom's 3×3 shows in `ember_orange` for the frame it blooms in, over light and dark alike.
     return scene.bloom(i) ? { ...cell, bg: this.emberOrange } : cell;
   }
@@ -575,9 +578,9 @@ export class Compositor {
     if ((flags & (SF_GRASS | SF_MOSS)) !== 0) {
       glyph = GLYPH_GRASS;
       fg = (flags & SF_MOSS) !== 0 ? this.moss : (flags & SF_DRY) !== 0 ? this.grassDry : this.grass;
-      if (plainGrass) return this.surface.grass(fg, i % map.w, Math.floor(i / map.w) % map.h, this.scene.variant(map, i));
+      if (plainGrass) return this.surfaceCell(map, i, SurfaceKind.Grass, fg);
     } else if (plain) {
-      return this.surface.bareFloor(material, this.rockMaterial[t.material] === 1, i % map.w, Math.floor(i / map.w) % map.h, this.scene.variant(map, i));
+      return this.surfaceCell(map, i, this.rockMaterial[t.material] === 1 ? SurfaceKind.Rock : SurfaceKind.Bare, material);
     }
     if ((flags & SF_MUD) !== 0) fg = this.mud;
     if ((flags & SF_SNOW) !== 0) {
@@ -671,6 +674,21 @@ export class Compositor {
     if (p === null) return cell;
     const glyph = p.dx === 0 ? '|' : p.dy === 0 ? '-' : p.dx === p.dy ? '\\' : '/';
     return { glyph: this.glyphOf(glyph), fg: this.combatColors.projectile, bg: cell.bg };
+  }
+
+  /** Step 2's natural outdoor surface of a tile, kept by its column while its kind and colour stay (`SurfaceMemo`). */
+  private surfaceCell(map: MapReader, i: TileIndex, kind: SurfaceKind, color: Rgb): Cell {
+    const plane = map.w * map.h;
+    const col = i % plane;
+    const z = (i - col) / plane;
+    const kept = this.surfaceMemo.get(plane, col, z, kind, color);
+    if (kept !== null) return kept;
+    const x = col % map.w;
+    const y = (col - x) / map.w;
+    const h = this.scene.variant(map, i);
+    const cell = kind === SurfaceKind.Grass ? this.surface.grass(color, x, y, h) : this.surface.bareFloor(color, kind === SurfaceKind.Rock, x, y, h);
+    this.surfaceMemo.put(plane, col, z, kind, color, cell);
+    return cell;
   }
 
   /** 23 § Compositor (T-824): a heard tunnel's dotted line, `·` in `hostile`, dimmer where it is still to be dug; over undiscovered rock too. */

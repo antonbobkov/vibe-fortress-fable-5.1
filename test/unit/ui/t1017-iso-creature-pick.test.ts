@@ -4,6 +4,8 @@
  * frame in canvas px, so the click ladder's "creature before the tile" finds the dwarf whose head
  * stands over the tile behind it.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { Game } from '@app/game';

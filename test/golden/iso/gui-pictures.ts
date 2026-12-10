@@ -5,6 +5,8 @@
  * under `out/golden/iso/` for the reviewer. Rewritten only by `npm run golden:update -- iso/<name>`.
  */
 
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';

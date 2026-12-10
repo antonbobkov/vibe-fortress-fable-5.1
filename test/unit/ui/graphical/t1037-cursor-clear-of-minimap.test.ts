@@ -6,6 +6,8 @@
  * game, arrows toward the bottom right corner never leave the cursor under the boxes, and Look's
  * follow moves a followed tile out from under them.
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { Game } from '@app/game';

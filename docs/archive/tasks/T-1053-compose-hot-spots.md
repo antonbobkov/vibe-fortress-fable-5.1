@@ -1,6 +1,8 @@
 # T-1053 — The compositor's hot spots: the surface variety per tile
 
-**Source:** [the compositor timing](../../reports/audits/2026-12-09-compose-timing.md) (T-974) · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-09, in 6d9472c3.
+
+**Source:** [the compositor timing](../../../reports/audits/2026-12-09-compose-timing.md) (T-974) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 

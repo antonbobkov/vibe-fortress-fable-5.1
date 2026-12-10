@@ -2,6 +2,8 @@
  * T-929: the Display setting, its key and the map painter switch (23 § Graphical mode › The mode,
  * 24 § Graphical interface › Switching, `ui-keymap-and-screens.md` § Global and § Settings).
  */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { Game, testHook } from '@app/game';

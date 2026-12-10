@@ -59,7 +59,8 @@ const NO_LOOK: Look = { grassTints: [], flowers: 0, flowerColors: [], rockTints:
 export class SurfaceVariety {
   private readonly looks = new Map<string, Look>();
   private look: Look = NO_LOOK;
-  private readonly blends = new Map<string, Rgb>();
+  private readonly blends = new Map<number, Map<number, Rgb>>();
+  private readonly lights = new Map<Rgb, Rgb>();
   private readonly black: Rgb;
 
   constructor(registry: Registry, palette: Palette) {
@@ -83,12 +84,18 @@ export class SurfaceVariety {
     this.look = biome === null ? NO_LOOK : (this.looks.get(biome) ?? NO_LOOK);
   }
 
+  /** A blend, kept by its alpha and then by its two colours (one number: 24 bits each). */
   private mix(base: Rgb, tint: Rgb, alpha: number): Rgb {
-    const key = `${base}:${tint}:${alpha}`;
-    let c = this.blends.get(key);
+    let byPair = this.blends.get(alpha);
+    if (byPair === undefined) {
+      byPair = new Map();
+      this.blends.set(alpha, byPair);
+    }
+    const key = (base & 0xffffff) * 0x1000000 + (tint & 0xffffff);
+    let c = byPair.get(key);
     if (c === undefined) {
       c = blend(base, tint, alpha);
-      this.blends.set(key, c);
+      byPair.set(key, c);
     }
     return c;
   }
@@ -150,12 +157,67 @@ export class SurfaceVariety {
   }
 
   private lighter(color: Rgb): Rgb {
-    const key = `light:${color}`;
-    let c = this.blends.get(key);
+    let c = this.lights.get(color);
     if (c === undefined) {
       c = brighten(color, PLANT_SHADE_LIGHT);
-      this.blends.set(key, c);
+      this.lights.set(color, c);
     }
     return c;
   }
+}
+
+/** What a kept surface cell was drawn for: grass, a bare floor of rock, a bare floor of anything else. */
+export const SurfaceKind = { Grass: 1, Rock: 2, Bare: 3 } as const;
+export type SurfaceKind = (typeof SurfaceKind)[keyof typeof SurfaceKind];
+
+/**
+ * The surface variety's cells kept by map column (23 § Compositor step 2): a cell is a pure function
+ * of its tile's position, the biome's look, its kind (grass, bare rock, bare floor) and its base
+ * colour, so each column keeps the last cell drawn there with its level, kind and colour, and gives it
+ * back while they are the same. A tile whose kind, material, plant or season colour changes asks with
+ * another kind or colour and is drawn afresh; a change of biome drops every kept cell. The cells are
+ * the ones {@link SurfaceVariety} draws, byte for byte.
+ */
+export class SurfaceMemo {
+  private plane = 0;
+  private biome: string | null = null;
+  private keys = new Int32Array(0);
+  private levels = new Int32Array(0);
+  private glyphs = new Int32Array(0);
+  private fgs = new Int32Array(0);
+  private bgs = new Int32Array(0);
+
+  /** The frame's biome: a change drops every kept cell. */
+  setBiome(biome: string | null): void {
+    if (biome !== this.biome) this.keys.fill(0);
+    this.biome = biome;
+  }
+
+  /** The cell kept for a column at level `z`, drawn as `kind` over `color`, or null. */
+  get(plane: number, col: number, z: number, kind: SurfaceKind, color: Rgb): Cell | null {
+    if (plane !== this.plane || this.keys[col] !== key(kind, color) || this.levels[col] !== z) return null;
+    return { glyph: this.glyphs[col] as number, fg: this.fgs[col] as Rgb, bg: this.bgs[col] as Rgb };
+  }
+
+  /** Keep a column's cell; a map of another size starts the memo afresh. */
+  put(plane: number, col: number, z: number, kind: SurfaceKind, color: Rgb, cell: Cell): void {
+    if (plane !== this.plane) {
+      this.plane = plane;
+      this.keys = new Int32Array(plane);
+      this.levels = new Int32Array(plane);
+      this.glyphs = new Int32Array(plane);
+      this.fgs = new Int32Array(plane);
+      this.bgs = new Int32Array(plane);
+    }
+    this.keys[col] = key(kind, color);
+    this.levels[col] = z;
+    this.glyphs[col] = cell.glyph;
+    this.fgs[col] = cell.fg;
+    this.bgs[col] = cell.bg;
+  }
+}
+
+/** A kept cell's key: its kind over its colour's 24 bits (never 0: the kind is at least 1). */
+function key(kind: SurfaceKind, color: Rgb): number {
+  return kind * 0x1000000 + (color & 0xffffff);
 }

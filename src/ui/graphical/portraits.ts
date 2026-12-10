@@ -7,7 +7,9 @@
  * on its head wears it, in the helm's material's colour; a child is the smaller bust, beardless.
  * Any other creature is its species' portrait: the head and shoulders of its map picture (the whole
  * of a picture wider than tall), or, for a species with no picture yet, its glyph on the portrait's
- * ground.
+ * ground. The map pictures are the sprites the art modules registered: this module imports no art,
+ * so glyph mode loads none, and graphics mode, which draws the portraits, has loaded all of it
+ * (`app/graphics-slot.ts`).
  *
  * A panel records a `portrait` mark with the look ({@link markPortrait}); the painter draws it
  * ({@link drawPortrait}) in the mark's rectangle, the bust fitted to the rectangle's height: a list
@@ -27,9 +29,6 @@ import type { Ctx2D, ImageDataLike } from '@platform/canvas';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { appearanceOf, type Appearance, DWARF_BEARD_STYLES, DWARF_HAIR_STYLES, dwarfColors as lookColors, type DwarfColors } from '@render/sprites/appearance';
-// The species' pictures: the portraits of creatures other than the dwarves draw from their map art.
-import '@render/sprites/art/creatures-humanoid';
-import '@render/sprites/art/creatures-quadruped';
 import { hash01, mix, outline, Raster, shade, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '@render/sprites/raster';
 import { SPRITES } from '@render/sprites/registry';
 import { Lru, tintRaster } from '@render/sprites/tint';

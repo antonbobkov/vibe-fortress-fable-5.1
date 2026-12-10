@@ -1,6 +1,8 @@
 # T-1055 — Graphics: pictures for the paper doll's empty slots
 
-**Source:** [T-987's work file](../archive/tasks/T-987-gui-creature-pictures.md) · **Size:** S · **Needs:** T-987 · **Status:** open
+**Closed:** 2026-12-09, in 6d9472c3.
+
+**Source:** [T-987's work file](T-987-gui-creature-pictures.md) · **Size:** S · **Needs:** T-987 · **Status:** open
 
 Phase 4, the graphical interface. Presentation only.
 

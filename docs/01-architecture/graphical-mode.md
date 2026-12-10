@@ -10,7 +10,7 @@ Deepholm draws in one of two display modes, chosen in Settings: **glyphs**, the 
 2. **Glyphs stay first-class.** The glyph path is not wrapped in, slowed down by or bent around the graphical one. Every render golden and every text test passes byte for byte in glyph mode, and every graphical task proves it.
 3. **One decision, two drawings.** What a tile shows (which creature is on top, which item, which state a door is in, which designation tint) is decided once, in `render/scene/`, and drawn twice: as a glyph by the compositor, as sprites by the iso renderer.
 4. **One interface, two skins.** The panels, widgets, keymap, hit regions and tooltips are shared. The graphical interface draws the same cell layout with graphics; it adds pictures, never actions.
-5. **Art is code.** Every sprite is drawn by code at startup, keyed by content id, tinted by material colour, and falls back to the content row's glyph when no art exists. No image files and no new dependency.
+5. **Art is code.** Every sprite is drawn by code when graphics mode starts (§ Loading), keyed by content id, tinted by material colour, and falls back to the content row's glyph when no art exists. No image files and no new dependency.
 
 ## Module map
 
@@ -42,7 +42,7 @@ src/
       raster.ts        RGBA buffer, the lit box primitive, outlines, dithering
       keys.ts          SpriteKey grammar and the fallback chains
       registry.ts      SpriteDef and defineSprite(); the art modules register here
-      atlas.ts         SpriteAtlas: draws every registered frame at startup into pages; frame lookup
+      atlas.ts         SpriteAtlas: draws every registered frame into pages when graphics mode starts; frame lookup
       tint.ts          material tinting and the tinted-frame LRU
       glyph-fallback.ts    a content row's glyph as a sprite
       appearance.ts    a creature's looks hashed from its name (shared by map sprites and portraits)
@@ -259,6 +259,12 @@ A sprite is drawn in the facings it is drawn in and mirrored for the rest. In th
 The pages are `SPRITE_PAGE_PX` square, the cuts shelf-packed into them tallest first with a pixel between neighbours, as many pages as the art fills. The pages hold each frame cut to what it draws: every layer of a frame (tinted, accent, glow) is packed as the bounds of its drawn pixels, and its `FrameRef` keeps the whole frame's size and anchor (its sprite's) and names where that cut lies in the frame as shown (`cut`, mirrored with the frame). Whatever places or measures a frame by its size and anchor (the draw list's bounds, the creatures' picking boxes, the layers' rise and reach tests) is unchanged by the cut; the backends draw a layer's cut at its place in the frame (`packedPixels`, which the tint cache tints too), `layerPixels` answers one layer at the whole frame's size, and `pixels` the whole picture with its layers, which the interface's icons and the world map's pictures draw from.
 
 Keys are `<namespace>:<id>`, the namespace any lower-case word (hyphens allowed): the art batches' part keys (`dwarf:`, `gear:`, `skeleton:`) are keys as valid as the content keys, but only the four content namespaces (`creature`, `item`, `building`, `plant`) have chains; any other key (`tile:`, `fx:`, `icon:`, the shared keys themselves, the part keys) is the key alone. Keys follow content ids. The chain of `keys.ts` resolves a key to the most specific sprite that exists: `creature:<id>` → `body:<body plan>` → the glyph; `item:<id>` → `item-cat:<category path, longest first>` → `item:generic` → the glyph; `building:<id>` → `building-tag:<function tag>` → the glyph; `plant:<id>` → `plant-kind:<kind>` → the glyph. Tiles (`tile:<kind>/<finish>`) always have art; a tile picture of a material is refined by its material id, then its class, then the base key (`tile:wall/rough/hematite` → `tile:wall/rough/ore` → `tile:wall/rough`; `refinedTileKeys` in `art/tiles.ts`), the terrain layer choosing once per base key and material. So a new content row shows at once, as its glyph on a small plinth in its colour, and gains art when an art module registers its key; no table changes.
+
+### Loading
+
+Glyph mode loads none of the graphical mode's drawing: the art modules, the iso renderer and its layers, the map painter and its view, and the interface painter are evaluated only when graphics mode is first wanted. `app/game.ts` names them by type alone; `app/graphics-kit.ts` imports them and hands its classes (`IsoMapPainter`, `IsoMapView`, `GraphicalUiPainter`) to `app/graphics-slot.ts` when it is evaluated, and `loadGraphics()` imports it dynamically, so the release build carries it as a chunk of its own. A switch to graphics before the kit has loaded starts the load and goes on drawing glyphs; when the kit arrives the switch is made if graphics mode is still the setting, and the frame is drawn. A launch whose settings (or a test build's `?display=graphics`) start it in graphics mode waits for the kit before its first frame (`Game.displayReady()`). If the load fails the display stays glyphs, the setting goes back to glyphs and the log says so; the next switch tries again.
+
+What the glyph path itself uses of the graphical mode is free of art: the portraits' marks and colours (`ui/graphical/portraits.ts`, its colours from `render/sprites/appearance.ts`), the world map's sprite keys (`render/sprites/world-keys.ts`, which `art/world.ts` draws), the sprite key grammar and the raster's primitives. The species' portraits draw from the sprites the art registered, which graphics mode, the only mode that draws them, has loaded. A test or a tool that wants graphics at once imports `app/graphics-kit.ts` itself (the screenshot tool does); a unit test walks the entry point's static imports and fails on any art module or graphical painter among them.
 
 ### Draw lists and backends
 

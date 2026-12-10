@@ -7,6 +7,8 @@
  * mode's, plus the Cut section's and those picture rows'. Glyph mode's Legend is unchanged.
  */
 
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it } from 'vitest';
 import { Game } from '@app/game';
 import type { Rect } from '@render/cellbuffer';

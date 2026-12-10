@@ -482,7 +482,7 @@ export class CreatureGraphics {
    * socket is its icon (its glyph in its material's colour on a plinth until the atlas has its
    * picture), with its name as the Equipment or Wearing line gives it in its tooltip, and a click on
    * it opens the item's view as its name's link does; an empty slot is one empty socket
-   * (`icon:slot/<slot>`, a plinth until it has a picture) and its name dim. None for a creature that
+   * (`icon:slot/<slot>`, the outline of what goes there) and its name dim. None for a creature that
    * holds and wears nothing.
    */
   gear(pen: GraphicsPen, col: number, spans: readonly Span[]): void {

@@ -6,6 +6,7 @@
  * once. The platform marks a pointer action while `Space` is down and reports releases.
  */
 import { describe, expect, it } from 'vitest';
+import '@app/graphics-kit';
 import { loadContent } from '@content/loader';
 import { Game } from '@app/game';
 import { InputSource, type EventTargetLike, type KeyPress, type PointerAction } from '@platform/input';

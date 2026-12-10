@@ -7,6 +7,8 @@
  * the row fits with them. Glyph mode's cells and clicks are unchanged; its render goldens guard them.
  */
 
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
 import { describe, expect, it, vi } from 'vitest';
 import { Game } from '@app/game';
 import type { Rect } from '@render/cellbuffer';

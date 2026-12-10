@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import '@app/graphics-kit';
 import { Game } from '@app/game';
 import type { Rect } from '@render/cellbuffer';
 import { Raster } from '@render/sprites/raster';

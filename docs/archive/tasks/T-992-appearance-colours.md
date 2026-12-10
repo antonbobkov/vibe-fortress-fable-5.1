@@ -1,6 +1,8 @@
 # T-992 — The dwarf look colours live beside appearanceOf
 
-**Source:** [T-959's work file](../archive/tasks/T-959-gui-portraits-units.md) · **Size:** S · **Needs:** none · **Status:** open
+**Closed:** 2026-12-09, in 6d9472c3.
+
+**Source:** [T-959's work file](T-959-gui-portraits-units.md) · **Size:** S · **Needs:** none · **Status:** open
 
 Presentation only.
 
