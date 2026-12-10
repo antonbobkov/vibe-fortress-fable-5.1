@@ -5,6 +5,10 @@
  * Run through `playwright.perf.config.ts` (measure.yml's `graphics` suite); with
  * `GRAPHICS_FRAME_OUT` set, the figures are written there as JSON. T-1052: it reports the bytes
  * the map holds beside the times, and holds the atlas's pages and tinted frames to their 64 MB.
+ * T-1051: with `GRAPHICS_TRACE` set, Chromium is traced through the cases, and each frame over 8 ms
+ * (the page marks it) is reported with the garbage collections of the page's main thread within it.
+ * T-1090: with `GRAPHICS_PROFILE` set, V8's CPU profile is sampled in the trace, and the functions
+ * the kept frames of the reference fortress at 4× spend their time in are reported.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -25,7 +29,146 @@ const backendLine = (label: string, b: BackendBytes): string =>
 
 const range = (t: readonly [number, number, number]): string => `${ms(t[0])} (${ms(t[1])}–${ms(t[2])})`;
 
-test('T-968 graphics frame in the browser', async ({ page }) => {
+/** A Chromium trace event (µs). */
+interface TraceEvent {
+  readonly name: string;
+  readonly cat: string;
+  readonly ph: string;
+  readonly ts: number;
+  readonly dur?: number;
+  readonly pid: number;
+  readonly tid: number;
+  readonly id?: string;
+  readonly args?: { readonly data?: ProfileData };
+}
+
+/** A V8 CPU profile's part in a trace: its start (µs), or a chunk of its call tree and samples. */
+interface ProfileData {
+  readonly startTime?: number;
+  readonly cpuProfile?: { readonly nodes?: readonly { readonly id: number; readonly parent?: number; readonly callFrame: { readonly functionName?: string; readonly url?: string; readonly lineNumber?: number } }[]; readonly samples?: readonly number[] };
+  readonly timeDeltas?: readonly number[];
+}
+
+/**
+ * The functions the page's main thread spent the frames named by `which` in (the page marks every
+ * frame), from V8's CPU profile sampled in the trace: their own time and the time under them, ms a
+ * frame, the most first.
+ */
+function profileOf(events: readonly TraceEvent[], which: RegExp): string[] {
+  const begun = new Map<string, TraceEvent>();
+  const spans: { pid: number; tid: number; t0: number; t1: number }[] = [];
+  for (const e of events) {
+    if (!e.cat.includes('blink.user_timing') || !e.name.startsWith('frame: ') || !which.test(e.name.slice(7))) continue;
+    if (e.ph === 'b') begun.set(e.name, e);
+    else if (e.ph === 'e') {
+      const b = begun.get(e.name);
+      if (b !== undefined) spans.push({ pid: b.pid, tid: b.tid, t0: b.ts, t1: e.ts });
+    }
+  }
+  if (spans.length === 0) return [`  profile of ${which.source}: no frames`];
+  const counts = new Map<string, number>();
+  for (const e of events) if (e.name === 'Profile' || e.name === 'ProfileChunk') counts.set(`${e.name} ${e.pid === spans[0]?.pid ? 'page' : 'other'} ${e.tid === spans[0]?.tid ? 'main' : 'other'}`, (counts.get(`${e.name} ${e.pid === spans[0]?.pid ? 'page' : 'other'} ${e.tid === spans[0]?.tid ? 'main' : 'other'}`) ?? 0) + 1);
+  spans.sort((a, b) => a.t0 - b.t0);
+  const { pid, tid } = spans[0] as (typeof spans)[number];
+  const names = new Map<string, Map<number, { name: string; parent: number | undefined }>>();
+  const clock = new Map<string, number>();
+  const own = new Map<string, number>();
+  const under = new Map<string, number>();
+  // The main thread's profiles: started on it (their chunks come from the sampling thread).
+  for (const e of events) if (e.name === 'Profile' && e.pid === pid && e.tid === tid && e.id !== undefined && e.args?.data?.startTime !== undefined) clock.set(e.id, e.args.data.startTime);
+  let k = 0;
+  for (const e of events) {
+    if (e.name !== 'ProfileChunk' || e.pid !== pid || e.id === undefined || !clock.has(e.id)) continue;
+    const d = e.args?.data;
+    if (d === undefined) continue;
+    let nodes = names.get(e.id);
+    if (nodes === undefined) names.set(e.id, (nodes = new Map()));
+    for (const n of d.cpuProfile?.nodes ?? []) {
+      const url = (n.callFrame.url ?? '').split('/').pop()?.split('?')[0] ?? '';
+      const fn = n.callFrame.functionName ?? '';
+      nodes.set(n.id, { name: `${fn === '' ? '(anonymous)' : fn}${url === '' ? '' : ` ${url}:${(n.callFrame.lineNumber ?? 0) + 1}`}`, parent: n.parent });
+    }
+    let t = clock.get(e.id) ?? 0;
+    const samples = d.cpuProfile?.samples ?? [];
+    const deltas = d.timeDeltas ?? [];
+    for (let i = 0; i < samples.length; i += 1) {
+      const dt = deltas[i] ?? 0;
+      t += dt;
+      while (k > 0 && (spans[k - 1] as (typeof spans)[number]).t0 > t) k -= 1;
+      while (k < spans.length && (spans[k] as (typeof spans)[number]).t1 < t) k += 1;
+      const span = spans[k];
+      if (span === undefined || span.t0 > t) continue;
+      const leaf = nodes.get(samples[i] as number);
+      if (leaf === undefined) continue;
+      own.set(leaf.name, (own.get(leaf.name) ?? 0) + dt);
+      const seen = new Set<string>();
+      for (let n: typeof leaf | undefined = leaf; n !== undefined; n = n.parent === undefined ? undefined : nodes.get(n.parent)) {
+        if (seen.has(n.name)) continue;
+        seen.add(n.name);
+        under.set(n.name, (under.get(n.name) ?? 0) + dt);
+      }
+    }
+    clock.set(e.id, t);
+  }
+  const top = (m: Map<string, number>, count: number): string =>
+    [...m.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, count)
+      .map(([n, us]) => `      ${ms(us / 1000 / spans.length)} ${n}`)
+      .join('\n');
+  return [`  profile of ${which.source}, ${spans.length} frames (${[...counts].map(([n, c]) => `${n}: ${c}`).join(', ')}), ms a frame; their own time:`, top(own, 30), '    the time under them:', top(under, 40)];
+}
+
+/** A garbage collection's trace event, by its name. */
+const GC_EVENT = /GC|Scavenge|MarkCompact|Sweep/;
+
+/**
+ * Each frame the page marked over 8 ms, with the time the main thread spent in garbage collection
+ * within it (the union of its GC events), and the longest other events of the main thread within it.
+ */
+function longFrames(events: readonly TraceEvent[]): string[] {
+  const begun = new Map<string, TraceEvent>();
+  const frames: { name: string; pid: number; tid: number; t0: number; t1: number }[] = [];
+  for (const e of events) {
+    if (!e.cat.includes('blink.user_timing') || !e.name.startsWith('frame over 8 ms')) continue;
+    if (e.ph === 'b') begun.set(e.name, e);
+    else if (e.ph === 'e') {
+      const b = begun.get(e.name);
+      if (b !== undefined) frames.push({ name: e.name, pid: b.pid, tid: b.tid, t0: b.ts, t1: e.ts });
+    }
+  }
+  const gcs = events.filter((e) => e.ph === 'X' && e.dur !== undefined && GC_EVENT.test(e.name));
+  const out: string[] = [];
+  let all = 0;
+  let inGc = 0;
+  for (const f of frames) {
+    const spans = gcs
+      .filter((e) => e.pid === f.pid && e.tid === f.tid && e.ts < f.t1 && e.ts + (e.dur as number) > f.t0)
+      .map((e) => [Math.max(f.t0, e.ts), Math.min(f.t1, e.ts + (e.dur as number)), e.name] as const)
+      .sort((a, b) => a[0] - b[0]);
+    let gc = 0;
+    let end = -Infinity;
+    for (const [a, b] of spans) {
+      if (b <= end) continue;
+      gc += b - Math.max(a, end);
+      end = b;
+    }
+    const names = [...new Set(spans.map((x) => x[2]))].slice(0, 3).join(', ');
+    const others = events
+      .filter((e) => e.ph === 'X' && e.dur !== undefined && e.pid === f.pid && e.tid === f.tid && !GC_EVENT.test(e.name) && e.ts < f.t1 && e.ts + (e.dur as number) > f.t0 && (e.ts > f.t0 || e.ts + (e.dur as number) < f.t1))
+      .map((e) => [Math.min(f.t1, e.ts + (e.dur as number)) - Math.max(f.t0, e.ts), e.name] as const)
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, 3)
+      .map(([d, n]) => `${n} ${ms(d / 1000)}`)
+      .join(', ');
+    all += (f.t1 - f.t0) / 1000;
+    inGc += gc / 1000;
+    out.push(`    ${f.name}: ${ms((f.t1 - f.t0) / 1000)} ms, ${ms(gc / 1000)} ms of it in garbage collection${names === '' ? '' : ` (${names})`}; the longest other events in it: ${others === '' ? 'none' : others}`);
+  }
+  return [`  frames over 8 ms, traced: ${frames.length}, ${ms(all)} ms, ${ms(inGc)} ms of it in garbage collection`, ...out];
+}
+
+test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -37,6 +180,9 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
   await page.goto('/');
   const isolated = await page.evaluate(() => globalThis.crossOriginIsolated);
   console.log(`cross-origin isolated: ${isolated}`);
+  const trace = (process.env['GRAPHICS_TRACE'] ?? '') !== '';
+  const profile = (process.env['GRAPHICS_PROFILE'] ?? '') !== '';
+  if (trace || profile) await browser.startTracing(page, { categories: ['blink.user_timing', 'devtools.timeline', 'v8', 'disabled-by-default-v8.gc', ...(profile ? ['disabled-by-default-v8.cpu_profiler'] : [])] });
   const results: PageResult[] = [];
   for (const fixture of FIXTURES) {
     // The page imports the module from the dev server, which compiles it as it does the game's.
@@ -70,6 +216,12 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
         parts('after a new season', r.season, r.seasonParts),
       ].join('\n'),
     );
+  }
+  if (trace || profile) {
+    const events = (JSON.parse((await browser.stopTracing()).toString('utf8')) as { traceEvents: TraceEvent[] }).traceEvents;
+    if (trace) console.log(longFrames(events).join('\n'));
+    // The kept frames (after the first 20) of the reference fortress at 4×.
+    if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }
   expect(errors).toEqual([]);
   // The frame drawn at zoom 1 and blitted once is the frame drawn op by op, pixel for pixel.

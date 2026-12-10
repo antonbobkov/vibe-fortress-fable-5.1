@@ -1,7 +1,7 @@
 /**
  * A small software 2D canvas for the canvas backend's tests: the calls the backend makes (fills,
  * clears, blits scaled by a whole number with no smoothing, a clip rect, the opacity) on real RGBA
- * pixels. Blending is source-over on straight alpha, rounded to bytes after each call, so a picture
+ * pixels; a clip is the union of the path's rects. Blending is source-over on straight alpha, rounded to bytes after each call, so a picture
  * drawn in another order, or composed in another grouping, comes out different, as a browser's can.
  */
 
@@ -22,44 +22,53 @@ export class PixelCtx implements Ctx2D {
   textBaseline = 'alphabetic';
   imageSmoothingEnabled = true;
   globalAlpha = 1;
-  private clipRect: Clip;
-  private readonly stack: { clip: Clip; alpha: number }[] = [];
-  private path: Clip | null = null;
+  /** The clip: the union of these rects. */
+  private clipRects: Clip[];
+  private readonly stack: { clip: Clip[]; alpha: number }[] = [];
+  private path: Clip[] = [];
 
   constructor(readonly canvas: PixelCanvas) {
-    this.clipRect = { x0: 0, y0: 0, x1: canvas.width, y1: canvas.height };
+    this.clipRects = [{ x0: 0, y0: 0, x1: canvas.width, y1: canvas.height }];
   }
 
   save(): void {
-    this.stack.push({ clip: { ...this.clipRect }, alpha: this.globalAlpha });
+    this.stack.push({ clip: this.clipRects, alpha: this.globalAlpha });
   }
 
   restore(): void {
     const s = this.stack.pop();
     if (s === undefined) return;
-    this.clipRect = s.clip;
+    this.clipRects = s.clip;
     this.globalAlpha = s.alpha;
   }
 
   beginPath(): void {
-    this.path = null;
+    this.path = [];
   }
 
   rect(x: number, y: number, w: number, h: number): void {
-    this.path = { x0: x, y0: y, x1: x + w, y1: y + h };
+    this.path.push({ x0: x, y0: y, x1: x + w, y1: y + h });
   }
 
   clip(): void {
-    const p = this.path;
-    if (p === null) return;
-    const c = this.clipRect;
-    this.clipRect = { x0: Math.max(c.x0, p.x0), y0: Math.max(c.y0, p.y0), x1: Math.min(c.x1, p.x1), y1: Math.min(c.y1, p.y1) };
+    const out: Clip[] = [];
+    for (const c of this.clipRects) {
+      for (const p of this.path) {
+        const r = { x0: Math.max(c.x0, p.x0), y0: Math.max(c.y0, p.y0), x1: Math.min(c.x1, p.x1), y1: Math.min(c.y1, p.y1) };
+        if (r.x1 > r.x0 && r.y1 > r.y0) out.push(r);
+      }
+    }
+    this.clipRects = out;
+  }
+
+  private inClip(x: number, y: number): boolean {
+    for (const c of this.clipRects) if (x >= c.x0 && y >= c.y0 && x < c.x1 && y < c.y1) return true;
+    return false;
   }
 
   /** Blend one pixel of colour `(r, g, b)` at opacity `a` (0 … 1) into `(x, y)`, inside the clip. */
   private blend(x: number, y: number, r: number, g: number, b: number, a: number): void {
-    const c = this.clipRect;
-    if (x < c.x0 || y < c.y0 || x >= c.x1 || y >= c.y1 || x < 0 || y < 0 || x >= this.canvas.width || y >= this.canvas.height || a <= 0) return;
+    if (!this.inClip(x, y) || x < 0 || y < 0 || x >= this.canvas.width || y >= this.canvas.height || a <= 0) return;
     const d = this.canvas.data;
     const at = (y * this.canvas.width + x) * 4;
     const da = (d[at + 3] as number) / 255;
@@ -83,10 +92,9 @@ export class PixelCtx implements Ctx2D {
   }
 
   clearRect(x: number, y: number, w: number, h: number): void {
-    const c = this.clipRect;
     const d = this.canvas.data;
-    for (let py = Math.max(c.y0, Math.round(y), 0); py < Math.min(c.y1, Math.round(y + h), this.canvas.height); py += 1) {
-      for (let px = Math.max(c.x0, Math.round(x), 0); px < Math.min(c.x1, Math.round(x + w), this.canvas.width); px += 1) d.fill(0, (py * this.canvas.width + px) * 4, (py * this.canvas.width + px) * 4 + 4);
+    for (let py = Math.max(Math.round(y), 0); py < Math.min(Math.round(y + h), this.canvas.height); py += 1) {
+      for (let px = Math.max(Math.round(x), 0); px < Math.min(Math.round(x + w), this.canvas.width); px += 1) if (this.inClip(px, py)) d.fill(0, (py * this.canvas.width + px) * 4, (py * this.canvas.width + px) * 4 + 4);
     }
   }
 

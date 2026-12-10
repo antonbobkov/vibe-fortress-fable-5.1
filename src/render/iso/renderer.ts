@@ -696,6 +696,8 @@ export class IsoRenderer {
   private readonly above = new Map<number, Above[]>();
   /** While a frame's levels are listed: each drawn level's built layers, from the lowest. */
   private levelBuilt: readonly (readonly BuiltLayer[])[] = [];
+  /** While a frame's levels are listed: the view (world px, a pixel round it); a moving picture wholly outside it is left out. */
+  private viewBox: Bounds = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
   /** The movers' redraws of the last frame, by level. */
   private readonly redraws = new Map<number, LevelRedraws>();
   /** The chunk columns found in view, by turn, level and view box, for the map drawn. */
@@ -893,6 +895,9 @@ export class IsoRenderer {
     this.levelBuilt = layersOf;
     this.levelFrom = view.from;
     this.above.clear();
+    const cam = view.camera;
+    const o = cam.origin();
+    this.viewBox = { x0: -o.x / cam.zoom - 1, y0: -o.y / cam.zoom - 1, x1: (cam.viewW - o.x) / cam.zoom + 1, y1: (cam.viewH - o.y) / cam.zoom + 1 };
     const levels: DrawLevel[] = layersOf.map((built, n) => this.level(view.from + n, built, order));
     for (const k of this.redraws.keys()) if (k < view.from || k >= view.from + layersOf.length) this.redraws.delete(k);
     this.levelChunks = [];
@@ -1581,6 +1586,8 @@ export class IsoRenderer {
         }
       };
       for (const m of movers) {
+        // A mover wholly outside the view: what it draws again lies within its box, its silhouettes within its creatures' pictures.
+        if (!intersects(m.box, this.viewBox)) continue;
         const tileKey = order.tile(m.u, m.v, k);
         let r = kept.get(tileKey)?.find((e) => e.u === m.u && e.v === m.v && e.first === m.first && sameBox(e.box, m.box) && sameSubjects(e.subjects, m.subjects));
         if (r !== undefined) {
@@ -1610,8 +1617,11 @@ export class IsoRenderer {
       }
       this.redraws.set(k, { turn: ctx.turn, viewZ: ctx.viewZ, from: this.levelFrom, layers: this.levelBuilt.slice(k - this.levelFrom), byTile: made });
     } else this.redraws.delete(k);
-    keyed.sort((a, b) => a.key - b.key || a.seq - b.seq);
-    const moving = keyed.map((e) => e.op);
+    // The moving pictures wholly outside the view are left out: the layers were asked on their tiles all the same (they remember what they drew).
+    const view = this.viewBox;
+    const shown = keyed.filter((e) => intersects(opBounds(e.op), view));
+    shown.sort((a, b) => a.key - b.key || a.seq - b.seq);
+    const moving = shown.map((e) => e.op);
     // Every chunk's flat pictures, then every chunk's standing ones: a floor never cuts what stands behind it, across a seam too.
     return { z: k, layers: [...built.map((b) => b.flat), ...built.map((b) => b.layer)], moving };
   }

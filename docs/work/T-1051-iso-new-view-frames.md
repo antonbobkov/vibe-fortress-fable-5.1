@@ -81,3 +81,23 @@ Left to do:
 - The new season's frames of 8.4–8.7 ms.
 - The frame at 4× is [its own follow-up](T-1090-iso-frame-at-4x.md).
 
+## Progress (2026-12-10, branch t1090-frame-4x)
+
+Still open: on GitHub's slower runners a new season, a turn or a level change can still have 1–3 frames over 8 ms ([the measurement](../../reports/audits/2026-12-10-graphics-frame-at-4x.md)). Done:
+
+- **The long single frames, traced.** The page marks each frame over 8 ms; `measure.yml -f perf_env=GRAPHICS_TRACE=1` traces Chromium and reports the garbage collections and the longest other events within each. The long pauses are major collections: a hauled item's frame of 157 ms was 150 ms of one, a session frame of 35 ms 29 ms, a level change's 17.5 ms 14 ms. Frames of 15–20 ms with no collection come at the same frame numbers every run (the played fixture at 4×, a lighting step's layers built again with about 150 tinted frames made): frame work.
+
+| Run (still frame) | Turn, held | Level down | New season |
+|---|---|---|---|
+| base, fast (2.80 ms) | 1.5–6.7 ms, none over 8 | 0.9–3.7, none | 1.9–8.0, 1 |
+| base, slow (5.90 ms) | 3.0–11.1, 7 | 1.9–18.3, 2 | 4.9–10.7, 7 |
+| change, slow (4.33 ms) | 2.0–7.7, none | 1.5–6.6, none | 3.7–10.6, 2 |
+| change, slow (4.74 ms) | 2.2–8.9, 1 | 1.6–7.2, none | 3.8–8.1, 3 |
+| change, slow (4.29 ms) | 1.9–32.2, 2 | 1.6–31.5, 2 | 3.3–9.8, 2 |
+| change, slow (4.01 ms) | 2.1–8.0, none | 1.5–5.5, none | 2.8–6.9, none |
+
+Left to do:
+
+- Fewer allocations in the frame, so a major collection comes less often: the draw list's ops and the composer's bookkeeping are made afresh each frame.
+- The new season's frames of 8–10.6 ms on a slow runner: its layers built and drawn again.
+

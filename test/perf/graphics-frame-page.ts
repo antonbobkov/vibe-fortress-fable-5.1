@@ -10,6 +10,11 @@
  * atlas's pages, each case's backend's caches, and those of one backend that draws every case in
  * turn as a session would (the still view, a turn, a level down, a new season), with
  * `performance.memory` where Chromium gives it.
+ *
+ * T-1051: each frame over 8 ms is marked on the page's timeline (`performance.measure`, named for
+ * its case and number), so a trace of the page (`graphics-frame.spec.ts` with `GRAPHICS_TRACE`)
+ * shows what else ran in it, a garbage collection or nothing; T-1090: every frame is marked too
+ * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
  */
 
 import { loadGame } from '@app/game-save';
@@ -87,6 +92,10 @@ export interface PageMemory {
 /** The game's painter's clock, which the backends weigh a held view's drawing by. */
 const clock = (): number => performance.now();
 
+/** The case being timed, for the marks of its long frames, and its frame's number. */
+let caseName = '';
+let caseFrame = 0;
+
 const stats = (xs: readonly number[]): [number, number, number] => {
   const s = xs.slice(-KEPT).sort((a, b) => a - b);
   return [s[Math.floor(s.length / 2)] as number, s[0] as number, s[s.length - 1] as number];
@@ -143,10 +152,16 @@ export async function run(fixture: string): Promise<PageResult> {
     const m = performance.now();
     backend.draw(ctx as unknown as IsoCtx, list, 0, 0);
     read();
-    return [m - a, performance.now() - m, list];
+    const end = performance.now();
+    caseFrame += 1;
+    if (end - a > 8) performance.measure(`frame over 8 ms: ${caseName} ${caseFrame}`, { start: a, end });
+    performance.measure(`frame: ${caseName} ${caseFrame}`, { start: a, end });
+    return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (each: (b: FrameBench) => void): PageTimes => {
+  const runCase = (name: string, each: (b: FrameBench) => void): PageTimes => {
+    caseName = `${fixture} ${name}`;
+    caseFrame = 0;
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
@@ -181,13 +196,17 @@ export async function run(fixture: string): Promise<PageResult> {
     }
     return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow };
   };
-  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
+  const after = (name: string, change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
+    caseName = `${fixture} ${name} (before)`;
+    caseFrame = 0;
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
     change(b);
+    caseName = `${fixture} ${name}`;
+    caseFrame = 0;
     const times: number[] = [];
     const lists: DrawList[] = [];
     const parts: string[] = [];
@@ -206,16 +225,18 @@ export async function run(fixture: string): Promise<PageResult> {
     compare(refBackend, lists[lists.length - 1] as DrawList);
     return { times, shown, settled, parts };
   };
-  const still = runCase(() => undefined);
+  const still = runCase('still', () => undefined);
   const probe = frameBench(game, c, deps);
-  const moved = probe.item === null ? null : runCase((b) => b.move());
-  const turn = after((b) => b.turn());
-  const level = after((b) => b.levelDown());
-  const seasonAfter = after((b) => b.season());
+  const moved = probe.item === null ? null : runCase('moved', (b) => b.move());
+  const turn = after('turn', (b) => b.turn());
+  const level = after('level', (b) => b.levelDown());
+  const seasonAfter = after('season', (b) => b.season());
   const season = seasonAfter.times;
   // One backend through every case in turn, each change drawn until its layers are built.
   const session = new CanvasBackend(atlas, factory, palette, { clock });
   const sb = frameBench(game, c, deps);
+  caseName = `${fixture} session`;
+  caseFrame = 0;
   const settle = (): void => {
     for (let f = 0; f < AFTER; f += 1) one(sb, session);
   };
@@ -228,7 +249,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
   const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
   // Last: it steps the world and changes its snow.
-  const played = runCase((b) => b.snowfall(false));
-  const snowfall = runCase((b) => b.snowfall());
+  const played = runCase('at 4×', (b) => b.snowfall(false));
+  const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
