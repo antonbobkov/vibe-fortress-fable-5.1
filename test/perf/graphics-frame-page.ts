@@ -52,6 +52,8 @@ export interface PageResult {
   readonly moved: PageTimes | null;
   /** T-1075: the game at 4× in a snowfall (`FrameBench.snowfall`). */
   readonly snowfall: PageTimes;
+  /** The same with no snow: the game at 4×, its reference. */
+  readonly played: PageTimes;
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -226,6 +228,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
   const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
   // Last: it steps the world and changes its snow.
+  const played = runCase((b) => b.snowfall(false));
   const snowfall = runCase((b) => b.snowfall());
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

@@ -55,6 +55,7 @@ test('T-968 graphics frame in the browser', async ({ page }) => {
         `${fixture} (atlas ${ms(r.atlasMs)} ms; a one-pixel read ${ms(r.readMs)} ms, in each draw)`,
         line('  still', r.still),
         line('  one item moved a tile each frame', r.moved),
+        line('  at 4× (T-1075)', r.played),
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,

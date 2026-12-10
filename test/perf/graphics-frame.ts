@@ -22,7 +22,8 @@
  *   frames pass (80 ticks a second at 60 frames), 06's cover changing `SNOW_CHUNKS_PER_HOUR`
  *   chunks an hour, each the next of the 5 × 5 chunks round the centre on the view's level, covered
  *   then melted in turn (every floor of it), with the events 06 and 03 send, so the renderer's
- *   staggered snow builds each chunk's level again at its stages.
+ *   staggered snow builds each chunk's level again at its stages; `played` the same with no snow, its
+ *   reference (at 4× the creatures move every frame).
  */
 
 import type { HeadlessGame } from '@app/headless';
@@ -133,8 +134,8 @@ export interface FrameBench {
   levelDown(): void;
   /** A new season: every layer marked dirty. */
   season(): void;
-  /** One frame's time of the game at 4× in a snowfall: the world stepped, and a chunk's snow changed when its time comes. */
-  snowfall(): void;
+  /** One frame's time of the game at 4×: the world stepped; in a snowfall, a chunk's snow changed when its time comes. */
+  snowfall(snow?: boolean): void;
   /** Whether the last list built shows the camera's view (not one held while the camera's is built). */
   shows(): boolean;
   /** Whether the last list built drew every layer at its version (none standing in for a newer one). */
@@ -200,7 +201,7 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
       camera.z -= 1;
     },
     season: () => renderer.onEvents([{ type: 'SeasonChanged' }]),
-    snowfall: () => {
+    snowfall: (snow = true) => {
       ticksOwed += (4 * SIM_TICKS_PER_SECOND) / 60;
       while (ticksOwed >= 1) {
         ticksOwed -= 1;
@@ -208,7 +209,7 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
         chunksOwed += SNOW_CHUNKS_PER_HOUR / TICKS_PER_HOUR;
         while (chunksOwed >= 1) {
           chunksOwed -= 1;
-          snowChunk();
+          if (snow) snowChunk();
         }
       }
     },
