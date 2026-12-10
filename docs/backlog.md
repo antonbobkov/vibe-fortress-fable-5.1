@@ -15,7 +15,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-982 | [Two peril-4 fortresses lose a dozen or more dwarves to need deaths at the end of Year 3](work/T-982-need-death-collapses.md) | [T-910](archive/tasks/T-910-items-shut-in-under-furniture.md) | — | open |
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1054 | [The canvas backend's kept layers held to the presentation's memory budget](work/T-1054-iso-layer-canvas-bytes.md) | [T-1052](archive/tasks/T-1052-iso-atlas-memory.md) | — | open |
-| T-1057 | [Graphics: two-cell pictures in the Build list, the trade session and the stockpile's holds](work/T-1057-gui-two-cell-pictures-elsewhere.md) | [T-1010](archive/tasks/T-1010-gui-item-icon-size.md) | — | open |
-| T-1058 | [Help's "page n/m" mark cuts the last line's words](work/T-1058-help-page-mark-cuts-last-line.md) | [T-1010](archive/tasks/T-1010-gui-item-icon-size.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

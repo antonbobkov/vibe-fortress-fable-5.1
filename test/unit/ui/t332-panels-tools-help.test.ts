@@ -95,7 +95,8 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows[26]).toBe('-  speed down');
     expect(rows[27]).toBe('F5  quick save');
     expect(rows[28]).toBe('F9  quick load (confirm)');
-    expect(rows[29]).toMatch(/^Ctrl\+S {2}save menu +page 1\/\d+$/);
+    // The page mark has the last row to itself; `Ctrl+S` is the second page's first line.
+    expect(rows[29]).toMatch(/^ *page 1\/\d+$/);
   });
 
   it('PageDown moves a page less one line and the page mark follows', () => {
@@ -105,7 +106,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     help.scroll = 0;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, help);
     help.page(1);
-    expect(help.scroll).toBe(28);
+    expect(help.scroll).toBe(27);
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, help);
     expect(rowsOf(s.lines())[29]).toMatch(/page 2\/\d+$/);
     // The rest of the Global keys are on the second page.
@@ -134,7 +135,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     expect(rows).toContain('~  water, levels 1-2');
     expect(rows).toContain('≈  water, levels 3-7');
     expect(rows).toContain('^  fire');
-    expect(rows[29]).toMatch(/^Creatures +page 1\/\d+$/);
+    expect(rows[29]).toMatch(/^ *page 1\/\d+$/);
     game.fortress.help.scroll = 28;
     drawHelpPanel(s, { col: 0, row: 0, cols: 40, rows: 30 }, game.fortress.help);
     const next = rowsOf(s.lines());

@@ -377,11 +377,13 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
 const TILES_PER_LINE = 2;
 /** The rows a line of tiles takes: its picture is two cells square (24 › Marks, Icon). */
 const TILE_ROWS = 2;
-/** Rows the graphics layout keeps at least for what the stockpile holds (its heading and three lines), when the tiles keep six. */
+/** Rows the graphics layout keeps at least for what the stockpile holds (its heading and a line of stacks two rows tall), when the tiles keep six. */
 const HOLDS_ROWS = 4;
 const HOLDS_MIN_TILE_ROWS = 6;
 /** Cells one held stack takes: its picture, its count, a gap. */
 const HOLD_COLS = 7;
+/** The rows a held stack takes: its picture is two cells square, its count beside its top (24 › Marks, Icon). */
+const HOLD_ROWS = 2;
 
 /**
  * The category tree as toggle tiles, two a line in the tree's order, each two rows tall: each tile its
@@ -468,14 +470,14 @@ export function stockpileHolds(ctx: PanelContext, zoneId: EntityId): Held[] {
   return [...groups.values()].sort((a, b) => b.count - a.count || a.type - b.type || a.material - b.material);
 }
 
-/** The holds grid: `Holds:`, then each stack's picture and count, its name and count in its tooltip. */
+/** The holds grid: `Holds:`, then each stack's picture two cells square and its count, its name and count in its tooltip. */
 function drawHolds(s: Surface, rect: Rect, ctx: PanelContext, zoneId: EntityId): void {
   const strings = ctx.strings;
   const held = stockpileHolds(ctx, zoneId);
   for (let r = 0; r < rect.rows; r += 1) s.fill({ col: rect.col, row: rect.row + r, cols: rect.cols, rows: 1 }, s.theme.black);
   label(s, rect.col, rect.row, strings.get(held.length === 0 ? 'ui.building.contents_none' : 'ui.building.contents'), { fg: held.length === 0 ? s.theme.dim : s.theme.key, width: rect.cols });
   const across = Math.max(1, Math.floor((rect.cols + 1) / HOLD_COLS));
-  const room = across * (rect.rows - 1);
+  const room = across * Math.floor((rect.rows - 1) / HOLD_ROWS);
   const types = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
   const materials = ctx.registry.table<{ id: string; name: string }>('materials');
   const nameOf = (h: Held): string => {
@@ -484,18 +486,18 @@ function drawHolds(s: Surface, rect: Rect, ctx: PanelContext, zoneId: EntityId):
   };
   held.slice(0, room).forEach((h, k) => {
     const col = rect.col + (k % across) * HOLD_COLS;
-    const row = rect.row + 1 + Math.floor(k / across);
+    const row = rect.row + 1 + Math.floor(k / across) * HOLD_ROWS;
     // The last place says how many more stacks there are when they do not all fit.
     if (k === room - 1 && held.length > room) {
       const rest = held.slice(k);
       label(s, col, row, `+${rest.length}`, { fg: s.theme.dim, keys: false });
-      s.tooltip({ col, row, cols: HOLD_COLS - 1, rows: 1 }, rest.map((x) => strings.get('ui.building.contents_type', { name: nameOf(x), n: x.count })).join(', '));
+      s.tooltip({ col, row, cols: HOLD_COLS - 1, rows: HOLD_ROWS }, rest.map((x) => strings.get('ui.building.contents_type', { name: nameOf(x), n: x.count })).join(', '));
       return;
     }
     const type = types.byIndex(h.type);
     const icon = type === undefined ? null : itemIcon(ctx.registry, type.id, h.material);
-    if (icon !== null) drawIcon(s, col, row, icon);
-    label(s, col + 1, row, String(h.count), { fg: s.theme.value, width: HOLD_COLS - 2, keys: false });
-    s.tooltip({ col, row, cols: HOLD_COLS - 1, rows: 1 }, strings.get('ui.building.contents_type', { name: nameOf(h), n: h.count }));
+    if (icon !== null) drawIcon(s, col, row, icon, HOLD_ROWS);
+    label(s, col + HOLD_ROWS, row, String(h.count), { fg: s.theme.value, width: HOLD_COLS - HOLD_ROWS - 1, keys: false });
+    s.tooltip({ col, row, cols: HOLD_COLS - 1, rows: HOLD_ROWS }, strings.get('ui.building.contents_type', { name: nameOf(h), n: h.count }));
   });
 }
