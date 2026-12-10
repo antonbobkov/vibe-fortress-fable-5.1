@@ -341,8 +341,15 @@ export const LITERAL_ALLOWED = new Map([
     'snow: no weather system', 'caravan: no trade system', 'caravan: no caravan scheduled', 'caravan: no caravan came',
     'flood: no centre and no wagon', 'flood: no fluids system', 'flood: no floor near the centre', 'dig: no centre and no wagon',
     'dig: nothing to dig or fell near the centre',
+    'sulk: no centre and no wagon', 'sulk: no dwarf', 'funeral: no centre and no wagon', 'funeral: no dwarf',
+    'funeral: no free floor for the coffin', 'funeral: the coffin: ${}', 'blast: no centre and no wagon', 'blast: no terrain system',
+    'blast: no rock near the centre', 'ward: no centre and no wagon', 'ward: no dwarf', 'ward: no squad',
+    'ward: the squad refused its members', 'ward: the caster has no place', 'ward: no staff', 'ward: no items service',
+    'trade: no depot',
     // The command type `Designate` (command-catalog.md) the `dig` scene applies.
     'Designate',
+    // The name the `ward` scene gives the squad it makes, as a player would type one.
+    'Ward',
   ]],
   // `no save store` is a `WordedError` the player reads as `ui.load.error.no_store`; `first time` is a
   // Settings value (above); a page without the canvas fails before the strings load, and `main.ts` says so.
