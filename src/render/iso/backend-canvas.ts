@@ -11,7 +11,9 @@
  * ({@link FrameComposer}).
  * A layer whose version moved is drawn into its canvas in the frame it is listed (the renderer
  * bounds how many change in one frame); a held view's layers, listed as `pending`, are drawn into
- * canvases in the frame they are built.
+ * canvases over the frames the view is held, `ISO_LAYER_DRAW_OPS_PER_FRAME` ops a frame, and the
+ * renderer holds the view until they are all drawn ({@link CanvasBackend.behind}). The kept canvases
+ * hold at most `ISO_LAYER_CANVAS_BYTES`, the least recently used let go first.
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
  * A frame's accent and glow layers are drawn over it as the op says (`SpriteOp.light`).
@@ -19,6 +21,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
+import { ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_PER_FRAME } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
@@ -59,18 +62,36 @@ interface KeptLayer {
   readonly bounds: Bounds;
 }
 
-/** Layer canvases kept, least recently used first out. */
-const CANVASES_KEPT = 512;
+/** A held view's layer being drawn into its canvas over frames: the ops drawn so far. */
+interface Drawing {
+  readonly layer: DrawLayer;
+  canvas: CanvasLike | null;
+  next: number;
+}
+
+/** A canvas's bytes. */
+const bytesOf = (c: CanvasLike): number => c.width * c.height * 4;
 
 export class CanvasBackend {
   private readonly tints: TintCache;
   private readonly kept = new Map<string, KeptLayer>();
+  /** A held view's layers handed over as pending and not yet drawn into their canvases, the first handed first. */
+  private readonly drawing = new Map<string, Drawing>();
+  /** The bytes of the kept layers' canvases, and the most they may come to. */
+  private keptBytes = 0;
+  private readonly keptCap: number;
   private readonly hex = new Map<Rgb, string>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
 
-  constructor(private readonly atlas: SpriteAtlas, private readonly factory: CanvasFactory, private readonly palette: Palette, options: { readonly compose?: boolean } = {}) {
+  constructor(
+    private readonly atlas: SpriteAtlas,
+    private readonly factory: CanvasFactory,
+    private readonly palette: Palette,
+    options: { readonly compose?: boolean; readonly keptBytes?: number } = {},
+  ) {
     this.tints = new TintCache(factory);
+    this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
     this.composer =
       options.compose === false
         ? null
@@ -82,10 +103,23 @@ export class CanvasBackend {
           });
   }
 
+  /**
+   * Whether layers handed over as pending are not all drawn into their canvases yet: the renderer
+   * holds the view they are for until they are (`IsoFrame.behind`).
+   */
+  get behind(): boolean {
+    return this.drawing.size > 0;
+  }
+
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
-    // A held view's layers built this frame, drawn into canvases now: the frame that shows the view blits them.
-    for (const layer of list.pending ?? []) this.keep(layer);
+    // A held view's layers, drawn into canvases over the frames it is held, ISO_LAYER_DRAW_OPS_PER_FRAME ops a frame: the frame that shows the view blits them.
+    for (const layer of list.pending ?? []) {
+      if (layer.ops.length === 0) continue;
+      this.drawing.delete(layer.key);
+      this.drawing.set(layer.key, { layer, canvas: null, next: 0 });
+    }
+    this.drawHeld();
     if (this.composer !== null && list.zoom > 1) {
       this.composer.draw(ctx, list, x, y);
       return;
@@ -119,7 +153,10 @@ export class CanvasBackend {
    */
   private layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean {
     let kept = this.kept.get(layer.key);
-    if (kept === undefined || kept.version !== layer.version) kept = this.redrawn(kept, layer);
+    if (kept === undefined || kept.version !== layer.version) {
+      kept = this.redrawn(kept, layer);
+      if (this.drawing.get(layer.key)?.layer.version === layer.version) this.drawing.delete(layer.key);
+    }
     this.store(layer.key, kept);
     const w = kept.canvas.width;
     const h = kept.canvas.height;
@@ -145,29 +182,70 @@ export class CanvasBackend {
     return box;
   }
 
-  /** Keep a layer's canvas, least recently used first out. */
+  /** The bytes of the layer canvases kept. */
+  get keptLayerBytes(): number {
+    return this.keptBytes;
+  }
+
+  /**
+   * Keep a layer's canvas, the least recently used ones out while the kept canvases' bytes pass
+   * `ISO_LAYER_CANVAS_BYTES` (never the one just kept). A layer let go is drawn again when it is next
+   * in view.
+   */
   private store(key: string, kept: KeptLayer): void {
-    this.kept.delete(key);
+    const was = this.kept.get(key);
+    if (was !== undefined) {
+      this.kept.delete(key);
+      this.keptBytes -= bytesOf(was.canvas);
+    }
     this.kept.set(key, kept);
-    if (this.kept.size > CANVASES_KEPT) {
-      const oldest = this.kept.keys().next();
-      if (oldest.done !== true) this.kept.delete(oldest.value);
+    this.keptBytes += bytesOf(kept.canvas);
+    for (const [k, old] of this.kept) {
+      if (this.keptBytes <= this.keptCap || k === key) break;
+      this.kept.delete(k);
+      this.keptBytes -= bytesOf(old.canvas);
     }
   }
 
   /**
-   * A layer drawn into its kept canvas, not onto the frame, and its drawing finished there (a one-pixel
-   * read): a canvas records what is drawn on it and draws it when first used, which would put the
-   * work of every layer of a held view into the frame that shows it.
+   * The held view's layers drawn into their canvases, the first handed over first, until the frame's
+   * ISO_LAYER_DRAW_OPS_PER_FRAME ops are drawn; each canvas drawn into is finished there (a one-pixel
+   * read): a canvas records what is drawn on it and draws it when first used, which would put the work
+   * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
-  private keep(layer: DrawLayer): void {
-    if (layer.ops.length === 0) return;
-    const kept = this.kept.get(layer.key);
-    if (kept !== undefined && kept.version === layer.version) return;
-    const next = this.redrawn(kept, layer);
-    this.store(layer.key, next);
-    const c = next.canvas.getContext('2d');
-    if (typeof c?.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+  private drawHeld(): void {
+    let left = ISO_LAYER_DRAW_OPS_PER_FRAME;
+    for (const [key, d] of this.drawing) {
+      if (left <= 0) break;
+      const layer = d.layer;
+      const was = this.kept.get(key);
+      if (was !== undefined && was.version === layer.version) {
+        this.drawing.delete(key);
+        continue;
+      }
+      if (d.canvas === null && was !== undefined && this.composer !== null && sameBounds(was.bounds, layer.bounds)) {
+        // An older version of the same bounds: patched within the box of its changed ops.
+        this.store(key, this.patch(was, layer).kept);
+        this.drawing.delete(key);
+        left -= 1;
+        continue;
+      }
+      const b = layer.bounds;
+      d.canvas ??= this.factory(Math.max(1, b.x1 - b.x0), Math.max(1, b.y1 - b.y0));
+      const c = d.canvas.getContext('2d') as IsoCtx | null;
+      if (c === null) throw new Error('iso canvas: no 2d context');
+      c.imageSmoothingEnabled = false;
+      const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
+      const end = Math.min(layer.ops.length, d.next + left);
+      for (let n = d.next; n < end; n += 1) this.op(c, layer.ops[n] as DrawOp, at);
+      c.globalAlpha = 1;
+      left -= end - d.next;
+      d.next = end;
+      if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+      if (end < layer.ops.length) break;
+      this.drawing.delete(key);
+      this.store(key, { version: layer.version, canvas: d.canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b });
+    }
   }
 
   /** A layer's ops drawn at zoom 1 into a canvas of its bounds. */

@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-982 | [Two peril-4 fortresses lose a dozen or more dwarves to need deaths at the end of Year 3](work/T-982-need-death-collapses.md) | [T-910](archive/tasks/T-910-items-shut-in-under-furniture.md) | — | open |
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
-| T-1054 | [The canvas backend's kept layers held to the presentation's memory budget](work/T-1054-iso-layer-canvas-bytes.md) | [T-1052](archive/tasks/T-1052-iso-atlas-memory.md) | — | open |
 | T-1059 | [Dusk and dawn switch the whole map's light in one frame](work/T-1059-iso-dusk-pop.md) | [graphics play-test](../reports/audits/2026-12-10-graphics-playtest.md) | — | open |
 | T-1060 | [A storm by day looks like a sunny day with a few drops](work/T-1060-iso-storm-by-day.md) | [graphics play-test](../reports/audits/2026-12-10-graphics-playtest.md) | — | open |
 | T-1061 | [Rivers flicker between navy and bright blue in square blocks](work/T-1061-iso-river-band-flicker.md) | [graphics play-test](../reports/audits/2026-12-10-graphics-playtest.md) | — | open |

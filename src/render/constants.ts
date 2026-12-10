@@ -27,7 +27,7 @@ export const ATLAS_COLOR_CACHE = 128;
 export const SPRITE_PAGE_PX = 1024;
 
 /** Material-tinted frames kept in the LRU, one per (frame, colour). */
-export const SPRITE_TINT_CACHE = 512;
+export const SPRITE_TINT_CACHE = 2048;
 
 /** A species colour whose relative luminance (sRGB, 0 … 1) is under this draws its creatures with a lit rim. */
 export const CREATURE_RIM_LUMINANCE = 0.07;
@@ -115,10 +115,27 @@ export const ISO_AUTO_MIN_TILES = 24;
 export const ISO_LAYER_REDRAWS_PER_FRAME = 4;
 
 /**
- * The ops one frame builds at most past its first build, by the older layers' count (for a held
- * view, the held view's layers of the same chunks and levels).
+ * The ops a paced frame draws into the static layers it builds, at most (a tile's ops past it): a
+ * layer larger is built over several frames. An op kept from the layer's older version is not counted.
  */
-export const ISO_LAYER_BUILD_OPS_PER_FRAME = 500;
+export const ISO_LAYER_BUILD_OPS_PER_FRAME = 300;
+
+/**
+ * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
+ * (its set-up costs about as much as drawing this many ops): those builds are not counted against
+ * ISO_LAYER_REDRAWS_PER_FRAME, since their canvases are drawn over the frames after.
+ */
+export const ISO_LAYER_BEGIN_OPS = 60;
+
+/** The ops of the layers built for a held view the canvas backend draws into their canvases in one frame. */
+export const ISO_LAYER_DRAW_OPS_PER_FRAME = 300;
+
+/**
+ * The bytes (width × height × 4) of the static layers' canvases the canvas backend keeps at most,
+ * least recently used out: with the atlas's pages and the composer's canvases, within the
+ * presentation's 100 MB.
+ */
+export const ISO_LAYER_CANVAS_BYTES = 60 * 1024 * 1024;
 
 // Graphical mode: creatures
 

@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
+import { ISO_FRAME_MS, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -56,6 +56,11 @@ export interface IsoFrame {
   readonly marks: readonly MapMark[];
   /** The presentation clock in ms; 0 with Reduced motion. */
   readonly animMs: number;
+  /**
+   * The backend has not yet drawn every layer handed to it as `pending` into its keeping: a held
+   * view stays held until it has (the canvas backend's `behind`).
+   */
+  readonly behind?: boolean;
 }
 
 /** The pass a layer is called in: the static pictures of a chunk's layer, or the moving ones of the frame. */
@@ -272,10 +277,22 @@ interface View {
   readonly missing: readonly Slot[];
 }
 
-/** What a frame has built so far: its layers and their ops. */
+/** What a frame has built so far: its layers and the ops drawn for them (an op kept from an older layer is not drawn). */
 interface Spent {
   builds: number;
   ops: number;
+  /** Whether the layers built are a held view's, drawn by the backend over the frames after: each begun counts ISO_LAYER_BEGIN_OPS ops, and their number is not capped. */
+  held?: boolean;
+  /** Whether the build begun in an earlier frame went on in this one. */
+  resumed?: boolean;
+}
+
+/** A static layer built a tile at a time over frames: its slot's key, version and place, and the build, which yields the ops it drew for each tile. */
+interface PartialBuild {
+  readonly key: string;
+  readonly version: number;
+  readonly place: string;
+  readonly steps: Generator<number, BuiltLayer, void>;
 }
 
 /** A tile with moving pictures: its view tile, the first place in its order they take, and the box they paint, world px. */
@@ -285,6 +302,9 @@ interface Mover {
   readonly first: number;
   readonly box: Bounds;
 }
+
+/** A built layer's shown tiles by tile index (`IsoRenderer.tileIndexOf`). */
+const tileIndexes = new WeakMap<object, ReadonlyMap<TileIndex, number>>();
 
 /** Each frame's opaque pixels' box, relative to its top left, by atlas and frame id. */
 const inkOf = new WeakMap<SpriteAtlas, Map<number, Bounds>>();
@@ -519,6 +539,8 @@ export class IsoRenderer {
   private shown: { readonly turn: Turn; readonly z: number } | null = null;
   /** The camera of a held view: the frame's, at the held view's turn and level. */
   private heldCamera: IsoCamera | null = null;
+  /** The layer whose build a frame's budget ran out in, which the next frame goes on with. */
+  private partial: PartialBuild | null = null;
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
@@ -557,6 +579,7 @@ export class IsoRenderer {
   /** Forget every built layer (a new world). */
   reset(): void {
     this.cache = null;
+    this.partial = null;
     this.cut = null;
     this.heldCut = null;
     this.map = null;
@@ -573,6 +596,7 @@ export class IsoRenderer {
       this.heldCut = new IsoCut(map);
       this.order = new DrawOrder(map.w, map.h);
       this.shown = null;
+      this.partial = null;
     }
     const cache = this.cache;
     const order = this.order;
@@ -589,51 +613,56 @@ export class IsoRenderer {
     const light = night * 2 + (scene.weather === 'fog' ? 1 : 0);
 
     // The view the camera asks for. A turn or a level change whose layers are not all built (none of
-    // their places has an older layer to stand in) holds the view last drawn while they are built,
-    // nearest the view's centre first, within the frame's budget; then the new view is drawn.
+    // their places has an older layer to stand in), or not all drawn by the backend yet, holds the
+    // view last drawn while they are built, nearest the view's centre first, within the frame's
+    // budget; then the new view is drawn.
     const spent: Spent = { builds: 0, ops: 0 };
     const pending: DrawLayer[] = [];
+    const going = this.partial;
     const want = this.viewOf(frame, camera, this.cut, light);
     let drawn = want;
-    const lacking = want.missing.filter((s) => s.older === undefined);
+    const lacking = this.partialFirst(want.missing.filter((s) => s.older === undefined));
     const held = this.shown;
-    if (this.paced && lacking.length > 0 && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
+    if (this.paced && (lacking.length > 0 || frame.behind === true) && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
       const heldCamera = this.heldCameraOf(camera, held);
       const old = this.viewOf({ ...frame, camera: heldCamera }, heldCamera, this.heldCut, light);
       // Held only when the held view is whole from what is kept (a jump elsewhere is built at once).
       if (old.missing.every((s) => s.older !== undefined)) {
-        // What building a layer costs is told by the held view's layer of its chunk and level.
-        const cost = new Map<string, number>();
-        for (const level of old.slots) for (const s of level) if (s.layer !== undefined || s.older !== undefined) cost.set(`${s.cx},${s.cy},${s.k}`, opsOf(s.layer ?? (s.older as BuiltLayer)));
         this.use(want);
+        spent.held = true;
         for (const slot of lacking) {
-          const c = cost.get(`${slot.cx},${slot.cy},${slot.k}`) ?? 0;
-          if (spent.builds > 0 && (spent.builds >= ISO_LAYER_REDRAWS_PER_FRAME || spent.ops + c > ISO_LAYER_BUILD_OPS_PER_FRAME)) continue;
-          const built = this.buildSlot(slot, spent);
+          if (!this.budgetLeft(spent)) break;
+          const built = this.buildPaced(slot, spent);
+          if (built === null) break;
           pending.push(built.flat, built.layer);
         }
+        spent.held = false;
         drawn = old;
       }
     }
 
-    // The drawn view's layers: the kept ones, then the missing ones nearest the view's centre first,
-    // at most ISO_LAYER_REDRAWS_PER_FRAME (and ISO_LAYER_BUILD_OPS_PER_FRAME ops past the first)
-    // built a frame where an older layer of the place stands in (a light step, a chunk marked
-    // dirty); one with none (the first frame, a jump, a pan) is built at once.
+    // The drawn view's layers: the kept ones, then the missing ones nearest the view's centre first.
+    // One with an older layer of its place to stand in (a light step, a chunk marked dirty) is built
+    // within the frame's budget, ISO_LAYER_REDRAWS_PER_FRAME layers and ISO_LAYER_BUILD_OPS_PER_FRAME
+    // ops drawn, a large one over several frames, the older layer drawn meanwhile; one with none (the
+    // first frame, a jump, a pan) is built at once.
     this.use(drawn);
     let settled = drawn === want;
-    for (const slot of drawn.missing) {
+    for (const slot of this.partialFirst(drawn.missing)) {
       if (slot.layer !== undefined) continue;
       const older = slot.older;
-      // An older layer's ops tell what building this one again costs.
-      const cost = older === undefined ? 0 : opsOf(older);
-      if (this.paced && older !== undefined && spent.builds > 0 && (spent.builds >= ISO_LAYER_REDRAWS_PER_FRAME || spent.ops + cost > ISO_LAYER_BUILD_OPS_PER_FRAME)) {
-        slot.layer = older;
-        settled = false;
+      if (this.paced && older !== undefined) {
+        const built = this.budgetLeft(spent) ? this.buildPaced(slot, spent) : null;
+        if (built === null) {
+          slot.layer = older;
+          settled = false;
+        }
         continue;
       }
       this.buildSlot(slot, spent);
     }
+    // A build begun for a layer no longer wanted is dropped.
+    if (this.partial === going && going !== null && !spent.resumed) this.partial = null;
     this.shown = { turn: drawn.turn, z: drawn.z };
     this.isSettled = settled;
 
@@ -722,6 +751,54 @@ export class IsoRenderer {
     return built;
   }
 
+  /** Whether the frame may build more: fewer than ISO_LAYER_REDRAWS_PER_FRAME layers, ISO_LAYER_BUILD_OPS_PER_FRAME ops drawn. */
+  private budgetLeft(spent: Spent): boolean {
+    return (spent.held === true || spent.builds < ISO_LAYER_REDRAWS_PER_FRAME) && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
+  }
+
+  /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */
+  private partialFirst(slots: readonly Slot[]): readonly Slot[] {
+    const p = this.partial;
+    if (p === null) return slots;
+    const at = slots.findIndex((s) => s.key === p.key && s.version === p.version && s.place === p.place);
+    return at <= 0 ? slots : [slots[at] as Slot, ...slots.slice(0, at), ...slots.slice(at + 1)];
+  }
+
+  /**
+   * Build a slot's layer a tile at a time until the frame's ops run out, going on with the build an
+   * earlier frame began for it: the layer, kept and counted, once built; null while it goes on.
+   */
+  private buildPaced(slot: Slot, spent: Spent): BuiltLayer | null {
+    let p = this.partial;
+    if (p !== null && p.key === slot.key && p.version === slot.version && p.place === slot.place) spent.resumed = true;
+    else {
+      p = { key: slot.key, version: slot.version, place: slot.place, steps: this.layerSteps(slot.cx, slot.cy, slot.k, slot.key, slot.version) };
+      if (spent.held === true) spent.ops += ISO_LAYER_BEGIN_OPS;
+    }
+    this.partial = null;
+    spent.builds += 1;
+    for (;;) {
+      const step = p.steps.next();
+      if (step.done === true) {
+        const built = step.value;
+        slot.layer = built;
+        (this.cache as LayerCache<BuiltLayer>).put(built, slot.place);
+        return built;
+      }
+      spent.ops += step.value;
+      if (spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
+        this.partial = p;
+        // The context let go of the build's lists until it goes on.
+        const ctx = this.ctx;
+        ctx.marked = null;
+        ctx.flatOut = null;
+        ctx.standingOut = null;
+        ctx.out = [];
+        return null;
+      }
+    }
+  }
+
   /**
    * The chunk columns whose pictures on level `k` may reach the view, in painter's order of their
    * nearest corner (`u + v`, then `u`): a chunk's pictures never cover those of a chunk after it.
@@ -770,6 +847,18 @@ export class IsoRenderer {
    * tile's pictures before, between and after its items as they were, its items drawn again.
    */
   private buildLayer(cx: number, cy: number, k: number, key: string, version: number): BuiltLayer {
+    const steps = this.layerSteps(cx, cy, k, key, version);
+    for (;;) {
+      const step = steps.next();
+      if (step.done === true) return step.value;
+    }
+  }
+
+  /**
+   * {@link buildLayer} a tile at a time: after each tile it yields the ops it drew for it (not those
+   * kept from the old layer), and it may go on in a later frame of the same view.
+   */
+  private *layerSteps(cx: number, cy: number, k: number, key: string, version: number): Generator<number, BuiltLayer, void> {
     const ctx = this.ctx;
     const cut = this.building as IsoCut;
     const cache = this.cache as LayerCache<BuiltLayer>;
@@ -801,6 +890,8 @@ export class IsoRenderer {
       if (x >= map.w || y >= map.h) continue;
       const mask = cut.mask(x, y, k);
       if (mask === 0) continue;
+      const opsBefore = ops.length + flats.length;
+      let copied = 0;
       const i = map.index(x, y, k);
       const { u, v } = proj.viewOf(x, y);
       const p = proj.projectView(u + 0.5, v + 0.5, k);
@@ -817,6 +908,7 @@ export class IsoRenderer {
         // Items-only: the tile's other pictures as they were, its items drawn again.
         const was = old.standing.get(i) ?? [];
         const seg = (m: number): number => old.segs[s + m] as number;
+        copied = seg(3) - seg(2) + seg(8) - seg(7) + seg(5) - seg(4) + seg(10) - seg(9);
         copy(oldOps, ops, seg(2), seg(3));
         copy(oldFlats, flats, seg(7), seg(8));
         for (const st of was) if (st.place < TileLayer.Item) own.push(st);
@@ -854,6 +946,12 @@ export class IsoRenderer {
       if (own.length > 0) standing.set(i, own);
       if ((mask & CUT_SEEN) !== 0 && (mask & CUT_BLOCK) === 0) tiles.push(tile);
       else if ((mask & CUT_BLOCK) !== 0 && marked.has(i)) blocks.push(tile);
+      yield ops.length + flats.length - opsBefore - copied;
+      // Going on, perhaps in a later frame: the context back on this build's lists.
+      ctx.marked = marked;
+      ctx.keyed = null;
+      ctx.out = ops;
+      ctx.flatOut = flats;
     }
     ctx.standingOut = null;
     ctx.flatOut = null;
@@ -909,6 +1007,129 @@ export class IsoRenderer {
   }
 
   /**
+   * The moving pass over a level's shown tiles: each moving layer called on the tiles it may draw
+   * on, its ops keyed by their place in painter's order; the tiles that drew, in the tiles' order.
+   * The layers that may draw anywhere are called tile by tile in one pass; a layer that names its
+   * tiles (or whose static pass marked them) is called on those alone, after it. The list is sorted
+   * by key afterwards, so when a layer is called does not move its ops, but for two layers of one
+   * place on a tile, kept in their order by their calls': when one that names its tiles comes before
+   * one of its place that may draw anywhere, every layer is asked tile by tile in its order instead.
+   */
+  private movingTiles(k: number, built: readonly BuiltLayer[], order: DrawOrder, keyed: Keyed[]): Mover[] {
+    const ctx = this.ctx;
+    const where = this.where;
+    const anywhere: number[] = [];
+    const named: number[] = [];
+    let interleaved = false;
+    for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
+      const [place, , gate] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const isNamed = gate === 'marked' ? !this.everyTile : where[l] !== null;
+      if (isNamed) named.push(l);
+      else {
+        anywhere.push(l);
+        if (named.some((m) => (MOVING_LAYERS[m] as (typeof MOVING_LAYERS)[number])[0] === place)) interleaved = true;
+      }
+    }
+    if (interleaved) {
+      anywhere.splice(0, anywhere.length, ...MOVING_LAYERS.map((_, l) => l));
+      named.length = 0;
+    }
+    // Per tile in the tiles' order: the first place it drew at and the box it drew in.
+    const starts: number[] = [];
+    let count = 0;
+    for (const b of built) {
+      starts.push(count);
+      count += b.tiles.length;
+    }
+    const firsts = new Map<number, number>();
+    const boxes = new Map<number, Bounds>();
+    const call = (tile: LayerTile, ord: number, at: number, l: number): void => {
+      const [place, layer] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const n = keyed.length;
+      ctx.key = at + place;
+      layer(ctx, tile, 'moving');
+      if (keyed.length === n) return;
+      if (place < (firsts.get(ord) ?? Infinity)) firsts.set(ord, place);
+      const box = boxOf(ctx.atlas, keyed, n);
+      const was = boxes.get(ord);
+      boxes.set(ord, was === undefined ? box : { x0: Math.min(was.x0, box.x0), y0: Math.min(was.y0, box.y0), x1: Math.max(was.x1, box.x1), y1: Math.max(was.y1, box.y1) });
+    };
+    for (let bi = 0; bi < built.length; bi += 1) {
+      const b = built[bi] as BuiltLayer;
+      const start = starts[bi] as number;
+      for (let t = 0; t < b.tiles.length; t += 1) {
+        const tile = b.tiles[t] as LayerTile;
+        const at = order.tile(tile.u, tile.v, k);
+        for (const l of anywhere) {
+          const gate = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[2];
+          const set = gate === 'marked' && !this.everyTile ? b.marked : where[l];
+          if (set !== null && set !== undefined && !set.has(tile.i)) continue;
+          call(tile, start + t, at, l);
+        }
+      }
+    }
+    if (named.length > 0) {
+      const map = ctx.readers.map;
+      const plane = map.w * map.h;
+      const cols = (this.cache as LayerCache<BuiltLayer>).cols;
+      const byChunk = new Map<number, number>();
+      for (let bi = 0; bi < built.length; bi += 1) byChunk.set((built[bi] as BuiltLayer).chunk, bi);
+      // A layer's tiles are visited in the tiles' order, as the pass over every tile visits them.
+      const ords: number[] = [];
+      const visit = (bi: number, i: TileIndex): void => {
+        const t = this.tileIndexOf(built[bi] as BuiltLayer).get(i);
+        if (t !== undefined) ords.push((starts[bi] as number) + t);
+      };
+      for (const l of named) {
+        ords.length = 0;
+        const gate = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[2];
+        const set = where[l];
+        const keys = gate === 'marked' || set === null || set === undefined ? undefined : (set as { keys?: () => Iterable<TileIndex> }).keys;
+        if (gate === 'marked') {
+          for (let bi = 0; bi < built.length; bi += 1) for (const i of (built[bi] as BuiltLayer).marked) visit(bi, i);
+        } else if (typeof keys !== 'function') {
+          // A set that answers only whether it holds a tile: asked tile by tile.
+          for (let bi = 0; bi < built.length; bi += 1) for (const tile of (built[bi] as BuiltLayer).tiles) if ((set as TileSet).has(tile.i)) visit(bi, tile.i);
+        } else {
+          for (const i of keys.call(set)) {
+            if (Math.floor(i / plane) !== k) continue;
+            const x = i % map.w;
+            const y = Math.floor(i / map.w) % map.h;
+            const bi = byChunk.get(Math.floor(y / CHUNK_SIZE) * cols + Math.floor(x / CHUNK_SIZE));
+            if (bi !== undefined) visit(bi, i);
+          }
+        }
+        ords.sort((p, q) => p - q);
+        let bi = 0;
+        for (const ord of ords) {
+          while (bi + 1 < built.length && (starts[bi + 1] as number) <= ord) bi += 1;
+          const tile = (built[bi] as BuiltLayer).tiles[ord - (starts[bi] as number)] as LayerTile;
+          call(tile, ord, order.tile(tile.u, tile.v, k), l);
+        }
+      }
+    }
+    const movers: Mover[] = [];
+    const ords = [...boxes.keys()].sort((a, b) => a - b);
+    let bi = 0;
+    for (const ord of ords) {
+      while (bi + 1 < built.length && (starts[bi + 1] as number) <= ord) bi += 1;
+      const tile = (built[bi] as BuiltLayer).tiles[ord - (starts[bi] as number)] as LayerTile;
+      movers.push({ u: tile.u, v: tile.v, first: firsts.get(ord) as number, box: boxes.get(ord) as Bounds });
+    }
+    return movers;
+  }
+
+  /** A built layer's shown tiles by tile index: where each lies in its `tiles`. */
+  private tileIndexOf(b: BuiltLayer): ReadonlyMap<TileIndex, number> {
+    let m = tileIndexes.get(b);
+    if (m === undefined) {
+      m = new Map(b.tiles.map((t, n) => [t.i, n]));
+      tileIndexes.set(b, m);
+    }
+    return m;
+  }
+
+  /**
    * A level of the list: its static layers (every chunk's flat pictures, then every chunk's standing
    * ones), then the moving pass over its shown tiles, sorted into painter's order. Among the moving
    * pictures, each standing static picture drawn after a tile's moving pictures (on a tile in front,
@@ -922,25 +1143,7 @@ export class IsoRenderer {
     const keyed: Keyed[] = [];
     ctx.keyed = keyed;
     ctx.standingOut = null;
-    const movers: Mover[] = [];
-    const where = this.where;
-    for (const b of built) {
-      for (const tile of b.tiles) {
-        const before = keyed.length;
-        let first = Infinity;
-        const at = order.tile(tile.u, tile.v, k);
-        for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
-          const [place, layer, gate] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
-          const set = gate === 'marked' && !this.everyTile ? b.marked : where[l];
-          if (set !== null && set !== undefined && !set.has(tile.i)) continue;
-          const n = keyed.length;
-          ctx.key = at + place;
-          layer(ctx, tile, 'moving');
-          if (keyed.length > n && place < first) first = place;
-        }
-        if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(ctx.atlas, keyed, before) });
-      }
-    }
+    const movers: Mover[] = this.movingTiles(k, built, order, keyed);
     // The blocks with moving pictures, which the tiles above leave out: a block alight (its static
     // pass marked it), and a block an effect plays on (a blast at a wall that stands).
     for (const tile of this.movingBlocks(k, built)) {

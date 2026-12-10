@@ -40,3 +40,17 @@ Left to do:
 - In Chromium, drawing a built layer's canvas costs about as much as building it. The frames that build the largest layers take 18–26 ms while a turn's view is held. Spread or cheapen those draws: split the canvases into smaller pieces, or draw them off the main thread.
 - When the held view gives way, the composer repaints the whole frame. Repaint it in bands over a few frames, or build the next turn's layers ahead of time.
 - The still frame takes 7.3 ms, leaving less than 1 ms of margin for a hauled item. Trim the moving pass.
+
+## Progress (2026-12-10, branch t1051-render-frames)
+
+Still open: on the reference fortress the frames after a view change are shorter but many still take more than 8 ms ([the measurement](../../reports/audits/2026-12-10-graphics-held-frames-and-layer-bytes.md)). Done:
+
+- **Held views.** A layer is built a tile at a time, 300 ops a frame, a large one over several frames. The canvas backend draws a held view's layers into their canvases 300 ops a frame, and the view stays held until they are drawn. The held frames after a turn take 5.5–13.0 ms, down from 6.7–23.5 ms. The turn shows from frame 47 instead of 27.
+- **The moving pass** visits only the tiles each moving layer names, not every tile in view.
+- **The composer** draws every layer into its base. It draws again only the boxes of buried moving pictures, and of the moving pictures that changed since the last frame. The still frame takes 6.0 ms, down from 6.8 ms, and a hauled item's frame 7.5 ms.
+
+Left to do:
+
+- Every frame on the reference fortress spends about 2 ms on the moving pass and 3 ms on the compose before it builds anything. Water and creatures change some picture in most frames. Every few frames the changed pictures cover more than a quarter of the frame, and the frame is drawn whole. Draw animated water into its own layer, or redraw only the changed pictures in more frames.
+- The frame that shows a held turn takes about 20 ms: it makes about 100 tinted frames and draws every new layer into the base. Make the tinted frames ahead, while the view is held, and spread the base's drawing.
+- A turn now shows after about 0.8 s on the reference fortress. Build the next turn's layers ahead of time in frames with time to spare.

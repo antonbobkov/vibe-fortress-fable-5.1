@@ -23,6 +23,7 @@ import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
+import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
 import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
@@ -36,6 +37,8 @@ export interface PageTimes {
   readonly drawStatic: readonly [number, number, number];
   readonly moving: number;
   readonly layers: number;
+  /** T-1051: where the kept frames' time went, on the mean ({@link probeLine}). */
+  readonly parts: string;
 }
 
 export interface PageResult {
@@ -56,6 +59,10 @@ export interface PageResult {
   readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
   /** T-1052: the bytes held after the cases. */
   readonly memory: PageMemory;
+  /** T-1051: where each frame's time went after a turn, a level down and a new season ({@link probeLine}). */
+  readonly turnParts: readonly string[];
+  readonly levelParts: readonly string[];
+  readonly seasonParts: readonly string[];
 }
 
 /** The bytes the graphical map holds (T-1052). */
@@ -75,6 +82,7 @@ const stats = (xs: readonly number[]): [number, number, number] => {
 };
 
 export async function run(fixture: string): Promise<PageResult> {
+  installProbe();
   const registry = loadContent();
   const palette = new Palette(registry);
   const factory = domCanvasFactory(document);
@@ -120,7 +128,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const deps = { registry, palette, atlas };
   const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
     const a = performance.now();
-    const list = b.build();
+    const list = b.build(backend.behind);
     const m = performance.now();
     backend.draw(ctx as unknown as IsoCtx, list, 0, 0);
     read();
@@ -137,9 +145,12 @@ export async function run(fixture: string): Promise<PageResult> {
     const draws: number[] = [];
     const statics: number[] = [];
     let list: DrawList | null = null;
+    const probes: Probe[] = [];
     for (let f = 0; f < FRAMES; f += 1) {
       each(b);
+      takeProbe();
       const [bt, dt, l] = one(b, backend);
+      probes.push(takeProbe());
       builds.push(bt);
       draws.push(dt);
       list = l;
@@ -151,9 +162,10 @@ export async function run(fixture: string): Promise<PageResult> {
       statics.push(performance.now() - s0);
     }
     const s = statsOf(list as DrawList);
-    return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers };
+    const parts = probeLine(meanProbe(probes.slice(-KEPT)));
+    return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts };
   };
-  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number } => {
+  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number; parts: string[] } => {
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette);
     backends.push(backend);
@@ -162,23 +174,27 @@ export async function run(fixture: string): Promise<PageResult> {
     change(b);
     const times: number[] = [];
     const lists: DrawList[] = [];
+    const parts: string[] = [];
     let shown = 0;
     for (let f = 0; f < AFTER; f += 1) {
+      takeProbe();
       const [bt, dt, l] = one(b, backend);
+      parts.push(probeLine(takeProbe()));
       times.push(bt + dt);
       lists.push(l);
       if (shown === 0 && b.shows()) shown = f + 1;
     }
     // Compared after the timed frames: the last one, which the composed runs reached frame by frame.
     compare(refBackend, lists[lists.length - 1] as DrawList);
-    return { times, shown };
+    return { times, shown, parts };
   };
   const still = runCase(() => undefined);
   const probe = frameBench(game, c, deps);
   const moved = probe.item === null ? null : runCase((b) => b.move());
   const turn = after((b) => b.turn());
   const level = after((b) => b.levelDown());
-  const season = after((b) => b.season()).times;
+  const seasonAfter = after((b) => b.season());
+  const season = seasonAfter.times;
   // One backend through every case in turn, each change drawn until its layers are built.
   const session = new CanvasBackend(atlas, factory, palette);
   const sb = frameBench(game, c, deps);
@@ -193,5 +209,5 @@ export async function run(fixture: string): Promise<PageResult> {
   const caseMax = backends.map(backendBytes).reduce((a, x) => (backendTotal(x) > backendTotal(a) ? x : a));
   const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
   const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts };
 }

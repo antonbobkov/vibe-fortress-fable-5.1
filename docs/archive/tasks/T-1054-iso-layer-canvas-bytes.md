@@ -1,6 +1,8 @@
 # T-1054 — The canvas backend's kept layers held to the presentation's memory budget
 
-**Source:** [the atlas and memory measurement](../../reports/audits/2026-12-09-graphics-atlas-and-memory.md) (T-1052) · **Size:** S · **Needs:** T-1051 (it owns `src/render/iso/backend-canvas.ts`) · **Status:** open
+**Closed:** 2026-12-10, in 5e8421b8.
+
+**Source:** [the atlas and memory measurement](../../../reports/audits/2026-12-09-graphics-atlas-and-memory.md) (T-1052) · **Size:** S · **Needs:** T-1051 (it owns `src/render/iso/backend-canvas.ts`) · **Status:** open
 
 ## Why
 
