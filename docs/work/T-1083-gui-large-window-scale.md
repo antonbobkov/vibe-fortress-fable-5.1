@@ -27,3 +27,4 @@ Unit: at 1920 × 1080 with Auto the cell is larger than 16 px and the canvas has
 - The map's `Auto` zoom is unchanged: it measures the map view's pixels, which the cell size does not change.
 - `screenshot.mjs --screen` takes `--window WxH`, and draws the whole canvas when nothing is cropped, to check these sizes.
 - Spec: 23 § Canvas and cells, 24 § Settings, 24 § Graphical interface › Marks.
+- Screenshots at 1280 × 800, 1366 × 768, 1920 × 1080 and 2560 × 1440: `out/t1082-first-view-shots/` (before/, after/).

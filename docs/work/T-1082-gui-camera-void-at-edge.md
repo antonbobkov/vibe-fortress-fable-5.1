@@ -28,3 +28,4 @@ Unit: after `Home` on a site whose wagon is 10 tiles from an edge, at least 80% 
 - `IsoCamera.centreOn` stays exact: the screenshot tool's map pictures, the clips and the picture goldens call it.
 - At 1280 × 800 with the sidebar shut a tile 10 tiles from an edge now shows 96% map (75% centred exactly); the played fixture's `Home`, whose wagon is nearer its edge, about 90% (was about 60%), and the wagon stays in view when Build opens. A tile in a corner keeps the corner's black where the middle half allows no more.
 - Spec: 23 § Graphical mode › Camera, `graphical-mode.md` § The camera.
+- A load is not framed: the save opens at its own centre, also when the load closes Look (e2e `graphics-quick-save-load` caught a framed restore). Screenshots: `out/t1082-first-view-shots/` (before/, after/).
