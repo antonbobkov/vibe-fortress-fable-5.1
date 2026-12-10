@@ -1156,7 +1156,8 @@ export class Game {
     this.clampCamera();
     this.render();
     if (centre !== null) {
-      this.mapView.centreOn(centre);
+      // The save's own centre, not framed (23 § Graphical mode › Camera: a load is not framed).
+      this.mapView.centreOn(centre, true);
       this.render();
     }
   }

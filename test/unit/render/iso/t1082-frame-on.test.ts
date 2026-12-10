@@ -196,6 +196,23 @@ describe('T-1082 Home in a graphics game', () => {
     expect(g.mapView.centre()).toEqual(before);
   });
 
+  it('a load that closes Look keeps the framed centre, not framed again', async () => {
+    const g = await graphicsGame();
+    const wagon = wagonAt(g, Math.floor(g.host.readers.map.w / 2), 1);
+    g.home();
+    g.render();
+    g.fortress.look(wagon);
+    g.render();
+    const before = g.mapView.centre();
+    const blob = await g.host.save({ kind: 'manual', ui: g.uiSection() });
+    g.handleKey(press('←'));
+    g.render();
+    g.enterLoaded(await g.host.load(blob));
+    g.render();
+    expect(g.ui.panel).toBeNull();
+    expect(g.mapView.centre()).toEqual(before);
+  });
+
   it('on a site whose wagon is 10 tiles from an edge, at least 80% of the map view is map', async () => {
     const g = await graphicsGame();
     const map = g.host.readers.map;
