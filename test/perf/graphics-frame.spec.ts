@@ -41,7 +41,10 @@ interface TraceEvent {
 /** A garbage collection's trace event, by its name. */
 const GC_EVENT = /GC|Scavenge|MarkCompact|Sweep/;
 
-/** Each frame the page marked over 8 ms, with the time the main thread spent in garbage collection within it (the union of its GC events). */
+/**
+ * Each frame the page marked over 8 ms, with the time the main thread spent in garbage collection
+ * within it (the union of its GC events), and the longest other events of the main thread within it.
+ */
 function longFrames(events: readonly TraceEvent[]): string[] {
   const begun = new Map<string, TraceEvent>();
   const frames: { name: string; pid: number; tid: number; t0: number; t1: number }[] = [];
@@ -69,10 +72,17 @@ function longFrames(events: readonly TraceEvent[]): string[] {
       gc += b - Math.max(a, end);
       end = b;
     }
-    const names = [...new Set(spans.map((x) => x[2]))].join(', ');
+    const names = [...new Set(spans.map((x) => x[2]))].slice(0, 3).join(', ');
+    const others = events
+      .filter((e) => e.ph === 'X' && e.dur !== undefined && e.pid === f.pid && e.tid === f.tid && !GC_EVENT.test(e.name) && e.ts < f.t1 && e.ts + (e.dur as number) > f.t0 && (e.ts > f.t0 || e.ts + (e.dur as number) < f.t1))
+      .map((e) => [Math.min(f.t1, e.ts + (e.dur as number)) - Math.max(f.t0, e.ts), e.name] as const)
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, 3)
+      .map(([d, n]) => `${n} ${ms(d / 1000)}`)
+      .join(', ');
     all += (f.t1 - f.t0) / 1000;
     inGc += gc / 1000;
-    out.push(`    ${f.name}: ${ms((f.t1 - f.t0) / 1000)} ms, ${ms(gc / 1000)} ms of it in garbage collection${names === '' ? '' : ` (${names})`}`);
+    out.push(`    ${f.name}: ${ms((f.t1 - f.t0) / 1000)} ms, ${ms(gc / 1000)} ms of it in garbage collection${names === '' ? '' : ` (${names})`}; the longest other events in it: ${others === '' ? 'none' : others}`);
   }
   return [`  frames over 8 ms, traced: ${frames.length}, ${ms(all)} ms, ${ms(inGc)} ms of it in garbage collection`, ...out];
 }

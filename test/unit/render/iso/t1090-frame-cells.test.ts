@@ -5,16 +5,24 @@
  * game at 4× has; a layer drawn over the base's copy that changes draws its box again. Each frame is
  * the backend drawing every layer and op scaled, pixel for pixel. And a silhouette's pixels, now made
  * from the creature's kept body, are those of the rule as it reads; its canvas, drawn on again once
- * another silhouette's is let go, draws what a canvas made for it draws.
+ * another silhouette's is let go, draws what a canvas made for it draws. The renderer leaves out the
+ * moving pictures wholly outside the view, and lists the rest as it did.
  */
 
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
-import type { DrawLayer, DrawLevel, DrawList, DrawOp, SilhouetteOp, SpriteOp } from '@render/iso/draw-list';
+import { IsoCamera } from '@render/iso/camera';
+import { type DrawLayer, type DrawLevel, type DrawList, type DrawOp, opBounds, type SilhouetteOp, type SpriteOp } from '@render/iso/draw-list';
+import { ART_MODULES } from '@render/iso/painter';
+import { IsoRenderer } from '@render/iso/renderer';
+import { Palette as RealPalette } from '@render/palette';
 import { silhouettePixels } from '@render/iso/silhouette';
 import type { Palette } from '@render/palette';
 import type { FrameRef, SpriteAtlas } from '@render/sprites/atlas';
+import { isoAtlas, isoFixture, isoRegistry } from '../../../golden/iso/iso-harness';
 import { PixelCanvas, pixelCanvasFactory } from './pixel-canvas';
+
+void ART_MODULES;
 
 const palette = { hex: (c: number) => `#${(c & 0xffffff).toString(16).padStart(6, '0')}` } as unknown as Palette;
 const noAtlas = {} as SpriteAtlas;
@@ -230,4 +238,40 @@ describe('T-1090 a silhouette made from its creature\'s kept body', () => {
     // Canvases were drawn on again: fewer made than silhouettes drawn.
     expect(made).toBeLessThan(400);
   });
+});
+
+describe('T-1090 the moving pictures outside the view', () => {
+  it('are left out of the list; those in it are listed as before', async () => {
+    const game = await isoFixture({ fixture: 'reference-fortress.deepholm', ticks: 0 });
+    const registry = isoRegistry();
+    const deps = { registry, palette: new RealPalette(registry), atlas: isoAtlas() };
+    const r = new IsoRenderer(deps);
+    const wide = new IsoRenderer(deps);
+    const camera = new IsoCamera(game.world.readers.map);
+    camera.resize(1920, 1080);
+    camera.zoom = 3;
+    camera.centreOn(48, 77, 27);
+    const big = new IsoCamera(game.world.readers.map);
+    big.resize(1920 * 8, 1080 * 8);
+    big.zoom = 3;
+    big.centreOn(48, 77, 27);
+    const frame = { readers: game.world.readers, view: { reducedMotion: true }, marks: [], animMs: 0 };
+    const list = r.build({ ...frame, camera });
+    const all = wide.build({ ...frame, camera: big });
+    const o = camera.origin();
+    // The view and a pixel round it.
+    const view = { x0: -o.x / 3 - 1, y0: -o.y / 3 - 1, x1: (1920 - o.x) / 3 + 1, y1: (1080 - o.y) / 3 + 1 };
+    const inView = (op: DrawOp): boolean => {
+      const b = opBounds(op);
+      return b.x0 < view.x1 && view.x0 < b.x1 && b.y0 < view.y1 && view.y0 < b.y1;
+    };
+    const ops = list.levels.flatMap((l) => l.moving);
+    expect(ops.length).toBeGreaterThan(0);
+    expect(ops.every(inView)).toBe(true);
+    // The wide view's pictures within this view are this view's, in its order.
+    const kept = new Set(ops.map((op) => JSON.stringify(op)));
+    const shown = all.levels.filter((l) => list.levels.some((m) => m.z === l.z)).flatMap((l) => l.moving).filter(inView);
+    expect(shown.filter((op) => kept.has(JSON.stringify(op))).length).toBe(ops.length);
+    expect(all.levels.flatMap((l) => l.moving).length).toBeGreaterThan(ops.length);
+  }, 120_000);
 });

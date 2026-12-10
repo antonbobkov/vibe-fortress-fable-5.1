@@ -25,6 +25,10 @@
  *   When there are many, the base holds only the layers up to and with the first level that has
  *   moving pictures, and that level's moving pictures, then every level above (its layers' kept
  *   canvases and its moving pictures) are drawn onto the copy.
+ * - **Again over the last frame**: a frame at the same place as the last, drawn the same way, draws
+ *   again only the `CELL` px cells the changed pictures' boxes reach (and the base's and the layers'
+ *   over it that changed), each picture that reaches them once under one clip of them all, the base
+ *   and the layers box by box: pictures moving all over the view draw again only round themselves.
  */
 
 import type { CanvasFactory, CanvasLike } from '@platform/canvas';
@@ -231,29 +235,26 @@ function wholeBox(op: DrawOp): Bounds {
  * the same order); null (draw it whole) when there are more than `MOST_REDRAWN`.
  */
 function changedBoxes(was: readonly Drawn1[], now: readonly Drawn1[]): Bounds[] | null {
-  // Each hash's indices in `was`, the last first, so the earliest unused one is popped from the end.
-  const byHash = new Map<number, number[]>();
+  // Each hash's indices in `was`, in order: the first, and each one's next of its hash.
+  const head = new Map<number, number>();
+  const next = new Int32Array(was.length);
   for (let n = was.length - 1; n >= 0; n -= 1) {
     const h = (was[n] as Drawn1).hash;
-    const list = byHash.get(h);
-    if (list === undefined) byHash.set(h, [n]);
-    else list.push(n);
+    next[n] = head.get(h) ?? -1;
+    head.set(h, n);
   }
   const used = new Uint8Array(was.length);
   const boxes: Bounds[] = [];
   let last = -1;
   for (const d of now) {
-    const list = byHash.get(d.hash);
+    // The earliest unused picture of `was` that draws the same at the same level.
     let match = -1;
-    if (list !== undefined) {
-      for (let k = list.length - 1; k >= 0; k -= 1) {
-        const n = list[k] as number;
-        const w = was[n] as Drawn1;
-        if (w.level === d.level && sameDraw(w.op, d.op)) {
-          match = n;
-          list.splice(k, 1);
-          break;
-        }
+    for (let n = head.get(d.hash) ?? -1; n >= 0; n = next[n] as number) {
+      if (used[n] === 1) continue;
+      const w = was[n] as Drawn1;
+      if (w.level === d.level && sameDraw(w.op, d.op)) {
+        match = n;
+        break;
       }
     }
     if (match >= 0) used[match] = 1;
