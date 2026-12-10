@@ -16,6 +16,9 @@
  * - **Saplings** are their tree's `sapling` picture.
  * - **Shrubs** show fruit while they are mature (07's `shrubReady`, not regrowing after a gather or
  *   a graze), and an outdoor shrub its winter look in winter.
+ * - **Snow.** A tree, sapling or shrub whose tile is snowed (and not ashen) wears snow whatever the
+ *   season: out of winter its season's look with a snow cap (`treeAnim`'s, `saplingAnim`'s and
+ *   `shrubAnim`'s `snowed`). The snow comes and goes with 03's `TilesChanged`, which dirties the chunk.
  * - **Crops** grow by the hour with no event, so they are drawn every frame: the crop on a farm tile
  *   at its stage, and a ready one with glints in `green` for one 500 ms phase in four, as the glyph
  *   map flashes it; with Reduced motion nothing sparkles. A crop seen to lose a stage (07's
@@ -38,7 +41,8 @@ import type { TileIndex } from '@core/types';
 import type { PlantsReader } from '@systems/plants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
-import { cropAnim, shrubAnim, treeAnim } from '../../sprites/art/plants';
+import { SceneTerrainFlag } from '../../scene/types';
+import { cropAnim, saplingAnim, shrubAnim, treeAnim } from '../../sprites/art/plants';
 import { registerDirtyRule } from '../layer-cache';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
@@ -171,17 +175,18 @@ function wildPlant(ctx: LayerContext, tile: LayerTile): void {
   const key = `plant:${t.plant}`;
   const variant = t.variant;
   const season = ctx.readers.calendar.season;
+  const snowed = (t.flags & (SceneTerrainFlag.Snow | SceneTerrainFlag.Ash)) === SceneTerrainFlag.Snow;
   if (kind === TileKind.Sapling) {
-    ctx.sprite(tile, key, tile.sx, tile.sy, { anim: 'sapling' });
+    ctx.sprite(tile, key, tile.sx, tile.sy, { anim: saplingAnim(snowed) });
     return;
   }
   const shade = ctx.surface.plantShade(WHITE, variant);
   if (kind === TileKind.Tree) {
-    shaded(ctx, tile, key, treeAnim(season, treeShape(variant)), shade);
+    shaded(ctx, tile, key, treeAnim(season, treeShape(variant), snowed), shade);
     return;
   }
   const outdoor = map.isOutdoor(tile.i);
-  shaded(ctx, tile, key, shrubAnim(outdoor ? season : NO_SEASON, shrubFruit(ctx, tile.i)), shade);
+  shaded(ctx, tile, key, shrubAnim(outdoor ? season : NO_SEASON, shrubFruit(ctx, tile.i), outdoor && snowed), shade);
 }
 
 /** A shrub has fruit to gather while it is mature; without 07 every shrub is. */

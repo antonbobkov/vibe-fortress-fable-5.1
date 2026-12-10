@@ -6,9 +6,9 @@
  * Every row has art of its own today (`art/plants.ts`), so these are a new row's picture until its
  * art is drawn. Each is one row's drawing of its kind turned to greys (`greys.ts`), with that
  * drawing's frame, anchor and states, so the plants layer, which always names a state, finds every
- * one: a tree's `spring-a` … `winter-b`, `sapling` and `stump` (oak; a fungus tree the tower
- * shroom's), a crop's `stage0` … `stage3` and `withered` (cabbage; a cave crop dimcap's), a shrub's
- * `fruit`, `bare`, `winter-fruit` and `winter-bare` (nutbush).
+ * one: a tree's `spring-a` … `winter-b` and their snowed states, `sapling`, `sapling-snow` and
+ * `stump` (oak; a fungus tree the tower shroom's), a crop's `stage0` … `stage3` and `withered`
+ * (cabbage; a cave crop dimcap's), a shrub's `fruit`, `bare`, `winter-*` and `snow-*` (nutbush).
  */
 
 import { defineSprite, SPRITES } from '../registry';

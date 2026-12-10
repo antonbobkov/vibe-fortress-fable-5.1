@@ -68,6 +68,22 @@ export const SURFACE_PATCH_PERIOD = 7;
 /** How far a grass tile leans toward its patch's tint, at most. */
 export const GRASS_TINT_ALPHA = 0.55;
 
+/**
+ * The graphical map's outdoor grass leans toward its place between the biome's grass tints at this
+ * share of `GRASS_TINT_ALPHA`, the same on every tile (the glyph map's half or whole by tile hash
+ * would draw a quilt of diamonds).
+ */
+export const ISO_GRASS_TONE_STRENGTH = 0.75;
+
+/** The steps the graphical map blends two neighbouring grass tints in, along the patch field. */
+export const ISO_GRASS_TONE_STEPS = 6;
+
+/** How far the graphical map darkens wet grass (grass under mud) toward black. */
+export const ISO_WET_GRASS_DARK = 0.3;
+
+/** One wet grass tile in this many, by tile hash, shows the mud's puddles. */
+export const ISO_PUDDLE_ONE_IN = 3;
+
 /** How far a bare rock floor in a lichen or moss patch leans toward its tint. */
 export const ROCK_TINT_ALPHA = 0.5;
 
@@ -154,6 +170,13 @@ export const ISO_CORPSE_PALLOR = 0.5;
 
 /** Water's opacity by band (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows. */
 export const ISO_WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
+
+/**
+ * Deep water (levels 5 to 7) on the graphical map is one colour, `water_3` blended toward `water_7`
+ * this far at level 5 and at level 7 (linearly between), so a river sloshing between 6 and 7 does
+ * not flip between two bands; its opacity runs from the 5–6 band's to the 7's the same way.
+ */
+export const ISO_DEEP_WATER_MIX: readonly [number, number] = [0.4, 0.56];
 
 /** How much slower than a sprite frame the veils drift (their frames last this many `ISO_FRAME_MS`). */
 export const ISO_VEIL_SLOW = 4;

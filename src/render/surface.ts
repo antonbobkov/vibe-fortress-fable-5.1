@@ -26,6 +26,8 @@ import {
 import { blend, brighten, type Palette, type Rgb } from './palette';
 import {
   GRASS_TINT_ALPHA,
+  ISO_GRASS_TONE_STEPS,
+  ISO_GRASS_TONE_STRENGTH,
   PLANT_SHADE_DARK,
   PLANT_SHADE_LIGHT,
   ROCK_TINT_ALPHA,
@@ -125,6 +127,35 @@ export class SurfaceVariety {
       if (strength > 0) fg = this.mix(base, look.grassTints[k] as Rgb, (GRASS_TINT_ALPHA * strength) / 2);
     }
     return { glyph, fg, bg: this.black };
+  }
+
+  /**
+   * The graphical map's outdoor grass colour (23 § Graphical mode › Terrain pictures): the patch
+   * field read as a place between the biome's grass tints, each tint at the middle of its band of
+   * {@link grass}'s, blended between the two nearest in `ISO_GRASS_TONE_STEPS` steps, and the base
+   * leaning toward it at `ISO_GRASS_TONE_STRENGTH` of `GRASS_TINT_ALPHA` on every tile. So a tile's
+   * colour differs from its neighbours' by a step or so and a meadow drifts between its greens with
+   * no tile drawn apart, from a small set of colours (the atlas tints its frames by each).
+   */
+  grassTone(base: Rgb, x: number, y: number): Rgb {
+    const tints = this.look.grassTints;
+    const n = tints.length;
+    if (n === 0) return base;
+    let hue = tints[0] as Rgb;
+    if (n > 1) {
+      const q = Math.min(n - 1, Math.max(0, (this.patch(x, y) * n) / FIXED_SCALE - 0.5));
+      const j = Math.min(n - 2, Math.floor(q));
+      const step = Math.round((q - j) * ISO_GRASS_TONE_STEPS);
+      hue = step === 0 ? (tints[j] as Rgb) : this.mix(tints[j] as Rgb, tints[j + 1] as Rgb, step / ISO_GRASS_TONE_STEPS);
+    }
+    return this.mix(base, hue, GRASS_TINT_ALPHA * ISO_GRASS_TONE_STRENGTH);
+  }
+
+  /** The flower on an outdoor grass tile of variant hash `h`, in its colour, or null: {@link grass}'s flowers. */
+  flower(h: number): Rgb | null {
+    const look = this.look;
+    if (look.flowerColors.length === 0 || !flowerByHash(look.flowers, h)) return null;
+    return look.flowerColors[(h >>> 20) % look.flowerColors.length] as Rgb;
   }
 
   /**
