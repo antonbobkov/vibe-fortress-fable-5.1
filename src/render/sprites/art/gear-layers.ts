@@ -25,7 +25,7 @@
 
 import { grey, OUTLINE_COLOR, type Point, Raster, type Rgb, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '../raster';
 import { defineSprite, SPRITES, type SpriteDef, type SpriteDrawContext } from '../registry';
-import { DWARF_FRAME, dwarfKey, HUMANOID_FRAMES, type HumanoidGeom, humanoidPose, lieDown, type Rect } from './creatures-humanoid';
+import { DWARF_FRAME, dwarfKey, dwarfStanding, HUMANOID_FRAMES, type HumanoidGeom, humanoidPose, lieDown, type Rect } from './creatures-humanoid';
 
 // ---------- colours ----------
 
@@ -66,8 +66,10 @@ const ADULT = DWARF_FRAME.adult;
 const MASKS = new Map<string, Uint8Array>();
 
 function bodyMask(anim: string, frame: number, facing: 0 | 3): Uint8Array {
-  const standing = anim === 'lying' || anim === 'asleep' ? { anim: 'idle', frame: 0 } : { anim, frame };
-  const id = `${standing.anim}|${standing.frame}|${facing}`;
+  // A lying body is masked by its pose as it stands, before both are laid down, drawn from the front whichever way it faced.
+  const lying = anim === 'lying' || anim === 'asleep';
+  const drawn = lying ? 0 : facing;
+  const id = `${anim}|${frame}|${drawn}`;
   const hit = MASKS.get(id);
   if (hit !== undefined) return hit;
   const { w, h } = ADULT.size;
@@ -76,7 +78,8 @@ function bodyMask(anim: string, frame: number, facing: 0 | 3): Uint8Array {
   for (const part of ['body', 'clothes'] as const) {
     const def = SPRITES.get(dwarfKey('adult', part));
     if (def === undefined) throw new Error('gear art: the dwarf body is not registered');
-    def.draw(r, { facing, anim: standing.anim, frame: standing.frame, basis: STEEP_TILE_BASIS, object: STEEP_OBJECT_BASIS, origin });
+    if (lying) dwarfStanding(r, part, anim, frame, drawn, STEEP_TILE_BASIS);
+    else def.draw(r, { facing: drawn, anim, frame, basis: STEEP_TILE_BASIS, object: STEEP_OBJECT_BASIS, origin });
   }
   const m = new Uint8Array(w * h);
   for (let y = 0; y < h; y += 1) {
@@ -347,7 +350,8 @@ const cloak: Draw = (L, g) => {
   for (let y = t.y + 1; y < g.anchor.y; y += 1) {
     L.behind(t.x - 2, y, mat(0.8));
     L.behind(t.x + t.w + 1, y, mat(0.6));
-    if (y > t.y + 3) {
+    // Flared below the waist while it hangs; under a fallen body it lies flat.
+    if (y > t.y + 3 && !g.lying) {
       L.behind(t.x - 3, y, mat(0.7));
       L.behind(t.x + t.w + 2, y, mat(0.5));
     }
@@ -814,7 +818,7 @@ function gearFrame(art: GearArt, w: number, h: number, anchor: Point, anim: stri
   const L = new Layer(w, h, body);
   art.draw(L, g, { anim, frame });
   L.outline();
-  return g.lying ? lieDown(L.r, anchor, g.standH) : L.r;
+  return g.lying ? lieDown(L.r, anchor, g.standH, facing) : L.r;
 }
 
 function shiftRect(r: Rect, dx: number, dy: number): Rect {

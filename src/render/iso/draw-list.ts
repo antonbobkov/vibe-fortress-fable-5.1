@@ -62,7 +62,23 @@ export interface LineOp {
   readonly dash: number;
 }
 
-export type DrawOp = SpriteOp | DiamondOp | LineOp;
+/**
+ * A creature's silhouette where a picture in front of it hides it (23 § Graphical mode › Draw
+ * order): the pixels of its frames at world px `(x, y)` that `mask` (a standing picture drawn again
+ * over it, within its clip) covers, in `color`, the outline whole and the inside at
+ * `ISO_SILHOUETTE_FILL_ALPHA`, both times `alpha` (`silhouette.ts`).
+ */
+export interface SilhouetteOp {
+  readonly kind: 'silhouette';
+  readonly frames: readonly FrameRef[];
+  readonly x: number;
+  readonly y: number;
+  readonly mask: SpriteOp;
+  readonly color: Rgb;
+  readonly alpha: number;
+}
+
+export type DrawOp = SpriteOp | DiamondOp | LineOp | SilhouetteOp;
 
 /** World px bounds, `x1` and `y1` exclusive. */
 export interface Bounds {
@@ -130,6 +146,30 @@ export function opBounds(op: DrawOp): Bounds {
       return { x0: Math.floor(op.x - op.w / 2), y0: Math.floor(op.y - op.h / 2), x1: Math.ceil(op.x + op.w / 2) + 1, y1: Math.ceil(op.y + op.h / 2) + 1 };
     case 'line':
       return { x0: Math.floor(Math.min(op.x0, op.x1)), y0: Math.floor(Math.min(op.y0, op.y1)), x1: Math.floor(Math.max(op.x0, op.x1)) + 1, y1: Math.floor(Math.max(op.y0, op.y1)) + 1 };
+    case 'silhouette': {
+      // The creature's frames' box within the mask's box and clip.
+      const m = opBounds(op.mask);
+      const c = op.mask.clip;
+      let x0 = c === undefined ? m.x0 : Math.max(m.x0, c.x0);
+      let y0 = c === undefined ? m.y0 : Math.max(m.y0, c.y0);
+      let x1 = c === undefined ? m.x1 : Math.min(m.x1, c.x1);
+      let y1 = c === undefined ? m.y1 : Math.min(m.y1, c.y1);
+      let fx0 = Infinity;
+      let fy0 = Infinity;
+      let fx1 = -Infinity;
+      let fy1 = -Infinity;
+      for (const f of op.frames) {
+        fx0 = Math.min(fx0, op.x - f.anchor.x);
+        fy0 = Math.min(fy0, op.y - f.anchor.y);
+        fx1 = Math.max(fx1, op.x - f.anchor.x + f.w);
+        fy1 = Math.max(fy1, op.y - f.anchor.y + f.h);
+      }
+      x0 = Math.max(x0, fx0);
+      y0 = Math.max(y0, fy0);
+      x1 = Math.max(x0, Math.min(x1, fx1));
+      y1 = Math.max(y0, Math.min(y1, fy1));
+      return { x0, y0, x1, y1 };
+    }
   }
 }
 

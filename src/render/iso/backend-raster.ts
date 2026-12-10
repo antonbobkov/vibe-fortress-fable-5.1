@@ -14,6 +14,7 @@ import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Raster } from '../sprites/raster';
 import { rimMask, tintChannel } from '../sprites/tint';
 import { type Bounds, type DrawList, type DrawOp, inDiamond } from './draw-list';
+import { SILHOUETTE_ALPHA, silhouettePixels } from './silhouette';
 
 /** Draws lists into rasters; keeps the atlas frames it has cut out. */
 export class RasterBackend {
@@ -122,6 +123,16 @@ export class RasterBackend {
       case 'line':
         linePixels(op.x0, op.y0, op.x1, op.y1, op.dash, (wx, wy) => block(wx, wy, op.color, op.alpha));
         return;
+      case 'silhouette': {
+        const s = silhouettePixels(this.atlas, op);
+        for (let j = 0; j < s.h; j += 1) {
+          for (let i = 0; i < s.w; i += 1) {
+            const k = s.px[j * s.w + i] as number;
+            if (k !== 0) block(s.x0 + i, s.y0 + j, op.color, ((SILHOUETTE_ALPHA[k] as number) / 255) * op.alpha);
+          }
+        }
+        return;
+      }
     }
   }
 }

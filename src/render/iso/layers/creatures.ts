@@ -99,6 +99,14 @@ interface LayerState {
   order: DrawOrder | null;
   orderW: number;
   orderH: number;
+  /** The frame's waiting caravan: its members' faction and the middles of the depots, world tiles; null when no caravan waits at a depot. */
+  stall: Stall | null;
+}
+
+/** A caravan waiting at its depot (`atDepot`, `unload`): its members face the depot's middle. */
+interface Stall {
+  readonly faction: string;
+  readonly depots: readonly { readonly x: number; readonly y: number; readonly z: number }[];
 }
 
 const states = new WeakMap<SceneLayers, LayerState>();
@@ -111,7 +119,7 @@ const NEVER = -1e15;
 function stateOf(scene: SceneLayers): LayerState {
   let st = states.get(scene);
   if (st === undefined) {
-    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0 };
+    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null };
     states.set(scene, st);
   }
   return st;
@@ -138,6 +146,7 @@ function startFrame(st: LayerState, ctx: LayerContext): void {
   st.visited = new Set();
   st.lastZ = -Infinity;
   st.boxes = [];
+  st.stall = stallOf(ctx);
   const map = ctx.readers.map;
   if (st.order === null || st.orderW !== map.w || st.orderH !== map.h) {
     st.order = new DrawOrder(map.w, map.h);
@@ -170,6 +179,64 @@ export function creatureTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
     }
   }
   return out;
+}
+
+/** What a reader of 20 gives the stall: the caravan at the fortress and what it is doing. */
+interface TradeLike {
+  activeCaravan(): { readonly civ: string; readonly state: string } | null;
+}
+
+/** What a reader of 14 gives the stall: the depots and their tiles. */
+interface DepotsLike {
+  byTag(tag: string): readonly EntityId[];
+  get(id: EntityId): { readonly footprint: readonly TileIndex[]; readonly state: string } | undefined;
+}
+
+/** The caravan waiting at a depot this frame, or null (23 › Creatures). */
+function stallOf(ctx: LayerContext): Stall | null {
+  const readers = ctx.readers;
+  if (!readers.has('20') || !readers.has('14')) return null;
+  const caravan = readers.of<TradeLike>('20').activeCaravan();
+  if (caravan === null || (caravan.state !== 'atDepot' && caravan.state !== 'unload')) return null;
+  const buildings = readers.of<DepotsLike>('14');
+  const map = readers.map;
+  const depots: { x: number; y: number; z: number }[] = [];
+  for (const id of buildings.byTag('depot')) {
+    const b = buildings.get(id);
+    if (b === undefined || b.state !== 'built' || b.footprint.length === 0) continue;
+    let sx = 0;
+    let sy = 0;
+    for (const i of b.footprint) {
+      sx += i % map.w;
+      sy += Math.floor(i / map.w) % map.h;
+    }
+    const first = b.footprint[0] as TileIndex;
+    depots.push({ x: sx / b.footprint.length, y: sy / b.footprint.length, z: Math.floor(first / (map.w * map.h)) });
+  }
+  return depots.length === 0 ? null : { faction: `trader:${caravan.civ}`, depots };
+}
+
+/**
+ * The world direction from a tile to the middle of the nearest depot on its level, each -1, 0 or 1,
+ * for a member of the waiting caravan; null for any other creature, or one on the middle.
+ */
+function towardStall(ctx: LayerContext, st: LayerState, tile: LayerTile, id: EntityId): readonly [number, number] | null {
+  const stall = st.stall;
+  if (stall === null || ctx.readers.entities.get(id, C.Creature)?.faction !== stall.faction) return null;
+  let best: { x: number; y: number } | null = null;
+  let far = Infinity;
+  for (const d of stall.depots) {
+    if (d.z !== tile.z) continue;
+    const dist = Math.abs(d.x - tile.x) + Math.abs(d.y - tile.y);
+    if (dist < far) {
+      far = dist;
+      best = d;
+    }
+  }
+  if (best === null) return null;
+  const fx = Math.sign(Math.round(best.x - tile.x));
+  const fy = Math.sign(Math.round(best.y - tile.y));
+  return fx === 0 && fy === 0 ? null : [fx, fy];
 }
 
 /** The view facing (0 … 3: +u, +v, −u, −v) of a world direction under the frame's turn; a view diagonal takes its u side. */
@@ -449,9 +516,11 @@ function pixelsOf(atlas: SpriteAtlas, frame: FrameRef): Raster {
 }
 
 /** Draw one creature at world px `(x, y)` (its anchor), with its ring and marks; returns its body's frames for picking. */
-function drawOne(ctx: LayerContext, tile: LayerTile, c: SceneCreature, m: Memory, x: number, y: number, small: boolean): FrameRef[] {
+function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCreature, m: Memory, x: number, y: number, small: boolean): FrameRef[] {
   const { anim, tMs } = animationOf(c, m, ctx.animMs, ctx.reducedMotion);
-  const facing = facingOf(m.fx, m.fy, ctx.turn);
+  // A member of a caravan waiting at its depot faces the depot while it stands there.
+  const stall = anim === 'idle' || anim === 'asleep' ? towardStall(ctx, st, tile, c.entity) : null;
+  const facing = stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
   const ring = ringColor(ctx, c);
   if (ring !== null) {
     const color = tile.steps > 0 ? ctx.palette.dim(ring, tile.steps) : ring;
@@ -477,7 +546,18 @@ function drawOne(ctx: LayerContext, tile: LayerTile, c: SceneCreature, m: Memory
     }
   }
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
+  const outline = silhouetteColor(ctx, c);
+  if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline);
   return body;
+}
+
+/**
+ * The colour a creature's silhouette is drawn in over the things that hide it (23 › Draw order), or
+ * null for none: a fortress dwarf's state colour (`dwarf_normal` too), a hostile's `hostile`.
+ */
+function silhouetteColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
+  if (c.state !== null) return ctx.palette.color(`dwarf_${c.state}`);
+  return c.hostile ? ctx.palette.color('hostile') : null;
 }
 
 /** The glow of a worn light on this tile: `glow_core` under the wearer, `glow_halo` around it (23 step 6). */
@@ -521,7 +601,7 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
     const slide = slideOffset(ctx, tile, m);
     const x = Math.round(tile.sx + ox + slide.dx);
     const y = Math.round(tile.sy + oy + slide.dy);
-    const frames = drawOne(ctx, tile, c, m, x, y, shown.length > 1);
+    const frames = drawOne(ctx, st, tile, c, m, x, y, shown.length > 1);
     const first = frames[0];
     if (first === undefined) continue;
     const atlas = ctx.atlas;
