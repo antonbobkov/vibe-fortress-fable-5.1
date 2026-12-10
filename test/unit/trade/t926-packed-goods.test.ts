@@ -10,7 +10,9 @@ import type { EntityId } from '@core/types';
 import { Registrations, type TickContext } from '@core/system';
 import type { ItemsReader } from '@systems/items';
 import { CARAVAN_LEAVE_DAYS, CARAVAN_STAY_DAYS, merchantPrice, type TradeReader, type TradeSystem } from '@systems/trade';
+import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { TestWorld } from '../../scenarios/test-world';
+import { strings, surface } from '../ui/ui-fixture';
 
 const Z = 32;
 
@@ -92,5 +94,32 @@ describe('T-926 a packed good is unloaded, offered and bought in its container',
       expect(ent.alive(inner)).toBe(true);
       expect(ent.get(inner, C.Item)?.containerId).toBe(barrel);
     }
+  }, 60_000);
+
+  it('names a packed good on the trade screen by what it holds, one row per kind of contents', () => {
+    const w = new TestWorld({ seed: 't926-packed', world: 'flat-test', embark: 'none', startTick: 31 * TICKS_PER_DAY });
+    const depot = w.build('trade_depot', w.index(45, 8, Z), 'granite');
+    w.until(() => w.events('CaravanAtDepot').length > 0, 20 * TICKS_PER_DAY);
+    const trader = w.spawnDwarf({ at: w.index(46, 12, Z), name: 'Vali Hawktongue' });
+    expect(w.game.world.applyCommand({ type: 'SetLabor', dwarfId: trader, labor: 'trading', on: true })).toEqual({ ok: true });
+    expect(w.game.world.applyCommand({ type: 'TradeOpen', depotId: depot })).toEqual({ ok: true });
+    const reader = w.readers.of<TradeReader>('20');
+    w.until(() => reader.sessionOpen(), 2 * TICKS_PER_DAY);
+    expect(reader.sessionOpen()).toBe(true);
+    const screen = new TradeSessionScreen({ readers: w.readers, registry: w.game.registry, strings, submit: () => {}, commandTick: () => {}, back: () => {} });
+    const s = surface(100, 60);
+    screen.draw(s);
+    const lines = s.lines().join(' ').replace(/\s+/g, ' ');
+    // Every packed good on offer has a row naming its container and its contents.
+    const items = w.readers.of<ItemsReader>('13');
+    const packed = reader.merchantItems().filter((id) => items.inContainer(id).length > 0);
+    expect(packed.length).toBeGreaterThan(0);
+    for (const id of packed) {
+      const inner = items.get(items.inContainer(id)[0]!)!;
+      expect(lines).toMatch(new RegExp(`pine (barrel|bag)s? of ${inner.count} `));
+    }
+    // Containers holding different goods are separate rows: as many rows as kinds of contents.
+    const kinds = new Set(packed.map((id) => items.inContainer(id).map((i) => { const r = items.get(i)!; return `${r.type}:${r.material}:${r.count}`; }).join('/')));
+    expect((lines.match(/pine (barrel|bag)s? of /g) ?? []).length).toBe(kinds.size);
   }, 60_000);
 });

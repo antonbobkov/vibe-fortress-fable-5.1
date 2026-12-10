@@ -1679,7 +1679,7 @@ export function trade(w: TestWorld, state: FortressState): void {
   const makingDoWants = makingDoPurchases(w, state);
   // T-926: a good packed in a container (a barrel of ale, a bag of seed) is bought with it, and wished
   // for by what it holds (20 § Party).
-  const packed = (id: number): number | undefined => ent.get(id, C.Container)?.contents[0];
+  const packed = (id: number): number | undefined => ent.get(id, C.Container)?.contents?.[0];
   const priority = (id: number): number => {
     const inner = packed(id);
     if (inner !== undefined) return priority(inner);
