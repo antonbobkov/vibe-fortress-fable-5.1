@@ -320,6 +320,9 @@ export class FrameComposer {
   /** The base of a view not drawn yet (`DrawList.next`), drawn ahead; taken as the base by the first frame that draws most of its layers. */
   private ready: Ready | null = null;
   private frame: Surface | null = null;
+  /** The canvases a base and a frame drawn ahead gave way to (or one drawn ahead and not taken), drawn over again for the next view drawn ahead. */
+  private spareBase: Surface | null = null;
+  private spareFrame: Surface | null = null;
   /** What the frame canvas holds, when it was drawn whole from the base with every layer in it: to draw again only where its moving pictures changed. */
   private shown: Shown | null = null;
 
@@ -532,14 +535,17 @@ export class FrameComposer {
   prepare(list: DrawList, layers: number): boolean {
     let r = this.ready;
     if (r !== null && r.list !== list && r.at === r.layers.length && this.sameBase(r, list)) {
-      // The same base for a list handed again: only its frame is drawn again.
+      // The same base for a list handed again: only its frame is drawn again (on the same canvas).
       r.list = list;
+      if (r.frame !== null) this.spareFrame = r.frame.surface;
       r.frame = null;
       r.done = false;
     }
     if (r === null || r.list !== list) {
+      if (r !== null) this.spare(r);
       const g = this.geometry(list);
-      const s = this.surface(g.fw + 2 * MARGIN_PX, g.fh + 2 * MARGIN_PX, null);
+      const s = this.surface(g.fw + 2 * MARGIN_PX, g.fh + 2 * MARGIN_PX, this.spareBase);
+      this.spareBase = null;
       const base: Base = { ...s, stamp: 0, x0: g.fx0 - MARGIN_PX, y0: g.fy0 - MARGIN_PX, background: list.background, drawn: [], changes: null };
       s.ctx.globalAlpha = 1;
       s.ctx.fillStyle = this.draws.fill(list.background);
@@ -565,13 +571,20 @@ export class FrameComposer {
     }
     const g = this.geometry(list);
     if (g.boxes !== null) {
-      const s = this.surface(g.fw, g.fh, null);
+      const s = this.surface(g.fw, g.fh, r.frame?.surface ?? this.spareFrame);
+      if (s === this.spareFrame) this.spareFrame = null;
       this.wholeFrame(s.ctx, r.base, list, g.fx0, g.fy0, g.fw, g.fh, g.boxes, g.last, g.inView);
       if (typeof s.ctx.getImageData === 'function') s.ctx.getImageData(0, 0, 1, 1);
       r.frame = { surface: s, shown: { fx0: g.fx0, fy0: g.fy0, fw: g.fw, fh: g.fh, stamp: r.base.stamp, drawn: drawnOf1(list) } };
     }
     r.done = true;
     return true;
+  }
+
+  /** A view drawn ahead and not taken: its canvases kept for the next. */
+  private spare(r: Ready): void {
+    this.spareBase = { canvas: r.base.canvas, ctx: r.base.ctx };
+    if (r.frame !== null) this.spareFrame = r.frame.surface;
   }
 
   /** Whether a base drawn ahead whole is a list's. */
@@ -598,9 +611,11 @@ export class FrameComposer {
       if (2 * shared > layers.length) {
         this.ready = null;
         r.base.stamp = (this.base?.stamp ?? 0) + 1;
+        if (this.base !== null) this.spareBase = { canvas: this.base.canvas, ctx: this.base.ctx };
         this.base = r.base;
         // With the frame drawn from it: the first frame draws again only where its pictures and its base changed since.
         if (r.frame !== null) {
+          if (this.frame !== null) this.spareFrame = this.frame;
           this.frame = r.frame.surface;
           this.shown = { ...r.frame.shown, stamp: r.base.stamp };
         }
