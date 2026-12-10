@@ -34,10 +34,12 @@ export interface Probe {
   readonly update: Part;
   /** Tinted frames made (a miss of the tint cache). */
   readonly tint: Part;
+  /** Every op the backend drew (into a layer's canvas or the frame). */
+  readonly ops: Part;
 }
 
 const part = (): Part => ({ ms: 0, n: 0 });
-const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part() });
+const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part(), ops: part() });
 
 let acc: Probe = fresh();
 let installed = false;
@@ -69,6 +71,14 @@ export function installProbe(): void {
     return b.flat.ops.length + b.layer.ops.length;
   };
   wrap(IsoRenderer.prototype, 'buildSlot', (q) => q.build, (q, _a, r) => (q.buildOps += opsOf(r)));
+  // A paced build: the frame's ops are those its steps drew (counted through the spent budget).
+  wrap(IsoRenderer.prototype, 'buildPaced', (q) => q.build, (q, a) => (q.buildOps = (a[1] as { ops: number }).ops));
+  // Counted, not timed: an op is too short to time without adding to it.
+  const op = (CanvasBackend.prototype as unknown as Record<string, Fn>)['op'] as Fn;
+  (CanvasBackend.prototype as unknown as Record<string, Fn>)['op'] = function (this: unknown, ...args: unknown[]): unknown {
+    acc.ops.n += 1;
+    return op.apply(this, args);
+  };
   wrap(IsoRenderer.prototype, 'level', (q) => q.moving);
   wrap(CanvasBackend.prototype, 'drawHeld', (q) => q.keep);
   wrap(CanvasBackend.prototype, 'render', (q) => q.render, (q, a) => (q.renderOps += (a[0] as DrawLayer).ops.length));
@@ -107,6 +117,7 @@ export function probeLine(p: Probe): string {
   add('whole', p.whole);
   add('update', p.update);
   add('tint misses', p.tint);
+  if (p.ops.n > 0) out.push(`${Math.round(p.ops.n)} ops drawn`);
   return out.join(', ');
 }
 
@@ -114,7 +125,7 @@ export function probeLine(p: Probe): string {
 export function meanProbe(ps: readonly Probe[]): Probe {
   const m = fresh();
   if (ps.length === 0) return m;
-  const parts = ['build', 'moving', 'keep', 'render', 'patch', 'compose', 'whole', 'update', 'tint'] as const;
+  const parts = ['build', 'moving', 'keep', 'render', 'patch', 'compose', 'whole', 'update', 'tint', 'ops'] as const;
   for (const p of ps) {
     for (const k of parts) {
       m[k].ms += p[k].ms / ps.length;

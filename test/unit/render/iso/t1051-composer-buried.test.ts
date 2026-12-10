@@ -4,9 +4,11 @@
  * canvas whose blending depends on order: with few buried moving pictures (below a level with a
  * layer) the base holds every level's layers and their boxes are drawn again; with many, the base
  * holds the levels up to the first with moving pictures; and as a list goes from one to the other.
+ * A frame whose moving pictures are those of the last, in the same order, draws again only the
+ * boxes of those that changed, and nothing when none did.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import type { DrawLayer, DrawLevel, DrawList, DrawOp } from '@render/iso/draw-list';
 import type { Palette } from '@render/palette';
@@ -85,5 +87,40 @@ describe('T-1051 the frame composer, with buried moving pictures', () => {
     new CanvasBackend(atlas, pixelCanvasFactory, palette, { compose: false }).draw(a.getContext('2d') as unknown as IsoCtx, l, 0, 0);
     new CanvasBackend(atlas, pixelCanvasFactory, palette, { compose: false }).draw(b.getContext('2d') as unknown as IsoCtx, lifted, 0, 0);
     expect(differing(a, b)).toBeGreaterThan(0);
+  });
+
+  it('a frame like the last draws nothing again, and one with a few pictures changed draws only their boxes, as a whole drawing makes it', () => {
+    const composed = new CanvasBackend(atlas, pixelCanvasFactory, palette);
+    const reference = new CanvasBackend(atlas, pixelCanvasFactory, palette, { compose: false });
+    const base = list(0, [2, 1, 30]);
+    const top = base.levels[2] as DrawLevel;
+    const moved = (f: (ops: DrawOp[]) => DrawOp[]): DrawList => ({ ...base, levels: base.levels.map((v, n) => (n === 2 ? { ...top, moving: f([...top.moving]) } : v)) });
+    const shift = (op: DrawOp, dx: number): DrawOp => (op.kind === 'diamond' ? { ...op, x: op.x + dx } : op);
+    const frames: { readonly list: DrawList; readonly ops: 'none' | 'some' | 'any' }[] = [
+      { list: base, ops: 'any' },
+      // The same pictures, as new objects: nothing is drawn again.
+      { list: list(0, [2, 1, 30]), ops: 'none' },
+      // One picture moved, one gone, one new.
+      { list: moved((ops) => [shift(ops[0] as DrawOp, 3), ...ops.slice(1, 20), ...ops.slice(21), diamond(70, 40, 0x00ff00, 0.5)]), ops: 'some' },
+      // Two overlapping pictures drawn in the other order: drawn again whole.
+      { list: moved((ops) => [ops[1] as DrawOp, ops[0] as DrawOp, ...ops.slice(2)]), ops: 'any' },
+      { list: base, ops: 'any' },
+      // A buried picture moved.
+      { list: { ...base, levels: base.levels.map((v, n) => (n === 0 ? { ...v, moving: v.moving.map((op) => shift(op, 2)) } : v)) }, ops: 'some' },
+    ];
+    const op = vi.spyOn(composed, 'op');
+    const total = frames[0]?.list.levels.reduce((n, v) => n + v.moving.length, 0) ?? 0;
+    for (const { list: l, ops } of frames) {
+      const a = new PixelCanvas(VIEW_W, VIEW_H);
+      const b = new PixelCanvas(VIEW_W, VIEW_H);
+      op.mockClear();
+      composed.draw(a.getContext('2d') as unknown as IsoCtx, l, 0, 0);
+      const calls = op.mock.calls.length;
+      reference.draw(b.getContext('2d') as unknown as IsoCtx, l, 0, 0);
+      expect(differing(a, b)).toBe(0);
+      if (ops === 'none') expect(calls).toBe(0);
+      if (ops === 'some') expect(calls).toBeGreaterThan(0);
+      if (ops === 'some') expect(calls).toBeLessThan(total);
+    }
   });
 });

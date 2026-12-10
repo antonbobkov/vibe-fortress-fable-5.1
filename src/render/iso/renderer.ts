@@ -301,6 +301,9 @@ interface Mover {
   readonly box: Bounds;
 }
 
+/** A built layer's shown tiles by tile index (`IsoRenderer.tileIndexOf`). */
+const tileIndexes = new WeakMap<object, ReadonlyMap<TileIndex, number>>();
+
 /** Each frame's opaque pixels' box, relative to its top left, by atlas and frame id. */
 const inkOf = new WeakMap<SpriteAtlas, Map<number, Bounds>>();
 
@@ -997,6 +1000,129 @@ export class IsoRenderer {
   }
 
   /**
+   * The moving pass over a level's shown tiles: each moving layer called on the tiles it may draw
+   * on, its ops keyed by their place in painter's order; the tiles that drew, in the tiles' order.
+   * The layers that may draw anywhere are called tile by tile in one pass; a layer that names its
+   * tiles (or whose static pass marked them) is called on those alone, after it. The list is sorted
+   * by key afterwards, so when a layer is called does not move its ops, but for two layers of one
+   * place on a tile, kept in their order by their calls': when one that names its tiles comes before
+   * one of its place that may draw anywhere, every layer is asked tile by tile in its order instead.
+   */
+  private movingTiles(k: number, built: readonly BuiltLayer[], order: DrawOrder, keyed: Keyed[]): Mover[] {
+    const ctx = this.ctx;
+    const where = this.where;
+    const anywhere: number[] = [];
+    const named: number[] = [];
+    let interleaved = false;
+    for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
+      const [place, , gate] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const isNamed = gate === 'marked' ? !this.everyTile : where[l] !== null;
+      if (isNamed) named.push(l);
+      else {
+        anywhere.push(l);
+        if (named.some((m) => (MOVING_LAYERS[m] as (typeof MOVING_LAYERS)[number])[0] === place)) interleaved = true;
+      }
+    }
+    if (interleaved) {
+      anywhere.splice(0, anywhere.length, ...MOVING_LAYERS.map((_, l) => l));
+      named.length = 0;
+    }
+    // Per tile in the tiles' order: the first place it drew at and the box it drew in.
+    const starts: number[] = [];
+    let count = 0;
+    for (const b of built) {
+      starts.push(count);
+      count += b.tiles.length;
+    }
+    const firsts = new Map<number, number>();
+    const boxes = new Map<number, Bounds>();
+    const call = (tile: LayerTile, ord: number, at: number, l: number): void => {
+      const [place, layer] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
+      const n = keyed.length;
+      ctx.key = at + place;
+      layer(ctx, tile, 'moving');
+      if (keyed.length === n) return;
+      if (place < (firsts.get(ord) ?? Infinity)) firsts.set(ord, place);
+      const box = boxOf(ctx.atlas, keyed, n);
+      const was = boxes.get(ord);
+      boxes.set(ord, was === undefined ? box : { x0: Math.min(was.x0, box.x0), y0: Math.min(was.y0, box.y0), x1: Math.max(was.x1, box.x1), y1: Math.max(was.y1, box.y1) });
+    };
+    for (let bi = 0; bi < built.length; bi += 1) {
+      const b = built[bi] as BuiltLayer;
+      const start = starts[bi] as number;
+      for (let t = 0; t < b.tiles.length; t += 1) {
+        const tile = b.tiles[t] as LayerTile;
+        const at = order.tile(tile.u, tile.v, k);
+        for (const l of anywhere) {
+          const gate = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[2];
+          const set = gate === 'marked' && !this.everyTile ? b.marked : where[l];
+          if (set !== null && set !== undefined && !set.has(tile.i)) continue;
+          call(tile, start + t, at, l);
+        }
+      }
+    }
+    if (named.length > 0) {
+      const map = ctx.readers.map;
+      const plane = map.w * map.h;
+      const cols = (this.cache as LayerCache<BuiltLayer>).cols;
+      const byChunk = new Map<number, number>();
+      for (let bi = 0; bi < built.length; bi += 1) byChunk.set((built[bi] as BuiltLayer).chunk, bi);
+      // A layer's tiles are visited in the tiles' order, as the pass over every tile visits them.
+      const ords: number[] = [];
+      const visit = (bi: number, i: TileIndex): void => {
+        const t = this.tileIndexOf(built[bi] as BuiltLayer).get(i);
+        if (t !== undefined) ords.push((starts[bi] as number) + t);
+      };
+      for (const l of named) {
+        ords.length = 0;
+        const gate = (MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number])[2];
+        const set = where[l];
+        const keys = gate === 'marked' || set === null || set === undefined ? undefined : (set as { keys?: () => Iterable<TileIndex> }).keys;
+        if (gate === 'marked') {
+          for (let bi = 0; bi < built.length; bi += 1) for (const i of (built[bi] as BuiltLayer).marked) visit(bi, i);
+        } else if (typeof keys !== 'function') {
+          // A set that answers only whether it holds a tile: asked tile by tile.
+          for (let bi = 0; bi < built.length; bi += 1) for (const tile of (built[bi] as BuiltLayer).tiles) if ((set as TileSet).has(tile.i)) visit(bi, tile.i);
+        } else {
+          for (const i of keys.call(set)) {
+            if (Math.floor(i / plane) !== k) continue;
+            const x = i % map.w;
+            const y = Math.floor(i / map.w) % map.h;
+            const bi = byChunk.get(Math.floor(y / CHUNK_SIZE) * cols + Math.floor(x / CHUNK_SIZE));
+            if (bi !== undefined) visit(bi, i);
+          }
+        }
+        ords.sort((p, q) => p - q);
+        let bi = 0;
+        for (const ord of ords) {
+          while (bi + 1 < built.length && (starts[bi + 1] as number) <= ord) bi += 1;
+          const tile = (built[bi] as BuiltLayer).tiles[ord - (starts[bi] as number)] as LayerTile;
+          call(tile, ord, order.tile(tile.u, tile.v, k), l);
+        }
+      }
+    }
+    const movers: Mover[] = [];
+    const ords = [...boxes.keys()].sort((a, b) => a - b);
+    let bi = 0;
+    for (const ord of ords) {
+      while (bi + 1 < built.length && (starts[bi + 1] as number) <= ord) bi += 1;
+      const tile = (built[bi] as BuiltLayer).tiles[ord - (starts[bi] as number)] as LayerTile;
+      movers.push({ u: tile.u, v: tile.v, first: firsts.get(ord) as number, box: boxes.get(ord) as Bounds });
+    }
+    return movers;
+  }
+
+  /** A built layer's shown tiles by tile index: where each lies in its `tiles`. */
+  private tileIndexOf(b: BuiltLayer): ReadonlyMap<TileIndex, number> {
+    let m = tileIndexes.get(b);
+    if (m === undefined) {
+      m = new Map(b.tiles.map((t, n) => [t.i, n]));
+      tileIndexes.set(b, m);
+    }
+    return m;
+  }
+
+  /**
    * A level of the list: its static layers (every chunk's flat pictures, then every chunk's standing
    * ones), then the moving pass over its shown tiles, sorted into painter's order. Among the moving
    * pictures, each standing static picture drawn after a tile's moving pictures (on a tile in front,
@@ -1010,25 +1136,7 @@ export class IsoRenderer {
     const keyed: Keyed[] = [];
     ctx.keyed = keyed;
     ctx.standingOut = null;
-    const movers: Mover[] = [];
-    const where = this.where;
-    for (const b of built) {
-      for (const tile of b.tiles) {
-        const before = keyed.length;
-        let first = Infinity;
-        const at = order.tile(tile.u, tile.v, k);
-        for (let l = 0; l < MOVING_LAYERS.length; l += 1) {
-          const [place, layer, gate] = MOVING_LAYERS[l] as (typeof MOVING_LAYERS)[number];
-          const set = gate === 'marked' && !this.everyTile ? b.marked : where[l];
-          if (set !== null && set !== undefined && !set.has(tile.i)) continue;
-          const n = keyed.length;
-          ctx.key = at + place;
-          layer(ctx, tile, 'moving');
-          if (keyed.length > n && place < first) first = place;
-        }
-        if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(ctx.atlas, keyed, before) });
-      }
-    }
+    const movers: Mover[] = this.movingTiles(k, built, order, keyed);
     // The blocks with moving pictures, which the tiles above leave out: a block alight (its static
     // pass marked it), and a block an effect plays on (a blast at a wall that stands).
     for (const tile of this.movingBlocks(k, built)) {
