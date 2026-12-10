@@ -1,7 +1,8 @@
 /**
  * T-1052: the bytes the graphical map holds (performance-budget.md § Rendering budget): the sprite
  * atlas's pages (their bytes and their canvases), the tint cache's canvases and rasters, and the
- * canvas backend's kept layer canvases with the composer's base and frame canvases. Every canvas
+ * canvas backend's kept layer canvases with the composer's base and frame canvases (with T-1051's
+ * spare ones and those of a view drawn ahead, as "ahead"). Every canvas
  * and raster counts width × height × 4.
  *
  * The caches are private to the backend and the tint cache; this reads them through their field
@@ -20,7 +21,13 @@ interface Sized {
 interface BackendFields {
   readonly tints: { readonly canvases: { readonly map: Map<string, Sized> }; readonly rasters: { readonly map: Map<string, Sized> } };
   readonly kept: Map<string, { readonly canvas: Sized }>;
-  readonly composer: { readonly base: { readonly canvas: Sized } | null; readonly frame: { readonly canvas: Sized } | null } | null;
+  readonly composer: {
+    readonly base: { readonly canvas: Sized } | null;
+    readonly frame: { readonly canvas: Sized } | null;
+    readonly spareBase: { readonly canvas: Sized } | null;
+    readonly spareFrame: { readonly canvas: Sized } | null;
+    readonly ready: { readonly base: { readonly canvas: Sized }; readonly frame: { readonly surface: { readonly canvas: Sized } } | null } | null;
+  } | null;
 }
 
 const bytes = (s: Sized | null | undefined): number => (s === null || s === undefined ? 0 : s.width * s.height * 4);
@@ -50,6 +57,8 @@ export interface BackendBytes {
   readonly keptLayerBytes: number;
   readonly baseBytes: number;
   readonly frameBytes: number;
+  /** The composer's spare canvases and those of a view drawn ahead. */
+  readonly aheadBytes: number;
 }
 
 export function backendBytes(backend: CanvasBackend): BackendBytes {
@@ -63,11 +72,12 @@ export function backendBytes(backend: CanvasBackend): BackendBytes {
     keptLayerBytes: sum(kept),
     baseBytes: bytes(b.composer?.base?.canvas),
     frameBytes: bytes(b.composer?.frame?.canvas),
+    aheadBytes: bytes(b.composer?.spareBase?.canvas) + bytes(b.composer?.spareFrame?.canvas) + bytes(b.composer?.ready?.base.canvas) + bytes(b.composer?.ready?.frame?.surface.canvas),
   };
 }
 
 /** A backend's bytes in all. */
-export const backendTotal = (b: BackendBytes): number => b.tintCanvasBytes + b.tintRasterBytes + b.keptLayerBytes + b.baseBytes + b.frameBytes;
+export const backendTotal = (b: BackendBytes): number => b.tintCanvasBytes + b.tintRasterBytes + b.keptLayerBytes + b.baseBytes + b.frameBytes + b.aheadBytes;
 
 /** Bytes as MB, two decimals. */
 export const mb = (n: number): string => (n / (1024 * 1024)).toFixed(2);
