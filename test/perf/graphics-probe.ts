@@ -73,11 +73,11 @@ export function installProbe(): void {
   wrap(IsoRenderer.prototype, 'buildSlot', (q) => q.build, (q, _a, r) => (q.buildOps += opsOf(r)));
   // A paced build: the frame's ops are those its steps drew (counted through the spent budget).
   wrap(IsoRenderer.prototype, 'buildPaced', (q) => q.build, (q, a) => (q.buildOps = (a[1] as { ops: number }).ops));
-  // Counted, not timed: an op is too short to time without adding to it.
+  // Counted, not timed: an op is too short to time without adding to it. Its three arguments passed as they are, so counting makes no array.
   const op = (CanvasBackend.prototype as unknown as Record<string, Fn>)['op'] as Fn;
-  (CanvasBackend.prototype as unknown as Record<string, Fn>)['op'] = function (this: unknown, ...args: unknown[]): unknown {
+  (CanvasBackend.prototype as unknown as Record<string, Fn>)['op'] = function (this: unknown, ctx: unknown, o: unknown, at: unknown): unknown {
     acc.ops.n += 1;
-    return op.apply(this, args);
+    return op.call(this, ctx, o, at);
   };
   wrap(IsoRenderer.prototype, 'level', (q) => q.moving);
   wrap(CanvasBackend.prototype, 'drawHeld', (q) => q.keep);
