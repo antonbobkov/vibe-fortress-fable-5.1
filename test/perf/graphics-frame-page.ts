@@ -128,7 +128,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const deps = { registry, palette, atlas };
   const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
     const a = performance.now();
-    const list = b.build();
+    const list = b.build(backend.behind);
     const m = performance.now();
     backend.draw(ctx as unknown as IsoCtx, list, 0, 0);
     read();

@@ -70,7 +70,7 @@ export function installProbe(): void {
   };
   wrap(IsoRenderer.prototype, 'buildSlot', (q) => q.build, (q, _a, r) => (q.buildOps += opsOf(r)));
   wrap(IsoRenderer.prototype, 'level', (q) => q.moving);
-  wrap(CanvasBackend.prototype, 'keep', (q) => q.keep);
+  wrap(CanvasBackend.prototype, 'drawHeld', (q) => q.keep);
   wrap(CanvasBackend.prototype, 'render', (q) => q.render, (q, a) => (q.renderOps += (a[0] as DrawLayer).ops.length));
   wrap(CanvasBackend.prototype, 'patch', (q) => q.patch);
   wrap(FrameComposer.prototype, 'draw', (q) => q.compose);

@@ -78,7 +78,7 @@ export class IsoMapPainter implements MapPainter {
       camera.z = view.z;
       camera.fromGlyph(view.camX, view.camY, Math.floor(rect.w / cell), Math.floor(rect.h / cell));
     }
-    const list = this.renderer.build({ readers, view, camera, marks: frame.marks, animMs: frame.animMs });
+    const list = this.renderer.build({ readers, view, camera, marks: frame.marks, animMs: frame.animMs, behind: this.backend.behind });
     this.backend.draw(o.ctx as IsoCtx, list, rect.x, rect.y);
     this.placed = { x: rect.x + list.originX, y: rect.y + list.originY, zoom: list.zoom };
     this.boxes = null;

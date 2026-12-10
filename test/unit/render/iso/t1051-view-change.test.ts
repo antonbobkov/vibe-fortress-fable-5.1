@@ -10,14 +10,15 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '@render/constants';
+import { ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
+import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
@@ -25,6 +26,7 @@ import { IsoRenderer } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { TestWorld } from '../../../scenarios/test-world';
+import { MockCtx, mockCanvasFactory } from '../canvas-mock';
 
 void ART_MODULES;
 
@@ -33,13 +35,40 @@ const Z = FLAT_TEST_SURFACE_Z;
 let registry: Registry;
 let palette: Palette;
 let atlas: SpriteAtlas;
+let canvasAtlas: SpriteAtlas;
+const factory = mockCanvasFactory();
 
 beforeAll(() => {
   registry = loadContent();
   palette = new Palette(registry);
   const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
   atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+  canvasAtlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 });
+
+/** The ops a renderer's layer builds draw in each frame, and the most one tile drew, counted as its builds yield them. */
+function countBuilds(r: IsoRenderer): { frame: number; tile: number; frames: Set<string>[]; take(): number } {
+  const counter = { frame: 0, tile: 0, frames: [new Set<string>()], take: () => 0 };
+  counter.take = () => {
+    const n = counter.frame;
+    counter.frame = 0;
+    counter.frames.push(new Set());
+    return n;
+  };
+  const steps = (r as unknown as { layerSteps: (...a: unknown[]) => Generator<number, unknown, void> }).layerSteps.bind(r);
+  (r as unknown as { layerSteps: unknown }).layerSteps = function* (...a: unknown[]) {
+    const g = steps(...a);
+    for (;;) {
+      const step = g.next();
+      if (step.done === true) return step.value;
+      counter.frame += step.value;
+      counter.tile = Math.max(counter.tile, step.value);
+      counter.frames[counter.frames.length - 1]?.add(String(a[3]));
+      yield step.value;
+    }
+  };
+  return counter;
+}
 
 function scene() {
   const w = new TestWorld({ seed: 't1051-views', world: 'flat-test', embark: 'none', startTick: START_HOUR * TICKS_PER_HOUR });
@@ -138,5 +167,78 @@ describe('T-1051 the frames after a view change', () => {
     list = s.frame(r);
     for (let f = 0; f < 50 && !r.settled; f += 1) list = s.frame(r);
     expect(drawn(list)).toEqual(drawn(s.whole()));
+  });
+
+  it('paced, a frame draws at most ISO_LAYER_BUILD_OPS_PER_FRAME ops into the layers it builds (past one tile), a layer larger over several frames, as a whole build makes it', () => {
+    const s = scene();
+    const r = new IsoRenderer({ registry, palette, atlas, paced: true });
+    s.frame(r);
+    const count = countBuilds(r);
+    s.camera.turnBy(1);
+    let frames = 0;
+    let list = s.frame(r);
+    let most = count.take();
+    while (r.drawnView?.turn !== s.camera.turn) {
+      frames += 1;
+      expect(frames).toBeLessThan(400);
+      list = s.frame(r);
+      most = Math.max(most, count.take());
+    }
+    expect(most).toBeGreaterThan(0);
+    expect(most).toBeLessThanOrEqual(ISO_LAYER_BUILD_OPS_PER_FRAME + count.tile);
+    // Some layer's build went on over more than one frame.
+    const spans = new Map<string, number>();
+    for (const keys of count.frames) for (const k of keys) spans.set(k, (spans.get(k) ?? 0) + 1);
+    expect(Math.max(...spans.values())).toBeGreaterThan(1);
+    expect(drawn(list)).toEqual(drawn(s.whole()));
+  });
+
+  it('with the canvas backend, a held view stays held until the backend has drawn its layers, ISO_LAYER_DRAW_OPS_PER_FRAME ops a frame, and the frame that shows it draws none of them', () => {
+    const s = scene();
+    const r = new IsoRenderer({ registry, palette, atlas: canvasAtlas, paced: true });
+    const backend = new CanvasBackend(canvasAtlas, factory, palette);
+    const priv = backend as unknown as { drawHeld(): void; render(l: unknown): unknown };
+    const drawHeld = priv.drawHeld.bind(backend);
+    let inHeld = false;
+    let heldOps = 0;
+    vi.spyOn(backend, 'op').mockImplementation(((orig) =>
+      function (this: CanvasBackend, ...a: Parameters<CanvasBackend['op']>) {
+        if (inHeld) heldOps += 1;
+        return orig.apply(this, a);
+      })(CanvasBackend.prototype.op));
+    priv.drawHeld = () => {
+      inHeld = true;
+      drawHeld();
+      inHeld = false;
+    };
+    const render = priv.render.bind(backend);
+    let renders = 0;
+    priv.render = (l: unknown) => {
+      renders += 1;
+      return render(l);
+    };
+    const draw = (): DrawList => {
+      const list = r.build({ readers: s.w.readers, view: { reducedMotion: true }, camera: s.camera, marks: [], animMs: 0, behind: backend.behind });
+      heldOps = 0;
+      renders = 0;
+      backend.draw(new MockCtx() as unknown as IsoCtx, list, 0, 0);
+      return list;
+    };
+    draw();
+    s.camera.turnBy(1);
+    let frames = 0;
+    let behindFrames = 0;
+    for (;;) {
+      draw();
+      frames += 1;
+      expect(frames).toBeLessThan(400);
+      if (r.drawnView?.turn === s.camera.turn) break;
+      expect(heldOps).toBeLessThanOrEqual(ISO_LAYER_DRAW_OPS_PER_FRAME);
+      if (backend.behind) behindFrames += 1;
+    }
+    // The frame that shows the view drew every layer from its canvas, none of them anew.
+    expect(renders).toBe(0);
+    expect(backend.behind).toBe(false);
+    expect(behindFrames).toBeGreaterThan(0);
   });
 });

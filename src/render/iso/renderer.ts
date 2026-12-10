@@ -56,6 +56,11 @@ export interface IsoFrame {
   readonly marks: readonly MapMark[];
   /** The presentation clock in ms; 0 with Reduced motion. */
   readonly animMs: number;
+  /**
+   * The backend has not yet drawn every layer handed to it as `pending` into its keeping: a held
+   * view stays held until it has (the canvas backend's `behind`).
+   */
+  readonly behind?: boolean;
 }
 
 /** The pass a layer is called in: the static pictures of a chunk's layer, or the moving ones of the frame. */
@@ -272,10 +277,20 @@ interface View {
   readonly missing: readonly Slot[];
 }
 
-/** What a frame has built so far: its layers and their ops. */
+/** What a frame has built so far: its layers and the ops drawn for them (an op kept from an older layer is not drawn). */
 interface Spent {
   builds: number;
   ops: number;
+  /** Whether the build begun in an earlier frame went on in this one. */
+  resumed?: boolean;
+}
+
+/** A static layer built a tile at a time over frames: its slot's key, version and place, and the build, which yields the ops it drew for each tile. */
+interface PartialBuild {
+  readonly key: string;
+  readonly version: number;
+  readonly place: string;
+  readonly steps: Generator<number, BuiltLayer, void>;
 }
 
 /** A tile with moving pictures: its view tile, the first place in its order they take, and the box they paint, world px. */
@@ -519,6 +534,8 @@ export class IsoRenderer {
   private shown: { readonly turn: Turn; readonly z: number } | null = null;
   /** The camera of a held view: the frame's, at the held view's turn and level. */
   private heldCamera: IsoCamera | null = null;
+  /** The layer whose build a frame's budget ran out in, which the next frame goes on with. */
+  private partial: PartialBuild | null = null;
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
@@ -557,6 +574,7 @@ export class IsoRenderer {
   /** Forget every built layer (a new world). */
   reset(): void {
     this.cache = null;
+    this.partial = null;
     this.cut = null;
     this.heldCut = null;
     this.map = null;
@@ -573,6 +591,7 @@ export class IsoRenderer {
       this.heldCut = new IsoCut(map);
       this.order = new DrawOrder(map.w, map.h);
       this.shown = null;
+      this.partial = null;
     }
     const cache = this.cache;
     const order = this.order;
@@ -589,51 +608,54 @@ export class IsoRenderer {
     const light = night * 2 + (scene.weather === 'fog' ? 1 : 0);
 
     // The view the camera asks for. A turn or a level change whose layers are not all built (none of
-    // their places has an older layer to stand in) holds the view last drawn while they are built,
-    // nearest the view's centre first, within the frame's budget; then the new view is drawn.
+    // their places has an older layer to stand in), or not all drawn by the backend yet, holds the
+    // view last drawn while they are built, nearest the view's centre first, within the frame's
+    // budget; then the new view is drawn.
     const spent: Spent = { builds: 0, ops: 0 };
     const pending: DrawLayer[] = [];
+    const going = this.partial;
     const want = this.viewOf(frame, camera, this.cut, light);
     let drawn = want;
-    const lacking = want.missing.filter((s) => s.older === undefined);
+    const lacking = this.partialFirst(want.missing.filter((s) => s.older === undefined));
     const held = this.shown;
-    if (this.paced && lacking.length > 0 && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
+    if (this.paced && (lacking.length > 0 || frame.behind === true) && held !== null && (held.turn !== want.turn || held.z !== want.z)) {
       const heldCamera = this.heldCameraOf(camera, held);
       const old = this.viewOf({ ...frame, camera: heldCamera }, heldCamera, this.heldCut, light);
       // Held only when the held view is whole from what is kept (a jump elsewhere is built at once).
       if (old.missing.every((s) => s.older !== undefined)) {
-        // What building a layer costs is told by the held view's layer of its chunk and level.
-        const cost = new Map<string, number>();
-        for (const level of old.slots) for (const s of level) if (s.layer !== undefined || s.older !== undefined) cost.set(`${s.cx},${s.cy},${s.k}`, opsOf(s.layer ?? (s.older as BuiltLayer)));
         this.use(want);
         for (const slot of lacking) {
-          const c = cost.get(`${slot.cx},${slot.cy},${slot.k}`) ?? 0;
-          if (spent.builds > 0 && (spent.builds >= ISO_LAYER_REDRAWS_PER_FRAME || spent.ops + c > ISO_LAYER_BUILD_OPS_PER_FRAME)) continue;
-          const built = this.buildSlot(slot, spent);
+          if (!this.budgetLeft(spent)) break;
+          const built = this.buildPaced(slot, spent);
+          if (built === null) break;
           pending.push(built.flat, built.layer);
         }
         drawn = old;
       }
     }
 
-    // The drawn view's layers: the kept ones, then the missing ones nearest the view's centre first,
-    // at most ISO_LAYER_REDRAWS_PER_FRAME (and ISO_LAYER_BUILD_OPS_PER_FRAME ops past the first)
-    // built a frame where an older layer of the place stands in (a light step, a chunk marked
-    // dirty); one with none (the first frame, a jump, a pan) is built at once.
+    // The drawn view's layers: the kept ones, then the missing ones nearest the view's centre first.
+    // One with an older layer of its place to stand in (a light step, a chunk marked dirty) is built
+    // within the frame's budget, ISO_LAYER_REDRAWS_PER_FRAME layers and ISO_LAYER_BUILD_OPS_PER_FRAME
+    // ops drawn, a large one over several frames, the older layer drawn meanwhile; one with none (the
+    // first frame, a jump, a pan) is built at once.
     this.use(drawn);
     let settled = drawn === want;
-    for (const slot of drawn.missing) {
+    for (const slot of this.partialFirst(drawn.missing)) {
       if (slot.layer !== undefined) continue;
       const older = slot.older;
-      // An older layer's ops tell what building this one again costs.
-      const cost = older === undefined ? 0 : opsOf(older);
-      if (this.paced && older !== undefined && spent.builds > 0 && (spent.builds >= ISO_LAYER_REDRAWS_PER_FRAME || spent.ops + cost > ISO_LAYER_BUILD_OPS_PER_FRAME)) {
-        slot.layer = older;
-        settled = false;
+      if (this.paced && older !== undefined) {
+        const built = this.budgetLeft(spent) ? this.buildPaced(slot, spent) : null;
+        if (built === null) {
+          slot.layer = older;
+          settled = false;
+        }
         continue;
       }
       this.buildSlot(slot, spent);
     }
+    // A build begun for a layer no longer wanted is dropped.
+    if (this.partial === going && going !== null && !spent.resumed) this.partial = null;
     this.shown = { turn: drawn.turn, z: drawn.z };
     this.isSettled = settled;
 
@@ -722,6 +744,51 @@ export class IsoRenderer {
     return built;
   }
 
+  /** Whether the frame may build more: fewer than ISO_LAYER_REDRAWS_PER_FRAME layers, ISO_LAYER_BUILD_OPS_PER_FRAME ops drawn. */
+  private budgetLeft(spent: Spent): boolean {
+    return spent.builds < ISO_LAYER_REDRAWS_PER_FRAME && spent.ops < ISO_LAYER_BUILD_OPS_PER_FRAME;
+  }
+
+  /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */
+  private partialFirst(slots: readonly Slot[]): readonly Slot[] {
+    const p = this.partial;
+    if (p === null) return slots;
+    const at = slots.findIndex((s) => s.key === p.key && s.version === p.version && s.place === p.place);
+    return at <= 0 ? slots : [slots[at] as Slot, ...slots.slice(0, at), ...slots.slice(at + 1)];
+  }
+
+  /**
+   * Build a slot's layer a tile at a time until the frame's ops run out, going on with the build an
+   * earlier frame began for it: the layer, kept and counted, once built; null while it goes on.
+   */
+  private buildPaced(slot: Slot, spent: Spent): BuiltLayer | null {
+    let p = this.partial;
+    if (p !== null && p.key === slot.key && p.version === slot.version && p.place === slot.place) spent.resumed = true;
+    else p = { key: slot.key, version: slot.version, place: slot.place, steps: this.layerSteps(slot.cx, slot.cy, slot.k, slot.key, slot.version) };
+    this.partial = null;
+    spent.builds += 1;
+    for (;;) {
+      const step = p.steps.next();
+      if (step.done === true) {
+        const built = step.value;
+        slot.layer = built;
+        (this.cache as LayerCache<BuiltLayer>).put(built, slot.place);
+        return built;
+      }
+      spent.ops += step.value;
+      if (spent.ops >= ISO_LAYER_BUILD_OPS_PER_FRAME) {
+        this.partial = p;
+        // The context let go of the build's lists until it goes on.
+        const ctx = this.ctx;
+        ctx.marked = null;
+        ctx.flatOut = null;
+        ctx.standingOut = null;
+        ctx.out = [];
+        return null;
+      }
+    }
+  }
+
   /**
    * The chunk columns whose pictures on level `k` may reach the view, in painter's order of their
    * nearest corner (`u + v`, then `u`): a chunk's pictures never cover those of a chunk after it.
@@ -770,6 +837,18 @@ export class IsoRenderer {
    * tile's pictures before, between and after its items as they were, its items drawn again.
    */
   private buildLayer(cx: number, cy: number, k: number, key: string, version: number): BuiltLayer {
+    const steps = this.layerSteps(cx, cy, k, key, version);
+    for (;;) {
+      const step = steps.next();
+      if (step.done === true) return step.value;
+    }
+  }
+
+  /**
+   * {@link buildLayer} a tile at a time: after each tile it yields the ops it drew for it (not those
+   * kept from the old layer), and it may go on in a later frame of the same view.
+   */
+  private *layerSteps(cx: number, cy: number, k: number, key: string, version: number): Generator<number, BuiltLayer, void> {
     const ctx = this.ctx;
     const cut = this.building as IsoCut;
     const cache = this.cache as LayerCache<BuiltLayer>;
@@ -801,6 +880,8 @@ export class IsoRenderer {
       if (x >= map.w || y >= map.h) continue;
       const mask = cut.mask(x, y, k);
       if (mask === 0) continue;
+      const opsBefore = ops.length + flats.length;
+      let copied = 0;
       const i = map.index(x, y, k);
       const { u, v } = proj.viewOf(x, y);
       const p = proj.projectView(u + 0.5, v + 0.5, k);
@@ -817,6 +898,7 @@ export class IsoRenderer {
         // Items-only: the tile's other pictures as they were, its items drawn again.
         const was = old.standing.get(i) ?? [];
         const seg = (m: number): number => old.segs[s + m] as number;
+        copied = seg(3) - seg(2) + seg(8) - seg(7) + seg(5) - seg(4) + seg(10) - seg(9);
         copy(oldOps, ops, seg(2), seg(3));
         copy(oldFlats, flats, seg(7), seg(8));
         for (const st of was) if (st.place < TileLayer.Item) own.push(st);
@@ -854,6 +936,12 @@ export class IsoRenderer {
       if (own.length > 0) standing.set(i, own);
       if ((mask & CUT_SEEN) !== 0 && (mask & CUT_BLOCK) === 0) tiles.push(tile);
       else if ((mask & CUT_BLOCK) !== 0 && marked.has(i)) blocks.push(tile);
+      yield ops.length + flats.length - opsBefore - copied;
+      // Going on, perhaps in a later frame: the context back on this build's lists.
+      ctx.marked = marked;
+      ctx.keyed = null;
+      ctx.out = ops;
+      ctx.flatOut = flats;
     }
     ctx.standingOut = null;
     ctx.flatOut = null;
