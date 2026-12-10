@@ -245,7 +245,7 @@ describe('T-964 Settings', () => {
     expect(footer.map((b) => textOf(s, b.rect))).toEqual(['[d] Reset to defaults', '[Esc] Back']);
   });
 
-  it('gives an on-or-off setting a lever after its word, any other value a plate, the words as in glyph mode', () => {
+  it('gives an on-or-off setting a switch over its word, any other value a stepper (T-1081), the rows\' names as in glyph mode', () => {
     const values = { ...DEFAULT_USER_SETTINGS, display: 'graphics' as const, hints: false };
     const screen = new SettingsScreen(settingsHost(values));
     const s = surface(100, 30);
@@ -255,20 +255,20 @@ describe('T-964 Settings', () => {
     expect(toggles).toHaveLength(9);
     const hints = toggles.find((t) => (s.lines()[t.rect.row] ?? '').includes('Hints'));
     expect(hints?.on).toBe(false);
-    // The lever stands on blank cells: the row reads as in glyph mode.
-    expect(textOf(s, hints?.rect ?? { col: 0, row: 0, cols: 0, rows: 0 })).toBe('   ');
-    expect((s.lines()[hints?.rect.row ?? 0] ?? '').slice(32).trim()).toBe('[off]');
-    const display = of(s, 'button').find((b) => (s.lines()[b.rect.row] ?? '').includes('Display'));
-    expect(display === undefined ? '' : textOf(s, display.rect)).toBe('[Graphics]');
-    // A click on the lever changes the setting, as Enter on its row does.
+    // The switch stands over the word's cells: the screen's text still reads it.
+    expect(textOf(s, hints?.rect ?? { col: 0, row: 0, cols: 0, rows: 0 })).toBe('[off]');
+    expect(hints?.look).toBe('switch');
+    const display = of(s, 'button').find((b) => b.key === undefined && (s.lines()[b.rect.row] ?? '').includes('Display'));
+    expect(display === undefined ? '' : textOf(s, display.rect).trim()).toBe('Graphics');
+    // A click on the switch changes the setting, as Enter on its row does.
     s.hitAt(hints?.rect.col ?? 0, hints?.rect.row ?? 0)?.action();
     expect(values.hints).toBe(true);
     screen.key(press('Enter'));
     expect(values.hints).toBe(false);
-    // The text is the glyph layout's; only the value's colour and its marks differ.
+    // The rows' names are the glyph layout's; only the values are drawn as controls.
     const glyphs = surface(100, 30, 'glyphs');
     new SettingsScreen(settingsHost({ ...values })).draw(glyphs);
-    expect(s.lines()).toEqual(glyphs.lines());
+    expect(s.lines().map((line) => line.slice(0, 32))).toEqual(glyphs.lines().map((line) => line.slice(0, 32)));
   });
 
   it('keeps the glyph layout in glyph mode', () => {

@@ -147,7 +147,11 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
       drawBodyOutline(scene.pen, scene.theme, box, p.y, p.y + p.h, m.plan, m.parts);
       break;
     }
-    case 'toggle': drawToggle(scene, m.rect, m.on); break;
+    case 'toggle':
+      if (m.look === 'switch') drawSwitch(scene, m.rect, m.on);
+      else if (m.look === 'lamp') drawLamp(scene, m.rect, m.on);
+      else drawToggle(scene, m.rect, m.on);
+      break;
     case 'scrollbar': drawScrollbar(scene, m.rect, m.at, m.of); break;
     case 'card': drawCard(scene, m.rect, cardColour(scene.theme, m.tone)); break;
     case 'field': drawField(scene, m.rect, m.focused); break;
@@ -394,6 +398,62 @@ function drawCheckBox(scene: MarkScene, r: Rect, on: boolean): void {
     pen.fill(x + k, y + k, d - 2 * k, d - 2 * k, colour);
     pen.fill(x + k, y + k, d - 2 * k, unit, blend(colour, 0xffffff, 0.4));
   }
+}
+
+/**
+ * A slide switch (a toggle's `switch` look): a track two cells wide at the rect's left, a cell tall
+ * less a margin above and below (so switches on rows one under another stand apart), its knob at the
+ * left on dark when off and at the right on the good colour when on. The rest of the rect is blank.
+ */
+function drawSwitch(scene: MarkScene, r: Rect, on: boolean): void {
+  const { pen, theme: t, unit, cell } = scene;
+  const p = pxRect(scene, r);
+  const mx = Math.max(unit, Math.floor(cell / 8));
+  const my = Math.max(unit, Math.floor(cell / 5));
+  const w = Math.min(p.w, 2 * cell) - 2 * mx;
+  const h = p.h - 2 * my;
+  const x = p.x + mx;
+  const y = p.y + my;
+  if (w <= 2 * unit || h <= 2 * unit) return;
+  // The track, its corners cut: a rim, then its bed, green when on.
+  const bed = on ? t.good : t.trough;
+  pen.fill(x + unit, y, w - 2 * unit, h, t.outline);
+  pen.fill(x, y + unit, w, h - 2 * unit, t.outline);
+  pen.fill(x + unit, y + unit, w - 2 * unit, h - 2 * unit, bed);
+  if (on) pen.fill(x + unit, y + unit, w - 2 * unit, unit, blend(bed, 0xffffff, 0.35));
+  else pen.fill(x + unit, y + h - 2 * unit, w - 2 * unit, unit, blend(bed, t.plateShade, 0.5));
+  // The knob: a square plate the track's height, at the end the switch is set to.
+  const k = h;
+  const kx = on ? x + w - k : x;
+  pen.fill(kx, y, k, k, t.outline);
+  pen.fill(kx + unit, y + unit, k - 2 * unit, k - 2 * unit, on ? t.ironLight : t.iron);
+  pen.fill(kx + unit, y + unit, k - 2 * unit, unit, blend(on ? t.ironLight : t.iron, 0xffffff, 0.4));
+}
+
+/**
+ * A lamp (a toggle's `lamp` look, a labor manager cell): a socket filling the rect less a margin,
+ * rimmed in its first cell's colour, lit with that colour when on and dark when off, so the tint the
+ * glyph carried (the skill level) shows either way. An inverted cell (the grid's cursor) gives its
+ * background as the colour, as a one-cell box does.
+ */
+function drawLamp(scene: MarkScene, r: Rect, on: boolean): void {
+  const { pen, theme: t, unit, cell, cells } = scene;
+  const p = pxRect(scene, r);
+  const at = r.row * cells.cols + r.col;
+  const fg = cells.fg[at] as number;
+  const colour = fg === t.black ? (cells.bg[at] as number) : fg;
+  const m = Math.max(unit, Math.floor(cell / 8));
+  const x = p.x + m;
+  const y = p.y + m;
+  const w = p.w - 2 * m;
+  const h = p.h - 2 * m;
+  if (w <= 4 * unit || h <= 4 * unit) return;
+  pen.fill(x, y, w, h, t.outline);
+  pen.outline(x + unit, y + unit, w - 2 * unit, h - 2 * unit, on ? colour : blend(colour, t.outline, 0.3), unit);
+  if (on) {
+    pen.fill(x + 2 * unit, y + 2 * unit, w - 4 * unit, h - 4 * unit, colour);
+    pen.fill(x + 2 * unit, y + 2 * unit, w - 4 * unit, unit, blend(colour, 0xffffff, 0.45));
+  } else pen.fill(x + 2 * unit, y + 2 * unit, w - 4 * unit, h - 4 * unit, t.trough);
 }
 
 /** The thumb of a scrollbar: its top and height in px within a track `h` px tall. */

@@ -40,6 +40,9 @@ export interface BodyPartHealth {
 /** A notification card's tone by the kind of its line. */
 export type CardTone = 'note' | 'alert' | 'danger' | 'mood' | 'trade';
 
+/** How a toggle is drawn besides the lever: a slide switch, or a lamp filling its cells. */
+export type ToggleLook = 'switch' | 'lamp';
+
 export type UiMark =
   /** A panel box: the sidebar, a modal box; `title` is the title it shows. */
   | { readonly kind: 'panel'; readonly rect: Rect; readonly title?: string }
@@ -69,8 +72,12 @@ export type UiMark =
    * scrolled view draws only its rows in view.
    */
   | { readonly kind: 'body'; readonly rect: Rect; readonly plan: string; readonly parts: readonly (BodyPartHealth | null)[]; readonly at: number; readonly of: number }
-  /** A check box's `[■]` cells (not its caption). */
-  | { readonly kind: 'toggle'; readonly rect: Rect; readonly on: boolean }
+  /**
+   * A check box's `[■]` cells (not its caption). `look`: none for a lever (a one-cell box's square
+   * socket); `switch` a slide switch two cells wide at the rect's left, the rest of its cells blank;
+   * `lamp` a lamp filling the rect in its first cell's colour.
+   */
+  | { readonly kind: 'toggle'; readonly rect: Rect; readonly on: boolean; readonly look?: ToggleLook }
   /**
    * A list's scrollbar track: `at` is the first row in view and `of` the rows in all; the window is
    * the track's height, so the thumb stands for rows `at` to `at + rect.rows - 1` of `of`.

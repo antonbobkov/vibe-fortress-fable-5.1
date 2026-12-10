@@ -267,14 +267,15 @@ describe('T-936 the graphics map in play', () => {
     expect(text()).toMatch(/► Wheel up goes/);
     g.changeSettings({ display: 'graphics' });
     g.render();
-    expect(text()).toMatch(/Wheel up goes +\[down a level\] *\n +Graphics zoom +\[Auto\]/);
+    // Graphics mode draws each value as a stepper, its word between the arrows.
+    expect(text()).toMatch(/Wheel up goes +\[←\] down a level +\[→\] *\n +Graphics zoom +\[←\] Auto +\[→\]/);
     g.handleKey(press('ArrowDown'));
     g.handleKey(press('Enter'));
     expect(g.userSettings.graphicsZoom).toBe(1);
     g.handleKey(press('ArrowLeft'));
     g.handleKey(press('ArrowLeft'));
     expect(g.userSettings.graphicsZoom).toBe(4);
-    expect(text()).toMatch(/Graphics zoom +\[4[x×]\]/);
+    expect(text()).toMatch(/Graphics zoom +\[←\] 4[x×] +\[→\]/);
     await g.settled();
     expect((await store.load())?.preferences.graphicsZoom).toBe(4);
   });

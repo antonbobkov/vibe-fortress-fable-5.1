@@ -1,6 +1,8 @@
 # T-1086 — The standing orders' toggles read as green stripes
 
-**Source:** the graphics interface play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-interface-playtest.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 66a8e70e.
+
+**Source:** the graphics interface play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-interface-playtest.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -16,3 +18,10 @@ The Orders panel's standing orders (Harvest, Collect products, Butcher, Haul ref
 ## Tests
 
 Unit: each standing order's `toggle` mark is at most two cells wide and no row of the list is the panel's last (frame) row.
+
+## Decisions
+
+- Each standing order's `[■]` is a toggle mark with the `switch` look (Settings' switch, two cells wide, a margin above and below so the six stand apart), its tooltip "Harvest: on". The box is no longer read as a key cap in graphics mode (that cap was the black socket).
+- In graphics mode the order list is one row shorter, so the last standing order stands a row above the panel's bottom edge; the freed edge row may carry the panel's dim "S- is Shift" note, a word in a gap of the iron as on every panel. Glyph mode is unchanged.
+- Test as decided: each standing order's toggle has the `switch` look (its picture at most two cells wide) and none is on the panel's bottom row.
+- Spec: 24 › Graphical layouts (Orders) and › Marks (Toggle).

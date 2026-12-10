@@ -1290,8 +1290,10 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     ...(panel.workshopId === 0 ? [{ text: strings.get('ui.orders.scope.all'), fg: t.dim }] : []),
   ]);
   const rows = panel.rows(ctx);
-  // The list, a rule, the selected order's six lines, then the standing orders under their rule.
-  const height = Math.max(3, rect.rows - 1 - 7 - 1 - STANDING_ORDERS.length);
+  // The list, a rule, the selected order's six lines, then the standing orders under their rule. In
+  // graphics mode the panel's last row is its frame's bottom edge, so the standing orders end a row above it.
+  const foot = graphics(s) ? 1 : 0;
+  const height = Math.max(3, rect.rows - 1 - 7 - 1 - STANDING_ORDERS.length - foot);
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
     if (panel.workshopId !== 0) separator(s, col, rect.row + 1, width, buildingName(ctx, panel.workshopId));
@@ -1321,7 +1323,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       } : undefined);
   }
   let row = rect.row + 1 + height;
-  const end = rect.row + rect.rows;
+  const end = rect.row + rect.rows - foot;
   separator(s, col, row, width); row += 1;
   const selected = panel.selectedRow(ctx);
   if (selected !== undefined && row + 6 <= end) {
@@ -1366,9 +1368,15 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const standing = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11') : null;
   for (const name of STANDING_ORDERS) {
     if (row >= end) break;
-    label(s, col, row, `[${standing?.standingOrder(name) ? '■' : '□'}] ${name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^auto /, '')}`, { width });
-    // Graphics mode: the box is a lever.
-    if (graphics(s)) s.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: standing?.standingOrder(name) === true });
+    const on = standing?.standingOrder(name) === true;
+    const caption = name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^auto /, '');
+    // Graphics mode: the box is a slide switch two cells wide (not a key cap), its state in its tooltip.
+    label(s, col, row, `[${on ? '■' : '□'}] ${caption}`, graphics(s) ? { width, keys: false } : { width });
+    if (graphics(s)) {
+      const box = { col, row, cols: 3, rows: 1 };
+      s.mark({ kind: 'toggle', rect: box, on, look: 'switch' });
+      s.tooltip(box, strings.get(on ? 'ui.orders.standing_on' : 'ui.orders.standing_off', { order: caption }));
+    }
     s.hit({ col, row, cols: width, rows: 1 }, () => ctx.submit({ type: 'SetStandingOrder', name, on: !standing?.standingOrder(name) }));
     row += 1;
   }

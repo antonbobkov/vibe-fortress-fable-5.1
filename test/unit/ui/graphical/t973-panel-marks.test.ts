@@ -16,6 +16,7 @@ import { SPRITES } from '@render/sprites/registry';
 import { generate } from '@systems/worldgen';
 import { drawMark, type MarkScene } from '@ui/graphical/widgets';
 import type { EmbarkScreen } from '@ui/screens/embark';
+import type { LaborManagerScreen } from '@ui/screens/labor_manager';
 import type { WorldMapScreen } from '@ui/screens/world_map';
 import type { Surface } from '@ui/surface';
 import type { UiMark } from '@ui/ui-marks';
@@ -159,10 +160,11 @@ describe('T-1023 the labor grids\' one-cell boxes', () => {
       // The glyph under the mark is the box's state as glyph mode draws it.
       expect(b.lines()[m.rect.row]?.charAt(m.rect.col)).toBe(m.on ? '■' : '□');
     }
-    expect(hitRects(b, side)).toEqual(hitRects(a, side));
+    // The graphics head is three rows (T-1080), so the clicks move down, but there are as many.
+    expect(hitRects(b, side).length).toBe(hitRects(a, side).length);
   }, 60000);
 
-  it('the labor manager draws each box as a one-cell toggle of its state, its tint kept in the cell, its clicks kept', async () => {
+  it('the labor manager draws each box as a lamp of its state across its column (T-1079), its tint kept in the cell, its clicks kept', async () => {
     const glyph = await fortress('glyphs');
     const gfx = await fortress('graphics');
     const a = frame(glyph, () => glyph.openLaborManager({}));
@@ -171,16 +173,20 @@ describe('T-1023 the labor grids\' one-cell boxes', () => {
     expect(marksOf(a, 'toggle')).toEqual([]);
     const boxes = marksOf(b, 'toggle');
     expect(boxes.length).toBeGreaterThan(7);
+    const ga = (glyph.topScreen as LaborManagerScreen).grid(a.cols, a.rows);
+    const gb = (gfx.topScreen as LaborManagerScreen).grid(b.cols, b.rows, true);
     for (const m of boxes) {
-      expect(m.rect).toMatchObject({ cols: 1, rows: 1 });
+      expect(m).toMatchObject({ look: 'lamp', rect: { cols: gb.cellCols, rows: 1 } });
       expect(b.lines()[m.rect.row]?.charAt(m.rect.col)).toBe(m.on ? '■' : '∙');
     }
-    // The cells under the marks are glyph mode's, colours and all.
+    // The cells under the marks are glyph mode's for the same dwarf and labor, colours and all (the
+    // graphics head is shorter, so the grid starts higher).
     for (const m of boxes.slice(0, 20)) {
-      const k = m.rect.row * a.cells.cols + m.rect.col;
-      expect([b.cells.glyph[k], b.cells.fg[k], b.cells.bg[k]]).toEqual([a.cells.glyph[k], a.cells.fg[k], a.cells.bg[k]]);
+      const k = m.rect.row * b.cells.cols + m.rect.col;
+      const j = (m.rect.row - gb.dataRow + ga.dataRow) * a.cells.cols + m.rect.col;
+      expect([b.cells.glyph[k], b.cells.fg[k], b.cells.bg[k]]).toEqual([a.cells.glyph[j], a.cells.fg[j], a.cells.bg[j]]);
     }
-    expect(hitRects(b, all)).toEqual(hitRects(a, all));
+    expect(hitRects(b, all).length).toBe(hitRects(a, all).length);
   }, 60000);
 
   it('a one-cell toggle is a socket rimmed in its cell\'s colour, with a plate of that colour when on; an inverted cell gives its background', () => {
