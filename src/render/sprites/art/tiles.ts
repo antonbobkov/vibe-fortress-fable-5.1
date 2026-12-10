@@ -16,6 +16,10 @@
  *   the layer tints with the cut's colour leaning toward the material's;
  * - floors (`tile:floor/<finish or surface>`): the floor diamond, variants as frames; the surfaces
  *   `moss`, `snow`, `mud` and `ash` are drawn over what they cover, in the surface's colour;
+ *   `tile:floor/puddles`, the mud's puddles alone, over wet grass; the snow's feathering at its
+ *   edge, `tile:floor/snow-edge` (a snowed tile's cover thinning toward the unsnowed sides) and
+ *   `tile:floor/snow-fringe` (an unsnowed tile's ragged fringe of snow along the snowed sides),
+ *   one animation `m<mask>` per set of view sides ({@link SNOW_SIDE}), the variants as frames;
  * - ramps (`tile:ramp/rough`, `tile:ramp/grass`, `tile:ramp/constructed`): the animations `pu`, `pv`,
  *   `mu`, `mv`, a slope rising toward +u, +v, −u or −v of the view; `tile:stair/up`,
  *   `tile:stair/down`, `tile:stair/updown`; `tile:boulder/rough`; `tile:flowers/small`, a few flowers
@@ -597,8 +601,8 @@ function snow(a: number, b: number, px: number, py: number, variant: number): nu
   return Math.min(1, f);
 }
 
-/** Mud: wet earth churned into ridges, with dark puddles that catch the light. */
-function mud(a: number, b: number, px: number, py: number, variant: number): number {
+/** Mud's puddles: dark, with a glint that catches the light; below 0 off a puddle. */
+function puddles(a: number, b: number, _px: number, _py: number, variant: number): number {
   for (let k = 0; k < 2 + variant; k += 1) {
     const ca = 0.2 + hash01(variant, k, 141) * 0.6;
     const cb = 0.2 + hash01(variant, k, 142) * 0.6;
@@ -607,6 +611,13 @@ function mud(a: number, b: number, px: number, py: number, variant: number): num
     const d = Math.hypot(da, db) / (0.09 + hash01(variant, k, 143) * 0.07);
     if (d < 1) return Math.abs(da + db + 0.03) < 0.012 && d < 0.75 ? 1 : d > 0.8 ? 0.58 : 0.44;
   }
+  return -1;
+}
+
+/** Mud: wet earth churned into ridges, with dark puddles that catch the light. */
+function mud(a: number, b: number, px: number, py: number, variant: number): number {
+  const p = puddles(a, b, px, py, variant);
+  if (p >= 0) return p;
   const n = hash01(Math.floor(a * 9), Math.floor(b * 9), variant, 144);
   const ridge = (a * 5 + b * 3 + Math.sin(b * 9) * 0.3) % 1;
   return (ridge < 0.16 ? 0.86 : ridge < 0.3 ? 0.6 : 0.72) + n * 0.08 + (hash01(px, py, variant, 145) < 0.04 ? 0.1 : 0);
@@ -644,6 +655,82 @@ const glassPanes: FloorTexture = (a, b, px, py, variant) => {
   return 0.88 + (hash01(px, py, variant, 161) - 0.5) * 0.02;
 };
 
+// ---------- the snow's edge ----------
+
+/**
+ * The view sides of a floor diamond as the bits of a feathering mask: +u (the top's `a` toward 1),
+ * +v (`b` toward 1), −u and −v.
+ */
+export const SNOW_SIDE = { pu: 1, pv: 2, mu: 4, mv: 8 } as const;
+
+/** How far in from its edge the snow's feathering reaches, as a share of the tile's side. */
+const FEATHER_DEPTH = 0.5;
+
+/** A top's point: its depth in from a side's edge (0 at the edge) and its place along that edge. */
+function sideDepth(bit: number, a: number, b: number): readonly [number, number] {
+  if (bit === SNOW_SIDE.pu) return [1 - a, b];
+  if (bit === SNOW_SIDE.pv) return [1 - b, a];
+  if (bit === SNOW_SIDE.mu) return [a, b];
+  return [b, a];
+}
+
+/** The feathering's depth at a point, made ragged by a wave along the edge, so the edge does not run straight. */
+function featherDepth(bit: number, a: number, b: number, variant: number): number {
+  const [t, along] = sideDepth(bit, a, b);
+  const phase = hash01(bit, variant, 171) * Math.PI * 2;
+  const wave = 0.12 * Math.sin(along * Math.PI * 2.6 + phase) + 0.06 * Math.sin(along * Math.PI * 5.8 + phase * 1.7);
+  return Math.max(0, Math.min(1, (t + wave) / FEATHER_DEPTH));
+}
+
+/** A dither threshold by 2 × 2 px clumps, so a partial cover breaks up in flakes and not in single pixels. */
+const clump = (px: number, py: number, variant: number): number => hash01(px >> 1, py >> 1, variant, 172);
+
+/**
+ * A snowed tile's cover beside unsnowed ground on the sides of `mask`: whole inside, thinning to
+ * half at those edges (a share of clumps by hash), so the grass under it shows through raggedly.
+ */
+const snowEdge = (mask: number): FloorTexture => (a, b, px, py, variant) => {
+  let cover = 1;
+  for (const bit of Object.values(SNOW_SIDE)) if ((mask & bit) !== 0) cover = Math.min(cover, 0.5 + 0.5 * featherDepth(bit, a, b, variant));
+  return clump(px, py, variant) < cover ? snow(a, b, px, py, variant) : -1;
+};
+
+/**
+ * An unsnowed tile's fringe beside snow on the sides of `mask`: half covered at those edges, thinning
+ * to none `FEATHER_DEPTH` in, so the snow and the edge tile's cover meet in one ragged band.
+ */
+const snowFringe = (mask: number): FloorTexture => (a, b, px, py, variant) => {
+  let cover = 0;
+  for (const bit of Object.values(SNOW_SIDE)) if ((mask & bit) !== 0) cover = Math.max(cover, 0.5 * (1 - featherDepth(bit, a, b, variant)));
+  return clump(px, py, variant) < cover ? snow(a, b, px, py, variant) : -1;
+};
+
+/** A floor diamond in pieces: one animation per texture, the variants as frames; a pixel a texture leaves below 0 is not drawn. */
+function definePartialFloor(key: string, textures: Readonly<Record<string, FloorTexture>>, variants: number): void {
+  const frames: Record<string, number> = {};
+  for (const anim of Object.keys(textures)) frames[anim] = variants;
+  defineSprite({
+    key,
+    size: FLOOR_SIZE,
+    anchor: FLOOR_ANCHOR,
+    facings: 1,
+    frames,
+    tint: 'material',
+    draw(r: Raster, ctx: SpriteDrawContext): void {
+      const texture = textures[ctx.anim] as FloorTexture;
+      drawBox(r, ctx.origin, ctx.basis, { ...UNIT, dz: 0 }, (_f, a, b, px, py) => {
+        const t = texture(a, b, px, py, ctx.frame);
+        return t < 0 ? -1 : lv(t);
+      }, 1, onlyFace('top'));
+    },
+  });
+}
+
+/** The animation of a feathering mask: `m1` … `m15`. */
+export const snowMaskAnim = (mask: number): string => `m${mask}`;
+
+const MASKS = Array.from({ length: 15 }, (_v, k) => k + 1);
+
 // ---------- the walls and floors defined ----------
 
 defineBlock('tile:wall/rough', brokenStone, VARIANTS);
@@ -663,6 +750,9 @@ defineFloor('tile:floor/grass', grass, VARIANTS);
 defineFloor('tile:floor/moss', moss, VARIANTS);
 defineFloor('tile:floor/snow', snow, VARIANTS);
 defineFloor('tile:floor/mud', mud, VARIANTS);
+definePartialFloor('tile:floor/puddles', { idle: puddles }, VARIANTS);
+definePartialFloor('tile:floor/snow-edge', Object.fromEntries(MASKS.map((m) => [snowMaskAnim(m), snowEdge(m)])), VARIANTS);
+definePartialFloor('tile:floor/snow-fringe', Object.fromEntries(MASKS.map((m) => [snowMaskAnim(m), snowFringe(m)])), VARIANTS);
 defineFloor('tile:floor/ash', ash, 2);
 
 // Natural rock by class: the rough wall, and the smoothed and engraved finishes of the rocks that take them.

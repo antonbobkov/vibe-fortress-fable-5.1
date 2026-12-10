@@ -17,7 +17,7 @@ import { levelBand } from '@render/environment';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CUT_BLOCK, CUT_SEEN } from '@render/iso/cut';
 import type { DrawOp } from '@render/iso/draw-list';
-import { drawFluids } from '@render/iso/layers/fluids';
+import { drawFluids, waterLook } from '@render/iso/layers/fluids';
 import { drawWeather, stormStrikes, strikesOf } from '@render/iso/layers/weather';
 import { layerEvents } from '@render/iso/layer-events';
 import type { SceneLayers } from '@render/scene/scene';
@@ -166,8 +166,9 @@ describe('T-938 the fluids layer', () => {
       const top = d.sprites.find((s) => s.key === 'fluid:water-top');
       const band = levelBand(level);
       expect(top, `level ${level}`).toBeDefined();
-      expect(top?.o.tint).toBe(ramp[band]);
-      expect(top?.o.alpha).toBe(ISO_WATER_ALPHA[band]);
+      // The shallows by band; deep water (5 to 7) one colour by level (T-1061's test pins it).
+      expect(top?.o.tint).toBe(level < 5 ? ramp[band] : waterLook(palette, level).tint);
+      expect(top?.o.alpha).toBe(level < 5 ? ISO_WATER_ALPHA[band] : waterLook(palette, level).alpha);
       expect(top?.y).toBe(80 - fluidHeightPx(level));
       expect(d.sprites.some((s) => s.key === 'fluid:water-light' && s.o.anim === 'still')).toBe(true);
     }

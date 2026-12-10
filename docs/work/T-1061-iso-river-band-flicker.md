@@ -17,3 +17,10 @@ The fluids layer colours water by its level's band of the glyph ramp: levels 5�
 ## Tests
 
 Unit: the fluids layer's surface colours of levels 6 and 7 differ by less than a set distance; of levels 2 and 7 by more. Graphics goldens with water re-recorded and named.
+
+## Decisions
+
+- Deep water (levels 5 to 7) is `water_3` blended toward `water_7` by `ISO_DEEP_WATER_MIX` (0.4 at level 5, 0.56 at level 7, linear between), its opacity running from `ISO_WATER_ALPHA`'s 5–6 value to its 7 value the same way: levels 6 and 7 differ by about 6 in a channel, where the two bands differed by 72. A lake at rest (level 7) is a mid blue (#112F80 before the floor shows through), lighter than the old navy.
+- The shallows (1 to 4) keep their bands of the ramp, so wading depth still reads. A river sloshing between 4 and 5 still shows that boundary in blocks: it is the wading line, kept on purpose.
+- The faster pale streaks of an active surface (04's `isActive`, which settles by chunks) are unchanged; with one colour for deep water they read as flow, not as a colour flip.
+- Spec: 23 § Fluids, fire and weather and § Tuning constants (`ISO_DEEP_WATER_MIX`).

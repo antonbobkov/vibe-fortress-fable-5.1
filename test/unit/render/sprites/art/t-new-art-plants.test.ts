@@ -20,9 +20,15 @@ interface PlantRow {
 const plants = registry.table<PlantRow>('plants');
 const rows: PlantRow[] = plants.ids().map((id) => plants.byId(id) as PlantRow);
 
-const TREE_ANIMS = [...PLANT_SEASONS.flatMap((_s, i) => [treeAnim(i, 0), treeAnim(i, 1)]), 'sapling', 'stump'];
+const TREE_ANIMS = [
+  ...PLANT_SEASONS.flatMap((_s, i) => [treeAnim(i, 0), treeAnim(i, 1)]),
+  ...[0, 1, 2].flatMap((i) => [treeAnim(i, 0, true), treeAnim(i, 1, true)]),
+  'sapling',
+  'sapling-snow',
+  'stump',
+];
 const CROP_ANIMS = ['stage0', 'stage1', 'stage2', 'stage3', 'withered'];
-const SHRUB_ANIMS = ['fruit', 'bare', 'winter-fruit', 'winter-bare'];
+const SHRUB_ANIMS = ['fruit', 'bare', 'winter-fruit', 'winter-bare', 'snow-fruit', 'snow-bare'];
 
 /** The animations 23 › Plants asks of a row's kind. */
 function animsOf(kind: string): string[] {

@@ -18,3 +18,10 @@ Natural surfaces vary by patch (23 § Compositor step 2, the value-noise patch f
 ## Tests
 
 Unit: across the edge of two patches the drawn colours change over at least four pixels and not on a tile edge; a tile deep inside a patch draws as today. Graphics goldens of the surface re-recorded and named.
+
+## Decisions
+
+- Smooth tone, not a per-pixel dither: the graphical map's outdoor grass colour is `SurfaceVariety.grassTone`, the patch field read as a place between the biome's grass tints (each tint at the middle of its glyph band), blended between the two nearest in `ISO_GRASS_TONE_STEPS` (6) steps, at `ISO_GRASS_TONE_STRENGTH` (0.75) of `GRASS_TINT_ALPHA` on every tile. The glyph map's per-tile strength (none, half or whole by tile hash) is what made most of the quilt: neighbours a third of the time 0.275 apart. With it gone and the tints blended along the field, neighbouring tiles differ by 2 in a channel at the median and 12 at the 99th percentile in the temperate grassland (the glyph map's: 12 and 35), under the grass texture's own grain.
+- Why not the dither the work file sketched: a per-pixel blend toward a neighbour's tint needs one more sprite op on every side where two colours meet (with per-tile strengths, most sides), which would double or triple a meadow chunk's ops, and the light quarter-steps of T-1059 rebuild every layer a few times an evening. The smooth tone adds no op and keeps the colours a small set (each a tint of the grass frames).
+- A tile deep in a patch is drawn in that patch's tint at 0.75 × `GRASS_TINT_ALPHA`, the middle of the glyph map's three strengths. A flower tile takes the tone too (it took the untinted base before, which stood out as a square). Glyph mode is unchanged.
+- Spec: 23 § Terrain pictures and § Tuning constants.

@@ -18,3 +18,9 @@
 ## Tests
 
 Unit: a grass tile with `mud` draws mostly grass colours; a bare soil tile with `mud` draws the mud texture. Graphics goldens with mud re-recorded and named.
+
+## Decisions
+
+- Mud over outdoor grass is wet grass: the grass's tone (T-1069's) darkened `ISO_WET_GRASS_DARK` (0.3) toward black, its flowers likewise, and on one tile in `ISO_PUDDLE_ONE_IN` (3), by bits 24 and up of the tile hash, the mud's puddles (`tile:floor/puddles`, the mud texture's puddles alone, tinted `mud_brown`) over it. Mud on any other floor (bare soil, indoor grass) draws as mud, as before. This is what the glyph map already does: outdoor grass draws as grass through mud.
+- The optional stagger over the hour is not done: the darker grass is a small change, not a flip to brown, so it no longer reads as a bug.
+- Spec: 23 § Terrain pictures and § Tuning constants.

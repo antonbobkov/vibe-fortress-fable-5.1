@@ -4,8 +4,10 @@
  * For each tile the cut shows, in the static pass: a block's top (its natural top, or the cut when
  * it lies on the view's level under something that is not open air) and the faces the cut shows;
  * an undiscovered block plain in `undiscovered`; a floor by its finish and surface (grass, cave moss,
- * mud, snow, ash; the outdoor surface varied as the glyph map varies it; a glass floor at half
- * opacity); a ramp rising toward its wall; stairs; the ground under a plant or a boulder, and the
+ * mud, snow, ash; the outdoor surface varied as the glyph map varies it, but outdoor grass in its
+ * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with the mud's puddles on
+ * one tile in `ISO_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}; a glass floor at
+ * half opacity); a ramp rising toward its wall; stairs; the ground under a plant or a boulder, and the
  * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
  * lowest level drawn, the sky outdoors. Floors, the ground and the sky lie flat (`flat`); every other
  * picture stands. Every picture but the web is tinted by
@@ -18,14 +20,14 @@
  * (`refinedTileKeys`). The choice is made once per atlas, base key and material and kept.
  */
 
-import { TileKind } from '@core/map3d';
+import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
+import { ISO_PUDDLE_ONE_IN, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
-import { GLYPH_FLOWER } from '../../glyphs';
 import type { Palette, Rgb } from '../../palette';
 import type { SceneFinish, SceneTerrain } from '../../scene/types';
 import { SceneTerrainFlag } from '../../scene/types';
 import type { SpriteAtlas } from '../../sprites/atlas';
-import { CUT_VEIN_CLASSES, refinedTileKeys } from '../../sprites/art/tiles';
+import { CUT_VEIN_CLASSES, refinedTileKeys, SNOW_SIDE, snowMaskAnim } from '../../sprites/art/tiles';
 import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
 import { CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
 import { viewDelta } from '../projection';
@@ -175,7 +177,8 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
       return;
     case TileKind.Floor:
       ctx.flat(true);
-      floor(ctx, tile, t, (t.flags & SceneTerrainFlag.Glass) !== 0 ? 0.5 : 1);
+      if ((t.flags & SceneTerrainFlag.Glass) !== 0) floor(ctx, tile, t, 0.5);
+      else feathered(ctx, tile, t);
       ctx.flat(false);
       return;
     case TileKind.Ramp: {
@@ -261,6 +264,8 @@ interface Surface {
   readonly bare: boolean;
   /** Whether the surface is grass or cave moss. */
   readonly grassy: boolean;
+  /** Whether it is outdoor grass under mud: wet grass, which may show the mud's puddles. */
+  readonly wet?: boolean;
 }
 
 function surfaceColor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): Surface {
@@ -271,18 +276,21 @@ function surfaceColor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): Surf
   const c = colors(ctx.palette);
   const f = t.flags;
   const prefer = (key: string, color: Rgb): Surface => ({ key: ctx.hasArt(key) ? key : 'tile:floor/rough', color, flower: null, bare: false, grassy: false });
-  // The glyph map's precedence: ash over snow over mud over grass.
+  const outdoor = (f & SceneTerrainFlag.Outdoor) !== 0;
+  const grass = (f & SceneTerrainFlag.Grass) !== 0;
+  // The glyph map's precedence: ash over snow over mud over grass; outdoor grass shows through mud, wet.
   if ((f & SceneTerrainFlag.Ash) !== 0) return prefer('tile:floor/ash', c.ash);
   if ((f & SceneTerrainFlag.Snow) !== 0) return prefer('tile:floor/snow', c.snow);
-  if ((f & SceneTerrainFlag.Mud) !== 0) return prefer('tile:floor/mud', c.mud);
-  const outdoor = (f & SceneTerrainFlag.Outdoor) !== 0;
+  if ((f & SceneTerrainFlag.Mud) !== 0 && !(grass && outdoor)) return prefer('tile:floor/mud', c.mud);
   if ((f & SceneTerrainFlag.Moss) !== 0) return { key: ctx.hasArt('tile:floor/moss') ? 'tile:floor/moss' : 'tile:floor/grass', color: c.moss, flower: null, bare: false, grassy: true };
-  if ((f & SceneTerrainFlag.Grass) !== 0) {
+  if (grass) {
     const base = (f & SceneTerrainFlag.Dry) !== 0 ? c.grassDry : c.grass;
     if (!outdoor) return { key: 'tile:floor/grass', color: base, flower: null, bare: false, grassy: true };
-    const look = ctx.surface.grass(base, tile.x, tile.y, t.variant);
-    if (look.glyph === GLYPH_FLOWER) return { key: 'tile:floor/grass', color: base, flower: look.fg, bare: false, grassy: true };
-    return { key: 'tile:floor/grass', color: look.fg, flower: null, bare: false, grassy: true };
+    // Outdoor grass in its smooth tone (no tile drawn apart from its neighbours), its flowers as the glyph map's.
+    const wet = (f & SceneTerrainFlag.Mud) !== 0;
+    const tone = ctx.surface.grassTone(base, tile.x, tile.y);
+    const flower = ctx.surface.flower(t.variant);
+    return { key: 'tile:floor/grass', color: wet ? wetGrass(tone) : tone, flower, bare: false, grassy: true, wet };
   }
   // A bare outdoor floor keeps the surface variety's colour over its material's picture.
   if (outdoor) return { key: 'tile:floor/rough', color: ctx.surface.bareFloor(material, rock(ctx.registry)[t.material] === 1, tile.x, tile.y, t.variant).fg, flower: null, bare: true, grassy: false };
@@ -296,10 +304,92 @@ function rampKey(ctx: LayerContext, t: SceneTerrain, s: Surface): string {
   return s.bare ? refinedKey(ctx, key, t.material) : key;
 }
 
+/** Wet grass: the grass's tone darkened `ISO_WET_GRASS_DARK` toward black; kept by colour. */
+const wetOf = new Map<Rgb, Rgb>();
+function wetGrass(tone: Rgb): Rgb {
+  let w = wetOf.get(tone);
+  if (w === undefined) {
+    w = mix(tone, 0x000000, ISO_WET_GRASS_DARK);
+    wetOf.set(tone, w);
+  }
+  return w;
+}
+
+/** Whether wet grass shows the mud's puddles: one tile in `ISO_PUDDLE_ONE_IN`, by bits of its hash nothing else reads. */
+const puddled = (t: SceneTerrain): boolean => (t.variant >>> 24) % ISO_PUDDLE_ONE_IN === 0;
+
 function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number): void {
   const s = surfaceColor(ctx, tile, t);
   ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
-  if (s.flower !== null) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.flower, alpha });
+  if (s.flower !== null) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
+  if (s.wet === true && puddled(t)) ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: colors(ctx.palette).mud, alpha });
+}
+
+/** Whether a tile shows snow: snowed and not ashen (ash covers snow). */
+const snowLook = (flags: number): boolean => (flags & (TileFlag.Snow | TileFlag.Ash)) === TileFlag.Snow;
+
+/** The world steps to a tile's four neighbours. */
+const STEPS: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
+
+/** The feathering bit of a view step. */
+function sideBit(du: number, dv: number): number {
+  return du > 0 ? SNOW_SIDE.pu : dv > 0 ? SNOW_SIDE.pv : du < 0 ? SNOW_SIDE.mu : SNOW_SIDE.mv;
+}
+
+/** Whether a tile is outdoor ground the snow can lie on and be seen on: a floor, or the ground under a plant or boulder, with no liquid over it. */
+function snowGround(ctx: LayerContext, i: number): boolean {
+  const map = ctx.readers.map;
+  const k = map.kindAt(i);
+  if (k !== TileKind.Floor && k !== TileKind.Tree && k !== TileKind.Sapling && k !== TileKind.Shrub && k !== TileKind.Boulder) return false;
+  const flags = map.flagsAt(i);
+  if ((flags & (TileFlag.Discovered | TileFlag.Outdoor)) !== (TileFlag.Discovered | TileFlag.Outdoor)) return false;
+  const fluid = map.fluidAt(i);
+  return (fluid & FLUID_LEVEL_MASK) === 0 || (fluid & FLUID_FROZEN_BIT) !== 0;
+}
+
+/**
+ * The view sides (`SNOW_SIDE` bits) on which a tile of snow ground meets snow ground of the other
+ * kind on its level: for a snowed tile its unsnowed neighbours, for an unsnowed one its snowed
+ * ones; 0 when it meets none, or is not snow ground. A neighbour across a chunk's edge is in another
+ * layer, which its own change dirties with this one (03's `TilesChanged` marks the chunk across an edge).
+ */
+export function snowSides(ctx: LayerContext, tile: LayerTile): number {
+  const map = ctx.readers.map;
+  if (!snowGround(ctx, tile.i)) return 0;
+  const mine = snowLook(map.flagsAt(tile.i));
+  let mask = 0;
+  for (const [dx, dy] of STEPS) {
+    const x = tile.x + dx;
+    const y = tile.y + dy;
+    if (!map.inBounds(x, y, tile.z)) continue;
+    const j = map.index(x, y, tile.z);
+    if (snowLook(map.flagsAt(j)) === mine || !snowGround(ctx, j)) continue;
+    const { du, dv } = viewDelta(dx, dy, ctx.turn);
+    mask |= sideBit(du, dv);
+  }
+  return mask;
+}
+
+/**
+ * A floor (or the ground under a plant) with its snow feathered at the snow's edge: a snowed tile
+ * beside unsnowed ground draws the surface under its snow and the snow over it thinning raggedly
+ * toward those sides; an unsnowed tile beside snow draws a ragged fringe of it along those sides.
+ */
+function feathered(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
+  const mask = snowSides(ctx, tile);
+  if (mask === 0) {
+    floor(ctx, tile, t, 1);
+    return;
+  }
+  const snowed = (t.flags & (SceneTerrainFlag.Snow | SceneTerrainFlag.Ash)) === SceneTerrainFlag.Snow;
+  if (snowed) floor(ctx, tile, { ...t, flags: t.flags & ~SceneTerrainFlag.Snow }, 1);
+  else floor(ctx, tile, t, 1);
+  ctx.sprite(tile, snowed ? 'tile:floor/snow-edge' : 'tile:floor/snow-fringe', tile.sx, tile.sy, { anim: snowMaskAnim(mask), variant: variantOf(t), tint: colors(ctx.palette).snow });
 }
 
 /** The ground under a plant or a boulder: its grass, else the floor of the rock or soil below it. */
@@ -310,5 +400,5 @@ function ground(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
     const below = map.index(tile.x, tile.y, tile.z - 1);
     if (map.kindAt(below) !== TileKind.Open) material = map.materialAt(below);
   }
-  floor(ctx, tile, { ...t, material, finish: 'rough' }, 1);
+  feathered(ctx, tile, { ...t, material, finish: 'rough' });
 }

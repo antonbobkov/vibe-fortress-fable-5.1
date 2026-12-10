@@ -18,3 +18,10 @@
 ## Tests
 
 Unit: an unsnowed grass tile whose neighbour is snowed draws some snow pixels; a tile far from any snow draws none. Graphics goldens with snow re-recorded and named.
+
+## Decisions
+
+- Feathering: where outdoor snow ground (a floor, or the ground under a plant or boulder, with no unfrozen liquid on it) meets outdoor snow ground of the other kind on its level across one of its four sides, the snowed tile draws its surface without the snow and over it `tile:floor/snow-edge` (its cover thinning to half at those sides), and the unsnowed one draws `tile:floor/snow-fringe` over its surface (half covered at those sides, none half a tile in), both in 2 × 2 px clumps by hash with the edge wavering. One animation per set of sides (`m1` … `m15`, the view's +u, +v, −u, −v as bits), three variants: 90 small frames. Ash over snow is not snow. Ramps, walls and liquids are not feathered.
+- The neighbours are read in the static pass; a neighbour across a chunk's edge is in another layer, which 03's `TilesChanged` dirties with this one (a tile on a chunk's edge marks the chunk across it), so no new dirty rule.
+- Not done: letting each tile of a chunk column take its new snow over a few frames by hash. The static layer is built once per change; staging it needs renderer memory and rebuilds of the changed chunks at each stage. Left to T-NEW Stagger the snow's coming and going (docs/work/T-NEW-iso-snow-stagger.md).
+- Spec: 23 § Terrain pictures.

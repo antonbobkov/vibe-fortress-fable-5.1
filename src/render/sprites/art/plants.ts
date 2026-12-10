@@ -6,11 +6,14 @@
  *
  * Each sprite's animations are the states the plants layer picks from, one frame each:
  *
- * - trees and fungus trees: `spring-a` … `winter-b` (four seasons, two shapes by tile hash),
- *   `sapling` and `stump` ({@link treeAnim}); a fungus tree has no seasons and draws them alike;
+ * - trees and fungus trees: `spring-a` … `winter-b` (four seasons, two shapes by tile hash), the
+ *   three seasons but winter under fresh snow (`spring-a-snow` …, a snow cap on the season's
+ *   crown), `sapling`, `sapling-snow` and `stump` ({@link treeAnim}); a fungus tree has no seasons
+ *   and draws them alike;
  * - crops and cave crops: `stage0` … `stage3` and `withered` ({@link cropAnim});
- * - shrubs and wild patches: `fruit` and `bare`, and `winter-fruit` and `winter-bare`
- *   ({@link shrubAnim}); a cavern patch has no winter and draws them alike.
+ * - shrubs and wild patches: `fruit` and `bare`, `winter-fruit` and `winter-bare`, and under
+ *   fresh snow out of winter `snow-fruit` and `snow-bare`, the season's look with snow on it
+ *   ({@link shrubAnim}); a cavern patch has no winter and no snow and draws them alike.
  *
  * The style is the classic one: masses lit from the upper left in four bands (a highlight, the top
  * at full light, the lower left at 0.8 and the lower right at 0.6), trunks and stalks as lit boxes
@@ -26,9 +29,19 @@ import { drawBox, hash01, lit, litBox, mix, outline, type Point, project, type R
 /** The seasons a tree is drawn in, in the calendar's order (`SEASON_NAMES`). */
 export const PLANT_SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 
-/** A tree's animation in a season (0 spring … 3 winter) and one of its two shapes (by tile hash). */
-export function treeAnim(season: number, shape: number): string {
-  return `${PLANT_SEASONS[((season % 4) + 4) % 4] as string}-${shape % 2 === 0 ? 'a' : 'b'}`;
+/**
+ * A tree's animation in a season (0 spring … 3 winter) and one of its two shapes (by tile hash);
+ * `snowed` when its tile lies under snow: out of winter, the season's crown with a snow cap (the
+ * winter look already has its snow).
+ */
+export function treeAnim(season: number, shape: number, snowed = false): string {
+  const s = ((season % 4) + 4) % 4;
+  return `${PLANT_SEASONS[s] as string}-${shape % 2 === 0 ? 'a' : 'b'}${snowed && s !== 3 ? '-snow' : ''}`;
+}
+
+/** A sapling's animation: under snow when its tile is snowed. */
+export function saplingAnim(snowed = false): string {
+  return snowed ? 'sapling-snow' : 'sapling';
 }
 
 /** A crop's animation at a growth stage (0 sprout … 3 mature), or withered. */
@@ -36,18 +49,22 @@ export function cropAnim(stage: number, withered = false): string {
   return withered ? 'withered' : `stage${Math.max(0, Math.min(3, Math.floor(stage)))}`;
 }
 
-/** A shrub's animation in a season (winter or not) with or without fruit to gather. */
-export function shrubAnim(season: number, fruit: boolean): string {
-  return `${season === 3 ? 'winter-' : ''}${fruit ? 'fruit' : 'bare'}`;
+/**
+ * A shrub's animation in a season (winter or not) with or without fruit to gather; `snowed` when its
+ * tile lies under snow: out of winter, the season's look with snow on it.
+ */
+export function shrubAnim(season: number, fruit: boolean, snowed = false): string {
+  return `${season === 3 ? 'winter-' : snowed ? 'snow-' : ''}${fruit ? 'fruit' : 'bare'}`;
 }
 
 const TREE_FRAMES: Readonly<Record<string, number>> = Object.freeze({
-  ...Object.fromEntries(PLANT_SEASONS.flatMap((_s, i) => [treeAnim(i, 0), treeAnim(i, 1)]).map((a) => [a, 1])),
+  ...Object.fromEntries(PLANT_SEASONS.flatMap((_s, i) => [treeAnim(i, 0), treeAnim(i, 1), treeAnim(i, 0, true), treeAnim(i, 1, true)]).map((a) => [a, 1])),
   sapling: 1,
+  'sapling-snow': 1,
   stump: 1,
 });
 const CROP_FRAMES: Readonly<Record<string, number>> = Object.freeze({ stage0: 1, stage1: 1, stage2: 1, stage3: 1, withered: 1 });
-const SHRUB_FRAMES: Readonly<Record<string, number>> = Object.freeze({ fruit: 1, bare: 1, 'winter-fruit': 1, 'winter-bare': 1 });
+const SHRUB_FRAMES: Readonly<Record<string, number>> = Object.freeze({ fruit: 1, bare: 1, 'winter-fruit': 1, 'winter-bare': 1, 'snow-fruit': 1, 'snow-bare': 1 });
 
 /** The frames: a tree reaches into the level above; a crop or shrub stays within its tile and a little over it. */
 const TREE_SIZE = { w: 44, h: 60 } as const;
@@ -177,6 +194,27 @@ function snowOn(r: Raster, seed: number, deep = 0.5, share = 1): void {
   }
 }
 
+/**
+ * A cap of fresh snow on the upper edges drawn so far (a tree, sapling or shrub on a snowed tile out
+ * of winter): on the first drawn pixel of each run from above and up to `depth − 1` under it (one
+ * fewer on a share of columns by hash, so its lower edge is lumpy), bright on top and shaded under.
+ */
+function snowCap(r: Raster, seed: number, depth: number): void {
+  const tops: [number, number][] = [];
+  for (let x = 0; x < r.width; x += 1) {
+    let above = 0;
+    for (let y = 0; y < r.height; y += 1) {
+      const a = r.alphaAt(x, y);
+      if (a > 0 && above === 0) tops.push([x, y]);
+      above = a;
+    }
+  }
+  for (const [x, y] of tops) {
+    const d = depth - (hash01(seed, x, y, 13) < 0.35 ? 1 : 0);
+    for (let k = 0; k < d && r.alphaAt(x, y + k) > 0; k += 1) r.set(x, y + k, k === 0 ? SNOW : shade(SNOW, k === d - 1 ? 0.84 : 0.94));
+  }
+}
+
 /** A soft shadow on the ground under a plant, only where nothing is drawn. */
 function shadow(r: Raster, x: number, y: number, rx: number, ry: number): void {
   for (let dy = -ry; dy <= ry; dy += 1) {
@@ -297,9 +335,10 @@ function pineShapes(x: number, base: number, half: number, tiers: number): Shape
 function drawTree(r: Raster, ctx: SpriteDrawContext, art: TreeArt, index: number): void {
   const f = foot(ctx);
   const seed = index * 131 + 7;
-  if (ctx.anim === 'sapling') return sapling(r, ctx, art, f, seed);
+  if (ctx.anim === 'sapling' || ctx.anim === 'sapling-snow') return sapling(r, ctx, art, f, seed, ctx.anim === 'sapling-snow');
   if (ctx.anim === 'stump') return stump(r, ctx, art, f, seed);
-  const [season, shapeName] = ctx.anim.split('-') as [string, string];
+  const [season, shapeName, under] = ctx.anim.split('-') as [string, string, string | undefined];
+  const snowed = under === 'snow';
   const s = Math.max(0, PLANT_SEASONS.indexOf(season as (typeof PLANT_SEASONS)[number]));
   const b = shapeName === 'b' ? 1 : 0;
   const sd = seed + b * 977;
@@ -391,6 +430,7 @@ function drawTree(r: Raster, ctx: SpriteDrawContext, art: TreeArt, index: number
   }
   if (fresh) sprinkle(r, f.x, trunkTop - 14, 16, 22, art.form === 'pine' ? (art.accent as Rgb) : shade(art.leaves[0], 1.3), sd + 1, 0.06);
   if (winter) snowOn(r, sd, bare ? 0 : 0.55, bare ? 0.3 : 1);
+  else if (snowed) snowCap(r, sd, 3);
   outline(r);
   shadow(r, f.x, f.y, art.form === 'birch' ? 5 : 8, 3);
   if (s === 2 && !fungus && !art.evergreen) fallen(r, f.x, f.y, art.leaves[2], sd);
@@ -481,7 +521,7 @@ function glowSpores(r: Raster, f: Point, seed: number): void {
   }
 }
 
-function sapling(r: Raster, ctx: SpriteDrawContext, art: TreeArt, f: Point, seed: number): void {
+function sapling(r: Raster, ctx: SpriteDrawContext, art: TreeArt, f: Point, seed: number, snowed: boolean): void {
   const leaf = art.leaves[1];
   if (art.form === 'shroom') {
     for (let j = 0; j < 4; j += 1) px(r, f.x, f.y - j, art.bark);
@@ -497,6 +537,7 @@ function sapling(r: Raster, ctx: SpriteDrawContext, art: TreeArt, f: Point, seed
       void ctx;
     }
   }
+  if (snowed) snowCap(r, seed, 2);
   outline(r);
   shadow(r, f.x, f.y, 3, 1);
 }
@@ -1001,7 +1042,7 @@ interface ShrubArt {
   readonly draw: ShrubDraw;
   /** Grows in the dark of the caverns: no winter. */
   readonly cavern?: boolean;
-  /** Takes snow in winter: on every upper edge of a mass (1), or a dusting of twigs and stalks (a share). */
+  /** Takes snow in winter and on a snowed tile: on every upper edge of a mass (1), or a dusting of twigs and stalks (a share). */
   readonly snow?: number;
   readonly glow?: boolean;
 }
@@ -1032,11 +1073,16 @@ const SHRUBS: readonly ShrubArt[] = [
 
 function drawShrub(r: Raster, ctx: SpriteDrawContext, art: ShrubArt, index: number): void {
   const winter = ctx.anim.startsWith('winter-') && art.cavern !== true;
+  const snowed = ctx.anim.startsWith('snow-') && art.cavern !== true;
   const s: ShrubState = { fruit: ctx.anim.endsWith('fruit'), winter };
   const f = foot(ctx);
   const seed = 9000 + index * 53;
   art.draw(r, ctx, f, s, seed);
   if (winter && art.snow !== undefined) snowOn(r, seed, art.snow === 1 ? 0.4 : 0, art.snow);
+  else if (snowed && art.snow !== undefined) {
+    if (art.snow === 1) snowCap(r, seed, 2);
+    else snowOn(r, seed, 0.6, Math.min(1, art.snow * 2));
+  }
   outline(r);
   shadow(r, f.x, f.y, 7, 2);
   if (art.glow === true) for (const p of spots(ctx, 'clump', seed)) glow(r, p.x, p.y - 3, s.fruit ? 4 : 3, 0.2);
