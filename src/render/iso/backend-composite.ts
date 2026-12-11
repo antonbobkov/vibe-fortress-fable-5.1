@@ -66,7 +66,7 @@ const MARGIN_PX = 64;
 const MOST_CHANGES = 12;
 
 /** More buried moving pictures than this in a frame, or boxes of them over more than a quarter of it, draw the levels above the first with moving pictures onto the frame. */
-const MOST_BURIED = 64;
+const MOST_BURIED = 1024;
 const MOST_BURIED_AREA = 1 / 4;
 
 /** Where a list's frame lies and what its base holds ({@link FrameComposer.geometry}). */
