@@ -176,6 +176,8 @@ export const INTRO_STAGE_COLS = 64;
 export const INTRO_STAGE_ROWS = 16;
 /** 24 § Tuning constants: how long an intro cue shows each frame when its row gives no step. */
 export const INTRO_FRAME_MS = 250;
+/** 24 § Tuning constants: how long the intro's still title shows with Reduced motion before the main menu opens, ms. */
+export const INTRO_STILL_MS = 4000;
 /** 24 § Tuning constants: how far below its place each column of a rising piece of intro art starts. */
 export const INTRO_RISE_ROWS = 6;
 /** 24 § Tuning constants: the deep intro's strip, in art pixels (`deep-intro.md` § Stage). */

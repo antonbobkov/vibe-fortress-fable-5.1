@@ -133,15 +133,16 @@ export class CanvasSurface {
   }
 
   /**
-   * Size the backing store to `cssWidth × dpr` device pixels and the element to `cssWidth` CSS
+   * Size the backing store to `cssWidth × dpr` device pixels, rounded, and the element to `cssWidth` CSS
    * pixels. With a `scaled` grid (the step-down rule below the smallest zoom, 23 § Canvas and
    * cells) the backing store keeps the full grid, `widthPx × heightPx` device pixels, and the
    * element is that size in CSS pixels times `cssScale`, so it fits the window and shows every row.
    * `cssWidth` and `cssHeight` stay the window's size either way.
    */
   resize(cssWidth: number, cssHeight: number, dpr = this.dpr, scaled?: ScaledGrid): void {
-    const w = Math.max(1, Math.floor(scaled === undefined ? cssWidth * dpr : scaled.widthPx));
-    const h = Math.max(1, Math.floor(scaled === undefined ? cssHeight * dpr : scaled.heightPx));
+    // Rounded, as the fit rounds (23 § Canvas and cells): 853 CSS px at a ratio of 1.5 are 1280 px.
+    const w = Math.max(1, Math.round(scaled === undefined ? cssWidth * dpr : scaled.widthPx));
+    const h = Math.max(1, Math.round(scaled === undefined ? cssHeight * dpr : scaled.heightPx));
     this.dpr = dpr;
     this.cssW = cssWidth;
     this.cssH = cssHeight;

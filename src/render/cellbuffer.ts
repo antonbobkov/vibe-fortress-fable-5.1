@@ -19,7 +19,7 @@ import {
   STATUS_ROWS,
   ZOOM_LEVELS,
 } from '@core/constants';
-import { AUTO_ZOOM_MIN_COLS, AUTO_ZOOM_MIN_ROWS, LOG_ROWS } from './constants';
+import { AUTO_ZOOM_MIN_COLS, AUTO_ZOOM_MIN_ROWS, GRAPHICS_MIN_VIEW_COLS, GRAPHICS_MIN_VIEW_ROWS, LOG_ROWS } from './constants';
 import type { Rgb } from './palette';
 
 /** One screen position. */
@@ -198,13 +198,37 @@ export function cellPxFor(zoom: number): number {
 }
 
 /**
+ * `23` § Canvas and cells: the device pixels a window's CSS size is fitted over. The browser gives
+ * the window's size in whole CSS pixels, rounded at a browser zoom (a 1280 px screen at 175 % is
+ * 731 CSS px, 1279.25 device px), so the size times the ratio is rounded and a grid short of it by
+ * less than one CSS pixel still counts as fitting: the browser's zoom never costs a zoom step.
+ */
+export function fitPx(cssSize: number, dpr: number): number {
+  return Math.round(cssSize * dpr) + Math.max(0, Math.ceil(dpr) - 1);
+}
+
+/**
+ * `23` § Canvas and cells: the least canvas, in device pixels, at which a level is shown and not
+ * stepped down: its least grid of cells (the large-text grid in graphics mode at 1 or more).
+ */
+export function leastCanvasPx(zoom: number, graphics: boolean): { width: number; height: number } {
+  const cellPx = cellPxFor(zoom);
+  const large = graphics && zoom >= 1;
+  return { width: (large ? GRAPHICS_MIN_VIEW_COLS : MIN_VIEW_COLS) * cellPx, height: (large ? GRAPHICS_MIN_VIEW_ROWS : MIN_VIEW_ROWS) * cellPx };
+}
+
+/**
  * `23` § Canvas and cells: "`cols = floor(canvasWidth / cellPx)`, `rows = floor(canvasHeight /
  * cellPx)`. If `cols < MIN_VIEW_COLS` or `rows < MIN_VIEW_ROWS`, the zoom steps down to the next
  * available level; below the smallest zoom the canvas is scaled with CSS".
  *
+ * In graphics mode a level of 1 or more keeps the smaller least grid of large text,
+ * `GRAPHICS_MIN_VIEW_COLS` × `GRAPHICS_MIN_VIEW_ROWS`: an Interface size above the window's fit
+ * shows fewer cells, larger, rather than stepping down (24 § Accessibility and comfort).
+ *
  * The test is over the canvas grid, not the map rectangle; see docs/04-implementation/ui-screens/fortress-screen.md § Layout.
  */
-export function computeViewport(widthPx: number, heightPx: number, requestedZoom: number): ViewportFit {
+export function computeViewport(widthPx: number, heightPx: number, requestedZoom: number, graphics = false): ViewportFit {
   const levels = ZOOM_LEVELS;
   let at = levels.indexOf(requestedZoom as (typeof ZOOM_LEVELS)[number]);
   if (at < 0) at = levels.indexOf(1);
@@ -213,7 +237,8 @@ export function computeViewport(widthPx: number, heightPx: number, requestedZoom
     const cellPx = cellPxFor(zoom);
     const cols = Math.floor(widthPx / cellPx);
     const rows = Math.floor(heightPx / cellPx);
-    if (cols >= MIN_VIEW_COLS && rows >= MIN_VIEW_ROWS) {
+    const large = graphics && zoom >= 1;
+    if (cols >= (large ? GRAPHICS_MIN_VIEW_COLS : MIN_VIEW_COLS) && rows >= (large ? GRAPHICS_MIN_VIEW_ROWS : MIN_VIEW_ROWS)) {
       return { zoom, cellPx, cols, rows, cssScale: 1 };
     }
     if (at === 0) {

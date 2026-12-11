@@ -15,6 +15,14 @@
 export const AUTO_ZOOM_MIN_COLS = 100;
 export const AUTO_ZOOM_MIN_ROWS = 56;
 
+/**
+ * The least grid of graphics mode at an interface size of 1 or more (23 § Canvas and cells): a
+ * size the window cannot fit at `MIN_VIEW_COLS` × `MIN_VIEW_ROWS` shows this many cells or more,
+ * larger, before it steps down; 1280 × 800 holds it at 1.5 (53 × 33 cells of 24 px).
+ */
+export const GRAPHICS_MIN_VIEW_COLS = 52;
+export const GRAPHICS_MIN_VIEW_ROWS = 26;
+
 /** Announcement strip above the status bar, in cell rows. */
 export const LOG_ROWS = 3;
 

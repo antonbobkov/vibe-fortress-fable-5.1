@@ -155,6 +155,8 @@ export interface FortressSettings {
   wheelUp?: 'down a level' | 'up a level';
   /** Graphics mode's minimap and level gauge (Settings' `Minimap`); absent, they show. */
   minimap?: boolean;
+  /** Reduced motion: an alert does not flash the strip; its line's `!` marks it (24 § Accessibility and comfort). */
+  reducedMotion?: boolean;
 }
 
 export interface FortressHost {
@@ -830,7 +832,9 @@ export class FortressScreen implements Screen {
     const grid = this.host.readers.map;
     paintMapMarkCells({ surface, map: layout.map, camX: this.ui.camX, camY: this.ui.camY, z: this.ui.z, grid }, this.marks);
     if (layout.sidebar !== null) this.drawSidebar(surface, layout.sidebar);
-    drawLogStrip(surface, layout.log, this.log.lines, this.pinned, this.host.now() < this.flashUntil, this.strings, (line) => this.focusFeedLine(line), this.ctx);
+    // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
+    const flash = this.host.now() < this.flashUntil && this.settings.reducedMotion !== true;
+    drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
     this.minimap.draw(surface, layout.map, surface.mode === 'graphics' ? this.minimapFrame() : null);
     this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
     // A pinned danger line is dismissed by a click on it, as by the first key.
