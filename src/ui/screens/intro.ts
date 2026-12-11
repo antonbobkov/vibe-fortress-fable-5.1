@@ -12,7 +12,7 @@
 import type { IntroDef, IntroMotion } from '@content/schema';
 import type { KeyPress } from '@platform/input';
 import type { Rgb } from '@render/palette';
-import { INTRO_FRAME_MS, INTRO_RISE_ROWS, INTRO_STAGE_COLS, INTRO_STAGE_ROWS } from '../constants';
+import { INTRO_FRAME_MS, INTRO_RISE_ROWS, INTRO_STAGE_COLS, INTRO_STAGE_ROWS, INTRO_STILL_MS } from '../constants';
 import { MODIFIER_KEYS } from '../keymap';
 import type { Screen } from '../screen';
 import type { Strings } from '../strings';
@@ -169,6 +169,8 @@ export function drawSkipLine(surface: Surface, strings: Strings, above: number):
 /** An intro ready to play: how long it lasts, and how it looks at any moment of it. */
 export interface IntroFilm {
   readonly total: number;
+  /** The moment Reduced motion shows still, the title; the last frame when not given. */
+  readonly still?: number;
   frame(surface: Surface, ms: number): void;
 }
 
@@ -181,6 +183,11 @@ export function hallFilm(intro: IntroDef, strings: Strings): IntroFilm {
 export interface IntroHost {
   now(): number;
   done(): void;
+  /**
+   * Reduced motion (24 § Accessibility and comfort): the intro shows its title still (the film's
+   * `still` moment, else its last frame) for `INTRO_STILL_MS`, and goes on as it does when it ends.
+   */
+  still?(): boolean;
 }
 
 /** The screen that plays an intro of either style. */
@@ -188,6 +195,8 @@ export class IntroScreen implements Screen {
   readonly id = 'intro' as const;
   private readonly start: number;
   private readonly total: number;
+  /** Reduced motion at the start: the title, still. */
+  private readonly still: boolean;
   private over = false;
 
   constructor(
@@ -195,7 +204,8 @@ export class IntroScreen implements Screen {
     private readonly film: IntroFilm,
   ) {
     this.start = host.now();
-    this.total = film.total;
+    this.still = host.still?.() === true;
+    this.total = this.still ? INTRO_STILL_MS : film.total;
   }
 
   /** Milliseconds since the intro began. */
@@ -217,7 +227,7 @@ export class IntroScreen implements Screen {
   draw(surface: Surface): void {
     const ms = this.elapsed();
     if (ms >= this.total) this.finish();
-    this.film.frame(surface, Math.max(0, Math.min(ms, this.total - 1)));
+    this.film.frame(surface, this.still ? this.film.still ?? this.film.total - 1 : Math.max(0, Math.min(ms, this.total - 1)));
   }
 
   /** Any key skips (a fixed key, `ui-keymap-and-screens.md` § Fixed keys); a modifier alone does not. */

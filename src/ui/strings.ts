@@ -2702,6 +2702,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.hostile.nerve': 'lost its nerve',
   'ui.settings.zoom_hint': 'Auto: a larger cell on a large window. A fixed zoom keeps the old look.',
   'ui.settings.zoom_shown': 'Zoom {zoom} (shown at {shown}: the window is small)',
+  'ui.settings.zoom_needs': 'Zoom {zoom} (shown at {shown}: needs {width} × {height} px)',
   'ui.music.on': 'Music on.',
   'ui.music.off': 'Music off.',
   'ui.display.glyphs': 'Display: glyphs.',

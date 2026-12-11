@@ -20,8 +20,11 @@ export interface SettingsHost {
   readonly keymap: Keymap;
   readonly strings: Strings;
   settings(): Readonly<UserSettings>;
-  /** The zoom the setting asks for (`Auto` resolved) and the zoom the window shows. */
-  zoomView?(): { requested: number; shown: number };
+  /**
+   * The zoom the setting asks for (`Auto` resolved), the zoom the window shows, and the window, in
+   * CSS pixels, that the asked-for zoom needs (23 § Canvas and cells).
+   */
+  zoomView?(): { requested: number; shown: number; needs?: { width: number; height: number } };
   change(patch: Partial<UserSettings>): void;
   /** The keymap changed: save it with the preferences. */
   bindingsChanged(): void;
@@ -295,7 +298,7 @@ export class SettingsScreen implements Screen {
       const hint = this.host.strings.get('ui.settings.zoom_hint');
       const view = this.host.zoomView?.();
       const shown = view !== undefined && view.shown < view.requested
-        ? this.host.strings.get('ui.settings.zoom_shown', { zoom: this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested), shown: view.shown })
+        ? this.host.strings.get(view.needs === undefined ? 'ui.settings.zoom_shown' : 'ui.settings.zoom_needs', { zoom: this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested), shown: view.shown, ...view.needs })
         : null;
       const footer = strings.get('ui.settings.footer');
       // 24 § Graphical interface: the screen is a panel, its title on the top edge and its right edge

@@ -291,5 +291,10 @@ export function deepIntroFrame(surface: Surface, deep: DeepIntroDef, strings: St
 
 /** The deep intro of `deep-intro.md` as a film. */
 export function deepFilm(deep: DeepIntroDef, strings: Strings): IntroFilm {
-  return { total: introTimeline(deep).total, frame: (surface, ms) => deepIntroFrame(surface, deep, strings, ms) };
+  const { scenes, total } = introTimeline(deep);
+  // The still title of Reduced motion: the last scene just before its closing fade, if it has one.
+  const last = scenes[scenes.length - 1];
+  const fade = last === undefined ? undefined : deep.effects.find((effect) => effect.scene === last.id && effect.effect === 'fade_out');
+  const still = last !== undefined && fade !== undefined ? last.start + fade.from - 1 : total - 1;
+  return { total, still, frame: (surface, ms) => deepIntroFrame(surface, deep, strings, ms) };
 }

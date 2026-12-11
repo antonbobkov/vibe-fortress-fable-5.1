@@ -16,6 +16,7 @@ import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { CanvasSurface, domCanvasFactory, type CanvasFactory, type CanvasLike } from '@platform/canvas';
 import { InputSource, swallowedByDefault, type EventTargetLike, type KeyPress, type PointerAction, type WheelAction } from '@platform/input';
+import { prefersReducedMotion } from '@platform/motion';
 import {
   FrameLoop,
   browserFrameScheduler,
@@ -38,7 +39,7 @@ import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
 import type { GraphicalUiPainter } from '@ui/graphical/painter';
 import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
-import { autoZoom, CellBuffer, computeLayout, computeViewport, graphicsAutoZoom, type Rect } from '@render/cellbuffer';
+import { autoZoom, CellBuffer, computeLayout, computeViewport, fitPx, graphicsAutoZoom, leastCanvasPx, type Rect } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
 import {
@@ -141,6 +142,8 @@ export interface GameOptions {
   readonly musicRandom?: () => number;
   /** Draw as with Reduced motion whatever the setting says: the test build (e2e and screenshots, 23 § Animation). */
   readonly reducedMotion?: boolean;
+  /** The system's reduced-motion preference, the default of the Reduced motion setting; `prefers-reduced-motion` by default. */
+  readonly systemReducedMotion?: () => boolean;
   /**
    * Offer the tutorial on the first `New world` (`ui-screens/menus-and-world.md` § Main menu): the
    * app does; a test build only with `?tutorial=offer`, and the unit tests when they ask.
@@ -187,6 +190,8 @@ export class Game {
   readonly keymap: Keymap;
   /** A test build draws as with Reduced motion (23 § Animation). */
   private readonly forceReducedMotion: boolean;
+  /** The default of the Reduced motion setting: the system's own (24 § Accessibility and comfort). */
+  private readonly systemReducedMotion: boolean;
   readonly strings: Strings;
   readonly glyphs: GlyphMap;
   theme: Theme;
@@ -277,6 +282,9 @@ export class Game {
 
   constructor(options: GameOptions) {
     this.forceReducedMotion = options.reducedMotion === true;
+    // With no stored settings, Reduced motion is the system's; a stored setting wins (loadSettings).
+    this.systemReducedMotion = (options.systemReducedMotion ?? prefersReducedMotion)();
+    this.userSettings.reducedMotion = this.systemReducedMotion;
     this.offerTutorial = options.offerTutorial === true;
     this.userSettings.colorblind = options.colorblind === true;
     this.seed = options.seed;
@@ -287,9 +295,9 @@ export class Game {
         ? {}
         : { devicePixelRatio: options.devicePixelRatio }),
     });
-    const widthPx = options.width * (options.devicePixelRatio ?? 1);
-    const heightPx = options.height * (options.devicePixelRatio ?? 1);
-    const fit = computeViewport(widthPx, heightPx, this.requestedZoom(widthPx, heightPx));
+    const widthPx = fitPx(options.width, options.devicePixelRatio ?? 1);
+    const heightPx = fitPx(options.height, options.devicePixelRatio ?? 1);
+    const fit = computeViewport(widthPx, heightPx, this.requestedZoom(widthPx, heightPx), this.display === 'graphics');
     this.ui.zoom = fit.zoom;
     this.atlas = new GlyphAtlas({
       cellPx: fit.cellPx,
@@ -314,6 +322,7 @@ export class Game {
     this.randomSeed = options.randomSeed ?? defaultRandomSeed;
     this.createCanvas = options.createCanvas;
     this.fortress = new FortressScreen(this.fortressHost(), this.keymap, this.strings);
+    this.fortress.settings.reducedMotion = this.userSettings.reducedMotion || this.forceReducedMotion;
     this.music = new Music(this.registry, options.musicRandom ?? Math.random);
     this.resize(options.width, options.height, options.devicePixelRatio ?? 1);
   }
@@ -557,6 +566,7 @@ export class Game {
     this.fortress.settings.combatLog = settings.combatLog;
     this.fortress.settings.wheelUp = settings.wheelUp;
     this.fortress.settings.minimap = settings.minimap;
+    this.fortress.settings.reducedMotion = settings.reducedMotion || this.forceReducedMotion;
     const recolour = this.palette.colorblind !== settings.colorblind;
     this.palette.setColorblind(settings.colorblind);
     this.theme = themeOf(this.palette);
@@ -713,7 +723,7 @@ export class Game {
     // Whether the intro has played, or the tutorial been offered, is not a preference, nor is the last
     // embark's preset: a reset keeps them.
     const { introSeen, tutorialOffered, embarkPreset } = this.userSettings;
-    this.applySettings({ ...DEFAULT_USER_SETTINGS, introSeen, tutorialOffered, embarkPreset });
+    this.applySettings({ ...DEFAULT_USER_SETTINGS, reducedMotion: this.systemReducedMotion, introSeen, tutorialOffered, embarkPreset });
     this.persistSettings();
     this.render();
   }
@@ -723,10 +733,13 @@ export class Game {
       keymap: this.keymap,
       strings: this.strings,
       settings: () => this.userSettings,
-      zoomView: () => ({
-        requested: this.requestedZoom(this.surface.cssWidth * this.surface.pixelRatio, this.surface.cssHeight * this.surface.pixelRatio),
-        shown: this.ui.zoom,
-      }),
+      zoomView: () => {
+        const dpr = this.surface.pixelRatio;
+        const requested = this.requestedZoom(fitPx(this.surface.cssWidth, dpr), fitPx(this.surface.cssHeight, dpr));
+        // The note says the window the setting needs, in the window's own (CSS) pixels.
+        const least = leastCanvasPx(requested, this.display === 'graphics');
+        return { requested, shown: this.ui.zoom, needs: { width: Math.ceil(least.width / dpr), height: Math.ceil(least.height / dpr) } };
+      },
       change: (patch) => this.changeSettings(patch),
       bindingsChanged: () => this.persistSettings(),
       resetDefaults: () => this.resetSettings(),
@@ -1438,7 +1451,9 @@ export class Game {
     const film = this.userSettings.introStyle === 'deep'
       ? deepFilm(this.registry.derived<DeepIntroDef>('deepIntro'), this.strings)
       : hallFilm(this.registry.derived<IntroDef>('intro'), this.strings);
-    this.resetTo(new IntroScreen({ now: () => Date.now(), done: () => void this.showMainMenu() }, film));
+    // Reduced motion shows the title still (24 § Accessibility and comfort); the intro follows the
+    // setting alone, not the test build's forced drawing, so a test build's `?intro=on` plays it.
+    this.resetTo(new IntroScreen({ now: () => Date.now(), done: () => void this.showMainMenu(), still: () => this.userSettings.reducedMotion }, film));
     this.render();
   }
 
@@ -1757,7 +1772,11 @@ export class Game {
 
   /** Fit the grid to the canvas and rebuild the atlas when the cell size changed. */
   resize(cssWidth: number, cssHeight: number, dpr = this.surface.pixelRatio): void {
-    const fit = computeViewport(cssWidth * dpr, cssHeight * dpr, this.requestedZoom(cssWidth * dpr, cssHeight * dpr));
+    // 23 § Canvas and cells: the fit is over the window's device pixels, rounded, so a browser zoom
+    // (a fractional ratio) does not cost a zoom step.
+    const widthPx = fitPx(cssWidth, dpr);
+    const heightPx = fitPx(cssHeight, dpr);
+    const fit = computeViewport(widthPx, heightPx, this.requestedZoom(widthPx, heightPx), this.display === 'graphics');
     // Below the smallest zoom the backing store keeps the whole grid and the element is shrunk to
     // fit the window (23 § Canvas and cells), so the status rows are drawn too.
     this.surface.resize(
