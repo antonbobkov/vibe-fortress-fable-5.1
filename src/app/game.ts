@@ -195,6 +195,12 @@ export class Game {
   readonly ui: UiState = defaultUiState(START_Z);
   /** The camera a shutting sidebar clamped (`x`, `y`) and where it stood before (`wasX`, `wasY`); presentation only. */
   private widenedCamera: { x: number; y: number; wasX: number; wasY: number } | null = null;
+  /**
+   * Glyph mode: the centre a resize kept (`x`, `y`) and the camera it left (`camX`, `camY`). A
+   * window wider than the map clamps the camera off that centre; while nothing else moves the
+   * camera, the next resize centres on it again. Presentation only.
+   */
+  private resizeCentre: { x: number; y: number; camX: number; camY: number } | null = null;
   /** The fortress screen's tools, panels, log and status bar (T-M1-14). */
   readonly fortress: FortressScreen;
   /** The music (24 § Music): it follows the events always, and plays once {@link boot} gives it an output. */
@@ -653,18 +659,20 @@ export class Game {
         const open = computeLayout(this.cols, this.rows, true).map.cols;
         return this.mapGrid().cols > open ? open * this.atlas.cellPx : null;
       },
+      grid: () => ({ cols: this.cols, rows: this.rows, cellPx: this.atlas.cellPx }),
     });
   }
 
-  /** The minimap's and the level gauge's boxes of the last frame as one rect, device px; null when they are not drawn. */
+  /** The minimap's, the level gauge's and the camera bar's boxes of the last frame as one rect, device px; null when they are not drawn. */
   private minimapPx(): { x: number; y: number; w: number; h: number } | null {
     const l = this.fortress.minimap.layout();
     if (l === null) return null;
     const cell = this.atlas.cellPx;
-    const col0 = Math.min(l.box.col, l.gauge.col);
-    const row0 = Math.min(l.box.row, l.gauge.row);
-    const col1 = Math.max(l.box.col + l.box.cols, l.gauge.col + l.gauge.cols);
-    const row1 = Math.max(l.box.row + l.box.rows, l.gauge.row + l.gauge.rows);
+    const boxes = l.camera === null ? [l.box, l.gauge] : [l.box, l.gauge, l.camera.box];
+    const col0 = Math.min(...boxes.map((b) => b.col));
+    const row0 = Math.min(...boxes.map((b) => b.row));
+    const col1 = Math.max(...boxes.map((b) => b.col + b.cols));
+    const row1 = Math.max(...boxes.map((b) => b.row + b.rows));
     return { x: col0 * cell, y: row0 * cell, w: (col1 - col0) * cell, h: (row1 - row0) * cell };
   }
 
@@ -1693,6 +1701,16 @@ export class Game {
 
   /** Fit the grid to the canvas and rebuild the atlas when the cell size changed. */
   resize(cssWidth: number, cssHeight: number, dpr = this.surface.pixelRatio): void {
+    // A resize keeps the view's centre tile (23 § Camera). Graphics mode's view keeps its own; the
+    // glyph camera, a top-left tile, is moved by half the change of the map view's cells.
+    const before = this.isoView === null && this.host.started && this.cols > 0 ? this.mapGrid() : null;
+    const held = this.resizeCentre;
+    const centre =
+      before === null
+        ? null
+        : held !== null && held.camX === this.ui.camX && held.camY === this.ui.camY
+          ? { x: held.x, y: held.y }
+          : { x: this.ui.camX + Math.floor(before.cols / 2), y: this.ui.camY + Math.floor(before.rows / 2) };
     const fit = computeViewport(cssWidth * dpr, cssHeight * dpr, this.requestedZoom(cssWidth * dpr, cssHeight * dpr));
     // Below the smallest zoom the backing store keeps the whole grid and the element is shrunk to
     // fit the window (23 § Canvas and cells), so the status rows are drawn too.
@@ -1710,6 +1728,17 @@ export class Game {
       // A new cell size needs a new atlas (23 § Atlas: "drawn once per zoom").
       this.atlas = new GlyphAtlas({ cellPx: fit.cellPx, chars: glyphChars(this.registry), createCanvas: this.createCanvas, fontFamily: BUNDLED_FONT_FAMILY });
       this.renderer = new Renderer({ surface: this.surface, atlas: this.atlas, palette: this.palette });
+    }
+    if (before !== null && centre !== null) {
+      const after = this.mapGrid();
+      if (after.cols !== before.cols || after.rows !== before.rows) {
+        // Clamped on the new grid ("the viewport never shows outside the map"); the last frame's layout is the old one's.
+        const map = this.host.readers.map;
+        this.ui.camX = Math.max(0, Math.min(Math.max(0, map.w - after.cols), centre.x - Math.floor(after.cols / 2)));
+        this.ui.camY = Math.max(0, Math.min(Math.max(0, map.h - after.rows), centre.y - Math.floor(after.rows / 2)));
+        this.resizeCentre = { ...centre, camX: this.ui.camX, camY: this.ui.camY };
+        return;
+      }
     }
     this.clampCamera();
   }

@@ -137,15 +137,20 @@ export function statusFieldSpacing(fields: readonly string[], strings: Strings, 
   return normal <= cols ? UI_NORMAL_SPACING : UI_COMPACT_SPACING;
 }
 
-/** A narrow strip drops complete trailing entries, rather than clipping an accelerator. */
+/**
+ * The hotkey strip: its entries, then `[≡] more` (the list of every panel), which always shows. A
+ * narrow strip drops complete trailing entries before it, rather than clipping an accelerator.
+ */
 export function statusPanelStrip(strings: Strings, cols: number): string {
+  const more = strings.get('ui.status.strip_more');
+  const room = cols - Array.from(more).length - 2;
   let strip = '';
   for (const entry of strings.get('ui.status.strip').split('  ')) {
     const candidate = strip.length === 0 ? entry : `${strip}  ${entry}`;
-    if (Array.from(candidate).length > cols) break;
+    if (Array.from(candidate).length > room) break;
     strip = candidate;
   }
-  return strip;
+  return strip.length === 0 ? more : `${strip}  ${more}`;
 }
 
 // ---------- graphics mode ----------

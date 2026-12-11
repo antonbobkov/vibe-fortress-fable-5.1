@@ -88,7 +88,7 @@ export const COLORBLIND_ALTERNATES: Readonly<Record<string, string>> = Object.fr
   ghost_bad: '#8C4E2B',
   trader_wildwood: '#00C8FF',
   wyrm_red: '#E64500',
-  grass_green: '#3A7A9C',
+  grass_green: '#7C8C68',
   water_1: '#68D0FF',
   water_2: '#1890E8',
   water_3: '#0058B8',
@@ -125,7 +125,19 @@ export const SIDE_BY_SIDE_STATE_PAIRS: readonly (readonly [string, string])[] = 
   ['trader_mountainhome', 'trader_hillfolk'],
   ['trader_mountainhome', 'trader_wildwood'],
   ['trader_hillfolk', 'trader_wildwood'],
+  ...grassPairs(),
 ]);
+
+/** Grass beside water and beside danger (the minimap paints a meadow, its river and a raider side by side). */
+function grassPairs(): (readonly [string, string])[] {
+  return ['water_1', 'water_2', 'water_3', 'danger', 'hostile'].map((other) => ['grass_green', other] as const);
+}
+
+/**
+ * The pairs the colorblind palette also keeps apart as a reader with deuteranopia or protanopia
+ * sees them (23 § Palette): grass and the water and danger beside it.
+ */
+export const COLOUR_VISION_PAIRS: readonly (readonly [string, string])[] = Object.freeze(grassPairs());
 
 export interface Lab {
   readonly L: number;
@@ -262,6 +274,33 @@ export function ciede2000Lab(lab1: Lab, lab2: Lab): number {
 /** Compute CIEDE2000 perceptual distance ΔE between two RGB colors (`0xRRGGBB`). */
 export function ciede2000(c1: Rgb, c2: Rgb): number {
   return ciede2000Lab(rgbToLab(c1), rgbToLab(c2));
+}
+
+/** A colour vision deficiency the palette is checked under (23 § Palette). */
+export type ColourVision = 'deuteranopia' | 'protanopia';
+
+/** Machado, Oliveira and Fernandes (2009), severity 1, applied to linear sRGB. */
+const CVD_MATRICES: Readonly<Record<ColourVision, readonly number[]>> = Object.freeze({
+  protanopia: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+  deuteranopia: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
+});
+
+/** A colour as a reader with `vision` sees it (Machado et al. 2009, severity 1). */
+export function simulateVision(color: Rgb, vision: ColourVision): Rgb {
+  const m = CVD_MATRICES[vision];
+  const r = srgbToLinear(red(color));
+  const g = srgbToLinear(green(color));
+  const b = srgbToLinear(blue(color));
+  const enc = (v: number): number => {
+    const c = Math.max(0, Math.min(1, v));
+    const s = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    return Math.round(s * 255);
+  };
+  return rgb(
+    enc((m[0] as number) * r + (m[1] as number) * g + (m[2] as number) * b),
+    enc((m[3] as number) * r + (m[4] as number) * g + (m[5] as number) * b),
+    enc((m[6] as number) * r + (m[7] as number) * g + (m[8] as number) * b),
+  );
 }
 
 export interface PaletteOptions {

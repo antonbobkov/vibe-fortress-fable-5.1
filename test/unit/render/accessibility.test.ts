@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
-import { Palette, STATE_COLORS, SIDE_BY_SIDE_STATE_PAIRS, ciede2000, toHex } from '@render/palette';
+import { COLOUR_VISION_PAIRS, Palette, STATE_COLORS, SIDE_BY_SIDE_STATE_PAIRS, ciede2000, simulateVision, toHex } from '@render/palette';
 import { prefixOf, lineText, type LogLine } from '@ui/announcements';
 import { Game } from '@app/game';
 import { SettingsStore } from '@app/settings-store';
@@ -36,6 +36,8 @@ describe('T-M8-07 colorblind palette and accessibility checks', () => {
     expect(SIDE_BY_SIDE_STATE_PAIRS).toEqual(expect.arrayContaining([
       ['hostile', 'dwarf_wounded'],
       ['text_key', 'alert'],
+      ['grass_green', 'water_2'],
+      ['grass_green', 'hostile'],
     ]));
 
     for (const [a, b] of SIDE_BY_SIDE_STATE_PAIRS) {
@@ -50,6 +52,25 @@ describe('T-M8-07 colorblind palette and accessibility checks', () => {
       expect(cbA, `colorblind ${a} (${toHex(cbA)}) vs ${b} (${toHex(cbB)})`).not.toBe(cbB);
       const cbDe = ciede2000(cbA, cbB);
       expect(cbDe, `colorblind ${a} (${toHex(cbA)}) vs ${b} (${toHex(cbB)}) CIEDE2000 ΔE=${cbDe.toFixed(2)} >= 15`).toBeGreaterThanOrEqual(15);
+    }
+  });
+
+  it('T-1119: the colorblind grass stays apart from water and danger as deuteranopia and protanopia see it (CIEDE2000 ΔE >= 15)', () => {
+    const colorblind = new Palette(registry, { colorblind: true });
+    expect(COLOUR_VISION_PAIRS).toEqual(expect.arrayContaining([
+      ['grass_green', 'water_1'],
+      ['grass_green', 'water_2'],
+      ['grass_green', 'water_3'],
+      ['grass_green', 'danger'],
+      ['grass_green', 'hostile'],
+    ]));
+    for (const vision of ['deuteranopia', 'protanopia'] as const) {
+      for (const [a, b] of COLOUR_VISION_PAIRS) {
+        const ca = simulateVision(colorblind.color(a), vision);
+        const cb = simulateVision(colorblind.color(b), vision);
+        const de = ciede2000(ca, cb);
+        expect(de, `${vision} ${a} (${toHex(ca)}) vs ${b} (${toHex(cb)}) ΔE=${de.toFixed(2)}`).toBeGreaterThanOrEqual(15);
+      }
     }
   });
 

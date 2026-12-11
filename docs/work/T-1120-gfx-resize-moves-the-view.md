@@ -15,3 +15,8 @@ Keep the view's centre tile across a resize in graphics mode (23 § Graphical mo
 ## Tests
 
 Unit (graphics): centre on a tile, resize 1280 × 800 → 2560 × 1440 → 1280 × 800 → 1024 × 640; `mapView.centre()` is the same tile after each.
+
+## Decisions (made in the work)
+
+- **Graphics:** `IsoViewSource.grid()` (the whole cell grid: columns, rows, cell size) tells a window resize or a change of Interface size from the sidebar: when it changes the view keeps its continuous centre (whatever `Auto` zoom it lands on) and writes the glyph camera back on the new grid; a change of the map rect alone keeps the picture against the top left, as before.
+- **Glyphs** had the same drift (the camera kept its top-left tile), and a window wider than the map clamped the camera so the next resize lost the centre. A resize now moves `camX, camY` by half the change of the map view's cells, clamped on the new grid, and remembers the centre it meant while nothing else moves the camera, so a window maximised and restored comes back to the same place. Spec: 23 § Viewport and camera, § Graphical mode › Camera; `graphical-mode.md` § The camera.

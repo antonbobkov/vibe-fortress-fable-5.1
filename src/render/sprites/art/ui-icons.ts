@@ -23,6 +23,9 @@
  *   Help's Keys, Legend and Start).
  * - `icon:ui/lock`: the lock over a recipe that cannot be made.
  * - `icon:key/shift` ({@link SHIFT_SIGN_ROWS}): the Shift sign a key cap draws for its `S-`.
+ * - `icon:camera/<turn_left|turn_right|zoom_out|zoom_in>` ({@link CAMERA_SIGN_ROWS}): the camera bar's
+ *   buttons over the minimap, a curved arrow back to the left or the right and a lens with a minus
+ *   or a plus.
  * - `icon:legend/tint` and `icon:legend/ring` ({@link LEGEND_ICONS}): Help › Legend's overlay tint and
  *   creature ring, the two icons tinted by their cell (`tint: 'material'`).
  * - `icon:slot/<hand|shield|head|body|arms|legs|feet>` ({@link SLOT_ICONS}): the paper doll's empty
@@ -1450,6 +1453,47 @@ for (const [key, motif] of Object.entries(SLOT_ICONS)) {
     draw: (r) => {
       motif(new Pen(r));
       edgeOnly(r, C.stoneD);
+    },
+  });
+}
+
+/**
+ * The camera bar's signs (24 § Graphical interface › The minimap and the level gauge): drawn as the
+ * Shift sign is, glyph-like on an 8 × 8 grid at two pixels a design pixel, white and tinted by their
+ * cell's colour (`tint: 'material'`). A turn is an arrow that goes out and comes back the other way
+ * (↶, and mirrored ↷); a zoom a lens with a minus or a plus in it and its handle.
+ */
+export const CAMERA_SIGN_ROWS: Readonly<Record<'turn_left' | 'turn_right' | 'zoom_out' | 'zoom_in', readonly string[]>> = (() => {
+  const turnLeft = ['...#....', '..##....', '.######.', '..##...#', '...#...#', '.......#', '..#####.'];
+  const lens = (plus: boolean): string[] => [
+    '.###....',
+    plus ? '#.#.#...' : '#...#...',
+    '#####...',
+    plus ? '#.#.#...' : '#...#...',
+    '.###....',
+    '....##..',
+    '.....##.',
+  ];
+  return Object.freeze({
+    turn_left: Object.freeze(turnLeft),
+    turn_right: Object.freeze(turnLeft.map((row) => [...row].reverse().join(''))),
+    zoom_out: Object.freeze(lens(false)),
+    zoom_in: Object.freeze(lens(true)),
+  });
+})();
+
+for (const [id, rows] of Object.entries(CAMERA_SIGN_ROWS)) {
+  defineSprite({
+    key: `icon:camera/${id}`,
+    size: { w: ICON_PX, h: ICON_PX },
+    anchor: { x: ICON_PX / 2, y: ICON_PX / 2 },
+    facings: 1,
+    frames: { idle: 1 },
+    tint: 'material',
+    draw: (r) => {
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x += 1) if (row[x] === '#') r.rect(2 * x, 2 * y + 1, 2, 2, 0xffffff);
+      });
     },
   });
 }

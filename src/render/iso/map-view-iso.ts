@@ -57,6 +57,11 @@ export interface IsoViewSource {
    * tile in.
    */
   keepWidth?(): number | null;
+  /**
+   * The whole cell grid: its columns, rows and cell size. A window resize or a change of Interface
+   * size changes it, a panel opening or shutting does not; when it changes, the view keeps its centre.
+   */
+  grid?(): { readonly cols: number; readonly rows: number; readonly cellPx: number };
 }
 
 export class IsoMapView implements MapView {
@@ -67,6 +72,8 @@ export class IsoMapView implements MapView {
   private seen: { camX: number; camY: number } | null = null;
   /** The map rect's size at the last question: when a panel narrows it, the ground keeps its place by the rect's top left, as in glyph mode. */
   private size: { w: number; h: number } | null = null;
+  /** The whole grid at the last question ({@link IsoViewSource.grid}): when it changes, the window was resized and the centre is kept. */
+  private grid: { cols: number; rows: number; cellPx: number } | null = null;
 
   constructor(private readonly source: IsoViewSource) {}
 
@@ -89,9 +96,18 @@ export class IsoMapView implements MapView {
     cam.zoom = pref === 'auto' || !ISO_ZOOM_LEVELS.includes(pref) ? autoZoom(this.source.autoWidth()) : pref;
     const g = this.source.glyph;
     if (cam.z !== g.z) cam.z = g.z;
+    const grid = this.source.grid?.() ?? null;
+    const was = this.grid;
+    const resized = grid !== null && was !== null && (grid.cols !== was.cols || grid.rows !== was.rows || grid.cellPx !== was.cellPx);
+    if (grid !== null && (was === null || resized)) this.grid = { cols: grid.cols, rows: grid.rows, cellPx: grid.cellPx };
     if (this.seen === null || this.seen.camX !== g.camX || this.seen.camY !== g.camY) {
       const c = this.source.cells();
       cam.fromGlyph(g.camX, g.camY, c.cols, c.rows);
+    } else if (resized) {
+      // The window was resized: the centre stays (23 § Graphical mode › Camera), and the glyph camera follows it on the new grid.
+      this.size = { w: r.w, h: r.h };
+      cam.clamp();
+      this.writeBack();
     } else if (this.size !== null && (this.size.w !== r.w || this.size.h !== r.h)) {
       // The sidebar opened or shut: the picture stays where it was against the rect's top left.
       cam.panPx((this.size.w - r.w) / 2, (this.size.h - r.h) / 2);

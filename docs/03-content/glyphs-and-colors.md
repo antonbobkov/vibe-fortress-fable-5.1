@@ -180,7 +180,7 @@ A `harvest_ice` designation takes `des_dig` (it is a miner's work), and an `igni
 | `granite_gray` | #8C8C8C |  |  | `maple_amber` | #C97A2F |  |
 | `diorite_gray` | #A8A8A0 |  |  | `shroom_gray` | #B8B0C0 |  |
 | `dark_gray_rock` | #505050 |  |  | `fern_teal` | #4E8C7A |  |
-| `basalt_black` | #3A3A3A |  |  | `grass_green` | #2E8B2E | #3A7A9C |
+| `basalt_black` | #3A3A3A |  |  | `grass_green` | #2E8B2E | #7C8C68 |
 | `rose_gray` | #B08A8A |  |  | `grass_dry` | #A8A040 |  |
 | `ash_gray` | #7A7A7A |  |  | `moss_teal` | #2E7A6E |  |
 | `obsidian_black` | #1C1C24 |  |  | `mud_brown` | #5A3E1E |  |

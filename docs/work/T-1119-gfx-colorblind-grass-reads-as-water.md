@@ -16,3 +16,9 @@ The graphical map does not have the trouble: its ground is the terrain pictures'
 ## Tests
 
 Unit: the palette test of the side-by-side pairs gains grass/water in both palettes. A minimap unit test paints a river through grass with the colorblind palette and finds the two colours ΔE ≥ 15 apart.
+
+## Decisions (made in the work)
+
+- **The colorblind `grass_green` is `#7C8C68`, a dull sage olive** (was the steel blue `#3A7A9C`). Chosen by a search over sRGB for the colour nearest the map's ground (the played fortress's meadow averages `#5A5F23` on the graphical map in both palettes) that keeps CIEDE2000 ΔE ≥ 16 from `water_1`, `water_2`, `water_3`, `water_7`, `danger`, `hostile` and `alert` for a trichromat and under deuteranopia and protanopia (Machado, Oliveira and Fernandes 2009, severity 1, in linear sRGB); the darker olives that come nearer the map are under L 40 and too dim for the glyph map's `"` on black. ΔE (normal / deuteranopia / protanopia): water_1 39/38/39, water_2 43/41/41, water_3 47/45/44, danger 37/23/16, hostile 40/17/16; the old blue was 12/13/14 from water_2.
+- The minimap keeps drawing water as it did (no lighter edge). The graphical map's grass is tinted from the same row, so the two agree; the world map's temperate ground follows the row as before.
+- `src/render/palette.ts` gains `simulateVision` and `COLOUR_VISION_PAIRS`; the grass/water and grass/danger pairs are in `SIDE_BY_SIDE_STATE_PAIRS` for both palettes. Spec: 23 § Palette, `glyphs-and-colors.md`.

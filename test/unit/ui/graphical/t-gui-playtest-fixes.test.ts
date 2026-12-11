@@ -160,11 +160,11 @@ describe('a raider\'s tag and the minimap', () => {
     for (const p of pendingSpawns) spawnHostileMember(world as never, registry, rng, p.partyId, p.species, p.role, p.tile, p.gearTier, p.isCaptain);
     game.host.step(1);
     game.render();
-    // The fortress hands the banner its minimap's and gauge's boxes.
+    // The fortress hands the banner its minimap's, gauge's and camera bar's boxes.
     const scene = (game.fortress as unknown as { bannerScene(): BannerScene }).bannerScene();
-    const boxes = (game.fortress as unknown as { minimap: { layout(): { box: Rect; gauge: Rect } | null } }).minimap.layout();
+    const boxes = (game.fortress as unknown as { minimap: { layout(): { box: Rect; gauge: Rect; camera: { box: Rect } | null } | null } }).minimap.layout();
     expect(boxes).not.toBeNull();
-    expect(scene.avoid).toEqual([boxes?.box, boxes?.gauge]);
+    expect(scene.avoid).toEqual([boxes?.box, boxes?.gauge, boxes?.camera?.box]);
     // A raider whose feet the view puts in the middle of the minimap: its tag is drawn with no box to
     // avoid, and not drawn with the minimap's.
     const raider = raidersShown(game.host.readers)[0] as EntityId;

@@ -603,7 +603,7 @@ The mouse is not rebindable; § Mouse lists its gestures.
 | Double-click a unit or job row | a unit: inspect it, as `Enter` does; a job: center the map on it | same |
 | Click a log entry | choose it and centre the map on its place, marked; on the chosen entry, go there as `Enter` does: its tile list (T-679) | same |
 
-Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows), `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
+Each entry of the hotkey strip on status row 2 and each field of status row 1 is a button (fortress-screen wireframe, Status rows), the strip's last entry `[≡] more` opens the list of every panel, a row of Help's Fortress panels keys presses its key, in graphics mode the camera bar's buttons turn and zoom the view as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do, `[x]` on a panel's title row closes the panel, and a press on a list's scrollbar track or thumb jumps the list there: with the button held, the list follows the pointer's row (the scroll is proportional to the row within the track, and the selection stays inside the window), wherever the pointer goes, until the button is released. The map is not touched by the drag.
 
 ## Overlays
 

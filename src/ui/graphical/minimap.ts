@@ -8,7 +8,9 @@
  * the view's level and the surface's at the view's centre, with a track from the sky to the deepest
  * level, the surface's tick and a brass marker at the view's level. A click on the minimap centres
  * the view on the tile under it; a click on the gauge's ▲ or ▼, or on its track above or below the
- * marker, steps the level. Both do what the arrows, `Home`, `<` and `>` do.
+ * marker, steps the level. Both do what the arrows, `Home`, `<` and `>` do. Over them, where the map
+ * view has the rows, the camera bar: four buttons that turn the view a quarter left and right and
+ * zoom it out and in, as `Ctrl+←`, `Ctrl+→`, `Ctrl+↓` and `Ctrl+↑` do.
  *
  * It is drawn in two passes. {@link Minimap.draw} writes the boxes' cells with the fortress screen's
  * frame (their panels, buttons, numbers and tooltips) and leaves the picture's and the track's cells
@@ -52,6 +54,53 @@ export interface MinimapLayout {
   readonly level: Rect;
   /** The row naming the surface's level. */
   readonly surface: Rect;
+  /** The camera bar over the two boxes, its frame included, or null when the map view has no rows for it. */
+  readonly camera: CameraBar | null;
+}
+
+/** The camera bar's panel and its four buttons, each `CAMERA_BUTTON_COLS` cells wide. */
+export interface CameraBar {
+  readonly box: Rect;
+  readonly turnLeft: Rect;
+  readonly turnRight: Rect;
+  readonly zoomOut: Rect;
+  readonly zoomIn: Rect;
+}
+
+/** A camera bar button's width, cells: its icon in the middle cell. */
+const CAMERA_BUTTON_COLS = 3;
+
+/** The camera bar's rows, its frame included. */
+const CAMERA_BAR_ROWS = 3;
+
+/** The camera bar's buttons: what each does, its icon and its fallback glyph. */
+export const CAMERA_BUTTONS = [
+  { id: 'turnLeft', icon: 'icon:camera/turn_left', glyph: '<', tip: 'ui.minimap.turn_left_tip' },
+  { id: 'turnRight', icon: 'icon:camera/turn_right', glyph: '>', tip: 'ui.minimap.turn_right_tip' },
+  { id: 'zoomOut', icon: 'icon:camera/zoom_out', glyph: '-', tip: 'ui.minimap.zoom_out_tip' },
+  { id: 'zoomIn', icon: 'icon:camera/zoom_in', glyph: '+', tip: 'ui.minimap.zoom_in_tip' },
+] as const;
+
+/**
+ * The camera bar over the boxes of `box` and `gauge`: as wide as the two together, `CAMERA_BAR_ROWS`
+ * tall, a row of map between it and them; the turn buttons at its left, the zoom buttons at its right.
+ * Null when it would not leave a row of map above it.
+ */
+function cameraBar(map: Rect, box: Rect, gauge: Rect): CameraBar | null {
+  const col = gauge.col;
+  const cols = box.col + box.cols - col;
+  const row = box.row - 1 - CAMERA_BAR_ROWS;
+  if (row < map.row + 1 || cols - 2 < 4 * CAMERA_BUTTON_COLS) return null;
+  const inner = row + 1;
+  const at = (c: number): Rect => ({ col: c, row: inner, cols: CAMERA_BUTTON_COLS, rows: 1 });
+  const right = col + cols - 1;
+  return {
+    box: { col, row, cols, rows: CAMERA_BAR_ROWS },
+    turnLeft: at(col + 1),
+    turnRight: at(col + 1 + CAMERA_BUTTON_COLS),
+    zoomOut: at(right - 2 * CAMERA_BUTTON_COLS),
+    zoomIn: at(right - CAMERA_BUTTON_COLS),
+  };
 }
 
 /** How much darker the shaded third of the minimap's tiles are. */
@@ -86,6 +135,7 @@ export function minimapLayout(map: Rect, w: number, h: number): MinimapLayout | 
       box,
       picture: { col: box.col + 1, row: box.row + 1, cols, rows },
       gauge,
+      camera: cameraBar(map, box, gauge),
       up: { ...inner, row: top, rows: 1 },
       track: { ...inner, row: top + 1, rows: rows - GAUGE_FIXED_ROWS },
       down: { ...inner, row: bottom - 2, rows: 1 },
@@ -193,6 +243,10 @@ export interface MinimapPointer {
 export interface MinimapActions {
   centreOn(x: number, y: number): void;
   changeZ(dz: number): void;
+  /** The camera bar's turn buttons: a quarter turn, as `Ctrl+←` (−1) and `Ctrl+→` (+1) do. */
+  turn?(delta: 1 | -1): void;
+  /** The camera bar's zoom buttons: a zoom step about the view's centre, as `Ctrl+↑` (+1) and `Ctrl+↓` (−1) do. */
+  zoom?(delta: 1 | -1): void;
 }
 
 /** The world's state this frame, kept from {@link Minimap.draw} for the paint and the clicks. */
@@ -243,7 +297,7 @@ export class Minimap {
     if (layout === null) return;
     const t = s.theme;
     const g = (ch: string): number => s.glyphs.index(ch);
-    for (const box of [layout.box, layout.gauge]) {
+    for (const box of [layout.box, layout.gauge, ...(layout.camera === null ? [] : [layout.camera.box])]) {
       s.fill(box, t.panelBg);
       const right = box.col + box.cols - 1;
       const bottom = box.row + box.rows - 1;
@@ -270,6 +324,18 @@ export class Minimap {
       s.put(rect.col + Math.floor(rect.cols / 2), rect.row, g(arrow), t.text, t.panelBg);
       s.mark({ kind: 'button', rect, state: 'normal' });
     }
+    const bar = layout.camera;
+    if (bar !== null) {
+      // Each button its plate, its icon in its middle cell (the glyph where the atlas has no art), its tooltip in words with its key.
+      for (const b of CAMERA_BUTTONS) {
+        const rect = bar[b.id];
+        const mid = rect.col + Math.floor(rect.cols / 2);
+        s.put(mid, rect.row, g(b.glyph), t.text, t.panelBg);
+        s.mark({ kind: 'button', rect, state: 'normal' });
+        s.mark({ kind: 'icon', rect: { col: mid, row: rect.row, cols: 1, rows: 1 }, sprite: b.icon });
+        s.tooltip(rect, s.keyNames?.(f.strings.get(b.tip)) ?? f.strings.get(b.tip), { box: false });
+      }
+    }
     const z = f.z;
     const surface = world.columnSurfaceZ(f.centre.x, f.centre.y);
     const width = layout.level.cols;
@@ -294,8 +360,16 @@ export class Minimap {
     this.dragging = false;
     if (shown === null) return false;
     const l = shown.layout;
-    if (!inside(l.box, p.col, p.row) && !inside(l.gauge, p.col, p.row)) return false;
+    const bar = l.camera;
+    if (!inside(l.box, p.col, p.row) && !inside(l.gauge, p.col, p.row) && (bar === null || !inside(bar.box, p.col, p.row))) return false;
     if (p.button !== 0) return true;
+    if (bar !== null && inside(bar.box, p.col, p.row)) {
+      if (inside(bar.turnLeft, p.col, p.row)) act.turn?.(-1);
+      else if (inside(bar.turnRight, p.col, p.row)) act.turn?.(1);
+      else if (inside(bar.zoomOut, p.col, p.row)) act.zoom?.(-1);
+      else if (inside(bar.zoomIn, p.col, p.row)) act.zoom?.(1);
+      return true;
+    }
     const cell = this.cellPx > 0 ? this.cellPx : 1;
     const px = p.px ?? (p.col + 0.5) * cell;
     const py = p.py ?? (p.row + 0.5) * cell;
