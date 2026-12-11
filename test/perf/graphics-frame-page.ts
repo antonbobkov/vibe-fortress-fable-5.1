@@ -15,6 +15,7 @@
  * its case and number), so a trace of the page (`graphics-frame.spec.ts` with `GRAPHICS_TRACE`)
  * shows what else ran in it, a garbage collection or nothing; T-1090: every frame is marked too
  * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
+ * T-1115: last, the game at 4× at zoom 1, the whole fortress in view.
  */
 
 import { loadGame } from '@app/game-save';
@@ -59,6 +60,8 @@ export interface PageResult {
   readonly snowfall: PageTimes;
   /** The same with no snow: the game at 4×, its reference. */
   readonly played: PageTimes;
+  /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
+  readonly playedZoom1: PageTimes;
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -168,10 +171,10 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (name: string, each: (b: FrameBench) => void): PageTimes => {
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
     caseName = `${fixture} ${name}`;
     caseFrame = 0;
-    const b = frameBench(game, c, deps);
+    const b = frameBench(game, c, deps, zoom);
     const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
     const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
@@ -268,6 +271,8 @@ export async function run(fixture: string): Promise<PageResult> {
   const played = runCase('at 4×', (b) => b.snowfall(false));
   await allocMark(`${fixture} at 4× in a snowfall`);
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
+  await allocMark(`${fixture} at 4× at zoom 1`);
+  const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
