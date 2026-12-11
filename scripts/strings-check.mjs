@@ -301,6 +301,7 @@ const SETTING_VALUES = ['hits only', 'first time', 'down a level', 'up a level']
 export const LITERAL_ALLOWED = new Map([
   // The command type `Designate` (command-catalog.md), one word with one capital.
   ['src/ui/panels/designate.ts', ['Designate']],
+  ['src/app/playground.ts', ['Designate']],
   ['src/ui/screens/fortress.ts', ['Designate', ...SETTING_VALUES]],
   // The end 10 gives a recipe job's activity text, read to find the recipe; never drawn.
   ['src/ui/panels/units.ts', [' (recipe)']],

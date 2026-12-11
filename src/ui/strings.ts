@@ -242,6 +242,16 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.menu.about': 'About',
   'ui.menu.intro': 'Intro',
   'ui.menu.tutorial': 'Tutorial',
+  'ui.menu.playground': 'Playground',
+  // The playground (24 § Playground): its menu, its status line and what it does not do.
+  'ui.playground.title': 'Playground',
+  'ui.playground.subtitle': 'build and dig at once, for free, with no creatures',
+  'ui.playground.terrain.meadow': 'Meadow and hills',
+  'ui.playground.terrain.forest': 'Forest',
+  'ui.playground.terrain.rock': 'Inside the rock',
+  'ui.playground.back': 'Back',
+  'ui.playground.status': 'Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [Delete] erases',
+  'ui.playground.not_saved': 'A playground is not saved.',
   // The intro (`ui-screens/menus-and-world.md` § Intro); its captions are `intro.*` rows of strings.json.
   'ui.intro.skip': 'Any key or click to skip',
   'ui.menu.rename': 'Rename fortress',
@@ -433,6 +443,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.busy.site': 'Preparing the site...',
   // The tutorial (`ui-screens/menus-and-world.md` § Tutorial).
   'ui.busy.tutorial': 'Making the tutorial world...',
+  'ui.busy.playground': 'Laying out the playground...',
   'ui.tutorial.title': 'Tutorial · step {n} of {total}',
   'ui.tutorial.done_title': 'Tutorial · done',
   'ui.tutorial.skip': '[F1] skip step',
@@ -954,6 +965,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.build.pick_category': 'Choose a category.',
   'ui.build.any': 'any',
   'ui.build.material': 'Material: [x] {material} ({n})',
+  'ui.build.material_free': 'Material: [x] {material} (free)',
   'ui.build.size': 'Size: {width} × {height}  [width] [height]',
   'ui.build.blocks': 'blocks',
   'ui.build.of_logs': 'Of logs: {inputs}, {ticks} ticks',

@@ -80,6 +80,16 @@
     "action": "end the tutorial"
   },
   {
+    "context": "global",
+    "key": "Shift+F3",
+    "action": "playground: an hour later"
+  },
+  {
+    "context": "global",
+    "key": "Shift+F4",
+    "action": "playground: the next season"
+  },
+  {
     "context": "map",
     "key": "←",
     "action": "pan or move the map cursor (Shift: 10)"
@@ -1383,6 +1393,11 @@
     "context": "main_menu",
     "key": "i",
     "action": "Intro"
+  },
+  {
+    "context": "main_menu",
+    "key": "p",
+    "action": "Playground"
   },
   {
     "context": "world_gen",

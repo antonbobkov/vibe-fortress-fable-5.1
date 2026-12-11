@@ -27,7 +27,8 @@ export type ScreenId =
   | 'trade_session'
   | 'labor_manager'
   | 'confirm'
-  | 'text_input';
+  | 'text_input'
+  | 'playground';
 
 /** A mouse gesture in cell coordinates (`algorithms/compositor.md` § Mouse mapping). */
 export interface CellPointer extends Modifiers {

@@ -46,6 +46,13 @@ export interface PanelContext {
   laborManager?(open: { readonly marked?: readonly EntityId[]; readonly focus?: EntityId | undefined }): void;
   /** Ask for a line of text (the `text_input` dialog): a rename (U-06). Absent outside the app. */
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
+  /** In a playground (24 § Playground): what its build tool offers. Absent in a game. */
+  readonly playground?: PlaygroundView;
+}
+
+/** What a playground tells the panels: the materials a building may be placed in, by registry index. */
+export interface PlaygroundView {
+  readonly materials: readonly number[];
 }
 
 /** A destructive action: ask first where the host can ask (D-U2), otherwise do it as asked. */

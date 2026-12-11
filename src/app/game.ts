@@ -100,6 +100,8 @@ import { GlyphMap, Surface, themeOf, type Theme } from '@ui/surface';
 import type { CellPointer, Screen, ScreenId } from '@ui/screen';
 import type { UiPointer } from '@ui/ui-marks';
 import { MainMenuScreen } from '@ui/screens/main_menu';
+import { PlaygroundMenuScreen } from '@ui/screens/playground';
+import { PLAYGROUND_TERRAINS, isPlaygroundTerrain, playgroundOfQuery, type PlaygroundTerrain } from '@app/playground';
 import { IntroScreen, hallFilm } from '@ui/screens/intro';
 import { deepFilm } from '@ui/screens/intro_deep';
 import type { DeepIntroDef, IntroDef } from '@content/schema';
@@ -369,6 +371,12 @@ export class Game {
       laborManager: (open) => this.openLaborManager(open),
       prompt: (spec, answer) => this.prompt(spec, answer),
       viewOnlyLine: () => this.viewOnlyLine(),
+      // 24 § Playground: its materials and its clock keys.
+      playground: () => (this.host.playground === null ? null : { materials: this.host.playground.materials }),
+      playgroundTime: (step) => {
+        this.host.playground?.advance(step);
+        this.render();
+      },
     };
   }
 
@@ -762,7 +770,8 @@ export class Game {
         this.handleKey(key);
         return true;
       },
-      viewOnly: () => this.host.viewOnly,
+      // A playground is not saved, renamed, retired or abandoned (24 § Playground).
+      viewOnly: () => this.host.viewOnly || this.host.playground !== null,
       now: () => Date.now(),
     }, this.strings);
     if (menu.items().some((item) => item.id === selected && item.enabled !== false)) menu.selected = selected;
@@ -791,7 +800,7 @@ export class Game {
    * date of the last save, or of the embark when the fortress has never been saved (D-200).
    */
   private leaveToMainMenu(): void {
-    if (!this.unsavedSince()) {
+    if (!this.unsavedSince() || this.host.playground !== null) {
       void this.showMainMenu();
       return;
     }
@@ -826,7 +835,7 @@ export class Game {
   private takeAutosave(): void {
     const due = this.autosaveDue;
     this.autosaveDue = null;
-    if (due === null || this.saves === null) return;
+    if (due === null || this.saves === null || this.host.playground !== null) return;
     const saves = this.saves;
     if (this.userSettings.autosave) {
       void this.saveAs('auto', autoSaveId(due.year, due.season));
@@ -1027,6 +1036,13 @@ export class Game {
    */
   saveAs(kind: SaveKind, id: string, end?: SaveEnd): Promise<void> {
     const saves = this.saves;
+    // 24 § Playground: a playground is never saved; the save keys say so.
+    if (this.host.started && this.host.playground !== null) {
+      this.lastSavedLine = this.strings.get('ui.playground.not_saved');
+      this.note('note', this.lastSavedLine);
+      this.fortress.notice(this.lastSavedLine);
+      return Promise.resolve();
+    }
     if (saves === null || !this.host.started) return Promise.resolve();
     const blob = this.host.save({ kind, ui: this.uiSection(), playTimeSeconds: this.playTimeSeconds(), thumbnail: this.thumbnail(), ...(end === undefined ? {} : { end }) });
     const savedAt = this.host.readers.calendar.tick;
@@ -1450,6 +1466,7 @@ export class Game {
             if (entry === 'settings') this.openSettings();
             if (entry === 'intro') this.openIntro();
             if (entry === 'tutorial') void this.startTutorial();
+            if (entry === 'playground') this.openPlayground();
         },
       },
       this.keymap,
@@ -1493,6 +1510,37 @@ export class Game {
     await this.embarkRegion(world, regionId);
     this.tutorial = new Tutorial(this.registry.derived<readonly TutorialStep[]>('tutorial'), this.strings, this.keymap);
     this.tutorialInput = true;
+    this.render();
+  }
+
+  /** The main menu's `Playground`: the menu of its sites (24 § Playground). */
+  openPlayground(): void {
+    this.pushScreen(new PlaygroundMenuScreen({
+      terrains: PLAYGROUND_TERRAINS,
+      start: (terrain) => { if (isPlaygroundTerrain(terrain)) void this.startPlayground(terrain); },
+      back: () => this.popScreen(),
+    }, this.keymap, this.strings));
+    this.render();
+  }
+
+  /**
+   * A playground on a site of `terrain` (24 § Playground): the fortress screen, paused, over a map
+   * with no creatures whose tools act at once; the view on the map's centre, at its surface or, for
+   * `rock`, in the rock under it.
+   */
+  async startPlayground(terrain: PlaygroundTerrain): Promise<void> {
+    await this.working(this.strings.get('ui.busy.playground'));
+    try {
+      await this.host.newPlayground(terrain, this.registry);
+      this.lastSaveCommands = 0;
+      this.subscribe();
+    } finally {
+      this.busy = null;
+    }
+    this.tutorial = null;
+    this.enterFortress();
+    const start = this.host.playground?.start();
+    if (start !== undefined) this.centerOn(start.x, start.y, start.z);
     this.render();
   }
 
@@ -2390,7 +2438,10 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     game.music.attach(() => gate.output());
   }
   const start = query?.get('start') ?? null;
-  if (start === 'flat-test') await game.start({ seed: options.seed ?? 'deepholm', ...(query?.get('embark') === 'default' ? { embark: 'default' as const } : {}) });
+  // 24 § Playground: `?playground` (or `?playground=forest`, `=rock`) opens one at launch, in any build.
+  const playground = playgroundOfQuery(window.location.search);
+  if (playground !== null && start === null) await game.startPlayground(playground);
+  else if (start === 'flat-test') await game.start({ seed: options.seed ?? 'deepholm', ...(query?.get('embark') === 'default' ? { embark: 'default' as const } : {}) });
   // The intro plays at launch as its setting says; a test build skips it unless `?intro=on`.
   else if ((!testBuild || query?.get('intro') === 'on') && game.introAtLaunch()) game.openIntro();
   else await game.showMainMenu();

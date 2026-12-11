@@ -7,7 +7,8 @@
 | id | Purpose | Enter from | Leave to |
 |---|---|---|---|
 | `intro` | The animated intro, in the style the Intro style setting names ([deep-intro.md](deep-intro.md), [intro.md](intro.md)) | start (Intro at launch), main_menu › Intro | main_menu |
-| `main_menu` | New world, Tutorial, Continue, Load, Legends, Settings, About, Intro | start, intro, fortress menu | any |
+| `main_menu` | New world, Tutorial, Continue, Load, Legends, Settings, About, Intro, Playground | start, intro, fortress menu | any |
+| `playground` | Choose the site of a playground: Meadow and hills, Forest, Inside the rock (`02-systems/24-ui-and-input.md` § Playground) | main_menu › Playground | fortress, main_menu |
 | `world_gen` | Seed, size, generate, preview | main_menu › New world | world_map |
 | `world_map` | Choose a region | world_gen | embark, main_menu |
 | `embark` | Party, supplies, animals, name | world_map › Embark | fortress |
@@ -78,8 +79,10 @@ Key notation: `Ctrl+S` and `Shift+Tab` are a key with modifiers; `arrows` are th
 | `F6` | glyphs / graphics display |
 | `F1` | skip the tutorial step |
 | `Shift+F1` | end the tutorial |
+| `Shift+F3` | playground: an hour later |
+| `Shift+F4` | playground: the next season |
 
-The music key acts on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it. The display key acts on every screen the same way.
+The music key acts on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it. The display key acts on every screen the same way. The playground keys act only in a playground (`02-systems/24-ui-and-input.md` § Playground); in a fortress they do nothing. They are kept on `Shift`, so the plain function keys stay free for rebinding beside them.
 
 ### Map
 
@@ -526,6 +529,7 @@ The `confirm` dialog, and the embark screen's "Replace your changes" line.
 | `o` | Settings |
 | `a` | About |
 | `i` | Intro |
+| `p` | Playground |
 
 ### World generation
 

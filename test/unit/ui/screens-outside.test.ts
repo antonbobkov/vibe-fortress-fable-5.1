@@ -58,6 +58,9 @@ describe('T-M1-12 main menu', () => {
     expect(screen.selected).toBe('tutorial');
     screen.key(press('↓'));
     expect(screen.selected).toBe('continue');
+    // 24 § Playground: the Playground entry, always there, comes last.
+    screen.key(press('↓'));
+    expect(screen.selected).toBe('playground');
     screen.key(press('↓'));
     expect(screen.selected).toBe('new_world');
     screen.key(press('Enter'));

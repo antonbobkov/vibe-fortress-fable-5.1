@@ -25,6 +25,9 @@ import type { HostStats, World } from '@core/world';
 import type { LocalMapSpec } from '@systems/embark';
 import type { WorldMap } from '@systems/worldgen';
 import { ruinsOf } from '@systems/terrain/generate/ruins';
+import { Playground, type PlaygroundTerrain } from '@app/playground';
+import { contentRegistry } from '@content/loader';
+import type { Registry } from '@core/registry';
 
 /** `simulation-core.md` § The simulation host: 0 is paused. */
 export type Speed = 0 | 1 | 2 | 4;
@@ -116,6 +119,8 @@ export class InProcessHost implements SimulationHost {
   commandCount = 0;
   /** The generated world of the running game, or `null` for the fixture map. */
   worldMap: WorldMap | null = null;
+  /** The running playground (24 § Playground), or `null` in a game. */
+  playground: Playground | null = null;
 
   /** The world, once `newGame` has built one. */
   get world(): World {
@@ -148,6 +153,7 @@ export class InProcessHost implements SimulationHost {
     };
     this.shedding.reset();
     this.game = new HeadlessGame(options);
+    this.playground = null;
     this.commandCount = 0;
     this.configureShedding();
     this.finalView = false;
@@ -165,12 +171,30 @@ export class InProcessHost implements SimulationHost {
     const loaded = await loadGame(blob, { now: this.now });
     this.shedding.reset();
     this.game = loaded.game;
+    this.playground = null;
     this.commandCount = 0;
     this.configureShedding();
     this.finalView = loaded.header.kind === 'final';
     this.worldMap = loaded.worldMap;
     this.current = 0;
     return loaded;
+  }
+
+  /**
+   * A playground (24 § Playground) replaces the running game, paused: a generated site of the
+   * terrain with no creatures, whose commands are carried out at once.
+   */
+  async newPlayground(terrain: PlaygroundTerrain, registry: Registry = contentRegistry()): Promise<void> {
+    this.shedding.reset();
+    const playground = new Playground(terrain, registry, this.now);
+    this.game = playground.game;
+    this.playground = playground;
+    this.commandCount = 0;
+    this.configureShedding();
+    this.finalView = false;
+    this.worldMap = null;
+    this.current = 0;
+    return Promise.resolve();
   }
 
   /**
@@ -200,6 +224,12 @@ export class InProcessHost implements SimulationHost {
 
   submit(command: Command): boolean {
     if (this.finalView) return false;
+    if (this.playground !== null) {
+      // 24 § Playground: carried out at once; while paused, one tick settles it.
+      this.playground.submit(command, this.current === 0);
+      this.commandCount += 1;
+      return true;
+    }
     const world = this.require().world;
     world.submit(command);
     this.commandCount += 1;

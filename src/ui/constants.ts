@@ -334,3 +334,26 @@ export const GUI_GAUGE_COLS = 5;
 
 /** The longest the minimap's picture is kept before it is drawn anew, ms (*unmeasured*). */
 export const GUI_MINIMAP_REFRESH_MS = 500;
+
+/** The seed of a playground's site, with its terrain's id after a bar (24 § Playground). */
+export const PLAYGROUND_SEED = 'playground';
+
+/** Levels under the surface at which the `rock` playground's view opens. */
+export const PLAYGROUND_ROCK_DEPTH = 8;
+
+/** The quality of an engraving a playground carves at once (12's tiers from 0: 3 is superior). */
+export const PLAYGROUND_ENGRAVING_QUALITY = 3;
+
+/** The systems a playground keeps quiet: the ones that bring creatures (08, 18, 20, 21, 25). */
+export const PLAYGROUND_QUIET_SYSTEMS: readonly string[] = ['08', '18', '20', '21', '25'];
+
+/**
+ * The materials a playground builds in, the first its default, `x` cycling them with a building
+ * tool: stones, woods, metals and the rest that read differently on the map.
+ */
+export const PLAYGROUND_MATERIALS: readonly string[] = [
+  'granite', 'marble', 'limestone', 'slate', 'basalt', 'sandstone', 'obsidian', 'brick',
+  'oak', 'pine', 'birch', 'ironwood', 'willow',
+  'iron', 'copper', 'bronze', 'steel', 'silver', 'gold', 'star_steel',
+  'glass', 'glowstone', 'bone',
+];
