@@ -1,0 +1,458 @@
+/**
+ * The items layer of the graphical map (23 § Graphical mode › Items): the top item of a tile lying
+ * on its floor, its pile, its container's state, the small heap behind it when several lie there,
+ * and the dead: a corpse, a skeleton, a body part and a rotten thing.
+ *
+ * - **What** lies on a tile is the scene's (`SceneLayers.items`: 23 step 5's top item, corpses
+ *   first, then the highest value); this layer only draws it.
+ * - **Static pass.** A tile's items are drawn into the chunk's cached layer, in painter's order
+ *   with the standing pictures round them (after every floor of the level, so the floors in front
+ *   never cut a picture that reaches past its tile); the renderer draws them again over a moving
+ *   picture behind them, as it does every standing static picture. 13
+ *   has no event for an item lifted, dropped, stored or taken out, so the layer polls 13's
+ *   render-dirty generation once a frame (`items.renderChangesSince`) and marks the chunks whose
+ *   loose items changed, each on its own level; a cached layer is drawn again only then.
+ * - **Under a building, over a plant.** The items of a building's tile are drawn before the
+ *   building, which covers them (the furniture and workshops are what the player needs to see), and
+ *   a small mark over the building at the tile's front corner, in the top item's colour, says they
+ *   lie there; those of a tile with a tree, a sapling or a shrub lie over it. {@link drawItemsOver}
+ *   draws both in the static layer after the tile's building and plant.
+ * - **Moving pass.** A tile whose items the static layer would draw otherwise than the moving
+ *   pictures do keeps them with the moving pictures, drawn every frame after the level's cached
+ *   layers, in their place before the tile's building: a picture that moves (a rotten thing's flies), one
+ *   that reaches further to a side than a static picture may ({@link STATIC_REACH_PX}: a big
+ *   creature's corpse, a dead dwarf's pike), and a tile with a fluid (whose flowing surface is a
+ *   moving picture the items lie over). The static
+ *   pass works their pictures out and keeps them by tile; the moving pass looks nothing up.
+ * - **Pictures.** An item is its `item:<id>` sprite, whose chain falls back to its category, the
+ *   generic heap and its glyph, in its row's own colour where the row names one (soap, a rune, a
+ *   meal) and else in its material's. A stack of more than one unit is its pile: the row's
+ *   `pile:<id>` (the goods), else its sprite's `pile` state (the gear), else `pile:generic`. A
+ *   container is drawn `full` while it holds something; one alone whose sprite has `strewn` (a spent
+ *   arrow or bolt) is drawn by the one of those the tile's hash picks. An item has no facing: facing
+ *   0 at every turn. Several items on the tile add `item:generic` in `gray` behind the top one.
+ * - **The dead.** A corpse is its species' `lying` picture over a blood stain (a dwarf's in its
+ *   looks and worn gear, as the creatures layer draws it); a skeleton is its body plan's bones
+ *   (`skeleton:<plan>`); a body part is its picture in `corpse_red`; a rotten item is its row's,
+ *   `rot_green` with its flies, which move on the animation clock. Each falls back to the row's own
+ *   picture when the remains carry no species.
+ * - A charge packed on a face is the buildings layer's; an item inside a building's container is
+ *   not on the tile, and the building shows.
+ */
+
+import { C } from '@core/components';
+import { TileKind } from '@core/map3d';
+import { CHUNK_SIZE } from '@core/constants';
+import { ISO_CORPSE_PALLOR, ISO_FRAME_MS } from '../../constants';
+import type { MapReader } from '@core/readers';
+import type { EntityId, TileIndex } from '@core/types';
+import type { ItemsReader } from '@systems/items';
+import { blend, type Rgb } from '../../palette';
+import type { SceneItem } from '../../scene/types';
+import { appearanceOf } from '../../sprites/appearance';
+import { dwarfLayers } from '../../sprites/art/creatures-humanoid';
+import { bloodStainKey, skeletonKey } from '../../sprites/art/effects';
+import { gearStack } from '../../sprites/art/gear-layers';
+import { GENERIC_HEAP_KEY, ITEMS_MARK_KEY } from '../../sprites/art/items-base';
+import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
+import type { SpriteKey } from '../../sprites/keys';
+import { CUT_BLOCK } from '../cut';
+import { registerDirtyPoll } from '../layer-cache';
+import { STATIC_REACH_PX } from '../order';
+import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+
+/** Where the small heap of a tile with several items lies, world px from the tile's top centre: behind the top one. */
+export const HEAP_OFFSET: readonly [number, number] = [5, -4];
+
+/** What one picture of an item is drawn as. */
+export interface ItemLayer {
+  readonly key: SpriteKey;
+  readonly anim: string;
+  /** World px from the tile's top centre. */
+  readonly dx: number;
+  readonly dy: number;
+  /** The colour a material sprite is tinted by; null: the sprite's own (a row's colour, a species'). */
+  readonly tint: Rgb | null;
+  /** The tint wins over the row's own colour (a body part's red). */
+  readonly force: boolean;
+  /** On the animation clock (a rotten thing's flies); else its first frame, or this frame of it. */
+  readonly animated: boolean;
+  readonly frame?: number;
+}
+
+interface ItemRowLike {
+  readonly id: string;
+  readonly category: string;
+  readonly stack: number;
+  readonly containerClass?: string;
+}
+
+interface CreatureRowLike {
+  readonly id: string;
+  readonly plan: string;
+}
+
+/**
+ * One picture of a tile's items, worked out when the tile's layer is built: its sprite, its still
+ * frame (null for one on the animation clock), its colour before the tile's light, its offset.
+ */
+interface Blit {
+  readonly s: ResolvedSprite;
+  readonly anim: string;
+  readonly frame: FrameRef | null;
+  readonly color: Rgb | null;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/**
+ * The tiles whose items the moving pass draws, by map, with their pictures: written by the static
+ * pass whenever it builds a tile, so they hold what the last build of each tile found (a cached
+ * layer is built again whenever its tiles' items change).
+ */
+const movingTiles = new WeakMap<MapReader, Map<TileIndex, readonly Blit[]>>();
+
+function movingOf(ctx: LayerContext): Map<TileIndex, readonly Blit[]> {
+  let map = movingTiles.get(ctx.readers.map);
+  if (map === undefined) {
+    map = new Map();
+    movingTiles.set(ctx.readers.map, map);
+  }
+  return map;
+}
+
+/**
+ * Where this layer may draw in the moving pass (`MovingTilesFn`): the tiles the static pass left to
+ * it. The set is the live one, so a layer built later in the frame adds its tiles.
+ */
+export function movingItemTiles(ctx: LayerContext): ReadonlyMap<TileIndex, unknown> {
+  return movingOf(ctx);
+}
+
+export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  if (pass === 'moving') {
+    const blits = movingOf(ctx).get(tile.i);
+    if (blits !== undefined) for (const b of blits) push(ctx, tile, b);
+    return;
+  }
+  over = null;
+  under = null;
+  const moving = movingOf(ctx);
+  // A block shows its top and faces only: what lies in it is not drawn, as the moving pass never drew it.
+  const it = (tile.mask & CUT_BLOCK) !== 0 ? null : ctx.scene.items(tile.i);
+  if (it === null || it.entity === null) {
+    moving.delete(tile.i);
+    return;
+  }
+  const blits = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
+  if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: topColor(ctx, blits) };
+  if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
+    moving.set(tile.i, blits);
+    return;
+  }
+  moving.delete(tile.i);
+  if (overPlant(ctx, tile.i)) {
+    over = { i: tile.i, blits };
+    return;
+  }
+  still(ctx, tile, blits);
+}
+
+/** Each frame's reach, the px its opaque pixels lie left or right of its anchor at most, by atlas and frame id. */
+const reachOf = new WeakMap<SpriteAtlas, Map<number, number>>();
+
+/** How far a picture reaches to either side of its tile's anchor, world px. */
+function reach(atlas: SpriteAtlas, b: Blit): number {
+  const frame = b.frame as FrameRef;
+  let m = reachOf.get(atlas);
+  if (m === undefined) {
+    m = new Map();
+    reachOf.set(atlas, m);
+  }
+  let r = m.get(frame.id);
+  if (r === undefined) {
+    r = frameReach(atlas, frame);
+    m.set(frame.id, r);
+  }
+  return r + Math.abs(b.dx);
+}
+
+/** How far a frame's opaque pixels lie left or right of its anchor at most, px. */
+export function frameReach(atlas: SpriteAtlas, frame: FrameRef): number {
+  const px = atlas.pixels(frame);
+  let r = 0;
+  for (let y = 0; y < px.height; y += 1) {
+    for (let x = 0; x < px.width; x += 1) {
+      if ((px.data[(y * px.width + x) * 4 + 3] as number) === 0) continue;
+      r = Math.max(r, frame.anchor.x - x, x + 1 - frame.anchor.x);
+    }
+  }
+  return r;
+}
+
+/** A tile's items kept for {@link drawItemsOver}: they lie over the tile's plant. */
+let over: { readonly i: TileIndex; readonly blits: readonly Blit[] } | null = null;
+
+/** A building's tile that items lie on, kept for {@link drawItemsOver}'s mark, with the top item's colour. */
+let under: { readonly i: TileIndex; readonly color: Rgb } | null = null;
+
+/**
+ * The static pass after the tile's building and plant: the items that lie over a tree, a sapling or
+ * a shrub, and the mark of the items a building covers.
+ */
+export function drawItemsOver(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  if (pass !== 'static') return;
+  const o = over;
+  const u = under;
+  over = null;
+  under = null;
+  if (o !== null && o.i === tile.i) still(ctx, tile, o.blits);
+  if (u !== null && u.i === tile.i) mark(ctx, tile, u.color);
+}
+
+/** The colour of a tile's top item: its topmost picture's that has one of its own (a body is in its own colours), else `gray`. */
+function topColor(ctx: LayerContext, blits: readonly Blit[]): Rgb {
+  for (let n = blits.length - 1; n >= 0; n -= 1) {
+    const c = (blits[n] as Blit).color;
+    if (c !== null) return c;
+  }
+  return ctx.palette.color('gray');
+}
+
+/** The mark of the items under a building (`mark:items`, at the tile's front corner, inside its diamond) in the top item's colour, lit as the tile. */
+function mark(ctx: LayerContext, tile: LayerTile, color: Rgb): void {
+  ctx.sprite(tile, ITEMS_MARK_KEY, tile.sx, tile.sy, { tint: color });
+}
+
+/** Still pictures in the static layer. */
+function still(ctx: LayerContext, tile: LayerTile, blits: readonly Blit[]): void {
+  for (const b of blits) push(ctx, tile, b);
+}
+
+/** Whether the items lie over the tile's tree, sapling or shrub: it holds one and no building (a building covers its tile's items). */
+function overPlant(ctx: LayerContext, i: TileIndex): boolean {
+  const map = ctx.readers.map;
+  const kind = map.kindAt(i);
+  if (kind !== TileKind.Tree && kind !== TileKind.Sapling && kind !== TileKind.Shrub) return false;
+  return map.buildingAt(i) === 0 || ctx.scene.building(i) === null;
+}
+
+/**
+ * 13's render-dirty generation, asked once a frame: the chunks whose loose items changed since the
+ * cache last asked are drawn again, each on its own level only (an item is drawn on the level it
+ * lies on and changes what no other level shows). A cache's first look (or a new items reader)
+ * marks every chunk.
+ */
+registerDirtyPoll(() => {
+  let reader: ItemsReader | null = null;
+  let generation = -1;
+  return (readers, marks) => {
+    if (!readers.has('13')) return;
+    const r = readers.of<ItemsReader>('13');
+    if (r !== reader) {
+      reader = r;
+      generation = -1;
+    }
+    const changes = r.renderChangesSince(generation);
+    generation = changes.generation;
+    if (changes.chunks.length === 0) return;
+    const cols = Math.ceil(readers.map.w / CHUNK_SIZE);
+    const perLevel = cols * Math.ceil(readers.map.h / CHUNK_SIZE);
+    for (const c of changes.chunks) marks.level((c % perLevel) % cols, Math.floor((c % perLevel) / cols), Math.floor(c / perLevel));
+  };
+});
+
+/** What a row is drawn as, worked out once per atlas. */
+interface RowLook {
+  readonly own: SpriteKey;
+  /** The row's own colour, or null for its material's. */
+  readonly fg: Rgb | null;
+  readonly container: boolean;
+  readonly stackable: boolean;
+  /** Its pile picture: the key and the animation. */
+  readonly pile: readonly [SpriteKey, string];
+}
+
+const looks = new WeakMap<SpriteAtlas, (RowLook | null)[]>();
+
+/** The look of an items row by registry index, or null for no row. */
+function rowLook(ctx: LayerContext, type: number): RowLook | null {
+  let byType = looks.get(ctx.atlas);
+  if (byType === undefined) {
+    byType = [];
+    looks.set(ctx.atlas, byType);
+  }
+  const hit = byType[type];
+  if (hit !== undefined) return hit;
+  const row = ctx.registry.table<ItemRowLike>('items').byIndex(type);
+  const look: RowLook | null =
+    row === undefined
+      ? null
+      : {
+          own: `item:${row.id}`,
+          fg: ctx.atlas.resolve(`item:${row.id}`).fg,
+          container: row.containerClass !== undefined && row.category.startsWith('container'),
+          stackable: row.stack > 1,
+          pile: pileOf(ctx, row.id),
+        };
+  byType[type] = look;
+  return look;
+}
+
+/** The pictures a tile's items are drawn as, bottom first. */
+export function itemLayers(ctx: LayerContext, it: SceneItem, tileIndex: number): ItemLayer[] {
+  const out: ItemLayer[] = [];
+  if (it.entity === null) return out;
+  if (it.more) out.push(plain(GENERIC_HEAP_KEY, 'idle', ctx.palette.color('gray'), HEAP_OFFSET[0], HEAP_OFFSET[1]));
+  // An item in a container shows as the container (13: a container is hauled with what it holds).
+  let entity: EntityId = it.entity;
+  let type = it.type;
+  let material = it.material;
+  let units = it.units;
+  if (it.inContainer && ctx.readers.has('13')) {
+    const reader = ctx.readers.of<ItemsReader>('13');
+    const holder = reader.containerOf(entity);
+    const held = holder === 0 ? undefined : reader.get(holder);
+    if (held !== undefined) {
+      entity = holder;
+      type = held.type;
+      material = held.material;
+      units = held.count;
+    }
+  }
+  const look = rowLook(ctx, type);
+  if (look === null) return out;
+  const tint = look.fg ?? ctx.materialColor(material);
+  const dead = it.refuse === null || it.inContainer ? null : refuseLayers(ctx, it.refuse, entity, tileIndex, look.own, tint);
+  if (dead !== null) for (const d of dead) out.push(d);
+  else if (look.container) {
+    const full = (ctx.readers.entities.get(entity, C.Container)?.contents.length ?? 0) > 0;
+    out.push(plain(look.own, full ? 'full' : 'idle', tint));
+  } else if (units > 1 && look.stackable) out.push(plain(look.pile[0], look.pile[1], tint));
+  else out.push(strewn(ctx, look.own, tint, tileIndex));
+  return out;
+}
+
+/**
+ * One item lying alone: its `idle`, or, when its sprite has `strewn` pictures (a spent arrow or
+ * bolt), the one of them the tile's hash picks, so the shots on the ground lie every way.
+ */
+function strewn(ctx: LayerContext, own: SpriteKey, tint: Rgb, tileIndex: number): ItemLayer {
+  const count = ctx.atlas.resolve(own).def?.frames['strewn'] ?? 0;
+  if (count === 0) return plain(own, 'idle', tint);
+  // Past the bits that pick a blood stain's picture, so a shot does not lie the same way on every stain alike.
+  return { ...plain(own, 'strewn', tint), frame: (ctx.scene.variant(ctx.readers.map, tileIndex) >>> 3) % count };
+}
+
+/** A stack's pile: the row's own pile picture, its sprite's `pile` state, or the rest of `pile:<id>`'s chain (the generic pile). */
+function pileOf(ctx: LayerContext, id: string): readonly [SpriteKey, string] {
+  const pile = `pile:${id}`;
+  if (ctx.atlas.resolve(pile).coverage === 'own') return [pile, 'idle'];
+  const own = `item:${id}`;
+  const def = ctx.atlas.resolve(own).def;
+  if (def !== null && def.frames['pile'] !== undefined) return [own, 'pile'];
+  return [pile, 'idle'];
+}
+
+/**
+ * Refuse as itself: a corpse or a skeleton by what it was, a body part in red, a rotten thing with
+ * its flies moving; null for remains that carry no species (the row's own picture is drawn).
+ */
+function refuseLayers(ctx: LayerContext, refuse: NonNullable<SceneItem['refuse']>, entity: EntityId, tileIndex: number, own: SpriteKey, tint: Rgb): ItemLayer[] | null {
+  if (refuse === 'part') return [{ ...plain(own, 'idle', ctx.palette.color('corpse_red')), force: true }];
+  if (refuse === 'rotten') return [{ ...plain(own, 'idle', tint), animated: true }];
+  const corpse = ctx.readers.entities.get(entity, C.Corpse);
+  if (corpse === undefined) return null;
+  const species = ctx.registry.table<CreatureRowLike>('creatures').byIndex(corpse.species);
+  if (species === undefined) return null;
+  if (refuse === 'skeleton') {
+    const bones = skeletonKey(species.plan);
+    return ctx.hasArt(bones) ? [plain(bones, 'idle', ctx.palette.color('bone_white'))] : null;
+  }
+  const out: ItemLayer[] = [];
+  const stain = bloodStainKey(ctx.scene.variant(ctx.readers.map, tileIndex));
+  if (ctx.hasArt(stain)) out.push(plain(stain, 'stain', ctx.palette.color('corpse_red')));
+  const dwarf = corpse.dwarfName === null ? null : dwarfRemains(ctx, corpse.dwarfName, species.id, corpse.wornItems);
+  return out.concat(dwarf ?? [plain(`creature:${species.id}`, 'lying', null)]);
+}
+
+/** The grey a dead dwarf's colours are drawn toward. */
+const PALLOR: Rgb = 0x8c8c8c;
+
+/**
+ * A dead dwarf as the creatures layer draws a fallen one: the body in its looks, its worn gear, its
+ * hair, every colour drawn toward grey by `ISO_CORPSE_PALLOR` (one out cold keeps its colours).
+ */
+function dwarfRemains(ctx: LayerContext, name: string, speciesId: string, worn: readonly EntityId[]): ItemLayer[] | null {
+  const looks = dwarfLayers(appearanceOf(name, speciesId), false);
+  if (!looks.every((l) => ctx.hasArt(l.key))) return null;
+  const rows = ctx.registry.table<{ id: string }>('items');
+  const colorOf = new Map<string, Rgb>();
+  const ids: string[] = [];
+  for (const id of worn) {
+    const item = ctx.readers.entities.get(id, C.Item);
+    const row = item === undefined ? undefined : rows.byIndex(item.type)?.id;
+    if (item === undefined || row === undefined) continue;
+    ids.push(row);
+    colorOf.set(row, pale(ctx.materialColor(item.material)));
+  }
+  const gear = gearStack(ids).filter((g) => ctx.hasArt(g.key));
+  const layer = (g: (typeof gear)[number]): ItemLayer => plain(g.key, 'lying', colorOf.get(g.item) ?? null);
+  const body = looks.map((l) => plain(l.key, 'lying', pale(l.color)));
+  const [skin, clothes, ...hair] = body;
+  return [skin as ItemLayer, clothes as ItemLayer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
+}
+
+/** A dead creature's colour drawn toward grey by `ISO_CORPSE_PALLOR`: its pallor (the creatures layer's carried body too). */
+export function pale(color: Rgb): Rgb {
+  return blend(color, PALLOR, ISO_CORPSE_PALLOR);
+}
+
+function plain(key: SpriteKey, anim: string, tint: Rgb | null, dx = 0, dy = 0): ItemLayer {
+  return { key, anim, dx, dy, tint, force: false, animated: false };
+}
+
+/** The first frames drawn, per atlas, by sprite and animation. */
+const stills = new WeakMap<SpriteAtlas, Map<ResolvedSprite, Map<string, FrameRef>>>();
+
+/** A sprite's first frame of an animation at facing 0, or its frame `n`. */
+function stillFrame(atlas: SpriteAtlas, s: ResolvedSprite, anim: string, n = 0): FrameRef {
+  let bySprite = stills.get(atlas);
+  if (bySprite === undefined) {
+    bySprite = new Map();
+    stills.set(atlas, bySprite);
+  }
+  let byAnim = bySprite.get(s);
+  if (byAnim === undefined) {
+    byAnim = new Map();
+    bySprite.set(s, byAnim);
+  }
+  const at = n === 0 ? anim : `${anim}/${n}`;
+  let frame = byAnim.get(at);
+  if (frame === undefined) {
+    frame = atlas.frame(s, anim, n * ISO_FRAME_MS, 0);
+    byAnim.set(at, frame);
+  }
+  return frame;
+}
+
+/** A picture's sprite, still frame and colour before the light. */
+function blitOf(ctx: LayerContext, l: ItemLayer): Blit {
+  const s = ctx.atlas.resolve(l.key);
+  const color: Rgb | null = s.tint === 'none' && !l.force ? null : l.force ? l.tint : (s.fg ?? l.tint ?? WHITE);
+  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim, l.frame), color, dx: l.dx, dy: l.dy };
+}
+
+const WHITE: Rgb = 0xffffff;
+
+/** One picture, at facing 0, lit as its tile; one on the animation clock at the frame's time. */
+function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
+  const frame = b.frame ?? ctx.atlas.frame(b.s, b.anim, ctx.animMs, 0);
+  let c = b.color;
+  if (tile.steps > 0) c = ctx.palette.dim(c ?? WHITE, tile.steps);
+  if (c === WHITE) c = null;
+  // A frame with layers of its own colour (a spent shot's head and fletching) carries the light step alone for them.
+  const layered = frame.accent !== undefined || frame.glow !== undefined;
+  const light = layered ? { light: tile.steps > 0 ? ctx.palette.dim(WHITE, tile.steps) : null } : {};
+  ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, alpha: 1 });
+}

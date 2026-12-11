@@ -9,7 +9,7 @@
 | Language | TypeScript, `strict: true`, `noUncheckedIndexedAccess: true` | Types double as the schema documentation; strictness catches the class of bugs a simulation is most prone to |
 | Build | Vite | Fast dev loop, static output, no configuration burden |
 | UI framework | None | The UI is a text grid drawn on a canvas; a DOM framework would add nothing |
-| Rendering | HTML `Canvas 2D`, one canvas, a pre-rendered glyph atlas | Fast enough for a full redraw of a 160×60 grid at 60 fps; simple; portable |
+| Rendering | HTML `Canvas 2D`, one canvas, a pre-rendered glyph atlas; in graphics mode a sprite atlas drawn by code at startup and cached static layers ([graphical-mode.md](graphical-mode.md)) | Fast enough for a full redraw of a 160×60 grid at 60 fps; simple; portable; no image files |
 | Font | The pinned public-domain Unscii 8 bitmap font with seven original CC0 8×8 additions, bundled and rendered into the atlas at each zoom | Covers all 280 required CP437 and Unicode glyph slots; deterministic glyph shapes across platforms with zero layout jitter; committed in-tree so ordinary builds require no font dependencies |
 | Character set | CP437 glyphs plus a small set of extra Unicode glyphs listed in `03-content/glyphs-and-colors.md` | The Dwarf Fortress visual vocabulary, extended where CP437 lacks a needed shape |
 | Randomness | `xoshiro128**` implemented in `core/rng.ts` with per-system streams | Deterministic, fast, seedable, splittable |
@@ -45,7 +45,7 @@ Content is authored as JSON files in `src/content/` with a TypeScript schema (`s
 ## Assets
 
 - One font file: the committed public-domain Unscii 8 font with seven original CC0 8×8 symbol additions. Source bitmap patterns and a checksum-verified optional rebuild script are stored in-tree; ordinary builds consume the committed font without external tools. Loaded before boot and passed to the atlas at every zoom level.
-- No images, no audio files. The music is synthesized while it plays, with the Web Audio API, from the note data of `03-content/music.md` (`02-systems/24-ui-and-input.md` § Music).
+- No images, no audio files. The graphical mode's sprites are drawn by code at startup into an offscreen atlas, keyed by content id and tinted by material colour. The music is synthesized while it plays, with the Web Audio API, from the note data of `03-content/music.md` (`02-systems/24-ui-and-input.md` § Music).
 - The glyph atlas is generated at startup into an offscreen canvas per zoom level.
 
 ## Build output

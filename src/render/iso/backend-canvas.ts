@@ -1,0 +1,548 @@
+/**
+ * The canvas backend: a draw list onto a Canvas 2D context in the browser
+ * (`01-architecture/graphical-mode.md` § Draw lists and backends; 23 § Graphical mode ›
+ * Performance).
+ *
+ * Each static layer is drawn once at zoom 1 into an offscreen canvas and kept until its version
+ * moves; a frame blits the kept canvases, scaled by the list's whole-number zoom with no
+ * smoothing, then draws the moving ops (the standing static pictures drawn again among them) and
+ * the top ops straight onto the context. At a zoom above 1 the frame is drawn so at zoom 1 into a
+ * canvas of the view and blitted once, its static base kept from frame to frame
+ * ({@link FrameComposer}).
+ * A layer whose version moved is drawn into its canvas in the frame it is listed (the renderer
+ * bounds how many change in one frame); a held view's layers, listed as `pending`, are drawn into
+ * canvases over the frames the view is held, `ISO_LAYER_DRAW_OPS_PER_FRAME` ops a frame (with the
+ * game's clock, as many as the frames before drew in `ISO_HELD_DRAW_MS`), and the renderer holds
+ * the view until they are all drawn ({@link CanvasBackend.behind}). The kept canvases
+ * hold at most `ISO_LAYER_CANVAS_BYTES`, the least recently used let go first.
+ *
+ * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
+ * A frame's accent and glow layers are drawn over it as the op says (`SpriteOp.light`).
+ * Diamonds and lines are filled as runs of whole pixels, as the raster backend draws them.
+ */
+
+import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
+import { ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import type { Palette, Rgb } from '../palette';
+import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
+import { TintCache } from '../sprites/tint';
+import { FrameComposer } from './backend-composite';
+import { diamondInterior, linePixels } from './backend-raster';
+import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
+import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
+
+const sameBounds = (a: Bounds, b: Bounds): boolean => a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
+
+/**
+ * The parts of `CanvasRenderingContext2D` the backend uses beyond the platform's {@link Ctx2D}:
+ * the opacity and the clip to the map rect. A context without them (a test's mock) draws unclipped
+ * and opaque.
+ */
+export interface IsoCtx extends Ctx2D {
+  globalAlpha?: number;
+  save?(): void;
+  restore?(): void;
+  beginPath?(): void;
+  rect?(x: number, y: number, w: number, h: number): void;
+  clip?(): void;
+}
+
+/** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
+interface Placement {
+  readonly ox: number;
+  readonly oy: number;
+  readonly zoom: number;
+}
+
+/** A layer drawn into a canvas, at the version it was drawn at, with the ops it was drawn from. */
+interface KeptLayer {
+  readonly version: number;
+  readonly canvas: CanvasLike;
+  readonly x0: number;
+  readonly y0: number;
+  readonly ops: readonly DrawOp[];
+  readonly bounds: Bounds;
+}
+
+/** A held view's layer being drawn into its canvas over frames: the ops drawn so far. */
+interface Drawing {
+  readonly layer: DrawLayer;
+  canvas: CanvasLike | null;
+  next: number;
+}
+
+/** A canvas's bytes. */
+const bytesOf = (c: CanvasLike): number => c.width * c.height * 4;
+
+/** Silhouette canvases kept, and the step their sizes are rounded up to, px (so a canvas let go fits another of its size). */
+const SILHOUETTES_KEPT = 256;
+const SILHOUETTE_CANVAS_STEP = 8;
+/** Canvases let go kept for each size, at most. */
+const SILHOUETTE_SPARES = 4;
+
+export class CanvasBackend {
+  private readonly tints: TintCache;
+  private readonly kept = new Map<string, KeptLayer>();
+  /** A held view's layers handed over as pending and not yet drawn into their canvases, the first handed first. */
+  private readonly drawing = new Map<string, Drawing>();
+  /** The held-back view's list (`DrawList.next`), made ready over the frames after its layers are drawn: its pictures' tinted frames (`at`), then its base. */
+  private readying: { readonly list: DrawList; readonly ops: readonly DrawOp[]; at: number } | null = null;
+  /** The bytes of the kept layers' canvases, and the most they may come to. */
+  private keptBytes = 0;
+  private readonly keptCap: number;
+  private readonly hex = new Map<Rgb, string>();
+  /**
+   * Silhouettes drawn on canvases of their boxes (a box rounded up to `SILHOUETTE_CANVAS_STEP` px each
+   * way), by what they are drawn from and their colour, the least recently drawn first; the canvases
+   * of those let go, by their size, to draw the next ones on (a creature moving at 4× makes a few
+   * dozen a frame, and a canvas made costs ten times one drawn on again).
+   */
+  private readonly silhouettes = new Map<string, CanvasLike>();
+  private readonly spareSilhouettes = new Map<number, CanvasLike[]>();
+  private readonly silhouetteContexts = new WeakMap<CanvasLike, NonNullable<ReturnType<CanvasLike['getContext']>>>();
+  /** Each silhouette op's pixels and key, worked out once: a creature standing still lists the same op frame after frame. */
+  private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
+  /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
+  private readonly composer: FrameComposer | null;
+  /** The game's clock, ms; null counts the held view's ops alone (the tests). */
+  private readonly clock: (() => number) | null;
+  /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
+  private msPerOp: number | null = null;
+
+  constructor(
+    private readonly atlas: SpriteAtlas,
+    private readonly factory: CanvasFactory,
+    private readonly palette: Palette,
+    options: { readonly compose?: boolean; readonly keptBytes?: number; readonly clock?: () => number } = {},
+  ) {
+    this.tints = new TintCache(factory);
+    this.clock = options.clock ?? null;
+    this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
+    this.composer =
+      options.compose === false
+        ? null
+        : new FrameComposer(factory, {
+            layer: (ctx, layer, at) => this.layer(ctx, layer, at),
+            layerWithin: (ctx, layer, at, box) => this.layerWithin(ctx, layer, at, box),
+            patched: (layer) => this.patched(layer),
+            op: (ctx, op, at) => this.op(ctx, op, at),
+            fill: (c) => this.color(c),
+          });
+  }
+
+  /**
+   * Whether layers handed over as pending are not all drawn into their canvases yet: the renderer
+   * holds the view they are for until they are (`IsoFrame.behind`).
+   */
+  get behind(): boolean {
+    return this.drawing.size > 0 || this.readying !== null;
+  }
+
+  /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
+  draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+    // The tinted frames of the layers being built, made in the frames they are built over.
+    const warm = list.warm;
+    if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
+    // A held view's layers, drawn into canvases over the frames it is held, ISO_LAYER_DRAW_OPS_PER_FRAME ops a frame: the frame that shows the view blits them.
+    for (const layer of list.pending ?? []) {
+      if (layer.ops.length === 0) continue;
+      this.drawing.delete(layer.key);
+      this.drawing.set(layer.key, { layer, canvas: null, next: 0 });
+    }
+    // The frame that hands over the held-back view's list (its moving pass made it) draws none of the held work.
+    // A list handed again for the base made ready makes no tinted frames ahead: the frame drawn ahead from it, in the next frame, makes the few it lacks.
+    if (list.next !== undefined) {
+      const again = this.composer !== null && list.next.zoom > 1 && this.composer.readyFor(list.next);
+      this.readying = { list: list.next, ops: again ? [] : [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0 };
+    }
+    else if (this.drawing.size > 0) this.drawHeld();
+    else this.readyNext();
+    if (this.composer !== null && list.zoom > 1) {
+      this.composer.draw(ctx, list, x, y);
+      return;
+    }
+    ctx.save?.();
+    ctx.beginPath?.();
+    ctx.rect?.(x, y, list.viewW, list.viewH);
+    ctx.clip?.();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = this.color(list.background);
+    ctx.fillRect(x, y, list.viewW, list.viewH);
+    const at: Placement = { ox: x + list.originX, oy: y + list.originY, zoom: list.zoom };
+    const view = { x0: (x - at.ox) / at.zoom, y0: (y - at.oy) / at.zoom, x1: (x + list.viewW - at.ox) / at.zoom, y1: (y + list.viewH - at.oy) / at.zoom };
+    for (const level of list.levels) {
+      for (const layer of level.layers) {
+        const b = layer.bounds;
+        if (b.x1 <= view.x0 || b.x0 >= view.x1 || b.y1 <= view.y0 || b.y0 >= view.y1 || layer.ops.length === 0) continue;
+        this.layer(ctx, layer, at);
+      }
+      for (const op of level.moving) this.op(ctx, op, at);
+    }
+    for (const op of list.top) this.op(ctx, op, at);
+    ctx.restore?.();
+  }
+
+  /**
+   * A static layer: its kept canvas, drawn again when its version moved (the renderer bounds how
+   * many layers change in a frame; drawing the others op by op would cost as much, every frame
+   * until they were drawn). Always true: it draws the kept canvas.
+   */
+  private layer(ctx: IsoCtx, layer: DrawLayer, at: Placement): boolean {
+    const kept = this.keptOf(layer);
+    const w = kept.canvas.width;
+    const h = kept.canvas.height;
+    ctx.drawImage(kept.canvas, 0, 0, w, h, at.ox + kept.x0 * at.zoom, at.oy + kept.y0 * at.zoom, w * at.zoom, h * at.zoom);
+    return true;
+  }
+
+  /** The part of a static layer's kept canvas within a box (world px, whole), brought up to its version first. */
+  private layerWithin(ctx: IsoCtx, layer: DrawLayer, at: Placement, box: Bounds): void {
+    const kept = this.keptOf(layer);
+    const x0 = Math.max(box.x0, kept.x0);
+    const y0 = Math.max(box.y0, kept.y0);
+    const x1 = Math.min(box.x1, kept.x0 + kept.canvas.width);
+    const y1 = Math.min(box.y1, kept.y0 + kept.canvas.height);
+    if (x1 <= x0 || y1 <= y0) return;
+    const z = at.zoom;
+    ctx.drawImage(kept.canvas, x0 - kept.x0, y0 - kept.y0, x1 - x0, y1 - y0, at.ox + x0 * z, at.oy + y0 * z, (x1 - x0) * z, (y1 - y0) * z);
+  }
+
+  /** A layer's kept canvas at its version: patched or drawn again when it moved; kept as the most recently used. */
+  private keptOf(layer: DrawLayer): KeptLayer {
+    let kept = this.kept.get(layer.key);
+    if (kept === undefined || kept.version !== layer.version) {
+      kept = this.redrawn(kept, layer);
+      if (this.drawing.get(layer.key)?.layer.version === layer.version) this.drawing.delete(layer.key);
+    }
+    this.store(layer.key, kept);
+    return kept;
+  }
+
+  /** A layer's canvas brought up to its version: patched when it keeps its bounds, else drawn again. */
+  private redrawn(kept: KeptLayer | undefined, layer: DrawLayer): KeptLayer {
+    return kept !== undefined && this.composer !== null && sameBounds(kept.bounds, layer.bounds) ? this.patch(kept, layer).kept : this.render(layer);
+  }
+
+  /**
+   * A kept layer brought up to its new version by a patch, now: the box (world px) its pixels
+   * changed within, empty when none did; null when it was not patched (no canvas kept for it, other
+   * bounds, or already at the version).
+   */
+  private patched(layer: DrawLayer): Bounds | null {
+    const kept = this.kept.get(layer.key);
+    if (kept === undefined || kept.version === layer.version || !sameBounds(kept.bounds, layer.bounds)) return null;
+    const { kept: next, box } = this.patch(kept, layer);
+    this.store(layer.key, next);
+    return box;
+  }
+
+  /** The bytes of the layer canvases kept. */
+  get keptLayerBytes(): number {
+    return this.keptBytes;
+  }
+
+  /**
+   * Keep a layer's canvas, the least recently used ones out while the kept canvases' bytes pass
+   * `ISO_LAYER_CANVAS_BYTES` (never the one just kept). A layer let go is drawn again when it is next
+   * in view.
+   */
+  private store(key: string, kept: KeptLayer): void {
+    const was = this.kept.get(key);
+    if (was !== undefined) {
+      this.kept.delete(key);
+      this.keptBytes -= bytesOf(was.canvas);
+    }
+    this.kept.set(key, kept);
+    this.keptBytes += bytesOf(kept.canvas);
+    // Most calls keep a layer already kept: within the cap, nothing to let go (and no iterator made).
+    if (this.keptBytes <= this.keptCap) return;
+    for (const [k, old] of this.kept) {
+      if (this.keptBytes <= this.keptCap || k === key) break;
+      this.kept.delete(k);
+      this.keptBytes -= bytesOf(old.canvas);
+    }
+  }
+
+  /**
+   * The held view's layers drawn into their canvases, the first handed over first, until the frame's
+   * ops are drawn (ISO_LAYER_DRAW_OPS_PER_FRAME, or with a clock as many as the frames before drew in
+   * ISO_HELD_DRAW_MS); each canvas drawn into is finished there (a one-pixel
+   * read): a canvas records what is drawn on it and draws it when first used, which would put the work
+   * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
+   */
+  private drawHeld(): void {
+    // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more. With a clock, as many as the frames before drew in ISO_HELD_DRAW_MS.
+    const clock = this.clock;
+    const rate = this.msPerOp;
+    const budget = clock === null || rate === null || rate <= 0 ? ISO_LAYER_DRAW_OPS_PER_FRAME : Math.max(ISO_LAYER_DRAW_OPS_MIN, Math.min(ISO_LAYER_DRAW_OPS_PER_FRAME, Math.floor(ISO_HELD_DRAW_MS / rate)));
+    const t0 = clock === null ? 0 : clock();
+    const left = this.drawHeldOps(budget);
+    if (clock === null || budget - left <= 0) return;
+    const now = (clock() - t0) / (budget - left);
+    this.msPerOp = rate === null ? now : (rate + now) / 2;
+  }
+
+  /** {@link drawHeld}'s drawing, `budget` ops at most: what is left of them. */
+  private drawHeldOps(budget: number): number {
+    let left = budget;
+    for (const [key, d] of this.drawing) {
+      if (left <= 0) break;
+      const layer = d.layer;
+      const was = this.kept.get(key);
+      if (was !== undefined && was.version === layer.version) {
+        this.drawing.delete(key);
+        continue;
+      }
+      if (d.canvas === null && was !== undefined && this.composer !== null && sameBounds(was.bounds, layer.bounds)) {
+        // An older version of the same bounds: patched within the box of its changed ops.
+        this.store(key, this.patch(was, layer).kept);
+        this.drawing.delete(key);
+        left -= 1;
+        continue;
+      }
+      const b = layer.bounds;
+      d.canvas ??= this.factory(Math.max(1, b.x1 - b.x0), Math.max(1, b.y1 - b.y0));
+      const c = d.canvas.getContext('2d') as IsoCtx | null;
+      if (c === null) throw new Error('iso canvas: no 2d context');
+      c.imageSmoothingEnabled = false;
+      const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
+      let end = d.next;
+      for (; end < layer.ops.length && left > 0; end += 1) {
+        const made = this.tints.canvasesMade;
+        this.op(c, layer.ops[end] as DrawOp, at);
+        left -= 1 + ISO_TINT_MADE_OPS * (this.tints.canvasesMade - made);
+      }
+      c.globalAlpha = 1;
+      d.next = end;
+      if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
+      if (end < layer.ops.length) break;
+      this.drawing.delete(key);
+      this.store(key, { version: layer.version, canvas: d.canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b });
+    }
+    return left;
+  }
+
+  /**
+   * The held-back view made ready, once its layers are drawn: the tinted frames its moving pictures
+   * and marks draw, ISO_READY_TINTS_PER_FRAME made a frame, then its base, ISO_READY_LAYERS_PER_FRAME
+   * layers a frame (from the next frame on, when this one made tinted frames). Then the backend is
+   * no longer behind, and the frame that shows the view finds them made.
+   */
+  private readyNext(): void {
+    const r = this.readying;
+    if (r === null) return;
+    let made = 0;
+    while (r.at < r.ops.length && made < ISO_READY_TINTS_PER_FRAME) {
+      made += this.warm(r.ops[r.at] as DrawOp);
+      r.at += 1;
+    }
+    if (r.at < r.ops.length || made > 0) return;
+    if (this.composer !== null && r.list.zoom > 1 && !this.composer.prepare(r.list, ISO_READY_LAYERS_PER_FRAME)) return;
+    this.readying = null;
+  }
+
+  /** The tinted frames (and a silhouette's canvas) an op draws, made now: how many were made. */
+  private warm(op: DrawOp): number {
+    if (op.kind === 'silhouette') return this.silhouetteCanvas(op).made ? 1 : 0;
+    if (op.kind !== 'sprite') return 0;
+    const f = op.frame;
+    let made = this.warmLayer(f, op.tint, op.rim ?? null);
+    if (f.accent !== undefined) made += this.warmLayer(f.accent, op.light === undefined ? op.tint : op.light, null);
+    if (f.glow !== undefined) made += this.warmLayer(f.glow, op.light === undefined ? op.tint : null, null);
+    return made;
+  }
+
+  /** One layer of a sprite as {@link spriteLayer} draws it: its tinted (or mirrored) frame made if it is not held. */
+  private warmLayer(f: FrameRef, tint: Rgb | null, rim: Rgb | null): number {
+    if (f.cut.w === 0 || f.cut.h === 0 || (tint === null && rim === null && !f.flip)) return 0;
+    const color = tint ?? 0xffffff;
+    if (this.tints.hasCanvas(f.id, color, rim)) return 0;
+    this.tints.canvas(this.atlas.tintSource(f), color, rim);
+    return 1;
+  }
+
+  /** A layer's ops drawn at zoom 1 into a canvas of its bounds. */
+  private render(layer: DrawLayer): KeptLayer {
+    const b = layer.bounds;
+    const canvas = this.factory(Math.max(1, b.x1 - b.x0), Math.max(1, b.y1 - b.y0));
+    const ctx = canvas.getContext('2d') as IsoCtx | null;
+    if (ctx === null) throw new Error('iso canvas: no 2d context');
+    ctx.imageSmoothingEnabled = false;
+    const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
+    for (const op of layer.ops) this.op(ctx, op, at);
+    ctx.globalAlpha = 1;
+    return { version: layer.version, canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b };
+  }
+
+  /**
+   * A kept layer brought up to a new version of it with the same bounds: past the ops both start
+   * and end with, the box the others cover is cleared and every op over it drawn again, within it,
+   * in order: the pixels a whole drawing gives (an item moved draws a few tiles again, not its chunk).
+   */
+  private patch(kept: KeptLayer, layer: DrawLayer): { readonly kept: KeptLayer; readonly box: Bounds } {
+    const a = kept.ops;
+    const b = layer.ops;
+    let p = 0;
+    while (p < a.length && p < b.length && sameOp(a[p] as DrawOp, b[p] as DrawOp)) p += 1;
+    let q = 0;
+    while (q < a.length - p && q < b.length - p && sameOp(a[a.length - 1 - q] as DrawOp, b[b.length - 1 - q] as DrawOp)) q += 1;
+    const next: KeptLayer = { ...kept, version: layer.version, ops: b };
+    if (p === a.length && p === b.length) return { kept: next, box: { x0: 0, y0: 0, x1: 0, y1: 0 } };
+    const changed = [...a.slice(p, a.length - q), ...b.slice(p, b.length - q)];
+    const c = boundsOf(changed);
+    const box = { x0: Math.floor(c.x0), y0: Math.floor(c.y0), x1: Math.ceil(c.x1), y1: Math.ceil(c.y1) };
+    const ctx = kept.canvas.getContext('2d') as IsoCtx | null;
+    if (ctx === null) throw new Error('iso canvas: no 2d context');
+    const at: Placement = { ox: -kept.x0, oy: -kept.y0, zoom: 1 };
+    ctx.save?.();
+    ctx.beginPath?.();
+    ctx.rect?.(box.x0 - kept.x0, box.y0 - kept.y0, box.x1 - box.x0, box.y1 - box.y0);
+    ctx.clip?.();
+    ctx.globalAlpha = 1;
+    ctx.clearRect(box.x0 - kept.x0, box.y0 - kept.y0, box.x1 - box.x0, box.y1 - box.y0);
+    for (const op of b) {
+      const o = opBounds(op);
+      if (o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1) this.op(ctx, op, at);
+    }
+    ctx.restore?.();
+    return { kept: next, box };
+  }
+
+  private color(c: Rgb): string {
+    let s = this.hex.get(c);
+    if (s === undefined) {
+      s = this.palette.hex(c);
+      this.hex.set(c, s);
+    }
+    return s;
+  }
+
+  /** One layer of a sprite at world px `(x, y)`: its packed cut at its place in the frame, from its page, or tinted (or mirrored) from the tint cache. */
+  private spriteLayer(ctx: IsoCtx, f: FrameRef, x: number, y: number, tint: Rgb | null, at: Placement, rim: Rgb | null = null, clip?: Bounds): void {
+    const { w, h } = f.cut;
+    if (w === 0 || h === 0) return;
+    const z = at.zoom;
+    const left = x - f.anchor.x + f.cut.x;
+    const top = y - f.anchor.y + f.cut.y;
+    // The cut's part within the clip (a static picture drawn again over a moving one), in cut px.
+    const i0 = clip === undefined ? 0 : Math.max(0, clip.x0 - left);
+    const i1 = clip === undefined ? w : Math.min(w, clip.x1 - left);
+    const j0 = clip === undefined ? 0 : Math.max(0, clip.y0 - top);
+    const j1 = clip === undefined ? h : Math.min(h, clip.y1 - top);
+    if (i1 <= i0 || j1 <= j0) return;
+    const dx = at.ox + (left + i0) * z;
+    const dy = at.oy + (top + j0) * z;
+    if (tint === null && rim === null && !f.flip) {
+      const page = this.atlas.canvases()[f.page];
+      ctx.drawImage(page, f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
+    } else {
+      const color = tint ?? 0xffffff;
+      // Asked by the frame's id first: the source, a closure, is made only to tint it.
+      const tinted = this.tints.heldCanvas(f.id, color, rim) ?? this.tints.canvas(this.atlas.tintSource(f), color, rim);
+      ctx.drawImage(tinted, i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
+    }
+  }
+
+  /** One op, at whole pixels. */
+  op(ctx: IsoCtx, op: DrawOp, at: Placement): void {
+    const z = at.zoom;
+    ctx.globalAlpha = op.alpha;
+    switch (op.kind) {
+      case 'sprite': {
+        // The frame tinted; with the light step, its accent lit only by it and its glow as it is, else both tinted too.
+        const f = op.frame;
+        this.spriteLayer(ctx, f, op.x, op.y, op.tint, at, op.rim ?? null, op.clip);
+        if (f.accent !== undefined) this.spriteLayer(ctx, f.accent, op.x, op.y, op.light === undefined ? op.tint : op.light, at, null, op.clip);
+        if (f.glow !== undefined) this.spriteLayer(ctx, f.glow, op.x, op.y, op.light === undefined ? op.tint : null, at, null, op.clip);
+        break;
+      }
+      case 'diamond': {
+        ctx.fillStyle = this.color(op.color);
+        const x0 = Math.floor(op.x - op.w / 2);
+        const y0 = Math.floor(op.y - op.h / 2);
+        for (let wy = y0; wy <= y0 + op.h; wy += 1) {
+          // The row's run inside the diamond, or its two outline pixels (world px may be negative, so no sentinel number).
+          let run: number | null = null;
+          for (let wx = x0; wx <= x0 + op.w + 1; wx += 1) {
+            const inside = wx <= x0 + op.w && inDiamond(wx, wy, op.x, op.y, op.w, op.h) && (op.fill || !diamondInterior(wx, wy, op));
+            if (inside && run === null) run = wx;
+            if (!inside && run !== null) {
+              ctx.fillRect(at.ox + run * z, at.oy + wy * z, (wx - run) * z, z);
+              run = null;
+            }
+          }
+        }
+        break;
+      }
+      case 'line':
+        ctx.fillStyle = this.color(op.color);
+        linePixels(op.x0, op.y0, op.x1, op.y1, op.dash, (wx, wy) => ctx.fillRect(at.ox + wx * z, at.oy + wy * z, z, z));
+        break;
+      case 'silhouette':
+        this.silhouette(ctx, op, at);
+        break;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** A silhouette: its pixels on a canvas of its box, kept while it is drawn again (a creature standing still), blitted at the op's opacity. */
+  private silhouette(ctx: IsoCtx, op: SilhouetteOp, at: Placement): void {
+    const { canvas, s } = this.silhouetteCanvas(op);
+    if (canvas === null) return;
+    const z = at.zoom;
+    ctx.drawImage(canvas, 0, 0, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
+  }
+
+  /** A silhouette's pixels on a canvas of its box (null when it has none), kept by what it is drawn from and its colour; whether it was made now. */
+  private silhouetteCanvas(op: SilhouetteOp): { readonly canvas: CanvasLike | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
+    let known = this.silhouetteOps.get(op);
+    if (known === undefined) {
+      const pixels = silhouettePixels(this.atlas, op);
+      known = { s: pixels, key: pixels.count === 0 ? '' : `${silhouetteKey(op)}|${op.color}` };
+      this.silhouetteOps.set(op, known);
+    }
+    const { s, key } = known;
+    if (s.count === 0) return { canvas: null, s, made: false };
+    let canvas = this.silhouettes.get(key);
+    const made = canvas === undefined;
+    if (canvas !== undefined) this.silhouettes.delete(key);
+    else {
+      const cw = Math.ceil(s.w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
+      const ch = Math.ceil(s.h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
+      canvas = this.spareSilhouettes.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
+      // Its context kept with it: asked again each time costs a few µs in Chromium.
+      let c = this.silhouetteContexts.get(canvas);
+      if (c === undefined) {
+        const made2d = canvas.getContext('2d');
+        if (made2d === null) throw new Error('iso canvas: no 2d context');
+        c = made2d;
+        this.silhouetteContexts.set(canvas, c);
+      }
+      const image = c.createImageData(s.w, s.h);
+      const r = (op.color >> 16) & 255;
+      const g = (op.color >> 8) & 255;
+      const b = op.color & 255;
+      for (let i = 0; i < s.px.length; i += 1) {
+        const k = s.px[i] as number;
+        if (k === 0) continue;
+        image.data[i * 4] = r;
+        image.data[i * 4 + 1] = g;
+        image.data[i * 4 + 2] = b;
+        image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
+      }
+      // Every pixel of the box written, the transparent ones too: a canvas drawn on before holds another's.
+      c.putImageData(image, 0, 0);
+      if (this.silhouettes.size >= SILHOUETTES_KEPT) {
+        const [oldKey, old] = this.silhouettes.entries().next().value as [string, CanvasLike];
+        this.silhouettes.delete(oldKey);
+        const size = old.width * 65536 + old.height;
+        const spare = this.spareSilhouettes.get(size);
+        if (spare === undefined) this.spareSilhouettes.set(size, [old]);
+        else if (spare.length < SILHOUETTE_SPARES) spare.push(old);
+      }
+    }
+    this.silhouettes.set(key, canvas);
+    return { canvas, s, made };
+  }
+}

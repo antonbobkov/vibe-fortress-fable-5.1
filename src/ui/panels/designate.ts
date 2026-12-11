@@ -17,6 +17,7 @@ import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { MapReader } from '@core/readers';
 import type { TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
+import type { TilePoint } from '@render/map-view';
 import { acceleratorLabel } from '../keymap';
 import { UNDO_BATCHES_MAX } from '../constants';
 import { BLAST_CAP_KEGS } from '@systems/terrain/constants';
@@ -26,6 +27,7 @@ import type { BlastDirection } from '@core/system';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { keyCells, label } from '../widgets';
+import { cellIcon, graphics } from './gfx';
 
 export type TrafficMode = 'normal' | 'restricted' | 'forbidden';
 
@@ -67,11 +69,8 @@ export function kindAvailable(_kind: DesignateKind): boolean {
   return true;
 }
 
-export interface TilePoint {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
+/** A tile by its coordinates: the map seams' `TilePoint` (`render/map-view.ts`). */
+export type { TilePoint };
 
 /** The tiles of the rectangle spanned by two corners on the first corner's level, in index order. */
 export function rectTiles(map: MapReader, a: TilePoint, b: TilePoint): TileIndex[] {
@@ -662,7 +661,8 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
   const t = s.theme;
   let row = rect.row;
   // The left column is as wide as its longest caption, "[S-b] Set a fire"; the right takes the rest, which holds "[S-t] Chop trees".
-  const leftW = 17;
+  // In graphics mode a cell more: the right column's picture takes the blank cell before its caption, so it never touches "fire".
+  const leftW = graphics(s) ? 18 : 17;
   for (let k = 0; k < DESIGNATE_KINDS.length; k += 2) {
     for (let j = 0; j < 2; j += 1) {
       const kind = DESIGNATE_KINDS[k + j];
@@ -678,12 +678,15 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
       if (strings.has(tip)) s.tooltip({ col, row, cols: n, rows: 1 }, strings.get(tip));
       if (tool.kind === kind.id) s.invert({ col, row, cols: n, rows: 1 });
       if (kindAvailable(kind)) s.hit({ col, row, cols: n, rows: 1 }, () => void tool.choose(kind.key));
+      // Graphics mode: the tool's picture in the blank cell before its caption.
+      cellIcon(s, col - 1, row, `icon:tool/${kind.id}`);
     }
     row += 1;
   }
   // `Priority [-] n [+]`: the two brackets are buttons that step the priority within 1-9.
   const priorityText = strings.get('ui.tool.designate.priority', { n: tool.priority });
   label(s, rect.col + 1, row, priorityText);
+  cellIcon(s, rect.col, row, 'icon:overlay/priority_digits');
   for (const cell of keyCells(s, priorityText)) {
     if (cell.key === '-') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority - 1));
     if (cell.key === '+') s.hit({ col: rect.col + 1 + cell.from, row, cols: cell.cols, rows: 1 }, () => tool.setPriority(tool.priority + 1));

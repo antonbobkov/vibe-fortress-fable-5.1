@@ -131,7 +131,9 @@ test('T-M7-03 trade-session', async ({ page }) => {
     const groups = new Map<string, { type: number }>();
     for (const id of trade.merchantItems()) {
       const item = h.readers.items.get(id);
-      if (item) groups.set(`${item.type}:${item.material}:${item.quality}`, item);
+      // T-926: a packed good's row is grouped with the containers that hold the same.
+      const inner = h.readers.of<{ inContainer(id: number): number[] }>('13').inContainer(id).map((i) => h.readers.items.get(i)).map((r) => r ? `${r.type}:${r.material}:${r.count}` : '').join('/');
+      if (item) groups.set(`${item.type}:${item.material}:${item.quality}/${inner}`, item);
     }
     return [...groups.values()].findIndex(item => h.host.headless.registry.table('items').idOf(item.type) === 'cloth');
   });

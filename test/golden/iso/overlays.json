@@ -1,0 +1,93 @@
+{
+  "$note": "Designations, zones and the stockpile usage on the graphical map (23 § Graphical mode › Overlays): the reference fortress's surface with its zones, the first stockpile selected and the usage bands; a dig designated round the farm hall a level down with the priority digits; dig designated into undiscovered rock two levels down. Still (Reduced motion); sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/overlays`; the PNGs go to out/golden-iso/.",
+  "fixture": "reference-fortress.deepholm",
+  "ticks": 0,
+  "designate": [
+    {
+      "kind": "dig",
+      "box": [
+        50,
+        62,
+        61,
+        64,
+        26
+      ],
+      "priority": 3
+    },
+    {
+      "kind": "dig",
+      "box": [
+        59,
+        57,
+        61,
+        61,
+        26
+      ],
+      "priority": 6
+    },
+    {
+      "kind": "dig",
+      "box": [
+        43,
+        58,
+        48,
+        64,
+        25
+      ],
+      "priority": 4
+    }
+  ],
+  "views": [
+    {
+      "centre": [
+        43,
+        77
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "overlays": [
+        "designations",
+        "zones",
+        "stockpile_usage"
+      ],
+      "selectStockpile": 0,
+      "hash": "c37b1a9fa264838cb527f73c2712006f65b549b4713c20f07151ba6734bc5867"
+    },
+    {
+      "centre": [
+        55,
+        61
+      ],
+      "z": 26,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "overlays": [
+        "designations",
+        "priority_digits",
+        "zones"
+      ],
+      "hash": "79bc3cf092f860851a66509650f4518adba7f78b4ebcf416121031045902ad38"
+    },
+    {
+      "centre": [
+        48,
+        62
+      ],
+      "z": 25,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 480,
+      "overlays": [
+        "designations",
+        "zones"
+      ],
+      "hash": "78efa9d491fa29f7c5b24ee16a18c656a29c187bd2cdaf2b9a0e69619939339c"
+    }
+  ]
+}

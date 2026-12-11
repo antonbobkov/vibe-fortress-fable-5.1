@@ -1,7 +1,8 @@
 /**
  * `List` (24 § Concepts › Widget; § Panels: "Lists show at most the visible rows with a scrollbar
  * glyph column; selection is inverted"). The rows are text; the last column of the rectangle is
- * the scrollbar (`│` track, `█` thumb) when the rows do not fit.
+ * the scrollbar (`│` track, `█` thumb) when the rows do not fit. Each drawn row is a `row` mark
+ * and the track a `scrollbar` mark (24 § Graphical interface › Marks).
  */
 
 import type { Rect } from '@render/cellbuffer';
@@ -28,6 +29,8 @@ export function list(
   rows: readonly string[],
   state: ListState,
   onSelect?: (index: number) => void,
+  /** Whether a row is marked (a multi-selection's `Space`); the panel draws the mark in its text. */
+  marked?: (index: number) => boolean,
 ): void {
   clampList(state, rows.length, rect.rows);
   const scrollbar = rows.length > rect.rows;
@@ -37,8 +40,9 @@ export function list(
     const row = rect.row + r;
     s.fill({ col: rect.col, row, cols: width, rows: 1 }, s.theme.black);
     if (index >= rows.length) continue;
-    label(s, rect.col, row, rows[index] as string, { width });
     const cells = { col: rect.col, row, cols: width, rows: 1 };
+    s.mark({ kind: 'row', rect: cells, selected: index === state.selected, marked: marked?.(index) ?? false });
+    label(s, rect.col, row, rows[index] as string, { width });
     if (index === state.selected) s.invert(cells);
     if (onSelect !== undefined) s.hit(cells, () => onSelect(index));
   }
@@ -55,6 +59,7 @@ export function list(
     state.selected = Math.max(state.scroll, Math.min(state.scroll + rect.rows - 1, state.selected));
   };
   const trackRect = { col: rect.col + rect.cols - 1, row: rect.row, cols: 1, rows: rect.rows };
+  s.mark({ kind: 'scrollbar', rect: trackRect, at: state.scroll, of: rows.length });
   for (let r = 0; r < rect.rows; r += 1) {
     s.put(trackRect.col, rect.row + r, r === thumbRow ? thumb : track, s.theme.border, s.theme.black);
     s.hit({ col: trackRect.col, row: rect.row + r, cols: 1, rows: 1 }, () => jump(r));

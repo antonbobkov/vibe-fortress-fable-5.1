@@ -12,7 +12,7 @@
  */
 
 import type { CanvasSurface } from '@platform/canvas';
-import { isBlankGlyph, type CellBuffer } from './cellbuffer';
+import { GLYPH_MAP_HOLE, isBlankGlyph, type CellBuffer } from './cellbuffer';
 import type { GlyphAtlas } from './atlas';
 import type { Palette, Rgb } from './palette';
 
@@ -39,32 +39,42 @@ export class Renderer {
     return this.frames;
   }
 
-  /** `render.draw(cellBuffer)`. */
+  /**
+   * `render.draw(cellBuffer)`. A map hole ({@link GLYPH_MAP_HOLE}, graphics mode) is neither cleared,
+   * filled nor drawn: the map painter has painted those pixels.
+   */
   draw(cells: CellBuffer): void {
     const ctx = this.surface.ctx;
     const cell = this.atlas.cellPx;
-    ctx.clearRect(0, 0, this.surface.widthPx, this.surface.heightPx);
+    const holes = cells.glyph.includes(GLYPH_MAP_HOLE);
+    // Every other cell's background is an opaque fill, so a frame with a hole clears nothing.
+    if (!holes) ctx.clearRect(0, 0, this.surface.widthPx, this.surface.heightPx);
 
     for (let row = 0; row < cells.rows; row += 1) {
       const base = row * cells.cols;
       const y = row * cell;
 
-      // One fillRect per run of equal backgrounds.
+      // One fillRect per run of equal backgrounds; a run of holes is not filled.
       let runStart = 0;
       let runColor = cells.bg[base] as Rgb;
+      let runHole = holes && cells.glyph[base] === GLYPH_MAP_HOLE;
       for (let col = 1; col <= cells.cols; col += 1) {
         const color = col < cells.cols ? (cells.bg[base + col] as Rgb) : null;
-        if (color === runColor && col < cells.cols) continue;
-        ctx.fillStyle = this.palette.hex(runColor);
-        ctx.fillRect(runStart * cell, y, (col - runStart) * cell, cell);
+        const hole = holes && col < cells.cols && cells.glyph[base + col] === GLYPH_MAP_HOLE;
+        if (col < cells.cols && hole === runHole && (hole || color === runColor)) continue;
+        if (!runHole) {
+          ctx.fillStyle = this.palette.hex(runColor);
+          ctx.fillRect(runStart * cell, y, (col - runStart) * cell, cell);
+        }
         runStart = col;
+        runHole = hole;
         if (color !== null) runColor = color;
       }
 
       // Then the glyphs, one atlas blit each.
       for (let col = 0; col < cells.cols; col += 1) {
         const glyph = cells.glyph[base + col] as number;
-        if (isBlankGlyph(glyph)) continue;
+        if (isBlankGlyph(glyph) || glyph === GLYPH_MAP_HOLE) continue;
         const sheet = this.atlas.sheet(cells.fg[base + col] as Rgb);
         ctx.drawImage(sheet, this.atlas.sourceX(glyph), 0, cell, cell, col * cell, y, cell, cell);
       }

@@ -4,3 +4,8 @@ export const LEGEND_FIFTY_POPULATION = 50;
 export const LEGEND_DECADE_YEAR = 11;
 /** The wireframe shows a short notable list; the full kill counts remain in the saved journal. */
 export const LEGEND_NOTABLE_KILLS = 3;
+/**
+ * The black day: the day the most fortress dwarves died is a milestone of the record when at least
+ * this many died on it, so a raid that kills two or three is no black day (*unmeasured*).
+ */
+export const LEGEND_BLACK_DAY_DEATHS = 4;

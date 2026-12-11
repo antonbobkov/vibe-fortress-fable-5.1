@@ -252,6 +252,13 @@ export interface FortressState {
   /** T-448: the surface level of the fortress (the wagon's) and the level of its halls below the gate. */
   readonly z: number;
   readonly hallZ: number;
+  /**
+   * T-916: the surface stockpile by the gate (everything) and the drink stockpile by the still, as
+   * set up (0 where none was made). The routines that change what they keep find them by these ids:
+   * where the planned rectangle had no tile that qualifies, setup placed them elsewhere (`siteTiles`).
+   */
+  readonly surfaceStockpileId: number;
+  readonly surfaceDrinkStockpileId: number;
   readonly placedIds: Record<string, number>;
   readonly orderedWorkshops: Set<string>;
   readonly bedroomPlans: BedroomPlan[];
@@ -292,15 +299,25 @@ export interface FortressState {
   /**
    * T-824: the tunnels sappers dug through (the last tile dug, beside the fortress's), walled up after;
    * T-884: `sealed` once a wall was placed to shut it (none can be, for a tunnel all of stairs with
-   * no floor beside its mouth).
+   * no floor beside its mouth). T-922: `insideEnd`, the index of the route past its inside (`tunnelInside`):
+   * the wall's tile, or the route's length when it is walled beside its mouth.
    */
-  tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean }[];
+  tunnels?: { tile: number; into: number; route: number[]; walled: boolean; sealed?: boolean; insideEnd?: number }[];
+  /** T-913: the open ground beside a tunnel's stair under the ground (`hollowSides`), being filled. */
+  hollowSides?: number[];
+  /** T-913: the day and the ground beside a tunnel's stair last left unfilled, as the hollow's only way out (noted once). */
+  hollowKept?: string;
   /** T-893: the routes of the tunnels heard and not (yet) through, whose stairs from the ground are filled in too. */
   heardTunnels?: number[][];
   /** T-835: the soil at the gate's foot is being lined against sappers, the soil tiles dug for its walls, and the day last looked at. */
   soilLining?: boolean;
   soilDug?: number[];
   soilLinedDay?: number;
+  /**
+   * T-904: every dug tile in front of the line the lining's search has found, sorted; the search goes
+   * on through one of them that a blast has since opened to the sky (`keepSoilLined`).
+   */
+  soilInside?: number[];
   /** T-908: the soil tiles under the cave farm's tiles that the lining has taken to dig and wall (`farmUnderside`). */
   underFarm?: number[];
   /** T-908: the tiles under the farm to dig and wall, each with its distance along the way from the shaft (`keepFarmUnderside`). */
@@ -694,8 +711,10 @@ export function setupThreeYearsFortress(w: TestWorld): FortressState {
   }
   if (drinkSpSurfaceTiles.length === 0) drinkSpSurfaceTiles.push(...siteTiles(w, 'stockpile', cx, cy + 13, 3, 2, z, { x: cx + 6, y: cy + 6 }));
   const rDrinkSp = drinkSpSurfaceTiles.length > 0 ? command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles: drinkSpSurfaceTiles }) : { ok: false };
+  let drinkSpId = 0;
   if (rDrinkSp.ok) {
     const dSpId = bSystem.lastCreatedZone;
+    drinkSpId = dSpId;
     command(w, { type: 'SetStockpileFilter', zoneId: dSpId, filter: 'drink' });
     command(w, { type: 'SetStockpilePriority', zoneId: dSpId, priority: ROUTINE });
     // Loose drink keeps on a stockpile only in a barrel there (13 § Stockpiles), and 10 drinks
@@ -881,6 +900,8 @@ export function setupThreeYearsFortress(w: TestWorld): FortressState {
     cy,
     z,
     hallZ,
+    surfaceStockpileId: spId,
+    surfaceDrinkStockpileId: drinkSpId,
     placedIds,
     orderedWorkshops: new Set<string>(),
     bedroomPlans,
@@ -1674,11 +1695,29 @@ export function tombSite(w: TestWorld, state: FortressState, tiles: readonly num
     }
     return dist;
   };
+  // T-982: the groups of the tomb's entries joined to one another through its open tiles (or side
+  // by side), without the tile `without`.
+  const joined = (without: number): number => {
+    const nodes = new Set([...entries, ...open.filter((t) => t !== without)]);
+    const seen = new Set<number>();
+    let groups = 0;
+    for (const e of entries) {
+      if (seen.has(e)) continue;
+      groups += 1;
+      const todo = [e];
+      seen.add(e);
+      while (todo.length > 0) for (const n of sides(todo.pop()!)) if (nodes.has(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+    }
+    return groups;
+  };
   const full = reach(-1);
+  const through = joined(-1);
   const order = open.filter((t) => full.has(t)).sort((a, b) => full.get(b)! - full.get(a)! || a - b);
   for (const t of order) {
     const dist = reach(t);
     if (open.some((o) => o !== t && !dist.has(o))) continue;
+    // T-982: a tomb that is a way through (a dormitory dug off its far side) keeps that way open.
+    if (joined(t) > through) continue;
     if ([...taken, t].every((b) => sides(b).some((n) => entries.has(n) || dist.has(n)))) return t;
   }
   return -1;
@@ -2311,6 +2350,15 @@ const GATE_METAL = 'iron';
 /** T-822: the days before sieges can first come that the forge makes the metal gate doors. */
 const METAL_GATE_LEAD_DAYS = 28;
 
+/** The phase of a gate whose two iron doors are owed by a forge not yet taking orders (`keepMetalGate`). */
+const GATE_DOORS_OWED = 'gate doors owed';
+
+/** The forge that takes work orders now, else 0: `placedIds['forge']` once built (a workshop has its orders only then). */
+export function workingForge(w: TestWorld, state: FortressState): number {
+  const forge = state.placedIds['forge'] ?? 0;
+  return forge !== 0 && w.game.world.entities.get(forge, C.Workshop) !== undefined ? forge : 0;
+}
+
 /** T-822: an iron door to hand for the gate, else 0 (any door). */
 function gateDoorMaterial(w: TestWorld, state: FortressState): string | 0 {
   if (state.economy.phases.has('metal gate') !== true) return 0;
@@ -2374,11 +2422,27 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
     const b = id === 0 ? undefined : buildings.get(id);
     if (b !== undefined && b.state !== 'built' && b.state !== 'ruined' && b.settings['materialChoice'] === w.game.registry.table('materials').index(GATE_METAL) && !metalDoors && !claimed) {
       command(w, { type: 'CancelBuilding', buildingId: id });
-      const orders = w.game.world.entities.get(forge, C.Workshop)?.orders ?? [];
+      phases.add(GATE_DOORS_OWED);
+    }
+  }
+  // The forge's two doors are ordered once a forge takes orders. `placedIds['forge']` is not always
+  // one: from the day `keepWorkBelow` takes the surface forge down (no spare anvil) to the day its
+  // twin below is built, it names the forge being taken down, then nothing (the old one gone), then the
+  // twin still going up, and a workshop takes orders only once built. On `three-years-p4-2` at shift 0
+  // (d787274e) the order went to the twin still going up on day 181 and was rejected `not_found`.
+  if (phases.has(GATE_DOORS_OWED)) {
+    const working = workingForge(w, state);
+    if (working !== 0) {
       const doorRecipe = w.game.registry.table('recipes').index('forge_door');
-      if (forge !== 0 && !orders.some((o) => o.recipe === doorRecipe)) {
-        command(w, { type: 'AddWorkOrder', workshopId: forge, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
+      if (!(w.game.world.entities.get(working, C.Workshop)?.orders ?? []).some((o) => o.recipe === doorRecipe)) {
+        command(w, { type: 'AddWorkOrder', workshopId: working, order: { recipeId: 'forge_door', mode: 'once', remaining: 2, materialFilter: GATE_METAL, priority: KIT_FIRST } });
       }
+      phases.delete(GATE_DOORS_OWED);
+    } else if (!phases.has(`${GATE_DOORS_OWED} noted`)) {
+      phases.add(`${GATE_DOORS_OWED} noted`);
+      const move = state.economy.moving?.['forge'];
+      note('three_years_metal_gate', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, owed: forge, forge: buildings.get(forge)?.state ?? 'gone',
+        ...(move === undefined ? {} : { moving: move.twin === 0 ? 'down' : `twin ${buildings.get(move.twin)?.state ?? 'gone'}` }) });
     }
   }
   // T-844: a gate door taken down is the first work of its masons or smiths, as a player who has
@@ -2411,6 +2475,47 @@ function keepMetalGate(w: TestWorld, state: FortressState): void {
   }
 }
 
+/** T-982: how far round a tunnel's mouth, on its level, `besideWalls` looks for the fortress's tiles joined (*unmeasured*). */
+export const BESIDE_LOOK = 8;
+
+/**
+ * T-982: the most of the floors beside a tunnel's mouth (`sides`) that can be walled while every
+ * tile a dwarf may stand on beside the mouth and the walls stays joined to the others on the
+ * mouth's level within BESIDE_LOOK tiles, the mouth itself left out (it is forbidden with the
+ * tunnel's inside): none when no choice keeps them joined. A drift's dead end beside the mouth is
+ * walled with the mouth, and nothing is left beyond it. On `three-years-p4-3` at
+ * shift 0 (T-910's change sweep, `33418bb1`, run 47991490325) a tunnel came up by a stair into the
+ * cave farm beside the tile the gate's stair opens onto, and the wall on that tile (day 302) shut
+ * the farm and its 300 plants off from the halls: no brew or meal again, the drink gone by day 315,
+ * and 30 dead of thirst and hunger by day 335 (T-982's probe, run 48532427081). A wall that would
+ * part the fortress is left out, as a player walls a stair's sides that lead nowhere; the tunnel's
+ * top is still sealed (`shaftTops`).
+ */
+export function besideWalls(w: TestWorld, mouth: number, sides: readonly number[]): number[] {
+  const map = w.map;
+  const pathing = w.readers.pathing;
+  const mx = map.xOf(mouth), my = map.yOf(mouth);
+  const four = (t: number): number[] => [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => map.offset(t, dx!, dy!, 0)).filter((n) => n >= 0);
+  const open = (t: number, cut: ReadonlySet<number>): boolean => !cut.has(t) &&
+    Math.max(Math.abs(map.xOf(t) - mx), Math.abs(map.yOf(t) - my)) <= BESIDE_LOOK && pathing.passable(t, 'walker', { faction: 'fortress' });
+  const joined = (cut: ReadonlySet<number>): boolean => {
+    const edge = [...cut].flatMap(four).filter((n) => open(n, cut));
+    if (edge.length === 0) return true;
+    const seen = new Set([edge[0]!]);
+    const todo = [edge[0]!];
+    while (todo.length > 0) for (const n of four(todo.pop()!)) if (!seen.has(n) && open(n, cut)) { seen.add(n); todo.push(n); }
+    return edge.every((e) => seen.has(e));
+  };
+  // The most sides (at most four, so every choice is tried), the first in `sides`' order on a tie.
+  let best: number[] | null = null;
+  for (let mask = (1 << sides.length) - 1; mask >= 0; mask -= 1) {
+    const walls = sides.filter((_, k) => (mask & (1 << k)) !== 0);
+    if (best !== null && walls.length <= best.length) continue;
+    if (joined(new Set([mouth, ...walls]))) best = walls;
+  }
+  return best ?? [];
+}
+
 /**
  * T-824: a tunnel the Gloam's sappers dug into the fortress stays open to the next raid, so once
  * the alert is Calm and no threat party is on the map, a built wall goes up in it, as a player walls
@@ -2426,7 +2531,6 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
   const wallable = (t: number): boolean => t >= 0 && w.map.kindAt(t) === TileKind.Floor && buildings.at(t) === 0 && buildings.ghost('wall', t, 0).reason === null;
   for (const t of tunnels) {
     if (t.walled) continue;
-    t.walled = true;
     const dug = t.route.slice(1, -1).reverse();
     const at = dug.find(wallable) ?? (wallable(t.into) ? t.into : -1);
     // T-884: a tunnel that is all stairs into a stair it cut up from the fortress's floor (a coal
@@ -2434,7 +2538,16 @@ function keepTunnelsWalled(w: TestWorld, state: FortressState): void {
     // on a floor or open ground, not a stair), so the floors beside its mouth on the mouth's level
     // are walled instead, shutting it off from the fortress. In the change's six-year probe of
     // `three-years-p4-4` such a tunnel of day 273 stood open, and the raid of day 332 came in by it.
-    const beside = at >= 0 ? [] : [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => w.map.offset(t.into, dx!, dy!, 0)).filter(wallable);
+    // T-982: only those whose walling leaves the fortress round the mouth joined (`besideWalls`).
+    const beside = at >= 0 ? [] : besideWalls(w, t.into, [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => w.map.offset(t.into, dx!, dy!, 0)).filter(wallable));
+    // T-922: the tunnel's inside, in front of its wall (with its mouth when it is walled beside it),
+    // is forbidden to the fortress before the wall goes up, and only with none of its creatures in
+    // it, so that no builder stands in it to build and nobody is shut in (`forbidInside`).
+    const k = at < 0 ? -1 : t.route.lastIndexOf(at);
+    const end = k > 0 && k < t.route.length - 1 ? k : beside.length > 0 ? t.route.length : t.route.length - 1;
+    if (!forbidInside(w, state, insideOf(w, state, t.route, end))) continue;
+    t.walled = true;
+    t.insideEnd = end;
     const placed = (at >= 0 ? [at] : beside).filter((tile) =>
       command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: tile, orientation: 0, materialChoice: 0, priority: KIT_FIRST }).ok);
     t.sealed = placed.length > 0;
@@ -2522,6 +2635,159 @@ export function leftoverFloors(w: TestWorld, state: Pick<FortressState, 'cx' | '
   return [...floors].sort((a, b) => a - b);
 }
 
+const STAIR_KINDS: readonly number[] = [TileKind.StairsUp, TileKind.StairsDown, TileKind.StairsUpDown];
+const WALK_KINDS: readonly number[] = [TileKind.Floor, TileKind.Ramp, TileKind.Sapling, TileKind.Shrub, ...STAIR_KINDS];
+/** T-922: a fortress walker's mover, for which a forbidden tile is impassable (22 § Passability). */
+const FORTRESS_MOVER = { faction: 'fortress' } as const;
+
+/**
+ * T-922: the inside of a tunnel's route, the part its seals shut off: the tiles its digger dug past its
+ * start and before `end` (the wall's tile on its route, the route's length for one walled beside its
+ * mouth, which takes its mouth in), each still walkable, and not built on. A heard tunnel's stop at its
+ * first tile not dug (`leftoverFloors`). Its stairs' tops are left out, the miner stands on one to
+ * channel it, and so are its floors open to the sky (ground like the rest) and the gate's stair.
+ */
+export function insideOf(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy'>, route: number[], end: number, tops: ReadonlySet<number> = new Set()): number[] {
+  const map = w.map;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const out: number[] = [];
+  for (let i = 1; i < Math.min(end, route.length); i += 1) {
+    const t = route[i]!;
+    if (t < 0) continue;
+    const kind = map.kindAt(t);
+    if (kind === TileKind.Wall && !map.hasFlag(t, TileFlag.Constructed)) break;
+    if (!WALK_KINDS.includes(kind) || map.hasFlag(t, TileFlag.Constructed) || tops.has(t)) continue;
+    if ((map.xOf(t) === gx && map.yOf(t) === gy) || (!STAIR_KINDS.includes(kind) && map.hasFlag(t, TileFlag.Outdoor))) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/**
+ * T-922: the insides of every tunnel walled or heard (`insideOf`). A tunnel that broke through was
+ * heard too (its `TunnelClose`), and its heard route runs on past its wall to the fortress's tile:
+ * nothing from its wall on is inside, for the wall's builder stands there. On `three-years-p4-1`
+ * (the change on `15636ac4`, run 47981534280) the heard route of day 231's tunnel forbade the stair
+ * beyond its wall, the wall's only stand tile; it was never built, the tunnel stayed joined to the
+ * cave farm, and the later tunnels broke into its stairs.
+ */
+export function tunnelInside(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'tunnels' | 'heardTunnels'>): Set<number> {
+  const tops = new Set(shaftTops(w, state));
+  const inside = new Set<number>();
+  const beyond = new Set<number>();
+  for (const t of state.tunnels ?? []) {
+    const end = t.insideEnd ?? t.route.length - 1;
+    for (const i of insideOf(w, state, t.route, end, tops)) inside.add(i);
+    // (One walled beside its mouth has its mouth inside.)
+    if (end < t.route.length) for (const i of [...t.route.slice(end), t.into]) beyond.add(i);
+  }
+  for (const route of state.heardTunnels ?? []) for (const i of insideOf(w, state, route, route.length - 1, tops)) if (!beyond.has(i)) inside.add(i);
+  return inside;
+}
+
+/**
+ * T-922: a player who seals a tunnel first sees nobody is in it and forbids it (03 § Restricted
+ * traffic), so that no dwarf goes in after: no builder stands in it to build a wall, and no hauler or
+ * soldier is shut in as its top is channelled. On `three-years-p4-1` (master `15636ac4`, run
+ * 47852971325) two dwarves starved in tunnels' stairs a level under the gate's ground after the
+ * builders of the walls in front of a tunnel's wall (T-907) came in from the hollow (T-913) and stood
+ * on the far side of the wall they built, in the stairs of an older tunnel beside it whose top was
+ * filled: a builder stands on the walkable tile beside the wall nearest it as the crow flies, and the
+ * fortress lay that way. Returns false, and forbids nothing, while one of the fortress's creatures
+ * stands on `tiles` and can still walk out (its tile is joined to the halls or to the ground outside
+ * the gate); the sealing waits for it. One already shut in waits for nothing.
+ */
+function forbidInside(w: TestWorld, state: FortressState, tiles: readonly number[]): boolean {
+  // Tiles forbidden before were empty then, and nobody of the fortress has walked in since.
+  const terrain = w.readers.of<TerrainReader>('03');
+  const fresh = tiles.filter((t) => !terrain.isForbidden(t));
+  if (fresh.length === 0) return true;
+  const set = new Set(fresh);
+  const ent = w.game.world.entities;
+  const pathing = w.readers.pathing;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const free = new Set([w.index(gx, gy, state.hallZ), w.index(gx, gy - 2, state.z), w.index(gx, gy + 2, state.z)]
+    .filter((t) => t >= 0).map((t) => pathing.labelOf(t, 'walker')).filter((l) => l !== 0));
+  for (const id of ent.with(C.Position)) {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') continue;
+    const q = ent.get(id, C.Position)!;
+    const t = w.index(q.x, q.y, q.z);
+    if (set.has(t) && free.has(pathing.labelOf(t, 'walker'))) return false;
+  }
+  command(w, { type: 'SetTraffic', tiles: fresh, mode: 'forbidden' });
+  return true;
+}
+
+/**
+ * T-913: the open ground beside a tunnel's stair on a level under its start's, from which a walker
+ * steps onto the stair. A wall cannot go on a stair and an up/down stair cannot be channelled (03 §
+ * Tile transitions), so a stair cut down through the level of a hollow beside it stays the outside's
+ * once its top is filled, and so does its foot: on `three-years-p4-1` (T-907's probe, run 47692079500)
+ * day 324's stair from the ground at (3, −5, 0) went down through (3, −5, −1), beside the hollow's
+ * ramp at (4, −5, −1), and the sappers of days 372, 427 and 478 started at its foot (3, −5, −2).
+ * The ground beside such a stair is filled instead (`keepShaftsFilled`).
+ */
+export function hollowSides(w: TestWorld, state: Pick<FortressState, 'cx' | 'cy' | 'tunnels' | 'heardTunnels'>, inside: ReadonlySet<number>): number[] {
+  const map = w.map;
+  const pathing = w.readers.pathing;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const routes = [...(state.tunnels ?? []).map((t) => t.route), ...(state.heardTunnels ?? [])];
+  const onRoute = new Set(routes.flat());
+  const out = new Set<number>();
+  for (const route of routes) {
+    const start = route[0] ?? -1;
+    if (start < 0) continue;
+    for (const s of route.slice(1, -1)) {
+      if (s < 0) continue;
+      if (map.kindAt(s) === TileKind.Wall && !map.hasFlag(s, TileFlag.Constructed)) break;
+      if (!STAIR_KINDS.includes(map.kindAt(s)) || map.zOf(s) >= map.zOf(start)) continue;
+      for (const n of map.neighbors8(s)) {
+        if (onRoute.has(n) || inside.has(n) || (map.xOf(n) === gx && map.yOf(n) === gy) || !map.hasFlag(n, TileFlag.Outdoor) || buildings.at(n) !== 0) continue;
+        if (![TileKind.Floor, TileKind.Ramp, TileKind.Sapling, TileKind.Shrub].includes(map.kindAt(n) as TileKind)) continue;
+        if (pathing.edges(n, 'walker').some(([to]) => to === s)) out.add(n);
+      }
+    }
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * T-913: the hollow keeps a way out with `sides` filled: from the walkable tiles beside them on their
+ * level (not themselves, nor a tunnel's inside), a walk reaches the ground outside the gate's doors. Otherwise
+ * the fill would shut the hollow, and whoever is in it, off.
+ */
+function hollowKeepsAWay(w: TestWorld, state: FortressState, sides: readonly number[], inside: ReadonlySet<number>): boolean {
+  const pathing = w.readers.pathing;
+  const gx = state.cx + 6, gy = state.cy + 6;
+  const goal = new Set([w.index(gx, gy - 2, state.z), w.index(gx, gy + 2, state.z)].filter((t) => t >= 0));
+  const blocked = new Set([...sides, ...inside]);
+  const seen = new Set<number>();
+  const todo: number[] = [];
+  // From the hollow's tiles beside them on their level (a ramp's own way up goes with it).
+  for (const s of sides) for (const [n] of pathing.edges(s, 'walker')) if (w.map.zOf(n) === w.map.zOf(s) && !blocked.has(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+  if (todo.length === 0) return true;
+  while (todo.length > 0 && seen.size < 6000) {
+    const t = todo.shift()!;
+    if (goal.has(t)) return true;
+    for (const [n] of pathing.edges(t, 'walker')) if (!blocked.has(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+  }
+  return false;
+}
+
+/**
+ * T-913: a ramp beside a tunnel's stair is channelled before it is walled (a wall goes on a floor or
+ * open ground), and a channel turns the natural wall under it into a ramp: only where that ramp would
+ * join nothing walkable but the tunnel's inside.
+ */
+function channelKeepsShut(w: TestWorld, n: number, inside: ReadonlySet<number>): boolean {
+  const map = w.map;
+  const below = map.below(n);
+  if (below < 0) return false;
+  if (map.kindAt(below) !== TileKind.Wall || map.hasFlag(below, TileFlag.Constructed)) return true;
+  return map.neighbors8(below).every((m) => inside.has(m) || !w.readers.pathing.passable(m, 'walker'));
+}
+
 /**
  * T-893: a walled tunnel's stairs from the ground stay open, in the outside's walker region, and a
  * party's loiter tile, the nearest it can reach to the hearth, is then their foot two levels down:
@@ -2540,6 +2806,12 @@ export function leftoverFloors(w: TestWorld, state: Pick<FortressState, 'cx' | '
  * T-907: a tunnel's floors dug under a roof (`leftoverFloors`) get a built wall each, as the soil
  * they were dug from: walled at its tile nearest the fortress, a tunnel dug level from a hollow
  * left its other floors the outside's, inside the soil, and the next sappers started there.
+ * T-922: the tunnels' insides are forbidden first, with nobody in them (`forbidInside`), and so a
+ * floor is walled only from a tile beside it a dwarf may stand on: one the outside or the fortress
+ * reaches. A floor deep in a tunnel, with only its inside beside it, is left: it is shut off with
+ * the inside once the tops and the hollow's sides (T-913) are filled.
+ * T-913: the open ground beside a tunnel's stair under the start's level (`hollowSides`) is walled,
+ * a ramp channelled first, while the hollow keeps another way out.
  */
 function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   if ((state.tunnels ?? []).length + (state.heardTunnels ?? []).length === 0 || w.game.world.fortress.alert !== 'calm') return;
@@ -2547,10 +2819,28 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   if (ent.with(C.Party).some((id) => { const p = ent.get(id, C.Party); return p !== undefined && p.purpose !== 'caravan' && p.state !== 'gone'; })) return;
   const map = w.map;
   const buildings = w.readers.of<BuildingsReader>('14');
+  const inside = tunnelInside(w, state);
+  if (!forbidInside(w, state, [...inside])) return;
   const channel: number[] = [];
   const floors: number[] = [];
   const walls: number[] = [];
-  for (const t of shaftTops(w, state)) {
+  // T-922 (and T-915's probe of `defence-year-6` at cadence 30, run 47956896933: on day 59 a floor went
+  // over a channelled top with a dwarf on the stair a level under it, who died of thirst there on day
+  // 77): no top is channelled, floored or walled while one of the fortress's creatures stands on the
+  // stairs under it, whatever its walker region; the next look tries again.
+  const tops = shaftTops(w, state);
+  const standing = new Set<number>();
+  if (tops.length > 0) for (const id of ent.with(C.Position)) {
+    if (!ent.alive(id) || ent.get(id, C.Creature)?.faction !== 'fortress') continue;
+    const q = ent.get(id, C.Position)!;
+    standing.add(w.index(q.x, q.y, q.z));
+  }
+  const occupiedBelow = (t: number): boolean => {
+    for (let b = map.below(t); b >= 0 && STAIR_KINDS.includes(map.kindAt(b)); b = map.below(b)) if (standing.has(b)) return true;
+    return false;
+  };
+  for (const t of tops) {
+    if (occupiedBelow(t)) continue;
     if (map.kindAt(t) === TileKind.StairsDown) {
       if (map.designationAt(t) !== Designation.Channel) channel.push(t);
       continue;
@@ -2564,15 +2854,45 @@ function keepShaftsFilled(w: TestWorld, state: FortressState): void {
   // T-907: and a tunnel's floors dug under a roof, in front of its wall or of a tunnel heard and not
   // through, are walled up as the soil they were dug from, so no party stands inside the soil.
   const leftover: number[] = [];
+  const standable = (t: number): boolean => map.neighbors8(t).some((n) => buildings.at(n) === 0 && w.readers.pathing.passable(n, 'walker', FORTRESS_MOVER));
   for (const t of leftoverFloors(w, state)) {
-    if (buildings.ghost('wall', t, 0).reason === null &&
+    if (standable(t) && buildings.ghost('wall', t, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) leftover.push(t);
   }
+  // T-913: the open ground beside a tunnel's stair under the ground, chosen once while the hollow
+  // keeps a way out, is walled; a ramp is channelled first, where that opens nothing.
+  // Ground left as the hollow's only way out is looked at again once a day.
+  const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
+  const sides = new Set(state.hollowSides ?? []);
+  const fresh = hollowSides(w, state, inside).filter((n) => !sides.has(n));
+  const key = `${day}:${fresh.join()}`;
+  if (fresh.length > 0 && state.hollowKept !== key) {
+    if (hollowKeepsAWay(w, state, [...sides, ...fresh], inside)) for (const n of fresh) sides.add(n);
+    else {
+      if (state.hollowKept?.endsWith(`:${fresh.join()}`) !== true) note('three_years_hollow_side', { day, kept: fresh.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]) });
+      state.hollowKept = key;
+    }
+  }
+  state.hollowSides = [...sides].sort((a, b) => a - b);
+  const side: number[] = [];
+  for (const n of state.hollowSides) {
+    if (buildings.at(n) !== 0 || map.hasFlag(n, TileFlag.Constructed)) continue;
+    if (map.kindAt(n) === TileKind.Ramp) {
+      if (map.designationAt(n) === Designation.None && channelKeepsShut(w, n, inside)) {
+        channel.push(n);
+        // The ramp the channel leaves under it lies beside the stair's foot: forbidden too, so no
+        // builder of the wall over it stands there (T-922).
+        const below = map.below(n);
+        if (below >= 0 && map.kindAt(below) === TileKind.Wall && !map.hasFlag(below, TileFlag.Constructed)) command(w, { type: 'SetTraffic', tiles: [below], mode: 'forbidden' });
+      }
+    } else if (buildings.ghost('wall', n, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) side.push(n);
+  }
   if (channel.length > 0) command(w, { type: 'Designate', kind: 'channel', priority: KIT_FIRST, tiles: channel }, ['precondition_failed']);
-  if (channel.length + floors.length + walls.length + leftover.length > 0) {
+  if (channel.length + floors.length + walls.length + leftover.length + side.length > 0) {
     const at = (ts: number[]): number[][] => ts.map((p) => [map.xOf(p), map.yOf(p), map.zOf(p)]);
     note('three_years_shaft_filled', { day: Math.floor(w.tick / TICKS_PER_DAY) + 1, channel: at(channel), floor: at(floors), wall: at(walls),
-      ...(leftover.length > 0 ? { leftover: at(leftover) } : {}) });
+      ...(leftover.length > 0 ? { leftover: at(leftover) } : {}), ...(side.length > 0 ? { side: at(side) } : {}) });
   }
 }
 
@@ -2654,6 +2974,34 @@ function sapperFirstDay(w: TestWorld): number | null {
   return (sapper.year - 1) * DAYS_PER_YEAR + Math.max(0, season) * (DAYS_PER_YEAR / 4);
 }
 
+/** T-927: the raw stones looked at to choose the soil lining's stone, nearest first (*unmeasured*). */
+export const LINING_STONE_LOOK = 40;
+
+/**
+ * T-927: the material the soil lining's walls are built of: the stone most found among the
+ * LINING_STONE_LOOK raw stones nearest the wall's tile within a walker's reach (flux stones, which
+ * the smelter wants, aside; the lowest index on a tie), as a player who knows that powder crews come
+ * builds the lining of stone. A wall of any material (`materialChoice: 0`) may be of logs, and a
+ * blast lights every burnable tile in its shape and the ring of 1 around it (03 § Blasting): on
+ * `three-years-p4-1` the charges at the gate's doors on days 349 and 323 burnt the lining's log walls
+ * a level down to floors, gaps a sapper digs through. 0, any material, when no stone is in reach,
+ * since a wall of logs is better than none.
+ */
+export function liningStone(w: TestWorld, tile: number): number {
+  const items = w.readers.of<ItemsReader>('13');
+  const materials = w.game.registry.table<{ id: string; class: string; tags?: readonly string[] }>('materials');
+  const units = new Map<number, number>();
+  for (const id of items.findItems({ type: w.game.registry.table('items').index('raw_stone') }, LINING_STONE_LOOK, tile, 'walker')) {
+    const it = w.game.world.entities.get(id, C.Item);
+    const material = materials.byIndex(it?.material ?? -1);
+    if (it === undefined || material === undefined || material.class !== 'stone' || material.tags?.includes('flux') === true) continue;
+    units.set(it.material, (units.get(it.material) ?? 0) + it.count);
+  }
+  let best = 0, most = 0;
+  for (const [m, n] of [...units].sort((a, b) => a[0] - b[0])) if (n > most) { best = m; most = n; }
+  return best;
+}
+
 /**
  * T-835 (T-824's cost, the orchestrator's 2026-11-30 note): a sapper digs soil only and never
  * anything built (18 § Siege breakers, diggers), and every tunnel of T-824's sweep was one stair from
@@ -2714,13 +3062,20 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
   // lining's edge too, and no lining tile of its own.
   const under = farmUnderside(w, state, levels, soil);
   const edge = new Set([...(state.soilDug ?? []), ...(state.tunnels ?? []).flatMap((t) => t.route.slice(0, -1)), ...under]);
+  // T-904: the search stops at a tile open to the sky (the hollow, a cave strip opened to the
+  // hillside), but not at one it found before: on `three-years-p4-1` (T-893's watch, run 47572154803)
+  // a raid's charge at the north gate door opened the paved ground over the coal drifts off the shaft
+  // (a construction with no wall under it opens, 03 § Blasting), the drifts lay under the sky, and
+  // the lining's walls beside them that came down in that raid were never walled again.
+  const before = new Set(state.soilInside ?? []);
   const inside: number[] = [];
   const own = new Set<number>();
   for (const z of levels) {
     const todo = [w.index(gx, gy, z)];
     while (todo.length > 0 && own.size < SOIL_LINING_TILES) {
       const t = todo.pop()!;
-      if (own.has(t) || edge.has(t) || map.kindAt(t) === TileKind.Wall || map.kindAt(t) === TileKind.Open || map.hasFlag(t, TileFlag.Outdoor)) continue;
+      if (own.has(t) || edge.has(t) || map.kindAt(t) === TileKind.Wall || map.kindAt(t) === TileKind.Open ||
+        (map.hasFlag(t, TileFlag.Outdoor) && !before.has(t))) continue;
       own.add(t);
       inside.push(t);
       for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
@@ -2729,6 +3084,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
       }
     }
   }
+  if (inside.some((t) => !before.has(t))) state.soilInside = [...new Set([...before, ...inside])].sort((a, b) => a - b);
   // T-884: the gate's own tiles (its walls, doors and stair, put back after a breach) and the tiles
   // outside its doors are never paved; the rest of its ground over soil is.
   const gateKept = (t: number): boolean => {
@@ -2766,7 +3122,7 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
         // floors of what lay under them, soil or a built wall's stone, and to open air over a floor;
         // the soil test of the dug tile no longer passed, old tunnel stairs beside them joined the
         // fortress, and the sappers of days 396 and 485 broke into those stairs from the hollow).
-        if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
+        if (command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: n, orientation: 0, materialChoice: liningStone(w, n), priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
       }
     }
     // The open ground over the dug tiles is paved: over a tile one level down, and (T-884) over one
@@ -2795,14 +3151,26 @@ function keepSoilLined(w: TestWorld, state: FortressState): void {
     if (buildings.at(t) === 0 && buildings.zoneAt(t) === 0 && (roomFloor.has(t) || !galleryReserved(w, state, t)) && buildings.ghost('paved_floor', t, 0).reason === null &&
         command(w, { type: 'PlaceBuilding', buildingType: 'paved_floor', origin: t, orientation: 0, materialChoice: 0, priority: BUILD }, ['bad_placement', 'occupied']).ok) paved += 1;
   }
+  // T-904: the ground a blast opened over those tiles is laid again, a built floor on the open tile
+  // over each one under the sky, at the gate's level or lower, ahead of routine work as the gate's
+  // ground is (`keepGateGround`); but for the gate's walls, doors and stair, which are put back by
+  // their own upkeep. Built over, the tiles under it are no longer under the sky.
+  let roofed = 0;
+  for (const t of inside) {
+    const above = map.offset(t, 0, 0, 1);
+    if (!map.hasFlag(t, TileFlag.Outdoor) || above < 0 || map.zOf(above) > state.z || map.kindAt(above) !== TileKind.Open || buildings.at(above) !== 0) continue;
+    if (map.zOf(above) === state.z && Math.abs(map.xOf(above) - gx) <= 1 && Math.abs(map.yOf(above) - gy) <= 1) continue;
+    if (buildings.ghost('floor', above, 0).reason === null &&
+        command(w, { type: 'PlaceBuilding', buildingType: 'floor', origin: above, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) roofed += 1;
+  }
   const fresh = [...new Set(dig)].filter((t) => !opensToHillside(w, t));
   if (fresh.length > 0) {
     command(w, { type: 'Designate', kind: 'dig', priority: KIT_FIRST, tiles: fresh }, ['precondition_failed']);
     state.soilDug = [...new Set([...(state.soilDug ?? []), ...fresh])];
   }
   const farm = keepFarmUnderside(w, state, levels, under, own, soil);
-  if (fresh.length + walls + paved + floored + farm.dig + farm.walls > 0 || farm.cutOff > 0) {
-    note('three_years_soil_lining', { day, dig: fresh.length, walls, paved, ...(floored > 0 ? { floored } : {}),
+  if (fresh.length + walls + paved + floored + roofed + farm.dig + farm.walls > 0 || farm.cutOff > 0) {
+    note('three_years_soil_lining', { day, dig: fresh.length, walls, paved, ...(floored > 0 ? { floored } : {}), ...(roofed > 0 ? { roofed } : {}),
       ...(farm.dig + farm.walls + farm.cutOff > 0 ? { underFarm: farm } : {}) });
   }
 }
@@ -2937,7 +3305,7 @@ function wallFarmUnderside(w: TestWorld, state: FortressState): number {
       return dist.has(n) && (dist.get(n) as number) > d && !built(n);
     })) continue;
     if (buildings.ghost('wall', t, 0).reason === null &&
-        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: 0, priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
+        command(w, { type: 'PlaceBuilding', buildingType: 'wall', origin: t, orientation: 0, materialChoice: liningStone(w, t), priority: KIT_FIRST }, ['bad_placement', 'occupied']).ok) walls += 1;
   }
   if (plan.every(([t]) => built(t))) state.underFarmPlan = [];
   return walls;
@@ -4692,7 +5060,18 @@ export const ROOMS_WITNESS_POPULATION = 7;
  */
 export const ROOMS_WITNESS_DAYS = 56;
 
-/** The fortress's living adults, as the rooms witness counts them. */
+/**
+ * T-918: the fewest adults, at the end of a run, of a fortress asked for its gate (the six walls and
+ * both doors): the embark party's size, as for the rooms. A fortress cut below it by raids is a
+ * remnant whose few hands go to food, drink and its wounded first, with its builders maybe among the
+ * dead (three of the seven founders build); on T-909's change, `three-years-p4-3` at shift 0 lost
+ * nineteen dwarves to a raid and an ambush and ended Year 3 with one, a gate wall still down, and its
+ * sweep job failed on a collapse the sweep's figures already count. A fortress seen short within
+ * GATE_WALL_REBUILD_TICKS of the end has that long, as a wall lost has, to put its gate back.
+ */
+export const GATE_WITNESS_POPULATION = ROOMS_WITNESS_POPULATION;
+
+/** The fortress's living adults, as the rooms and gate witnesses count them. */
 function fortressAdults(w: TestWorld): number {
   const ent = w.game.world.entities;
   return w.readers.of<DwarvesReader>('10').adults().filter((id) => ent.get(id, C.Creature)?.faction === 'fortress').length;
@@ -4705,8 +5084,9 @@ export function noteRoomsPopulation(w: TestWorld, state: FortressState): void {
 
 /**
  * T-156: what the script exists to exercise, each of which must have happened by the end of a
- * run. Returns the witnesses that are missing. The gate and the squad hold at every peril; the
- * halls and bedrooms in a fortress of at least ROOMS_WITNESS_POPULATION dwarves (T-488) that has
+ * run. Returns the witnesses that are missing. The squad holds at every peril, and the gate in a
+ * fortress of at least GATE_WITNESS_POPULATION adults not seen short within GATE_WALL_REBUILD_TICKS
+ * of the end (T-918); the halls and bedrooms in a fortress of at least ROOMS_WITNESS_POPULATION dwarves (T-488) that has
  * held that many for the last ROOMS_WITNESS_DAYS (T-629); at perils
  * 2 and 4 a living fortress has also raised the hearth alert and lowered it, and traded.
  */
@@ -4717,9 +5097,13 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   const built = (id: number): boolean => buildings.get(id)?.state === 'built';
   const walls = [[cx + 5, cy + 5], [cx + 7, cy + 5], [cx + 5, cy + 6], [cx + 7, cy + 6], [cx + 5, cy + 7], [cx + 7, cy + 7]]
     .map(([x, y]) => buildings.at(w.index(x!, y!, state.z)));
+  // T-918: a fortress below GATE_WITNESS_POPULATION adults, or seen below it within
+  // GATE_WALL_REBUILD_TICKS of the end, is not asked for its gate.
+  const gateHands = fortressAdults(w) >= GATE_WITNESS_POPULATION
+    && !(state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < GATE_WALL_REBUILD_TICKS);
   // T-426: a wall that burnt within GATE_WALL_REBUILD_TICKS of the end may still be going up.
   const rebuilding = state.gateWallLostTick !== 0 && w.tick - state.gateWallLostTick < GATE_WALL_REBUILD_TICKS;
-  if (!rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
+  if (gateHands && !rebuilding && !walls.every((id) => id !== 0 && buildings.get(id)?.typeId === 'wall' && built(id))) missing.push('gate walls built');
   // T-846: a gate door that breakers broke (T-826: or a Gloam charge blew), down for under GATE_WALL_REBUILD_TICKS since it broke or
   // since the last alert (a siege late in Year 3, and the fortress has not yet had the calm days to
   // hang it again), may still be going up. T-902: so may a door the script itself took down to hang
@@ -4729,7 +5113,7 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   const brokenTick = state.gateDoorBrokenTick ?? 0;
   const swapTick = state.gateDoorSwapTick ?? 0;
   const doorGoingUp = (brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS) || (swapTick !== 0 && w.tick - swapTick < GATE_WALL_REBUILD_TICKS);
-  if (!doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
+  if (gateHands && !doorGoingUp && (!built(state.gateDoorId) || !built(state.gateDoorId2))) missing.push('gate doors built');
   const rooms = (type: string): number => buildings.zonesOfType(type).filter((id) => buildings.roomScore(id)?.requirementsMet === true).length;
   const regrown = state.roomsShortTick !== undefined && w.tick - state.roomsShortTick < ROOMS_WITNESS_DAYS * TICKS_PER_DAY;
   if (fortressAdults(w) >= ROOMS_WITNESS_POPULATION && !regrown) {

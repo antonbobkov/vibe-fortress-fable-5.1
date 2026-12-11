@@ -17,6 +17,16 @@ import type { Rgb } from './raster';
 
 export type CreatureClass = 'dwarf' | 'hostile' | 'tame' | 'wild';
 
+/** Worn and held gear drawn over a humanoid sprite (from 16's equipment, or given by the mock). */
+export interface Gear {
+  readonly helm?: Rgb;
+  readonly armor?: Rgb;
+  readonly shield?: Rgb;
+  /** A weapon row's id (axe, spear, short_sword, crossbow …). */
+  readonly weapon?: string;
+  readonly weaponColor?: Rgb;
+}
+
 export interface CreatureInfo {
   readonly id: EntityId;
   readonly cls: CreatureClass;
@@ -28,6 +38,9 @@ export interface CreatureInfo {
   readonly asleep: boolean;
   readonly down: boolean;
   readonly child: boolean;
+  /** A part the mock gives a creature it adds itself (the interactive demo's battle). */
+  readonly role?: 'wizard' | 'crossbow';
+  readonly gear?: Gear;
 }
 
 export interface BuildingInfo {
@@ -65,7 +78,7 @@ export interface IsoWorld {
   color(x: number, y: number, z: number): Rgb;
   matClass(x: number, y: number, z: number): MatClass;
   /** A wild plant's colour and whether it is a conifer, for trees, saplings and shrubs. */
-  plant(x: number, y: number, z: number): { color: Rgb; conifer: boolean };
+  plant(x: number, y: number, z: number): { color: Rgb; conifer: boolean; id: string };
   /** 0 … 7 and the fluid's type. */
   fluid(x: number, y: number, z: number): { level: number; magma: boolean; frozen: boolean };
   building(x: number, y: number, z: number): BuildingInfo | null;
@@ -74,6 +87,8 @@ export interface IsoWorld {
   zone(x: number, y: number, z: number): string | null;
   /** A crop growing on the tile: its stage 0 … 3. */
   crop(x: number, y: number, z: number): number | null;
+  /** The species of the crop on the tile. */
+  cropSpecies(x: number, y: number, z: number): string | null;
   /** The z of the column's ground. */
   surfaceZ(x: number, y: number): number;
   palette(id: string): Rgb;
@@ -107,10 +122,10 @@ export function isoWorldOf(game: HeadlessGame): IsoWorld {
     matClass[materials.index(id)] = CLASSES[row.class] ?? 'other';
   }
   const plants = registry.table<PlantRow>('plants');
-  const plantOf = new Map<number, { color: Rgb; conifer: boolean }>();
+  const plantOf = new Map<number, { color: Rgb; conifer: boolean; id: string }>();
   for (const id of plants.ids()) {
     const row = plants.byId(id) as PlantRow;
-    if (materials.has(id)) plantOf.set(materials.index(id), { color: pc(row.fg, 'green'), conifer: row.glyph.includes('♠') || row.glyph.includes('↑') });
+    if (materials.has(id)) plantOf.set(materials.index(id), { color: pc(row.fg, 'green'), conifer: row.glyph.includes('♠') || row.glyph.includes('↑'), id });
   }
   const species = registry.table<CreatureRow>('creatures');
   const buildingRows = registry.table<BuildingRow>('buildings');
@@ -132,7 +147,7 @@ export function isoWorldOf(game: HeadlessGame): IsoWorld {
     flags: (x, y, z) => map.flagsAt(idx(x, y, z)),
     color: (x, y, z) => matColor[map.materialAt(idx(x, y, z))] ?? 0x808080,
     matClass: (x, y, z) => matClass[map.materialAt(idx(x, y, z))] ?? 'other',
-    plant: (x, y, z) => plantOf.get(map.materialAt(idx(x, y, z))) ?? { color: pc('green'), conifer: false },
+    plant: (x, y, z) => plantOf.get(map.materialAt(idx(x, y, z))) ?? { color: pc('green'), conifer: false, id: '' },
     fluid: (x, y, z) => {
       const i = idx(x, y, z);
       return { level: map.fluidLevelAt(i), magma: map.fluidTypeAt(i) === FluidType.Magma, frozen: map.fluidFrozenAt(i) };
@@ -177,7 +192,26 @@ export function isoWorldOf(game: HeadlessGame): IsoWorld {
           : c.faction.startsWith('hostile') || c.faction === 'deep' ? 'hostile'
           : readers.entities.has(id, C.Tame) || c.faction === 'fortress' ? 'tame' : 'wild';
         const body = readers.entities.get(id, C.Body);
+        // Worn and held gear, from the equipment's items.
+        const eq = readers.entities.get(id, C.Equipment);
+        const itemOf = (iid: EntityId): { id: string; color: Rgb } | null => {
+          if (iid === 0) return null;
+          const it = readers.entities.get(iid, C.Item);
+          const row = it === undefined ? undefined : itemRows.rows[it.type];
+          return it === undefined || row === undefined ? null : { id: row.id, color: matColor[it.material] ?? 0x9aa0a8 };
+        };
+        const weapon = eq === undefined ? null : itemOf(eq.weapon);
+        const helm = eq === undefined ? null : itemOf(eq.armor.head);
+        const armor = eq === undefined ? null : itemOf(eq.armor.body);
+        const shield = eq === undefined ? null : itemOf(eq.shield);
+        const gear: Gear = {
+          ...(helm === null ? {} : { helm: helm.color }),
+          ...(armor === null ? {} : { armor: armor.color }),
+          ...(shield === null ? {} : { shield: shield.color }),
+          ...(weapon === null ? {} : { weapon: weapon.id, weaponColor: weapon.color }),
+        };
         out.push({
+          ...(Object.keys(gear).length > 0 ? { gear } : {}),
           id, cls, species: row?.id ?? '?', size: row?.size ?? 50,
           color: cls === 'hostile' && (row?.fg ?? '').startsWith('hostile') ? hostileColor : pc(row?.fg ?? 'gray'),
           soldier: combat?.onDuty(id) === true,
@@ -197,6 +231,11 @@ export function isoWorldOf(game: HeadlessGame): IsoWorld {
       const id = plantsReader.cropAt(idx(x, y, z));
       if (id === 0) return null;
       return plantsReader.cropInfo(id)?.stage ?? 0;
+    },
+    cropSpecies: (x, y, z) => {
+      if (plantsReader === null) return null;
+      const id = plantsReader.cropAt(idx(x, y, z));
+      return id === 0 ? null : (plantsReader.cropInfo(id)?.species ?? null);
     },
     surfaceZ: (x, y) => map.columnSurfaceZ(x, y),
     palette: (id) => pc(id),

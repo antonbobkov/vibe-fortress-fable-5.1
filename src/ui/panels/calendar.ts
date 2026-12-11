@@ -11,6 +11,7 @@ import type { Rgb } from '@render/palette';
 import type { Strings } from '../strings';
 import type { Surface, Theme } from '../surface';
 import { label } from '../widgets';
+import { cellIcon } from './gfx';
 
 interface WeatherLike {
   state(): string;
@@ -81,4 +82,7 @@ export function drawCalendarPanel(s: Surface, rect: Rect, readers: ReaderSet, st
   lines.forEach((text, k) => {
     if (k < rect.rows) label(s, rect.col + 1, rect.row + k, text, { width: rect.cols - 2 });
   });
+  // Graphics mode: the weather's picture before its line, as the status bar shows it.
+  if (w !== null && lines.length > 3 && rect.rows > 3) cellIcon(s, rect.col, rect.row + 3, `icon:status/weather/${w.state() === 'clear' && !w.isDaylight() ? 'night' : w.state()}`);
+  if (rect.rows > 0) cellIcon(s, rect.col, rect.row, 'icon:panel/calendar');
 }

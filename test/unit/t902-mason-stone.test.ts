@@ -5,7 +5,7 @@ import { contentRegistry } from '@content/loader';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { TestWorld } from '../scenarios/test-world';
-import { fortressWitnesses, GATE_WALL_REBUILD_TICKS, HALL_Z, type FortressState } from '../scenarios/three_years_fortress';
+import { fortressWitnesses, GATE_WALL_REBUILD_TICKS, GATE_WITNESS_POPULATION, HALL_Z, type FortressState } from '../scenarios/three_years_fortress';
 import { COFFIN_WAIT_DAYS, keepMasonStone, MASON_STONE_LOW, masonStone, QUARRY_H, QUARRY_PRIORITY, QUARRY_W, STARVED_LOOKS, stoneInReach } from '../scenarios/three_years_mason';
 
 /**
@@ -105,8 +105,9 @@ describe('T-902 the three-year script keeps its mason in stone', () => {
 
   it('counts only the stone a job at the mason could claim, not a stone shut in under furniture', () => {
     const { w, mason } = fortress('t902-shut-in');
-    w.spawnItem('raw_stone', 'granite', w.index(16, 20, z), 1);
+    // T-910: a chest built over a stone moves it off first, so the stone is dropped on the chest's tile after.
     w.build('chest', w.index(16, 20, z));
+    w.spawnItem('raw_stone', 'granite', w.index(16, 20, z), 1);
     w.step(1);
     expect(w.readers.of<ItemsReader>('13').available('raw_stone')).toBe(1);
     expect(stoneInReach(w, mason)).toBe(0);
@@ -116,6 +117,8 @@ describe('T-902 the three-year script keeps its mason in stone', () => {
   it('excuses a gate door the script took down to hang again for GATE_WALL_REBUILD_TICKS, and no longer', () => {
     // On `three-years-p4-3` at shift 50 the iron swap took a gate door down on Year 3's last day.
     const w = new TestWorld({ seed: 't902-gate-swap', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    // T-918: the gate is asked only of a fortress of GATE_WITNESS_POPULATION adults.
+    for (let k = 0; k < GATE_WITNESS_POPULATION; k += 1) w.spawnDwarf();
     w.step(10);
     const state = { cx: 20, cy: 20, z: z + 6, hallZ: z, placedIds: {}, economy: { phases: new Set<string>(), specialists: {} },
       gateDoorId: 0, gateDoorId2: 0, gateWallLostTick: 0, squadId: 0 } as unknown as FortressState;

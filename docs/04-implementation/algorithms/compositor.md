@@ -28,7 +28,7 @@ composeMapCell(i, x, y, z):
 fullCell(j) = creatureOver(chargeOver(itemOver(buildingOver(fluidOver(terrainCell(j), j), j), j), j), j)   // levels below show everything, dimmed
 terrainCell(i): per the glyph table: kind, flags (Smoothed, Engraved, Constructed, Grass, Mud, Snow, Ash), material color, moss vs grass by outdoor
 fluidOver(c, i): f = fluid[i]; if level(f) == 0 or frozen(f): return c
-   glyph = level <= 2 ? '~' : '≈'; if active(i) and animPhase odd: glyph = other; fg = ramp[type][band(level)]; bg = type bg; return { glyph, fg, bg }
+   glyph = level <= 2 ? '~' : '≈'; if active(i) and animPhase odd: glyph = other; fg = ramp[type][band(level)], water from FLUID_DEEP_LEVEL at least the deep band (water_3); bg = type bg; return { glyph, fg, bg }
 buildingOver(c, i): b = buildingAt.get(i); if not b: return c; d = def(b.type); glyph = pattern? pattern[tileOffset] : stateGlyph(b); fg = planned ? text_dim : colorOf(b); bg = c.bg (hearth: pulse); return
 itemOver(c, i): items = spatial.at(i).items (excluding those inside containers on the tile); if empty: return c; top = corpses first, then max value; return { glyphOf(top), colorOf(top), items.length > 1 ? tint(c.bg) : c.bg }
    colorOf(top) = refuse colour by category (corpse/part corpse_red, skeleton bone_white, rotten rot_green), else row.fg when it names a colour, else (row.fg = material) the material's colour

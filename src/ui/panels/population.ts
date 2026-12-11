@@ -12,9 +12,32 @@ import { keyCells, label, wrapLabel } from '../widgets';
 import { seasonName } from './calendar';
 import { markFigure, type PanelContext } from './context';
 import { moodTierName } from './mood';
-import { dwarvesOf } from './units';
+import { dwarvesOf, nameOf } from './units';
+import { creatureGlyph } from './units-all';
+import { markPortrait } from '../graphical/portraits';
 
 export const POPULATION_CAP_STEP = 1;
+
+/** Graphics mode: the rows of the dwarves' portraits under the count (24 § Graphical interface › Graphical layouts). */
+export const POPULATION_PORTRAIT_ROWS = 3;
+
+/**
+ * Graphics mode: the fortress's dwarves as a wall of portraits, one cell each, in the Units list's
+ * order, over at most {@link POPULATION_PORTRAIT_ROWS} rows (the count above says how many there
+ * are in all); each one's tooltip is its name. The rows it took.
+ */
+function drawPortraitRows(s: Surface, ctx: PanelContext, col: number, row: number, width: number, ids: readonly number[]): number {
+  if (s.mode !== 'graphics' || ids.length === 0 || width < 1) return 0;
+  const shown = Math.min(ids.length, width * POPULATION_PORTRAIT_ROWS);
+  for (let k = 0; k < shown; k += 1) {
+    const id = ids[k] as number;
+    const cell = { col: col + (k % width), row: row + Math.floor(k / width), cols: 1, rows: 1 };
+    label(s, cell.col, cell.row, creatureGlyph(ctx.readers, ctx.registry, id), { width: 1, keys: false });
+    markPortrait(s, ctx, cell, id);
+    s.tooltip(cell, nameOf(ctx, id), { box: false });
+  }
+  return Math.ceil(shown / width);
+}
 
 export function changePopulationCap(ctx: PanelContext, delta: number): void {
   if (!ctx.readers.has('21')) return;
@@ -49,8 +72,10 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   const children = ids.filter((id) => (ctx.readers.entities.get(id, C.Creature)?.ageTicks ?? 0) < ADULT_AGE_YEARS * TICKS_PER_YEAR).length;
   const strings = ctx.strings;
   label(s, col, rect.row, strings.get('ui.population.dwarves', { n: ids.length, children }), { width });
+  // Graphics mode: the dwarves' portraits under the count; every row below moves down by their rows.
+  const top = rect.row + drawPortraitRows(s, ctx, col, rect.row + 1, width, ids);
   const cap = immigration.cap();
-  const capRow = rect.row + 1;
+  const capRow = top + 1;
   const capText = strings.get('ui.population.cap', { cap });
   label(s, col, capRow, capText, { fg: s.theme.value, width });
   for (const cell of keyCells(s, capText, { width })) {
@@ -58,12 +83,12 @@ export function drawPopulationPanel(s: Surface, rect: Rect, ctx: PanelContext): 
   }
   if (ctx.readers.has('15')) {
     const morale = ctx.readers.of<MoraleReader>('15');
-    label(s, col, rect.row + 2, strings.get('ui.population.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.round(morale.hallSpirit()) }), { width });
+    label(s, col, top + 2, strings.get('ui.population.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.round(morale.hallSpirit()) }), { width });
   }
   const next = immigration.nextEvaluation();
-  label(s, col, rect.row + 3, strings.get('ui.population.next', { season: seasonName(strings, next) }), { width });
+  label(s, col, top + 3, strings.get('ui.population.next', { season: seasonName(strings, next) }), { width });
   // Why no wave comes is the line's fact: it wraps under itself rather than being cut.
-  let row = rect.row + 4;
+  let row = top + 4;
   const eligibility = immigration.eligibility();
   row += wrapLabel(s, col, row, eligibilityText(eligibility.reasons, strings, eligibility.guaranteed), { width, indent: 2 });
   // While wealth holds the next wave back, its bar and the wealth (Stocks' figure), whatever the first reason.

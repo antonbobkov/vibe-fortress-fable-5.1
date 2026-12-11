@@ -1,0 +1,259 @@
+/**
+ * T-968: the graphical map's frame, measured (performance-budget.md § Rendering budget; 23 §
+ * Graphical mode › Performance). Shared by the Node measurement (`graphics_frame.test.ts`) and the
+ * browser one (`graphics-frame.spec.ts`), which draws the lists onto a real canvas.
+ *
+ * A fixture's camera at 1920 × 1080 and zoom 3; each case builds the frame's draw list `FRAMES`
+ * times from one renderer, the presentation clock a 60 Hz frame further each time, and takes the
+ * median of the last `KEPT` (the first frames build the cache):
+ *
+ * - `still`: nothing changes between frames;
+ * - `moved`: one item moved a tile each frame (the first loose item in the 7 × 7 square round the
+ *   centre, row by row, to the floor tile beside it and back), so its chunk's layer on its level is
+ *   built again every frame;
+ * - `turn` and `level`: the frames right after a quarter turn and after a level down, each of the
+ *   `AFTER` first frames timed on its own (the static layers in view are all new, none kept for
+ *   their place: the renderer holds the view last drawn while it builds them), and the first frame
+ *   that shows the new view;
+ * - `season`: the same after a new season marks every layer dirty (each has an older layer of its
+ *   place to stand in while it is built again, as after a lighting step: each part of a step at dusk
+ *   and dawn, T-1059), and the first frame whose layers are all built again;
+ * - `snowfall` (T-1075): the game at 4× in a snowfall, the world stepped a tick at a time as the
+ *   frames pass (80 ticks a second at 60 frames), 06's cover changing `SNOW_CHUNKS_PER_HOUR`
+ *   chunks an hour, each the next of the 5 × 5 chunks round the centre on the view's level, covered
+ *   then melted in turn (every floor of it), with the events 06 and 03 send, so the renderer's
+ *   staggered snow builds each chunk's level again at its stages; `played` the same with no snow, its
+ *   reference (at 4× the creatures move every frame).
+ */
+
+import type { HeadlessGame } from '@app/headless';
+import { C } from '@core/components';
+import { CHUNK_SIZE, SIM_TICKS_PER_SECOND, TICKS_PER_HOUR } from '@core/constants';
+import type { GameEvent } from '@core/events';
+import { TileFlag, TileKind } from '@core/map3d';
+import { SNOW_CHUNKS_PER_HOUR } from '@systems/weather/constants';
+import type { EntityId, TileIndex } from '@core/types';
+import { IsoCamera } from '@render/iso/camera';
+import type { DrawList } from '@render/iso/draw-list';
+import { toTurn } from '@render/iso/projection';
+import { IsoRenderer } from '@render/iso/renderer';
+import type { Palette } from '@render/palette';
+import type { Registry } from '@core/registry';
+import type { SpriteAtlas } from '@render/sprites/atlas';
+
+/** A fixture's view to measure. */
+export interface FrameCase {
+  readonly name: string;
+  readonly centre: readonly [number, number];
+  readonly z: number;
+}
+
+/** The reference fortress at its stockpile, and the played fixture at its wagon (T-1005's views). */
+export const FRAME_CASES: Readonly<Record<string, FrameCase>> = {
+  'reference-fortress.deepholm': { name: 'reference fortress', centre: [48, 77], z: 27 },
+  'played-fortress.deepholm': { name: 'played fixture', centre: [45, 93], z: 27 },
+};
+
+export const VIEW_W = 1920;
+export const VIEW_H = 1080;
+export const ZOOM = 3;
+export const FRAMES = 60;
+export const KEPT = 40;
+export const AFTER = 60;
+const FRAME_MS = 1000 / 60;
+
+/** What one frame's list holds. */
+export interface ListStats {
+  readonly levels: number;
+  readonly layers: number;
+  readonly moving: number;
+}
+
+export interface FrameTimes {
+  /** The median and the range of the kept frames, ms. */
+  readonly median: number;
+  readonly min: number;
+  readonly max: number;
+  readonly list: ListStats;
+}
+
+export interface CaseResult {
+  readonly fixture: string;
+  readonly still: FrameTimes;
+  readonly moved: FrameTimes | null;
+  /** The item moved and its two tiles. */
+  readonly item: { readonly id: EntityId; readonly from: readonly [number, number]; readonly to: readonly [number, number] } | null;
+  /** Each of the first frames after a turn, and after a level down, ms. */
+  readonly turn: readonly number[];
+  readonly level: readonly number[];
+  readonly season: readonly number[];
+  /** The first frame after a turn, and after a level down, that shows the new view (1 is the first; 0: none of them). */
+  readonly turnShown: number;
+  readonly levelShown: number;
+}
+
+export function statsOf(list: DrawList): ListStats {
+  let layers = 0;
+  let moving = 0;
+  for (const l of list.levels) {
+    layers += l.layers.length;
+    moving += l.moving.length;
+  }
+  return { levels: list.levels.length, layers, moving };
+}
+
+function summary(times: readonly number[], list: ListStats): FrameTimes {
+  const kept = times.slice(-KEPT).sort((a, b) => a - b);
+  return { median: kept[Math.floor(kept.length / 2)] as number, min: kept[0] as number, max: kept[kept.length - 1] as number, list };
+}
+
+/** The first loose item on a floor in the 7 × 7 square round `(cx, cy)`, row by row, and a floor tile beside it to move it to. */
+export function itemToMove(game: HeadlessGame, cx: number, cy: number, z: number): { id: EntityId; from: TileIndex; to: TileIndex } | null {
+  const map = game.world.readers.map;
+  const entities = game.world.readers.entities;
+  for (let y = cy - 3; y <= cy + 3; y += 1) {
+    for (let x = cx - 3; x <= cx + 3; x += 1) {
+      const from = map.index(x, y, z);
+      const id = entities.at(from).find((e) => entities.get(e, C.Item)?.containerId === 0);
+      if (id === undefined) continue;
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+        const to = map.index(x + dx, y + dy, z);
+        if (map.kindAt(to) === TileKind.Floor && map.buildingAt(to) === 0) return { id, from, to };
+      }
+    }
+  }
+  return null;
+}
+
+export interface FrameBench {
+  /** Build one frame and return its list (timed by the caller); `behind`: the backend has not drawn every pending layer yet. */
+  build(behind?: boolean): DrawList;
+  /** Move the measured item to its other tile. */
+  move(): void;
+  turn(): void;
+  levelDown(): void;
+  /** A new season: every layer marked dirty. */
+  season(): void;
+  /** One frame's time of the game at 4×: the world stepped; in a snowfall, a chunk's snow changed when its time comes. */
+  snowfall(snow?: boolean): void;
+  /** Whether the last list built shows the camera's view (not one held while the camera's is built). */
+  shows(): boolean;
+  /** Whether the last list built drew every layer at its version (none standing in for a newer one). */
+  settled(): boolean;
+}
+
+/** A renderer and a camera on a game's fixture view, its clock a 60 Hz frame further each build. */
+export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
+  const readers = game.world.readers;
+  // The game's painter's renderer: paced, on the presentation's clock.
+  const renderer = new IsoRenderer({ ...deps, paced: true, clock: () => performance.now() });
+  const camera = new IsoCamera(readers.map);
+  camera.resize(VIEW_W, VIEW_H);
+  camera.zoom = ZOOM;
+  camera.turnBy(toTurn(0));
+  camera.centreOn(c.centre[0], c.centre[1], c.z);
+  const item = itemToMove(game, c.centre[0], c.centre[1], c.z);
+  let at = item?.from ?? 0;
+  let frame = 0;
+  // The snowfall's clock: ticks owed, chunks owed, and the next chunk.
+  let ticksOwed = 0;
+  let chunksOwed = 0;
+  let nextChunk = 0;
+  const map = game.map;
+  const cols = Math.ceil(map.w / CHUNK_SIZE);
+  const perLevel = cols * Math.ceil(map.h / CHUNK_SIZE);
+  const snowChunk = (): void => {
+    const k = nextChunk % 25;
+    const snow = Math.floor(nextChunk / 25) % 2 === 0;
+    nextChunk += 1;
+    const cx = Math.floor(c.centre[0] / CHUNK_SIZE) + (k % 5) - 2;
+    const cy = Math.floor(c.centre[1] / CHUNK_SIZE) + Math.floor(k / 5) - 2;
+    if (cx < 0 || cy < 0 || cx >= cols || cy * CHUNK_SIZE >= map.h) return;
+    const tiles: TileIndex[] = [];
+    for (let y = cy * CHUNK_SIZE; y < Math.min(map.h, (cy + 1) * CHUNK_SIZE); y += 1) {
+      for (let x = cx * CHUNK_SIZE; x < Math.min(map.w, (cx + 1) * CHUNK_SIZE); x += 1) {
+        const i = map.index(x, y, c.z);
+        if (map.kindAt(i) !== TileKind.Floor || ((map.flagsAt(i) & TileFlag.Snow) !== 0) === snow) continue;
+        map.setFlag(i, TileFlag.Snow, snow);
+        tiles.push(i);
+      }
+    }
+    const events = [
+      { type: 'TilesChanged', tiles },
+      { type: 'SnowCoverChanged', chunks: [(c.z * perLevel) + cy * cols + cx] },
+    ] as unknown as GameEvent[];
+    renderer.onEvents(events);
+  };
+  return {
+    item,
+    build: (behind = false) => {
+      frame += 1;
+      const animMs = Math.round(frame * FRAME_MS);
+      return renderer.build({ readers, view: { reducedMotion: false, animFrame: Math.floor(animMs / 500) }, camera, marks: [], animMs, behind });
+    },
+    move: () => {
+      if (item === null) return;
+      at = at === item.from ? item.to : item.from;
+      game.world.services.items?.dropAt(item.id, at);
+    },
+    turn: () => camera.turnBy(1),
+    levelDown: () => {
+      camera.z -= 1;
+    },
+    season: () => renderer.onEvents([{ type: 'SeasonChanged' }]),
+    snowfall: (snow = true) => {
+      ticksOwed += (4 * SIM_TICKS_PER_SECOND) / 60;
+      while (ticksOwed >= 1) {
+        ticksOwed -= 1;
+        game.step(1);
+        chunksOwed += SNOW_CHUNKS_PER_HOUR / TICKS_PER_HOUR;
+        while (chunksOwed >= 1) {
+          chunksOwed -= 1;
+          if (snow) snowChunk();
+        }
+      }
+    },
+    shows: () => renderer.drawnView?.turn === camera.turn && renderer.drawnView.z === camera.z,
+    settled: () => renderer.settled,
+  };
+}
+
+/** Every case of one fixture, timed with `now` (ms). */
+export function measureCase(fixture: string, game: HeadlessGame, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, now: () => number): CaseResult {
+  const c = FRAME_CASES[fixture] as FrameCase;
+  const xy = (i: TileIndex): [number, number] => [i % game.map.w, Math.floor(i / game.map.w) % game.map.h];
+  const run = (each: (b: FrameBench) => void): FrameTimes => {
+    const b = frameBench(game, c, deps);
+    const times: number[] = [];
+    let list: DrawList | null = null;
+    for (let f = 0; f < FRAMES; f += 1) {
+      each(b);
+      const t0 = now();
+      list = b.build();
+      times.push(now() - t0);
+    }
+    return summary(times, statsOf(list as DrawList));
+  };
+  const still = run(() => undefined);
+  const probe = frameBench(game, c, deps);
+  // An even number of moves: the item ends where it lay.
+  const moved = probe.item === null ? null : run((b) => b.move());
+  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number } => {
+    const b = frameBench(game, c, deps);
+    for (let f = 0; f < 5; f += 1) b.build();
+    change(b);
+    const times: number[] = [];
+    let shown = 0;
+    for (let f = 0; f < AFTER; f += 1) {
+      const t0 = now();
+      b.build();
+      times.push(now() - t0);
+      if (shown === 0 && b.shows()) shown = f + 1;
+    }
+    return { times, shown };
+  };
+  const item = probe.item === null ? null : { id: probe.item.id, from: xy(probe.item.from), to: xy(probe.item.to) };
+  const turn = after((b) => b.turn());
+  const level = after((b) => b.levelDown());
+  return { fixture, still, moved, item, turn: turn.times, level: level.times, season: after((b) => b.season()).times, turnShown: turn.shown, levelShown: level.shown };
+}

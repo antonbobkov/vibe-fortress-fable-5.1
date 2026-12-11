@@ -27,14 +27,18 @@ import { Designation, TileKind } from '@core/map3d';
 import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
-import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK } from './constants';
+import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
 import { sortedHas, sortedInsert, sortedMerge, sortedRemove } from './state';
 import { WANTED_CLASSES, type ContainerNeeded, type Slot, type StockpileStore, type TileScan, type ContainerScan } from './stockpiles';
 
 /** What hauling reads of 11 (`readers.of('11')`). */
 export interface JobsView {
-  get(id: number): { readonly id: number; readonly key: string; readonly producer: string; readonly workTile?: unknown; readonly state?: string; readonly data: Readonly<Record<string, unknown>> } | undefined;
+  get(id: number): {
+    readonly id: number; readonly key: string; readonly producer: string; readonly workTile?: unknown; readonly state?: string;
+    readonly priority?: number; readonly createdTick?: number; readonly claimedTick?: number; readonly target?: { readonly ref: number };
+    readonly data: Readonly<Record<string, unknown>>;
+  } | undefined;
   byKey(key: string): { readonly id: number; readonly state?: string } | undefined;
   list(): readonly { readonly id: number; readonly producer: string; readonly workTile: unknown; readonly target?: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[];
 }
@@ -53,6 +57,8 @@ export interface HaulHost {
   /** Whether a walker on one tile reaches the other (the connectivity labels); absent: always. */
   sameArea?(a: TileIndex, b: TileIndex): boolean;
   emit(event: GameEvent): void;
+  /** Ticks between two items ticks (the system's cadence); absent: 1. */
+  readonly cadence?: number;
   /** 14's built buildings whose type has wants, ascending (13 § Buildings that want items); absent: none. */
   holders?(): readonly EntityId[];
   /** A building's wants (its row's `wants`) and the tile its hauls are worked beside; null when it holds nothing. */
@@ -490,6 +496,12 @@ export class Hauling {
     return slot;
   }
 
+  /** The item's kind as a filter sees it (`accepts`): -1 for a container with goods in it, which the stockpile asks about its goods. */
+  private filterKind(it: Item, holds: { readonly contents: readonly EntityId[] } | undefined): number {
+    return holds !== undefined && holds.contents.length > 0
+      ? -1 : ((it.type * 65536 + it.material) * 8 + it.quality) * 2 + (it.rotStage >= 2 ? 1 : 0);
+  }
+
   /** `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room. */
   bestFor(id: EntityId): { sp: EntityId; slot: Slot } | 'wait' | 'full' | null {
     const store = this.host.store;
@@ -503,8 +515,7 @@ export class Hauling {
     // The item's kind: for the filter its type, material, quality and whether it has rotted (-1 for a container with
     // goods in it, which the stockpile asks about its goods), and for a slot what the slot is found by.
     const holds = this.core.container(id);
-    const kind = holds !== undefined && holds.contents.length > 0
-      ? -1 : ((it.type * 65536 + it.material) * 8 + it.quality) * 2 + (it.rotStage >= 2 ? 1 : 0);
+    const kind = this.filterKind(it, holds);
     const cls = holds !== undefined ? 'none' : this.core.host.facts.row(it.type).container;
     const slotKind = cls === 'none' ? `${it.type}:${it.material}:${it.quality}:${it.count}` : `${cls}:${this.core.needs(id, cls)}`;
     // An item stored in a stockpile moves only to a hospital that takes it (`forHospital`).
@@ -576,7 +587,7 @@ export class Hauling {
   /** The 13 tick: capacity notices, wanted containers, then up to `HAUL_JOBS_PER_TICK` haul jobs. */
   tick(ctx: TickContext): void {
     const store = this.host.store;
-    this.dropStaleReservations();
+    this.takeTurns(this.dropStaleReservations());
     // Capacity: `StockpileFull` once until there is space again, when `noHome` is looked at again.
     for (const sp of store.all()) {
       const isFull = store.freeSlots(sp) === 0;
@@ -1016,19 +1027,94 @@ export class Hauling {
 
   /**
    * Reservations whose job no longer exists are dropped (a cancelled job, a load). A haul into a container whose
-   * container no longer lies where the haul would fill it is cancelled (`containerMoved`).
+   * container no longer lies where the haul would fill it is cancelled (`containerMoved`). Returns the hauls whose turn
+   * at their slot is up (`turnUp`), ascending job id.
    */
-  private dropStaleReservations(): void {
+  private dropStaleReservations(): { readonly jobId: number; readonly item: EntityId; readonly sp: EntityId }[] {
     const view = this.host.jobsView();
-    if (view === null) return;
+    if (view === null) return [];
     const store = this.host.store;
+    const due: { jobId: number; item: EntityId; sp: EntityId }[] = [];
+    const now = this.core.host.tick();
     for (const key of Array.from(store.reservations.keys())) {
       const job = view.get(store.reservations.get(key) as number);
       if (job === undefined) store.releaseKey(key);
       else if (key.startsWith('c') && this.containerMoved(job)) this.host.jobs().cancel(job.id, 'target_invalid');
+      else if (this.turnUp(job, key, now)) due.push({ jobId: job.id, item: job.target?.ref ?? 0, sp: job.data['stockpile'] as EntityId });
     }
     for (const c of Array.from(store.incomingContainers.keys())) {
       if (view.byKey(haulKey(c)) === undefined) store.incomingContainers.delete(c);
+    }
+    return due.sort((a, b) => a.jobId - b.jobId);
+  }
+
+  /**
+   * 13 § Stockpiles, a waiting haul's turn: a haul to a stockpile slot that no worker has taken for `HAUL_TURN_TICKS`
+   * since it was made or last claimed (and each `HAUL_TURN_TICKS` after), at its stockpile's priority or less urgent,
+   * has had its turn. Not a haul the player raised, a haul of a container the stockpile asked for, a haul to a building
+   * or out of the way, nor a stale one. Read at one items tick in each `HAUL_TURN_TICKS`.
+   */
+  private turnUp(job: NonNullable<ReturnType<JobsView['get']>>, key: string, now: number): boolean {
+    if (job.producer !== 'items' || (job.state !== 'open' && job.state !== 'blocked') || job.data['slotKey'] !== key) return false;
+    const sp = job.data['stockpile'];
+    const item = job.target?.ref ?? 0;
+    if (typeof sp !== 'number' || item === 0 || this.host.store.incomingContainers.has(item)) return false;
+    const age = now - Math.max(job.createdTick ?? now, job.claimedTick ?? 0);
+    if (age < HAUL_TURN_TICKS || age % HAUL_TURN_TICKS >= (this.host.cadence ?? 1)) return false;
+    const priority = this.host.store.stockpile(sp)?.priority;
+    return priority !== undefined && (job.priority ?? priority) >= priority;
+  }
+
+  /**
+   * 13 § Stockpiles: a haul whose turn is up gives its slot to the next good waiting for room there: the first good
+   * without a home (`noHome`) that the stockpile accepts, in id order after the haul's own good and round again from
+   * the lowest, that finds a slot in the stockpile once the haul's slot is released. The haul is cancelled (`waited`)
+   * and that good gets a haul at the stockpile's priority; the haul's own good stays in the set and looks for a home
+   * in this tick's pass, where it finds the stockpile full again and joins `noHome` to wait for its next turn. With no
+   * good waiting that the stockpile accepts, the haul keeps its slot.
+   */
+  private takeTurns(due: readonly { readonly jobId: number; readonly item: EntityId; readonly sp: EntityId }[]): void {
+    if (due.length === 0) return;
+    this.settle();
+    if (this.noHome.length === 0) return;
+    const store = this.host.store;
+    const jobs = this.host.jobs();
+    /** The stockpiles found to accept no waiting good at this tick. */
+    const none = new Set<EntityId>();
+    for (const turn of due) {
+      if (none.has(turn.sp) || !jobs.exists(haulKey(turn.item))) continue;
+      const waiting = this.noHome;
+      const n = waiting.length;
+      if (n === 0) return;
+      // The waiting goods in turn after the haul's own: the first id above it, round again from the lowest.
+      let start = 0;
+      while (start < n && (waiting[start] as EntityId) <= turn.item) start += 1;
+      // The filter's answer by kind, as a pass asks it (the turn changes no filter).
+      const spc = this.stockpileCache(this.cache(), turn.sp);
+      const takes = (id: EntityId): boolean => {
+        const it = this.core.get(id);
+        return it !== undefined && id !== turn.item && this.accepts(spc, turn.sp, id, it, this.filterKind(it, this.core.container(id))) &&
+          this.wantsHauling(id) && !this.hasJob(id);
+      };
+      let first = 0;
+      while (first < n && !takes(waiting[(start + first) % n] as EntityId)) first += 1;
+      if (first === n) {
+        none.add(turn.sp);
+        continue;
+      }
+      // The waiting goods in turn, copied: a haul made below takes its good out of `noHome`.
+      const ring: EntityId[] = [];
+      for (let k = first; k < n; k += 1) ring.push(waiting[(start + k) % n] as EntityId);
+      jobs.cancel(turn.jobId, 'waited');
+      for (const id of ring) {
+        if (!takes(id)) continue;
+        const slot = store.findSlot(turn.sp, id);
+        if (slot === null || 'needContainer' in slot) continue;
+        this.leaveNoHome(id);
+        sortedInsert(this.wants, id);
+        this.createHaul(id, turn.sp, slot, jobs);
+        break;
+      }
     }
   }
 

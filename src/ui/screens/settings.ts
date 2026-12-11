@@ -13,8 +13,8 @@ import type { UserSettings } from '../settings';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
 import { bindingConflict, bindingReset, browserBinding, fixedBinding, invalidBindingModifiers } from '../messages';
-import { captionButtons, label, type ListState } from '../widgets';
-import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
+import { captionButtons, drawnCols, keyCells, label, type ListState } from '../widgets';
+import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_DISPLAY_OPTIONS, SETTINGS_GRAPHICS_ZOOM_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
 
 export interface SettingsHost {
   readonly keymap: Keymap;
@@ -29,19 +29,28 @@ export interface SettingsHost {
   back(): void;
 }
 
-/** The rows, top to bottom; each is named by `ui.settings.row.<row>`. */
+/** The rows, top to bottom; each is named by `ui.settings.row.<row>` (Zoom by `zoom_graphics` in graphics mode). The last two, `graphics_zoom` and `minimap`, show only in graphics mode. */
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
-  'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
+  'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
   'music_volume', 'music', 'intro', 'intro_style', 'reduced_motion',
-  'wheel_up',
+  'wheel_up', 'graphics_zoom', 'minimap',
 ] as const;
 
+/** A row of {@link SETTING_ROWS}. */
+type SettingRow = typeof SETTING_ROWS[number];
+
 /** The row of {@link SETTING_ROWS} that opens the keybinding editor, and has no value. */
-const KEYBINDINGS_ROW = 9;
+const KEYBINDINGS_ROW = SETTING_ROWS.indexOf('keybindings');
 
 /** The music volumes, 0 to 100. */
 const VOLUME_OPTIONS: readonly number[] = Array.from({ length: 100 / SETTINGS_VOLUME_STEP + 1 }, (_, k) => k * SETTINGS_VOLUME_STEP);
+
+/** A setting's value: its first cell and the cells it may take. */
+const VALUE_COL = 32;
+const VALUE_WIDTH = 18;
+/** Graphics mode: the cells a stepper (`[←] word [→]`) takes besides its word's. */
+const STEPPER_COLS = 8;
 
 /** The editor's columns: the action from here, the key from {@link KEY_COL}. */
 const ACTION_COL = 4;
@@ -72,50 +81,68 @@ export class SettingsScreen implements Screen {
     return this.host.strings.get(`ui.settings.value.${value.replaceAll(' ', '_')}`);
   }
 
+  /**
+   * A row's string name: in graphics mode Zoom sizes the interface's cells and Graphics zoom the
+   * map, so it is named Interface size there (24 § Settings).
+   */
+  private rowName(row: SettingRow): string {
+    return row === 'zoom' && this.host.settings().display === 'graphics' ? 'zoom_graphics' : row;
+  }
+
+  /** The rows shown: every row, but `Graphics zoom` and `Minimap` only while the display is graphics (they act on nothing else). */
+  private rowCount(): number {
+    return this.host.settings().display === 'graphics' ? SETTING_ROWS.length : SETTING_ROWS.indexOf('graphics_zoom');
+  }
+
   private value(index: number): string {
     const settings = this.host.settings();
     const onOff = (on: boolean): string => this.word(on ? 'on' : 'off');
-    switch (index) {
-      case 0: return onOff(settings.autoPauseDanger);
-      case 1: return onOff(settings.autoPauseAlert);
-      case 2: return onOff(settings.hints);
-      case 3: return onOff(settings.colorblind);
-      case 4: return settings.zoom === 'auto' ? this.word('auto') : `${settings.zoom}×`;
-      case 5: return onOff(settings.edgeScrolling);
-      case 6: return onOff(settings.autosave);
-      case 7: return String(settings.snapshotsKept);
-      case 8: return this.word(settings.combatLog);
-      case 10: return `${settings.musicVolume}%`;
-      case 11: return onOff(settings.music);
-      case 12: return this.word(settings.intro);
-      case 13: return this.word(settings.introStyle);
-      case 14: return onOff(settings.reducedMotion);
-      case 15: return this.word(settings.wheelUp);
-      default: return '';
+    switch (SETTING_ROWS[index] as SettingRow) {
+      case 'auto_pause_danger': return onOff(settings.autoPauseDanger);
+      case 'auto_pause_alert': return onOff(settings.autoPauseAlert);
+      case 'hints': return onOff(settings.hints);
+      case 'colorblind': return onOff(settings.colorblind);
+      case 'zoom': return settings.zoom === 'auto' ? this.word('auto') : `${settings.zoom}×`;
+      case 'display': return this.word(settings.display);
+      case 'edge_scrolling': return onOff(settings.edgeScrolling);
+      case 'autosave': return onOff(settings.autosave);
+      case 'snapshots': return String(settings.snapshotsKept);
+      case 'combat_log': return this.word(settings.combatLog);
+      case 'music_volume': return `${settings.musicVolume}%`;
+      case 'music': return onOff(settings.music);
+      case 'intro': return this.word(settings.intro);
+      case 'intro_style': return this.word(settings.introStyle);
+      case 'reduced_motion': return onOff(settings.reducedMotion);
+      case 'wheel_up': return this.word(settings.wheelUp);
+      case 'graphics_zoom': return settings.graphicsZoom === 'auto' ? this.word('auto') : `${settings.graphicsZoom}×`;
+      case 'minimap': return onOff(settings.minimap);
+      case 'keybindings': return '';
     }
   }
 
   private change(index: number, delta = 1): void {
     const current = this.host.settings();
     const cycle = <T>(options: readonly T[], value: T): T => options[(options.indexOf(value) + delta + options.length) % options.length] as T;
-    switch (index) {
-      case 0: this.host.change({ autoPauseDanger: !current.autoPauseDanger }); break;
-      case 1: this.host.change({ autoPauseAlert: !current.autoPauseAlert }); break;
-      case 2: this.host.change({ hints: !current.hints }); break;
-      case 3: this.host.change({ colorblind: !current.colorblind }); break;
-      case 4: this.host.change({ zoom: cycle(SETTINGS_ZOOM_OPTIONS, current.zoom) }); break;
-      case 5: this.host.change({ edgeScrolling: !current.edgeScrolling }); break;
-      case 6: this.host.change({ autosave: !current.autosave }); break;
-      case 7: this.host.change({ snapshotsKept: cycle(SETTINGS_SNAPSHOT_OPTIONS, current.snapshotsKept) }); break;
-      case 8: this.host.change({ combatLog: cycle(SETTINGS_COMBAT_LOG_OPTIONS, current.combatLog) }); break;
-      case 9: this.openKeybindings(); break;
-      case 10: this.host.change({ musicVolume: cycle(VOLUME_OPTIONS, current.musicVolume) }); break;
-      case 11: this.host.change({ music: !current.music }); break;
-      case 12: this.host.change({ intro: cycle(SETTINGS_INTRO_OPTIONS, current.intro) }); break;
-      case 13: this.host.change({ introStyle: cycle(SETTINGS_INTRO_STYLE_OPTIONS, current.introStyle) }); break;
-      case 14: this.host.change({ reducedMotion: !current.reducedMotion }); break;
-      case 15: this.host.change({ wheelUp: cycle(SETTINGS_WHEEL_UP_OPTIONS, current.wheelUp) }); break;
-      default: break;
+    switch (SETTING_ROWS[index] as SettingRow) {
+      case 'auto_pause_danger': this.host.change({ autoPauseDanger: !current.autoPauseDanger }); break;
+      case 'auto_pause_alert': this.host.change({ autoPauseAlert: !current.autoPauseAlert }); break;
+      case 'hints': this.host.change({ hints: !current.hints }); break;
+      case 'colorblind': this.host.change({ colorblind: !current.colorblind }); break;
+      case 'zoom': this.host.change({ zoom: cycle(SETTINGS_ZOOM_OPTIONS, current.zoom) }); break;
+      case 'display': this.host.change({ display: cycle(SETTINGS_DISPLAY_OPTIONS, current.display) }); break;
+      case 'edge_scrolling': this.host.change({ edgeScrolling: !current.edgeScrolling }); break;
+      case 'autosave': this.host.change({ autosave: !current.autosave }); break;
+      case 'snapshots': this.host.change({ snapshotsKept: cycle(SETTINGS_SNAPSHOT_OPTIONS, current.snapshotsKept) }); break;
+      case 'combat_log': this.host.change({ combatLog: cycle(SETTINGS_COMBAT_LOG_OPTIONS, current.combatLog) }); break;
+      case 'keybindings': this.openKeybindings(); break;
+      case 'music_volume': this.host.change({ musicVolume: cycle(VOLUME_OPTIONS, current.musicVolume) }); break;
+      case 'music': this.host.change({ music: !current.music }); break;
+      case 'intro': this.host.change({ intro: cycle(SETTINGS_INTRO_OPTIONS, current.intro) }); break;
+      case 'intro_style': this.host.change({ introStyle: cycle(SETTINGS_INTRO_STYLE_OPTIONS, current.introStyle) }); break;
+      case 'reduced_motion': this.host.change({ reducedMotion: !current.reducedMotion }); break;
+      case 'wheel_up': this.host.change({ wheelUp: cycle(SETTINGS_WHEEL_UP_OPTIONS, current.wheelUp) }); break;
+      case 'graphics_zoom': this.host.change({ graphicsZoom: cycle(SETTINGS_GRAPHICS_ZOOM_OPTIONS, current.graphicsZoom) }); break;
+      case 'minimap': this.host.change({ minimap: !current.minimap }); break;
     }
   }
 
@@ -238,7 +265,7 @@ export class SettingsScreen implements Screen {
     }
     if (k === 'ArrowDown' || k === '↓') {
       if (this.keybindings) this.move(1);
-      else this.selected = Math.min(SETTING_ROWS.length - 1, this.selected + 1);
+      else this.selected = Math.min(this.rowCount() - 1, this.selected + 1);
       return true;
     }
     if (this.keybindings) {
@@ -260,26 +287,97 @@ export class SettingsScreen implements Screen {
     this.last = surface;
     const t = surface.theme;
     const strings = this.host.strings;
-    label(surface, 2, 1, strings.get(this.keybindings ? 'ui.settings.title_keybindings' : 'ui.settings.title'), { fg: t.key });
+    const title = strings.get(this.keybindings ? 'ui.settings.title_keybindings' : 'ui.settings.title');
     if (!this.keybindings) {
-      for (let index = 0; index < SETTING_ROWS.length; index += 1) {
+      const count = this.rowCount();
+      this.selected = Math.min(this.selected, count - 1);
+      const below = 3 + count;
+      const hint = this.host.strings.get('ui.settings.zoom_hint');
+      const view = this.host.zoomView?.();
+      const shown = view !== undefined && view.shown < view.requested
+        ? this.host.strings.get('ui.settings.zoom_shown', { zoom: this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested), shown: view.shown })
+        : null;
+      const footer = strings.get('ui.settings.footer');
+      // 24 § Graphical interface: the screen is a panel, its title on the top edge and its right edge
+      // a blank cell past the widest line; a row per setting, the selected one brass.
+      // Graphics mode: a value of many steps is a stepper (`[←] 50% [→]`), its word's plate as wide as
+      // the widest value shown so the arrows stand in columns; it may run past the glyph value's cells.
+      const graphics = surface.mode === 'graphics';
+      let words = 0;
+      if (graphics) for (let index = 0; index < count; index += 1) if (index !== KEYBINDINGS_ROW && this.onOff(index) === null) words = Math.max(words, Array.from(this.value(index)).length);
+      const valueEnd = Math.max(VALUE_COL + VALUE_WIDTH, VALUE_COL + STEPPER_COLS + words);
+      const right = Math.min(surface.cols - 1, 1 + Math.max(valueEnd, ...[hint, shown ?? '', footer].map((text) => 2 + drawnCols(surface, text))));
+      surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: right, rows: count + 6 }, title });
+      label(surface, 2, 1, title, { fg: t.key });
+      for (let index = 0; index < count; index += 1) {
         const row = 3 + index;
         const prefix = index === this.selected ? '▶' : ' ';
-        label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${SETTING_ROWS[index] as string}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
-        if (index !== KEYBINDINGS_ROW) label(surface, 32, row, `[${this.value(index)}]`, { fg: t.value, width: 18 });
-        surface.hit({ col: 2, row, cols: 48, rows: 1 }, () => { this.selected = index; this.change(index); });
+        surface.mark({ kind: 'row', rect: { col: 2, row, cols: valueEnd - 2, rows: 1 }, selected: index === this.selected, marked: false });
+        label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${this.rowName(SETTING_ROWS[index] as SettingRow)}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
+        surface.hit({ col: 2, row, cols: valueEnd - 2, rows: 1 }, () => { this.selected = index; this.change(index); });
+        if (index !== KEYBINDINGS_ROW) {
+          if (graphics) this.drawValue(surface, index, row, words);
+          else label(surface, VALUE_COL, row, `[${this.value(index)}]`, { fg: t.value, width: VALUE_WIDTH });
+        }
       }
-      const below = 3 + SETTING_ROWS.length;
-      label(surface, 2, below, this.host.strings.get('ui.settings.zoom_hint'), { fg: t.dim });
-      const view = this.host.zoomView?.();
-      if (view !== undefined && view.shown < view.requested) {
-        const zoom = this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested);
-        label(surface, 2, below + 1, this.host.strings.get('ui.settings.zoom_shown', { zoom, shown: view.shown }), { fg: t.alert });
-      }
-      captionButtons(surface, 2, below + 2, strings.get('ui.settings.footer'), [() => this.host.resetDefaults(), () => this.host.back()], { fg: t.dim });
+      label(surface, 2, below, hint, { fg: t.dim });
+      if (shown !== null) label(surface, 2, below + 1, shown, { fg: t.alert });
+      if (surface.mode === 'graphics') markCaptionButtons(surface, 2, below + 2, footer);
+      captionButtons(surface, 2, below + 2, footer, [() => this.host.resetDefaults(), () => this.host.back()], { fg: t.dim });
       return;
     }
+    // The editor's panel ends over its footer and its message, which stand under it.
+    surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 3) }, title });
+    label(surface, 2, 1, title, { fg: t.key });
     this.drawKeybindings(surface);
+  }
+
+  /**
+   * Graphics mode: a setting's value as a control (24 § Graphical interface › Menus and dialogs). An
+   * on-or-off setting is a switch over its `[on]` or `[off]` cells, which stay in the cells (the
+   * screen's text) but are not drawn, its word in its tooltip; any other value is a stepper: `[←]`,
+   * its word on a plate, `[→]`, the arrows buttons that step it back and on. The row is still the
+   * click that steps it on, and the keys are unchanged.
+   */
+  private drawValue(surface: Surface, index: number, row: number, words: number): void {
+    const t = surface.theme;
+    const word = this.value(index);
+    const on = this.onOff(index);
+    if (on !== null) {
+      const n = label(surface, VALUE_COL, row, `[${word}]`, { fg: t.value, width: VALUE_WIDTH, keys: false });
+      const cells = { col: VALUE_COL, row, cols: n, rows: 1 };
+      surface.mark({ kind: 'toggle', rect: cells, on, look: 'switch' });
+      surface.tooltip(cells, word);
+      return;
+    }
+    const arrow = (col: number, key: string, delta: number): void => {
+      const cells = { col, row, cols: 3, rows: 1 };
+      surface.mark({ kind: 'button', rect: cells, key, state: 'normal' });
+      label(surface, col, row, `[${key}]`, { relabel: false });
+      surface.hit(cells, () => { this.selected = index; this.change(index, delta); });
+    };
+    arrow(VALUE_COL, '←', -1);
+    surface.mark({ kind: 'button', rect: { col: VALUE_COL + 4, row, cols: words, rows: 1 }, state: 'normal' });
+    label(surface, VALUE_COL + 4, row, word, { fg: t.value, width: words, keys: false });
+    arrow(VALUE_COL + 5 + words, '→', 1);
+  }
+
+  /** Whether an on-or-off setting is on; null for a setting of other values. */
+  private onOff(index: number): boolean | null {
+    const settings = this.host.settings();
+    switch (SETTING_ROWS[index] as SettingRow) {
+      case 'auto_pause_danger': return settings.autoPauseDanger;
+      case 'auto_pause_alert': return settings.autoPauseAlert;
+      case 'hints': return settings.hints;
+      case 'colorblind': return settings.colorblind;
+      case 'edge_scrolling': return settings.edgeScrolling;
+      case 'autosave': return settings.autosave;
+      case 'music': return settings.music;
+      case 'reduced_motion': return settings.reducedMotion;
+      case 'minimap': return settings.minimap;
+      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'music_volume':
+      case 'intro': case 'intro_style': case 'wheel_up': case 'graphics_zoom': return null;
+    }
   }
 
   private drawKeybindings(surface: Surface): void {
@@ -310,6 +408,7 @@ export class SettingsScreen implements Screen {
       const bad = binding === this.conflictWith || clashing.has(binding);
       const fixed = keymap.fixed(index);
       const fg = bad ? t.bad : selected ? t.key : fixed ? t.dim : t.text;
+      surface.mark({ kind: 'row', rect: { col: 2, row, cols: surface.cols - 4, rows: 1 }, selected, marked: false });
       label(surface, 2, row, selected ? '▶' : ' ', { fg, keys: false });
       label(surface, ACTION_COL, row, actionText(binding, strings), { fg, width: KEY_COL - ACTION_COL - 1, keys: false });
       // The key as it is now; a changed one says what it was, a fixed one says so.
@@ -323,4 +422,19 @@ export class SettingsScreen implements Screen {
   }
 
   pointerDown(p: CellPointer): void { clickHit(this.last, p); }
+}
+
+/**
+ * Graphics mode: a `button` mark over each `[k] words` piece of a caption that `captionButtons` draws
+ * at (`col`, `row`), over the cells its click takes (from its `[` to the last cell before the blanks
+ * that precede the next piece, as drawn). Recorded before the caption, so each button precedes its key cap.
+ */
+function markCaptionButtons(s: Surface, col: number, row: number, text: string): void {
+  const drawn = Array.from(s.keyNames === null ? text : s.keyNames(text));
+  const cells = keyCells(s, text);
+  cells.forEach((cell, i) => {
+    let end = Math.min(drawn.length, cells[i + 1]?.from ?? drawn.length);
+    while (end > cell.from + 1 && /\s/.test(drawn[end - 1] as string)) end -= 1;
+    if (end > cell.from) s.mark({ kind: 'button', rect: { col: col + cell.from, row, cols: end - cell.from, rows: 1 }, key: cell.key, state: 'normal' });
+  });
 }

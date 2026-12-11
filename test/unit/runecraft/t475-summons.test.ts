@@ -137,8 +137,10 @@ describe('T-475 content and constants', () => {
       .toMatchObject({ value: { formula: '−4' }, hours: 48, group: 'fear', trigger: { event: 'SummonTurned', target: '(everyone)' } });
     // T-491's thoughts number after it.
     expect(registry.table('thoughts').ids().indexOf('summon_turned')).toBeLessThan(registry.table('thoughts').ids().indexOf('rune_sick'));
-    // T-476's two milestones number after it.
-    expect(registry.table('milestones').ids().slice(-3)).toEqual(['m_summon', 'm_stone_set', 'm_runecaster']);
+    // T-476's two milestones number after it; T-1113's after those.
+    const milestones = registry.table('milestones').ids();
+    expect(milestones.slice(milestones.indexOf('m_summon'), milestones.indexOf('m_summon') + 3)).toEqual(['m_summon', 'm_stone_set', 'm_runecaster']);
+    expect(milestones.indexOf('m_summon')).toBeGreaterThan(milestones.indexOf('m_raid'));
     expect([SUMMON_TICKS, MAX_SUMMONS_PER_CASTER, SHADE_TURN_PERMILLE]).toEqual([1200, 2, 50]);
   });
 

@@ -59,9 +59,18 @@ export class ItemCore implements ItemsApi {
   private readonly looseBands = new Map<number, Set<EntityId>>();
   private readonly looseBandOrder = new Map<number, EntityId[]>();
   private looseOrder: EntityId[] | null = null;
+  /**
+   * The presentation's render-dirty signal (13 § Interfaces › Reader, `items.renderChangesSince`):
+   * a generation counted up by every change to what lies on a tile, and per chunk (`Map3D.chunkOf`)
+   * the generation of its last change. Derived and presentation only: never saved, never read by a
+   * rule, no random drawn; a world's hash does not see it.
+   */
+  private renderGen = 0;
+  private renderStamps: Float64Array | null = null;
 
   /** Derived stock instances; rebuilt after load, never part of simulation state. */
   resetSearchIndex(): void {
+    this.markRenderAll();
     this.searchTypes = null;
     this.indexedItems.clear();
     this.carriers.clear();
@@ -308,6 +317,54 @@ export class ItemCore implements ItemsApi {
     for (let k = 0; k < this.listeners.length; k += 1) (this.listeners[k] as ItemListener)(id, change);
   }
 
+  // ---------- the render-dirty signal ----------
+
+  /** A tile's loose items changed (placed, lifted, contained, taken out, created, destroyed, merged, split, rotted). */
+  private markRender(tile: TileIndex): void {
+    if (tile < 0) return;
+    this.renderGen += 1;
+    this.stamps()[this.map.chunkOf(tile)] = this.renderGen;
+  }
+
+  /** Every chunk changed (a load). */
+  private markRenderAll(): void {
+    this.renderGen += 1;
+    this.stamps().fill(this.renderGen);
+  }
+
+  private stamps(): Float64Array {
+    this.renderStamps ??= new Float64Array(this.map.chunksPerRow * this.map.chunksPerCol * this.map.d);
+    return this.renderStamps;
+  }
+
+  /**
+   * What is drawn of an item changed: the tile it lies on, or the tile of the item that holds it
+   * (a container's fullness, a dead dwarf's worn gear).
+   */
+  private markDrawn(id: EntityId, it: Item | undefined): void {
+    const tile = this.positionTile(id);
+    if (tile >= 0) {
+      this.markRender(tile);
+      return;
+    }
+    const holder = it === undefined ? 0 : it.containerId !== 0 ? it.containerId : it.carriedBy;
+    if (holder !== 0 && this.isItem(holder)) this.markRender(this.positionTile(holder));
+  }
+
+  /**
+   * `items.renderChangesSince(generation)`: the chunks (`Map3D.chunkOf`: `(z * chunksPerCol + cy) *
+   * chunksPerRow + cx`) whose loose items changed after `generation`, and the generation now.
+   * Presentation only.
+   */
+  renderChangesSince(generation: number): { generation: number; chunks: number[] } {
+    const chunks: number[] = [];
+    if (generation !== this.renderGen) {
+      const stamps = this.stamps();
+      for (let c = 0; c < stamps.length; c += 1) if ((stamps[c] as number) > generation) chunks.push(c);
+    }
+    return { generation: this.renderGen, chunks };
+  }
+
   // ---------- reading ----------
 
   isItem(id: EntityId): boolean {
@@ -408,6 +465,10 @@ export class ItemCore implements ItemsApi {
     this.account(before, -1);
     this.entities.add(id, C.Item, after);
     this.account(after, 1);
+    if (drawnChanged(before, after)) {
+      this.markDrawn(id, before);
+      this.markDrawn(id, after);
+    }
     return after;
   }
 
@@ -437,6 +498,8 @@ export class ItemCore implements ItemsApi {
   private place(id: EntityId, tile: TileIndex): TileIndex {
     const land = this.landingTile(tile);
     const old = this.positionTile(id);
+    this.markRender(old);
+    this.markRender(land);
     this.entities.add<Position>(id, C.Position, this.map.unpack(land));
     const spatial = this.host.spatial();
     if (spatial !== null) {
@@ -455,6 +518,7 @@ export class ItemCore implements ItemsApi {
   private unplace(id: EntityId): void {
     const old = this.positionTile(id);
     if (old < 0 && !this.entities.has(id, C.Position)) return;
+    this.markRender(old);
     this.host.spatial()?.remove(id, old);
     this.entities.remove(id, C.Position);
   }
@@ -471,6 +535,7 @@ export class ItemCore implements ItemsApi {
       const c = this.container(it.containerId);
       if (c !== undefined) {
         this.entities.add(it.containerId, C.Container, { ...c, contents: c.contents.filter((x) => x !== id) });
+        this.markDrawn(it.containerId, this.get(it.containerId));
       }
     }
     this.unplace(id);
@@ -607,6 +672,7 @@ export class ItemCore implements ItemsApi {
     contents.push(itemId);
     contents.sort((a, b) => a - b);
     this.entities.add(containerId, C.Container, { ...fresh, contents });
+    this.markDrawn(containerId, this.get(containerId));
     this.mutate(itemId, { containerId });
     this.notify(itemId, 'contained');
     return true;
@@ -642,6 +708,7 @@ export class ItemCore implements ItemsApi {
       contents.push(id);
       contents.sort((a, b) => a - b);
       this.entities.add(it.containerId, C.Container, { ...c, contents });
+      this.markDrawn(it.containerId, this.get(it.containerId));
       this.mutate(id, { containerId: it.containerId });
       this.notify(id, 'contained');
     } else {
@@ -864,6 +931,7 @@ export class ItemCore implements ItemsApi {
     this.account(it, -1);
     this.entities.add(itemId, C.Item, next);
     this.account(next, 1);
+    this.markDrawn(itemId, next);
     this.notify(itemId, 'flags');
   }
 
@@ -951,6 +1019,22 @@ export class ItemCore implements ItemsApi {
 }
 
 /** 13 § Portable value: food and drink, the categories under `food` and `drink`. */
+/** Whether a rewrite changes what the map draws of an item: its row, material, units, holder, or the value that ranks it on its tile. */
+function drawnChanged(a: Item, b: Item): boolean {
+  return (
+    a.type !== b.type ||
+    a.material !== b.material ||
+    a.count !== b.count ||
+    a.quality !== b.quality ||
+    a.containerId !== b.containerId ||
+    a.carriedBy !== b.carriedBy ||
+    (a.age ?? 0) !== (b.age ?? 0) ||
+    a.stuffing !== b.stuffing ||
+    a.enchant?.id !== b.enchant?.id ||
+    a.enchant?.tier !== b.enchant?.tier
+  );
+}
+
 function isFoodCategory(category: string): boolean {
   return category === 'drink' || category.startsWith('drink/') || category === 'food' || category.startsWith('food/');
 }

@@ -333,6 +333,24 @@ export const LITERAL_ALLOWED = new Map([
     'SaveLoadError', 'the save has no ${} section', 'section ${} is unreadable: ${}',
     'the save needs content that is missing: ${}', 'map.${} has ${} tiles, the map ${}',
   ]],
+  // The clip recorder's faults (`tooling.md` § Clips), thrown to the script.
+  ['src/app/apng.ts', ['encodeApng: no frames', 'encodeApng: frames of different sizes']],
+  ['src/app/clip-scenes.ts', [
+    'raidAtWagon: the fixture has no wagon', 'raidAtWagon: no free ground by the wagon', 'storm: no centre and no wagon',
+    'storm: no weather system', 'fire: no centre and no wagon', 'fire: no weather or materials system', 'fire: nothing burnable near the centre',
+    'snow: no weather system', 'caravan: no trade system', 'caravan: no caravan scheduled', 'caravan: no caravan came',
+    'flood: no centre and no wagon', 'flood: no fluids system', 'flood: no floor near the centre', 'dig: no centre and no wagon',
+    'dig: nothing to dig or fell near the centre',
+    'sulk: no centre and no wagon', 'sulk: no dwarf', 'funeral: no centre and no wagon', 'funeral: no dwarf',
+    'funeral: no free floor for the coffin', 'funeral: the coffin: ${}', 'blast: no centre and no wagon', 'blast: no terrain system',
+    'blast: no rock near the centre', 'ward: no centre and no wagon', 'ward: no dwarf', 'ward: no squad',
+    'ward: the squad refused its members', 'ward: the caster has no place', 'ward: no staff', 'ward: no items service',
+    'trade: no depot',
+    // The command type `Designate` (command-catalog.md) the `dig` scene applies.
+    'Designate',
+    // The name the `ward` scene gives the squad it makes, as a player would type one.
+    'Ward',
+  ]],
   // `no save store` is a `WordedError` the player reads as `ui.load.error.no_store`; `first time` is a
   // Settings value (above); a page without the canvas fails before the strings load, and `main.ts` says so.
   ['src/app/game.ts', ['no save store', 'first time', 'boot: no canvas element']],
@@ -351,7 +369,8 @@ export const LITERAL_ALLOWED = new Map([
     '<pre style="color:#FF5555;font:14px monospace;padding:16px">Deepholm failed to start: ${}</pre>',
   ]],
   // The screenshot script's and the simulation host's programming faults, thrown to their callers.
-  ['src/app/screenshot.ts', ['screenshot: bad scale ${}', 'screenshot: the game drew no screen']],
+  ['src/app/screenshot.ts', ['screenshot: bad scale ${}', 'screenshot: the game drew no screen', 'screenshot: graphics mode needs the registry and the font', 'screenshot: unknown key "${}"', 'screenshot: the tile ${},${} is not on the map']],
+  ['src/app/raster-canvas.ts', ['raster canvas: fillStyle ${} is not #rrggbb', 'raster canvas: drawImage needs a raster canvas']],
   ['src/app/sim-host.ts', ['host: no game; call newGame() first']],
   // The keymap loader: key names and the key column's notation (`Ctrl+`, `[letter]`, `Bksp`), the
   // binding names of older saves (`global/Ctrl+S`), its errors on a bad keymap row (a content error,
@@ -454,6 +473,25 @@ export const MIRRORED = [
   { ns: 'thought', table: 'thoughts' },
 ];
 
+/**
+ * The namespaces whose keys a content field names: every distinct value of `field` in `table` has
+ * its key `<prefix><value>` (a template prefix reaches the keys, but cannot tell one is missing).
+ */
+export const KEYED = [
+  { prefix: 'ui.stockpile.class.', table: 'materials', field: 'class' },
+];
+
+/** The content values of {@link KEYED} that have no key, one line each. */
+export function keyedMissing(keys, dir = root) {
+  const out = [];
+  for (const { prefix, table, field } of KEYED) {
+    const rows = JSON.parse(readFileSync(join(dir, `src/content/${table}.json`), 'utf8'));
+    const values = Array.from(new Set(rows.map((row) => row[field]).filter((value) => typeof value === 'string'))).sort();
+    for (const value of values) if (!keys.has(`${prefix}${value}`)) out.push(`${table} ${field} "${value}" has no strings key "${prefix}${value}"`);
+  }
+  return out;
+}
+
 export function check(dir = root) {
   const content = JSON.parse(readFileSync(join(dir, 'src/content/strings.json'), 'utf8'));
   const ui = uiStringKeys(readFileSync(join(dir, 'src/ui/strings.ts'), 'utf8'));
@@ -511,6 +549,8 @@ export function check(dir = root) {
 
   const reaches = (key) => mirrored.has(key) || exact.has(key) || soft.has(key) ||
     Array.from(prefixes).some((prefix) => key === prefix || key.startsWith(prefix));
+  for (const line of keyedMissing(keys, dir)) mismatched.push(line);
+
   const missing = Array.from(exact).filter((key) => !keys.has(key) &&
     !Array.from(keys).some((k) => k.startsWith(`${key}.`))).sort();
   const unused = Array.from(keys).filter((key) => !reaches(key)).sort();

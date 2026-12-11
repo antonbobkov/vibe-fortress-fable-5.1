@@ -5,6 +5,7 @@
  * `01-architecture/constants.md`; they live here verbatim, as `src/render/constants.ts` holds 23's
  * rows (docs/process/tooling.md § Where code constants live outside the systems).
  */
+import { ISO_ZOOM_LEVELS } from '@render/constants';
 import type { UserSettings } from './settings';
 
 /** Presentation-only designation batches retained for undo. */
@@ -70,6 +71,8 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
 
 /** The keyboard cursor keeps at least this many tiles between itself and the edge of the map view; the camera scrolls to keep it. */
 export const CURSOR_SCROLL_MARGIN = 3;
+/** Device px a left press on the map moves before it is a drag that pans (graphics mode, no tool). */
+export const MAP_DRAG_PX = 4;
 
 /** The views Look's Backspace returns through, the oldest dropped first (24 § Inspection). */
 export const LOOK_BACK_MAX = 8;
@@ -126,18 +129,23 @@ export const SKILL_BAR_CELLS = 5;
 
 /** The values and defaults of ui-keymap-and-screens.md § Settings. */
 export const SETTINGS_ZOOM_OPTIONS = ['auto', 0.75, 1, 1.5, 2] as const;
+/** How the game draws: the glyph grid or the graphical mode (23 § Graphical mode). */
+export const SETTINGS_DISPLAY_OPTIONS = ['glyphs', 'graphics'] as const;
 export const SETTINGS_SNAPSHOT_OPTIONS = [2, 4, 8] as const;
 export const SETTINGS_COMBAT_LOG_OPTIONS = ['all', 'hits only', 'off'] as const;
 export const SETTINGS_INTRO_OPTIONS = ['first time', 'always', 'off'] as const;
 export const SETTINGS_INTRO_STYLE_OPTIONS = ['deep', 'hall'] as const;
 /** Where a notch of the wheel up over the map takes the view (T-673): the default goes deeper. */
 export const SETTINGS_WHEEL_UP_OPTIONS = ['down a level', 'up a level'] as const;
+/** The graphics zoom (23 § Graphical mode › Camera): `auto` or a level of `ISO_ZOOM_LEVELS`. */
+export const SETTINGS_GRAPHICS_ZOOM_OPTIONS: readonly (number | 'auto')[] = ['auto', ...ISO_ZOOM_LEVELS];
 export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   autoPauseDanger: true,
   autoPauseAlert: false,
   hints: true,
   colorblind: false,
   zoom: 'auto',
+  display: 'glyphs',
   edgeScrolling: false,
   autosave: true,
   snapshotsKept: 4,
@@ -151,6 +159,8 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   introStyle: 'deep',
   reducedMotion: false,
   wheelUp: 'down a level',
+  graphicsZoom: 'auto',
+  minimap: true,
   embarkPreset: '',
 });
 
@@ -300,3 +310,27 @@ export const SITE_LABEL_COLS = 9;
  * divided by this of the centre (Chebyshev), so it never starts in a corner.
  */
 export const START_SITE_REACH_DIVISOR = 4;
+
+/** How long an alert or danger line shows as a card over the map in graphics mode, seconds (24 § Graphical interface; *unmeasured*). */
+export const GUI_FEED_SECONDS = 8;
+
+/** Most cards shown at once over the map in graphics mode (*unmeasured*). */
+export const GUI_FEED_CARDS = 4;
+
+/** The narrowest a feed card is, in cells, while the map view has room; a card is half the view's width (*unmeasured*). */
+export const GUI_FEED_MIN_COLS = 32;
+
+/** The most rows a feed card's words take (*unmeasured*). */
+export const GUI_FEED_ROWS = 3;
+
+/** The minimap's width inside its frame, cells; its rows follow the world's shape (24 § Graphical interface; *unmeasured*). */
+export const GUI_MINIMAP_COLS = 12;
+
+/** The narrowest the minimap is made to fit a small map view, cells; narrower, neither box is drawn (*unmeasured*). */
+export const GUI_MINIMAP_MIN_COLS = 6;
+
+/** The level gauge's width with its frame, cells. */
+export const GUI_GAUGE_COLS = 5;
+
+/** The longest the minimap's picture is kept before it is drawn anew, ms (*unmeasured*). */
+export const GUI_MINIMAP_REFRESH_MS = 500;

@@ -17,6 +17,8 @@ import { CATEGORY_TREE, categoryUnder } from '@systems/items';
 import type { Surface } from '../surface';
 import { buildTree, label, tree, type TreeNode, type TreeState } from '../widgets';
 import { buildings, confirmThen, items, marks, type PanelContext } from './context';
+import { categoryIcon, itemIcon, type IconCell } from './building';
+import { graphics, listIcons } from './gfx';
 import { ageNote, agedMaterial, corpseWhose, enchantedName, rotText, wrapHang } from '../messages';
 import { TICKS_PER_DAY } from '@core/constants';
 import { ROT_ALERT_DAYS, STOCKS_PLAIN_QUALITY, STOCKS_USE_ROWS } from '../constants';
@@ -562,7 +564,7 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
     };
     expand(panel.visibleForest(ctx));
   }
-  tree(
+  const shown = tree(
     s,
     { col: rect.col + 1, row: rect.row + 1, cols: rect.cols - 2, rows: height },
     panel.visibleForest(ctx),
@@ -579,6 +581,8 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
   );
   panel.tree.selected = state.selected;
   panel.tree.scroll = state.scroll;
+  // Graphics mode: each row's picture (its category's, its type's, its stack's) in the blank cell before it.
+  if (graphics(s)) listIcons(s, rect.col, rect.row + 1, height, state.scroll, shown.length, (index) => stockIcon(ctx, shown[index]?.node.id ?? ''));
   let row = rect.row + 1 + height;
   for (const line of rotRows) {
     label(s, rect.col + 1, row, line, { fg: rot.alert ? t.alert : t.dim, width: rect.cols - 2 });
@@ -623,4 +627,25 @@ export function drawStocksPanel(s: Surface, rect: Rect, panel: StocksPanel, ctx:
     if (depotId) panel.startDepot(depotId);
     else ctx.notice?.(strings.get('ui.status.no_depot'));
   });
+}
+
+/**
+ * A Stocks row's picture in graphics mode: a category's (`item-cat:<path>`, the soil row's 13 path),
+ * a type's or a row of like stacks' item, a stack's item in its material's colour.
+ */
+export function stockIcon(ctx: PanelContext, id: string): IconCell | null {
+  const types = ctx.registry.table<{ id: string }>('items');
+  if (id.startsWith('item:')) {
+    const rec = items(ctx)?.get(Number(id.slice(5)));
+    const type = rec === undefined ? undefined : types.byIndex(rec.type)?.id;
+    return type === undefined ? null : itemIcon(ctx.registry, type, rec?.material);
+  }
+  if (id.startsWith('type:') || id.startsWith(STACKS_ROW)) {
+    const index = Number((id.startsWith('type:') ? id.slice(5) : id.slice(STACKS_ROW.length)).split(':')[0]);
+    const type = types.byIndex(index)?.id;
+    return type === undefined ? null : itemIcon(ctx.registry, type);
+  }
+  if (id === '') return null;
+  const path = id === STOCKS_SOIL || id.startsWith(`${STOCKS_SOIL}/`) ? `${SOIL_NODE}${id.slice(STOCKS_SOIL.length)}` : id;
+  return categoryIcon(ctx.registry, path);
 }

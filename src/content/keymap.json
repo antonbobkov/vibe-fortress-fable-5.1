@@ -66,6 +66,11 @@
   },
   {
     "context": "global",
+    "key": "F6",
+    "action": "glyphs / graphics display"
+  },
+  {
+    "context": "global",
     "key": "F1",
     "action": "skip the tutorial step"
   },
@@ -121,6 +126,11 @@
   },
   {
     "context": "map",
+    "key": "End",
+    "action": "go to the newest danger (the raid while its banner shows)"
+  },
+  {
+    "context": "map",
     "key": "Ctrl+↑",
     "action": "zoom in / out"
   },
@@ -128,6 +138,16 @@
     "context": "map",
     "key": "Ctrl+↓",
     "action": "zoom in / out"
+  },
+  {
+    "context": "map",
+    "key": "Ctrl+←",
+    "action": "turn the camera a quarter left"
+  },
+  {
+    "context": "map",
+    "key": "Ctrl+→",
+    "action": "turn the camera a quarter right"
   },
   {
     "context": "map",

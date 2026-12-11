@@ -21,6 +21,23 @@ export const LOG_ROWS = 3;
 /** Colored atlases kept in the LRU. */
 export const ATLAS_COLOR_CACHE = 128;
 
+// Graphical mode: sprites
+
+/** The side, in pixels, of one square page of the sprite atlas. */
+export const SPRITE_PAGE_PX = 1024;
+
+/** Material-tinted frames kept in the LRU, one per (frame, colour). */
+export const SPRITE_TINT_CACHE = 2048;
+
+/** A species colour whose relative luminance (sRGB, 0 … 1) is under this draws its creatures with a lit rim. */
+export const CREATURE_RIM_LUMINANCE = 0.07;
+
+/** How far a dark creature's rim colour is lifted from its species colour toward `text`. */
+export const CREATURE_RIM_LIFT = 0.45;
+
+/** Milliseconds per animation frame of a sprite. */
+export const ISO_FRAME_MS = 125;
+
 /** The bundled font's design grid: each glyph is this many pixels square (23 § Atlas). */
 export const ATLAS_FONT_DESIGN_PX = 8;
 
@@ -51,6 +68,25 @@ export const SURFACE_PATCH_PERIOD = 7;
 /** How far a grass tile leans toward its patch's tint, at most. */
 export const GRASS_TINT_ALPHA = 0.55;
 
+/**
+ * The graphical map's outdoor grass leans toward its place between the biome's grass tints at this
+ * share of `GRASS_TINT_ALPHA`, the same on every tile (the glyph map's half or whole by tile hash
+ * would draw a quilt of diamonds).
+ */
+export const ISO_GRASS_TONE_STRENGTH = 0.75;
+
+/** The steps the graphical map blends two neighbouring grass tints in, along the patch field. */
+export const ISO_GRASS_TONE_STEPS = 6;
+
+/** How far the graphical map darkens wet grass (grass under mud) toward black. */
+export const ISO_WET_GRASS_DARK = 0.3;
+
+/** One wet grass tile in this many, by tile hash, shows the mud's puddles. */
+export const ISO_PUDDLE_ONE_IN = 3;
+
+/** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass. */
+export const ISO_PLANT_GRASS_SIDES = 2;
+
 /** How far a bare rock floor in a lichen or moss patch leans toward its tint. */
 export const ROCK_TINT_ALPHA = 0.5;
 
@@ -65,3 +101,207 @@ export const PLANT_SHADE_DARK = 0.3;
 
 /** The bundled square bitmap font, loaded before the browser builds any atlas. */
 export const BUNDLED_FONT_FAMILY = 'DeepholmMono';
+
+// Graphical mode: projection
+
+/** The floor diamond's width in px at zoom 1: one tile's step along `u` or `v` moves half of it across. */
+export const ISO_TILE_W = 32;
+
+/** The floor diamond's height in px at zoom 1: one tile's step along `u` or `v` moves half of it down. */
+export const ISO_TILE_H = 24;
+
+/** One level's height in px at zoom 1: the terrain basis' `c`. */
+export const ISO_LEVEL_PX = 10;
+
+/** A thing's height in px at zoom 1: the object basis' `c`, the box a standing sprite is drawn in. */
+export const ISO_OBJECT_PX = 15;
+
+/** The graphical map's integer zoom scales, smallest first. */
+export const ISO_ZOOM_LEVELS: readonly number[] = [1, 2, 3, 4];
+
+/** Levels below the view's level that the cut draws, where the space above them is open. */
+export const ISO_LEVELS_BELOW = 8;
+
+/** Tiles across the map view that the graphical `Auto` zoom keeps at least. */
+export const ISO_AUTO_MIN_TILES = 24;
+
+// Graphical mode: renderer
+
+/**
+ * Static layers a paced renderer builds in one frame while older ones of their places stand in (or
+ * while a turn or a level change holds the view last drawn).
+ */
+export const ISO_LAYER_REDRAWS_PER_FRAME = 4;
+
+/**
+ * The ops a paced frame draws into the static layers it builds, at most (a tile's ops past it): a
+ * layer larger is built over several frames. An op kept from the layer's older version is not counted.
+ */
+export const ISO_LAYER_BUILD_OPS_PER_FRAME = 300;
+
+/**
+ * What a tinted frame counts for in a paced frame's ISO_LAYER_BUILD_OPS_PER_FRAME when the layers it
+ * builds ask for it and the renderer has not seen it asked for before (the canvas backend makes it
+ * as it draws the layer, in the same frame): about as long as this many ops built and drawn. A
+ * lighting step's tinted frames are so made over several frames.
+ */
+export const ISO_LAYER_TINT_OPS = 20;
+
+/**
+ * The same for the layers of a view held back while they are built (a turn or a level change): the
+ * held view's frames draw its picture as it was, with no moving pass, so they build more.
+ */
+export const ISO_HELD_BUILD_OPS_PER_FRAME = 480;
+
+/**
+ * The most time, ms, a held view's frame spends building on the game's clock: it stops at the tile
+ * past it, within ISO_HELD_BUILD_OPS_PER_FRAME too, so a slow machine builds fewer ops a frame.
+ */
+export const ISO_HELD_BUILD_MS = 2;
+
+/**
+ * What beginning a layer's build for a held view counts for in a frame's ISO_LAYER_BUILD_OPS_PER_FRAME
+ * (its set-up costs about as much as drawing this many ops): those builds are not counted against
+ * ISO_LAYER_REDRAWS_PER_FRAME, since their canvases are drawn over the frames after.
+ */
+export const ISO_LAYER_BEGIN_OPS = 60;
+
+/** The ops of the layers built for a held view the canvas backend draws into their canvases in one frame. */
+export const ISO_LAYER_DRAW_OPS_PER_FRAME = 400;
+
+/**
+ * The time, ms, the canvas backend aims to spend drawing a held view's layers in one frame on the
+ * game's clock: it draws as many ops (within ISO_LAYER_DRAW_OPS_PER_FRAME) as the frames before
+ * drew in that time, at least ISO_LAYER_DRAW_OPS_MIN.
+ */
+export const ISO_HELD_DRAW_MS = 2;
+export const ISO_LAYER_DRAW_OPS_MIN = 60;
+
+/** What a tinted frame made while drawing a held view's layers counts for in a frame's `ISO_LAYER_DRAW_OPS_PER_FRAME`: about as long as that many ops. */
+export const ISO_TINT_MADE_OPS = 5;
+
+/**
+ * Once a held view's layers are drawn, the canvas backend makes ready what the frame that shows it
+ * draws: this many tinted frames of its moving pictures a frame, then its base, this many layers a frame.
+ */
+export const ISO_READY_TINTS_PER_FRAME = 48;
+export const ISO_READY_LAYERS_PER_FRAME = 32;
+
+/**
+ * The bytes (width × height × 4) of the static layers' canvases the canvas backend keeps at most,
+ * least recently used out: with the atlas's pages and the composer's canvases, within the
+ * presentation's 100 MB.
+ */
+export const ISO_LAYER_CANVAS_BYTES = 60 * 1024 * 1024;
+
+// Graphical mode: creatures
+
+/** The time a creature's picture takes to slide from its last tile to its tile, ms. */
+export const ISO_STEP_TWEEN_MS = 150;
+
+/** The share of a dwarf's, a hostile's or a tame animal's picture that things in front of it must hide before its silhouette is drawn over them. */
+export const ISO_SILHOUETTE_MIN_HIDDEN = 0.25;
+
+/** The opacity of a silhouette's inside; its outline is drawn whole. */
+export const ISO_SILHOUETTE_FILL_ALPHA = 0.35;
+/** How far a dead dwarf's colours (skin, hair, clothes, gear) are drawn toward grey, so the dead are told from the fallen alive. */
+export const ISO_CORPSE_PALLOR = 0.5;
+
+/**
+ * The opacity of the ward's shell over a warded creature (`fx:ward/shell`), on the two frames of
+ * its shimmer; Reduced motion holds the first.
+ */
+/** 23 › Creatures: the least zoom at which the Thane wears its crown; smaller, a crown is a speck (*unmeasured*). */
+export const ISO_CROWN_MIN_ZOOM = 2;
+export const ISO_WARD_SHELL_ALPHA: readonly [number, number] = [0.55, 0.8];
+
+// Graphical mode: fluids and weather
+
+/** Water's opacity by band of the water ramp (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows; deep water's starts at the third band's. */
+export const ISO_WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
+
+/**
+ * Deep water (from `FLUID_DEEP_LEVEL`, where a creature drowns, to 7) on the graphical map is one
+ * colour, `water_3` blended toward `water_7` this far at `FLUID_DEEP_LEVEL` and at level 7 (linearly
+ * between), so a river sloshing between 6 and 7 does not flip between two bands; its opacity runs
+ * from the 5–6 band's to the 7's the same way.
+ */
+export const ISO_DEEP_WATER_MIX: readonly [number, number] = [0.4, 0.56];
+
+/** How much slower than a sprite frame the veils drift (their frames last this many `ISO_FRAME_MS`). */
+export const ISO_VEIL_SLOW = 4;
+
+/** A veil's opacity: neighbouring veils overlap, so each is drawn thin. */
+export const ISO_VEIL_ALPHA = 0.7;
+
+/** The graphical map draws the outdoors' light in parts of a step this fine (dusk, dawn, a day's gloom). */
+export const ISO_LIGHT_PARTS = 4;
+
+/** Lighting steps the outdoors is darkened by day, by 06's weather state (a gloomy day); none for the rest. */
+export const ISO_GLOOM_STEPS: Readonly<Record<string, number>> = Object.freeze({ overcast: 0.5, rain: 0.5, storm: 1 });
+
+/** One outdoor ground tile in this many carries a raindrop at a time, in rain. */
+export const ISO_RAIN_ONE_IN = 6;
+
+/** One outdoor ground tile in this many carries a raindrop at a time, in a storm. */
+export const ISO_STORM_RAIN_ONE_IN = 3;
+
+/** One outdoor ground tile in this many carries a snowflake at a time. */
+export const ISO_SNOW_ONE_IN = 5;
+
+/** The size of the fog's banks: its noise field's cell, in tiles. */
+export const ISO_FOG_BANK_TILES = 8;
+
+/** A fog puff's opacity, where the banks are thinnest and thickest (neighbouring puffs overlap, so each is thin). */
+export const ISO_FOG_ALPHA: readonly [number, number] = [0.03, 0.3];
+
+/** How far the fog's banks drift each veil frame (`ISO_FRAME_MS × ISO_VEIL_SLOW`), tiles. */
+export const ISO_FOG_DRIFT = 0.125;
+
+/** A raindrop's life in sprite frames. */
+export const ISO_RAIN_CYCLE = 8;
+
+/** The frames of a raindrop's life spent falling; it splashes for the rest. */
+export const ISO_RAIN_FALLING = 5;
+
+/** How far a raindrop falls, world px at zoom 1. */
+export const ISO_RAIN_FALL_PX = 36;
+
+/** A snowflake's life in sprite frames. */
+export const ISO_SNOW_CYCLE = 16;
+
+/** How far a snowflake drifts down, world px at zoom 1. */
+export const ISO_SNOW_FALL_PX = 40;
+
+/**
+ * The snow's coming and going on the graphical map spread over this many ticks after 06 changes a
+ * chunk, in this many stages: a tile takes its new snow at its stage's tick, picked by its place.
+ */
+export const ISO_SNOW_STAGGER_TICKS = 45;
+export const ISO_SNOW_STAGGER_STAGES = 3;
+
+/** A storm slot's length in sprite frames: the stroke's four. */
+export const ISO_STORM_SLOT = 4;
+
+/** One storm slot in this many strikes now and then. */
+export const ISO_STORM_ONE_IN = 12;
+
+/** One outdoor ground tile in this many takes a striking slot's stroke. */
+export const ISO_STRIKE_ONE_IN = 256;
+
+/** The stroke's frame on which the outdoors flashes. */
+export const ISO_FLASH_FRAME = 1;
+
+/** The flash's opacity: how white the outdoor ground is drawn on the stroke's frame. */
+export const ISO_FLASH_ALPHA = 0.45;
+
+// Graphical mode: effects
+
+/** The days a blood stain stays on a tile of the graphical map that does not change. */
+export const ISO_STAIN_DAYS = 3;
+
+/** The days the heap of a piece of furniture smashed in a sulk stays on its tile of the graphical map. */
+export const ISO_WRECK_DAYS = 3;
+
+/** The hours after a sulk (but a day off, marked while it lasts) that its sulker's cloud is drawn and Look names it. */
+export const SULK_SHOWN_HOURS = 12;

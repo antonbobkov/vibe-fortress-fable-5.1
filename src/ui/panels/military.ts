@@ -33,6 +33,10 @@ import { SQUAD_NAME_MAX_CHARS } from '../constants';
 import { cutOff, SHUT_NEEDS, type ShutNeed } from '../shut-in';
 import type { BuildingsReader } from '@systems/buildings';
 import { dwarvesOf, isDown } from './units';
+import { creatureGlyph } from './units-all';
+import { markPortrait } from '../graphical/portraits';
+import { itemIcon } from './building';
+import { cellIcon, listIcons, rowMark } from './gfx';
 import type { MagicReader } from '@systems/magic';
 import { soldierTrigger } from '@systems/magic/draughts';
 import { armorStock, gearName, heldWeapon, isChannel, realWeaponFree, weaponRowOf, weaponStock, whereWeaponMade } from './gear';
@@ -389,6 +393,26 @@ export function stationReach(ctx: PanelContext, squad: SquadWithId): 'reach' | '
     }
   }
   return find(from) === find(to) ? 'locked' : 'none';
+}
+
+/**
+ * Graphics mode (24 § Graphical interface › Graphical layouts): the portraits of a line that names
+ * dwarves. Each name was written after its creature's glyph and a no-break space; each such glyph's
+ * cell, in the order the names were written, gets the creature's portrait.
+ */
+function markLinePortraits(s: Surface, ctx: PanelContext, col: number, row: number, text: string, width: number, ids: readonly EntityId[], next: { at: number }): void {
+  const cells = Array.from(text);
+  for (let k = 0; k < cells.length && k < width && next.at < ids.length; k += 1) {
+    const id = ids[next.at] as EntityId;
+    if (cells[k] !== creatureGlyph(ctx.readers, ctx.registry, id) || cells[k + 1] !== ' ') continue;
+    markPortrait(s, ctx, { col: col + k, row, cols: 1, rows: 1 }, id);
+    next.at += 1;
+  }
+}
+
+/** A dwarf's name after its glyph and a no-break space, in graphics mode: the place of its portrait. */
+function withPortrait(s: Surface, ctx: PanelContext, id: EntityId, name: string): string {
+  return s.mode === 'graphics' ? `${creatureGlyph(ctx.readers, ctx.registry, id)} ${name}` : name;
 }
 
 export function shortDwarfName(fullName: string): string {
@@ -881,6 +905,8 @@ export function drawMilitaryPanel(
 
   const alertStr = ctx.strings.get('ui.military.alert', { level: ctx.strings.get(`ui.military.alert_level.${currentAlert}`) });
   label(s, col, row, alertStr, { fg: currentAlert === 'hearth' ? t.danger : currentAlert === 'watchful' ? t.alert : t.good, width });
+  // Graphics mode: the alert's picture before its line (danger, alert, or the military's own when calm).
+  cellIcon(s, rect.col, row, currentAlert === 'hearth' ? 'icon:log/danger' : currentAlert === 'watchful' ? 'icon:log/alert' : 'icon:panel/military');
   row += 1;
   captionButtons(s, col, row, ctx.strings.get('ui.military.alert_keys'), [
     () => panel.setAlert(ctx, 'calm', (cmd) => ctx.submit(cmd)),
@@ -938,6 +964,8 @@ export function drawMilitaryPanel(
     panel.list,
     (idx) => { panel.list.selected = idx; }
   );
+  // Graphics mode: each squad's weapon as a picture in the blank cell before its row.
+  if (squads.length > 0) listIcons(s, rect.col, row + 1, listHeight - 1, panel.list.scroll, squads.length, (index) => weaponIcon(squads[index]?.equipment.weaponClass ?? 'any'));
   row += listHeight + (squads.length === 0 ? 2 : 0);
 
   // [+] new squad  [x] disband
@@ -969,9 +997,11 @@ export function drawMilitaryPanel(
     const leaderCreature = ctx.readers.entities.get(squad.leaderId, C.Creature);
     const leaderTitle = ctx.readers.entities.get(squad.leaderId, C.Title)?.title;
     const name = leaderCreature?.name ?? ctx.strings.get('ui.military.a_leader');
-    leaderText = leaderTitle ? `${name} (${leaderTitle.charAt(0).toUpperCase() + leaderTitle.slice(1)})` : name;
+    leaderText = withPortrait(s, ctx, squad.leaderId, leaderTitle ? `${name} (${leaderTitle.charAt(0).toUpperCase() + leaderTitle.slice(1)})` : name);
   }
-  label(s, col, row, ctx.strings.get('ui.military.leader', { leader: leaderText }), { width });
+  const leaderLine = ctx.strings.get('ui.military.leader', { leader: leaderText });
+  label(s, col, row, leaderLine, { width });
+  if (squad.leaderId !== 0) markLinePortraits(s, ctx, col, row, leaderLine, width, [squad.leaderId], { at: 0 });
   row += 1;
   captionButtons(s, col, row, ctx.strings.get('ui.military.leader_keys'), [() => panel.openChoice(ctx, 'leader'), () => panel.rename(ctx)], { width });
   row += 1;
@@ -1001,12 +1031,15 @@ export function drawMilitaryPanel(
   const memberNames = squad.members.map((mid) => {
     const c = ctx.readers.entities.get(mid, C.Creature);
     const mark = channelMark(ctx, mid);
-    return c ? `${shortDwarfName(c.name)}${mark === '' ? '' : ` ${mark}`}` : '?';
+    return c ? `${withPortrait(s, ctx, mid, shortDwarfName(c.name))}${mark === '' ? '' : ` ${mark}`}` : '?';
   });
   const membersStr = memberNames.length > 0 ? memberNames.join(', ') : ctx.strings.get('ui.military.none');
   // The members wrap under the caption, so every name is read.
+  const portraitAt = { at: 0 };
+  const shown = squad.members.filter((mid) => ctx.readers.entities.has(mid, C.Creature));
   for (const part of wrapHang(ctx.strings.get('ui.military.members', { list: membersStr }), width, 2)) {
     label(s, col, row, part, { width });
+    if (s.mode === 'graphics') markLinePortraits(s, ctx, col, row, part, width, shown, portraitAt);
     row += 1;
   }
   captionButtons(s, col, row, ctx.strings.get('ui.military.members_keys'), [() => panel.openChoice(ctx, 'add'), () => panel.openChoice(ctx, 'remove')], { width });
@@ -1038,11 +1071,15 @@ export function drawMilitaryPanel(
   const rangedGlyph = squad.equipment.ranged ? '■' : '□';
   label(s, col, row, ctx.strings.get('ui.military.weapon', { value: squad.equipment.weaponClass }), { width });
   s.hit({ col: col + 5, row, cols: width - 5, rows: 1 }, () => panel.openChoice(ctx, 'weapon'));
+  // Graphics mode: the gear lines' pictures, the weapon's before "Gear", the others in their indent.
+  cellIcon(s, rect.col, row, weaponIcon(squad.equipment.weaponClass));
   row += 1;
   label(s, col, row, ctx.strings.get('ui.military.armor', { value: squad.equipment.armor }), { width });
   s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => panel.openChoice(ctx, 'armor'));
+  cellIcon(s, col, row, 'icon:skill/armor_use');
   row += 1;
   label(s, col, row, ctx.strings.get('ui.military.ranged', { mark: rangedGlyph }), { width });
+  cellIcon(s, col, row, 'icon:skill/bow');
   s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => {
     const cmd = panel.toggleRanged(ctx);
     if (cmd) ctx.submit(cmd);
@@ -1052,6 +1089,8 @@ export function drawMilitaryPanel(
   const listed = (squad.equipment.draughts ?? []).map((d) => ctx.registry.table<{ id: string; name: string }>('items').byId(d)?.name ?? d);
   // The list wraps under its caption, so every draught on it is read.
   const draughtsText = ctx.strings.get('ui.military.draughts', { list: listed.length === 0 ? ctx.strings.get('ui.military.draughts_none') : listed.join(', ') });
+  const firstDraught = squad.equipment.draughts?.[0];
+  if (firstDraught !== undefined) cellIcon(s, col, row, itemIcon(ctx.registry, firstDraught));
   for (const part of wrapHang(draughtsText, width, 4)) {
     label(s, col, row, part, { width });
     s.hit({ col: col + 2, row, cols: width - 2, rows: 1 }, () => panel.openChoice(ctx, 'draughts'));
@@ -1069,6 +1108,7 @@ export function drawMilitaryPanel(
   }
   const stText = panel.settingStation ? ctx.strings.get('ui.military.click_tile') : stationStr;
   label(s, col, row, ctx.strings.get('ui.military.station', { station: stText }), { fg: panel.settingStation ? t.value : t.text, width });
+  cellIcon(s, rect.col, row, 'icon:overlay/squad_stations');
   row += 1;
   captionButtons(s, col, row, ctx.strings.get('ui.military.station_keys'), [
     () => panel.arm(ctx, 'station'),
@@ -1090,6 +1130,7 @@ export function drawMilitaryPanel(
   // Patrol line
   const patrolStr = squad.patrol && squad.patrol.length > 0 ? ctx.strings.get('ui.military.patrol_points', { n: squad.patrol.length }) : ctx.strings.get('ui.military.none');
   const patrolText = panel.settingPatrol ? ctx.strings.get('ui.military.click_tile') : ctx.strings.get('ui.military.patrol_keys', { patrol: patrolStr });
+  cellIcon(s, rect.col, row, 'icon:tool/traffic');
   captionButtons(s, col, row, ctx.strings.get('ui.military.patrol', { patrol: patrolText }), [
     () => panel.arm(ctx, 'patrol'),
     () => ctx.submit({ type: 'SetSquadPatrol', squadId: squad.id, tiles: [] }),
@@ -1129,6 +1170,7 @@ export function drawMilitaryPanel(
   const fg = assigned !== 0 ? t.text : used === 0 && squad.mode === 'train' ? t.alert : t.dim;
   label(s, col, row, barracks, { fg, width });
   s.hit({ col, row, cols: width, rows: 1 }, () => panel.openChoice(ctx, 'barracks'));
+  cellIcon(s, rect.col, row, 'icon:zone/barracks');
   row += 1;
   // 16 § Squads: on pursue the members chase what they see; on hold they keep their posts. Last, so a
   // short screen loses this row before the barracks row's warning.
@@ -1194,8 +1236,13 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
     }
     const mark = choice.marks.has(id) ? '•' : ' ';
     const cells = { col, row: first + r, cols: width, rows: 1 };
-    label(s, col, cells.row, `${mark} ${text}`, { fg: choice.marks.has(id) ? s.theme.value : s.theme.text, width, keys: false });
+    // Graphics mode: a dwarf's row has its portrait after the mark, and a blank before the name.
+    const dwarfRow = choice.kind === 'add' || choice.kind === 'remove' || choice.kind === 'leader';
+    const portrait = dwarfRow && s.mode === 'graphics';
+    label(s, col, cells.row, portrait ? `${mark}${creatureGlyph(ctx.readers, ctx.registry, id)} ${text}` : `${mark} ${text}`, { fg: choice.marks.has(id) ? s.theme.value : s.theme.text, width, keys: false });
     if (k === choice.selected) s.invert(cells);
+    rowMark(s, cells, k === choice.selected, multi && choice.marks.has(id));
+    if (portrait) markPortrait(s, ctx, { col: col + 1, row: cells.row, cols: 1, rows: 1 }, id);
     // A click marks a row of a multi-select list (as `Space`), and chooses one of the others.
     s.hit(cells, () => {
       choice.selected = k;
@@ -1216,4 +1263,12 @@ function drawChoice(s: Surface, rect: Rect, top: number, panel: MilitaryPanel, c
     captionButtons(s, col, foot - 1, strings.get('ui.military.choice_keys_mark'), [() => { panel.toggleMark(ctx); }, () => panel.markAll(ctx)], { width });
   }
   captionButtons(s, col, foot, strings.get('ui.military.choice_keys'), [commit, () => { panel.memberChoice = null; }], { width });
+}
+
+/** The weapon classes the interface's skill icons picture (`icon:skill/<class>`). */
+const WEAPON_SKILL_ICONS: ReadonlySet<string> = new Set(['axe', 'bow', 'crossbow', 'dagger', 'hammer', 'mace', 'pick', 'sling', 'spear', 'sword', 'unarmed']);
+
+/** A squad's weapon as a picture in graphics mode: its class's skill icon, or the military's for any weapon. */
+export function weaponIcon(weaponClass: string): string {
+  return WEAPON_SKILL_ICONS.has(weaponClass) ? `icon:skill/${weaponClass}` : 'icon:panel/military';
 }

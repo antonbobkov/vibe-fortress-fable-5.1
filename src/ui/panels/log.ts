@@ -14,10 +14,12 @@ import type { Rgb } from '@render/palette';
 import { combatOnly, lineText, type LogLine, type Severity } from '../announcements';
 import type { Strings } from '../strings';
 import type { Surface, Theme } from '../surface';
-import { label, type ListState } from '../widgets';
+import { label, markKeyCaps, type ListState } from '../widgets';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { wrapHang, wrapText } from '../messages';
 import type { KeyContext } from '../keymap';
+import { cardGlyphColour, cardKind, markCard } from '../graphical/feed';
+import { markNamePortraits, namePortraitText, type PortraitContext } from '../graphical/portraits';
 
 /** The contexts a hint's keys are read in: the panel letters, the global and map keys, and the building panel's (`hint_gate`). */
 export const HINT_KEY_CONTEXTS: readonly KeyContext[] = ['global', 'fortress_panel', 'map', 'building_panel'];
@@ -26,6 +28,15 @@ export const HINT_KEY_CONTEXTS: readonly KeyContext[] = ['global', 'fortress_pan
 function shownText(s: Surface, line: LogLine, strings: Strings): string {
   const text = lineText(line, strings);
   return line.category === 'hint' && s.keyNames !== null ? s.keyNames(text, HINT_KEY_CONTEXTS) : text;
+}
+
+/**
+ * A log line's text as drawn: in graphics mode, given `portraits`, with a portrait's cell before each
+ * creature it names by name (the immigrants' newcomers), else as shown; and those creatures.
+ */
+function drawnLine(s: Surface, line: LogLine, strings: Strings, portraits: PortraitContext | undefined): { text: string; ids: EntityId[] } {
+  const text = shownText(s, line, strings);
+  return s.mode === 'graphics' && portraits !== undefined ? namePortraitText(text, line.named, portraits) : { text, ids: [] };
 }
 
 /** The creatures a log line may name, and what a click on a name does. */
@@ -121,7 +132,7 @@ interface LogLayout {
 }
 
 /** The entries from `scroll` in `height` rows of `cols` cells: the date column, then the text wrapped under itself. */
-function layoutLog(s: Surface, strings: Strings, shown: readonly LogLine[], dates: (index: number) => string, scroll: number, height: number, cols: number): LogLayout {
+function layoutLog(textOf: (line: LogLine) => string, shown: readonly LogLine[], dates: (index: number) => string, scroll: number, height: number, cols: number): LogLayout {
   const end = Math.min(shown.length, scroll + height);
   let widest = 0;
   for (let index = scroll; index < end; index += 1) widest = Math.max(widest, Array.from(dates(index)).length);
@@ -130,7 +141,7 @@ function layoutLog(s: Surface, strings: Strings, shown: readonly LogLine[], date
   const entries: PlacedEntry[] = [];
   let used = 0;
   for (let index = scroll; index < shown.length && used < height; index += 1) {
-    const parts = wrapHang(shownText(s, shown[index] as LogLine, strings), textCols, 0);
+    const parts = wrapHang(textOf(shown[index] as LogLine), textCols, 0);
     const rows = Math.min(parts.length, height - used);
     // The log never cuts an entry: one the rows left cannot hold whole is left for the scroll, unless it is
     // the first drawn (an entry taller than the panel).
@@ -159,6 +170,8 @@ export function drawLogPanel(
   view: LogView = new LogView(),
   /** The creatures a line may name, and what a click on a name does (24 § Inspection: inspect that creature). */
   creatures?: LogCreatures,
+  /** Graphics mode: what the portraits of the creatures a line names are read with; none, no portraits. */
+  portraits?: PortraitContext,
 ): void {
   label(s, rect.col + 1, rect.row, strings.get('ui.log.filter'), { width: rect.cols - 2 });
   if (rect.rows > 1) drawPanelFilter(s, rect.col + 1, rect.row + 1, rect.cols - 2, view.filter, { strings });
@@ -191,17 +204,18 @@ export function drawLogPanel(
     }
     return date;
   };
+  const textOf = (line: LogLine): string => drawnLine(s, line, strings, portraits).text;
   const place = (cols: number): LogLayout => {
     view.scroll = Math.max(0, Math.min(view.selected, view.scroll));
-    let layout = layoutLog(s, strings, shown, dates, view.scroll, height, cols);
+    let layout = layoutLog(textOf, shown, dates, view.scroll, height, cols);
     // Down until the selected entry is whole; an entry taller than the panel is shown from its top.
     while (view.scroll < view.selected && !layout.entries.some((e) => e.index === view.selected && whole(e))) {
       view.scroll += 1;
-      layout = layoutLog(s, strings, shown, dates, view.scroll, height, cols);
+      layout = layoutLog(textOf, shown, dates, view.scroll, height, cols);
     }
     // Up while every entry from one earlier to the oldest still fits, so the end of the list fills the panel.
     while (view.scroll > 0) {
-      const earlier = layoutLog(s, strings, shown, dates, view.scroll - 1, height, cols);
+      const earlier = layoutLog(textOf, shown, dates, view.scroll - 1, height, cols);
       const last = earlier.entries[earlier.entries.length - 1];
       if (last === undefined || last.index !== shown.length - 1 || !whole(last)) break;
       view.scroll -= 1;
@@ -222,11 +236,25 @@ export function drawLogPanel(
     const fg = colorOf(s.theme, line.severity);
     const cells = { col: rect.col + 1, row, cols, rows: entry.rows };
     s.fill(cells, s.theme.black);
+    // Graphics mode: each entry a card in its kind's tone, its kind's icon in the blank cell before it;
+    // the chosen entry on brass, its icon kept.
+    if (s.mode === 'graphics') {
+      const card = { col: rect.col, row, cols: cols + 1, rows: entry.rows };
+      if (view.chosen && entry.index === view.selected) {
+        s.mark({ kind: 'row', rect: card, selected: true, marked: false });
+        const kind = cardKind(line);
+        s.put(rect.col, row, s.glyphs.index(kind.glyph), cardGlyphColour(s, kind.tone), s.theme.black);
+        s.mark({ kind: 'icon', rect: { col: rect.col, row, cols: 1, rows: 1 }, sprite: kind.icon });
+      } else markCard(s, card, line);
+    }
     label(s, rect.col + 1, row, entry.date, { fg: s.theme.dim, width: layout.dateCols, keys: false });
+    const ids = portraits === undefined ? [] : drawnLine(s, line, strings, portraits).ids;
+    const next = { at: 0 };
     for (let k = 0; k < entry.rows; k += 1) {
       // The last row of an entry the panel cannot hold whole ends with `»`.
       const text = k === entry.rows - 1 && !whole(entry) ? entry.parts.slice(k).join(' ') : entry.parts[k] as string;
-      label(s, rect.col + 1 + layout.dateCols, row + k, text, { fg, width: layout.textCols, keys: false });
+      label(s, rect.col + 1 + layout.dateCols, row + k, text, { fg, width: layout.textCols, keys: false, caps: true });
+      if (portraits !== undefined) markNamePortraits(s, portraits, rect.col + 1 + layout.dateCols, row + k, text, layout.textCols, ids, next);
     }
     // Such an entry's tooltip is the whole entry.
     if (!whole(entry)) s.tooltip(cells, shownText(s, line, strings));
@@ -291,14 +319,17 @@ function drawLogScrollbar(s: Surface, track: Rect, view: LogView, count: number)
     s.hit({ col: track.col, row: track.row + r, cols: 1, rows: 1 }, () => jump(r));
   }
   s.scrollbar(track, (row) => jump(row - track.row));
+  if (s.mode === 'graphics') s.mark({ kind: 'scrollbar', rect: track, at: view.scroll, of: Math.max(count, view.scroll + track.rows) });
 }
 
 /**
  * The strip: the last `rect.rows` lines but the combat notes, newest at the bottom; a pinned danger line (shown until
  * any key) takes the bottom row; `flash` draws the strip on the panel background for the alert's
- * second.
+ * second. In graphics mode each line is a card over its rows, with its kind's icon in the strip's
+ * first cell, and a click on a card calls `onFocus` with its line when the line has a focus
+ * (24 § Graphical interface › The status bar, the log and notifications).
  */
-export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings): void {
+export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], pinned: LogLine | null, flash: boolean, strings: Strings, onFocus?: (line: LogLine) => void, portraits?: PortraitContext): void {
   const bg = flash ? s.theme.panelBg : s.theme.black;
   s.fill(rect, bg);
   // The newest lines but the combat notes, which only the Combat tab lists (16 § Combat log).
@@ -311,7 +342,7 @@ export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], 
   // Fill from the newest line back. A hint that does not fit one line wraps over as many of the strip's
   // lines as are left, so an older line is the one cut; every other line is one line, cut with `»`.
   const width = rect.cols - 2;
-  const rows: { text: string; color: Rgb }[] = [];
+  const rows: { text: string; color: Rgb; line: LogLine; ids: readonly EntityId[] }[] = [];
   // A line newer than the pinned danger line leaves it a row: a hint that follows it (the alert hint
   // after a raid's line) wraps under it over the rows left, never over it.
   const pin = pinned === null ? -1 : shown.indexOf(pinned);
@@ -321,11 +352,39 @@ export function drawLogStrip(s: Surface, rect: Rect, lines: readonly LogLine[], 
     if (left <= 0) continue;
     const hint = line.category === 'hint';
     const color = hint ? s.theme.value : colorOf(s.theme, line.severity);
-    const parts = hint && left >= 2 ? wrapText(shownText(s, line, strings), width, left) : [shownText(s, line, strings)];
-    for (let p = parts.length - 1; p >= 0; p -= 1) rows.unshift({ text: parts[p] as string, color });
+    const drawn = drawnLine(s, line, strings, portraits);
+    const parts = hint && left >= 2 ? wrapText(drawn.text, width, left) : [drawn.text];
+    for (let p = parts.length - 1; p >= 0; p -= 1) rows.unshift({ text: parts[p] as string, color, line, ids: drawn.ids });
   }
   const offset = rect.rows - rows.length;
   rows.forEach((row, k) => {
     label(s, rect.col + 1, rect.row + offset + k, row.text, { fg: row.color, bg, width, keys: false });
   });
+  if (s.mode !== 'graphics') return;
+  markStripCards(s, rect, offset, rows.map((r) => r.line), onFocus);
+  // Over the cards, the keys a line or a hint names whole are key caps.
+  rows.forEach((row, k) => {
+    markKeyCaps(s, rect.col + 1, rect.row + offset + k, row.text, Array.from(row.text).length > width ? width - 1 : width);
+  });
+  // Over its card, each name's portrait (the immigrants' newcomers).
+  if (portraits === undefined) return;
+  const next = new Map<LogLine, { at: number }>();
+  rows.forEach((row, k) => {
+    const at = next.get(row.line) ?? { at: 0 };
+    next.set(row.line, at);
+    markNamePortraits(s, portraits, rect.col + 1, rect.row + offset + k, row.text, width, row.ids, at);
+  });
+}
+
+/** Graphics mode: a card over each line's rows of the strip, its icon in the first cell; a click goes to its focus. */
+function markStripCards(s: Surface, rect: Rect, offset: number, rowLines: readonly LogLine[], onFocus?: (line: LogLine) => void): void {
+  for (let k = 0; k < rowLines.length;) {
+    const line = rowLines[k] as LogLine;
+    let n = 1;
+    while (k + n < rowLines.length && rowLines[k + n] === line) n += 1;
+    const card = { col: rect.col, row: rect.row + offset + k, cols: rect.cols, rows: n };
+    markCard(s, card, line);
+    if (onFocus !== undefined && line.focus !== undefined) s.hit(card, () => onFocus(line));
+    k += n;
+  }
 }

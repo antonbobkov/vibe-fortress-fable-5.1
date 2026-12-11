@@ -5,12 +5,13 @@ import type { Registry } from '@core/registry';
 import type { StorageAdapter } from '@platform/storage';
 import type { WorldMap } from '@systems/worldgen';
 import type { DwarvesReader } from '@systems/dwarves';
-import type { LegendReader } from '@systems/legend';
-import { LEGEND_LOG_LINES, LEGEND_NOTABLE_KILLS } from '@systems/legend/constants';
+import type { LegendKill, LegendReader } from '@systems/legend';
+import { LEGEND_BLACK_DAY_DEATHS, LEGEND_LOG_LINES, LEGEND_NOTABLE_KILLS } from '@systems/legend/constants';
 import type { LogLine } from '@ui/announcements';
 import { deathLineKey, lineText } from '@ui/announcements';
+import { speciesPlural } from '@ui/messages';
 import { Strings } from '@ui/strings';
-import type { LegendRecord } from '@ui/screens/legend';
+import type { LegendDoer, LegendRecord } from '@ui/screens/legend';
 import type { HeadlessGame } from './headless';
 import { finalSaveId } from './save-manager';
 
@@ -54,6 +55,8 @@ export function composeLegend(
   const readers = game.world.readers;
   const population = readers.has('10') ? readers.of<DwarvesReader>('10').population() : fortress.populationCached;
   const strings = new Strings(registry);
+  const lost = journal.dwarvesLost?.() ?? 0;
+  const notable = journal.kills().filter((entry) => entry.count > 0).slice(0, LEGEND_NOTABLE_KILLS);
   return {
     id: finalSaveId(fortress.name),
     name: fortress.name,
@@ -71,17 +74,53 @@ export function composeLegend(
     peakPopulation: Math.max(journal.peakPopulation(), population),
     deepestLevel: Math.max(0, surfaceZ - journal.deepestZ()),
     finalWealth: fortress.wealthCached,
-    milestones: fortress.milestones.map((entry) => ({
+    milestones: milestonesOf(fortress.milestones, journal, strings).map((entry) => ({
       id: entry.id,
       date: formatDate(entry.tick),
-      text: milestoneTable.byId(entry.id)?.text ?? entry.id,
+      text: entry.text ?? milestoneTable.byId(entry.id)?.text ?? entry.id,
     })),
-    killsOfNote: journal.kills().filter((entry) => entry.count > 0)
-      .slice(0, LEGEND_NOTABLE_KILLS).map((entry) => strings.get('ui.legend.kill', { name: entry.name, n: entry.count })),
+    // The dwarves who died in the fortress's life; no line when none did, or the journal predates the count.
+    ...(lost > 0 ? { dwarvesLost: lost } : {}),
+    killsOfNote: notable.map((entry) => killLine(registry, strings, entry)),
+    // Each kill's doer by its species, for the graphics portrait; a journal entry from an older save has none.
+    ...(notable.some((entry) => entry.species !== undefined) ? { killDoers: notable.map(doerOf) } : {}),
     lastWords: lastWords(log, strings),
     cause: endText(tick, population, reason, strings),
     ...(fortress.testing === true ? { testing: true } : {}),
   };
+}
+
+/**
+ * The record's milestones in date order: the fortress's firsts, and the black day (the day the most
+ * fortress dwarves died, when at least `LEGEND_BLACK_DAY_DEATHS` did) in its words with its count.
+ */
+function milestonesOf(
+  firsts: readonly { readonly id: string; readonly tick: number }[],
+  journal: LegendReader,
+  strings: Strings,
+): { readonly id: string; readonly tick: number; readonly text?: string }[] {
+  const black = journal.blackDay?.() ?? null;
+  if (black === null || black.deaths < LEGEND_BLACK_DAY_DEATHS) return firsts.slice();
+  const day = { id: 'm_black_day', tick: black.tick, text: strings.get('milestone.m_black_day', { n: black.deaths }) };
+  const at = firsts.findIndex((entry) => entry.tick > black.tick);
+  return at < 0 ? [...firsts, day] : [...firsts.slice(0, at), day, ...firsts.slice(at)];
+}
+
+/**
+ * A kill of note in the record's words: "Fang slew 3 enemies." An unnamed beast's kills count to its
+ * species' name, all of that species' together, so its line names them as the fortress's
+ * ("The fortress's dogs slew 3 enemies."), not as a name in lower case ("dog slew 3 enemies.").
+ */
+function killLine(registry: Registry, strings: Strings, entry: LegendKill): string {
+  const row = entry.species === undefined ? undefined : registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(entry.species);
+  if (row !== undefined && entry.name === row.name) return strings.get('ui.legend.kill_beasts', { beasts: speciesPlural(row), n: entry.count });
+  return strings.get('ui.legend.kill', { name: entry.name, n: entry.count });
+}
+
+/** A kill of note's doer as the record keeps it: its species and whether it was a child; null when the journal does not say. */
+function doerOf(entry: LegendKill): LegendDoer | null {
+  if (entry.species === undefined) return null;
+  return { species: entry.species, ...(entry.child === true ? { child: true } : {}) };
 }
 
 /** A placeholder as `fill` reads it: `{name}` or `{n|day|days}`. */

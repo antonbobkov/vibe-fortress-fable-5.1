@@ -65,12 +65,23 @@ export interface LogLine {
    * before took the newest words. Presentation state, saved with the line; absent is one day.
    */
   days?: number;
+  /**
+   * The creatures the line names, in the order it names them, when it names each by name: the
+   * immigrants line's newcomers (graphics mode puts each one's portrait before its name).
+   * Presentation state, saved with the line.
+   */
+  named?: EntityId[];
 }
 
 /** A line's words and the string key they were filled from (T-725). */
 export interface Said {
   readonly key: string;
   readonly text: string;
+}
+
+/** The newcomers an `ImmigrantsArrived` names (its `ids`), in its order. */
+function immigrantIds(fields: Record<string, unknown>): EntityId[] {
+  return Array.isArray(fields['ids']) ? (fields['ids'] as unknown[]).filter((id): id is number => typeof id === 'number') : [];
 }
 
 /** The strip's prefix per severity: "danger lines are prefixed `!!`, alerts `!`". */
@@ -402,6 +413,14 @@ export class AnnouncementLog {
       const zone = readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(e['tile']) : 0;
       out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
     }
+    // 15 § Sulks: a tantrum names the piece it smashes ("a chair") and the room it stood in ("Hearth hall #1").
+    const piece = sulkPiece(event, readers);
+    if (piece !== null) {
+      const row = this.registry.table<NamedRow>('buildings').byId(piece.typeId);
+      out['piece'] = withArticle(this.strings, (row?.name ?? piece.typeId.replace(/_/g, ' ')).toLowerCase());
+      const zone = readers.of<BuildingsReader>('14').zoneAt(piece.tile);
+      out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
+    }
     const smith = e['smithId'];
     if (typeof smith === 'number') out['smith'] = readers.entities.get(smith, C.Creature)?.name ?? '';
     const itemId = e['itemId'];
@@ -546,7 +565,7 @@ export class AnnouncementLog {
    * when the event names nobody, which keeps the plain count.
    */
   private immigrantsLine(fields: Record<string, unknown>, readers: ReaderSet, params: Record<string, string | number>): string | null {
-    const ids = Array.isArray(fields['ids']) ? (fields['ids'] as unknown[]).filter((id): id is number => typeof id === 'number') : [];
+    const ids = immigrantIds(fields);
     if (ids.length === 0) return null;
     const children = typeof fields['children'] === 'number' ? fields['children'] : 0;
     const counted = children === 0 ? 'announce.immigrants_counted' : 'announce.immigrants_counted_children';
@@ -698,13 +717,16 @@ export class AnnouncementLog {
     // A blast at a drawbridge brings it down; whether the way is open is the channel's (T-870).
     if (event.type === 'PowderBlown' && fields['kind'] === 'bridge') key = 'announce.powder_blown_bridge';
     if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
+    // 15 § Sulks: a tantrum's line names the piece and its room; one that found nothing to smash says so.
+    if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;
     const text = tail === null ? said : `${said} ${tail}`;
-    const focus = focusOf(event, readers) ?? (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : undefined);
+    // A tantrum's line shows the piece it smashes, not the sulker.
+    const focus = sulkPiece(event, readers)?.tile ?? focusOf(event, readers) ?? (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : undefined);
     const category = killTold ? 'combat' : spec.category;
     let severity = spec.severity;
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
@@ -715,6 +737,8 @@ export class AnnouncementLog {
       return this.done(this.append(severity, this.strings.get('announce.attack_harmless', params), tick, focus, category, 'announce.attack_harmless'));
     }
     const done = this.appendStanding(severity, text, tick, focus, category, key);
+    // 21 § Registrations: the newcomers a named wave's line names, in its order.
+    if (key === 'announce.immigrant_named' || key === 'announce.immigrants_named') done.line.named = immigrantIds(fields);
     if (dwarfDeath && typeof creatureId === 'number') this.rememberDeath(creatureId, done.line, key, params, tick);
     return done;
   }
@@ -1573,6 +1597,16 @@ function materialByIndex(table: { ids(): readonly string[]; byId(id: string): Na
 }
 
 /** The focus of an event: its `tile`, the first of its `tiles`, or an involved entity's position. */
+/** The furniture a tantrum (15's `SulkHappened` of kind `break`) smashes while it stands: its type and tile; null for any other event. */
+function sulkPiece(event: GameEvent, readers: ReaderSet): { typeId: string; tile: TileIndex } | null {
+  const e = event as unknown as Record<string, unknown>;
+  const id = e['buildingId'];
+  if (event.type !== 'SulkHappened' || e['kind'] !== 'break' || typeof id !== 'number' || !readers.has('14')) return null;
+  const view = readers.of<BuildingsReader>('14').get(id);
+  const tile = view?.footprint[0];
+  return view === undefined || tile === undefined ? null : { typeId: view.typeId, tile };
+}
+
 export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | undefined {
   const e = event as unknown as Record<string, unknown>;
   if (typeof e['tile'] === 'number') return e['tile'];

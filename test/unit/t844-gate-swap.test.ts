@@ -6,7 +6,7 @@ import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from '../scenarios/test-world';
 import { KIT_FIRST } from '../scenarios/three_years_economy';
-import { GATE_WALL_REBUILD_TICKS, HALL_Z, Z, checkFortressDefense, fortressWitnesses, type FortressState } from '../scenarios/three_years_fortress';
+import { GATE_WALL_REBUILD_TICKS, GATE_WITNESS_POPULATION, HALL_Z, Z, checkFortressDefense, fortressWitnesses, type FortressState } from '../scenarios/three_years_fortress';
 
 /**
  * T-844: the three-year script's gate swap stalled on its deconstruct job, which took the gate
@@ -69,9 +69,17 @@ describe('T-844 the gate swap comes first', () => {
   });
 });
 
+/** T-918: the gate is asked only of a fortress of GATE_WITNESS_POPULATION adults; the gatehouse's three are joined by the rest. */
+function crewed(seed: string): ReturnType<typeof gatehouse> {
+  const g = gatehouse(seed);
+  for (let k = 3; k < GATE_WITNESS_POPULATION; k += 1) g.w.spawnDwarf();
+  g.w.step(1);
+  return g;
+}
+
 describe('T-846 the gate doors witness', () => {
   it('excuses a door breakers broke for GATE_WALL_REBUILD_TICKS after it broke, and not one the script took down', () => {
-    const broken = gatehouse('t846-broken');
+    const broken = crewed('t846-broken');
     (broken.w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.remove(broken.south);
     (broken.w as unknown as { seen: GameEvent[] }).seen.push({ type: 'DoorBroken', id: broken.south, tile: broken.w.index(sx, sy + 1, Z), by: 'breaker' } as unknown as GameEvent);
     checkFortressDefense(broken.w, broken.state);
@@ -79,7 +87,7 @@ describe('T-846 the gate doors witness', () => {
     broken.state.gateDoorBrokenTick = broken.w.tick - GATE_WALL_REBUILD_TICKS;
     expect(fortressWitnesses(broken.w, broken.state, 0)).toContain('gate doors built');
 
-    const taken = gatehouse('t846-taken');
+    const taken = crewed('t846-taken');
     (taken.w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.remove(taken.south);
     checkFortressDefense(taken.w, taken.state);
     expect(fortressWitnesses(taken.w, taken.state, 0)).toContain('gate doors built');

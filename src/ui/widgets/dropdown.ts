@@ -62,13 +62,17 @@ export function dropdown(
   const cut = chars.length > inner;
   const shown = (cut ? `${chars.slice(0, inner - 1).join('')}»` : value).padEnd(inner);
   s.text(col, row, `[ ${shown} ▼ ]`, t.value);
+  s.mark({ kind: 'button', rect: { col, row, cols: width, rows: 1 }, state: state.open ? 'hot' : 'normal' });
   if (cut) s.tooltip({ col, row, cols: width, rows: 1 }, value);
   s.hit({ col, row, cols: width, rows: 1 }, onToggle);
   if (!state.open) return 1;
+  // The open list lies over what the screen drew under it: none of that shows through (24 › Marks).
+  s.mark({ kind: 'cover', rect: { col, row: row + 1, cols: listWidth, rows: options.length } });
   options.forEach((option, index) => {
     const r = row + 1 + index;
     s.fill({ col, row: r, cols: listWidth, rows: 1 }, t.panelBg);
     const mark = index === state.highlighted ? '▶ ' : '  ';
+    s.mark({ kind: 'row', rect: { col, row: r, cols: listWidth, rows: 1 }, selected: index === state.highlighted, marked: false });
     const n = label(s, col, r, `${mark}${option.label}`, { bg: t.panelBg, width: listWidth });
     if (option.detail !== undefined) label(s, col + n + 1, r, option.detail, { fg: t.dim, bg: t.panelBg, width: Math.max(1, listWidth - n - 1), keys: false });
     s.hit({ col, row: r, cols: listWidth, rows: 1 }, () => onChoose(option.id));

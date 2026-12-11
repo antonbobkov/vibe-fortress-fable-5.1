@@ -115,23 +115,23 @@ describe('T-429 Help shows each panel once', () => {
   it('a note names the key its binding has now', () => {
     const keys = new Keymap(keymap.bindings);
     const index = keys.bindings.findIndex((b) => b.context === 'panel' && b.id === 'filter_focus');
-    expect(keys.rebind(index, key('F6'))).toBeNull();
+    expect(keys.rebind(index, key('F10'))).toBeNull();
     const rows = helpKeyRows(keys, strings);
-    expect(notes(rows, 'jobs_panel')[0]).toBe('[F6] filter jobs by target name or worker; click the field. Enter or Esc finishes typing.');
-    expect(notes(rows, 'stocks_panel')[0]).toBe('[F6] filter stocks by category, item or material; click the field. Enter or Esc finishes typing.');
+    expect(notes(rows, 'jobs_panel')[0]).toBe('[F10] filter jobs by target name or worker; click the field. Enter or Esc finishes typing.');
+    expect(notes(rows, 'stocks_panel')[0]).toBe('[F10] filter stocks by category, item or material; click the field. Enter or Esc finishes typing.');
   });
 
   it('a row shows the live binding once, and no note repeats it', () => {
     const keys = new Keymap(keymap.bindings);
     const at = (context: KeyContext, id: string): number => keys.bindings.findIndex((b) => b.context === context && b.id === id);
-    expect(keys.rebind(at('jobs_panel', 'cycle_labor'), key('F6'))).toBeNull();
+    expect(keys.rebind(at('jobs_panel', 'cycle_labor'), key('F10'))).toBeNull();
     expect(keys.rebind(at('zone_inspector', 'preset'), key('F7'))).toBeNull();
     expect(keys.rebind(at('animals_panel', 'train'), key('F8'))).toBeNull();
     const text = helpKeyRows(keys, strings).map((r) => r.text);
-    expect(text.filter((t) => t.startsWith('F6  cycle the labors'))).toHaveLength(1);
+    expect(text.filter((t) => t.startsWith('F10  cycle the labors'))).toHaveLength(1);
     expect(text.filter((t) => t.startsWith('F7  open the stockpile preset'))).toHaveLength(1);
     expect(text.filter((t) => t.includes('F8'))).toHaveLength(1);
-    expect(text.filter((t) => t.includes('F6') && /cycle labors|labors/.test(t))).toHaveLength(1);
+    expect(text.filter((t) => t.includes('F10') && /cycle labors|labors/.test(t))).toHaveLength(1);
     expect(text.filter((t) => t.includes('F7'))).toHaveLength(1);
   });
 });

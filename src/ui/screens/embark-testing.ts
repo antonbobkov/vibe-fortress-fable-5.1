@@ -23,6 +23,7 @@ import {
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { button, clampList, label, numberField, separator, textField, type ListState, type TextFieldState } from '../widgets';
+import { linePicture, markLinePicture, markRow } from './embark_lists';
 
 /** The form's rows, before the lines: item, material, quality, stone or enchantment, count. */
 export const DRAFT_ROWS = 5;
@@ -301,8 +302,11 @@ export class TestingDraft {
       if (line === undefined) break;
       const y = row + r;
       const on = index + DRAFT_ROWS === selected;
+      markRow(surface, { col: 1, row: y, cols: textCols, rows: 1 }, on && ctx.focused);
       label(surface, 1, y, `${on ? '▶ ' : '  '}${this.lineText(line, s)}`, { width: textCols });
       if (on && ctx.focused) surface.invert({ col: 1, row: y, cols: textCols, rows: 1 });
+      // Graphics mode: the line's item in its material's colour, in the blank after the mark.
+      markLinePicture(surface, 2, y, linePicture(this.registry, line));
       surface.hit({ col: 1, row: y, cols: textCols, rows: 1 }, () => ctx.select(index + DRAFT_ROWS));
       const w = numberField(surface, textCols + 2, y, line.count, (delta) => this.adjustLine(ctx.session, index, delta, ctx.apply), { min: 0, max: EMBARK_TESTING_MAX_COUNT, width: 3 });
       button(surface, textCols + 3 + w, y, '', '[x]', () => ctx.apply({ type: 'SetItemCount', index, count: 0 }));

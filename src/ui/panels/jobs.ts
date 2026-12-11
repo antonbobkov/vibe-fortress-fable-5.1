@@ -18,6 +18,7 @@ import { jobBlockText, keepCounts, wrapHang, wrapText } from '../messages';
 import { jobWait } from '../job-wait';
 import { clampList, label, separator, table, wrapLabel, type ListState } from '../widgets';
 import { buildings, tileXyz, type PanelContext } from './context';
+import { listIcons } from './gfx';
 
 type JobLike = ReturnType<JobsReader['list']>[number];
 
@@ -419,6 +420,11 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     },
   );
   if (jobs.length === 0) wrapLabel(s, rect.col + 1, rect.row + top + 1, strings.get('ui.jobs.empty'), { fg: t.dim, width: rect.cols - 2, maxRows: Math.max(1, height - 1) });
+  // Graphics mode: each job's labor (or its kind) as a picture in the blank cell before its priority.
+  listIcons(s, rect.col + 1, rect.row + top + 1, height - 1, panel.list.scroll, rows.length, (index) => {
+    const job = rows[index]?.jobs[0];
+    return job === undefined ? null : jobIcon(ctx, reader.typeOf(job.id));
+  });
   for (let r = 0; r < height - 1; r += 1) {
     const index = panel.list.scroll + r;
     const job = rows[index]?.jobs[0];
@@ -465,4 +471,18 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     label(s, rect.col + 1, row, line, { width: rect.cols - 2 });
     row += 1;
   }
+}
+
+/** The jobs whose kind has a picture of its own when no one labor does them (`icon:job/<type>`). */
+const JOB_ICONS: ReadonlySet<string> = new Set(['build', 'craft', 'deconstruct']);
+
+/**
+ * A job's picture in graphics mode (24 § Graphical interface › Graphical layouts): its labor's
+ * `icon:labor/<labor>`, else its kind's `icon:job/<type>` where one is drawn, else none.
+ */
+export function jobIcon(ctx: Pick<PanelContext, 'registry'>, typeId: string | null): string | null {
+  if (typeId === null) return null;
+  const type = ctx.registry.table<{ id: string; labor?: string }>('jobTypes').byId(typeId);
+  if (type?.labor !== undefined && ctx.registry.table('labors').has(type.labor)) return `icon:labor/${type.labor}`;
+  return JOB_ICONS.has(typeId) ? `icon:job/${typeId}` : null;
 }

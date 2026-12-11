@@ -14,7 +14,12 @@ import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
 import { materialItemName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
-import { clampList, keyCells, label, type ListState } from '../widgets';
+import { captionButtons, clampList, keyCells, label, type ListState } from '../widgets';
+import { drawIcon, itemIcon } from '../panels/building';
+import { cellPortrait, graphics, rowMark } from '../panels/gfx';
+
+/** Graphics mode: the side of a good's picture, in cells, over its row's two lines (24 › Marks, Icon). */
+const GOOD_PICTURE = 2;
 
 export interface TradeSessionHost {
   readonly readers: ReaderSet;
@@ -93,11 +98,25 @@ export class TradeSessionScreen implements Screen {
     return ids.flatMap((id) => {
       const rec = items.get(id);
       if (!rec || rec.count <= 0) return [];
-      const def = items.def(rec.type);
-      const material = this.host.registry.table<{ id: string; name: string }>('materials').byIndex(rec.material)?.name ?? '';
       const value = side === 'merchant' ? trade.price(civ, id) : trade.valuation(civ, id);
-      return [{ id, count: rec.count, value, name: materialItemName(material, this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byIndex(rec.type) ?? { name: def?.name ?? this.strings.get('ui.item.goods') }, rec.count), type: rec.type, material: rec.material, quality: rec.quality, key: goodsKey(rec), members: [{ id, count: rec.count, value }] }];
+      // 20 § Party: a packed good is one row with what it holds, grouped only with containers holding the same.
+      const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
+      const key = [goodsKey(rec), ...inner.map((r) => `${goodsKey(r)}x${r.count}`)].join('/');
+      return [{ id, count: rec.count, value, name: this.rowName(id, rec.count), type: rec.type, material: rec.material, quality: rec.quality, key, members: [{ id, count: rec.count, value }] }];
     });
+  }
+
+  /** A good as its row names it; a packed good by its container and what it holds, "pine barrel of 20 ale" (20 § Party). */
+  private rowName(id: EntityId, count: number): string {
+    const items = this.items();
+    const name = (type: number, material: number, n: number): string => materialItemName(
+      this.host.registry.table<{ id: string; name: string }>('materials').byIndex(material)?.name ?? '',
+      this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byIndex(type) ?? { name: items.def(type)?.name ?? this.strings.get('ui.item.goods') }, n);
+    const rec = items.get(id);
+    if (rec === undefined) return '';
+    const inner = items.inContainer(id).flatMap((i) => items.get(i) ?? []);
+    if (inner.length === 0) return name(rec.type, rec.material, count);
+    return this.strings.get('ui.trade.packed', { container: name(rec.type, rec.material, count), contents: inner.map((r) => `${r.count} ${name(r.type, r.material, r.count)}`).join(', ') });
   }
 
   /**
@@ -113,11 +132,7 @@ export class TradeSessionScreen implements Screen {
       if (group === undefined) groups.set(key, { ...row });
       else { group.count += row.count; group.value += row.value; group.members = [...group.members, ...row.members]; }
     }
-    return [...groups.values()].map(row => {
-      const material = this.host.registry.table<{ id: string; name: string }>('materials').byIndex(row.material)?.name ?? '';
-      const id = this.host.registry.table('items').idOf(row.type);
-      return { ...row, name: materialItemName(material, this.host.registry.table<{ id: string; name: string; plural?: string }>('items').byId(id) ?? { name: id }, row.count) };
-    });
+    return [...groups.values()].map(row => ({ ...row, name: this.rowName(row.id, row.count) }));
   }
 
   totals(): TradeTotals {
@@ -195,11 +210,21 @@ export class TradeSessionScreen implements Screen {
     this.host.back();
   }
 
+  private switchSide(): void {
+    this.side = this.side === 'merchant' ? 'fortress' : 'merchant';
+  }
+
+  /** `[a]`: all of the row, or none when all of it is chosen already. */
+  private allOrNone(): void {
+    const row = this.selected();
+    if (row) this.setQuantity(this.side, row.id, this.quantity(this.side, row.id) >= row.count ? 0 : row.count);
+  }
+
   key(press: KeyPress): boolean {
     const k = press.key;
     if (k === 'Esc' || k === 'Escape') { this.hide(); return true; }
     if (k.toLowerCase() === 'x') { this.done(); return true; }
-    if (k === 'Tab') { this.side = this.side === 'merchant' ? 'fortress' : 'merchant'; return true; }
+    if (k === 'Tab') { this.switchSide(); return true; }
     const state = this.side === 'merchant' ? this.left : this.right;
     const rows = this.goods(this.side);
     if (k === 'ArrowUp' || k === '↑') { state.selected = Math.max(0, state.selected - 1); return true; }
@@ -208,8 +233,7 @@ export class TradeSessionScreen implements Screen {
     if (k === '-') { this.change(press.shift ? -10 : -1); return true; }
     if (k === 'Home') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, 0); return true; }
     if (k === 'End') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, row.count); return true; }
-    // `[a]`: all of the row, or none when all of it is chosen already.
-    if (k.toLowerCase() === 'a') { const row = this.selected(); if (row) this.setQuantity(this.side, row.id, this.quantity(this.side, row.id) >= row.count ? 0 : row.count); return true; }
+    if (k.toLowerCase() === 'a') { this.allOrNone(); return true; }
     if (k === 'Enter') { this.offer(false); return true; }
     if (k.toLowerCase() === 'g') { this.offer(true); return true; }
     return false;
@@ -258,6 +282,9 @@ export class TradeSessionScreen implements Screen {
     };
     heading(2, 'ui.trade.heading.merchant', 'ui.trade.heading.price');
     heading(right, 'ui.trade.heading.fortress', 'ui.trade.heading.value', 'ui.trade.heading.value_short');
+    // Graphics mode: over each column, on the blank row under the title, the faces of who trades there:
+    // the caravan's merchants over theirs (the one at the depot first), the fortress's trader over ours.
+    if (graphics(surface)) this.drawFaces(surface, right, width, traderId);
     // Goods still being carried to the depot: a line under our column, which keeps a row for it.
     const hauls = trade.depotHauls(trade.session()?.depotId ?? 0);
     const sides = ['merchant', 'fortress'] as const;
@@ -275,14 +302,23 @@ export class TradeSessionScreen implements Screen {
         const row = rows[i] as GoodsRow;
         const y = 4 + (i - state.scroll) * 2;
         const selected = state.selected === i && this.side === side;
-        label(surface, col, y, `${selected ? '▶' : ' '} ${row.count} ${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
+        // Graphics mode: the good's words start past its two-cell picture, on both lines.
+        const words = graphics(surface) ? 1 + GOOD_PICTURE : 2;
+        label(surface, col, y, `${selected ? '▶' : ' '}${' '.repeat(words - 1)}${row.count} ${row.name}`, { fg: selected ? t.key : t.text, width: width - 10 });
+        // Graphics mode: a good is a row over its two lines, on brass when chosen, ticked while part of
+        // the offer; its item's picture two cells square after the mark (24 › Marks, Icon).
+        if (graphics(surface)) {
+          rowMark(surface, { col, row: y, cols: width, rows: 2 }, selected, this.quantity(side, row.id) > 0);
+          const icon = itemIcon(this.host.registry, this.host.registry.table('items').idOf(row.type), row.material);
+          if (icon !== null) drawIcon(surface, col + 1, y, icon, GOOD_PICTURE);
+        }
         label(surface, col + width - 9, y, String(Math.round(row.value)), { fg: t.value, width: 9 });
         surface.hit({ col, row: y, cols: width, rows: 1 }, () => { this.side = side; state.selected = i; });
         const q = this.quantity(side, row.id);
         // The buttons are measured on the caption as drawn: a rebound `-` or `+` has another name.
         const caption = `[-] ${q} [+]`;
-        const captionOptions = { fg: t.text, width: width - 2 };
-        const drawn = label(surface, col + 2, y + 1, caption, captionOptions);
+        const captionOptions = { fg: t.text, width: width - words };
+        const drawn = label(surface, col + words, y + 1, caption, captionOptions);
         // 20 § The scarcity price: a merchant good the site lacks says so beside its quantity.
         const scarce = side === 'merchant' && row.members.some((member) => this.trade().isScarce(member.id));
         // 17 § Player-facing behavior: cloth or bandages while the hospitals hold fewer dressings than they want.
@@ -290,7 +326,7 @@ export class TradeSessionScreen implements Screen {
         // 03 § Blasting, blasting oil: the merchants say what a cask does, ahead of any other mark.
         const oil = side === 'merchant' && this.host.registry.table<{ id: string; tags?: readonly string[] }>('items').byIndex(row.type)?.tags?.includes('oil') === true;
         const mark = oil ? 'ui.trade.blasting_oil' : scarce && wanted ? 'ui.trade.scarce_hospital' : wanted ? 'ui.trade.hospital_wants' : scarce ? 'ui.trade.scarce' : null;
-        const scarceCol = col + 2 + drawn + 2;
+        const scarceCol = col + words + drawn + 2;
         if (mark !== null && scarceCol < col + width - 1) {
           label(surface, scarceCol, y + 1, this.strings.get(mark), { fg: t.alert, width: col + width - 1 - scarceCol });
           if (oil) surface.tooltip({ col: scarceCol, row: y + 1, cols: col + width - 1 - scarceCol, rows: 1 }, this.strings.get(mark));
@@ -298,10 +334,10 @@ export class TradeSessionScreen implements Screen {
         const cells = keyCells(surface, caption, captionOptions);
         const minus = cells.find((c) => c.key === '-');
         const plus = cells.find((c) => c.key === '+');
-        if (minus !== undefined) surface.hit({ col: col + 2 + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q - 1));
-        if (plus !== undefined) surface.hit({ col: col + 2 + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q + 1));
+        if (minus !== undefined) surface.hit({ col: col + words + minus.from, row: y + 1, cols: minus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q - 1));
+        if (plus !== undefined) surface.hit({ col: col + words + plus.from, row: y + 1, cols: plus.cols, rows: 1 }, () => this.setQuantity(side, row.id, q + 1));
         if (minus !== undefined) {
-          const digits = col + 2 + minus.from + minus.cols + 1;
+          const digits = col + words + minus.from + minus.cols + 1;
           surface.hit({ col: digits, row: y + 1, cols: Math.max(1, String(q).length), rows: 1 }, () => {
             this.side = side; state.selected = i; this.scrub = { id: row.id, side, col: digits, quantity: q };
           });
@@ -317,7 +353,36 @@ export class TradeSessionScreen implements Screen {
     const wood = trade.session()?.woodWarning ?? false;
     if (this.notice !== null) surface.text(2, footer + 1, this.notice, t.alert);
     else surface.text(2, footer + 1, wood ? this.strings.get('ui.trade.verdict.wooden') : totals.shortfall > 0 ? this.strings.get('ui.trade.verdict.short', { n: totals.shortfall }) : this.strings.get('ui.trade.verdict.fair'), totals.shortfall > 0 ? t.bad : t.good);
-    label(surface, 2, footer + 2, this.strings.get('ui.trade.keys'), { fg: t.dim, keys: false, relabel: ['trade_session', 'panel'] });
+    // The keys line: a click on a key or its word does what the key does; in graphics mode each key is a cap (glyph mode keeps its dim line).
+    const keysText = this.strings.get('ui.trade.keys');
+    const keysOptions = { fg: t.dim, keys: graphics(surface), relabel: ['trade_session', 'panel'] as KeyContext[] };
+    const byKey: Readonly<Record<string, () => void>> = {
+      Tab: () => this.switchSide(),
+      '+': () => this.change(1),
+      '-': () => this.change(-1),
+      a: () => this.allOrNone(),
+      Enter: () => this.offer(false),
+      g: () => this.offer(true),
+      x: () => this.done(),
+      Esc: () => this.hide(),
+    };
+    captionButtons(surface, 2, footer + 2, keysText, keyCells(surface, keysText, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions);
+  }
+
+  /**
+   * The traders' portraits on the row over the columns (graphics mode): the caravan's merchants over
+   * the merchant's column, the session's merchant first, a blank between, as many as the column holds;
+   * the fortress's trader over ours. Each one's name is its tooltip.
+   */
+  private drawFaces(surface: Surface, right: number, width: number, traderId: EntityId): void {
+    const entities = this.host.readers.entities;
+    const merchantId = this.trade().session()?.merchantId ?? 0;
+    const merchants = entities.with(C.Merchant, C.Creature).slice().sort((a, b) => (a === merchantId ? -1 : b === merchantId ? 1 : a - b));
+    const ctx = { readers: this.host.readers, registry: this.host.registry };
+    merchants.slice(0, Math.max(0, Math.floor((width + 1) / 2))).forEach((id, k) => {
+      cellPortrait(surface, ctx, 2 + 2 * k, 2, id, entities.get(id, C.Creature)?.name ?? '');
+    });
+    if (traderId !== 0) cellPortrait(surface, ctx, right, 2, traderId, entities.get(traderId, C.Creature)?.name ?? '');
   }
 
   pointerDown(p: CellPointer): void { clickHit(this.last, p); }

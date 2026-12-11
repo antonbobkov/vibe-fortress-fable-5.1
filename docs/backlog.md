@@ -11,14 +11,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-904 | [A blast opens the gate's ground and the lining stops walling under it](work/T-904-lining-broken-under-blast.md) | [T-893](archive/tasks/T-893-old-tunnel-shaft-reused.md) | — | open |
-| T-910 | [A loose item under furniture built over it is shut in for good, and still counted in stock](work/T-910-items-shut-in-under-furniture.md) | [T-902](archive/tasks/T-902-mason-stone-out-of-reach.md) | — | open |
-| T-911 | [The three-year script's dig designations stand open for most of a year](work/T-911-digs-open-for-months.md) | [T-902](archive/tasks/T-902-mason-stone-out-of-reach.md) | — | open |
-| T-913 | [A filled tunnel's stair beside the hollow keeps its foot the outside's](work/T-913-old-stair-beside-hollow.md) | [T-907](archive/tasks/T-907-old-tunnel-floor-under-soil.md) | — | open |
-| T-915 | [an open haul that nobody takes holds its stockpile slot for months](work/T-915-waiting-haul-holds-slot.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
-| T-916 | [the three-year script misses its surface stockpile on six of the thirteen seeds where ambushes come](work/T-916-surface-stockpile-not-found.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
-| T-917 | [the drink bought from the caravans lies at the trade depot, and the parties carry most of it off](work/T-917-drink-at-the-depot.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
-| T-918 | [T-156's gate walls witness fails a fortress fallen to one dwarf](work/T-918-gate-walls-witness-one-dwarf.md) | [T-909](archive/tasks/T-909-depot-goods-no-room.md) | — | open |
-| T-922 | [A dwarf starves shut in a sealed tunnel's stair](work/T-922-dwarf-shut-in-sealed-tunnel.md) | [T-908](archive/tasks/T-908-sapper-up-into-cave-farm.md) | — | open |
+| T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
+| T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
+| T-1090 | [The graphical map's frame at 4× on the reference fortress](work/T-1090-iso-frame-at-4x.md) | [T-1051](work/T-1051-iso-new-view-frames.md) | — | open |
+| T-1115 | [Measure the graphical frame at zoom 1 over a big fortress](work/T-1115-gfx-frame-at-zoom-1.md) | [src](../reports/audits/2026-12-10-graphics-playtest-4.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

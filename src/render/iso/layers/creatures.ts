@@ -1,0 +1,896 @@
+/**
+ * The creatures layer of the graphical map (23 § Graphical mode › Creatures): every creature the
+ * scene shows on a tile, in the moving pass, by species, facing and animation, with its state ring
+ * and marks, up to three side by side, far enough apart that their silhouettes do not run into one
+ * blob, and a count over a bigger crowd.
+ *
+ * - **What** is on a tile is the scene's (`SceneLayers.creatures`: step 6's rank order, stealthed
+ *   hostiles left out); this layer only draws it.
+ * - **Pictures.** A fortress dwarf is its layers: the body, the clothes, the worn gear, the beard and
+ *   hair from its looks (`appearanceOf`, as the portrait), the headgear, then the held gear, each
+ *   gear piece in its item's material colour, a piece of clothing of cloth dyed by the looks'
+ *   clothing colour; a child is the small body with no gear. A juvenile animal is
+ *   `creature-young:<id>` in its species' colour while it idles or walks; every other creature is
+ *   `creature:<id>`, whose chain falls back to its body plan and its glyph. A creature of a dark
+ *   species is drawn with a lit rim (`tint.ts`'s `rimColor`).
+ * - **Presentation memory** (23 § State), per renderer and dropped when a creature leaves the view
+ *   or dies: its last tile and the world direction of its last step (the facing), when it stepped
+ *   (the slide and the walk), the last blow and wound count it was seen with (attack, hurt), and
+ *   when it was seen becoming warded and when its ward last glanced a hit (the shell, the flash).
+ * - **Carried things.** What a creature carries (the scene's `carrying`: a haul, a body, a raider's
+ *   loot) is drawn by its kind at hand size (`art/carried.ts`): at its hands or on its shoulder, in
+ *   front of the body while it faces the camera (facings 0 and 1) and behind it while it faces away;
+ *   a dead dwarf across the arms in its looks' colours in their pallor. Not while it lies or sleeps.
+ *   The pictures are worked out when it takes the thing up and kept while it holds it.
+ * - **Picking.** The sprite boxes of the last frame drawn, in world px, for `creatureAt`.
+ */
+
+import { C, type Equipment } from '@core/components';
+import type { EntityId, TileIndex } from '@core/types';
+import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
+import type { Rgb } from '../../palette';
+import type { SceneLayers } from '../../scene/scene';
+import { sulkOf } from '../../scene/sulk';
+import { CreatureRank, type SceneCreature } from '../../scene/types';
+import { appearanceOf, dwarfColors } from '../../sprites/appearance';
+import { CROWN_KEY, CROWN_RISE } from '../../sprites/art/crown';
+import { CARRY_BODY_KEYS, CARRY_BUNDLE_KEY, CARRY_CARCASS_KEY, CARRY_PLACE, carryKeyOf, type CarryPlace } from '../../sprites/art/carried';
+import { dwarfLayers, HUMANOID_FRAMES } from '../../sprites/art/creatures-humanoid';
+import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
+import { gearStack } from '../../sprites/art/gear-layers';
+import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
+import type { SpriteKey } from '../../sprites/keys';
+import type { Raster } from '../../sprites/raster';
+import { DIGIT_H, DIGIT_W, digitKey, TIMES_KEY } from '../../sprites/art/marks';
+import { rimColor, tintPixel } from '../../sprites/tint';
+import { DrawOrder, TileLayer } from '../order';
+import { pickSprite, type SpriteBox } from '../picking';
+import { viewDelta } from '../projection';
+import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import { pale } from './items';
+
+/** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place, and a count shows how many stand there. */
+export const CREATURES_PER_TILE = 3;
+
+/**
+ * Where the creatures of one tile stand, by how many are drawn: world px from the tile's top centre,
+ * in rank order (the first in front, nearest the viewer).
+ */
+export const TILE_SLOTS: readonly (readonly (readonly [number, number])[])[] = [
+  [],
+  [[0, 0]],
+  [
+    [-6, 2],
+    [6, -2],
+  ],
+  [
+    [0, 4],
+    [-11, -1],
+    [11, -1],
+  ],
+];
+
+/** What a reader of 16 gives this layer. */
+interface CombatLike {
+  lastEngagementTick(id: EntityId): number | undefined;
+  targetOf(id: EntityId): EntityId;
+}
+
+/** One creature's presentation memory. */
+interface Memory {
+  /** The tile it was last drawn on. */
+  x: number;
+  y: number;
+  z: number;
+  /** The world direction of its last step (or of its target while it strikes): what it faces. */
+  fx: number;
+  fy: number;
+  /** The tile it slid from and when its last step was seen (ms on the presentation clock). */
+  fromX: number;
+  fromY: number;
+  stepAt: number;
+  /** When its current run of steps began: the walk cycle's start. */
+  walkSince: number;
+  /** The last blow (16's engagement tick) and wound count it was seen with, and when each changed. */
+  engaged: number | undefined;
+  attackAt: number;
+  wounds: number;
+  hurtAt: number;
+  /** Whether it was warded when last drawn (null: not drawn yet), and when it was last seen becoming warded. */
+  warded: boolean | null;
+  wardAt: number;
+  /** When its ward last stopped a hit (the effects layer's glance), ms on the presentation clock. */
+  glanceAt: number;
+  /** The frame it was last seen in. */
+  seen: number;
+}
+
+/** The layer's state for one renderer (one scene). */
+interface LayerState {
+  frame: number;
+  animMs: number;
+  lastZ: number;
+  visited: Set<TileIndex>;
+  readonly memory: Map<EntityId, Memory>;
+  /** The boxes of the frame being drawn, and of the last frame drawn. */
+  boxes: SpriteBox<EntityId>[];
+  order: DrawOrder | null;
+  orderW: number;
+  orderH: number;
+  /** The frame's waiting caravan: its members' faction and the middles of the depots, world tiles; null when no caravan waits at a depot. */
+  stall: Stall | null;
+  /** Each fortress dwarf's layers as last worked out, with what they were worked out from; dropped with its memory. */
+  readonly pictures: Map<EntityId, DwarfPictureMemo>;
+  /** What each creature carries, as last worked out; dropped with its memory. */
+  readonly carried: Map<EntityId, CarriedMemo>;
+  /** The top of the crown the creature just drawn wears (world px), Infinity for none: the crowd's count stands over it. */
+  crownTop: number;
+}
+
+/** A carried thing's pictures ({@link carriedPicture}), worked out when its carrier takes it up. */
+interface CarriedMemo {
+  readonly item: EntityId;
+  readonly layers: readonly Layer[];
+  readonly place: CarryPlace;
+}
+
+/** A dwarf's layers ({@link dwarfPicture}) and what they follow: its name, species and childhood, and its equipment's items. */
+interface DwarfPictureMemo {
+  readonly name: string;
+  readonly species: string;
+  readonly child: boolean;
+  /** Per piece of equipment in the order it is read: the item id, its type and its material (-1 for an item not found). */
+  readonly gear: readonly number[];
+  readonly layers: Layer[] | null;
+}
+
+/** A caravan waiting at its depot (`atDepot`, `unload`): its members face the depot's middle. */
+interface Stall {
+  readonly faction: string;
+  readonly depots: readonly { readonly x: number; readonly y: number; readonly z: number }[];
+}
+
+const states = new WeakMap<SceneLayers, LayerState>();
+
+/** A frame's pixels, by atlas and frame id, for the boxes' opaque test. */
+const pixelCache = new WeakMap<SpriteAtlas, Map<number, Raster>>();
+
+const NEVER = -1e15;
+
+function stateOf(scene: SceneLayers): LayerState {
+  let st = states.get(scene);
+  if (st === undefined) {
+    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map(), crownTop: Infinity };
+    states.set(scene, st);
+  }
+  return st;
+}
+
+/**
+ * The frame a call belongs to. The renderer calls the moving pass once per shown tile, levels
+ * bottom to top, each tile once a frame: a new clock, a tile seen again or a lower level starts a
+ * new frame. Then the memory of a creature not seen in the frame before is dropped (it left the
+ * view or died), and the boxes start empty.
+ */
+function enterFrame(st: LayerState, ctx: LayerContext, tile: LayerTile): void {
+  const fresh = st.animMs !== ctx.animMs || st.visited.has(tile.i) || tile.z < st.lastZ;
+  if (fresh) startFrame(st, ctx);
+  st.visited.add(tile.i);
+  st.lastZ = tile.z;
+}
+
+/** A new frame: the memory of a creature not seen in the frame before dropped, the boxes empty. */
+function startFrame(st: LayerState, ctx: LayerContext): void {
+  for (const [id, m] of st.memory) {
+    if (m.seen >= st.frame) continue;
+    st.memory.delete(id);
+    st.pictures.delete(id);
+    st.carried.delete(id);
+  }
+  st.frame += 1;
+  st.animMs = ctx.animMs;
+  st.visited = new Set();
+  st.lastZ = -Infinity;
+  st.boxes = [];
+  st.stall = stallOf(ctx);
+  const map = ctx.readers.map;
+  if (st.order === null || st.orderW !== map.w || st.orderH !== map.h) {
+    st.order = new DrawOrder(map.w, map.h);
+    st.orderW = map.w;
+    st.orderH = map.h;
+  }
+}
+
+/**
+ * Where this layer may draw in the frame the renderer starts (`MovingTilesFn`): the tile of every
+ * creature, and round each the tiles a worn light's glow falls on. Called once a frame before the
+ * moving pass, so it starts the layer's frame too.
+ */
+export function creatureTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
+  startFrame(stateOf(ctx.scene), ctx);
+  const readers = ctx.readers;
+  const map = readers.map;
+  const entities = readers.entities;
+  const out = new Set<TileIndex>();
+  for (const id of entities.with(C.Creature, C.Position)) {
+    const p = entities.get(id, C.Position);
+    if (p === undefined || !map.inBounds(p.x, p.y, p.z)) continue;
+    out.add(map.index(p.x, p.y, p.z));
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        if (!map.inBounds(p.x + dx, p.y + dy, p.z)) continue;
+        const i = map.index(p.x + dx, p.y + dy, p.z);
+        if (ctx.scene.glow(i) > 0) out.add(i);
+      }
+    }
+  }
+  return out;
+}
+
+/** What a reader of 20 gives the stall: the caravan at the fortress and what it is doing. */
+interface TradeLike {
+  activeCaravan(): { readonly civ: string; readonly state: string } | null;
+}
+
+/** What a reader of 14 gives the stall: the depots and their tiles. */
+interface DepotsLike {
+  byTag(tag: string): readonly EntityId[];
+  get(id: EntityId): { readonly footprint: readonly TileIndex[]; readonly state: string } | undefined;
+}
+
+/** The caravan waiting at a depot this frame, or null (23 › Creatures). */
+function stallOf(ctx: LayerContext): Stall | null {
+  const readers = ctx.readers;
+  if (!readers.has('20') || !readers.has('14')) return null;
+  const caravan = readers.of<TradeLike>('20').activeCaravan();
+  if (caravan === null || (caravan.state !== 'atDepot' && caravan.state !== 'unload')) return null;
+  const buildings = readers.of<DepotsLike>('14');
+  const map = readers.map;
+  const depots: { x: number; y: number; z: number }[] = [];
+  for (const id of buildings.byTag('depot')) {
+    const b = buildings.get(id);
+    if (b === undefined || b.state !== 'built' || b.footprint.length === 0) continue;
+    let sx = 0;
+    let sy = 0;
+    for (const i of b.footprint) {
+      sx += i % map.w;
+      sy += Math.floor(i / map.w) % map.h;
+    }
+    const first = b.footprint[0] as TileIndex;
+    depots.push({ x: sx / b.footprint.length, y: sy / b.footprint.length, z: Math.floor(first / (map.w * map.h)) });
+  }
+  return depots.length === 0 ? null : { faction: `trader:${caravan.civ}`, depots };
+}
+
+/**
+ * The world direction from a tile to the middle of the nearest depot on its level, each -1, 0 or 1,
+ * for a member of the waiting caravan; null for any other creature, or one on the middle.
+ */
+function towardStall(ctx: LayerContext, st: LayerState, tile: LayerTile, id: EntityId): readonly [number, number] | null {
+  const stall = st.stall;
+  if (stall === null || ctx.readers.entities.get(id, C.Creature)?.faction !== stall.faction) return null;
+  let best: { x: number; y: number } | null = null;
+  let far = Infinity;
+  for (const d of stall.depots) {
+    if (d.z !== tile.z) continue;
+    const dist = Math.abs(d.x - tile.x) + Math.abs(d.y - tile.y);
+    if (dist < far) {
+      far = dist;
+      best = d;
+    }
+  }
+  if (best === null) return null;
+  const fx = Math.sign(Math.round(best.x - tile.x));
+  const fy = Math.sign(Math.round(best.y - tile.y));
+  return fx === 0 && fy === 0 ? null : [fx, fy];
+}
+
+/** The view facing (0 … 3: +u, +v, −u, −v) of a world direction under the frame's turn; a view diagonal takes its u side. */
+export function facingOf(fx: number, fy: number, turn: LayerContext['turn']): number {
+  const { du, dv } = viewDelta(fx, fy, turn);
+  if (Math.abs(dv) > Math.abs(du)) return dv > 0 ? 1 : 3;
+  if (du !== 0) return du > 0 ? 0 : 2;
+  return 0;
+}
+
+/** A creature first seen faces one of the four world directions, by its id. */
+function firstDirection(id: EntityId): readonly [number, number] {
+  const dirs = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ] as const;
+  return dirs[Math.imul(id, 0x9e3779b1) >>> 30] as readonly [number, number];
+}
+
+function woundCount(ctx: LayerContext, id: EntityId): number {
+  const body = ctx.readers.entities.get(id, C.Body);
+  if (body === undefined) return 0;
+  let n = 0;
+  for (const part of body.parts) n += part.wounds.length;
+  return n;
+}
+
+function combatOf(ctx: LayerContext): CombatLike | null {
+  return ctx.readers.has('16') ? ctx.readers.of<CombatLike>('16') : null;
+}
+
+/** Bring a creature's memory up to this frame: a step, a blow, a wound. */
+function remember(st: LayerState, ctx: LayerContext, tile: LayerTile, id: EntityId, combat: CombatLike | null): Memory {
+  const now = ctx.animMs;
+  const engaged = combat?.lastEngagementTick(id);
+  const wounds = woundCount(ctx, id);
+  let m = st.memory.get(id);
+  if (m === undefined) {
+    const [fx, fy] = firstDirection(id);
+    m = { x: tile.x, y: tile.y, z: tile.z, fx, fy, fromX: tile.x, fromY: tile.y, stepAt: NEVER, walkSince: NEVER, engaged, attackAt: NEVER, wounds, hurtAt: NEVER, warded: null, wardAt: NEVER, glanceAt: NEVER, seen: st.frame };
+    st.memory.set(id, m);
+    return m;
+  }
+  if (m.x !== tile.x || m.y !== tile.y || m.z !== tile.z) {
+    const dx = tile.x - m.x;
+    const dy = tile.y - m.y;
+    if (m.z === tile.z && Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+      m.fx = dx;
+      m.fy = dy;
+      if (now - m.stepAt > WALK_MS) m.walkSince = now;
+      m.fromX = m.x;
+      m.fromY = m.y;
+      m.stepAt = now;
+    } else {
+      // A jump (a level, a cage, a load): no slide, the facing kept.
+      m.fromX = tile.x;
+      m.fromY = tile.y;
+      m.stepAt = NEVER;
+    }
+    m.x = tile.x;
+    m.y = tile.y;
+    m.z = tile.z;
+  }
+  if (engaged !== undefined && engaged !== m.engaged) {
+    m.attackAt = now;
+    // It faces what it strikes.
+    const target = combat?.targetOf(id) ?? 0;
+    const p = target === 0 ? undefined : ctx.readers.entities.get(target, C.Position);
+    if (p !== undefined && (p.x !== tile.x || p.y !== tile.y)) {
+      m.fx = Math.sign(p.x - tile.x);
+      m.fy = Math.sign(p.y - tile.y);
+    }
+  }
+  m.engaged = engaged;
+  if (wounds > m.wounds) m.hurtAt = now;
+  m.wounds = wounds;
+  m.seen = st.frame;
+  return m;
+}
+
+/**
+ * How long each animation plays, from the creature rigs' frame counts (every creature batch draws
+ * idle 2, walk 4, attack 3, hurt 1): a blow and a wound play once; a creature walks while its steps
+ * come within one walk cycle of each other.
+ */
+const WALK_MS = (HUMANOID_FRAMES['walk'] ?? 1) * ISO_FRAME_MS;
+const ATTACK_MS = (HUMANOID_FRAMES['attack'] ?? 1) * ISO_FRAME_MS;
+const HURT_MS = (HUMANOID_FRAMES['hurt'] ?? 1) * ISO_FRAME_MS;
+
+/** The animation a creature shows and the time on its clock (23 › Creatures). */
+function animationOf(c: SceneCreature, m: Memory, animMs: number, reduced: boolean): { anim: string; tMs: number } {
+  if (c.unconscious) return { anim: 'lying', tMs: 0 };
+  if (c.asleep) return { anim: 'asleep', tMs: 0 };
+  if (reduced) return { anim: 'idle', tMs: 0 };
+  if (animMs - m.hurtAt < HURT_MS) return { anim: 'hurt', tMs: 0 };
+  if (animMs - m.attackAt < ATTACK_MS) return { anim: 'attack', tMs: animMs - m.attackAt };
+  if (animMs - m.stepAt < WALK_MS) return { anim: 'walk', tMs: animMs - m.walkSince };
+  // Idle creatures breathe out of step with each other.
+  return { anim: 'idle', tMs: animMs + ((c.entity * 97) % 1000) };
+}
+
+/** The slide's offset in world px: from the last tile toward this one over `ISO_STEP_TWEEN_MS`; none with Reduced motion. */
+function slideOffset(ctx: LayerContext, tile: LayerTile, m: Memory): { dx: number; dy: number } {
+  if (ctx.reducedMotion || m.stepAt === NEVER) return { dx: 0, dy: 0 };
+  const t = (ctx.animMs - m.stepAt) / ISO_STEP_TWEEN_MS;
+  if (t >= 1 || t < 0) return { dx: 0, dy: 0 };
+  const from = ctx.projection.viewOf(m.fromX, m.fromY);
+  const p = ctx.projection.projectView(from.u + 0.5, from.v + 0.5, tile.z);
+  return { dx: (p.sx - tile.sx) * (1 - t), dy: (p.sy - tile.sy) * (1 - t) };
+}
+
+/**
+ * One sprite drawn as `LayerContext.sprite` draws it, returning its frame. A species-coloured
+ * picture whose colour is dark has a rim of that colour lifted toward `text` (23 › Creatures).
+ */
+function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: number, anim: string, tMs: number, facing: number, tint: Rgb | null, alpha = 1): FrameRef {
+  const s = ctx.atlas.resolve(key);
+  const frame = ctx.atlas.frame(s, anim, tMs, facing);
+  const white: Rgb = 0xffffff;
+  const own = s.tint === 'none' ? null : (s.fg ?? tint ?? white);
+  let c: Rgb | null = own;
+  if (tile.steps > 0) c = ctx.palette.dim(c ?? white, tile.steps);
+  if (c === white) c = null;
+  let rim = s.tint === 'species' && own !== null ? rimColor(own, ctx.palette.color('text')) : null;
+  if (rim !== null && tile.steps > 0) rim = ctx.palette.dim(rim, tile.steps);
+  const layered = frame.accent !== undefined || frame.glow !== undefined;
+  const light = layered ? { light: tile.steps > 0 ? ctx.palette.dim(white, tile.steps) : null } : {};
+  ctx.push({ kind: 'sprite', frame, x, y, tint: c, ...light, ...(rim === null ? {} : { rim }), alpha });
+  return frame;
+}
+
+/** A frame drawn again in one colour over itself: the ward's shimmer, the attack flash. */
+function wash(ctx: LayerContext, frame: FrameRef, x: number, y: number, color: Rgb, alpha: number): void {
+  ctx.push({ kind: 'sprite', frame, x, y, tint: color, alpha });
+}
+
+/** The layers one creature is drawn with, bottom first: a key and its tint (null: the sprite's own colour). */
+interface Layer {
+  readonly key: SpriteKey;
+  readonly tint: Rgb | null;
+  /** Part of the body for picking (a dwarf's held pike is not). */
+  readonly body: boolean;
+}
+
+/** The equipment's pieces in the order {@link dwarfLayersOf} reads them. */
+function gearIds(eq: Equipment): EntityId[] {
+  return [eq.weapon, eq.shield, ...Object.values(eq.armor), ...Object.values(eq.clothing)];
+}
+
+/**
+ * A fortress dwarf's layers (23 › Creatures), worked out again only when its name, childhood or
+ * equipment's items have changed since the last frame that drew it.
+ */
+function dwarfPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Layer[] | null {
+  const entities = ctx.readers.entities;
+  const creature = entities.get(c.entity, C.Creature);
+  if (creature === undefined) return null;
+  const child = ctx.readers.has('10') && ctx.readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(c.entity);
+  const eq = child ? undefined : entities.get(c.entity, C.Equipment);
+  const gear: number[] = [];
+  if (eq !== undefined) {
+    for (const itemId of gearIds(eq)) {
+      const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
+      gear.push(itemId, item?.type ?? -1, item?.material ?? -1);
+    }
+  }
+  const kept = st.pictures.get(c.entity);
+  if (kept !== undefined && kept.name === creature.name && kept.species === c.speciesId && kept.child === child && sameNumbers(kept.gear, gear)) return kept.layers;
+  const layers = dwarfLayersOf(ctx, c, creature.name, child, eq);
+  st.pictures.set(c.entity, { name: creature.name, species: c.speciesId, child, gear, layers });
+  return layers;
+}
+
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let n = 0; n < a.length; n += 1) if (a[n] !== b[n]) return false;
+  return true;
+}
+
+/** A fortress dwarf's layers (23 › Creatures): body, clothes, worn gear, beard and hair, headgear, held gear. */
+function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child: boolean, eq: Equipment | undefined): Layer[] | null {
+  const entities = ctx.readers.entities;
+  const looks = dwarfLayers(appearanceOf(name, c.speciesId), child);
+  if (!looks.every((l) => ctx.hasArt(l.key))) return null;
+  const body: Layer[] = looks.map((l) => ({ key: l.key, tint: l.color, body: true }));
+  if (child || eq === undefined) return body;
+  const rows = ctx.registry.table<{ id: string }>('items');
+  const materials = ctx.registry.table<{ id: string; class: string }>('materials');
+  // dwarfLayers: body, clothes, beard (an adult's), hair; the clothes' colour is the looks' dye.
+  const dye = body[1]?.tint ?? null;
+  const colorOf = new Map<string, Rgb>();
+  const ids: string[] = [];
+  const clothing = new Set(Object.values(eq.clothing));
+  for (const itemId of gearIds(eq)) {
+    if (itemId === 0) continue;
+    const item = entities.get(itemId, C.Item);
+    const row = item === undefined ? undefined : rows.byIndex(item.type)?.id;
+    if (item === undefined || row === undefined) continue;
+    ids.push(row);
+    const color = ctx.materialColor(item.material);
+    // Clothing of cloth takes the looks' clothing colour over the cloth's, as a dye would.
+    const cloth = clothing.has(itemId) && materials.byIndex(item.material)?.class === 'cloth';
+    colorOf.set(row, cloth && dye !== null ? tintPixel(color, dye) : color);
+  }
+  const gear = gearStack(ids).filter((g) => ctx.hasArt(g.key));
+  const layer = (g: (typeof gear)[number]): Layer => ({ key: g.key, tint: colorOf.get(g.item) ?? null, body: false });
+  const [skin, clothes, ...hair] = body;
+  return [skin as Layer, clothes as Layer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
+}
+
+/** A juvenile of a tame species. */
+function juvenile(ctx: LayerContext, id: EntityId): boolean {
+  const tame = ctx.readers.entities.get(id, C.Tame);
+  return tame !== undefined && tame.juvenileUntil > ctx.readers.calendar.tick;
+}
+
+/** The layers of any creature. */
+function pictureOf(ctx: LayerContext, st: LayerState, c: SceneCreature, anim: string): Layer[] {
+  if (c.rank === CreatureRank.Dwarf) {
+    const dwarf = dwarfPicture(ctx, st, c);
+    if (dwarf !== null) return dwarf;
+  }
+  const own = `creature:${c.speciesId}`;
+  if (juvenile(ctx, c.entity)) {
+    const young = `creature-young:${c.speciesId}`;
+    const def = ctx.atlas.resolve(young).def;
+    // The young picture has no row: it takes its species' colour.
+    if (def !== null && def.frames[anim] !== undefined) return [{ key: young, tint: ctx.atlas.resolve(own).fg, body: true }];
+  }
+  return [{ key: own, tint: null, body: true }];
+}
+
+interface CarriedRowLike {
+  readonly id: string;
+  readonly category: string;
+}
+
+/** What a creature carries, as pictures to draw at its hands or on its shoulder (23 › Creatures); null for nothing. */
+function carriedPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): CarriedMemo | null {
+  const item = c.carrying;
+  if (item === null) return null;
+  const kept = st.carried.get(c.entity);
+  if (kept !== undefined && kept.item === item) return kept;
+  const memo = carriedLayersOf(ctx, item);
+  st.carried.set(c.entity, memo);
+  return memo;
+}
+
+/**
+ * A carried thing's pictures: a dead dwarf across the arms in its looks' colours in their pallor,
+ * any other corpse a carcass in its species' colour in its pallor, a skeleton, a body part or a
+ * rotten thing a bundle in its refuse colour, anything else by its kind in its row's colour, else
+ * its material's.
+ */
+function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
+  const entities = ctx.readers.entities;
+  const item = entities.get(itemId, C.Item);
+  const row = item === undefined ? undefined : ctx.registry.table<CarriedRowLike>('items').byIndex(item.type);
+  if (item === undefined || row === undefined) return { item: itemId, layers: [], place: 'hands' };
+  const one = (key: string, tint: Rgb): CarriedMemo => ({ item: itemId, layers: [{ key, tint, body: false }], place: CARRY_PLACE[key] ?? 'hands' });
+  const p = ctx.palette;
+  if (row.category === 'refuse/corpse') {
+    const corpse = entities.get(itemId, C.Corpse);
+    const species = corpse === undefined ? undefined : ctx.registry.table<{ id: string }>('creatures').byIndex(corpse.species);
+    if (corpse !== undefined && species !== undefined && corpse.dwarfName !== null) {
+      const looks = dwarfColors(appearanceOf(corpse.dwarfName, species.id));
+      const layers: Layer[] = [
+        { key: CARRY_BODY_KEYS.skin, tint: pale(looks.skin), body: false },
+        { key: CARRY_BODY_KEYS.clothes, tint: pale(looks.clothes), body: false },
+        { key: CARRY_BODY_KEYS.hair, tint: pale(looks.hair), body: false },
+      ];
+      return { item: itemId, layers, place: 'hands' };
+    }
+    const fg = species === undefined ? null : ctx.atlas.resolve(`creature:${species.id}`).fg;
+    return one(CARRY_CARCASS_KEY, pale(fg ?? p.color('gray')));
+  }
+  if (row.category === 'refuse/skeleton') return one(CARRY_BUNDLE_KEY, p.color('bone_white'));
+  if (row.category === 'refuse/rotten') return one(CARRY_BUNDLE_KEY, p.color('rot_green'));
+  if (row.category.startsWith('refuse')) return one(CARRY_BUNDLE_KEY, p.color('corpse_red'));
+  return one(carryKeyOf(row.category), ctx.atlas.resolve(`item:${row.id}`).fg ?? ctx.materialColor(item.material));
+}
+
+/**
+ * Draw a carried thing at a creature whose picture's first frame is `lead`, anchored at world px
+ * `(x, y)`: at its hands, about a third of its height up, or on its shoulder, half way
+ * up, each to the side it faces on the screen (held at the hands behind it, in its middle).
+ */
+function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, lead: FrameRef, x: number, y: number, facing: number, behind: boolean): void {
+  const h = lead.anchor.y - opaqueTop(ctx.atlas, lead);
+  const dir = facing === 1 || facing === 2 ? -1 : 1;
+  const shoulder = carried.place === 'shoulder';
+  // Held before the body, it shows beside the hip it faces; behind it, centred, so both its ends show past the body.
+  const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
+  const cy = y - Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP));
+  for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint);
+}
+
+/** Where a carried thing is held: its share of the carrier's height up from the feet, and px to the side it faces. */
+const CARRY_HANDS_UP = 0.36;
+const CARRY_HANDS_SIDE = 1;
+const CARRY_SHOULDER_UP = 0.5;
+const CARRY_SHOULDER_SIDE = 4;
+
+/** The ring's colour under a creature (23 › Creatures), or null for none: a dwarf's state (not `normal`), a hostile, a trader. */
+function ringColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
+  const p = ctx.palette;
+  if (c.state !== null) return c.state === 'normal' ? null : p.color(`dwarf_${c.state}`);
+  if (c.hostile) return p.color('hostile');
+  const faction = ctx.readers.entities.get(c.entity, C.Creature)?.faction ?? '';
+  if (faction.startsWith('trader:')) {
+    const civ = `trader_${faction.slice('trader:'.length)}`;
+    return p.has(civ) ? p.color(civ) : null;
+  }
+  return null;
+}
+
+/** What a reader of 18 gives the raider ring: a party's purpose. */
+interface ThreatsLike {
+  party(id: EntityId): { readonly purpose: string } | undefined;
+}
+
+/**
+ * The purposes of a party that is a raid at the fortress, whose members are raiders (24 § Graphical
+ * interface › The alert moment); the same list as `ui/raid-lines.ts`'s, which `render/` does not read.
+ */
+export const RAIDER_PURPOSES: ReadonlySet<string> = new Set(['raid', 'siege', 'bandits', 'ambush']);
+
+/**
+ * 24 › The alert moment: a raider (a member of a raid, a siege, bandits or an ambush) wears a red
+ * ring in `danger` round its hostile ring, and a fainter one round that which swells and fades on
+ * the frame clock (still with Reduced motion). Its name's tag is the interface's, over the map.
+ */
+function drawRaiderRing(ctx: LayerContext, tile: LayerTile, c: SceneCreature, x: number, y: number, small: boolean): void {
+  if (!c.hostile || !ctx.readers.has('18')) return;
+  const partyId = ctx.readers.entities.get(c.entity, C.Hostile)?.partyId ?? 0;
+  const purpose = partyId === 0 ? undefined : ctx.readers.of<ThreatsLike>('18').party(partyId)?.purpose;
+  if (purpose === undefined || !RAIDER_PURPOSES.has(purpose)) return;
+  const red = ctx.palette.color('danger');
+  const color = tile.steps > 0 ? ctx.palette.dim(red, tile.steps) : red;
+  const w = small ? 22 : 30;
+  const h = small ? 12 : 16;
+  ctx.push({ kind: 'diamond', x, y, w, h, color, alpha: 1, fill: false });
+  const beat = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / ISO_FRAME_MS) % RAIDER_GLOW.length;
+  ctx.push({ kind: 'diamond', x, y, w: w + 6, h: h + 3, color, alpha: RAIDER_GLOW[beat] as number, fill: false });
+}
+
+/** The outer raider ring's opacity on each frame of its beat. */
+const RAIDER_GLOW: readonly number[] = [0.6, 0.45, 0.3, 0.45];
+
+/** A small `z` above a sleeper, rising a pixel a step on the fast clock (23 § Animation). */
+function sleepMark(ctx: LayerContext, x: number, y: number, color: Rgb): void {
+  const rise = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / FLUID_ANIM_MS) % 3;
+  const x0 = x + 5;
+  const y0 = y - 12 - rise;
+  for (const [ax, ay, bx, by] of [
+    [0, 0, 2, 0],
+    [2, 0, 0, 2],
+    [0, 2, 2, 2],
+  ] as const) {
+    ctx.push({ kind: 'line', x0: x0 + ax, y0: y0 + ay, x1: x0 + bx, y1: y0 + by, color, alpha: 1, dash: 0 });
+  }
+}
+
+/** What a reader of 10 gives the crown: a title's holder. */
+interface TitlesLike {
+  holder?(title: string): EntityId;
+}
+
+/** Whether a creature is the Thane (10 § Titles), and the view near enough for its crown. */
+function crowned(ctx: LayerContext, c: SceneCreature): boolean {
+  if (c.rank !== CreatureRank.Dwarf || (ctx.zoom ?? 1) < ISO_CROWN_MIN_ZOOM || !ctx.readers.has('10')) return false;
+  return ctx.readers.of<TitlesLike>('10').holder?.('thane') === c.entity;
+}
+
+/** The Thane's crown (`fx:crown`) on its head, the outline under its band on the head's top row; returns its top, world px. */
+function crownMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): number {
+  let top = Infinity;
+  for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+  if (top === Infinity) return top;
+  ctx.sprite(tile, CROWN_KEY, x, top, { anim: 'idle' });
+  return top - CROWN_RISE;
+}
+
+/** A sulker's dark scribble cloud (`fx:sulk`) a pixel over the top of its head, its scribble wriggling on the frame clock. */
+function sulkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): void {
+  let top = Infinity;
+  for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+  if (top === Infinity) return;
+  ctx.sprite(tile, 'fx:sulk', x, top - 1, { anim: 'idle', tMs: ctx.reducedMotion ? 0 : ctx.animMs * 0.5 });
+}
+
+function pixelsOf(atlas: SpriteAtlas, frame: FrameRef): Raster {
+  let cache = pixelCache.get(atlas);
+  if (cache === undefined) {
+    cache = new Map();
+    pixelCache.set(atlas, cache);
+  }
+  let r = cache.get(frame.id);
+  if (r === undefined) {
+    r = atlas.pixels(frame);
+    cache.set(frame.id, r);
+  }
+  return r;
+}
+
+/** Draw one creature at world px `(x, y)` (its anchor), with its ring and marks; returns its body's frames for picking. */
+function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCreature, m: Memory, x: number, y: number, small: boolean): FrameRef[] {
+  const { anim, tMs } = animationOf(c, m, ctx.animMs, ctx.reducedMotion);
+  // A member of a caravan waiting at its depot faces the depot while it stands there.
+  const stall = anim === 'idle' || anim === 'asleep' ? towardStall(ctx, st, tile, c.entity) : null;
+  const facing = stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
+  const ring = ringColor(ctx, c);
+  if (ring !== null) {
+    const color = tile.steps > 0 ? ctx.palette.dim(ring, tile.steps) : ring;
+    const w = small ? 16 : 22;
+    const h = small ? 9 : 12;
+    ctx.push({ kind: 'diamond', x, y, w, h, color, alpha: 0.35, fill: true });
+    ctx.push({ kind: 'diamond', x, y, w, h, color, alpha: 1, fill: false });
+  }
+  drawRaiderRing(ctx, tile, c, x, y, small);
+  // The wounded limp: a pixel down on every other walking frame.
+  const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
+  const body: FrameRef[] = [];
+  const layers = pictureOf(ctx, st, c, anim);
+  // What it carries: in front of it facing the camera, behind it facing away; not while it lies.
+  const carried = anim === 'lying' || anim === 'asleep' ? null : carriedPicture(ctx, st, c);
+  const behind = facing === 2 || facing === 3;
+  const lead = carried === null || layers[0] === undefined ? null : ctx.atlas.frame(ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
+  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind);
+  for (const layer of layers) {
+    const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint);
+    if (layer.body) body.push(frame);
+  }
+  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind);
+  const top = body[0];
+  if (top !== undefined) {
+    // A hit the ward stopped is its glance (the effects layer's), not the red of an attack.
+    const glanced = c.ward && ctx.animMs - m.glanceAt < GLANCE_HIDES_FLASH_MS;
+    if (c.flash && !glanced) for (const f of body) wash(ctx, f, x, y + limp, ctx.palette.color('red'), 0.55);
+    else if (c.ward) {
+      const shimmer = ctx.reducedMotion ? 0.3 : 0.2 + 0.15 * (Math.floor(ctx.animMs / ISO_FRAME_MS) % 2);
+      for (const f of body) wash(ctx, f, x, y + limp, ctx.palette.color('ward_cyan'), shimmer);
+    }
+  }
+  wardShell(ctx, tile, c, m, x, y + limp);
+  st.crownTop = Infinity;
+  if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
+  else if (anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null) sulkMark(ctx, tile, body, x, y + limp);
+  // The Thane wears its crown, standing (the sulk's cloud, the sleeper's `z` and a fallen body go without).
+  else if (anim !== 'lying' && crowned(ctx, c)) st.crownTop = crownMark(ctx, tile, body, x, y + limp);
+  const focused = ctx.focus === c.entity;
+  const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
+  if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
+  return body;
+}
+
+/**
+ * The ward's shell (23 › Creatures): over a creature under a ward, the dome its cast closed, faint,
+ * its opacity stepping between the two of `ISO_WARD_SHELL_ALPHA` with the shimmer, held at the first
+ * with Reduced motion; light, so not dimmed by the night. A creature seen becoming warded gets it
+ * once the ward's impact has closed (its cast and impact frames less the last, the impact's own
+ * faint shell); one first seen already warded has it at once.
+ */
+function wardShell(ctx: LayerContext, tile: LayerTile, c: SceneCreature, m: Memory, x: number, y: number): void {
+  if (c.ward && m.warded === false) m.wardAt = ctx.animMs;
+  m.warded = c.ward;
+  if (!c.ward || !ctx.hasArt(WARD_SHELL_KEY)) return;
+  if (!ctx.reducedMotion && ctx.animMs - m.wardAt < wardClosingMs(ctx)) return;
+  const alpha = ISO_WARD_SHELL_ALPHA[ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / ISO_FRAME_MS) % 2] as number;
+  ctx.sprite(tile, WARD_SHELL_KEY, x, y, { anim: 'shell', alpha, steps: 0 });
+}
+
+/** How long after a ward's glance the attack flash is not drawn on its creature: the flash's second (two 500 ms phases). */
+const GLANCE_HIDES_FLASH_MS = 2 * FLUID_ANIM_MS;
+
+/**
+ * The effects layer's word that a creature's ward stopped a hit at `animMs` (its glance plays): the
+ * attack flash is not drawn on it for {@link GLANCE_HIDES_FLASH_MS}. A creature this layer has not
+ * drawn is not remembered.
+ */
+export function noteWardGlance(scene: SceneLayers, id: EntityId, animMs: number): void {
+  const m = states.get(scene)?.memory.get(id);
+  if (m !== undefined) m.glanceAt = animMs;
+}
+
+/** How long the ward's cast and impact play before the impact's last frame: the shell takes over there. */
+function wardClosingMs(ctx: LayerContext): number {
+  const frames = ctx.atlas.resolve(spellKey('ward')).def?.frames;
+  return ((frames?.['cast'] ?? 0) + (frames?.['impact'] ?? 1) - 1) * ISO_FRAME_MS;
+}
+
+/**
+ * The colour a creature's silhouette is drawn in over the pictures that hide it (23 › Draw order),
+ * or null for none: a fortress dwarf's state colour (`dwarf_normal` too), a hostile's `hostile`.
+ * The creature Look shows has one whatever it is: its ring's colour, else `world_cursor`; any other
+ * tame animal a dim `text_dim` (so a heap of pets behind a wall shows under its crowd's count).
+ */
+function silhouetteColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
+  if (c.state !== null) return ctx.palette.color(`dwarf_${c.state}`);
+  return c.hostile ? ctx.palette.color('hostile') : null;
+}
+
+/** The glow of a worn light on this tile: `glow_core` under the wearer, `glow_halo` around it (23 step 6). */
+function drawGlow(ctx: LayerContext, tile: LayerTile): void {
+  const g = ctx.scene.glow(tile.i);
+  if (g <= 0) return;
+  const color = ctx.palette.color(g >= 2 ? 'glow_core' : 'glow_halo');
+  ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W, h: ISO_TILE_H, color, alpha: 0.3, fill: true });
+}
+
+/**
+ * The creatures shown on a tile, in rank order, at most {@link CREATURES_PER_TILE}: the first ones
+ * stay, the rest take the last place in turn on the 1000 ms clock (the scene's `cycle`).
+ */
+export function shownCreatures(scene: SceneLayers, all: readonly SceneCreature[]): readonly SceneCreature[] {
+  if (all.length <= CREATURES_PER_TILE) return all;
+  const fixed = all.slice(0, CREATURES_PER_TILE - 1);
+  const rest = all.slice(CREATURES_PER_TILE - 1);
+  return [...fixed, rest[scene.cycle(rest.length)] as SceneCreature];
+}
+
+export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  if (pass !== 'moving') return;
+  const st = stateOf(ctx.scene);
+  enterFrame(st, ctx, tile);
+  drawGlow(ctx, tile);
+  const all = ctx.scene.creatures(tile.i);
+  if (all.length === 0) return;
+  const combat = combatOf(ctx);
+  // Every creature of the tile is remembered, drawn or not, so one cycled out keeps its facing.
+  const memory = all.map((c) => remember(st, ctx, tile, c.entity, combat));
+  const shown = shownCreatures(ctx.scene, all);
+  const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
+  const order = st.order as DrawOrder;
+  const base = order.thing(tile.u, tile.v, tile.z, TileLayer.Creature);
+  let top = Infinity;
+  // Back to front: the last of the rank first, the first in front.
+  for (let k = shown.length - 1; k >= 0; k -= 1) {
+    const c = shown[k] as SceneCreature;
+    const m = memory[all.indexOf(c)] as Memory;
+    const [ox, oy] = slots[k] as readonly [number, number];
+    const slide = slideOffset(ctx, tile, m);
+    const x = Math.round(tile.sx + ox + slide.dx);
+    const y = Math.round(tile.sy + oy + slide.dy);
+    const frames = drawOne(ctx, st, tile, c, m, x, y, shown.length > 1);
+    const first = frames[0];
+    if (first === undefined) continue;
+    const atlas = ctx.atlas;
+    for (const f of frames) top = Math.min(top, y - f.anchor.y + opaqueTop(atlas, f));
+    top = Math.min(top, st.crownTop);
+    st.boxes.push({
+      x: x - first.anchor.x,
+      y: y - first.anchor.y,
+      w: first.w,
+      h: first.h,
+      key: base + (shown.length - k) / (CREATURES_PER_TILE + 1),
+      target: c.entity,
+      opaqueAt: (dx, dy) => frames.some((f) => pixelsOf(atlas, f).alphaAt(dx - first.anchor.x + f.anchor.x, dy - first.anchor.y + f.anchor.y) > 0),
+    });
+  }
+  if (all.length > CREATURES_PER_TILE && top !== Infinity) drawCount(ctx, tile, all.length, top);
+}
+
+/**
+ * The count over a crowd of more than {@link CREATURES_PER_TILE} (23 › Creatures): a times sign and
+ * the number of creatures on the tile in numerals, centred over the tile, its bottom a pixel over the highest
+ * head drawn there.
+ */
+function drawCount(ctx: LayerContext, tile: LayerTile, n: number, top: number): void {
+  const keys = [TIMES_KEY, ...[...String(n)].map((d) => digitKey(Number(d)))];
+  const y = top - 1 - (DIGIT_H - Math.floor(DIGIT_H / 2));
+  const step = DIGIT_W - 1;
+  const x0 = Math.round(tile.sx - ((keys.length - 1) * step) / 2);
+  const tint = ctx.palette.color('white');
+  keys.forEach((key, k) => ctx.sprite(tile, key, x0 + k * step, y, { tint }));
+}
+
+/** The first row of a frame with an opaque pixel (its height when it has none), by atlas and frame id. */
+const topCache = new WeakMap<SpriteAtlas, Map<number, number>>();
+
+function opaqueTop(atlas: SpriteAtlas, frame: FrameRef): number {
+  let cache = topCache.get(atlas);
+  if (cache === undefined) {
+    cache = new Map();
+    topCache.set(atlas, cache);
+  }
+  let t = cache.get(frame.id);
+  if (t === undefined) {
+    const px = pixelsOf(atlas, frame);
+    t = frame.h;
+    for (let j = 0; j < frame.h && t === frame.h; j += 1) for (let i = 0; i < frame.w; i += 1) if (px.alphaAt(i, j) > 0) { t = j; break; }
+    cache.set(frame.id, t);
+  }
+  return t;
+}
+
+/** The sprite boxes of the creatures in the frame last drawn by the renderer of `scene`, in world px at zoom 1. */
+export function creatureBoxes(scene: SceneLayers): readonly SpriteBox<EntityId>[] {
+  return states.get(scene)?.boxes ?? [];
+}
+
+/**
+ * The creature whose picture is under world px `(wx, wy)` in the frame last drawn, the topmost
+ * first, or null (23 › Picking): what the iso `MapView`'s `creatureAt` answers, after turning a
+ * screen px into world px through its camera.
+ */
+export function creatureAtWorld(scene: SceneLayers, wx: number, wy: number): EntityId | null {
+  return pickSprite(wx, wy, creatureBoxes(scene));
+}

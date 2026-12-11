@@ -127,6 +127,12 @@ Hauling jobs (`haul_to_stockpile`) are a special case of the same machine with o
 ## Wants-hauling and haul job creation (13, every items tick)
 
 ```
+for job in hauls holding a stockpile slot (ascending job id):                  // the goods waiting for room take turns (13)
+  if job.state in (open, blocked) and job.priority >= sp.priority and not a wanted empty container
+     and (now - max(createdTick, claimedTick)) >= HAUL_TURN_TICKS and that age falls in this items tick's window of HAUL_TURN_TICKS:
+    next = first it in noHome, ascending id after job.item and round again, with accept(sp, it); if none: keep the slot
+    cancel(job, 'waited')                                                       // its slot is released; job.item stays in wantsHauling
+    for it from next on (same order): if accept(sp, it) and findSlot(sp, it): noHome.remove(it); wantsHauling.add(it); create its haul as below; break
 created = 0
 for it in wantsHauling (ascending id) while created < HAUL_JOBS_PER_TICK:
   if hasJob(it): continue

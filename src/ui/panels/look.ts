@@ -36,11 +36,11 @@ import { captionButtons, label, separator, wrapLabel } from '../widgets';
 import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
-import { creatureActivity } from './look-activity';
+import { creatureActivity, creatureActivitySpans } from './look-activity';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
-import { attributeRows, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
-import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
+import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
+import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
 interface TileInspection {
@@ -442,6 +442,29 @@ function scrolled(s: Surface, region: Rect, view: LookScroll | undefined, key: s
   if (below > 0) label(s, edge, bottom - 1, '▼', { fg: t.dim, keys: false });
 }
 
+/**
+ * A pen that writes `cols` cells wide from `col` through `pen`, telling `seen` of each of its rows
+ * drawn (its index among the rows it was given, and the screen row): graphics mode's narrower
+ * Health section beside the body outline. Its spans are the outer pen's.
+ */
+function narrowPen(s: Surface, pen: Pen, col: number, cols: number, seen: (k: number, row: number) => void): Pen {
+  const t = s.theme;
+  let n = 0;
+  const put = (draw: (r: number) => void): void => {
+    const k = n;
+    n += 1;
+    pen.put((r) => {
+      seen(k, r);
+      draw(r);
+    });
+  };
+  const line = (text: string, fg: Rgb = t.text): void => put((r) => label(s, col, r, text, { fg, width: cols }));
+  const wrapped = (prefix: string, text: string, fg: Rgb = t.text): void => {
+    for (const part of wrapHang(text, cols - prefix.length, 2)) line(`${prefix}${part}`, fg);
+  };
+  return { cols, put, line, wrapped, spans: pen.spans };
+}
+
 /** One row of the tile list: a thing on the tile, with what it holds and its notes under it. */
 export interface TileListRow {
   /** What the row opens; null for a thing inside an item (a barrel's drink). A building's goods open. */
@@ -518,10 +541,13 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
   const species = registry.table<{ id: string; glyph?: string }>('creatures');
   for (const id of creaturesAt(readers, i)) {
     const c = readers.entities.get(id, C.Creature);
+    // A title holder is named with its titles: "Ulrik Bearfist, Thane".
+    const titles = titleNames(readers, strings, id);
+    const name = creatureName(registry, c);
     rows.push({
       target: { kind: 'creature', id },
       glyph: firstGlyph(species.byIndex(c?.species ?? -1)?.glyph),
-      name: creatureName(registry, c),
+      name: titles === null ? name : strings.get('ui.look.list_titled', { name, titles }),
       fact: creatureActivity({ readers, registry, strings }, id),
       inner: false,
       notes: [],
@@ -704,10 +730,18 @@ export function drawCreatureView(
   const width = rect.cols - 2;
   let row = rect.row;
   const bottom = rect.row + rect.rows;
+  // Graphics mode (24 § Graphical interface › Graphical layouts): the portrait at the top left, the pinned lines beside it.
+  const gfx = s.mode === 'graphics' ? new CreatureGraphics(s, readers, registry, id, strings, sink.open) : null;
+  let portraitCols = 0;
+  const inset = (at: number): number => (at < rect.row + PORTRAIT_ROWS ? portraitCols : 0);
+  // Beside the portrait a pinned line too long for its row wraps under itself (graphics mode only).
   const pinned = (text: string, fg: Rgb = t.text): void => {
     if (row >= bottom) return;
-    label(s, rect.col + 1, row, text, { fg, width });
-    row += 1;
+    if (portraitCols > 0) row += wrapLabel(s, rect.col + 1 + inset(row), row, text, { fg, width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
+    else {
+      label(s, rect.col + 1 + inset(row), row, text, { fg, width: width - inset(row) });
+      row += 1;
+    }
   };
   const gone = creatureGone(readers, id, creatureShown(readers, id), undefined);
   if (gone !== null) {
@@ -715,20 +749,31 @@ export function drawCreatureView(
     if (view !== undefined) view.key = `gone:${id}`;
     return;
   }
+  if (gfx !== null) portraitCols = gfx.portrait(rect);
   const dwarf = isDwarf(readers, id);
-  // 10 § Registrations, `creature › dwarf`: the identity line, then the activity.
-  if (dwarf) pinned(identityLine(readers, registry, strings, id));
+  // 10 § Registrations, `creature › dwarf`: the identity line, then the activity. With a squad and
+  // titles it can outgrow its row: it wraps under itself, so the titles at its end are read.
+  if (dwarf && row < bottom) row += wrapLabel(s, rect.col + 1 + inset(row), row, identityLine(readers, registry, strings, id), { width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
   if (has(readers, '10')) {
     const dwarves = readers.of<DwarvesReaderLike>('10');
-    // 10 § Tipsy: the inspector says "Tipsy" beside the activity.
-    const words = creatureActivity({ readers, registry, strings }, id);
-    const activity = dwarves.isTipsy?.(id) === true ? strings.get('ui.units.tipsy', { activity: words }) : words;
+    // 10 § Tipsy: the inspector says "Tipsy" beside the activity. A fighter's foe is a link to its view.
+    const words = creatureActivitySpans({ readers, registry, strings }, id);
+    const activity = dwarves.isTipsy?.(id) === true ? stringSpans(strings, 'ui.units.tipsy', { activity: words }) : words;
     const job = has(readers, '11') ? readers.of<JobsReaderLike>('11').forWorker(id) : undefined;
     // The activity is a fact: too long for its row, it wraps under itself.
-    const line = job === undefined ? strings.get('ui.look.activity', { activity }) : strings.get('ui.look.activity_priority', { activity, priority: job.priority });
-    if (row < bottom) row += wrapLabel(s, rect.col + 1, row, line, { width, indent: 2, maxRows: Math.max(1, bottom - row) });
+    const spans = job === undefined ? stringSpans(strings, 'ui.look.activity', { activity }) : stringSpans(strings, 'ui.look.activity_priority', { activity, priority: job.priority });
+    if (!spans.some((span) => span.target !== undefined)) {
+      if (row < bottom) row += wrapLabel(s, rect.col + 1 + inset(row), row, spansText(spans), { width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
+    } else {
+      for (const r of wrapSpans(spans, width - inset(row), 2)) {
+        if (row >= bottom) break;
+        drawSpanRow(s, rect.col + 1 + inset(row), row, width - inset(row), r, t.text, sink);
+        row += 1;
+      }
+    }
   }
   pinned(atLine(readers, strings, id, viewZ), t.value);
+  if (portraitCols > 0) row = Math.min(bottom, Math.max(row, rect.row + PORTRAIT_ROWS));
   if (row < bottom) {
     separator(s, rect.col + 1, row, width);
     row += 1;
@@ -738,13 +783,17 @@ export function drawCreatureView(
   const region = { col: rect.col, row, cols: rect.cols, rows: bottom - feet - row };
   // A choice the view's own key opened (a tame grazer's pasture picker) takes the sections' place while it is open.
   if (picker !== undefined) picker(region);
-  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf), sink);
+  else scrolled(s, region, view, `creature:${id}`, (pen) => creatureSections(s, rect, pen, readers, registry, strings, id, dwarf, gfx), sink);
 }
 
-/** The sections of a creature under its pinned lines, in the wireframe's order. */
-function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean): void {
+/**
+ * The sections of a creature under its pinned lines, in the wireframe's order; `gfx` adds their
+ * pictures in graphics mode, null in glyph mode.
+ */
+function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId, dwarf: boolean, gfx: CreatureGraphics | null = null): void {
   const t = s.theme;
   const { line, wrapped, put } = pen;
+  const col = rect.col + 1;
   // 08's `creature › animal` (species, state, owner, pasture, condition, training) and 18's
   // `creature › hostile` (party, role, state): a dim label and a value a row, the values in one column.
   const labels = [...ANIMAL_FIELDS.map((f) => `ui.look.animal.field.${f}`), ...HOSTILE_FIELDS.map((f) => `ui.look.hostile.field.${f}`)];
@@ -771,6 +820,7 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       for (let k = 0; k < cells.length; k += perRow) {
         put((r) => cells.slice(k, k + perRow).forEach((cell, n) => {
           label(s, rect.col + 1 + n * (cellWidth + 1), r, cell.text, { fg: cell.level === 2 ? t.bad : cell.level === 1 ? t.alert : t.text, width: cellWidth, keys: false });
+          gfx?.need(rect.col + 1 + n * (cellWidth + 1), r, cell);
         }));
       }
     }
@@ -786,7 +836,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
       for (const k of known) {
         // A skill whose recipes roll quality says what it makes (12 § Quality).
         const makes = qualitySkills(registry).has(k.sid) ? ` · ${skillMakesText(strings, k.level)}` : '';
-        line(`  ${skills.byId(k.sid)?.name ?? k.sid} ${k.level} (${dwarves.skillTier(id, k.sid)}) ${skillBar(readers, registry, id, k.sid)}${makes}`);
+        const text = `  ${skills.byId(k.sid)?.name ?? k.sid} ${k.level} (${dwarves.skillTier(id, k.sid)}) ${skillBar(readers, registry, id, k.sid)}${makes}`;
+        if (gfx === null) line(text);
+        else gfx.skill(pen, col, text, k.sid);
       }
     }
     if (dwarf) {
@@ -801,7 +853,9 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     // 15 gives moods to dwarves: a fortress animal has no mood line.
     if (dwarf && has(readers, '15')) {
       const morale = readers.of<MoraleReader>('15');
-      line(strings.get('ui.look.mood', { tier: moodTierName(strings, morale.tier(id)), value: Math.round(morale.mood(id)) }), t.value);
+      const mood = strings.get('ui.look.mood', { tier: moodTierName(strings, morale.tier(id)), value: Math.round(morale.mood(id)) });
+      if (gfx === null) line(mood, t.value);
+      else gfx.mood(pen, col, mood, t.value, morale.mood(id), morale.tier(id));
       // Only a thought that moves the mood by a whole point or more: one that rounds to 0 is not listed.
       // Under the strongest negative thought that has one, what helps (`panels.md` § Mood).
       let helped = helpedThought(strings, weighedThoughts(morale, id));
@@ -809,7 +863,11 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
         if (Math.round(thought.value) === 0) continue;
         wrapped('  ', thoughtText(thought));
         const helps = thought.id === helped ? dwarfHelpsText(readers, strings, id, thought.id) : null;
-        if (helps !== null) { wrapped('    ', helps, t.dim); helped = null; }
+        if (helps !== null) {
+          if (gfx === null) wrapped('    ', helps, t.dim);
+          else gfx.hint(pen, col, helps);
+          helped = null;
+        }
       }
     }
   }
@@ -832,8 +890,8 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
     if (body !== undefined) {
       const isPatient = readers.entities.has(id, C.Patient);
       const care = careLine(readers, registry, strings, id);
-      const careRows = (): void => {
-        if (care !== null) for (const text of hangingRows(care.text, rect.cols - 2)) line(text, care.urgent ? t.alert : t.text);
+      const careRows = (p: Pen = pen): void => {
+        if (care !== null) for (const text of hangingRows(care.text, p.cols)) p.line(text, care.urgent ? t.alert : t.text);
       };
       if (isPatient && !body.diagnosed) {
         const bleeding = body.parts.some((p) => p.wounds.some((w) => w.bleed > 0 && !w.bandaged));
@@ -841,47 +899,58 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
         careRows();
       } else {
         const bloodPct = body.maxBlood > 0 ? Math.floor((body.blood * 100) / body.maxBlood) : 100;
-        line(strings.get('ui.look.health.blood', { blood: bloodPct, pain: body.pain }));
-        careRows();
-        line(`  ${strings.get(body.conscious ? 'ui.look.health.conscious' : 'ui.look.health.unconscious')}`, body.conscious ? t.text : t.bad);
+        const blood = strings.get('ui.look.health.blood', { blood: bloodPct, pain: body.pain });
+        const conscious = `  ${strings.get(body.conscious ? 'ui.look.health.conscious' : 'ui.look.health.unconscious')}`;
         // Each part by its body plan's name ("left foreleg", "left wing"); a slot the plan has no part for is not listed.
         const partNames = bodyPartNames(readers.entities, registry, id);
-        if (body.permanent.length > 0) line(`  ${strings.get('ui.look.health.permanent', { list: body.permanent.map((mark) => permanentText(mark, partNames)).join(', ') })}`, t.dim);
-        for (let pIdx = 0; pIdx < body.parts.length; pIdx += 1) {
-          const part = body.parts[pIdx];
-          if (!part) continue;
+        const permanent = body.permanent.length > 0 ? `  ${strings.get('ui.look.health.permanent', { list: body.permanent.map((mark) => permanentText(mark, partNames)).join(', ') })}` : null;
+        const partLines = body.parts.map((part, pIdx) => {
           const pName = partNames[pIdx];
-          if (pName === null || pName === undefined) continue;
-          if (part.destroyed) {
-            line(`  ${strings.get('ui.look.health.destroyed', { part: pName })}`, t.bad);
-            continue;
-          }
+          if (pName === null || pName === undefined) return null;
+          if (part.destroyed) return `  ${strings.get('ui.look.health.destroyed', { part: pName })}`;
           const filled = barCells(part.hp, part.maxHp, HEALTH_PART_BAR_CELLS);
           // Wasting takes fractions of a hit point; the panel writes whole ones, as it writes the mood.
           const bar = `${'▓'.repeat(filled)}${'░'.repeat(HEALTH_PART_BAR_CELLS - filled)}`;
-          line(`  ${strings.get('ui.look.health.part', { part: pName, bar, hp: Math.round(part.hp), max: Math.round(part.maxHp) })}`);
+          return `  ${strings.get('ui.look.health.part', { part: pName, bar, hp: Math.round(part.hp), max: Math.round(part.maxHp) })}`;
+        });
+        // Graphics mode: the body outline at the right of the section, whose lines are drawn narrower by it.
+        const figure = gfx?.bodyFigure(pen.cols, [blood, conscious, ...(permanent === null ? [] : [permanent]), ...partLines.filter((text): text is string => text !== null)]) ?? null;
+        const hp = figure === null ? pen : narrowPen(s, pen, col, pen.cols - figure.cols - 1, (k, r) => figure.row(k, r));
+        hp.line(blood);
+        careRows(hp);
+        hp.line(conscious, body.conscious ? t.text : t.bad);
+        if (permanent !== null) hp.line(permanent, t.dim);
+        for (let pIdx = 0; pIdx < body.parts.length; pIdx += 1) {
+          const part = body.parts[pIdx];
+          const text = partLines[pIdx];
+          if (!part || text === null || text === undefined) continue;
+          if (part.destroyed) {
+            hp.line(text, t.bad);
+            continue;
+          }
+          if (gfx === null) hp.line(text);
+          else gfx.part(hp, col, text, part.hp, part.maxHp);
           for (const w of part.wounds) {
             // A wound that bleeds unbandaged says so first, in the alert colour; a long line wraps, never cut.
             const bleeding = w.bleed > 0 && !w.bandaged;
             const flags = [...(bleeding ? ['bleeding'] : []), ...WOUND_FLAGS.filter((flag) => w[flag])].map((flag) => strings.get(`ui.look.wound.${flag}`));
             const flagStr = flags.length > 0 ? ` (${flags.join(', ')})` : '';
-            wrapped('    ', `${w.severity} ${w.type}${flagStr}`, bleeding ? t.alert : t.text);
+            hp.wrapped('    ', `${w.severity} ${w.type}${flagStr}`, bleeding ? t.alert : t.text);
           }
         }
+        figure?.done(col, pen.cols);
       }
     }
   }
   // What the creature holds and wears, then a dwarf's relations and titles (fortress-screen.md § Inspection panel).
   // Names are links (24 § Inspection): an item held or worn opens its view, a friend or a grudge that dwarf's.
   const equipment = equipmentSpans(readers, registry, strings, id, dwarf);
+  gfx?.gear(pen, col, [...(equipment ?? []), ...((dwarf ? wearingSpans(readers, registry, strings, id) : null) ?? [])]);
   if (equipment !== null) pen.spans(equipment);
   const wearing = dwarf ? wearingSpans(readers, registry, strings, id) : null;
   if (wearing !== null) pen.spans(wearing);
-  if (dwarf) {
-    pen.spans(relationsSpans(readers, strings, id));
-    const title = titleText(readers, strings, id);
-    if (title !== null) line(title);
-  }
+  // The titles are named on the identity line, pinned at the top.
+  if (dwarf) pen.spans(relationsSpans(readers, strings, id));
 }
 
 /** An item's view is titled by its name without its count: "pine bed", "bellwine". */

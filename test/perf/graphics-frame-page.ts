@@ -1,0 +1,273 @@
+/**
+ * T-968: the browser half of the graphical map's frame measurement, loaded into a page of the Vite
+ * dev server by `graphics-frame.spec.ts`. It loads a fixture save, builds the atlas as the game
+ * does, and for each of `graphics-frame.ts`'s cases builds the frame's draw list and draws it with
+ * the canvas backend onto a 1920 × 1080 canvas, timing the build and the draw apart. The draw is
+ * timed up to a one-pixel read of the canvas, which waits for the drawing to finish; the read
+ * alone is timed too and reported beside it.
+ *
+ * T-1052: after the cases it counts the bytes the graphical map holds (`graphics-memory.ts`): the
+ * atlas's pages, each case's backend's caches, and those of one backend that draws every case in
+ * turn as a session would (the still view, a turn, a level down, a new season), with
+ * `performance.memory` where Chromium gives it.
+ *
+ * T-1051: each frame over 8 ms is marked on the page's timeline (`performance.measure`, named for
+ * its case and number), so a trace of the page (`graphics-frame.spec.ts` with `GRAPHICS_TRACE`)
+ * shows what else ran in it, a garbage collection or nothing; T-1090: every frame is marked too
+ * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
+ */
+
+import { loadGame } from '@app/game-save';
+import { loadContent } from '@content/loader';
+import { domCanvasFactory } from '@platform/canvas';
+import { glyphChars } from '@render/atlas';
+import { fontGlyphMasks } from '@render/font-masks';
+import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
+import type { DrawList } from '@render/iso/draw-list';
+import { ART_MODULES } from '@render/iso/painter';
+import { Palette } from '@render/palette';
+import { SpriteAtlas } from '@render/sprites/atlas';
+import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
+import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
+import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+
+void ART_MODULES;
+
+/** The median and range of a case's kept frames: the build, the draw and the two together, ms. */
+export interface PageTimes {
+  readonly build: readonly [number, number, number];
+  readonly draw: readonly [number, number, number];
+  readonly frame: readonly [number, number, number];
+  /** The draw of the same lists without their moving and top ops: the static layers' blits alone. */
+  readonly drawStatic: readonly [number, number, number];
+  readonly moving: number;
+  readonly layers: number;
+  /** T-1051: where the kept frames' time went, on the mean ({@link probeLine}). */
+  readonly parts: string;
+  /** The kept frames over 8 ms: their number in the case, time and parts. */
+  readonly slow: readonly string[];
+}
+
+export interface PageResult {
+  readonly fixture: string;
+  readonly atlasMs: number;
+  /** The one-pixel read alone, ms (median). */
+  readonly readMs: number;
+  readonly still: PageTimes;
+  readonly moved: PageTimes | null;
+  /** T-1075: the game at 4× in a snowfall (`FrameBench.snowfall`). */
+  readonly snowfall: PageTimes;
+  /** The same with no snow: the game at 4×, its reference. */
+  readonly played: PageTimes;
+  /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
+  readonly turn: readonly number[];
+  readonly level: readonly number[];
+  readonly season: readonly number[];
+  /** The first frame after a turn, and after a level down, that shows the new view (0: none of them). */
+  readonly turnShown: number;
+  readonly levelShown: number;
+  /** The frames drawn again by a backend that blits every layer's own canvas: how many pixels differ, and by how much at most. */
+  readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
+  /** T-1052: the bytes held after the cases. */
+  readonly memory: PageMemory;
+  /** T-1051: where each frame's time went after a turn, a level down and a new season ({@link probeLine}). */
+  readonly turnParts: readonly string[];
+  readonly levelParts: readonly string[];
+  readonly seasonParts: readonly string[];
+  /** T-1059: the first frame after a new season (as after a lighting step) whose layers are all built again (0: none of them). */
+  readonly seasonSettled: number;
+}
+
+/** The bytes the graphical map holds (T-1052). */
+export interface PageMemory {
+  readonly atlas: AtlasBytes;
+  /** The most any one case's backend held. */
+  readonly caseMax: BackendBytes;
+  /** One backend that drew every case in turn. */
+  readonly session: BackendBytes;
+  /** Chromium's `performance.memory` after the cases, bytes; null where it is not given. */
+  readonly heap: { readonly used: number; readonly total: number } | null;
+}
+
+/** The game's painter's clock, which the backends weigh a held view's drawing by. */
+const clock = (): number => performance.now();
+
+/** The case being timed, for the marks of its long frames, and its frame's number. */
+let caseName = '';
+let caseFrame = 0;
+
+/**
+ * T-1051: the spec's sampling heap profiler, when it runs (`GRAPHICS_ALLOC`): each case sampled apart,
+ * from its mark to the next (null: stop).
+ */
+const allocMark = async (label: string | null): Promise<void> => {
+  const f = (globalThis as { __graphicsAlloc?: (label: string | null) => Promise<void> }).__graphicsAlloc;
+  if (f !== undefined) await f(label);
+};
+
+const stats = (xs: readonly number[]): [number, number, number] => {
+  const s = xs.slice(-KEPT).sort((a, b) => a - b);
+  return [s[Math.floor(s.length / 2)] as number, s[0] as number, s[s.length - 1] as number];
+};
+
+export async function run(fixture: string): Promise<PageResult> {
+  installProbe();
+  const registry = loadContent();
+  const palette = new Palette(registry);
+  const factory = domCanvasFactory(document);
+  const font = new Uint8Array(await (await fetch('/src/assets/unscii-8.ttf')).arrayBuffer());
+  const t0 = performance.now();
+  const atlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+  const atlasMs = performance.now() - t0;
+  const bytes = new Uint8Array(await (await fetch(`/test/fixtures/${fixture}`)).arrayBuffer());
+  const { game } = await loadGame(bytes, { registry, now: () => 0 });
+  const canvas = document.createElement('canvas');
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const read = (): void => void ctx.getImageData(VIEW_W >> 1, VIEW_H >> 1, 1, 1);
+  // The same lists drawn by a backend that blits every layer's own canvas, compared pixel by pixel.
+  const reference = document.createElement('canvas');
+  reference.width = VIEW_W;
+  reference.height = VIEW_H;
+  const refCtx = reference.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+  const compared = { frames: 0, pixels: 0, maxDelta: 0 };
+  const compare = (backend: CanvasBackend, list: DrawList): void => {
+    // Drawn until every layer has its canvas: a layer past the frame's redraws is drawn op by op, which blends otherwise.
+    for (let k = 0; k < 40; k += 1) backend.draw(refCtx as unknown as IsoCtx, list, 0, 0);
+    const a = ctx.getImageData(0, 0, VIEW_W, VIEW_H).data;
+    const b = refCtx.getImageData(0, 0, VIEW_W, VIEW_H).data;
+    compared.frames += 1;
+    for (let p = 0; p < a.length; p += 4) {
+      const d = Math.max(Math.abs((a[p] as number) - (b[p] as number)), Math.abs((a[p + 1] as number) - (b[p + 1] as number)), Math.abs((a[p + 2] as number) - (b[p + 2] as number)));
+      if (d === 0) continue;
+      compared.pixels += 1;
+      compared.maxDelta = Math.max(compared.maxDelta, d);
+    }
+  };
+  const reads: number[] = [];
+  for (let k = 0; k < 20; k += 1) {
+    const r0 = performance.now();
+    read();
+    reads.push(performance.now() - r0);
+  }
+  const c = FRAME_CASES[fixture];
+  if (c === undefined) throw new Error(`no frame case for ${fixture}`);
+  const deps = { registry, palette, atlas };
+  const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
+    const a = performance.now();
+    const list = b.build(backend.behind);
+    const m = performance.now();
+    backend.draw(ctx as unknown as IsoCtx, list, 0, 0);
+    read();
+    const end = performance.now();
+    caseFrame += 1;
+    if (end - a > 8) performance.measure(`frame over 8 ms: ${caseName} ${caseFrame}`, { start: a, end });
+    performance.measure(`frame: ${caseName} ${caseFrame}`, { start: a, end });
+    return [m - a, end - m, list];
+  };
+  const backends: CanvasBackend[] = [];
+  const runCase = (name: string, each: (b: FrameBench) => void): PageTimes => {
+    caseName = `${fixture} ${name}`;
+    caseFrame = 0;
+    const b = frameBench(game, c, deps);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
+    backends.push(backend);
+    const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
+    const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
+    const builds: number[] = [];
+    const draws: number[] = [];
+    const statics: number[] = [];
+    let list: DrawList | null = null;
+    const probes: Probe[] = [];
+    for (let f = 0; f < FRAMES; f += 1) {
+      each(b);
+      takeProbe();
+      const [bt, dt, l] = one(b, backend);
+      probes.push(takeProbe());
+      builds.push(bt);
+      draws.push(dt);
+      list = l;
+      if (f % 10 === 9) compare(refBackend, l);
+      const bare: DrawList = { ...l, levels: l.levels.map((v) => ({ ...v, moving: [] })), top: [] };
+      const s0 = performance.now();
+      bareBackend.draw(ctx as unknown as IsoCtx, bare, 0, 0);
+      read();
+      statics.push(performance.now() - s0);
+    }
+    const s = statsOf(list as DrawList);
+    const parts = probeLine(meanProbe(probes.slice(-KEPT)));
+    const slow: string[] = [];
+    for (let k = FRAMES - KEPT; k < FRAMES; k += 1) {
+      const t = (builds[k] as number) + (draws[k] as number);
+      if (t > 8) slow.push(`${k + 1}: ${t.toFixed(2)} ms: ${probeLine(probes[k] as Probe)}`);
+    }
+    return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow };
+  };
+  const after = (name: string, change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
+    caseName = `${fixture} ${name} (before)`;
+    caseFrame = 0;
+    const b = frameBench(game, c, deps);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
+    backends.push(backend);
+    const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
+    for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
+    change(b);
+    caseName = `${fixture} ${name}`;
+    caseFrame = 0;
+    const times: number[] = [];
+    const lists: DrawList[] = [];
+    const parts: string[] = [];
+    let shown = 0;
+    let settled = 0;
+    for (let f = 0; f < AFTER; f += 1) {
+      takeProbe();
+      const [bt, dt, l] = one(b, backend);
+      parts.push(probeLine(takeProbe()));
+      times.push(bt + dt);
+      lists.push(l);
+      if (shown === 0 && b.shows()) shown = f + 1;
+      if (settled === 0 && b.settled()) settled = f + 1;
+    }
+    // Compared after the timed frames: the last one, which the composed runs reached frame by frame.
+    compare(refBackend, lists[lists.length - 1] as DrawList);
+    return { times, shown, settled, parts };
+  };
+  await allocMark(`${fixture} still`);
+  const still = runCase('still', () => undefined);
+  const probe = frameBench(game, c, deps);
+  await allocMark(`${fixture} moved`);
+  const moved = probe.item === null ? null : runCase('moved', (b) => b.move());
+  await allocMark(`${fixture} turn`);
+  const turn = after('turn', (b) => b.turn());
+  await allocMark(`${fixture} level`);
+  const level = after('level', (b) => b.levelDown());
+  await allocMark(`${fixture} season`);
+  const seasonAfter = after('season', (b) => b.season());
+  const season = seasonAfter.times;
+  // One backend through every case in turn, each change drawn until its layers are built.
+  const session = new CanvasBackend(atlas, factory, palette, { clock });
+  const sb = frameBench(game, c, deps);
+  await allocMark(`${fixture} session`);
+  caseName = `${fixture} session`;
+  caseFrame = 0;
+  const settle = (): void => {
+    for (let f = 0; f < AFTER; f += 1) one(sb, session);
+  };
+  settle();
+  for (const change of [(): void => sb.turn(), (): void => sb.turn(), (): void => sb.turn(), (): void => sb.turn(), (): void => sb.levelDown(), (): void => sb.season()]) {
+    change();
+    settle();
+  }
+  const caseMax = backends.map(backendBytes).reduce((a, x) => (backendTotal(x) > backendTotal(a) ? x : a));
+  const pm = (performance as unknown as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number } }).memory;
+  const memory: PageMemory = { atlas: atlasBytes(atlas, true), caseMax, session: backendBytes(session), heap: pm === undefined ? null : { used: pm.usedJSHeapSize, total: pm.totalJSHeapSize } };
+  // Last: it steps the world and changes its snow.
+  await allocMark(`${fixture} at 4×`);
+  const played = runCase('at 4×', (b) => b.snowfall(false));
+  await allocMark(`${fixture} at 4× in a snowfall`);
+  const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
+  await allocMark(null);
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+}

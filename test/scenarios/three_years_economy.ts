@@ -3,6 +3,7 @@ import { C, ItemFlag, type WorkOrder } from '@core/components';
 import { CAVERN_1_Z_MIN, CAVERN_1_Z_MAX, DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
+import type { CombatReader } from '@systems/combat/reader';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
 import { HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -127,6 +128,19 @@ export const RAISE_AFTER_DAYS = 5;
  * first, and a weapon trap and the cage trap stood spent from day 75 to the end.
  */
 const RAISED_JOB_TYPES: ReadonlySet<string> = new Set(['craft', 'build', 'rearm_trap', 'clean_trap']);
+/**
+ * T-911: the days since a tile was designated to dig after which the player raises its open job, once,
+ * a step ahead of routine work (*unmeasured*). Four times RAISE_AFTER_DAYS: a drift is dug face by
+ * face, and its faces wait their turn while the miners dig the ones nearer to hand.
+ */
+export const DIG_RAISE_AFTER_DAYS = 20;
+
+/**
+ * T-923: the miners outside the squads for each pick the player keeps for digging (*unmeasured*);
+ * at least PICKS_KEPT, and never more picks than miners.
+ */
+export const MINERS_PER_PICK = 6;
+export const PICKS_KEPT = 2;
 
 /** The founder who is Broker from the first day: the mason, who works beside the depot. */
 const BROKER_FOUNDER = 3;
@@ -1123,10 +1137,24 @@ function keepHallStore(w: TestWorld, state: FortressState, key: 'seedStore' | 'd
   store.zoneId = (w.game.world.scheduler.byId('14') as BuildingsSystem).lastCreatedZone;
   command(w, { type: 'SetStockpileFilter', zoneId: store.zoneId, filter });
   if (priority !== undefined) command(w, { type: 'SetStockpilePriority', zoneId: store.zoneId, priority });
-  const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
-  if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
-    command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
-  }
+  keepSurfaceGoods(w, state);
+}
+
+/**
+ * T-916: a stockpile the script made at setup, by its id (`FortressState.surfaceStockpileId`,
+ * `surfaceDrinkStockpileId`), or 0 once it is gone. The routines had found them by one tile of their
+ * planned rectangles, `(cx − 1, cy + 6)` and `(cx + 1, cy + 13)`, and missed them where setup placed
+ * them elsewhere (`siteTiles`): on six of the thirteen seeds where ambushes come the surface stockpile
+ * by the gate kept the food, drink, seed, dressings and bars that the stores below were made for.
+ */
+export function setupStockpile(w: TestWorld, id: number): number {
+  return id !== 0 && w.readers.of<BuildingsReader>('14').zone(id)?.type === 'stockpile' ? id : 0;
+}
+
+/** T-580, T-620, T-889, T-901, T-909: the surface stockpile by the gate is told what it keeps now (`surfaceGoods`). */
+function keepSurfaceGoods(w: TestWorld, state: FortressState): void {
+  const surface = setupStockpile(w, state.surfaceStockpileId);
+  if (surface !== 0) command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
 }
 
 export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): void {
@@ -1203,13 +1231,8 @@ export function keepWorkBelow(w: TestWorld, state: FortressState, day: number): 
   }
   if (day < from || economy.phases.has('fed below')) return;
   economy.phases.add('fed below');
-  const surface = (type: string, x: number, y: number): number => {
-    const zid = buildings.zoneAt(w.index(state.cx + x, state.cy + y, state.z));
-    return zid !== 0 && buildings.zone(zid)?.type === type ? zid : 0;
-  };
-  const store = surface('stockpile', -1, 6);
-  if (store !== 0) command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { preset: 'everything', categories: surfaceGoods(state) } });
-  const drink = surface('stockpile', 1, 13);
+  keepSurfaceGoods(w, state);
+  const drink = setupStockpile(w, state.surfaceDrinkStockpileId);
   if (drink !== 0) command(w, { type: 'RemoveZone', zoneId: drink });
 }
 
@@ -1247,10 +1270,7 @@ function keepFuelStore(w: TestWorld, state: FortressState): void {
   economy.fuelStore = store;
   command(w, { type: 'SetStockpileFilter', zoneId: store, filter: { categories: fuelStoreGoods(state) } });
   command(w, { type: 'SetStockpilePriority', zoneId: store, priority: HAUL_PRIORITY_FOOD });
-  const surface = buildings.zoneAt(w.index(state.cx - 1, state.cy + 6, state.z));
-  if (surface !== 0 && buildings.zone(surface)?.type === 'stockpile') {
-    command(w, { type: 'SetStockpileFilter', zoneId: surface, filter: { preset: 'everything', categories: surfaceGoods(state) } });
-  }
+  keepSurfaceGoods(w, state);
 }
 
 /**
@@ -1487,6 +1507,64 @@ export function clearDepot(w: TestWorld): void {
   }
 }
 
+/**
+ * T-917: the drink bought from a caravan comes to the depot loose: the merchants unload a barrel of ale as
+ * a barrel and a stack of ale (20 § Movement step 3: every good goes into the depot's container), and the
+ * fortress buys the ale. Loose drink keeps on a stockpile only in a barrel there with room for its whole
+ * stack, or by waiting for a wanted barrel still to come (13 § Stockpiles); a drink stockpile that wanted
+ * barrels on a third of its tiles had them already in the stills' full barrels, so the ale had no home
+ * though the store had free tiles, and lay by the caravan road for weeks, where the parties carried it off.
+ * The player who sees it there has the drink stores take a barrel on every tile (`DRINK_BARRELS`), so an
+ * empty barrel is brought in for the ale, and the stills' brew is poured into the stores' barrels as it
+ * is when every tile holds one (13 § The "wants hauling" set).
+ */
+export const DRINK_BARRELS = 'drink barrels';
+
+/** T-917: the script's drink stockpiles (the Drink preset, nothing else). */
+function drinkStockpiles(w: TestWorld): number[] {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const items = w.readers.of<ItemsReader>('13');
+  return buildings.zonesOfType('stockpile').filter((id) => {
+    const categories = items.stockpile(id)?.filter.categories ?? [];
+    return categories.length === 1 && categories[0] === 'drink';
+  });
+}
+
+/** T-917: drink lying at a depot that no stockpile has room for (`DRINK_BARRELS`). */
+function drinkWithoutHome(w: TestWorld): boolean {
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const items = w.readers.of<ItemsReader>('13');
+  const ent = w.game.world.entities;
+  for (const depot of buildings.depots()) {
+    for (const t of buildings.get(depot)?.footprint ?? []) {
+      for (const id of items.at(t)) {
+        const it = ent.get(id, C.Item);
+        if (it === undefined || (it.flags & (ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Foreign)) !== 0) continue;
+        if ((items.itemCategory(id) ?? '').startsWith('drink') && items.haulState(id) === 'full') return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * T-917 (`DRINK_BARRELS`): once drink has lain at the depot with no home, every drink stockpile, and
+ * each made later, wants a barrel on every tile.
+ */
+export function keepDrinkBarrels(w: TestWorld, state: FortressState): void {
+  const { phases } = state.economy;
+  if (!phases.has(DRINK_BARRELS)) {
+    if (!drinkWithoutHome(w)) return;
+    phases.add(DRINK_BARRELS);
+  }
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const items = w.readers.of<ItemsReader>('13');
+  for (const zoneId of drinkStockpiles(w)) {
+    const tiles = buildings.zone(zoneId)?.tiles.length ?? 0;
+    if ((items.stockpile(zoneId)?.containersWanted.barrel ?? 0) !== tiles) command(w, { type: 'SetStockpileContainers', zoneId, wants: { barrel: tiles } });
+  }
+}
+
 /** T-632: units of the fortress's crafts lying at the depot, of one stone when `material` names one. */
 function craftsAtDepot(w: TestWorld, material: number | string | null): number {
   const ent = w.game.world.entities;
@@ -1599,7 +1677,12 @@ export function trade(w: TestWorld, state: FortressState): void {
   }
   // T-588: from year 2, Making Do's tallow candles for the dining hall, and honey for the Thane's mead.
   const makingDoWants = makingDoPurchases(w, state);
+  // T-926: a good packed in a container (a barrel of ale, a bag of seed) is bought with it, and wished
+  // for by what it holds (20 § Party).
+  const packed = (id: number): number | undefined => ent.get(id, C.Container)?.contents?.[0];
   const priority = (id: number): number => {
+    const inner = packed(id);
+    if (inner !== undefined) return priority(inner);
     const it = ent.get(id, C.Item);
     const type = types.byIndex(it?.type ?? -1)?.id ?? '';
     if (type === 'anvil' && awaitingAnvil && id === anvil) return 0;
@@ -1650,11 +1733,13 @@ export function trade(w: TestWorld, state: FortressState): void {
     if (free(id) || (wanted ? priority(id) === 6 : take.length > 0)) continue;
     const it = ent.get(id, C.Item)!;
     const unitPrice = reader.price(caravan.civ, id) / it.count;
-    // Seed is bought for the strips still to be sown, not by the hundred.
-    const isSeed = types.byIndex(it.type)?.id === 'seed';
-    const wantedUnits = isSeed ? Math.max(0, SEED_PER_VISIT - seedTaken) : it.count;
+    // Seed is bought for the strips still to be sown, not by the hundred; a bag of seed whole.
+    const seed = ent.get(packed(id) ?? id, C.Item);
+    const isSeed = types.byIndex(seed?.type ?? -1)?.id === 'seed';
+    const perUnit = packed(id) === undefined ? 1 : seed?.count ?? 0;
+    const wantedUnits = isSeed ? Math.ceil(Math.max(0, SEED_PER_VISIT - seedTaken) / Math.max(1, perUnit)) : it.count;
     const count = Math.min(it.count, wantedUnits, Math.floor((Math.floor(spending) / (1 + reader.marginPercent(caravan.civ) / 100) - cost) / unitPrice));
-    if (count > 0) { take.push({ itemId: id, count }); cost += unitPrice * count; if (isSeed) seedTaken += count; }
+    if (count > 0) { take.push({ itemId: id, count }); cost += unitPrice * count; if (isSeed) seedTaken += count * perUnit; }
   }
   if (take.length > 0) for (const id of goods) if (free(id) && priority(id) !== 6) take.push({ itemId: id, count: ent.get(id, C.Item)!.count });
   if (!take.length || requiredValue(cost, reader.marginPercent(caravan.civ)) > budget) {
@@ -1679,7 +1764,7 @@ export function trade(w: TestWorld, state: FortressState): void {
   // T-455: a good may be claimed for a haul or a guard between the script's look and its offer; it offers again next look.
   const result = command(w, { type: 'TradeOffer', give: selected, take }, ['not_at_depot']);
   note('three_years_trade', { day, civ: caravan.civ, ok: result.ok, reason: result.ok ? null : result.reason, budget: Math.floor(budget), cost: Math.floor(cost),
-    take: take.map((t) => `${types.byIndex(ent.get(t.itemId, C.Item)?.type ?? -1)?.id ?? 'gone'}${metalOf(t.itemId)}x${t.count}`),
+    take: take.map((t) => `${types.byIndex(ent.get(t.itemId, C.Item)?.type ?? -1)?.id ?? 'gone'}${metalOf(t.itemId)}${packed(t.itemId) === undefined ? '' : `(${types.byIndex(ent.get(packed(t.itemId)!, C.Item)?.type ?? -1)?.id ?? 'gone'})`}x${t.count}`),
     // T-616: the steel the caravan brought, bars and kit pieces, whether bought or not.
     steelOnOffer: onOffer.filter((id) => metalOf(id) === ':steel').map((id) => `${types.byIndex(ent.get(id, C.Item)!.type)?.id}x${ent.get(id, C.Item)!.count}`) });
   const acquired = w.game.world.entities.with(C.Item).filter((id) => (foreign.has(id) && (ent.get(id, C.Item)!.flags & ItemFlag.Merchant) === 0) ||
@@ -1981,6 +2066,68 @@ export function raiseWaitingWork(w: TestWorld, state: FortressState): void {
 }
 
 /**
+ * T-911: the player raises the open job of a tile designated to dig DIG_RAISE_AFTER_DAYS ago or more
+ * one step, to ROUTINE - 1, and no further. Priority is strict and a job does not age (11 §
+ * Assignment): on `three-years-p4-2` the far faces of the ore and gem drifts off the deep shaft
+ * (levels −13 to −17) stood open for 170 to 350 days with free picks and a dozen miners in reach,
+ * because every miner had craft, farm or haul work of the same priority nearer to hand. The age is
+ * counted from the designation (the job's creation), not from the job's opening: a drift's far face
+ * opens only once the face before it is dug, and counted from its opening each face of a drift
+ * designated months before waited its own DIG_RAISE_AFTER_DAYS (the first version: about a tile in
+ * 25 days on a drift of `three-years-p4-2`). The raise sets the tile's designation priority too
+ * (03 `onPriorityChanged`), so a dig interrupted and open again keeps it. Not past ROUTINE - 1: the
+ * food labors are a step ahead (`STEP_LABORS`), and a dig ahead of them would take the miners who
+ * farm off the fields.
+ */
+export function raiseWaitingDigs(w: TestWorld): void {
+  const jobs = w.readers.of<JobsReader>('11');
+  for (const job of jobs.list('open')) {
+    if (job.priority <= ROUTINE - 1 || w.tick - job.createdTick < DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY || jobs.typeOf(job.id) !== 'dig') continue;
+    command(w, { type: 'SetJobPriority', jobId: job.id, priority: ROUTINE - 1 });
+  }
+}
+
+/**
+ * T-923: the player keeps picks for the miners who dig: one for every MINERS_PER_PICK dwarves with
+ * the mining labor outside the squads, at least PICKS_KEPT and no more than there are such miners. A
+ * pick a squad member holds does not count: a soldier keeps its tool through its duty and training
+ * (11 § Assignment), and a miner without one leaves every dig to the holders. Short of that, a once
+ * order of picks for the shortfall stands first at the forge (12 § Operation: a workshop works its
+ * first runnable order). On `three-years-p4-2` the standing `forge_pick` order (keep 2 free) stood
+ * last behind the strong squad's kit orders, each put first as it was added, and the forge made no
+ * pick from day 250 to day 670: 2 picks among 9 to 41 miners, with iron bars free on days 300 and 600
+ * going to bolts, crossbows and armour. On T-911's timeline the 2 picks were held by founders in the
+ * militia, at duty and their needs, while 45 to 48 of 50 miners left the deep drifts for want of one.
+ */
+export function keepPicks(w: TestWorld, state: FortressState): void {
+  const forge = state.placedIds['forge'];
+  const ent = w.game.world.entities;
+  if (forge === undefined || armingSquad(state) || w.readers.of<BuildingsReader>('14').get(forge)?.state !== 'built') return;
+  const jobs = w.readers.of<JobsReader>('11');
+  const combat = w.readers.of<CombatReader>('16');
+  const reg = w.game.registry;
+  const inSquad = (id: number): boolean => combat.squadOf(id) !== undefined;
+  const miners = fortressDwarves(w).filter((id) => jobs.laborEnabled(id, 'mining') && !inSquad(id)).length;
+  const wanted = Math.min(miners, Math.max(PICKS_KEPT, Math.ceil(miners / MINERS_PER_PICK)));
+  const pickType = reg.table('items').index('pick');
+  let digging = 0;
+  for (const id of ent.with(C.Item)) {
+    const it = ent.get(id, C.Item)!;
+    if (it.type !== pickType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+    if (it.carriedBy === 0 || !inSquad(it.carriedBy)) digging += it.count;
+  }
+  const recipe = reg.table('recipes').index('forge_pick');
+  const orders = (): readonly WorkOrder[] => ent.get(forge, C.Workshop)?.orders ?? [];
+  let at = orders().findIndex((o) => o.recipe === recipe && o.mode === 'once');
+  if (at < 0 && digging < wanted) {
+    if (!command(w, { type: 'AddWorkOrder', workshopId: forge,
+      order: { recipeId: 'forge_pick', mode: 'once', remaining: wanted - digging, materialFilter: 'iron', priority: ROUTINE } }).ok) return;
+    at = orders().length - 1;
+  }
+  if (at > 0) command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: at, to: 0 });
+}
+
+/**
  * The immigrants free to become the builder or the fuel worker: no founder, specialist or broker,
  * and (T-524) not the brewer, whose dedication to the still the new one would override.
  */
@@ -2084,6 +2231,51 @@ function barrelsForDrink(w: TestWorld, state: FortressState, carpenter: number):
   if (ws.suspended !== hold) command(w, { type: 'SuspendWorkshop', workshopId: furnace, on: hold });
 }
 
+/** T-1076: the drink one brewable plant makes (`brew`: four plants, twenty drinks). */
+export const DRINK_PER_PLANT = 5;
+
+/** T-1076: the days of meals the lavish order keeps while the stills want the plants. */
+export const MEAL_DAYS_FOR_STILLS = 14;
+
+/**
+ * T-1076: the stills want the plants: the brewable plants in stock are fewer than the stills need to
+ * fill their order (`drinkStock` less the drink, DRINK_PER_PLANT drinks a plant).
+ */
+export function stillsWantPlants(population: number, drink: number, brewablePlants: number): boolean {
+  return brewablePlants < Math.ceil(Math.max(0, drinkStock(population) - drink) / DRINK_PER_PLANT);
+}
+
+/**
+ * T-1076: the meals the lavish order keeps. The kitchens and the stills take the same plants (a
+ * meal's ingredients are any plant, and nothing keeps the brewable ones for the stills, 12 § Materials
+ * kept for orders), and in `three-years-p4-1` at shift 0 the three kitchens kept cooking to their 999
+ * meals through the winter of Year 3 (435 meals on day 304, 684 on day 322, 51 dwarves eating about
+ * 18 a day) while the stills' plants fell from 94 to none: the drink ran from 277 to 0 by day 333 and
+ * the dwarves drank at the well. So while the stills want the plants, the kitchens keep
+ * MEAL_DAYS_FOR_STILLS days of meals, as a player holds the cooks once the larder is well ahead of
+ * the barrels (a raw plant is food too).
+ */
+export function lavishStock(population: number, stillsShort: boolean): number {
+  const full = Math.min(ORDER_STOCK_MAX, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS)));
+  if (!stillsShort) return full;
+  return Math.min(full, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS_FOR_STILLS)));
+}
+
+/** T-1076: the plants a still can brew (a `brew` row). */
+function isBrewable(w: TestWorld, species: string): boolean {
+  return w.game.registry.table<{ id: string; brew?: string }>('plants').byId(species)?.brew !== undefined;
+}
+
+/** T-1076: whether the stills want the plants now (`stillsWantPlants`), read from the stock. */
+function stillsShort(w: TestWorld): boolean {
+  const plants = w.game.registry.table<{ id: string; brew?: string }>('plants');
+  const materials = w.game.registry.table('materials');
+  const materialIds = plants.ids().filter((id) => plants.byId(id)?.brew !== undefined && materials.has(id)).map((id) => materials.index(id));
+  const items = w.readers.of<ItemsReader>('13');
+  const brewable = items.countAvailable({ type: w.game.registry.table('items').index('plant_food'), materialIds });
+  return stillsWantPlants(fortressDwarves(w).length, items.available('drink'), brewable);
+}
+
 /** Kitchens and stills follow the dwarf count, and the lavish order follows it too. */
 function checkKitchens(w: TestWorld, state: FortressState): void {
   const { phases } = state.economy;
@@ -2092,7 +2284,7 @@ function checkKitchens(w: TestWorld, state: FortressState): void {
   const ent = w.game.world.entities;
   const population = ent.with(C.Labors).filter((id) => ent.get(id, C.Creature)?.faction === 'fortress').length;
   const recipes = w.game.registry.table('recipes');
-  const lavish = Math.min(999, Math.max(120, Math.ceil(population * 0.48 * MEAL_DAYS)));
+  const lavish = lavishStock(population, stillsShort(w));
   for (let n = 1; n <= 3; n += 1) {
     const key = n === 1 ? 'kitchen' : `kitchen${n}`;
     if (n > 1 && population > (n - 1) * DWARVES_PER_KITCHEN) placeEconomyBuilding(w, state, 'kitchen', 4 * n, 14, BUILD, key);
@@ -2243,6 +2435,19 @@ function seedSupply(w: TestWorld, sown = true): Map<string, number> {
 
 
 /**
+ * T-1076: a season's surface crops in the order a plot tries them. The list is food first, and a
+ * brewable crop (barley, strawberry) was sown only where the turnip seed ran short, so the stills'
+ * plants came from the cave plots, which stay the size of the wagon's cave seed: in
+ * `three-years-p4-1` at shift 0 a fortress of 50 had 188 plants on day 295, 68 of them brewable, and
+ * 2 plants and no drink on day 322. While the stills want the plants (`stillsWantPlants`) the
+ * brewable crops go first, and a plot sown with a crop that is not brewable is sown again with one
+ * where its seed allows, as a player short of ale sows barley.
+ */
+export function surfaceCrops(list: readonly string[], brewable: (species: string) => boolean, stillsShort: boolean): readonly string[] {
+  return stillsShort ? [...list.filter(brewable), ...list.filter((sp) => !brewable(sp))] : list;
+}
+
+/**
  * The crops follow the seed. Each plot sows, season by season, the first crop of its list whose
  * seed (in stock or in the ground) covers half the plot after the plots before it have taken
  * theirs, and failing that the crop with the most seed left: a player reads the seed counts of the
@@ -2278,8 +2483,11 @@ function checkCrops(w: TestWorld): void {
     const row = plants.def(speciesId);
     return row !== undefined && ripensInTime(row, calendar.season, calendar.dayOfSeason);
   };
+  // T-1076: while the stills want the plants, a surface plot sows a brew crop first.
+  const short = stillsShort(w);
+  const brewable = (species: string): boolean => isBrewable(w, species);
   for (const [season, all] of SURFACE_CROPS.entries()) {
-    const list = season === calendar.season ? all.filter(ripens) : all;
+    const list = surfaceCrops(season === calendar.season ? all.filter(ripens) : all, brewable, short);
     const left = new Map(supply);
     for (const zoneId of plots.filter((z) => plants.plotKind(z) === 'surface')) {
       const tiles = buildings.zone(zoneId)!.tiles.length;
@@ -2288,7 +2496,7 @@ function checkCrops(w: TestWorld): void {
         if (current !== '') command(w, { type: 'SetPlotCrop', zoneId, season, speciesId: 0 });
         continue;
       }
-      const chosen = pick(tiles, current, list, left);
+      const chosen = pick(tiles, short && !brewable(current) ? '' : current, list, left);
       if (chosen === '' || !list.includes(chosen)) {
         if (current !== '' && !list.includes(current)) command(w, { type: 'SetPlotCrop', zoneId, season, speciesId: 0 });
         continue;
@@ -2406,15 +2614,19 @@ function checkLarder(w: TestWorld, state: FortressState): number {
     if (dig.length) command(w, { type: 'Designate', kind: 'dig', priority: ROUTINE, tiles: dig });
   }
   const larder = economy.larder;
-  if (larder === undefined) return state.pantryTiles.length + DRINK_STOCKPILE_TILES;
+  // T-917: once the drink stores want a barrel on every tile, their tiles.
+  const drinkBarrels = (): number => drinkStockpiles(w).reduce((n, id) => n + (buildings.zone(id)?.tiles.length ?? 0), 0);
+  if (larder === undefined) return state.pantryTiles.length + (economy.phases.has(DRINK_BARRELS) ? drinkBarrels() : DRINK_STOCKPILE_TILES);
   const stock = (part: number[], filter: string): number => {
     const tiles = part.filter((t) => buildings.zoneAt(t) === 0 && buildings.zoneTileQualifies('stockpile', t));
     if (tiles.length === 0 || !command(w, { type: 'CreateZone', zoneType: 'stockpile', tiles }).ok) return 0;
     const zoneId = bSystem.lastCreatedZone;
     command(w, { type: 'SetStockpileFilter', zoneId, filter });
     command(w, { type: 'SetStockpilePriority', zoneId, priority: ROUTINE });
-    // A drink stockpile keeps two thirds of its tiles free for the full barrels the stills make.
-    command(w, { type: 'SetStockpileContainers', zoneId, wants: { barrel: filter === 'drink' ? Math.ceil(tiles.length / 3) : tiles.length } });
+    // A drink stockpile keeps two thirds of its tiles free for the full barrels the stills make, until
+    // bought drink has had no home there (T-917, `keepDrinkBarrels`).
+    const drinkWants = economy.phases.has(DRINK_BARRELS) ? tiles.length : Math.ceil(tiles.length / 3);
+    command(w, { type: 'SetStockpileContainers', zoneId, wants: { barrel: filter === 'drink' ? drinkWants : tiles.length } });
     return zoneId;
   };
   if (larder.zoneId === -1 && [...larder.tiles, ...larder.drinkTiles].every((t) => w.map.kindAt(t) !== TileKind.Wall)) {
@@ -2422,6 +2634,7 @@ function checkLarder(w: TestWorld, state: FortressState): number {
     larder.drinkZoneId = stock(larder.drinkTiles, 'drink');
   }
   const size = (zoneId: number): number => (zoneId > 0 ? buildings.zone(zoneId)?.tiles.length ?? 0 : 0);
+  if (economy.phases.has(DRINK_BARRELS)) return state.pantryTiles.length + size(larder.zoneId) + drinkBarrels();
   return state.pantryTiles.length + DRINK_STOCKPILE_TILES + size(larder.zoneId) + Math.ceil(size(larder.drinkZoneId) / 3);
 }
 
@@ -2469,6 +2682,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   watchSteelRace(w, state);
   keepThanesShare(w, state);
   clearDepot(w);
+  keepDrinkBarrels(w, state);
   if (state.economy.lastDay === day) return;
   const first = state.economy.lastDay < 0;
   state.economy.lastDay = day;
@@ -2491,6 +2705,8 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   }
   keepMasonAtWork(w, state);
   raiseWaitingWork(w, state);
+  raiseWaitingDigs(w);
+  keepPicks(w, state);
   // Masonry includes hundreds of room-finishing jobs. Keep a separate furnace worker on fuel,
   // iron and alloy rather than asking the builder to smelt after every nearby smoothing job.
   if (fortressDwarves(w).length >= SPECIALIST_MIN_POPULATION && !armingSquad(state)) {

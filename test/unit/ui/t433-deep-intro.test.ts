@@ -288,7 +288,7 @@ describe('T-433 deep intro: the Intro style setting', () => {
     await g.showMainMenu();
     g.handleKey(press('o'));
     expect(g.textRows().join('\n')).toMatch(/Intro style +\[deep\]/);
-    for (let k = 0; k < 13; k += 1) g.handleKey(press('ArrowDown'));
+    for (let k = 0; k < 14; k += 1) g.handleKey(press('ArrowDown'));
     g.handleKey(press('Enter'));
     expect(g.userSettings.introStyle).toBe('hall');
     g.handleKey(press('Enter'));

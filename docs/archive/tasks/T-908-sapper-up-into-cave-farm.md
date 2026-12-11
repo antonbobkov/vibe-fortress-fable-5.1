@@ -18,7 +18,7 @@ T-903 paves the floor of every dug tile in front of the second line whose tile a
 
 The script lines below the cave farm rather than moving it behind the second line: a plot needs a soil floor, so paving is out, and moving the farm would rebuild the whole food chain's layout for one seed. Once the lining's own walls stand, the miners dig the soil a level under the farm's plots from beside the shaft, and every dug tile is walled, from the far end back, each as soon as the farther ones beside it are built (`farmUnderside`, `keepFarmUnderside`, `wallFarmUnderside` in `test/scenarios/three_years_fortress.ts`). Tiles inside the edge over rock stay soil: a sapper cannot reach them. The cost is about 28 tiles dug and walled on `three-years-p4-1`, from day 203. No rule changed.
 
-Two earlier tries were measured and dropped. Walling only the edge left dug holes open, and two dwarves starved in them under the farm's west row. Digging under the farm before the lining's walls stood held those walls back, and day 231's sapper came in through one still unbuilt (run 47752960508). That run also starved a dwarf in a sealed tunnel's stair: [T-922](../../work/T-922-dwarf-shut-in-sealed-tunnel.md).
+Two earlier tries were measured and dropped. Walling only the edge left dug holes open, and two dwarves starved in them under the farm's west row. Digging under the farm before the lining's walls stood held those walls back, and day 231's sapper came in through one still unbuilt (run 47752960508). That run also starved a dwarf in a sealed tunnel's stair: [T-922](T-922-dwarf-shut-in-sealed-tunnel.md).
 
 ## Measurements
 

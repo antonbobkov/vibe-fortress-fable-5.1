@@ -14,7 +14,7 @@
  */
 
 import { isSolidBottomed, TileFlag, TileKind } from '@core/map3d';
-import { drawBox, type Face, K, lit, project, type Projection, TH, TW, ZH } from './iso';
+import { BASIS, drawBox, type Face, K, lit, project, type Projection, TH, TW, ZH } from './iso';
 import { hash01, mix, Raster, type Rgb, shade } from './raster';
 import { drawBuildingPart, drawCreature, drawCrop, drawItems, drawSapling, drawShrub, drawTree, scaledSprite } from './sprites';
 import { flatCreature, flatCrop, flatSapling, flatShrub, flatTree } from './flat';
@@ -128,12 +128,24 @@ class Renderer {
     const pad = view.pad ?? 24;
     const zRef = view.zRef ?? view.zMin;
     this.zTop = Math.max(view.zMax, view.ghostTo ?? view.zMax, view.zHead ?? view.zMax);
-    const ox = pad + this.V * (TW / 2);
-    const oy = pad + (this.zTop - zRef + 3) * ZH;
-    this.proj = { ox, oy, zRef, k: K };
-    const width = (this.U + this.V) * (TW / 2) + 2 * pad;
-    const height = oy + (this.U + this.V) * (TH / 2) + (zRef - view.zMin + 2) * ZH + pad;
-    this.raster = new Raster(width, height);
+    if (BASIS === null) {
+      const ox = pad + this.V * (TW / 2);
+      const oy = pad + (this.zTop - zRef + 3) * ZH;
+      this.proj = { ox, oy, zRef, k: K };
+      const width = (this.U + this.V) * (TW / 2) + 2 * pad;
+      const height = oy + (this.U + this.V) * (TH / 2) + (zRef - view.zMin + 2) * ZH + pad;
+      this.raster = new Raster(width, height);
+    } else {
+      // A general projection: the canvas holds the box's corners, three levels of head room and two below.
+      const b = BASIS;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const u of [0, this.U]) for (const v of [0, this.V]) for (const z of [view.zMin - 2, this.zTop + 3]) {
+        const sx = u * b.ax + v * b.bx + (z - zRef) * b.cx, sy = u * b.ay + v * b.by + (z - zRef) * b.cy;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      }
+      this.proj = { ox: pad - x0, oy: pad - y0, zRef, k: K, b };
+      this.raster = new Raster(Math.ceil(x1 - x0) + 2 * pad, Math.ceil(y1 - y0) + 2 * pad);
+    }
     if (view.buffers === true) this.raster.enablePos();
   }
 

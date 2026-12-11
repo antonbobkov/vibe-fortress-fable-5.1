@@ -38,6 +38,7 @@ import {
 } from '../constants';
 import type { PanelContext } from '../panels/context';
 import { nameOf, professionOf } from '../panels/units';
+import { cellIcon, cellPortrait, graphics, rowMark, scrollMark } from '../panels/gfx';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
@@ -73,8 +74,10 @@ interface Grid {
   /** The first cell column of the grid. */
   readonly gridCol: number;
   readonly headerRow: number;
-  /** Rows of the column heads: the labor names written downward. */
+  /** Rows of the column heads: the labor names written downward, or in graphics mode the cursor's name over the pictures. */
   readonly headerRows: number;
+  /** Graphics mode: each column headed by its labor's picture, not its name. */
+  readonly pictures: boolean;
   readonly priorityRow: number;
   readonly dataRow: number;
   /** Dwarf rows that fit. */
@@ -84,6 +87,8 @@ interface Grid {
 /** Rows above the grid (title, info) and below it (rule, two key rows, status). */
 const TOP_ROWS = 2;
 const BOTTOM_ROWS = 4;
+/** Graphics mode's head: a row for the cursor's labor's name, then the labors' pictures two cells square. */
+const PICTURE_HEADER_ROWS = 3;
 
 export class LaborManagerScreen implements Screen {
   readonly id = 'labor_manager' as const;
@@ -144,6 +149,20 @@ export class LaborManagerScreen implements Screen {
   }
 
   /** A dwarf's level in the skill of a labor (the best of the skills the content table ties to it), 0 for none. */
+  /** The skill of a labor a dwarf is best at (the labor's first skill when it has none) as a picture, or null. */
+  skillIcon(dwarf: EntityId, labor: string): string | null {
+    const skills = this.host.registry.table<{ id: string; labor: string | null }>('skills');
+    const dwarves = this.host.readers.has('10') ? this.host.readers.of<DwarvesReader>('10') : null;
+    let best: string | null = null;
+    let level = -1;
+    for (const id of skills.ids()) {
+      if (skills.byId(id)?.labor !== labor) continue;
+      const at = dwarves?.skill(dwarf, id) ?? 0;
+      if (at > level) { best = id; level = at; }
+    }
+    return best === null ? null : `icon:skill/${best}`;
+  }
+
   skillLevel(dwarf: EntityId, labor: string): number {
     if (!this.host.readers.has('10')) return 0;
     const dwarves = this.host.readers.of<DwarvesReader>('10');
@@ -320,7 +339,8 @@ export class LaborManagerScreen implements Screen {
 
   // ---------- layout ----------
 
-  grid(cols: number, rows: number): Grid {
+  /** The grid's layout on a screen of `cols` × `rows` cells; `pictures` for graphics mode's head. */
+  grid(cols: number, rows: number, pictures = false): Grid {
     const count = Math.max(1, this.labors().length);
     // One column for the mark, the name, one for the scrollbar.
     const room = cols - 2;
@@ -332,10 +352,10 @@ export class LaborManagerScreen implements Screen {
     const headerRow = TOP_ROWS;
     // A tall window writes every name in full; a short one cuts them (every name is unique within the cut).
     const longest = Math.max(...this.labors().map((l) => Array.from(l.name).length), 0);
-    const headerRows = rows >= LABOR_TALL_WINDOW_ROWS ? Math.max(LABOR_HEADER_ROWS, longest) : LABOR_HEADER_ROWS;
+    const headerRows = pictures ? PICTURE_HEADER_ROWS : rows >= LABOR_TALL_WINDOW_ROWS ? Math.max(LABOR_HEADER_ROWS, longest) : LABOR_HEADER_ROWS;
     const priorityRow = headerRow + headerRows;
     const dataRow = priorityRow + 1;
-    return { nameCols, cellCols, fit, gridCol: 1 + nameCols, headerRow, headerRows, priorityRow, dataRow, height: Math.max(1, rows - dataRow - BOTTOM_ROWS) };
+    return { nameCols, cellCols, fit, gridCol: 1 + nameCols, headerRow, headerRows, pictures, priorityRow, dataRow, height: Math.max(1, rows - dataRow - BOTTOM_ROWS) };
   }
 
   /** Keep the cursor inside the rows and columns shown. */
@@ -380,7 +400,7 @@ export class LaborManagerScreen implements Screen {
     const dwarves = this.dwarves();
     const labors = this.labors();
     this.marks.prune(dwarves);
-    const g = this.grid(s.cols, s.rows);
+    const g = this.grid(s.cols, s.rows, graphics(s));
     this.lastGrid = g;
     this.clamp(g);
     const ctx = this.ctx;
@@ -405,6 +425,8 @@ export class LaborManagerScreen implements Screen {
         skill: this.skillLevel(infoDwarf, infoLabor.id) === 0 ? strings.get('ui.labor_manager.no_skill') : strings.get('ui.labor_manager.skill', { level: this.skillLevel(infoDwarf, infoLabor.id), tier: this.skillTier(infoDwarf, infoLabor.id) }),
       });
       label(s, 1, 1, info, { fg: t.value, width: s.cols - 2, keys: false });
+      // Graphics mode: the labor's skill (the dwarf's best of it) as a picture before the line.
+      cellIcon(s, 0, 1, this.skillIcon(infoDwarf, infoLabor.id));
     } else if (dwarves.length === 0) {
       label(s, 1, 1, strings.get('ui.labor_manager.no_dwarves'), { fg: t.dim, width: s.cols - 2 });
     }
@@ -413,19 +435,35 @@ export class LaborManagerScreen implements Screen {
     label(s, 1, g.headerRow, strings.get('ui.labor_manager.marked', { n: this.marks.size, total: dwarves.length }), { fg: this.marks.size > 0 ? t.value : t.dim, width: g.nameCols - 1, keys: false });
     label(s, 3, g.headerRow + g.headerRows - 1, strings.get('ui.labor_manager.dwarf'), { fg: t.key, width: g.nameCols - 3, keys: false });
     label(s, 3, g.priorityRow, strings.get('ui.labor_manager.priority'), { fg: t.key, width: g.nameCols - 3, keys: false });
+    // Graphics mode: the cursor's labor named on the head's first row, from its column (or as far
+    // right as it fits), before the scroll marks so they stay.
+    const cursorLabor = labors[this.cursorCol];
+    if (g.pictures && cursorLabor !== undefined && this.cursorCol >= this.firstCol && this.cursorCol < this.firstCol + g.fit) {
+      const name = Array.from(cursorLabor.name);
+      const end = g.gridCol + g.fit * g.cellCols - 1;
+      const at = Math.max(g.gridCol, Math.min(g.gridCol + (this.cursorCol - this.firstCol) * g.cellCols, end - name.length));
+      label(s, at, g.headerRow, cursorLabor.name, { fg: t.value, width: end - at, keys: false });
+    }
     if (this.firstCol > 0) label(s, g.gridCol - 1, g.headerRow, '«', { fg: t.dim, keys: false });
     if (this.firstCol + g.fit < labors.length) label(s, g.gridCol + g.fit * g.cellCols - 1, g.headerRow, '»', { fg: t.dim, keys: false });
 
-    // The labor names written downward, and the priority row under them.
+    // The labor names written downward (graphics mode: the labors' pictures), and the priority row under them.
     for (let k = 0; k < g.fit && this.firstCol + k < labors.length; k += 1) {
       const index = this.firstCol + k;
       const labor = labors[index] as LaborRow;
       const col = g.gridCol + k * g.cellCols;
       const chars = Array.from(labor.name);
       const here = index === this.cursorCol;
-      for (let r = 0; r < g.headerRows; r += 1) {
-        const ch = chars[r];
-        if (ch !== undefined) s.put(col, g.headerRow + r, s.glyphs.index(ch), here ? t.value : t.text, t.black);
+      if (g.pictures) {
+        // The picture two cells square under the name row, the cursor's on brass (the name whole in the tooltip).
+        const picture = { col, row: g.headerRow + 1, cols: Math.min(2, g.cellCols), rows: g.headerRows - 1 };
+        if (here) rowMark(s, picture, true);
+        s.mark({ kind: 'icon', rect: picture, sprite: `icon:labor/${labor.id}` });
+      } else {
+        for (let r = 0; r < g.headerRows; r += 1) {
+          const ch = chars[r];
+          if (ch !== undefined) s.put(col, g.headerRow + r, s.glyphs.index(ch), here ? t.value : t.text, t.black);
+        }
       }
       const head = { col, row: g.headerRow, cols: g.cellCols, rows: g.headerRows };
       s.tooltip(head, labor.name);
@@ -461,6 +499,9 @@ export class LaborManagerScreen implements Screen {
       const name = { col: 3, row, cols: g.nameCols - 3, rows: 1 };
       label(s, name.col, row, nameOf(ctx, dwarf), { fg: child ? t.dim : marked ? t.value : t.text, width: name.cols, keys: false });
       if (index === this.cursorRow) s.invert(name);
+      // Graphics mode: the dwarf's portrait between its mark and its name; the cursor's row on brass, a marked one ticked.
+      rowMark(s, name, index === this.cursorRow, marked);
+      cellPortrait(s, ctx, 2, row, dwarf, nameOf(ctx, dwarf));
       s.hit(name, () => {
         this.cursorRow = index;
         if (this.clickShift) this.marks.range(dwarves, dwarf);
@@ -474,7 +515,12 @@ export class LaborManagerScreen implements Screen {
         const level = this.skillLevel(dwarf, labor.id);
         const tint = child || level === 0 ? t.dim : level >= LABOR_SKILL_GOOD_LEVEL ? t.good : level >= LABOR_SKILL_VALUE_LEVEL ? t.value : t.text;
         s.put(col, row, enabled ? on : off, tint, t.black);
-        if (index === this.cursorRow && column === this.cursorCol) s.invert({ col, row, cols: 1, rows: 1 });
+        const cursor = index === this.cursorRow && column === this.cursorCol;
+        if (cursor) s.invert({ col, row, cols: 1, rows: 1 });
+        // Graphics mode: the cell is a lamp across its column in its skill tint, the cursor's on brass.
+        const cells = { col, row, cols: g.cellCols, rows: 1 };
+        if (cursor) rowMark(s, cells, true);
+        if (graphics(s)) s.mark({ kind: 'toggle', rect: cells, on: enabled, look: 'lamp' });
         s.hit({ col, row, cols: g.cellCols, rows: 1 }, () => {
           this.cursorRow = index;
           this.cursorCol = column;
@@ -487,6 +533,7 @@ export class LaborManagerScreen implements Screen {
       const thumb = s.glyphs.index('█');
       const at = Math.floor((this.firstRow * (g.height - 1)) / Math.max(1, dwarves.length - g.height));
       for (let r = 0; r < g.height; r += 1) s.put(s.cols - 1, g.dataRow + r, r === at ? thumb : track, t.border, t.black);
+      scrollMark(s, { col: s.cols - 1, row: g.dataRow, cols: 1, rows: g.height }, this.firstRow, dwarves.length);
     }
 
     // The keys, each a button, and the status line.

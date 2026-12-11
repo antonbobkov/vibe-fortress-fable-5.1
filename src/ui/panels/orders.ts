@@ -12,6 +12,7 @@ import { TileKind } from '@core/map3d';
 import type { Command } from '@core/commands';
 import { PRIORITY_DEFAULT, PRIORITY_MAX, PRIORITY_MIN, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
+import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { workshopHasWork } from '@core/workshop-use';
 import type { Rect } from '@render/cellbuffer';
@@ -29,9 +30,12 @@ import { jobLabor, jobWait } from '../job-wait';
 import { buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { asWritten, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
 import { accel, confirmThen, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { TITLE_IDS } from '../constants';
+import { markPortrait } from '../graphical/portraits';
+import { cellIcon, graphics, rowMark } from './gfx';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat';
 
@@ -1074,6 +1078,8 @@ const WORKSHOP_KEYS: Readonly<Record<string, WorkshopAction>> = Object.freeze({
 export interface GroupRow {
   readonly heading?: string;
   readonly text?: () => string;
+  /** The row's lines at a width, in place of its text wrapped with a hanging indent (a recipe card). */
+  readonly lines?: (width: number) => string[];
   readonly fg?: Rgb;
 }
 
@@ -1084,7 +1090,9 @@ export interface GroupRow {
  * heading over it stay in view. `state.scroll` is the first row drawn; a row's text is asked for only
  * when it is drawn or the scroll needs its height. Returns whether the list drew its scrollbar.
  */
-export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], state: ListState, onSelect: (index: number) => void): boolean {
+export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], state: ListState, onSelect: (index: number) => void,
+  /** Called for each row drawn that is not a heading, with its cells and whether it is the selected row, after its text. */
+  decorate?: (k: number, cells: Rect, selected: boolean) => void): boolean {
   const items: number[] = [];
   rows.forEach((row, k) => { if (row.heading === undefined) items.push(k); });
   state.selected = Math.max(0, Math.min(items.length - 1, state.selected));
@@ -1095,7 +1103,7 @@ export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], s
     if (row === undefined || row.heading !== undefined) return [''];
     const key = `${k}:${width}`;
     let lines = memo.get(key);
-    if (lines === undefined) { lines = wrapHang(row.text?.() ?? '', width, 2); memo.set(key, lines); }
+    if (lines === undefined) { lines = row.lines?.(width) ?? wrapHang(row.text?.() ?? '', width, 2); memo.set(key, lines); }
     return lines;
   };
   // Every row's lines are counted only when the rows are few; a long list has its scrollbar anyway.
@@ -1126,6 +1134,7 @@ export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], s
     s.fill(cells, s.theme.black);
     lines.forEach((line, n) => label(s, rect.col, y + n, line, { width, keys: false, ...(row.fg === undefined ? {} : { fg: row.fg }) }));
     if (k === at && items.length > 0) s.invert(cells);
+    decorate?.(k, cells, k === at && items.length > 0);
     const index = items.indexOf(k);
     s.hit(cells, () => onSelect(index));
     y += lines.length;
@@ -1136,6 +1145,8 @@ export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], s
   for (let r = 0; r < rect.rows; r += 1) {
     s.put(rect.col + rect.cols - 1, rect.row + r, s.glyphs.index(r === Math.min(rect.rows - 1, thumbRow) ? '█' : '│'), s.theme.border, s.theme.black);
   }
+  // Graphics mode: the track is a scrollbar's groove and thumb.
+  if (graphics(s)) s.mark({ kind: 'scrollbar', rect: { col: rect.col + rect.cols - 1, row: rect.row, cols: 1, rows: rect.rows }, at: state.scroll, of: Math.max(rows.length, state.scroll + rect.rows) });
   s.scrollbar({ col: rect.col + rect.cols - 1, row: rect.row, cols: 1, rows: rect.rows }, (row) => {
     const at = Math.max(0, Math.min(rect.rows - 1, row - rect.row));
     const target = Math.round((at * (rows.length - 1)) / Math.max(1, rect.rows - 1));
@@ -1226,7 +1237,12 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       // A click selects; a click on the selected recipe adds it.
       if (index === p.list.selected) panel.pickerAdd(ctx);
       else { p.list.selected = index; p.typing = false; p.chosen = true; panel.move(0, ctx); }
-    });
+    }, graphics(s) ? (k, cells, selected) => {
+      // Graphics mode: each recipe's output as a picture in the blank cell before its row.
+      rowMark(s, cells, selected);
+      const row = rows[k];
+      if (row !== undefined && 'recipe' in row) cellIcon(s, cells.col - 1, cells.row, recipeIcon(ctx, row.recipe));
+    } : undefined);
   }
   let row = top + height;
   separator(s, col, row, width); row += 1;
@@ -1275,8 +1291,10 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     ...(panel.workshopId === 0 ? [{ text: strings.get('ui.orders.scope.all'), fg: t.dim }] : []),
   ]);
   const rows = panel.rows(ctx);
-  // The list, a rule, the selected order's six lines, then the standing orders under their rule.
-  const height = Math.max(3, rect.rows - 1 - 7 - 1 - STANDING_ORDERS.length);
+  // The list, a rule, the selected order's six lines, then the standing orders under their rule. In
+  // graphics mode the panel's last row is its frame's bottom edge, so the standing orders end a row above it.
+  const foot = graphics(s) ? 1 : 0;
+  const height = Math.max(3, rect.rows - 1 - 7 - 1 - STANDING_ORDERS.length - foot);
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
     if (panel.workshopId !== 0) separator(s, col, rect.row + 1, width, buildingName(ctx, panel.workshopId));
@@ -1284,19 +1302,29 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     if (panel.workshopId === 0) label(s, col, top + 1, strings.get('ui.orders.empty2'), { fg: t.dim, width });
   } else {
     const grouped: GroupRow[] = [];
+    /** The order of each grouped row (none for a heading). */
+    const orderOf: (OrderRow | undefined)[] = [];
     let group = '';
     for (const row of rows) {
       const heading = row.kind === 'done' ? strings.get('ui.orders.group.finished')
         : row.entry.workshopId === 0 ? strings.get('ui.orders.group.global') : buildingName(ctx, row.entry.workshopId);
-      if (heading !== group) grouped.push({ heading });
+      if (heading !== group) { grouped.push({ heading }); orderOf.push(undefined); }
       group = heading;
       grouped.push({ text: () => keepCounts(panel.rowText(ctx, row)), fg: statusColor(s, panel.status(ctx, row).kind) });
+      orderOf.push(row);
     }
     // A row too long for the panel ("×1 Brew drink · waiting for plant (0)") wraps its status under itself.
-    wrappedList(s, { col, row: rect.row + 1, cols: width, rows: height }, grouped, panel.list, (i) => { panel.list.selected = i; });
+    wrappedList(s, { col, row: rect.row + 1, cols: width, rows: height }, grouped, panel.list, (i) => { panel.list.selected = i; },
+      graphics(s) ? (k, cells, selected) => {
+        // Graphics mode: each order's output as a picture in the blank cell before its row.
+        rowMark(s, cells, selected);
+        const order = orderOf[k];
+        const recipe = order === undefined ? undefined : reader.recipe(order.kind === 'live' ? order.entry.order.recipe : order.done.recipeId);
+        if (recipe !== undefined) cellIcon(s, cells.col - 1, cells.row, recipeIcon(ctx, recipe));
+      } : undefined);
   }
   let row = rect.row + 1 + height;
-  const end = rect.row + rect.rows;
+  const end = rect.row + rect.rows - foot;
   separator(s, col, row, width); row += 1;
   const selected = panel.selectedRow(ctx);
   if (selected !== undefined && row + 6 <= end) {
@@ -1341,7 +1369,15 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const standing = ctx.readers.has('11') ? ctx.readers.of<JobsReader>('11') : null;
   for (const name of STANDING_ORDERS) {
     if (row >= end) break;
-    label(s, col, row, `[${standing?.standingOrder(name) ? '■' : '□'}] ${name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^auto /, '')}`, { width });
+    const on = standing?.standingOrder(name) === true;
+    const caption = name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^auto /, '');
+    // Graphics mode: the box is a slide switch two cells wide (not a key cap), its state in its tooltip.
+    label(s, col, row, `[${on ? '■' : '□'}] ${caption}`, graphics(s) ? { width, keys: false } : { width });
+    if (graphics(s)) {
+      const box = { col, row, cols: 3, rows: 1 };
+      s.mark({ kind: 'toggle', rect: box, on, look: 'switch' });
+      s.tooltip(box, strings.get(on ? 'ui.orders.standing_on' : 'ui.orders.standing_off', { order: caption }));
+    }
     s.hit({ col, row, cols: width, rows: 1 }, () => ctx.submit({ type: 'SetStandingOrder', name, on: !standing?.standingOrder(name) }));
     row += 1;
   }
@@ -1392,8 +1428,18 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     actionRow(s, col, rect.row + 3, width, [part(strings.get('ui.workshop.deconstruct'), 'deconstruct')]);
     return;
   }
-  label(s, col, rect.row, buildingName(ctx, id), { fg: t.key, width });
+  const graphics = s.mode === 'graphics';
+  // Graphics mode (24 § Graphical interface › Graphical layouts): the workshop's picture before its name.
+  if (graphics) {
+    drawIcon(s, col, rect.row, buildingIcon(ctx.registry, building.typeId));
+    label(s, col + ICON_COLS, rect.row, buildingName(ctx, id), { fg: t.key, width: width - ICON_COLS });
+  } else label(s, col, rect.row, buildingName(ctx, id), { fg: t.key, width });
   // `[w]`: the worker picker stands in for the rest of the panel until a row is chosen or Esc.
+  if (panel.workerPick.open && panel.workerPick.workshopId === id && graphics) {
+    label(s, col, rect.row + 1, strings.get('ui.workshop.pick.title'), { fg: t.dim, width, keys: false });
+    drawWorkerPortraits(s, { col, row: rect.row + 3, cols: width, rows: Math.max(1, rect.rows - 4) }, id, workshop, panel, ctx);
+    return;
+  }
   if (panel.workerPick.open && panel.workerPick.workshopId === id) {
     label(s, col, rect.row + 1, strings.get('ui.workshop.pick.title'), { fg: t.dim, width, keys: false });
     const rows = panel.workerRows(ctx, id);
@@ -1432,20 +1478,35 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   const stateList = panel.workshopList(id);
   const recipeRect = { col, row: rule + 1, cols: width, rows: Math.max(1, foot - rule - 1) };
   // A `○` recipe says what this workshop lacks for it one step back, as Add order does, and wraps.
-  const scrollbar = wrappedList(s, recipeRect, grouped.map((row): GroupRow => {
+  // Graphics mode: each recipe a card with its output's and inputs' pictures (`recipeCard`).
+  const cards = new Map<number, (width: number) => RecipeCard>();
+  const scrollbar = wrappedList(s, recipeRect, grouped.map((row, k): GroupRow => {
     if ('heading' in row) return row;
     const recipe = row.recipe;
     const r = runnable.get(recipe.id) ?? reader.isRunnable(recipe.id, id);
     const can = r.runnable;
-    return { text: () => {
+    const text = (): string => {
       const note = can ? '' : shared !== null ? shared.short : chainNote(ctx, recipe, r.reason);
       return `${can ? '●' : '○'} ${recipe.name}${note === '' ? '' : ` ${note}`}`;
-    }, fg: can ? t.good : t.dim };
+    };
+    if (!graphics) return { text, fg: can ? t.good : t.dim };
+    const memo = new Map<number, RecipeCard>();
+    const card = (cols: number): RecipeCard => {
+      let found = memo.get(cols);
+      if (found === undefined) {
+        const full = can ? '' : chainNote(ctx, recipe, r.reason);
+        found = recipeCard(ctx, recipe, can, text(), `${can ? '●' : '○'} ${recipe.name}${full === '' ? '' : ` ${full}`}`, cols);
+        memo.set(cols, found);
+      }
+      return found;
+    };
+    cards.set(k, card);
+    return { text, lines: (cols) => card(cols).lines, fg: can ? t.good : t.dim };
   }), stateList, (index) => {
     stateList.selected = index;
     const recipe = ordered[index];
     if (recipe !== undefined) run('new', recipe.id)?.();
-  });
+  }, graphics ? (k, cells, selected) => { const card = cards.get(k); if (card !== undefined) drawRecipeCard(s, cells, card(cells.cols), selected); } : undefined);
   // Clicking the scrollbar browses later recipes without opening an order.
   if (scrollbar) for (let r = 0; r < recipeRect.rows; r += 1) {
     s.hit({ col: col + width - 1, row: recipeRect.row + r, cols: 1, rows: 1 }, () => {
@@ -1474,4 +1535,134 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   const why = wrapText(workshopBlockText(ctx, workshopWaiting(reader, id, workshop)), width, 2);
   label(s, col, actions + 3, why[0] ?? '', { fg: t.alert, width, keys: false });
   label(s, col, actions + 4, why[1] ?? '', { fg: t.alert, width, keys: false });
+}
+
+// ---------- graphics mode (24 § Graphical interface › Graphical layouts) ----------
+
+/** Cells a picture takes before the words it stands beside: the icon and a blank. */
+const ICON_COLS = 2;
+/** The side of a card's output picture, in cells (24 › Marks, Icon: two cells square where the card has two lines). */
+const CARD_PICTURE = 2;
+/** Where a card's words start: past its picture and a blank. */
+const CARD_TEXT = CARD_PICTURE + 1;
+/** Where a card's later lines start: under its name, past the picture and the `●`. */
+const CARD_HANG = CARD_TEXT + 2;
+/** The lock over a `○` recipe's dot: the interface's icon, its dot the glyph it falls back to. */
+const LOCK_ICON = 'icon:ui/lock';
+
+/** A recipe as a card: its lines at a width, and where its pictures stand in them. */
+export interface RecipeCard {
+  readonly lines: string[];
+  /** Each picture: the line and the cell within it, and its side in cells (one when not given). */
+  readonly icons: readonly { readonly line: number; readonly at: number; readonly icon: IconCell; readonly cells?: number }[];
+  readonly makeable: boolean;
+  /** The glyph row's words with the recipe's whole note, then its inputs by name. */
+  readonly tooltip: string;
+}
+
+/** A recipe input as its card shows it: what {@link matchIcon} pictures. */
+type CardInput = RecipeRow['inputs'][number];
+
+/**
+ * The palette colour of the material a recipe input names (`plant_food` of hops, `ore` of halite;
+ * of several, the first), or null when it names none, a class or a property ("any wood", fuel).
+ */
+export function inputColour(registry: Registry, input: CardInput): string | null {
+  const id = input.material ?? input.materials?.[0];
+  if (id === undefined) return null;
+  const material = registry.table<{ id: string; color?: string }>('materials').byId(id);
+  if (material !== undefined) return material.color ?? null;
+  // A crop named as an input before its harvest made it a material: the plant's own colour.
+  return registry.hasTable('plants') ? registry.table<{ id: string; fg?: string }>('plants').byId(id)?.fg ?? null : null;
+}
+
+/** An input's picture: {@link matchIcon}'s, in its named material's colour; else its own, the value colour's greys for "any wood". */
+export function inputIcon(registry: Registry, input: CardInput): IconCell {
+  const icon = matchIcon(registry, input.match);
+  const colour = inputColour(registry, input);
+  return colour === null ? icon : { ...icon, fg: colour };
+}
+
+/**
+ * The Workshop panel's recipe as a card in graphics mode, three lines at least: the output's picture
+ * two cells square at its left, the glyph row's words (`● Barrel`, `○ Bed · no log`) beside it, and
+ * under them, on two lines of their own, each input's picture two cells square with its count past
+ * one on the picture's first line.
+ */
+export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boolean, text: string, full: string, width: number): RecipeCard {
+  const output = recipe.outputs[0]?.item;
+  const outIcon = (output === undefined ? null : itemIcon(ctx.registry, output)) ?? matchIcon(ctx.registry, recipe.inputs[0]?.match ?? output ?? '');
+  const head = `${' '.repeat(CARD_TEXT)}${text}`;
+  // The inputs as `<picture><count>` groups one blank apart; the pictures' cells are blanks in the text.
+  const groups = recipe.inputs.map((input) => ({ icon: inputIcon(ctx.registry, input), count: input.count > 1 ? String(input.count) : '' }));
+  const tail = groups.map((g) => `${' '.repeat(CARD_PICTURE)}${g.count}`).join(' ');
+  const icons: { line: number; at: number; icon: IconCell; cells?: number }[] = [{ line: 0, at: 0, icon: outIcon, cells: CARD_PICTURE }];
+  const lines = wrapHang(head, width, CARD_HANG);
+  if (groups.length > 0) {
+    const tailLine = lines.length;
+    lines.push(`${' '.repeat(CARD_HANG)}${tail}`);
+    // The pictures' lower halves.
+    for (let k = 1; k < CARD_PICTURE; k += 1) lines.push('');
+    let at = CARD_HANG;
+    for (const g of groups) {
+      icons.push({ line: tailLine, at, icon: g.icon, cells: CARD_PICTURE });
+      at += CARD_PICTURE + Array.from(g.count).length + 1;
+    }
+  }
+  while (lines.length < CARD_PICTURE) lines.push('');
+  const inputs = recipe.inputs.map((input) => `${input.count} ${matchName(ctx.registry, input.match, input.count, ctx.strings)}`).join(', ');
+  return { lines, icons, makeable, tooltip: inputs === '' ? full : `${full} · ${inputs}` };
+}
+
+/** A card's graphics over its drawn cells: the card (brass when selected), the lock and the pictures. */
+function drawRecipeCard(s: Surface, cells: Rect, card: RecipeCard, selected: boolean): void {
+  if (selected) s.mark({ kind: 'row', rect: cells, selected: true, marked: false });
+  else s.mark({ kind: 'card', rect: cells, tone: card.makeable ? 'trade' : 'note' });
+  if (!card.makeable) s.mark({ kind: 'icon', rect: { col: cells.col + CARD_TEXT, row: cells.row, cols: 1, rows: 1 }, sprite: LOCK_ICON });
+  for (const icon of card.icons) {
+    const side = icon.cells ?? 1;
+    // A picture the list's edge cuts keeps the rows it has.
+    if (icon.line < cells.rows) drawIcon(s, cells.col + icon.at, cells.row + icon.line, icon.icon, side, Math.min(side, cells.rows - icon.line));
+  }
+  s.tooltip(cells, card.tooltip);
+}
+
+/**
+ * The worker picker in graphics mode: each row two lines tall, the dwarf's portrait at its left, the
+ * glyph row's words beside it (`● Urist` above, `Carpentry 3 · busy` below), the chosen row brass and
+ * the assigned one marked. Anyone has no portrait.
+ */
+function drawWorkerPortraits(s: Surface, rect: Rect, id: EntityId, workshop: Workshop, panel: OrdersPanel, ctx: PanelContext): void {
+  const t = s.theme;
+  const rows = panel.workerRows(ctx, id);
+  const per = 2;
+  const shown = Math.max(1, Math.floor(rect.rows / per));
+  const selected = panel.workerPick.selected;
+  const scroll = Math.max(0, Math.min(selected - shown + 1, rows.length - shown));
+  for (let r = 0; r < shown; r += 1) {
+    const index = scroll + r;
+    const row = rows[index];
+    if (row === undefined) break;
+    const top = rect.row + r * per;
+    const cells = { col: rect.col, row: top, cols: rect.cols, rows: per };
+    const assigned = row.dwarfId === workshop.assignedWorker;
+    s.mark({ kind: 'row', rect: cells, selected: index === selected, marked: assigned });
+    const creature = row.dwarfId === 0 ? undefined : ctx.readers.entities.get(row.dwarfId, C.Creature);
+    if (creature !== undefined) {
+      markPortrait(s, ctx, { col: rect.col, row: top, cols: 2, rows: 2 }, row.dwarfId);
+      const icon = creatureIcon(ctx.registry, creature.species);
+      if (icon !== null) s.put(rect.col, top, s.glyphs.index(icon.glyph), s.color(icon.fg), t.black);
+    }
+    const [name = '', ...rest] = row.text.split(' · ');
+    const from = rect.col + 3;
+    label(s, from, top, `${assigned ? '● ' : '○ '}${name}`, { fg: index === selected ? t.key : t.text, width: rect.cols - 3, keys: false });
+    label(s, from + 2, top + 1, rest.join(' · '), { fg: t.dim, width: rect.cols - 5, keys: false });
+    s.hit(cells, () => panel.chooseWorker(ctx, id, index));
+  }
+}
+
+/** A recipe's picture in graphics mode: its first output's item, else its workshop. */
+export function recipeIcon(ctx: Pick<PanelContext, 'registry'>, recipe: Pick<RecipeRow, 'outputs' | 'workshop'>): IconCell {
+  const item = recipe.outputs[0]?.item;
+  return (item === undefined ? null : itemIcon(ctx.registry, item)) ?? buildingIcon(ctx.registry, recipe.workshop);
 }

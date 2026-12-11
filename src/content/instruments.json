@@ -115,5 +115,44 @@
     "filterHz": 1600,
     "detuneCents": 8,
     "reverbPercent": 30
+  },
+  {
+    "id": "fiddle",
+    "name": "cave fiddle",
+    "wave": "sawtooth",
+    "attackMs": 50,
+    "decayMs": 400,
+    "sustainPercent": 70,
+    "releaseMs": 220,
+    "levelPercent": 13,
+    "filterHz": 1500,
+    "detuneCents": 4,
+    "reverbPercent": 30
+  },
+  {
+    "id": "viol",
+    "name": "deep viol",
+    "wave": "sawtooth",
+    "attackMs": 140,
+    "decayMs": 600,
+    "sustainPercent": 80,
+    "releaseMs": 450,
+    "levelPercent": 18,
+    "filterHz": 900,
+    "detuneCents": 5,
+    "reverbPercent": 35
+  },
+  {
+    "id": "tabor",
+    "name": "hand drum",
+    "wave": "sine",
+    "attackMs": 2,
+    "decayMs": 160,
+    "sustainPercent": 0,
+    "releaseMs": 90,
+    "levelPercent": 40,
+    "filterHz": 1200,
+    "detuneCents": 0,
+    "reverbPercent": 15
   }
 ]

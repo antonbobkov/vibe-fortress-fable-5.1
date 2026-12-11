@@ -1,0 +1,45 @@
+{
+  "$note": "The effects layer on a scripted volley by the played fixture's wagon (23 § Graphical mode › Projectiles and effects): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/effects-volley`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-fortress.deepholm",
+  "views": [
+    {
+      "centre": [
+        59,
+        89
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "reducedMotion": false,
+      "hash": "e8290375c009de37d79a4cb9faff8dfb3f830bc21357114fd8036a313c3a1d4b"
+    },
+    {
+      "centre": [
+        59,
+        89
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "reducedMotion": false,
+      "hash": "1c5214dae1492dcad0a82a1cca89b2e47fb4639ca177b6146c73c8d08e87bc8f"
+    },
+    {
+      "centre": [
+        59,
+        89
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "reducedMotion": true,
+      "hash": "9314d3f2c7ff1df59afa35d41e41a48c31fb22f66b261c0bb7b1ce024a41bbdf"
+    }
+  ]
+}

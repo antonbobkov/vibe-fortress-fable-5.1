@@ -137,8 +137,9 @@ describe('T-M0-12 platform: input normalisation', () => {
       preventDefault: prevented,
     });
     expect(keys).toEqual([
-      { key: '↑', repeat: false, shift: true, ctrl: false, alt: false, meta: false },
-      { key: '>', repeat: true, shift: false, ctrl: false, alt: false, meta: false },
+      // T-995: a key the platform reports releases as well.
+      { key: '↑', repeat: false, shift: true, ctrl: false, alt: false, meta: false, releases: true },
+      { key: '>', repeat: true, shift: false, ctrl: false, alt: false, meta: false, releases: true },
     ]);
     expect(prevented).toHaveBeenCalledTimes(1);
   });
@@ -175,11 +176,37 @@ describe('T-M0-12 platform: input normalisation', () => {
     expect(wheels[0]).toEqual({ x: 0, y: 0, dx: 0, dy: -120, shift: false, ctrl: true, alt: false, meta: false });
   });
 
+  it('T-1034: a release off the canvas after a press on it reaches onPointerUp, at the last position on the canvas, once', () => {
+    const ups: PointerAction[] = [];
+    const win = target();
+    const canvas = target();
+    new InputSource(win, canvas, { onPointerUp: (a) => ups.push(a) }, { toLocal: (x, y) => ({ x: x - 10, y: y - 20 }) }).attach();
+    const base = { shiftKey: false, ctrlKey: false, altKey: false, metaKey: false };
+    // A release over the window with no press on the canvas is not the game's.
+    win.fire('mouseup', { ...base, clientX: 500, clientY: 500, button: 0 });
+    expect(ups).toEqual([]);
+    canvas.fire('mousedown', { ...base, clientX: 50, clientY: 60, button: 1 });
+    canvas.fire('mousemove', { ...base, clientX: 70, clientY: 80 });
+    win.fire('mouseup', { ...base, clientX: 900, clientY: -5, button: 1, shiftKey: true });
+    expect(ups).toEqual([{ x: 60, y: 60, button: 1, clicks: 1, shift: true, ctrl: false, alt: false, meta: false }]);
+    // Once released, a second release outside is nothing.
+    win.fire('mouseup', { ...base, clientX: 900, clientY: -5, button: 1 });
+    expect(ups).toHaveLength(1);
+    // A release on the canvas that bubbles to the window is forwarded once.
+    canvas.fire('mousedown', { ...base, clientX: 50, clientY: 60, button: 0 });
+    const event = { ...base, clientX: 55, clientY: 65, button: 0 };
+    canvas.fire('mouseup', event);
+    win.fire('mouseup', event);
+    expect(ups).toHaveLength(2);
+    expect(ups[1]).toMatchObject({ x: 45, y: 45, button: 0 });
+  });
+
   it('removes every listener it added', () => {
     const dom = target();
     const source = new InputSource(dom, dom, {});
     source.attach();
-    expect(dom.listeners.length).toBe(5);
+    // T-995: `keyup` and `blur` too.
+    expect(dom.listeners.length).toBe(8);
     source.dispose();
     expect(dom.listeners.length).toBe(0);
   });

@@ -2,7 +2,7 @@
  * E2E `quick-save-load` (M2) of `process/testing-strategy.md` § E2E harness and `M2-things.md`
  * T-M2-11: "F5 then F9 restores the hash (through the hook)". Also the Load screen's export and
  * import: the exported `.deepholm` file, picked through the real file chooser, is stored as a new
- * manual save that loads to the same hash.
+ * manual save that loads to the same hash. T-1031: Look, open at the save, is closed by the load.
  *
  * The test drives the real keyboard; it reads state only through `window.__deepholm`.
  */
@@ -25,6 +25,8 @@ test('quick-save-load', async ({ page }) => {
   await call(page, 'h.step(40);');
   const saved = await call<string>(page, 'return h.hash();');
   expect(saved.length).toBe(16);
+  // T-1031: the click opened Look on a tile; the save holds the open panel but not what Look shows.
+  expect(await call<string | null>(page, 'return h.readers.ui.panel;')).toBe('look');
 
   await page.keyboard.press('F5');
   await expect.poll(() => call<string | null>(page, 'await h.settled(); return h.lastSaveId();')).toMatch(/^manual-\d+$/);
@@ -36,6 +38,8 @@ test('quick-save-load', async ({ page }) => {
   await page.keyboard.press('y');
   await expect.poll(() => call<string>(page, 'return h.hash();')).toBe(saved);
   expect(await call<string>(page, 'return h.screen();')).toBe('fortress');
+  // A load opens without Look, as a new world shows nothing chosen: no empty Look panel.
+  expect(await call<string | null>(page, 'return h.readers.ui.panel;')).toBeNull();
   await page.screenshot({ path: await call<string>(page, "return h.screenshotName('quick-save-load');") });
 
   // Export from the Load screen, then import the file through the file chooser and load it.

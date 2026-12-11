@@ -3,20 +3,51 @@ import { C } from '@core/components';
 import type { GameEvent } from '@core/events';
 import type { EventType } from '@core/event-types';
 import { BaseSystem, type InitContext, type TickContext } from '@core/system';
+import { dayIndexOf } from '@core/calendar';
 import { LEGEND_DECADE_YEAR, LEGEND_FIFTY_POPULATION } from './constants';
+
+/**
+ * A doer's kill tally: its name, its count, and the doer as of its latest kill: its species' content
+ * id, and `child` when it was a child then. An older save's entries have neither: the legend then
+ * knows its doer by name alone.
+ */
+export interface LegendKill {
+  readonly name: string;
+  readonly count: number;
+  readonly species?: string;
+  readonly child?: true;
+}
+
+/** The day the most fortress dwarves died: the tick of the death that made it so, and how many died that day. */
+export interface LegendBlackDay {
+  readonly tick: number;
+  readonly deaths: number;
+}
 
 export interface LegendStateV1 {
   readonly stateVersion: 1;
   readonly peakPopulation: number;
   readonly seeded: boolean;
   readonly deepestZ: number;
-  readonly kills: readonly { readonly name: string; readonly count: number }[];
+  readonly kills: readonly LegendKill[];
+  /**
+   * The fortress's dwarves who have died, the day of the latest death with that day's count, and the
+   * worst day so far. All absent until a fortress dwarf dies (so a fortress that lost none hashes as
+   * before), and absent in a save from before the journal kept them: absent, none counted.
+   */
+  readonly lost?: number;
+  readonly deathDay?: readonly [day: number, deaths: number];
+  readonly blackDay?: LegendBlackDay;
 }
 
 export interface LegendReader {
   peakPopulation(): number;
   deepestZ(): number;
-  kills(): readonly { name: string; count: number }[];
+  kills(): readonly LegendKill[];
+  /** The fortress's dwarves who have died (0 when none, or the journal predates the count). */
+  dwarvesLost?(): number;
+  /** The day the most fortress dwarves died, null when none has. */
+  blackDay?(): LegendBlackDay | null;
 }
 
 interface MilestoneRow { readonly id: string; readonly trigger: string; readonly text: string }
@@ -33,7 +64,10 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
   private peak = 0;
   private seeded = false;
   private deepest = 0;
-  private readonly killCounts = new Map<string, number>();
+  private readonly killCounts = new Map<string, LegendKill>();
+  private lost = 0;
+  private deathDay: [number, number] | null = null;
+  private worst: LegendBlackDay | null = null;
   private registry!: InitContext['registry'];
   private rows: readonly MilestoneRow[] = [];
   private readerRef!: LegendReader;
@@ -47,8 +81,10 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.readerRef = {
       peakPopulation: () => this.peak,
       deepestZ: () => this.deepest,
-      kills: () => Array.from(this.killCounts, ([name, count]) => ({ name, count }))
+      kills: () => Array.from(this.killCounts.values())
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      dwarvesLost: () => this.lost,
+      blackDay: () => this.worst,
     };
   }
 
@@ -108,7 +144,11 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
       case 'FirstRunecaster': this.award('m_runecaster', ctx); break;
       case 'SummonCalled': this.award('m_summon', ctx); break;
       case 'RaidEnded': {
-        if (event['outcome'] === 'repelled' || event['outcome'] === 'wiped') this.award('m_raid', ctx);
+        const outcome = event['outcome'];
+        if (outcome === 'repelled' || outcome === 'wiped') this.award('m_raid', ctx);
+        // A siege the fortress outlasted: driven off, destroyed, or gone from the gate with nothing.
+        const party = ctx.world.entities.get(Number(event['partyId'] ?? 0), C.Party);
+        if (party?.purpose === 'siege' && (outcome === 'repelled' || outcome === 'wiped' || outcome === 'withdrew')) this.award('m_siege', ctx);
         break;
       }
       case 'ImmigrantsArrived': {
@@ -118,14 +158,12 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
         break;
       }
       case 'CreatureDied': {
+        if (event['faction'] === 'fortress' && event['species'] === this.registry.table('creatures').index('dwarf')) this.dwarfDied(ctx.tick);
         const killerId = Number(event['killerId'] ?? 0);
         const killer = ctx.world.entities.get(killerId, C.Creature);
         if (killer?.faction !== 'fortress') break;
         // A summon's kills are the fortress's, but it is no name in the legend (25 § Summons).
-        if (ctx.world.entities.get(killerId, C.Summoned) === undefined) {
-          const name = killer.name;
-          this.killCounts.set(name, (this.killCounts.get(name) ?? 0) + 1);
-        }
+        if (ctx.world.entities.get(killerId, C.Summoned) === undefined) this.countKill(killerId, killer, ctx);
         const speciesIndex = Number(event['species'] ?? 0);
         const species = this.registry.table<{ id: string }>('creatures').byIndex(speciesIndex)?.id ?? '';
         if (species.startsWith('hollow_')) this.award('m_hollow', ctx);
@@ -146,8 +184,40 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     }
   }
 
+  /**
+   * A fortress dwarf's death: counted, and counted to its day; the day with the most deaths is the
+   * black day, the first such day on a tie.
+   */
+  private dwarfDied(tick: number): void {
+    this.lost += 1;
+    const day = dayIndexOf(tick);
+    const deaths = this.deathDay !== null && this.deathDay[0] === day ? this.deathDay[1] + 1 : 1;
+    this.deathDay = [day, deaths];
+    if (this.worst === null || deaths > this.worst.deaths) this.worst = { tick, deaths };
+  }
+
+  /**
+   * A kill counts to its doer's name, and keeps the doer as it is now: its species, and for a dwarf
+   * (a creature with a personality) whether it is a child (the dwarves' reader says), so the
+   * legend's portrait is the doer's own.
+   */
+  private countKill(id: number, killer: { readonly name: string; readonly species: number }, ctx: TickContext): void {
+    const name = killer.name;
+    const count = (this.killCounts.get(name)?.count ?? 0) + 1;
+    const species = this.registry.table<{ id: string }>('creatures').byIndex(killer.species)?.id;
+    if (species === undefined) { this.killCounts.set(name, { name, count }); return; }
+    const dwarf = ctx.world.entities.has(id, C.Personality) && ctx.readers.has('10');
+    const child = dwarf && ctx.readers.of<{ isChild(id: number): boolean }>('10').isChild(id);
+    this.killCounts.set(name, { name, count, species, ...(child ? { child: true } : {}) });
+  }
+
   override serialize(): LegendStateV1 {
-    return { stateVersion: 1, peakPopulation: this.peak, seeded: this.seeded, deepestZ: this.deepest, kills: this.reader().kills() };
+    return {
+      stateVersion: 1, peakPopulation: this.peak, seeded: this.seeded, deepestZ: this.deepest, kills: this.reader().kills(),
+      ...(this.lost > 0 ? { lost: this.lost } : {}),
+      ...(this.deathDay === null ? {} : { deathDay: [this.deathDay[0], this.deathDay[1]] as const }),
+      ...(this.worst === null ? {} : { blackDay: { tick: this.worst.tick, deaths: this.worst.deaths } }),
+    };
   }
 
   override deserialize(state: LegendStateV1, ctx: InitContext): void {
@@ -155,7 +225,16 @@ export class LegendSystem extends BaseSystem<LegendStateV1> {
     this.peak = state.peakPopulation;
     this.seeded = state.seeded ?? true;
     this.deepest = state.deepestZ;
+    this.lost = state.lost ?? 0;
+    this.deathDay = state.deathDay === undefined ? null : [state.deathDay[0], state.deathDay[1]];
+    this.worst = state.blackDay === undefined ? null : { tick: state.blackDay.tick, deaths: state.blackDay.deaths };
     this.killCounts.clear();
-    for (const entry of state.kills) this.killCounts.set(entry.name, entry.count);
+    for (const entry of state.kills) {
+      this.killCounts.set(entry.name, {
+        name: entry.name, count: entry.count,
+        ...(entry.species === undefined ? {} : { species: entry.species }),
+        ...(entry.child === true ? { child: true } : {}),
+      });
+    }
   }
 }

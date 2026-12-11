@@ -105,6 +105,14 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `trap_gray` | #8A8A8A | |
 | `well_blue` | #6AA6FF | |
 | `hearth_orange` | #FF9A2E | |
+| `gui_stone` | #211E25 | #211E25 |
+| `gui_stone_dark` | #17151A | #17151A |
+| `gui_iron` | #4A505B | #4A505B |
+| `gui_iron_light` | #9AA3B1 | #9AA3B1 |
+| `gui_brass` | #C9963E | #C9963E |
+| `gui_lantern` | #FFB347 | #FFB347 |
+
+The `gui_` rows are the graphical interface's materials (24 § Graphical interface): the panels' carved stone and the darker stone behind them, iron frames and plates and their lit edge, brass for focus and selection, and lantern orange for what is hot. None is a state colour of a red and green pair, so the colorblind palette keeps them as they are.
 
 ### Fluid ramps
 
@@ -123,6 +131,8 @@ Hex values for the light-on-dark default. The colorblind palette replaces every 
 | `mist_bg` | #1C3A44 | |
 | `smoke_bg` | #2E2E2E | |
 | `ice_blue` | #BFE6FF | |
+
+The water bands are the ramp's; water from `FLUID_DEEP_LEVEL` (where a creature drowns) is drawn in `water_3` or `water_7` only, so `water_2` marks level 3 alone on the map (23 § Compositor step 3).
 
 ### Designation and zone tints (backgrounds)
 

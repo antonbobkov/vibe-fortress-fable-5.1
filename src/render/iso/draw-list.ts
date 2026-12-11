@@ -1,0 +1,290 @@
+/**
+ * What a frame of the graphical map draws, backend-neutral (`01-architecture/graphical-mode.md`
+ * § Draw lists and backends; 23 § Graphical mode › Draw order, Performance).
+ *
+ * `IsoRenderer.build` lists the frame as draw ops in painter's order; `backend-canvas.ts` executes
+ * a list on a canvas and `backend-raster.ts` into an RGBA buffer. Every op is placed in **world px**:
+ * pixels at zoom 1 of the projection under the frame's turn, with no camera. The backend maps them
+ * to the screen (`origin + world px × zoom`), so a static layer's ops stay valid while the view pans
+ * or zooms and change only with what they show.
+ *
+ * Per level, bottom to top: the static layers (one per chunk of the level in view, each with a key
+ * and a version), then the moving ops in painter's order, among them standing static pictures drawn again in
+ * their own places; after every level, the top ops (the cursor and the marks).
+ */
+
+import type { Rgb } from '../palette';
+import type { FrameRef } from '../sprites/atlas';
+
+/** A sprite frame with its anchor (the tile's top centre in the frame) at world px `(x, y)`. */
+export interface SpriteOp {
+  readonly kind: 'sprite';
+  readonly frame: FrameRef;
+  readonly x: number;
+  readonly y: number;
+  /** Each channel times this colour over 255 (a material's colour, folded with the light step), or null for none. */
+  readonly tint: Rgb | null;
+  /**
+   * How the frame's accent and glow layers are drawn over it: with `light` (the light step alone,
+   * white dimmed by it, or null for none) the accent is tinted by it and the glow drawn as it is;
+   * without it every layer is tinted by `tint`, as one picture (a ghost, a wash in one colour).
+   */
+  readonly light?: Rgb | null;
+  /** A dark creature's rim: the frame's pixels just inside its outline tinted by this colour instead of `tint` (`tint.ts`'s `rimMask`). */
+  readonly rim?: Rgb;
+  /** 0 … 1. */
+  readonly alpha: number;
+  /** World px the frame is drawn within (a static picture drawn again over a moving one); everywhere when absent. */
+  readonly clip?: Bounds;
+}
+
+/** A diamond `w × h` px centred at world px `(x, y)`, filled or outlined one pixel wide. */
+export interface DiamondOp {
+  readonly kind: 'diamond';
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly color: Rgb;
+  readonly alpha: number;
+  readonly fill: boolean;
+}
+
+/** A one-pixel line between world px; `dash` > 0 draws dashes and gaps of that many px. */
+export interface LineOp {
+  readonly kind: 'line';
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly color: Rgb;
+  readonly alpha: number;
+  readonly dash: number;
+}
+
+/**
+ * A creature's silhouette where a picture in front of it hides it (23 § Graphical mode › Draw
+ * order): the pixels of its frames at world px `(x, y)` that `mask` (a standing picture drawn again
+ * over it, within its clip) covers, in `color`, the outline whole and the inside at
+ * `ISO_SILHOUETTE_FILL_ALPHA`, both times `alpha` (`silhouette.ts`).
+ */
+export interface SilhouetteOp {
+  readonly kind: 'silhouette';
+  readonly frames: readonly FrameRef[];
+  readonly x: number;
+  readonly y: number;
+  readonly mask: SpriteOp;
+  readonly color: Rgb;
+  readonly alpha: number;
+}
+
+export type DrawOp = SpriteOp | DiamondOp | LineOp | SilhouetteOp;
+
+/** World px bounds, `x1` and `y1` exclusive. */
+export interface Bounds {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/**
+ * The static pictures of one chunk of one level: what the layer cache keeps. Its key names the
+ * chunk, the level, the turn, the light step and the view's level (the cut decides what a level
+ * shows); its version moves when the chunk is render-dirty. A backend may keep what it drew of a
+ * layer until either changes.
+ */
+export interface DrawLayer {
+  readonly key: string;
+  readonly version: number;
+  readonly ops: readonly DrawOp[];
+  readonly bounds: Bounds;
+}
+
+/** One level of the cut, drawn in this order. */
+export interface DrawLevel {
+  readonly z: number;
+  readonly layers: readonly DrawLayer[];
+  /**
+   * Creatures, projectiles, effects, animated fluids and fires, in painter's order, with the solid
+   * blocks, buildings, trees and static items in front of each drawn again in their own places.
+   */
+  readonly moving: readonly DrawOp[];
+}
+
+export interface DrawList {
+  /** The map rect's size in screen px, and the screen px of world px (0, 0). */
+  readonly viewW: number;
+  readonly viewH: number;
+  readonly originX: number;
+  readonly originY: number;
+  /** A whole-number scale of every op. */
+  readonly zoom: number;
+  /** What shows where nothing is drawn. */
+  readonly background: Rgb;
+  /** Bottom to top. */
+  readonly levels: readonly DrawLevel[];
+  /** Over everything: the cursor, the hover outline and the marks. */
+  readonly top: readonly DrawOp[];
+  /**
+   * Layers built this frame for a view not drawn yet (a turn or a level change held while its
+   * layers are built): a backend that keeps what it draws of layers may draw them into its keeping
+   * now, so the frame that shows the view only blits them.
+   */
+  readonly pending?: readonly DrawLayer[];
+  /**
+   * The list of the view held back (a turn or a level change), once every layer of it is built: a
+   * backend may make ready now what the frame that shows it draws (its layers' canvases, its base, its
+   * tinted frames), so that frame is not longer than the others.
+   */
+  readonly next?: DrawList;
+  /**
+   * Ops of the layers a paced frame went on building (not listed yet) whose tinted frames no layer
+   * built had asked for: a backend that makes tinted frames as it draws may make them now, so a layer
+   * built over several frames does not make them all in the frame it is first drawn.
+   */
+  readonly warm?: readonly DrawOp[];
+}
+
+/** The bounds of what one op covers, in world px. */
+export function opBounds(op: DrawOp): Bounds {
+  switch (op.kind) {
+    case 'sprite': {
+      const x0 = op.x - op.frame.anchor.x;
+      const y0 = op.y - op.frame.anchor.y;
+      return { x0, y0, x1: x0 + op.frame.w, y1: y0 + op.frame.h };
+    }
+    case 'diamond':
+      return { x0: Math.floor(op.x - op.w / 2), y0: Math.floor(op.y - op.h / 2), x1: Math.ceil(op.x + op.w / 2) + 1, y1: Math.ceil(op.y + op.h / 2) + 1 };
+    case 'line':
+      return { x0: Math.floor(Math.min(op.x0, op.x1)), y0: Math.floor(Math.min(op.y0, op.y1)), x1: Math.floor(Math.max(op.x0, op.x1)) + 1, y1: Math.floor(Math.max(op.y0, op.y1)) + 1 };
+    case 'silhouette': {
+      // The creature's frames' box within the mask's box and clip.
+      const m = opBounds(op.mask);
+      const c = op.mask.clip;
+      let x0 = c === undefined ? m.x0 : Math.max(m.x0, c.x0);
+      let y0 = c === undefined ? m.y0 : Math.max(m.y0, c.y0);
+      let x1 = c === undefined ? m.x1 : Math.min(m.x1, c.x1);
+      let y1 = c === undefined ? m.y1 : Math.min(m.y1, c.y1);
+      let fx0 = Infinity;
+      let fy0 = Infinity;
+      let fx1 = -Infinity;
+      let fy1 = -Infinity;
+      for (const f of op.frames) {
+        fx0 = Math.min(fx0, op.x - f.anchor.x);
+        fy0 = Math.min(fy0, op.y - f.anchor.y);
+        fx1 = Math.max(fx1, op.x - f.anchor.x + f.w);
+        fy1 = Math.max(fy1, op.y - f.anchor.y + f.h);
+      }
+      x0 = Math.max(x0, fx0);
+      y0 = Math.max(y0, fy0);
+      x1 = Math.max(x0, Math.min(x1, fx1));
+      y1 = Math.max(y0, Math.min(y1, fy1));
+      return { x0, y0, x1, y1 };
+    }
+  }
+}
+
+/** {@link opBounds} written into `out` from `at` (`x0, y0, x1, y1`), with nothing made: for the loops that run every frame. */
+export function opBoundsInto(op: DrawOp, out: Float64Array, at: number): void {
+  switch (op.kind) {
+    case 'sprite': {
+      const x0 = op.x - op.frame.anchor.x;
+      const y0 = op.y - op.frame.anchor.y;
+      out[at] = x0;
+      out[at + 1] = y0;
+      out[at + 2] = x0 + op.frame.w;
+      out[at + 3] = y0 + op.frame.h;
+      return;
+    }
+    case 'diamond':
+      out[at] = Math.floor(op.x - op.w / 2);
+      out[at + 1] = Math.floor(op.y - op.h / 2);
+      out[at + 2] = Math.ceil(op.x + op.w / 2) + 1;
+      out[at + 3] = Math.ceil(op.y + op.h / 2) + 1;
+      return;
+    case 'line':
+      out[at] = Math.floor(Math.min(op.x0, op.x1));
+      out[at + 1] = Math.floor(Math.min(op.y0, op.y1));
+      out[at + 2] = Math.floor(Math.max(op.x0, op.x1)) + 1;
+      out[at + 3] = Math.floor(Math.max(op.y0, op.y1)) + 1;
+      return;
+    case 'silhouette': {
+      // The creature's frames' box within the mask's box and clip, as opBounds.
+      const m = op.mask;
+      const mx0 = m.x - m.frame.anchor.x;
+      const my0 = m.y - m.frame.anchor.y;
+      const c = m.clip;
+      let x0 = c === undefined ? mx0 : Math.max(mx0, c.x0);
+      let y0 = c === undefined ? my0 : Math.max(my0, c.y0);
+      let x1 = c === undefined ? mx0 + m.frame.w : Math.min(mx0 + m.frame.w, c.x1);
+      let y1 = c === undefined ? my0 + m.frame.h : Math.min(my0 + m.frame.h, c.y1);
+      let fx0 = Infinity;
+      let fy0 = Infinity;
+      let fx1 = -Infinity;
+      let fy1 = -Infinity;
+      for (let n = 0; n < op.frames.length; n += 1) {
+        const f = op.frames[n] as FrameRef;
+        fx0 = Math.min(fx0, op.x - f.anchor.x);
+        fy0 = Math.min(fy0, op.y - f.anchor.y);
+        fx1 = Math.max(fx1, op.x - f.anchor.x + f.w);
+        fy1 = Math.max(fy1, op.y - f.anchor.y + f.h);
+      }
+      x0 = Math.max(x0, fx0);
+      y0 = Math.max(y0, fy0);
+      x1 = Math.max(x0, Math.min(x1, fx1));
+      y1 = Math.max(y0, Math.min(y1, fy1));
+      out[at] = x0;
+      out[at + 1] = y0;
+      out[at + 2] = x1;
+      out[at + 3] = y1;
+      return;
+    }
+  }
+}
+
+const scratchBox = new Float64Array(4);
+
+/** Whether an op's bounds ({@link opBounds}) overlap a box, with nothing made. */
+export function opOverlaps(op: DrawOp, box: Bounds): boolean {
+  opBoundsInto(op, scratchBox, 0);
+  return (scratchBox[0] as number) < box.x1 && box.x0 < (scratchBox[2] as number) && (scratchBox[1] as number) < box.y1 && box.y0 < (scratchBox[3] as number);
+}
+
+/** Whether two ops draw the same: each field alike (a sprite's frame the same frame, its clip the same box). */
+export function sameOp(a: DrawOp, b: DrawOp): boolean {
+  const p = a as unknown as Record<string, unknown>;
+  const q = b as unknown as Record<string, unknown>;
+  const keys = Object.keys(p);
+  if (keys.length !== Object.keys(q).length) return false;
+  for (const k of keys) if (p[k] !== q[k]) return false;
+  return true;
+}
+
+/** The bounds of a list of ops; an empty list has empty bounds at the origin. */
+export function boundsOf(ops: readonly DrawOp[]): Bounds {
+  if (ops.length === 0) return { x0: 0, y0: 0, x1: 0, y1: 0 };
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const op of ops) {
+    const b = opBounds(op);
+    x0 = Math.min(x0, b.x0);
+    y0 = Math.min(y0, b.y0);
+    x1 = Math.max(x1, b.x1);
+    y1 = Math.max(y1, b.y1);
+  }
+  return { x0, y0, x1, y1 };
+}
+
+/**
+ * Whether a pixel centre `(px + 0.5, py + 0.5)` lies inside the diamond `w × h` centred at
+ * `(cx, cy)`: the rule both backends fill diamonds by, so adjacent diamonds of one grid share no pixel.
+ */
+export function inDiamond(px: number, py: number, cx: number, cy: number, w: number, h: number): boolean {
+  const dx = Math.abs(px + 0.5 - cx) / (w / 2);
+  const dy = (py + 0.5 - cy) / (h / 2);
+  // Half-open: the top and left edges belong to the diamond, the bottom and right to the next.
+  return dx + Math.abs(dy) < 1 || (dx + Math.abs(dy) === 1 && dy < 0);
+}

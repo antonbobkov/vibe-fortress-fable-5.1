@@ -32,6 +32,7 @@ import type { ThreatsReader } from '@systems/threats/reader';
 import type { MoraleReader } from '@systems/morale/reader';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
+import type { WorkshopsReader } from '@systems/workshops';
 import type { JobsReader } from '@systems/jobs';
 import { TileFlag } from '@core/map3d';
 import type { DwarvesReader } from '@systems/dwarves';
@@ -139,6 +140,17 @@ const STONE902 = (process.env['T902_STONE'] ?? '').split('-').filter((x) => x !=
  * the workshop's job's, and what the builder did at each `T873_EVERY` ticks of the day before.
  */
 const MASON912 = (process.env['T912_MASON'] ?? '').split('-').filter((x) => x !== '').map(Number);
+/**
+ * T-911: `T911_DIGS=<from>-<to>` (days) logs every `T911_EVERY` days (default 10) at the day's start a
+ * `T911Digs` line: each open `dig` job's verdict (`nostand`: no tile beside it a walker may stand on;
+ * `apart`: no miner shares a walker region with a stand tile; `tool`: every miner who reaches it leaves
+ * it for want of a pick; `threat`; `ok:<n>` miners who could take it), the oldest open digs with their
+ * tile, kind, designation, priority, age and stand regions, each miner (region, pick, squad, what it
+ * does, `hasWork`), where the picks are, and since the last line the jobs the miners claimed by type
+ * and priority, and the digs claimed and done.
+ */
+const DIGS911 = (process.env['T911_DIGS'] ?? '').split('-').filter((x) => x !== '').map(Number);
+const EVERY911 = Number(process.env['T911_EVERY'] ?? 10);
 
 interface YearRow {
   year: number; raids: number; sieges: number; siegeSizes: number[]; dwarfDeaths: number; living: number; renownEnd: number;
@@ -219,6 +231,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
       if (SHOTS && (e.type === 'ProjectileFired' || e.type === 'DamageDealt')) galleryShot(e.type, r, day);
       if (GALLERY898) gallery898Event(e.type, r, day);
       if (STONE902.length === 2) count902(e.type, r);
+      if (DIGS911.length === 2) count911(e.type, r);
       if (e.type === 'Blasted' && r['cause'] === 'hostile') lines.push({ day, type: 'HostileBlast', fields: { tile: r['tile'], kegs: r['kegs'], cleared: Array.isArray(r['tiles']) ? (r['tiles'] as unknown[]).length : 0,
         ...(WATCH893.length > 0 && Array.isArray(r['tiles']) ? { tick: w.tick, tiles: (r['tiles'] as number[]).map(rel) } : {}) } });
     }
@@ -668,6 +681,115 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     lines.push({ day, type: 'T912Mason', fields });
     if (!ECHO) console.log(`T912 ${day} ${JSON.stringify(fields)}`);
   }
+  /** T-911: since the last `T911Digs` line, the jobs the miners claimed (`type:p<priority>`) and the digs claimed and done. */
+  let flow911: Record<string, number> = {};
+  function count911(type: string, r: Record<string, unknown>): void {
+    const jobs = w.readers.of<JobsReader>('11');
+    if (type === 'JobClaimed' && jobs.laborEnabled(Number(r['workerId']), 'mining')) {
+      const k = `${String(r['jobType'])}:p${jobs.get(Number(r['jobId']))?.priority ?? '?'}`;
+      flow911[k] = (flow911[k] ?? 0) + 1;
+    }
+    if ((type === 'JobCompleted' || type === 'JobCancelled' || type === 'JobBlocked') && r['jobType'] === 'dig') {
+      const k = `dig:${type.slice(3).toLowerCase()}${type === 'JobBlocked' || type === 'JobCancelled' ? `:${String(r['reason'])}` : ''}`;
+      flow911[k] = (flow911[k] ?? 0) + 1;
+    }
+    // T-923: what the forge made, and what it skipped or was blocked on.
+    if (r['workshopId'] !== undefined && r['workshopId'] === state.placedIds['forge']) {
+      const k = type === 'ItemCrafted' ? `forged:${String(r['recipeId'])}`
+        : type === 'WorkOrderSkipped' || type === 'WorkshopBlocked' ? `forge${type.slice(8)}:${String(r['recipeId'] ?? '')}:${String(r['reason'] ?? r['input'] ?? '')}` : '';
+      if (k !== '') flow911[k] = (flow911[k] ?? 0) + 1;
+    }
+  }
+  /**
+   * T-923: the forge as the T911 line sees it: its orders (`recipe:mode:remaining|threshold:material:priority`,
+   * with `!reason` when not runnable and `=stock` for a maintain order), its job, the free iron bars, the
+   * picks available, the iron orders held for steel and the strong squad's paused orders.
+   */
+  function forge923(): Record<string, unknown> {
+    const forge = state.placedIds['forge'];
+    if (forge === undefined) return { forge: 'none' };
+    const shops = w.readers.of<WorkshopsReader>('12');
+    const reg = w.game.registry;
+    const recipes = reg.table<{ id: string }>('recipes');
+    const materials = reg.table<{ id: string }>('materials');
+    const items = w.readers.of<ItemsReader>('13');
+    const jobs = w.readers.of<JobsReader>('11');
+    const ws = ent.get(forge, C.Workshop);
+    const orders = shops.ordersOf(forge).map((o) => {
+      const id = recipes.byIndex(o.recipe)?.id ?? '?';
+      const mat = typeof o.materialFilter === 'number' ? materials.byIndex(o.materialFilter)?.id ?? '?' : o.materialFilter ?? '-';
+      const run = shops.isRunnable(id, forge, o);
+      return `${id}:${o.mode}:${o.mode === 'maintain' ? o.threshold : o.remaining}:${mat}:p${o.priority}${o.mode === 'maintain' ? `=${shops.orderStock(o)}` : ''}${run.runnable ? '' : `!${run.reason}`}`;
+    });
+    const job = ws?.currentJobId ? jobs.get(ws.currentJobId) : undefined;
+    const strong = (state as { strong?: { pausedOrders?: { recipeId: string }[]; steelOwed?: boolean } }).strong;
+    return {
+      state: w.readers.of<BuildingsReader>('14').get(forge)?.state, suspended: ws?.suspended, blocked: ws?.lastBlockedReason,
+      job: job === undefined ? '-' : `${jobs.typeOf(job.id) ?? '?'}:${job.state}${job.blockedReason === null ? '' : `(${job.blockedReason})`}:w${job.workerId}`,
+      orders, ironBars: items.countAvailable({ type: reg.table('items').index('bar'), materialId: materials.index('iron') }),
+      picksFree: items.available('pick'), ironHeld: (state.economy.ironHeld ?? []).map((o) => o.recipeId),
+      phases: ['arming', 'iron goods'].filter((p) => state.economy.phases.has(p)), strongSquad: state.strongSquad === true,
+      steelOwed: strong?.steelOwed, paused: (strong?.pausedOrders ?? []).map((o) => o.recipeId),
+    };
+  }
+  function digs911(day: number): void {
+    const jobs = w.readers.of<JobsReader>('11');
+    const items = w.readers.of<ItemsReader>('13');
+    const itemTypes = w.game.registry.table<{ id: string }>('items');
+    const pickType = itemTypes.index('pick');
+    const walker = (t: number): boolean => w.readers.pathing.passable(t, 'walker', { faction: 'fortress' });
+    const doing = (id: number): string => {
+      const j = jobs.forWorker(id);
+      if (j !== undefined) return `${jobs.typeOf(j.id) ?? '?'}:p${j.priority}`;
+      const br = ent.get(id, C.Brain);
+      return br === undefined ? '-' : `${br.behavior}/${br.activity}`;
+    };
+    const tileOfDwarf = (id: number): number => { const q = ent.get(id, C.Position); return q === undefined ? -1 : w.index(q.x, q.y, q.z); };
+    const isPick = (item: number): boolean => item !== 0 && ent.get(item, C.Item)?.type === pickType;
+    const miners = fortressDwarves().filter((id) => jobs.laborEnabled(id, 'mining'));
+    const minerAt = new Map(miners.map((id) => [id, region(tileOfDwarf(id))]));
+    const squad = (id: number): boolean => w.readers.of<CombatReader>('16').squadOf(id) !== undefined;
+    const minerLines = miners.map((id) => {
+      const pick = isPick(ent.get(id, C.Worker)?.toolId ?? 0) ? 'P' : isPick(ent.get(id, C.Equipment)?.weapon ?? 0) ? 'Pw' : '-';
+      return `${id} L${minerAt.get(id)} ${pick}${squad(id) ? ' S' : ''} ${doing(id)}${jobs.hasWork(id) ? ' W' : ''}`;
+    });
+    const verdicts: Record<string, number> = {};
+    const oldest: string[] = [];
+    const kinds = ' #.^<>XFtsrb';
+    const open = jobs.list('open').filter((j) => jobs.typeOf(j.id) === 'dig').sort((a, b) => a.createdTick - b.createdTick);
+    for (const j of open) {
+      const t = j.target.kind === 'tile' ? j.target.ref : -1;
+      const stands = t < 0 ? [] : w.map.neighbors8(t).filter(walker);
+      const labels = new Set(stands.map(region));
+      const reach = miners.filter((m) => labels.has(minerAt.get(m) ?? -1));
+      const tool = reach.filter((m) => jobs.leavesForTool(j.id, m)).length;
+      const threat = reach.filter((m) => jobs.keptByThreat(j.id, m)).length;
+      const v = stands.length === 0 ? 'nostand' : reach.length === 0 ? 'apart' : tool === reach.length ? 'tool' : threat === reach.length ? 'threat' : `ok`;
+      const z = t < 0 ? '?' : w.map.zOf(t) - state.z;
+      verdicts[`${v}:z${z}`] = (verdicts[`${v}:z${z}`] ?? 0) + 1;
+      if (oldest.length < 15) {
+        oldest.push(`${rel(t)}:${kinds[w.map.kindAt(t)] ?? '?'}:d${w.map.designationAt(t)}:p${j.priority}:a${Math.floor((w.tick - j.createdTick) / TICKS_PER_DAY)} ${v} st${stands.length} L${[...labels].join('/')} r${reach.length} t${tool}`);
+      }
+    }
+    const picks: Record<string, number> = {};
+    for (const id of ent.with(C.Item)) {
+      const it = ent.get(id, C.Item)!;
+      if (it.type !== pickType || (it.flags & (ItemFlag.Merchant | ItemFlag.Foreign)) !== 0) continue;
+      const holder = it.carriedBy;
+      const t = items.tileOf(id);
+      let k: string;
+      if (holder) k = `held:${jobs.laborEnabled(holder, 'mining') ? 'miner' : 'other'}${squad(holder) ? 'S' : ''}`;
+      else if (t < 0) k = 'off';
+      else k = `L${region(t)}${(it.flags & ItemFlag.Forbidden) !== 0 ? 'F' : ''}${(it.flags & ItemFlag.Reserved) !== 0 ? 'R' : ''}`;
+      picks[k] = (picks[k] ?? 0) + 1;
+    }
+    const forge = forge923();
+    lines.push({ day, type: 'T911Digs', fields: { tick: w.tick, alert: w.game.world.fortress.alert, verdicts, oldest, miners: minerLines, picks, flow: flow911,
+      forge,
+      inside: `L${region(w.index(gx(), gy() + 2, state.hallZ))}` } });
+    console.log(`T911 ${day} ${JSON.stringify({ verdicts, oldest, miners: minerLines, picks, flow: flow911, forge })}`);
+    flow911 = {};
+  }
   /** `T890_ECHO=1`: a dead dwarf's place and state, read from what the entity still holds as the event is seen. */
   function died(tile: number): Record<string, unknown> {
     const parties: string[] = [];
@@ -887,6 +1009,7 @@ function drive(SEED: string, PERIL: number, ON: boolean): void {
     if (STONE902.length === 2 && day >= STONE902[0]! && day <= STONE902[1]!) stone902(day);
     const in912 = MASON912.length === 2 && day >= MASON912[0]! && day <= MASON912[1]!;
     if (in912) mason912(day);
+    if (DIGS911.length === 2 && day >= DIGS911[0]! && day <= DIGS911[1]! && (day - DIGS911[0]!) % EVERY911 === 0) digs911(day);
     const end = day * TICKS_PER_DAY;
     try {
       while (w.tick < end) {

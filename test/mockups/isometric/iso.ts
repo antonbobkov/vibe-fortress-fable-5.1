@@ -20,12 +20,48 @@ export let TW = 32;
 export let TH = 16;
 export let ZH = 20;
 
+/**
+ * A general projection's screen vectors for one unit of u, of v and of z. The classic 2:1 isometric
+ * is the default and needs none; the interactive demo's steep diagonal view sets one (`setBasis`).
+ */
+export interface Basis {
+  readonly ax: number;
+  readonly ay: number;
+  readonly bx: number;
+  readonly by: number;
+  readonly cx: number;
+  readonly cy: number;
+}
+
+/** The basis new projections take; null is the classic isometric. */
+export let BASIS: Basis | null = null;
+
 /** Draw at `k` times the base geometry (live bindings: every importer sees the change). */
 export function setGeometry(k: number): void {
   K = k;
   TW = 32 * k;
   TH = 16 * k;
   ZH = 20 * k;
+  BASIS = null;
+}
+
+/**
+ * A steep diagonal view: the classic 45° turn (two side faces of a block show), the camera pitched
+ * up so a tile's diamond is `th` tall for its 32 wide, and a level `zh` pixels tall.
+ */
+export function steepBasis(th: number, zh: number): Basis {
+  return { ax: 16, ay: th / 2, bx: -16, by: th / 2, cx: 0, cy: -zh };
+}
+
+/** Draw with a general basis (null: the classic isometric). */
+export function setBasis(b: Basis | null): void {
+  setGeometry(1);
+  BASIS = b;
+  if (b !== null) {
+    TW = 2 * Math.abs(b.ax);
+    TH = 2 * Math.abs(b.ay);
+    ZH = -b.cy;
+  }
 }
 
 export type Face = 'top' | 'u' | 'v';
@@ -43,10 +79,61 @@ export interface Projection {
   readonly zRef: number;
   /** The geometry scale the picture was drawn at. */
   readonly k: number;
+  /** A general projection; the classic isometric when absent. */
+  readonly b?: Basis;
 }
 
 export function project(p: Projection, u: number, v: number, z: number): { x: number; y: number } {
+  const b = p.b;
+  if (b !== undefined) return { x: p.ox + u * b.ax + v * b.bx + (z - p.zRef) * b.cx, y: p.oy + u * b.ay + v * b.by + (z - p.zRef) * b.cy };
   return { x: p.ox + (u - v) * 16 * p.k, y: p.oy + (u + v) * 8 * p.k - (z - p.zRef) * 20 * p.k };
+}
+
+/** The current projection's basis (the classic isometric's at scale K when none is set). */
+export function basisNow(): Basis {
+  return BASIS ?? { ax: 16 * K, ay: 8 * K, bx: -16 * K, by: 8 * K, cx: 0, cy: -20 * K };
+}
+
+/** A box drawn under a general projection: each visible face found by inverting its two edge vectors. */
+function drawBoxGeneral(r: Raster, p: Projection, b: Basis, box: Box, shader: FaceShader, alpha: number, faces: Readonly<Record<Face, boolean>>): void {
+  const { u, v, z, du, dv, dz } = box;
+  // The direction toward the viewer: the null vector of the projection, pointing up.
+  let cu = b.bx * b.cy - b.cx * b.by, cv = b.cx * b.ay - b.ax * b.cy, cz = b.ax * b.by - b.bx * b.ay;
+  if (cz < 0) { cu = -cu; cv = -cv; cz = -cz; }
+  const eps = 1e-6 * (Math.abs(cu) + Math.abs(cv) + Math.abs(cz));
+  const lin = (eu: number, ev: number, ez: number): [number, number] => [eu * b.ax + ev * b.bx + ez * b.cx, eu * b.ay + ev * b.by + ez * b.cy];
+  const list: { face: Face; o: [number, number, number]; e1: [number, number, number]; e2: [number, number, number]; id: number }[] = [];
+  if (faces.top && dz >= 0 && cz > eps) list.push({ face: 'top', o: [u, v, z + dz], e1: [du, 0, 0], e2: [0, dv, 0], id: 0 });
+  if (faces.u && dz > 0 && cu > eps) list.push({ face: 'u', o: [u + du, v, z + dz], e1: [0, dv, 0], e2: [0, 0, -dz], id: 1 });
+  if (faces.v && dz > 0 && cv > eps) list.push({ face: 'v', o: [u, v + dv, z + dz], e1: [du, 0, 0], e2: [0, 0, -dz], id: 2 });
+  if (list.length === 0) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const cu2 of [u, u + du]) for (const cv2 of [v, v + dv]) for (const cz2 of [z, z + dz]) {
+    const s = project(p, cu2, cv2, cz2);
+    x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y);
+  }
+  const prepared = list.map((f) => {
+    const so = project(p, f.o[0], f.o[1], f.o[2]);
+    const s1 = lin(...f.e1), s2 = lin(...f.e2);
+    const det = s1[0] * s2[1] - s1[1] * s2[0];
+    return { ...f, so, s1, s2, det };
+  }).filter((f) => Math.abs(f.det) > 1e-9);
+  for (let py = Math.floor(y0); py < Math.ceil(y1); py += 1) {
+    for (let px = Math.floor(x0); px < Math.ceil(x1); px += 1) {
+      for (const f of prepared) {
+        const qx = px + 0.5 - f.so.x, qy = py + 0.5 - f.so.y;
+        const al = (qx * f.s2[1] - qy * f.s2[0]) / f.det;
+        const be = (f.s1[0] * qy - f.s1[1] * qx) / f.det;
+        if (al < 0 || al >= 1 || be < 0 || be >= 1) continue;
+        const c = shader(f.face, al, be, px, py);
+        if (c >= 0) {
+          r.set(px, py, c, alpha);
+          if (alpha >= 0.5) r.mark(px, py, f.o[0] + al * f.e1[0] + be * f.e2[0], f.o[1] + al * f.e1[1] + be * f.e2[1], f.o[2] + al * f.e1[2] + be * f.e2[2], f.id);
+        }
+        break;
+      }
+    }
+  }
 }
 
 /**
@@ -67,6 +154,10 @@ export interface Box {
 
 /** Draw the visible faces of a box; `faces` limits which are drawn. */
 export function drawBox(r: Raster, p: Projection, box: Box, shader: FaceShader, alpha = 1, faces: Readonly<Record<Face, boolean>> = ALL_FACES): void {
+  if (p.b !== undefined) {
+    drawBoxGeneral(r, p, p.b, box, shader, alpha, faces);
+    return;
+  }
   const { u, v, z, du, dv, dz } = box;
   const hw = TW / 2, hh = TH / 2;
   // The screen bounds of the box's hexagon.

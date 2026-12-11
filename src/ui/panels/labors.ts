@@ -18,10 +18,13 @@ import type { Surface } from '../surface';
 import { clampList, label, separator, toggleGlyph } from '../widgets';
 import type { PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
+import { cellPortrait, cellToggle, graphics, rowMark } from './gfx';
 
 const CELL = 4;
 const NAME = 11;
 const HEAD = 3;
+/** Graphics mode: a column head's picture is this many cells square. */
+const PICTURE = 2;
 
 /**
  * The three-letter column heads of the quick grid: the first three letters of a one-word name
@@ -114,16 +117,20 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   const headOf = (l: string): string => heads[panel.labors(ctx).indexOf(l)] ?? l.slice(0, HEAD);
   for (const l of columns) head += `${headOf(l).padEnd(CELL)}`;
   const more = panel.firstColumn + columns.length < panel.labors(ctx).length ? '…' : '';
-  label(s, rect.col + 1, rect.row, head + more, { fg: t.key, width: rect.cols - 2, keys: false });
+  // Graphics mode: the head is three rows, each column's labor's picture two cells square over its
+  // boxes with blanks between, and under it the glyph head's letters; the labor's name in the head's tooltip.
+  const headRows = graphics(s) ? 1 + PICTURE : 1;
+  label(s, rect.col + 1, rect.row + headRows - 1, head + more, { fg: t.key, width: rect.cols - 2, keys: false });
   columns.forEach((l, k) => {
-    const cell = { col: rect.col + 1 + NAME + k * CELL, row: rect.row, cols: HEAD, rows: 1 };
+    const cell = { col: rect.col + 1 + NAME + k * CELL, row: rect.row, cols: HEAD, rows: headRows };
+    if (graphics(s)) s.mark({ kind: 'icon', rect: { col: cell.col, row: cell.row, cols: PICTURE, rows: PICTURE }, sprite: `icon:labor/${l}` });
     s.tooltip({ ...cell, cols: CELL }, labors.byId(l)?.name ?? l);
     s.hit(cell, () => {
       for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
     });
   });
   const dwarves = dwarvesOf(ctx);
-  const height = Math.max(1, rect.rows - 5);
+  const height = Math.max(1, rect.rows - 4 - headRows);
   const rows = { selected: panel.selectedRow, scroll: panel.firstRow };
   clampList(rows, dwarves.length, height);
   panel.selectedRow = rows.selected;
@@ -131,22 +138,26 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   for (let r = 0; r < height && panel.firstRow + r < dwarves.length; r += 1) {
     const index = panel.firstRow + r;
     const d = dwarves[index] as EntityId;
-    const row = rect.row + 1 + r;
+    const row = rect.row + headRows + r;
     label(s, rect.col + 1, row, shortName(nameOf(ctx, d)).slice(0, NAME - 1), { width: NAME - 1, keys: false });
     if (index === panel.selectedRow) s.invert({ col: rect.col + 1, row, cols: NAME - 1, rows: 1 });
+    // Graphics mode: the dwarf's portrait in the blank cell before its name, the selected row on brass.
+    rowMark(s, { col: rect.col + 1, row, cols: NAME - 1, rows: 1 }, index === panel.selectedRow);
+    cellPortrait(s, ctx, rect.col, row, d, nameOf(ctx, d));
     s.hit({ col: rect.col + 1, row, cols: NAME - 1, rows: 1 }, () => {
       panel.selectedRow = index;
     });
     columns.forEach((l, k) => {
       const col = rect.col + 1 + NAME + k * CELL;
       label(s, col, row, toggleGlyph(panel.enabled(ctx, d, l)), { fg: t.value, keys: false });
+      cellToggle(s, col, row, panel.enabled(ctx, d, l));
       s.hit({ col, row, cols: HEAD, rows: 1 }, () => {
         if (ctx.shiftClick()) for (const c of panel.toggleColumn(ctx, l)) ctx.submit(c);
         else ctx.submit(panel.toggleCell(ctx, d, l));
       });
     });
   }
-  const row = rect.row + 1 + height;
+  const row = rect.row + headRows + height;
   separator(s, rect.col + 1, row, rect.cols - 2);
   label(s, rect.col + 1, row + 1, strings.get('ui.labors.help1'), { fg: t.dim, width: rect.cols - 2 });
   label(s, rect.col + 1, row + 2, strings.get('ui.labors.help2'), { fg: t.dim, width: rect.cols - 2 });

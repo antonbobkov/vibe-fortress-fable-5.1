@@ -32,10 +32,11 @@ import { CARRIED_ACTIVITY, DWARF_NAME_MAX, NO_JOB, UNCONSCIOUS_ACTIVITY } from '
 import type { HealthReader } from '@systems/health';
 import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
-import { TITLE_IDS, UNITS_ACTIVITY_MIN_COLS } from '../constants';
+import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
-import { clampList, label, Marks, separator, table, tabs, type ListState } from '../widgets';
+import { clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { whimProgressText, whimWhereMade, wrapText } from '../messages';
+import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
 import { accel, type PanelContext } from './context';
 import { allCreatures, creatureFact, creatureGlyph, isWounded, kindCounts, CREATURE_KINDS, type CreatureKind, type CreatureRow } from './units-all';
@@ -68,6 +69,17 @@ const MOOD_COLS = 2;
 
 /** The cells the All tab's fact keeps when it narrows the names: "Hostile, attacking" (T-678). */
 const ALL_FACT_COLS = 18;
+
+/**
+ * Graphics mode (24 § Graphical interface › Graphical layouts): the cells a row's portrait takes
+ * before the name (the portrait and a blank), and the cells the activity's icon takes before the
+ * activity (the icon and a blank).
+ */
+export const UNITS_PORTRAIT_COLS = 2;
+export const UNITS_ICON_COLS = 2;
+
+/** The glyph under an activity icon: what shows until the icon has a picture. */
+export const ACTIVITY_ICON_GLYPH = '∙';
 
 /** Rows under the table: the six action rows. */
 const ACTION_ROWS = 6;
@@ -205,6 +217,27 @@ export function isShutIn(ctx: Pick<PanelContext, 'readers'>, id: EntityId): bool
 export function unitsActivity(ctx: Pick<PanelContext, 'readers' | 'registry' | 'strings'>, id: EntityId): string {
   if (isShutIn(ctx, id)) return ctx.strings.get('ui.units.shut_in');
   return isIdle(ctx as PanelContext, id) ? idleLabel(ctx, id) : activityLabel(ctx, id);
+}
+
+/**
+ * The icon of what a dwarf is doing, before its activity in graphics mode (24 § Graphical
+ * interface › Graphical layouts): `icon:activity/<caged|down|shut_in|idle|duty|other>`, a need
+ * errand's `icon:need/<need>`, a job's labor `icon:labor/<labor>` (or `icon:job/<job type>` for a
+ * job of no one labor).
+ */
+export function activityIcon(ctx: Pick<PanelContext, 'readers' | 'registry'>, id: EntityId): string {
+  const { readers, registry } = ctx;
+  if ((readers.entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0) return 'icon:activity/caged';
+  if (isDown(ctx, id)) return 'icon:activity/down';
+  if (isShutIn(ctx, id)) return 'icon:activity/shut_in';
+  if (!readers.has('10')) return 'icon:activity/other';
+  const raw = readers.of<DwarvesReaderLike>('10').activityText(id);
+  if (raw === '' || raw === NO_JOB) return 'icon:activity/idle';
+  if (NEED_ACTIVITIES.has(raw)) return `icon:need/${raw}`;
+  const job = readers.has('11') ? readers.of<JobsReader>('11').forWorker(id) : undefined;
+  const type = job === undefined ? undefined : registry.table<{ id: string; labor?: string }>('jobTypes').byIndex(job.type);
+  if (type !== undefined) return type.labor !== undefined && registry.table<{ id: string }>('labors').byId(type.labor) !== undefined ? `icon:labor/${type.labor}` : `icon:job/${type.id}`;
+  return readers.entities.get(id, C.Soldier)?.onDuty === true ? 'icon:activity/duty' : 'icon:activity/other';
 }
 
 /** How many dwarves are idle, for the panel title. */
@@ -665,6 +698,8 @@ function drawAllTab(s: Surface, rect: Rect, panel: UnitsPanel, ctx: PanelContext
     const r = rows[k] as CreatureRow;
     const row = area.row + 1 + (k - first);
     s.tooltip({ col, row, cols: nameCols - 1, rows: 1 }, r.name, { box: false });
+    // Graphics mode: the creature's portrait stands on its glyph's cell.
+    markPortrait(s, ctx, { col: col + 1, row, cols: 1, rows: 1 }, r.id);
     if (k === panel.list.selected) continue;
     const fg = r.kind === 'hostile' ? t.danger : r.kind === 'visitor' ? t.value : r.kind === 'dwarf' && (isDown(ctx, r.id) || isShutIn(ctx, r.id)) ? t.alert : r.kind === 'dwarf' && isIdle(ctx, r.id) ? t.dim : null;
     if (fg !== null) label(s, col + nameCols, row, facts.get(k) ?? '', { fg, width: listCols - nameCols, keys: false });
@@ -693,11 +728,15 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
     drawChoice(s, whole, panel, ctx);
     return;
   }
-  // T-678: `[1] Dwarves (80)  [2] All (134)`, each a button.
-  tabs(s, whole.col + 1, whole.row, [
-    { key: '1', label: strings.get('ui.units.tab_dwarves', { n: dwarvesOf(ctx).length }) },
-    { key: '2', label: strings.get('ui.units.tab_all', { n: allCreatures(ctx.readers, ctx.registry).length }) },
-  ], panel.tab, (index) => panel.setTab(index === 0 ? 0 : 1), 2);
+  // T-678: `[1] Dwarves (80)  [2] All (134)`, each a button. Graphics mode: each tab its icon, a
+  // cell apart, as long as the row fits the panel to its edge; otherwise as glyph mode draws them.
+  const items = [
+    { key: '1', label: strings.get('ui.units.tab_dwarves', { n: dwarvesOf(ctx).length }), icon: 'icon:panel/units' },
+    { key: '2', label: strings.get('ui.units.tab_all', { n: allCreatures(ctx.readers, ctx.registry).length }), icon: 'icon:tab/creatures' },
+  ];
+  const icons = s.mode === 'graphics' && tabsWidth(s, items, UI_COMPACT_SPACING) <= whole.cols - 1;
+  tabs(s, whole.col + 1, whole.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab, (index) => panel.setTab(index === 0 ? 0 : 1),
+    icons ? UI_COMPACT_SPACING : 2);
   const rect = { col: whole.col, row: whole.row + 1, cols: whole.cols, rows: whole.rows - 1 };
   if (panel.tab === 1) {
     drawAllTab(s, rect, panel, ctx);
@@ -718,13 +757,18 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const area = { col: rect.col + 1, row: rect.row + 1 + top, cols: rect.cols - 2, rows: height };
   // The name column widens to the longest name shown (with its title mark), as far as the activity
   // keeps `UNITS_ACTIVITY_MIN_COLS`; a name that still does not fit is shortened, told apart from the others.
+  // In graphics mode a portrait comes before the name and an icon before the activity, each with a blank.
+  const gfx = s.mode === 'graphics';
+  const lead = gfx ? UNITS_PORTRAIT_COLS : 0;
+  const iconLead = gfx ? UNITS_ICON_COLS : 0;
   const listCols = area.cols - (rows.length > height - 1 ? 1 : 0);
   const holders = new Map<EntityId, TitleId[]>();
   for (const { id: title, holder } of panel.titleRows(ctx)) if (holder !== 0) holders.set(holder, [...(holders.get(holder) ?? []), title]);
   const names = rows.map((id) => nameOf(ctx, id));
   const markCols = (id: EntityId): number => (holders.has(id) ? 2 : 0);
   const longest = rows.reduce((most, id, k) => Math.max(most, Array.from(names[k] as string).length + markCols(id)), 0);
-  const nameCols = Math.max(NAME_COLS, Math.min(longest + 2, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS));
+  // The icon is drawn within the activity's own cells, so the names keep the room glyph mode gives them less the portrait's.
+  const nameCols = Math.max(NAME_COLS + lead, Math.min(longest + 2 + lead, listCols - MOOD_COLS - UNITS_ACTIVITY_MIN_COLS));
   table(
     s,
     area,
@@ -737,11 +781,14 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
       // 10 § Tipsy: "Tipsy" beside the activity.
       const activity = unitsActivity(ctx, id);
       const tipsy = dwarves?.isTipsy?.(id) === true ? strings.get('ui.units.tipsy', { activity }) : activity;
-      const name = fitName(names[k] as string, nameCols - 2 - markCols(id), names);
-      return [`${panel.marks.has(id) ? '•' : k === panel.list.selected ? '▶' : ' '}${name}${holders.has(id) ? ` ${TITLE_MARK}` : ''}`, '', tipsy];
+      const name = fitName(names[k] as string, nameCols - 2 - lead - markCols(id), names);
+      const portrait = gfx ? `${creatureGlyph(ctx.readers, ctx.registry, id)} ` : '';
+      const icon = gfx ? `${ACTIVITY_ICON_GLYPH} ` : '';
+      return [`${panel.marks.has(id) ? '•' : k === panel.list.selected ? '▶' : ' '}${portrait}${name}${holders.has(id) ? ` ${TITLE_MARK}` : ''}`, '', `${icon}${tipsy}`];
     }),
     panel.list,
     (index) => panel.clickRow(ctx, index),
+    (index) => panel.marks.has(rows[index] as EntityId),
   );
   // The mood tier glyph after the name, in its tier's colour (inverted with the cursor's row).
   if (morale !== null) {
@@ -749,7 +796,8 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
       const index = panel.list.scroll + r;
       const tier = morale.tier(rows[index] as EntityId);
       const mood = moodGlyph(tier);
-      const fg = mood.color === 'danger' ? t.danger : mood.color === 'alert' ? t.alert : t.text;
+      // Graphics mode colours every tier: Fine and above in the good colour.
+      const fg = mood.color === 'danger' ? t.danger : mood.color === 'alert' ? t.alert : gfx ? t.good : t.text;
       const here = index === panel.list.selected;
       const cell = { col: area.col + nameCols, row: area.row + 1 + r, cols: 1, rows: 1 };
       s.put(cell.col, cell.row, s.glyphs.index(mood.glyph), here ? t.black : fg, here ? fg : t.black);
@@ -759,21 +807,27 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   }
   // An idle dwarf's activity is dim, a dwarf's that is down in the alert colour, and a row's tooltip carries what the list no longer shows:
   // the whole name, the profession and the titles.
-  const activityCol = area.col + nameCols + MOOD_COLS;
+  const iconCol = area.col + nameCols + MOOD_COLS;
+  const activityCol = iconCol + iconLead;
+  const activityCols = listCols - nameCols - MOOD_COLS - iconLead;
   for (let r = 0; r < height - 1 && panel.list.scroll + r < rows.length; r += 1) {
     const index = panel.list.scroll + r;
     const id = rows[index] as EntityId;
     const cells = { col: area.col, row: area.row + 1 + r, cols: nameCols - 1, rows: 1 };
+    if (gfx) {
+      markPortrait(s, ctx, { col: area.col + 1, row: cells.row, cols: 1, rows: 1 }, id);
+      s.mark({ kind: 'icon', rect: { col: iconCol, row: cells.row, cols: 1, rows: 1 }, sprite: activityIcon(ctx, id) });
+    }
     const titles = holders.get(id) ?? [];
     const tip = { name: names[index] as string, profession: professionOf(ctx, id), titles: titles.map((title) => strings.get(`ui.title.${title}`)).join(', ') };
     s.tooltip(cells, strings.get(titles.length > 0 ? 'ui.units.row_tip_titled' : 'ui.units.row_tip', tip), { box: false });
     const shutIn = isShutIn(ctx, id);
-    if (shutIn && index !== panel.list.selected) label(s, activityCol, cells.row, strings.get('ui.units.shut_in'), { fg: t.alert, width: listCols - nameCols - MOOD_COLS, keys: false });
-    if (!shutIn && isIdle(ctx, id) && index !== panel.list.selected) label(s, activityCol, cells.row, idleLabel(ctx, id), { fg: t.dim, width: listCols - nameCols - MOOD_COLS, keys: false });
+    if (shutIn && index !== panel.list.selected) label(s, activityCol, cells.row, strings.get('ui.units.shut_in'), { fg: t.alert, width: activityCols, keys: false });
+    if (!shutIn && isIdle(ctx, id) && index !== panel.list.selected) label(s, activityCol, cells.row, idleLabel(ctx, id), { fg: t.dim, width: activityCols, keys: false });
     if (isDown(ctx, id) && index !== panel.list.selected) {
       const words = activityLabel(ctx, id);
       const shown = dwarves?.isTipsy?.(id) === true ? strings.get('ui.units.tipsy', { activity: words }) : words;
-      label(s, activityCol, cells.row, shown, { fg: t.alert, width: listCols - nameCols - MOOD_COLS, keys: false });
+      label(s, activityCol, cells.row, shown, { fg: t.alert, width: activityCols, keys: false });
     }
   }
   const row = rect.row + 1 + top + height;

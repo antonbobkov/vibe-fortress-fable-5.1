@@ -1,4 +1,8 @@
-# Publishes the game to GitHub Pages (https://antonbobkov.github.io/vibe-fortress-fable-5.1/) on every push to master.
+# Publishes the game to GitHub Pages (https://antonbobkov.github.io/vibe-fortress-fable-5.1/) on every
+# push to master, and with it the daily summary page: the orphan branch `daily`, when it exists, is
+# checked out into dist/daily/ (https://antonbobkov.github.io/vibe-fortress-fable-5.1/daily/). After a
+# push to `daily`, run this workflow by hand on master (`gh workflow run pages.yml --ref master`): the
+# github-pages environment deploys from master only. The game is always built from master.
 name: Pages
 
 on:
@@ -20,12 +24,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: master
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: Is there a daily branch
+        id: daily
+        run: |
+          if git ls-remote --exit-code --heads origin daily > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.daily.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: daily
+          path: dist/daily
+      - if: steps.daily.outputs.exists == 'true'
+        run: rm -rf dist/daily/.git
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

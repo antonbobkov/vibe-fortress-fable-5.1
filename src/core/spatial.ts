@@ -20,6 +20,42 @@ export type EntityPredicate = (id: EntityId) => boolean;
 
 const EMPTY: readonly EntityId[] = Object.freeze([]);
 
+const ascending = (a: EntityId, b: EntityId): number => a - b;
+
+/** One kind's entities in one chunk, ascending by id. */
+interface KindBucket {
+  readonly kind: EntityKind;
+  readonly ids: EntityId[];
+}
+
+/** Adds `id` to an ascending list, keeping it ascending; nothing when it is there. Allocates nothing. */
+function sortedAdd(list: EntityId[], id: EntityId): void {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((list[mid] as number) < id) lo = mid + 1;
+    else hi = mid;
+  }
+  if (list[lo] === id) return;
+  for (let k = list.length; k > lo; k -= 1) list[k] = list[k - 1] as EntityId;
+  list[lo] = id;
+}
+
+/** Removes `id` from an ascending list, when it is there. Allocates nothing. */
+function sortedRemove(list: EntityId[], id: EntityId): void {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((list[mid] as number) < id) lo = mid + 1;
+    else hi = mid;
+  }
+  if (list[lo] !== id) return;
+  for (let k = lo + 1; k < list.length; k += 1) list[k - 1] = list[k] as EntityId;
+  list.length -= 1;
+}
+
 /** Chebyshev distance between two tiles of the same map. */
 export function chebyshev(map: Map3D, a: TileIndex, b: TileIndex): number {
   const dx = Math.abs(map.xOf(a) - map.xOf(b));
@@ -32,29 +68,56 @@ export class SpatialIndex {
   private readonly map: Map3D;
   private readonly entities: EntityStore;
   private readonly tiles = new Map<TileIndex, Set<EntityId>>();
-  private readonly kinds = new Map<ChunkIndex, Map<EntityKind, Set<EntityId>>>();
+  /** Per chunk, its entities of each kind: a kind query reads one list instead of filtering the chunk's. */
+  private readonly kinds = new Map<ChunkIndex, KindBucket[]>();
 
   private index(id: EntityId, tile: TileIndex, add: boolean): void {
     if (!this.map.validIndex(tile)) return;
-    const chunk = this.map.chunkOf(tile);
-    const kind = this.entities.kind(id);
     if (add) {
-      let at = this.tiles.get(tile);
-      if (at === undefined) { at = new Set(); this.tiles.set(tile, at); }
-      at.add(id);
-      if (kind === undefined) return;
-      let byKind = this.kinds.get(chunk);
-      if (byKind === undefined) { byKind = new Map(); this.kinds.set(chunk, byKind); }
-      let ids = byKind.get(kind);
-      if (ids === undefined) { ids = new Set(); byKind.set(kind, ids); }
-      ids.add(id);
+      this.tileAdd(id, tile);
+      this.kindAdd(this.map.chunkOf(tile), id, this.entities.kind(id));
     } else {
-      const at = this.tiles.get(tile);
-      at?.delete(id);
-      if (at?.size === 0) this.tiles.delete(tile);
+      this.tileRemove(id, tile);
       // Removal can follow entity destruction, when the kind is no longer available.
-      for (const ids of this.kinds.get(chunk)?.values() ?? []) ids.delete(id);
+      this.kindSet(this.map.chunkOf(tile), id, undefined);
     }
+  }
+
+  private tileAdd(id: EntityId, tile: TileIndex): void {
+    let at = this.tiles.get(tile);
+    if (at === undefined) { at = new Set(); this.tiles.set(tile, at); }
+    at.add(id);
+  }
+
+  private tileRemove(id: EntityId, tile: TileIndex): void {
+    const at = this.tiles.get(tile);
+    if (at === undefined) return;
+    at.delete(id);
+    if (at.size === 0) this.tiles.delete(tile);
+  }
+
+  /** Puts `id` in its kind's list of `chunk`; nothing for an entity with no kind. */
+  private kindAdd(chunk: ChunkIndex, id: EntityId, kind: EntityKind | undefined): void {
+    if (kind === undefined) return;
+    let buckets = this.kinds.get(chunk);
+    if (buckets === undefined) { buckets = []; this.kinds.set(chunk, buckets); }
+    for (let k = 0; k < buckets.length; k += 1) {
+      const bucket = buckets[k] as KindBucket;
+      if (bucket.kind === kind) { sortedAdd(bucket.ids, id); return; }
+    }
+    buckets.push({ kind, ids: [id] });
+  }
+
+  /** Leaves `id` in `kind`'s list of `chunk` only (in none when `kind` is undefined). */
+  private kindSet(chunk: ChunkIndex, id: EntityId, kind: EntityKind | undefined): void {
+    const buckets = this.kinds.get(chunk);
+    if (buckets !== undefined) {
+      for (let k = 0; k < buckets.length; k += 1) {
+        const bucket = buckets[k] as KindBucket;
+        if (bucket.kind !== kind) sortedRemove(bucket.ids, id);
+      }
+    }
+    this.kindAdd(chunk, id, kind);
   }
 
   constructor(map: Map3D, entities: EntityStore) {
@@ -86,10 +149,17 @@ export class SpatialIndex {
 
   /** `spatial.move(id, a, b)` touches two buckets, and only when the chunk differs. */
   move(id: EntityId, from: TileIndex, to: TileIndex): void {
-    this.index(id, from, false);
-    this.index(id, to, true);
     const a = this.map.validIndex(from) ? this.map.chunkOf(from) : -1;
     const b = this.map.validIndex(to) ? this.map.chunkOf(to) : -1;
+    if (a >= 0 && a === b) {
+      // Within one chunk the kind lists end as a removal and a re-add would leave them.
+      this.tileRemove(id, from);
+      this.tileAdd(id, to);
+      this.kindSet(a, id, this.entities.kind(id));
+      return;
+    }
+    this.index(id, from, false);
+    this.index(id, to, true);
     if (a === b) return;
     if (a >= 0) this.map.removeEntityFromChunk(a, id);
     if (b >= 0) this.map.addEntityToChunk(b, id);
@@ -114,7 +184,11 @@ export class SpatialIndex {
   /** The entities standing on exactly this tile, ascending by id. */
   at(i: TileIndex): readonly EntityId[] {
     if (!this.map.validIndex(i)) return EMPTY;
-    return Array.from(this.tiles.get(i) ?? []).filter((id) => this.tileOf(id) === i).sort((a, b) => a - b);
+    const bucket = this.tiles.get(i);
+    if (bucket === undefined || bucket.size === 0) return [];
+    const out: EntityId[] = [];
+    for (const id of bucket) if (this.tileOf(id) === i) out.push(id);
+    return out.sort(ascending);
   }
 
   /** How many entities this tile's bucket holds: at least as many as stand on the tile. */
@@ -134,28 +208,11 @@ export class SpatialIndex {
     return n;
   }
 
-  /** Every chunk index whose tiles intersect the given inclusive tile box. */
-  private chunksIn(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): ChunkIndex[] {
-    const out: ChunkIndex[] = [];
-    const cx0 = Math.max(0, Math.floor(x0 / CHUNK_SIZE));
-    const cx1 = Math.min(this.map.chunksPerRow - 1, Math.floor(x1 / CHUNK_SIZE));
-    const cy0 = Math.max(0, Math.floor(y0 / CHUNK_SIZE));
-    const cy1 = Math.min(this.map.chunksPerCol - 1, Math.floor(y1 / CHUNK_SIZE));
-    const zz0 = Math.max(0, z0);
-    const zz1 = Math.min(this.map.d - 1, z1);
-    for (let z = zz0; z <= zz1; z += 1) {
-      for (let cy = cy0; cy <= cy1; cy += 1) {
-        for (let cx = cx0; cx <= cx1; cx += 1) out.push(this.map.chunkAt(cx, cy, z));
-      }
-    }
-    return out;
-  }
-
   /**
    * Entities whose position lies in the inclusive box spanned by two tiles, ascending by id.
    * The scan visits the chunks the box touches and filters by the real position.
    */
-  inBox(from: TileIndex, to: TileIndex, predicate?: EntityPredicate): readonly EntityId[] {
+  inBox(from: TileIndex, to: TileIndex, predicate?: EntityPredicate, ofKind?: EntityKind): readonly EntityId[] {
     if (!this.map.validIndex(from) || !this.map.validIndex(to)) return EMPTY;
     const x0 = Math.min(this.map.xOf(from), this.map.xOf(to));
     const x1 = Math.max(this.map.xOf(from), this.map.xOf(to));
@@ -163,18 +220,25 @@ export class SpatialIndex {
     const y1 = Math.max(this.map.yOf(from), this.map.yOf(to));
     const z0 = Math.min(this.map.zOf(from), this.map.zOf(to));
     const z1 = Math.max(this.map.zOf(from), this.map.zOf(to));
-    return this.collect(x0, y0, z0, x1, y1, z1, predicate);
+    return this.collect(x0, y0, z0, x1, y1, z1, predicate, undefined, ofKind);
   }
 
-  /** Entities within Chebyshev radius `r` of tile `i`, ascending by id. */
-  inRadius(i: TileIndex, r: number, predicate?: EntityPredicate, kind?: EntityKind): readonly EntityId[] {
+  /**
+   * Entities within Chebyshev radius `r` of tile `i`, ascending by id. With `kind` only the chunks' lists of that
+   * kind are read; `ofKind` keeps only the entities whose kind it is now.
+   */
+  inRadius(i: TileIndex, r: number, predicate?: EntityPredicate, kind?: EntityKind, ofKind?: EntityKind): readonly EntityId[] {
     if (!this.map.validIndex(i) || r < 0) return EMPTY;
     const x = this.map.xOf(i);
     const y = this.map.yOf(i);
     const z = this.map.zOf(i);
-    return this.collect(x - r, y - r, z - r, x + r, y + r, z + r, predicate, kind);
+    return this.collect(x - r, y - r, z - r, x + r, y + r, z + r, predicate, kind, ofKind);
   }
 
+  /**
+   * The box's entities, ascending by id: the chunks the box touches, each list read by index, filtered by the real
+   * position, `ofKind` and `predicate`. Allocates only the result.
+   */
   private collect(
     x0: number,
     y0: number,
@@ -184,26 +248,55 @@ export class SpatialIndex {
     z1: number,
     predicate?: EntityPredicate,
     kind?: EntityKind,
+    ofKind?: EntityKind,
   ): readonly EntityId[] {
-    const chunks = this.chunksIn(x0, y0, z0, x1, y1, z1);
+    const map = this.map;
+    const cx0 = Math.max(0, Math.floor(x0 / CHUNK_SIZE));
+    const cx1 = Math.min(map.chunksPerRow - 1, Math.floor(x1 / CHUNK_SIZE));
+    const cy0 = Math.max(0, Math.floor(y0 / CHUNK_SIZE));
+    const cy1 = Math.min(map.chunksPerCol - 1, Math.floor(y1 / CHUNK_SIZE));
+    const zz0 = Math.max(0, z0);
+    const zz1 = Math.min(map.d - 1, z1);
     const out: EntityId[] = [];
-    const seen = new Set<EntityId>();
-    for (let k = 0; k < chunks.length; k += 1) {
-      const rec = this.map.chunk(chunks[k] as ChunkIndex);
-      if (rec === undefined) continue;
-      const ids = kind === undefined ? rec.entities : this.kinds.get(chunks[k] as ChunkIndex)?.get(kind) ?? [];
-      for (const id of ids) {
-        if (seen.has(id)) continue;
-        const p = this.entities.get<Position>(id, C.Position);
-        if (p === undefined) continue;
-        if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || p.z < z0 || p.z > z1) continue;
-        if (predicate !== undefined && !predicate(id)) continue;
-        seen.add(id);
-        out.push(id);
+    for (let z = zz0; z <= zz1; z += 1) {
+      for (let cy = cy0; cy <= cy1; cy += 1) {
+        for (let cx = cx0; cx <= cx1; cx += 1) {
+          const chunk = map.chunkAt(cx, cy, z);
+          const rec = map.chunk(chunk);
+          if (rec === undefined) continue;
+          const ids = kind === undefined ? rec.entities : this.kindList(chunk, kind);
+          if (ids === undefined) continue;
+          for (let k = 0; k < ids.length; k += 1) {
+            const id = ids[k] as EntityId;
+            const p = this.entities.get<Position>(id, C.Position);
+            if (p === undefined) continue;
+            if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || p.z < z0 || p.z > z1) continue;
+            if (ofKind !== undefined && this.entities.kind(id) !== ofKind) continue;
+            if (predicate !== undefined && !predicate(id)) continue;
+            out.push(id);
+          }
+        }
       }
     }
-    out.sort((a, b) => a - b);
+    out.sort(ascending);
+    // An entity listed in two chunks (a bucket left behind) is answered once.
+    let n = 0;
+    for (let k = 0; k < out.length; k += 1) {
+      const id = out[k] as EntityId;
+      if (n === 0 || out[n - 1] !== id) { out[n] = id; n += 1; }
+    }
+    out.length = n;
     return out;
+  }
+
+  private kindList(chunk: ChunkIndex, kind: EntityKind): readonly EntityId[] | undefined {
+    const buckets = this.kinds.get(chunk);
+    if (buckets === undefined) return undefined;
+    for (let k = 0; k < buckets.length; k += 1) {
+      const bucket = buckets[k] as KindBucket;
+      if (bucket.kind === kind) return bucket.ids;
+    }
+    return undefined;
   }
 
   /**
@@ -229,12 +322,10 @@ export class SpatialIndex {
 
   /** `readers.spatial` of `22` § Interfaces. */
   reader(): SpatialIndexReader {
-    const kindFilter = (kind?: EntityKind): EntityPredicate | undefined =>
-      kind === undefined ? undefined : (id: EntityId): boolean => this.entities.kind(id) === kind;
     return {
       at: (i) => this.at(i),
-      inRadius: (i, r, kind) => this.inRadius(i, r, kindFilter(kind), kind),
-      inBox: (a, b, kind) => this.inBox(a, b, kindFilter(kind)),
+      inRadius: (i, r, kind) => this.inRadius(i, r, undefined, kind, kind),
+      inBox: (a, b, kind) => this.inBox(a, b, undefined, kind),
       nearest: (i, predicate, maxRadius) => this.nearest(i, predicate, maxRadius),
       inRadiusWhere: (i, r, predicate) => this.inRadius(i, r, predicate),
       inBoxWhere: (a, b, predicate) => this.inBox(a, b, predicate),

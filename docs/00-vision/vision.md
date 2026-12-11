@@ -4,7 +4,7 @@
 
 ## One paragraph
 
-Deepholm is a colony simulation in colored ASCII. You choose a site on a generated world, arrive with seven dwarves and a wagon, and dig a hall into the mountain. You never control a dwarf directly. You designate what to dig and build, place workshops and farms, set priorities and labors, and the dwarves decide who does what. Water flows downhill and through your channels, magma glows at the bottom of the world, seasons turn, beasts roam the caverns, raiders come to the gate, traders come to the depot, and cousins arrive when word spreads that the hall is prosperous. The deeper you dig, the richer the veins and the worse the things you wake.
+Deepholm is a colony simulation drawn in colored ASCII or, at the player's choice, in code-drawn pixel art. You choose a site on a generated world, arrive with seven dwarves and a wagon, and dig a hall into the mountain. You never control a dwarf directly. You designate what to dig and build, place workshops and farms, set priorities and labors, and the dwarves decide who does what. Water flows downhill and through your channels, magma glows at the bottom of the world, seasons turn, beasts roam the caverns, raiders come to the gate, traders come to the depot, and cousins arrive when word spreads that the hall is prosperous. The deeper you dig, the richer the veins and the worse the things you wake.
 
 ## The fantasy
 
@@ -42,13 +42,15 @@ In practice: the `03-content/` folder is the game's content in full; the simulat
 
 We say no to: `if (species === 'magma_wyrm')` anywhere in a system.
 
-### 4. ASCII with character
+### 4. ASCII with character, and pictures that read as clearly
 
-One glyph per thing. Color carries material and state. The screen shows exactly one z-level, and the levels below show through, dimmed, so that depth is readable without a legend. The map must be readable at a glance by a player who knows the vocabulary, and the vocabulary must be small.
+The game is drawn in one of two modes, and the player picks one in Settings. Both show exactly one z-level, with the levels below showing where the space above is open, so that depth is readable without a legend; both carry material and state in color; both must be readable at a glance.
 
-In practice: dwarves are the smiling face; animals are lowercase letters; monsters are uppercase; walls are solid blocks in the color of their stone; water is a wave glyph in blues that deepen with level; magma is the same glyph in oranges; designations are drawn as overlays that never hide what is under them.
+**Glyphs**, the first and lasting mode: one glyph per thing. The vocabulary is small. Dwarves are the smiling face; animals are lowercase letters; monsters are uppercase; walls are solid blocks in the color of their stone; water is a wave glyph in blues that deepen with level; magma is the same glyph in oranges; designations are drawn as overlays that never hide what is under them. Glyphs stay a first-class mode: every feature works and is tested in it.
 
-We say no to: sprites, tiles that need a legend to decode, and colors that mean two things.
+**Graphics**: the same map as pixel art drawn by code, in a steep diagonal view cut at the level in view, with lit tops and shaded sides, every material in its own color; and the same interface in carved stone, iron and brass, with portraits, bars and icons. One picture per thing, keyed by its content row and falling back to its glyph, so nothing is ever invisible for want of art.
+
+We say no to: pictures or tiles that need a legend to decode, colors that mean two things, information that only one mode shows, image files the game cannot draw itself, and a mode that drifts behind the other.
 
 ## What Deepholm keeps from its inspiration, and what it leaves
 
@@ -60,7 +62,7 @@ Added: region selection as the difficulty setting, with a wealth axis and a peri
 
 ## Who it is for
 
-Players who enjoy Dwarf Fortress, RimWorld, Oxygen Not Included or Songs of Syx and are comfortable reading an ASCII map. They want systems that interact, a fortress that is theirs, and a game they can leave running in a browser tab.
+Players who enjoy Dwarf Fortress, RimWorld, Oxygen Not Included or Songs of Syx, whether they like reading an ASCII map or would rather see the fortress drawn. They want systems that interact, a fortress that is theirs, and a game they can leave running in a browser tab.
 
 A session lasts 30 to 120 minutes. A game year at normal speed takes about two hours of real time. A typical fortress lasts five to ten game years, which is ten to twenty hours of play.
 

@@ -18,6 +18,7 @@ import { glyphChars } from '@render/atlas';
 import type { CellBuffer, Rect } from '@render/cellbuffer';
 import type { Palette, Rgb } from '@render/palette';
 import type { KeyContext } from './keymap';
+import type { DisplayMode, UiMark } from './ui-marks';
 
 /** The UI colors of `glyphs-and-colors.md` § State and UI colors, resolved once. */
 export interface Theme {
@@ -145,6 +146,16 @@ export class Surface {
   readonly scrollbars: ScrollRegion[] = [];
   readonly tooltips: TooltipRegion[] = [];
   /**
+   * What each widget is, beside the cells it writes (24 § Graphical interface › Marks), in the order
+   * drawn. The glyph renderer ignores them; the graphical painter draws them under the cells' text.
+   */
+  readonly marks: UiMark[] = [];
+  /**
+   * The display mode the frame is drawn for: `glyphs` unless the app says otherwise. A panel may lay
+   * out differently in graphics mode (24 § Graphical interface › Graphical layouts).
+   */
+  mode: DisplayMode = 'glyphs';
+  /**
    * Names the keys of a caption as the live keymap binds them (24 § Settings: a rebinding shows
    * wherever a key is named). The screen that draws sets it with the contexts its keys act in;
    * `contexts` replaces those for one caption. `null` draws captions as they are written.
@@ -241,6 +252,11 @@ export class Surface {
     const keep = inside ? this.cells.get(at.col, at.row) : null;
     this.invert(rect, true);
     if (keep !== null && at !== null) this.cells.setCell(at.col, at.row, keep);
+  }
+
+  /** Record what a widget is over the cells it wrote. */
+  mark(m: UiMark): void {
+    this.marks.push(m);
   }
 
   /** Record a clickable region. */

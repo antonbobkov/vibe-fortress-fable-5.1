@@ -75,10 +75,11 @@ Key notation: `Ctrl+S` and `Shift+Tab` are a key with modifiers; `arrows` are th
 | `Tab` | toggle sidebar |
 | `Ctrl+Z` | undo last designation batch |
 | `Ctrl+M` | music on / off |
+| `F6` | glyphs / graphics display |
 | `F1` | skip the tutorial step |
 | `Shift+F1` | end the tutorial |
 
-The music key acts on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it.
+The music key acts on every screen, not only the fortress: a screen that does not use the key passes it on, and a text field that is typing in or a key being captured in Settings › Keybindings keeps it. The display key acts on every screen the same way.
 
 ### Map
 
@@ -88,13 +89,18 @@ The music key acts on every screen, not only the fortress: a screen that does no
 | `<` `,` | z-level down |
 | `>` `.` | z-level up |
 | `Home` | center on the hearth (or wagon) |
+| `End` | go to the newest danger (the raid while its banner shows) |
 | `Ctrl+↑` / `Ctrl+↓` | zoom in / out |
+| `Ctrl+←` | turn the camera a quarter left |
+| `Ctrl+→` | turn the camera a quarter right |
 | `k` | look at the mouse (or map center) |
 | `Enter` | act at the map cursor |
 | `1`–`9` | with a designation or zone tool: set priority |
 | `r` | with a building tool: rotate |
 | `x` | with a building tool: cycle material |
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
+
+`End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the place of the newest danger line that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
 
 With the map cursor shown (a tool armed, or a panel asking for a tile or a creature), the arrows move the cursor instead of panning, and `Enter` acts at it; with a building tool that places many, `Enter` with `Shift` sets a corner. In the Build list `Enter` picks the highlighted building and, with a building armed, `Backspace` returns to the list. See `02-systems/24-ui-and-input.md` § Rules (input model).
 
@@ -421,7 +427,7 @@ Look shows a tile list, one creature or one item (24 § Inspection). `PageUp` `P
 
 `[p]`, in the view of a tame grazer (an animal `AssignPasture` takes: 08 § Pastures and feeding), opens a picker in place of the view's sections: `Off pasture`, then every pasture with what its grass will feed with the animal on it (`Feeds 0 of 6 grazers`, in the alert colour when the grazers will be more than it feeds), the animal's pasture now chosen. `↑` `↓` move, `Enter` or a click on a row puts the animal there, `Esc` or `Backspace` (or `[p]` again) closes it; the status row says what it did as the Animals panel's `[p]` does. In any other view, and in the tile list, `p` keeps its other meaning (Population).
 
-`[c]` centres the view on the creature or the item and goes to its level, once (on where it was last seen when it is gone). `[f]` is a switch: turning it on centres once, then the view moves only as far as it must to keep the thing inside the middle half of the map view, and goes to its level when the thing changes level; the foot reads `■ on` and status row 2 `Following Tova Forgemantle · move the view to stop`. Every way of moving the view ends it: the arrows, a middle drag (or `Space` and drag), `Shift` and the wheel, edge scrolling, a level key or the wheel, `Home`, a click on a place in the log, a job or another panel's list, and a danger line's jump; so do closing Look, opening another thing and the thing being gone. Zoom, pause, speed and scrolling the panel leave it on. `c` and `f` are Look's own keys only in a creature's or an item's view: in the tile list they keep their other meanings (Civilizations, Overlays, a map selection's forbid); `k` or `Esc` closes Look. Every key of the three views is also a button at their foot.
+`[c]` centres the view on the creature or the item and goes to its level, once (on where it was last seen when it is gone). `[f]` is a switch: turning it on centres once, then the view moves only as far as it must to keep the thing inside the middle half of the map view, and goes to its level when the thing changes level; the foot reads `■ on` and status row 2 `Following Tova Forgemantle · move the view to stop`. Every way of moving the view ends it: the arrows, a middle drag (or `Space` and drag), a left drag that pans in graphics mode, `Shift` and the wheel, edge scrolling, a level key or the wheel, `Home`, a click on a place in the log, a job or another panel's list, and a danger line's jump; so do closing Look, opening another thing and the thing being gone. Zoom, a turn of the graphics camera, pause, speed and scrolling the panel leave it on. `c` and `f` are Look's own keys only in a creature's or an item's view: in the tile list they keep their other meanings (Civilizations, Overlays, a map selection's forbid); `k` or `Esc` closes Look. Every key of the three views is also a button at their foot.
 
 ### Help panel
 
@@ -585,8 +591,8 @@ The mouse is not rebindable; § Mouse lists its gestures.
 
 | Gesture | With no tool | With a tool |
 |---|---|---|
-| Left click | open what the map shows there (24 § Inspection): a creature's view, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building |
-| Left drag | select a rectangle (then `Delete`, `[f]` forbid, `[d]` dump, `[t]` move to depot) | designate a box on one level / draw zone rectangle |
+| Left click | open what the map shows there (24 § Inspection): a creature's view, else a loose item's view, else the tile list for a crowd, else a building's panel, else a zone's inspector, else the tile list; a second click on an open creature or item lists its tile; in a creature's or an item's view, a click on a name opens what it names; in graphics mode, on the minimap: centre the view on the tile (held and dragged, the view follows the pointer over it), and on the level gauge's ▲, ▼ or track: a level up or down (24 § Graphical interface) | a designation tool: the first corner of its box, then the opposite corner, which designates (the box may span the levels between) / a zone: one tile / place building; the minimap and the level gauge as with no tool |
+| Left drag | select a rectangle (then `Delete`, `[f]` forbid, `[d]` dump, `[t]` move to depot); in graphics mode it pans, and `Shift` + left drag selects | designate a box on one level / draw zone rectangle |
 | Right click | the tile list: everything the map shows on the tile | cancel the tool |
 | Wheel | z-level on the map: up goes down a level and down goes up a level, or the other way round with Settings' `Wheel up goes` (§ Settings); over the sidebar, scrolls the list under the pointer three rows a notch and never changes the level | same |
 | `Ctrl` + wheel | zoom | zoom |
@@ -842,6 +848,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_summon` | first `SummonCalled` | "A summoning was answered." |
 | `m_stone_set` | first `StoneSet` | "A stone was first set at the runeforge." |
 | `m_runecaster` | `FirstRunecaster` | "A dwarf first held the rune." |
+| `m_siege` | first `RaidEnded` of a siege, repelled, wiped or withdrawn | "A siege broke on the gate." |
+| `m_black_day` | the day the most fortress dwarves died, when at least `LEGEND_BLACK_DAY_DEATHS` | "The blackest day: {n} dwarves fell." |
 
 ## Confirmations
 
@@ -889,6 +897,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Hints | on / off | on |
 | Colorblind palette | on / off | off |
 | Zoom | Auto / 0.75 / 1 / 1.5 / 2 | Auto |
+| Display | Glyphs / Graphics (also the `F6` key) | Glyphs |
 | Edge scrolling | on / off | off |
 | Autosave each season | on / off | on |
 | Snapshots kept | 2 / 4 / 8 | 4 |
@@ -901,6 +910,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Intro style | deep / hall | deep |
 | Reduced motion | on / off: the map's designations do not blink | off |
 | Wheel up goes | down a level / up a level: where a notch of the wheel up over the map takes the view; the wheel down goes the other way (T-673) | down a level |
+| Graphics zoom | Auto / 1× / 2× / 3× / 4×: the scale of the graphical map; `Ctrl` + wheel and `Ctrl+↑` `Ctrl+↓` also set it; shown in graphics mode only | Auto |
+| Minimap | on / off: the minimap and the level gauge over the map; shown in graphics mode only | on |
 
 ## Strings
 

@@ -1,0 +1,127 @@
+{
+  "$note": "The graphical map at the hall levels of the played fixture with dug halls (`test/fixtures/played-halls.deepholm`, the three-year script's fortress at day 71): the dining and hearth halls and the bedrooms at the hall level, at the four turns and two zooms, and the workshops one level below at two turns, every layer drawn: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso-halls`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-halls.deepholm",
+  "ticks": 0,
+  "views": [
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "8dc1322bf0ac3184d14c506a5361eec989ec42e2e3f1d837ae6b6b9e4357d4b4"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 1,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "3b0ca5141880448e665ab31839270faa00d546a3bc09e4bd1ccbdfe701486ed0"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 2,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "5d0c57cf46e096fc000a17b7f0a97dfcd843295e19ede9075f3c28288b816273"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 3,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "506f3e99b9a6163ab80c6e1e69211d356fdc9ad51eb854930095fa29c0f1159f"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "79fb645571d532ff71abede896426b62ffa6b39034d4cfb3204a2683aac85cda"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "e2b67207a1fbd992689cb78ae937bf3da6f66cc1cc2bfe586133026ef07f8b52"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 2,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "26c19cc87fb27ba76eb823f05ba1ecf2cd1ab2a8d5da045e93380571769d2c67"
+    },
+    {
+      "centre": [
+        18,
+        14
+      ],
+      "z": 26,
+      "turn": 3,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "4ad801c9fb43d3fd2320d4bffee831c0a308df426606da38a770efd699265965"
+    },
+    {
+      "centre": [
+        8,
+        20
+      ],
+      "z": 25,
+      "turn": 0,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "6aacfc0496387f9bd9ac4612c2e423abaafb07b53602095e4571e4d841bd58c8"
+    },
+    {
+      "centre": [
+        8,
+        20
+      ],
+      "z": 25,
+      "turn": 2,
+      "zoom": 1,
+      "w": 640,
+      "h": 400,
+      "hash": "0a67f385001c3d954398900b26efde03c65f4d88739a5a8ab5c3c3962f4c82c7"
+    }
+  ]
+}

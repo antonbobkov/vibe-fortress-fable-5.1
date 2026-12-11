@@ -11,6 +11,7 @@
  * overlay menu's (D-199).
  */
 
+import { Designation } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { Rect } from '@render/cellbuffer';
 import {
@@ -32,11 +33,17 @@ import {
   GLYPH_STAIRS_UP,
   GLYPH_STAIRS_UPDOWN,
 } from '@render/glyphs';
+import { brighten, type Rgb } from '@render/palette';
+import { DESIGNATION_PULSE_FACTOR } from '@render/constants';
+import { CUT_COLOR, CUT_TINT, mix } from '@render/sprites/raster';
+import { DESIGNATION_TINTS } from '@render/compositor';
+import { UI_NORMAL_SPACING } from '../constants';
 import { ACTION_IDS, KEY_CONTEXTS, acceleratorLabel, keyLabel, type Binding, type KeyContext, type KeySpec, type Keymap } from '../keymap';
 import { wrapHang } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { label, tabs } from '../widgets';
+import { label, tabs, tabsWidth } from '../widgets';
+import { DESIGNATE_KINDS } from './designate';
 import { OVERLAY_ROWS, overlayLabel } from './overlays';
 
 export type HelpTab = 0 | 1 | 2;
@@ -50,6 +57,31 @@ export interface HelpRow {
   readonly heading?: true;
   /** The palette row the line is drawn in (the legend's colours). */
   readonly fg?: string;
+  /** A legend row's picture in graphics mode: the sprite of the content row its glyph stands for. */
+  readonly sprite?: string;
+  /** A graphics legend row's pictures of the map: each over one character of its text. */
+  readonly pictures?: readonly LegendPicture[];
+}
+
+/**
+ * A picture of the graphical map on a Legend row (graphics mode): its sprite (and animation) from the
+ * cell of the row's `at`-th character, tinted by `tint` as the map's layer tints it (a palette row
+ * or a colour). A picture of the map (any key but an interface icon's, `icon:`) takes two cells
+ * square ({@link LEGEND_PICTURE_CELLS}), so its row takes two lines at least; an interface icon one cell.
+ */
+export interface LegendPicture {
+  readonly at: number;
+  readonly sprite: string;
+  readonly anim?: string;
+  readonly tint?: string | Rgb;
+}
+
+/** The cells a side of a map picture takes on the Legend (24 › Marks, Icon: a content picture in two cells square where its row has two lines). */
+export const LEGEND_PICTURE_CELLS = 2;
+
+/** Whether a Legend picture is the map's (two cells square) and not an interface icon (one cell). */
+export function bigPicture(p: { readonly sprite: string }): boolean {
+  return !p.sprite.startsWith('icon:');
 }
 
 /** The action wording of `ui-keymap-and-screens.md` § Keymap for each action id. */
@@ -256,7 +288,7 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
   const out: HelpRow[] = [];
   const title = (category: string): string => strings.get(`ui.help.legend.heading.${category}`);
   const heading = (text: string): void => { out.push({ category: text, text, heading: true }); };
-  const fromTable = (category: string, table: string): void => {
+  const fromTable = (category: string, table: string, sprite: string): void => {
     heading(category);
     const rows = registry.table<GlyphRow>(table);
     for (const id of rows.ids()) {
@@ -266,6 +298,7 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
         category,
         text: `${Array.from(row.glyph)[0] ?? '?'}  ${row.name ?? id.replaceAll('_', ' ')}`,
         ...(row.fg === undefined ? {} : { fg: row.fg }),
+        sprite: `${sprite}:${id}`,
       };
       out.push(entry);
     }
@@ -280,14 +313,230 @@ export function helpGlyphRows(registry: Registry, charOf: (glyph: number) => str
   const fluids = title('fluids');
   heading(fluids);
   for (const row of FLUID_LEGEND) out.push({ category: fluids, text: `${row.glyph}  ${strings.get(`ui.help.legend.${row.name}`)}`, fg: row.fg });
-  fromTable(title('creatures'), 'creatures');
-  fromTable(title('items'), 'items');
-  fromTable(title('buildings'), 'buildings');
+  fromTable(title('creatures'), 'creatures', 'creature');
+  fromTable(title('items'), 'items', 'item');
+  fromTable(title('buildings'), 'buildings', 'building');
   const overlays = title('overlays');
   heading(overlays);
   for (const row of OVERLAY_ROWS) out.push({ category: overlays, text: `∙  ${overlayLabel(strings, row)}` });
   // 23 § Animation: what a designation's blink says.
   for (const key of DESIGNATION_BLINK_KEYS) out.push({ category: overlays, text: `∙  ${strings.get(key)}` });
+  return out;
+}
+
+/** A picture without its place: what {@link LegendPicture} draws. */
+type Picture = Omit<LegendPicture, 'at'>;
+
+/**
+ * The terrain layer's pictures of § Terrain's rows (23 § Graphical mode › Terrain pictures), by row
+ * name; one per glyph of the row. A picture with no tint of its own takes its row's colour, else the
+ * colour of stone.
+ */
+const TERRAIN_PICTURES: Readonly<Record<string, readonly Picture[]>> = {
+  rough_wall: [{ sprite: 'tile:wall/rough', anim: 'top' }],
+  smooth_wall: [{ sprite: 'tile:wall/smoothed', anim: 'top' }],
+  engraved: [{ sprite: 'tile:wall/engraved', anim: 'top' }],
+  rough_floor: [{ sprite: 'tile:floor/rough' }],
+  smooth_floor: [{ sprite: 'tile:floor/smoothed' }],
+  paved_floor: [{ sprite: 'tile:floor/constructed' }],
+  grass: [{ sprite: 'tile:floor/grass', tint: 'grass_green' }],
+  grass_outdoors: [{ sprite: 'tile:floor/grass', tint: 'grass_green' }, { sprite: 'tile:floor/grass', tint: 'grass_dry' }],
+  flowers: [{ sprite: 'tile:flowers/small' }],
+  web: [{ sprite: 'fx:web' }],
+  ramp: [{ sprite: 'tile:ramp/rough' }],
+  stairs_up: [{ sprite: 'tile:stair/up' }],
+  stairs_down: [{ sprite: 'tile:stair/down' }],
+  stairs_updown: [{ sprite: 'tile:stair/updown' }],
+  fortification: [{ sprite: 'tile:fortification/rough', anim: 'top' }],
+  boulder: [{ sprite: 'tile:boulder/rough' }],
+};
+
+/** The fluids layer's pictures of the fluid rows: a surface in its band's ramp colour, ice the terrain's, fire its flames. */
+const FLUID_PICTURES: Readonly<Record<string, Picture>> = {
+  water_low: { sprite: 'fluid:water-top', anim: 'top' },
+  water_high: { sprite: 'fluid:water-top', anim: 'top' },
+  magma_low: { sprite: 'fluid:magma-top', anim: 'top' },
+  magma_high: { sprite: 'fluid:magma-top', anim: 'top' },
+  ice: { sprite: 'tile:floor/rough/ice' },
+  fire: { sprite: 'fx:fire', anim: 'burn' },
+};
+
+/**
+ * The material classes and ids the cut hatches in a pattern of its own (`tile:cut/section/<by>`,
+ * 23 § Graphical mode › The cut), in the Legend's order; stone, the plain cut, comes first.
+ */
+export const CUT_LEGEND: readonly string[] = ['soil', 'sand', 'clay', 'ore', 'gem', 'obsidian', 'ice', 'glass', 'ward', 'wood', 'metal'];
+
+/** A tint that the cut leans toward: drawn as the terrain layer draws a cut top of that colour. */
+export const CUT_TINT_PREFIX = 'cut:';
+
+/** A tint brightened as an assigned designation's blink brightens it (`DESIGNATION_PULSE_FACTOR`). */
+export const PULSE_TINT_PREFIX = 'pulse:';
+
+/**
+ * The colour (a palette row) the terrain layer tints a picture of a class or a material id by: the
+ * colour of the material of that id, else of the first material of that class in table order.
+ */
+function materialColour(registry: Registry, by: string): string | undefined {
+  const materials = registry.table<{ id: string; class?: string; color?: string }>('materials');
+  const own = materials.byId(by);
+  if (own !== undefined) return own.color;
+  for (const id of materials.ids()) {
+    const row = materials.byId(id);
+    if (row?.class === by) return row.color;
+  }
+  return undefined;
+}
+
+/**
+ * The Legend of graphics mode (`ui-screens/panels.md` § Help): glyph mode's rows and words, each
+ * terrain and fluid glyph's cell showing the map's own picture of it; after Terrain a Cut section,
+ * the cut's plane by material class and the undiscovered block; and the Overlays rows with the
+ * pictures the overlays, the marks and the creatures layers lay on the map.
+ */
+export function helpPictureRows(registry: Registry, charOf: (glyph: number) => string, strings: Strings): HelpRow[] {
+  const glyphRows = helpGlyphRows(registry, charOf, strings);
+  const title = (category: string): string => strings.get(`ui.help.legend.heading.${category}`);
+  const terrain = title('terrain');
+  const fluids = title('fluids');
+  const overlays = title('overlays');
+  const stone = materialColour(registry, 'stone');
+  const plants = registry.table<PlantGlyphRow>('plants');
+  const firstTree = plants.ids().find((id) => TREE_KINDS.has((plants.byId(id) as PlantGlyphRow).kind));
+  // The glyph rows of each section in order, matched to the tables they were made from.
+  const terrainNames = TERRAIN_LEGEND.flatMap((row) => (row === 'trees' ? treeLegendRows(registry, strings).map(() => 'trees') : [row.name]));
+  const treeSpecies = new Map<string, string>();
+  for (const id of plants.ids()) {
+    const row = plants.byId(id) as PlantGlyphRow;
+    const glyph = Array.from(row.glyph ?? '')[0];
+    if (TREE_KINDS.has(row.kind) && glyph !== undefined && !treeSpecies.has(glyph)) treeSpecies.set(glyph, id);
+  }
+  const out: HelpRow[] = [];
+  let terrainAt = 0;
+  let fluidAt = 0;
+  const glyphCells = (text: string): number[] => {
+    // A row's glyphs stand before its two spaces, one character apart.
+    const head = text.indexOf('  ');
+    const cells: number[] = [];
+    for (let k = 0; k < head; k += 2) cells.push(k);
+    return cells;
+  };
+  const tinted = (p: Picture, fg: string | undefined, fallback: string | undefined): Picture => {
+    const tint = p.tint ?? fg ?? fallback;
+    return tint === undefined ? p : { ...p, tint };
+  };
+  for (const row of glyphRows) {
+    if (row.category === terrain && row.heading !== true) {
+      const name = terrainNames[terrainAt] ?? '';
+      terrainAt += 1;
+      let pictures: Picture[];
+      if (name === 'trees') {
+        const species = treeSpecies.get(Array.from(row.text)[0] ?? '');
+        pictures = species === undefined ? [] : [{ sprite: `plant:${species}`, anim: 'summer-a' }];
+      } else if (name === 'sapling') pictures = firstTree === undefined ? [] : [{ sprite: `plant:${firstTree}`, anim: 'sapling' }];
+      else pictures = (TERRAIN_PICTURES[name] ?? []).map((p) => tinted(p, row.fg, stone));
+      const cells = glyphCells(row.text);
+      out.push({ ...row, pictures: pictures.slice(0, cells.length).map((p, k) => ({ at: cells[k] as number, ...p })) });
+      continue;
+    }
+    if (row.category === fluids && row.heading !== true) {
+      const fluid = FLUID_LEGEND[fluidAt];
+      fluidAt += 1;
+      const p = fluid === undefined ? undefined : FLUID_PICTURES[fluid.name];
+      out.push(p === undefined ? row : { ...row, pictures: [{ at: 0, ...tinted(p, row.fg, undefined) }] });
+      continue;
+    }
+    if (row.category === fluids && row.heading === true) {
+      // Terrain ends with the ground seen through the open air; the Cut section stands between Terrain and Fluids.
+      out.push({ category: terrain, text: `∙  ${strings.get('ui.help.legend.open_air')}`, pictures: [{ at: 0, ...OPEN_AIR_PICTURE }] });
+      out.push(...cutRows(registry, strings, stone));
+      out.push(row);
+      continue;
+    }
+    if (row.category === overlays && row.heading !== true) {
+      const overlay = OVERLAY_ROWS.find((o) => row.text === `∙  ${overlayLabel(strings, o)}`);
+      out.push({ ...row, pictures: overlay === undefined ? blinkPictures(row.text, strings) : [{ at: 0, sprite: `icon:overlay/${overlay.id}` }] });
+      continue;
+    }
+    // A creature's, an item's or a building's row: its content row's picture, two cells square.
+    if (row.sprite !== undefined) {
+      const { sprite, ...rest } = row;
+      out.push({ ...rest, pictures: [{ at: 0, sprite }] });
+      continue;
+    }
+    out.push(row);
+  }
+  out.push(...overlayPictureRows(strings, overlays));
+  return out;
+}
+
+/** Help's picture of an overlay's tint on a tile: a diamond tinted by its cell. */
+const LEGEND_TINT = 'icon:legend/tint';
+
+/**
+ * The open-air row's picture: a grass floor as the terrain layer draws it on a level below the view,
+ * at its own colours (23 › The cut: a level below is drawn as it is, with no fog).
+ */
+const OPEN_AIR_PICTURE: Picture = { sprite: 'tile:floor/grass', tint: 'grass_green' };
+
+/**
+ * The pictures of a designation's blink (23 § Animation), the dig tint's diamond in the cell of the
+ * line's mark and in the blank after it: queued, the tint and the bare tile (the diamond in
+ * `gray`); assigned, the tint and the tint brightened by `DESIGNATION_PULSE_FACTOR`;
+ * steady, the tint alone.
+ */
+function blinkPictures(text: string, strings: Strings): LegendPicture[] {
+  const tint = { at: 0, sprite: LEGEND_TINT, tint: 'des_dig' };
+  if (text === `∙  ${strings.get('ui.help.legend.designation_queued')}`) return [tint, { at: 1, sprite: LEGEND_TINT, tint: 'gray' }];
+  if (text === `∙  ${strings.get('ui.help.legend.designation_assigned')}`) return [tint, { at: 1, sprite: LEGEND_TINT, tint: BLINK_PULSE }];
+  return [tint];
+}
+
+/** The tint an assigned designation pulses to: a marker the panel reads as the dig tint brightened. */
+const BLINK_PULSE = `${PULSE_TINT_PREFIX}des_dig`;
+
+/** The Cut section: the plain cut of stone, the cut of each class, and the undiscovered block. */
+function cutRows(registry: Registry, strings: Strings, stone: string | undefined): HelpRow[] {
+  const cut = strings.get('ui.help.legend.heading.cut');
+  const row = (words: string, sprite: string, colour: string | undefined, plain = false): HelpRow => ({
+    category: cut,
+    text: `∙  ${words}`,
+    pictures: [{ at: 0, sprite, ...(colour === undefined ? {} : { tint: plain ? colour : `${CUT_TINT_PREFIX}${colour}` }) }],
+  });
+  return [
+    { category: cut, text: cut, heading: true },
+    row(strings.get('ui.help.legend.cut.stone'), 'tile:cut/section', stone),
+    ...CUT_LEGEND.map((by) => row(strings.get(`ui.help.legend.cut.${by}`), `tile:cut/section/${by}`, materialColour(registry, by))),
+    row(strings.get('ui.help.legend.cut.undiscovered'), 'tile:undiscovered/rough', 'undiscovered', true),
+  ];
+}
+
+/**
+ * The Overlays section's pictures of the map's marks: each designation tint with the tools that lay
+ * it, a zone's tint, a building's ghost where it fits and where it is blocked, and a hostile's ring.
+ */
+function overlayPictureRows(strings: Strings, overlays: string): HelpRow[] {
+  const out: HelpRow[] = [];
+  const tools = new Map<string, string[]>();
+  for (const kind of DESIGNATE_KINDS) {
+    const designation = kind.designation ?? (kind.special === 'stairs' ? Designation.StairsUp : undefined);
+    const tint = designation === undefined ? undefined : DESIGNATION_TINTS[designation];
+    if (tint === undefined) continue;
+    const names = tools.get(tint) ?? [];
+    names.push(strings.get(`ui.tool.designate.${kind.id}`));
+    tools.set(tint, names);
+  }
+  const row = (text: string, sprite: string, tint: string): void => {
+    out.push({ category: overlays, text: `∙  ${text}`, pictures: [{ at: 0, sprite, tint }] });
+  };
+  for (const [tint, names] of tools) row(strings.get('ui.help.legend.designated', { tools: names.join(', ') }), LEGEND_TINT, tint);
+  row(strings.get('ui.help.legend.zone_tint'), LEGEND_TINT, 'zone_stockpile');
+  row(strings.get('ui.help.legend.ghost_ok'), LEGEND_TINT, 'ghost_ok');
+  row(strings.get('ui.help.legend.ghost_bad'), LEGEND_TINT, 'ghost_bad');
+  row(strings.get('ui.help.legend.hostile_ring'), 'icon:legend/ring', 'hostile');
+  // A raider (24 › The alert moment): the red ring round its hostile ring, and the tag naming it.
+  out.push({ category: overlays, text: `∙  ${strings.get('ui.help.legend.raider_ring')}`, pictures: [{ at: 0, sprite: 'icon:legend/ring', tint: 'hostile' }, { at: 1, sprite: 'icon:legend/ring', tint: 'danger' }] });
+  out.push({ category: overlays, text: `∙  ${strings.get('ui.help.legend.raider_tag')}`, pictures: [{ at: 0, sprite: 'icon:status/hostiles' }] });
   return out;
 }
 
@@ -301,19 +550,65 @@ export interface HelpLine {
   readonly text: string;
   readonly heading: boolean;
   readonly fg?: string;
+  /** The first line of a keys row: where each key it names is drawn, as a key cap (graphics mode). */
+  readonly caps?: readonly KeySpan[];
+  /** The first line of a legend row: its glyph's picture (graphics mode). */
+  readonly sprite?: string;
+  /** The first line of a graphics legend row: the map's pictures over its glyphs. */
+  readonly pictures?: readonly LegendPicture[];
+}
+
+/** A key's cells within a line: from its first character, so many. */
+export interface KeySpan {
+  readonly from: number;
+  readonly cols: number;
+}
+
+/**
+ * Where {@link keysLabel} draws each key of a row: a run of digits (`1–9`) and the arrows are one
+ * cap, any other key a cap of its own.
+ */
+export function keySpans(labels: readonly string[], strings: Strings): KeySpan[] {
+  const text = keysLabel(labels, strings);
+  const shown = labels.map((l) => (l === 'any-letter' ? strings.get('ui.help.any_letter') : l));
+  if (text !== shown.join(' ')) return [{ from: 0, cols: Array.from(text).length }];
+  const out: KeySpan[] = [];
+  let at = 0;
+  for (const label of shown) {
+    const n = Array.from(label).length;
+    out.push({ from: at, cols: n });
+    at += n + 1;
+  }
+  return out;
 }
 
 /**
  * The rows as lines at `width`: nothing is cut. A row that does not fit wraps with a hanging indent
  * under its description (after the keys and their two spaces; after the step number on the Start tab).
  */
-export function helpLines(rows: readonly HelpRow[], width: number): HelpLine[] {
+export function helpLines(rows: readonly HelpRow[], width: number, strings?: Strings): HelpLine[] {
   const out: HelpLine[] = [];
   for (const row of rows) {
     if (row.heading === true) { out.push({ text: row.text, heading: true }); continue; }
     const gap = row.text.indexOf('  ');
-    const indent = row.keys !== undefined && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
-    for (const text of wrapHang(row.text, width, indent)) out.push({ text, heading: false, ...(row.fg === undefined ? {} : { fg: row.fg }) });
+    // A row with pictures (graphics mode) hangs its later lines under its words; one with a map
+    // picture two cells square takes two lines at least.
+    const big = row.pictures?.some(bigPicture) === true;
+    const indent = (row.keys !== undefined || row.pictures !== undefined) && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
+    const wrapped = wrapHang(row.text, width, indent);
+    if (big) while (wrapped.length < LEGEND_PICTURE_CELLS) wrapped.push('');
+    wrapped.forEach((text, k) => {
+      // The marks of a row go with its first line: its keys' caps, its glyph's picture.
+      const caps = k === 0 && row.keys !== undefined && strings !== undefined ? keySpans(row.keys, strings) : undefined;
+      out.push({
+        text,
+        heading: false,
+        ...(row.fg === undefined ? {} : { fg: row.fg }),
+        ...(caps === undefined ? {} : { caps }),
+        ...(k === 0 && row.sprite !== undefined ? { sprite: row.sprite } : {}),
+        ...(k === 0 && row.pictures !== undefined ? { pictures: row.pictures } : {}),
+      });
+    });
   }
   return out;
 }
@@ -325,12 +620,19 @@ export class HelpPanel {
   /** The lines the last draw showed at once; a page is this less one. */
   visible = 10;
   private legend: HelpRow[] | null = null;
+  private pictureLegend: HelpRow[] | null = null;
 
   constructor(private readonly registry: Registry, private readonly keymap: Keymap, readonly strings: Strings) {}
 
-  rows(charOf: (glyph: number) => string): HelpRow[] {
-    if (this.tab === 0) return helpKeyRows(this.keymap, this.strings);
+  /** The tab's rows; the Legend's are the map's pictures in graphics mode. */
+  rows(charOf: (glyph: number) => string, graphics = false): HelpRow[] {
+    // Graphics mode's caps draw the Shift sign for `S-`, so its Keys tab does not say what `S-` is.
+    if (this.tab === 0) return graphics ? helpKeyRows(this.keymap, this.strings).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings);
     if (this.tab === 2) return helpStartRows(this.strings);
+    if (graphics) {
+      this.pictureLegend ??= helpPictureRows(this.registry, charOf, this.strings);
+      return this.pictureLegend;
+    }
     this.legend ??= helpGlyphRows(this.registry, charOf, this.strings);
     return this.legend;
   }
@@ -356,25 +658,56 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
   if (rect.rows <= 0) return;
   const t = surface.theme;
   const strings = panel.strings;
-  tabs(surface, rect.col + 1, rect.row, [{ key: '1', label: strings.get('ui.help.tab.keys') }, { key: '2', label: strings.get('ui.help.tab.legend') }, { key: '3', label: strings.get('ui.help.tab.start') }], panel.tab,
-    (index) => panel.setTab(index as HelpTab));
+  // Graphics mode: each tab its icon, the tabs side by side (each plate has its own rim), as long as
+  // the row fits the panel to its edge; otherwise as glyph mode draws them.
+  const items = [
+    { key: '1', label: strings.get('ui.help.tab.keys'), icon: 'icon:tab/keys' },
+    { key: '2', label: strings.get('ui.help.tab.legend'), icon: 'icon:tab/legend' },
+    { key: '3', label: strings.get('ui.help.tab.start'), icon: 'icon:tab/start' },
+  ];
+  const icons = surface.mode === 'graphics' && tabsWidth(surface, items, 0) <= rect.cols - 1;
+  tabs(surface, rect.col + 1, rect.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab,
+    (index) => panel.setTab(index as HelpTab), icons ? 0 : UI_NORMAL_SPACING);
   const width = rect.cols - 2;
-  const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph)), width);
-  const visible = rect.rows - 1;
-  if (visible <= 0) return;
+  const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph), surface.mode === 'graphics'), width, strings);
+  const room = rect.rows - 1;
+  if (room <= 0) return;
+  // When the lines do not fit, the page mark takes the last row to itself (§ Help: no line is cut).
+  const paged = lines.length > room;
+  const visible = paged ? Math.max(1, room - 1) : room;
   panel.visible = visible;
   panel.scroll = Math.max(0, Math.min(Math.max(0, lines.length - visible), panel.scroll));
-  for (let k = 0; k < visible; k += 1) {
+  for (let k = 0; k < room; k += 1) {
     const line = lines[panel.scroll + k];
     const row = rect.row + 1 + k;
     surface.fill({ col: rect.col + 1, row, cols: width, rows: 1 }, t.black);
-    if (line === undefined) continue;
+    if (line === undefined || k >= visible) continue;
     // § Help: "glyphs and colors by category" — a heading in the key colour, a legend row in the
     // palette row its content table names.
     const fg = line.heading ? t.key : line.fg === undefined ? t.text : surface.color(line.fg);
+    // 24 § Graphical interface: the keys a row names are key caps, and a legend row's glyph is the
+    // picture of its content row (its glyph on a plinth while the row has no art).
+    for (const cap of line.caps ?? []) {
+      const cols = Math.min(cap.cols, width - cap.from);
+      if (cols > 0) surface.mark({ kind: 'keycap', rect: { col: rect.col + 1 + cap.from, row, cols, rows: 1 } });
+    }
+    if (line.sprite !== undefined) surface.mark({ kind: 'icon', rect: { col: rect.col + 1, row, cols: 1, rows: 1 }, sprite: line.sprite });
     label(surface, rect.col + 1, row, line.text, { fg, width, keys: false });
+    // The map's pictures over a graphics legend row's glyphs, two cells square (one where the
+    // panel's last line cuts it), an interface icon in its one cell: the first cell takes its tint.
+    for (const p of line.pictures ?? []) {
+      const side = bigPicture(p) ? LEGEND_PICTURE_CELLS : 1;
+      if (p.at + side > width) continue;
+      const col = rect.col + 1 + p.at;
+      const tint = p.tint === undefined ? fg : typeof p.tint === 'number' ? p.tint
+        : p.tint.startsWith(CUT_TINT_PREFIX) ? mix(CUT_COLOR, surface.color(p.tint.slice(CUT_TINT_PREFIX.length)), CUT_TINT)
+          : p.tint.startsWith(PULSE_TINT_PREFIX) ? brighten(surface.color(p.tint.slice(PULSE_TINT_PREFIX.length)), DESIGNATION_PULSE_FACTOR) : surface.color(p.tint);
+      surface.put(col, row, surface.cells.glyph[row * surface.cols + col] as number, tint, t.black);
+      const rows = Math.min(side, visible - k);
+      surface.mark({ kind: 'icon', rect: { col, row, cols: side, rows }, sprite: p.sprite, ...(p.anim === undefined ? {} : { anim: p.anim }) });
+    }
   }
-  if (lines.length > visible) {
+  if (paged) {
     const step = Math.max(1, visible - 1);
     const pages = 1 + Math.ceil((lines.length - visible) / step);
     const page = Math.min(pages, 1 + Math.ceil(panel.scroll / step));

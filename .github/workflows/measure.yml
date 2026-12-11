@@ -14,6 +14,8 @@ name: Measure
 #   gh workflow run measure.yml --ref <branch> -f suite=making_do_player (T-583's probe: the three-year script with a player ordering Making Do on top)
 #   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/t824_sapper_arena.test.ts -f perf_env="T824_ARENA=1 T824_OUT=out/arena.jsonl"
 #                                                                        (one perf file: an arena or a probe; its env vars, and -f perf_filter=<name> for vitest -t)
+#   gh workflow run measure.yml --ref <branch> -f suite=graphics        (T-968: the graphical map's frame, built in Node and built and drawn in Chromium, and its memory; T-978: the atlas's build by batch, and cold in the release build;
+#                                                                        -f perf_env=GRAPHICS_TRACE=1: Chromium traced, the garbage collections in each frame over 8 ms; GRAPHICS_PROFILE=1: the functions the reference fortress's frames at 4× spend their time in)
 # Results: gh run download <run-id>   (one folder per job; the verdicts are in "sweep", "instrument" and "defence")
 # How to run it and read it: docs/04-implementation/tooling.md § Running tests on GitHub.
 on:
@@ -23,7 +25,7 @@ on:
         description: What to measure
         type: choice
         default: sweep
-        options: [sweep, instrument, year_one, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, perf]
+        options: [sweep, instrument, year_one, three_years_main, scenario, timing, defence_seeds, spirits, sleep_audit, job_waits, making_do, making_do_player, perf, graphics]
       scenario:
         description: For suite=scenario, the scenario id (its file name without .scenario.ts)
         type: string
@@ -53,7 +55,7 @@ on:
         type: string
         default: ''
       perf_env:
-        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl)"
+        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl); for suite=graphics, the browser half's (GRAPHICS_TRACE=1: the garbage collections in the long frames; GRAPHICS_PROFILE=1: the functions the frames at 4× spend their time in; GRAPHICS_ALLOC=1: the functions that allocate the most)"
         type: string
         default: ''
       perf_filter:
@@ -503,7 +505,9 @@ jobs:
         run: npx vitest run -c vitest.perf.config.ts test/perf/sleep_audit.test.ts 2>&1 | tee out/sleep-audit-dressed.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: inputs.suite == 'timing'
-        run: mkdir -p out && npx vitest run -c vitest.perf.config.ts test/perf/per-system.test.ts test/perf/perf_reference.test.ts 2>&1 | tee out/timing.log; exit ${PIPESTATUS[0]}
+        env:
+          COMPOSE_PROFILE: out/compose.cpuprofile
+        run: mkdir -p out && npx vitest run -c vitest.perf.config.ts test/perf/per-system.test.ts test/perf/perf_reference.test.ts test/perf/compose_timing.test.ts 2>&1 | tee out/timing.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: inputs.suite == 'perf'
         env:
@@ -513,6 +517,22 @@ jobs:
         run: |
           mkdir -p out
           env $PERF_ENV npx vitest run -c vitest.perf.config.ts "$PERF_FILE" ${PERF_FILTER:+-t "$PERF_FILTER"} 2>&1 | tee out/perf.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - if: inputs.suite == 'graphics'
+        env:
+          GRAPHICS_FRAME_OUT: out/graphics-frame-node.json
+          ATLAS_BUILD_OUT: out/atlas-build-node.json
+        run: mkdir -p out && npx vitest run -c vitest.perf.config.ts test/perf/graphics_frame.test.ts test/perf/atlas_build.test.ts 2>&1 | tee out/graphics-frame-node.log; exit ${PIPESTATUS[0]}
+        shell: bash
+      # The browser's figures are wanted when the Node half fails a bound too.
+      - if: ${{ !cancelled() && inputs.suite == 'graphics' }}
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - if: ${{ !cancelled() && inputs.suite == 'graphics' }}
+        env:
+          GRAPHICS_FRAME_OUT: out/graphics-frame-browser.json
+          ATLAS_BUILD_OUT: out/atlas-build.json
+          PERF_ENV: ${{ inputs.perf_env }}
+        run: env $PERF_ENV node node_modules/@playwright/test/cli.js test -c playwright.perf.config.ts 2>&1 | tee out/graphics-frame-browser.log; exit ${PIPESTATUS[0]}
         shell: bash
       - if: inputs.suite == 'scenario'
         run: mkdir -p out && npx vitest run test/scenarios -t "^.*${{ inputs.scenario }} \(M" 2>&1 | tee out/${{ inputs.scenario }}.log; exit ${PIPESTATUS[0]}

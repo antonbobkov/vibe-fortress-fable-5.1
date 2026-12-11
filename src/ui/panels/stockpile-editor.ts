@@ -6,10 +6,11 @@ import type { Rect } from '@render/cellbuffer';
 import { CATEGORY_TREE, STOCKPILE_MATERIAL_TAGS, STOCKPILE_PRESETS, defaultStockpile } from '@systems/items';
 import { STOCKPILE_QUALITY_MIN, STOCKPILE_QUALITY_MAX } from '../constants';
 import { acceleratorLabel } from '../keymap';
-import { capitalize, stockpilePreset, stockpilePresetName, zoneEditorMessage, zoneName } from '../messages';
+import { capitalize, materialItemName, stockpilePreset, stockpilePresetName, zoneEditorMessage, zoneName } from '../messages';
 import type { Surface } from '../surface';
 import { powderPileNearFire } from '../powder-warning';
-import { buildTree, button, dropdown, dropdownKey, label, list, nodeState, numberField, tree, toggleNode, visibleRows, type DropdownState, type ListState, type TreeNode, type TreeState } from '../widgets';
+import { buildTree, button, dropdown, dropdownKey, label, list, nodeState, numberField, openable, stateGlyph, tree, toggleNode, visibleRows, type DropdownState, type ListState, type TreeNode, type TreeState } from '../widgets';
+import { categoryIcon, drawIcon, itemIcon } from './building';
 import { accel, buildings, items, type PanelContext } from './context';
 
 export const PRESET_ORDER: readonly string[] = Object.keys(STOCKPILE_PRESETS).filter((id) => id !== 'hospital');
@@ -300,11 +301,18 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
     label(s, col, row++, strings.get('ui.stockpile.material_title'), { width });
     const classes = editor.classes(ctx);
     const checked = (id: string): boolean => sp.filter.materialClasses === 'any' || sp.filter.materialClasses.includes(id);
-    const rows = [`[${sp.filter.materialClasses === 'any' ? '■' : '□'}] ${strings.get('ui.build.any')}`,
-      ...classes.map((id) => `[${checked(id) ? '■' : '□'}] ${strings.get(`ui.stockpile.class.${id}`)}`),
-      ...STOCKPILE_MATERIAL_TAGS.map((tag) => `[${sp.filter.materialTags?.includes(tag) === true ? '■' : '□'}] ${strings.get(`ui.stockpile.tag.${tag}`)}`)];
-    list(s, { col, row, cols: width, rows: Math.max(1, rect.rows - 3) }, rows, editor.materials,
+    const on = [sp.filter.materialClasses === 'any', ...classes.map(checked), ...STOCKPILE_MATERIAL_TAGS.map((tag) => sp.filter.materialTags?.includes(tag) === true)];
+    const names = [strings.get('ui.build.any'), ...classes.map((id) => strings.get(`ui.stockpile.class.${id}`)), ...STOCKPILE_MATERIAL_TAGS.map((tag) => strings.get(`ui.stockpile.tag.${tag}`))];
+    const rows = names.map((name, k) => `[${on[k] === true ? '■' : '□'}] ${name}`);
+    const height = Math.max(1, rect.rows - 3);
+    list(s, { col, row, cols: width, rows: height }, rows, editor.materials,
       (index) => { editor.materials.selected = index; editor.toggleMaterial(ctx, zoneId, index); });
+    // Graphics mode: each row's box is a slide switch (24 § Graphical interface › Marks, Toggle).
+    if (s.mode === 'graphics') {
+      for (let r = 0; r < height && editor.materials.scroll + r < rows.length; r += 1) {
+        s.mark({ kind: 'toggle', rect: { col, row: row + r, cols: 3, rows: 1 }, on: on[editor.materials.scroll + r] === true, look: 'switch' });
+      }
+    }
     label(s, col, rect.row + rect.rows - 1, strings.get('ui.stockpile.material_help'), { width, fg: s.theme.dim });
     return;
   }
@@ -339,7 +347,8 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   row += 1;
   const treeRows = Math.max(1, rect.rows - (row - rect.row) - 13);
   const names = (nodes: readonly TreeNode[]): TreeNode[] => nodes.map((n) => ({ ...n, name: capitalize(n.name.replaceAll('_', ' ')), children: names(n.children) }));
-  tree(s, { col, row, cols: width, rows: treeRows }, names(editor.categories()), editor.tree,
+  if (s.mode === 'graphics') drawCategoryTiles(s, { col, row, cols: width, rows: treeRows }, editor, ctx, zoneId, names(editor.categories()), sp.filter.categories);
+  else tree(s, { col, row, cols: width, rows: treeRows }, names(editor.categories()), editor.tree,
     (n) => nodeState(sp.filter.categories, n.id), {
       toggle: (n) => { editor.focus = 'tree'; editor.toggleCategory(ctx, zoneId, n.id); },
       select: () => { editor.focus = 'tree'; },
@@ -367,4 +376,139 @@ export function drawStockpileEditor(s: Surface, rect: Rect, editor: StockpileEdi
   s.hit({ col, row: row++, cols: cellarWidth, rows: 1 }, () => editor.toggleCellar(ctx, zoneId));
   label(s, col, row++, strings.get('ui.stockpile.usage', { used: tiles - (items(ctx)?.freeSlots(zoneId) ?? 0), n: tiles }), { width });
   label(s, col, row, strings.get(editor.focus === 'tree' ? 'ui.stockpile.tree_help' : 'ui.stockpile.number_help'), { width, fg: s.theme.dim });
+}
+
+// ---------- graphics mode (24 § Graphical interface › Graphical layouts) ----------
+
+/** Category tiles a line of the graphics layout holds. */
+const TILES_PER_LINE = 2;
+/** The rows a line of tiles takes: its picture is two cells square (24 › Marks, Icon). */
+const TILE_ROWS = 2;
+/** Rows the graphics layout keeps at least for what the stockpile holds (its heading and a line of stacks two rows tall), when the tiles keep six. */
+const HOLDS_ROWS = 4;
+const HOLDS_MIN_TILE_ROWS = 6;
+/** Cells one held stack takes: its picture, its count, a gap. */
+const HOLD_COLS = 7;
+/** The rows a held stack takes: its picture is two cells square, its count beside its top (24 › Marks, Icon). */
+const HOLD_ROWS = 2;
+
+/**
+ * The category tree as toggle tiles, two a line in the tree's order, each two rows tall: each tile its
+ * category's picture two cells square, its name and its check box as a slide switch (a partial `[▪]`
+ * one with its knob mid-way) on the first row a blank cell apart, the tree's arrow on the second row
+ * under the name's last cell. The tree's cursor, keys and clicks are the tiles': a click on the name selects and opens,
+ * a click on the box toggles, as the tree's row does. Under the tiles, what the stockpile holds now.
+ */
+function drawCategoryTiles(s: Surface, rect: Rect, editor: StockpileEditor, ctx: PanelContext, zoneId: EntityId, forest: readonly TreeNode[], selected: readonly string[]): void {
+  const state = editor.tree;
+  const rows = visibleRows(forest, state.expanded);
+  state.selected = Math.max(0, Math.min(rows.length - 1, state.selected));
+  const lines = Math.ceil(rows.length / TILES_PER_LINE);
+  // The tiles take the lines they need, keeping `HOLDS_ROWS` for the holds grid when there is room; the grid takes the rest.
+  const room = rect.rows - HOLDS_ROWS >= HOLDS_MIN_TILE_ROWS ? rect.rows - HOLDS_ROWS : rect.rows;
+  const height = Math.max(1, Math.min(lines, Math.floor(room / TILE_ROWS)));
+  const used = Math.min(rect.rows, height * TILE_ROWS);
+  const holds = room < rect.rows ? rect.rows - used : 0;
+  const at = Math.floor(state.selected / TILES_PER_LINE);
+  let first = Math.floor(state.scroll / TILES_PER_LINE);
+  if (at < first) first = at;
+  if (at >= first + height) first = at - height + 1;
+  first = Math.max(0, Math.min(Math.max(0, lines - height), first));
+  state.scroll = first * TILES_PER_LINE;
+  const tileCols = Math.floor((rect.cols - (TILES_PER_LINE - 1)) / TILES_PER_LINE);
+  for (let r = 0; r < height; r += 1) {
+    const row = rect.row + r * TILE_ROWS;
+    const tall = Math.min(TILE_ROWS, rect.row + used - row);
+    s.fill({ col: rect.col, row, cols: rect.cols, rows: tall }, s.theme.black);
+    for (let k = 0; k < TILES_PER_LINE; k += 1) {
+      const index = (first + r) * TILES_PER_LINE + k;
+      const item = rows[index];
+      if (item === undefined) continue;
+      const n = item.node;
+      const col = rect.col + k * (tileCols + 1);
+      const tri = nodeState(selected, n.id);
+      const arrow = !openable(n) ? ' ' : state.expanded.has(n.id) ? '▾' : '▸';
+      const box = col + tileCols - 3;
+      const nameCols = Math.max(1, tileCols - 3 - 4);
+      s.mark({ kind: 'row', rect: { col, row, cols: tileCols, rows: tall }, selected: index === state.selected, marked: false });
+      drawIcon(s, col, row, categoryIcon(ctx.registry, n.id), TILE_ROWS, tall);
+      label(s, col + TILE_ROWS + 1, row, n.name, { width: nameCols, keys: false, ...(index === state.selected ? { fg: s.theme.value } : {}) });
+      // The arrow under the name's last cell, on the tile's second row: a blank cell keeps the name and the arrow off the switch.
+      // A tile the panel's foot cuts to one row keeps it in the blank cell.
+      if (tall > 1) label(s, col + TILE_ROWS + nameCols, row + 1, arrow, { keys: false });
+      else label(s, col + TILE_ROWS + 1 + nameCols, row, arrow, { keys: false });
+      label(s, box, row, `[${stateGlyph(tri)}]`, { fg: s.theme.value, keys: false });
+      s.mark({ kind: 'toggle', rect: { col: box, row, cols: 3, rows: 1 }, on: tri === 'all', look: 'switch', ...(tri === 'partial' ? { part: true } : {}) });
+      // The tile's words as the tree's row says them, for the picture and the toggle.
+      s.tooltip({ col, row, cols: tileCols, rows: tall }, `${arrow} ${n.name} [${stateGlyph(tri)}]`);
+      s.hit({ col, row, cols: box - col, rows: tall }, () => {
+        state.selected = index;
+        if (openable(n)) {
+          if (state.expanded.has(n.id)) state.expanded.delete(n.id);
+          else state.expanded.add(n.id);
+        }
+        editor.focus = 'tree';
+      });
+      s.hit({ col: box, row, cols: 3, rows: tall }, () => { editor.focus = 'tree'; editor.toggleCategory(ctx, zoneId, n.id); });
+    }
+  }
+  if (holds > 0) drawHolds(s, { col: rect.col, row: rect.row + used, cols: rect.cols, rows: holds }, ctx, zoneId);
+}
+
+/** One held stack of the holds grid: an item type of one material, its units summed. */
+interface Held { readonly type: number; readonly material: number; count: number }
+
+/** What lies on a stockpile's tiles now, in its containers too: by type and material, the most first. */
+export function stockpileHolds(ctx: PanelContext, zoneId: EntityId): Held[] {
+  const it = items(ctx);
+  const tiles = buildings(ctx)?.zone(zoneId)?.tiles ?? [];
+  if (it === null) return [];
+  const groups = new Map<string, Held>();
+  const seen = new Set<EntityId>();
+  const add = (id: EntityId): void => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const rec = it.get(id);
+    if (rec !== undefined) {
+      const key = `${rec.type}:${rec.material}`;
+      const group = groups.get(key);
+      if (group === undefined) groups.set(key, { type: rec.type, material: rec.material, count: rec.count });
+      else group.count += rec.count;
+    }
+    for (const inner of it.inContainer(id)) add(inner);
+  };
+  for (const tile of tiles) for (const id of it.at(tile)) add(id);
+  return [...groups.values()].sort((a, b) => b.count - a.count || a.type - b.type || a.material - b.material);
+}
+
+/** The holds grid: `Holds:`, then each stack's picture two cells square and its count, its name and count in its tooltip. */
+function drawHolds(s: Surface, rect: Rect, ctx: PanelContext, zoneId: EntityId): void {
+  const strings = ctx.strings;
+  const held = stockpileHolds(ctx, zoneId);
+  for (let r = 0; r < rect.rows; r += 1) s.fill({ col: rect.col, row: rect.row + r, cols: rect.cols, rows: 1 }, s.theme.black);
+  label(s, rect.col, rect.row, strings.get(held.length === 0 ? 'ui.building.contents_none' : 'ui.building.contents'), { fg: held.length === 0 ? s.theme.dim : s.theme.key, width: rect.cols });
+  const across = Math.max(1, Math.floor((rect.cols + 1) / HOLD_COLS));
+  const room = across * Math.floor((rect.rows - 1) / HOLD_ROWS);
+  const types = ctx.registry.table<{ id: string; name: string; plural?: string; category?: string }>('items');
+  const materials = ctx.registry.table<{ id: string; name: string }>('materials');
+  const nameOf = (h: Held): string => {
+    const type = types.byIndex(h.type);
+    return type === undefined ? '' : materialItemName(materials.byIndex(h.material)?.name ?? '', type, h.count);
+  };
+  held.slice(0, room).forEach((h, k) => {
+    const col = rect.col + (k % across) * HOLD_COLS;
+    const row = rect.row + 1 + Math.floor(k / across) * HOLD_ROWS;
+    // The last place says how many more stacks there are when they do not all fit.
+    if (k === room - 1 && held.length > room) {
+      const rest = held.slice(k);
+      label(s, col, row, `+${rest.length}`, { fg: s.theme.dim, keys: false });
+      s.tooltip({ col, row, cols: HOLD_COLS - 1, rows: HOLD_ROWS }, rest.map((x) => strings.get('ui.building.contents_type', { name: nameOf(x), n: x.count })).join(', '));
+      return;
+    }
+    const type = types.byIndex(h.type);
+    const icon = type === undefined ? null : itemIcon(ctx.registry, type.id, h.material);
+    if (icon !== null) drawIcon(s, col, row, icon, HOLD_ROWS);
+    label(s, col + HOLD_ROWS, row, String(h.count), { fg: s.theme.value, width: HOLD_COLS - HOLD_ROWS - 1, keys: false });
+    s.tooltip({ col, row, cols: HOLD_COLS - 1, rows: HOLD_ROWS }, strings.get('ui.building.contents_type', { name: nameOf(h), n: h.count }));
+  });
 }

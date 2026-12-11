@@ -256,7 +256,9 @@ export function checkDefenceWorks(w: TestWorld, state: DefenceYearState): void {
   // maintained order that is met is passed over, so they cost the routine work nothing.
   const carpenterOrders = (): readonly { recipe: number }[] => w.game.world.entities.get(carpenter, C.Workshop)?.orders ?? [];
   const recipes = w.game.registry.table('recipes');
-  for (const [want, recipe] of [[0, 'make_cage_wood'], [1, 'make_club']] as const) {
+  // T-910: the archery target too, a once order the barrels held back for good when a timeline's
+  // carpenter came late to it (`defence_year` ended with no target).
+  for (const [want, recipe] of [[0, 'make_cage_wood'], [1, 'make_club'], [2, 'make_archery_target']] as const) {
     const at = carpenterOrders().findIndex((o) => o.recipe === recipes.index(recipe));
     if (at > want) command(w, { type: 'ReorderWorkOrder', workshopId: carpenter, from: at, to: want });
   }

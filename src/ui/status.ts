@@ -12,12 +12,23 @@
  */
 
 import type { ReaderSet } from '@core/readers';
-import { weatherField } from './panels/calendar';
+import { weatherField, weatherOf } from './panels/calendar';
+import { creaturesAt } from './panels/look';
+import type { Registry } from '@core/registry';
+import type { TileIndex } from '@core/types';
+import type { Rect } from '@render/cellbuffer';
+import { blend } from '@render/palette';
+import type { GlyphMap, Surface } from './surface';
+import {
+  GLYPH_BOULDER, GLYPH_ENGRAVED, GLYPH_FORTIFICATION, GLYPH_GRASS, GLYPH_NONE, GLYPH_RAMP, GLYPH_ROUGH_FLOOR, GLYPH_ROUGH_WALL,
+  GLYPH_SAPLING, GLYPH_SMOOTH_FLOOR, GLYPH_SOLID_WALL, GLYPH_STAIRS_DOWN, GLYPH_STAIRS_UP, GLYPH_STAIRS_UPDOWN, GLYPH_TREE,
+} from '@render/glyphs';
+import type { SpriteKey } from './ui-marks';
 import type { Strings } from './strings';
 import type { MoraleReader } from '@systems/morale';
 import { moodTierName } from './panels/mood';
 import { C } from '@core/components';
-import { TileFlag } from '@core/map3d';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { HealthReader } from '@systems/health';
 import type { ThreatsReader } from '@systems/threats';
 import type { TradeReader } from '@systems/trade';
@@ -135,4 +146,177 @@ export function statusPanelStrip(strings: Strings, cols: number): string {
     strip = candidate;
   }
   return strip;
+}
+
+// ---------- graphics mode ----------
+
+/** The view's columns on its level, for whether a hostile is in view. */
+export interface StatusView {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly z: number;
+}
+
+/** A row 1 field's icon in graphics mode: its sprite, and its fact in words (null: a tooltip it has already). */
+export interface StatusIcon {
+  readonly sprite: SpriteKey;
+  readonly tip: string | null;
+}
+
+/**
+ * The icon of a row 1 field (24 § Graphical interface › The status bar, the log and notifications):
+ * the weather's by its state (the moon's at night), `☺` the population, `♥` the hall spirit, `+n`
+ * the patients, `!n` the hostiles, `$` the caravan; null for the date, `z` and the speed, which
+ * have no glyph standing for a fact. The tooltip says the fact the picture stands for; `+n` and
+ * `!n` have theirs in either mode.
+ */
+export function statusIcon(readers: ReaderSet, strings: Strings, field: string, isWeather: boolean): StatusIcon | null {
+  if (isWeather) {
+    const w = weatherOf(readers);
+    if (w === null) return null;
+    const night = w.state() === 'clear' && !w.isDaylight();
+    const line = strings.get('ui.calendar.weather', { word: w.state().replace('_', ' '), hours: w.forecast(), temp: w.surfaceTempC() });
+    return {
+      sprite: `icon:status/weather/${night ? 'night' : w.state()}`,
+      tip: strings.get(w.isDaylight() ? 'ui.status.weather_tip_day' : 'ui.status.weather_tip_night', { line }),
+    };
+  }
+  if (field.startsWith('☺')) {
+    const n = readers.has('10') ? readers.of<{ population(): number }>('10').population() : 0;
+    return { sprite: 'icon:status/population', tip: strings.get('ui.units.count.dwarf', { n }) };
+  }
+  if (field.startsWith('♥')) {
+    const morale = readers.of<MoraleReader>('15');
+    return { sprite: 'icon:status/spirit', tip: strings.get('ui.mood.hall_spirit', { tier: moodTierName(strings, morale.hallSpiritTier()), value: Math.round(morale.hallSpirit()) }) };
+  }
+  if (field.startsWith('+')) return { sprite: 'icon:status/patients', tip: null };
+  if (field.startsWith('!')) return { sprite: 'icon:status/hostiles', tip: null };
+  if (field === '$') return { sprite: 'icon:status/caravan', tip: strings.get('ui.status.caravan_tip') };
+  return null;
+}
+
+/** Whether a hostile the `!n` field counts stands in the view's columns on its level: the pill glows. */
+export function hostileInView(readers: ReaderSet, view: StatusView): boolean {
+  return visibleHostileIds(readers).some((id) => {
+    const p = readers.entities.get(id, C.Position);
+    return p !== undefined && p.z === view.z && p.x >= view.x0 && p.x <= view.x1 && p.y >= view.y0 && p.y <= view.y1;
+  });
+}
+
+/**
+ * Graphics mode, over row 1 as the fortress drew it at `rect`: an icon over each field's glyph, its
+ * fact as its tooltip; the hostiles' `!n` a red pill, bright while a hostile is in `view`, dark red
+ * when none is; the speed field a button, hot while paused. The cells' words stay where they are.
+ */
+export function markStatusRow1(s: Surface, rect: Rect, readers: ReaderSet, strings: Strings, z: number, speed: Speed, view: StatusView, loadShedding = false, viewOnly = false): void {
+  if (s.mode !== 'graphics' || rect.rows <= 0) return;
+  const fields = statusFields(readers, strings, z, speed, loadShedding, viewOnly, rect.cols);
+  const spacing = statusFieldSpacing(fields, strings, rect.cols);
+  const weather = weatherOf(readers) !== null;
+  const speedField = viewOnly ? -1 : fields.length - 1;
+  let col = rect.col + 1;
+  fields.forEach((field, k) => {
+    const width = Array.from(field).length;
+    const cells = { col, row: rect.row, cols: Math.min(width, rect.col + rect.cols - col), rows: 1 };
+    col += width + spacing;
+    if (cells.cols <= 0) return;
+    if (k === speedField) {
+      s.mark({ kind: 'button', rect: cells, state: speed === 0 ? 'hot' : 'normal' });
+      return;
+    }
+    if (field.startsWith('!')) {
+      const glow = hostileInView(readers, view);
+      const bg = glow ? s.theme.danger : blend(s.theme.danger, s.theme.black, 0.5);
+      const chars = Array.from(field);
+      chars.forEach((ch, c) => { if (c < cells.cols) s.put(cells.col + c, rect.row, s.glyphs.index(ch), s.theme.text, bg); });
+      // With room between the fields, the pill takes a blank cell at each side.
+      if (spacing > 2) {
+        s.put(cells.col - 1, rect.row, 32, s.theme.text, bg);
+        if (cells.col + cells.cols < rect.col + rect.cols) s.put(cells.col + cells.cols, rect.row, 32, s.theme.text, bg);
+      }
+    }
+    const icon = statusIcon(readers, strings, field, k === 1 && weather);
+    if (icon === null) return;
+    const at = { col: cells.col, row: rect.row, cols: 1, rows: 1 };
+    s.mark({ kind: 'icon', rect: at, sprite: icon.sprite });
+    if (icon.tip !== null) s.tooltip(at, icon.tip);
+  });
+}
+
+/** What the hover line describes, as a picture: its sprite, and the glyph and colour drawn until the sprite is. */
+export interface HoverPicture {
+  readonly sprite: SpriteKey;
+  /** A glyph index. */
+  readonly glyph: number;
+  readonly fg: string;
+}
+
+/** `tile:<kind>/<finish>`'s kind word for each terrain kind. */
+const KIND_WORDS: Readonly<Record<number, string>> = Object.freeze({
+  [TileKind.Open]: 'open',
+  [TileKind.Wall]: 'wall',
+  [TileKind.Floor]: 'floor',
+  [TileKind.Ramp]: 'ramp',
+  [TileKind.StairsUp]: 'stairs_up',
+  [TileKind.StairsDown]: 'stairs_down',
+  [TileKind.StairsUpDown]: 'stairs_updown',
+  [TileKind.Fortification]: 'fortification',
+  [TileKind.Tree]: 'tree',
+  [TileKind.Sapling]: 'sapling',
+  [TileKind.Shrub]: 'shrub',
+  [TileKind.Boulder]: 'boulder',
+});
+
+/** The glyph a terrain kind and finish draw as on the glyph map (23 § Compositor step 2), as a glyph index. */
+function terrainGlyph(kind: TileKind, finish: string, grass: boolean): number {
+  switch (kind) {
+    case TileKind.Wall: return finish === 'rough' ? GLYPH_ROUGH_WALL : finish === 'engraved' ? GLYPH_ENGRAVED : GLYPH_SOLID_WALL;
+    case TileKind.Floor: return grass ? GLYPH_GRASS : finish === 'rough' ? GLYPH_ROUGH_FLOOR : GLYPH_SMOOTH_FLOOR;
+    case TileKind.Ramp: return GLYPH_RAMP;
+    case TileKind.StairsUp: return GLYPH_STAIRS_UP;
+    case TileKind.StairsDown: return GLYPH_STAIRS_DOWN;
+    case TileKind.StairsUpDown: return GLYPH_STAIRS_UPDOWN;
+    case TileKind.Fortification: return GLYPH_FORTIFICATION;
+    case TileKind.Tree: return GLYPH_TREE;
+    case TileKind.Sapling: return GLYPH_SAPLING;
+    case TileKind.Shrub: return GLYPH_GRASS;
+    case TileKind.Boulder: return GLYPH_BOULDER;
+    case TileKind.Open: return GLYPH_NONE;
+  }
+}
+
+/**
+ * The picture of what the hover line describes (24 § Inspection's tile summary): the creature it
+ * names first, by its species; else the tile's terrain by kind and finish, in its material's
+ * colour. Null for an undiscovered tile or open air, which the line names in words alone.
+ */
+export function hoverPicture(readers: ReaderSet, registry: Registry, glyphs: GlyphMap, i: TileIndex): HoverPicture | null {
+  if ((readers.map.flagsAt(i) & TileFlag.Discovered) === 0) return null;
+  const creature = creaturesAt(readers, i)[0];
+  if (creature !== undefined) {
+    const species = registry.table<{ id: string; glyph: string; fg: string }>('creatures').byIndex(readers.entities.get(creature, C.Creature)?.species ?? -1);
+    if (species === undefined) return null;
+    return { sprite: `creature:${species.id}`, glyph: glyphs.index(Array.from(species.glyph)[0] ?? '?'), fg: species.fg };
+  }
+  const kind = readers.map.kindAt(i);
+  if (kind === TileKind.Open) return null;
+  const t = readers.has('03') ? readers.of<{ inspect(i: TileIndex): { smoothed: boolean; engraved: boolean } }>('03').inspect(i) : { smoothed: false, engraved: false };
+  const finish = t.engraved ? 'engraved' : t.smoothed ? 'smoothed' : 'rough';
+  const material = registry.table<{ id: string; color: string }>('materials').byIndex(readers.map.materialAt(i));
+  const grass = kind === TileKind.Floor && (readers.map.flagsAt(i) & TileFlag.Grass) !== 0;
+  return { sprite: `tile:${KIND_WORDS[kind] ?? 'open'}/${finish}`, glyph: terrainGlyph(kind, finish, grass), fg: material?.color ?? 'gray' };
+}
+
+/**
+ * Graphics mode: the hover line at (`col`, `row`) starts with the picture of what it describes, an
+ * icon in its first cell (a blank in glyph mode's layout), the glyph drawn there until the sprite is.
+ */
+export function markHoverPicture(s: Surface, col: number, row: number, readers: ReaderSet, registry: Registry, tile: TileIndex | null): void {
+  if (s.mode !== 'graphics' || tile === null || !s.inside(col, row)) return;
+  const picture = hoverPicture(readers, registry, s.glyphs, tile);
+  if (picture === null) return;
+  s.put(col, row, picture.glyph, s.color(picture.fg), s.theme.black);
+  s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: picture.sprite });
 }

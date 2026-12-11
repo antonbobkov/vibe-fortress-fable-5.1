@@ -84,6 +84,11 @@ Each recipe below lists the files touched. If a recipe would require touching a 
 4. Add the system to the list in `app/game.ts` (the only place systems are enumerated).
 5. Add a `serialize` fixture to the determinism test.
 
+## Add art for a thing (graphical mode)
+
+1. In the art module of its kind under `src/render/sprites/art/`, `defineSprite` with the thing's key (`creature:<id>`, `item:<id>`, `building:<id>`, `plant:<id>`): its size, anchor, facings, animations and draw function, in neutral greys when it takes its material's colour.
+2. Nothing else. Until then the thing is drawn by its kind's sprite or its glyph (`23-rendering.md` § Graphical mode › The sprite atlas).
+
 ## Add a panel or overlay
 
 1. Panel: implement `PanelSpec`, register at `init` of the owning system (or in `ui/` if it is generic), choose an unused hotkey from the keymap table.

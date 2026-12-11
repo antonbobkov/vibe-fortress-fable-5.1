@@ -284,6 +284,16 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
   };
   const built = (id: EntityId): boolean => id !== 0 && b.get(id)?.state === 'built';
   const dug = (c: Col, z: number): boolean => kind(c, z) !== TileKind.Wall;
+  const empty = (tileList: readonly TileIndex[]): boolean => {
+    const ent = w.game.world.entities;
+    const tiles = new Set(tileList);
+    return !ent.with(C.Labors, C.Position).some((id) => {
+      const p = ent.get(id, C.Position);
+      return p !== undefined && ent.alive(id) && tiles.has(w.index(p.x, p.y, p.z));
+    });
+  };
+  // T-1096: the channel's miner steps off onto a neighbour that leads on (03 § Digging as a job), so
+  // the script no longer forbids the tiles a channel shuts off first, as T-1089's did.
   const channel = (c: Col, z: number): boolean => send({ type: 'Designate', kind: 'channel', priority, tiles: [at(c, z)] });
 
   for (const c of plan.cistern) work.hallWater = Math.max(work.hallWater, map.fluidLevelAt(at(c, H)));
@@ -374,14 +384,6 @@ export function lookAtCistern(w: TestWorld, work: CisternWork, send: (command: C
   // be empty.
   const flooded = feedSeal(w, plan);
   const ready = linked && bankReady && kind(plan.s, L + 1) === TileKind.Open && plan.tunnel.every((c) => dug(c, L));
-  const empty = (tileList: readonly TileIndex[]): boolean => {
-    const ent = w.game.world.entities;
-    const tiles = new Set(tileList);
-    return !ent.with(C.Labors, C.Position).some((id) => {
-      const p = ent.get(id, C.Position);
-      return p !== undefined && ent.alive(id) && tiles.has(w.index(p.x, p.y, p.z));
-    });
-  };
   // Forbidden only once nobody is in them: forbidden traffic blocks a dwarf already inside from
   // walking out (22), and in `three-years-p0-3` a miner shut in the tunnel starved there.
   once('seal', ready && empty(flooded), () => send({ type: 'SetTraffic', tiles: flooded, mode: 'forbidden' }));

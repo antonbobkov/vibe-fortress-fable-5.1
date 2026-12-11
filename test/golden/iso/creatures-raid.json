@@ -1,0 +1,88 @@
+{
+  "$note": "The creatures layer on the played fixture's raid (23 § Graphical mode › Creatures): sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/creatures-raid`; the PNGs go to out/golden-iso/.",
+  "fixture": "played-fortress.deepholm",
+  "ticks": 0,
+  "animals": [
+    {
+      "species": "cow",
+      "at": [
+        54,
+        89,
+        27
+      ],
+      "faction": "fortress"
+    },
+    {
+      "species": "cow",
+      "at": [
+        55,
+        89,
+        27
+      ],
+      "faction": "fortress",
+      "juvenile": true
+    },
+    {
+      "species": "dog",
+      "at": [
+        56,
+        93,
+        27
+      ],
+      "faction": "fortress"
+    },
+    {
+      "species": "goat",
+      "at": [
+        53,
+        91,
+        27
+      ],
+      "faction": "fortress"
+    },
+    {
+      "species": "deer",
+      "at": [
+        50,
+        90,
+        27
+      ],
+      "faction": "wild"
+    },
+    {
+      "species": "chicken",
+      "at": [
+        55,
+        92,
+        27
+      ],
+      "faction": "fortress"
+    }
+  ],
+  "views": [
+    {
+      "centre": [
+        56,
+        91
+      ],
+      "z": 27,
+      "turn": 0,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "21cc5bd67b725500adc41079f8c4b25e673128cc628cc382f8138dabe65939d1"
+    },
+    {
+      "centre": [
+        56,
+        91
+      ],
+      "z": 27,
+      "turn": 1,
+      "zoom": 2,
+      "w": 640,
+      "h": 400,
+      "hash": "4280a09ea9885abc67938542e4a48c947bcce5b9d0239ff5b4ba1a5ea2790dc8"
+    }
+  ]
+}

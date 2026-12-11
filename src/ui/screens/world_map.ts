@@ -8,13 +8,20 @@
  * The region panel states the record in words; "Regions that cannot be embarked on (ocean,
  * glacier) say so." The filter panel narrows `findRegions`: matching regions keep full color,
  * the others dim.
+ *
+ * In graphics mode (24 § Graphical interface › Screens outside the fortress) the map's cells are
+ * holes that the app has the screen paint ({@link ScreenPictures}): each region its biome's picture
+ * with its river, lake, home or ruin over it, the cursor a thick `world_cursor` frame (`render/world-map.ts`). The
+ * side panel is a stone panel; the filter's check boxes are toggles and its biomes, and the legend's,
+ * show their pictures. Every word, key and click is the glyph layout's.
  */
 
 import { SIDEBAR_COLS } from '@core/constants';
 import type { Registry } from '@core/registry';
 import type { Civ, Edge } from '@core/types';
 import type { KeyPress } from '@platform/input';
-import type { WorldMapCompositor } from '@render/world-map';
+import type { WorldMapCompositor, WorldPictureFrame, WorldPictureTarget } from '@render/world-map';
+import { WORLD_RIVER_KEY, WORLD_RUIN_KEY, worldBiomeKey, worldHomeKey } from '@render/sprites/world-keys';
 import { localMapSpec, SIGNATURE_LIKELY, siteFrostbite, siteLacks, siteSummary, type LocalMapSpec, type SiteSummary } from '@systems/embark';
 import { CIVS, hasLandRoute, matchesFilter, type RegionFilter, type RegionRecord, type WorldMap } from '@systems/worldgen';
 import { SITE_LABEL_COLS, SITE_LIST_NAMES, START_SITE_REACH_DIVISOR } from '../constants';
@@ -37,6 +44,19 @@ export const WORLD_CURSOR_SHIFT_STEP = 8;
 
 /** `ui-keymap-and-screens.md` § Mouse: the wheel over the sidebar "scrolls … three rows a notch". */
 const WHEEL_ROWS = 3;
+
+/**
+ * A screen that paints pictures of its own into the holes it left in its cells (graphics mode): the
+ * app calls it after the screen has drawn and before the interface's painter draws the other cells.
+ */
+export interface ScreenPictures {
+  paintPictures(target: WorldPictureTarget): void;
+}
+
+/** Whether a screen paints pictures of its own. */
+export function hasPictures(screen: object): screen is ScreenPictures {
+  return typeof (screen as Partial<ScreenPictures>).paintPictures === 'function';
+}
 
 export interface WorldMapHost {
   embark(world: WorldMap, regionId: number): void;
@@ -111,7 +131,7 @@ function capitalize(text: string): string {
   return text.length === 0 ? text : text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export class WorldMapScreen implements Screen {
+export class WorldMapScreen implements Screen, ScreenPictures {
   readonly id = 'world_map' as const;
 
   captionKeys(): readonly KeyContext[] { return ['world_map', 'panel']; }
@@ -131,6 +151,8 @@ export class WorldMapScreen implements Screen {
   private readonly plantNames: Map<string, string>;
   private readonly creatureNames: Map<string, string>;
   private siteCache: { regionId: number; summary: SiteSummary } | null = null;
+  /** Graphics mode: what the map's holes show, as last drawn; null in glyph mode. */
+  private picture: WorldPictureFrame | null = null;
   /** The first region panel line shown; the panel scrolls when its text is longer than it. */
   regionScroll = 0;
   private panelCols = SIDEBAR_COLS;
@@ -253,19 +275,51 @@ export class WorldMapScreen implements Screen {
     this.follow();
     const matches = this.matches();
     const animation = this.host.animation?.() ?? { animFrame: 0, reducedMotion: true };
+    const graphics = surface.mode === 'graphics';
+    const mapRect = { col: 0, row: 0, cols: this.mapCols, rows: this.mapRows };
     this.compositor.compose(
       surface.cells,
-      { col: 0, row: 0, cols: this.mapCols, rows: this.mapRows },
+      mapRect,
       this.world,
-      { camX: this.camX, camY: this.camY, cursor: this.cursor, animFrame: animation.animFrame, reducedMotion: animation.reducedMotion, ruined: (id) => this.ruined(id), ...(matches === undefined ? {} : { matches }) },
+      { camX: this.camX, camY: this.camY, cursor: this.cursor, animFrame: animation.animFrame, reducedMotion: animation.reducedMotion, ruined: (id) => this.ruined(id), holes: graphics, ...(matches === undefined ? {} : { matches }) },
     );
-    surface.hit({ col: 0, row: 0, cols: this.mapCols, rows: this.mapRows }, () => {});
+    this.picture = graphics ? { ...this.pictureFrame(mapRect, matches), cursorLit: animation.reducedMotion || (animation.animFrame & 1) === 0 } : null;
+    surface.hit(mapRect, () => {});
     const rule = surface.glyphs.index('│');
     for (let r = 0; r < surface.rows; r += 1) surface.put(this.mapCols, r, rule, surface.theme.border, surface.theme.black);
     const panel = { col: this.mapCols + 1, row: 0, cols: side, rows: surface.rows };
+    // A stone panel against the map, its frame on the rule and the screen's right edge, its title the
+    // panel's first line; its foot is under the screen's, so the key rows keep their last row.
+    if (graphics) surface.mark({ kind: 'panel', rect: { col: this.mapCols, row: 0, cols: side + 1, rows: surface.rows + 1 } });
     if (this.mode === 'filter') this.drawFilter(surface, panel);
     else if (this.mode === 'legend') this.drawLegend(surface, panel);
     else this.drawRegion(surface, panel);
+  }
+
+  /** The regions the map rectangle shows, for the pictures of graphics mode. */
+  private pictureFrame(rect: { col: number; row: number; cols: number; rows: number }, matches: ((id: number) => boolean) | undefined): WorldPictureFrame {
+    const size = this.world.size;
+    const camX = this.camX;
+    const camY = this.camY;
+    const cursor = { col: this.cursor.x - camX, row: this.cursor.y - camY };
+    const shown = cursor.col >= 0 && cursor.row >= 0 && cursor.col < rect.cols && cursor.row < rect.rows;
+    return {
+      world: this.world,
+      rect,
+      regionAt: (col, row) => {
+        const x = camX + col;
+        const y = camY + row;
+        return x < 0 || y < 0 || x >= size || y >= size ? -1 : y * size + x;
+      },
+      ruined: (id) => this.ruined(id),
+      cursor: shown ? cursor : null,
+      ...(matches === undefined ? {} : { matches }),
+    };
+  }
+
+  /** Graphics mode: the regions, as pictures, in the holes of the map rectangle. */
+  paintPictures(target: WorldPictureTarget): void {
+    if (this.picture !== null) this.compositor.paintPicture(target, this.picture);
   }
 
   /** The site summary of the region under the cursor (`02` § Site summary), or null at sea. */
@@ -547,9 +601,32 @@ export class WorldMapScreen implements Screen {
         rows[index]?.toggle();
       },
     );
+    if (surface.mode === 'graphics') this.markFilter(surface, panel.col + 1, panel.row + 2, height, rows.length);
     separator(surface, panel.col + 1, panel.row + 2 + height, panel.cols - 2);
     label(surface, panel.col + 1, panel.row + 3 + height, s.get('ui.worldmap.filter_help'));
     button(surface, panel.col + 1, panel.row + 4 + height, 'f', s.get('ui.worldmap.close'), () => this.toggle('filter'));
+  }
+
+  /**
+   * The filter's graphics (24 § Graphical interface › Graphical layouts): a check box (`[x]`, `[ ]`)
+   * is a slide switch (no key cap), and a biome's glyph its picture. The rows are `filterRows`' in their order: the
+   * biomes, the six rating bounds, river and volcano, then the traits.
+   */
+  private markFilter(surface: Surface, col: number, top: number, height: number, count: number): void {
+    const traits = this.biomes.length + 8;
+    for (let r = 0; r < height; r += 1) {
+      const index = this.filterList.scroll + r;
+      if (index >= count) break;
+      const row = top + r;
+      if (index < this.biomes.length) {
+        const biome = this.biomes[index] as BiomeRow;
+        surface.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: !this.filter.excludedBiomes.includes(biome.id), look: 'switch' });
+        surface.mark({ kind: 'icon', rect: { col: col + 4, row, cols: 1, rows: 1 }, sprite: worldBiomeKey(biome.id) });
+      } else if (index >= traits) {
+        const id = Array.from(this.traitNames.keys()).sort((a, b) => a.localeCompare(b))[index - traits];
+        if (id !== undefined) surface.mark({ kind: 'toggle', rect: { col, row, cols: 3, rows: 1 }, on: this.filter.traits.includes(id), look: 'switch' });
+      }
+    }
   }
 
   /**
@@ -564,15 +641,32 @@ export class WorldMapScreen implements Screen {
     const s = this.strings;
     label(surface, panel.col + 1, panel.row, s.get('ui.worldmap.legend_title'), { fg: surface.theme.key });
     let row = panel.row + 1;
+    // Graphics mode: each glyph is its picture (24 § Graphical interface › Screens outside the fortress).
+    const picture = (r: number, key: string): void => {
+      if (surface.mode === 'graphics' && surface.inside(panel.col + 1, r)) surface.mark({ kind: 'icon', rect: { col: panel.col + 1, row: r, cols: 1, rows: 1 }, sprite: key });
+    };
     for (const b of this.biomes) {
       if (surface.inside(panel.col + 1, row)) surface.cells.setCell(panel.col + 1, row, this.compositor.biomeCell(b.id));
+      picture(row, worldBiomeKey(b.id));
       label(surface, panel.col + 3, row, b.name);
       row += 1;
     }
+    // Each civilization's home, as the map marks it, and whose it is.
+    const civs = this.registry.table<{ id: string; name?: string }>('civilizations');
+    for (const civ of civs.ids()) {
+      const cell = this.compositor.civCell(civ);
+      if (cell === null || this.world.civHomes[civ as keyof WorldMap['civHomes']] === undefined) continue;
+      if (surface.inside(panel.col + 1, row)) surface.cells.setCell(panel.col + 1, row, cell);
+      picture(row, worldHomeKey(civ));
+      label(surface, panel.col + 3, row, s.get('ui.worldmap.legend_home', { civ: civs.byId(civ)?.name ?? civ }));
+      row += 1;
+    }
     if (surface.inside(panel.col + 1, row)) surface.cells.setCell(panel.col + 1, row, this.compositor.riverCell());
+    picture(row, WORLD_RIVER_KEY);
     label(surface, panel.col + 3, row, s.get('ui.worldmap.legend_river'));
     row += 1;
     if (surface.inside(panel.col + 1, row)) surface.cells.setCell(panel.col + 1, row, this.compositor.ruinCell());
+    picture(row, WORLD_RUIN_KEY);
     label(surface, panel.col + 3, row, s.get('ui.worldmap.legend_ruin'));
     row += 2;
     button(surface, panel.col + 1, row, '?', s.get('ui.worldmap.close'), () => this.toggle('legend'));

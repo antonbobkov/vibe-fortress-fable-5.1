@@ -2,14 +2,15 @@
  * Surface variety: `02-systems/23-rendering.md` § Compositor step 2 (natural outdoor surfaces),
  * over the biome's row of `03-content/regions-biomes-and-traits.md` § Biome surface.
  *
- * Presentation only. Every choice is a pure function of the tile's position: a per-tile hash picks
- * glyph variants, flowers and plant shades, and a low-frequency patch field groups the tints, so a
+ * Presentation only. Every choice is a pure function of the tile's position: the scene's per-tile
+ * variant hash (`SceneTerrain.variant`, `core/flowers`'s `surfaceTileHash`) picks glyph variants,
+ * flowers and plant shades, and a low-frequency patch field groups the tints, so a
  * meadow drifts between greens in patches rather than flickering tile by tile. The colours are a
  * small fixed set per biome (blends at two strengths), so the atlas keeps few colour sheets.
  */
 
 import { FIXED_SCALE, type Fixed } from '@core/fixed';
-import { flowerByHash, surfaceTileHash } from '@core/flowers';
+import { flowerByHash } from '@core/flowers';
 import { valueNoise2 } from '@core/noise';
 import type { Registry } from '@core/registry';
 import type { Cell } from './cellbuffer';
@@ -25,6 +26,8 @@ import {
 import { blend, brighten, type Palette, type Rgb } from './palette';
 import {
   GRASS_TINT_ALPHA,
+  ISO_GRASS_TONE_STEPS,
+  ISO_GRASS_TONE_STRENGTH,
   PLANT_SHADE_DARK,
   PLANT_SHADE_LIGHT,
   ROCK_TINT_ALPHA,
@@ -32,7 +35,7 @@ import {
   SURFACE_PATCH_PERIOD,
 } from './constants';
 
-/** The salt of the patch field (presentation only); the per-tile hash is `core/flowers`'s, which 07 counts flowers with. */
+/** The salt of the patch field (presentation only); the per-tile hash is the scene's variant, `core/flowers`'s, which 07 counts flowers with. */
 const SALT_PATCH = 0x2c1b3c6d;
 
 interface SurfaceRow {
@@ -58,7 +61,8 @@ const NO_LOOK: Look = { grassTints: [], flowers: 0, flowerColors: [], rockTints:
 export class SurfaceVariety {
   private readonly looks = new Map<string, Look>();
   private look: Look = NO_LOOK;
-  private readonly blends = new Map<string, Rgb>();
+  private readonly blends = new Map<number, Map<number, Rgb>>();
+  private readonly lights = new Map<Rgb, Rgb>();
   private readonly black: Rgb;
 
   constructor(registry: Registry, palette: Palette) {
@@ -82,18 +86,20 @@ export class SurfaceVariety {
     this.look = biome === null ? NO_LOOK : (this.looks.get(biome) ?? NO_LOOK);
   }
 
+  /** A blend, kept by its alpha and then by its two colours (one number: 24 bits each). */
   private mix(base: Rgb, tint: Rgb, alpha: number): Rgb {
-    const key = `${base}:${tint}:${alpha}`;
-    let c = this.blends.get(key);
+    let byPair = this.blends.get(alpha);
+    if (byPair === undefined) {
+      byPair = new Map();
+      this.blends.set(alpha, byPair);
+    }
+    const key = (base & 0xffffff) * 0x1000000 + (tint & 0xffffff);
+    let c = byPair.get(key);
     if (c === undefined) {
       c = blend(base, tint, alpha);
-      this.blends.set(key, c);
+      byPair.set(key, c);
     }
     return c;
-  }
-
-  private tileHash(x: number, y: number, z: number): number {
-    return surfaceTileHash(x, y, z);
   }
 
   /** The patch field at a column: `Fixed` 0 … 1000. */
@@ -104,10 +110,9 @@ export class SurfaceVariety {
   /**
    * Outdoor grass: the glyph varies (`"` mostly, `'` and `` ` ``); the colour leans toward one of
    * the biome's grass tints by patch, at half or full `GRASS_TINT_ALPHA`; a `flowers` share of the
-   * tiles is a flower `*` in one of the biome's flower colours.
+   * tiles is a flower `*` in one of the biome's flower colours. `h` is the tile's variant hash.
    */
-  grass(base: Rgb, x: number, y: number, z: number): Cell {
-    const h = this.tileHash(x, y, z);
+  grass(base: Rgb, x: number, y: number, h: number): Cell {
     const look = this.look;
     if (look.flowerColors.length > 0 && flowerByHash(look.flowers, h)) {
       return { glyph: GLYPH_FLOWER, fg: look.flowerColors[(h >>> 20) % look.flowerColors.length] as Rgb, bg: this.black };
@@ -125,11 +130,39 @@ export class SurfaceVariety {
   }
 
   /**
+   * The graphical map's outdoor grass colour (23 § Graphical mode › Terrain pictures): the patch
+   * field read as a place between the biome's grass tints, each tint at the middle of its band of
+   * {@link grass}'s, blended between the two nearest in `ISO_GRASS_TONE_STEPS` steps, and the base
+   * leaning toward it at `ISO_GRASS_TONE_STRENGTH` of `GRASS_TINT_ALPHA` on every tile. So a tile's
+   * colour differs from its neighbours' by a step or so and a meadow drifts between its greens with
+   * no tile drawn apart, from a small set of colours (the atlas tints its frames by each).
+   */
+  grassTone(base: Rgb, x: number, y: number): Rgb {
+    const tints = this.look.grassTints;
+    const n = tints.length;
+    if (n === 0) return base;
+    let hue = tints[0] as Rgb;
+    if (n > 1) {
+      const q = Math.min(n - 1, Math.max(0, (this.patch(x, y) * n) / FIXED_SCALE - 0.5));
+      const j = Math.min(n - 2, Math.floor(q));
+      const step = Math.round((q - j) * ISO_GRASS_TONE_STEPS);
+      hue = step === 0 ? (tints[j] as Rgb) : this.mix(tints[j] as Rgb, tints[j + 1] as Rgb, step / ISO_GRASS_TONE_STEPS);
+    }
+    return this.mix(base, hue, GRASS_TINT_ALPHA * ISO_GRASS_TONE_STRENGTH);
+  }
+
+  /** The flower on an outdoor grass tile of variant hash `h`, in its colour, or null: {@link grass}'s flowers. */
+  flower(h: number): Rgb | null {
+    const look = this.look;
+    if (look.flowerColors.length === 0 || !flowerByHash(look.flowers, h)) return null;
+    return look.flowerColors[(h >>> 20) % look.flowerColors.length] as Rgb;
+  }
+
+  /**
    * An outdoor bare floor of natural rock or soil: loose stones and pebbles (`∙`, `·`) among the
    * plain `.`; rock in a patch above `ROCK_TINT_FROM` leans toward the biome's lichen or moss.
    */
-  bareFloor(material: Rgb, rock: boolean, x: number, y: number, z: number): Cell {
-    const h = this.tileHash(x, y, z);
+  bareFloor(material: Rgb, rock: boolean, x: number, y: number, h: number): Cell {
     const g = h % 10;
     const glyph = g < 6 ? GLYPH_ROUGH_FLOOR : g < 9 ? GLYPH_PEBBLE : GLYPH_STONE;
     let fg = material;
@@ -146,21 +179,76 @@ export class SurfaceVariety {
     return { glyph, fg, bg: this.black };
   }
 
-  /** A tree's or shrub's shade: its species colour, a lighter one or a darker one, by tile. */
-  plantShade(color: Rgb, x: number, y: number, z: number): Rgb {
-    const s = (this.tileHash(x, y, z) >>> 7) % 4;
+  /** A tree's or shrub's shade: its species colour, a lighter one or a darker one, by the tile's variant hash. */
+  plantShade(color: Rgb, h: number): Rgb {
+    const s = (h >>> 7) % 4;
     if (s === 1) return this.lighter(color);
     if (s === 2) return this.mix(color, this.black, PLANT_SHADE_DARK);
     return color;
   }
 
   private lighter(color: Rgb): Rgb {
-    const key = `light:${color}`;
-    let c = this.blends.get(key);
+    let c = this.lights.get(color);
     if (c === undefined) {
       c = brighten(color, PLANT_SHADE_LIGHT);
-      this.blends.set(key, c);
+      this.lights.set(color, c);
     }
     return c;
   }
+}
+
+/** What a kept surface cell was drawn for: grass, a bare floor of rock, a bare floor of anything else. */
+export const SurfaceKind = { Grass: 1, Rock: 2, Bare: 3 } as const;
+export type SurfaceKind = (typeof SurfaceKind)[keyof typeof SurfaceKind];
+
+/**
+ * The surface variety's cells kept by map column (23 § Compositor step 2): a cell is a pure function
+ * of its tile's position, the biome's look, its kind (grass, bare rock, bare floor) and its base
+ * colour, so each column keeps the last cell drawn there with its level, kind and colour, and gives it
+ * back while they are the same. A tile whose kind, material, plant or season colour changes asks with
+ * another kind or colour and is drawn afresh; a change of biome drops every kept cell. The cells are
+ * the ones {@link SurfaceVariety} draws, byte for byte.
+ */
+export class SurfaceMemo {
+  private plane = 0;
+  private biome: string | null = null;
+  private keys = new Int32Array(0);
+  private levels = new Int32Array(0);
+  private glyphs = new Int32Array(0);
+  private fgs = new Int32Array(0);
+  private bgs = new Int32Array(0);
+
+  /** The frame's biome: a change drops every kept cell. */
+  setBiome(biome: string | null): void {
+    if (biome !== this.biome) this.keys.fill(0);
+    this.biome = biome;
+  }
+
+  /** The cell kept for a column at level `z`, drawn as `kind` over `color`, or null. */
+  get(plane: number, col: number, z: number, kind: SurfaceKind, color: Rgb): Cell | null {
+    if (plane !== this.plane || this.keys[col] !== key(kind, color) || this.levels[col] !== z) return null;
+    return { glyph: this.glyphs[col] as number, fg: this.fgs[col] as Rgb, bg: this.bgs[col] as Rgb };
+  }
+
+  /** Keep a column's cell; a map of another size starts the memo afresh. */
+  put(plane: number, col: number, z: number, kind: SurfaceKind, color: Rgb, cell: Cell): void {
+    if (plane !== this.plane) {
+      this.plane = plane;
+      this.keys = new Int32Array(plane);
+      this.levels = new Int32Array(plane);
+      this.glyphs = new Int32Array(plane);
+      this.fgs = new Int32Array(plane);
+      this.bgs = new Int32Array(plane);
+    }
+    this.keys[col] = key(kind, color);
+    this.levels[col] = z;
+    this.glyphs[col] = cell.glyph;
+    this.fgs[col] = cell.fg;
+    this.bgs[col] = cell.bg;
+  }
+}
+
+/** A kept cell's key: its kind over its colour's 24 bits (never 0: the kind is at least 1). */
+function key(kind: SurfaceKind, color: Rgb): number {
+  return kind * 0x1000000 + (color & 0xffffff);
 }

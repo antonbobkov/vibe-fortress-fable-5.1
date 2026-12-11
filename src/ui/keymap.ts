@@ -114,6 +114,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'undo last designation batch': 'undo',
   'calendar panel': 'calendar',
   'music on / off': 'music',
+  'glyphs / graphics display': 'toggle_display',
   'skip the tutorial step': 'tutorial_skip',
   'end the tutorial': 'tutorial_end',
   'pan by 1 cell (Shift: 10)': 'pan',
@@ -121,7 +122,10 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'z-level down': 'z_down',
   'z-level up': 'z_up',
   'center on the hearth (or wagon)': 'home',
+  'go to the newest danger (the raid while its banner shows)': 'go_danger',
   'zoom in / out': 'zoom',
+  'turn the camera a quarter left': 'turn_left',
+  'turn the camera a quarter right': 'turn_right',
   'look cursor at the mouse (or map center)': 'look',
   'look at the mouse (or map center)': 'look',
   'with a tool: start/end rectangle at the cursor': 'rect_point',
@@ -941,7 +945,8 @@ export class Keymap {
       }
       return null;
     };
-    const bracketed = text.replace(/\[([^\]\s]{1,8})((?: [^\]]*)?)\]/g, (whole, key: string, rest: string) => {
+    // `[]]` is the key `]`, as `[[]` is the key `[`.
+    const bracketed = text.replace(/\[(\](?=\])|[^\]\s]{1,8})((?: [^\]]*)?)\]/g, (whole, key: string, rest: string) => {
       const token = tokenSpec(key);
       const shown = token === null ? null : lookup(token);
       return shown === null ? whole : `[${shown}${rest}]`;

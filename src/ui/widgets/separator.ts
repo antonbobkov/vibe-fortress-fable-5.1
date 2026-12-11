@@ -12,6 +12,7 @@ export function separator(s: Surface, col: number, row: number, width: number, t
   const fg = s.theme.border;
   const bg = s.theme.black;
   const rule = s.glyphs.index(RULE);
+  if (width > 0) s.mark({ kind: 'frame', rect: { col, row, cols: width, rows: 1 } });
   for (let k = 0; k < width; k += 1) s.put(col + k, row, rule, fg, bg);
   if (title !== undefined && title.length > 0 && width > 4) {
     // A title that does not fit ends with `»` and has the whole as its tooltip, as any cut label.

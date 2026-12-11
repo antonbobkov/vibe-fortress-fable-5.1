@@ -36,6 +36,14 @@ export interface Cell {
 export const GLYPH_BLANK = 0;
 export const GLYPH_SPACE = 32;
 
+/**
+ * The map hole of graphics mode (`01-architecture/graphical-mode.md` § The cell buffer's map hole):
+ * the compositor fills the map rectangle with it and the map painter paints those pixels. No glyph
+ * has this index, so the renderer draws nothing for it (no background, no glyph) and a row read as
+ * text reads it as a space.
+ */
+export const GLYPH_MAP_HOLE = 0xffff;
+
 export function isBlankGlyph(glyph: number): boolean {
   return glyph === GLYPH_BLANK || glyph === GLYPH_SPACE;
 }
@@ -165,6 +173,22 @@ export function autoZoom(widthPx: number, heightPx: number): number {
     if (zoom < 1) continue;
     const cellPx = cellPxFor(zoom);
     if (Math.floor(widthPx / cellPx) >= AUTO_ZOOM_MIN_COLS && Math.floor(heightPx / cellPx) >= AUTO_ZOOM_MIN_ROWS) best = zoom;
+  }
+  return best;
+}
+
+/**
+ * `23` § Canvas and cells, the automatic zoom in graphics mode (the interface's scale): the largest
+ * level of `ZOOM_LEVELS` that is at least 1 and keeps the whole least grid, `MIN_VIEW_COLS` x
+ * `MIN_VIEW_ROWS` cells, else 1. The interface keeps its 1280 × 800 layout and grows with the
+ * window: 1920 × 1080 draws 24 px cells, 2560 × 1440 32 px ones.
+ */
+export function graphicsAutoZoom(widthPx: number, heightPx: number): number {
+  let best = 1;
+  for (const zoom of ZOOM_LEVELS) {
+    if (zoom < 1) continue;
+    const cellPx = cellPxFor(zoom);
+    if (Math.floor(widthPx / cellPx) >= MIN_VIEW_COLS && Math.floor(heightPx / cellPx) >= MIN_VIEW_ROWS) best = zoom;
   }
   return best;
 }

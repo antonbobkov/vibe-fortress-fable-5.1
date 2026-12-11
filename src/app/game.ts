@@ -30,7 +30,15 @@ import { Compositor, type ViewState } from '@render/compositor';
 import { GlyphAtlas, glyphChars } from '@render/atlas';
 import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
-import { autoZoom, CellBuffer, computeViewport } from '@render/cellbuffer';
+import type { MapMark } from '@render/map-marks';
+import type { DisplayMode, MapView } from '@render/map-view';
+import { GlyphMapView } from '@render/map-view-glyph';
+import type { IsoMapPainter } from '@render/iso/painter';
+import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
+import type { IsoMapView } from '@render/iso/map-view-iso';
+import type { GraphicalUiPainter } from '@ui/graphical/painter';
+import { graphicsKit, loadGraphics, type GraphicsKit } from '@app/graphics-slot';
+import { autoZoom, CellBuffer, computeLayout, computeViewport, graphicsAutoZoom, type Rect } from '@render/cellbuffer';
 import { WorldMapCompositor } from '@render/world-map';
 import { FrameDriver, InProcessHost, type NewGameSpec, type Speed } from '@app/sim-host';
 import {
@@ -90,12 +98,13 @@ import { Keymap, type KeymapRow } from '@ui/keymap';
 import { Strings } from '@ui/strings';
 import { GlyphMap, Surface, themeOf, type Theme } from '@ui/surface';
 import type { CellPointer, Screen, ScreenId } from '@ui/screen';
+import type { UiPointer } from '@ui/ui-marks';
 import { MainMenuScreen } from '@ui/screens/main_menu';
 import { IntroScreen, hallFilm } from '@ui/screens/intro';
 import { deepFilm } from '@ui/screens/intro_deep';
 import type { DeepIntroDef, IntroDef } from '@content/schema';
 import { WorldGenScreen } from '@ui/screens/world_gen';
-import { WorldMapScreen } from '@ui/screens/world_map';
+import { hasPictures, WorldMapScreen, type ScreenPictures } from '@ui/screens/world_map';
 import { EmbarkScreen } from '@ui/screens/embark';
 import type { HeadlessEmbark } from '@app/headless';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
@@ -147,6 +156,9 @@ const START_Z = 32;
 /** The built-in fortress screen of the stack (its keys and drawing live on {@link Game}). */
 const FORTRESS = 'fortress' as const;
 
+/** The panels that show one thing the save does not name (24 § State): a load closes them. */
+const SUBJECT_PANELS: readonly string[] = ['look', 'workshop', 'building', 'depot'];
+
 type StackEntry = Screen | typeof FORTRESS;
 
 let seedCounter = 0;
@@ -187,6 +199,29 @@ export class Game {
   readonly fortress: FortressScreen;
   /** The music (24 § Music): it follows the events always, and plays once {@link boot} gives it an output. */
   readonly music: Music;
+  /**
+   * What paints the map rect in graphics mode (23 § Graphical mode); null in glyph mode, where the
+   * compositor's cells are the map. Presentation only: switching it touches no world state.
+   */
+  private mapPainter: IsoMapPainter | null = null;
+  /** The graphics kit's load, under way or done (`graphics-slot.ts`); null until graphics mode is first wanted. */
+  private graphicsLoad: Promise<void> | null = null;
+  /** The map of each mode as the fortress screen sees it (graphical-mode.md § `MapView`); the graphics one only in graphics mode. */
+  private readonly glyphView: GlyphMapView = new GlyphMapView({
+    cam: this.ui,
+    rect: () => ({ ...this.compositor.layout.map, cols: this.mapCols(), rows: this.mapRows() }),
+    cellPx: () => this.atlas.cellPx,
+    size: () => (this.host.started ? this.host.readers.map : null),
+    zoomCells: (delta) => this.zoomBy(delta),
+  });
+  private isoView: IsoMapView | null = null;
+  /**
+   * What draws the cells in graphics mode: the same cells and marks as stone, iron and brass (24 §
+   * Graphical interface); null in glyph mode, where the renderer draws them.
+   */
+  private uiPainter: GraphicalUiPainter | null = null;
+  /** The pointer's cell and whether its primary button is held (24 › Marks: lit on hover, sunk when pressed); null off the canvas. */
+  private uiPointer: UiPointer | null = null;
   private readonly createCanvas: CanvasFactory;
   private unsubscribe: (() => void) | null = null;
   /** The world of the embark screen, before the game exists. */
@@ -300,12 +335,14 @@ export class Game {
       setSpeed: (speed) => this.host.setSpeed(speed),
       pan: (dx, dy) => void this.pan(dx, dy),
       changeZ: (dz) => void this.changeZ(dz),
-      centerOn: (x, y, z) => {
-        this.centerOn(x, y, z);
+      centerOn: (x, y, z, exact) => {
+        this.centerOn(x, y, z, exact);
         this.render();
       },
       home: () => this.home(),
-      zoom: (delta) => this.zoomBy(delta),
+      zoom: (delta, at) => this.zoomBy(delta, at),
+      mapView: () => this.mapView,
+      cellPx: () => this.atlas.cellPx,
       layout: () => this.compositor.layout,
       precondition: (i, kind) => {
         facts ??= new TerrainFacts(this.registry);
@@ -370,11 +407,12 @@ export class Game {
     this.unsubscribe?.();
     this.lastDwarfDeath = null;
     this.finished = false;
-    this.music.watch.reset(this.tenseState());
+    this.music.reset(this.tenseState());
     this.unsubscribe = this.host.onEvents((events) => {
       this.fortress.onEvents(events);
       this.music.onEvents(events);
       this.compositor.onEvents(events, Math.floor(Date.now() / FLUID_ANIM_MS));
+      this.mapPainter?.onEvents(events);
       // `persistence.md` § Autosave: "On every `SeasonChanged`, the app saves". The world is in the
       // middle of its tick here, so the save waits for the tick to end (D-083).
       for (const e of events) {
@@ -409,6 +447,18 @@ export class Game {
   /** Once a frame: the music chooses and plays (nothing without an audio output). */
   updateMusic(): void {
     this.music.update(this.musicScene, this.userSettings);
+  }
+
+  /** The display mode the game draws in now (23 § Graphical mode). */
+  get display(): DisplayMode {
+    return this.mapPainter?.mode ?? 'glyphs';
+  }
+
+  /** The display key: glyphs or graphics, saved with the settings (24 § Graphical interface). */
+  toggleDisplay(): void {
+    const next: DisplayMode = this.userSettings.display === 'graphics' ? 'glyphs' : 'graphics';
+    if (this.top() === FORTRESS && this.host.started) this.fortress.notice(this.strings.get(next === 'graphics' ? 'ui.display.graphics' : 'ui.display.glyphs'));
+    this.changeSettings({ display: next });
   }
 
   /** The mute key: music on or off, saved with the settings. */
@@ -491,9 +541,130 @@ export class Game {
     this.fortress.settings.edgeScrolling = settings.edgeScrolling;
     this.fortress.settings.combatLog = settings.combatLog;
     this.fortress.settings.wheelUp = settings.wheelUp;
+    this.fortress.settings.minimap = settings.minimap;
     this.palette.setColorblind(settings.colorblind);
     this.theme = themeOf(this.palette);
+    // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
+    if (settings.display !== this.display) this.switchDisplay(settings.display);
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);
+  }
+
+  /**
+   * Draw in `mode` from the next frame. Graphics mode's code is loaded on its first use
+   * (`graphics-slot.ts`): until it has loaded the game goes on drawing glyphs, and once it has, the
+   * switch is made if graphics mode is still the setting.
+   */
+  private switchDisplay(mode: DisplayMode): void {
+    const kit = mode === 'graphics' ? graphicsKit() : null;
+    if (mode === 'graphics' && kit === null) {
+      void this.loadGraphicsKit();
+      return;
+    }
+    // The switch keeps the centre and the level: the glyph camera holds them for both views.
+    this.isoView?.writeBack();
+    const centre = this.host.started ? this.mapView.centre() : null;
+    this.makeDisplay(kit);
+    // `Auto` picks the cell size by the mode (23 § Canvas and cells): the grid fits again, and a
+    // new grid keeps the centre.
+    const cell = this.atlas.cellPx;
+    this.resize(this.surface.cssWidth, this.surface.cssHeight);
+    if (centre !== null && this.atlas.cellPx !== cell) {
+      const map = this.mapGrid();
+      this.ui.camX = centre.x - Math.floor(map.cols / 2);
+      this.ui.camY = centre.y - Math.floor(map.rows / 2);
+    }
+    // The graphics camera writes the glyph one back unclamped: glyph mode clamps it at once.
+    if (this.isoView === null && this.host.started) this.glyphView.clamp();
+  }
+
+  /** The painters and the view of a display mode: graphics with the kit, glyphs without. */
+  private makeDisplay(kit: GraphicsKit | null): void {
+    if (kit === null) {
+      this.isoView = null;
+      this.mapPainter = null;
+      this.uiPainter = null;
+      return;
+    }
+    this.isoView = this.newIsoView(kit);
+    const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
+    const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera });
+    this.mapPainter = mapPainter;
+    // The interface's icons come from the map painter's sprite atlas, not a second one.
+    this.uiPainter = new kit.GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas, (): SpriteAtlas => mapPainter.spriteAtlas());
+  }
+
+  /** Load graphics mode's code once; when it arrives, switch to graphics mode if that is still the setting, and draw. */
+  private loadGraphicsKit(): Promise<void> {
+    this.graphicsLoad ??= loadGraphics().then(
+      () => {
+        if (this.userSettings.display !== 'graphics' || this.display === 'graphics') return;
+        this.switchDisplay('graphics');
+        this.render();
+      },
+      (error: unknown) => {
+        // Nothing loaded: glyphs stay, and the next switch tries again.
+        this.graphicsLoad = null;
+        this.userSettings.display = 'glyphs';
+        this.note('danger', this.strings.get('ui.display.failed', { reason: error instanceof Error ? error.message : String(error) }));
+      },
+    );
+    return this.graphicsLoad;
+  }
+
+  /** Resolves when the display mode the settings name is the one the game draws in (graphics mode's code loaded). */
+  async displayReady(): Promise<void> {
+    if (this.userSettings.display === 'graphics' && this.display !== 'graphics') await this.loadGraphicsKit();
+  }
+
+  /** The graphics `MapView`: the iso camera over the map rect, writing the glyph camera back as it moves. */
+  private newIsoView(kit: GraphicsKit): IsoMapView {
+    return new kit.IsoMapView({
+      glyph: this.ui,
+      map: () => (this.host.started ? this.host.readers.map : null),
+      rect: () => {
+        const r = this.mapGrid();
+        const cell = this.atlas.cellPx;
+        return { x: r.col * cell, y: r.row * cell, w: r.cols * cell, h: r.rows * cell };
+      },
+      cells: () => {
+        const r = this.mapGrid();
+        return { cols: r.cols, rows: r.rows };
+      },
+      autoWidth: () => this.cols * this.atlas.cellPx,
+      zoomPref: () => this.userSettings.graphicsZoom,
+      setZoomPref: (zoom) => {
+        this.userSettings.graphicsZoom = zoom;
+        this.persistSettings();
+      },
+      creatureBoxes: () => this.mapPainter?.creatureBoxes() ?? [],
+      occluded: () => this.minimapPx(),
+      keepWidth: () => {
+        const open = computeLayout(this.cols, this.rows, true).map.cols;
+        return this.mapGrid().cols > open ? open * this.atlas.cellPx : null;
+      },
+    });
+  }
+
+  /** The minimap's and the level gauge's boxes of the last frame as one rect, device px; null when they are not drawn. */
+  private minimapPx(): { x: number; y: number; w: number; h: number } | null {
+    const l = this.fortress.minimap.layout();
+    if (l === null) return null;
+    const cell = this.atlas.cellPx;
+    const col0 = Math.min(l.box.col, l.gauge.col);
+    const row0 = Math.min(l.box.row, l.gauge.row);
+    const col1 = Math.max(l.box.col + l.box.cols, l.gauge.col + l.gauge.cols);
+    const row1 = Math.max(l.box.row + l.box.rows, l.gauge.row + l.gauge.rows);
+    return { x: col0 * cell, y: row0 * cell, w: (col1 - col0) * cell, h: (row1 - row0) * cell };
+  }
+
+  /** The map as the fortress screen sees it in the display mode now. */
+  get mapView(): MapView {
+    return this.isoView ?? this.glyphView;
+  }
+
+  /** The display mode a launch starts in, not saved (a test build's `?display=`). */
+  startDisplay(mode: DisplayMode): void {
+    this.applySettings({ ...this.userSettings, display: mode });
   }
 
   changeSettings(patch: Partial<UserSettings>): void {
@@ -729,6 +900,7 @@ export class Game {
     }
     this.resetTo(new LegendScreen([record], {
       strings: this.strings,
+      registry: this.registry,
       back: () => void this.showMainMenu(),
       ...(ruined === null ? {} : { embarkAgain: () => void this.reembark(ruined, regionId) }),
     }, record.id));
@@ -781,7 +953,7 @@ export class Game {
 
   async openLegends(): Promise<void> {
     const records = await this.legends?.list() ?? [];
-    this.pushScreen(new LegendScreen(records, { strings: this.strings, back: () => { this.popScreen(); this.render(); } }));
+    this.pushScreen(new LegendScreen(records, { strings: this.strings, registry: this.registry, back: () => { this.popScreen(); this.render(); } }));
     this.render();
   }
 
@@ -971,10 +1143,24 @@ export class Game {
       // The saved zoom is the one that was in effect; the window fits again from the setting.
       this.resize(this.surface.cssWidth, this.surface.cssHeight);
     } else this.fortress.resetHints();
+    // Look shows a tile, a creature or an item, and the Workshop, Building and Depot panels one
+    // building, that the save does not hold: a load opens without them, on the centre the save was
+    // made on (the map view is wider with the sidebar shut).
+    let centre: { x: number; y: number; z: number } | null = null;
+    if (this.ui.panel !== null && SUBJECT_PANELS.includes(this.ui.panel)) {
+      const open = computeLayout(this.cols, this.rows, true).map;
+      centre = { x: this.ui.camX + Math.floor(open.cols / 2), y: this.ui.camY + Math.floor(open.rows / 2), z: this.ui.z };
+      this.fortress.openPanel(null);
+    }
     this.resetTo(FORTRESS);
     this.host.setSpeed(0);
     this.clampCamera();
     this.render();
+    if (centre !== null) {
+      // The save's own centre, not framed (23 § Graphical mode › Camera: a load is not framed).
+      this.mapView.centreOn(centre, true);
+      this.render();
+    }
   }
 
   /** The Load screen's rows, from the headers only (`persistence.md` § Storage). */
@@ -1100,8 +1286,16 @@ export class Game {
     this.render();
   }
 
-  /** One zoom level in or out (`ZOOM_LEVELS`); the grid refits to the canvas. */
-  zoomBy(delta: number): void {
+  /**
+   * One zoom level in or out: in glyph mode a cell size of `ZOOM_LEVELS`, the grid refitting to the
+   * canvas; in graphics mode a level of `ISO_ZOOM_LEVELS`, keeping the ground under the canvas px `pointer`.
+   */
+  zoomBy(delta: number, pointer?: { x: number; y: number }): void {
+    if (this.isoView !== null && this.top() === FORTRESS && this.host.started) {
+      this.isoView.zoom(delta < 0 ? -1 : 1, pointer);
+      this.render();
+      return;
+    }
     const requested = this.userSettings.zoom;
     const from = requested === 'auto' ? this.ui.zoom : requested;
     const at = ZOOM_LEVELS.indexOf(from as (typeof ZOOM_LEVELS)[number]);
@@ -1463,10 +1657,14 @@ export class Game {
 
   // ---------- layout and drawing ----------
 
-  /** The zoom the setting asks for at a canvas size: its level, or the automatic pick (23 § Canvas and cells). */
+  /**
+   * The zoom the setting asks for at a canvas size: its level, or the automatic pick (23 § Canvas and
+   * cells), which in graphics mode is the interface's scale (the largest that keeps the least grid).
+   */
   private requestedZoom(widthPx: number, heightPx: number): number {
     const zoom = this.userSettings.zoom;
-    return zoom === 'auto' ? autoZoom(widthPx, heightPx) : zoom;
+    if (zoom !== 'auto') return zoom;
+    return this.display === 'graphics' ? graphicsAutoZoom(widthPx, heightPx) : autoZoom(widthPx, heightPx);
   }
 
   /** Fit the grid to the canvas and rebuild the atlas when the cell size changed. */
@@ -1528,12 +1726,16 @@ export class Game {
     }
     const top = this.top();
     if (this.busy !== null || top !== FORTRESS) {
+      // Graphics mode: the game menu or a dialog over the fortress floats over it, dimmed (24 › Menus and dialogs).
+      const over = this.busy === null && this.overFortress();
+      if (over) this.paintBackdrop();
       if (this.screenBuffer === null || this.screenBuffer.cols !== this.cols || this.screenBuffer.rows !== this.rows) {
         this.screenBuffer = new CellBuffer(this.cols, this.rows);
       }
       const buffer = this.screenBuffer;
       buffer.fill(0, this.theme.black, this.theme.black);
       const surface = new Surface(buffer, this.glyphs, this.theme, this.palette);
+      surface.mode = this.display;
       if (this.busy !== null) {
         const text = this.busy;
         surface.text(Math.max(0, Math.floor((this.cols - text.length) / 2)), Math.floor(this.rows / 2), text, this.theme.text);
@@ -1542,13 +1744,56 @@ export class Game {
         const captions = top.captionKeys?.();
         if (captions !== undefined) surface.keyNames = (text, only) => this.keymap.relabel(text, only ?? captions);
         top.draw(surface);
+        // Graphics mode: a screen's own pictures in the holes it left (the world map's regions).
+        if (this.uiPainter !== null && hasPictures(top)) this.paintScreenPictures(top);
       }
       this.lastSurface = surface;
       this.cells = buffer;
-      this.renderer.draw(buffer);
+      this.drawCells(buffer, surface, over);
       return;
     }
-    if (!this.host.started) return;
+    const frame = this.fortressFrame(true);
+    if (frame === null) return;
+    this.cells = frame.cells;
+    this.lastSurface = frame.surface;
+    // The map painter paints the map rect, then every cell that is not a hole is drawn over it.
+    this.paintMap(frame.view, frame.surface);
+    this.drawCells(frame.cells, frame.surface);
+  }
+
+  /**
+   * Whether the screen on top is the game menu or a dialog over the fortress in graphics mode: the
+   * first screen under it that is neither is the running fortress.
+   */
+  private overFortress(): boolean {
+    if (this.uiPainter === null || !this.host.started) return false;
+    const modal = (e: StackEntry): boolean => e instanceof GameMenuScreen || e instanceof ConfirmScreen || e instanceof TextInputScreen;
+    if (!modal(this.top())) return false;
+    for (let k = this.stack.length - 1; k >= 0; k -= 1) {
+      const e = this.stack[k] as StackEntry;
+      if (!modal(e)) return e === FORTRESS;
+    }
+    return false;
+  }
+
+  /** Graphics mode: the fortress's frame painted as it would show, then dimmed, for a dialog to float over. */
+  private paintBackdrop(): void {
+    const painter = this.uiPainter;
+    const frame = this.fortressFrame(false);
+    if (painter === null || frame === null) return;
+    this.paintMap(frame.view, frame.surface);
+    painter.draw(frame.cells, frame.surface.marks, this.atlas);
+    painter.margins(this.surface.widthPx, this.surface.heightPx, this.cols, this.rows, this.atlas.cellPx);
+    painter.dim(Math.max(this.surface.widthPx, this.cols * this.atlas.cellPx), Math.max(this.surface.heightPx, this.rows * this.atlas.cellPx));
+  }
+
+  /**
+   * Compose the fortress's frame: the map's cells and the fortress screen with its tutorial box over
+   * them. `live` is the fortress on top, which also moves the tutorial on; under a dialog it is a
+   * picture only. Null before a world runs.
+   */
+  private fortressFrame(live: boolean): { cells: CellBuffer; surface: Surface; view: ViewState } | null {
+    if (!this.host.started) return null;
     const sidebarOpen = this.ui.panel !== null && this.ui.sidebar;
     // The sidebar opens again over a camera that its shutting moved and nothing has moved since:
     // the view goes back to where it was, so a panel shut and opened keeps the player's place.
@@ -1574,6 +1819,8 @@ export class Game {
       // 23 § Animation: the presentation clock (`algorithms/compositor.md` `animPhase`).
       animFrame: Math.floor(Date.now() / FLUID_ANIM_MS),
       reducedMotion: this.userSettings.reducedMotion || this.forceReducedMotion,
+      // Graphics mode: the map rect is the hole the map painter paints (23 § Graphical mode).
+      ...(this.mapPainter === null ? {} : { holeMap: true }),
     };
     let cells = this.compositor.compose(this.host.readers, view, this.cols, this.rows);
     // A frame whose map view is wider than the last one's (the sidebar has shut) could show past the
@@ -1582,17 +1829,74 @@ export class Game {
     const camY = this.ui.camY;
     this.clampCamera();
     if (this.ui.camX !== camX || this.ui.camY !== camY) {
-      if (!sidebarOpen) this.widenedCamera = { x: this.ui.camX, y: this.ui.camY, wasX: camX, wasY: camY };
+      if (!sidebarOpen && this.isoView === null) this.widenedCamera = { x: this.ui.camX, y: this.ui.camY, wasX: camX, wasY: camY };
       cells = this.compositor.compose(this.host.readers, { ...view, camX: this.ui.camX, camY: this.ui.camY }, this.cols, this.rows);
     }
     const surface = new Surface(cells, this.glyphs, this.theme, this.palette);
+    surface.mode = this.display;
     surface.mapCursor = this.compositor.cursorAt;
     this.fortress.draw(surface);
-    this.checkTutorial();
+    if (live) this.checkTutorial();
     this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
-    this.cells = cells;
-    this.lastSurface = surface;
-    this.renderer.draw(cells);
+    return { cells, surface, view };
+  }
+
+  /**
+   * The cells onto the canvas: the glyph renderer, or in graphics mode the graphical interface's
+   * painter, with the pointer (what it is over is lit, a button it presses sunk). `seeThrough`: the
+   * blank black cells outside every panel are not drawn, so the dimmed fortress shows there.
+   */
+  private drawCells(cells: CellBuffer, surface: Surface, seeThrough = false): void {
+    if (this.uiPainter === null) this.renderer.draw(cells);
+    else {
+      this.uiPainter.draw(cells, surface.marks, this.atlas, this.uiPointer, seeThrough);
+      // The pixels past the last cell are stone, not black (24 › Graphical interface); under a dialog the backdrop painted them.
+      if (!seeThrough) this.uiPainter.margins(this.surface.widthPx, this.surface.heightPx, cells.cols, cells.rows, this.atlas.cellPx);
+    }
+  }
+
+  /** Graphics mode: a screen paints its pictures from the map painter's sprite atlas, before the cells are drawn over them. */
+  private paintScreenPictures(screen: ScreenPictures): void {
+    const painter = this.mapPainter;
+    if (painter === null) return;
+    screen.paintPictures({ ctx: this.surface.ctx, cellPx: this.atlas.cellPx, sprites: () => painter.spriteAtlas(), createCanvas: this.createCanvas });
+  }
+
+  /** Graphics mode: the map painter paints the map rect, in device pixels; then the washes over its picture (the alert's red edge). */
+  private paintMap(view: ViewState, surface: Surface): void {
+    const painter = this.mapPainter;
+    if (painter === null) return;
+    const rect = this.compositor.layout.map;
+    const cell = this.atlas.cellPx;
+    painter.paint({
+      readers: this.host.readers,
+      view: { ...view, camX: this.ui.camX, camY: this.ui.camY },
+      rect: { x: rect.col * cell, y: rect.row * cell, w: rect.cols * cell, h: rect.rows * cell },
+      marks: this.isoMarks(view),
+      animMs: view.reducedMotion === true ? 0 : Date.now(),
+    });
+    this.uiPainter?.underlay(surface.marks, cell);
+    // The minimap and the level gauge, in the holes their boxes left over the map (24 § Graphical interface).
+    const cam = this.isoView?.camera() ?? null;
+    const corners = cam === null ? null : [cam.groundAt(0, 0), cam.groundAt(rect.cols * cell, 0), cam.groundAt(rect.cols * cell, rect.rows * cell), cam.groundAt(0, rect.rows * cell)];
+    this.fortress.minimap.paint(this.surface.ctx, { palette: this.palette, createCanvas: this.createCanvas, cellPx: cell, now: Date.now(), corners });
+  }
+
+  /**
+   * The marks the graphical map draws (23 § Graphical mode › Cursor and marks): the fortress
+   * screen's, then the map cursor shown, the tile under the pointer and the creature Look shows.
+   */
+  private isoMarks(view: ViewState): MapMark[] {
+    const z = this.ui.z;
+    const cursor = view.cursor ?? null;
+    const hover = this.fortress.hoverPoint();
+    const focus = this.fortress.focusCreature();
+    return [
+      ...this.fortress.mapMarks(),
+      ...(cursor === null ? [] : [{ kind: 'cursor', at: { x: cursor.x, y: cursor.y, z } } as const]),
+      ...(hover === null ? [] : [{ kind: 'hover', at: hover } as const]),
+      ...(focus === null ? [] : [{ kind: 'focus', id: focus } as const]),
+    ];
   }
 
   // ---------- input ----------
@@ -1621,8 +1925,22 @@ export class Game {
       this.toggleMusic();
       return true;
     }
+    // So does the display key (24 § Graphical interface).
+    if (!used && this.keymap.resolve('global', key)?.id === 'toggle_display') {
+      this.toggleDisplay();
+      return true;
+    }
     this.render();
     return used;
+  }
+
+  /** A key's release, routed to the screen on top (a `Space` held for a pan, then let go). */
+  handleKeyUp(key: KeyPress): void {
+    if (this.busy !== null) return;
+    const screen = this.inputScreen();
+    if (screen?.keyUp === undefined) return;
+    screen.keyUp(key);
+    this.render();
   }
 
   /**
@@ -1646,14 +1964,41 @@ export class Game {
     };
   }
 
+  /** Canvas-local CSS pixels to canvas device px, the pixel a `MapView` picks by. */
+  devicePx(cssX: number, cssY: number): { px: number; py: number } {
+    const scale = this.surface.pixelRatio / this.cssScale;
+    return { px: cssX * scale, py: cssY * scale };
+  }
+
+  /** The canvas-local CSS pixel of a canvas device pixel: the inverse of {@link devicePx}. */
+  cssPx(px: number, py: number): { x: number; y: number } {
+    const scale = this.cssScale / this.surface.pixelRatio;
+    return { x: px * scale, y: py * scale };
+  }
+
   private cellPointer(action: PointerAction): CellPointer {
     const at = this.cellAt(action.x, action.y);
-    return { ...at, button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta };
+    return { ...at, ...this.devicePx(action.x, action.y), button: action.button, clicks: action.clicks ?? 1, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta, ...(action.space === true ? { space: true } : {}) };
+  }
+
+  /** Where the pointer is now, and whether the primary button is held; true when either changed. */
+  private pointAt(col: number, row: number, down: boolean): boolean {
+    const was = this.uiPointer;
+    this.uiPointer = { col, row, down };
+    return was === null || was.col !== col || was.row !== row || was.down !== down;
+  }
+
+  /** The pointer left the canvas: nothing is lit. */
+  pointerLeave(): void {
+    const was = this.uiPointer;
+    this.uiPointer = null;
+    if (was !== null && this.uiPainter !== null && this.busy === null) this.render();
   }
 
   pointerDown(action: PointerAction): void {
     if (this.busy !== null) return;
     const p = this.cellPointer(action);
+    this.pointAt(p.col, p.row, p.button === 0 || (this.uiPointer?.down ?? false));
     this.tutorialInput = true;
     // A press on the tutorial's box is the box's: its buttons act, and the map under it is not touched.
     if (this.tutorial !== null && this.top() === FORTRESS && this.tutorial.press(p.col, p.row, p.button)) {
@@ -1667,18 +2012,30 @@ export class Game {
 
   pointerMove(action: PointerAction): void {
     if (this.busy !== null) return;
+    const p = this.cellPointer(action);
+    const moved = this.pointAt(p.col, p.row, this.uiPointer?.down ?? false);
     const screen = this.inputScreen();
-    if (screen?.pointerMove === undefined) return;
-    screen.pointerMove(this.cellPointer(action));
+    if (screen?.pointerMove === undefined) {
+      // Graphics mode lights what the pointer is over, so a move to another cell is drawn.
+      if (moved && this.uiPainter !== null) this.render();
+      return;
+    }
+    screen.pointerMove(p);
     this.render();
   }
 
   pointerUp(action: PointerAction): void {
     if (this.busy !== null) return;
+    const p = this.cellPointer(action);
+    const released = this.pointAt(p.col, p.row, action.button === 0 ? false : this.uiPointer?.down ?? false);
     const screen = this.inputScreen();
     this.tutorialInput = true;
-    if (screen?.pointerUp === undefined) return;
-    screen.pointerUp(this.cellPointer(action));
+    if (screen?.pointerUp === undefined) {
+      // A button that was sunk rises again.
+      if (released && this.uiPainter !== null) this.render();
+      return;
+    }
+    screen.pointerUp(p);
     this.render();
   }
 
@@ -1688,7 +2045,7 @@ export class Game {
     this.tutorialInput = true;
     if (screen?.wheel === undefined) return;
     const at = this.cellAt(action.x, action.y);
-    screen.wheel({ ...at, dy: action.dy, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta });
+    screen.wheel({ ...at, ...this.devicePx(action.x, action.y), dy: action.dy, shift: action.shift, ctrl: action.ctrl, alt: action.alt, meta: action.meta });
     this.render();
   }
 
@@ -1700,28 +2057,57 @@ export class Game {
   // ---------- the fortress camera ----------
 
   /** "arrow keys pan by one cell, `Shift` + arrows by ten"; the camera stays inside the map. */
+  /** "arrow keys pan by one cell, `Shift` + arrows by ten" (graphics: a tile along the screen arrow); the camera stays inside the map. */
   pan(dx: number, dy: number): boolean {
-    this.ui.camX += dx;
-    this.ui.camY += dy;
-    this.clampCamera();
+    this.mapView.pan(dx, dy);
     this.render();
     return true;
   }
 
-  /** "`<` and `>` … z-level down and up"; "Changing `z` keeps `camX, camY`". */
+  /** "`<` and `>` … z-level down and up"; "Changing `z` keeps `camX, camY`" (graphics: the ground under the centre). */
   changeZ(dz: number): boolean {
-    const depth = this.host.started ? this.host.readers.map.d : LOCAL_MAP_Z;
-    this.ui.z = Math.max(0, Math.min(depth - 1, this.ui.z + dz));
+    if (this.host.started) this.mapView.changeZ(dz);
+    else this.ui.z = Math.max(0, Math.min(LOCAL_MAP_Z - 1, this.ui.z + dz));
     this.render();
     return true;
   }
 
   /** `render.centerOn(tile)`: "sets the camera so the tile is centered and switches `z`". */
-  centerOn(x: number, y: number, z: number): void {
-    this.ui.camX = x - Math.floor(this.mapCols() / 2);
-    this.ui.camY = y - Math.floor(this.mapRows() / 2);
-    this.ui.z = z;
-    this.clampCamera();
+  centerOn(x: number, y: number, z: number, exact = false): void {
+    (this.host.started ? this.mapView : this.glyphView).centreOn({ x, y, z }, exact);
+  }
+
+  /** Whether the map's last frame drew its view whole (graphics mode: no view held while a level's or a turn's layers are built); always in glyph mode. */
+  mapSettled(): boolean {
+    return this.mapPainter?.settled() ?? true;
+  }
+
+  /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
+  spriteAtlasStats(): AtlasStats | null {
+    return this.mapPainter?.spriteAtlas().stats ?? null;
+  }
+
+  /** The graphics camera for the e2e hook, in canvas-local CSS px; null in glyph mode or before a world. */
+  isoViewState(): IsoViewState | null {
+    const view = this.isoView;
+    const cam = view?.camera() ?? null;
+    if (view === null || cam === null) return null;
+    const toCss = this.cssScale / this.surface.pixelRatio;
+    return {
+      centre: view.centre(),
+      z: cam.z,
+      turn: cam.turn,
+      zoom: cam.zoom,
+      tileAt: (x, y) => {
+        const d = this.devicePx(x, y);
+        return view.tileAt(d.px, d.py);
+      },
+      screenOf: (tile) => {
+        const at = view.screenOf(tile);
+        return at === null ? null : { x: at.x * toCss, y: at.y * toCss };
+      },
+      boxes: ((r) => (r === null ? null : { x: r.x * toCss, y: r.y * toCss, w: r.w * toCss, h: r.h * toCss }))(this.minimapPx()),
+    };
   }
 
   /** `render.centerOn(tile)` for the whole map: the camera starts at the middle of the map. */
@@ -1735,19 +2121,43 @@ export class Game {
 
   /** "The camera is clamped so the viewport never shows outside the map". */
   clampCamera(): void {
-    if (!this.host.started) return;
-    const map = this.host.readers.map;
-    this.ui.camX = Math.max(0, Math.min(Math.max(0, map.w - this.mapCols()), this.ui.camX));
-    this.ui.camY = Math.max(0, Math.min(Math.max(0, map.h - this.mapRows()), this.ui.camY));
+    // Graphics mode: the graphics view keeps the picture's place when the map rect changes and writes the clamped glyph camera back.
+    if (this.isoView !== null && this.host.started) this.isoView.camera();
+    else this.glyphView.clamp();
   }
 
   private mapCols(): number {
     return this.compositor.layout.map.cols > 0 ? this.compositor.layout.map.cols : this.cols;
   }
 
+  /**
+   * The graphics view's map rect in cells: the last frame's, or when the grid has been fitted again
+   * since (a display switch, whose `Auto` cell may differ), the same layout on the grid now.
+   */
+  private mapGrid(): Rect {
+    const layout = this.compositor.layout;
+    const fitted = layout.cols > 0 && (layout.cols !== this.cols || layout.rows !== this.rows);
+    if (!fitted) return { ...layout.map, cols: this.mapCols(), rows: this.mapRows() };
+    return computeLayout(this.cols, this.rows, layout.sidebar !== null).map;
+  }
+
   private mapRows(): number {
     return this.compositor.layout.map.rows > 0 ? this.compositor.layout.map.rows : this.rows;
   }
+}
+
+/** The graphics camera as the e2e hook gives it: pixels are canvas-local CSS px, for driving the real mouse. */
+export interface IsoViewState {
+  readonly centre: { x: number; y: number; z: number };
+  readonly z: number;
+  readonly turn: number;
+  readonly zoom: number;
+  /** The tile of the view's level under a pixel, or null off the map. */
+  tileAt(x: number, y: number): { x: number; y: number; z: number } | null;
+  /** The pixel at a tile's top centre, or null when it is not in view. */
+  screenOf(tile: { x: number; y: number; z: number }): { x: number; y: number } | null;
+  /** The minimap's and the level gauge's boxes over the map as one rect, or null when they are not drawn. */
+  readonly boxes: { x: number; y: number; w: number; h: number } | null;
 }
 
 /** What `window.__deepholm` exposes in test builds (`testing-strategy.md` § E2E harness). */
@@ -1778,6 +2188,12 @@ export interface TestHook {
   tutorial(): { step: string | null; index: number; total: number } | null;
   /** The world map's cursor and the world's size while the world map is on top, else null. */
   worldMapCursor(): { size: number; x: number; y: number } | null;
+  /** The display mode the game draws in (23 § Graphical mode). */
+  display(): DisplayMode;
+  /** The graphics camera and its picking, in graphics mode; null in glyph mode. */
+  isoView(): IsoViewState | null;
+  /** What building the sprite atlas cost, in graphics mode (built on this call if no frame has yet); null in glyph mode. */
+  spriteAtlas(): AtlasStats | null;
 }
 
 /**
@@ -1874,6 +2290,9 @@ export function testHook(game: Game): TestHook {
     settled: () => game.settled(),
     tutorial: () => game.tutorialState(),
     worldMapCursor: () => game.worldMapCursor(),
+    display: () => game.display,
+    isoView: () => game.isoViewState(),
+    spriteAtlas: () => game.spriteAtlasStats(),
   };
 }
 
@@ -1916,6 +2335,11 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     offerTutorial: !testBuild || query?.get('tutorial') === 'offer',
   });
   await game.loadSettings();
+  // A test build starts in glyph mode whatever the store says; `?display=graphics` starts it in
+  // graphics mode. The choice is not saved until a setting changes.
+  if (testBuild) game.startDisplay(query?.get('display') === 'graphics' ? 'graphics' : 'glyphs');
+  // A launch in graphics mode loads its code before the first frame (glyph mode never loads it).
+  await game.displayReady();
   await game.loadouts.load();
   // 24 § Music: audio waits for the first key press or click, and a test build makes none.
   if (!testBuild) {
@@ -1938,6 +2362,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     element as unknown as EventTargetLike,
     {
       onKey: (key) => void game.handleKey(key),
+      onKeyUp: (key) => game.handleKeyUp(key),
       onPointerDown: (p) => game.pointerDown(p),
       onPointerMove: (p) => game.pointerMove(p),
       onPointerUp: (p) => game.pointerUp(p),
@@ -1953,6 +2378,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   input.attach();
   // Right click belongs to the game (24 § Input model), not to the browser's context menu.
   element.addEventListener('contextmenu', (event) => event.preventDefault());
+  // Graphics mode lights what the pointer is over; off the canvas, nothing.
+  element.addEventListener('mouseleave', () => game.pointerLeave());
   window.addEventListener('resize', () => {
     game.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
     game.render();
