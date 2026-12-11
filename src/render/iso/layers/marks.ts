@@ -26,9 +26,14 @@
  *   the presentation clock (hidden in the odd `FLUID_ANIM_MS` phase, steady with Reduced motion);
  *   over a see-through tile a line drops from it to the surface seen below. **The hover outline**
  *   is the pointer's tile outlined in `text`, unless the cursor is on that tile.
+ * - **The foe line.** While Look shows a creature that holds a target (16's), a thin dashed line in
+ *   its colour (a hostile's `hostile`, a dwarf's state colour) joins its tile to its target's on
+ *   their drawn surfaces, under the hover outline and the cursor; none for a target the map does not
+ *   show.
  */
 
-import type { TileIndex } from '@core/types';
+import { C } from '@core/components';
+import type { EntityId, TileIndex } from '@core/types';
 import { FLUID_ANIM_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { MapMark, MapTileStyle, TilePoint } from '../../map-marks';
 import type { Palette, Rgb } from '../../palette';
@@ -265,6 +270,32 @@ function hover(ctx: LayerContext, at: TilePoint, c: Colors): void {
   diamond(ctx, spot(ctx, at.x, at.y, ctx.viewZ), c.text, 1, false);
 }
 
+/** The foe line's dashes, px on and off. */
+export const FOE_LINE_DASH = 3;
+
+/** The tile a creature the map shows stands on, and its scene entry; null for one it does not show. */
+function shownAt(ctx: LayerContext, id: EntityId): { readonly x: number; readonly y: number; readonly z: number; readonly state: string | null; readonly hostile: boolean } | null {
+  const map = ctx.readers.map;
+  const p = ctx.readers.entities.get(id, C.Position);
+  if (p === undefined || !map.inBounds(p.x, p.y, p.z)) return null;
+  const c = ctx.scene.creatures(map.index(p.x, p.y, p.z)).find((sc) => sc.entity === id);
+  return c === undefined ? null : { x: p.x, y: p.y, z: p.z, state: c.state, hostile: c.hostile };
+}
+
+/** The line from the creature Look shows to the target it holds, in its colour, on the floor. */
+function foeLine(ctx: LayerContext, id: EntityId, c: Colors): void {
+  if (!ctx.readers.has('16')) return;
+  const foe = ctx.readers.of<{ targetOf(id: EntityId): EntityId }>('16').targetOf(id);
+  if (foe === 0 || foe === id) return;
+  const a = shownAt(ctx, id);
+  const b = a === null ? null : shownAt(ctx, foe);
+  if (a === null || b === null) return;
+  const color = a.state !== null ? ctx.palette.color(`dwarf_${a.state}`) : a.hostile ? ctx.palette.color('hostile') : c.cursor;
+  const from = spot(ctx, a.x, a.y, a.z);
+  const to = spot(ctx, b.x, b.y, b.z);
+  ctx.push({ kind: 'line', x0: Math.round(from.sx), y0: Math.round(from.sy), x1: Math.round(to.sx), y1: Math.round(to.sy), color, alpha: 1, dash: FOE_LINE_DASH });
+}
+
 export function drawMarks(ctx: LayerContext, marks: readonly MapMark[]): void {
   const c = colors(ctx.palette);
   let cursorAt: TilePoint | null = null;
@@ -291,6 +322,7 @@ export function drawMarks(ctx: LayerContext, marks: readonly MapMark[]): void {
       // The creature Look shows: the creatures layer draws its silhouette (`LayerContext.focus`).
       case 'focus':
         focus = true;
+        foeLine(ctx, mark.id, c);
         break;
     }
   }

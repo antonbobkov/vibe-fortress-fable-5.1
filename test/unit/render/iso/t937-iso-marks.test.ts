@@ -80,7 +80,7 @@ function rig(turn: Turn = 0, animMs = 0, reducedMotion = true): Rig {
   const ops: DrawOp[] = [];
   const ctx = {
     scene: null,
-    readers: { map: Object.assign(map, { isGlass: () => false }) } as unknown as ReaderSet,
+    readers: { map: Object.assign(map, { isGlass: () => false }), has: () => false } as unknown as ReaderSet,
     registry,
     palette,
     atlas,

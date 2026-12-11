@@ -22,3 +22,10 @@ Decide in 23 § Graphical mode (and 15's announcement lines where the words chan
 ## Tests
 
 Unit: a `SulkHappened` of kind `break` plays the burst on the furniture's tile and leaves the heap; a dwarf with `dayOff` draws the cloud; the break line names the furniture. Glyph mode unchanged but for the line's words.
+
+## Decisions
+
+- **Presentation only.** No sim change and no hash change: the renderer hears `SulkHappened` of kind `break` while 14 still holds the piece (its tile and material), and plays the burst in the first frame that finds it gone, so the splinters fly as the piece vanishes. The heap stays `ISO_WRECK_DAYS` (3, *unmeasured*) days, or until the tile changes or a building stands there; a piece still standing a day after its sulk is forgotten. Neither is saved (as stains are not).
+- **The sulker.** The cloud and Look's words show while 15's `dayOff` holds and for `SULK_SHOWN_HOURS` (12, *unmeasured*) after any other sulk, not an hour: an hour is 2.5 s at normal speed, too short to notice. They are read from the `got_it_out` thought every sulk gives (and `wept`, `argued`, `hoarded` of the same tick), so they come back after a load. A break and a sulk that found nothing to do give no thought of their own, so Look says just "Sulking" for them.
+- **The line.** "Knud Ironhand smashed a chair in Hearth hall #1 in a temper." focuses the piece's tile; with no room, "… smashed a chair in a temper."; a break with nothing to smash says "… stormed about in a temper, but found nothing to smash." instead of claiming a break.
+- **Not done:** a Miserable dwarf's mood ring. The cloud already marks the sulker, and a ring for a mood tier competes with need's and duty's; left for a play-test to ask for.

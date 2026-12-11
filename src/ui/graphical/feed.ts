@@ -8,6 +8,7 @@
  * graphics, over the map's hole cells, which its cards replace as a tooltip box would.
  */
 
+import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { Rgb } from '@render/palette';
 import { combatOnly, lineText, type LogLine } from '../announcements';
@@ -84,6 +85,16 @@ export function markCard(s: Surface, rect: Rect, line: LogLine): CardKind {
   return kind;
 }
 
+/** A card the feed draws this frame: its place, its line, and its words as wrapped. */
+interface PlacedCard {
+  readonly rect: Rect;
+  readonly line: LogLine;
+  readonly text: string;
+  readonly drawn: { readonly text: string; readonly ids: readonly EntityId[] };
+  readonly parts: readonly string[];
+  readonly textCols: number;
+}
+
 /** A line shown in the feed, and when it became news (the presentation clock, ms). */
 interface FeedEntry {
   readonly line: LogLine;
@@ -152,9 +163,36 @@ export class NotificationFeed {
    * tooltip), a row of the map between two cards.
    */
   draw(s: Surface, map: Rect, lines: readonly LogLine[], now: number, strings: Strings, portraits?: PortraitContext): void {
-    this.observe(lines, now);
     this.cards = [];
-    if (s.mode !== 'graphics' || map.cols < 8 || map.rows < 3) return;
+    const placed = this.place(s.mode, map, lines, now, strings, portraits);
+    for (const { rect, line, text, drawn, parts, textCols } of placed) {
+      s.fill(rect, s.theme.black);
+      markCard(s, rect, line);
+      const fg = line.severity === 'danger' ? s.theme.danger : line.severity === 'alert' ? s.theme.alert : s.theme.note;
+      const next = { at: 0 };
+      parts.forEach((part, k) => {
+        label(s, rect.col + 2, rect.row + k, part, { fg, width: textCols, keys: false, caps: true });
+        if (portraits !== undefined) markNamePortraits(s, portraits, rect.col + 2, rect.row + k, part, textCols, drawn.ids, next);
+      });
+      if (Array.from(parts[parts.length - 1] as string).length > textCols) s.tooltip(rect, text);
+      this.cards.push({ rect, line });
+    }
+  }
+
+  /**
+   * Where {@link draw} puts the feed's cards over `map` this frame, in the same order, having watched
+   * the log as it does (so asking first and drawing after places them alike): what the raiders' tags
+   * keep off (24 › The alert moment). None in glyph mode.
+   */
+  cardRects(mode: Surface['mode'], map: Rect, lines: readonly LogLine[], now: number, strings: Strings, portraits?: PortraitContext): Rect[] {
+    return this.place(mode, map, lines, now, strings, portraits).map((p) => p.rect);
+  }
+
+  /** The cards' places and words over `map`, after watching the log. */
+  private place(mode: Surface['mode'], map: Rect, lines: readonly LogLine[], now: number, strings: Strings, portraits?: PortraitContext): PlacedCard[] {
+    this.observe(lines, now);
+    const out: PlacedCard[] = [];
+    if (mode !== 'graphics' || map.cols < 8 || map.rows < 3) return out;
     const cols = Math.min(map.cols - 2, Math.max(GUI_FEED_MIN_COLS, Math.ceil(map.cols / 2)));
     const textCols = cols - 3;
     let row = map.row + 1;
@@ -165,19 +203,10 @@ export class NotificationFeed {
       const parts = wrapText(drawn.text, textCols, GUI_FEED_ROWS);
       const rows = parts.length;
       if (row + rows > map.row + map.rows) break;
-      const rect = { col: map.col + 1, row, cols, rows };
-      s.fill(rect, s.theme.black);
-      markCard(s, rect, line);
-      const fg = line.severity === 'danger' ? s.theme.danger : line.severity === 'alert' ? s.theme.alert : s.theme.note;
-      const next = { at: 0 };
-      parts.forEach((part, k) => {
-        label(s, rect.col + 2, row + k, part, { fg, width: textCols, keys: false, caps: true });
-        if (portraits !== undefined) markNamePortraits(s, portraits, rect.col + 2, row + k, part, textCols, drawn.ids, next);
-      });
-      if (Array.from(parts[rows - 1] as string).length > textCols) s.tooltip(rect, text);
-      this.cards.push({ rect, line });
+      out.push({ rect: { col: map.col + 1, row, cols, rows }, line, text, drawn, parts, textCols });
       row += rows + 1;
     }
+    return out;
   }
 
   /** The line of the card under a cell, or null. */

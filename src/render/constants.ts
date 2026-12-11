@@ -290,3 +290,9 @@ export const ISO_FLASH_ALPHA = 0.45;
 
 /** The days a blood stain stays on a tile of the graphical map that does not change. */
 export const ISO_STAIN_DAYS = 3;
+
+/** The days the heap of a piece of furniture smashed in a sulk stays on its tile of the graphical map. */
+export const ISO_WRECK_DAYS = 3;
+
+/** The hours after a sulk (but a day off, marked while it lasts) that its sulker's cloud is drawn and Look names it. */
+export const SULK_SHOWN_HOURS = 12;

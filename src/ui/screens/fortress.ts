@@ -1185,6 +1185,8 @@ export class FortressScreen implements Screen {
     return {
       readers: this.host.readers, registry: this.host.registry, strings: this.strings, view: this.mapView(), cellPx: this.host.cellPx?.() ?? 0, z: this.ui.z, paused: this.host.speed() === 0,
       avoid: boxes === null ? [] : [boxes.box, boxes.gauge],
+      // The banner draws only in graphics mode, where the feed's cards are drawn just after it.
+      cards: (rest) => this.feed.cardRects('graphics', rest, this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx),
       alarm: () => { this.openPanel('military'); this.military.setAlert(this.ctx, 'hearth', (cmd) => this.host.submit(cmd)); },
       goTo: (tile) => this.focusLine(tile),
       pause: () => this.togglePause(),

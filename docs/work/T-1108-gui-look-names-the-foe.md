@@ -16,3 +16,9 @@ In a raid on `played-fortress` (eleven dwarves against two bandits, two archers 
 ## Tests
 
 Unit: Look's activity names the target for a dwarf soldier and a raider; the graphical marks draw the line for a focused fighter and none for one with no target. Strings: the new keys exist and are used.
+
+## Decisions
+
+- The foe is 16's target (`targetOf`), named as the log names a creature and linked to its view. A dwarf names it only while 10 says `Fighting` (or it is on duty), so a dwarf hauling with a stale target does not; a creature that flees does not; a dwarf `Fleeing` names 10's remembered threat. "Shooting at" for a launcher's holder and "Casting at" for a channel's holder whose foe is not beside it; else a dwarf is "Fighting", any other "Attacking".
+- The words are Look's activity line alone; the Units list, the tile list and the hover keep the short words.
+- The map's line is dashed 3 px on and off, from the focused creature's tile to its target's, in its colour (a dwarf's state colour, `hostile`). Glyph mode gets the words only: a line of cells would cover the map's glyphs.

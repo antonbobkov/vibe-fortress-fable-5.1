@@ -37,7 +37,7 @@ import { WHIMS_STREAM, whimFacts, whimMet, whimPossible, whimProgress, whimRows,
 import type { WhimView } from './reader';
 
 export { makeReader, type DwarvesReader, type WhimView } from './reader';
-export { CARRIED_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
+export { CARRIED_ACTIVITY, FIGHTING_ACTIVITY, FLEEING_ACTIVITY, NO_JOB, select, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
 export { grantXp } from './skills';
 export {
   advanceNeeds,
