@@ -20,3 +20,7 @@ Glyphs stayed the default display until the parity audit; the owner has now chos
 ## Tests
 
 `test/unit/ui/d257-graphics-default.test.ts` (fresh profile, stored glyphs and graphics, a test build's start mode, a failed atlas); `test/e2e/graphics-default.spec.ts` (`?display=settings`: fresh profile, stored choice across reloads, the graphics code refused). Tests that drew the settings screen or loaded settings on a fresh store as glyph mode now choose glyphs explicitly.
+
+## Closed (2026-12-10, branch d257-graphics-default)
+
+Done as decided above. CI run 48707257728 green (e2e: 57 passed; unit shard 2 passed on its rerun after an unrelated fast-check counterexample in `spatial.test.ts`, filed as `T-NEW-spatial-kind-query-counterexample.md`). Screenshots of a new player's first screens: `out/d257-graphics-default-shots/` (the intro, the main menu in graphics, the main menu in glyphs with the graphics code refused).
