@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 10</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 10 Dec</h1>
+<p class="sub">Graphics mode was tested four times today: a first look, the first minutes, fights and magic, and a big fortress three years on. Each test found something that didn't read from the picture alone, and most of it is now fixed. All clips below are the game itself, recorded from saved fortresses. Press F6 to switch between ASCII and graphics.</p>
+
+<h2>A big fortress</h2>
+<figure><img src="hall-72.png" alt="A crowded hearth hall" loading="lazy"><figcaption>Seventy-two dwarves in their third year: the hearth hall crowded with dwarves, dogs and cats.</figcaption></figure>
+<figure><img src="siege.png" alt="A siege at the gate" loading="lazy"><figcaption>A siege of 26 and a raid behind it, 38 hostiles, mass round a locked gatehouse while the fortress waits inside.</figcaption></figure>
+<div class="grid">
+<figure><img src="turn.png" alt="The view turning" loading="lazy"><figcaption>An established fortress in its third autumn, the view turning round it.</figcaption></figure>
+<figure><img src="winter-raid.png" alt="A winter raid" loading="lazy"><figcaption>A winter raid cuts down the guard at the wagon.</figcaption></figure>
+</div>
+
+<h2>Fights and magic</h2>
+<div class="grid">
+<figure><img src="hexers.png" alt="Hexers casting" loading="lazy"><figcaption>Gloam hexers cast frost at the dwarves. The hit flash is now see-through, so you can see who was hit.</figcaption></figure>
+<figure><img src="ward.png" alt="A ward" loading="lazy"><figcaption><b>New:</b> a warded dwarf keeps a faint shell for as long as the ward lasts, and a bolt it stops glances off in cyan instead of looking like a hit.</figcaption></figure>
+<figure><img src="blast.png" alt="A powder blast" loading="lazy"><figcaption>A Gloam powder charge bites a square out of the hill by the gatehouse.</figcaption></figure>
+<figure><img src="wagon-raid.png" alt="Raid on day one" loading="lazy"><figcaption>Day one: a raid reaches the wagon and all seven dwarves tumble out of it together.</figcaption></figure>
+</div>
+
+<h2>Things you can now see happen</h2>
+<div class="grid">
+<figure><img src="flood-deep.png" alt="Flood with deep water" loading="lazy"><figcaption><b>New:</b> water deep enough to drown in is dark blue. Before, four dwarves and a cat drowned in what looked like a wet floor. ASCII now makes the same split.</figcaption></figure>
+<figure><img src="burial.png" alt="A burial" loading="lazy"><figcaption><b>New:</b> dwarves carry what they haul, and a body is carried in the arms to the coffin, which then shuts with a name plate.</figcaption></figure>
+<figure><img src="sulk.png" alt="A tantrum" loading="lazy"><figcaption><b>New:</b> a sulking dwarf wears a scribble cloud, and a chair smashed in a temper bursts into splinters. The log says what broke and where.</figcaption></figure>
+<figure><img src="trader.png" alt="A trader" loading="lazy"><figcaption>A trader walks through the caravan's ring of pack animals.</figcaption></figure>
+</div>
+
+<h2>Weather and light</h2>
+<div class="grid">
+<figure><img src="dusk.png" alt="Dusk" loading="lazy"><figcaption>Dusk now falls in steps, and dug rooms stay lit under the hill.</figcaption></figure>
+<figure><img src="snow.png" alt="Snow" loading="lazy"><figcaption>Snow settles tile by tile, with feathered edges, and covers the plants.</figcaption></figure>
+<figure><img src="fog.png" alt="Night fog" loading="lazy"><figcaption>Fog banks at night.</figcaption></figure>
+<figure><img src="storm.png" alt="Storm" loading="lazy"><figcaption>A thunderstorm, with heavier rain.</figcaption></figure>
+<figure><img src="silhouette.png" alt="Silhouettes" loading="lazy"><figcaption>Dwarves behind walls and under hills show as silhouettes.</figcaption></figure>
+</div>
+
+<h2>Work done</h2>
+<ul>
+<li><b>Four play-tests of graphics mode.</b> All four say it is ready to be the default. Each filed what didn't read well, and today's agents fixed almost all of it.</li>
+<li><b>Events you can read from the picture.</b> Deep water, wards, tantrums, carried goods and bodies, and shutting coffins are all new (see above). Look on a fighter now names who it is attacking, with a dashed line on the map. Raider name tags no longer hide under the event cards. The Legends screen credits the fortress's dogs.</li>
+<li><b>Weather and light.</b> Light changes in steps, with gloomy days, denser rain and snow, fog banks, wet and smooth grass, and snow that settles tile by tile. Fallen dwarves lie on the ground, and a crowd on one tile spreads out under a count.</li>
+<li><b>Interface.</b> Labor grids, switches and steppers, Load previews with a picture, key caps (Shift keys read ⇧S), two-cell pictures, bigger cells on big screens, and a first view framed on the fortress.</li>
+<li><b>Speed.</b> Turning the view is prepared ahead. A frame creates far fewer short-lived objects, and memory for the drawing layers is capped.</li>
+<li><b>Game rules.</b> Packed caravan goods stay packed. A miner opening a channel now steps off toward the side that leads on, instead of into a dead end. Two "the fortress collapses" findings were faults in the test script, not the game.</li>
+</ul>
+<div class="grid">
+<figure><img src="gui-labors.png" alt="Labor grid" loading="lazy"><figcaption>The labor manager in graphics mode, at 1920×1080.</figcaption></figure>
+<figure><img src="gui-switches.png" alt="Switches" loading="lazy"><figcaption>Check boxes are slide switches.</figcaption></figure>
+<figure><img src="gui-load.png" alt="Load screen" loading="lazy"><figcaption>The Load screen shows a preview of each save.</figcaption></figure>
+<figure><img src="gui-look.png" alt="Look on a dwarf" loading="lazy"><figcaption>Look on a dwarf.</figcaption></figure>
+</div>
+
+<h2>Decisions made</h2>
+<ul>
+<li>Drowning water is told apart by colour only, in both modes; no new symbol.</li>
+<li>A stopped hex shows a cyan glance and no red flash, so a hit that did nothing doesn't look like a hurt.</li>
+<li>Carried things are their own small pictures, not shrunken floor pictures, which read as a smudge.</li>
+<li>No mood ring for unhappy dwarves yet; the sulk cloud covers the moment that matters.</li>
+<li>Keys written out as Shift+F1 or Ctrl+Z keep their words; only one-letter Shift keys get the ⇧ sign.</li>
+<li>Two speed tasks (T-1051, T-1090) stay open at low priority: GitHub's machines vary in speed by more than the gap left to close.</li>
+</ul>
+
+<h2>Fun bugs and moments</h2>
+<ul>
+<li><span class="tag keep">keep</span>Warming up in the flood: dwarves keep warming their hands at the hearth, ankle-deep, while the hall floods.</li>
+<li><span class="tag keep">keep</span>The hearth at midnight: under an alert, ten dwarves stand round the fire at midnight and none goes to bed.</li>
+<li><span class="tag keep">keep</span>Sleeping under the stars: a tired dwarf with no bed near lies down on the meadow.</li>
+<li><span class="tag keep">keep</span>Shield to shield: raiders bunch two to a tile, shields touching.</li>
+<li><span class="tag keep">keep</span>Seven in the wagon: on day one the whole party stands on the wagon's middle tile, waiting for work.</li>
+<li><span class="tag keep">keep</span>A good cry: a sensitive dwarf weeps instead of smashing things, and feels better for it, while the one beside her breaks a chair.</li>
+<li><span class="tag keep">keep</span>Cats keep the hearth: a fortress broken by a siege goes on into its fourth year with a handful of dwarves and eleven cats.</li>
+<li><span class="tag keep">keep</span>The dogs' legend: in a 72-dwarf fortress, the best killers of three years were its unnamed dogs.</li>
+<li><span class="tag fix">fixed</span>Four dwarves and a cat drowned in water that looked shallow enough to wade.</li>
+<li><span class="tag fix">fixing</span>In a big siege the raiders' name tags pile into unreadable text. An agent is on it.</li>
+</ul>
+
+<h2>Open questions</h2>
+<ul>
+<li><span class="tag ask">ask</span>Make graphics the default display for new players (D-257)? All four play-tests say yes, with nothing blocking. A saved choice is kept, and F6 switches back. I recommend yes.</li>
+<li><span class="tag ask">ask</span>T-924 (homestead orders) still needs one long GitHub run that the safety check blocked. OK to run the homestead_year scenario on branch t924-homestead-orders?</li>
+</ul>
+
+<h2>What's next</h2>
+<ul>
+<li>Readable siege tags and pet counts; the Legends screen recording sieges and losses; making the Thane easy to find (agents working).</li>
+<li>Measuring the frame zoomed out over a big fortress (T-1115).</li>
+</ul>
+</main>
+</body>
+</html>
