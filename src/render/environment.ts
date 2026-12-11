@@ -7,7 +7,7 @@
  * draws them as glyphs. docs/04-implementation/ui-screens/fortress-screen.md § Status bar.
  */
 
-import { FLUID_MAX_LEVEL } from '@core/constants';
+import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import type { Cell } from './cellbuffer';
@@ -40,6 +40,16 @@ export const PARTICLE_ONE_IN = 16;
 export function levelBand(level: number): number {
   if (level >= FLUID_MAX_LEVEL) return 3;
   return Math.min(2, Math.floor((level - 1) / 2));
+}
+
+/**
+ * The water ramp band step 3 draws a level in: its `levelBand`, except that water deep enough to
+ * drown in (from `FLUID_DEEP_LEVEL`, 04 § Step) is never drawn in a wading band, so it takes the
+ * deep band's `water_3` at least. Magma keeps `levelBand`.
+ */
+export function waterBand(level: number): number {
+  const band = levelBand(level);
+  return level >= FLUID_DEEP_LEVEL ? Math.max(2, band) : band;
 }
 
 export class EnvironmentLayers {
@@ -95,7 +105,7 @@ export class EnvironmentLayers {
 
   /**
    * Step 3: water `~` (1–2) or `≈` (3–7) in the ramp colour of its band on `water_bg` (level 7 on
-   * `blue`); magma the same on `magma_bg` (7: `dark_red`); an active tile swaps the two glyphs on
+   * `blue`), water from `FLUID_DEEP_LEVEL` in the deep band's at least (`waterBand`); magma the same on `magma_bg` (7: `dark_red`); an active tile swaps the two glyphs on
    * odd phases; frozen water is ice, drawn by step 2. Mist gives `mist_bg`, smoke `smoke_bg`; a burning tile
    * alternates `^` yellow and `‼` red.
    */
@@ -107,7 +117,7 @@ export class EnvironmentLayers {
       const magma = f.kind === 'magma';
       let glyph = level <= 2 ? GLYPH_WATER_LOW : GLYPH_WATER_HIGH;
       if (this.fastPhase === 1 && f.active) glyph = glyph === GLYPH_WATER_LOW ? GLYPH_WATER_HIGH : GLYPH_WATER_LOW;
-      const band = levelBand(level);
+      const band = magma ? levelBand(level) : waterBand(level);
       const full = level >= FLUID_MAX_LEVEL;
       const fg = (magma ? this.magma : this.water)[band] as Rgb;
       const bg = magma ? (full ? this.magmaFullBg : this.magmaBg) : full ? this.waterFullBg : this.waterBg;

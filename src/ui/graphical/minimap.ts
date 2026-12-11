@@ -18,6 +18,7 @@
  */
 
 import { C } from '@core/components';
+import { FLUID_DEEP_LEVEL } from '@core/constants';
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -540,7 +541,7 @@ export function tileColour(map: MapReader, i: number, palette: Palette, material
   const fluid = map.fluidAt(i);
   if ((fluid & FLUID_LEVEL_MASK) > 0) {
     if ((fluid & FLUID_FROZEN_BIT) !== 0) return palette.color('ice_blue');
-    return palette.color((fluid & FLUID_TYPE_BIT) !== 0 ? 'magma_7' : (fluid & FLUID_LEVEL_MASK) >= 4 ? 'water_3' : 'water_2');
+    return palette.color((fluid & FLUID_TYPE_BIT) !== 0 ? 'magma_7' : (fluid & FLUID_LEVEL_MASK) >= FLUID_DEEP_LEVEL ? 'water_3' : 'water_2');
   }
   const built = building?.(i) ?? null;
   if (built !== null) return blend(materials[built] ?? (materials[0] as number), palette.color('text'), MINIMAP_BUILDING_LIGHT);
