@@ -23,7 +23,8 @@
  *   chunks an hour, each the next of the 5 × 5 chunks round the centre on the view's level, covered
  *   then melted in turn (every floor of it), with the events 06 and 03 send, so the renderer's
  *   staggered snow builds each chunk's level again at its stages; `played` the same with no snow, its
- *   reference (at 4× the creatures move every frame).
+ *   reference (at 4× the creatures move every frame); T-1115: `played` at zoom 1 too, where the whole
+ *   fortress is in view.
  */
 
 import type { HeadlessGame } from '@app/headless';
@@ -142,14 +143,14 @@ export interface FrameBench {
   settled(): boolean;
 }
 
-/** A renderer and a camera on a game's fixture view, its clock a 60 Hz frame further each build. */
-export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
+/** A renderer and a camera on a game's fixture view at `zoom` (T-1115), its clock a 60 Hz frame further each build. */
+export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, zoom = ZOOM): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
   const readers = game.world.readers;
   // The game's painter's renderer: paced, on the presentation's clock.
   const renderer = new IsoRenderer({ ...deps, paced: true, clock: () => performance.now() });
   const camera = new IsoCamera(readers.map);
   camera.resize(VIEW_W, VIEW_H);
-  camera.zoom = ZOOM;
+  camera.zoom = zoom;
   camera.turnBy(toTurn(0));
   camera.centreOn(c.centre[0], c.centre[1], c.z);
   const item = itemToMove(game, c.centre[0], c.centre[1], c.z);

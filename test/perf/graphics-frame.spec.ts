@@ -12,7 +12,7 @@
  * also reports the page's garbage collections, minor and major, over the run and within each case's
  * frames; with `GRAPHICS_ALLOC` set, V8's sampling heap profiler runs through each case (the objects
  * collected counted too), and what each case allocated and the functions that allocated the most are
- * reported.
+ * reported. T-1115: the game at 4× at zoom 1 too, and with `GRAPHICS_PROFILE` its profile.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -319,6 +319,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  one item moved a tile each frame', r.moved),
         line('  at 4× (T-1075)', r.played),
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
+        line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
         `  after a new season (as after a lighting step): ${r.season.map(ms).join(', ')} ms; every layer built again from frame ${r.seasonSettled}`,
@@ -338,6 +339,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     if (trace) console.log([...longFrames(events), ...gcSummary(events)].join('\n'));
     // The kept frames (after the first 20) of the reference fortress at 4×.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
+    // T-1115: the same at zoom 1.
+    if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 1 (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }
   if (cdp !== null) console.log(allocations.lines(60, 15).join('\n'));
   expect(errors).toEqual([]);
