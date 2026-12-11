@@ -273,12 +273,6 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
-  (globalThis as { __xb?: number }).__xb = 100000;
-  const xb = runCase('at 4× at zoom 1 XB', (b) => b.snowfall(false), 1);
-  const xb3 = runCase('at 4× XB', (b) => b.snowfall(false));
-  delete (globalThis as { __xb?: number }).__xb;
-  const xa = runCase('at 4× at zoom 1 XA', (b) => b.snowfall(false), 1);
-  console.log(JSON.stringify({ xb, xb3, xa }));
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
