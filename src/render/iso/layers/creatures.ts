@@ -15,18 +15,20 @@
  *   species is drawn with a lit rim (`tint.ts`'s `rimColor`).
  * - **Presentation memory** (23 § State), per renderer and dropped when a creature leaves the view
  *   or dies: its last tile and the world direction of its last step (the facing), when it stepped
- *   (the slide and the walk), and the last blow and wound count it was seen with (attack, hurt).
+ *   (the slide and the walk), the last blow and wound count it was seen with (attack, hurt), and
+ *   when it was seen becoming warded and when its ward last glanced a hit (the shell, the flash).
  * - **Picking.** The sprite boxes of the last frame drawn, in world px, for `creatureAt`.
  */
 
 import { C, type Equipment } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
-import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
+import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { CreatureRank, type SceneCreature } from '../../scene/types';
 import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers, HUMANOID_FRAMES } from '../../sprites/art/creatures-humanoid';
+import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
 import { gearStack } from '../../sprites/art/gear-layers';
 import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
@@ -85,6 +87,11 @@ interface Memory {
   attackAt: number;
   wounds: number;
   hurtAt: number;
+  /** Whether it was warded when last drawn (null: not drawn yet), and when it was last seen becoming warded. */
+  warded: boolean | null;
+  wardAt: number;
+  /** When its ward last stopped a hit (the effects layer's glance), ms on the presentation clock. */
+  glanceAt: number;
   /** The frame it was last seen in. */
   seen: number;
 }
@@ -296,7 +303,7 @@ function remember(st: LayerState, ctx: LayerContext, tile: LayerTile, id: Entity
   let m = st.memory.get(id);
   if (m === undefined) {
     const [fx, fy] = firstDirection(id);
-    m = { x: tile.x, y: tile.y, z: tile.z, fx, fy, fromX: tile.x, fromY: tile.y, stepAt: NEVER, walkSince: NEVER, engaged, attackAt: NEVER, wounds, hurtAt: NEVER, seen: st.frame };
+    m = { x: tile.x, y: tile.y, z: tile.z, fx, fy, fromX: tile.x, fromY: tile.y, stepAt: NEVER, walkSince: NEVER, engaged, attackAt: NEVER, wounds, hurtAt: NEVER, warded: null, wardAt: NEVER, glanceAt: NEVER, seen: st.frame };
     st.memory.set(id, m);
     return m;
   }
@@ -587,17 +594,55 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   }
   const top = body[0];
   if (top !== undefined) {
-    if (c.flash) for (const f of body) wash(ctx, f, x, y + limp, ctx.palette.color('red'), 0.55);
+    // A hit the ward stopped is its glance (the effects layer's), not the red of an attack.
+    const glanced = c.ward && ctx.animMs - m.glanceAt < GLANCE_HIDES_FLASH_MS;
+    if (c.flash && !glanced) for (const f of body) wash(ctx, f, x, y + limp, ctx.palette.color('red'), 0.55);
     else if (c.ward) {
       const shimmer = ctx.reducedMotion ? 0.3 : 0.2 + 0.15 * (Math.floor(ctx.animMs / ISO_FRAME_MS) % 2);
       for (const f of body) wash(ctx, f, x, y + limp, ctx.palette.color('ward_cyan'), shimmer);
     }
   }
+  wardShell(ctx, tile, c, m, x, y + limp);
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
   const focused = ctx.focus === c.entity;
   const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : null);
   if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
   return body;
+}
+
+/**
+ * The ward's shell (23 › Creatures): over a creature under a ward, the dome its cast closed, faint,
+ * its opacity stepping between the two of `ISO_WARD_SHELL_ALPHA` with the shimmer, held at the first
+ * with Reduced motion; light, so not dimmed by the night. A creature seen becoming warded gets it
+ * once the ward's impact has closed (its cast and impact frames less the last, the impact's own
+ * faint shell); one first seen already warded has it at once.
+ */
+function wardShell(ctx: LayerContext, tile: LayerTile, c: SceneCreature, m: Memory, x: number, y: number): void {
+  if (c.ward && m.warded === false) m.wardAt = ctx.animMs;
+  m.warded = c.ward;
+  if (!c.ward || !ctx.hasArt(WARD_SHELL_KEY)) return;
+  if (!ctx.reducedMotion && ctx.animMs - m.wardAt < wardClosingMs(ctx)) return;
+  const alpha = ISO_WARD_SHELL_ALPHA[ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / ISO_FRAME_MS) % 2] as number;
+  ctx.sprite(tile, WARD_SHELL_KEY, x, y, { anim: 'shell', alpha, steps: 0 });
+}
+
+/** How long after a ward's glance the attack flash is not drawn on its creature: the flash's second (two 500 ms phases). */
+const GLANCE_HIDES_FLASH_MS = 2 * FLUID_ANIM_MS;
+
+/**
+ * The effects layer's word that a creature's ward stopped a hit at `animMs` (its glance plays): the
+ * attack flash is not drawn on it for {@link GLANCE_HIDES_FLASH_MS}. A creature this layer has not
+ * drawn is not remembered.
+ */
+export function noteWardGlance(scene: SceneLayers, id: EntityId, animMs: number): void {
+  const m = states.get(scene)?.memory.get(id);
+  if (m !== undefined) m.glanceAt = animMs;
+}
+
+/** How long the ward's cast and impact play before the impact's last frame: the shell takes over there. */
+function wardClosingMs(ctx: LayerContext): number {
+  const frames = ctx.atlas.resolve(spellKey('ward')).def?.frames;
+  return ((frames?.['cast'] ?? 0) + (frames?.['impact'] ?? 1) - 1) * ISO_FRAME_MS;
 }
 
 /**

@@ -207,15 +207,22 @@ export const ISO_SILHOUETTE_FILL_ALPHA = 0.35;
 /** How far a dead dwarf's colours (skin, hair, clothes, gear) are drawn toward grey, so the dead are told from the fallen alive. */
 export const ISO_CORPSE_PALLOR = 0.5;
 
+/**
+ * The opacity of the ward's shell over a warded creature (`fx:ward/shell`), on the two frames of
+ * its shimmer; Reduced motion holds the first.
+ */
+export const ISO_WARD_SHELL_ALPHA: readonly [number, number] = [0.55, 0.8];
+
 // Graphical mode: fluids and weather
 
-/** Water's opacity by band (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows. */
+/** Water's opacity by band of the water ramp (levels 1–2, 3–4, 5–6, 7): the floor shows through the shallows; deep water's starts at the third band's. */
 export const ISO_WATER_ALPHA: readonly number[] = [0.55, 0.8, 0.85, 0.9];
 
 /**
- * Deep water (levels 5 to 7) on the graphical map is one colour, `water_3` blended toward `water_7`
- * this far at level 5 and at level 7 (linearly between), so a river sloshing between 6 and 7 does
- * not flip between two bands; its opacity runs from the 5–6 band's to the 7's the same way.
+ * Deep water (from `FLUID_DEEP_LEVEL`, where a creature drowns, to 7) on the graphical map is one
+ * colour, `water_3` blended toward `water_7` this far at `FLUID_DEEP_LEVEL` and at level 7 (linearly
+ * between), so a river sloshing between 6 and 7 does not flip between two bands; its opacity runs
+ * from the 5–6 band's to the 7's the same way.
  */
 export const ISO_DEEP_WATER_MIX: readonly [number, number] = [0.4, 0.56];
 

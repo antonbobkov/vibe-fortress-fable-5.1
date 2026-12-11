@@ -46,6 +46,8 @@ const EXPECTED: [string, Record<string, number>, number, number][] = [
   }),
   ...[...SWING_CLASSES, ...NATURAL_SWINGS].map((n): [string, Record<string, number>, number, number] => [`fx:swing/${n}`, { swing: 3 }, 44, 44]),
   ['fx:hit', { flash: 3 }, 28, 28],
+  ['fx:ward/shell', { shell: 1 }, 56, 64],
+  ['fx:ward/glance', { glance: 3 }, 56, 64],
   ...Array.from({ length: BLOOD_STAIN_VARIANTS }, (_v, i): [string, Record<string, number>, number, number] => [`fx:blood/${i}`, { stain: 1 }, 32, 24]),
   ['fx:blood/spray', { spray: 4 }, 28, 32],
   ...ids('bodyPlans').map((p): [string, Record<string, number>, number, number] => [skeletonKey(p), { idle: 1 }, 36, 28]),
@@ -91,7 +93,7 @@ describe('T-955 effects art', () => {
       expect(def.frames, key).toEqual(frames);
       expect(def.size, key).toEqual({ w, h });
       expect(def.tint, key).toBe(key === 'fx:ammo/sling_stone' || key === 'fx:fog/bank' ? 'material' : 'none');
-      expect(def.facings, key).toBe(key.startsWith('fx:swing/') ? 2 : 1);
+      expect(def.facings, key).toBe(key.startsWith('fx:swing/') || key === 'fx:ward/glance' ? 2 : 1);
     }
   });
 
