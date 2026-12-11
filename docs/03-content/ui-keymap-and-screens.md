@@ -897,7 +897,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Hints | on / off | on |
 | Colorblind palette | on / off | off |
 | Zoom | Auto / 0.75 / 1 / 1.5 / 2 | Auto |
-| Display | Glyphs / Graphics (also the `F6` key) | Glyphs |
+| Display | Glyphs / Graphics (also the `F6` key); a stored choice is kept, and a new player starts in the default | Graphics |
 | Edge scrolling | on / off | off |
 | Autosave each season | on / off | on |
 | Snapshots kept | 2 / 4 / 8 | 4 |

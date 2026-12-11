@@ -6,4 +6,4 @@ in the specification; a resolved row is deleted after its rule is folded there.
 
 | Id | Date | Task | Choice | Awaited |
 |---|---|---|---|---|
-| D-257 | 2026-12-07 | T-928 | Glyphs stay the default display until the graphics parity audit (its task) finds every screen complete in graphics mode; then the default is the owner's call. | The owner's call at the audit |
+| D-257 | 2026-12-07 | T-928 | Graphics is the default display: a player with no stored display starts in graphics mode, a stored one (either mode) is kept, and a failed graphics start falls back to glyphs. Glyphs stayed the default until the graphics parity audit and four graphics play-tests, which all recommended graphics. Folded into 23 § Graphical mode › The mode and `ui-keymap-and-screens.md` § Settings. | Decided by the owner, 2026-12-10 |

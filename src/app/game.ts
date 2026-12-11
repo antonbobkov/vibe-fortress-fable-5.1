@@ -188,7 +188,8 @@ export class Game {
   readonly strings: Strings;
   readonly glyphs: GlyphMap;
   theme: Theme;
-  readonly userSettings: UserSettings = { ...DEFAULT_USER_SETTINGS };
+  /** Until {@link loadSettings} the game draws glyphs: graphics mode's code is not loaded yet. */
+  readonly userSettings: UserSettings = { ...DEFAULT_USER_SETTINGS, display: 'glyphs' };
   private readonly settingsStore: SettingsStore | null;
   readonly loadouts: LoadoutStore;
   private readonly legends: LegendStore | null;
@@ -511,12 +512,17 @@ export class Game {
     return next;
   }
 
-  /** Preferences are separate from saves so a page reload keeps keys and accessibility choices. */
-  async loadSettings(): Promise<void> {
-    const stored = await this.settingsStore?.load();
-    if (!stored) return;
-    this.keymap.loadOverrides(stored.keymapOverrides);
-    this.applySettings(stored.preferences);
+  /**
+   * Preferences are separate from saves so a page reload keeps keys and accessibility choices. A
+   * player with nothing stored (a new player) gets the default display, graphics; a stored display,
+   * either mode, is kept. `display` starts the launch in that mode whatever the store says (a test
+   * build's), and is not saved until a setting changes.
+   */
+  async loadSettings(display?: DisplayMode): Promise<void> {
+    const stored = (await this.settingsStore?.load()) ?? null;
+    if (stored !== null) this.keymap.loadOverrides(stored.keymapOverrides);
+    const preferences = stored?.preferences ?? { ...this.userSettings, display: DEFAULT_USER_SETTINGS.display };
+    this.applySettings(display === undefined ? preferences : { ...preferences, display });
   }
 
   private persistSettings(): void {
@@ -569,7 +575,15 @@ export class Game {
     // The switch keeps the centre and the level: the glyph camera holds them for both views.
     this.isoView?.writeBack();
     const centre = this.host.started ? this.mapView.centre() : null;
-    this.makeDisplay(kit);
+    try {
+      this.makeDisplay(kit);
+    } catch (error) {
+      // Graphics cannot start here (no canvas to draw the art on, the art failed): glyphs stay.
+      this.makeDisplay(null);
+      this.userSettings.display = 'glyphs';
+      this.note('danger', this.strings.get('ui.display.failed', { reason: error instanceof Error ? error.message : String(error) }));
+      return;
+    }
     // `Auto` picks the cell size by the mode (23 § Canvas and cells): the grid fits again, and a
     // new grid keeps the centre.
     const cell = this.atlas.cellPx;
@@ -599,6 +613,8 @@ export class Game {
   private makePainters(kit: GraphicsKit): void {
     const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
     const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera });
+    // The art is drawn now, before the first frame in graphics, so a failure leaves glyphs whole.
+    mapPainter.spriteAtlas();
     this.mapPainter = mapPainter;
     // The interface's icons come from the map painter's sprite atlas, not a second one.
     this.uiPainter = new kit.GraphicalUiPainter(this.surface.ctx, this.palette, this.glyphs, this.createCanvas, (): SpriteAtlas => mapPainter.spriteAtlas());
@@ -2358,11 +2374,13 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     // The tutorial is offered on the first New world; a test build offers it only with `?tutorial=offer`.
     offerTutorial: !testBuild || query?.get('tutorial') === 'offer',
   });
-  await game.loadSettings();
-  // A test build starts in glyph mode whatever the store says; `?display=graphics` starts it in
-  // graphics mode. The choice is not saved until a setting changes.
-  if (testBuild) game.startDisplay(query?.get('display') === 'graphics' ? 'graphics' : 'glyphs');
-  // A launch in graphics mode loads its code before the first frame (glyph mode never loads it).
+  // A new player starts in graphics mode, a stored display is kept. A test build starts in glyph
+  // mode whatever the store says; `?display=graphics` starts it in graphics mode, and
+  // `?display=settings` as a release build starts. The choice is not saved until a setting changes.
+  const display = query?.get('display') ?? null;
+  await game.loadSettings(!testBuild || display === 'settings' ? undefined : display === 'graphics' ? 'graphics' : 'glyphs');
+  // A launch in graphics mode loads its code before the first frame (glyph mode never loads it):
+  // the page stays black until it has come. If it cannot load or start, the launch draws glyphs.
   await game.displayReady();
   await game.loadouts.load();
   // 24 § Music: audio waits for the first key press or click, and a test build makes none.

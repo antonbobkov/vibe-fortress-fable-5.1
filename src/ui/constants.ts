@@ -145,7 +145,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   hints: true,
   colorblind: false,
   zoom: 'auto',
-  display: 'glyphs',
+  display: 'graphics',
   edgeScrolling: false,
   autosave: true,
   snapshotsKept: 4,

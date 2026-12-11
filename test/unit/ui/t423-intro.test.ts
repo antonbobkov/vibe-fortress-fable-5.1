@@ -149,13 +149,13 @@ describe('T-423 intro: when it plays', () => {
   it('plays at the first launch only, marks itself seen in the store, and a reset does not bring it back', async () => {
     const store = new SettingsStore(new MemoryStorage());
     const first = game(store);
-    await first.loadSettings();
+    await first.loadSettings('glyphs');
     expect(first.introAtLaunch()).toBe(true);
     await settle(first);
     expect((await store.load())?.preferences.introSeen).toBe(true);
 
     const second = game(store);
-    await second.loadSettings();
+    await second.loadSettings('glyphs');
     expect(second.introAtLaunch()).toBe(false);
     second.resetSettings();
     expect(second.userSettings.introSeen).toBe(true);

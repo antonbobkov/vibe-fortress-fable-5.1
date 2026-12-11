@@ -150,7 +150,8 @@ export function renderScreen(name: ScreenName): ScreenGolden {
 
     case 'settings':
     case 'settings_keybindings': {
-      const userSettings: UserSettings = { ...DEFAULT_USER_SETTINGS };
+      // The glyph screen, drawn as glyph mode shows it (graphics is the default display, D-257).
+      const userSettings: UserSettings = { ...DEFAULT_USER_SETTINGS, display: 'glyphs' };
       const settingsHost: SettingsHost = {
         strings,
         keymap,

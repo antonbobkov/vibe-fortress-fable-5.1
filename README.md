@@ -1,7 +1,8 @@
 # Deepholm
 
-A browser fortress simulation drawn as a grid of colored glyphs. Dig a hall,
-keep your dwarves fed and supplied, trade, and defend the fortress.
+A browser fortress simulation drawn in code-drawn pixel art, or as a grid of
+colored glyphs (F6 switches; the game starts in pixel art until you choose).
+Dig a hall, keep your dwarves fed and supplied, trade, and defend the fortress.
 
 Requires Node.js 22 or later and npm. No runtime dependencies or server component.
 
@@ -26,6 +27,7 @@ Useful keys:
 | ? | Help and glyph legend |
 | Esc | Cancel, return, or open the game menu |
 | F5 / F9 | Quick save / confirm quick load |
+| F6 | Graphics or glyphs display |
 
 Select a tool and drag on the map to designate tiles. Plan food, drink and beds
 early; watch jobs and announcements for missing materials or blocked paths.
