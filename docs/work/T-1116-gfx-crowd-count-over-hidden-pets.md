@@ -16,3 +16,7 @@ Pick one and write it in 23 › Graphical mode:
 ## Tests
 
 Unit: four cats on a tile behind a wall draw no count (or a silhouette each, if that is the choice); four cats in the open draw `×4` as before.
+
+## Decisions
+
+- The second choice: a tame animal of the fortress (rank `Tame`: pets, pasture beasts, war animals) hidden by at least `ISO_SILHOUETTE_MIN_HIDDEN` gets a silhouette as a dwarf does, in the dim neutral `text_dim`, so the cats heaped in their corner behind a wall show under their `×4`. Chosen over dropping the count: the count is drawn in the creatures layer before the renderer knows what hides the crowd, so leaving it out would mean the renderer taking back ops a layer already listed (and its redraw cache keeping them); and a silhouette tells the player where the pets lie, where no count would leave the heap invisible. The creature Look shows keeps its ring's colour, else `world_cursor`. Wild animals still have none (23 › Draw order, › Creatures).
