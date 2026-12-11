@@ -23,3 +23,31 @@ That is the renderer's part only, before the composer draws a pixel. At zoom 1 i
 ## Tests
 
 The frame measurement's zoom-1 case within 8 ms on two runs on GitHub, or a work file with what is left.
+
+## Progress (2026-12-10, branch t1115-zoom1-frame)
+
+Still open: zoom 1 on the reference fortress with the game at 4× takes 13.9 and 15.1 ms on two runs on GitHub (the zoom-3 frame of the same runs 6.8 and 7.5 ms), past 8 ms ([the measurement](../../reports/audits/2026-12-10-graphics-frame-at-zoom-1.md)). Done:
+
+- **The measurement's zoom-1 case**: `at 4× at zoom 1` in `test/perf/graphics-frame-page.ts`, after the zoom-3 cases, both fixtures; with `GRAPHICS_PROFILE` its V8 profile too.
+- **The composer draws the frame at every zoom**, zoom 1 too (it drew only above 1): the base of layers kept, a frame drawn over the last where it changed. The played fixture at zoom 1 at 4×: 5.24 → 3.3–4.3 ms.
+- **A creature's layers are drawn as one**: a run of whole sprites at full opacity anchored at one place, from a canvas of them together, kept while the same run is drawn again (1,024 kept, at most 24 made a frame, the rest drawn layer by layer). Ops drawn a frame at zoom 1: 902 → 575; at zoom 3 at 4×: 348 → 210. Pixel for pixel the frames of a backend that draws every op (0 pixels differ in every run).
+
+| Run (still frame) | Zoom 3 at 4× | Zoom 1 at 4× = build + draw | Played, zoom 1 at 4× |
+|---|---|---|---|
+| base (3.41 ms) | 6.85 | 13.90 = 3.83 + 9.86 | 5.24 |
+| change (3.60) | 6.81 | 13.94 = 3.78 + 9.90 | 4.06 |
+| change (3.73) | 7.53 | 15.07 = 3.85 + 10.69 | 4.27 |
+
+In one run drawing zoom 1 both ways on the same runner: 16.7 and 18.9 ms op by op, 15.4 ms composed with runs.
+
+Decisions:
+
+- **No creature loses its redraws or its silhouette at zoom 1.** Zoom 1 draws the art at its own size (a dwarf about 29 px tall), not a few pixels: the redraws keep a wall or a table in front of a creature, the silhouette shows it behind one. Leaving them out would change the picture at the `Auto` zoom of a 1920 × 1080 window.
+- **The base stops below the first level with moving pictures when more than 64 are buried, as before.** Holding every level in it at zoom 1 (283 buried pictures: water and animals on the levels below the view) was slower in the same run (18.4 against 17.5 ms).
+- **A run's pixels** are those of its layers drawn one by one but where a pixel neither clear nor opaque lies over another's (canvas blending is rounded per draw); the measurement compares against a backend that draws every op and finds none differ. The raster backend, the goldens' and the screenshots', draws op by op as before.
+
+Left to do (the zoom-1 frame's profile on GitHub, `measure.yml -f suite=graphics -f perf_env=GRAPHICS_PROFILE=1`):
+
+- The layers above the base's levels copied box by box over the changed cells: 2.7 ms. A canvas per level above the base holding its layers would make it one copy per box per level.
+- An op under the cells' clip costs about 15 µs at zoom 1 (4 µs with none): with most of the view changing, drawing every moving picture with no clip over the base's copy may cost less.
+- The build, 3.4–3.9 ms at zoom 1: the fluids layer asked on every shown tile (about 60,000), and about 115 silhouettes' pixels worked out again a frame for creatures that move (94 % new at 4×).
