@@ -664,6 +664,28 @@ export function runHomesteadYear(w: TestWorld): void {
   const starvationCount = w.events('Starvation').length;
   const dwarfDeaths = w.events('CreatureDied').filter((d) => dwarves.includes(d['id'] as number));
 
+  // T-924: the forty days' key results, for comparing runs (barrels made, drink, deaths).
+  const crafted: Record<string, number> = {};
+  for (const ev of w.events('ItemCrafted')) crafted[String(ev['recipeId'])] = (crafted[String(ev['recipeId'])] ?? 0) + 1;
+  const itemTypes = w.game.registry.table('items');
+  const unitsOf = (name: string): number => {
+    const type = itemTypes.index(name);
+    return w.game.world.entities.with(C.Item).reduce((n, id) => {
+      const item = w.game.world.entities.get(id, C.Item);
+      return n + (item?.type === type ? item.count ?? 1 : 0);
+    }, 0);
+  };
+  console.log(`T-924 homestead_year results: ${JSON.stringify({
+    crafted,
+    barrelsAtEnd: unitsOf('barrel'),
+    drinkAtEnd: unitsOf('drink'),
+    drank: w.events('DrankAlcohol').length,
+    drankWater: w.events('DrankWater').length,
+    deaths: w.events('CreatureDied').length,
+    dwarfDeaths: dwarfDeaths.length,
+    starvation: starvationCount,
+  })}`);
+
   // Conception is a daily roll, so a fixed end day made the birth depend on one random sequence
   // (T-186 and T-144 both tripped it). After the script, the world steps on with no new command
   // until the first AnimalBorn, for at most two of the dog's gestations and ten days more.
