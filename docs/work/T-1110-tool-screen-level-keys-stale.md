@@ -15,3 +15,9 @@
 ## Tests
 
 Unit: a screen of `played-halls` with six `<` presses draws the same map pixels as one centred with `--at` on that level; at 1920 × 1080 `--z 26` leaves the status bar's level at 26.
+
+## Done
+
+- `screenOfSave` renders until the map has drawn its view whole (`Game.mapSettled`, at most `SCREEN_SETTLE_FRAMES`): after the keys when a click follows, after a click's centring, and before the picture. tooling.md § Screenshots says so.
+- The browser game renders every animation frame, paused too, so a held view lasts while its layers are built and no longer: no fix there.
+- The 1920 × 1080 `--at 25,14 --z 26 --click 25,14` case no longer reproduces at this commit (status bar z 26, Look opens on the dwarf there); the test keeps it so.

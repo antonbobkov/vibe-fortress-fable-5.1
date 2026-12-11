@@ -16,6 +16,11 @@
  * - **Presentation memory** (23 § State), per renderer and dropped when a creature leaves the view
  *   or dies: its last tile and the world direction of its last step (the facing), when it stepped
  *   (the slide and the walk), and the last blow and wound count it was seen with (attack, hurt).
+ * - **Carried things.** What a creature carries (the scene's `carrying`: a haul, a body, a raider's
+ *   loot) is drawn by its kind at hand size (`art/carried.ts`): at its hands or on its shoulder, in
+ *   front of the body while it faces the camera (facings 0 and 1) and behind it while it faces away;
+ *   a dead dwarf across the arms in its looks' colours in their pallor. Not while it lies or sleeps.
+ *   The pictures are worked out when it takes the thing up and kept while it holds it.
  * - **Picking.** The sprite boxes of the last frame drawn, in world px, for `creatureAt`.
  */
 
@@ -25,7 +30,8 @@ import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W 
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { CreatureRank, type SceneCreature } from '../../scene/types';
-import { appearanceOf } from '../../sprites/appearance';
+import { appearanceOf, dwarfColors } from '../../sprites/appearance';
+import { CARRY_BODY_KEYS, CARRY_BUNDLE_KEY, CARRY_CARCASS_KEY, CARRY_PLACE, carryKeyOf, type CarryPlace } from '../../sprites/art/carried';
 import { dwarfLayers, HUMANOID_FRAMES } from '../../sprites/art/creatures-humanoid';
 import { gearStack } from '../../sprites/art/gear-layers';
 import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
@@ -37,6 +43,7 @@ import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import { pale } from './items';
 
 /** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place, and a count shows how many stand there. */
 export const CREATURES_PER_TILE = 3;
@@ -105,6 +112,15 @@ interface LayerState {
   stall: Stall | null;
   /** Each fortress dwarf's layers as last worked out, with what they were worked out from; dropped with its memory. */
   readonly pictures: Map<EntityId, DwarfPictureMemo>;
+  /** What each creature carries, as last worked out; dropped with its memory. */
+  readonly carried: Map<EntityId, CarriedMemo>;
+}
+
+/** A carried thing's pictures ({@link carriedPicture}), worked out when its carrier takes it up. */
+interface CarriedMemo {
+  readonly item: EntityId;
+  readonly layers: readonly Layer[];
+  readonly place: CarryPlace;
 }
 
 /** A dwarf's layers ({@link dwarfPicture}) and what they follow: its name, species and childhood, and its equipment's items. */
@@ -133,7 +149,7 @@ const NEVER = -1e15;
 function stateOf(scene: SceneLayers): LayerState {
   let st = states.get(scene);
   if (st === undefined) {
-    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map() };
+    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map() };
     states.set(scene, st);
   }
   return st;
@@ -158,6 +174,7 @@ function startFrame(st: LayerState, ctx: LayerContext): void {
     if (m.seen >= st.frame) continue;
     st.memory.delete(id);
     st.pictures.delete(id);
+    st.carried.delete(id);
   }
   st.frame += 1;
   st.animMs = ctx.animMs;
@@ -489,6 +506,77 @@ function pictureOf(ctx: LayerContext, st: LayerState, c: SceneCreature, anim: st
   return [{ key: own, tint: null, body: true }];
 }
 
+interface CarriedRowLike {
+  readonly id: string;
+  readonly category: string;
+}
+
+/** What a creature carries, as pictures to draw at its hands or on its shoulder (23 › Creatures); null for nothing. */
+function carriedPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): CarriedMemo | null {
+  const item = c.carrying;
+  if (item === null) return null;
+  const kept = st.carried.get(c.entity);
+  if (kept !== undefined && kept.item === item) return kept;
+  const memo = carriedLayersOf(ctx, item);
+  st.carried.set(c.entity, memo);
+  return memo;
+}
+
+/**
+ * A carried thing's pictures: a dead dwarf across the arms in its looks' colours in their pallor,
+ * any other corpse a carcass in its species' colour in its pallor, a skeleton, a body part or a
+ * rotten thing a bundle in its refuse colour, anything else by its kind in its row's colour, else
+ * its material's.
+ */
+function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
+  const entities = ctx.readers.entities;
+  const item = entities.get(itemId, C.Item);
+  const row = item === undefined ? undefined : ctx.registry.table<CarriedRowLike>('items').byIndex(item.type);
+  if (item === undefined || row === undefined) return { item: itemId, layers: [], place: 'hands' };
+  const one = (key: string, tint: Rgb): CarriedMemo => ({ item: itemId, layers: [{ key, tint, body: false }], place: CARRY_PLACE[key] ?? 'hands' });
+  const p = ctx.palette;
+  if (row.category === 'refuse/corpse') {
+    const corpse = entities.get(itemId, C.Corpse);
+    const species = corpse === undefined ? undefined : ctx.registry.table<{ id: string }>('creatures').byIndex(corpse.species);
+    if (corpse !== undefined && species !== undefined && corpse.dwarfName !== null) {
+      const looks = dwarfColors(appearanceOf(corpse.dwarfName, species.id));
+      const layers: Layer[] = [
+        { key: CARRY_BODY_KEYS.skin, tint: pale(looks.skin), body: false },
+        { key: CARRY_BODY_KEYS.clothes, tint: pale(looks.clothes), body: false },
+        { key: CARRY_BODY_KEYS.hair, tint: pale(looks.hair), body: false },
+      ];
+      return { item: itemId, layers, place: 'hands' };
+    }
+    const fg = species === undefined ? null : ctx.atlas.resolve(`creature:${species.id}`).fg;
+    return one(CARRY_CARCASS_KEY, pale(fg ?? p.color('gray')));
+  }
+  if (row.category === 'refuse/skeleton') return one(CARRY_BUNDLE_KEY, p.color('bone_white'));
+  if (row.category === 'refuse/rotten') return one(CARRY_BUNDLE_KEY, p.color('rot_green'));
+  if (row.category.startsWith('refuse')) return one(CARRY_BUNDLE_KEY, p.color('corpse_red'));
+  return one(carryKeyOf(row.category), ctx.atlas.resolve(`item:${row.id}`).fg ?? ctx.materialColor(item.material));
+}
+
+/**
+ * Draw a carried thing at a creature whose picture's first frame is `lead`, anchored at world px
+ * `(x, y)`: at its hands, about a third of its height up, or on its shoulder, half way
+ * up, each to the side it faces on the screen (held at the hands behind it, in its middle).
+ */
+function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, lead: FrameRef, x: number, y: number, facing: number, behind: boolean): void {
+  const h = lead.anchor.y - opaqueTop(ctx.atlas, lead);
+  const dir = facing === 1 || facing === 2 ? -1 : 1;
+  const shoulder = carried.place === 'shoulder';
+  // Held before the body, it shows beside the hip it faces; behind it, centred, so both its ends show past the body.
+  const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
+  const cy = y - Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP));
+  for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint);
+}
+
+/** Where a carried thing is held: its share of the carrier's height up from the feet, and px to the side it faces. */
+const CARRY_HANDS_UP = 0.36;
+const CARRY_HANDS_SIDE = 1;
+const CARRY_SHOULDER_UP = 0.5;
+const CARRY_SHOULDER_SIDE = 4;
+
 /** The ring's colour under a creature (23 › Creatures), or null for none: a dwarf's state (not `normal`), a hostile, a trader. */
 function ringColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
   const p = ctx.palette;
@@ -581,10 +669,17 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
   const body: FrameRef[] = [];
-  for (const layer of pictureOf(ctx, st, c, anim)) {
+  const layers = pictureOf(ctx, st, c, anim);
+  // What it carries: in front of it facing the camera, behind it facing away; not while it lies.
+  const carried = anim === 'lying' || anim === 'asleep' ? null : carriedPicture(ctx, st, c);
+  const behind = facing === 2 || facing === 3;
+  const lead = carried === null || layers[0] === undefined ? null : ctx.atlas.frame(ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
+  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind);
+  for (const layer of layers) {
     const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint);
     if (layer.body) body.push(frame);
   }
+  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind);
   const top = body[0];
   if (top !== undefined) {
     if (c.flash) for (const f of body) wash(ctx, f, x, y + limp, ctx.palette.color('red'), 0.55);

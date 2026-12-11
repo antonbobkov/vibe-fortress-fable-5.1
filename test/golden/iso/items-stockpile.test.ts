@@ -5,7 +5,8 @@
  * dwarf in a helm, a rotten heap; piles of blocks (the row's own), arrows (the gear's state), soap
  * and cut gems (the generic pile, in soap's white and the gem's colour) beside one soap; barrels
  * empty and full, a full bag and bin, a tile of several things with the heap behind, and spent arrows
- * and bolts lying alone, each one of its four ways. Drawn by
+ * and bolts lying alone, each one of its four ways; and dwarves hauling, each with a thing of a kind
+ * in its hands or on its shoulder, a dead dwarf across one's arms. Drawn by
  * the iso renderer through the raster backend. `npm run golden:update -- iso/items-stockpile`
  * rewrites the hashes and writes the PNGs to `out/golden-iso/items-stockpile-<n>.png`; a view that
  * fails writes its PNG there too.
@@ -34,6 +35,8 @@ interface Thing {
   readonly dwarf?: string;
   /** The things set down before it that it wears (by their index in the list). */
   readonly wears?: readonly number[];
+  /** Held by a dwarf of this name stood on its tile instead of lying there (it faces a way chosen by its id). */
+  readonly carrier?: string;
 }
 
 interface Part {
@@ -71,10 +74,16 @@ function setDown(game: HeadlessGame, corner: readonly [number, number, number], 
     const at = t.inPrevious === true ? { containerId: ids[ids.length - 1] as EntityId } : tile;
     const id = world.services.spawn.item(items.index(t.item), materials.index(t.material), at, t.count ?? 1, 1);
     ids.push(id);
-    if (t.species === undefined) continue;
-    const corpse: Corpse = { species: species.index(t.species), diedTick: 0, wornItems: (t.wears ?? []).map((n) => ids[n] as EntityId), dwarfName: t.dwarf ?? null };
-    world.entities.add(id, C.Corpse, corpse);
-    if (t.bones === true) world.entities.add(id, C.Item, { ...(world.entities.get(id, C.Item) as Item), type: items.index('skeleton') });
+    if (t.species !== undefined) {
+      const corpse: Corpse = { species: species.index(t.species), diedTick: 0, wornItems: (t.wears ?? []).map((n) => ids[n] as EntityId), dwarfName: t.dwarf ?? null };
+      world.entities.add(id, C.Corpse, corpse);
+      if (t.bones === true) world.entities.add(id, C.Item, { ...(world.entities.get(id, C.Item) as Item), type: items.index('skeleton') });
+    }
+    if (t.carrier !== undefined) {
+      const carrier = world.services.spawn.creature(species.index('dwarf'), tile, 'fortress', { name: t.carrier });
+      world.entities.add(carrier, C.Worker, { jobId: 0, phase: 0, carrying: id, toolId: 0 });
+      world.services.items?.attachToCarrier(id, carrier);
+    }
   }
 }
 

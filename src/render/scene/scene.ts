@@ -108,7 +108,12 @@ interface BuildingRowLike {
 interface ItemRowLike {
   readonly id: string;
   readonly category: string;
+  /** `light`, `medium` or `heavy`: which of several carried things is drawn (the largest). */
+  readonly weight?: string;
 }
+
+/** An items row's weight class as a rank: the largest carried thing is drawn. */
+const WEIGHT_RANK: Readonly<Record<string, number>> = { light: 1, medium: 2, heavy: 3 };
 
 interface FluidsLike {
   isMisty(i: TileIndex): boolean;
@@ -467,6 +472,12 @@ export class SceneLayers {
       const status = defense.trapState(id);
       state = status === null ? null : (TRAP_STATE[status] ?? null);
       danger = defense.trapMode(id) === 'anyone' && status === 'armed';
+    } else if (b.state === 'built' && row.tags.includes('coffin')) {
+      // 14 § Burial: a coffin holds its dead from the burial on.
+      if (((b.settings['occupantId'] as number | undefined) ?? 0) !== 0) state = 'occupied';
+    } else if (b.state === 'built' && row.tags.includes('memorial')) {
+      // 15 § Grief: a slab made for a dead dwarf bears the name once placed.
+      if ((readers.entities.get(b.itemId, C.Item)?.memorialDwarfId ?? 0) !== 0) state = 'occupied';
     }
     const occupant = role === 'cage' ? reader.cageOccupant(id) : 0;
     const map = readers.map;
@@ -674,7 +685,7 @@ export class SceneLayers {
     const entities = readers.entities;
     const c = entities.get(id, C.Creature);
     const species = c?.species ?? -1;
-    const carried = entities.get(id, C.Worker)?.carrying ?? 0;
+    const carried = this.carriedOf(entities, id, rank);
     return {
       entity: id,
       species,
@@ -689,6 +700,31 @@ export class SceneLayers {
       glow: this.glowing.has(id),
       carrying: carried === 0 ? null : carried,
     };
+  }
+
+  /**
+   * What a creature carries (13's carrier), or 0: a worker's haul (a dwarf's goods, a body to its
+   * coffin); a raider's loot, the largest of its party's that it holds (ties to the first taken).
+   * Its worn and held gear is not carried: it is drawn as gear.
+   */
+  private carriedOf(entities: ReaderSet['entities'], id: EntityId, rank: CreatureRank): EntityId {
+    const hauled = entities.get(id, C.Worker)?.carrying ?? 0;
+    if (hauled !== 0 || rank !== CreatureRank.Hostile) return hauled;
+    const partyId = entities.get(id, C.Hostile)?.partyId ?? 0;
+    const loot = partyId === 0 ? undefined : entities.get(partyId, C.Party)?.loot;
+    if (loot === undefined) return 0;
+    let best: EntityId = 0;
+    let bestRank = 0;
+    for (const itemId of loot) {
+      const item = entities.get(itemId, C.Item);
+      if (item === undefined || item.carriedBy !== id) continue;
+      const r = WEIGHT_RANK[this.itemRows[item.type]?.weight ?? ''] ?? 0;
+      if (best === 0 || r > bestRank) {
+        best = itemId;
+        bestRank = r;
+      }
+    }
+    return best;
   }
 
   /** A worn light's 3×3 on its level: 2 under the wearer, 1 around it, 0 elsewhere. */

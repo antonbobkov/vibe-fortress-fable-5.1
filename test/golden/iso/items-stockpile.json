@@ -316,6 +316,127 @@
           "hash": "21dc53e85b1ad3da71d8b08aceeda68fe0a56827bfd30d0fffc8ec3de7bdf45e"
         }
       ]
+    },
+    {
+      "fixture": "played-fortress.deepholm",
+      "ticks": 0,
+      "corner": [
+        61,
+        68,
+        27
+      ],
+      "things": [
+        {
+          "item": "corpse",
+          "material": "granite",
+          "at": [
+            0,
+            0
+          ],
+          "species": "dwarf",
+          "dwarf": "Revna Graniteshield",
+          "carrier": "Knud Ironhand"
+        },
+        {
+          "item": "corpse",
+          "material": "granite",
+          "at": [
+            2,
+            0
+          ],
+          "species": "wolf",
+          "carrier": "Asmund Coalbrow"
+        },
+        {
+          "item": "barrel",
+          "material": "oak",
+          "at": [
+            4,
+            0
+          ],
+          "carrier": "Eira Lodestone"
+        },
+        {
+          "item": "bag",
+          "material": "leather",
+          "at": [
+            6,
+            0
+          ],
+          "carrier": "Thrain Deepdelver"
+        },
+        {
+          "item": "log",
+          "material": "oak",
+          "at": [
+            0,
+            2
+          ],
+          "carrier": "Sigrun Anvilsong"
+        },
+        {
+          "item": "short_sword",
+          "material": "iron",
+          "at": [
+            2,
+            2
+          ],
+          "carrier": "Bofur Ashbeard"
+        },
+        {
+          "item": "stone_block",
+          "material": "granite",
+          "at": [
+            4,
+            2
+          ],
+          "carrier": "Hild Brightvein"
+        },
+        {
+          "item": "bin",
+          "material": "oak",
+          "at": [
+            6,
+            2
+          ],
+          "carrier": "Oddny Copperhand"
+        },
+        {
+          "item": "soap",
+          "material": "tallow",
+          "at": [
+            8,
+            2
+          ],
+          "carrier": "Gunnar Stonefist"
+        }
+      ],
+      "views": [
+        {
+          "centre": [
+            64,
+            68
+          ],
+          "z": 27,
+          "turn": 0,
+          "zoom": 3,
+          "w": 640,
+          "h": 400,
+          "hash": "6653a49b81e603be13ec4327fd01e50deb6a9508f3113f93d742cba822c96750"
+        },
+        {
+          "centre": [
+            64,
+            68
+          ],
+          "z": 27,
+          "turn": 2,
+          "zoom": 3,
+          "w": 640,
+          "h": 400,
+          "hash": "442f372bdc9d3fa934cc132055f7b967449ba48130d75e8518b11aaaacb38add"
+        }
+      ]
     }
   ]
 }

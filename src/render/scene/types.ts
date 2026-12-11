@@ -118,8 +118,8 @@ export type SceneBuildingRole = 'pattern' | 'door' | 'lever' | 'plate' | 'bridge
 
 export type SceneBuildingStage = 'planned' | 'constructing' | 'built' | 'wreck';
 
-/** Door or floodgate open or closed, bridge raised or lowered, lever on or off, trap armed, sprung or jammed. */
-export type SceneBuildingState = 'open' | 'closed' | 'raised' | 'lowered' | 'on' | 'off' | 'armed' | 'sprung' | 'jammed';
+/** Door or floodgate open or closed, bridge raised or lowered, lever on or off, trap armed, sprung or jammed; a coffin holding its dead or a memorial slab bearing a name occupied. */
+export type SceneBuildingState = 'open' | 'closed' | 'raised' | 'lowered' | 'on' | 'off' | 'armed' | 'sprung' | 'jammed' | 'occupied';
 
 export interface SceneBuilding {
   readonly entity: EntityId;
@@ -185,7 +185,7 @@ export interface SceneCreature {
   readonly flash: boolean;
   /** Wears a `light` piece (25 § Enchantments in combat). */
   readonly glow: boolean;
-  /** The item it hauls, or null. */
+  /** The thing it carries and the graphical map draws in its hands (a haul, a body, a raider's loot), or null. */
   readonly carrying: EntityId | null;
 }
 

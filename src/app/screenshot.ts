@@ -446,18 +446,20 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
   game.enterLoaded(await game.host.load(blob));
   if ((options.steps ?? 0) > 0) game.host.step(options.steps as number);
   if (options.centre !== undefined) game.centerOn(options.centre.x, options.centre.y, options.centre.z);
-  game.render();
+  renderSettled(game);
   const keys = (options.keys ?? []).map(screenshotKey);
   for (const press of keys) {
     game.handleKey({ key: press.key, repeat: false, shift: press.shift, ctrl: press.ctrl, alt: false, meta: false });
   }
+  // A click picks from the picture the keys led to (a creature by the boxes the last frame drew).
+  if (keys.length > 0 && (options.clicks ?? []).length > 0) renderSettled(game);
   for (const tile of options.clicks ?? []) {
     // The tile's point in the mode's view: the cell's centre in glyph mode, the diamond's on the floor in graphics.
     const p = { x: tile.x, y: tile.y, z: game.ui.z };
     let at = game.mapView.screenOf(p);
     if (at === null || underBoxes(game, at)) {
       game.mapView.centreOn(p);
-      game.render();
+      renderSettled(game);
       at = game.mapView.screenOf(p);
     }
     if (at === null) throw new Error(`screenshot: the tile ${tile.x},${tile.y} is not on the map`);
@@ -466,11 +468,25 @@ export async function screenOfSave(blob: Uint8Array, options: ScreenOptions = {}
     game.pointerDown(action);
     game.pointerUp(action);
   }
-  game.render();
+  renderSettled(game);
   const cells = game.cellBuffer();
   if (cells === null) throw new Error('screenshot: the game drew no screen');
   const cellPx = game.atlas.cellPx;
   return { cells, map: game.compositor.layout.map, game, cellPx, ...(raster === null ? {} : { picture: raster.picture() }) };
+}
+
+/** The most frames {@link renderSettled} draws: a level's layers are built over a few frames of the painter's budget. */
+export const SCREEN_SETTLE_FRAMES = 240;
+
+/**
+ * Render the game until its map draws its view whole, at most {@link SCREEN_SETTLE_FRAMES} frames:
+ * in graphics mode a level or a turn changed by a key holds the old view's picture while the new
+ * one's layers are built over the next frames (23 § Graphical mode › Performance), as the browser,
+ * which draws every frame, shows for a frame or so; one picture taken at once would keep the old.
+ */
+export function renderSettled(game: Game): void {
+  game.render();
+  for (let n = 1; n < SCREEN_SETTLE_FRAMES && !game.mapSettled(); n += 1) game.render();
 }
 
 /** Whether a device px lies under the minimap or the level gauge (graphics mode), whose boxes take a press there. */
