@@ -495,5 +495,5 @@ function underBoxes(game: Game, at: { x: number; y: number }): boolean {
   if (l === null) return false;
   const col = Math.floor(at.x / game.atlas.cellPx);
   const row = Math.floor(at.y / game.atlas.cellPx);
-  return [l.box, l.gauge].some((r) => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows);
+  return [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])].some((r) => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows);
 }

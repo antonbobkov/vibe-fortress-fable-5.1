@@ -1,6 +1,8 @@
 # T-1118 — Mouse only: half the panels, and the camera's turn, are out of reach
 
-**Source:** the fifth graphics play-test of 2026-12-10, access and controls ([report](../../reports/audits/2026-12-10-graphics-playtest-5.md)) · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in eae1c3f6.
+
+**Source:** the fifth graphics play-test of 2026-12-10, access and controls ([report](../../../reports/audits/2026-12-10-graphics-playtest-5.md)) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -21,3 +23,10 @@ Graphics mode is about to be the default; it is the mode a mouse player will pic
 ## Tests
 
 Unit: at 80 columns, a click on the strip's last entry reaches each of the panels the strip dropped. Unit (graphics): a click on the turn buttons turns the camera as `Ctrl+→` does. An e2e at 1280 × 800 opens Stocks and turns the camera with the mouse alone.
+
+## Decisions (made in the work)
+
+- **`[≡] more` at the strip's end, always shown**, rather than wrapping entries onto the hover line (a mouse player's pointer is always over a tile, so a wrap that shows only while nothing is hovered would hide itself). It is a button with no key: a click opens a new sidebar panel, **All panels** (`panels`, `ui-screens/panels.md` § All panels), one row per fortress panel with the key it has now and, in graphics mode, its icon; a click on a row presses that key. Reserving its ten cells costs `[u] units` at exactly 80 columns (the row is now `[d] … [l] labors  [≡] more`); Units stays one click away on status row 1's `☺` and in the list. A tutorial step that lights a panel the strip leaves out lights `[≡] more`.
+- **Help › Keys:** the Fortress panels rows are buttons that press their key (row marks in graphics mode). Other headings' rows stay text: their keys act in a panel or on the map, not from Help.
+- **Camera bar** (graphics mode): a third iron-framed box over the gauge and the minimap, as wide as both, a row of map between; turn left / turn right at its left, zoom out / zoom in at its right, three cells each, with new code-drawn glyph-style icons `icon:camera/<turn_left|turn_right|zoom_out|zoom_in>` (a ↶/↷ arrow, a lens with − or +). Clicks do what `Ctrl+←/→/↓/↑` do; the zoom keeps the view's centre. A map view without the rows above the boxes has no bar (the minimap's own fit is unchanged). The keyboard cursor, Look's follow and the raid banner's tags keep clear of it as of the boxes.
+- Spec: `fortress-screen.md` § Status row 2, `panels.md` § All panels and § Help, 24 § The minimap and the level gauge and § Keyboard parity, 23 § Keyboard and mouse, `ui-keymap-and-screens.md` § Mouse.

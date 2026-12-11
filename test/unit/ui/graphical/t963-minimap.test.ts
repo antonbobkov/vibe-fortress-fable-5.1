@@ -96,7 +96,7 @@ describe('T-963 the minimap and the gauge in the game', () => {
     const l = shown(game);
     const s = game.uiSurface;
     if (s === null) throw new Error('no frame');
-    expect(s.marks.filter((m) => m.kind === 'panel').map((m) => m.rect)).toEqual([l.box, l.gauge]);
+    expect(s.marks.filter((m) => m.kind === 'panel').map((m) => m.rect)).toEqual([l.box, l.gauge, l.camera?.box]);
     expect(s.marks.filter((m) => m.kind === 'button' && (m.rect.row === l.up.row || m.rect.row === l.down.row) && m.rect.col === l.up.col)).toHaveLength(2);
     const rows = game.textRows();
     const z = game.ui.z;

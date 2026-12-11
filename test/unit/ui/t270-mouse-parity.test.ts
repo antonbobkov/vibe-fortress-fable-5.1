@@ -42,7 +42,7 @@ function setup(seed: string, dwarves = 3) {
 describe('T-270 the hotkey strip and status row 1 are buttons', () => {
   it('opens a panel from each strip entry', () => {
     const f = setup('t270-strip');
-    for (const [entry, panel] of [['[u] units', 'units'], ['[l] labors', 'labors'], ['[o] orders', 'orders'], ['[m] military', 'military'], ['[b] build', 'build'], ['[z] zones', 'zones'], ['[d] dig', 'designate']] as const) {
+    for (const [entry, panel] of [['[≡] more', 'panels'], ['[l] labors', 'labors'], ['[o] orders', 'orders'], ['[m] military', 'military'], ['[b] build', 'build'], ['[z] zones', 'zones'], ['[d] dig', 'designate']] as const) {
       f.screen.openPanel(null);
       f.click(entry);
       expect(f.screen.ui.panel, entry).toBe(panel);

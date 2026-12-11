@@ -1,5 +1,5 @@
 /**
- * E2E `mouse-parity` (T-270): with the mouse alone, a player opens panels from the hotkey strip,
+ * E2E `mouse-parity` (T-270): with the mouse alone, a player opens panels from the hotkey strip and its `[≡] more` list,
  * closes one with its `[x]`, pauses and resumes from the speed glyph, scrolls a sidebar list with
  * the wheel without changing the map level, and opens the game menu from `[Esc] menu`.
  */
@@ -29,14 +29,18 @@ test('mouse-parity', async ({ page }) => {
   });
 
   // The hotkey strip opens a panel; its [x] closes it.
-  await clickText(page, '[u] units');
-  await expect.poll(async () => (await state()).panel).toBe('units');
+  await clickText(page, '[l] labors');
+  await expect.poll(async () => (await state()).panel).toBe('labors');
   await expect.poll(() => textOf(page)).toContain('[x]');
   await clickText(page, '[x]', 0);
   await expect.poll(async () => (await state()).panel).toBeNull();
 
+  // The strip's [≡] more lists every panel (Units is past the strip's end at 80 columns).
   // The wheel over the sidebar scrolls its list and leaves the level alone.
-  await clickText(page, '[u] units');
+  await clickText(page, '[≡] more');
+  await expect.poll(async () => (await state()).panel).toBe('panels');
+  await clickText(page, '[u] Units', 4);
+  await expect.poll(async () => (await state()).panel).toBe('units');
   const z = (await state()).z;
   const over = await textCell(page, 'Units', 2);
   await page.mouse.move(over.x, over.y + 60);

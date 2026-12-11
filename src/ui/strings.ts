@@ -146,6 +146,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.panel.population.title': 'Population',
   'ui.panel.civilizations.title': 'Civilizations',
   'ui.panel.help.title': 'Help',
+  'ui.panel.panels.title': 'All panels',
   'ui.panel.debug.title': 'Debug',
   'ui.panel.depot.title': 'Depot',
   'ui.panel.workshop.title': 'Workshop',
@@ -795,6 +796,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.status.hostiles_tip': '{n|hostile creature|hostile creatures} on the map',
   // The minimap and the level gauge of graphics mode (24 § Graphical interface › The minimap and the level gauge).
   'ui.minimap.tip': 'Level {z} from above: the view in its brass frame, {dwarves|dwarf|dwarves} in their state colours, {hostiles|hostile|hostiles} in red. A click centres the view there, as the arrows and [Home] move it.',
+  'ui.minimap.turn_left_tip': 'Turn the view a quarter left, as [Ctrl+←] does.',
+  'ui.minimap.turn_right_tip': 'Turn the view a quarter right, as [Ctrl+→] does.',
+  'ui.minimap.zoom_out_tip': 'Zoom the map out, as [Ctrl+↓] or Ctrl and the wheel do.',
+  'ui.minimap.zoom_in_tip': 'Zoom the map in, as [Ctrl+↑] or Ctrl and the wheel do.',
   'ui.minimap.gauge_tip': 'Level {z}; the surface here is level {surface} (☼). A click on ▲ or ▼, or on the track above or below the marker, steps a level, as [>] and [<] do.',
   'ui.status.weather_tip_day': '{line} · by day',
   'ui.status.weather_tip_night': '{line} · by night',
@@ -842,6 +847,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.trade.totals': 'We take {take} ☼ · We give {give} ☼ (their valuation) · They want at least {margin}% over: {required} ☼',
   'ui.trade.totals_short': 'We take {take} ☼ · We give {give} ☼ · +{margin}%: {required} ☼',
   'ui.status.strip': '[d] dig  [b] build  [z] zones  [o] orders  [m] military  [l] labors  [u] units  [j] jobs  [s] stocks  [k] look',
+  'ui.status.strip_more': '[≡] more',
+  'ui.status.strip_more_tip': 'Every panel in a list: a click on a row opens it, as its key does.',
   'ui.status.panel_closed': '{panel} closed · [{key}] opens it again',
   // §4.2: a gesture that sends nothing says why (D-U4).
   'ui.status.none.dig': 'No tile here can be dug: dig marks rock walls and boulders.',

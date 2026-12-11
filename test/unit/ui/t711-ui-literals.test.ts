@@ -86,7 +86,7 @@ describe('T-711 the UI outside the panels writes no text in its code', () => {
     expect(contextTitle('labor_templates', strings)).toBe('Profession templates');
     expect(contextTitle('fortress_panel', strings)).toBe('Fortress panels');
     expect(contextTitle('no_such_context', strings)).toBe('no_such_context');
-    expect(uiPanels(strings).map((p) => p.title)).toEqual(['Designate', 'Look', 'Log', 'Overlays', 'Calendar', 'Population', 'Civilizations', 'Help', 'Debug']);
+    expect(uiPanels(strings).map((p) => p.title)).toEqual(['Designate', 'Look', 'Log', 'Overlays', 'Calendar', 'Population', 'Civilizations', 'Help', 'Debug', 'All panels']);
     expect(listText(strings, ['Hillfolk', 'Wildwood', 'Gloam'], 'and')).toBe('Hillfolk, Wildwood and Gloam');
     expect(listText(strings, ['fiber', 'straw', 'reed'], 'or')).toBe('fiber, straw or reed');
     expect(listText(strings, ['a forge'], 'or')).toBe('a forge');

@@ -29,14 +29,14 @@ import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
 import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, MAP_DRAG_PX, STATUS_HINT_SECONDS } from '../constants';
-import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, type KeyContext, type Keymap } from '../keymap';
+import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
 import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
-import { cellIcon, panelIcon } from '../panels/gfx';
+import { cellIcon, panelIcon, rowMark } from '../panels/gfx';
 import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
 import { drawStocksPanel, StocksPanel } from '../panels/stocks';
@@ -88,6 +88,17 @@ const UI_PANEL_KEYS: readonly (readonly [id: string, hotkey: string])[] = [
   // `ui-screens/panels.md` §§ Help, Debug; their keys are the global `?` and `F12` rows (T-M7-08).
   ['help', '?'],
   ['debug', 'F12'],
+  // `fortress-screen.md` § Status row 2: the strip's `[≡] more` opens the list of every panel; no key.
+  ['panels', ''],
+];
+
+/**
+ * The list `[≡] more` opens (`fortress-screen.md` § Status row 2): every fortress panel, the strip's
+ * in its order first, then the rest as § Fortress panels lists them, then Help.
+ */
+export const PANEL_LIST: readonly string[] = [
+  'designate', 'build', 'zones', 'orders', 'military', 'labors', 'units', 'jobs', 'stocks', 'look',
+  'animals', 'threats', 'civilizations', 'population', 'mood', 'log', 'overlays', 'calendar', 'help',
 ];
 
 /** The panels the UI draws itself, each titled `ui.panel.<id>.title` from the game's strings. */
@@ -1058,7 +1069,8 @@ export class FortressScreen implements Screen {
     else if (panel.id === 'look') this.drawLook(surface, body);
     else if (panel.id === 'calendar') drawCalendarPanel(surface, body, readers, this.strings);
     else if (panel.id === 'overlays') drawOverlaysPanel(surface, body, this.overlayMenu, this.ui.overlays, this.strings);
-    else if (panel.id === 'help') drawHelpPanel(surface, body, this.help);
+    else if (panel.id === 'help') drawHelpPanel(surface, body, this.help, (spec) => void this.pressKey(spec));
+    else if (panel.id === 'panels') this.drawPanelList(surface, body);
     else if (panel.id === 'debug' && this.host.debug !== undefined) drawDebugPanel(surface, body, this.debugPanel, ctx, this.host.debug);
     else if (panel.id === 'military') drawMilitaryPanel(surface, body, this.military, ctx, this.host);
     else if (panel.id === 'threats') drawThreatsPanel(surface, body, this.threats, ctx, this.ui.deepFound, this.ui.breaches);
@@ -1203,7 +1215,7 @@ export class FortressScreen implements Screen {
     const boxes = this.minimap.layout();
     return {
       readers: this.host.readers, registry: this.host.registry, strings: this.strings, view: this.mapView(), cellPx: this.host.cellPx?.() ?? 0, z: this.ui.z, paused: this.host.speed() === 0,
-      avoid: boxes === null ? [] : [boxes.box, boxes.gauge],
+      avoid: boxes === null ? [] : [boxes.box, boxes.gauge, ...(boxes.camera === null ? [] : [boxes.camera.box])],
       // The banner draws only in graphics mode, where the feed's cards are drawn just after it.
       cards: (rest) => this.feed.cardRects('graphics', rest, this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx),
       alarm: () => { this.openPanel('military'); this.military.setAlert(this.ctx, 'hearth', (cmd) => this.host.submit(cmd)); },
@@ -1220,7 +1232,13 @@ export class FortressScreen implements Screen {
 
   /** What a press or a drag on the minimap and the level gauge does: the camera's moves of the keys. */
   private minimapActions(): MinimapActions {
-    return { centreOn: (x, y) => this.minimapCentre(x, y), changeZ: (dz) => this.minimapLevel(dz) };
+    return {
+      centreOn: (x, y) => this.minimapCentre(x, y),
+      changeZ: (dz) => this.minimapLevel(dz),
+      // The camera bar: what the turn keys and the zoom keys do (the zoom about the view's centre).
+      turn: (delta) => this.mapView().turn(delta),
+      zoom: (delta) => this.host.zoom(delta),
+    };
   }
 
   /** A click on the minimap (graphics mode): the view centres on the tile exactly, not framed, so a drag follows the pointer. */
@@ -1269,6 +1287,45 @@ export class FortressScreen implements Screen {
       const panel = FORTRESS_PANEL_KEYS.find((p) => p.key === letter)?.id;
       if (panel !== undefined) this.landmarks.set(`strip:${panel}`, cells);
       surface.hit(cells, () => void this.key(press));
+    }
+    // `[≡] more` at the strip's end opens the list of every panel; a panel the strip leaves out is
+    // found there, so the tutorial lights it when it lights such a panel.
+    const more = this.strings.get('ui.status.strip_more');
+    const at = shown.lastIndexOf(more);
+    if (at < 0) return;
+    const cells = { col: rect.col + Array.from(shown.slice(0, at)).length, row: rect.row + 1, cols: Array.from(more).length, rows: 1 };
+    this.landmarks.set('strip:panels', cells);
+    for (const p of PANEL_LIST) if (!this.landmarks.has(`strip:${p}`)) this.landmarks.set(`strip:${p}`, cells);
+    surface.tooltip(cells, this.strings.get('ui.status.strip_more_tip'));
+    surface.hit(cells, () => this.togglePanel('panels'));
+  }
+
+  /** A key as a button presses it: the key a binding has now, what the key does. */
+  private pressKey(spec: KeySpec | null): boolean {
+    if (spec === null) return false;
+    return this.key({ key: spec.key, repeat: false, shift: spec.shift, ctrl: spec.ctrl, alt: false, meta: false });
+  }
+
+  /**
+   * The panel list (`[≡] more`): a row a panel, `[k] Title` with the key it has now and in graphics
+   * mode its icon; a click on a row does what its key does.
+   */
+  private drawPanelList(surface: Surface, rect: Rect): void {
+    const all = this.panels();
+    let row = rect.row + 1;
+    for (const id of PANEL_LIST) {
+      const panel = all.find((p) => p.id === id);
+      if (panel === undefined) continue;
+      if (row >= rect.row + rect.rows) break;
+      const letter = id === 'help' ? '?' : FORTRESS_PANEL_KEYS.find((p) => p.id === id)?.key;
+      if (letter === undefined) continue;
+      const cells = { col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 };
+      cellIcon(surface, rect.col + 1, row, panelIcon(id));
+      label(surface, rect.col + 3, row, `[${letter}] ${panel.title}`, { width: rect.cols - 4 });
+      rowMark(surface, cells, false);
+      const spec = this.keymap.keyNow(id === 'help' ? 'global' : 'fortress_panel', letter);
+      surface.hit(cells, () => void this.pressKey(spec));
+      row += 1;
     }
   }
 

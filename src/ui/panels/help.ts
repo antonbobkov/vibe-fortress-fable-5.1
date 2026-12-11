@@ -54,6 +54,8 @@ export interface HelpRow {
   readonly text: string;
   /** The key labels a keys row stands for (`←`, `→`, `↑`, `↓` for "←→↑↓  pan …"). */
   readonly keys?: readonly string[];
+  /** A row of a key that opens a panel: the key as it is bound now, which a click on the row presses. */
+  readonly press?: KeySpec;
   readonly heading?: true;
   /** The palette row the line is drawn in (the legend's colours). */
   readonly fg?: string;
@@ -239,14 +241,16 @@ export function helpKeyRows(keymap: Keymap, strings: Strings): HelpRow[] {
     const bindings = keymap.of(context);
     if (bindings.length === 0) continue;
     out.push({ category: context, text: contextTitle(context, strings), heading: true });
-    const groups: { text: string; id: string; keys: string[] }[] = [];
+    const groups: { text: string; id: string; keys: string[]; spec: KeySpec }[] = [];
     for (const binding of bindings) {
       const text = actionText(binding, strings);
       const last = groups[groups.length - 1];
       if (last !== undefined && last.id === binding.id && last.text === text) last.keys.push(helpKeyLabel(binding.spec));
-      else groups.push({ text, id: binding.id, keys: [helpKeyLabel(binding.spec)] });
+      else groups.push({ text, id: binding.id, keys: [helpKeyLabel(binding.spec)], spec: binding.spec });
     }
-    for (const g of groups) out.push({ category: context, text: `${keysLabel(g.keys, strings)}  ${g.text}`, keys: g.keys });
+    // A panel key's row is a button that does what the key does (the strip's entries are).
+    const opens = context === 'fortress_panel';
+    for (const g of groups) out.push({ category: context, text: `${keysLabel(g.keys, strings)}  ${g.text}`, keys: g.keys, ...(opens ? { press: g.spec } : {}) });
     // D-253: a panel's own letters come before the panel letters; the keymap table has no row to say so.
     if (context === 'panel') out.push({ category: context, text: strings.get('ui.help.accelerators') });
     // The panel's notes follow its rows, each key they still name as its binding has it now.
@@ -562,6 +566,8 @@ export interface HelpLine {
   readonly sprite?: string;
   /** The first line of a graphics legend row: the map's pictures over its glyphs. */
   readonly pictures?: readonly LegendPicture[];
+  /** Every line of a panel key's row: the key a click on the line presses. */
+  readonly press?: KeySpec;
 }
 
 /** A key's cells within a line: from its first character, so many. */
@@ -613,6 +619,7 @@ export function helpLines(rows: readonly HelpRow[], width: number, strings?: Str
         ...(caps === undefined ? {} : { caps }),
         ...(k === 0 && row.sprite !== undefined ? { sprite: row.sprite } : {}),
         ...(k === 0 && row.pictures !== undefined ? { pictures: row.pictures } : {}),
+        ...(row.press === undefined ? {} : { press: row.press }),
       });
     });
   }
@@ -660,7 +667,11 @@ export class HelpPanel {
   }
 }
 
-export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): void {
+/**
+ * Draw Help. `press`, when given, is what a click on a panel key's row does: the fortress screen
+ * presses the key, so the row opens its panel as the strip's entries do.
+ */
+export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, press?: (spec: KeySpec) => void): void {
   if (rect.rows <= 0) return;
   const t = surface.theme;
   const strings = panel.strings;
@@ -699,6 +710,12 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel): v
     }
     if (line.sprite !== undefined) surface.mark({ kind: 'icon', rect: { col: rect.col + 1, row, cols: 1, rows: 1 }, sprite: line.sprite });
     label(surface, rect.col + 1, row, line.text, { fg, width, keys: false });
+    if (press !== undefined && line.press !== undefined) {
+      const spec = line.press;
+      const cells = { col: rect.col + 1, row, cols: width, rows: 1 };
+      if (surface.mode === 'graphics') surface.mark({ kind: 'row', rect: cells, selected: false, marked: false });
+      surface.hit(cells, () => press(spec));
+    }
     // The map's pictures over a graphics legend row's glyphs, two cells square (one where the
     // panel's last line cuts it), an interface icon in its one cell: the first cell takes its tint.
     for (const p of line.pictures ?? []) {
