@@ -171,11 +171,11 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number, compose = true): PageTimes => {
     caseName = `${fixture} ${name}`;
     caseFrame = 0;
     const b = frameBench(game, c, deps, zoom);
-    const backend = new CanvasBackend(atlas, factory, palette, { clock });
+    const backend = new CanvasBackend(atlas, factory, palette, { clock, compose });
     backends.push(backend);
     const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
@@ -273,6 +273,10 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
+  const xd = runCase('at 4× at zoom 1 XD', (b) => b.snowfall(false), 1, false);
+  const xa = runCase('at 4× at zoom 1 XA', (b) => b.snowfall(false), 1);
+  const xd2 = runCase('at 4× at zoom 1 XD2', (b) => b.snowfall(false), 1, false);
+  console.log(`XAB ${fixture} ` + [xd, xa, xd2].map((t) => `frame ${t.frame[0].toFixed(2)} build ${t.build[0].toFixed(2)} draw ${t.draw[0].toFixed(2)}`).join(' | '));
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

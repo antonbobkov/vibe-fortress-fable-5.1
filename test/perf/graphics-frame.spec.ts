@@ -276,6 +276,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (m) => console.log(`page: ${m.text().slice(0, 3000)}`));
   // T-1051: the page cross-origin isolated, so its clock reads to 5 µs and not to 100 µs.
   await page.route('**/*', async (route) => {
     const response = await route.fetch();
