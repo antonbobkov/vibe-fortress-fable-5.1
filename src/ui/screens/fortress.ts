@@ -35,7 +35,7 @@ import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constant
 import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type DesignatePlan, type TilePoint } from '../panels/designate';
 import { BuildTool, drawBuildPanel } from '../panels/build';
 import { BuildingPanel, drawBuildingPanel } from '../panels/building';
-import { buildings, confirmThen, type PanelContext } from '../panels/context';
+import { buildings, confirmThen, type PanelContext, type PlaygroundView } from '../panels/context';
 import { cellIcon, panelIcon } from '../panels/gfx';
 import { drawJobsPanel, JobsPanel, type WaitingOrders } from '../panels/jobs';
 import { drawLaborsPanel, LaborsPanel } from '../panels/labors';
@@ -204,6 +204,10 @@ export interface FortressHost {
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
   /** While a final save is open (view only), the line that says how the fortress ended; null while it plays. */
   viewOnlyLine?(): string | null;
+  /** In a playground (24 § Playground): its materials; null or absent in a game. */
+  playground?(): PlaygroundView | null;
+  /** A playground's clock: an hour later, or the next season. Absent in a game. */
+  playgroundTime?(step: 'hour' | 'season'): void;
 }
 
 export class FortressScreen implements Screen {
@@ -362,7 +366,18 @@ export class FortressScreen implements Screen {
       }),
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
+      ...(this.playground === null ? {} : { playground: this.playground }),
     };
+  }
+
+  /** Whether hints show: as the setting says, and never in a playground (24 § Playground). */
+  private get hintsOn(): boolean {
+    return this.settings.hintsEnabled && this.playground === null;
+  }
+
+  /** The running playground's view, or null in a game (24 § Playground). */
+  private get playground(): PlaygroundView | null {
+    return this.host.playground?.() ?? null;
   }
 
   /**
@@ -535,7 +550,7 @@ export class FortressScreen implements Screen {
     }
     // T-684: a line naming a stack that merged names the stack it joined.
     if (merges.size > 0) this.log.followMerges(merges);
-    this.hints.onEvents(events, readers, this.settings.hintsEnabled);
+    this.hints.onEvents(events, readers, this.hintsOn);
   }
 
   /**
@@ -585,7 +600,7 @@ export class FortressScreen implements Screen {
   }
 
   /** 02 § Arrival: the first hint appears when the paused fortress screen opens. */
-  showFirstHint(): void { this.hints.show('hint_dig', this.host.readers.calendar.tick, this.settings.hintsEnabled); }
+  showFirstHint(): void { this.hints.show('hint_dig', this.host.readers.calendar.tick, this.hintsOn); }
 
   /** 24 § Interfaces: future systems and content can add a hint through the UI registry. */
   registerHint(hint: HintRow): void { this.hints.hint(hint); }
@@ -600,7 +615,7 @@ export class FortressScreen implements Screen {
    */
   noteCommand(command: Command, tutorial: boolean): void {
     if (tutorial || this.ranSinceEntered || this.host.speed() !== 0 || !PAUSED_HINT_COMMANDS.has(command.type)) return;
-    this.hints.show('hint_paused', this.host.readers.calendar.tick, this.settings.hintsEnabled);
+    this.hints.show('hint_paused', this.host.readers.calendar.tick, this.hintsOn);
   }
 
   /**
@@ -1397,6 +1412,13 @@ export class FortressScreen implements Screen {
       const h = Math.abs(sel.a.y - sel.b.y) + 1;
       return s.get('ui.status.selection', { w, h, n: w * h });
     }
+    // 24 § Playground: its line first, then as much of the strip as fits after it.
+    if (this.playground !== null) {
+      const line = s.get('ui.playground.status');
+      const rest = cols - Array.from(line).length - 2;
+      const strip = rest > 0 ? statusPanelStrip(s, rest) : '';
+      return strip === '' ? line : `${line}  ${strip}`;
+    }
     return statusPanelStrip(s, cols);
   }
 
@@ -2144,7 +2166,7 @@ export class FortressScreen implements Screen {
       const out = this.zoneOutcome(type, a, b, 0, except);
       const rule = out.another > 0 ? out.reasons : s.has(`ui.zone.rule.${type}`) ? s.get(`ui.zone.rule.${type}`) : s.get('ui.zone.rule.default');
       this.notice(s.get('ui.status.zone_none', { tool: s.get(`ui.zone.type.${type}`), n: rectTiles(this.host.readers.map, a, b).length, rule }));
-      if (type === 'farm_plot') this.hints.show('hint_farm', this.host.readers.calendar.tick, this.settings.hintsEnabled);
+      if (type === 'farm_plot') this.hints.show('hint_farm', this.host.readers.calendar.tick, this.hintsOn);
     }
     const create = commands.length > 0 && type !== '' && commands[0]?.type === 'CreateZone';
     const reader = this.host.readers.has('14') ? this.host.readers.of<import('@systems/buildings').BuildingsReader>('14') : null;
@@ -2717,6 +2739,12 @@ export class FortressScreen implements Screen {
         case 'quick_save':
           this.host.quickSave?.();
           return true;
+        case 'playground_hour':
+        case 'playground_season':
+          // 24 § Playground: the clock keys act only in a playground.
+          if (this.playground === null || this.host.playgroundTime === undefined) return false;
+          this.host.playgroundTime(global.id === 'playground_hour' ? 'hour' : 'season');
+          return true;
         case 'quick_load':
           this.host.quickLoad?.();
           return true;
@@ -2867,7 +2895,7 @@ export class FortressScreen implements Screen {
     if (!this.ui.sidebar) return false;
     this.ownPanelKey(this.ui.panel, own);
     // The first time a panel's letter acts where it also opens a panel, a hint says how to switch.
-    if (!press.shift && this.panelLetters().has(press.key.toLowerCase())) this.hints.show('hint_panel_letters', this.host.readers.calendar.tick, this.settings.hintsEnabled);
+    if (!press.shift && this.panelLetters().has(press.key.toLowerCase())) this.hints.show('hint_panel_letters', this.host.readers.calendar.tick, this.hintsOn);
     return true;
   }
 

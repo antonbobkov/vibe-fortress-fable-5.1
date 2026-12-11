@@ -26,7 +26,7 @@ export interface MainMenuHost {
   continueGame(): void;
   /** Which of `load`, `legends`, `settings`, `about`, `intro` the app can open yet. */
   available(entry: string): boolean;
-  /** Open an entry: one of those, or `tutorial`, which is always offered. */
+  /** Open an entry: one of those, or `tutorial` or `playground`, which are always offered. */
   open(entry: string): void;
 }
 
@@ -69,6 +69,8 @@ export class MainMenuScreen implements Screen {
       entry('settings', 'o'),
       about.enabled === true ? about : { ...about, hidden: true },
       entry('intro', 'i'),
+      // 24 § Playground: a site to try buildings and digging on, at once and for free.
+      { id: 'playground', key: 'p', label: s.get('ui.menu.playground') },
     ];
   }
 

@@ -193,9 +193,10 @@ describe('T-332 screens: what each outside screen says', () => {
     // T-439: the tutorial's two keys.
     expect(r[18]).toMatch(/^skip the tutorial step +F1$/);
     expect(r[19]).toMatch(/^end the tutorial +Shift\+F1$/);
-    expect(r[20]).toBe('Map');
-    expect(r[21]).toMatch(/^pan or move the map cursor \(Shift: 10\) +←$/);
-    for (const row of [...r.slice(5, 20), ...r.slice(21, 22)]) expect(row).toMatch(/^\S.* {2,}\S+$/);
+    // 24 § Playground: its two clock keys end the first page; the map's rows follow below it.
+    expect(r[20]).toMatch(/^playground: an hour later +Shift\+F3$/);
+    expect(r[21]).toMatch(/^playground: the next season +Shift\+F4$/);
+    for (const row of r.slice(5, 22)) expect(row).toMatch(/^\S.* {2,}\S+$/);
     expect(r[23]).toBe('[Enter] rebind  [Del] default  [d] all defaults  [Esc] Back');
   });
 

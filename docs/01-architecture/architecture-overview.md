@@ -57,7 +57,7 @@ src/
                (each: index.ts  state.ts  reader.ts  events.ts  commands.ts  rules/  tick.ts)
   render/      atlas.ts  palette.ts  compositor.ts  renderer.ts  overlays/
   ui/          screens/  panels/  widgets/  keymap.ts  mouse.ts  music.ts  viewmodel/  strings/
-  app/         main.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  sim-host.ts
+  app/         main.ts  game.ts  save-manager.ts  worldgen-flow.ts  headless.ts  sim-host.ts  playground.ts
 ```
 
 ## The system contract

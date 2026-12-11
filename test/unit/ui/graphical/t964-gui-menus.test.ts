@@ -81,7 +81,7 @@ describe('T-964 the main menu', () => {
     expect(panel.title).toBe(strings.get('ui.menu.title'));
     edgeBlank(s, panel.rect, strings.get('ui.menu.title'));
     const rows = of(s, 'row');
-    expect(rows.map((r) => textOf(s, r.rect).replace('►', ' ').trim())).toEqual(['[n] New world', '[t] Tutorial', '[c] Continue   (Emberhall · Year 2)', '[l] Load', '[g] Legends', '[o] Settings', '[i] Intro']);
+    expect(rows.map((r) => textOf(s, r.rect).replace('►', ' ').trim())).toEqual(['[n] New world', '[t] Tutorial', '[c] Continue   (Emberhall · Year 2)', '[l] Load', '[g] Legends', '[o] Settings', '[i] Intro', '[p] Playground']);
     expect(rows.filter((r) => r.selected)).toHaveLength(1);
     for (const r of rows) expect(inside(panel.rect, r.rect)).toBe(true);
     expect(of(s, 'keycap')).toHaveLength(rows.length);
@@ -94,11 +94,11 @@ describe('T-964 the main menu', () => {
     const screen = new MainMenuScreen(menuHost(log), keymap, strings);
     const s = surface(80, 25);
     screen.draw(s);
-    for (const key of ['n', 't', 'c', 'l', 'g', 'o', 'i']) expect(screen.key(press(key))).toBe(true);
-    expect(log).toEqual(['new_world', 'tutorial', 'continue', 'load', 'legends', 'settings', 'intro']);
+    for (const key of ['n', 't', 'c', 'l', 'g', 'o', 'i', 'p']) expect(screen.key(press(key))).toBe(true);
+    expect(log).toEqual(['new_world', 'tutorial', 'continue', 'load', 'legends', 'settings', 'intro', 'playground']);
     log.length = 0;
     for (const r of of(s, 'row')) s.hitAt(r.rect.col + 3, r.rect.row)?.action();
-    expect(log).toEqual(['new_world', 'tutorial', 'continue', 'load', 'legends', 'settings', 'intro']);
+    expect(log).toEqual(['new_world', 'tutorial', 'continue', 'load', 'legends', 'settings', 'intro', 'playground']);
   });
 
   it('writes the same cells in both modes', () => {

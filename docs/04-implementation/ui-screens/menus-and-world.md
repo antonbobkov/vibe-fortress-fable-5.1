@@ -67,6 +67,7 @@ It plays at launch, before the main menu, when the Intro at launch setting is `a
 │                    [g] Legends                                 │
 │                    [o] Settings                                │
 │                    [i] Intro                                   │
+│                    [p] Playground                              │
 │   ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒≈≈≈≈▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒   │
 │   (decorative slice of the last save's surface, or a          │
 │    generated demo slice when no save exists)                   │
@@ -74,6 +75,8 @@ It plays at launch, before the main menu, when the Intro at launch setting is `a
 ```
 
 `Continue` loads the newest save that is not a final one (an ended fortress's view-only record, § Load), and its line names that save's fortress and year (`ui.menu.continue_sub`, "Emberhall · Year 2"); it is hidden when no such save exists, so a fortress that has just fallen is never reopened by `Continue`. `About` is hidden until the app has an About screen. `Tutorial` starts the tutorial (§ Tutorial). The first time `New world` is chosen, before any tutorial has been offered, it asks first with the `c_tutorial` confirmation ("Is this your first fortress? The tutorial sets up a friendly site and walks you through the basics, a step at a time. Play it?"): `Yes` starts the tutorial, `No` (the default) opens world generation. That it was offered is saved with the settings, as whether the intro has played is, and Reset to defaults keeps it. A test build makes no offer unless the page is opened with `?tutorial=offer`.
+
+`Playground` opens the playground's menu, a panel like this one titled "Playground", "build and dig at once, for free, with no creatures" under it, and its entries `[m] Meadow and hills`, `[f] Forest`, `[r] Inside the rock` and `[b] Back`; choosing a site starts the playground on it (`02-systems/24-ui-and-input.md` § Playground). `?playground` opens one at launch.
 
 ## Tutorial
 

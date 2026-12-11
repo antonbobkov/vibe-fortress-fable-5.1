@@ -397,6 +397,8 @@ export class BuildTool {
   materials(ctx: PanelContext): MaterialChoice[] {
     const row = this.current(ctx);
     const it = items(ctx);
+    // 24 § Playground: every material the playground offers, none of them stock.
+    if (ctx.playground !== undefined) return ctx.playground.materials.map((material) => ({ material, count: 0 }));
     if (row === undefined || it === null) return [{ material: 0, count: 0 }];
     const key = `${row.id}:${ctx.readers.calendar.tick}`;
     if (this.cache?.key === key) return this.cache.materials;
@@ -576,6 +578,8 @@ export class BuildTool {
    * null while the stock covers everything placed with this tool.
    */
   offer(ctx: PanelContext, extra = 0): StockOffer | null {
+    // A playground builds from nothing (24 § Playground): no stock is short.
+    if (ctx.playground !== undefined) return null;
     const row = this.current(ctx);
     const reader = buildings(ctx);
     if (row === undefined || reader === null) return null;
@@ -720,7 +724,7 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   const choice = mats[tool.materialIndex] ?? mats[0];
   const matName = choice === undefined || choice.material === 0 ? strings.get('ui.build.any')
     : choice.material === OF_BLOCKS ? strings.get('ui.build.blocks') : ctx.registry.table<{ id: string; name: string }>('materials').byIndex(choice.material)?.name ?? '';
-  label(s, rect.col + 1, row, strings.get('ui.build.material', { material: matName, n: choice?.count ?? 0 }), { width: rect.cols - 2 });
+  label(s, rect.col + 1, row, strings.get(ctx.playground === undefined ? 'ui.build.material' : 'ui.build.material_free', { material: matName, n: choice?.count ?? 0 }), { width: rect.cols - 2 });
   s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => tool.cycleMaterial(ctx));
   row += 1;
   const current = tool.current(ctx);
