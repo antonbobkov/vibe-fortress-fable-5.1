@@ -84,8 +84,9 @@ const SILHOUETTE_SPARES = 4;
 
 /**
  * A creature's layered picture drawn as one (T-1115): the pictures kept on canvases of their own (the
- * least recently drawn let go first), and the most made in one frame (the rest drawn layer by layer,
- * the same pixels), so a view that shows many new ones at once spreads them over its frames.
+ * least recently drawn let go first), and the most made in one frame (the rest drawn as one on a
+ * scratch canvas, kept by none), so a view that shows many new ones at once spreads them over its
+ * frames.
  */
 const STACKS_KEPT = 1024;
 const STACKS_MADE_PER_FRAME = 24;
@@ -131,6 +132,8 @@ export class CanvasBackend {
   private readonly stacks = new Map<string, Stack>();
   private readonly spareStacks = new Map<number, CanvasLike[]>();
   private stacksMade = 0;
+  /** The canvas a run past the frame's share is drawn on as one and blitted from, kept by none (grown to the largest run asked). */
+  private scratchStack: CanvasLike | null = null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
   private readonly clock: (() => number) | null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
@@ -535,9 +538,11 @@ export class CanvasBackend {
 
   /**
    * Ops `k` to `k + n` of a moving list, a run of a creature's layers, drawn as one: from the canvas
-   * they were drawn on together, kept while the same run is drawn again; layer by layer when it is
-   * not kept and the frame has made its share. Drawn so, each pixel is the one drawing them one by
-   * one gives, but where a layer's pixel neither clear nor opaque lies over another's.
+   * they were drawn on together, kept while the same run is drawn again; when it is not kept and the
+   * frame has made its share, drawn together on a scratch canvas and blitted from it. A run is drawn
+   * so every frame: drawn layer by layer, a layer's pixel neither clear nor opaque over another's
+   * would round otherwise, and a frame's picture would hang on how many runs the frames before made
+   * (a fresh painter's first frames against a painter that has drawn the view a while).
    */
   private stack(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement): void {
     const first = ops[k] as DrawOp & { kind: 'sprite' };
@@ -551,11 +556,8 @@ export class CanvasBackend {
     else if (this.stacksMade < STACKS_MADE_PER_FRAME) {
       s = this.stackCanvas(ops, k, n);
       this.stacksMade += 1;
-    } else {
-      for (let j = k; j < k + n; j += 1) this.op(ctx, ops[j] as DrawOp, at);
-      return;
-    }
-    this.stacks.set(key, s);
+    } else s = this.scratchStackCanvas(ops, k, n);
+    if (s.canvas !== this.scratchStack) this.stacks.set(key, s);
     const z = at.zoom;
     ctx.globalAlpha = 1;
     if (s.w > 0 && s.h > 0) ctx.drawImage(s.canvas, 0, 0, s.w, s.h, at.ox + (first.x + s.dx) * z, at.oy + (first.y + s.dy) * z, s.w * z, s.h * z);
@@ -563,6 +565,30 @@ export class CanvasBackend {
 
   /** A run's layers drawn on a canvas of their packed cuts' box (a let-go one of its size drawn on again); the least recently drawn let go past `STACKS_KEPT`. */
   private stackCanvas(ops: readonly DrawOp[], k: number, n: number): Stack {
+    return this.stackOn(ops, k, n, (cw, ch) => {
+      if (this.stacks.size >= STACKS_KEPT) {
+        const [oldKey, old] = this.stacks.entries().next().value as [string, Stack];
+        this.stacks.delete(oldKey);
+        const size = old.canvas.width * 65536 + old.canvas.height;
+        const spare = this.spareStacks.get(size);
+        if (spare === undefined) this.spareStacks.set(size, [old.canvas]);
+        else if (spare.length < SILHOUETTE_SPARES) spare.push(old.canvas);
+      }
+      return this.spareStacks.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
+    });
+  }
+
+  /** A run's layers drawn on the scratch canvas (made larger when the run's box is), kept by none. */
+  private scratchStackCanvas(ops: readonly DrawOp[], k: number, n: number): Stack {
+    return this.stackOn(ops, k, n, (cw, ch) => {
+      const was = this.scratchStack;
+      if (was === null || was.width < cw || was.height < ch) this.scratchStack = this.factory(Math.max(cw, was?.width ?? 0), Math.max(ch, was?.height ?? 0));
+      return this.scratchStack as CanvasLike;
+    });
+  }
+
+  /** A run's layers drawn, at their anchor's offset in the box of their packed cuts, on the canvas `canvasFor` gives for the box rounded up to `SILHOUETTE_CANVAS_STEP` px. */
+  private stackOn(ops: readonly DrawOp[], k: number, n: number, canvasFor: (cw: number, ch: number) => CanvasLike): Stack {
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
@@ -584,15 +610,7 @@ export class CanvasBackend {
     const h = y1 > y0 ? y1 - y0 : 0;
     const cw = Math.max(SILHOUETTE_CANVAS_STEP, Math.ceil(w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP);
     const ch = Math.max(SILHOUETTE_CANVAS_STEP, Math.ceil(h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP);
-    if (this.stacks.size >= STACKS_KEPT) {
-      const [oldKey, old] = this.stacks.entries().next().value as [string, Stack];
-      this.stacks.delete(oldKey);
-      const size = old.canvas.width * 65536 + old.canvas.height;
-      const spare = this.spareStacks.get(size);
-      if (spare === undefined) this.spareStacks.set(size, [old.canvas]);
-      else if (spare.length < SILHOUETTE_SPARES) spare.push(old.canvas);
-    }
-    const canvas = this.spareStacks.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
+    const canvas = canvasFor(cw, ch);
     let c = this.silhouetteContexts.get(canvas);
     if (c === undefined) {
       const made2d = canvas.getContext('2d');
