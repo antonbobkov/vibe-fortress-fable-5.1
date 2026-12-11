@@ -53,6 +53,11 @@ export interface BannerScene {
   readonly paused: boolean;
   /** The boxes drawn over the map (the minimap and the level gauge): no tag covers them. */
   readonly avoid?: readonly Rect[];
+  /**
+   * Where the feed's cards go this frame over the map left under the banner (`NotificationFeed.cardRects`):
+   * a tag that would lie under one is moved down below it, toward its raider, or left out. None: no cards.
+   */
+  cards?(rest: Rect): readonly Rect[];
   /** What `[m]` `[3]` do: the Military panel opens and the alert goes to Hearth. */
   alarm(): void;
   /** The view goes to a tile on its level, marked (a log line's focus). */
@@ -75,10 +80,13 @@ function drawEdges(s: Surface, map: Rect): void {
 /**
  * Each raider on the view's level that the view shows gets a tag over it: a danger card of one row,
  * its first cell the hostiles' icon and then its name, centred over its feet and its lower edge
- * {@link RAIDER_TAG_LIFT_LEVELS} levels above them, kept inside `inner`; a tag that would lie over a
- * box drawn over the map (`BannerScene.avoid`: the raider is behind it or just under it) is not drawn.
+ * {@link RAIDER_TAG_LIFT_LEVELS} levels above them, kept inside `inner`. A tag that would lie over a
+ * box drawn over the map (`BannerScene.avoid`: the raider is behind it or just under it) is not
+ * drawn. One that would lie under the banner or a feed card (`covers`) is moved down to the row
+ * under it, and under the next it then meets, while it stays above its raider's feet; one that
+ * cannot is not drawn.
  */
-function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly EntityId[]): void {
+function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly EntityId[], covers: readonly Rect[]): void {
   const cell = scene.cellPx;
   if (cell <= 0) return;
   for (const id of raiders) {
@@ -93,13 +101,28 @@ function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly
     const row = Math.floor((feet.y - level * RAIDER_TAG_LIFT_LEVELS) / cell) - 1;
     if (cols > inner.cols || row < inner.row || row >= inner.row + inner.rows) continue;
     const col = Math.max(inner.col, Math.min(inner.col + inner.cols - cols, Math.round(feet.x / cell - cols / 2)));
-    const rect = { col, row, cols, rows: 1 };
-    if ((scene.avoid ?? []).some((box) => overlaps(rect, box))) continue;
+    const rect = clearOf({ col, row, cols, rows: 1 }, covers, Math.min(inner.row + inner.rows, Math.floor(feet.y / cell)));
+    if (rect === null || (scene.avoid ?? []).some((box) => overlaps(rect, box))) continue;
     s.fill(rect, s.theme.black);
     s.mark({ kind: 'card', rect, tone: 'danger' });
-    s.put(col, row, s.glyphs.index('!'), s.theme.danger, s.theme.black);
-    s.mark({ kind: 'icon', rect: { col, row, cols: 1, rows: 1 }, sprite: 'icon:status/hostiles' });
-    label(s, col + 1, row, name, { fg: s.theme.text, width: cols - 1, keys: false });
+    s.put(rect.col, rect.row, s.glyphs.index('!'), s.theme.danger, s.theme.black);
+    s.mark({ kind: 'icon', rect: { col: rect.col, row: rect.row, cols: 1, rows: 1 }, sprite: 'icon:status/hostiles' });
+    label(s, rect.col + 1, rect.row, name, { fg: s.theme.text, width: cols - 1, keys: false });
+  }
+}
+
+/**
+ * A tag's place clear of the boxes that cover the map's top (the banner, the feed's cards): itself
+ * when it meets none, else moved down to the row under the box it meets, again until it meets none;
+ * null when that row is not above `below` (its raider's feet).
+ */
+export function clearOf(rect: Rect, covers: readonly Rect[], below: number): Rect | null {
+  let at = rect;
+  for (;;) {
+    const hit = covers.find((box) => overlaps(at, box));
+    if (hit === undefined) return at;
+    at = { ...at, row: hit.row + hit.rows };
+    if (at.row >= below) return null;
   }
 }
 
@@ -184,10 +207,19 @@ export class RaidBanner {
     const raiders = raidersShown(readers);
     if (hearth || raiders.length > 0) drawEdges(s, map);
     const inner = { col: map.col + 1, row: map.row + 1, cols: map.cols - 2, rows: map.rows - 2 };
-    drawTags(s, inner, scene, raiders);
+    const card = this.drawCard(s, inner, scene, hearth);
+    // The tags last, kept off the banner and the feed's cards that the fortress draws after it.
+    const rest = card === null ? map : { col: map.col, row: card.row + card.rows, cols: map.cols, rows: map.row + map.rows - card.row - card.rows };
+    drawTags(s, inner, scene, raiders, [...(card === null ? [] : [card]), ...(scene.cards?.(rest) ?? [])]);
+    return rest;
+  }
+
+  /** The banner's card across the map's top, and its buttons; its rect, or null with no raid to tell. */
+  private drawCard(s: Surface, inner: Rect, scene: BannerScene, hearth: boolean): Rect | null {
+    const readers = scene.readers;
     const party = this.party(readers);
     const raid = this.raid;
-    if (party === null || raid === null) return map;
+    if (party === null || raid === null) return null;
 
     const strings = scene.strings;
     const textCols = inner.cols - 3;
@@ -216,7 +248,7 @@ export class RaidBanner {
     const partyText = bannerPartyText(strings, scene.registry, readers, party, morale);
     const partyRows = Math.min(PARTY_ROWS_MAX, wrapHang(partyText, textCols, 0).length);
     const rows = 2 + partyRows + line;
-    if (rows > inner.rows) return map;
+    if (rows > inner.rows) return null;
     const rect = { col: inner.col, row: inner.row, cols: inner.cols, rows };
     s.fill(rect, s.theme.black);
     s.mark({ kind: 'card', rect, tone: 'danger' });
@@ -234,7 +266,7 @@ export class RaidBanner {
     }
     this.rect = rect;
     this.drawn = true;
-    return { col: map.col, row: rect.row + rect.rows, cols: map.cols, rows: map.row + map.rows - rect.row - rect.rows };
+    return rect;
   }
 
   /**

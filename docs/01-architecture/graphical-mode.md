@@ -23,6 +23,7 @@ src/
     scene/             per-tile decisions shared by both modes
       scene.ts         SceneLayers: beginFrame(readers, view) and the per-tile queries
       types.ts         SceneTerrain, SceneFluid, SceneBuilding, SceneItem, SceneCreature, SceneOverlay
+      sulk.ts          the sulk a dwarf is in now, from 15's day off and its thoughts (the creatures layer, Look)
     iso/               the graphical map
       projection.ts    IsoProjection: basis, turn, world <-> view <-> screen, unproject
       camera.ts        IsoCamera: centre, level, turn, zoom, pan, clamp
@@ -31,7 +32,7 @@ src/
       draw-list.ts     DrawOp, DrawList (what a frame draws, backend-neutral)
       renderer.ts      IsoRenderer: scene + camera -> DrawList; the layer dispatch
       layers/          one file per map layer: terrain, fluids, buildings, items, plants,
-                       creatures, effects, overlays, marks, weather
+                       creatures, effects, overlays, marks, weather (effects' part wrecks.ts: a sulk's smashed furniture)
       picking.ts       pick(px, py) -> tile or creature
       map-view-iso.ts  IsoMapView: the graphics MapView over IsoCamera and picking; writes the glyph camera back
       layer-cache.ts   static layer versions by chunk column and by chunk column and level; the layers built
@@ -49,7 +50,7 @@ src/
       art/             the code-drawn art, one file per batch (tiles.ts, buildings-base.ts, workshops.ts,
                        furniture.ts, items-gear.ts, items-goods.ts, items-base.ts, creatures-quadruped.ts,
                        creatures-humanoid.ts, creatures-other.ts, gear-layers.ts, plants.ts, fluids.ts,
-                       effects.ts, marks.ts, ui-icons.ts, world.ts)
+                       effects.ts, sulks.ts, marks.ts, ui-icons.ts, world.ts)
   ui/
     ui-marks.ts        UiMark: what a widget is, recorded beside its cells
     graphical/         the graphical interface

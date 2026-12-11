@@ -5,6 +5,12 @@
  * creature's state ("Grazing", "Asleep", "Hunting"; a raider's work or its party's state, "Picking a
  * lock", "Waiting"), a tame animal's place ("Following Ketil
  * Ironvein", "Keeping to Pasture #1", "Curled up in the pets' heap"). Never empty.
+ *
+ * {@link creatureActivitySpans} names more, over those words, in Look's own line: a fighter the foe
+ * it holds ("Fighting a gloam warrior", "Attacking Hallveig Hollowcrown", "Shooting at Vera Deepmark",
+ * "Casting at …"), a dwarf running from a hostile that hostile ("Fleeing from a gloam hexer"), each
+ * foe a link to its view; and a dwarf in a sulk the sulk ("Sulking: taking the day off", "Weeping at
+ * the hearth"; `render/scene/sulk.ts`).
  */
 
 import { C } from '@core/components';
@@ -12,9 +18,15 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { EntityId } from '@core/types';
 import { CONDITION_MAX } from '@systems/animals';
+import { weaponOf } from '@systems/combat';
+import { FIGHTING_ACTIVITY, FLEEING_ACTIVITY, type DwarvesReader } from '@systems/dwarves';
+import type { MagicReader } from '@systems/magic';
+import { sulkOf } from '@render/scene/sulk';
+import { creatureWords } from '../announcements';
 import { capitalize, zoneName } from '../messages';
 import type { Strings } from '../strings';
-import { activityLabel } from './units';
+import { type Span, stringSpans } from './look-links';
+import { activityLabel, isDown } from './units';
 import { hostileStateWords, stateWords } from './units-all';
 
 interface ActivityContext {
@@ -53,4 +65,80 @@ function behaviour(ctx: ActivityContext, id: EntityId): string {
 export function creatureActivity(ctx: ActivityContext, id: EntityId): string {
   const words = activityLabel(ctx, id);
   return words !== '' ? words : behaviour(ctx, id);
+}
+
+/** What Look asks of 16: whom a creature holds as its target. */
+interface CombatLike {
+  targetOf(id: EntityId): EntityId;
+}
+
+/** A creature the map shows (a stealthed hostile not yet spotted is not), alive and somewhere. */
+function seen(readers: ReaderSet, id: EntityId): boolean {
+  if (id === 0 || !readers.entities.alive(id) || !readers.entities.has(id, C.Position)) return false;
+  const h = readers.entities.get(id, C.Hostile);
+  return h === undefined || !h.stealthed || h.spotted;
+}
+
+/** A foe by its own name, else its species' with an article ("a gloam warrior"), a link to its view. */
+function foeSpan(ctx: ActivityContext, id: EntityId): Span[] {
+  const c = ctx.readers.entities.get(id, C.Creature);
+  return [{ text: creatureWords(ctx.strings, ctx.registry, c?.name, c?.species), target: { kind: 'creature', id } }];
+}
+
+/** Whether two creatures stand on neighbouring tiles of one level. */
+function beside(readers: ReaderSet, a: EntityId, b: EntityId): boolean {
+  const p = readers.entities.get(a, C.Position);
+  const q = readers.entities.get(b, C.Position);
+  return p !== undefined && q !== undefined && p.z === q.z && Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) <= 1;
+}
+
+/**
+ * How a fighter strikes its foe from where it stands: a launcher's holder not beside it shoots, a
+ * channel's holder casts; any other fights (a dwarf) or attacks (any other creature).
+ */
+function strikeKey(ctx: ActivityContext, id: EntityId, foe: EntityId, dwarf: boolean): string {
+  const { readers, registry } = ctx;
+  if (!beside(readers, id, foe)) {
+    const w = weaponOf(readers.entities as never, registry, id);
+    if (w?.weaponDef.launcher !== undefined) return 'ui.look.foe.shoot';
+    if (w !== null && readers.has('25') && readers.of<MagicReader>('25').spellOf(w.item) !== undefined) return 'ui.look.foe.cast';
+  }
+  return dwarf ? 'ui.look.foe.fight' : 'ui.look.foe.attack';
+}
+
+/** A fighter's words with the foe it holds (16's target), or null when it holds none the map shows. */
+function foeWords(ctx: ActivityContext, id: EntityId): Span[] | null {
+  const { readers, strings } = ctx;
+  const e = readers.entities;
+  const dwarf = e.has(id, C.Brain);
+  const raw = dwarf && readers.has('10') ? readers.of<DwarvesReader>('10').activityText(id) : '';
+  // A dwarf running from a hostile: the hostile it runs from (10's remembered threat).
+  if (raw === FLEEING_ACTIVITY) {
+    const threat = readers.of<DwarvesReader>('10').avoidedThreat(id);
+    return seen(readers, threat) ? stringSpans(strings, 'ui.look.foe.flee', { foe: foeSpan(ctx, threat) }) : null;
+  }
+  if (!readers.has('16')) return null;
+  // A dwarf fights while 10 says so or on duty with a target; any other creature while it does not flee.
+  if (dwarf && raw !== FIGHTING_ACTIVITY && e.get(id, C.Soldier)?.onDuty !== true) return null;
+  if (!dwarf && e.get(id, C.Hostile)?.behaviorState === 'flee') return null;
+  const foe = readers.of<CombatLike>('16').targetOf(id);
+  if (!seen(readers, foe)) return null;
+  return stringSpans(strings, strikeKey(ctx, id, foe, dwarf), { foe: foeSpan(ctx, foe) });
+}
+
+/**
+ * Look's activity line, as spans (24 § Inspection): a creature caged or down as {@link creatureActivity}
+ * says; a fighter with its foe, a fleeing dwarf with what it flees, each a link; a dwarf in a sulk the
+ * sulk; else {@link creatureActivity}'s words.
+ */
+export function creatureActivitySpans(ctx: ActivityContext, id: EntityId): Span[] {
+  const plain = (): Span[] => [{ text: creatureActivity(ctx, id) }];
+  if ((ctx.readers.entities.get(id, C.Creature)?.cagedIn ?? 0) !== 0 || isDown(ctx, id)) return plain();
+  const foe = foeWords(ctx, id);
+  if (foe !== null) return foe;
+  if (ctx.readers.entities.has(id, C.Brain)) {
+    const sulk = sulkOf(ctx.readers, ctx.registry, id);
+    if (sulk !== null) return [{ text: ctx.strings.get(`ui.look.sulk.${sulk}`) }];
+  }
+  return plain();
 }

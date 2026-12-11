@@ -1,7 +1,8 @@
 /**
  * The effects layer of the graphical map (23 § Graphical mode › Projectiles and effects), in the
  * moving pass: missiles and flying spells along their flight, spells' casts and impacts, melee
- * blows' swing arcs, hit flashes, blood sprays and the stains they leave, and blasts.
+ * blows' swing arcs, hit flashes, blood sprays and the stains they leave, blasts, and the splinters
+ * and heap of a piece of furniture smashed in a sulk (`wrecks.ts`).
  *
  * - **Readers first.** What the readers show, this layer reads, as the creatures layer does: a
  *   projectile is an entity with `Projectile`; a blow is a new 16 `lastEngagementTick`; a hit is a
@@ -48,6 +49,7 @@ import { CUT_BLOCK } from '../cut';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 import { facingOf, noteWardGlance, shownCreatures, TILE_SLOTS } from './creatures';
+import { drawSplinters, drawWreck, wreckTiles } from './wrecks';
 
 /** A simulation tick at normal speed, ms: what a missile's slide from one place to the next takes. */
 const TICK_MS = 1000 / SIM_TICKS_PER_SECOND;
@@ -278,7 +280,7 @@ function startFrame(st: LayerState, ctx: LayerContext): void {
 export function effectTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
   const st = stateOf(ctx.scene);
   startFrame(st, ctx);
-  return new Set([...st.shotsAt.keys(), ...st.flightsAt.keys(), ...st.stains.keys()]);
+  return new Set([...st.shotsAt.keys(), ...st.flightsAt.keys(), ...st.stains.keys(), ...wreckTiles(ctx)]);
 }
 
 /** The layer's clock: the presentation clock, or with Reduced motion the simulation's. */
@@ -699,6 +701,8 @@ export function drawStains(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
   const st = stateOf(ctx.scene);
   enterFrame(st, ctx, tile, true);
   drawStain(st, ctx, tile);
+  // A sulk's smashed furniture leaves its heap there (`wrecks.ts`).
+  drawWreck(ctx, tile);
 }
 
 export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
@@ -726,6 +730,7 @@ export function drawEffects(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
       ctx.sprite(tile, f.key, f.x, f.y, { anim: 'fly', variant: f.frame, ...(f.tint === undefined ? {} : { tint: f.tint }) });
     }
   }
+  drawSplinters(ctx, tile);
 }
 
 /**

@@ -25,6 +25,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
+import { sulkOf } from '../../scene/sulk';
 import { CreatureRank, type SceneCreature } from '../../scene/types';
 import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers, HUMANOID_FRAMES } from '../../sprites/art/creatures-humanoid';
@@ -556,6 +557,14 @@ function sleepMark(ctx: LayerContext, x: number, y: number, color: Rgb): void {
   }
 }
 
+/** A sulker's dark scribble cloud (`fx:sulk`) a pixel over the top of its head, its scribble wriggling on the frame clock. */
+function sulkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): void {
+  let top = Infinity;
+  for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+  if (top === Infinity) return;
+  ctx.sprite(tile, 'fx:sulk', x, top - 1, { anim: 'idle', tMs: ctx.reducedMotion ? 0 : ctx.animMs * 0.5 });
+}
+
 function pixelsOf(atlas: SpriteAtlas, frame: FrameRef): Raster {
   let cache = pixelCache.get(atlas);
   if (cache === undefined) {
@@ -604,6 +613,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   }
   wardShell(ctx, tile, c, m, x, y + limp);
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
+  else if (anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null) sulkMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;
   const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : null);
   if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);

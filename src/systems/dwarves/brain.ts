@@ -36,6 +36,10 @@ export const NO_JOB = 'No job';
 export const UNCONSCIOUS_ACTIVITY = 'Unconscious';
 /** The activity text of an unconscious dwarf while a `carry_patient` job has a worker to carry it. */
 export const CARRIED_ACTIVITY = 'Carried to the hospital';
+/** The activity text of a civilian fighting a threat (10 § Behavior selection), which Look names the foe of. */
+export const FIGHTING_ACTIVITY = 'Fighting';
+/** The activity text of a civilian running from a threat (10 § Behavior selection), which Look names the threat of. */
+export const FLEEING_ACTIVITY = 'Fleeing';
 /**
  * 10 § Player-facing behavior: where a conscious patient rests (step 3). "Resting in hospital" only on
  * its bed in a hospital zone, "Resting in bed" on another bed, "Going to …" on the walk to either, and
