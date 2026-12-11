@@ -681,7 +681,7 @@ export class FrameComposer {
   private buriedBoxes(levels: DrawList['levels'], last: number, area: number): Bounds[] | null {
     let count = 0;
     for (let n = 0; n < last; n += 1) count += (levels[n] as DrawList['levels'][number]).moving.length;
-    if (count > MOST_BURIED) return null;
+    if (count > ((globalThis as { __xb?: number }).__xb ?? MOST_BURIED)) return null;
     let boxes: Bounds[] = [];
     for (let n = 0; n < last; n += 1) {
       for (const op of (levels[n] as DrawList['levels'][number]).moving) {
