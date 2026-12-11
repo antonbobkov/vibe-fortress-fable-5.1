@@ -573,3 +573,5 @@ Every new row of every table goes at the end of this table, including generated 
 | palette | gui_iron_light |
 | palette | gui_brass |
 | palette | gui_lantern |
+| milestones | m_siege |
+| milestones | m_black_day |

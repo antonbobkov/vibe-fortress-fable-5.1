@@ -848,6 +848,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `m_summon` | first `SummonCalled` | "A summoning was answered." |
 | `m_stone_set` | first `StoneSet` | "A stone was first set at the runeforge." |
 | `m_runecaster` | `FirstRunecaster` | "A dwarf first held the rune." |
+| `m_siege` | first `RaidEnded` of a siege, repelled, wiped or withdrawn | "A siege broke on the gate." |
+| `m_black_day` | the day the most fortress dwarves died, when at least `LEGEND_BLACK_DAY_DEATHS` | "The blackest day: {n} dwarves fell." |
 
 ## Confirmations
 

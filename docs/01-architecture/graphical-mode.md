@@ -50,7 +50,7 @@ src/
       art/             the code-drawn art, one file per batch (tiles.ts, buildings-base.ts, workshops.ts,
                        furniture.ts, items-gear.ts, items-goods.ts, items-base.ts, creatures-quadruped.ts,
                        creatures-humanoid.ts, creatures-other.ts, gear-layers.ts, carried.ts, plants.ts,
-                       fluids.ts, effects.ts, sulks.ts, marks.ts, ui-icons.ts, world.ts)
+                       fluids.ts, effects.ts, sulks.ts, crown.ts, marks.ts, ui-icons.ts, world.ts)
   ui/
     ui-marks.ts        UiMark: what a widget is, recorded beside its cells
     graphical/         the graphical interface

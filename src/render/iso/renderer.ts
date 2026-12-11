@@ -121,6 +121,8 @@ export interface LayerContext {
   readonly reducedMotion: boolean;
   /** The creature Look shows, selected or followed (the frame's `focus` mark), or null. */
   readonly focus?: EntityId | null;
+  /** The camera's zoom, a level of `ISO_ZOOM_LEVELS`; absent, 1. */
+  readonly zoom?: number;
   /** The palette colour of a material, by registry index. */
   materialColor(index: number): Rgb;
   /** Whether a key has art of its own (not only a glyph fallback). */
@@ -560,6 +562,7 @@ class Context implements LayerContext {
   animMs = 0;
   reducedMotion = false;
   focus: EntityId | null = null;
+  zoom = 1;
   /** Where ops go: a static layer's standing and flat lists, or the moving pass's keyed list. */
   out: DrawOp[] = [];
   flatOut: DrawOp[] | null = null;
@@ -881,6 +884,7 @@ export class IsoRenderer {
     ctx.animMs = frame.animMs;
     ctx.reducedMotion = frame.view.reducedMotion === true;
     ctx.focus = focusOf(frame.marks);
+    ctx.zoom = camera.zoom;
     // The outdoors' light in parts of a step (dusk, dawn, a gloomy day), each part a key of the layers.
     const sky = outdoorSteps(readers, scene.daylight, scene.weather, ctx.reducedMotion);
     const fog = scene.weather === 'fog' ? 1 : 0;

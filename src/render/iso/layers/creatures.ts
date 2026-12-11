@@ -27,12 +27,13 @@
 
 import { C, type Equipment } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
-import { FLUID_ANIM_MS, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
+import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { sulkOf } from '../../scene/sulk';
 import { CreatureRank, type SceneCreature } from '../../scene/types';
 import { appearanceOf, dwarfColors } from '../../sprites/appearance';
+import { CROWN_KEY, CROWN_RISE } from '../../sprites/art/crown';
 import { CARRY_BODY_KEYS, CARRY_BUNDLE_KEY, CARRY_CARCASS_KEY, CARRY_PLACE, carryKeyOf, type CarryPlace } from '../../sprites/art/carried';
 import { dwarfLayers, HUMANOID_FRAMES } from '../../sprites/art/creatures-humanoid';
 import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
@@ -122,6 +123,8 @@ interface LayerState {
   readonly pictures: Map<EntityId, DwarfPictureMemo>;
   /** What each creature carries, as last worked out; dropped with its memory. */
   readonly carried: Map<EntityId, CarriedMemo>;
+  /** The top of the crown the creature just drawn wears (world px), Infinity for none: the crowd's count stands over it. */
+  crownTop: number;
 }
 
 /** A carried thing's pictures ({@link carriedPicture}), worked out when its carrier takes it up. */
@@ -157,7 +160,7 @@ const NEVER = -1e15;
 function stateOf(scene: SceneLayers): LayerState {
   let st = states.get(scene);
   if (st === undefined) {
-    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map() };
+    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map(), crownTop: Infinity };
     states.set(scene, st);
   }
   return st;
@@ -645,6 +648,26 @@ function sleepMark(ctx: LayerContext, x: number, y: number, color: Rgb): void {
   }
 }
 
+/** What a reader of 10 gives the crown: a title's holder. */
+interface TitlesLike {
+  holder?(title: string): EntityId;
+}
+
+/** Whether a creature is the Thane (10 § Titles), and the view near enough for its crown. */
+function crowned(ctx: LayerContext, c: SceneCreature): boolean {
+  if (c.rank !== CreatureRank.Dwarf || (ctx.zoom ?? 1) < ISO_CROWN_MIN_ZOOM || !ctx.readers.has('10')) return false;
+  return ctx.readers.of<TitlesLike>('10').holder?.('thane') === c.entity;
+}
+
+/** The Thane's crown (`fx:crown`) on its head, the outline under its band on the head's top row; returns its top, world px. */
+function crownMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): number {
+  let top = Infinity;
+  for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+  if (top === Infinity) return top;
+  ctx.sprite(tile, CROWN_KEY, x, top, { anim: 'idle' });
+  return top - CROWN_RISE;
+}
+
 /** A sulker's dark scribble cloud (`fx:sulk`) a pixel over the top of its head, its scribble wriggling on the frame clock. */
 function sulkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): void {
   let top = Infinity;
@@ -707,8 +730,11 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
     }
   }
   wardShell(ctx, tile, c, m, x, y + limp);
+  st.crownTop = Infinity;
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
   else if (anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null) sulkMark(ctx, tile, body, x, y + limp);
+  // The Thane wears its crown, standing (the sulk's cloud, the sleeper's `z` and a fallen body go without).
+  else if (anim !== 'lying' && crowned(ctx, c)) st.crownTop = crownMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;
   const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
   if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
@@ -808,6 +834,7 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
     if (first === undefined) continue;
     const atlas = ctx.atlas;
     for (const f of frames) top = Math.min(top, y - f.anchor.y + opaqueTop(atlas, f));
+    top = Math.min(top, st.crownTop);
     st.boxes.push({
       x: x - first.anchor.x,
       y: y - first.anchor.y,

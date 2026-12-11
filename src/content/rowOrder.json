@@ -2258,5 +2258,13 @@
   {
     "table": "palette",
     "id": "gui_lantern"
+  },
+  {
+    "table": "milestones",
+    "id": "m_siege"
+  },
+  {
+    "table": "milestones",
+    "id": "m_black_day"
   }
 ]

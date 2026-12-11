@@ -305,12 +305,15 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Men
 │ The last dwarf, Solveig Deephand, died of her wounds.            │
 │                                                                  │
 │ Years 3 · Peak population 41 · Deepest level 6 · Wealth 52,300 ☼ │
+│ Dwarves lost 34                                                  │
 │ Milestones                                                       │
 │   Spring 1  The hearth was lit.                                  │
 │   Summer 1  The first bar was smelted.                           │
 │   Autumn 2  The first cavern was breached.                       │
 │   Winter 3  The pale metal was taken.                            │
+│   Spring 4  A siege broke on the gate.                           │
 │   Autumn 4  A thing of the Hollow was slain.                     │
+│   Winter 4  The blackest day: 9 dwarves fell.                    │
 │ Notable                                                          │
 │   Orm Ashbrow slew 14 enemies. Gnashvein the captain returned    │
 │   twice. A magma wyrm came up in Winter, Year 4.                 │
@@ -322,7 +325,7 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Men
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Strings: `ui.legend.*`: the list's title and rows (`ui.legend.row`, `ui.legend.row_testing`), `ui.legend.none`, the record's lines (`ui.legend.founded`, `ui.legend.stats`, `ui.legend.milestones`, `ui.legend.notable`, `ui.legend.last_words`, and `ui.legend.folded` for a folded last word, "{line} ({n} days)"), a testing fortress's mark and note, the scroll line and the two buttons.
+Strings: `ui.legend.*`: the list's title and rows (`ui.legend.row`, `ui.legend.row_testing`), `ui.legend.none`, the record's lines (`ui.legend.founded`, `ui.legend.stats`, `ui.legend.lost` for the dwarves lost, "Dwarves lost {n}", a line of its own under the numbers and none when none were, `ui.legend.milestones`, `ui.legend.notable`, `ui.legend.last_words`, and `ui.legend.folded` for a folded last word, "{line} ({n} days)"), a testing fortress's mark and note, the scroll line and the two buttons.
 
 Every line of the record wraps at the screen's width, at word boundaries, so no word is cut at the edge. A continuation row is indented two cells under its line's own text: a last word's lines up after its `!!` or `!` mark, and a milestone's after its date. The cause's first sentence, the date of the fall, is a line of its own, and the last dwarf's sentence starts the next, as the picture shows. The Legends list keeps one row per fortress, cut with "»" when it is longer than the row.
 

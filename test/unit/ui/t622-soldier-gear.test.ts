@@ -186,7 +186,7 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     expect(listed).toContain(`${nameOf(recruit)}  Crossbow 3`);
   });
 
-  it('Look gives a dwarf its identity, needs, skill bars, equipment, clothing, relations and title, in that order', () => {
+  it('Look gives a dwarf its identity with its title, needs, skill bars, equipment, clothing and relations, in that order', () => {
     const [a, b, c] = members as [EntityId, EntityId, EntityId];
     const needs = game.host.world.entities.get(a, C.Needs);
     if (needs === undefined) throw new Error('no needs');
@@ -204,24 +204,27 @@ describe('T-622 the armed line, the stock counts and the dwarf inspector', () =>
     const s = drawLook(a);
     const lines = rows(s);
     const at = (head: string): number => lines.findIndex((line) => line.startsWith(head));
-    expect(lines[0]).toBe('Miner · adult · The Hearthguard');
-    expect(lines[1]).toMatch(/^Activity: /);
-    expect(lines[2]).toMatch(/^At \(\d+, \d+, z\d+\)/);
-    expect(lines[4]).toBe('Needs');
-    expect(lines[5]).toBe('hunger  ▓▓▓░  90 thirst  ▓▓░░  55');
+    // The identity names the squad and the title, too long for the sidebar's row: it wraps under itself.
+    expect(wrapped(lines, 'Miner').text.replace(/ +/g, ' ')).toBe('Miner · adult · The Hearthguard · Thane');
+    expect(lines[1]).toBe('  Thane');
+    expect(lines[2]).toMatch(/^Activity: /);
+    expect(lines[3]).toMatch(/^At \(\d+, \d+, z\d+\)/);
+    expect(lines[5]).toBe('Needs');
+    expect(lines[6]).toBe('hunger  ▓▓▓░  90 thirst  ▓▓░░  55');
     // Critical in the warning colour, wanted in the alert colour, the rest plain.
-    expect(fgOfText(s, 5, 'hunger')).toBe(hexOf(theme.bad));
-    expect(fgOfText(s, 5, 'thirst')).toBe(hexOf(theme.alert));
-    expect(lines[6]).toBe('rest    ░░░░  10 social  ░░░░   0');
-    expect(fgOfText(s, 6, 'rest')).toBe(hexOf(theme.text));
-    expect(lines[8]).toBe('joy     ░░░░   0');
-    expect(lines[9]).toBe('Skills');
+    expect(fgOfText(s, 6, 'hunger')).toBe(hexOf(theme.bad));
+    expect(fgOfText(s, 6, 'thirst')).toBe(hexOf(theme.alert));
+    expect(lines[7]).toBe('rest    ░░░░  10 social  ░░░░   0');
+    expect(fgOfText(s, 7, 'rest')).toBe(hexOf(theme.text));
+    expect(lines[9]).toBe('joy     ░░░░   0');
+    expect(lines[10]).toBe('Skills');
     expect(lines.find((line) => line.startsWith('  Mining'))).toMatch(/^ {2}Mining \d+ \(\w+\) ▓▓░░░$/);
     expect(wrapped(lines, 'Equipment').text).toBe('Equipment iron spear');
     expect(wrapped(lines, 'Wearing').text).toMatch(/^Wearing \S/);
     expect(wrapped(lines, 'Relations').text.replace(/ +/g, ' ')).toBe(`Relations friends: ${nameOf(b)}; grudges: ${nameOf(c)}`);
-    expect(lines[at('Title')]).toBe('Title Thane');
-    const order = ['Miner', 'Activity', 'Needs', 'Skills', 'Mood', 'Health', 'Equipment', 'Wearing', 'Relations', 'Title'].map(at);
+    // The title is on the identity line, not a line of its own at the foot.
+    expect(lines.some((line) => line.startsWith('Title'))).toBe(false);
+    const order = ['Miner', 'Activity', 'Needs', 'Skills', 'Mood', 'Health', 'Equipment', 'Wearing', 'Relations'].map(at);
     expect(order.every((row) => row >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
   });

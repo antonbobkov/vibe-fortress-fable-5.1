@@ -211,6 +211,8 @@ export const ISO_CORPSE_PALLOR = 0.5;
  * The opacity of the ward's shell over a warded creature (`fx:ward/shell`), on the two frames of
  * its shimmer; Reduced motion holds the first.
  */
+/** 23 › Creatures: the least zoom at which the Thane wears its crown; smaller, a crown is a speck (*unmeasured*). */
+export const ISO_CROWN_MIN_ZOOM = 2;
 export const ISO_WARD_SHELL_ALPHA: readonly [number, number] = [0.55, 0.8];
 
 // Graphical mode: fluids and weather

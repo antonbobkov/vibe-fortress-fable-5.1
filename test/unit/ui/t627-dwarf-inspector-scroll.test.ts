@@ -88,27 +88,29 @@ describe('T-627 the dwarf inspector scrolls, and its attributes, personality and
     const productivity = game.host.readers.of<{ productivity(id: number): number }>('10').productivity(dwarf);
     expect(shown[first + 4]).toBe(`Productivity ${productivity}%`);
     const at = (head: string): number => shown.findIndex((line) => line.startsWith(head));
-    const order = ['Skills', 'Str ', 'Personality', 'Likes', 'Productivity', 'Mood', 'Health', 'Equipment', 'Title'].map(at);
+    const order = ['Skills', 'Str ', 'Personality', 'Likes', 'Productivity', 'Mood', 'Health', 'Equipment', 'Relations'].map(at);
     expect(order.every((row) => row >= 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
   });
 
-  it('a wounded dwarf with several thoughts: its Title is reached by scrolling, and the marks say what lies past the edges', () => {
+  it('a wounded dwarf with several thoughts: its Relations are reached by scrolling, its title is pinned, and the marks say what lies past the edges', () => {
     const view = new LookScroll();
     let s = drawLook(dwarf, view);
     let shown = lines(s);
-    expect(shown.some((line) => line.startsWith('Title'))).toBe(false);
+    expect(shown.some((line) => line.startsWith('Relations'))).toBe(false);
+    // The Thane's title is on the identity line, pinned at the top.
+    expect(shown.slice(0, 2).join(' ')).toMatch(/ · Thane\b/);
     // More below: a dim ▼ at the right edge of the last row above the keys (a rule and two rows), nothing above.
     expect(s.lines()[ROWS - 4]?.charAt(35)).toBe('▼');
     expect(s.lines()[4]?.charAt(35)).not.toBe('▲');
     expect(lines(s)[ROWS - 1]).toBe('[h] here  [Bksp] back  [Tab] link');
     expect(view.max).toBeGreaterThan(0);
-    for (let k = 0; k < 10 && !shown.some((line) => line.startsWith('Title')); k += 1) {
+    for (let k = 0; k < 10 && !shown.some((line) => line.startsWith('Relations')); k += 1) {
       view.page(1);
       s = drawLook(dwarf, view);
       shown = lines(s);
     }
-    expect(shown).toContain('Title Thane');
+    expect(shown.some((line) => line.startsWith('Title'))).toBe(false);
     expect(shown.some((line) => line.startsWith('Equipment'))).toBe(true);
     expect(shown.some((line) => line.startsWith('Relations'))).toBe(true);
     // The identity, activity and At lines stay; the first sections scrolled away under them, marked ▲.

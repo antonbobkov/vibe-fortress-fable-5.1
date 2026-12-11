@@ -94,10 +94,15 @@ describe('T-960 the creature view in graphics mode', () => {
       expect(portrait).toMatchObject({ rect: { col: 1, row: 0, cols: PORTRAIT_COLS, rows: PORTRAIT_ROWS }, creature: id });
       const glyphLines = draw(id, 'glyphs').s.lines();
       const lines = s.lines();
-      // The first two pinned lines move right by the portrait and a blank; the separator is under the portrait.
+      // The pinned lines move right by the portrait and a blank, in their order (a line too long beside
+      // it wraps under itself: a Thane's identity line); the separator is under the portrait.
+      const beside = lines.slice(0, PORTRAIT_ROWS + 1).map((line, row) => (row < PORTRAIT_ROWS ? line.slice(1 + PORTRAIT_COLS + 1) : line).trim()).join(' ');
+      let from = 0;
       for (let row = 0; row < PORTRAIT_ROWS; row += 1) {
         const words = (glyphLines[row] ?? '').trim().slice(0, 12);
-        expect((lines[row] ?? '').slice(1 + PORTRAIT_COLS + 1).startsWith(words), `row ${row}`).toBe(true);
+        const at = beside.indexOf(words, from);
+        expect(at, `row ${row}`).toBeGreaterThanOrEqual(from);
+        from = at + words.length;
       }
       expect(lines.findIndex((line) => line.includes('──'))).toBeGreaterThanOrEqual(PORTRAIT_ROWS);
     }
