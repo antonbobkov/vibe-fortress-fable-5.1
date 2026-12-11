@@ -328,6 +328,7 @@ export class Game {
       submit: (command) => {
         if (command.type === 'TradeOpen') this.tradeHidden = false;
         this.host.submit(command);
+        this.markPaused(command);
         this.fortress.noteCommand(command, this.tutorial !== null);
       },
       speed: () => this.host.speed(),
@@ -542,8 +543,13 @@ export class Game {
     this.fortress.settings.combatLog = settings.combatLog;
     this.fortress.settings.wheelUp = settings.wheelUp;
     this.fortress.settings.minimap = settings.minimap;
+    const recolour = this.palette.colorblind !== settings.colorblind;
     this.palette.setColorblind(settings.colorblind);
     this.theme = themeOf(this.palette);
+    // The graphical map keeps what it drew and the colours it drew with: a new painter draws the
+    // next frame in the palette as it is now (23 § Palette), keeping the camera, its turn and zoom.
+    const kit = recolour && this.mapPainter !== null ? graphicsKit() : null;
+    if (kit !== null) this.makePainters(kit);
     // The next frame draws in the mode; the camera, the level, the open panel and the tool stay.
     if (settings.display !== this.display) this.switchDisplay(settings.display);
     if (zoomBefore !== settings.zoom) this.resize(this.surface.cssWidth, this.surface.cssHeight);
@@ -586,6 +592,11 @@ export class Game {
       return;
     }
     this.isoView = this.newIsoView(kit);
+    this.makePainters(kit);
+  }
+
+  /** The graphical map's painter and the interface's, over the graphics camera. */
+  private makePainters(kit: GraphicsKit): void {
     const camera = (): ReturnType<IsoMapView['camera']> => this.isoView?.camera() ?? null;
     const mapPainter = new kit.IsoMapPainter({ ctx: this.surface.ctx, palette: this.palette, registry: this.registry, masks: () => this.atlas.glyphMasks(), createCanvas: this.createCanvas, cellPx: () => this.atlas.cellPx, camera });
     this.mapPainter = mapPainter;
@@ -1665,6 +1676,19 @@ export class Game {
     const zoom = this.userSettings.zoom;
     if (zoom !== 'auto') return zoom;
     return this.display === 'graphics' ? graphicsAutoZoom(widthPx, heightPx) : autoZoom(widthPx, heightPx);
+  }
+
+  /**
+   * A command given while time is paused applies at once, but its events wait for the next tick:
+   * the graphical map marks the tiles it names and the events it queued now, so a box designated or
+   * a zone drawn while paused shows in the next frame (23 § Graphical mode › Performance).
+   */
+  private markPaused(command: Command): void {
+    const painter = this.mapPainter;
+    if (painter?.markPaused === undefined || this.host.speed() !== 0) return;
+    const named = command['tiles'];
+    const tiles = Array.isArray(named) ? named.filter((t): t is number => typeof t === 'number') : [];
+    painter.markPaused(tiles, this.host.pendingEvents?.() ?? []);
   }
 
   /** Fit the grid to the canvas and rebuild the atlas when the cell size changed. */

@@ -8,7 +8,7 @@
 
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { ViewState } from './compositor';
 import type { MapMark } from './map-marks';
 
@@ -35,6 +35,12 @@ export interface MapPainter {
   paint(frame: MapFrame): void;
   /** Render-dirty marks, flashes. */
   onEvents(events: readonly GameEvent[]): void;
+  /**
+   * A command given while time is paused: the tiles it names and the events it has queued are
+   * render-dirty now, since its events wait for the next tick (23 § Graphical mode › Performance).
+   * Glyph mode composes every frame and has none.
+   */
+  markPaused?(tiles: readonly TileIndex[], pending: readonly GameEvent[]): void;
 }
 
 /** The map as the fortress screen sees it, in either mode. Pixel arguments are canvas device px. */

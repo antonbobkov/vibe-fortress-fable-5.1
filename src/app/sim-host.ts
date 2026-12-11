@@ -60,6 +60,12 @@ export interface SimulationHost {
   step(ticks: number): void;
   readonly readers: ReaderSet;
   onEvents(listener: (events: readonly GameEvent[]) => void): Unsubscribe;
+  /**
+   * The events queued for the next tick's delivery and not yet heard: what a command given while
+   * paused has emitted. Presentation reads them to mark what it must redraw now, and hears them
+   * again, with every listener, at the next tick.
+   */
+  pendingEvents?(): readonly GameEvent[];
   stats(): HostStats;
 }
 
@@ -218,6 +224,10 @@ export class InProcessHost implements SimulationHost {
 
   onEvents(listener: (events: readonly GameEvent[]) => void): Unsubscribe {
     return this.require().world.onEvents(listener);
+  }
+
+  pendingEvents(): readonly GameEvent[] {
+    return this.game === null ? [] : this.game.world.events.peek();
   }
 
   stats(): HostStats {

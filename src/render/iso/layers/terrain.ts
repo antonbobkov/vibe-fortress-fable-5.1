@@ -27,7 +27,7 @@
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
 import { ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_WET_GRASS_DARK } from '../../constants';
 import type { Registry } from '@core/registry';
-import type { Palette, Rgb } from '../../palette';
+import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import type { Mutable } from '../../scene/scene';
 import type { SceneFinish, SceneTerrain } from '../../scene/types';
 import { SceneTerrainFlag } from '../../scene/types';
@@ -55,7 +55,7 @@ interface Colors {
   readonly ash: Rgb;
 }
 
-const colorsOf = new WeakMap<Palette, Colors>();
+const colorsOf = new PaletteMemo<Colors>();
 function colors(palette: Palette): Colors {
   let c = colorsOf.get(palette);
   if (c === undefined) {
@@ -137,7 +137,7 @@ function isVein(registry: Registry, material: number): boolean {
  * materials of a class (loam, peat and silt) cut as one plane; a vein's `CUT_TINT_VEIN` toward its
  * own colour. Kept per palette (the renderer's material colours are the palette's).
  */
-const cutTintsOf = new WeakMap<Palette, Rgb[]>();
+const cutTintsOf = new PaletteMemo<Rgb[]>();
 function cutTint(ctx: LayerContext, material: number, vein: boolean): Rgb {
   let tints = cutTintsOf.get(ctx.palette);
   if (tints === undefined) {

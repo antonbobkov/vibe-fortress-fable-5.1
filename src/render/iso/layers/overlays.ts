@@ -49,7 +49,7 @@ import { DESIGNATION_PULSE_FACTOR, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_F
 import { DESIGNATION_TINTS } from '../../compositor';
 import { CONNECTIVITY_COLORS, DEBUG_OVERLAY_COLORS } from '../../debug-overlays';
 import { TEMPERATURE_RAMP_COLD_C, TEMPERATURE_RAMP_HOT_C } from '../../environment';
-import { blend, brighten, type Palette, type Rgb } from '../../palette';
+import { blend, brighten, PaletteMemo, type Palette, type Rgb } from '../../palette';
 import { jobTargetTile } from '../../scene/scene';
 import {
   DEFAULT_OVERLAYS,
@@ -131,7 +131,7 @@ export function lifted(c: Rgb): Rgb {
   return (Math.round(r * f) << 16) | (Math.round(g * f) << 8) | Math.round(b * f);
 }
 
-const colorsOf = new WeakMap<Palette, Colors>();
+const colorsOf = new PaletteMemo<Colors>();
 function colors(palette: Palette): Colors {
   let c = colorsOf.get(palette);
   if (c !== undefined) return c;
