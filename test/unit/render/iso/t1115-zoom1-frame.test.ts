@@ -3,8 +3,9 @@
  * as at every other zoom, over the last frame where its pictures changed, not every layer and op
  * again; and a run of a creature's layers (whole sprites at full opacity anchored at one place) is
  * drawn from a canvas of them together, kept while the same run is drawn again, the frame's share of
- * new ones made and the rest drawn layer by layer. Each frame is the reference backend's, drawing
- * every layer and op one by one, pixel for pixel.
+ * new ones made and the rest drawn together on a scratch canvas. Each frame is the reference
+ * backend's, drawing every layer and op one by one, pixel for pixel, where no layer's half-clear
+ * pixel lies over another's; where one does, a run is drawn the same in every frame, kept or not.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -30,7 +31,8 @@ interface Fake {
   readonly layers: readonly FrameRef[];
 }
 
-function fakeAtlas(): Fake {
+/** With `glaze`, a fourth layer, a half-clear cloak's hem, lies over the body's half-clear shadow. */
+function fakeAtlas(glaze = false): Fake {
   const page = new Raster(64, 32);
   const rasters = new Map<number, Raster>();
   const refs: FrameRef[] = [];
@@ -61,6 +63,7 @@ function fakeAtlas(): Fake {
   cut(1, 0, 0, 0, FRAME_W, FRAME_H, (x, y) => (y >= 18 ? (x > 2 && x < 12 ? 100 : 0) : ((x - 7) / 6) ** 2 + ((y - 9) / 9) ** 2 <= 1 ? 255 : 0));
   cut(2, 16, 2, 8, 10, 8, (x, y) => ((x + y) % 5 === 0 ? 0 : 255));
   cut(3, 28, 3, 0, 8, 6, (x, y) => (y < 3 || x % 2 === 0 ? 255 : 0));
+  if (glaze) cut(4, 44, 0, 14, FRAME_W, 6, (x) => (x > 1 && x < 13 ? 140 : 0));
   const canvas = new PixelCanvas(page.width, page.height);
   const ctx = canvas.getContext('2d');
   const image = ctx.createImageData(page.width, page.height);
@@ -158,16 +161,40 @@ describe('T-1115 the frame at zoom 1', () => {
     }
   });
 
-  it('makes at most its share of new runs a frame, drawing the rest layer by layer, the pixels the same', () => {
+  it('makes at most its share of new runs a frame, drawing the rest together unkept, the pixels the same', () => {
     const fake = fakeAtlas();
     // Forty creatures of their own tints: more new runs than a frame makes.
     const { ops, runs, made } = drawAll(fake.atlas, [list(fake, 40, 0, 1), list(fake, 40, 0, 1), list(fake, 40, 1, 1), list(fake, 40, 1, 1), list(fake, 40, 0, 1)]);
     expect(runs[0]).toBe(40);
-    // A frame's share made, the rest drawn layer by layer; the next frames that draw them make them.
+    // A frame's share made, the rest drawn on the scratch canvas; the next frames that draw them make them.
     expect(made[0]).toBe(24);
     expect(ops[1]).toBe(0);
     expect(runs[2]).toBeGreaterThan(0);
     expect((made[2] as number) + (made[3] as number) + (made[4] as number)).toBeGreaterThan(0);
     expect(Math.max(...made)).toBeLessThanOrEqual(24);
+  });
+
+  it('draws a run past the frame\'s share as it draws a kept one, where half-clear layers overlap (a fresh painter as one that drew the view before)', () => {
+    const fake = fakeAtlas(true);
+    const view = (): DrawList => list(fake, 40, 0, 1);
+    const frame = (backend: CanvasBackend, l = view()): PixelCanvas => {
+      const c = new PixelCanvas(VIEW_W, VIEW_H);
+      backend.draw(c.getContext('2d') as unknown as IsoCtx, l, 0, 0);
+      return c;
+    };
+    // A backend that has drawn the creatures over frames enough to keep every run (the view emptied
+    // between, so the composer draws them again each time and not its last frame's pixels).
+    const before = new CanvasBackend(fake.atlas, pixelCanvasFactory, palette);
+    for (let n = 0; n < 2; n += 1) {
+      frame(before);
+      frame(before, list(fake, 0, 0, 1));
+    }
+    const kept = frame(before);
+    // A new backend's first frame: its share of runs made and kept, the rest not.
+    const fresh = new CanvasBackend(fake.atlas, pixelCanvasFactory, palette);
+    const make = vi.spyOn(fresh as unknown as { stackCanvas: (...a: unknown[]) => unknown }, 'stackCanvas');
+    const first = frame(fresh);
+    expect(make.mock.calls.length).toBe(24);
+    expect(differing(first, kept)).toBe(0);
   });
 });
