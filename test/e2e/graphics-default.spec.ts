@@ -21,8 +21,9 @@ test('D-257 a fresh profile starts in graphics, a stored glyph choice is kept', 
   expect(await call<string>(page, 'return h.display();')).toBe('graphics');
   await page.screenshot({ path: await call<string>(page, "return h.screenshotName('graphics-default-first');") });
 
-  // The player chooses glyphs: the choice is stored and the next launch keeps it.
-  await page.locator('canvas#screen').click();
+  // The player chooses glyphs: the choice is stored and the next launch keeps it. (The click, for
+  // focus, is in a corner clear of the menu's entries.)
+  await page.locator('canvas#screen').click({ position: { x: 4, y: 4 } });
   await page.keyboard.press('F6');
   await expect.poll(() => call<string>(page, 'return h.display();')).toBe('glyphs');
   await call(page, 'await h.settled();');
@@ -30,7 +31,7 @@ test('D-257 a fresh profile starts in graphics, a stored glyph choice is kept', 
   expect(await call<string>(page, 'return h.display();')).toBe('glyphs');
 
   // And graphics again, stored too.
-  await page.locator('canvas#screen').click();
+  await page.locator('canvas#screen').click({ position: { x: 4, y: 4 } });
   await page.keyboard.press('F6');
   await expect.poll(() => call<string>(page, 'return h.display();')).toBe('graphics');
   await call(page, 'await h.settled();');
