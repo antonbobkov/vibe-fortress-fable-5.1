@@ -199,7 +199,7 @@ export const ISO_LAYER_CANVAS_BYTES = 60 * 1024 * 1024;
 /** The time a creature's picture takes to slide from its last tile to its tile, ms. */
 export const ISO_STEP_TWEEN_MS = 150;
 
-/** The share of a dwarf's or a hostile's picture that things in front of it must hide before its silhouette is drawn over them. */
+/** The share of a dwarf's, a hostile's or a tame animal's picture that things in front of it must hide before its silhouette is drawn over them. */
 export const ISO_SILHOUETTE_MIN_HIDDEN = 0.25;
 
 /** The opacity of a silhouette's inside; its outline is drawn whole. */

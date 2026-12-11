@@ -1,6 +1,8 @@
 # T-1112 — A siege's name tags pile into one another
 
-**Source:** the fourth graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest-4.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 57e3cb10.
+
+**Source:** the fourth graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest-4.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -17,3 +19,10 @@
 ## Tests
 
 Unit: a scene of 20 raiders in a 5 × 4 block draws no two tags whose cells meet, and every tag drawn is whole (its name not cut by another). A raid whose tags never meet draws them as before.
+
+## Decisions
+
+- Counted and stacked, not a tag a raider: `layTags` (`ui/graphical/banner.ts`) takes the raiders nearest the map view's middle first. A raider whose tag would meet a tag of its own kind (same name), or lie on the row just above or below it across the same columns, is counted on it ("gloam warrior ×12", `ui.banner.tag_count`), while the longer words meet no other tag. Otherwise its tag keeps its own row when free; when that row is taken it is counted on a tag of its kind within `RAIDER_TAG_STACK_ROWS` (2, *unmeasured*) rows across the same columns, else it stacks on the first free row up to 2 above, then 2 below; with none it is left out (the raider keeps its rings). "Meet" is sharing a cell, or one row with no blank cell between; tags on adjacent rows stack. Tags are drawn in the raiders' order, so a raid whose tags never meet draws exactly as before.
+- In the play-test's siege (`three-years-p4-1-siege-d190-later`, 1920 × 1080, centred on 26,2,32) the 38 hostiles read as 11 whole tags: each kind of each party with its count ("gloam warrior ×11", "gloam archer ×5", "trollkin ×2", "gloam picklock"). The T-1109 rules (no tag under the banner or a card; none over the minimap or the gauge) are unchanged; a tag over the minimap is still left out, not stacked.
+- The Legend's row reads "the tag over a raider names it, and how many of its kind stand with it (×12)".
+- T-1109's test put every raider's feet on one spot and expected each tag on the row under the card; with the tags no longer drawn over each other, the first is there and the stacked ones under it (expectation changed).

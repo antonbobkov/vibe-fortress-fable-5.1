@@ -73,13 +73,15 @@ describe('T-1109 a tag clear of the cards', () => {
     const free = tags([]);
     expect(free.length).toBeGreaterThan(0);
     const at = free[0]?.rect as Rect;
-    // A card over the tags' place: each tag is drawn under the card, clear of it, and above the feet.
+    // A card over the tags' place: each tag is drawn under the card, clear of it, and above the feet;
+    // the first on the row under the card, the others of a crowd stacked below it (T-1112).
     const card = { col: map.col + 1, row: at.row - 1, cols: map.cols - 2, rows: 3 };
     const moved = tags([card]);
     expect(moved).toHaveLength(free.length);
+    expect(moved.some((m) => m.rect.row === card.row + card.rows)).toBe(true);
     for (const m of moved) {
       expect(overlaps(m.rect, card)).toBe(false);
-      expect(m.rect.row).toBe(card.row + card.rows);
+      expect(m.rect.row).toBeGreaterThanOrEqual(card.row + card.rows);
       expect(m.rect.row * CELL).toBeLessThan(feet.y);
     }
     // A card that reaches the feet: no room above them, so no tag.

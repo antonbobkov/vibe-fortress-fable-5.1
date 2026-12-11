@@ -2,7 +2,7 @@
  * T-1071: the creature Look shows, selected or followed (the frame's `focus` mark), is drawn as a
  * silhouette wherever the pictures in front of it hide any of it, whatever it is (23 § Graphical
  * mode › Draw order): a tame yak behind a grove draws one in `world_cursor` when it is the focus and
- * none when it is not; a dwarf hidden too little for its own silhouette draws one when it is the focus.
+ * its own dim `text_dim` one when it is not (T-1116), a wild one none; a dwarf hidden too little for its own silhouette draws one when it is the focus.
  */
 
 import { readFileSync } from 'node:fs';
@@ -73,11 +73,14 @@ function silhouettes(list: DrawList): SilhouetteOp[] {
 }
 
 describe('T-1071 the creature Look shows is silhouetted whatever it is', () => {
-  it('draws a focused tame yak behind a grove as a silhouette in world_cursor, and the same yak not focused as none', () => {
+  it('draws a focused tame yak behind a grove as a silhouette in world_cursor, the same yak not focused in text_dim, and a wild one as none', () => {
     const focused = silhouettes(build('yak', 'fortress', true));
     expect(focused.length).toBeGreaterThan(0);
     for (const op of focused) expect(op.color).toBe(palette.color('world_cursor'));
-    expect(silhouettes(build('yak', 'fortress', false))).toEqual([]);
+    const own = silhouettes(build('yak', 'fortress', false));
+    expect(own.length).toBeGreaterThan(0);
+    for (const op of own) expect(op.color).toBe(palette.color('text_dim'));
+    expect(silhouettes(build('yak', 'wild', false))).toEqual([]);
   });
 
   it('draws a focused dwarf that one tree hides a little, and none for it unfocused', () => {

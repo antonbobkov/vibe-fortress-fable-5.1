@@ -710,7 +710,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
   else if (anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null) sulkMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;
-  const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : null);
+  const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
   if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
   return body;
 }
@@ -753,7 +753,8 @@ function wardClosingMs(ctx: LayerContext): number {
 /**
  * The colour a creature's silhouette is drawn in over the pictures that hide it (23 › Draw order),
  * or null for none: a fortress dwarf's state colour (`dwarf_normal` too), a hostile's `hostile`.
- * The creature Look shows has one whatever it is: its ring's colour, else `world_cursor`.
+ * The creature Look shows has one whatever it is: its ring's colour, else `world_cursor`; any other
+ * tame animal a dim `text_dim` (so a heap of pets behind a wall shows under its crowd's count).
  */
 function silhouetteColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
   if (c.state !== null) return ctx.palette.color(`dwarf_${c.state}`);

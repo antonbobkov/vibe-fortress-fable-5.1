@@ -32,6 +32,12 @@ import { GUI_ALERT_EDGE_CELLS } from './theme';
  */
 export const RAIDER_TAG_LIFT_LEVELS = 2.5;
 
+/**
+ * How many rows a raider's tag may stand above or below its own row when that row meets a tag
+ * already laid out: the tags of a crowd stack into a short column over it. Unmeasured.
+ */
+export const RAIDER_TAG_STACK_ROWS = 2;
+
 /** The blank cells between two of the banner's buttons. */
 const BUTTON_GAP = 2;
 
@@ -77,37 +83,148 @@ function drawEdges(s: Surface, map: Rect): void {
   s.mark({ kind: 'vignette', rect: map, tone: 'danger', depth: GUI_ALERT_EDGE_CELLS });
 }
 
+/** A raider that may have a tag: its name, where its feet are (canvas px), its tag's row and the row of its feet, its place in the raiders' order. */
+export interface TagWant {
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+  readonly row: number;
+  readonly below: number;
+  readonly order: number;
+}
+
+/** A tag laid out: the raider it stands over, how many raiders of its kind it names, its words and its cells. */
+export interface TagLaid {
+  readonly want: TagWant;
+  count: number;
+  text: string;
+  rect: Rect;
+}
+
 /**
- * Each raider on the view's level that the view shows gets a tag over it: a danger card of one row,
- * its first cell the hostiles' icon and then its name, centred over its feet and its lower edge
- * {@link RAIDER_TAG_LIFT_LEVELS} levels above them, kept inside `inner`. A tag that would lie over a
- * box drawn over the map (`BannerScene.avoid`: the raider is behind it or just under it) is not
- * drawn. One that would lie under the banner or a feed card (`covers`) is moved down to the row
+ * The raiders' name tags of the view's level (24 › The alert moment), laid out so that none meets
+ * another. Each raider on the view's level that the view shows wants a tag over it: a danger card of
+ * one row, its first cell the hostiles' icon and then its name, centred over its feet and its lower
+ * edge {@link RAIDER_TAG_LIFT_LEVELS} levels above them, kept inside `inner`. A tag that would lie
+ * over a box drawn over the map (`BannerScene.avoid`: the raider is behind it or just under it) is
+ * not drawn. One that would lie under the banner or a feed card (`covers`) is moved down to the row
  * under it, and under the next it then meets, while it stays above its raider's feet; one that
  * cannot is not drawn.
+ *
+ * The raiders are taken nearest the map's middle first. A raider whose tag would meet a tag of its
+ * own kind (its name) already laid out, or lie on the row just above or below it across the same
+ * columns, is counted on that tag instead (`gloam warrior ×12`), when the tag's longer words still
+ * meet no other. Otherwise its tag stands on its own row if that meets no tag; if it does, the
+ * raider is counted on a tag of its kind within {@link RAIDER_TAG_STACK_ROWS} rows of it across
+ * the same columns, else its tag takes the first row up to that many above it and then below it
+ * that meets no tag; with none free it is not drawn (the raider keeps its rings).
  */
-function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly EntityId[], covers: readonly Rect[]): void {
+export function layTags(inner: Rect, scene: BannerScene, raiders: readonly EntityId[], covers: readonly Rect[]): readonly TagLaid[] {
   const cell = scene.cellPx;
-  if (cell <= 0) return;
-  for (const id of raiders) {
+  if (cell <= 0) return [];
+  const wants: TagWant[] = [];
+  raiders.forEach((id, order) => {
     const p = scene.readers.entities.get(id, C.Position);
-    if (p === undefined || p.z !== scene.z) continue;
+    if (p === undefined || p.z !== scene.z) return;
     const feet = scene.view.screenOf(p);
-    if (feet === null) continue;
+    if (feet === null) return;
     const up = scene.view.screenOf({ x: p.x, y: p.y, z: p.z + 1 });
     const level = up === null ? 0 : feet.y - up.y;
     const name = creatureNameOf(scene.readers, scene.registry, id);
-    const cols = Array.from(name).length + 2;
     const row = Math.floor((feet.y - level * RAIDER_TAG_LIFT_LEVELS) / cell) - 1;
-    if (cols > inner.cols || row < inner.row || row >= inner.row + inner.rows) continue;
-    const col = Math.max(inner.col, Math.min(inner.col + inner.cols - cols, Math.round(feet.x / cell - cols / 2)));
-    const rect = clearOf({ col, row, cols, rows: 1 }, covers, Math.min(inner.row + inner.rows, Math.floor(feet.y / cell)));
-    if (rect === null || (scene.avoid ?? []).some((box) => overlaps(rect, box))) continue;
+    const below = Math.min(inner.row + inner.rows, Math.floor(feet.y / cell));
+    wants.push({ name, x: feet.x, y: feet.y, row, below, order });
+  });
+  // Nearest the map's middle first, ties in the raiders' order.
+  const midX = (inner.col + inner.cols / 2) * cell;
+  const midY = (inner.row + inner.rows / 2) * cell;
+  const away = (w: TagWant): number => (w.x - midX) ** 2 + (w.y - midY) ** 2;
+  wants.sort((a, b) => away(a) - away(b) || a.order - b.order);
+
+  const laid: TagLaid[] = [];
+  const avoid = scene.avoid ?? [];
+  const fits = (rect: Rect, self: TagLaid | null): boolean => rect.row >= inner.row && rect.row < inner.row + inner.rows && !avoid.some((box) => overlaps(rect, box)) && !laid.some((t) => t !== self && meets(rect, t.rect));
+  // Where a tag of `cols` would stand on row `row` over its raider, kept inside `inner`; null past its edge or its width.
+  const place = (w: TagWant, cols: number, row: number): Rect | null => {
+    if (cols > inner.cols || row < inner.row || row >= inner.row + inner.rows || row >= w.below) return null;
+    const col = Math.max(inner.col, Math.min(inner.col + inner.cols - cols, Math.round(w.x / cell - cols / 2)));
+    return clearOf({ col, row, cols, rows: 1 }, covers, w.below);
+  };
+  for (const w of wants) {
+    const home = place(w, tagCols(w.name), w.row);
+    // A tag over the minimap or the gauge, or with no row clear of the cards, stays out.
+    if (home === null || avoid.some((box) => overlaps(home, box))) continue;
+    // Counted on its kind's tag, if the tag's longer words still meet no other.
+    const count = (kin: TagLaid): boolean => {
+      const text = scene.strings.get('ui.banner.tag_count', { name: w.name, count: kin.count + 1 });
+      const rect = { ...kin.rect, ...centred(kin.rect, tagCols(text), inner) };
+      if (!fits(rect, kin)) return false;
+      kin.count += 1;
+      kin.text = text;
+      kin.rect = rect;
+      return true;
+    };
+    const kin = laid.find((t) => t.want.name === w.name && (meets(home, t.rect) || stacked(home, t.rect)));
+    if (kin !== undefined) {
+      count(kin);
+      continue;
+    }
+    if (fits(home, null)) {
+      laid.push({ want: w, count: 1, text: w.name, rect: home });
+      continue;
+    }
+    // Its row is taken: counted on a tag of its kind within the rows it could stack to, else stacked.
+    const near = laid.find((t) => t.want.name === w.name && Math.abs(t.rect.row - home.row) <= RAIDER_TAG_STACK_ROWS && home.col < t.rect.col + t.rect.cols && t.rect.col < home.col + home.cols);
+    if (near !== undefined && count(near)) continue;
+    for (const off of stackOffsets()) {
+      const rect = place(w, home.cols, home.row + off);
+      if (rect !== null && fits(rect, null)) {
+        laid.push({ want: w, count: 1, text: w.name, rect });
+        break;
+      }
+    }
+  }
+  // Drawn in the raiders' order, as they would be with nothing to keep apart.
+  return laid.sort((a, b) => a.want.order - b.want.order);
+}
+
+/** A tag's cells for its words: the icon's cell, the words, a blank cell after. */
+function tagCols(text: string): number {
+  return Array.from(text).length + 2;
+}
+
+/** The columns of a tag widened (or narrowed) to `cols` about the middle of `rect`, kept inside `inner`. */
+function centred(rect: Rect, cols: number, inner: Rect): { col: number; cols: number } {
+  const mid = rect.col + rect.cols / 2;
+  return { col: Math.max(inner.col, Math.min(inner.col + inner.cols - cols, Math.round(mid - cols / 2))), cols };
+}
+
+/** The rows a tag tries when its own is taken: up to `RAIDER_TAG_STACK_ROWS` above, then as many below. */
+function stackOffsets(): readonly number[] {
+  const out: number[] = [];
+  for (let k = 1; k <= RAIDER_TAG_STACK_ROWS; k += 1) out.push(-k);
+  for (let k = 1; k <= RAIDER_TAG_STACK_ROWS; k += 1) out.push(k);
+  return out;
+}
+
+/** Whether two tags meet: they share a cell, or stand on one row with no blank cell between them. */
+export function meets(a: Rect, b: Rect): boolean {
+  return a.col <= b.col + b.cols && b.col <= a.col + a.cols && a.row < b.row + b.rows && b.row < a.row + a.rows;
+}
+
+/** Whether a tag lies on the row just above or below another, across some of the same columns. */
+function stacked(a: Rect, b: Rect): boolean {
+  return (a.row === b.row + b.rows || b.row === a.row + a.rows) && a.col < b.col + b.cols && b.col < a.col + a.cols;
+}
+
+/** Draw the tags {@link layTags} lays out. */
+function drawTags(s: Surface, inner: Rect, scene: BannerScene, raiders: readonly EntityId[], covers: readonly Rect[]): void {
+  for (const { text, rect } of layTags(inner, scene, raiders, covers)) {
     s.fill(rect, s.theme.black);
     s.mark({ kind: 'card', rect, tone: 'danger' });
     s.put(rect.col, rect.row, s.glyphs.index('!'), s.theme.danger, s.theme.black);
     s.mark({ kind: 'icon', rect: { col: rect.col, row: rect.row, cols: 1, rows: 1 }, sprite: 'icon:status/hostiles' });
-    label(s, rect.col + 1, rect.row, name, { fg: s.theme.text, width: cols - 1, keys: false });
+    label(s, rect.col + 1, rect.row, text, { fg: s.theme.text, width: rect.cols - 1, keys: false });
   }
 }
 
