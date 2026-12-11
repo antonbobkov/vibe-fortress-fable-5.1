@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-924 | [homestead_year sends its work orders unchecked](work/T-924-homestead-orders-unchecked.md) | [T-915](archive/tasks/T-915-waiting-haul-holds-slot.md) | — | open |
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1090 | [The graphical map's frame at 4× on the reference fortress](work/T-1090-iso-frame-at-4x.md) | [T-1051](work/T-1051-iso-new-view-frames.md) | — | open |
-| T-1096 | [A channel's miner steps off into a nook the channel shuts off](work/T-1096-channel-step-off-into-nook.md) | [T-1089](archive/tasks/T-1089-p4-1-dwarf-shut-in-south.md) | — | open |
 | T-1104 | [Water deep enough to drown in is drawn as water a dwarf can wade](work/T-1104-iso-drowning-water-looks-wadeable.md) | [src](../reports/audits/2026-12-10-graphics-playtest-3.md) | — | open |
 | T-1105 | [A tantrum leaves no mark on the map: the chair just vanishes, the sulker looks like everyone else](work/T-1105-iso-sulk-leaves-no-mark.md) | [src](../reports/audits/2026-12-10-graphics-playtest-3.md) | — | open |
 | T-1106 | [What a dwarf carries is not drawn: a burial is a dwarf walking empty-handed to a coffin](work/T-1106-iso-carried-goods-and-bodies.md) | [src](../reports/audits/2026-12-10-graphics-playtest-3.md) | — | open |

@@ -31,7 +31,7 @@ The same tile on timelines that otherwise differ (48 to 70 dwarves) suggests the
 ## Decisions made in the work
 
 - **Script only (`cistern-well.ts`).** Before the cistern channels a tile, it forbids to traffic the tiles the channel would shut off (`channelPockets`): each walkable 8-neighbour whose walk, not through the tile, ends within `POCKET_LOOK` (200, *unmeasured*) tiles, with what it reaches. It does so once no dwarf stands in them (forbidden traffic keeps one already inside from walking out), and the channel waits till then. The miner then steps onto a neighbour that leads on, here the stair. When every walkable neighbour is in a pocket nothing is forbidden, since that would drop the miner into the channel. Every cistern channel goes through it (bank, shaft, breach, well column); only the breach on `p4-1` finds a pocket.
-- **The rule is filed, not changed:** [T-1096-channel-step-off-into-nook](../../work/T-1096-channel-step-off-into-nook.md). A player can strand a miner the same way and nothing tells them which neighbour the miner will take.
+- **The rule is filed, not changed:** [T-1096-channel-step-off-into-nook](T-1096-channel-step-off-into-nook.md). A player can strand a miner the same way and nothing tells them which neighbour the miner will take.
 - **No fun feature.** A miner marooned on a riverbank by its own channel, drinking from the brook as it starves, is a fault, as T-982 judged its cases.
 - `sweep: batched` (script only).
 

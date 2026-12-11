@@ -33,6 +33,7 @@ import {
   MINING_STONE_DROP_PERMILLE,
   SMOOTH_BASE_TICKS,
   SOIL_DROP_PERMILLE,
+  STEP_OFF_LOOK,
 } from './constants';
 import { clearPlantTransition, cutsWardstone, iceDesignationHolds, precondition, transition, type TransitionRolls } from './rules/transitions';
 import { rollQuality } from './rules/engrave';
@@ -542,15 +543,36 @@ export class TerrainProducer implements JobProducer {
     return ctx.registry.table('skills').index(id);
   }
 
-  /** Move the worker off a tile that is about to open, to a walkable 8-neighbour on its level. */
+  /**
+   * Move the worker off a tile that is about to open, to a walkable 8-neighbour on its level that
+   * stays joined to the rest of the map once it opens (`03` § Digging as a job, T-1096): the
+   * neighbour whose walk, not through the tile, counts the most tiles up to `STEP_OFF_LOOK`, the
+   * first in tile order among equals. So the first walkable neighbour whose walk reaches the bound
+   * is the one, and a nook the channel shuts off is passed over for a neighbour that leads on.
+   */
   private stepOff(worker: EntityId, tile: TileIndex, ctx: TickContext): void {
     const movement = ctx.world.services.movement;
     if (movement === null || movement.tileOf(worker) !== tile) return;
+    const pathing = this.readers.pathing;
+    const mover = { faction: 'fortress' } as const;
+    const walked = new Set<TileIndex>();
+    let best: TileIndex = -1;
+    let bestCount = 0;
     for (const n of this.map.neighbors8(tile)) {
-      if (this.readers.pathing.passable(n, 'walker', { faction: 'fortress' })) {
-        movement.teleport(worker, n);
-        return;
+      // A neighbour an earlier neighbour's walk reached shares its count and comes later in tile order.
+      if (walked.has(n) || !pathing.passable(n, 'walker', mover)) continue;
+      const seen = new Set<TileIndex>([n]);
+      const todo = [n];
+      while (todo.length > 0 && seen.size < STEP_OFF_LOOK) {
+        const t = todo.pop() as TileIndex;
+        for (const [m] of pathing.edges(t, 'walker', mover)) {
+          if (m !== tile && !seen.has(m)) { seen.add(m); todo.push(m); }
+        }
       }
+      if (seen.size >= STEP_OFF_LOOK) { best = n; break; }
+      for (const t of seen) walked.add(t);
+      if (seen.size > bestCount) { best = n; bestCount = seen.size; }
     }
+    if (best >= 0) movement.teleport(worker, best);
   }
 }
