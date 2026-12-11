@@ -14,10 +14,11 @@ The long scripts send every command through `command` in `test/scenarios/script-
 - Fix any other step that turns out to be rejected today.
 
 ## What was done
-- test/scenarios/homestead_year_fortress.ts now sends every world command through `command` from script-commands.ts (about 60 call sites), so a rejection the script did not name throws `UnexpectedRejection`. The embark session's SetSkill and SetSupply steps are checked the same way (a local `step` helper that throws on a refusal).
-- The carpenter's barrel order named `make_barrel_wood`, which is not a recipe; it now names `make_barrel`. This corrects the script's intent only (no expectation changed). It was still in the script on master at 7a73cac9.
+- test/scenarios/homestead_year_fortress.ts sends every world command through `command` from script-commands.ts (about 60 call sites), so a rejection the script did not name throws `UnexpectedRejection`. The embark session's SetSkill and SetSupply steps are checked the same way (a local `step` helper that throws on a refusal).
+- The carpenter's barrel order names `make_barrel` (T-915 had made the same fix on master; the merge kept it).
+- The script logs its forty days' key results (`T-924 homestead_year results`: crafts by recipe, barrels and drink at the end, drinks taken, deaths) so two runs can be compared.
 - test/unit/t924-homestead-orders.test.ts: an order for `make_barrel_wood` is refused by the game and now throws; `make_barrel` is accepted.
 
 ## Found
-- The only rejection known is the barrel recipe. `homestead_year` is not in ci.yml (long scenarios run only through measure.yml suite=scenario), so the full year was not run: the dispatch of that one scenario was refused in this session and the sweep, defence and instrument queues were out of scope. Any other rejected step in the year will show as an `UnexpectedRejection` when `gh workflow run measure.yml --ref t924-homestead-orders -f suite=scenario -f scenario=homestead_year` runs; the DumpItem step (retried until accepted, no reason named) is the one most likely to need an `expected` reason.
-- CI (ci.yml) is green.
+- `homestead_year` passed on the first run with every command checked (measure.yml suite=scenario, run 48703530686): no step of the year is rejected today, the DumpItem step included, so no script intent needed fixing.
+- Against master (1c52b8b4 plus the same log line, run 48703533862) the results are identical: 4 barrels made (10 at the end), `brew` and `brew_hopped` once each, 30 drink at the end and 30 drinks taken, 2 deaths (no dwarf), no starvation, first birth by day 41. Checking the commands changed nothing in the play, as expected once T-915's recipe fix was on master.
