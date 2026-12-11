@@ -9,6 +9,7 @@ import type { LegendKill, LegendReader } from '@systems/legend';
 import { LEGEND_LOG_LINES, LEGEND_NOTABLE_KILLS } from '@systems/legend/constants';
 import type { LogLine } from '@ui/announcements';
 import { deathLineKey, lineText } from '@ui/announcements';
+import { speciesPlural } from '@ui/messages';
 import { Strings } from '@ui/strings';
 import type { LegendDoer, LegendRecord } from '@ui/screens/legend';
 import type { HeadlessGame } from './headless';
@@ -77,13 +78,24 @@ export function composeLegend(
       date: formatDate(entry.tick),
       text: milestoneTable.byId(entry.id)?.text ?? entry.id,
     })),
-    killsOfNote: notable.map((entry) => strings.get('ui.legend.kill', { name: entry.name, n: entry.count })),
+    killsOfNote: notable.map((entry) => killLine(registry, strings, entry)),
     // Each kill's doer by its species, for the graphics portrait; a journal entry from an older save has none.
     ...(notable.some((entry) => entry.species !== undefined) ? { killDoers: notable.map(doerOf) } : {}),
     lastWords: lastWords(log, strings),
     cause: endText(tick, population, reason, strings),
     ...(fortress.testing === true ? { testing: true } : {}),
   };
+}
+
+/**
+ * A kill of note in the record's words: "Fang slew 3 enemies." An unnamed beast's kills count to its
+ * species' name, all of that species' together, so its line names them as the fortress's
+ * ("The fortress's dogs slew 3 enemies."), not as a name in lower case ("dog slew 3 enemies.").
+ */
+function killLine(registry: Registry, strings: Strings, entry: LegendKill): string {
+  const row = entry.species === undefined ? undefined : registry.table<{ id: string; name: string; plural?: string }>('creatures').byId(entry.species);
+  if (row !== undefined && entry.name === row.name) return strings.get('ui.legend.kill_beasts', { beasts: speciesPlural(row), n: entry.count });
+  return strings.get('ui.legend.kill', { name: entry.name, n: entry.count });
 }
 
 /** A kill of note's doer as the record keeps it: its species and whether it was a child; null when the journal does not say. */

@@ -136,6 +136,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // The last dwarf's name when its death carries none.
   'ui.legend.unknown_dwarf': 'whose name is lost',
   'ui.legend.kill': '{name} slew {n|enemy|enemies}.',
+  'ui.legend.kill_beasts': "The fortress's {beasts} slew {n|enemy|enemies}.",
   'ui.legend.region_unnamed': 'Region {id}',
   'ui.legend.biome_unknown': 'unknown',
   // The fortress screen's own panels and the building views opened from the map.
