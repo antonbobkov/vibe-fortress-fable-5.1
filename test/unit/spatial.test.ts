@@ -245,9 +245,9 @@ describe('T-1103 spatial: box and radius queries allocate only their result', ()
             const id = live[o.pick % live.length] as EntityId;
             const from = spatial.tileOf(id);
             if (o.op === 'move') {
-              // Half the moves stay in the chunk they start in.
+              // Half the moves stay in the chunk they start in (on the map: the edge chunks are partial).
               const near = o.pick % 2 === 0
-                ? map.index(map.xOf(from) - (map.xOf(from) % CHUNK_SIZE) + (o.x % CHUNK_SIZE), map.yOf(from) - (map.yOf(from) % CHUNK_SIZE) + (o.y % CHUNK_SIZE), map.zOf(from))
+                ? map.index(Math.min(W - 1, map.xOf(from) - (map.xOf(from) % CHUNK_SIZE) + (o.x % CHUNK_SIZE)), Math.min(H - 1, map.yOf(from) - (map.yOf(from) % CHUNK_SIZE) + (o.y % CHUNK_SIZE)), map.zOf(from))
                 : tile;
               entities.add<Position>(id, C.Position, map.unpack(near));
               spatial.move(id, from, near);
