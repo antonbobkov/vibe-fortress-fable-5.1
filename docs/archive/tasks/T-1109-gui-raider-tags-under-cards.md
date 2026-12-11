@@ -1,6 +1,8 @@
 # T-1109 — Raiders' name tags are cut by the feed's cards
 
-**Source:** the third graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest-3.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 4e18e77d.
+
+**Source:** the third graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest-3.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -15,3 +17,7 @@ During a raid the alert moment (24 § Graphical interface › The alert moment) 
 ## Tests
 
 Unit: with a card over a raider's tag place, the tag is not drawn under the card (left out or moved, by the choice made); with no card it is drawn as now.
+
+## Decisions
+
+- Moved, not left out: the fortress hands the banner the feed's card rects of the frame (`FeedPanel.cardRects`), and a tag under the banner or a card goes down to the row under it, repeatedly, while that row is above the raider's feet, so it lies between the card and its raider. A tag with no such row is not drawn. The minimap and gauge rule is unchanged (left out).

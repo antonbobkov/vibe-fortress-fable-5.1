@@ -413,6 +413,14 @@ export class AnnouncementLog {
       const zone = readers.has('14') ? readers.of<BuildingsReader>('14').zoneAt(e['tile']) : 0;
       out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
     }
+    // 15 § Sulks: a tantrum names the piece it smashes ("a chair") and the room it stood in ("Hearth hall #1").
+    const piece = sulkPiece(event, readers);
+    if (piece !== null) {
+      const row = this.registry.table<NamedRow>('buildings').byId(piece.typeId);
+      out['piece'] = withArticle(this.strings, (row?.name ?? piece.typeId.replace(/_/g, ' ')).toLowerCase());
+      const zone = readers.of<BuildingsReader>('14').zoneAt(piece.tile);
+      out['place'] = zone === 0 ? '' : zoneName({ readers, strings: this.strings }, zone);
+    }
     const smith = e['smithId'];
     if (typeof smith === 'number') out['smith'] = readers.entities.get(smith, C.Creature)?.name ?? '';
     const itemId = e['itemId'];
@@ -709,13 +717,16 @@ export class AnnouncementLog {
     // A blast at a drawbridge brings it down; whether the way is open is the channel's (T-870).
     if (event.type === 'PowderBlown' && fields['kind'] === 'bridge') key = 'announce.powder_blown_bridge';
     if (event.type === 'EngravingDefaced' && params['place'] !== undefined && params['place'] !== '') key = 'announce.engraving_defaced_in';
+    // 15 § Sulks: a tantrum's line names the piece and its room; one that found nothing to smash says so.
+    if (event.type === 'SulkHappened' && fields['kind'] === 'break') key = params['piece'] === undefined ? 'announce.sulk_break_nothing' : params['place'] === '' ? 'announce.sulk_break_unplaced' : 'announce.sulk_break';
     // A tunnel line with no tile keeps a line with no side.
     if ((tunnel || event.type === 'EngravingDefaced') && params['side'] === undefined) key = TUNNEL_UNPLACED[key] ?? key;
     const said = this.strings.get(key, params);
     // 18 § Registrations: under a Calm alert a raid's danger line says what the alert does and its keys, as true then.
     const tail = raidArrival(fields) ? calmTail(this.strings, readers) : null;
     const text = tail === null ? said : `${said} ${tail}`;
-    const focus = focusOf(event, readers) ?? (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : undefined);
+    // A tantrum's line shows the piece it smashes, not the sulker.
+    const focus = sulkPiece(event, readers)?.tile ?? focusOf(event, readers) ?? (event.type === 'StockpileFull' ? zoneFocus(readers, fields['id']) : undefined);
     const category = killTold ? 'combat' : spec.category;
     let severity = spec.severity;
     if (event.type === 'CreatureDied' && typeof creatureId === 'number' && !dwarfDeath) {
@@ -1586,6 +1597,16 @@ function materialByIndex(table: { ids(): readonly string[]; byId(id: string): Na
 }
 
 /** The focus of an event: its `tile`, the first of its `tiles`, or an involved entity's position. */
+/** The furniture a tantrum (15's `SulkHappened` of kind `break`) smashes while it stands: its type and tile; null for any other event. */
+function sulkPiece(event: GameEvent, readers: ReaderSet): { typeId: string; tile: TileIndex } | null {
+  const e = event as unknown as Record<string, unknown>;
+  const id = e['buildingId'];
+  if (event.type !== 'SulkHappened' || e['kind'] !== 'break' || typeof id !== 'number' || !readers.has('14')) return null;
+  const view = readers.of<BuildingsReader>('14').get(id);
+  const tile = view?.footprint[0];
+  return view === undefined || tile === undefined ? null : { typeId: view.typeId, tile };
+}
+
 export function focusOf(event: GameEvent, readers?: ReaderSet): TileIndex | undefined {
   const e = event as unknown as Record<string, unknown>;
   if (typeof e['tile'] === 'number') return e['tile'];

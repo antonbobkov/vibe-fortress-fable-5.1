@@ -22,7 +22,7 @@ describe('T-121 retained UI decisions', () => {
       ['day_off', 'note', 'Urist Stone is taking the day off.'],
       ['argue', 'note', 'Urist Stone has picked a quarrel.'],
       ['weep', 'note', 'Urist Stone is weeping at the hearth.'],
-      ['break', 'alert', 'Urist Stone has broken a piece of furniture in a temper.'],
+      ['break', 'alert', 'Urist Stone stormed about in a temper, but found nothing to smash.'],
     ]) {
       expect(log.announce({ type: 'SulkHappened', id, kind }, w.readers, 1)?.line).toMatchObject({ severity, text });
     }

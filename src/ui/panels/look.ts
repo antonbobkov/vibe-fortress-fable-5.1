@@ -36,11 +36,11 @@ import { captionButtons, label, separator, wrapLabel } from '../widgets';
 import { HEALTH_PART_BAR_CELLS } from '../constants';
 import { barCells } from '../widgets/bar';
 import { priorityWithWord } from './designate';
-import { creatureActivity } from './look-activity';
+import { creatureActivity, creatureActivitySpans } from './look-activity';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
 import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
-import { drawSpanRow, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
+import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
 interface TileInspection {
@@ -752,13 +752,21 @@ export function drawCreatureView(
   if (dwarf) pinned(identityLine(readers, registry, strings, id));
   if (has(readers, '10')) {
     const dwarves = readers.of<DwarvesReaderLike>('10');
-    // 10 § Tipsy: the inspector says "Tipsy" beside the activity.
-    const words = creatureActivity({ readers, registry, strings }, id);
-    const activity = dwarves.isTipsy?.(id) === true ? strings.get('ui.units.tipsy', { activity: words }) : words;
+    // 10 § Tipsy: the inspector says "Tipsy" beside the activity. A fighter's foe is a link to its view.
+    const words = creatureActivitySpans({ readers, registry, strings }, id);
+    const activity = dwarves.isTipsy?.(id) === true ? stringSpans(strings, 'ui.units.tipsy', { activity: words }) : words;
     const job = has(readers, '11') ? readers.of<JobsReaderLike>('11').forWorker(id) : undefined;
     // The activity is a fact: too long for its row, it wraps under itself.
-    const line = job === undefined ? strings.get('ui.look.activity', { activity }) : strings.get('ui.look.activity_priority', { activity, priority: job.priority });
-    if (row < bottom) row += wrapLabel(s, rect.col + 1 + inset(row), row, line, { width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
+    const spans = job === undefined ? stringSpans(strings, 'ui.look.activity', { activity }) : stringSpans(strings, 'ui.look.activity_priority', { activity, priority: job.priority });
+    if (!spans.some((span) => span.target !== undefined)) {
+      if (row < bottom) row += wrapLabel(s, rect.col + 1 + inset(row), row, spansText(spans), { width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
+    } else {
+      for (const r of wrapSpans(spans, width - inset(row), 2)) {
+        if (row >= bottom) break;
+        drawSpanRow(s, rect.col + 1 + inset(row), row, width - inset(row), r, t.text, sink);
+        row += 1;
+      }
+    }
   }
   pinned(atLine(readers, strings, id, viewZ), t.value);
   if (portraitCols > 0) row = Math.min(bottom, Math.max(row, rect.row + PORTRAIT_ROWS));
