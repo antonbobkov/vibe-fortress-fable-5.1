@@ -10,7 +10,10 @@
  * - **Events for the rest** (`layer-events.ts`): what leaves nothing in the readers to find. Every
  *   blast is 03's `Blasted` at its tile (a burst rune's, `cause: 'rune'`, in its own colours); a
  *   support spell's impact lands where 25 says it does, Daze, Dread and Mend at their `SpellCast`'s
- *   `tile` (the target's, the patient's) and Ward on each creature of its `Warded`s.
+ *   `tile` (the target's, the patient's) and Ward on each creature of its `Warded`s. A hit that a
+ *   ward stopped is a `DamageDealt` of amount 0 on a warded creature: its shell glances (flares
+ *   where it was struck, toward the striker) in place of the hurt, and a spell that flew at it
+ *   plays no impact.
  * - **Presentation memory** (23 § State), per renderer: each creature's last blow, wound and
  *   bleeding-wound counts, each projectile's last place on its path and when it moved, the casts,
  *   blows and hits playing, Firebloom's orb on its way, the events heard since the last frame, and
@@ -28,6 +31,7 @@
  */
 
 import { C, type Body, type Projectile } from '@core/components';
+import { effectValue } from '@core/effects';
 import { SIM_TICKS_PER_SECOND, TICKS_PER_DAY } from '@core/constants';
 import type { GameEvent } from '@core/events';
 import type { EntityId, TileIndex } from '@core/types';
@@ -38,12 +42,12 @@ import { FIREBLOOM_DELAY_TICKS } from '@systems/magic/constants';
 import { ISO_FRAME_MS, ISO_LEVEL_PX, ISO_OBJECT_PX, ISO_STAIN_DAYS } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
-import { ammoKey, bloodStainKey, flightFrame, spellKey, swingKey } from '../../sprites/art/effects';
+import { ammoKey, bloodStainKey, flightFrame, GLANCE_FRAMES, spellKey, swingKey, WARD_GLANCE_KEY } from '../../sprites/art/effects';
 import type { SpriteKey } from '../../sprites/keys';
 import { CUT_BLOCK } from '../cut';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
-import { facingOf, shownCreatures, TILE_SLOTS } from './creatures';
+import { facingOf, noteWardGlance, shownCreatures, TILE_SLOTS } from './creatures';
 
 /** A simulation tick at normal speed, ms: what a missile's slide from one place to the next takes. */
 const TICK_MS = 1000 / SIM_TICKS_PER_SECOND;
@@ -161,6 +165,8 @@ interface LayerState {
   readonly stains: Map<TileIndex, Stain>;
   /** The events heard since the last frame, played at the next. */
   heard: GameEvent[];
+  /** This frame's creatures whose ward stopped a hit, and who struck each (0 for none). */
+  glanced: Map<EntityId, EntityId>;
   /** This frame's shots and flights by the tile they are drawn at. */
   shotsAt: Map<TileIndex, Shot[]>;
   flightsAt: Map<TileIndex, FlightDraw[]>;
@@ -185,6 +191,7 @@ function freshState(): LayerState {
     shots: [],
     stains: new Map(),
     heard: [],
+    glanced: new Map(),
     shotsAt: new Map(),
     flightsAt: new Map(),
   };
@@ -225,13 +232,14 @@ function readersOf(ctx: LayerContext): Readers {
   };
 }
 
-/** The events this layer plays: every blast, and where a support spell lands. */
-const HEARD: ReadonlySet<string> = new Set(['Blasted', 'SpellCast', 'Warded']);
+/** The events this layer plays: every blast, where a support spell lands, and a hit that did nothing (a ward's glance). */
+const HEARD: ReadonlySet<string> = new Set(['Blasted', 'SpellCast', 'Warded', 'DamageDealt']);
 
 registerEventRule((scene, events) => {
   let st: LayerState | undefined;
   for (const e of events) {
     if (!HEARD.has(e.type)) continue;
+    if (e.type === 'DamageDealt' && Number(e['amount']) > 0) continue;
     st ??= stateOf(scene);
     st.heard.push(e);
   }
@@ -293,6 +301,7 @@ function update(st: LayerState, ctx: LayerContext): void {
     st.tickAt = now;
   }
   st.shots = st.shots.filter((s) => now - s.start < s.frames * ISO_FRAME_MS);
+  st.glanced = glancesHeard(st, ctx);
   const readers = readersOf(ctx);
   updateFighters(st, ctx, readers);
   updateFlights(st, ctx);
@@ -526,6 +535,8 @@ function updateFlights(st: LayerState, ctx: LayerContext): void {
     }
     const tx = Math.floor(end.x);
     const ty = Math.floor(end.y);
+    // On a creature whose ward stopped it, the shell glances instead (`playHeard`).
+    if (tp !== undefined && st.glanced.has(f.target) && tx === tp.x && ty === tp.y && end.z === tp.z) continue;
     if (map.inBounds(tx, ty, end.z)) shot(st, f.key, 'impact', IMPACT_FRAMES, map.index(tx, ty, end.z), { light: true });
   }
   st.flightsAt = new Map();
@@ -598,17 +609,55 @@ function placeFlight(st: LayerState, ctx: LayerContext, key: SpriteKey, spell: b
 
 // ---------- what the events say ----------
 
+/**
+ * The creatures whose ward stopped a hit among the events heard: a `DamageDealt` of amount 0 on a
+ * creature under a `ward` effect (25 § Effects) that is drawn, with who struck it.
+ */
+function glancesHeard(st: LayerState, ctx: LayerContext): Map<EntityId, EntityId> {
+  const out = new Map<EntityId, EntityId>();
+  const tick = ctx.readers.calendar.tick;
+  for (const e of st.heard) {
+    if (e.type !== 'DamageDealt' || Number(e['amount']) > 0) continue;
+    const id = Number(e['defenderId']);
+    if (!(id > 0) || hidden(ctx, id) || effectValue(ctx.readers.entities, id, 'ward', tick) <= 0) continue;
+    out.set(id, Number(e['attackerId']) || 0);
+  }
+  return out;
+}
+
+/**
+ * A ward's glance on each creature of {@link glancesHeard}: `fx:ward/glance` at its place on its
+ * tile, facing who struck it (+u with no striker), light; the creatures layer is told, so it does
+ * not draw the attack flash over it.
+ */
+function playGlances(st: LayerState, ctx: LayerContext): void {
+  if (st.glanced.size === 0 || !ctx.hasArt(WARD_GLANCE_KEY)) return;
+  const map = ctx.readers.map;
+  const entities = ctx.readers.entities;
+  for (const [id, by] of st.glanced) {
+    const p = entities.get(id, C.Position);
+    if (p === undefined || !map.inBounds(p.x, p.y, p.z)) continue;
+    const at = map.index(p.x, p.y, p.z);
+    const [ox, oy] = slotOf(ctx, at, id);
+    const q = by === 0 ? undefined : entities.get(by, C.Position);
+    const [fx, fy] = q === undefined || (q.x === p.x && q.y === p.y) ? [1, 0] : [Math.sign(q.x - p.x), Math.sign(q.y - p.y)];
+    shot(st, WARD_GLANCE_KEY, 'glance', GLANCE_FRAMES, at, { ox, oy, fx, fy, light: true });
+    noteWardGlance(ctx.scene, id, ctx.animMs);
+  }
+}
+
 /** The spells whose impact its `SpellCast` places: at the event's tile, the target's or the patient's. */
 const IMPACT_AT_TILE: ReadonlySet<string> = new Set(['single', 'dread', 'mend']);
 
 /**
  * The events heard since the last frame: a blast at every `Blasted`'s tile (a burst rune's in its
  * own colours); Daze's, Dread's and Mend's impact at its `SpellCast`'s tile, and Ward's on each
- * creature it wards, each once its cast is done. A spell with no art, or a tile off the map, plays
- * nothing.
+ * creature it wards, each once its cast is done; a ward's glance on each creature whose ward stopped
+ * a hit. A spell with no art, or a tile off the map, plays nothing.
  */
 function playHeard(st: LayerState, ctx: LayerContext): void {
   if (st.heard.length === 0) return;
+  playGlances(st, ctx);
   const map = ctx.readers.map;
   const entities = ctx.readers.entities;
   const spells = ctx.registry.table<{ id: string; kind: string }>('spells');

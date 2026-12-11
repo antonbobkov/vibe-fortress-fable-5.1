@@ -24,6 +24,9 @@
  *   (toward +u and toward −v), for the weapon classes `axe`, `dagger`, `hammer`, `mace`, `pick`,
  *   `spear`, `staff`, `sword`, and for natural attacks `bite`, `claw`, `gore` and `blow`.
  * - `fx:hit`: the hit flash, `flash` 3 frames, at the struck creature's chest.
+ * - `fx:ward/shell`: the ward's dome, `shell` 1 frame, drawn faint over a warded creature; and
+ *   `fx:ward/glance`, `glance` 3 frames, two drawn facings (struck from +u and from −v): the dome
+ *   flaring where a hit the ward stopped struck it. The anchor is the tile's top centre, as Ward's.
  * - `fx:blood/<0 … 2>` ({@link bloodStainKey}): a stain on the floor, `stain` 1 frame; and
  *   `fx:blood/spray`, `spray` 4 frames, the drops a wound throws.
  * - `skeleton:<body plan>`, every row of `bodyPlans`: the bones lying on the floor, `idle` 1 frame.
@@ -65,6 +68,13 @@ export function ammoKey(ammoId: string): string {
 export function spellKey(spellId: string): string {
   return `fx:${spellId}`;
 }
+
+/** The ward's shell, `shell` 1 frame: the dome a ward closed, kept faint over its creature while the ward lasts. */
+export const WARD_SHELL_KEY = 'fx:ward/shell';
+
+/** A hit the ward stopped, `glance` {@link GLANCE_FRAMES} frames, two drawn facings: the shell flaring where it was struck. */
+export const WARD_GLANCE_KEY = 'fx:ward/glance';
+export const GLANCE_FRAMES = 3;
 
 /** The weapon classes of the melee weapons, each with an arc of its own. */
 export const SWING_CLASSES = ['axe', 'dagger', 'hammer', 'mace', 'pick', 'spear', 'staff', 'sword'] as const;
@@ -793,17 +803,26 @@ function impactMend(r: Raster, at: Point, f: number, seed: number): void {
   if (f === 2 || f === 3) star(r, chest.x + (f === 2 ? -3 : 3), chest.y - 2, 4, WHITE, MEND.hot, a);
 }
 
+/** The ward's dome over a creature: its ring on the floor, its outline, its faint facets. */
+function wardDome(r: Raster, at: Point, rx: number, top: number, a: number, rim: Rgb = WARD.hot): void {
+  ring(r, at.x, at.y, rx, rx * FLOOR, WARD.mid, a);
+  // The dome's outline, a half ellipse from the floor up.
+  ring(r, at.x, at.y - 1, rx, top, rim, a, Math.PI, 2 * Math.PI);
+  // Its hexagon facets, faint.
+  for (let k = 1; k < 3; k += 1) ring(r, at.x, at.y - 1, (rx * k) / 3, top, WARD.mid, a * 0.45, Math.PI, 2 * Math.PI);
+  r.line(at.x - rx + 2, at.y - Math.round(top * 0.5), at.x + rx - 2, at.y - Math.round(top * 0.5), WARD.mid, a * 0.35);
+}
+
+/** The ward's dome at its full size, as it stands once closed. */
+const WARD_RX = 14;
+const WARD_TOP = 22;
+
 /** Ward: a dome of cyan light closing over the creature, a glint running over it, then a faint shell. */
 function impactWard(r: Raster, at: Point, f: number): void {
   const a = [0.6, 1, 1, 0.85, 0.6, 0.4][f] as number;
   const rx = [8, 12, 14, 14, 14, 14][f] as number;
   const top = [10, 17, 22, 22, 22, 22][f] as number;
-  ring(r, at.x, at.y, rx, rx * FLOOR, WARD.mid, a);
-  // The dome's outline, a half ellipse from the floor up.
-  ring(r, at.x, at.y - 1, rx, top, WARD.hot, a, Math.PI, 2 * Math.PI);
-  // Its hexagon facets, faint.
-  for (let k = 1; k < 3; k += 1) ring(r, at.x, at.y - 1, (rx * k) / 3, top, WARD.mid, a * 0.45, Math.PI, 2 * Math.PI);
-  r.line(at.x - rx + 2, at.y - Math.round(top * 0.5), at.x + rx - 2, at.y - Math.round(top * 0.5), WARD.mid, a * 0.35);
+  wardDome(r, at, rx, top, a);
   // The glint, running round the dome.
   const g = Math.PI + ((f + 0.5) / 6) * Math.PI;
   star(r, Math.round(at.x + Math.cos(g) * rx), Math.round(at.y - 1 + Math.sin(g) * top), f >= 1 && f <= 3 ? 3 : 2, WHITE, WARD.hot, a);
@@ -873,6 +892,61 @@ SPELL_IDS.forEach((id, n) => {
       else s.impact(r, at, ctx.frame, seed);
     },
   });
+});
+
+// ---------- the ward's shell and its glance ----------
+
+/**
+ * Where a blow strikes the ward's dome, by drawn facing (0: from the lower right, +u; 3: from the
+ * upper right, −v): an angle on its outline (radians, y down, π … 2π the half ellipse over the floor).
+ */
+const GLANCE_ANGLE: Readonly<Record<number, number>> = { 0: 2 * Math.PI - 0.55, 3: 2 * Math.PI - 1.15 };
+
+/**
+ * A hit the ward stopped: the dome flares where it was struck, a star there and light running
+ * along the shell from it, three frames, fading. Facing 0 is struck from the lower right (+u),
+ * facing 3 from the upper right (−v).
+ */
+function drawGlance(r: Raster, at: Point, f: number, facing: number): void {
+  const t = GLANCE_ANGLE[facing] ?? (GLANCE_ANGLE[0] as number);
+  const cy = at.y - 1;
+  const hx = Math.round(at.x + Math.cos(t) * WARD_RX);
+  const hy = Math.round(cy + Math.sin(t) * WARD_TOP);
+  const a = [1, 0.8, 0.5][f] as number;
+  wardDome(r, at, WARD_RX, WARD_TOP, [0.95, 0.7, 0.45][f] as number, f === 0 ? WARD.core : WARD.hot);
+  // Light running along the shell both ways from the point struck.
+  const spread = [0.45, 0.9, 1.35][f] as number;
+  const width = [0.45, 0.35, 0.25][f] as number;
+  for (const side of [-1, 1]) {
+    const c = t + side * spread;
+    ring(r, at.x, cy, WARD_RX, WARD_TOP, WHITE, a, Math.max(Math.PI, c - width), Math.min(2 * Math.PI, c + width));
+    ring(r, at.x, cy, WARD_RX + 1, WARD_TOP + 1, WARD.hot, a * 0.7, Math.max(Math.PI, c - width), Math.min(2 * Math.PI, c + width));
+  }
+  // The flare where it struck, and sparks thrown off the shell, outward.
+  if (f <= 1) glow(r, hx, hy, f === 0 ? 4.5 : 3, WARD, a);
+  star(r, hx, hy, [7, 5, 3][f] as number, WHITE, WARD.hot, a);
+  if (f >= 1) sparks(r, 61, hx + Math.round(Math.cos(t) * 2), hy + Math.round(Math.sin(t) * 2), 6, 7, f / 2, [WHITE, WARD.hot], a, 3);
+}
+
+define({
+  key: WARD_SHELL_KEY,
+  w: SPELL_W,
+  h: SPELL_H,
+  ax: SPELL_AX,
+  ay: SPELL_AY,
+  frames: { shell: 1 },
+  draw: (r, at) => wardDome(r, at, WARD_RX, WARD_TOP, 1),
+});
+
+define({
+  key: WARD_GLANCE_KEY,
+  w: SPELL_W,
+  h: SPELL_H,
+  ax: SPELL_AX,
+  ay: SPELL_AY,
+  frames: { glance: GLANCE_FRAMES },
+  facings: 2,
+  draw: (r, at, ctx) => drawGlance(r, at, ctx.frame, ctx.facing),
 });
 
 // ---------- swing arcs ----------

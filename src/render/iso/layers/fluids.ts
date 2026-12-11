@@ -5,9 +5,10 @@
  * - **Static pass** (the chunk's cached layer): the surface of every water or magma tile, still,
  *   at `level / FLUID_MAX_LEVEL` of its level's height (whole px, `fluidHeightPx`), and the +u and
  *   +v sides the view sees where the tile in front on the same level is not a block and holds less
- *   of it. Water is `fluid:water` in greys tinted by its colour ({@link waterLook}: the shallows by band
- *   of the water ramp, deep water one colour that darkens a little with depth), at its opacity, so the
- *   floor shows through at levels 1 and 2, with a few glints in their own colour; magma is `fluid:magma` the same with the magma ramp, opaque, its seams
+ *   of it. Water is `fluid:water` in greys tinted by its colour ({@link waterLook}: the shallows a
+ *   dwarf wades by band of the water ramp, water deep enough to drown in one dark colour that
+ *   darkens a little with depth), at its opacity, so the floor shows through at levels 1 and 2,
+ *   with a few glints in their own colour; magma is `fluid:magma` the same with the magma ramp, opaque, its seams
  *   glowing in their own colours, and drawn with no lighting step since it lights itself. A level change comes with 04's `FluidsChanged`, which
  *   dirties the chunk. Frozen water is ice, a block or floor of `ice` that the terrain layer draws.
  * - **Moving pass** (every frame): on an active tile (04's `isActive`, which turns off with no
@@ -23,7 +24,7 @@
  */
 
 import { TileFlag, TileKind } from '@core/map3d';
-import { FLUID_MAX_LEVEL } from '@core/constants';
+import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL } from '@core/constants';
 import { ISO_DEEP_WATER_MIX, ISO_FRAME_MS, ISO_LEVEL_PX, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
 import type { Palette, Rgb } from '../../palette';
 import { mix } from '../../sprites/raster';
@@ -143,17 +144,24 @@ function surface(ctx: LayerContext, tile: LayerTile, f: SceneFluid & { kind: 'wa
   ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - h, { anim: 'still', variant: glintOf(tile) });
 }
 
-/** The first level of deep water: from it to `FLUID_MAX_LEVEL` the water is one colour, darkening a little with depth. */
-const DEEP_FROM = 5;
+/**
+ * The first level of deep water: 04's `FLUID_DEEP_LEVEL`, where a creature drowns and 22 closes the
+ * tile to walkers. From it to `FLUID_MAX_LEVEL` the water is one colour, darkening a little with depth.
+ */
+const DEEP_FROM = FLUID_DEEP_LEVEL;
+
+/** The water ramp's band whose opacity deep water starts from: the 5–6 band's, so drowning water is as opaque at once. */
+const DEEP_BAND = 2;
 
 /** Deep water's colours and opacities by level, read once per palette. */
 const deepOf = new WeakMap<Palette, readonly { readonly tint: Rgb; readonly alpha: number }[]>();
 
 /**
- * Water's colour and opacity at a level. The shallows (1 to 4) take their band's colour of the
- * water ramp, so wading depth reads; deep water (5 to 7) is `water_3` blended toward `water_7` by
- * {@link ISO_DEEP_WATER_MIX}, linearly by level, and its opacity runs from the 5–6 band's to the 7's,
- * so a level 6 and a level 7 tile differ by a few percent and a sloshing river does not flicker.
+ * Water's colour and opacity at a level. The shallows a dwarf wades (below `FLUID_DEEP_LEVEL`) take
+ * their band's colour of the water ramp; deep water (`FLUID_DEEP_LEVEL` to 7) is `water_3` blended
+ * toward `water_7` by {@link ISO_DEEP_WATER_MIX}, linearly by level, and its opacity runs from the
+ * 5–6 band's to the 7's, so water that drowns reads dark at once and a level 6 and a level 7 tile
+ * differ by a few percent and a sloshing river does not flicker.
  */
 export function waterLook(palette: Palette, level: number): { readonly tint: Rgb; readonly alpha: number } {
   const band = fluidBand(level);
@@ -161,7 +169,7 @@ export function waterLook(palette: Palette, level: number): { readonly tint: Rgb
   let deep = deepOf.get(palette);
   if (deep === undefined) {
     const [shallow, deepest] = [palette.color('water_3'), palette.color('water_7')];
-    const [a0, a1] = [ISO_WATER_ALPHA[fluidBand(DEEP_FROM)] as number, ISO_WATER_ALPHA[fluidBand(FLUID_MAX_LEVEL)] as number];
+    const [a0, a1] = [ISO_WATER_ALPHA[DEEP_BAND] as number, ISO_WATER_ALPHA[fluidBand(FLUID_MAX_LEVEL)] as number];
     const out: { tint: Rgb; alpha: number }[] = [];
     for (let l = DEEP_FROM; l <= FLUID_MAX_LEVEL; l += 1) {
       const t = (l - DEEP_FROM) / (FLUID_MAX_LEVEL - DEEP_FROM);

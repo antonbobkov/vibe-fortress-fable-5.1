@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
-import { FLUID_MAX_LEVEL } from '@core/constants';
+import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL } from '@core/constants';
 import { TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
@@ -166,9 +166,9 @@ describe('T-938 the fluids layer', () => {
       const top = d.sprites.find((s) => s.key === 'fluid:water-top');
       const band = levelBand(level);
       expect(top, `level ${level}`).toBeDefined();
-      // The shallows by band; deep water (5 to 7) one colour by level (T-1061's test pins it).
-      expect(top?.o.tint).toBe(level < 5 ? ramp[band] : waterLook(palette, level).tint);
-      expect(top?.o.alpha).toBe(level < 5 ? ISO_WATER_ALPHA[band] : waterLook(palette, level).alpha);
+      // The shallows by band; deep water (FLUID_DEEP_LEVEL to 7) one colour by level (T-1061's and T-1104's tests pin it).
+      expect(top?.o.tint).toBe(level < FLUID_DEEP_LEVEL ? ramp[band] : waterLook(palette, level).tint);
+      expect(top?.o.alpha).toBe(level < FLUID_DEEP_LEVEL ? ISO_WATER_ALPHA[band] : waterLook(palette, level).alpha);
       expect(top?.y).toBe(80 - fluidHeightPx(level));
       expect(d.sprites.some((s) => s.key === 'fluid:water-light' && s.o.anim === 'still')).toBe(true);
     }

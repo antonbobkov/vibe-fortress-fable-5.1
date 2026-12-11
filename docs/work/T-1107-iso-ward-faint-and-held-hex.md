@@ -20,3 +20,9 @@ Decide in 23 § Graphical mode › Creatures and › Effects:
 ## Tests
 
 Unit: a warded creature draws the shell (or outline) on every frame of its ward, none after; a 0-damage hit on a warded creature plays the glance and not the hurt. Picture golden: `iso/effects-volley` if it holds a warded creature; look at it.
+
+## Decisions
+
+- **The shell.** `fx:ward/shell` is the closed dome (its floor ring, outline and faint facets, the impact's last frame without its glint) drawn over a warded creature by the creatures layer as light (not dimmed by the night), at `ISO_WARD_SHELL_ALPHA` 0.55 / 0.8 stepping with the shimmer's frame, 0.55 still with Reduced motion. It starts once the ward's cast and impact frames less the last have played since the creature was seen becoming warded (so the closing dome is not spoiled), at once for a creature first seen warded, and ends with the ward. The `ward_cyan` shimmer stays as it was (that colour is dark: it is a glyph background).
+- **The glance.** `fx:ward/glance`, three frames, two drawn facings: the dome lit, a cyan glow and white star where it was struck, on the side toward the striker (the defender's `DamageDealt.attackerId`; +u with none), light running along the shell both ways, sparks off it. The effects layer hears `DamageDealt` of amount 0 and plays it on a defender under a `ward` effect; a spell bolt whose target glanced plays no impact. Any 0 hit on a warded creature glances, armour's share included: the ward was part of what held.
+- **The attack flash.** The red attack flash (the first attack of a pair) is not drawn on a warded creature for the second after its glance, so a held hit does not read as a hurt. The scene's flash and glyph mode are unchanged.
