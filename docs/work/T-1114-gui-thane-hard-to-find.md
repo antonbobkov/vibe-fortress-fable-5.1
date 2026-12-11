@@ -20,3 +20,10 @@ A late fortress has one noble, the Thane (10 § Titles), and the Thane's whims a
 ## Tests
 
 Unit: Look's identity line of a dwarf who is Thane and in a squad reads `Miner · adult · Gate Guard · Thane`; a tile's creature list names the title. Glyph goldens that show a titled dwarf's Look are re-recorded with the change.
+
+## Choices made
+
+- **Look's identity line** names the titles after the squad (`Miner · adult · Gate Guard · Thane`; several as `Thane, Warden`), `ui.look.dwarf.identity_titled`. It now wraps under itself in glyph mode too (it did beside the graphics portrait), so a long squad name never cuts the titles off. The `Title` line at the foot of the view is **dropped**: it only repeated the identity line (`fortress-screen.md` § Inspection panel).
+- **The tile list** names a title holder "Ulrik Bearfist, Thane" (`ui.look.list_titled`); the hover summary is unchanged.
+- **The crown** (23 § Graphical mode › Creatures): the Thane alone wears a small gold crown (`fx:crown`, `render/sprites/art/crown.ts`) on its head from zoom `ISO_CROWN_MIN_ZOOM` = 2 (*unmeasured*), standing only, not under a sulk's cloud. The other titles are offices and wear nothing: one mark reads in a crowd of 72, four would start to crowd it, and Look names every title. A crowd's count stands over the crown. The layer context gains the camera's `zoom`.
+- **The Units `♦`** stays a mark: the list's row tooltip already names the titles, the identity line names them one click away, and `[t] title` lists every holder. Widening the name column with the title's name would cost the activity its room in the 36-column sidebar.

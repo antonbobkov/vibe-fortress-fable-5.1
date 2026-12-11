@@ -39,7 +39,7 @@ import { priorityWithWord } from './designate';
 import { creatureActivity, creatureActivitySpans } from './look-activity';
 import { ANIMAL_FIELDS, animalFields } from './look-animal';
 import { HOSTILE_FIELDS, hostileFields } from './look-hostile';
-import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleText, wearingSpans } from './look-dwarf';
+import { attributeRows, CreatureGraphics, equipmentSpans, identityLine, isDwarf, kitSkills, likesText, needCells, needCellWidth, personalityText, PORTRAIT_ROWS, productivityText, relationsSpans, skillBar, titleNames, wearingSpans } from './look-dwarf';
 import { drawSpanRow, spansText, stringSpans, wrapSpans, type LinkSink, type LookTarget, type Span } from './look-links';
 import { creatureGone, drawGoneView, drawLookFoot, footRows, itemGone, type LookFoot } from './look-gone';
 
@@ -541,10 +541,13 @@ export function tileListRows(readers: ReaderSet, registry: Registry, strings: St
   const species = registry.table<{ id: string; glyph?: string }>('creatures');
   for (const id of creaturesAt(readers, i)) {
     const c = readers.entities.get(id, C.Creature);
+    // A title holder is named with its titles: "Ulrik Bearfist, Thane".
+    const titles = titleNames(readers, strings, id);
+    const name = creatureName(registry, c);
     rows.push({
       target: { kind: 'creature', id },
       glyph: firstGlyph(species.byIndex(c?.species ?? -1)?.glyph),
-      name: creatureName(registry, c),
+      name: titles === null ? name : strings.get('ui.look.list_titled', { name, titles }),
       fact: creatureActivity({ readers, registry, strings }, id),
       inner: false,
       notes: [],
@@ -748,8 +751,9 @@ export function drawCreatureView(
   }
   if (gfx !== null) portraitCols = gfx.portrait(rect);
   const dwarf = isDwarf(readers, id);
-  // 10 § Registrations, `creature › dwarf`: the identity line, then the activity.
-  if (dwarf) pinned(identityLine(readers, registry, strings, id));
+  // 10 § Registrations, `creature › dwarf`: the identity line, then the activity. With a squad and
+  // titles it can outgrow its row: it wraps under itself, so the titles at its end are read.
+  if (dwarf && row < bottom) row += wrapLabel(s, rect.col + 1 + inset(row), row, identityLine(readers, registry, strings, id), { width: width - inset(row), indent: 2, maxRows: Math.max(1, bottom - row) });
   if (has(readers, '10')) {
     const dwarves = readers.of<DwarvesReaderLike>('10');
     // 10 § Tipsy: the inspector says "Tipsy" beside the activity. A fighter's foe is a link to its view.
@@ -945,11 +949,8 @@ function creatureSections(s: Surface, rect: Rect, pen: Pen, readers: ReaderSet, 
   if (equipment !== null) pen.spans(equipment);
   const wearing = dwarf ? wearingSpans(readers, registry, strings, id) : null;
   if (wearing !== null) pen.spans(wearing);
-  if (dwarf) {
-    pen.spans(relationsSpans(readers, strings, id));
-    const title = titleText(readers, strings, id);
-    if (title !== null) line(title);
-  }
+  // The titles are named on the identity line, pinned at the top.
+  if (dwarf) pen.spans(relationsSpans(readers, strings, id));
 }
 
 /** An item's view is titled by its name without its count: "pine bed", "bellwine". */

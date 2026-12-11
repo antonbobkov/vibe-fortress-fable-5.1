@@ -31,6 +31,8 @@ export interface LegendRecord {
   readonly peakPopulation: number;
   readonly deepestLevel: number;
   readonly finalWealth: number;
+  /** The fortress's dwarves who died in its life; absent when none did, or the journal did not count them. */
+  readonly dwarvesLost?: number;
   readonly milestones: readonly { id: string; date: string; text: string }[];
   readonly killsOfNote: readonly string[];
   /**
@@ -130,6 +132,7 @@ function legendEntries(record: LegendRecord, strings: Strings): LegendLine[] {
     top(strings.get('ui.legend.founded', { season: seasonName(strings, foundedSeason), year: foundedYear, region: record.region, biome: record.biome, wealth: record.wealthRating, peril: record.perilRating })),
     ...causeLines(record.cause).map((text) => top(text)),
     top(strings.get('ui.legend.stats', { years: record.yearsSurvived, days: record.daysSurvived, peak: record.peakPopulation, deepest: record.deepestLevel, wealth: record.finalWealth.toLocaleString('en-US') })),
+    ...(record.dwarvesLost === undefined ? [] : [top(strings.get('ui.legend.lost', { n: record.dwarvesLost }))]),
     top(strings.get(testing ? 'ui.legend.milestones_testing' : 'ui.legend.milestones'), 'heading'),
     ...record.milestones.map((entry): LegendLine => ({ text: `${INDENT}${entry.date}${INDENT}${entry.text}`, hang: INDENT.length * 2 + Array.from(entry.date).length, kind: 'milestone', part: entry.date })),
     top(strings.get('ui.legend.notable'), 'heading'),

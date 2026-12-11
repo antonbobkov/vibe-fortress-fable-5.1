@@ -88,5 +88,15 @@
     "id": "m_runecaster",
     "trigger": "FirstRunecaster",
     "text": "A dwarf first held the rune."
+  },
+  {
+    "id": "m_siege",
+    "trigger": "first RaidEnded of a siege, repelled, wiped or withdrawn",
+    "text": "A siege broke on the gate."
+  },
+  {
+    "id": "m_black_day",
+    "trigger": "the day the most fortress dwarves died, when at least LEGEND_BLACK_DAY_DEATHS",
+    "text": "The blackest day: {n} dwarves fell."
   }
 ]

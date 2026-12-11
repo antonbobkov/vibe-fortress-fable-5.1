@@ -80,7 +80,7 @@ Look shows a tile list, one creature's view or one item's view (24 § Inspection
 
 ```
 │ Ketil Ironvein                       [x] │
-│ Miner · adult · The Hearthguard           │
+│ Miner · adult · The Hearthguard · Thane   │
 │ Activity: Digging (priority 5)            │
 │ At (52, 31, z31) · 1 more here            │
 │ ───────────────────────────────────────── │
@@ -107,7 +107,6 @@ Look shows a tile list, one creature's view or one item's view (24 § Inspection
 │ Wearing linen tunic, linen trousers,      │
 │         leather boots                     │
 │ Relations friends: Brynja Coldhammer      │
-│ Title Thane                               │
 │ ───────────────────────────────────────── │
 │ [c] center  [f] follow off                │
 │ [h] here  [Bksp] back  [Tab] link         │
@@ -239,7 +238,7 @@ A crowd, bare ground, a right click and `k` open the tile list:
 │ Loam floor                                │
 │ ─── Here ──────────────────────────────── │
 │ 1 ☺ Brida Darkfell               Drinking │
-│ 2 ☺ Ulf Emberaxe                 Sleeping │
+│ 2 ☺ Ulf Emberaxe, Thane          Sleeping │
 │ 3 d dog                         Following │
 │   ≡ oak log                     ×5 · 15 ☼ │
 │   ⌂ oak barrel                   ×1 · 6 ☼ │
@@ -254,7 +253,7 @@ A crowd, bare ground, a right click and `k` open the tile list:
 │ [1]-[9] open  [Enter] the first           │
 ```
 
-The terrain line comes first. Under `Here` each creature the map shows, each loose item and what it holds, the building with the goods it holds on this tile, and the zone, each a row with its digit (the rows that open something; each stack a building holds opens its item view, `In Wagon #1`, with the digit after the building's), the glyph the map draws, its name and one fact at the right; under `Tile` the fluid line (`Water 5/7`, `Magma 2/7`, `Ice 5/7`; none on a dry tile), the charge line on a packed charge's face (`A charge of 2 kegs; the fuse is lit.`, 24 § Inspection), the designation and the traffic lines. A tile with nothing on it has no `Here` and no `Tile` rule: its own lines follow the terrain line. The digits number the openable rows in view; `Enter` opens the first row. The arrows move the map cursor and the list follows it.
+The terrain line comes first. Under `Here` each creature the map shows, each loose item and what it holds, the building with the goods it holds on this tile, and the zone, each a row with its digit (the rows that open something; each stack a building holds opens its item view, `In Wagon #1`, with the digit after the building's), the glyph the map draws, its name and one fact at the right (a title holder's name with its titles after it, `Ulf Emberaxe, Thane`, `ui.look.list_titled`); under `Tile` the fluid line (`Water 5/7`, `Magma 2/7`, `Ice 5/7`; none on a dry tile), the charge line on a packed charge's face (`A charge of 2 kegs; the fuse is lit.`, 24 § Inspection), the designation and the traffic lines. A tile with nothing on it has no `Here` and no `Tile` rule: its own lines follow the terrain line. The digits number the openable rows in view; `Enter` opens the first row. The arrows move the map cursor and the list follows it.
 
 Under each perishable item, and each item of food, a line of its own gives its rot (24 § Panels): `stale, rots in 4 days`, `fresh, not rotting here`, `keeps, never rots`; in the alert colour from the stale stage, dim before it. An item's flags (`forbidden, dump`) are a dim line under it too.
 
@@ -291,7 +290,7 @@ Any other creature, and an animal with no such job (unhurt, or its wounds bandag
 
 A dwarf's view (10's `creature › dwarf`) has, under the creature's rule:
 
-- the identity line: the profession of the dwarf's highest skill as the units panel names it, `adult` or `child`, and the name of the squad it serves in (`Miner · adult · The Hearthguard`);
+- the identity line: the profession of the dwarf's highest skill as the units panel names it, `adult` or `child`, the name of the squad it serves in, and the titles it holds in the title table's order (`Miner · adult · The Hearthguard · Thane`, `Miner · adult · Thane, Warden`; 10 § Titles), as the workshop's worker picker names them. It is pinned at the top, so a title holder's titles are read at once, and too long for its row it wraps under itself, indented two cells, as the activity line does. The view has no `Title` line of its own below;
 - the activity line and the `At` line, then `Needs` and the seven needs in 10's order, two to a row where the panel holds two (one otherwise): the name, a bar of `NEED_BAR_CELLS` cells filled as the need stands of `NEED_MAX`, and the whole number, 0 being satisfied. A need is drawn in the warning colour at or above its critical threshold, in the alert colour at or above its want threshold, and in the normal colour below (10 § Needs);
 - `Skills`, each known skill with its level, its tier and a bar of `SKILL_BAR_CELLS` cells filled as the experience it has toward its next level stands of what that level needs (full at `SKILL_MAX_LEVEL`); a skill whose recipes roll quality (12 § Quality) then says what its level makes: the best tier its roll reaches and how often, of the roll's 41 draws, "Crafting 6 (Competent) ▓▓░░░ · fine 2 in 5", "masterwork 1 in 41" at 13. A chance under one in three reads "1 in N" (N the draws over those that reach it, rounded); a higher one in tenths, rounded and reduced ("2 in 5", "1 in 2", "9 in 10"); every draw, "masterwork always";
 - the seven attributes in 10's order, each a short name and its whole value (`Str 61`), as many to a row as the panel holds;
@@ -302,13 +301,12 @@ A dwarf's view (10's `creature › dwarf`) has, under the creature's rule:
 - `Equipment`: what the creature holds, in this order: the weapon it fights with, the tool it works with, its shield, its armor from head to feet, its quiver and the ammunition of its launcher (`24 iron bolts`), each named by its material and type with its quality when that is not common, its enchantment's suffix part of its name; `Equipment none` when a dwarf holds nothing;
 - `Wearing`: its clothing, body, legs, feet and over; `Wearing nothing` with none;
 - `Relations`: its friends, then its grudges (`Relations friends: Brynja Coldhammer; grudges: Orm Ashbrow`), or `Relations none yet`;
-- `Title`, the titles it holds in the title table's order (`Title Thane, Warden`); no line without one.
 
 A long line wraps under its text. Another creature has the `Equipment` line when it holds something, and the `Skills` line with only the fighting skills of its kit, each known one drawn as a dwarf's: the skill of each weapon it holds or carries (a hexer's wand gives `Runecraft`, a spare dagger `Dagger`), `Shield` with a shield, `Armor use` with armour, and `Dodge` with any of these. Look lists no craft, and nothing for the breakers' work, which reads no skill (a sapper's digging, a picklock's lock and a ram's blows go by 18's constants). A creature with no weapon, shield or armour, a beast such as a rockgnaw, has no `Skills` line. The dwarf's other lines are a dwarf's alone. Look assigns no title and edits no labor: titles are given in the units panel (`[t] title`) and labors in the labor panel.
 
 Either view scrolls under its pinned lines, which stay (24 § Inspection): `PageUp` and `PageDown` move it a page less one row, and the wheel over the panel three rows a notch. While rows lie above, a dim `▲` is drawn at the right edge of its first scrolled row, and while rows lie below, a dim `▼` at the right edge of its last. It starts at its top again when Look shows another creature, another item, another tile, or another view.
 
-Sections come from the inspector registry in this order: identity, activity, needs, skills, attributes, personality, likes, productivity, thoughts, health, equipment, relationships, title (dwarf); species, state, owner, pasture, condition, training, health, equipment (tame animal); species, state, huntable, health, equipment (wild animal); party, morale, role, leader, state, skills, health, equipment (hostile); type, material, quality, count, value, rot, maker, owner, flags, reserving job, contents (item); type, state, mode, links, owner, workshop orders (building); type, tiles, settings, room tier with breakdown (zone).
+Sections come from the inspector registry in this order: identity, activity, needs, skills, attributes, personality, likes, productivity, thoughts, health, equipment, relationships (dwarf; its titles are on the identity line); species, state, owner, pasture, condition, training, health, equipment (tame animal); species, state, huntable, health, equipment (wild animal); party, morale, role, leader, state, skills, health, equipment (hostile); type, material, quality, count, value, rot, maker, owner, flags, reserving job, contents (item); type, state, mode, links, owner, workshop orders (building); type, tiles, settings, room tier with breakdown (zone).
 
 ## Designate tool
 

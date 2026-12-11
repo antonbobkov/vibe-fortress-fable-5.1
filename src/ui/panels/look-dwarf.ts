@@ -42,14 +42,19 @@ export function isDwarf(readers: ReaderSet, id: EntityId): boolean {
   return readers.has('10') && readers.of<DwarvesReader>('10').list().includes(id);
 }
 
-/** "Miner · adult", "Peasant · child", and the squad of a soldier: "Miner · adult · The Hearthguard". */
+/**
+ * "Miner · adult", "Peasant · child", the squad of a soldier, "Miner · adult · The Hearthguard", and
+ * the titles of a title holder after it, "Miner · adult · Gate Guard · Thane" (10 § Titles).
+ */
 export function identityLine(readers: ReaderSet, registry: Registry, strings: Strings, id: EntityId): string {
   const profession = professionOf({ readers, registry, strings }, id);
   const age = strings.get(readers.of<DwarvesReader>('10').isChild(id) ? 'ui.look.dwarf.child' : 'ui.look.dwarf.adult');
   const squad = readers.has('16') ? readers.of<CombatReader>('16').squadOf(id) : undefined;
-  return squad === undefined
+  const identity = squad === undefined
     ? strings.get('ui.look.dwarf.identity', { profession, age })
     : strings.get('ui.look.dwarf.identity_squad', { profession, age, squad: squad.name });
+  const titles = titleNames(readers, strings, id);
+  return titles === null ? identity : strings.get('ui.look.dwarf.identity_titled', { identity, titles });
 }
 
 /** One need as the inspector draws it, and how pressing it is: 0 below its want, 1 at it, 2 at its critical threshold. */
@@ -240,10 +245,11 @@ export function relationsSpans(readers: ReaderSet, strings: Strings, id: EntityI
   return parts.length === 0 ? [{ text: strings.get('ui.look.dwarf.relations_none') }] : stringSpans(strings, 'ui.look.dwarf.relations', { list: joinSpans(parts, '; ') });
 }
 
-/** "Title Thane, Warden" (10 § Titles), in the title table's order; null for a dwarf with none. */
-export function titleText(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
+/** "Thane, Warden": the titles a dwarf holds (10 § Titles), in the title table's order; null for one with none. */
+export function titleNames(readers: ReaderSet, strings: Strings, id: EntityId): string | null {
+  if (!readers.has('10')) return null;
   const held = readers.of<DwarvesReader>('10').titles(id).filter((title) => (TITLE_IDS as readonly string[]).includes(title));
-  return held.length === 0 ? null : strings.get('ui.look.dwarf.title', { titles: held.map((title) => strings.get(`ui.title.${title}`)).join(', ') });
+  return held.length === 0 ? null : held.map((title) => strings.get(`ui.title.${title}`)).join(', ');
 }
 
 // ---------- the graphics-mode layout (24 § Graphical interface › Graphical layouts) ----------
