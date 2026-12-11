@@ -21,7 +21,7 @@ async function fortressGame(storage: MemoryStorage): Promise<Game> {
     canvas: new MockCanvas(), seed: 't673-wheel', registry, createCanvas: mockCanvasFactory(), devicePixelRatio: 1,
     width: 1280, height: 800, settingsStore: new SettingsStore(storage),
   });
-  await game.loadSettings();
+  await game.loadSettings('glyphs');
   await game.start();
   return game;
 }

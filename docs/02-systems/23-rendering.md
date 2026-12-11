@@ -116,9 +116,9 @@ The graphical mode draws the map as code-drawn pixel art in the cut view of a st
 
 #### The mode
 
-- The Display setting (24 § Settings) is `glyphs` (the default) or `graphics`; the Global key `F6` switches it on every screen (`ui-keymap-and-screens.md` § Global). A switch takes effect on the next frame. The level, the centre of the view, the open panel, the tool and the selection stay; no world state changes.
+- The Display setting (24 § Settings) is `graphics` (the default) or `glyphs`. A player with no stored display starts in graphics mode; a stored display, either mode, is kept, and `Reset to defaults` sets graphics. If graphics mode cannot start (its code does not load, or its art cannot be drawn), the game draws glyphs, with no message before a fortress runs and a line in the log once one does; the setting reads `glyphs` for the session and is not saved. The Global key `F6` switches it on every screen (`ui-keymap-and-screens.md` § Global). A switch takes effect on the next frame. The level, the centre of the view, the open panel, the tool and the selection stay; no world state changes.
 - The cell grid of § Canvas and cells is laid out in both modes, at the zoom in effect, with the same map rectangle, sidebar, log strip and status bar. In graphics mode the compositor does not compose the map rectangle: it leaves its cells as holes, the map is painted there in pixels, and every cell the interface writes over the map (a tooltip box, the tutorial's box, a dialog) is drawn over the picture.
-- A test build starts in glyph mode; the address parameter `?display=graphics` starts it in graphics mode.
+- A test build starts in glyph mode whatever is stored; the address parameter `?display=graphics` starts it in graphics mode, and `?display=settings` as a release build starts (the stored display, else graphics).
 
 #### Projection
 

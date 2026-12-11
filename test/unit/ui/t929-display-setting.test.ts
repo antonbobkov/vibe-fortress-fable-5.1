@@ -29,12 +29,13 @@ function mapText(g: Game): string[] {
 }
 
 describe('T-929 the Display setting', () => {
-  it('is glyphs by default, and a bad stored value falls back to it', () => {
-    expect(DEFAULT_USER_SETTINGS.display).toBe('glyphs');
-    expect(readSettings({}).display).toBe('glyphs');
-    expect(readSettings({ display: 'ascii' }).display).toBe('glyphs');
-    expect(readSettings({ display: 7 }).display).toBe('glyphs');
-    expect(readSettings({ display: 'graphics', hints: false }).display).toBe('graphics');
+  it('is graphics by default, and a bad stored value falls back to it', () => {
+    expect(DEFAULT_USER_SETTINGS.display).toBe('graphics');
+    expect(readSettings({}).display).toBe('graphics');
+    expect(readSettings({ display: 'ascii' }).display).toBe('graphics');
+    expect(readSettings({ display: 7 }).display).toBe('graphics');
+    expect(readSettings({ display: 'glyphs', hints: false }).display).toBe('glyphs');
+    // Before its settings are loaded a game draws glyphs (D-257).
     expect(game().display).toBe('glyphs');
   });
 
@@ -60,9 +61,10 @@ describe('T-929 the Display setting', () => {
     await second.loadSettings();
     expect(second.userSettings.display).toBe('graphics');
     expect(second.display).toBe('graphics');
-    // Reset to defaults gives glyphs back.
+    // Reset to defaults gives the default, graphics.
+    second.changeSettings({ display: 'glyphs' });
     second.resetSettings();
-    expect(second.display).toBe('glyphs');
+    expect(second.display).toBe('graphics');
   });
 
   it('a launch can start in a mode without saving it (the test build\'s ?display=)', async () => {

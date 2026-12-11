@@ -327,7 +327,7 @@ describe('T-439 tutorial: the app', () => {
   it('offers the tutorial on the first New world only, and a reset keeps it offered', async () => {
     const store = new SettingsStore(new MemoryStorage());
     const g = game({ offer: true, store });
-    await g.loadSettings();
+    await g.loadSettings('glyphs');
     await g.showMainMenu();
     g.handleKey(press('n'));
     expect(g.screen).toBe('confirm');
@@ -339,7 +339,7 @@ describe('T-439 tutorial: the app', () => {
     expect((await store.load())?.preferences.tutorialOffered).toBe(true);
 
     const again = game({ offer: true, store });
-    await again.loadSettings();
+    await again.loadSettings('glyphs');
     again.resetSettings();
     expect(again.userSettings.tutorialOffered).toBe(true);
     await again.showMainMenu();

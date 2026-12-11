@@ -56,7 +56,7 @@ describe('T-672: the embark preset is remembered', () => {
     expect(site).toBeDefined();
     const storage = new MemoryStorage();
     const first = game(storage);
-    await first.loadSettings();
+    await first.loadSettings('glyphs');
     first.openEmbark(world, site!.id);
     expect(embarkScreen(first).session.preset).toBe('balanced');
     embarkScreen(first).applyPreset(TESTING_PRESET_ID);
@@ -64,7 +64,7 @@ describe('T-672: the embark preset is remembered', () => {
     expect(first.userSettings.embarkPreset).toBe(TESTING_PRESET_ID);
 
     const reloaded = game(storage);
-    await reloaded.loadSettings();
+    await reloaded.loadSettings('glyphs');
     reloaded.openEmbark(world, site!.id);
     expect(embarkScreen(reloaded).testing).toBe(true);
     expect(embarkScreen(reloaded).session.preset).toBe(TESTING_PRESET_ID);
@@ -77,7 +77,7 @@ describe('T-672: the embark preset is remembered', () => {
     const storage = new MemoryStorage();
     await new SettingsStore(storage).save({ ...readSettings({}), embarkPreset: 'gone' }, []);
     const g = game(storage);
-    await g.loadSettings();
+    await g.loadSettings('glyphs');
     g.openEmbark(world, site!.id);
     expect(embarkScreen(g).session.preset).toBe('balanced');
   });
