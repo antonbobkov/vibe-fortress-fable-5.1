@@ -6,9 +6,11 @@
  * Each static layer is drawn once at zoom 1 into an offscreen canvas and kept until its version
  * moves; a frame blits the kept canvases, scaled by the list's whole-number zoom with no
  * smoothing, then draws the moving ops (the standing static pictures drawn again among them) and
- * the top ops straight onto the context. At a zoom above 1 the frame is drawn so at zoom 1 into a
+ * the top ops straight onto the context. At every zoom the frame is drawn so at zoom 1 into a
  * canvas of the view and blitted once, its static base kept from frame to frame
- * ({@link FrameComposer}).
+ * ({@link FrameComposer}); a backend with no composer (`compose: false`, the reference) draws every
+ * op onto the context. With the composer, a run of a creature's layers is drawn from a canvas of
+ * them together (T-1115).
  * A layer whose version moved is drawn into its canvas in the frame it is listed (the renderer
  * bounds how many change in one frame); a held view's layers, listed as `pending`, are drawn into
  * canvases over the frames the view is held, `ISO_LAYER_DRAW_OPS_PER_FRAME` ops a frame (with the
