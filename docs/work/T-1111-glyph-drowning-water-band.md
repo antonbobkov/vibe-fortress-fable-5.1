@@ -14,3 +14,11 @@ T-1104 made the graphical map draw water from `FLUID_DEEP_LEVEL` (4, where 04 dr
 ## Tests
 
 Unit: a level-4 water cell's `fg` is `water_3`, a level-3 one's `water_2`. The render goldens that hold level-4 water (`m3-fluids` if it does) move; look at them.
+
+## Decisions
+
+- Colour only, no new glyph: water from `FLUID_DEEP_LEVEL` takes the deep band's `fg` at least (`waterBand` in `render/environment.ts`, reading the level from `core/constants.ts`), so level 4 is `water_3` like 5–6 and level 7 keeps `water_7` on `blue`. Level 3 alone keeps `water_2`; `~`/`≈` stay by level (1–2, 3–7), so the glyph still says "high water" from 3 and the colour says "drowns" from 4, the same split the graphical map (T-1104) and the minimap draw. A distinct glyph for drowning water was weighed and left out: `≈` already marks 3–7, and the active-tile shimmer swaps between the two water glyphs.
+- Magma keeps its four bands (`levelBand`): 04 does not drown a creature in magma by level.
+- The minimap already split its water colours at 4 (`water_2` below, `water_3` from it); it now reads `FLUID_DEEP_LEVEL` in place of the literal, and 24 § The minimap says so.
+- Spec: 23 § Compositor step 3, 04 § Player-facing behavior, `glyphs-and-colors.md` § Fluid ramps, `algorithms/compositor.md` `fluidOver`, 24 § The minimap.
+- Golden: `render/m3-fluids` moves in two cells (the level-4 tile at animation phases 0 and 1: `#2880e0` to `#1848a8`); the overlay view shows the digit and is unchanged. Every other glyph golden and the world hashes are byte-identical.

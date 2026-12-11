@@ -142,7 +142,7 @@ Overlay `fluid levels` (digits 1–7 on fluid tiles); inspector section `tile �
 
 ## Player-facing behavior
 
-- Water renders as `≈` in four blue shades by level band (1–2, 3–4, 5–6, 7), magma in four orange-red shades. Falling fluid (an `open` tile with fluid) uses `≈` too; mist tiles get a pale cyan background tint.
+- Water renders as `≈` in four blue shades by level band (1–2, 3–4, 5–6, 7), water deep enough to drown in (from `FLUID_DEEP_LEVEL`) in the deep shades only (23 § Compositor), magma in four orange-red shades. Falling fluid (an `open` tile with fluid) uses `≈` too; mist tiles get a pale cyan background tint.
 - The fluid overlay shows level digits. Sources are marked in the look cursor ("river source").
 - Announcements: `ObsidianFormed` as a note; a creature drowning or burning as an alert naming the creature; `MistProduced` once per mist area as a note.
 - Design implications the hints mention: channels carry water downhill; a floodgate holds a channel; water rises to the level of its source; magma stays at the sea's level. Water rises however it arrived: a cistern fed through a level tunnel from a shaft that the brook keeps full fills, and so does a well's open column over it, up to one level below the brook's water, so a floodgate left open floods the hall the column opens into, whenever it is opened: however long the cistern has stood full and still, opening the gate wakes the water under the column.
