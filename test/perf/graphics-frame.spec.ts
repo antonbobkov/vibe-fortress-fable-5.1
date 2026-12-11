@@ -29,7 +29,7 @@ const ms = (n: number): string => n.toFixed(2);
 /** The atlas's budget of pages and tinted frames, bytes (performance-budget.md § Rendering budget). */
 const ATLAS_MEMORY_BUDGET = 64 * 1024 * 1024;
 const backendLine = (label: string, b: BackendBytes): string =>
-  `${label}: ${mb(backendTotal(b))} MB = ${b.keptLayers} kept layers ${mb(b.keptLayerBytes)} + base ${mb(b.baseBytes)} + frame ${mb(b.frameBytes)} + ahead ${mb(b.aheadBytes)} + ${b.tintCanvases} tinted canvases ${mb(b.tintCanvasBytes)} + tinted rasters ${mb(b.tintRasterBytes)}`;
+  `${label}: ${mb(backendTotal(b))} MB = ${b.keptLayers} kept layers ${mb(b.keptLayerBytes)} + base ${mb(b.baseBytes)} + frame ${mb(b.frameBytes)} + ahead ${mb(b.aheadBytes)} + stacks ${mb(b.stackBytes)} + ${b.tintCanvases} tinted canvases ${mb(b.tintCanvasBytes)} + tinted rasters ${mb(b.tintRasterBytes)}`;
 
 const range = (t: readonly [number, number, number]): string => `${ms(t[0])} (${ms(t[1])}–${ms(t[2])})`;
 

@@ -80,6 +80,26 @@ const SILHOUETTE_CANVAS_STEP = 8;
 /** Canvases let go kept for each size, at most. */
 const SILHOUETTE_SPARES = 4;
 
+/**
+ * A creature's layered picture drawn as one (T-1115): the pictures kept on canvases of their own (the
+ * least recently drawn let go first), and the most made in one frame (the rest drawn layer by layer,
+ * the same pixels), so a view that shows many new ones at once spreads them over its frames.
+ */
+const STACKS_KEPT = 1024;
+const STACKS_MADE_PER_FRAME = 24;
+
+/** A run of a creature's layers on a canvas of its own: the canvas, and where its top left lies from the run's anchor, world px. */
+interface Stack {
+  readonly canvas: CanvasLike;
+  readonly dx: number;
+  readonly dy: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/** Whether `b` is drawn with `a` as one picture: both whole sprites at full opacity with their anchor at the same place. */
+const stacks = (a: DrawOp, b: DrawOp): boolean => a.kind === 'sprite' && b.kind === 'sprite' && a.alpha === 1 && b.alpha === 1 && a.clip === undefined && b.clip === undefined && a.x === b.x && a.y === b.y;
+
 export class CanvasBackend {
   private readonly tints: TintCache;
   private readonly kept = new Map<string, KeptLayer>();
@@ -104,6 +124,11 @@ export class CanvasBackend {
   private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
   private readonly composer: FrameComposer | null;
+  /** The runs of each moving list (how many ops from each are drawn as one; 0 within a run), and the runs' canvases, the least recently drawn first. */
+  private readonly runs = new WeakMap<readonly DrawOp[], Uint16Array>();
+  private readonly stacks = new Map<string, Stack>();
+  private readonly spareStacks = new Map<number, CanvasLike[]>();
+  private stacksMade = 0;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
   private readonly clock: (() => number) | null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
@@ -126,6 +151,8 @@ export class CanvasBackend {
             layerWithin: (ctx, layer, at, box) => this.layerWithin(ctx, layer, at, box),
             patched: (layer) => this.patched(layer),
             op: (ctx, op, at) => this.op(ctx, op, at),
+            run: (ops, k) => this.runAt(ops, k),
+            stack: (ctx, ops, k, n, at) => this.stack(ctx, ops, k, n, at),
             fill: (c) => this.color(c),
           });
   }
@@ -140,6 +167,7 @@ export class CanvasBackend {
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+    this.stacksMade = 0;
     // The tinted frames of the layers being built, made in the frames they are built over.
     const warm = list.warm;
     if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
@@ -484,6 +512,107 @@ export class CanvasBackend {
         break;
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** How many ops of a moving list from `k` are drawn as one: a run of a creature's layers (at least two), else 1. */
+  private runAt(ops: readonly DrawOp[], k: number): number {
+    let r = this.runs.get(ops);
+    if (r === undefined) {
+      r = new Uint16Array(ops.length);
+      for (let a = 0; a < ops.length; ) {
+        const first = ops[a] as DrawOp;
+        let b = a + 1;
+        while (b < ops.length && b - a < 0xffff && stacks(first, ops[b] as DrawOp)) b += 1;
+        r[a] = b - a;
+        a = b;
+      }
+      this.runs.set(ops, r);
+    }
+    return Math.max(1, r[k] as number);
+  }
+
+  /**
+   * Ops `k` to `k + n` of a moving list, a run of a creature's layers, drawn as one: from the canvas
+   * they were drawn on together, kept while the same run is drawn again; layer by layer when it is
+   * not kept and the frame has made its share. Drawn so, each pixel is the one drawing them one by
+   * one gives, but where a layer's pixel neither clear nor opaque lies over another's.
+   */
+  private stack(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement): void {
+    const first = ops[k] as DrawOp & { kind: 'sprite' };
+    let key = '';
+    for (let j = k; j < k + n; j += 1) {
+      const o = ops[j] as DrawOp & { kind: 'sprite' };
+      key += `${o.frame.id},${o.tint},${o.light},${o.rim};`;
+    }
+    let s = this.stacks.get(key);
+    if (s !== undefined) this.stacks.delete(key);
+    else if (this.stacksMade < STACKS_MADE_PER_FRAME) {
+      s = this.stackCanvas(ops, k, n);
+      this.stacksMade += 1;
+    } else {
+      for (let j = k; j < k + n; j += 1) this.op(ctx, ops[j] as DrawOp, at);
+      return;
+    }
+    this.stacks.set(key, s);
+    const z = at.zoom;
+    ctx.globalAlpha = 1;
+    if (s.w > 0 && s.h > 0) ctx.drawImage(s.canvas, 0, 0, s.w, s.h, at.ox + (first.x + s.dx) * z, at.oy + (first.y + s.dy) * z, s.w * z, s.h * z);
+  }
+
+  /** A run's layers drawn on a canvas of their packed cuts' box (a let-go one of its size drawn on again); the least recently drawn let go past `STACKS_KEPT`. */
+  private stackCanvas(ops: readonly DrawOp[], k: number, n: number): Stack {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    const reach = (f: FrameRef | undefined): void => {
+      if (f === undefined || f.cut.w === 0 || f.cut.h === 0) return;
+      x0 = Math.min(x0, f.cut.x - f.anchor.x);
+      y0 = Math.min(y0, f.cut.y - f.anchor.y);
+      x1 = Math.max(x1, f.cut.x - f.anchor.x + f.cut.w);
+      y1 = Math.max(y1, f.cut.y - f.anchor.y + f.cut.h);
+    };
+    for (let j = k; j < k + n; j += 1) {
+      const f = (ops[j] as DrawOp & { kind: 'sprite' }).frame;
+      reach(f);
+      reach(f.accent);
+      reach(f.glow);
+    }
+    const w = x1 > x0 ? x1 - x0 : 0;
+    const h = y1 > y0 ? y1 - y0 : 0;
+    const cw = Math.max(SILHOUETTE_CANVAS_STEP, Math.ceil(w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP);
+    const ch = Math.max(SILHOUETTE_CANVAS_STEP, Math.ceil(h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP);
+    if (this.stacks.size >= STACKS_KEPT) {
+      const [oldKey, old] = this.stacks.entries().next().value as [string, Stack];
+      this.stacks.delete(oldKey);
+      const size = old.canvas.width * 65536 + old.canvas.height;
+      const spare = this.spareStacks.get(size);
+      if (spare === undefined) this.spareStacks.set(size, [old.canvas]);
+      else if (spare.length < SILHOUETTE_SPARES) spare.push(old.canvas);
+    }
+    const canvas = this.spareStacks.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
+    let c = this.silhouetteContexts.get(canvas);
+    if (c === undefined) {
+      const made2d = canvas.getContext('2d');
+      if (made2d === null) throw new Error('iso canvas: no 2d context');
+      c = made2d;
+      this.silhouetteContexts.set(canvas, c);
+    }
+    const sc = c as unknown as IsoCtx;
+    sc.imageSmoothingEnabled = false;
+    sc.globalAlpha = 1;
+    sc.clearRect(0, 0, cw, ch);
+    const first = ops[k] as DrawOp & { kind: 'sprite' };
+    const at: Placement = { ox: -(first.x + x0), oy: -(first.y + y0), zoom: 1 };
+    for (let j = k; j < k + n; j += 1) this.op(sc, ops[j] as DrawOp, at);
+    return { canvas, dx: x0, dy: y0, w, h };
+  }
+
+  /** The bytes of the runs' canvases kept. */
+  get stackBytes(): number {
+    let n = 0;
+    for (const s of this.stacks.values()) n += bytesOf(s.canvas);
+    return n;
   }
 
   /** A silhouette: its pixels on a canvas of its box, kept while it is drawn again (a creature standing still), blitted at the op's opacity. */

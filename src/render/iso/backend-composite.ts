@@ -55,6 +55,10 @@ export interface ComposerDraw {
    */
   patched(layer: DrawLayer): Bounds | null;
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void;
+  /** How many ops from `k` of a moving list the backend draws as one (a creature's layered picture), 1 for none. */
+  run(ops: readonly DrawOp[], k: number): number;
+  /** Ops `k` to `k + n` of a moving list, a run, drawn as one. */
+  stack(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement): void;
   /** A colour as a canvas fill style. */
   fill(color: number): string;
 }
@@ -66,7 +70,7 @@ const MARGIN_PX = 64;
 const MOST_CHANGES = 12;
 
 /** More buried moving pictures than this in a frame, or boxes of them over more than a quarter of it, draw the levels above the first with moving pictures onto the frame. */
-const MOST_BURIED = 1024;
+const MOST_BURIED = 64;
 const MOST_BURIED_AREA = 1 / 4;
 
 /** Where a list's frame lies and what its base holds ({@link FrameComposer.geometry}). */
@@ -637,7 +641,7 @@ export class FrameComposer {
       for (let n = split; n < levels.length; n += 1) {
         const level = levels[n] as DrawList['levels'][number];
         if (n > split) for (const l of level.layers) if (inView(l)) this.draws.layer(f, l, at);
-        for (const op of level.moving) this.draws.op(f, op, at);
+        this.drawOps(f, level.moving, at);
       }
       for (const op of list.top) this.draws.op(f, op, at);
     }
@@ -665,7 +669,7 @@ export class FrameComposer {
     f.globalAlpha = 1;
     f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
     for (const box of boxes) this.boxed(f, box, levels, last, null, list.background, inView, at);
-    for (let n = Math.max(0, last); n < levels.length; n += 1) for (const op of (levels[n] as DrawList['levels'][number]).moving) this.draws.op(f, op, at);
+    for (let n = Math.max(0, last); n < levels.length; n += 1) this.drawOps(f, (levels[n] as DrawList['levels'][number]).moving, at);
     for (const op of list.top) this.draws.op(f, op, at);
   }
 
@@ -724,7 +728,7 @@ export class FrameComposer {
       for (const l of level.layers) if (inView(l) && overlaps(l.bounds, box)) this.draws.layer(f, l, at);
       if (n < upTo) this.over(f, box, level.moving, bounds?.[n], at);
     }
-    if (top !== null) this.over(f, box, top, undefined, at);
+    if (top !== null) for (const op of top) if (overlaps(opBounds(op), box)) this.draws.op(f, op, at);
     f.restore?.();
   }
 
@@ -787,10 +791,10 @@ export class FrameComposer {
       }
       if (n < movingFrom) continue;
       const first = drawn.starts[n] as number;
-      for (let k = 0; k < level.moving.length; k += 1) {
+      this.drawOps(f, level.moving, at, (k) => {
         const b = (first + k) * 4;
-        if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, level.moving[k] as DrawOp, at);
-      }
+        return reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind);
+      });
     }
     const top = drawn.starts[levels.length] as number;
     for (let k = 0; k < list.top.length; k += 1) {
@@ -822,9 +826,24 @@ export class FrameComposer {
 
   /** The ops over a box, in order (their bounds given or measured). */
   private over(f: IsoCtx, box: Bounds, ops: readonly DrawOp[], bounds: readonly Bounds[] | undefined, at: Placement): void {
-    for (let k = 0; k < ops.length; k += 1) {
-      const op = ops[k] as DrawOp;
-      if (overlaps(bounds?.[k] ?? opBounds(op), box)) this.draws.op(f, op, at);
+    this.drawOps(f, ops, at, (k) => overlaps(bounds?.[k] ?? opBounds(ops[k] as DrawOp), box));
+  }
+
+  /**
+   * A moving list's ops drawn in order, each run the backend draws as one (a creature's layered
+   * picture) drawn so; with `hit`, only the ops it wants, a run when it wants any of it (under a clip
+   * of the cells or the box asked, its other ops draw nothing more).
+   */
+  private drawOps(f: IsoCtx, ops: readonly DrawOp[], at: Placement, hit?: (k: number) => boolean): void {
+    for (let k = 0; k < ops.length; ) {
+      const n = this.draws.run(ops, k);
+      let want = hit === undefined;
+      for (let j = k; !want && j < k + n; j += 1) want = (hit as (k: number) => boolean)(j);
+      if (want) {
+        if (n === 1) this.draws.op(f, ops[k] as DrawOp, at);
+        else this.draws.stack(f, ops, k, n, at);
+      }
+      k += n;
     }
   }
 

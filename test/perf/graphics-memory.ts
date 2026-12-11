@@ -59,6 +59,8 @@ export interface BackendBytes {
   readonly frameBytes: number;
   /** The composer's spare canvases and those of a view drawn ahead. */
   readonly aheadBytes: number;
+  /** T-1115: the canvases of the creatures' layered pictures drawn as one. */
+  readonly stackBytes: number;
 }
 
 export function backendBytes(backend: CanvasBackend): BackendBytes {
@@ -73,11 +75,12 @@ export function backendBytes(backend: CanvasBackend): BackendBytes {
     baseBytes: bytes(b.composer?.base?.canvas),
     frameBytes: bytes(b.composer?.frame?.canvas),
     aheadBytes: bytes(b.composer?.spareBase?.canvas) + bytes(b.composer?.spareFrame?.canvas) + bytes(b.composer?.ready?.base.canvas) + bytes(b.composer?.ready?.frame?.surface.canvas),
+    stackBytes: backend.stackBytes,
   };
 }
 
 /** A backend's bytes in all. */
-export const backendTotal = (b: BackendBytes): number => b.tintCanvasBytes + b.tintRasterBytes + b.keptLayerBytes + b.baseBytes + b.frameBytes + b.aheadBytes;
+export const backendTotal = (b: BackendBytes): number => b.tintCanvasBytes + b.tintRasterBytes + b.keptLayerBytes + b.baseBytes + b.frameBytes + b.aheadBytes + b.stackBytes;
 
 /** Bytes as MB, two decimals. */
 export const mb = (n: number): string => (n / (1024 * 1024)).toFixed(2);
