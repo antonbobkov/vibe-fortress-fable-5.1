@@ -403,7 +403,8 @@ function dwarfRemains(ctx: LayerContext, name: string, speciesId: string, worn: 
   return [skin as ItemLayer, clothes as ItemLayer, ...gear.filter((g) => g.group === 'worn').map(layer), ...hair, ...gear.filter((g) => g.group === 'helm').map(layer), ...gear.filter((g) => g.group === 'held').map(layer)];
 }
 
-function pale(color: Rgb): Rgb {
+/** A dead creature's colour drawn toward grey by `ISO_CORPSE_PALLOR`: its pallor (the creatures layer's carried body too). */
+export function pale(color: Rgb): Rgb {
   return blend(color, PALLOR, ISO_CORPSE_PALLOR);
 }
 

@@ -66,6 +66,9 @@ const RUNE_DIM = 0x2a90b0;
 const LOCK_RED = 0xe03030;
 /** The well's water: blue, darkened by the stone. */
 const WATER = 0x5a8ad0;
+/** A coffin's name plate: brass, its engraved lines darker. */
+const BRASS = 0xd8b048;
+const BRASS_DARK = 0x8a6a28;
 
 // ---------- the pen ----------
 
@@ -328,14 +331,20 @@ furniture('cabinet', { head: 17, facings: 2 }, (p) => {
   p.solid(0.27, 0.11, 0.96, 0.5, 0.78, 0.06, W);
 });
 
-furniture('coffin', { head: 5, facings: 2 }, (p) => {
-  // Long along v, the head toward −v and wider.
-  p.shaded(0.28, 0.08, 0, 0.44, 0.84, 0.2, (side, a, b) => (side === 'top' ? W : b < 0.15 ? L : (side === 'front' && (a < 0.04 || a > 0.96)) ? D : M));
-  p.shaded(0.26, 0.06, 0.2, 0.48, 0.88, 0.08, (side, a, b) => {
-    if (side !== 'top') return L;
-    // A cross ridge on the lid, toward the head.
-    const cross = (Math.abs(b - 0.5) < 0.05 && a > 0.12 && a < 0.62) || (Math.abs(a - 0.3) < 0.04 && b > 0.28 && b < 0.72);
-    return cross ? M : W;
+furniture('coffin', { head: 5, facings: 2, frames: { idle: 1, occupied: 1 } }, (p) => {
+  // Long along v, the head toward −v and wider. Empty (`idle`) it stands open, its dark hollow
+  // showing and no lid; holding its dead (`occupied`) its lid is shut, with a brass name plate.
+  const shut = p.ctx.anim === 'occupied';
+  p.shaded(0.28, 0.08, 0, 0.44, 0.84, 0.2, (side, a, b) => {
+    if (side === 'top') return shut ? W : a > 0.14 && a < 0.86 && b > 0.07 && b < 0.93 ? (a < 0.3 || b < 0.14 ? K : X) : W;
+    return b < 0.15 ? L : (side === 'front' && (a < 0.04 || a > 0.96)) ? D : M;
+  });
+  if (!shut) return;
+  const cross = (a: number, b: number): boolean => (Math.abs(b - 0.5) < 0.05 && a > 0.12 && a < 0.62) || (Math.abs(a - 0.3) < 0.04 && b > 0.28 && b < 0.72);
+  p.shaded(0.26, 0.06, 0.2, 0.48, 0.88, 0.08, (side, a, b) => (side === 'top' ? (cross(a, b) ? M : W) : L));
+  // The name plate, toward the foot below the cross: engraved lines on brass.
+  p.in('accent', () => {
+    p.shaded(0.36, 0.7, 0.28, 0.28, 0.16, 0.0, (side, a, b) => (side !== 'top' ? -1 : Math.abs(a - 0.5) < 0.2 && Math.abs(b - 0.5) < 0.12 ? BRASS_DARK : BRASS));
   });
 });
 
@@ -388,12 +397,14 @@ furniture('statue', { head: 28, facings: 2 }, (p) => {
   p.solid(0.62, 0.4, 0.94, 0.06, 0.2, 0.22, L);
 });
 
-furniture('memorial_slab', { head: 14, facings: 2 }, (p) => {
+furniture('memorial_slab', { head: 14, facings: 2, frames: { idle: 1, occupied: 1 } }, (p) => {
   p.solid(0.22, 0.12, 0, 0.56, 0.76, 0.12, M);
-  // An upright slab along v, its face toward the front, carved with lines of names.
+  // An upright slab along v, its face toward the front: blank (`idle`), or carved with a name and
+  // its lines (`occupied`, a slab made for a dead dwarf).
+  const named = p.ctx.anim === 'occupied';
   p.shaded(0.42, 0.18, 0.12, 0.14, 0.64, 0.66, (side, a, b) => {
     if (side === 'top') return W;
-    if (side === 'front') {
+    if (side === 'front' && named) {
       if (b > 0.12 && b < 0.2 && a > 0.3 && a < 0.7) return D;
       if (b > 0.3 && b < 0.9 && a > 0.15 && a < 0.85 && Math.floor(b * 14) % 2 === 0 && hash01(Math.floor(a * 9), Math.floor(b * 14)) < 0.7) return M;
     }

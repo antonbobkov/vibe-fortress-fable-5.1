@@ -1,6 +1,8 @@
 # T-1106 — What a dwarf carries is not drawn: a burial is a dwarf walking empty-handed to a coffin
 
-**Source:** the third graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest-3.md)) · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-10, in 1157c753.
+
+**Source:** the third graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest-3.md)) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -22,3 +24,13 @@ Decide in 23 § Graphical mode › Creatures and › Buildings:
 ## Tests
 
 Unit: a dwarf carrying a corpse draws the corpse's picture with its frame; an occupied coffin draws differently from an empty one. A picture golden of a hauler (in `iso/items-stockpile` or a new small scene) shows it; look at it.
+
+## Done
+
+Decided in 23 § Graphical mode › Creatures and › Buildings:
+
+- A carried thing is drawn by its kind at hand size (`carry:*` in `src/render/sprites/art/carried.ts`): sack, barrel, log and long things on the shoulder; crate, block and bundle at the hands; tinted like the thing on the floor. Not the floor picture shrunk: the atlas has no scaled frames, and a tile-sized picture shrunk to hands reads as a smudge. Each creature keeps its carried pictures while it holds the same thing, so a frame does no lookups for it.
+- A body: a dead dwarf draped across the arms in its looks' colours in their pallor (three layers, skin, clothes, hair and beard); any other a limp carcass in its species' colour; bones, parts and rot a bundle in their colour. In front facing the camera, behind facing away; nothing while lying or asleep. Of a raider's loot, the heaviest by weight class.
+- A coffin stands open and empty (its hollow dark), and is shut with a brass name plate once it holds its dead (`occupied`, redrawn on `Buried`). A memorial slab is blank until a slab named for a dead dwarf is placed in it.
+- Caravan goods already show as the bearers' packs; nothing new drawn for pack animals.
+- Golden: `iso/items-stockpile` gains a part of nine haulers (two views); its other views are unchanged.

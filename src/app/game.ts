@@ -2077,6 +2077,11 @@ export class Game {
     (this.host.started ? this.mapView : this.glyphView).centreOn({ x, y, z }, exact);
   }
 
+  /** Whether the map's last frame drew its view whole (graphics mode: no view held while a level's or a turn's layers are built); always in glyph mode. */
+  mapSettled(): boolean {
+    return this.mapPainter?.settled() ?? true;
+  }
+
   /** What building the sprite atlas cost (built now if no frame has built it yet), for the perf hook; null in glyph mode. */
   spriteAtlasStats(): AtlasStats | null {
     return this.mapPainter?.spriteAtlas().stats ?? null;

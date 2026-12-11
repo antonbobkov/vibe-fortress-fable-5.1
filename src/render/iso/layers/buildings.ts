@@ -13,7 +13,8 @@
  * - **One-tile pictures** face by the same quarter turn (front toward +u at 0); a door, a floodgate
  *   and a raised bridge lie across their facing, so a door takes the facing whose line runs between
  *   the walls beside it. The state names the animation (`open`, `locked`, `raised`, `on`,
- *   `sprung`; the atlas shows `idle` for a state the sprite lacks).
+ *   `sprung`, `occupied`: a coffin shut over its dead, a memorial slab bearing a name; the atlas
+ *   shows `idle` for a state the sprite lacks).
  * - **Stage.** Planned: the picture at half opacity in `text_dim`. Under construction: the shared
  *   scaffold (`building:scaffold` where art exists, else poles and rails drawn as lines). A ruin's
  *   wreck: its picture darkened one lighting step.
@@ -74,6 +75,8 @@ registerDirtyRule((e, m) => {
   // A planned building becomes a construction site when its build job is claimed.
   else if (e.type === 'JobClaimed' && e['jobType'] === 'build') m.building(Number(e['target']));
   else if (CHARGE_EVENTS.has(e.type) && typeof e['tile'] === 'number') m.tile(e['tile']);
+  // A coffin shut over its dead (14 § Burial).
+  else if (e.type === 'Buried') m.building(Number(e['coffinId']));
 });
 
 /**

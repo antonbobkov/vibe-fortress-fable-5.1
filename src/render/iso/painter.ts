@@ -87,6 +87,15 @@ export class IsoMapPainter implements MapPainter {
     this.boxes = null;
   }
 
+  /**
+   * Whether the last frame drew the camera's view whole: no view held while a turn's or a level's
+   * layers are built, every layer at its version and drawn into the backend's keeping. True before
+   * the first frame. A tool that draws one picture renders until it is (`screenOfSave`).
+   */
+  settled(): boolean {
+    return this.renderer === null || (this.renderer.settled && this.backend?.behind !== true);
+  }
+
   /** The sprite atlas, built on first use: the map's, and the graphical interface's icons (24 § Graphical interface › Marks). */
   spriteAtlas(): SpriteAtlas {
     const o = this.options;
