@@ -841,6 +841,18 @@ export class IsoRenderer {
     layerEvents(this.scene, events);
   }
 
+  /**
+   * Render-dirty marks for a command given while time is paused: the tiles it names and the events
+   * it has queued. Its events are delivered with the next tick (and heard then, flashes and all);
+   * until then the layers would show its tiles as they were.
+   */
+  markPaused(tiles: readonly TileIndex[], pending: readonly GameEvent[]): void {
+    const cache = this.cache;
+    if (cache === null) return;
+    for (const i of tiles) cache.markTile(i);
+    cache.onEvents(pending);
+  }
+
   /** Forget every built layer (a new world). */
   reset(): void {
     this.cache = null;

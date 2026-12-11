@@ -345,6 +345,8 @@ export class Palette {
   private readonly dimCache = new Map<number, Rgb>();
   private readonly hexCache = new Map<Rgb, string>();
   colorblind: boolean;
+  /** Moves each time the colours change (the colorblind setting): what was read from the palette before is stale. */
+  version = 0;
 
   constructor(private readonly registry: Registry, options: PaletteOptions = {}) {
     this.colorblind = options.colorblind === true;
@@ -354,6 +356,7 @@ export class Palette {
   setColorblind(on: boolean): void {
     if (on === this.colorblind) return;
     this.colorblind = on;
+    this.version += 1;
     this.colors.clear();
     this.dimCache.clear();
     this.loadColors();
@@ -419,5 +422,23 @@ export class Palette {
   /** Number of entries in the dim cache; the test that pins "cached" reads it. */
   get dimCacheSize(): number {
     return this.dimCache.size;
+  }
+}
+
+/**
+ * What a drawing worked out from a palette's colours, kept per palette until its colours change
+ * (the colorblind setting changes them in place): a `WeakMap` that forgets a value read before the
+ * palette's {@link Palette.version} moved.
+ */
+export class PaletteMemo<T> {
+  private readonly memo = new WeakMap<Palette, { readonly version: number; readonly value: T }>();
+
+  get(palette: Palette): T | undefined {
+    const kept = this.memo.get(palette);
+    return kept !== undefined && kept.version === palette.version ? kept.value : undefined;
+  }
+
+  set(palette: Palette, value: T): void {
+    this.memo.set(palette, { version: palette.version, value });
   }
 }

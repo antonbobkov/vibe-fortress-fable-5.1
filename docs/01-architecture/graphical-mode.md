@@ -94,6 +94,7 @@ export interface MapPainter {
   readonly mode: DisplayMode;
   paint(frame: MapFrame): void;
   onEvents(events: readonly GameEvent[]): void;   // render-dirty marks, flashes
+  markPaused?(tiles: readonly TileIndex[], pending: readonly GameEvent[]): void;  // a paused command's tiles and queued events: render-dirty now
 }
 
 /** The map as the fortress screen sees it, in either mode. Pixel arguments are canvas device px. */

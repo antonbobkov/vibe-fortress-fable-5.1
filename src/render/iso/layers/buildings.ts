@@ -37,7 +37,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import type { TerrainReader } from '@systems/terrain';
 import { ISO_OBJECT_PX, ISO_TILE_H, ISO_TILE_W } from '../../constants';
-import type { Palette, Rgb } from '../../palette';
+import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import type { SceneBuilding } from '../../scene/types';
 import type { SpriteKey } from '../../sprites/keys';
 import type { SpriteDef } from '../../sprites/registry';
@@ -121,7 +121,7 @@ interface Colors {
   readonly scaffold: Rgb;
 }
 
-const colorsOf = new WeakMap<Palette, Colors>();
+const colorsOf = new PaletteMemo<Colors>();
 function colors(palette: Palette): Colors {
   let c = colorsOf.get(palette);
   if (c === undefined) {

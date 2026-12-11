@@ -36,7 +36,7 @@ import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import { FLUID_ANIM_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { MapMark, MapTileStyle, TilePoint } from '../../map-marks';
-import type { Palette, Rgb } from '../../palette';
+import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import { isBlock, isSeeThrough } from '../cut';
 import type { LayerContext } from '../renderer';
 import { pieceOf, quarterTurn } from './buildings';
@@ -70,7 +70,7 @@ interface Colors {
   readonly cursor: Rgb;
 }
 
-const colorsOf = new WeakMap<Palette, Colors>();
+const colorsOf = new PaletteMemo<Colors>();
 function colors(palette: Palette): Colors {
   let c = colorsOf.get(palette);
   if (c === undefined) {

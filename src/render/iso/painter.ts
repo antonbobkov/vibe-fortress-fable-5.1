@@ -14,7 +14,7 @@
 import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { CanvasFactory, Ctx2D } from '@platform/canvas';
 import type { GlyphMask } from '../atlas';
 import { FLUID_ANIM_MS } from '../constants';
@@ -130,5 +130,9 @@ export class IsoMapPainter implements MapPainter {
 
   onEvents(events: readonly GameEvent[]): void {
     this.renderer?.onEvents(events, Math.floor(Date.now() / FLUID_ANIM_MS));
+  }
+
+  markPaused(tiles: readonly TileIndex[], pending: readonly GameEvent[]): void {
+    this.renderer?.markPaused(tiles, pending);
   }
 }

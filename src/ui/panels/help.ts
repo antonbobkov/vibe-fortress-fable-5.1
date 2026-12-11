@@ -540,9 +540,15 @@ function overlayPictureRows(strings: Strings, overlays: string): HelpRow[] {
   return out;
 }
 
-/** The Start tab: the eight steps of a first season, one row each. */
-export function helpStartRows(strings: Strings): HelpRow[] {
-  return [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ category: 'start', text: strings.get(`ui.help.start.${n}`) }));
+/** The contexts the Start tab's keys are read in: the panel letters, then the global keys (`Space`, `?`). */
+const START_CONTEXTS: readonly KeyContext[] = ['fortress_panel', 'global'];
+
+/** The Start tab: the eight steps of a first season, one row each, each key it names as its binding has it now. */
+export function helpStartRows(strings: Strings, keymap?: Keymap): HelpRow[] {
+  return [1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+    const text = strings.get(`ui.help.start.${n}`);
+    return { category: 'start', text: keymap === undefined ? text : keymap.relabel(text, START_CONTEXTS, true) };
+  });
 }
 
 /** One drawn line of Help: a row, or the part of a row that fits the panel. */
@@ -628,7 +634,7 @@ export class HelpPanel {
   rows(charOf: (glyph: number) => string, graphics = false): HelpRow[] {
     // Graphics mode's caps draw the Shift sign for `S-`, so its Keys tab does not say what `S-` is.
     if (this.tab === 0) return graphics ? helpKeyRows(this.keymap, this.strings).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings);
-    if (this.tab === 2) return helpStartRows(this.strings);
+    if (this.tab === 2) return helpStartRows(this.strings, this.keymap);
     if (graphics) {
       this.pictureLegend ??= helpPictureRows(this.registry, charOf, this.strings);
       return this.pictureLegend;

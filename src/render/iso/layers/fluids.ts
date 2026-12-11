@@ -26,7 +26,7 @@
 import { TileFlag, TileKind } from '@core/map3d';
 import { FLUID_DEEP_LEVEL, FLUID_MAX_LEVEL } from '@core/constants';
 import { ISO_DEEP_WATER_MIX, ISO_FRAME_MS, ISO_LEVEL_PX, ISO_VEIL_ALPHA, ISO_VEIL_SLOW, ISO_WATER_ALPHA } from '../../constants';
-import type { Palette, Rgb } from '../../palette';
+import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import { mix } from '../../sprites/raster';
 import type { SceneFluid } from '../../scene/types';
 import { fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
@@ -37,7 +37,7 @@ import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 const CROWN_PX = 22;
 
 /** The water and magma ramps' colours by band (levels 1–2, 3–4, 5–6, 7), read once per palette. */
-const rampOf = new WeakMap<Palette, { readonly water: readonly Rgb[]; readonly magma: readonly Rgb[] }>();
+const rampOf = new PaletteMemo<{ readonly water: readonly Rgb[]; readonly magma: readonly Rgb[] }>();
 function ramps(palette: Palette): { readonly water: readonly Rgb[]; readonly magma: readonly Rgb[] } {
   let r = rampOf.get(palette);
   if (r === undefined) {
@@ -154,7 +154,7 @@ const DEEP_FROM = FLUID_DEEP_LEVEL;
 const DEEP_BAND = 2;
 
 /** Deep water's colours and opacities by level, read once per palette. */
-const deepOf = new WeakMap<Palette, readonly { readonly tint: Rgb; readonly alpha: number }[]>();
+const deepOf = new PaletteMemo<readonly { readonly tint: Rgb; readonly alpha: number }[]>();
 
 /**
  * Water's colour and opacity at a level. The shallows a dwarf wades (below `FLUID_DEEP_LEVEL`) take
