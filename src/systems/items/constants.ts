@@ -16,6 +16,10 @@ export const HAUL_JOBS_PER_TICK = 20;
 export const HAUL_TURN_TICKS = 1200;
 /** How far from an item on a stockpile that does not take it a tile out of the way is looked for (13 § Stockpiles, T-677). */
 export const ASIDE_RADIUS = 12;
+/** The side of the blocks of a level in which the tiles out of the way are kept while a tick's pass asks for them (derived, no rule). */
+export const ASIDE_BLOCK = 16;
+/** How many items' job keys hauling keeps made before it starts again (derived, no rule). */
+export const JOB_KEYS_KEPT = 65_536;
 /** Rot speed inside a container in a stockpile. */
 export const ROT_CONTAINER_PERCENT = 25;
 export const ROT_HOT_C = 30;
