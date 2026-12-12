@@ -185,6 +185,17 @@ export const ISO_LAYER_DRAW_OPS_PER_FRAME = 400;
 export const ISO_HELD_DRAW_MS = 2;
 export const ISO_LAYER_DRAW_OPS_MIN = 60;
 
+/**
+ * While its view is settled, a paced renderer builds ahead the layers of the views a level up and a
+ * level down that no layer of their places stands in for: at most this many ms a frame on the game's
+ * clock (a step at least), within ISO_HELD_BUILD_OPS_PER_FRAME; and the canvas backend draws them
+ * into its keeping, as many ops as the frames before drew in ISO_AHEAD_DRAW_MS, in a frame with
+ * nothing else to draw of layers, while they fit within ISO_AHEAD_CANVAS_SHARE of ISO_LAYER_CANVAS_BYTES.
+ */
+export const ISO_AHEAD_BUILD_MS = 1;
+export const ISO_AHEAD_DRAW_MS = 1;
+export const ISO_AHEAD_CANVAS_SHARE = 0.75;
+
 /** What a tinted frame made while drawing a held view's layers counts for in a frame's `ISO_LAYER_DRAW_OPS_PER_FRAME`: about as long as that many ops. */
 export const ISO_TINT_MADE_OPS = 5;
 

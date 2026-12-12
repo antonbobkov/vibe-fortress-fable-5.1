@@ -20,7 +20,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { SceneLayers } from '../scene/scene';
@@ -287,6 +287,13 @@ export interface IsoRendererOptions {
    * the ops are counted (the tests).
    */
   readonly clock?: () => number;
+  /**
+   * While the view is settled (paced only), the layers of the views a level up and a level down that
+   * no layer of their places stands in for are built ahead, within ISO_AHEAD_BUILD_MS a frame, and
+   * listed as the frame's `ahead` for the backend to draw: a level change then finds its layers built
+   * (the game's painter).
+   */
+  readonly ahead?: boolean;
 }
 
 /** A chunk's layer of a level in the frame: its key and version, how far its middle lies from the view's, and the layer drawn. */
@@ -331,6 +338,8 @@ interface Spent {
   ops: number;
   /** Whether the layers built are a held view's, drawn by the backend over the frames after: each begun counts ISO_LAYER_BEGIN_OPS ops, and their number is not capped. */
   held?: boolean;
+  /** Whether the layers built are built ahead (a settled frame's spare time): ISO_AHEAD_BUILD_MS, not ISO_HELD_BUILD_MS. */
+  ahead?: boolean;
   /** Whether the build begun in an earlier frame went on in this one. */
   resumed?: boolean;
   /** The clock's time when the frame began, ms (with a clock). */
@@ -805,11 +814,30 @@ export class IsoRenderer {
    */
   private nextOf: string | null = null;
   private freshOf: string | null = null;
+  /** Whether settled frames build the views a level up and down ahead ({@link IsoRendererOptions.ahead}). */
+  private readonly ahead: boolean;
+  /** The cut and the camera the views built ahead are built with, and the build a settled frame's budget ran out in. */
+  private aheadCut: IsoCut | null = null;
+  private aheadCamera: IsoCamera | null = null;
+  private aheadPartial: PartialBuild | null = null;
+  /** The view (turn, level, light, place and size) whose views a level up and down were last found built: no more to build ahead for it. */
+  private aheadDone: string | null = null;
+  /** The way the level last changed (+1 up, −1 down): that way's view is built ahead first. */
+  private lastDz = -1;
+  /** Frames in a row that were settled with nothing to build, make ready or draw: none is built ahead in the first (the frame that shows a view). */
+  private quiet = 0;
+  /**
+   * The key of the layer last built for each chunk column, level and turn (any light, view level or
+   * overlays): a layer built whose pictures come out as that one's shares its flat and standing lists
+   * with it (its keys too), so a backend that keeps what it drew of that one draws nothing for it.
+   */
+  private readonly siblings = new Map<number, string>();
 
   constructor(options: IsoRendererOptions) {
     const { registry, palette } = options;
     this.everyTile = options.everyTile === true;
     this.paced = options.paced === true;
+    this.ahead = this.paced && options.ahead === true;
     this.clock = options.clock ?? null;
     this.scene = new SceneLayers(registry);
     const materials = registry.table<{ id: string; color: string }>('materials');
@@ -865,6 +893,15 @@ export class IsoRenderer {
     this.last = null;
     this.nextOf = null;
     this.freshOf = null;
+    this.forgetAhead();
+  }
+
+  /** Forget what was built ahead (a new map, or every layer forgotten). */
+  private forgetAhead(): void {
+    this.aheadCut = null;
+    this.aheadPartial = null;
+    this.aheadDone = null;
+    this.siblings.clear();
   }
 
   build(frame: IsoFrame): DrawList {
@@ -884,6 +921,7 @@ export class IsoRenderer {
       this.last = null;
       this.nextOf = null;
       this.freshOf = null;
+      this.forgetAhead();
     }
     const cache = this.cache;
     const scene = this.scene;
@@ -914,6 +952,7 @@ export class IsoRenderer {
     let drawn = want;
     const lacking = this.partialFirst(want.missing.filter((s) => s.older === undefined));
     const held = this.shown;
+    if (held !== null && held.z !== camera.z) this.lastDz = camera.z > held.z ? 1 : -1;
     let next: DrawList | undefined;
     let frozen: DrawList | null = null;
     const wanted = `${want.turn},${want.z}`;
@@ -985,9 +1024,69 @@ export class IsoRenderer {
     this.last = { list, turn: drawn.turn, z: drawn.z };
     const warm = this.firstTinted;
     if (warm.length > 0) this.firstTinted = [];
+    // A settled frame's spare time, from the second in a row: the views a level up and down built ahead, and listed for the backend to draw.
+    const quiet = this.ahead && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null;
+    this.quiet = quiet ? this.quiet + 1 : 0;
+    if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, light) };
     return pending.length === 0 && next === undefined && warm.length === 0
       ? list
       : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }), ...(warm.length > 0 ? { warm } : {}) };
+  }
+
+  /**
+   * The layers of the views a level up and a level down (the way the level last changed first) that
+   * no layer of their places stands in for, built a tile at a time within ISO_AHEAD_BUILD_MS (a step at
+   * least) and ISO_HELD_BUILD_OPS_PER_FRAME, nearest the view's centre first, going on in the next
+   * settled frame: the layers finished in this one. Once both views are found built for the camera's
+   * view, nothing more is asked until it changes.
+   */
+  private buildAhead(frame: IsoFrame, camera: IsoCamera, light: number): DrawLayer[] {
+    const out: DrawLayer[] = [];
+    const map = this.map as CutMap;
+    const origin = camera.origin();
+    const done = `${camera.turn},${camera.z},${light},${camera.zoom},${camera.viewW},${camera.viewH},${origin.x},${origin.y}`;
+    if (this.aheadDone === done) return out;
+    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ahead: true } : { builds: 0, ops: 0, held: true, ahead: true, t0: this.clock() };
+    this.aheadCut ??= new IsoCut(map);
+    let left = false;
+    for (const dz of this.lastDz > 0 ? [1, -1] : [-1, 1]) {
+      const z = camera.z + dz;
+      if (z < 0 || z >= map.d) continue;
+      const c = this.aheadCameraOf(camera, z);
+      const view = this.viewOf({ ...frame, camera: c }, c, this.aheadCut, light);
+      const todo = view.missing.filter((s) => s.older === undefined);
+      if (todo.length === 0) continue;
+      left = true;
+      if (!this.budgetLeft(spent)) break;
+      this.use(view);
+      this.partial = this.aheadPartial;
+      for (const slot of this.partialFirst(todo)) {
+        if (!this.budgetLeft(spent)) break;
+        const built = this.buildPaced(slot, spent);
+        if (built === null) break;
+        out.push(built.flat, built.layer);
+      }
+      this.aheadPartial = this.partial;
+      this.partial = null;
+    }
+    if (!left) this.aheadDone = done;
+    return out;
+  }
+
+  /** A camera at the frame's camera's centre, size, zoom and turn, on level `z`: a view built ahead. */
+  private aheadCameraOf(camera: IsoCamera, z: number): IsoCamera {
+    let c = this.aheadCamera;
+    if (c === null || c.map !== camera.map) {
+      c = new IsoCamera(camera.map);
+      this.aheadCamera = c;
+    }
+    c.fx = camera.fx;
+    c.fy = camera.fy;
+    c.zoom = camera.zoom;
+    c.resize(camera.viewW, camera.viewH);
+    c.turn = camera.turn;
+    c.z = z;
+    return c;
   }
 
   /** A view's list: its levels (each with its moving pass) and the marks; every slot of the view has its layer. */
@@ -1110,7 +1209,8 @@ export class IsoRenderer {
    */
   private namesOf(cx: number, cy: number, k: number, turn: Turn, light: number, viewZ: number): LayerNames {
     const cache = this.cache as LayerCache<BuiltLayer>;
-    const at = ((k * 4 + turn) * cache.rows + cy) * cache.cols + cx;
+    // Kept by depth below the view's level too, so the views built ahead do not make the view's names again.
+    const at = (((k * 4 + turn) * cache.rows + cy) * cache.cols + cx) * (ISO_LEVELS_BELOW + 1) + Math.max(0, Math.min(ISO_LEVELS_BELOW, viewZ - k));
     let n = this.names.get(at);
     if (n === undefined) {
       n = { light, viewZ, key: layerKey(cx, cy, k, turn, light, viewZ), place: layerPlace(cx, cy, k, turn, viewZ) };
@@ -1158,7 +1258,7 @@ export class IsoRenderer {
 
   /** Whether a held view's frame has spent ISO_HELD_BUILD_MS (with a clock), past its first step of a build: each frame builds some. */
   private heldTimeSpent(spent: Spent): boolean {
-    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= ISO_HELD_BUILD_MS;
+    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= (spent.ahead === true ? ISO_AHEAD_BUILD_MS : ISO_HELD_BUILD_MS);
   }
 
   /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */
@@ -1387,8 +1487,21 @@ export class IsoRenderer {
     const flatKey = `flat:${key}`;
     // Flat pictures that came out as they were (an item moved on the chunk's floors) keep their layer
     // and its version, so a backend keeps what it drew of them.
-    const flat = kept !== undefined && sameOps(kept.flat.ops, flats) ? kept.flat : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
-    return { key, version, chunk: cy * cache.cols + cx, flat, layer: { key, version, ops, bounds: boundsOf(ops) }, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs) };
+    // Pictures that came out as those of the layer last built for the same chunk column, level and turn
+    // under another key (another view level, light step or overlays: a level's layers below the view
+    // are most often the same from the levels next to it) share its lists, and their keys.
+    const at = ((k * 4 + ctx.turn) * cache.rows + cy) * cache.cols + cx;
+    const siblingKey = this.siblings.get(at);
+    const sibling = siblingKey !== undefined && siblingKey !== key ? cache.peek(siblingKey) : undefined;
+    this.siblings.set(at, key);
+    const flat =
+      kept !== undefined && sameOps(kept.flat.ops, flats)
+        ? kept.flat
+        : sibling !== undefined && sameOps(sibling.flat.ops, flats)
+          ? sibling.flat
+          : { key: flatKey, version, ops: flats, bounds: boundsOf(flats) };
+    const layer = sibling !== undefined && sameOps(sibling.layer.ops, ops) ? sibling.layer : { key, version, ops, bounds: boundsOf(ops) };
+    return { key, version, chunk: cy * cache.cols + cx, flat, layer, tiles, standing, marked, blocks, column, segs: Int32Array.from(segs) };
   }
 
   /** The tinted frames the ops from `from` on ask for (as the canvas backend draws them) that no layer built has asked for before. */

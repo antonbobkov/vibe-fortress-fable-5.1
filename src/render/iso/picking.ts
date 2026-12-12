@@ -95,6 +95,22 @@ export function pickTile(px: number, py: number, camera: IsoCamera, map: CutMap,
   return map.inBounds(x, y, z) ? { x, y, z } : null;
 }
 
+/**
+ * The plane of the surface column `(x, y)` shows from view level `z` straight down, the one
+ * {@link pickTile} answers the column's view-level tile for: a block's top (`k + 1`), a floor's or a
+ * liquid's plane (`k`), past every open tile with no liquid on it, down to level `from`; the view's
+ * floor plane `z` when none of the levels drawn shows one. The marks of a view-level tile are drawn
+ * there, so they lie under the pointer that picked it.
+ */
+export function shownPlane(map: CutMap, x: number, y: number, z: number, from: number): number {
+  for (let k = z; k >= from; k -= 1) {
+    const i = map.index(x, y, k);
+    if (isBlock(map, i)) return k + 1;
+    if (map.kindAt(i) !== TileKind.Open || (map.fluidAt(i) & FLUID_LEVEL_MASK) !== 0) return k;
+  }
+  return z;
+}
+
 /** A sprite's box on screen as the renderer drew it, with its draw-order key and what it shows. */
 export interface SpriteBox<T> {
   readonly x: number;

@@ -64,7 +64,7 @@ export class IsoMapPainter implements MapPainter {
     const { readers, view, rect } = frame;
     const o = this.options;
     const atlas = this.spriteAtlas();
-    this.renderer ??= new IsoRenderer({ registry: o.registry, palette: o.palette, atlas, paced: true, clock: presentationClock });
+    this.renderer ??= new IsoRenderer({ registry: o.registry, palette: o.palette, atlas, paced: true, ahead: true, clock: presentationClock });
     this.backend ??= new CanvasBackend(atlas, o.createCanvas, o.palette, { clock: presentationClock });
     if (this.readers !== readers || this.camera === null) {
       this.readers = readers;

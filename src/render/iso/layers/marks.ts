@@ -9,7 +9,10 @@
  *
  * - **Where.** A mark of a tile is drawn on the tile's drawn surface on its level: a block's top
  *   (plane `z + 1`, the cut or the natural top the picking answers), else the floor plane `z`.
- *   Boxes and tile lists are drawn on the view's level; a ghost where its tiles lie.
+ *   Boxes and tile lists are drawn on the view's level; a ghost where its tiles lie. A tile of the
+ *   view's level in a box, a tile list or the hover outline is drawn on the surface its column shows
+ *   ({@link shownPlane}: down an open tile, the first floor, liquid or block top), the one under the
+ *   pointer that picked it, so the outline does not float above the ground with the view up a level.
  * - **Boxes.** A box being drawn fills every tile, a selection its border tiles, in `text` at
  *   {@link BOX_FILL_ALPHA} (the glyph map inverts those cells), and both outline the box's edge.
  * - **Tile lists.** Each tile is a diamond filled at {@link MARK_FILL_ALPHA} in the background
@@ -38,6 +41,7 @@ import { FLUID_ANIM_MS, ISO_TILE_H, ISO_TILE_W } from '../../constants';
 import type { MapMark, MapTileStyle, TilePoint } from '../../map-marks';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import { isBlock, isSeeThrough } from '../cut';
+import { shownPlane } from '../picking';
 import type { LayerContext } from '../renderer';
 import { pieceOf, quarterTurn } from './buildings';
 
@@ -124,6 +128,19 @@ function spot(ctx: LayerContext, x: number, y: number, z: number): Spot {
   return { x, y, z, plane, sx: p.sx, sy: p.sy, order: (u + v) * 65536 + u };
 }
 
+/**
+ * A tile as the marks that follow the pointer place it: a tile of the view's level on the surface
+ * its column shows (the one picking answers it for: down an open column, the floor or top seen
+ * below), any other tile as {@link spot} does.
+ */
+function shownSpot(ctx: LayerContext, x: number, y: number, z: number): Spot {
+  if (z !== ctx.viewZ) return spot(ctx, x, y, z);
+  const plane = shownPlane(ctx.readers.map, x, y, z, ctx.fromZ);
+  const { u, v } = ctx.projection.viewOf(x, y);
+  const p = ctx.projection.projectView(u + 0.5, v + 0.5, plane);
+  return { x, y, z, plane, sx: p.sx, sy: p.sy, order: (u + v) * 65536 + u };
+}
+
 function spotOf(ctx: LayerContext, i: TileIndex): Spot {
   const map = ctx.readers.map;
   const x = i % map.w;
@@ -170,7 +187,7 @@ function box(ctx: LayerContext, a: TilePoint, b: TilePoint, style: 'drawing' | '
     for (let x = x0; x <= x1; x += 1) {
       const border = x === x0 || x === x1 || y === y0 || y === y1;
       if (style === 'selection' && !border) continue;
-      spots.push(spot(ctx, x, y, z));
+      spots.push(shownSpot(ctx, x, y, z));
     }
   }
   spots.sort(byOrder);
@@ -187,7 +204,8 @@ function box(ctx: LayerContext, a: TilePoint, b: TilePoint, style: 'drawing' | '
 function tiles(ctx: LayerContext, list: readonly TileIndex[], style: MapTileStyle | 'rune', c: Colors): void {
   const look = styleLook(c, style);
   const spots: Spot[] = [];
-  for (const i of list) if (levelOf(ctx, i) === ctx.viewZ) spots.push(spotOf(ctx, i));
+  const map = ctx.readers.map;
+  for (const i of list) if (levelOf(ctx, i) === ctx.viewZ) spots.push(shownSpot(ctx, i % map.w, Math.floor(i / map.w) % map.h, ctx.viewZ));
   spots.sort(byOrder);
   for (const s of spots) {
     if (look.fill === null) {
@@ -267,7 +285,7 @@ function cursor(ctx: LayerContext, at: TilePoint, c: Colors, filled: boolean): v
 
 function hover(ctx: LayerContext, at: TilePoint, c: Colors): void {
   if (!ctx.readers.map.inBounds(at.x, at.y, ctx.viewZ)) return;
-  diamond(ctx, spot(ctx, at.x, at.y, ctx.viewZ), c.text, 1, false);
+  diamond(ctx, shownSpot(ctx, at.x, at.y, ctx.viewZ), c.text, 1, false);
 }
 
 /** The foe line's dashes, px on and off. */

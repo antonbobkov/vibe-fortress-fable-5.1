@@ -82,8 +82,8 @@ function scene() {
   return { w, camera, frame, whole };
 }
 
-/** What a list draws, its layers by their ops. */
-const drawn = (list: DrawList): unknown => list.levels.map((l) => [l.z, l.layers.map((x) => [x.key, x.ops]), l.moving]);
+/** What a list draws, its layers by their ops (a layer whose pictures are another's shares its key: T-NEW level-ahead). */
+const drawn = (list: DrawList): unknown => list.levels.map((l) => [l.z, l.layers.map((x) => x.ops), l.moving]);
 
 /** The layers of a list, by key. */
 const keysOf = (list: DrawList): string[] => list.levels.flatMap((l) => l.layers.map((x) => x.key));
