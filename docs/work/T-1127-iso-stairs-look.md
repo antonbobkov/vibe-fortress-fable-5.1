@@ -1,6 +1,6 @@
 # T-1127 — A nicer look for stairs on the graphical map
 
-**Source:** the owner's play-test of the live game in graphics mode, 2026-12-12 ("Pass on stairs graphics - can we make it look nicer? Have a few mocks for me to look at.") · **Size:** S (once picked) · **Needs:** — · **Status:** open: waiting for the owner's pick
+**Source:** the owner's play-test of the live game in graphics mode, 2026-12-12 ("Pass on stairs graphics - can we make it look nicer? Have a few mocks for me to look at.") · **Size:** S (once picked) · **Needs:** — · **Status:** open: tentative: C in game; B variants for the owner to compare
 
 ## What is there now
 
@@ -31,3 +31,17 @@ Recommendation: **B** (readable at zoom 1, unmistakable direction, matches the s
 - A unit test on the atlas that fails without it (for B: the up stair's drawn pixels reach a level's height and are outlined; the down stair's well is darker than its footing at its back).
 - Picture goldens with stairs re-recorded and looked at; render goldens and world hashes unchanged.
 - Before/after screenshots at the sheet's views.
+
+## Decisions
+
+- 2026-12-12, the owner: "I like spiral staircase, let's tentatively go with that. But can you also make 2-3 mocks of stairs looking similar to bold flight, but for up/down version it's halved to be twice as narrow making space for downwell." Tentative pick: **C**.
+- C is in the game (`art/tiles.ts` § stairs, all three looks: worked stone, wood, soil), drawn with the game's own footings and treads (smoothed stone, planks, soil) rather than the mock-up's simpler ones, and said in 23 § Graphical mode › Terrain pictures. One picture serves every camera turn (it is the same from every side) and every zoom. `test/unit/render/sprites/art/t1127-spiral-stairs.test.ts` checks it: the up stair outlined with its newel a level tall at the centre, the down stair a round hole with the tile's corners still footing, the up/down stair outlined and unlike the up.
+- Round 2 mock-ups (not in the game; branch `t1127-stairs-mockups`, `test/mockups/stairs/`, `node test/mockups/stairs/run.mjs out/t1127-stairs-shots`): C as now in the game beside three B variants whose up/down stair is a half-width bold flight beside a down-well in the other half of the tile, up and down as round 1's B:
+  - **B1**: the flight in the back-left half (−u), the well in front of it at the right (+u); round 1's well and lip, 1 px outline.
+  - **B2**: mirrored, the well back-left and the flight in front of it at the right; a deeper, darker well with a wider, brighter near lip.
+  - **B3**: as B1, the flight outlined 2 px, a shallower well (more of its steps seen) inside a worked curb lit on every side.
+  Sheet: `out/t1127-stairs-shots/stairs-round2-sheet.png` in the main checkout (rows C, B1, B2, B3), each row alone in `stairs-round2-<option>.png`.
+
+## Left to do
+
+- The owner's final pick between C and a B variant. If a B variant: redraw `art/tiles.ts` § stairs from `test/mockups/stairs/options.ts` on `t1127-stairs-mockups` (with the game's own footings), update 23 and the unit test (for B: the up stair's pixels reach a level's height and are outlined; the down well darker than its footing at its back), re-record the picture goldens with stairs.
