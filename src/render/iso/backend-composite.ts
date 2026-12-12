@@ -759,7 +759,7 @@ export class FrameComposer {
     f.globalAlpha = 1;
     // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
     // a canvas drawn whole under the clip costs about as much as `WHOLE_UNDER_CLIP` boxes drawn.
-    if (from !== null && rects.n > WHOLE_UNDER_CLIP) f.drawImage(from.canvas, 0, 0, from.canvas.width, from.canvas.height, from.x0 + at.ox, from.y0 + at.oy, from.canvas.width, from.canvas.height);
+    if (from !== null && rects.n > WHOLE_UNDER_CLIP && !FrameComposer.exp.baseByBox) f.drawImage(from.canvas, 0, 0, from.canvas.width, from.canvas.height, from.x0 + at.ox, from.y0 + at.oy, from.canvas.width, from.canvas.height);
     else if (from !== null) {
       for (let k = 0; k < rects.n * 4; k += 4) {
         const x0 = r[k] as number;
@@ -783,7 +783,7 @@ export class FrameComposer {
           if (!inView(l) || !reaches(cells, lb.x0, lb.y0, lb.x1, lb.y1, kind)) continue;
           let within = 0;
           for (let k = 0; k < rects.n * 4; k += 4) if ((r[k] as number) < lb.x1 && lb.x0 < (r[k + 2] as number) && (r[k + 1] as number) < lb.y1 && lb.y0 < (r[k + 3] as number)) within += 1;
-          if (within > WHOLE_UNDER_CLIP) {
+          if (within > WHOLE_UNDER_CLIP || FrameComposer.exp.layersWhole) {
             this.draws.layer(f, l, at);
             continue;
           }
@@ -819,7 +819,8 @@ export class FrameComposer {
   private pairOp = new Int32Array(256);
   private boxStart = new Int32Array(0);
   private boxOps = new Int32Array(256);
-  static byRect = true;
+  static byRect = false;
+  static exp = { layersWhole: false, baseByBox: false };
   static skipFill = true;
 
   /**

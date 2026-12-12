@@ -104,6 +104,7 @@ interface Stack {
 const stacks = (a: DrawOp, b: DrawOp): boolean => a.kind === 'sprite' && b.kind === 'sprite' && a.alpha === 1 && b.alpha === 1 && a.clip === undefined && b.clip === undefined && a.x === b.x && a.y === b.y;
 
 export class CanvasBackend {
+  static exp = { alpha: false, readLayers: false };
   private readonly tints: TintCache;
   private readonly kept = new Map<string, KeptLayer>();
   /** A held view's layers handed over as pending and not yet drawn into their canvases, the first handed first. */
@@ -405,6 +406,7 @@ export class CanvasBackend {
     const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
     for (const op of layer.ops) this.op(ctx, op, at);
     ctx.globalAlpha = 1;
+    if (CanvasBackend.exp.readLayers && typeof ctx.getImageData === 'function') ctx.getImageData(0, 0, 1, 1);
     return { version: layer.version, canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b };
   }
 
@@ -439,6 +441,7 @@ export class CanvasBackend {
       if (o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1) this.op(ctx, op, at);
     }
     ctx.restore?.();
+    if (CanvasBackend.exp.readLayers && typeof ctx.getImageData === 'function') ctx.getImageData(0, 0, 1, 1);
     return { kept: next, box };
   }
 
@@ -480,7 +483,8 @@ export class CanvasBackend {
   /** One op, at whole pixels. */
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void {
     const z = at.zoom;
-    ctx.globalAlpha = op.alpha;
+    const alpha = !CanvasBackend.exp.alpha || op.alpha !== 1;
+    if (alpha) ctx.globalAlpha = op.alpha;
     switch (op.kind) {
       case 'sprite': {
         // The frame tinted; with the light step, its accent lit only by it and its glow as it is, else both tinted too.
@@ -516,7 +520,7 @@ export class CanvasBackend {
         this.silhouette(ctx, op, at);
         break;
     }
-    ctx.globalAlpha = 1;
+    if (alpha) ctx.globalAlpha = 1;
   }
 
   /** How many ops of a moving list from `k` are drawn as one: a run of a creature's layers (at least two), else 1. */

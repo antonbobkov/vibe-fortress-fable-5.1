@@ -293,6 +293,23 @@ export async function run(fixture: string): Promise<PageResult> {
   const variants: { name: string; t: PageTimes }[] = [];
   FrameComposer.byRect = false;
   FrameComposer.skipFill = true;
+  const setWay = (w: string): void => {
+    CanvasBackend.exp.alpha = w.includes('alpha');
+    CanvasBackend.exp.readLayers = w.includes('read');
+    FrameComposer.exp.layersWhole = w.includes('whole');
+    FrameComposer.exp.baseByBox = w.includes('basebox');
+  };
+  const ways = ['none', 'alpha', 'read', 'whole', 'basebox', 'alpha read whole', 'none', 'alpha', 'read', 'whole', 'basebox', 'alpha read whole'];
+  for (const w of ways) {
+    setWay(w);
+    variants.push({ name: w, t: runCase(`at 4× at zoom 1 (${w})`, (b) => b.snowfall(false), 1) });
+  }
+  setWay(String((globalThis as { __censusWay?: string }).__censusWay ?? 'alpha read whole'));
+  {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    variants.push({ name: `webgl renderer: ${gl === null || gl === undefined ? 'none' : String(gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))}`, t: variants[0]!.t });
+  }
   // The census: every 2D context call timed, by method and (for drawImage) by the source canvas's maker and the target.
   const proto = CanvasRenderingContext2D.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
   const census = new Map<string, { n: number; ms: number; px: number }>();
@@ -347,6 +364,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const censusLines = [...census.entries()].sort((a, b) => b[1].ms - a[1].ms).map(([k, e]) => `${k}: ${(e.n / censusFrames).toFixed(1)} a frame, ${(e.ms / censusFrames).toFixed(3)} ms a frame, ${(e.ms * 1000 / e.n).toFixed(2)} µs each, ${Math.round(e.px / e.n)} px each`);
   censusLines.push(`globalAlpha sets: ${(alphaSets / censusFrames).toFixed(1)} a frame`);
   censusOn = false;
+  setWay('none');
   await allocMark(null);
   return { fixture, variants, census: censusLines, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
