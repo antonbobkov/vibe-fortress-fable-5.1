@@ -24,6 +24,7 @@ import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
+import { FrameComposer } from '@render/iso/backend-composite';
 import type { DrawList } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
@@ -62,6 +63,8 @@ export interface PageResult {
   readonly played: PageTimes;
   /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
   readonly playedZoom1: PageTimes;
+  /** T-1115 experiment: the zoom-1 case drawn each way, in turn. */
+  readonly variants: readonly { readonly name: string; readonly t: PageTimes }[];
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -273,6 +276,15 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
+  const variants: { name: string; t: PageTimes }[] = [];
+  const ways: [string, boolean, boolean][] = [['old', false, false], ['by box + no fill', true, true], ['no fill', false, true], ['old', false, false], ['by box + no fill', true, true]];
+  for (const [name, byRect, skipFill] of ways) {
+    FrameComposer.byRect = byRect;
+    FrameComposer.skipFill = skipFill;
+    variants.push({ name, t: runCase(`at 4× at zoom 1 (${name})`, (b) => b.snowfall(false), 1) });
+  }
+  FrameComposer.byRect = true;
+  FrameComposer.skipFill = true;
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, variants, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

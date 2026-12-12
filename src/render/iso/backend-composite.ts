@@ -656,8 +656,11 @@ export class FrameComposer {
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
     // The rect filled first, as the backend drawing op by op does: the map's own pixels before any other, whatever the blit covers.
-    ctx.fillStyle = this.draws.fill(list.background);
-    ctx.fillRect(x, y, list.viewW, list.viewH);
+    const covers = ox + fx0 * z <= x && oy + fy0 * z <= y && ox + (fx0 + fw) * z >= x + list.viewW && oy + (fy0 + fh) * z >= y + list.viewH;
+    if (!(FrameComposer.skipFill && covers)) {
+      ctx.fillStyle = this.draws.fill(list.background);
+      ctx.fillRect(x, y, list.viewW, list.viewH);
+    }
     ctx.drawImage(frame.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
     ctx.restore?.();
   }
@@ -743,6 +746,11 @@ export class FrameComposer {
     rects.clear();
     cellBoxes(cells, kind, rects);
     if (rects.n === 0) return;
+    if (FrameComposer.byRect) {
+      this.kind = kind;
+      this.boxesAgain(f, cells, from, list, layersFrom, movingFrom, inView, at, drawn);
+      return;
+    }
     const r = rects.xs;
     f.save?.();
     f.beginPath?.();
@@ -803,6 +811,164 @@ export class FrameComposer {
     }
     f.restore?.();
   }
+
+  /** {@link boxesAgain}'s buffers: each cell's box, each box's last run, the (box, op) pairs and each box's ops. */
+  private boxOfCell = new Int32Array(0);
+  private boxSeen = new Int32Array(0);
+  private pairBox = new Int32Array(256);
+  private pairOp = new Int32Array(256);
+  private boxStart = new Int32Array(0);
+  private boxOps = new Int32Array(256);
+  static byRect = true;
+  static skipFill = true;
+
+  /**
+   * The boxes of {@link cellsAgain} (in `this.rects`) drawn again one by one, each under a clip of
+   * itself alone: the base's part copied (or the background filled), then the layers and the moving
+   * pictures over it in order, then the top ops. A picture over several boxes is drawn in each.
+   */
+  private boxesAgain(f: IsoCtx, cells: Cells, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): void {
+    const rects = this.rects;
+    const r = rects.xs;
+    const nr = rects.n;
+    const gw = cells.gw;
+    if (this.boxOfCell.length < gw * cells.gh) this.boxOfCell = new Int32Array(gw * cells.gh);
+    const boxOf = this.boxOfCell;
+    for (let q = 0; q < nr; q += 1) {
+      const cx0 = Math.floor(((r[q * 4] as number) - cells.fx0) / CELL);
+      const cy0 = Math.floor(((r[q * 4 + 1] as number) - cells.fy0) / CELL);
+      const cx1 = Math.ceil(((r[q * 4 + 2] as number) - cells.fx0) / CELL);
+      const cy1 = Math.ceil(((r[q * 4 + 3] as number) - cells.fy0) / CELL);
+      for (let cy = cy0; cy < cy1; cy += 1) for (let cx = cx0; cx < cx1; cx += 1) boxOf[cy * gw + cx] = q;
+    }
+    if (this.boxSeen.length < nr) this.boxSeen = new Int32Array(nr * 2);
+    const seen = this.boxSeen;
+    seen.fill(-1, 0, nr);
+    const kind = cells.mark;
+    let pairs = 0;
+    const levels = list.levels;
+    const box = drawn.box;
+    const add = (d: number, n: number, bx0: number, by0: number, bx1: number, by1: number): void => {
+      if (!cellRange(cells, bx0, by0, bx1, by1)) return;
+      const cx0 = range[0] as number;
+      const cx1 = range[2] as number;
+      const cy1 = range[3] as number;
+      for (let cy = range[1] as number; cy <= cy1; cy += 1) {
+        for (let cx = cx0; cx <= cx1; cx += 1) {
+          const c = cy * gw + cx;
+          if (kind[c] !== this.kind) continue;
+          const q = boxOf[c] as number;
+          if (seen[q] === d) continue;
+          seen[q] = d;
+          if (pairs === this.pairBox.length) {
+            const more = new Int32Array(pairs * 2);
+            more.set(this.pairBox);
+            this.pairBox = more;
+            const moreOps = new Int32Array(pairs * 2);
+            moreOps.set(this.pairOp);
+            this.pairOp = moreOps;
+          }
+          this.pairBox[pairs] = q;
+          this.pairOp[pairs] = d;
+          pairs += 1;
+        }
+      }
+      void n;
+    };
+    for (let n = movingFrom; n < levels.length; n += 1) {
+      const moving = (levels[n] as DrawList['levels'][number]).moving;
+      const first = drawn.starts[n] as number;
+      for (let k = 0; k < moving.length; ) {
+        const m = this.draws.run(moving, k);
+        let bx0 = Infinity;
+        let by0 = Infinity;
+        let bx1 = -Infinity;
+        let by1 = -Infinity;
+        for (let j = k; j < k + m; j += 1) {
+          const b = (first + j) * 4;
+          bx0 = Math.min(bx0, box[b] as number);
+          by0 = Math.min(by0, box[b + 1] as number);
+          bx1 = Math.max(bx1, box[b + 2] as number);
+          by1 = Math.max(by1, box[b + 3] as number);
+        }
+        add(first + k, m, bx0, by0, bx1, by1);
+        k += m;
+      }
+    }
+    const top = drawn.starts[levels.length] as number;
+    for (let k = 0; k < list.top.length; k += 1) {
+      const b = (top + k) * 4;
+      add(top + k, 1, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number);
+    }
+    // Each box's ops, in order (a counting sort by box keeps the pairs' order).
+    if (this.boxStart.length < nr + 1) this.boxStart = new Int32Array(nr * 2 + 1);
+    const start = this.boxStart;
+    start.fill(0, 0, nr + 1);
+    for (let p = 0; p < pairs; p += 1) {
+      const q = (this.pairBox[p] as number) + 1;
+      start[q] = (start[q] as number) + 1;
+    }
+    for (let q = 0; q < nr; q += 1) start[q + 1] = (start[q + 1] as number) + (start[q] as number);
+    if (this.boxOps.length < pairs) this.boxOps = new Int32Array(pairs * 2);
+    const ops = this.boxOps;
+    const fillAt = seen;
+    for (let q = 0; q < nr; q += 1) fillAt[q] = start[q] as number;
+    for (let p = 0; p < pairs; p += 1) {
+      const q = this.pairBox[p] as number;
+      ops[fillAt[q] as number] = this.pairOp[p] as number;
+      fillAt[q] = (fillAt[q] as number) + 1;
+    }
+    const part = this.box;
+    const lowest = Math.min(layersFrom, movingFrom);
+    const background = this.draws.fill(list.background);
+    for (let q = 0; q < nr; q += 1) {
+      const x0 = r[q * 4] as number;
+      const y0 = r[q * 4 + 1] as number;
+      const x1 = r[q * 4 + 2] as number;
+      const y1 = r[q * 4 + 3] as number;
+      const w = x1 - x0;
+      const h = y1 - y0;
+      f.save?.();
+      f.beginPath?.();
+      f.rect?.(x0 + at.ox, y0 + at.oy, w, h);
+      f.clip?.();
+      f.globalAlpha = 1;
+      if (from !== null) f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, w, h, x0 + at.ox, y0 + at.oy, w, h);
+      else {
+        f.fillStyle = background;
+        f.fillRect(x0 + at.ox, y0 + at.oy, w, h);
+      }
+      let p = start[q] as number;
+      const end = start[q + 1] as number;
+      for (let n = lowest; n < levels.length; n += 1) {
+        const level = levels[n] as DrawList['levels'][number];
+        if (n >= layersFrom) {
+          for (const l of level.layers) {
+            const lb = l.bounds;
+            if (!(x0 < lb.x1 && lb.x0 < x1 && y0 < lb.y1 && lb.y0 < y1) || !inView(l)) continue;
+            part.x0 = x0;
+            part.y0 = y0;
+            part.x1 = x1;
+            part.y1 = y1;
+            this.draws.layerWithin(f, l, at, part);
+          }
+        }
+        const next = drawn.starts[n + 1] as number;
+        const first = drawn.starts[n] as number;
+        for (; p < end && (ops[p] as number) < next; p += 1) {
+          const k = (ops[p] as number) - first;
+          const m = this.draws.run(level.moving, k);
+          if (m === 1) this.draws.op(f, level.moving[k] as DrawOp, at);
+          else this.draws.stack(f, level.moving, k, m, at);
+        }
+      }
+      for (; p < end; p += 1) this.draws.op(f, list.top[(ops[p] as number) - top] as DrawOp, at);
+      f.restore?.();
+    }
+  }
+
+  /** The kind of cell {@link boxesAgain} draws again. */
+  private kind = 1;
 
   /**
    * The boxes where the layers drawn over the base's copy changed since the frame canvas was drawn:
