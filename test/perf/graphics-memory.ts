@@ -17,9 +17,11 @@ interface Sized {
   readonly height: number;
 }
 
-/** The fields read: `CanvasBackend`'s `tints`, `kept` and `composer`, the tint cache's LRUs and the composer's surfaces. */
+/** The fields read: `CanvasBackend`'s `tints`, `tintSheet`, `kept` and `composer`, the tint cache's LRUs and the composer's surfaces. */
 interface BackendFields {
   readonly tints: { readonly canvases: { readonly map: Map<string, Sized> }; readonly rasters: { readonly map: Map<string, Sized> } };
+  /** T-1090: the tinted frames on shared pages. */
+  readonly tintSheet: { readonly size: number; readonly bytes: number };
   readonly kept: Map<string, { readonly canvas: Sized }>;
   readonly composer: {
     readonly base: { readonly canvas: Sized } | null;
@@ -67,8 +69,8 @@ export function backendBytes(backend: CanvasBackend): BackendBytes {
   const b = backend as unknown as BackendFields;
   const kept = [...b.kept.values()].map((k) => k.canvas);
   return {
-    tintCanvases: b.tints.canvases.map.size,
-    tintCanvasBytes: sum(b.tints.canvases.map.values()),
+    tintCanvases: b.tints.canvases.map.size + b.tintSheet.size,
+    tintCanvasBytes: sum(b.tints.canvases.map.values()) + b.tintSheet.bytes,
     tintRasterBytes: sum(b.tints.rasters.map.values()),
     keptLayers: kept.length,
     keptLayerBytes: sum(kept),
