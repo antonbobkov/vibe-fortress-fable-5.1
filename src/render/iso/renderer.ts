@@ -1006,6 +1006,7 @@ export class IsoRenderer {
       }
     }
     this.effectTiles = (asked.get(effectTiles) as ReadonlySet<TileIndex> | null | undefined) ?? null;
+    if ((globalThis as { __noFluids?: boolean }).__noFluids === true) this.where[0] = new Set<TileIndex>();
     const order = this.order as DrawOrder;
     const layersOf = view.slots.map((slots) => slots.map((s) => s.layer as BuiltLayer));
     this.levelChunks = layersOf.map((built) => {

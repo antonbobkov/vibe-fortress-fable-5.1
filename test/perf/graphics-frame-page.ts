@@ -188,14 +188,15 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
+  interface Env { readonly game: typeof game; readonly atlas: SpriteAtlas; readonly factory: typeof factory }
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number, env: Env = { game, atlas, factory }): PageTimes => {
     caseName = `${fixture} ${name}`;
     caseFrame = 0;
-    const b = frameBench(game, c, deps, zoom);
-    const backend = new CanvasBackend(atlas, factory, palette, { clock });
+    const b = frameBench(env.game, c, { registry, palette, atlas: env.atlas }, zoom);
+    const backend = new CanvasBackend(env.atlas, env.factory, palette, { clock });
     backends.push(backend);
-    const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
-    const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
+    const bareBackend = new CanvasBackend(env.atlas, env.factory, palette, { clock });
+    const refBackend = new CanvasBackend(env.atlas, env.factory, palette, { compose: false });
     const builds: number[] = [];
     const draws: number[] = [];
     const statics: number[] = [];
@@ -295,16 +296,19 @@ export async function run(fixture: string): Promise<PageResult> {
   FrameComposer.skipFill = true;
   const setWay = (w: string): void => {
     CanvasBackend.exp.alpha = w.includes('alpha');
-    CanvasBackend.exp.readLayers = w.includes('read');
-    FrameComposer.exp.layersWhole = w.includes('whole');
-    FrameComposer.exp.baseByBox = w.includes('basebox');
   };
-  const ways = ['none', 'alpha', 'read', 'whole', 'basebox', 'alpha read whole', 'none', 'alpha', 'read', 'whole', 'basebox', 'alpha read whole'];
+  const cpuFactory = ((w: number, h: number) => {
+    const cv = factory(w, h);
+    cv.getContext('2d', { willReadFrequently: true });
+    return cv;
+  }) as typeof factory;
+  const cpuAtlas = SpriteAtlas.build(registry, palette, cpuFactory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
+  const envOf = async (w: string): Promise<Env> => ({ game: (await loadGame(bytes, { registry, now: () => 0 })).game, atlas: w.includes('cpu') ? cpuAtlas : atlas, factory: w.includes('cpu') ? cpuFactory : factory });
+  const ways = ['none', 'cpu', 'alpha', 'cpu alpha', 'cpu alpha', 'alpha', 'cpu', 'none'];
   for (const w of ways) {
     setWay(w);
-    variants.push({ name: w, t: runCase(`at 4× at zoom 1 (${w})`, (b) => b.snowfall(false), 1) });
+    variants.push({ name: w, t: runCase(`at 4× at zoom 1 (${w})`, (b) => b.snowfall(false), 1, await envOf(w)) });
   }
-  setWay(String((globalThis as { __censusWay?: string }).__censusWay ?? 'alpha read whole'));
   {
     const gl = document.createElement('canvas').getContext('webgl');
     const ext = gl?.getExtension('WEBGL_debug_renderer_info');
@@ -348,21 +352,26 @@ export async function run(fixture: string): Promise<PageResult> {
   let alphaSets = 0;
   Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', { configurable: true, get: glob.get as () => number, set(v: number) { if (counting) alphaSets += 1; (glob.set as (v: number) => void).call(this, v); } });
   const censusFrames = 40;
-  {
+  const censusLines: string[] = [];
+  for (const w of ['none', 'cpu alpha']) {
+    setWay(w);
+    census.clear();
+    alphaSets = 0;
     caseName = `${fixture} census`;
-    const b = frameBench(game, c, deps, 1);
-    const backend = new CanvasBackend(atlas, factory, palette, { clock });
+    const env = await envOf(w);
+    const b = frameBench(env.game, c, { registry, palette, atlas: env.atlas }, 1);
+    const backend = new CanvasBackend(env.atlas, env.factory, palette, { clock });
     for (let f = 0; f < 60; f += 1) {
       b.snowfall(false);
       counting = f >= 60 - censusFrames;
       one(b, backend);
     }
     counting = false;
+    censusLines.push(`way ${w}:`, ...[...census.entries()].sort((a, b) => b[1].ms - a[1].ms).slice(0, 16).map(([k, e]) => `${k}: ${(e.n / censusFrames).toFixed(1)} a frame, ${(e.ms / censusFrames).toFixed(3)} ms a frame, ${(e.ms * 1000 / e.n).toFixed(2)} µs each, ${Math.round(e.px / e.n)} px each`));
+    censusLines.push(`globalAlpha sets: ${(alphaSets / censusFrames).toFixed(1)} a frame`);
   }
   for (const [name, orig] of originals) proto[name] = orig;
   Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', glob);
-  const censusLines = [...census.entries()].sort((a, b) => b[1].ms - a[1].ms).map(([k, e]) => `${k}: ${(e.n / censusFrames).toFixed(1)} a frame, ${(e.ms / censusFrames).toFixed(3)} ms a frame, ${(e.ms * 1000 / e.n).toFixed(2)} µs each, ${Math.round(e.px / e.n)} px each`);
-  censusLines.push(`globalAlpha sets: ${(alphaSets / censusFrames).toFixed(1)} a frame`);
   censusOn = false;
   setWay('none');
   await allocMark(null);
