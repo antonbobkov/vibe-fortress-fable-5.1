@@ -26,3 +26,5 @@ A fortress is mostly dwarves at work, so most of the map is upright statues stan
 ## Tests
 
 Unit: `animationOf` picks strike for a dwarf chopping, craft for one at a workshop job, sit for one eating at a table, and walk for one on its way; a wading dwarf's sprite is cut at the waterline. A golden-iso scene with one dwarf in each verb.
+
+Overlap: [T-1141](T-1141-work-poses-other-jobs.md) lists the same jobs from the dig-swing work; do the two together, on top of the dig swing (T-1138).

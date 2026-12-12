@@ -31,11 +31,12 @@ import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FRAME_MS, ISO_STEP_TWEEN_MS, ISO
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { sulkOf } from '../../scene/sulk';
-import { CreatureRank, type SceneCreature } from '../../scene/types';
+import { CreatureRank, type SceneCreature, type SceneWork } from '../../scene/types';
 import { appearanceOf, dwarfColors } from '../../sprites/appearance';
 import { CROWN_KEY, CROWN_RISE } from '../../sprites/art/crown';
 import { CARRY_BODY_KEYS, CARRY_BUNDLE_KEY, CARRY_CARCASS_KEY, CARRY_PLACE, carryKeyOf, type CarryPlace } from '../../sprites/art/carried';
-import { dwarfLayers, HUMANOID_FRAMES } from '../../sprites/art/creatures-humanoid';
+import { CHIPS_FRAMES, CHIPS_KEY } from '../../sprites/art/chips';
+import { dwarfLayers, HUMANOID_FRAMES, workBite } from '../../sprites/art/creatures-humanoid';
 import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
 import { gearStack } from '../../sprites/art/gear-layers';
 import type { FrameRef, SpriteAtlas } from '../../sprites/atlas';
@@ -374,23 +375,52 @@ const WALK_MS = (HUMANOID_FRAMES['walk'] ?? 1) * ISO_FRAME_MS;
 const ATTACK_MS = (HUMANOID_FRAMES['attack'] ?? 1) * ISO_FRAME_MS;
 const HURT_MS = (HUMANOID_FRAMES['hurt'] ?? 1) * ISO_FRAME_MS;
 
-/** The animation a creature shows and the time on its clock (23 › Creatures). */
-function animationOf(c: SceneCreature, m: Memory, animMs: number, reduced: boolean): { anim: string; tMs: number } {
+/**
+ * The animation a creature shows and the time on its clock (23 › Creatures). A sleeper whose step
+ * onto its bed is still sliding in walks it, and lies down once it is there.
+ */
+function animationOf(c: SceneCreature, m: Memory, animMs: number, reduced: boolean, sliding: boolean, working: boolean): { anim: string; tMs: number } {
   if (c.unconscious) return { anim: 'lying', tMs: 0 };
-  if (c.asleep) return { anim: 'asleep', tMs: 0 };
-  if (reduced) return { anim: 'idle', tMs: 0 };
+  if (c.asleep && !sliding) return { anim: 'asleep', tMs: 0 };
+  // A worker holds its tool wound up with Reduced motion: the stroke's first frame.
+  if (reduced) return { anim: working ? 'work' : 'idle', tMs: 0 };
   if (animMs - m.hurtAt < HURT_MS) return { anim: 'hurt', tMs: 0 };
   if (animMs - m.attackAt < ATTACK_MS) return { anim: 'attack', tMs: animMs - m.attackAt };
+  if (sliding) return { anim: 'walk', tMs: animMs - m.walkSince };
+  if (working) return { anim: 'work', tMs: (WORK_BEAT[workStep(c, animMs)] as number) * ISO_FRAME_MS };
   if (animMs - m.stepAt < WALK_MS) return { anim: 'walk', tMs: animMs - m.walkSince };
   // Idle creatures breathe out of step with each other.
   return { anim: 'idle', tMs: animMs + ((c.entity * 97) % 1000) };
 }
 
-/** The slide's offset in world px: from the last tile toward this one over `ISO_STEP_TWEEN_MS`; none with Reduced motion. */
-function slideOffset(ctx: LayerContext, tile: LayerTile, m: Memory): { dx: number; dy: number } {
-  if (ctx.reducedMotion || m.stepAt === NEVER) return { dx: 0, dy: 0 };
+/**
+ * A work stroke (23 › Creatures), one `ISO_FRAME_MS` a step: the tool held wound up over the head
+ * for two, struck down for two, eased back for one. The chips fly on the steps from the strike on.
+ */
+const WORK_BEAT: readonly number[] = [0, 0, 1, 1, 2];
+const WORK_STRIKE_STEP = 2;
+
+/** The step of a worker's stroke: each worker swings on its own beat. */
+function workStep(c: SceneCreature, animMs: number): number {
+  return Math.floor((animMs + ((c.entity * 211) % 1000)) / ISO_FRAME_MS) % WORK_BEAT.length;
+}
+
+/** Whether its last step is still sliding in: within `ISO_STEP_TWEEN_MS` of it; never with Reduced motion. */
+function sliding(ctx: LayerContext, m: Memory): boolean {
+  if (ctx.reducedMotion || m.stepAt === NEVER) return false;
   const t = (ctx.animMs - m.stepAt) / ISO_STEP_TWEEN_MS;
-  if (t >= 1 || t < 0) return { dx: 0, dy: 0 };
+  return t >= 0 && t < 1;
+}
+
+const NO_SLIDE = { dx: 0, dy: 0 } as const;
+
+/**
+ * The slide's offset in world px: from the last tile toward this one over `ISO_STEP_TWEEN_MS`; none
+ * with Reduced motion, and none for a creature lying fallen, which is set down where it is.
+ */
+function slideOffset(ctx: LayerContext, tile: LayerTile, c: SceneCreature, m: Memory): { dx: number; dy: number } {
+  if (c.unconscious || !sliding(ctx, m)) return NO_SLIDE;
+  const t = (ctx.animMs - m.stepAt) / ISO_STEP_TWEEN_MS;
   const from = ctx.projection.viewOf(m.fromX, m.fromY);
   const p = ctx.projection.projectView(from.u + 0.5, from.v + 0.5, tile.z);
   return { dx: (p.sx - tile.sx) * (1 - t), dy: (p.sy - tile.sy) * (1 - t) };
@@ -429,31 +459,44 @@ interface Layer {
   readonly body: boolean;
 }
 
-/** The equipment's pieces in the order {@link dwarfLayersOf} reads them. */
-function gearIds(eq: Equipment): EntityId[] {
-  return [eq.weapon, eq.shield, ...Object.values(eq.armor), ...Object.values(eq.clothing)];
+/** The equipment's pieces in the order {@link dwarfLayersOf} reads them, `hand` in the weapon's place. */
+function gearIds(eq: Equipment, hand: EntityId): EntityId[] {
+  return [hand, eq.shield, ...Object.values(eq.armor), ...Object.values(eq.clothing)];
+}
+
+/**
+ * What a dwarf holds in its weapon hand (23 › Creatures): the tool it swings at its work; else its
+ * weapon; else the pick or axe it holds (11's held tool).
+ */
+function handOf(ctx: LayerContext, id: EntityId, eq: Equipment, work: SceneWork | null): EntityId {
+  if (work !== null && work.item !== 0) return work.item;
+  if (eq.weapon !== 0) return eq.weapon;
+  const entities = ctx.readers.entities;
+  const tool = entities.get(id, C.Worker)?.toolId ?? 0;
+  return tool !== 0 && entities.get(tool, C.Item)?.carriedBy === id ? tool : 0;
 }
 
 /**
  * A fortress dwarf's layers (23 › Creatures), worked out again only when its name, childhood or
  * equipment's items have changed since the last frame that drew it.
  */
-function dwarfPicture(ctx: LayerContext, st: LayerState, c: SceneCreature): Layer[] | null {
+function dwarfPicture(ctx: LayerContext, st: LayerState, c: SceneCreature, work: SceneWork | null): Layer[] | null {
   const entities = ctx.readers.entities;
   const creature = entities.get(c.entity, C.Creature);
   if (creature === undefined) return null;
   const child = ctx.readers.has('10') && ctx.readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(c.entity);
   const eq = child ? undefined : entities.get(c.entity, C.Equipment);
+  const hand = eq === undefined ? 0 : handOf(ctx, c.entity, eq, work);
   const gear: number[] = [];
   if (eq !== undefined) {
-    for (const itemId of gearIds(eq)) {
+    for (const itemId of gearIds(eq, hand)) {
       const item = itemId === 0 ? undefined : entities.get(itemId, C.Item);
       gear.push(itemId, item?.type ?? -1, item?.material ?? -1);
     }
   }
   const kept = st.pictures.get(c.entity);
   if (kept !== undefined && kept.name === creature.name && kept.species === c.speciesId && kept.child === child && sameNumbers(kept.gear, gear)) return kept.layers;
-  const layers = dwarfLayersOf(ctx, c, creature.name, child, eq);
+  const layers = dwarfLayersOf(ctx, c, creature.name, child, eq, hand);
   st.pictures.set(c.entity, { name: creature.name, species: c.speciesId, child, gear, layers });
   return layers;
 }
@@ -465,7 +508,7 @@ function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
 }
 
 /** A fortress dwarf's layers (23 › Creatures): body, clothes, worn gear, beard and hair, headgear, held gear. */
-function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child: boolean, eq: Equipment | undefined): Layer[] | null {
+function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child: boolean, eq: Equipment | undefined, hand: EntityId): Layer[] | null {
   const entities = ctx.readers.entities;
   const looks = dwarfLayers(appearanceOf(name, c.speciesId), child);
   if (!looks.every((l) => ctx.hasArt(l.key))) return null;
@@ -478,7 +521,7 @@ function dwarfLayersOf(ctx: LayerContext, c: SceneCreature, name: string, child:
   const colorOf = new Map<string, Rgb>();
   const ids: string[] = [];
   const clothing = new Set(Object.values(eq.clothing));
-  for (const itemId of gearIds(eq)) {
+  for (const itemId of gearIds(eq, hand)) {
     if (itemId === 0) continue;
     const item = entities.get(itemId, C.Item);
     const row = item === undefined ? undefined : rows.byIndex(item.type)?.id;
@@ -502,9 +545,9 @@ function juvenile(ctx: LayerContext, id: EntityId): boolean {
 }
 
 /** The layers of any creature. */
-function pictureOf(ctx: LayerContext, st: LayerState, c: SceneCreature, anim: string): Layer[] {
+function pictureOf(ctx: LayerContext, st: LayerState, c: SceneCreature, anim: string, work: SceneWork | null): Layer[] {
   if (c.rank === CreatureRank.Dwarf) {
-    const dwarf = dwarfPicture(ctx, st, c);
+    const dwarf = dwarfPicture(ctx, st, c, work);
     if (dwarf !== null) return dwarf;
   }
   const own = `creature:${c.speciesId}`;
@@ -690,9 +733,42 @@ function pixelsOf(atlas: SpriteAtlas, frame: FrameRef): Raster {
   return r;
 }
 
+/** A worker turns to the tile it works, when that is beside it (not under it: a channel, stairs dug down). */
+function faceWork(ctx: LayerContext, tile: LayerTile, m: Memory, work: SceneWork): void {
+  const t = ctx.readers.map.unpack(work.target);
+  const fx = Math.sign(t.x - tile.x);
+  const fy = Math.sign(t.y - tile.y);
+  if (fx === 0 && fy === 0) return;
+  m.fx = fx;
+  m.fy = fy;
+}
+
+/**
+ * The chips and dust a stroke knocks loose (23 › Creatures): from the step the tool lands on, at its
+ * head, in the colour of the material struck, flying back toward the worker.
+ */
+function drawChips(ctx: LayerContext, tile: LayerTile, c: SceneCreature, work: SceneWork, x: number, y: number, facing: number): void {
+  const burst = workStep(c, ctx.animMs) - WORK_STRIKE_STEP;
+  if (burst < 0 || burst >= CHIPS_FRAMES || !ctx.hasArt(CHIPS_KEY)) return;
+  const toward = facing === 0 || facing === 1;
+  const bite = workBite(toward ? 0 : 3);
+  const dir = facing === 1 || facing === 2 ? -1 : 1;
+  // Facing the camera, the face struck stands in front of the worker and hides the tool's head: the
+  // chips start a little back from it and above, where they show.
+  const pull = toward ? CHIPS_PULL : 0;
+  const tint = ctx.materialColor(ctx.readers.map.materialAt(work.target));
+  ctx.sprite(tile, CHIPS_KEY, x + dir * (bite.x - pull), y + bite.y - pull, { anim: 'burst', tMs: burst * ISO_FRAME_MS, facing, tint });
+}
+
+/** How far back toward the worker and up the chips start when the face stands in front of it, px. */
+const CHIPS_PULL = 3;
+
 /** Draw one creature at world px `(x, y)` (its anchor), with its ring and marks; returns its body's frames for picking. */
 function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCreature, m: Memory, x: number, y: number, small: boolean): FrameRef[] {
-  const { anim, tMs } = animationOf(c, m, ctx.animMs, ctx.reducedMotion);
+  const work = c.rank === CreatureRank.Dwarf && !c.unconscious && !c.asleep ? ctx.scene.work(c.entity) : null;
+  const { anim, tMs } = animationOf(c, m, ctx.animMs, ctx.reducedMotion, sliding(ctx, m), work !== null);
+  // A worker faces the face or the tree it works (and goes on facing it).
+  if (anim === 'work' && work !== null) faceWork(ctx, tile, m, work);
   // A member of a caravan waiting at its depot faces the depot while it stands there.
   const stall = anim === 'idle' || anim === 'asleep' ? towardStall(ctx, st, tile, c.entity) : null;
   const facing = stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
@@ -708,7 +784,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
   const body: FrameRef[] = [];
-  const layers = pictureOf(ctx, st, c, anim);
+  const layers = pictureOf(ctx, st, c, anim, anim === 'work' ? work : null);
   // What it carries: in front of it facing the camera, behind it facing away; not while it lies.
   const carried = anim === 'lying' || anim === 'asleep' ? null : carriedPicture(ctx, st, c);
   const behind = facing === 2 || facing === 3;
@@ -729,6 +805,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
       for (const f of body) wash(ctx, f, x, y + limp, ctx.palette.color('ward_cyan'), shimmer);
     }
   }
+  if (anim === 'work' && work !== null && !ctx.reducedMotion) drawChips(ctx, tile, c, work, x, y, facing);
   wardShell(ctx, tile, c, m, x, y + limp);
   st.crownTop = Infinity;
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
@@ -826,7 +903,7 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
     const c = shown[k] as SceneCreature;
     const m = memory[all.indexOf(c)] as Memory;
     const [ox, oy] = slots[k] as readonly [number, number];
-    const slide = slideOffset(ctx, tile, m);
+    const slide = slideOffset(ctx, tile, c, m);
     const x = Math.round(tile.sx + ox + slide.dx);
     const y = Math.round(tile.sy + oy + slide.dy);
     const frames = drawOne(ctx, st, tile, c, m, x, y, shown.length > 1);

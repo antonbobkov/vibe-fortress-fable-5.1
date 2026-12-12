@@ -5,8 +5,8 @@
  *
  * Every piece a dwarf wears or holds is a layer the creatures layer stacks over the dwarf body of
  * `creatures-humanoid.ts`, at the same anchor: `gear:<item id>`, one per row of the weapons and
- * armour tables and of the clothing items. A layer is drawn in every frame of the body (idle 2,
- * walk 4, attack 3, hurt 1, lying 1, asleep 1) in its two drawn facings, placed by
+ * armour tables and of the clothing items. A layer is drawn in every frame of the adult body (idle
+ * 2, walk 4, attack 3, hurt 1, lying 1, asleep 1, work 3) in its two drawn facings, placed by
  * {@link humanoidPose}, so it follows the arms, the legs and the weapon's swing; a lying frame is
  * the standing one laid down by {@link lieDown}, as the body's is, so a fallen dwarf's gear lies on
  * it and its weapon on the ground beside it. Each layer is drawn in neutral greys and coloured by
@@ -25,7 +25,7 @@
 
 import { grey, OUTLINE_COLOR, type Point, Raster, type Rgb, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '../raster';
 import { defineSprite, SPRITES, type SpriteDef, type SpriteDrawContext } from '../registry';
-import { DWARF_FRAME, dwarfKey, dwarfStanding, HUMANOID_FRAMES, type HumanoidGeom, humanoidPose, lieDown, type Rect } from './creatures-humanoid';
+import { DWARF_FRAME, DWARF_FRAMES, dwarfKey, dwarfStanding, type HumanoidGeom, humanoidPose, lieDown, type Rect } from './creatures-humanoid';
 
 // ---------- colours ----------
 
@@ -331,7 +331,7 @@ const tunic: Draw = (L, g) => {
   hem(L, g, 0.88);
 };
 
-const cloak: Draw = (L, g) => {
+const cloak: Draw = (L, g, k) => {
   const t = g.torso;
   const cx = centre(t);
   if (g.back) {
@@ -350,8 +350,9 @@ const cloak: Draw = (L, g) => {
   for (let y = t.y + 1; y < g.anchor.y; y += 1) {
     L.behind(t.x - 2, y, mat(0.8));
     L.behind(t.x + t.w + 1, y, mat(0.6));
-    // Flared below the waist while it hangs; under a fallen body it lies flat.
-    if (y > t.y + 3 && !g.lying) {
+    // Flared below the waist while it hangs; under a fallen body it lies flat, and it swings in close
+    // behind a dwarf at work.
+    if (y > t.y + 3 && !g.lying && k.anim !== 'work') {
       L.behind(t.x - 3, y, mat(0.7));
       L.behind(t.x + t.w + 2, y, mat(0.5));
     }
@@ -467,21 +468,28 @@ const circlet: Draw = (L, g) => {
 
 // ---------- held: shields ----------
 
-/** A round shield on the off arm: its face before the body from the front, its back behind the body from behind. */
+/**
+ * A round shield on the off arm: its face before the body from the front, its back behind the body
+ * from behind. At work (both hands on the haft) it is slung on the back at the off shoulder: its
+ * face over the back from behind, its edge past the shoulder from the front.
+ */
 function roundShield(rx: number, ry: number, dy: number): Draw {
-  return (L, g) => {
-    const c = { x: g.handL.x - (rx - 1), y: g.handL.y + dy };
+  return (L, g, k) => {
+    const slung = k.anim === 'work';
+    const c = slung ? { x: g.shoulderL.x + 1, y: g.torso.y + ry } : { x: g.handL.x - (rx - 1), y: g.handL.y + dy };
+    // The side of it seen: its face (before the body) or its back (behind it).
+    const face = slung ? g.back : !g.back;
     for (let j = -ry; j <= ry - 1; j += 1) {
       for (let i = -rx; i <= rx; i += 1) {
         if ((j === -ry || j === ry - 1) && Math.abs(i) === rx) continue;
         const rim = Math.abs(i) === rx || j === -ry || j === ry - 1;
         const side = i < 0 ? 1 : i === rx ? 0.62 : 0.82;
-        if (g.back) L.behind(c.x + i, c.y + j, mat(side * (rim ? 0.75 : 0.55)));
-        else L.put(c.x + i, c.y + j, mat(side * (rim ? 0.78 : 1)));
+        if (face) L.put(c.x + i, c.y + j, mat(side * (rim ? 0.78 : 1)));
+        else L.behind(c.x + i, c.y + j, mat(side * (rim ? 0.75 : 0.55)));
       }
     }
-    if (g.back) L.behind(c.x, c.y, GRIP);
-    else L.put(c.x, c.y - 1 + (ry > 2 ? 1 : 0), mat(1.15));
+    if (face) L.put(c.x, c.y - 1 + (ry > 2 ? 1 : 0), mat(1.15));
+    else if (!slung) L.behind(c.x, c.y, GRIP);
   };
 }
 
@@ -887,13 +895,13 @@ function measure(frames: Readonly<Record<string, number>>, drawFrame: (w: number
 }
 
 function gearDef(item: string, art: GearArt): SpriteDef {
-  const m = measure(HUMANOID_FRAMES, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing));
+  const m = measure(DWARF_FRAMES, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing));
   return {
     key: gearKey(item),
     size: m.size,
     anchor: m.anchor,
     facings: 2,
-    frames: HUMANOID_FRAMES,
+    frames: DWARF_FRAMES,
     tint: 'material',
     draw(r, ctx) {
       r.draw(gearFrame(art, r.width, r.height, anchorOf(ctx), ctx.anim, ctx.frame, ctx.facing === 3 ? 3 : 0), 0, 0);
