@@ -30,6 +30,63 @@ function spawn(
   return id;
 }
 
+/**
+ * T-1103's property: after random spawns, moves within and across chunks, destruction and reuse, the kind queries
+ * agree with a scan of the live entities. One definition, so a recorded seed and path replay the same cases.
+ */
+const kindQueriesAgreeWithAScan = () =>
+  fc.property(
+    fc.array(
+      fc.record({
+        op: fc.constantFrom('spawn', 'spawnItem', 'move', 'destroy'),
+        pick: fc.nat(),
+        x: fc.integer({ min: 0, max: W - 1 }),
+        y: fc.integer({ min: 0, max: H - 1 }),
+        z: fc.integer({ min: 0, max: D - 1 }),
+      }),
+      { minLength: 1, maxLength: 80 },
+    ),
+    fc.integer({ min: 0, max: 20 }),
+    (ops, r) => {
+      const { map, entities, spatial } = world();
+      const live: EntityId[] = [];
+      for (const o of ops) {
+        const tile = map.index(o.x, o.y, o.z);
+        if (o.op === 'spawn' || o.op === 'spawnItem' || live.length === 0) {
+          live.push(spawn(map, entities, spatial, tile, o.op === 'spawnItem' ? 'item' : 'creature'));
+          continue;
+        }
+        const id = live[o.pick % live.length] as EntityId;
+        const from = spatial.tileOf(id);
+        if (o.op === 'move') {
+          // Half the moves stay in the chunk they start in (on the map: the edge chunks are partial).
+          const near = o.pick % 2 === 0
+            ? map.index(Math.min(W - 1, map.xOf(from) - (map.xOf(from) % CHUNK_SIZE) + (o.x % CHUNK_SIZE)), Math.min(H - 1, map.yOf(from) - (map.yOf(from) % CHUNK_SIZE) + (o.y % CHUNK_SIZE)), map.zOf(from))
+            : tile;
+          // A move off the map is the generator's slip, not the index's: no creature makes one (T-1124).
+          if (o.pick % 2 === 0) expect(map.validIndex(near) && map.chunkOf(near) === map.chunkOf(from)).toBe(true);
+          entities.add<Position>(id, C.Position, map.unpack(near));
+          spatial.move(id, from, near);
+        } else {
+          entities.destroy(id);
+          spatial.remove(id, from);
+          live.splice(live.indexOf(id), 1);
+        }
+      }
+      const origin = map.index(20, 20, 2);
+      const reader = spatial.reader();
+      for (const kind of ['creature', 'item'] as const) {
+        const brute = live
+          .filter((id) => entities.kind(id) === kind && chebyshev(map, origin, spatial.tileOf(id)) <= r)
+          .sort((a, b) => a - b);
+        expect([...reader.inRadius(origin, r, kind)]).toEqual(brute);
+        expect([...reader.inBox(map.index(0, 0, 0), map.index(W - 1, H - 1, D - 1), kind)])
+          .toEqual(live.filter((id) => entities.kind(id) === kind).sort((a, b) => a - b));
+      }
+      return true;
+    },
+  );
+
 describe('T-M0-09 spatial: buckets and queries', () => {
   it('T-M8-01 exact tiles and kind queries survive same-chunk moves, destruction and slot reuse', () => {
     const { map, entities, spatial } = world();
@@ -220,57 +277,27 @@ describe('T-1103 spatial: box and radius queries allocate only their result', ()
   });
 
   it('kind queries agree with a scan after moves within and across chunks, destruction and reuse', () => {
-    fc.assert(
-      fc.property(
-        fc.array(
-          fc.record({
-            op: fc.constantFrom('spawn', 'spawnItem', 'move', 'destroy'),
-            pick: fc.nat(),
-            x: fc.integer({ min: 0, max: W - 1 }),
-            y: fc.integer({ min: 0, max: H - 1 }),
-            z: fc.integer({ min: 0, max: D - 1 }),
-          }),
-          { minLength: 1, maxLength: 80 },
-        ),
-        fc.integer({ min: 0, max: 20 }),
-        (ops, r) => {
-          const { map, entities, spatial } = world();
-          const live: EntityId[] = [];
-          for (const o of ops) {
-            const tile = map.index(o.x, o.y, o.z);
-            if (o.op === 'spawn' || o.op === 'spawnItem' || live.length === 0) {
-              live.push(spawn(map, entities, spatial, tile, o.op === 'spawnItem' ? 'item' : 'creature'));
-              continue;
-            }
-            const id = live[o.pick % live.length] as EntityId;
-            const from = spatial.tileOf(id);
-            if (o.op === 'move') {
-              // Half the moves stay in the chunk they start in (on the map: the edge chunks are partial).
-              const near = o.pick % 2 === 0
-                ? map.index(Math.min(W - 1, map.xOf(from) - (map.xOf(from) % CHUNK_SIZE) + (o.x % CHUNK_SIZE)), Math.min(H - 1, map.yOf(from) - (map.yOf(from) % CHUNK_SIZE) + (o.y % CHUNK_SIZE)), map.zOf(from))
-                : tile;
-              entities.add<Position>(id, C.Position, map.unpack(near));
-              spatial.move(id, from, near);
-            } else {
-              entities.destroy(id);
-              spatial.remove(id, from);
-              live.splice(live.indexOf(id), 1);
-            }
-          }
-          const origin = map.index(20, 20, 2);
-          const reader = spatial.reader();
-          for (const kind of ['creature', 'item'] as const) {
-            const brute = live
-              .filter((id) => entities.kind(id) === kind && chebyshev(map, origin, spatial.tileOf(id)) <= r)
-              .sort((a, b) => a - b);
-            expect([...reader.inRadius(origin, r, kind)]).toEqual(brute);
-            expect([...reader.inBox(map.index(0, 0, 0), map.index(W - 1, H - 1, D - 1), kind)])
-              .toEqual(live.filter((id) => entities.kind(id) === kind).sort((a, b) => a - b));
-          }
-          return true;
-        },
-      ),
-      { numRuns: 60 },
-    );
+    fc.assert(kindQueriesAgreeWithAScan(), { numRuns: 60 });
+  });
+
+  it('T-1124 the counterexample of seed -961262025: a creature moved within its edge chunk stays found', () => {
+    // CI run 48707257728 predated T-924's clamp, so its in-chunk move put the creature at y=40 on a 40-tile map.
+    fc.assert(kindQueriesAgreeWithAScan(), {
+      seed: -961262025,
+      path: '29:4:3:3:7:11:11:11:11:12:13:13:14:14:13:13:14:14:6:8:8:8:8:8',
+      endOnFailure: true,
+    });
+    const { map, entities, spatial } = world();
+    const from = map.index(0, 32, 4);
+    const first = spawn(map, entities, spatial, from);
+    const to = map.index(0, H - 1, 4);
+    expect(map.chunkOf(to)).toBe(map.chunkOf(from));
+    entities.add<Position>(first, C.Position, map.unpack(to));
+    spatial.move(first, from, to);
+    const second = spawn(map, entities, spatial, map.index(0, 0, 0));
+    const reader = spatial.reader();
+    expect([...reader.inBox(map.index(0, 0, 0), map.index(W - 1, H - 1, D - 1), 'creature')]).toEqual([first, second]);
+    expect([...reader.inRadius(to, 0, 'creature')]).toEqual([first]);
+    expect(spatial.at(to)).toEqual([first]);
   });
 });

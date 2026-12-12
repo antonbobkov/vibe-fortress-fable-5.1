@@ -118,6 +118,7 @@ Speed: `Motion.speed` is recomputed by the owning brain when its inputs change: 
 ### Spatial index
 
 - Per chunk: a sorted `EntityId[]` of entities with a `Position` in it. `spatial.move` updates two chunks. `spatial.inRadius(i, r, filter)` visits the chunks intersecting the box and filters by Chebyshev distance and a predicate (kind, faction, component presence); `spatial.at(i)` lists entities on a tile; `spatial.nearest(i, predicate, maxRadius)` expands rings of chunks.
+- Every `Position` names a tile of the map. The index lists an entity only while its tile is on the map (a move to a tile off it drops the entity from every list), so a query answers only entities on the map; a move within one chunk keeps the entity in its chunk's list and its kind's list.
 - `EntitiesMoved { moves: [id, from, to][] }` is emitted once per tick by the core after all brains have run (consumed by 03 discovery, 18 spotting, 19 traps, 04 submersion checks).
 
 ### Line of sight
