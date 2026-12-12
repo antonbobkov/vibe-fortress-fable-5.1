@@ -19,5 +19,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1140 | [A dwarf walking to bed counts as asleep in a fight](work/T-1140-asleep-on-the-way-to-bed.md) | [src](archive/tasks/T-1138-dig-swing-animation.md) | — | open |
 | T-1141 | [Work poses for the jobs that swing no pick or axe](work/T-1141-work-poses-other-jobs.md) | [src](archive/tasks/T-1138-dig-swing-animation.md) | — | open |
 | T-1144 | [A dropdown's open list has no frame in graphics mode](work/T-1144-gui-dropdown-list-frame.md) | [src](archive/tasks/T-1131-gui-tooltip-box-text-look.md) | — | open |
+| T-1145 | [Playground in graphics mode: nothing says Shift+drag selects, and Look's panel covers the drag](work/T-1145-gfx-playground-select-to-erase.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
+| T-1146 | [The Playground's status row spills "more" onto the hover row](work/T-1146-gui-playground-status-row-fit.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
+| T-1147 | [The hover square stays on the old tile after a turn, and tracks tiles under the camera widgets](work/T-1147-gfx-hover-after-turn-and-under-widgets.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
+| T-1148 | [At Interface size 1.5 the camera bar, gauge and minimap cover a quarter of the map](work/T-1148-gui-large-text-map-widgets.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
+| T-1149 | [Settings in graphics mode: the zoom hint names no row, and the shown-at note says "Zoom"](work/T-1149-gui-settings-zoom-wording-graphics.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

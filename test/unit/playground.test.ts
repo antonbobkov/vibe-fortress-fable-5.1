@@ -170,6 +170,9 @@ describe('Playground in the app', () => {
     game.host.submit({ type: 'Designate', tiles, kind: 'dig', priority: 4 });
     fortress.build.choose('w');
     const ctx = fortress.ctx;
+    // Play-test 7: the list names no stock it lacks, "(no log)", as nothing is short here.
+    expect(fortress.build.countText(ctx, fortress.build.current(ctx) as never)).toBe('');
+    expect(game.textRows().join('\n')).not.toContain('(no ');
     while (fortress.build.current(ctx)?.id !== 'mason') fortress.build.move(1, ctx);
     fortress.build.arm();
     fortress.build.cycleMaterial(ctx);
