@@ -566,5 +566,133 @@
         "notes": "D4*8 .*8 .*8 .*8 D4*8 .*8 .*8 .*8 .*64 D4*8 .*8 .*8 .*8"
       }
     ]
+  },
+  {
+    "id": "the_quiet_shift",
+    "name": "The Quiet Shift",
+    "role": "fortress",
+    "tempo": 108,
+    "mode": "A major pentatonic",
+    "source": "original",
+    "voices": [
+      {
+        "instrument": "harp",
+        "notes": "E5*2 C#5*2 B4*2 A4*2 F#4*3 A4 B4*2 C#5*2 A4*2 B4*2 C#5*2 E5*2 B4*6 .*2 E5*2 F#5*2 E5*2 C#5*2 B4*3 C#5 A4*2 F#4*2 A4*2 F#4*2 E4*2 F#4*2 A4*8 C#6*3 B5 A5*2 F#5*2 A5*4 E5*4 F#5*2 E5*2 C#5*2 B4*2 C#5*2 E5*2 B4*4 A4*2 C#5*2 E5*2 F#5*2 E5*3 C#5 B4*2 A4*2 B4*2 C#5*2 B4*2 E4*2 A4*8"
+      },
+      {
+        "instrument": "lyre",
+        "notes": "A2 E3 A3 C#4 E4 C#4 A3 E3 F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 D3 A3 D4 F#4 A4 F#4 D4 A3 E2 B2 E3 G#3 B3 G#3 E3 B2 A2 E3 A3 C#4 E4 C#4 A3 E3 F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 D3 A3 D4 F#4 A4 F#4 D4 A3 A2 E3 A3 C#4 E4 C#4 A3 E3 F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 A2 E3 A3 C#4 E4 C#4 A3 E3 D3 A3 D4 F#4 A4 F#4 D4 A3 E2 B2 E3 G#3 B3 G#3 E3 B2 A2 E3 A3 C#4 E4 C#4 A3 E3 F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 E2 B2 E3 G#3 B3 G#3 E3 B2 A2 E3 A3 C#4 E4 C#4 A3 E3"
+      },
+      {
+        "instrument": "bass",
+        "notes": "A2*4 E2*4 F#2*4 C#3*4 D2*4 A2*4 E2*4 B2*4 A2*4 E2*4 F#2*4 C#3*4 D2*4 A2*4 A2*4 E2*4 F#2*4 C#3*4 A2*4 E2*4 D2*4 A2*4 E2*4 B2*4 A2*4 E2*4 F#2*4 C#3*4 E2*4 B2*4 A2*4 E2*4"
+      },
+      {
+        "instrument": "tabor",
+        "notes": ".*32 .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 ."
+      },
+      {
+        "instrument": "bell",
+        "notes": ".*24 E6*8 .*24 A5*8 .*24 C#6*8 .*24 A5+E6*8"
+      }
+    ]
+  },
+  {
+    "id": "the_lightless_reach",
+    "name": "The Lightless Reach",
+    "role": "deep",
+    "tempo": 72,
+    "mode": "B phrygian",
+    "source": "original",
+    "voices": [
+      {
+        "instrument": "drone",
+        "notes": "B1+F#2*64 B1+F#2*32"
+      },
+      {
+        "instrument": "pad",
+        "notes": "B2+F#3+D4*16 C3+G3+E4*16 B2+F#3+D4*16 A2+E3+C4*16 G2+D3+B3*16 B2+F#3+D4*16"
+      },
+      {
+        "instrument": "bell",
+        "notes": ".*6 F#6 .*9 .*12 D6 .*3 .*7 B5 .*8 .*16 .*3 C6 .*12 .*4 F#5 .*11"
+      },
+      {
+        "instrument": "viol",
+        "notes": ".*16 F#3*6 G3*2 A3*4 G3*2 F#3*2 E3*8 D3*4 E3*4 F#3*8 B2*8 C3*4 D3*4 E3*6 D3*2 C3*4 B2*12"
+      },
+      {
+        "instrument": "harp",
+        "notes": ".*48 B3 D4 F#4 .*13 .*16 B2 F#3 C4 .*13"
+      }
+    ]
+  },
+  {
+    "id": "snow_on_the_crags",
+    "name": "Snow on the Crags",
+    "role": "winter",
+    "tempo": 92,
+    "mode": "F# aeolian",
+    "source": "original",
+    "voices": [
+      {
+        "instrument": "flute",
+        "notes": "C#5*4 A4*2 F#4*2 A4*3 B4 A4*2 F#4*2 E4*2 A4*2 C#5*2 E5*2 B4*6 .*2 C#5*3 D5 C#5*2 A4*2 B4*2 D5*2 F#5*4 F#5*2 E5*2 D5*2 A4*2 G#4*6 .*2 A5*4 F#5*2 D5*2 E5*3 C#5 A4*4 B4*2 D5*2 F#5*2 E5 D5 C#5*8 D5*2 F#5*2 A5*2 F#5*2 G#5*3 F#5 E5*2 B4*2 C#5*4 A4*2 F#4*2 F#4*8"
+      },
+      {
+        "instrument": "harp",
+        "notes": "F#3 C#4 F#4 A4 C#5 A4 F#4 C#4 D3 A3 D4 F#4 A4 F#4 D4 A3 A2 E3 A3 C#4 E4 C#4 A3 E3 E3 B3 E4 G#4 B4 G#4 E4 B3 F#3 C#4 F#4 A4 C#5 A4 F#4 C#4 B2 F#3 B3 D4 F#4 D4 B3 F#3 D3 A3 D4 F#4 A4 F#4 D4 A3 C#3 G#3 C#4 E4 G#4 E4 C#4 G#3 D3 A3 D4 F#4 A4 F#4 D4 A3 A2 E3 A3 C#4 E4 C#4 A3 E3 B2 F#3 B3 D4 F#4 D4 B3 F#3 F#3 C#4 F#4 A4 C#5 A4 F#4 C#4 D3 A3 D4 F#4 A4 F#4 D4 A3 E3 B3 E4 G#4 B4 G#4 E4 B3 F#3 C#4 F#4 A4 C#5 A4 F#4 C#4 F#3 C#4 F#4 A4 C#5 A4 F#4 C#4"
+      },
+      {
+        "instrument": "pad",
+        "notes": "F#3+A3+C#4*8 D3+F#3+A3*8 A3+C#4+E4*8 E3+G#3+B3*8 F#3+A3+C#4*8 B2+D3+F#3*8 D3+F#3+A3*8 C#3+E3+G#3*8 D3+F#3+A3*8 A3+C#4+E4*8 B2+D3+F#3*8 F#3+A3+C#4*8 D3+F#3+A3*8 E3+G#3+B3*8 F#3+A3+C#4*8 F#3+A3+C#4*8"
+      },
+      {
+        "instrument": "bass",
+        "notes": "F#2*8 D2*8 A2*8 E2*8 F#2*8 B2*8 D2*8 C#2*8 D2*8 A2*8 B2*8 F#2*8 D2*8 E2*8 F#2*8 F#2*8"
+      },
+      {
+        "instrument": "bell",
+        "notes": ".*5 C#6 .*10 .*3 A6 .*12 .*7 F#6 .*8 .*11 E6 .*4 .*2 A5 .*13 .*9 C#6 .*6 .*6 F#6 .*9 .*16"
+      }
+    ]
+  },
+  {
+    "id": "first_thaw_reel",
+    "name": "The First Thaw Reel",
+    "role": "festival",
+    "tempo": 232,
+    "mode": "A mixolydian",
+    "source": "original",
+    "voices": [
+      {
+        "instrument": "fiddle",
+        "notes": "A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2 A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2 F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2 F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2 A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2 A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2 F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2 F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2"
+      },
+      {
+        "instrument": "flute",
+        "notes": ".*64 .*64 E5*4 C#5*4 D5*4 B4*4 E5*4 G5*4 F#5*4 E5*4 E5*4 C#5*4 D5*4 B4*4 E5*4 G5*4 F#5*4 E5*4 F#5*4 A5*4 E5*4 C#5*4 D5*4 B4*4 C#5*8 F#5*4 A5*4 E5*4 C#5*4 D5*4 B4*4 C#5*8"
+      },
+      {
+        "instrument": "bass",
+        "notes": "A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 ."
+      },
+      {
+        "instrument": "drum",
+        "notes": "A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3"
+      },
+      {
+        "instrument": "tabor",
+        "notes": ".*64 .*64 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3"
+      },
+      {
+        "instrument": "pad",
+        "notes": ".*64 .*64 A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8 G3+B3+D4*8 D3+F#3+A3*8 A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8 D3+F#3+A3*8 A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8"
+      },
+      {
+        "instrument": "bell",
+        "notes": ".*64 .*56 A5+E6*8 .*64 .*56 A5+C#6+E6*8"
+      }
+    ]
   }
 ]

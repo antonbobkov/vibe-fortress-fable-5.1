@@ -178,7 +178,7 @@ describe('T-1081 Settings shows each switch once', () => {
     const s = settingsSurface('graphics');
     screen.draw(s);
     const switches = marksOf(s, 'toggle');
-    expect(switches).toHaveLength(9);
+    expect(switches).toHaveLength(10);
     for (const m of switches) {
       expect(m.look).toBe('switch');
       const line = s.lines()[m.rect.row] ?? '';
@@ -199,7 +199,7 @@ describe('T-1081 Settings shows each switch once', () => {
     screen.draw(s);
     const lefts = marksOf(s, 'button').filter((m) => m.key === '←');
     const rights = marksOf(s, 'button').filter((m) => m.key === '→');
-    expect(lefts.length).toBe(9);
+    expect(lefts.length).toBe(10);
     expect(rights.length).toBe(lefts.length);
     expect(new Set(lefts.map((m) => m.rect.col)).size).toBe(1);
     expect(new Set(rights.map((m) => m.rect.col)).size).toBe(1);

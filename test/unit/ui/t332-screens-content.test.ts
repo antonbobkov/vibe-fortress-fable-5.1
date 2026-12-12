@@ -154,7 +154,7 @@ describe('T-332 screens: what each outside screen says', () => {
   it('Settings lists each option with its current value, explains the Zoom option, and offers reset and back', () => {
     const r = rows('settings');
     expect(r[1]).toBe('Settings');
-    expect(r.slice(3, 20)).toEqual([
+    expect(r.slice(3, 22)).toEqual([
       '► Auto-pause on danger        [on]',
       'Auto-pause on alert         [off]',
       'Hints                       [on]',
@@ -168,13 +168,15 @@ describe('T-332 screens: what each outside screen says', () => {
       'Keybindings ►',
       'Music volume                [50%]',
       'Music                       [on]',
+      'Sound volume                [50%]',
+      'Sounds                      [on]',
       'Intro at launch             [first time]',
       'Intro style                 [deep]',
       'Reduced motion              [off]',
       'Wheel up goes               [down a level]',
     ]);
-    expect(r[20]).toBe('Auto: a larger cell on a large window. A fixed zoom keeps the old look.');
-    expect(r[22]).toBe('[d] Reset to defaults    [Esc] Back');
+    expect(r[22]).toBe('Auto: a larger cell on a large window. A fixed zoom keeps the old look.');
+    expect(r[24]).toBe('[d] Reset to defaults    [Esc] Back');
   });
 
   it('the keybindings list gives the action and key of every binding under its context heading, in the order of the keymap, and how to rebind and reset', () => {

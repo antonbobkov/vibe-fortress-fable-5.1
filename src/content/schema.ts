@@ -273,13 +273,42 @@ export interface InstrumentDef {
 export interface TuneDef {
   readonly id: string;
   readonly name: string;
-  readonly role: 'intro' | 'deep_intro' | 'menu' | 'fortress' | 'tense' | 'victory' | 'lament';
+  readonly role: 'intro' | 'deep_intro' | 'menu' | 'fortress' | 'tense' | 'victory' | 'lament' | 'festival' | 'deep' | 'winter';
   /** Steps per minute. */
   readonly tempo: number;
   readonly mode: string;
   readonly source: string;
   readonly voices: readonly { readonly instrument: string; readonly notes: string }[];
 }
+
+/** A row of `sounds` (sounds.md § Recipes): a sound effect's recipe and what plays it. */
+export interface SoundDef {
+  readonly id: string;
+  readonly name: string;
+  /** `work:<job type>`, `done:<job type>`, `event:<type>` or `event:<type>.<field>=<value>`, `door`, `water`, `magma`. */
+  readonly plays: readonly string[];
+  readonly cadenceMs: number;
+  readonly gapMs: number;
+  readonly levelPercent: number;
+  readonly toneHz: number;
+  readonly partials: readonly number[];
+  readonly tonePercent: number;
+  readonly toneDecayMs: number;
+  readonly glidePercent: number;
+  readonly thudHz: number;
+  readonly thudPercent: number;
+  readonly thudDecayMs: number;
+  readonly noiseHz: number;
+  readonly noiseQ: number;
+  readonly noisePercent: number;
+  readonly noiseDecayMs: number;
+  readonly hits: number;
+  readonly hitGapMs: number;
+  readonly varyPercent: number;
+}
+
+/** The forms of a sound's `plays` entry (sounds.md § Recipes). */
+export const SOUND_TRIGGER = /^(?:(work|done):([a-z_]+)|event:([A-Za-z]+)(?:\.([A-Za-z]+)=([A-Za-z0-9_]+))?|door|water|magma)$/;
 
 const SEMITONES: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const PITCH = /^([A-G])(#|b)?([0-8])$/;
@@ -1235,11 +1264,35 @@ export const SCHEMAS: Record<string, TableSchema> = {
   tunes: rows({
     id: nonEmptyStr,
     name: nonEmptyStr,
-    role: enumOf(['intro', 'deep_intro', 'menu', 'fortress', 'tense', 'victory', 'lament']),
+    role: enumOf(['intro', 'deep_intro', 'menu', 'fortress', 'tense', 'victory', 'lament', 'festival', 'deep', 'winter']),
     tempo: intIn(20, 400),
     mode: str,
     source: nonEmptyStr,
     voices: arr(obj({ instrument: ref('instruments'), notes: score }), 1),
+  }),
+
+  sounds: rows({
+    id: nonEmptyStr,
+    name: nonEmptyStr,
+    plays: arr(nonEmptyStr, 1),
+    cadenceMs: intIn(0, 10000),
+    gapMs: intIn(0, 10000),
+    levelPercent: intIn(1, 100),
+    toneHz: intIn(0, 12000),
+    partials: arr(numIn(0.25, 16)),
+    tonePercent: intIn(0, 100),
+    toneDecayMs: intIn(0, 2000),
+    glidePercent: intIn(-100, 90),
+    thudHz: intIn(0, 2000),
+    thudPercent: intIn(0, 100),
+    thudDecayMs: intIn(0, 2000),
+    noiseHz: intIn(0, 16000),
+    noiseQ: numIn(0.1, 30),
+    noisePercent: intIn(0, 100),
+    noiseDecayMs: intIn(0, 2000),
+    hits: intIn(1, 8),
+    hitGapMs: intIn(0, 1000),
+    varyPercent: intIn(0, 50),
   }),
 
   intro: {
@@ -1522,8 +1575,24 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
       issues.push({ table: 'tunes', row: row.id, field: 'voices', message: `the voices differ in length (${Array.from(lengths).join(', ')} steps)` });
     }
   }
-  for (const role of ['intro', 'deep_intro', 'menu', 'fortress', 'tense', 'victory', 'lament']) {
+  for (const role of ['intro', 'deep_intro', 'menu', 'fortress', 'tense', 'victory', 'lament', 'festival', 'deep', 'winter']) {
     if (!roles.has(role)) issues.push({ table: 'tunes', row: '-', field: 'role', message: `no ${role} tune` });
+  }
+
+  // sounds.md: every `plays` entry has one of the forms and names a job type that exists; a work
+  // sound has a cadence; a sound has a layer that sounds.
+  const jobTypes = new Set(((data['jobTypes'] ?? []) as { id: string }[]).map((row) => row.id));
+  for (const row of (data['sounds'] ?? []) as SoundDef[]) {
+    for (const entry of row.plays) {
+      const m = SOUND_TRIGGER.exec(entry);
+      if (m === null) issues.push({ table: 'sounds', row: row.id, field: 'plays', message: `"${entry}" is not a trigger` });
+      else if (m[2] !== undefined && !jobTypes.has(m[2])) issues.push({ table: 'sounds', row: row.id, field: 'plays', message: `no job type ${m[2]}` });
+      else if (m[1] === 'work' && row.cadenceMs <= 0) issues.push({ table: 'sounds', row: row.id, field: 'cadenceMs', message: 'a work sound has a cadence' });
+    }
+    const tone = row.toneHz > 0 && row.tonePercent > 0 && row.partials.length > 0;
+    const thud = row.thudHz > 0 && row.thudPercent > 0;
+    const noise = row.noiseHz > 0 && row.noisePercent > 0;
+    if (!tone && !thud && !noise) issues.push({ table: 'sounds', row: row.id, field: 'levelPercent', message: 'the sound has no layer' });
   }
 
   return issues;

@@ -36,7 +36,7 @@ export interface SettingsHost {
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
   'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
-  'music_volume', 'music', 'intro', 'intro_style', 'reduced_motion',
+  'music_volume', 'music', 'sound_volume', 'sounds', 'intro', 'intro_style', 'reduced_motion',
   'wheel_up', 'graphics_zoom', 'minimap',
 ] as const;
 
@@ -46,7 +46,7 @@ type SettingRow = typeof SETTING_ROWS[number];
 /** The row of {@link SETTING_ROWS} that opens the keybinding editor, and has no value. */
 const KEYBINDINGS_ROW = SETTING_ROWS.indexOf('keybindings');
 
-/** The music volumes, 0 to 100. */
+/** The music and sound volumes, 0 to 100. */
 const VOLUME_OPTIONS: readonly number[] = Array.from({ length: 100 / SETTINGS_VOLUME_STEP + 1 }, (_, k) => k * SETTINGS_VOLUME_STEP);
 
 /** A setting's value: its first cell and the cells it may take. */
@@ -113,6 +113,8 @@ export class SettingsScreen implements Screen {
       case 'combat_log': return this.word(settings.combatLog);
       case 'music_volume': return `${settings.musicVolume}%`;
       case 'music': return onOff(settings.music);
+      case 'sound_volume': return `${settings.soundVolume}%`;
+      case 'sounds': return onOff(settings.sounds);
       case 'intro': return this.word(settings.intro);
       case 'intro_style': return this.word(settings.introStyle);
       case 'reduced_motion': return onOff(settings.reducedMotion);
@@ -140,6 +142,8 @@ export class SettingsScreen implements Screen {
       case 'keybindings': this.openKeybindings(); break;
       case 'music_volume': this.host.change({ musicVolume: cycle(VOLUME_OPTIONS, current.musicVolume) }); break;
       case 'music': this.host.change({ music: !current.music }); break;
+      case 'sound_volume': this.host.change({ soundVolume: cycle(VOLUME_OPTIONS, current.soundVolume) }); break;
+      case 'sounds': this.host.change({ sounds: !current.sounds }); break;
       case 'intro': this.host.change({ intro: cycle(SETTINGS_INTRO_OPTIONS, current.intro) }); break;
       case 'intro_style': this.host.change({ introStyle: cycle(SETTINGS_INTRO_STYLE_OPTIONS, current.introStyle) }); break;
       case 'reduced_motion': this.host.change({ reducedMotion: !current.reducedMotion }); break;
@@ -376,9 +380,10 @@ export class SettingsScreen implements Screen {
       case 'edge_scrolling': return settings.edgeScrolling;
       case 'autosave': return settings.autosave;
       case 'music': return settings.music;
+      case 'sounds': return settings.sounds;
       case 'reduced_motion': return settings.reducedMotion;
       case 'minimap': return settings.minimap;
-      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'music_volume':
+      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'music_volume': case 'sound_volume':
       case 'intro': case 'intro_style': case 'wheel_up': case 'graphics_zoom': return null;
     }
   }

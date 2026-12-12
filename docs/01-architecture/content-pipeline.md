@@ -45,6 +45,7 @@ Content is data. The Markdown tables in `03-content/` are the source of truth; t
 | `milestones` | `MilestoneDef` | legend |
 | `instruments` | `InstrumentDef` | ui (music) |
 | `tunes` | `TuneDef` | ui (music) |
+| `sounds` | `SoundDef` | ui (sound effects) |
 | `intro` | `IntroDef` | ui (the intro screen) |
 | `deepIntro` | `DeepIntroDef` | ui (the intro screen) |
 | `rowOrder` | `{ table, id }` | the loader's numbering of every other table |

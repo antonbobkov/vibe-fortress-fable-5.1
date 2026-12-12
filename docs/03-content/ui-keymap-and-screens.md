@@ -16,7 +16,7 @@
 | `trade_session` | Modal exchange | fortress (depot panel › Trade) | fortress |
 | `labor_manager` | Every dwarf's labors, the labor priorities, profession templates | fortress (labors panel › `Enter`; units panel with marked dwarves) | fortress |
 | `legend` | A finished fortress's record | fortress end, main_menu › Legends | main_menu |
-| `settings` | Keys, palette, auto-pause, hints, autosave, music | main_menu, fortress menu | back |
+| `settings` | Keys, palette, auto-pause, hints, autosave, music, sounds | main_menu, fortress menu | back |
 | `load` | Saves and autosaves | main_menu, fortress menu | fortress |
 | `confirm` | Yes/No dialog | anywhere | back |
 | `text_input` | A single text field | rename, save name | back |
@@ -909,7 +909,8 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | Keybindings | table | defaults above |
 | Music volume | 0 to 100 in steps of 10 | 50 |
 | Music | on / off (also the `Ctrl+M` key) | on |
-| Sound volume | 0 to 100 in steps of 10; reserved for sound effects, saved and not shown | 50 |
+| Sound volume | 0 to 100 in steps of 10: the sound effects' loudness | 50 |
+| Sounds | on / off: the sound effects (`02-systems/24-ui-and-input.md` § Sound effects) | on |
 | Intro at launch | first time / always / off | first time |
 | Intro style | deep / hall | deep |
 | Reduced motion | on / off: the map's designations do not blink, the graphical map is still, the intro shows its title still, an alert does not flash the log strip | the system's `prefers-reduced-motion` (off without it) |
