@@ -86,7 +86,8 @@ describe('T-953 art: armour and weapons worn and held by dwarves', () => {
         }
       }
     }
-    expect(frames).toBe(42 * 30 + 3 * 2);
+    // 23 frames (the adult dwarf's, T-1129's poses with them) in two drawn facings; ammunition 1.
+    expect(frames).toBe(42 * 46 + 3 * 2);
   });
 
   it('lays every layer on the body in every frame of every facing', () => {

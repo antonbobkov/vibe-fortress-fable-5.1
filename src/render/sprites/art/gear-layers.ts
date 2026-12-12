@@ -23,9 +23,9 @@
  * blade). What lies on the body takes the body's outline.
  */
 
-import { grey, OUTLINE_COLOR, type Point, Raster, type Rgb, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '../raster';
+import { grey, OUTLINE_COLOR, type Point, Raster, type Rgb, shade, STEEP_OBJECT_BASIS, STEEP_TILE_BASIS, tileOrigin } from '../raster';
 import { defineSprite, SPRITES, type SpriteDef, type SpriteDrawContext } from '../registry';
-import { DWARF_FRAME, DWARF_FRAMES, dwarfKey, dwarfStanding, type HumanoidGeom, humanoidPose, lieDown, type Rect } from './creatures-humanoid';
+import { CHISEL_ANGLE, CHISEL_REACH, DWARF_FRAME, DWARF_FRAMES, dwarfKey, dwarfStanding, HANDS_BUSY, type HumanoidGeom, humanoidPose, lieDown, type Rect } from './creatures-humanoid';
 
 // ---------- colours ----------
 
@@ -351,8 +351,8 @@ const cloak: Draw = (L, g, k) => {
     L.behind(t.x - 2, y, mat(0.8));
     L.behind(t.x + t.w + 1, y, mat(0.6));
     // Flared below the waist while it hangs; under a fallen body it lies flat, and it swings in close
-    // behind a dwarf at work.
-    if (y > t.y + 3 && !g.lying && k.anim !== 'work') {
+    // behind a dwarf at work or in its seat.
+    if (y > t.y + 3 && !g.lying && !HANDS_BUSY.has(k.anim)) {
       L.behind(t.x - 3, y, mat(0.7));
       L.behind(t.x + t.w + 2, y, mat(0.5));
     }
@@ -470,12 +470,12 @@ const circlet: Draw = (L, g) => {
 
 /**
  * A round shield on the off arm: its face before the body from the front, its back behind the body
- * from behind. At work (both hands on the haft) it is slung on the back at the off shoulder: its
+ * from behind. At work or seated (both hands busy) it is slung on the back at the off shoulder: its
  * face over the back from behind, its edge past the shoulder from the front.
  */
 function roundShield(rx: number, ry: number, dy: number): Draw {
   return (L, g, k) => {
-    const slung = k.anim === 'work';
+    const slung = HANDS_BUSY.has(k.anim);
     const c = slung ? { x: g.shoulderL.x + 1, y: g.torso.y + ry } : { x: g.handL.x - (rx - 1), y: g.handL.y + dy };
     // The side of it seen: its face (before the body) or its back (behind it).
     const face = slung ? g.back : !g.back;
@@ -700,6 +700,57 @@ const sling: Draw = (L, g, k) => {
   }
 };
 
+// ---------- the work's own tools ----------
+
+/** A mallet's head: wood of its own, darker than the haft. */
+const MALLET: Rgb = 0x6e5236;
+/** A fishing line, pale. */
+const LINE: Rgb = 0xd8d8d0;
+
+/** A builder's hammer: an iron head across a short haft. */
+const hammer: Draw = melee((w) => {
+  w.shaft(-1, 5, WOOD);
+  for (let t = 5; t <= 6; t += 1) for (let s = -1; s <= 2; s += 1) w.dot(t, s, mat(s === -1 ? 1.1 : s === 2 ? 0.7 : 0.9));
+});
+
+/** A mason's mallet in the weapon hand and a chisel held to the work in the off hand, its edge bright. */
+const chisel: Draw = (L, g, k) => {
+  const m = grip(L, g.handR, angleOf(g, k, false));
+  m.shaft(-1, 3, WOOD);
+  for (let t = 4; t <= 5; t += 1) for (let s = -1; s <= 1; s += 1) m.dot(t, s, s < 0 ? shade(MALLET, 1.15) : MALLET);
+  const c = grip(L, g.handL, g.back ? CHISEL_ANGLE.back : CHISEL_ANGLE.front);
+  c.shaft(1, CHISEL_REACH - 1, mat(1));
+  c.dot(CHISEL_REACH, 0, mat(1.25));
+};
+
+/** A fishing rod held out over the water, its line hanging from the tip. */
+const rod: Draw = (L, g, k) => {
+  const r = grip(L, g.handR, angleOf(g, k, false));
+  r.shaft(-1, 6, WOOD);
+  r.shaft(7, 11, shade(WOOD, 0.8));
+  const tip = r.at(11);
+  for (let j = 1; j <= 5; j += 1) L.put(tip.x, tip.y + j, LINE);
+};
+
+/**
+ * The tools a dwarf's work brings with it (23 § Creatures › Work poses), which are no item it holds:
+ * `tool:<id>`, drawn only in the animation that uses them, in their own colours, over the dwarf's
+ * other held gear.
+ */
+const TOOLS: Readonly<Record<string, { readonly anim: string; readonly draw: Draw }>> = {
+  hammer: { anim: 'tap', draw: hammer },
+  chisel: { anim: 'tap', draw: chisel },
+  rod: { anim: 'tend', draw: rod },
+};
+
+/** The key of a work tool's layer. */
+export function toolKey(tool: string): string {
+  return `tool:${tool}`;
+}
+
+/** The work tools that have a layer. */
+export const TOOL_IDS: readonly string[] = Object.keys(TOOLS).sort();
+
 // ---------- the table ----------
 
 /** Where a layer goes in a dwarf's stack: over the clothes (`worn`), over the hair (`helm`), or last (`held`). */
@@ -911,6 +962,25 @@ function gearDef(item: string, art: GearArt): SpriteDef {
 
 // ---------- ammunition in flight ----------
 
+/** A work tool's layer: the frames of its one animation, in its own colours. */
+function toolDef(tool: string): SpriteDef {
+  const t = TOOLS[tool] as { readonly anim: string; readonly draw: Draw };
+  const art: GearArt = { group: 'held', rank: 2, draw: t.draw };
+  const frames = { [t.anim]: DWARF_FRAMES[t.anim] as number };
+  const m = measure(frames, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing));
+  return {
+    key: toolKey(tool),
+    size: m.size,
+    anchor: m.anchor,
+    facings: 2,
+    frames,
+    tint: 'none',
+    draw(r, ctx) {
+      r.draw(gearFrame(art, r.width, r.height, anchorOf(ctx), ctx.anim, ctx.frame, ctx.facing === 3 ? 3 : 0), 0, 0);
+    },
+  };
+}
+
 /** The ammunition drawn in flight: its one animation. */
 export const AMMO_FRAMES: Readonly<Record<string, number>> = Object.freeze({ fly: 1 });
 
@@ -995,6 +1065,14 @@ function register(def: SpriteDef): void {
   GEAR_KEYS.push(def.key);
 }
 
+/** The work tools' keys (`tool:<id>`), defined beside the gear but not gear: no item draws them. */
+export const TOOL_KEYS: string[] = [];
+
 for (const item of GEAR_ITEMS) register(gearDef(item, GEAR[item] as GearArt));
 for (const item of AMMO_ITEMS) register(ammoDef(item));
+for (const tool of TOOL_IDS) {
+  const def = toolDef(tool);
+  defineSprite(def);
+  TOOL_KEYS.push(def.key);
+}
 
