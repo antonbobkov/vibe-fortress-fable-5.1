@@ -32,6 +32,7 @@ import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
 import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
+import { type SheetSpot, SilhouetteSheet } from './silhouette-sheet';
 
 const sameBounds = (a: Bounds, b: Bounds): boolean => a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
 
@@ -76,8 +77,7 @@ interface Drawing {
 /** A canvas's bytes. */
 const bytesOf = (c: CanvasLike): number => c.width * c.height * 4;
 
-/** Silhouette canvases kept, and the step their sizes are rounded up to, px (so a canvas let go fits another of its size). */
-const SILHOUETTES_KEPT = 256;
+/** The step a run's canvas's size is rounded up to, px (so a canvas let go fits another of its size). */
 const SILHOUETTE_CANVAS_STEP = 8;
 /** Canvases let go kept for each size, at most. */
 const SILHOUETTE_SPARES = 4;
@@ -104,7 +104,6 @@ interface Stack {
 const stacks = (a: DrawOp, b: DrawOp): boolean => a.kind === 'sprite' && b.kind === 'sprite' && a.alpha === 1 && b.alpha === 1 && a.clip === undefined && b.clip === undefined && a.x === b.x && a.y === b.y;
 
 export class CanvasBackend {
-  static exp = { alpha: false, readLayers: false };
   private readonly tints: TintCache;
   private readonly kept = new Map<string, KeptLayer>();
   /** A held view's layers handed over as pending and not yet drawn into their canvases, the first handed first. */
@@ -116,13 +115,12 @@ export class CanvasBackend {
   private readonly keptCap: number;
   private readonly hex = new Map<Rgb, string>();
   /**
-   * Silhouettes drawn on canvases of their boxes (a box rounded up to `SILHOUETTE_CANVAS_STEP` px each
-   * way), by what they are drawn from and their colour, the least recently drawn first; the canvases
-   * of those let go, by their size, to draw the next ones on (a creature moving at 4× makes a few
-   * dozen a frame, and a canvas made costs ten times one drawn on again).
+   * Silhouettes' pixels on shared page canvases, by what they are drawn from and their colour (a
+   * creature moving at 4× makes a few dozen a frame, and a canvas made for each costs more than all
+   * their pixels put at once).
    */
-  private readonly silhouettes = new Map<string, CanvasLike>();
-  private readonly spareSilhouettes = new Map<number, CanvasLike[]>();
+  private readonly sheet: SilhouetteSheet;
+  /** The contexts of the runs' canvases, kept with them. */
   private readonly silhouetteContexts = new WeakMap<CanvasLike, NonNullable<ReturnType<CanvasLike['getContext']>>>();
   /** Each silhouette op's pixels and key, worked out once: a creature standing still lists the same op frame after frame. */
   private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
@@ -147,6 +145,7 @@ export class CanvasBackend {
     options: { readonly compose?: boolean; readonly keptBytes?: number; readonly clock?: () => number } = {},
   ) {
     this.tints = new TintCache(factory);
+    this.sheet = new SilhouetteSheet(factory);
     this.clock = options.clock ?? null;
     this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
     this.composer =
@@ -174,6 +173,16 @@ export class CanvasBackend {
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     this.stacksMade = 0;
+    // The silhouettes the frame lists, those not kept written to their pages, and put on them at once.
+    this.sheet.nextFrame();
+    for (const level of list.levels) {
+      const moving = level.moving;
+      for (let n = 0; n < moving.length; n += 1) {
+        const op = moving[n] as DrawOp;
+        if (op.kind === 'silhouette') this.silhouetteCanvas(op);
+      }
+    }
+    this.sheet.flush();
     // The tinted frames of the layers being built, made in the frames they are built over.
     const warm = list.warm;
     if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
@@ -406,7 +415,6 @@ export class CanvasBackend {
     const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
     for (const op of layer.ops) this.op(ctx, op, at);
     ctx.globalAlpha = 1;
-    if (CanvasBackend.exp.readLayers && typeof ctx.getImageData === 'function') ctx.getImageData(0, 0, 1, 1);
     return { version: layer.version, canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b };
   }
 
@@ -441,7 +449,6 @@ export class CanvasBackend {
       if (o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1) this.op(ctx, op, at);
     }
     ctx.restore?.();
-    if (CanvasBackend.exp.readLayers && typeof ctx.getImageData === 'function') ctx.getImageData(0, 0, 1, 1);
     return { kept: next, box };
   }
 
@@ -483,7 +490,8 @@ export class CanvasBackend {
   /** One op, at whole pixels. */
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void {
     const z = at.zoom;
-    const alpha = !CanvasBackend.exp.alpha || op.alpha !== 1;
+    // The opacity is 1 between ops: set (and set back) only for an op drawn at another.
+    const alpha = op.alpha !== 1;
     if (alpha) ctx.globalAlpha = op.alpha;
     switch (op.kind) {
       case 'sprite': {
@@ -639,16 +647,21 @@ export class CanvasBackend {
     return n;
   }
 
-  /** A silhouette: its pixels on a canvas of its box, kept while it is drawn again (a creature standing still), blitted at the op's opacity. */
+  /** A silhouette: its pixels from their page (put there first, when written since), blitted at the op's opacity. */
   private silhouette(ctx: IsoCtx, op: SilhouetteOp, at: Placement): void {
-    const { canvas, s } = this.silhouetteCanvas(op);
-    if (canvas === null) return;
+    const { spot, s } = this.silhouetteCanvas(op);
+    if (spot === null) return;
+    this.sheet.flush();
     const z = at.zoom;
-    ctx.drawImage(canvas, 0, 0, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
+    ctx.drawImage(spot.canvas, spot.x, spot.y, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
   }
 
-  /** A silhouette's pixels on a canvas of its box (null when it has none), kept by what it is drawn from and its colour; whether it was made now. */
-  private silhouetteCanvas(op: SilhouetteOp): { readonly canvas: CanvasLike | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
+  /**
+   * Where a silhouette's pixels lie (null when it has none), kept by what it is drawn from and its
+   * colour; whether they were written now. One that finds no room on the pages this frame is put on
+   * a canvas of its own, kept by none.
+   */
+  private silhouetteCanvas(op: SilhouetteOp): { readonly spot: SheetSpot | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
     let known = this.silhouetteOps.get(op);
     if (known === undefined) {
       const pixels = silhouettePixels(this.atlas, op);
@@ -656,46 +669,30 @@ export class CanvasBackend {
       this.silhouetteOps.set(op, known);
     }
     const { s, key } = known;
-    if (s.count === 0) return { canvas: null, s, made: false };
-    let canvas = this.silhouettes.get(key);
-    const made = canvas === undefined;
-    if (canvas !== undefined) this.silhouettes.delete(key);
-    else {
-      const cw = Math.ceil(s.w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
-      const ch = Math.ceil(s.h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
-      canvas = this.spareSilhouettes.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
-      // Its context kept with it: asked again each time costs a few µs in Chromium.
-      let c = this.silhouetteContexts.get(canvas);
-      if (c === undefined) {
-        const made2d = canvas.getContext('2d');
-        if (made2d === null) throw new Error('iso canvas: no 2d context');
-        c = made2d;
-        this.silhouetteContexts.set(canvas, c);
-      }
-      const image = c.createImageData(s.w, s.h);
-      const r = (op.color >> 16) & 255;
-      const g = (op.color >> 8) & 255;
-      const b = op.color & 255;
-      for (let i = 0; i < s.px.length; i += 1) {
-        const k = s.px[i] as number;
-        if (k === 0) continue;
-        image.data[i * 4] = r;
-        image.data[i * 4 + 1] = g;
-        image.data[i * 4 + 2] = b;
-        image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
-      }
-      // Every pixel of the box written, the transparent ones too: a canvas drawn on before holds another's.
-      c.putImageData(image, 0, 0);
-      if (this.silhouettes.size >= SILHOUETTES_KEPT) {
-        const [oldKey, old] = this.silhouettes.entries().next().value as [string, CanvasLike];
-        this.silhouettes.delete(oldKey);
-        const size = old.width * 65536 + old.height;
-        const spare = this.spareSilhouettes.get(size);
-        if (spare === undefined) this.spareSilhouettes.set(size, [old]);
-        else if (spare.length < SILHOUETTE_SPARES) spare.push(old);
-      }
+    if (s.count === 0) return { spot: null, s, made: false };
+    const kept = this.sheet.get(key);
+    if (kept !== null) return { spot: kept, s, made: false };
+    return { spot: this.sheet.put(key, s, op.color) ?? this.loneSilhouette(op, s), s, made: true };
+  }
+
+  /** A silhouette's pixels on a canvas of their own. */
+  private loneSilhouette(op: SilhouetteOp, s: ReturnType<typeof silhouettePixels>): SheetSpot {
+    const canvas = this.factory(s.w, s.h);
+    const c = canvas.getContext('2d');
+    if (c === null) throw new Error('iso canvas: no 2d context');
+    const image = c.createImageData(s.w, s.h);
+    const r = (op.color >> 16) & 255;
+    const g = (op.color >> 8) & 255;
+    const b = op.color & 255;
+    for (let i = 0; i < s.px.length; i += 1) {
+      const k = s.px[i] as number;
+      if (k === 0) continue;
+      image.data[i * 4] = r;
+      image.data[i * 4 + 1] = g;
+      image.data[i * 4 + 2] = b;
+      image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
     }
-    this.silhouettes.set(key, canvas);
-    return { canvas, s, made };
+    c.putImageData(image, 0, 0);
+    return { canvas, x: 0, y: 0 };
   }
 }

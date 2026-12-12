@@ -24,7 +24,6 @@ import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
-import { FrameComposer } from '@render/iso/backend-composite';
 import type { DrawList } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
@@ -126,7 +125,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const tags = new WeakMap<object, string>();
   const tagOf = (): string => {
     const st = new Error().stack ?? '';
-    for (const name of ['TintCache', 'stackOn', 'silhouetteCanvas', 'FrameComposer.surface', 'SpriteAtlas.canvases', 'drawHeldOps', 'CanvasBackend.render', 'CanvasBackend.patch']) if (st.includes(name)) return name;
+    for (const name of ['TintCache', 'stackOn', 'SilhouetteSheet', 'loneSilhouette', 'FrameComposer.surface', 'SpriteAtlas.canvases', 'drawHeldOps', 'CanvasBackend.render', 'CanvasBackend.patch']) if (st.includes(name)) return name;
     return 'other';
   };
   const factory = ((w: number, h: number) => {
@@ -346,13 +345,7 @@ export async function run(fixture: string): Promise<PageResult> {
     void dest;
     void cdest;
   }
-  FrameComposer.byRect = false;
-  FrameComposer.skipFill = true;
-  const setWay = (w: string): void => {
-    CanvasBackend.exp.alpha = w.includes('alpha');
-    CanvasBackend.exp.readLayers = w.includes('read');
-    FrameComposer.exp.allBase = w.includes('allbase');
-  };
+  const setWay = (w: string): void => void w;
   const cpuFactory = ((w: number, h: number) => {
     const cv = factory(w, h);
     (cv as unknown as HTMLCanvasElement).getContext('2d', { willReadFrequently: true });
@@ -360,7 +353,7 @@ export async function run(fixture: string): Promise<PageResult> {
   }) as typeof factory;
   const cpuAtlas = SpriteAtlas.build(registry, palette, cpuFactory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
   const envOf = async (w: string): Promise<Env> => ({ game: (await loadGame(bytes, { registry, now: () => 0 })).game, atlas: w.includes('cpu') ? cpuAtlas : atlas, factory: w.includes('cpu') ? cpuFactory : factory });
-  const ways = ['none', 'read', 'allbase', 'allbase', 'read', 'none'];
+  const ways = ['again', 'again', 'again', 'again'];
   for (const w of ways) {
     setWay(w);
     variants.push({ name: w, t: runCase(`at 4× at zoom 1 (${w})`, (b) => b.snowfall(false), 1, await envOf(w)) });
@@ -409,7 +402,7 @@ export async function run(fixture: string): Promise<PageResult> {
   Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', { configurable: true, get: glob.get as () => number, set(v: number) { if (counting) alphaSets += 1; (glob.set as (v: number) => void).call(this, v); } });
   const censusFrames = 40;
   const censusLines: string[] = [...micro];
-  for (const w of ['none', 'allbase']) {
+  for (const w of ['none']) {
     setWay(w);
     census.clear();
     alphaSets = 0;
