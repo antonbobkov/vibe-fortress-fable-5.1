@@ -109,7 +109,7 @@ moveAlongPath(id, ctx):
     next = p[m.stepIndex]
   return 'moving'
 fall(id): z0 = z(pos); descend while kind(below) == Open or (below has fluid and no solid bottom); land on first solid-bottomed tile (or fluid surface at level 7); levels = z0 - z(landed); setPosition; emit Fell{id, levels, landedOn}; clear path; return 'fell'
-crowdPercentAt(t, joining): crowdPercent(joining + standing creatures on t, leaving out those lying down: unconscious, or asleep with no path); 22 § Crowding
+crowdPercentAt(t, joining): crowdPercent(joining + standing creatures on t, leaving out those lying down: unconscious, or asleep: liesAsleep, the sleep errand on its target tile with no path); 22 § Crowding
 ```
 
 `EntitiesMoved { moves: movesThisTick }` is emitted once per tick by the core after the last brain ran. Spatial index: `spatial.move(id, a, b)` removes from `chunks[chunk(a)].entities` and inserts sorted into `chunks[chunk(b)].entities` when the chunk differs.

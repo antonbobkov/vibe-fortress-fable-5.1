@@ -26,7 +26,7 @@ melee(a, d):
   w = Equipment[a].weapon; atk = w ? weaponDef(w) : naturalAttack(a) (rng.pick over species attacks)
   skillA = w ? skill(a, atk.skill) : speciesAttackSkill(a); dodge = skill(d, 'dodge')
   E = itemEnchantEffects(w)   // 25 § Enchantments in combat; empty for none, and every term of it below is then 0
-  hit = 50 + (skillA - dodge)*3 + (agi(a) - agi(d))/4 + (unconsciousOrAsleep(d) ? 40 : 0) + (fleeing(d) ? 10 : 0) + (inDeepWater(d) ? 20 : 0) + sum(E.to_hit)
+  hit = 50 + (skillA - dodge)*3 + (agi(a) - agi(d))/4 + (unconsciousOrAsleep(d) ? 40 : 0 /* asleep: liesAsleep, 10 § Sleeping */) + (fleeing(d) ? 10 : 0) + (inDeepWater(d) ? 20 : 0) + sum(E.to_hit)
   hit = clamp(5, 95, hit)
   cooldownUntil[a] = tick + crowdTicks(max(MIN_ATTACK_COOLDOWN, atk.size*3 + 10 - agi(a)/10), crowdPercentAt(tile(a)))
   if rng.int(0,99) >= hit: emit AttackResolved{miss}; xp(d,'dodge',2); xp(a, skill, 1); return
