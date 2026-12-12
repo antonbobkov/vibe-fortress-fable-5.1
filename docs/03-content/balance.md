@@ -17,45 +17,48 @@ Need rates per hour (10 Dwarves, as revised by this pass):
 
 | Need | Rise per hour | Want at | Result |
 |---|---|---|---|
-| hunger | 1 | 50 | a meal about every 50 hours: 0.48 food units per dwarf per day |
-| thirst | 1.6 | 50 | a drink about every 31 hours: 0.77 drinks per dwarf per day |
-| rest | 5 awake, −15 on the sleep errand from setting off for bed | 60 | 6 hours a day on the sleep errand by the rates, each sleep ending when rest reaches 0; measured, about 4 on the way to bed and 2 in it (below) |
+| hunger | 0.5 | 50 | a meal about every 100 hours: 0.24 food units per dwarf per day |
+| thirst | 0.8 | 50 | a drink about every 63 hours: 0.38 drinks per dwarf per day |
+| rest | 2 awake, −10 on the sleep errand from setting off for bed | 60 | a sleep about every 30 hours awake (at the bedtime after 20), each ending when rest reaches 0: under 4 hours a day on the sleep errand by the rates; measured, 4 (below) |
 | social | 2 | 50 | a chat a day |
 | comfort | 1 | 55 | a sit about every 40 hours in a decent room (20 in the hearth hall) |
 | purpose | +2 idle, −10 working | 60 | dwarves dislike idling for more than a day (*unmeasured*) |
 | joy | 0.75 | 60 | a hearth visit about every 40 hours, fewer with fine meals |
 
-Per dwarf per day: 0.48 food units + 0.77 drink units. Twenty dwarves: 9.6 food, 15.4 drink. Seven dwarves over a 28-day season: 94 food, 150 drink, which is the season `embark-catalog.md` § Rules of thumb describes.
+Per dwarf per day: 0.24 food units + 0.38 drink units. Twenty dwarves: 4.8 food, 7.7 drink. Seven dwarves over a 28-day season: 47 food, 75 drink, which is the season `embark-catalog.md` § Rules of thumb describes.
 
-The intervals above count the need itself, not the walk to serve it. A dwarf at default priorities starts about three and a half need errands a day: 1.2 for sleep, 0.6 for a drink, 0.4 for a meal, and 1.2 in all for a talk, a sit and a hearth visit. It takes those last three when it has no work, or, once one of them reaches `LEISURE_MARK`, as one sit in the hearth hall before its work; the rest of them is relieved in passing, at the table and in the hall. Measured over the first year of a fortress of 7 to 14 dwarves, with no job more urgent than a need, the errands take three fifths of a dwarf's time, and most of it is travel:
+The intervals above count the need itself, not the walk to serve it. The rates are set for long stretches of work: a dwarf goes more than a day between sleeps and about four days between meals, and spends less of its day on errands than a living one would, by the owner's choice (realism for play). A dwarf at default priorities starts about two and a quarter need errands a day: 0.6 for sleep, 0.35 for a drink, 0.2 for a meal, and 1.1 in all for a talk, a sit and a hearth visit. It takes those last three when it has no work, or, once one of them reaches `LEISURE_MARK`, as one sit in the hearth hall before its work; the rest of them is relieved in passing, at the table and in the hall. Measured over days 28 to 112 of the three-year fortress (three seeds at peril 0, [pacing](../../reports/audits/2026-12-12-sleep-food-pacing.md)):
 
-| Share of a dwarf's time | In use | In travel |
-|---|---|---|
-| Sleep | 9% | 17% |
-| Food and drink | 4% | 18% |
-| Talk, sit, hearth visit | 7% | 6% |
-| **All needs** | **20%** | **41%** |
+| Measure | Measured |
+|---|---|
+| Hours between two sleeps (median), of them at work | 31 to 34, 19 to 20 |
+| Hours between two meals; between two drinks (median) | 102 to 109; 66 |
+| Share of a dwarf's time: sleep errand (in bed) | 17% (6 to 7%) |
+| Share: eating and drinking errands | 10 to 11% |
+| Share: talk, sit, hearth visit | 15 to 16% |
+| Share: all needs, in use / in travel | 17 to 18% / 26 to 27% |
+| Share: work; idle and the rest | 43 to 45%; 11 to 13% |
 
-Work takes 37% (28% at jobs, 10% hauling) and almost none of the rest is idle. In a fortress of 40 to 56 dwarves the walk to the food and the drink grows, and needs in travel take 48% by the third year. Social is over its want threshold about half the time, joy two fifths and comfort a fifth. Travel is the walk to the bed, the food, the seat or the hall, and for a meal the walk from the food to a table. A meal is 60 ticks of eating after about 300 ticks on the way; a drink is 40 ticks after about 145. The use shares follow from the need rates and do not change with walking speed. Rest falls at the sleeping rate from the moment a dwarf sets off for its bed, so the walk is part of its rest: it walks 4 hours a day to its bed and lies in it 2, the walk takes about 40 off a rest of 70, and a quarter of its sleep errands end the moment it lies down ([sleep](../../reports/audits/2026-10-21-sleep-hours.md)). Rest that falls only in bed was tried and keeps dwarves tired a third of their time, at the cost of population or of the annual wildlife survival ([rest on the walk to bed, rule restated](../../reports/audits/2026-10-21-t408-rule-restated.md)). [balance-status.md](../balance-status.md) holds the latest measurement.
+Food eaten is 0.21 to 0.22 a dwarf-day and drink 0.34, under the rates' 0.24 and 0.38 as Endurance above 50 slows hunger and some needs are met in passing. In a fortress of 40 to 56 dwarves the walk to the food and the drink grows. Social is over its want threshold about half the time, joy two fifths and comfort a fifth. Travel is the walk to the bed, the food, the seat or the hall, and for a meal the walk from the food to a table. A meal is 60 ticks of eating after about 300 ticks on the way; a drink is 40 ticks after about 145. The use shares follow from the need rates and do not change with walking speed. Rest falls at the sleeping rate from the moment a dwarf sets off for its bed, so the walk is part of its rest, and a dwarf whose bed is far may reach it rested, lie down and get up at once ([sleep](../../reports/audits/2026-10-21-sleep-hours.md)). Rest that falls only in bed was tried and keeps dwarves tired a third of their time, at the cost of population or of the annual wildlife survival ([rest on the walk to bed, rule restated](../../reports/audits/2026-10-21-t408-rule-restated.md)). [balance-status.md](../balance-status.md) holds the latest measurement.
 
-A dwarf kept at one workshop is no exception. The three-year fortress's furnace workers, in a workshop hall a level below the halls, spend 55 to 69% of the day at their needs against 58 to 64% for the rest of the fortress; the smelter's, 61 to 65%: its walk to a meal or a drink is a fifth to a half longer, which costs 3 to 6% of the day, and their walk to bed is rest like anyone's. They take a hall errand about every other day (every other dwarf one in two or three days), since a dwarf with a job always open never has the free time in which leisure is otherwise served. So a workshop with one worker is worked about a third of the day, and its job waits the rest ([furnace workers' needs](../../reports/data/2026-11-20-t649-furnace-workers-needs.md)).
+A dwarf kept at one workshop is no exception. The three-year fortress's furnace workers, in a workshop hall a level below the halls, spend about as much of the day at their needs as the rest of the fortress: their walk to a meal or a drink is a fifth to a half longer, which costs a few percent of the day, and their walk to bed is rest like anyone's. They take a hall errand less often than other dwarves, since a dwarf with a job always open never has the free time in which leisure is otherwise served, so a workshop with one worker is worked for less than its worker's working share, and its job waits the rest ([furnace workers' needs](../../reports/data/2026-11-20-t649-furnace-workers-needs.md), measured when needs took three fifths of the day).
 
 ## Food chain
 
 | Source | Output | Notes |
 |---|---|---|
-| 1 raw ingredient at the kitchen | 2 meal units (easy: 2 in → 4 out) | so 9.6 meals need 4.8 raw units a day |
+| 1 raw ingredient at the kitchen | 2 meal units (easy: 2 in → 4 out) | so 4.8 meals need 2.4 raw units a day |
 | 1 farm tile (dimcap) | 4 plants per 16 days = 0.25 per day | plus 1 seed per harvest. Measured ([farm yield](../../reports/audits/2026-10-18-farm-yield.md)): 0.247 a day at farming skill 0 to 4 and 0.32 from skill 5, cavewheat 0.21, a turnip tile 0.13 over a year. Seeds do not multiply, so a plot is never short of seed when it has as many seeds as tiles, and stays as small as its seeds when it has fewer |
 | 1 deer | 3 meat (size 40 / 12) + hide + bones | a hunter with a crossbow takes one deer per 1–2 days (*unmeasured*) |
 | 1 fishing tile on a river | about 0.4 fish per day at skill 5 (35% + 15% success per 200-tick attempt, regenerating pool) | a fisher feeds 4 dwarves (*unmeasured*) |
 | 1 cow | milk every 4 days → 3 milk → 2 cheese | *unmeasured* |
 | 4 chickens with a nest box | an egg every 3 days each: 1.3 per day | *unmeasured* |
 
-Twenty dwarves eat 4.8 raw units a day: a 20-tile cave plot (4.9 per day, measured) or a 14-tile plot with a hunter and a fisher (*unmeasured*). Cooking multiplies value: a lavish meal from four cheap ingredients (value 4) is worth 60 marks; a cook is the first wealth engine. Meals rot in 14 days, in a barrel in a food stockpile in 56, so a season's stock is safe.
+Twenty dwarves eat 2.4 raw units a day: a 10-tile cave plot (a 20-tile plot gives 4.9 a day, measured) or a 7-tile plot with a hunter and a fisher (*unmeasured*). Cooking multiplies value: a lavish meal from four cheap ingredients (value 4) is worth 60 marks; a cook is the first wealth engine. Meals rot in 14 days, in a barrel in a food stockpile in 56, so a season's stock is safe.
 
 ## Drink chain
 
-4 plants → 20 drinks. Twenty dwarves need 15.4 drinks a day = 3.1 plants a day = a 13-tile dimcap plot dedicated to the still (3.2 plants a day, measured), and 0.8 brewing jobs a day (a Skilled brewer does one in 130 ticks: three minutes of their day), *unmeasured*. Barrels: a fortress cycles about 1 barrel a day; 7 barrels in circulation is enough (*unmeasured*); a carpenter makes one in 100 ticks. Water is the fallback and costs −2 mood per drink; a well makes it dependable. Measured over twelve generated years with no drink at all ([brook drinking](../../reports/audits/2026-10-18-brook-drinking-under-wildlife.md)): with the brook within 6 tiles of the wagon the fortress lives (79 dwarf-years in nine, against 93 with a brew); with the nearest bank 40 tiles away it loses 98 against 156 and four of twelve fortresses, to hunger or thirst and to wild animals on the walk; with no surface water in reach it dies of thirst on day 19. A brook freezes in a taiga winter, from day 85, and a fortress with no drink in stock, no brew and no well on unfrozen water loses its dwarves to thirst on days 101 to 103 at any distance from the bank ([diagnosis](../../reports/audits/2026-10-18-no-drink-deaths-diagnosis.md)). A fortress whose drink stockpile wants no barrels drinks at the brook for two drinks in three beside the wagon and four in ten 40 tiles away.
+4 plants → 20 drinks. Twenty dwarves need 7.7 drinks a day = 1.5 plants a day = a 7-tile dimcap plot dedicated to the still (a 13-tile plot gives 3.2 plants a day, measured), and 0.4 brewing jobs a day (a Skilled brewer does one in 130 ticks: three minutes of their day), *unmeasured*. Barrels: a fortress of twenty cycles about a barrel every two days; 7 barrels in circulation is enough (*unmeasured*); a carpenter makes one in 100 ticks. Water is the fallback and costs −2 mood per drink; a well makes it dependable. Measured over twelve generated years with no drink at all ([brook drinking](../../reports/audits/2026-10-18-brook-drinking-under-wildlife.md)): with the brook within 6 tiles of the wagon the fortress lives (79 dwarf-years in nine, against 93 with a brew); with the nearest bank 40 tiles away it loses 98 against 156 and four of twelve fortresses, to hunger or thirst and to wild animals on the walk; with no surface water in reach it dies of thirst in its fourth week (*unmeasured* at this thirst rate: thirst reaches 100 in about five days, and damage follows `DEHYDRATE_DAYS` later). A brook freezes in a taiga winter, from day 85, and a fortress with no drink in stock, no brew and no well on unfrozen water loses its dwarves to thirst about three weeks after the freeze at any distance from the bank (*unmeasured* at this thirst rate) ([diagnosis](../../reports/audits/2026-10-18-no-drink-deaths-diagnosis.md)). A fortress whose drink stockpile wants no barrels drinks at the brook for two drinks in three beside the wagon and four in ten 40 tiles away.
 
 ## Wood and fuel
 

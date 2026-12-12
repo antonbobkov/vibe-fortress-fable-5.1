@@ -114,7 +114,7 @@ describe('T-745 sheltering dwarves locked away from their drink', () => {
     f.w.step(TICKS_PER_HOUR);
     for (const id of f.dwarves) expect(f.w.game.world.entities.get(id, C.Position)?.y, 'sheltering north of the wall').toBeLessThan(20);
     expect(f.shutInLines()).toEqual([]);
-    f.thirsty(84);
+    f.thirsty(84.5);
     f.w.until(() => f.shutInLines().length > 0, 6 * TICKS_PER_HOUR);
     expect(f.shutInLines()).toEqual([LINE]);
     expect(cutOff(f.w.readers, 'thirst')).toEqual([...f.dwarves].sort((a, b) => a - b));
@@ -139,7 +139,7 @@ describe('T-745 sheltering dwarves locked away from their drink', () => {
     f.alert('hearth');
     f.w.until(() => f.locked(), ALERT_LOCK_GRACE_TICKS + 2 * TICKS_PER_HOUR);
     f.w.step(TICKS_PER_HOUR);
-    f.thirsty(84);
+    f.thirsty(84.5);
     f.w.until(() => f.timesSaid() > 1, 6 * TICKS_PER_HOUR);
     // The same day, the log merges it into the first line with a count (24 § Announcements and the log).
     expect(f.shutInLines()).toEqual([LINE]);

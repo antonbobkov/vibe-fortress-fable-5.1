@@ -47,7 +47,10 @@ describe('T-803 the stone advice in a fortress that has dug rock', () => {
     expect(w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: crafts,
       order: { recipeId: 'craft_stone', mode: 'once', remaining: 951, priority: 5 } })).toEqual({ ok: true });
     const text = workshopBlockText(envOf(w), 'waiting for raw_stone');
-    expect(text).toBe(`Waiting for stone (${items.countAvailable({ type: stoneType })} available) — dig more rock: 3 in 10 tiles give a stone · stone goes to Craftsdwarf's workshop #1 (×951 Stone crafts); Mason's workshop #1 (≥30 Blocks)`);
+    // The orders are listed in the workshops' order, which follows their entity ids: either may come first.
+    const [head, takers] = text.split(' · stone goes to ');
+    expect(head).toBe(`Waiting for stone (${items.countAvailable({ type: stoneType })} available) — dig more rock: 3 in 10 tiles give a stone`);
+    expect(takers?.split('; ').sort()).toEqual(["Craftsdwarf's workshop #1 (×951 Stone crafts)", "Mason's workshop #1 (≥30 Blocks)"]);
 
     // The flag is saved.
     const header = { ...gameHeader(w.game, 'manual'), formatVersion: SAVE_FORMAT_VERSION, compressed: false };
