@@ -165,6 +165,7 @@ export class SceneLayers {
   building(i: TileIndex): SceneBuilding | null;  // type, footprint offset, orientation, stage, state, material
   items(i: TileIndex): SceneItem | null;    // the top item by 23 step 5, the count, corpse/skeleton/rotten
   creatures(i: TileIndex): readonly SceneCreature[];   // in 23 step 6's rank order; shown first
+  work(id: EntityId): SceneWork | null;     // a dwarf working a pick or axe job: the tool, the tile, the item
   projectile(i: TileIndex): SceneProjectile | null;
   overlays(i: TileIndex): readonly SceneOverlay[];     // designation (kind, work state, priority), zone,
                                                        // usage, temperature, light, jobs, debug, tunnel

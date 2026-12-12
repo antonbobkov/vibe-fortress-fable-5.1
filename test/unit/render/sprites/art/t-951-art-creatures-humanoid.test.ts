@@ -11,6 +11,7 @@ import { drawnFacings, SPRITES } from '@render/sprites/registry';
 import {
   DWARF_CHOICES,
   DWARF_FRAME,
+  DWARF_FRAMES,
   dwarfLayers,
   HUMANOID_FRAMES,
   HUMANOID_KEYS,
@@ -53,7 +54,9 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
       const def = s.def;
       if (def === null) throw new Error(key);
       expect(def.facings).toBe(2);
-      expect(def.frames).toEqual(HUMANOID_FRAMES);
+      // An adult dwarf's layers also swing a tool at work.
+      const adult = key.startsWith('dwarf:') ? !key.includes('child') : key === 'creature:dwarf';
+      expect(def.frames).toEqual(adult ? DWARF_FRAMES : HUMANOID_FRAMES);
       for (const anim of Object.keys(def.frames)) {
         for (let f = 0; f < (def.frames[anim] as number); f += 1) {
           for (const facing of drawnFacings(def.facings)) {
@@ -73,8 +76,9 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
         }
       }
     }
-    // 12 frames in each of two drawn facings, for every key.
-    expect(frames).toBe(HUMANOID_KEYS.length * 24);
+    // 12 frames in each of two drawn facings, for every key; 15 for an adult dwarf's.
+    const adults = HUMANOID_KEYS.filter((k) => (k.startsWith('dwarf:') && !k.includes('child')) || k === 'creature:dwarf').length;
+    expect(frames).toBe(HUMANOID_KEYS.length * 24 + adults * 6);
   });
 
   it('draws the creature sprites in colour and the dwarf layers in tintable greys', () => {
@@ -106,8 +110,9 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
   it('places the hands and head inside the frame for the gear layers', () => {
     for (const b of ['adult', 'child'] as const) {
       const { size } = DWARF_FRAME[b];
-      for (const anim of Object.keys(HUMANOID_FRAMES)) {
-        for (let f = 0; f < (HUMANOID_FRAMES[anim] as number); f += 1) {
+      const frames = b === 'adult' ? DWARF_FRAMES : HUMANOID_FRAMES;
+      for (const anim of Object.keys(frames)) {
+        for (let f = 0; f < (frames[anim] as number); f += 1) {
           for (const facing of [0, 3] as const) {
             const g = humanoidPose(b, anim, f, facing);
             for (const p of [g.handL, g.handR, { x: g.head.x, y: g.head.y }]) {

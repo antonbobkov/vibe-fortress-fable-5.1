@@ -8,7 +8,7 @@ import { Palette } from '@render/palette';
 import { SpriteAtlas, type FrameRef } from '@render/sprites/atlas';
 import { OUTLINE_COLOR, type Raster } from '@render/sprites/raster';
 import { SPRITES, SpriteRegistry } from '@render/sprites/registry';
-import { dwarfKey, HUMANOID_FRAMES, humanoidPose } from '@render/sprites/art/creatures-humanoid';
+import { DWARF_FRAMES, dwarfKey, humanoidPose } from '@render/sprites/art/creatures-humanoid';
 import { AMMO_FRAMES, AMMO_ITEMS, GEAR_ITEMS, GEAR_KEYS, gearKey, gearStack } from '@render/sprites/art/gear-layers';
 
 const registry = loadContent();
@@ -31,7 +31,7 @@ const items = registry.table<ItemRow>('items');
 const clothing = items.ids().filter((id) => (items.byId(id) as ItemRow).category.startsWith('clothing/'));
 const ammo = registry.table<Row>('ammo').ids();
 
-const FRAMES: [string, number][] = Object.entries(HUMANOID_FRAMES).flatMap(([anim, n]) => Array.from({ length: n }, (_v, f) => [anim, f] as [string, number]));
+const FRAMES: [string, number][] = Object.entries(DWARF_FRAMES).flatMap(([anim, n]) => Array.from({ length: n }, (_v, f) => [anim, f] as [string, number]));
 
 function pixels(key: string, anim: string, f: number, facing: number): { px: Raster; ref: FrameRef } {
   const ref = atlas.frame(atlas.resolve(key), anim, f * ISO_FRAME_MS, facing);
@@ -69,7 +69,7 @@ describe('T-953 art: armour and weapons worn and held by dwarves', () => {
       if (def === null) throw new Error(key);
       expect(def.facings).toBe(2);
       const isAmmo = AMMO_ITEMS.includes(key.slice('gear:'.length));
-      expect(def.frames).toEqual(isAmmo ? AMMO_FRAMES : HUMANOID_FRAMES);
+      expect(def.frames).toEqual(isAmmo ? AMMO_FRAMES : DWARF_FRAMES);
       for (const anim of Object.keys(def.frames)) {
         for (let f = 0; f < (def.frames[anim] as number); f += 1) {
           for (const facing of [0, 3]) {
@@ -86,7 +86,7 @@ describe('T-953 art: armour and weapons worn and held by dwarves', () => {
         }
       }
     }
-    expect(frames).toBe(42 * 24 + 3 * 2);
+    expect(frames).toBe(42 * 30 + 3 * 2);
   });
 
   it('lays every layer on the body in every frame of every facing', () => {
