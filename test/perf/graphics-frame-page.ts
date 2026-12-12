@@ -30,7 +30,7 @@ import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
 import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
-import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
 
@@ -69,6 +69,13 @@ export interface PageResult {
   /** The first frame after a turn, and after a level down, that shows the new view (0: none of them). */
   readonly turnShown: number;
   readonly levelShown: number;
+  /** T-NEW level-ahead: the same after a level down and a level up from a view still for STILL_BEFORE frames. */
+  readonly levelStill: readonly number[];
+  readonly levelUpStill: readonly number[];
+  readonly levelStillShown: number;
+  readonly levelUpStillShown: number;
+  readonly levelStillParts: readonly string[];
+  readonly levelUpStillParts: readonly string[];
   /** The frames drawn again by a backend that blits every layer's own canvas: how many pixels differ, and by how much at most. */
   readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
   /** T-1052: the bytes held after the cases. */
@@ -208,14 +215,17 @@ export async function run(fixture: string): Promise<PageResult> {
     }
     return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow };
   };
-  const after = (name: string, change: (b: FrameBench) => void): { times: number[]; shown: number; settled: number; parts: string[] } => {
+  const after = (name: string, change: (b: FrameBench) => void, before = 5): { times: number[]; shown: number; settled: number; parts: string[] } => {
     caseName = `${fixture} ${name} (before)`;
     caseFrame = 0;
     const b = frameBench(game, c, deps);
     const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
-    for (let f = 0; f < 5; f += 1) refBackend.draw(refCtx as unknown as IsoCtx, one(b, backend)[2], 0, 0);
+    for (let f = 0; f < before; f += 1) {
+      const l = one(b, backend)[2];
+      if (f >= before - 5) refBackend.draw(refCtx as unknown as IsoCtx, l, 0, 0);
+    }
     change(b);
     caseName = `${fixture} ${name}`;
     caseFrame = 0;
@@ -246,6 +256,10 @@ export async function run(fixture: string): Promise<PageResult> {
   const turn = after('turn', (b) => b.turn());
   await allocMark(`${fixture} level`);
   const level = after('level', (b) => b.levelDown());
+  await allocMark(`${fixture} level after a still view`);
+  const levelStill = after('level after a still view', (b) => b.levelDown(), STILL_BEFORE);
+  await allocMark(`${fixture} level up after a still view`);
+  const levelUpStill = after('level up after a still view', (b) => b.levelUp(), STILL_BEFORE);
   await allocMark(`${fixture} season`);
   const seasonAfter = after('season', (b) => b.season());
   const season = seasonAfter.times;
@@ -274,5 +288,5 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

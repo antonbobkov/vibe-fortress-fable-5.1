@@ -322,6 +322,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
+        `  after a level down from a view still 3 s: ${r.levelStill.map(ms).join(', ')} ms; the new view shown from frame ${r.levelStillShown}`,
+        `  after a level up from a view still 3 s: ${r.levelUpStill.map(ms).join(', ')} ms; the new view shown from frame ${r.levelUpStillShown}`,
         `  after a new season (as after a lighting step): ${r.season.map(ms).join(', ')} ms; every layer built again from frame ${r.seasonSettled}`,
         `  composed against every layer's own blit: ${r.compared.pixels} pixels differ in ${r.compared.frames} frames (at most by ${r.compared.maxDelta})`,
         `  memory: atlas ${r.memory.atlas.pages} pages, ${mb(r.memory.atlas.pageBytes)} MB of bytes + ${mb(r.memory.atlas.pageCanvasBytes)} MB of canvases`,
@@ -330,6 +332,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         `  memory: JS heap ${r.memory.heap === null ? 'not given' : `${mb(r.memory.heap.used)} MB used of ${mb(r.memory.heap.total)} MB`}`,
         parts('after a turn', r.turn, r.turnParts),
         parts('after a level down', r.level, r.levelParts),
+        parts('after a level down from a still view', r.levelStill, r.levelStillParts),
+        parts('after a level up from a still view', r.levelUpStill, r.levelUpStillParts),
         parts('after a new season', r.season, r.seasonParts),
       ].join('\n'),
     );

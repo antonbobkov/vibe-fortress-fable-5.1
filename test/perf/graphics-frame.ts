@@ -14,7 +14,9 @@
  * - `turn` and `level`: the frames right after a quarter turn and after a level down, each of the
  *   `AFTER` first frames timed on its own (the static layers in view are all new, none kept for
  *   their place: the renderer holds the view last drawn while it builds them), and the first frame
- *   that shows the new view;
+ *   that shows the new view; `levelStill` and `levelUpStill` (T-NEW level-ahead): the same after a
+ *   level down and a level up from a view still for `STILL_BEFORE` frames, in which the game's
+ *   renderer builds the levels next to it ahead;
  * - `season`: the same after a new season marks every layer dirty (each has an older layer of its
  *   place to stand in while it is built again, as after a lighting step: each part of a step at dusk
  *   and dawn, T-1059), and the first frame whose layers are all built again;
@@ -61,6 +63,8 @@ export const ZOOM = 3;
 export const FRAMES = 60;
 export const KEPT = 40;
 export const AFTER = 60;
+/** The frames a view is still before the level changes in the `levelStill` cases: 3 s at 60 Hz. */
+export const STILL_BEFORE = 180;
 const FRAME_MS = 1000 / 60;
 
 /** What one frame's list holds. */
@@ -91,6 +95,11 @@ export interface CaseResult {
   /** The first frame after a turn, and after a level down, that shows the new view (1 is the first; 0: none of them). */
   readonly turnShown: number;
   readonly levelShown: number;
+  /** The same after a level down and a level up from a view still for STILL_BEFORE frames. */
+  readonly levelStill: readonly number[];
+  readonly levelUpStill: readonly number[];
+  readonly levelStillShown: number;
+  readonly levelUpStillShown: number;
 }
 
 export function statsOf(list: DrawList): ListStats {
@@ -133,6 +142,7 @@ export interface FrameBench {
   move(): void;
   turn(): void;
   levelDown(): void;
+  levelUp(): void;
   /** A new season: every layer marked dirty. */
   season(): void;
   /** One frame's time of the game at 4×: the world stepped; in a snowfall, a chunk's snow changed when its time comes. */
@@ -146,8 +156,9 @@ export interface FrameBench {
 /** A renderer and a camera on a game's fixture view at `zoom` (T-1115), its clock a 60 Hz frame further each build. */
 export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, zoom = ZOOM): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
   const readers = game.world.readers;
-  // The game's painter's renderer: paced, on the presentation's clock.
-  const renderer = new IsoRenderer({ ...deps, paced: true, clock: () => performance.now() });
+  // The game's painter's renderer: paced, building the levels next to a still view ahead, on the presentation's clock.
+  const options = { ...deps, paced: true, ahead: true, clock: () => performance.now() };
+  const renderer = new IsoRenderer(options);
   const camera = new IsoCamera(readers.map);
   camera.resize(VIEW_W, VIEW_H);
   camera.zoom = zoom;
@@ -201,6 +212,9 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
     levelDown: () => {
       camera.z -= 1;
     },
+    levelUp: () => {
+      camera.z += 1;
+    },
     season: () => renderer.onEvents([{ type: 'SeasonChanged' }]),
     snowfall: (snow = true) => {
       ticksOwed += (4 * SIM_TICKS_PER_SECOND) / 60;
@@ -239,9 +253,9 @@ export function measureCase(fixture: string, game: HeadlessGame, deps: { registr
   const probe = frameBench(game, c, deps);
   // An even number of moves: the item ends where it lay.
   const moved = probe.item === null ? null : run((b) => b.move());
-  const after = (change: (b: FrameBench) => void): { times: number[]; shown: number } => {
+  const after = (change: (b: FrameBench) => void, before = 5): { times: number[]; shown: number } => {
     const b = frameBench(game, c, deps);
-    for (let f = 0; f < 5; f += 1) b.build();
+    for (let f = 0; f < before; f += 1) b.build();
     change(b);
     const times: number[] = [];
     let shown = 0;
@@ -256,5 +270,10 @@ export function measureCase(fixture: string, game: HeadlessGame, deps: { registr
   const item = probe.item === null ? null : { id: probe.item.id, from: xy(probe.item.from), to: xy(probe.item.to) };
   const turn = after((b) => b.turn());
   const level = after((b) => b.levelDown());
-  return { fixture, still, moved, item, turn: turn.times, level: level.times, season: after((b) => b.season()).times, turnShown: turn.shown, levelShown: level.shown };
+  const levelStill = after((b) => b.levelDown(), STILL_BEFORE);
+  const levelUpStill = after((b) => b.levelUp(), STILL_BEFORE);
+  return {
+    fixture, still, moved, item, turn: turn.times, level: level.times, season: after((b) => b.season()).times, turnShown: turn.shown, levelShown: level.shown,
+    levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown,
+  };
 }
