@@ -62,9 +62,6 @@ export interface PageResult {
   readonly played: PageTimes;
   /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
   readonly playedZoom1: PageTimes;
-  /** T-1115 experiment: the zoom-1 case drawn each way, in turn. */
-  readonly variants: readonly { readonly name: string; readonly t: PageTimes }[];
-  readonly census: readonly string[];
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -120,20 +117,7 @@ export async function run(fixture: string): Promise<PageResult> {
   installProbe();
   const registry = loadContent();
   const palette = new Palette(registry);
-  const baseFactory = domCanvasFactory(document);
-  // T-1115 census: each canvas tagged with the function that made it.
-  const tags = new WeakMap<object, string>();
-  const tagOf = (): string => {
-    const st = new Error().stack ?? '';
-    for (const name of ['TintCache', 'stackOn', 'SilhouetteSheet', 'loneSilhouette', 'FrameComposer.surface', 'SpriteAtlas.canvases', 'drawHeldOps', 'CanvasBackend.render', 'CanvasBackend.patch']) if (st.includes(name)) return name;
-    return 'other';
-  };
-  const factory = ((w: number, h: number) => {
-    const c = baseFactory(w, h);
-    if (censusOn) tags.set(c, tagOf());
-    return c;
-  }) as typeof baseFactory;
-  let censusOn = true;
+  const factory = domCanvasFactory(document);
   const font = new Uint8Array(await (await fetch('/src/assets/unscii-8.ttf')).arrayBuffer());
   const t0 = performance.now();
   const atlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
@@ -187,15 +171,14 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  interface Env { readonly game: typeof game; readonly atlas: SpriteAtlas; readonly factory: typeof factory }
-  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number, env: Env = { game, atlas, factory }): PageTimes => {
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
     caseName = `${fixture} ${name}`;
     caseFrame = 0;
-    const b = frameBench(env.game, c, { registry, palette, atlas: env.atlas }, zoom);
-    const backend = new CanvasBackend(env.atlas, env.factory, palette, { clock });
+    const b = frameBench(game, c, deps, zoom);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
-    const bareBackend = new CanvasBackend(env.atlas, env.factory, palette, { clock });
-    const refBackend = new CanvasBackend(env.atlas, env.factory, palette, { compose: false });
+    const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
+    const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     const builds: number[] = [];
     const draws: number[] = [];
     const statics: number[] = [];
@@ -290,139 +273,6 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
-  const variants: { name: string; t: PageTimes }[] = [];
-  // Micro-benchmark: sub-rect blits from each kind of source canvas.
-  const micro: string[] = [];
-  {
-    const keptMap = (backends[backends.length - 1] as unknown as { kept: Map<string, { canvas: HTMLCanvasElement }> }).kept;
-    const layer = [...keptMap.values()].map((k) => k.canvas).sort((a, b) => b.width * b.height - a.width * a.height)[0] as HTMLCanvasElement;
-    const page = atlas.canvases()[0] as unknown as HTMLCanvasElement;
-    const mk = (w: number, h: number, opts?: CanvasRenderingContext2DSettings): [HTMLCanvasElement, CanvasRenderingContext2D] => {
-      const cv = document.createElement('canvas');
-      cv.width = w;
-      cv.height = h;
-      return [cv, cv.getContext('2d', opts) as CanvasRenderingContext2D];
-    };
-    const [byDraw, byDrawCtx] = mk(layer.width, layer.height);
-    byDrawCtx.drawImage(layer, 0, 0);
-    const [byPut, byPutCtx] = mk(layer.width, layer.height);
-    byPutCtx.putImageData((layer.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, layer.width, layer.height), 0, 0);
-    const [cpuPut, cpuPutCtx] = mk(layer.width, layer.height, { willReadFrequently: true });
-    cpuPutCtx.putImageData((layer.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, layer.width, layer.height), 0, 0);
-    const [small, smallCtx] = mk(40, 40);
-    smallCtx.fillStyle = '#884422';
-    smallCtx.fillRect(4, 4, 30, 30);
-    const bitmap = await createImageBitmap(layer);
-    const [dest, d] = mk(2048, 1208);
-    const [cdest, cd] = mk(2048, 1208, { willReadFrequently: true });
-    const sources: [string, CanvasImageSource, number, number][] = [['atlas page', page, page.width, page.height], ['layer', layer, layer.width, layer.height], ['layer copied by drawImage', byDraw, layer.width, layer.height], ['layer copied by putImageData', byPut, layer.width, layer.height], ['layer on a cpu canvas', cpuPut, layer.width, layer.height], ['small canvas', small, 40, 40], ['layer as ImageBitmap', bitmap, layer.width, layer.height]];
-    let seed = 1;
-    const rnd = (n: number): number => {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-      return seed % Math.max(1, n);
-    };
-    for (const [dname, dc] of [['frame', d], ['cpu frame', cd]] as const) {
-      for (const clip of [false, true]) {
-        for (const [name, src, w, h] of sources) {
-          const N = 1000;
-          dc.save();
-          if (clip) {
-            dc.beginPath();
-            for (let k = 0; k < 150; k += 1) dc.rect(rnd(1900), rnd(1100), 8 * (1 + rnd(6)), 8 * (1 + rnd(6)));
-            dc.clip();
-          }
-          dc.getImageData(0, 0, 1, 1);
-          const t = performance.now();
-          for (let k = 0; k < N; k += 1) dc.drawImage(src, rnd(w - 40), rnd(h - 40), 40, 40, rnd(1900), rnd(1100), 40, 40);
-          const mid = performance.now();
-          dc.getImageData(0, 0, 1, 1);
-          const end = performance.now();
-          dc.restore();
-          micro.push(`${dname}${clip ? ' under a clip of 150 rects' : ''}, from ${name} (${w}×${h}): ${(((mid - t) * 1000) / N).toFixed(2)} µs a call + flush ${(((end - mid) * 1000) / N).toFixed(2)} µs a call`);
-        }
-      }
-    }
-    void dest;
-    void cdest;
-  }
-  const setWay = (w: string): void => void w;
-  const cpuFactory = ((w: number, h: number) => {
-    const cv = factory(w, h);
-    (cv as unknown as HTMLCanvasElement).getContext('2d', { willReadFrequently: true });
-    return cv;
-  }) as typeof factory;
-  const cpuAtlas = SpriteAtlas.build(registry, palette, cpuFactory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
-  const envOf = async (w: string): Promise<Env> => ({ game: (await loadGame(bytes, { registry, now: () => 0 })).game, atlas: w.includes('cpu') ? cpuAtlas : atlas, factory: w.includes('cpu') ? cpuFactory : factory });
-  const ways = ['again', 'again', 'again', 'again'];
-  for (const w of ways) {
-    setWay(w);
-    variants.push({ name: w, t: runCase(`at 4× at zoom 1 (${w})`, (b) => b.snowfall(false), 1, await envOf(w)) });
-  }
-  {
-    const gl = document.createElement('canvas').getContext('webgl');
-    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-    variants.push({ name: `webgl renderer: ${gl === null || gl === undefined ? 'none' : String(gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))}`, t: variants[0]!.t });
-  }
-  // The census: every 2D context call timed, by method and (for drawImage) by the source canvas's maker and the target.
-  const proto = CanvasRenderingContext2D.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
-  const census = new Map<string, { n: number; ms: number; px: number }>();
-  let counting = false;
-  const add = (k: string, ms: number, px: number): void => {
-    const e = census.get(k);
-    if (e === undefined) census.set(k, { n: 1, ms, px });
-    else {
-      e.n += 1;
-      e.ms += ms;
-      e.px += px;
-    }
-  };
-  const originals: [string, (...a: unknown[]) => unknown][] = [];
-  for (const name of ['drawImage', 'fillRect', 'clearRect', 'save', 'restore', 'clip', 'rect', 'beginPath', 'putImageData', 'createImageData', 'getImageData']) {
-    const orig = proto[name] as (...a: unknown[]) => unknown;
-    originals.push([name, orig]);
-    proto[name] = function (this: CanvasRenderingContext2D, ...a: unknown[]): unknown {
-      if (!counting) return orig.apply(this, a);
-      const t = performance.now();
-      const r = orig.apply(this, a);
-      const dt = performance.now() - t;
-      if (name === 'drawImage') {
-        const src = a[0] as object;
-        const target = this.canvas === canvas ? 'screen' : (tags.get(this.canvas) ?? 'untagged');
-        const w = (a.length >= 9 ? a[7] : a.length >= 5 ? a[3] : (src as HTMLCanvasElement).width) as number;
-        const h = (a.length >= 9 ? a[8] : a.length >= 5 ? a[4] : (src as HTMLCanvasElement).height) as number;
-        const px = w * h;
-        const bucket = px < 1024 ? '<1k' : px < 16384 ? '<16k' : px < 262144 ? '<256k' : '>=256k';
-        add(`drawImage ${tags.get(src) ?? 'untagged'} -> ${target} ${bucket}`, dt, px);
-      } else add(`${name} on ${this.canvas === canvas ? 'screen' : (tags.get(this.canvas) ?? 'untagged')}`, dt, 0);
-      return r;
-    };
-  }
-  const glob = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha') as PropertyDescriptor;
-  let alphaSets = 0;
-  Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', { configurable: true, get: glob.get as () => number, set(v: number) { if (counting) alphaSets += 1; (glob.set as (v: number) => void).call(this, v); } });
-  const censusFrames = 40;
-  const censusLines: string[] = [...micro];
-  for (const w of ['none']) {
-    setWay(w);
-    census.clear();
-    alphaSets = 0;
-    caseName = `${fixture} census`;
-    const env = await envOf(w);
-    const b = frameBench(env.game, c, { registry, palette, atlas: env.atlas }, 1);
-    const backend = new CanvasBackend(env.atlas, env.factory, palette, { clock });
-    for (let f = 0; f < 60; f += 1) {
-      b.snowfall(false);
-      counting = f >= 60 - censusFrames;
-      one(b, backend);
-    }
-    counting = false;
-    censusLines.push(`way ${w}:`, ...[...census.entries()].sort((a, b) => b[1].ms - a[1].ms).slice(0, 16).map(([k, e]) => `${k}: ${(e.n / censusFrames).toFixed(1)} a frame, ${(e.ms / censusFrames).toFixed(3)} ms a frame, ${(e.ms * 1000 / e.n).toFixed(2)} µs each, ${Math.round(e.px / e.n)} px each`));
-    censusLines.push(`globalAlpha sets: ${(alphaSets / censusFrames).toFixed(1)} a frame`);
-  }
-  for (const [name, orig] of originals) proto[name] = orig;
-  Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', glob);
-  censusOn = false;
-  setWay('none');
   await allocMark(null);
-  return { fixture, variants, census: censusLines, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
