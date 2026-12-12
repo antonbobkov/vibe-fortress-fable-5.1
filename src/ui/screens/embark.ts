@@ -10,7 +10,7 @@
  * why." Purchases are listed and priced here; they materialize in the wagon with M2 (T-M2-08).
  */
 
-import { ATTRIBUTE_MAX, EMBARK_SKILL_MAX_PER_SKILL, EMBARK_SKILL_POINTS_PER_DWARF, SKILL_MAX_LEVEL } from '@core/constants';
+import { ATTRIBUTE_MAX, EMBARK_SKILL_MAX_PER_SKILL, EMBARK_SKILL_POINTS_PER_DWARF, MIN_VIEW_COLS, SKILL_MAX_LEVEL } from '@core/constants';
 import type { Attributes } from '@core/components';
 import type { Registry } from '@core/registry';
 import type { KeyPress } from '@platform/input';
@@ -39,6 +39,7 @@ import {
   clampList,
   dropdown,
   dropdownKey,
+  drawnCols,
   editText,
   normalizeName,
   label,
@@ -97,6 +98,16 @@ const ATTRIBUTES: readonly (keyof Attributes)[] = ['str', 'agi', 'tou', 'end', '
 const EMBARK_TAB_ICONS: readonly string[] = ['icon:panel/units', 'icon:panel/stocks', 'icon:panel/animals'];
 /** The side of a supply or animal line's picture in graphics mode, in cells: the line is as many rows tall (24 › Marks, Icon). */
 const SUPPLY_PICTURE = 2;
+
+/** A supply or animal line's name's columns on 80 columns. */
+const SUPPLY_NAME_COLS = 26;
+/** The cells a line keeps after its name: its price, its count's field and its cost. */
+const SUPPLY_TAIL_COLS = 29;
+
+/** The Dwarves tab's party list's columns; on the large-text grid it narrows to leave the detail {@link NARROW_DETAIL_COLS}. */
+const DWARF_LIST_COLS = 30;
+/** The detail's least columns on the large-text grid: a skill's name (18) and its points' field. */
+const NARROW_DETAIL_COLS = 29;
 /** The supplies tab's hint lines, in the order they turn over (`ui-screens/embark.md`). */
 const EMBARK_HINTS: readonly string[] = ['ui.embark.hint', 'ui.embark.hint_beasts', 'ui.embark.hint_linen'];
 
@@ -587,33 +598,39 @@ export class EmbarkScreen implements Screen {
     ];
     const presetWidth = Array.from(`[p] ${s.get('ui.embark.presets')}`).length;
     // The Items tab of testing mode moves the tabs left, over the title, rather than off the edge.
+    // A grid too narrow for the tabs beside the title (the large-text grid, 24 § Graphical interface ›
+    // Graphical layouts) puts them on the row under it, from its first cell, in place of the rule.
+    let below = false;
     const layout = (items: readonly TabSpec[]): { tabCol: number; compact: boolean; fits: boolean } => {
       const tabWidth = items.reduce((sum, item) => sum + Array.from(`[${item.key}] ${item.label}`).length + (item.icon === undefined ? 0 : TAB_ICON_COLS), 0);
       const compactWidth = tabWidth + (items.length - 1) * UI_COMPACT_SPACING + UI_COMPACT_SPACING + presetWidth;
-      const tabCol = this.testing ? Math.max(Math.min(32, cols - compactWidth), cols - 60) : Math.max(32, cols - 60);
+      const tabCol = below ? 1 : this.testing ? Math.max(Math.min(32, cols - compactWidth), cols - 60) : Math.max(32, cols - 60);
       const compact = tabCol + tabWidth + (items.length - 1) * UI_NORMAL_SPACING + EMBARK_PRESET_SPACING + presetWidth > cols;
       return { tabCol, compact, fits: tabCol + compactWidth <= cols };
     };
     // Graphics mode: the tabs' icons, where the row fits with them where it starts without them
     // (24 § Graphical interface › Marks), so the title keeps its cells.
+    const beside = layout(plainTabs);
+    below = !beside.fits || (cols < MIN_VIEW_COLS && beside.tabCol < 32);
     const pictured = plainTabs.map((item, k) => ({ ...item, ...(EMBARK_TAB_ICONS[k] === undefined ? {} : { icon: EMBARK_TAB_ICONS[k] }) }));
     const withIcons = layout(pictured);
     const tabItems = surface.mode === 'graphics' && withIcons.fits && withIcons.tabCol === layout(plainTabs).tabCol ? pictured : plainTabs;
     const { tabCol, compact } = layout(tabItems);
     const title = s.get(this.testing ? 'ui.embark.title_testing' : 'ui.embark.title', { region: this.region.name });
-    label(surface, 1, 0, title, { fg: this.testing ? t.bad : t.key, width: this.testing ? tabCol - 2 : 30 });
+    const tabRow = below ? 1 : 0;
+    label(surface, 1, 0, title, { fg: this.testing ? t.bad : t.key, width: below ? cols - 2 : this.testing ? tabCol - 2 : 30 });
     const n = tabs(
       surface,
       tabCol,
-      0,
+      tabRow,
       tabItems,
       this.tab,
       (index) => this.setTab(index),
       compact ? UI_COMPACT_SPACING : UI_NORMAL_SPACING,
     );
     const presetsCol = tabCol + n + (compact ? UI_COMPACT_SPACING : EMBARK_PRESET_SPACING);
-    button(surface, presetsCol, 0, 'p', s.get('ui.embark.presets'), () => this.togglePresets());
-    separator(surface, 0, 1, cols);
+    button(surface, presetsCol, tabRow, 'p', s.get('ui.embark.presets'), () => this.togglePresets());
+    if (!below) separator(surface, 0, 1, cols);
     const bodyRows = surface.rows - 6;
     if (this.tab === 0) this.drawDwarves(surface, 2, bodyRows);
     else if (this.tab === 3) this.draft.draw(surface, 2, bodyRows, this.drawContext());
@@ -623,7 +640,7 @@ export class EmbarkScreen implements Screen {
     if (this.presets.open) {
       // Wide enough for each preset's description: its total and its dwarves' main skills.
       const listWidth = Math.min(cols - 2, EMBARK_PRESETS_WIDTH);
-      dropdown(surface, Math.max(0, Math.min(presetsCol, cols - listWidth - 1)), 1, 31, s.get('ui.embark.presets'), this.presetOptions(), this.presets, (id) => {
+      dropdown(surface, Math.max(0, Math.min(presetsCol, cols - listWidth - 1)), tabRow + 1, 31, s.get('ui.embark.presets'), this.presetOptions(), this.presets, (id) => {
         this.presets.open = false;
         this.choosePreset(id);
       }, () => this.togglePresets(), listWidth);
@@ -645,9 +662,17 @@ export class EmbarkScreen implements Screen {
     const s = this.strings;
     const t = surface.theme;
     const party = this.session.party;
-    const listCols = 30;
-    // The body's last row is the keys line; testing mode keeps the list's last row for `[a] add  [x] remove`.
-    const listHeight = Math.max(1, height - (this.testing ? 2 : 1));
+    // On the large-text grid the list narrows so a skill's row (its name, its points' field) fits
+    // beside it, and the dwarf's buttons, attributes and find stand on rows of their own.
+    const narrow = surface.cols < MIN_VIEW_COLS;
+    const listCols = narrow ? Math.max(16, Math.min(DWARF_LIST_COLS, surface.cols - NARROW_DETAIL_COLS - 2)) : DWARF_LIST_COLS;
+    const keys = this.keysLines(surface, this.testing ? 'ui.embark.keys.dwarves_testing' : 'ui.embark.keys.dwarves');
+    // The body's last rows are the keys line; testing mode keeps the list's last row for `[a] add  [x] remove`.
+    // Testing mode's `[a] add dwarf  [x] remove`, on two rows when the narrowed list is too narrow for one.
+    const addCaption = `[a] ${s.get('ui.embark.add_dwarf')}`;
+    const removeCaption = `[x] ${s.get('ui.embark.remove')}`;
+    const actionRows = !this.testing ? 0 : 1 + drawnCols(surface, addCaption) + 2 + drawnCols(surface, removeCaption) <= listCols ? 1 : 2;
+    const listHeight = Math.max(1, height - keys.length - actionRows);
     // Each dwarf's skills on a second line, so the party's trades read at a glance; one line each when the party is too long for two.
     const perDwarf = party.length * 2 <= listHeight ? 2 : 1;
     const shown = Math.max(1, Math.floor(listHeight / perDwarf));
@@ -677,33 +702,41 @@ export class EmbarkScreen implements Screen {
       });
     }
     if (this.testing) {
-      const row = top + height - 2;
+      const row = top + height - keys.length - actionRows;
       const n = button(surface, 1, row, 'a', s.get('ui.embark.add_dwarf'), () => this.addDwarf());
-      button(surface, 1 + n + 2, row, 'x', s.get('ui.embark.remove'), () => this.removeDwarf(), { enabled: party.length > 1 });
+      button(surface, actionRows === 1 ? 1 + n + 2 : 1, row + actionRows - 1, 'x', s.get('ui.embark.remove'), () => this.removeDwarf(), { enabled: party.length > 1 });
     }
     const rule = surface.glyphs.index('│');
-    for (let r = 0; r < height - 1; r += 1) surface.put(listCols, top + r, rule, t.border, t.black);
-    this.drawKeys(surface, top + height - 1, this.testing ? 'ui.embark.keys.dwarves_testing' : 'ui.embark.keys.dwarves');
+    for (let r = 0; r < height - keys.length; r += 1) surface.put(listCols, top + r, rule, t.border, t.black);
+    this.drawKeys(surface, top + height - keys.length, keys);
 
     const d = party[this.party.selected];
     if (d === undefined) return;
     const c = listCols + 2;
     let row = top;
-    if (this.focus === 'rename') textField(surface, c, row, 24, this.rename);
-    else label(surface, c, row, d.name, { fg: t.key });
-    button(surface, c + 32, row, 'n', s.get('ui.embark.rename'), () => this.startRename());
-    row += 1;
-    label(surface, c, row, s.get('ui.embark.age', { sex: s.get(`ui.embark.sex.${d.sex}`), age: d.ageYears }));
+    if (this.focus === 'rename') textField(surface, c, row, Math.min(24, surface.cols - c - 1), this.rename);
+    else label(surface, c, row, d.name, { fg: t.key, width: surface.cols - c - 1 });
     const reroll = s.get('ui.embark.reroll', { cost: EMBARK_REROLL_COST });
-    const rerollCol = Math.min(c + 32, surface.cols - Array.from(`[r] ${reroll}`).length - 1);
-    button(surface, rerollCol, row, 'r', reroll, () => this.reroll());
+    if (!narrow) button(surface, c + 32, row, 'n', s.get('ui.embark.rename'), () => this.startRename());
     row += 1;
-    const attributeCols = Math.min(13, Math.floor((surface.cols - c) / 4));
+    label(surface, c, row, s.get('ui.embark.age', { sex: s.get(`ui.embark.sex.${d.sex}`), age: d.ageYears }), { width: surface.cols - c - 1 });
+    if (narrow) {
+      row += 1;
+      const n = button(surface, c, row, 'n', s.get('ui.embark.rename'), () => this.startRename());
+      button(surface, c + n + 2, row, 'r', reroll, () => this.reroll());
+    } else {
+      const rerollCol = Math.min(c + 32, surface.cols - Array.from(`[r] ${reroll}`).length - 1);
+      button(surface, rerollCol, row, 'r', reroll, () => this.reroll());
+    }
+    row += 1;
+    // Four attributes a row, or two on the large-text grid, so each keeps its bar and its number.
+    const perRow = narrow ? 2 : 4;
+    const attributeCols = Math.min(13, Math.floor((surface.cols - c) / perRow));
     const numberCols = Math.max(...ATTRIBUTES.map(attr => String(d.attributes[attr]).length));
     const barCols = Math.max(1, Math.min(5, attributeCols - 4 - 2 - numberCols));
     ATTRIBUTES.forEach((attr, k) => {
-      const col = c + (k % 4) * attributeCols;
-      if (k === 4) row += 1;
+      const col = c + (k % perRow) * attributeCols;
+      if (k > 0 && k % perRow === 0) row += 1;
       label(surface, col, row, s.get(`ui.embark.attr.${attr}`));
       bar(surface, col + 4, row, d.attributes[attr], ATTRIBUTE_MAX, barCols);
       label(surface, col + 4 + barCols + 1, row, String(d.attributes[attr]), { fg: t.value });
@@ -716,16 +749,18 @@ export class EmbarkScreen implements Screen {
     const heading = this.testing ? s.get('ui.embark.skills_testing', { max: SKILL_MAX_LEVEL }) : s.get('ui.embark.skills', { n: left });
     separator(surface, c, row, surface.cols - c - 1, heading);
     // The skill list's find field sits at the rule's right end: a caption until it is in use.
+    // On the large-text grid it stands on the row under the rule, from the detail's first cell.
     const findWidth = 10;
-    const findCol = surface.cols - findWidth - 6;
+    if (narrow) row += 1;
+    const findCol = narrow ? c : surface.cols - findWidth - 6;
     if (this.focus === 'filter' || this.skillFind.value.length > 0) textField(surface, findCol, row, findWidth, this.skillFind, () => this.setFocus('filter'));
     else {
       const caption = s.get('ui.embark.find_skill');
-      button(surface, surface.cols - Array.from(`[/] ${caption}`).length - 3, row, '/', caption, () => this.setFocus('filter'));
+      button(surface, narrow ? c : surface.cols - Array.from(`[/] ${caption}`).length - 3, row, '/', caption, () => this.setFocus('filter'));
     }
     row += 1;
     const skills = this.visibleSkills();
-    const skillHeight = Math.max(1, top + height - 1 - row);
+    const skillHeight = Math.max(1, top + height - keys.length - row);
     this.shown.skills = skillHeight;
     clampList(this.skills, skills.length, skillHeight);
     if (skills.length === 0) label(surface, c, row, s.get('ui.embark.no_match', { text: this.skillFind.value.trim() }), { fg: t.dim, width: surface.cols - c - 1 });
@@ -767,8 +802,12 @@ export class EmbarkScreen implements Screen {
       // The groups, then the chosen lines; the separators close up when the bar would not fit.
       const views = [...SUPPLY_CATEGORIES.map((cat) => s.get(`ui.embark.category.${cat}`)), s.get('ui.embark.category.chosen')];
       const width = views.reduce((sum, v) => sum + Array.from(v).length, 0);
-      const gap = 26 + width + 3 * (views.length - 1) <= surface.cols - 1 ? ' │ ' : '│';
-      let c = 26;
+      // A grid too narrow for them beside the filter (the large-text grid) puts them on the row under it.
+      const under = 26 + width + (views.length - 1) > surface.cols - 1;
+      if (under) row += 1;
+      const start = under ? 1 : 26;
+      const gap = start + width + 3 * (views.length - 1) <= surface.cols - 1 ? ' │ ' : '│';
+      let c = start;
       views.forEach((view, k) => {
         if (k > 0) c += label(surface, c, row, gap, { fg: t.border });
         const n = label(surface, c, row, view);
@@ -784,8 +823,13 @@ export class EmbarkScreen implements Screen {
     }
     const rows = this.rows();
     const mixed = this.mixed();
-    // Below the list: two lines for the selected line's note or the hint, then the keys line.
-    const listHeight = Math.max(1, height - (row - top) - 3);
+    // A line's name, then its price, its count's field and its cost; the name gives way on the large-text grid.
+    const nameCols = Math.min(SUPPLY_NAME_COLS, surface.cols - SUPPLY_TAIL_COLS);
+    // Below the list: two lines for the selected line's note or the hint, then the keys line (two on a narrow grid).
+    const keys = this.keysLines(surface, this.tab === 1 ? 'ui.embark.keys.supplies' : 'ui.embark.keys.animals');
+    // The note takes a third row on the large-text grid, where the hints are longer than two.
+    const noteRows = surface.cols < MIN_VIEW_COLS ? 3 : 2;
+    const listHeight = Math.max(1, height - (row - top) - noteRows - keys.length);
     // Graphics mode: each line two rows tall, its picture two cells square (24 › Marks, Icon).
     const perLine = surface.mode === 'graphics' && listHeight >= SUPPLY_PICTURE ? SUPPLY_PICTURE : 1;
     const shown = Math.max(1, Math.floor(listHeight / perLine));
@@ -803,11 +847,11 @@ export class EmbarkScreen implements Screen {
       const selected = index === this.items.selected;
       const ok = this.testing || this.available(entry);
       const name = entry.entry.charAt(0).toUpperCase() + entry.entry.slice(1);
-      const box = { col: 1, row: y, cols: 26, rows: perLine };
+      const box = { col: 1, row: y, cols: nameCols, rows: perLine };
       markRow(surface, box, selected && this.focus === 'items');
       // Graphics mode: the name starts past the two-cell picture and a blank.
       const gap = perLine > 1 ? ' '.repeat(SUPPLY_PICTURE + 1) : ' ';
-      label(surface, 1, y, `${selected ? '▶' : ' '}${gap}${name}`, { width: 26, fg: ok ? t.text : t.dim });
+      label(surface, 1, y, `${selected ? '▶' : ' '}${gap}${name}`, { width: nameCols, fg: ok ? t.text : t.dim });
       if (selected && this.focus === 'items') surface.invert(box);
       // Graphics mode: the line's item or animal after the mark, over its two rows.
       markLinePicture(surface, 2, y, linePicture(this.registry, entry), perLine);
@@ -816,16 +860,17 @@ export class EmbarkScreen implements Screen {
         this.setFocus('items');
       });
       const price = `${String(entry.price).padStart(4)} ☼`;
-      label(surface, 28, y, price, { fg: t.value });
+      label(surface, nameCols + 2, y, price, { fg: t.value });
       const count = this.count(entry.id);
-      const w = numberField(surface, 36, y, count, (delta) => void this.setSupply(entry, delta), {
+      const field = nameCols + 10;
+      const w = numberField(surface, field, y, count, (delta) => void this.setSupply(entry, delta), {
         min: 0,
         max: this.testing ? EMBARK_TESTING_MAX_COUNT : ok ? entry.max : count,
         width: this.testing ? 3 : 2,
       });
-      if (count > 0) label(surface, 36 + w + 2, y, `= ${String(entry.price * count).padStart(this.testing ? 5 : 4)}`, { fg: t.value });
+      if (count > 0) label(surface, field + w + 2, y, `= ${String(entry.price * count).padStart(this.testing ? 5 : 4)}`, { fg: t.value });
       // Lines of several groups name theirs.
-      if (mixed) label(surface, 36 + w + 10, y, this.categoryName(entry.category), { fg: t.dim, width: Math.max(1, surface.cols - (36 + w + 11)) });
+      if (mixed) label(surface, field + w + 10, y, this.categoryName(entry.category), { fg: t.dim, width: Math.max(1, surface.cols - (field + w + 11)) });
     }
     const current = rows[this.items.selected];
     const noteRow = row + listHeight;
@@ -837,15 +882,29 @@ export class EmbarkScreen implements Screen {
       const turn = Math.floor((this.host.now?.() ?? 0) / (EMBARK_HINT_SECONDS * 1000)) + this.tabChanges;
       note = s.get(EMBARK_HINTS[turn % EMBARK_HINTS.length] ?? 'ui.embark.hint');
     }
-    if (note !== null) wrapText(note, surface.cols - 2, 2).forEach((line, k) => label(surface, 1, noteRow + k, line, { fg: t.dim, keys: false }));
-    this.drawKeys(surface, top + height - 1, this.tab === 1 ? 'ui.embark.keys.supplies' : 'ui.embark.keys.animals');
+    if (note !== null) wrapText(note, surface.cols - 2, noteRows).forEach((line, k) => label(surface, 1, noteRow + k, line, { fg: t.dim, keys: false }));
+    this.drawKeys(surface, top + height - keys.length, keys);
   }
 
-  /** The keys line at the foot of the body, or why the last key did nothing. */
-  private drawKeys(surface: Surface, row: number, key: string): void {
+  /** The keys line of string `key` as drawn: one row, or two on a grid too narrow for it. */
+  private keysLines(surface: Surface, key: string): string[] {
+    const text = this.strings.get(key);
+    if (drawnCols(surface, text) <= surface.cols - 2) return [text];
+    // Whole entries (two spaces apart) to a row, so a key stays with its words.
+    const lines = [''];
+    for (const entry of text.split('  ')) {
+      const last = lines[lines.length - 1] as string;
+      if (last !== '' && lines.length < 2 && drawnCols(surface, `${last}  ${entry}`) > surface.cols - 2) lines.push(entry);
+      else lines[lines.length - 1] = last === '' ? entry : `${last}  ${entry}`;
+    }
+    return lines;
+  }
+
+  /** The keys lines at the foot of the body from `row`, or why the last key did nothing. */
+  private drawKeys(surface: Surface, row: number, lines: readonly string[]): void {
     const t = surface.theme;
     if (this.flash !== null) label(surface, 1, row, this.flash, { fg: t.note, width: surface.cols - 2, keys: false });
-    else label(surface, 1, row, this.strings.get(key), { fg: t.dim, width: surface.cols - 2 });
+    else lines.forEach((line, k) => label(surface, 1, row + k, line, { fg: t.dim, width: surface.cols - 2 }));
   }
 
   private drawFooter(surface: Surface, row: number): void {
@@ -864,8 +923,10 @@ export class EmbarkScreen implements Screen {
     // The figures close up rather than run into the name field or past the edge.
     const room = surface.cols - (15 + field + 1) - 1;
     const text = Array.from(full).length > room ? full.replace(/ {3}/g, ' ') : full;
-    const budgetCol = Math.max(15 + field + 1, surface.cols - Array.from(text).length - 1);
-    label(surface, budgetCol, row + 1, text, { fg: spent > budget ? t.bad : t.text });
+    // Still too long beside the name (the large-text grid), the figures stand on the footer's rule.
+    const onRule = Array.from(text).length > room;
+    const budgetCol = onRule ? Math.max(1, surface.cols - Array.from(text).length - 1) : Math.max(15 + field + 1, surface.cols - Array.from(text).length - 1);
+    label(surface, budgetCol, onRule ? row : row + 1, text, { fg: spent > budget ? t.bad : t.text });
     const reason = this.reason();
     button(surface, 1, row + 2, 'Enter', s.get('ui.embark.embark'), () => this.confirm(), { enabled: reason === null });
     // A reason Embark is off, else the dwarves whose points would be lost.

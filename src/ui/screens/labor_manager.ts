@@ -84,9 +84,16 @@ interface Grid {
   readonly height: number;
 }
 
-/** Rows above the grid (title, info) and below it (rule, two key rows, status). */
+/** Rows above the grid (title, info) and below it (rule, the key rows, status). */
 const TOP_ROWS = 2;
-const BOTTOM_ROWS = 4;
+/** The rows below the grid besides the key rows: the rule and the status line. */
+const BOTTOM_FIXED_ROWS = 2;
+
+/** The keys under the grid, by row, each a key and its caption's `ui.labor_manager.key.<id>`. */
+const KEY_ROWS: readonly (readonly (readonly [key: string, id: string])[])[] = [
+  [['Space', 'mark'], ['*', 'all'], ['Enter', 'toggle'], ['a', 'row'], ['c', 'column']],
+  [['-', 'priority_down'], ['+', 'priority_up'], ['t', 'templates']],
+];
 /** Graphics mode's head: a row for the cursor's labor's name, then the labors' pictures two cells square. */
 const PICTURE_HEADER_ROWS = 3;
 
@@ -355,7 +362,31 @@ export class LaborManagerScreen implements Screen {
     const headerRows = pictures ? PICTURE_HEADER_ROWS : rows >= LABOR_TALL_WINDOW_ROWS ? Math.max(LABOR_HEADER_ROWS, longest) : LABOR_HEADER_ROWS;
     const priorityRow = headerRow + headerRows;
     const dataRow = priorityRow + 1;
-    return { nameCols, cellCols, fit, gridCol: 1 + nameCols, headerRow, headerRows, pictures, priorityRow, dataRow, height: Math.max(1, rows - dataRow - BOTTOM_ROWS) };
+    return { nameCols, cellCols, fit, gridCol: 1 + nameCols, headerRow, headerRows, pictures, priorityRow, dataRow, height: Math.max(1, rows - dataRow - BOTTOM_FIXED_ROWS - this.keyLines(cols).length) };
+  }
+
+  /**
+   * The keys' rows on a screen `cols` wide: two at 80 columns; on a narrower grid a key that does
+   * not fit its row starts a row of its own under it, so none is cut (24 § Graphical interface).
+   */
+  keyLines(cols: number): (readonly [key: string, id: string])[][] {
+    const lines: (readonly [key: string, id: string])[][] = [];
+    for (const keys of KEY_ROWS) {
+      let col = 1;
+      let line: (readonly [key: string, id: string])[] = [];
+      lines.push(line);
+      for (const entry of keys) {
+        const n = Array.from(`[${entry[0]}] ${this.strings.get(`ui.labor_manager.key.${entry[1]}`)}`).length;
+        if (line.length > 0 && col + n > cols - 1) {
+          line = [];
+          lines.push(line);
+          col = 1;
+        }
+        line.push(entry);
+        col += n + 2;
+      }
+    }
+    return lines;
   }
 
   /** Keep the cursor inside the rows and columns shown. */
@@ -537,30 +568,29 @@ export class LaborManagerScreen implements Screen {
     }
 
     // The keys, each a button, and the status line.
-    const foot = s.rows - BOTTOM_ROWS;
+    const lines = this.keyLines(s.cols);
+    const foot = s.rows - BOTTOM_FIXED_ROWS - lines.length;
     separator(s, 1, foot, s.cols - 2);
     const dwarf = this.cursorDwarf();
     const labor = this.cursorLabor();
-    const row1: [string, string, () => void][] = [
-      ['Space', 'mark', () => { if (dwarf !== undefined) this.marks.toggle(dwarf); }],
-      ['*', 'all', () => this.marks.all(dwarves)],
-      ['Enter', 'toggle', () => { if (dwarf !== undefined && labor !== undefined) this.toggleCell(dwarf, labor.id); }],
-      ['a', 'row', () => { this.toggleRow(); }],
-      ['c', 'column', () => { if (labor !== undefined) this.toggleColumn(labor.id); }],
-    ];
-    const row2: [string, string, () => void][] = [
-      ['-', 'priority_down', () => { if (labor !== undefined) this.changePriority(labor.id, -1); }],
-      ['+', 'priority_up', () => { if (labor !== undefined) this.changePriority(labor.id, 1); }],
-      ['t', 'templates', () => { this.templateMenu = 0; }],
-    ];
-    [row1, row2].forEach((buttons, k) => {
+    const actions: Readonly<Record<string, () => void>> = {
+      mark: () => { if (dwarf !== undefined) this.marks.toggle(dwarf); },
+      all: () => this.marks.all(dwarves),
+      toggle: () => { if (dwarf !== undefined && labor !== undefined) this.toggleCell(dwarf, labor.id); },
+      row: () => { this.toggleRow(); },
+      column: () => { if (labor !== undefined) this.toggleColumn(labor.id); },
+      priority_down: () => { if (labor !== undefined) this.changePriority(labor.id, -1); },
+      priority_up: () => { if (labor !== undefined) this.changePriority(labor.id, 1); },
+      templates: () => { this.templateMenu = 0; },
+    };
+    lines.forEach((keys, k) => {
       let col = 1;
-      for (const [key, id, action] of buttons) {
+      for (const [key, id] of keys) {
         if (col >= s.cols - 4) break;
-        col += button(s, col, foot + 1 + k, key, strings.get(`ui.labor_manager.key.${id}`), action) + 2;
+        col += button(s, col, foot + 1 + k, key, strings.get(`ui.labor_manager.key.${id}`), actions[id] ?? (() => undefined)) + 2;
       }
     });
-    if (this.notice !== null) label(s, 1, foot + 3, this.notice, { fg: t.alert, width: s.cols - 2, keys: false });
+    if (this.notice !== null) label(s, 1, foot + 1 + lines.length, this.notice, { fg: t.alert, width: s.cols - 2, keys: false });
 
     if (this.templateMenu !== null) this.drawTemplates(s);
     else drawTooltip(s, this.pointer);

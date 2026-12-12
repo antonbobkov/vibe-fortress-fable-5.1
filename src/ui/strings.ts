@@ -565,6 +565,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.embark.attr.cha': 'Cha',
   // Fortress screen (`ui-screens/fortress-screen.md`).
   'ui.status.date': 'Day {day} of {season}, Year {year}',
+  'ui.status.date_short': '{day} {season} Y{year}',
   'ui.status.pop': '☺ {n}',
   'ui.status.z': 'z {z}',
   'ui.status.slow': 'slow',
@@ -577,6 +578,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.season.summer': 'Summer',
   'ui.season.autumn': 'Autumn',
   'ui.season.winter': 'Winter',
+  'ui.season_short.spring': 'Spr',
+  'ui.season_short.summer': 'Sum',
+  'ui.season_short.autumn': 'Aut',
+  'ui.season_short.winter': 'Win',
   // Population (`ui-screens/panels.md` § Population; 21 § Eligibility).
   'ui.population.dwarves': '{n} dwarves ({children} children)',
   'ui.population.cap': 'Cap [-] {cap} [+]',

@@ -14,7 +14,7 @@ import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
 import { materialItemName } from '../messages';
 import { hospitalWantsItem } from '../hospital';
-import { captionButtons, clampList, keyCells, label, type ListState } from '../widgets';
+import { captionButtons, clampList, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { drawIcon, itemIcon } from '../panels/building';
 import { cellPortrait, graphics, rowMark } from '../panels/gfx';
 
@@ -366,7 +366,17 @@ export class TradeSessionScreen implements Screen {
       x: () => this.done(),
       Esc: () => this.hide(),
     };
-    captionButtons(surface, 2, footer + 2, keysText, keyCells(surface, keysText, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions);
+    // On a grid too narrow for it (the large-text grid) the line wraps onto the row under it, whole keys to a row.
+    const lines = [keysText];
+    if (drawnCols(surface, keysText) > surface.cols - 3) {
+      lines.length = 0;
+      for (const entry of keysText.split(/ (?=\[[^\]]+\] )/)) {
+        const last = lines[lines.length - 1];
+        if (last !== undefined && (lines.length > 1 || drawnCols(surface, `${last} ${entry}`) <= surface.cols - 3)) lines[lines.length - 1] = `${last} ${entry}`;
+        else lines.push(entry);
+      }
+    }
+    lines.forEach((line, k) => captionButtons(surface, 2, footer + 2 + k, line, keyCells(surface, line, keysOptions).map((c) => byKey[c.key] ?? null), keysOptions));
   }
 
   /**
