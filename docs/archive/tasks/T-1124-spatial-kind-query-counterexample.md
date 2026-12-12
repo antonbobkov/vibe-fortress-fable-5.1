@@ -1,5 +1,7 @@
 # T-1124 — The spatial index's kind queries miss a creature after a move within its chunk
 
+**Closed:** 2026-12-12, in 871bcc05.
+
 **Source:** CI run 48707257728 (branch `d257-graphics-default`, unit shard 2), on code that does not touch `src/core` · **Size:** S · **Needs:** none · **Status:** open
 
 ## Why
