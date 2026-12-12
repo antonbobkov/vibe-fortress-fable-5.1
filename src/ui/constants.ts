@@ -73,6 +73,8 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
 export const CURSOR_SCROLL_MARGIN = 3;
 /** Device px a left press on the map moves before it is a drag that pans (graphics mode, no tool). */
 export const MAP_DRAG_PX = 4;
+/** Tiles a thing clicked to open a panel keeps from the map view's right edge, the panel's side; nearer, the view moves it to the middle of the view's width. */
+export const PANEL_REVEAL_MARGIN = 2;
 
 /** The views Look's Backspace returns through, the oldest dropped first (24 § Inspection). */
 export const LOOK_BACK_MAX = 8;

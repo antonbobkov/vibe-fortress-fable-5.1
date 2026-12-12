@@ -22,3 +22,7 @@ The player is looking at the minimap and the fortress slides away. A plain wheel
 ## Tests
 
 Unit (graphics): `Ctrl+wheel` with the pointer on the minimap and `Ctrl+↑` with it on the camera bar keep the centre. With the pointer on the map, the zoom still anchors on the pointer.
+
+## Choice
+
+The simple rule: a pointer on the minimap, the gauge, the camera bar, the raid banner or a card of the feed is off the map for the zoom's anchor, for `Ctrl` + wheel and for `Ctrl+↑↓`; the zoom keeps the view's centre. No zoom about the minimap's tile.
