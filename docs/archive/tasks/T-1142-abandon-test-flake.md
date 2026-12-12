@@ -1,5 +1,7 @@
 # T-1142 — The T-672 abandon test fails now and then on a loaded runner
 
+**Closed:** 2026-12-12, in HEAD.
+
 **Source:** CI of branch `t-dig-anim-sleep-slide`, 2026-12-12 (run 49001758155, unit shard 2), and master's gate run 48994517225 the same day · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -10,3 +12,7 @@
 
 - Give that `waitFor` a timeout that fits the save and the re-embark (as other UI tests that wait on a save do), or wait on the game's own `settled()` before asserting the screen.
 - Check the other `vi.waitFor` calls in `test/unit/ui/` that wait on a save or a world load for the same default.
+
+## Decision
+
+The abandon and retire waits for `world_map` and `legend` now allow 30 s, the same order as the test's 120 s limit. No other test in `test/unit/ui/` waits on a screen change after a save with the default 1 s.

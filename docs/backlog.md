@@ -24,6 +24,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1135 | [Zooming with the pointer on the minimap or the camera bar jumps the view](work/T-1135-gfx-zoom-over-overlay-widgets.md) | [src](../reports/audits/2026-12-12-graphics-playtest-6.md) | — | open |
 | T-1140 | [A dwarf walking to bed counts as asleep in a fight](work/T-1140-asleep-on-the-way-to-bed.md) | [src](archive/tasks/T-1138-dig-swing-animation.md) | — | open |
 | T-1141 | [Work poses for the jobs that swing no pick or axe](work/T-1141-work-poses-other-jobs.md) | [src](archive/tasks/T-1138-dig-swing-animation.md) | — | open |
-| T-1142 | [The T-672 abandon test fails now and then on a loaded runner](work/T-1142-abandon-test-flake.md) | [src](archive/tasks/T-1138-dig-swing-animation.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
