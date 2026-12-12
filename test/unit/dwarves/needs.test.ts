@@ -25,41 +25,41 @@ const registry = contentRegistry();
 const world = (seed: string): TestWorld => new TestWorld({ seed, registry, map: buildFlatTestMap(registry, 32, 32), embark: 'none' });
 
 describe('T-M4-05 needs', () => {
-  it.each([[20, 1.3, 6.5], [50, 1, 5], [80, 0.7, 3.5]])('Endurance %i scales hunger and awake rest', (end, hunger, rest) => {
+  it.each([[20, 0.65, 2.6], [50, 0.5, 2], [80, 0.35, 1.4]])('Endurance %i scales hunger and awake rest', (end, hunger, rest) => {
     const n = advanceNeeds(zero, end, 100, false, false);
     expect(n.hunger).toBeCloseTo(hunger);
     expect(n.rest).toBeCloseTo(rest);
-    expect(n.thirst).toBe(1.6);
+    expect(n.thirst).toBe(0.8);
     expect(n.social).toBe(2);
     expect(n.comfort).toBe(1);
     expect(n.purpose).toBe(2);
     expect(n.joy).toBe(0.75);
     expect(advanceNeeds(zero, end, 100, true, true).purpose).toBe(0);
-    expect(advanceNeeds({ ...zero, rest: 30 }, end, 100, true, true).rest).toBe(15);
+    expect(advanceNeeds({ ...zero, rest: 30 }, end, 100, true, true).rest).toBe(20);
   });
 
   it('D-117: heatwave raises thirst by 50 percent, independent of Endurance', () => {
-    for (const end of [20, 50, 80]) expect(advanceNeeds(zero, end, 150, false, false).thirst).toBe(2.4);
+    for (const end of [20, 50, 80]) expect(advanceNeeds(zero, end, 150, false, false).thirst).toBeCloseTo(1.2);
     const w = world('heat-thirst');
     const id = w.spawnDwarf({ at: w.index(10, 10, FLAT_TEST_SURFACE_Z) });
     w.setNeed(id, 'thirst', 0);
     w.forceWeather('heatwave');
     w.step(TICKS_PER_HOUR + 1);
-    expect(w.readers.of<{ need(id: number, n: keyof Needs): number }>('10').need(id, 'thirst')).toBe(2.4);
+    expect(w.readers.of<{ need(id: number, n: keyof Needs): number }>('10').need(id, 'thirst')).toBeCloseTo(1.2);
   });
 
   it('threshold crossings flag a new choice exactly once and emit NeedCritical once', () => {
     const w = world('need-crossing');
     const id = w.spawnDwarf({ at: w.index(10, 10, FLAT_TEST_SURFACE_Z) });
-    w.setNeed(id, 'hunger', 49.2);
-    expect(w.game.world.entities.get(id, C.Needs)?.hunger).toBe(49.2);
+    w.setNeed(id, 'hunger', 49.6);
+    expect(w.game.world.entities.get(id, C.Needs)?.hunger).toBe(49.6);
     expect(w.dwarves.hasInterrupt(id)).toBe(false);
     w.step(2 * TICKS_PER_HOUR + 1);
     expect(w.dwarves.hasInterrupt(id)).toBe(false);
     expect(w.game.world.entities.get(id, C.Needs)?.hunger).toBeGreaterThanOrEqual(50);
     w.step(TICKS_PER_HOUR);
     expect(w.dwarves.hasInterrupt(id)).toBe(false);
-    w.setNeed(id, 'hunger', 84.2);
+    w.setNeed(id, 'hunger', 84.6);
     w.step(TICKS_PER_HOUR + 1);
     expect(w.dwarves.hasInterrupt(id)).toBe(false);
     expect(w.events('NeedCritical').filter((e) => e['id'] === id && e['need'] === 'hunger')).toHaveLength(1);
@@ -75,7 +75,7 @@ describe('T-M4-05 needs', () => {
     const schedule = w.game.world.entities.get(id, C.Schedule);
     if (schedule === undefined) throw new Error('no schedule');
     w.game.world.entities.add(id, C.Schedule, { ...schedule, sleepStartHour: 1 });
-    w.setNeed(id, 'rest', 30);
+    w.setNeed(id, 'rest', 50);
     w.step(2 * TICKS_PER_HOUR + 1);
     expect(w.dwarves.hasInterrupt(id)).toBe(false);
     expect(w.game.world.entities.get(id, C.Brain)?.activity).toBe('sleep');
@@ -111,21 +111,21 @@ describe('T-M4-05 needs', () => {
 });
 
 describe('F-10 need rates', () => {
-  it('the season arithmetic: seven dwarves consume about 100 food and 150 drink per season', () => {
+  it('the season arithmetic: seven dwarves consume about 50 food and 75 drink per season', () => {
     // 1 dwarf: interval between events is WANT[need] / rate hours.
-    // Events per dwarf per day: 24 * rate / 50 = 0.48 * rate.
+    // Events per dwarf per day: 24 * rate / 50 = 0.48 * rate: 0.24 meals and 0.38 drinks.
     const foodInterval = WANT.hunger / HUNGER_PER_HOUR;
     const drinkInterval = WANT.thirst / THIRST_PER_HOUR;
-    expect(foodInterval).toBe(50);
-    expect(drinkInterval).toBeCloseTo(31.25, 2);
-    expect(Math.round(drinkInterval)).toBe(31);
+    expect(foodInterval).toBe(100);
+    expect(drinkInterval).toBeCloseTo(62.5, 2);
+    expect(Math.round(drinkInterval)).toBe(63);
 
     const foodPerDwarfPerDay = (24 * HUNGER_PER_HOUR) / WANT.hunger;
     const drinkPerDwarfPerDay = (24 * THIRST_PER_HOUR) / WANT.thirst;
     const foodSeasonTheoretical = foodPerDwarfPerDay * 7 * 28;
     const drinkSeasonTheoretical = drinkPerDwarfPerDay * 7 * 28;
-    expect(foodSeasonTheoretical).toBeCloseTo(94.08, 2);
-    expect(drinkSeasonTheoretical).toBeCloseTo(150.53, 2);
+    expect(foodSeasonTheoretical).toBeCloseTo(47.04, 2);
+    expect(drinkSeasonTheoretical).toBeCloseTo(75.26, 2);
 
     // 7 dwarves, no interruptions, 28 days of advanceNeeds at Endurance 50 and thirstModifier 100
     let totalFoodEvents = 0;
@@ -144,19 +144,19 @@ describe('F-10 need rates', () => {
         }
       }
     }
-    // food events: 98 events (within ±5% of 100)
-    // drink events: 154 events (within ±5% of 150)
-    expect(totalFoodEvents).toBeGreaterThanOrEqual(100 * 0.95);
-    expect(totalFoodEvents).toBeLessThanOrEqual(100 * 1.05);
-    expect(totalDrinkEvents).toBeGreaterThanOrEqual(150 * 0.95);
-    expect(totalDrinkEvents).toBeLessThanOrEqual(150 * 1.05);
+    // food events: 49 events (within ±5% of 50)
+    // drink events: 77 events (within ±5% of 75)
+    expect(totalFoodEvents).toBeGreaterThanOrEqual(50 * 0.95);
+    expect(totalFoodEvents).toBeLessThanOrEqual(50 * 1.05);
+    expect(totalDrinkEvents).toBeGreaterThanOrEqual(75 * 0.95);
+    expect(totalDrinkEvents).toBeLessThanOrEqual(75 * 1.05);
   });
 
   it('rest, social, comfort, purpose and joy rates are unchanged (guards F-10b, F-12)', () => {
-    expect(HUNGER_PER_HOUR).toBe(1);
-    expect(THIRST_PER_HOUR).toBe(1.6);
-    expect(REST_AWAKE_PER_HOUR).toBe(5);
-    expect(REST_ASLEEP_PER_HOUR).toBe(-15);
+    expect(HUNGER_PER_HOUR).toBe(0.5);
+    expect(THIRST_PER_HOUR).toBe(0.8);
+    expect(REST_AWAKE_PER_HOUR).toBe(2);
+    expect(REST_ASLEEP_PER_HOUR).toBe(-10);
     expect(SOCIAL_PER_HOUR).toBe(2);
     expect(COMFORT_PER_HOUR).toBe(1);
     expect(PURPOSE_IDLE_PER_HOUR).toBe(2);

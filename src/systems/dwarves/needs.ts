@@ -8,10 +8,10 @@ export const WANT: Readonly<Record<NeedName, number>> = {
   hunger: 50, thirst: 50, rest: 60, social: 50, comfort: 55, purpose: 60, joy: 60,
 };
 export const CRITICAL: Readonly<Partial<Record<NeedName, number>>> = { hunger: 85, thirst: 85, rest: 90 };
-export const HUNGER_PER_HOUR = 1;
-export const THIRST_PER_HOUR = 1.6;
-export const REST_AWAKE_PER_HOUR = 5;
-export const REST_ASLEEP_PER_HOUR = -15;
+export const HUNGER_PER_HOUR = 0.5;
+export const THIRST_PER_HOUR = 0.8;
+export const REST_AWAKE_PER_HOUR = 2;
+export const REST_ASLEEP_PER_HOUR = -10;
 export const SOCIAL_PER_HOUR = 2;
 export const COMFORT_PER_HOUR = 1;
 export const PURPOSE_IDLE_PER_HOUR = 2;
@@ -19,7 +19,7 @@ export const PURPOSE_WORK_PER_HOUR = -10;
 export const JOY_PER_HOUR = 0.75;
 export const ENDURANCE_BASE = 150;
 export const PERCENT = 100;
-export const SLEEP_NEED_MIN = 20;
+export const SLEEP_NEED_MIN = 40;
 
 const clamp = (n: number): number => Math.max(0, Math.min(NEED_MAX, n));
 

@@ -88,6 +88,17 @@ function measure(seed: string): void {
   const gaps: Record<Kind, number[]> = { sleep: [], eat: [], drink: [], body: [] };
   const gapWork: Record<Kind, number[]> = { sleep: [], eat: [], drink: [], body: [] };
   let sleepUse = 0;
+  /** Dwarf-ticks on any need errand in its `use` phase (in bed, eating, drinking, sitting, talking). */
+  let needUse = 0;
+  let meals = 0;
+  let drinks = 0;
+  w.game.world.onEvents((events) => {
+    if (w.tick < from || w.tick > end) return;
+    for (const e of events) {
+      if (e.type === 'MealEaten') meals += 1;
+      else if (e.type === 'DrankAlcohol' || e.type === 'DrankWater' || e.type === 'DrankFromPlant') drinks += 1;
+    }
+  });
   let dwarfTicks = 0;
   const watch = (): void => {
     if (w.tick < from || w.tick > end) return;
@@ -98,6 +109,7 @@ function measure(seed: string): void {
       dwarfTicks += 1;
       share[b] += 1;
       if (b === 'sleep' && plan?.phase === 'use') sleepUse += 1;
+      if (plan !== undefined && plan.phase === 'use') needUse += 1;
       let t = tracks.get(id);
       if (t === undefined) {
         t = { errand: null, lastEnd: { sleep: -1, eat: -1, drink: -1, body: -1 }, workSince: { sleep: 0, eat: 0, drink: 0, body: 0 } };
@@ -135,7 +147,9 @@ function measure(seed: string): void {
   });
   const summary = {
     seed, from: FROM, days: DAYS, dwarfDays: r1(dwarfDays),
-    share: { sleep: pct(share.sleep), sleepInBed: pct(sleepUse), eat: pct(share.eat), drink: pct(share.drink), leisure: pct(share.leisure), work: pct(share.work), other: pct(share.other) },
+    share: { sleep: pct(share.sleep), sleepInBed: pct(sleepUse), eat: pct(share.eat), drink: pct(share.drink), leisure: pct(share.leisure), work: pct(share.work), other: pct(share.other),
+      needsInUse: pct(needUse), needsInTravel: pct(share.sleep + share.eat + share.drink + share.leisure - needUse) },
+    consumedPerDwarfDay: { meals: r2(meals / dwarfDays), drinks: r2(drinks / dwarfDays) },
     errandsPerDwarfDay: { sleep: r2(starts.sleep / dwarfDays), eat: r2(starts.eat / dwarfDays), drink: r2(starts.drink / dwarfDays), leisure: r2(starts.leisure / dwarfDays) },
     betweenSleeps: stretch('sleep'), betweenMeals: stretch('eat'), betweenDrinks: stretch('drink'), betweenBodyNeeds: stretch('body'),
   };
