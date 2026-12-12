@@ -26,3 +26,7 @@ In the three-year fortress's first year a dwarf went about 15 hours between two 
 ## Gates
 
 lint, typecheck, docs, strings, interface, content; unit render, ui, golden; CI with e2e. World hashes and the graphics dwarf-view goldens move (needs shown); render goldens unchanged.
+
+## Closed (2026-12-12, branch t-sleep-food-pacing)
+
+Done as decided above. Before and after on the three-year fortress, days 28 to 112 (probe runs 48993284643 and 48993294144): between sleeps 15–16 → 31–34 hours (work in it 7–8 → 19–20), between meals 53–58 → 102–109, between drinks 35–36 → 66; sleep 26–27% → 17% of the day, eating and drinking 19–25% → 10–11%, work 33–39% → 43–45%. CI run 48998672618 green (e2e: 59 passed). The paired twenty-seed sweep was not run on the branch: it is the orchestrator's (master after merge, or a batch).
