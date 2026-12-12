@@ -54,6 +54,8 @@ export interface HelpRow {
   readonly text: string;
   /** The key labels a keys row stands for (`←`, `→`, `↑`, `↓` for "←→↑↓  pan …"). */
   readonly keys?: readonly string[];
+  /** Graphics mode: the row's keys are written as `[k]` caps in its text, which its label draws as key caps. */
+  readonly capped?: true;
   /** A row of a key that opens a panel: the key as it is bound now, which a click on the row presses. */
   readonly press?: KeySpec;
   readonly heading?: true;
@@ -76,6 +78,8 @@ export interface LegendPicture {
   readonly sprite: string;
   readonly anim?: string;
   readonly tint?: string | Rgb;
+  /** Sprites laid on its frame before it is fitted, each tinted by its own `tint`, else the row's colour (the flowers' specks on the grass). */
+  readonly over?: readonly { readonly sprite: string; readonly anim?: string; readonly frame?: number; readonly tint?: string | Rgb }[];
 }
 
 /** The cells a side of a map picture takes on the Legend (24 › Marks, Icon: a content picture in two cells square where its row has two lines). */
@@ -231,10 +235,34 @@ export function keysLabel(labels: readonly string[], strings: Strings): string {
 }
 
 /**
+ * One key of a Keys row as graphics mode writes it, each part a `[k]` cap: a key written as a cap
+ * already (`[w]`, `[S-d]`, `[letter]`) as it is, a chord a cap per part joined by `+` (`[Ctrl]+[S]`,
+ * `[Shift]+[F1]`), any other key its own cap (`[d]`, `[+]`).
+ */
+export function capKeyLabel(label: string): string {
+  if (/^\[.*\]$/u.test(label)) return label;
+  const chord = /^((?:Ctrl\+|Shift\+)*)(.+)$/u.exec(label);
+  const mods = (chord?.[1] ?? '').split('+').filter((m) => m !== '');
+  return [...mods, chord?.[2] ?? label].map((part) => `[${part}]`).join('+');
+}
+
+/**
+ * A group's keys as graphics mode writes them ({@link keysLabel}): a run of digits (`[1–9]`) or the
+ * arrows (`[←→↑↓]`) one cap, any other key its own ({@link capKeyLabel}), spaced.
+ */
+export function capsKeysLabel(labels: readonly string[], strings: Strings): string {
+  const text = keysLabel(labels, strings);
+  const shown = labels.map((l) => (l === 'any-letter' ? strings.get('ui.help.any_letter') : l));
+  if (text !== shown.join(' ')) return `[${text}]`;
+  return shown.map(capKeyLabel).join(' ');
+}
+
+/**
  * Every binding of the live keymap under its context heading, the panel hotkeys first; the keys
  * of one action with the same wording share a row (Q14: "←→↑↓  pan by 1 cell", "1–9  set priority").
+ * In graphics mode (`caps`) each row's keys are written as key caps ({@link capsKeysLabel}).
  */
-export function helpKeyRows(keymap: Keymap, strings: Strings): HelpRow[] {
+export function helpKeyRows(keymap: Keymap, strings: Strings, caps = false): HelpRow[] {
   const out: HelpRow[] = [];
   out.push({ category: 'shift', text: strings.get('ui.panel.shift_note') });
   for (const context of HELP_CONTEXT_ORDER) {
@@ -250,7 +278,15 @@ export function helpKeyRows(keymap: Keymap, strings: Strings): HelpRow[] {
     }
     // A panel key's row is a button that does what the key does (the strip's entries are).
     const opens = context === 'fortress_panel';
-    for (const g of groups) out.push({ category: context, text: `${keysLabel(g.keys, strings)}  ${g.text}`, keys: g.keys, ...(opens ? { press: g.spec } : {}) });
+    for (const g of groups) {
+      out.push({
+        category: context,
+        text: `${caps ? capsKeysLabel(g.keys, strings) : keysLabel(g.keys, strings)}  ${g.text}`,
+        keys: g.keys,
+        ...(caps ? { capped: true as const } : {}),
+        ...(opens ? { press: g.spec } : {}),
+      });
+    }
     // D-253: a panel's own letters come before the panel letters; the keymap table has no row to say so.
     if (context === 'panel') out.push({ category: context, text: strings.get('ui.help.accelerators') });
     // The panel's notes follow its rows, each key they still name as its binding has it now.
@@ -345,7 +381,8 @@ const TERRAIN_PICTURES: Readonly<Record<string, readonly Picture[]>> = {
   paved_floor: [{ sprite: 'tile:floor/constructed' }],
   grass: [{ sprite: 'tile:floor/grass', tint: 'grass_green' }],
   grass_outdoors: [{ sprite: 'tile:floor/grass', tint: 'grass_green' }, { sprite: 'tile:floor/grass', tint: 'grass_dry' }],
-  flowers: [{ sprite: 'tile:flowers/small' }],
+  // The flowers as the map shows them: their specks, in the row's colour, on the outdoor grass.
+  flowers: [{ sprite: 'tile:floor/grass', tint: 'grass_green', over: [0, 1, 2].map((frame) => ({ sprite: 'tile:flowers/small', frame })) }],
   web: [{ sprite: 'fx:web' }],
   ramp: [{ sprite: 'tile:ramp/rough' }],
   stairs_up: [{ sprite: 'tile:stair/up' }],
@@ -608,10 +645,15 @@ export function helpLines(rows: readonly HelpRow[], width: number, strings?: Str
     const big = row.pictures?.some(bigPicture) === true;
     const indent = (row.keys !== undefined || row.pictures !== undefined) && gap > 0 ? gap + 2 : /^\d\. /.test(row.text) ? 3 : 2;
     const wrapped = wrapHang(row.text, width, indent);
-    if (big) while (wrapped.length < LEGEND_PICTURE_CELLS) wrapped.push('');
+    // A row with a map picture ends with a blank line under its words, its picture's second line
+    // when its words take one, so its last line never touches the next row's first.
+    if (big) {
+      wrapped.push('');
+      while (wrapped.length < LEGEND_PICTURE_CELLS) wrapped.push('');
+    }
     wrapped.forEach((text, k) => {
       // The marks of a row go with its first line: its keys' caps, its glyph's picture.
-      const caps = k === 0 && row.keys !== undefined && strings !== undefined ? keySpans(row.keys, strings) : undefined;
+      const caps = k === 0 && row.keys !== undefined && row.capped !== true && strings !== undefined ? keySpans(row.keys, strings) : undefined;
       out.push({
         text,
         heading: false,
@@ -640,7 +682,7 @@ export class HelpPanel {
   /** The tab's rows; the Legend's are the map's pictures in graphics mode. */
   rows(charOf: (glyph: number) => string, graphics = false): HelpRow[] {
     // Graphics mode's caps draw the Shift sign for `S-`, so its Keys tab does not say what `S-` is.
-    if (this.tab === 0) return graphics ? helpKeyRows(this.keymap, this.strings).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings);
+    if (this.tab === 0) return graphics ? helpKeyRows(this.keymap, this.strings, true).filter((row) => row.category !== 'shift') : helpKeyRows(this.keymap, this.strings);
     if (this.tab === 2) return helpStartRows(this.strings, this.keymap);
     if (graphics) {
       this.pictureLegend ??= helpPictureRows(this.registry, charOf, this.strings);
@@ -709,7 +751,8 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, pr
       if (cols > 0) surface.mark({ kind: 'keycap', rect: { col: rect.col + 1 + cap.from, row, cols, rows: 1 } });
     }
     if (line.sprite !== undefined) surface.mark({ kind: 'icon', rect: { col: rect.col + 1, row, cols: 1, rows: 1 }, sprite: line.sprite });
-    label(surface, rect.col + 1, row, line.text, { fg, width, keys: false });
+    // A `[k]` key a line names whole is a key cap in graphics mode (Start's steps, Keys' rows and notes).
+    label(surface, rect.col + 1, row, line.text, { fg, width, keys: false, caps: true });
     if (press !== undefined && line.press !== undefined) {
       const spec = line.press;
       const cells = { col: rect.col + 1, row, cols: width, rows: 1 };
@@ -722,12 +765,13 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, pr
       const side = bigPicture(p) ? LEGEND_PICTURE_CELLS : 1;
       if (p.at + side > width) continue;
       const col = rect.col + 1 + p.at;
-      const tint = p.tint === undefined ? fg : typeof p.tint === 'number' ? p.tint
-        : p.tint.startsWith(CUT_TINT_PREFIX) ? mix(CUT_COLOR, surface.color(p.tint.slice(CUT_TINT_PREFIX.length)), CUT_TINT)
-          : p.tint.startsWith(PULSE_TINT_PREFIX) ? brighten(surface.color(p.tint.slice(PULSE_TINT_PREFIX.length)), DESIGNATION_PULSE_FACTOR) : surface.color(p.tint);
-      surface.put(col, row, surface.cells.glyph[row * surface.cols + col] as number, tint, t.black);
+      const tintOf = (tint: string | Rgb | undefined): Rgb => (tint === undefined ? fg : typeof tint === 'number' ? tint
+        : tint.startsWith(CUT_TINT_PREFIX) ? mix(CUT_COLOR, surface.color(tint.slice(CUT_TINT_PREFIX.length)), CUT_TINT)
+          : tint.startsWith(PULSE_TINT_PREFIX) ? brighten(surface.color(tint.slice(PULSE_TINT_PREFIX.length)), DESIGNATION_PULSE_FACTOR) : surface.color(tint));
+      surface.put(col, row, surface.cells.glyph[row * surface.cols + col] as number, tintOf(p.tint), t.black);
       const rows = Math.min(side, visible - k);
-      surface.mark({ kind: 'icon', rect: { col, row, cols: side, rows }, sprite: p.sprite, ...(p.anim === undefined ? {} : { anim: p.anim }) });
+      const over = (p.over ?? []).map((o) => ({ sprite: o.sprite, tint: tintOf(o.tint), ...(o.anim === undefined ? {} : { anim: o.anim }), ...(o.frame === undefined ? {} : { frame: o.frame }) }));
+      surface.mark({ kind: 'icon', rect: { col, row, cols: side, rows }, sprite: p.sprite, ...(p.anim === undefined ? {} : { anim: p.anim }), ...(over.length === 0 ? {} : { over }) });
     }
   }
   if (paged) {
