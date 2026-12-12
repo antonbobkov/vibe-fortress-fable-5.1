@@ -35,7 +35,7 @@ import { accel, confirmThen, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { TITLE_IDS } from '../constants';
 import { markPortrait } from '../graphical/portraits';
-import { cellIcon, graphics, rowMark } from './gfx';
+import { cellIcon, graphics, listIcons, rowMark } from './gfx';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat';
 
@@ -272,6 +272,11 @@ export class OrdersPanel {
   selected(ctx: PanelContext): OrderEntry | undefined {
     const row = this.selectedRow(ctx);
     return row?.kind === 'live' ? row.entry : undefined;
+  }
+  /** The recipe of the selected live order: the one its material list offers materials for. */
+  selectedRecipe(ctx: PanelContext): RecipeRow | undefined {
+    const entry = this.selected(ctx);
+    return entry === undefined ? undefined : this.reader(ctx)?.recipe(entry.order.recipe);
   }
 
   move(delta: number, ctx: PanelContext): void {
@@ -1187,7 +1192,12 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   const p = panel.picker;
   const width = rect.cols - 2;
   const col = rect.col + 1;
-  label(s, col, rect.row, strings.get('ui.orders.picker.title'), { fg: t.key, width });
+  const gfx = graphics(s);
+  // Graphics mode: a workshop's own order has the workshop's picture before the title, as its panel has before its name.
+  const shop = gfx && p.fixed && ctx.readers.has('14') ? ctx.readers.of<BuildingsReader>('14').get(p.workshopId) : undefined;
+  if (shop !== undefined) drawIcon(s, col, rect.row, buildingIcon(ctx.registry, shop.typeId));
+  const titleAt = shop === undefined ? 0 : ICON_COLS;
+  label(s, col + titleAt, rect.row, strings.get('ui.orders.picker.title'), { fg: t.key, width: width - titleAt });
   const find = strings.get('ui.orders.picker.find');
   label(s, col, rect.row + 1, find, { width });
   textField(s, col + find.length + 1, rect.row + 1, Math.max(1, width - find.length - 5), { value: p.filter, focused: p.field === 'recipe', maxLength: width }, () => { p.field = 'recipe'; });
@@ -1213,7 +1223,8 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   said.forEach((line, n) => label(s, col, rect.row + 2 + n, line, { fg: t.dim, width, keys: false }));
   const top = rect.row + 2 + said.length;
   const height = Math.max(1, rect.rows - 2 - said.length - bottom);
-  p.height = height;
+  // A page is the recipes a screen shows: in graphics mode each is a card three lines tall at least.
+  p.height = gfx ? Math.max(1, Math.floor(height / CARD_LINES)) : height;
   // Two workshop types can make a thing of the same name ("Door"): such rows say which one.
   const seen = new Map<string, string>();
   const twins = new Set<string>();
@@ -1227,26 +1238,45 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   if (!rows.some((row) => 'recipe' in row)) {
     label(s, col, rect.row + 2, p.filter === '' ? strings.get('ui.orders.no_recipes') : strings.get('ui.orders.no_recipe', { filter: p.filter }), { fg: t.dim, width, keys: false });
   } else {
-    wrappedList(s, { col, row: top, cols: width, rows: height }, rows.map((row): GroupRow => ('heading' in row
-      ? { heading: row.heading }
-      : { text: () => {
-        const full = panel.pickerNote(ctx, row.recipe);
+    // Graphics mode: each recipe a card as the Workshop panel draws it, its output's and inputs' pictures (`recipeCard`).
+    const cards = new Map<number, (width: number) => RecipeCard>();
+    wrappedList(s, { col, row: top, cols: width, rows: height }, rows.map((row, k): GroupRow => {
+      if ('heading' in row) return { heading: row.heading };
+      const recipe = row.recipe;
+      const named = `${row.recipe.name}${twins.has(recipe.name) ? ` · ${workshopOf(recipe)}` : ''}`;
+      const dot = (): string => (panel.makeable(ctx, recipe) ? '●' : '○');
+      const text = (): string => {
+        const full = panel.pickerNote(ctx, recipe);
         const note = shared !== null && full === shared.note ? shared.short : full;
-        return `${panel.makeable(ctx, row.recipe) ? '●' : '○'} ${row.recipe.name}${twins.has(row.recipe.name) ? ` · ${workshopOf(row.recipe)}` : ''}${note === '' ? '' : ` ${note}`}`;
-      }, ...(panel.rank(ctx, row.recipe) === 2 ? { fg: t.dim } : {}) })), p.list, (index) => {
+        return `${dot()} ${named}${note === '' ? '' : ` ${note}`}`;
+      };
+      const fg = panel.rank(ctx, recipe) === 2 ? { fg: t.dim } : {};
+      if (!gfx) return { text, ...fg };
+      const memo = new Map<number, RecipeCard>();
+      const card = (cols: number): RecipeCard => {
+        let found = memo.get(cols);
+        if (found === undefined) {
+          const full = panel.pickerNote(ctx, recipe);
+          found = recipeCard(ctx, recipe, panel.makeable(ctx, recipe), text(), `${dot()} ${named}${full === '' ? '' : ` ${full}`}`, cols);
+          memo.set(cols, found);
+        }
+        return found;
+      };
+      cards.set(k, card);
+      return { text, lines: (cols) => card(cols).lines, ...fg };
+    }), p.list, (index) => {
       // A click selects; a click on the selected recipe adds it.
       if (index === p.list.selected) panel.pickerAdd(ctx);
       else { p.list.selected = index; p.typing = false; p.chosen = true; panel.move(0, ctx); }
-    }, graphics(s) ? (k, cells, selected) => {
-      // Graphics mode: each recipe's output as a picture in the blank cell before its row.
-      rowMark(s, cells, selected);
-      const row = rows[k];
-      if (row !== undefined && 'recipe' in row) cellIcon(s, cells.col - 1, cells.row, recipeIcon(ctx, row.recipe));
-    } : undefined);
+    }, gfx ? (k, cells, selected) => { const card = cards.get(k); if (card !== undefined) drawRecipeCard(s, cells, card(cells.cols), selected); } : undefined);
   }
   let row = top + height;
   separator(s, col, row, width); row += 1;
-  const caption =(field: PickerField, name: string): number => label(s, col, row, `${p.field === field ? '▶' : ' '} ${name.padEnd(9)}`, { width, fg: p.field === field ? t.value : t.text });
+  // Graphics mode: the focused field is a brass row in place of its `▶`.
+  const caption = (field: PickerField, name: string, rows = 1): number => {
+    rowMark(s, { col, row, cols: width, rows }, p.field === field);
+    return label(s, col, row, `${p.field === field && !gfx ? '▶' : ' '} ${name.padEnd(9)}`, { width, fg: p.field === field ? t.value : t.text });
+  };
   for (const field of fields) {
     if (row >= rect.row + rect.rows - 1) break;
     if (field === 'quantity') {
@@ -1254,9 +1284,11 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
       numberField(s, col + n, row, p.quantity, (delta) => { p.field = 'quantity'; panel.pickerAdjust(ctx, 'quantity', delta); }, { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX, width: 3 });
     } else {
       const name = field === 'mode' ? strings.get('ui.orders.picker.mode') : field === 'material' ? strings.get('ui.orders.picker.material') : strings.get('ui.orders.picker.where');
-      const n = caption(field, name);
       const lines = (values.get(field) ?? ['']).slice(0, Math.max(1, rect.row + rect.rows - 1 - row));
+      const n = caption(field, name, lines.length);
       const locked = field === 'where' && p.fixed;
+      // Graphics mode: a value is a plate a click steps, as a closed dropdown is; a fixed one is greyed.
+      if (gfx) s.mark({ kind: 'button', rect: { col: col + n - 1, row, cols: Math.min(width - n + 1, Math.max(...lines.map((line) => Array.from(line).length)) + 2), rows: lines.length }, state: locked ? 'disabled' : 'normal' });
       lines.forEach((line, k) => label(s, col + n, row + k, line, { fg: locked ? t.dim : t.value, width: width - n, keys: false }));
       if (!locked) s.hit({ col, row, cols: width, rows: lines.length }, () => { p.field = field; panel.pickerAdjust(ctx, field, 1); });
       row += lines.length - 1;
@@ -1277,11 +1309,19 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const strings = ctx.strings;
   const width = rect.cols - 2;
   const col = rect.col + 1;
+  const gfx = graphics(s);
   if (panel.picker.open) { drawPicker(s, rect, panel, ctx); return; }
   if (panel.materialOpen) {
-    label(s, col, rect.row, strings.get('ui.orders.material_title'), { fg: t.key, width });
+    // Graphics mode: the order's picture before the title, and each option's before its row: what the
+    // order makes, in that material's colour (a class, or any, in its greys).
+    const recipe = gfx ? panel.selectedRecipe(ctx) : undefined;
+    const titleAt = recipe === undefined ? 0 : ICON_COLS;
+    if (recipe !== undefined) drawIcon(s, col, rect.row, recipeIcon(ctx, recipe));
+    label(s, col + titleAt, rect.row, strings.get('ui.orders.material_title'), { fg: t.key, width: width - titleAt });
     const options = panel.materialOptions(ctx);
-    list(s, { col, row: rect.row + 1, cols: width, rows: Math.max(1, rect.rows - 3) }, options.map((option) => option.name), panel.materials, (i) => panel.chooseMaterial(ctx, i));
+    const listRect = { col, row: rect.row + 1, cols: width, rows: Math.max(1, rect.rows - 3) };
+    list(s, listRect, options.map((option) => option.name), panel.materials, (i) => panel.chooseMaterial(ctx, i));
+    if (recipe !== undefined) listIcons(s, rect.col, listRect.row, listRect.rows, panel.materials.scroll, options.length, (i) => materialOptionIcon(ctx, recipe, options[i]?.id ?? ''));
     label(s, col, rect.row + rect.rows - 1, strings.get('ui.orders.material_help'), { width });
     return;
   }
@@ -1293,7 +1333,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
   const rows = panel.rows(ctx);
   // The list, a rule, the selected order's six lines, then the standing orders under their rule. In
   // graphics mode the panel's last row is its frame's bottom edge, so the standing orders end a row above it.
-  const foot = graphics(s) ? 1 : 0;
+  const foot = gfx ? 1 : 0;
   const height = Math.max(3, rect.rows - 1 - 7 - 1 - STANDING_ORDERS.length - foot);
   if (rows.length === 0) {
     const top = panel.workshopId === 0 ? rect.row + 1 : rect.row + 2;
@@ -1543,6 +1583,8 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
 const ICON_COLS = 2;
 /** The side of a card's output picture, in cells (24 › Marks, Icon: two cells square where the card has two lines). */
 const CARD_PICTURE = 2;
+/** The lines a card takes at least: its words, then its inputs' pictures two cells tall. */
+const CARD_LINES = 1 + CARD_PICTURE;
 /** Where a card's words start: past its picture and a blank. */
 const CARD_TEXT = CARD_PICTURE + 1;
 /** Where a card's later lines start: under its name, past the picture and the `●`. */
@@ -1659,6 +1701,19 @@ function drawWorkerPortraits(s: Surface, rect: Rect, id: EntityId, workshop: Wor
     label(s, from + 2, top + 1, rest.join(' · '), { fg: t.dim, width: rect.cols - 5, keys: false });
     s.hit(cells, () => panel.chooseWorker(ctx, id, index));
   }
+}
+
+/**
+ * A material filter option's picture in graphics mode: the recipe's picture in the material's colour
+ * (a brew's plant's), or in its own colours for any material and a class.
+ */
+export function materialOptionIcon(ctx: Pick<PanelContext, 'registry'>, recipe: Pick<RecipeRow, 'outputs' | 'workshop'>, option: string): IconCell {
+  const icon = recipeIcon(ctx, recipe);
+  if (option === '') return icon;
+  const material = ctx.registry.table<{ id: string; color?: string }>('materials').byId(option);
+  const plant = material === undefined && ctx.registry.hasTable('plants') ? ctx.registry.table<{ id: string; fg?: string }>('plants').byId(option) : undefined;
+  const colour = material?.color ?? plant?.fg;
+  return colour === undefined ? icon : { ...icon, fg: colour };
 }
 
 /** A recipe's picture in graphics mode: its first output's item, else its workshop. */
