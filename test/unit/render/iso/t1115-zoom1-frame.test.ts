@@ -166,11 +166,14 @@ describe('T-1115 the frame at zoom 1', () => {
     // Forty creatures of their own tints: more new runs than a frame makes.
     const { ops, runs, made } = drawAll(fake.atlas, [list(fake, 40, 0, 1), list(fake, 40, 0, 1), list(fake, 40, 1, 1), list(fake, 40, 1, 1), list(fake, 40, 0, 1)]);
     expect(runs[0]).toBe(40);
-    // A frame's share made, the rest drawn on the scratch canvas; the next frames that draw them make them.
+    // A frame's share made, the rest drawn on the scratch canvas; the next frame makes them, though it draws none of them.
     expect(made[0]).toBe(24);
-    expect(ops[1]).toBe(0);
+    expect(runs[1]).toBe(0);
+    expect(ops[1]).toBe(16 * 3);
+    expect(made[1]).toBe(16);
+    // Moved: drawn from the runs kept, none made.
     expect(runs[2]).toBeGreaterThan(0);
-    expect((made[2] as number) + (made[3] as number) + (made[4] as number)).toBeGreaterThan(0);
+    expect((made[2] as number) + (made[3] as number) + (made[4] as number)).toBe(0);
     expect(Math.max(...made)).toBeLessThanOrEqual(24);
   });
 

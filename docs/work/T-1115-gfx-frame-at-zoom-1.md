@@ -51,3 +51,19 @@ Left to do (the zoom-1 frame's profile on GitHub, `measure.yml -f suite=graphics
 - The layers above the base's levels copied box by box over the changed cells: 2.7 ms. A canvas per level above the base holding its layers would make it one copy per box per level.
 - An op under the cells' clip costs about 15 µs at zoom 1 (4 µs with none): with most of the view changing, drawing every moving picture with no clip over the base's copy may cost less.
 - The build, 3.4–3.9 ms at zoom 1: the fluids layer asked on every shown tile (about 60,000), and about 115 silhouettes' pixels worked out again a frame for creatures that move (94 % new at 4×).
+
+## Progress (2026-12-12, branch t1115-zoom1-pass2)
+
+Still open: zoom 1 at 4× on the reference fortress takes 11.53 and 14.23 ms on two runs (still frames 3.21 and 3.92 ms; the first pass 13.9–15.1 ms on runners at 3.41–3.73 ms), 0 pixels differ ([the measurement](../../reports/audits/2026-12-12-graphics-frame-at-zoom-1-pass-2.md)). Done:
+
+- **Every level in the base however many pictures are buried**: buried pictures marked by 8 px cell, the base stopping below them only when their cells cover more than a quarter of the frame (the rule of 64 is gone; holding every level was the faster way on the same runner, 8.35–8.78 against 9.16–10.57 ms).
+- **Silhouettes and runs on shared page canvases** (`canvas-pages.ts`), made before the frame draws from them: no canvas made a silhouette or a run, and no wait for a page between draws.
+- **The opacity set only for an op not opaque.** (The map rect is still filled before the blit, whatever it covers: the painter's rule that it is painted before its cells.)
+
+Left to do (by the profile of the pass):
+
+- The layers drawn again under the buried pictures' cells, about 2.7 ms at zoom 1: a second base holding the levels up to the first with moving pictures would halve them.
+- The moving pass, 3.3–4.3 ms: the fluids layer asked on every shown tile (it needs a set of the tiles with moving water, mist, smoke or fire from `systems/fluids` and `systems/materials`), and the silhouettes' pixels of shapes new each frame (1.2 ms).
+- New tinted frames, eight a frame at 50–100 µs each (a canvas each): onto shared pages as the runs.
+- The frame blitted to the screen, 1.1–1.9 ms at 1920 × 1080: unavoidable while the frame is a canvas of its own.
+

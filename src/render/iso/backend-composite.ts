@@ -69,8 +69,7 @@ const MARGIN_PX = 64;
 /** More changed layers than this in one frame draw the base again whole. */
 const MOST_CHANGES = 12;
 
-/** More buried moving pictures than this in a frame, or boxes of them over more than a quarter of it, draw the levels above the first with moving pictures onto the frame. */
-const MOST_BURIED = 64;
+/** Buried moving pictures whose boxes reach cells over more than a quarter of a frame draw the levels above the first with moving pictures onto the frame. */
 const MOST_BURIED_AREA = 1 / 4;
 
 /** Where a list's frame lies and what its base holds ({@link FrameComposer.geometry}). */
@@ -542,6 +541,10 @@ export class FrameComposer {
   private marks = new Uint8Array(0);
   private readonly rects = new Boxes();
   private readonly box = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  /** {@link buriedBoxes}' cells' marks, their boxes, and an op's box. */
+  private buriedMarks = new Uint8Array(0);
+  private readonly buriedRects = new Boxes();
+  private readonly opBox = new Float64Array(4);
 
   constructor(
     private readonly factory: CanvasFactory,
@@ -577,7 +580,7 @@ export class FrameComposer {
     const levels = list.levels;
     let last = -1;
     for (let n = 0; n < levels.length; n += 1) if ((levels[n] as DrawList['levels'][number]).layers.some(inView)) last = n;
-    const boxes = this.buriedBoxes(levels, last, fw * fh);
+    const boxes = this.buriedBoxes(levels, last, fx0, fy0, fw, fh);
     let split = levels.length;
     const baseLayers: DrawLayer[] = [];
     for (let n = 0; n < levels.length; n += 1) {
@@ -674,40 +677,49 @@ export class FrameComposer {
   }
 
   /**
-   * The boxes (whole world px) of the moving pictures of the levels below `last`, overlapping ones
-   * joined; none when there are none; null when there are more than `MOST_BURIED` or their boxes
-   * cover more than `MOST_BURIED_AREA` of a frame of `area` px.
+   * The boxes (whole world px) of the cells of the frame `fw × fh` from `(fx0, fy0)` that the moving
+   * pictures of the levels below `last` reach, as {@link cellBoxes} joins them (none apart); none when
+   * there are none; null when the cells cover more than `MOST_BURIED_AREA` of the frame. Marked on a
+   * grid, so however many there are, each picture costs its cells.
    */
-  private buriedBoxes(levels: DrawList['levels'], last: number, area: number): Bounds[] | null {
+  private buriedBoxes(levels: DrawList['levels'], last: number, fx0: number, fy0: number, fw: number, fh: number): Bounds[] | null {
     let count = 0;
     for (let n = 0; n < last; n += 1) count += (levels[n] as DrawList['levels'][number]).moving.length;
-    if (count > MOST_BURIED) return null;
-    let boxes: Bounds[] = [];
-    for (let n = 0; n < last; n += 1) {
-      for (const op of (levels[n] as DrawList['levels'][number]).moving) {
-        const b = opBounds(op);
-        boxes.push({ x0: Math.floor(b.x0), y0: Math.floor(b.y0), x1: Math.ceil(b.x1), y1: Math.ceil(b.y1) });
-      }
-    }
-    // Joined until no two overlap.
-    for (let joined = true; joined; ) {
-      joined = false;
-      const out: Bounds[] = [];
-      for (const b of boxes) {
-        const k = out.findIndex((o) => overlaps(o, b));
-        if (k < 0) {
-          out.push(b);
-          continue;
-        }
-        const o = out[k] as Bounds;
-        out[k] = { x0: Math.min(o.x0, b.x0), y0: Math.min(o.y0, b.y0), x1: Math.max(o.x1, b.x1), y1: Math.max(o.y1, b.y1) };
-        joined = true;
-      }
-      boxes = out;
-    }
+    if (count === 0) return [];
+    const gw = Math.ceil(fw / CELL);
+    const gh = Math.ceil(fh / CELL);
+    if (this.buriedMarks.length < gw * gh) this.buriedMarks = new Uint8Array(gw * gh);
+    const mark = this.buriedMarks;
+    mark.fill(0, 0, gw * gh);
+    const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark };
+    const b = this.opBox;
     let covered = 0;
-    for (const b of boxes) covered += (b.x1 - b.x0) * (b.y1 - b.y0);
-    return covered > area * MOST_BURIED_AREA ? null : boxes;
+    for (let n = 0; n < last; n += 1) {
+      const moving = (levels[n] as DrawList['levels'][number]).moving;
+      for (let k = 0; k < moving.length; k += 1) {
+        opBoundsInto(moving[k] as DrawOp, b, 0);
+        if (!cellRange(c, Math.floor(b[0] as number), Math.floor(b[1] as number), Math.ceil(b[2] as number), Math.ceil(b[3] as number))) continue;
+        const cx0 = range[0] as number;
+        const cx1 = range[2] as number;
+        const cy1 = range[3] as number;
+        for (let cy = range[1] as number; cy <= cy1; cy += 1) {
+          for (let cx = cx0; cx <= cx1; cx += 1) {
+            const at = cy * gw + cx;
+            if (mark[at] !== 0) continue;
+            mark[at] = 1;
+            covered += Math.min(CELL, fw - cx * CELL) * Math.min(CELL, fh - cy * CELL);
+          }
+        }
+      }
+    }
+    if (covered > fw * fh * MOST_BURIED_AREA) return null;
+    const out = this.buriedRects;
+    out.clear();
+    cellBoxes(c, 1, out);
+    const boxes: Bounds[] = [];
+    const r = out.xs;
+    for (let k = 0; k < out.n * 4; k += 4) boxes.push({ x0: r[k] as number, y0: r[k + 1] as number, x1: r[k + 2] as number, y1: r[k + 3] as number });
+    return boxes;
   }
 
   /**

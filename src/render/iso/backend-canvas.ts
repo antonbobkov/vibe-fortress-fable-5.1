@@ -36,6 +36,15 @@ import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
 import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
+import { CanvasPages, type PageSpot } from './canvas-pages';
+import { SilhouetteSheet } from './silhouette-sheet';
+
+/** Where a silhouette's pixels lie: its canvas and its top left there. */
+interface SheetSpot {
+  readonly canvas: CanvasLike;
+  readonly x: number;
+  readonly y: number;
+}
 
 const sameBounds = (a: Bounds, b: Bounds): boolean => a.x0 === b.x0 && a.y0 === b.y0 && a.x1 === b.x1 && a.y1 === b.y1;
 
@@ -80,26 +89,29 @@ interface Drawing {
 /** A canvas's bytes. */
 const bytesOf = (c: CanvasLike): number => c.width * c.height * 4;
 
-/** Silhouette canvases kept, and the step their sizes are rounded up to, px (so a canvas let go fits another of its size). */
-const SILHOUETTES_KEPT = 256;
+/** The step the scratch canvas's size is rounded up to, px. */
+const SCRATCH_STEP = 8;
+/** The side of a page the runs are drawn on, px, and the pages kept. */
+const STACK_PAGE_PX = 512;
+const STACK_PAGES = 3;
 /** The layers built ahead kept waiting to be drawn, at most: the first handed let go first. */
 const AHEAD_KEPT = 1024;
-const SILHOUETTE_CANVAS_STEP = 8;
-/** Canvases let go kept for each size, at most. */
-const SILHOUETTE_SPARES = 4;
 
 /**
- * A creature's layered picture drawn as one (T-1115): the pictures kept on canvases of their own (the
- * least recently drawn let go first), and the most made in one frame (the rest drawn as one on a
- * scratch canvas, kept by none), so a view that shows many new ones at once spreads them over its
- * frames.
+ * A creature's layered picture drawn as one (T-1115): the pictures kept side by side on a few shared
+ * pages (`canvas-pages.ts`; the least recently drawn let go past `STACKS_KEPT`, and all of a page's
+ * when it is filled again), and the most made in one frame (the rest drawn as one on a scratch
+ * canvas, kept by none), so a view that shows many new ones at once spreads them over its frames.
  */
 const STACKS_KEPT = 1024;
 const STACKS_MADE_PER_FRAME = 24;
 
-/** A run of a creature's layers on a canvas of its own: the canvas, and where its top left lies from the run's anchor, world px. */
+/** A run of a creature's layers drawn as one: its canvas, its place there (null: the scratch canvas), its top left there, and where that lies from the run's anchor, world px. */
 interface Stack {
   readonly canvas: CanvasLike;
+  readonly spot: PageSpot | null;
+  readonly sx: number;
+  readonly sy: number;
   readonly dx: number;
   readonly dy: number;
   readonly w: number;
@@ -123,14 +135,11 @@ export class CanvasBackend {
   private readonly keptCap: number;
   private readonly hex = new Map<Rgb, string>();
   /**
-   * Silhouettes drawn on canvases of their boxes (a box rounded up to `SILHOUETTE_CANVAS_STEP` px each
-   * way), by what they are drawn from and their colour, the least recently drawn first; the canvases
-   * of those let go, by their size, to draw the next ones on (a creature moving at 4× makes a few
-   * dozen a frame, and a canvas made costs ten times one drawn on again).
+   * Silhouettes' pixels on shared page canvases, by what they are drawn from and their colour (a
+   * creature moving at 4× makes a few dozen a frame, and a canvas made for each costs more than all
+   * their pixels put at once).
    */
-  private readonly silhouettes = new Map<string, CanvasLike>();
-  private readonly spareSilhouettes = new Map<number, CanvasLike[]>();
-  private readonly silhouetteContexts = new WeakMap<CanvasLike, NonNullable<ReturnType<CanvasLike['getContext']>>>();
+  private readonly sheet: SilhouetteSheet;
   /** Each silhouette op's pixels and key, worked out once: a creature standing still lists the same op frame after frame. */
   private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
@@ -138,10 +147,10 @@ export class CanvasBackend {
   /** The runs of each moving list (how many ops from each are drawn as one; 0 within a run), and the runs' canvases, the least recently drawn first. */
   private readonly runs = new WeakMap<readonly DrawOp[], Uint16Array>();
   private readonly stacks = new Map<string, Stack>();
-  private readonly spareStacks = new Map<number, CanvasLike[]>();
+  private readonly stackPages: CanvasPages;
   private stacksMade = 0;
   /** The canvas a run past the frame's share is drawn on as one and blitted from, kept by none (grown to the largest run asked). */
-  private scratchStack: CanvasLike | null = null;
+  private scratchStack: { readonly canvas: CanvasLike; readonly ctx: Ctx2D } | null = null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
   private readonly clock: (() => number) | null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
@@ -154,6 +163,8 @@ export class CanvasBackend {
     options: { readonly compose?: boolean; readonly keptBytes?: number; readonly clock?: () => number } = {},
   ) {
     this.tints = new TintCache(factory);
+    this.sheet = new SilhouetteSheet(factory);
+    this.stackPages = new CanvasPages(factory, STACK_PAGE_PX, STACK_PAGES);
     this.clock = options.clock ?? null;
     this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
     this.composer =
@@ -181,6 +192,21 @@ export class CanvasBackend {
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     this.stacksMade = 0;
+    // The silhouettes the frame lists, those not kept written to their pages and put on them at once; and the runs not kept, the
+    // frame's share, drawn on theirs: a page drawn from between draws on it waits for them each time.
+    this.sheet.nextFrame();
+    this.stackPages.nextFrame();
+    for (const level of list.levels) {
+      const moving = level.moving;
+      for (let n = 0; n < moving.length; ) {
+        const op = moving[n] as DrawOp;
+        if (op.kind === 'silhouette') this.silhouetteCanvas(op);
+        const run = this.composer === null ? 1 : this.runAt(moving, n);
+        if (run > 1) this.keptStack(moving, n, run);
+        n += run;
+      }
+    }
+    this.sheet.flush();
     // The tinted frames of the layers being built, made in the frames they are built over.
     const warm = list.warm;
     if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
@@ -534,7 +560,9 @@ export class CanvasBackend {
   /** One op, at whole pixels. */
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void {
     const z = at.zoom;
-    ctx.globalAlpha = op.alpha;
+    // The opacity is 1 between ops: set (and set back) only for an op drawn at another.
+    const alpha = op.alpha !== 1;
+    if (alpha) ctx.globalAlpha = op.alpha;
     switch (op.kind) {
       case 'sprite': {
         // The frame tinted; with the light step, its accent lit only by it and its glow as it is, else both tinted too.
@@ -570,7 +598,7 @@ export class CanvasBackend {
         this.silhouette(ctx, op, at);
         break;
     }
-    ctx.globalAlpha = 1;
+    if (alpha) ctx.globalAlpha = 1;
   }
 
   /** How many ops of a moving list from `k` are drawn as one: a run of a creature's layers (at least two), else 1. */
@@ -600,49 +628,73 @@ export class CanvasBackend {
    */
   private stack(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement): void {
     const first = ops[k] as DrawOp & { kind: 'sprite' };
+    const s = this.keptStack(ops, k, n) ?? this.stackOn(ops, k, n, (w, h) => this.scratchFor(w, h));
+    const z = at.zoom;
+    ctx.globalAlpha = 1;
+    if (s.w > 0 && s.h > 0) ctx.drawImage(s.canvas, s.sx, s.sy, s.w, s.h, at.ox + (first.x + s.dx) * z, at.oy + (first.y + s.dy) * z, s.w * z, s.h * z);
+  }
+
+  /** A run kept on the runs' pages (now the last drawn), else drawn on them when the frame has made fewer than its share; undefined otherwise. */
+  private keptStack(ops: readonly DrawOp[], k: number, n: number): Stack | undefined {
     let key = '';
     for (let j = k; j < k + n; j += 1) {
       const o = ops[j] as DrawOp & { kind: 'sprite' };
       key += `${o.frame.id},${o.tint},${o.light},${o.rim};`;
     }
     let s = this.stacks.get(key);
-    if (s !== undefined) this.stacks.delete(key);
-    else if (this.stacksMade < STACKS_MADE_PER_FRAME) {
+    if (s !== undefined) {
+      this.stacks.delete(key);
+      if (s.spot !== null && !this.stackPages.holds(s.spot)) s = undefined;
+    }
+    if (s === undefined && this.stacksMade < STACKS_MADE_PER_FRAME) {
       s = this.stackCanvas(ops, k, n);
-      this.stacksMade += 1;
-    } else s = this.scratchStackCanvas(ops, k, n);
-    if (s.canvas !== this.scratchStack) this.stacks.set(key, s);
-    const z = at.zoom;
-    ctx.globalAlpha = 1;
-    if (s.w > 0 && s.h > 0) ctx.drawImage(s.canvas, 0, 0, s.w, s.h, at.ox + (first.x + s.dx) * z, at.oy + (first.y + s.dy) * z, s.w * z, s.h * z);
+      if (s !== undefined) this.stacksMade += 1;
+    }
+    if (s === undefined) return undefined;
+    this.stacks.set(key, s);
+    if (this.stacks.size > STACKS_KEPT) this.stacks.delete(this.stacks.keys().next().value as string);
+    return s;
   }
 
-  /** A run's layers drawn on a canvas of their packed cuts' box (a let-go one of its size drawn on again); the least recently drawn let go past `STACKS_KEPT`. */
-  private stackCanvas(ops: readonly DrawOp[], k: number, n: number): Stack {
-    return this.stackOn(ops, k, n, (cw, ch) => {
-      if (this.stacks.size >= STACKS_KEPT) {
-        const [oldKey, old] = this.stacks.entries().next().value as [string, Stack];
-        this.stacks.delete(oldKey);
-        const size = old.canvas.width * 65536 + old.canvas.height;
-        const spare = this.spareStacks.get(size);
-        if (spare === undefined) this.spareStacks.set(size, [old.canvas]);
-        else if (spare.length < SILHOUETTE_SPARES) spare.push(old.canvas);
+  /** A run's layers drawn on a place of their packed cuts' box on the runs' pages; undefined when there is none this frame. */
+  private stackCanvas(ops: readonly DrawOp[], k: number, n: number): Stack | undefined {
+    let none = false;
+    const s = this.stackOn(ops, k, n, (w, h) => {
+      const spot = this.stackPages.place(w, h);
+      if (spot === null) {
+        none = true;
+        return null;
       }
-      return this.spareStacks.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
+      return { canvas: spot.page.canvas, ctx: spot.page.ctx, spot };
     });
+    return none ? undefined : s;
   }
 
-  /** A run's layers drawn on the scratch canvas (made larger when the run's box is), kept by none. */
-  private scratchStackCanvas(ops: readonly DrawOp[], k: number, n: number): Stack {
-    return this.stackOn(ops, k, n, (cw, ch) => {
-      const was = this.scratchStack;
-      if (was === null || was.width < cw || was.height < ch) this.scratchStack = this.factory(Math.max(cw, was?.width ?? 0), Math.max(ch, was?.height ?? 0));
-      return this.scratchStack as CanvasLike;
-    });
+  /** The scratch canvas, made larger when a run's box is. */
+  private scratchFor(w: number, h: number): { readonly canvas: CanvasLike; readonly ctx: Ctx2D; readonly spot: null } {
+    const was = this.scratchStack;
+    if (was === null || was.canvas.width < w || was.canvas.height < h) {
+      const step = (v: number): number => Math.max(SCRATCH_STEP, Math.ceil(v / SCRATCH_STEP) * SCRATCH_STEP);
+      const canvas = this.factory(Math.max(step(w), was?.canvas.width ?? 0), Math.max(step(h), was?.canvas.height ?? 0));
+      const c = canvas.getContext('2d');
+      if (c === null) throw new Error('iso canvas: no 2d context');
+      this.scratchStack = { canvas, ctx: c };
+    }
+    const s = this.scratchStack as { readonly canvas: CanvasLike; readonly ctx: Ctx2D };
+    return { canvas: s.canvas, ctx: s.ctx, spot: null };
   }
 
-  /** A run's layers drawn, at their anchor's offset in the box of their packed cuts, on the canvas `canvasFor` gives for the box rounded up to `SILHOUETTE_CANVAS_STEP` px. */
-  private stackOn(ops: readonly DrawOp[], k: number, n: number, canvasFor: (cw: number, ch: number) => CanvasLike): Stack {
+  /**
+   * A run's layers drawn, at their anchor's offset in the box of their packed cuts, at the place
+   * `placeFor` gives for the box (its top left on its canvas), within it alone; null from `placeFor`
+   * draws nothing.
+   */
+  private stackOn(
+    ops: readonly DrawOp[],
+    k: number,
+    n: number,
+    placeFor: (w: number, h: number) => { readonly canvas: CanvasLike; readonly ctx: Ctx2D; readonly spot: PageSpot | null } | null,
+  ): Stack {
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
@@ -662,43 +714,46 @@ export class CanvasBackend {
     }
     const w = x1 > x0 ? x1 - x0 : 0;
     const h = y1 > y0 ? y1 - y0 : 0;
-    const cw = Math.max(SILHOUETTE_CANVAS_STEP, Math.ceil(w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP);
-    const ch = Math.max(SILHOUETTE_CANVAS_STEP, Math.ceil(h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP);
-    const canvas = canvasFor(cw, ch);
-    let c = this.silhouetteContexts.get(canvas);
-    if (c === undefined) {
-      const made2d = canvas.getContext('2d');
-      if (made2d === null) throw new Error('iso canvas: no 2d context');
-      c = made2d;
-      this.silhouetteContexts.set(canvas, c);
-    }
-    const sc = c as unknown as IsoCtx;
+    const place = placeFor(Math.max(1, w), Math.max(1, h));
+    if (place === null) return { canvas: (this.scratchStack ?? this.scratchFor(1, 1)).canvas, spot: null, sx: 0, sy: 0, dx: 0, dy: 0, w: 0, h: 0 };
+    const { canvas, spot } = place;
+    const sx = spot?.x ?? 0;
+    const sy = spot?.y ?? 0;
+    const sc = place.ctx as unknown as IsoCtx;
     sc.imageSmoothingEnabled = false;
     sc.globalAlpha = 1;
-    sc.clearRect(0, 0, cw, ch);
+    sc.save?.();
+    sc.beginPath?.();
+    sc.rect?.(sx, sy, Math.max(1, w), Math.max(1, h));
+    sc.clip?.();
+    sc.clearRect(sx, sy, Math.max(1, w), Math.max(1, h));
     const first = ops[k] as DrawOp & { kind: 'sprite' };
-    const at: Placement = { ox: -(first.x + x0), oy: -(first.y + y0), zoom: 1 };
+    const at: Placement = { ox: sx - (first.x + x0), oy: sy - (first.y + y0), zoom: 1 };
     for (let j = k; j < k + n; j += 1) this.op(sc, ops[j] as DrawOp, at);
-    return { canvas, dx: x0, dy: y0, w, h };
+    sc.restore?.();
+    return { canvas, spot, sx, sy, dx: x0, dy: y0, w, h };
   }
 
   /** The bytes of the runs' canvases kept. */
   get stackBytes(): number {
-    let n = 0;
-    for (const s of this.stacks.values()) n += bytesOf(s.canvas);
-    return n;
+    return this.stackPages.bytes + this.sheet.bytes;
   }
 
-  /** A silhouette: its pixels on a canvas of its box, kept while it is drawn again (a creature standing still), blitted at the op's opacity. */
+  /** A silhouette: its pixels from their page (put there first, when written since), blitted at the op's opacity. */
   private silhouette(ctx: IsoCtx, op: SilhouetteOp, at: Placement): void {
-    const { canvas, s } = this.silhouetteCanvas(op);
-    if (canvas === null) return;
+    const { spot, s } = this.silhouetteCanvas(op);
+    if (spot === null) return;
+    this.sheet.flush();
     const z = at.zoom;
-    ctx.drawImage(canvas, 0, 0, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
+    ctx.drawImage(spot.canvas, spot.x, spot.y, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
   }
 
-  /** A silhouette's pixels on a canvas of its box (null when it has none), kept by what it is drawn from and its colour; whether it was made now. */
-  private silhouetteCanvas(op: SilhouetteOp): { readonly canvas: CanvasLike | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
+  /**
+   * Where a silhouette's pixels lie (null when it has none), kept by what it is drawn from and its
+   * colour; whether they were written now. One that finds no room on the pages this frame is put on
+   * a canvas of its own, kept by none.
+   */
+  private silhouetteCanvas(op: SilhouetteOp): { readonly spot: SheetSpot | null; readonly s: ReturnType<typeof silhouettePixels>; readonly made: boolean } {
     let known = this.silhouetteOps.get(op);
     if (known === undefined) {
       const pixels = silhouettePixels(this.atlas, op);
@@ -706,46 +761,31 @@ export class CanvasBackend {
       this.silhouetteOps.set(op, known);
     }
     const { s, key } = known;
-    if (s.count === 0) return { canvas: null, s, made: false };
-    let canvas = this.silhouettes.get(key);
-    const made = canvas === undefined;
-    if (canvas !== undefined) this.silhouettes.delete(key);
-    else {
-      const cw = Math.ceil(s.w / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
-      const ch = Math.ceil(s.h / SILHOUETTE_CANVAS_STEP) * SILHOUETTE_CANVAS_STEP;
-      canvas = this.spareSilhouettes.get(cw * 65536 + ch)?.pop() ?? this.factory(cw, ch);
-      // Its context kept with it: asked again each time costs a few µs in Chromium.
-      let c = this.silhouetteContexts.get(canvas);
-      if (c === undefined) {
-        const made2d = canvas.getContext('2d');
-        if (made2d === null) throw new Error('iso canvas: no 2d context');
-        c = made2d;
-        this.silhouetteContexts.set(canvas, c);
-      }
-      const image = c.createImageData(s.w, s.h);
-      const r = (op.color >> 16) & 255;
-      const g = (op.color >> 8) & 255;
-      const b = op.color & 255;
-      for (let i = 0; i < s.px.length; i += 1) {
-        const k = s.px[i] as number;
-        if (k === 0) continue;
-        image.data[i * 4] = r;
-        image.data[i * 4 + 1] = g;
-        image.data[i * 4 + 2] = b;
-        image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
-      }
-      // Every pixel of the box written, the transparent ones too: a canvas drawn on before holds another's.
-      c.putImageData(image, 0, 0);
-      if (this.silhouettes.size >= SILHOUETTES_KEPT) {
-        const [oldKey, old] = this.silhouettes.entries().next().value as [string, CanvasLike];
-        this.silhouettes.delete(oldKey);
-        const size = old.width * 65536 + old.height;
-        const spare = this.spareSilhouettes.get(size);
-        if (spare === undefined) this.spareSilhouettes.set(size, [old]);
-        else if (spare.length < SILHOUETTE_SPARES) spare.push(old);
-      }
+    if (s.count === 0) return { spot: null, s, made: false };
+    const kept = this.sheet.get(key);
+    if (kept !== null) return { spot: { canvas: kept.page.canvas, x: kept.x, y: kept.y }, s, made: false };
+    const put = this.sheet.put(key, s, op.color);
+    return { spot: put === null ? this.loneSilhouette(op, s) : { canvas: put.page.canvas, x: put.x, y: put.y }, s, made: true };
+  }
+
+  /** A silhouette's pixels on a canvas of their own. */
+  private loneSilhouette(op: SilhouetteOp, s: ReturnType<typeof silhouettePixels>): SheetSpot {
+    const canvas = this.factory(s.w, s.h);
+    const c = canvas.getContext('2d');
+    if (c === null) throw new Error('iso canvas: no 2d context');
+    const image = c.createImageData(s.w, s.h);
+    const r = (op.color >> 16) & 255;
+    const g = (op.color >> 8) & 255;
+    const b = op.color & 255;
+    for (let i = 0; i < s.px.length; i += 1) {
+      const k = s.px[i] as number;
+      if (k === 0) continue;
+      image.data[i * 4] = r;
+      image.data[i * 4 + 1] = g;
+      image.data[i * 4 + 2] = b;
+      image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
     }
-    this.silhouettes.set(key, canvas);
-    return { canvas, s, made };
+    c.putImageData(image, 0, 0);
+    return { canvas, x: 0, y: 0 };
   }
 }
