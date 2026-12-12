@@ -16,8 +16,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1115 | [Measure the graphical frame at zoom 1 over a big fortress](work/T-1115-gfx-frame-at-zoom-1.md) | [src](../reports/audits/2026-12-10-graphics-playtest-4.md) | — | open |
 | T-1127 | [A nicer look for stairs on the graphical map](work/T-1127-iso-stairs-look.md) | owner | — | open |
 | T-1129 | [Dwarves stand idle while they craft, build, chop, farm, eat and wade](work/T-1129-gfx-work-and-sit-poses.md) | [src](../reports/audits/2026-12-12-graphics-playtest-6.md) | — | open |
-| T-1130 | [Clicking the map's right side opens a panel over what was clicked](work/T-1130-gfx-panel-hides-clicked-thing.md) | [src](../reports/audits/2026-12-12-graphics-playtest-6.md) | — | open |
-| T-1135 | [Zooming with the pointer on the minimap or the camera bar jumps the view](work/T-1135-gfx-zoom-over-overlay-widgets.md) | [src](../reports/audits/2026-12-12-graphics-playtest-6.md) | — | open |
 | T-1140 | [A dwarf walking to bed counts as asleep in a fight](work/T-1140-asleep-on-the-way-to-bed.md) | [src](archive/tasks/T-1138-dig-swing-animation.md) | — | open |
 | T-1141 | [Work poses for the jobs that swing no pick or axe](work/T-1141-work-poses-other-jobs.md) | [src](archive/tasks/T-1138-dig-swing-animation.md) | — | open |
 | T-1144 | [A dropdown's open list has no frame in graphics mode](work/T-1144-gui-dropdown-list-frame.md) | [src](archive/tasks/T-1131-gui-tooltip-box-text-look.md) | — | open |

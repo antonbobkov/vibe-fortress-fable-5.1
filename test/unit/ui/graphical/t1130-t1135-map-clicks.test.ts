@@ -1,0 +1,220 @@
+/**
+ * T-1130: a click on the map that opens a panel keeps the clicked thing in view (24 § Panels). The
+ * sidebar takes the map view's right columns and the view keeps its top left, so a click on the
+ * right of the map opened Look or a workshop's panel over the thing clicked; now a clicked tile the
+ * panel would cover, or leave within `PANEL_REVEAL_MARGIN` tiles of its edge, moves sideways to the
+ * middle of the map view, once, at the open. A click on the left, and a panel opened by a key, do
+ * not move the view. Both display modes.
+ *
+ * T-1135: `Ctrl` + wheel and `Ctrl+↑↓` with the pointer on the minimap or the camera bar zoom about
+ * the view's centre, as off the map (23 § Graphical mode › Camera); on the map they still keep the
+ * ground under the pointer.
+ */
+// Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
+import '@app/graphics-kit';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { loadContent } from '@content/loader';
+import { Game } from '@app/game';
+import { SettingsStore } from '@app/settings-store';
+import type { BuildingsReader } from '@systems/buildings';
+import { C } from '@core/components';
+import { MemoryStorage } from '@platform/storage';
+import type { PointerAction, WheelAction } from '@platform/input';
+import type { TilePoint } from '@render/map-view';
+import { PANEL_REVEAL_MARGIN } from '@ui/constants';
+import { MockCanvas, mockCanvasFactory } from '../../render/canvas-mock';
+import { press } from '../ui-fixture';
+
+const registry = loadContent();
+const blob = new Uint8Array(readFileSync(resolve('test/fixtures/played-halls.deepholm')));
+
+async function hallsGame(display: 'glyphs' | 'graphics'): Promise<Game> {
+  const g = new Game({ canvas: new MockCanvas(), seed: 't1130', registry, createCanvas: mockCanvasFactory(),
+    devicePixelRatio: 1, width: 1280, height: 800, settingsStore: new SettingsStore(new MemoryStorage()) });
+  g.enterLoaded(await g.host.load(blob));
+  g.changeSettings({ hints: false, graphicsZoom: 2 });
+  g.render();
+  if (display === 'graphics') {
+    g.handleKey(press('F6'));
+    g.render();
+  }
+  expect(g.display).toBe(display);
+  return g;
+}
+
+function click(x: number, y: number, button = 0): PointerAction {
+  return { x, y, button, clicks: 1, shift: false, ctrl: false, alt: false, meta: false };
+}
+
+function wheel(x: number, y: number, dy: number): WheelAction {
+  return { x, y, dx: 0, dy, shift: false, ctrl: true, alt: false, meta: false };
+}
+
+/** A built workshop of the save: its origin tile. */
+function workshop(g: Game): TilePoint {
+  const buildings = g.host.readers.of<BuildingsReader>('14');
+  for (const id of g.host.readers.entities.with(C.Workshop)) {
+    const b = buildings.get(id);
+    if (b?.state === 'built') return g.host.readers.map.unpack(b.origin);
+  }
+  throw new Error('no built workshop');
+}
+
+/** Puts a tile at a canvas px of the map (graphics: the picture moves by px; glyphs: the camera by cells). */
+function place(g: Game, p: TilePoint, x: number, y: number): { x: number; y: number } {
+  g.centerOn(p.x, p.y, p.z, true);
+  g.render();
+  const s = g.mapView.screenOf(p);
+  if (s === null) throw new Error('not in view');
+  g.mapView.panPx(x - s.x, y - s.y);
+  g.render();
+  const at = g.mapView.screenOf(p);
+  if (at === null) throw new Error('not in view after the pan');
+  return at;
+}
+
+/** `Esc` until no panel is open. */
+function shut(g: Game): void {
+  for (let k = 0; k < 4 && g.ui.panel !== null; k += 1) g.handleKey(press('Esc'));
+  expect(g.ui.panel).toBeNull();
+  g.render();
+}
+
+/** The px of the sidebar's first column. */
+function panelLeft(g: Game): number {
+  const side = g.compositor.layout.sidebar;
+  if (side === null) throw new Error('no sidebar');
+  return side.col * g.atlas.cellPx;
+}
+
+describe('T-1130 a click that opens a panel keeps the clicked thing in view', () => {
+  it('graphics, 1280 × 800: a workshop clicked at x 900 opens its panel left of it; a click at x 200 keeps the centre', async () => {
+    const g = await hallsGame('graphics');
+    const forge = workshop(g);
+    const at = place(g, forge, 900, 380);
+    expect(Math.abs(at.x - 900)).toBeLessThan(40);
+    const clicked = g.mapView.tileAt(at.x, at.y);
+    expect(clicked).not.toBeNull();
+    g.pointerDown(click(at.x, at.y));
+    g.pointerUp(click(at.x, at.y));
+    expect(g.ui.panel).toBe('workshop');
+    const left = panelLeft(g);
+    // Under the sidebar before the fix; now in the middle of the map view, well clear of the panel.
+    const now = g.mapView.screenOf(forge);
+    expect(now).not.toBeNull();
+    expect((now as { x: number }).x).toBeLessThan(left - PANEL_REVEAL_MARGIN * 64);
+    // The level and the turn stay.
+    expect(g.ui.z).toBe(forge.z);
+    // The next frames do not follow: the view stays where the open put it.
+    const centre = g.mapView.centre();
+    g.render();
+    expect(g.mapView.centre()).toEqual(centre);
+
+    // A click on the left of the map opens Look where it is, and the view does not move.
+    shut(g);
+    const west = place(g, forge, 200, 380);
+    const before = g.mapView.screenOf(forge);
+    g.pointerDown(click(west.x, west.y));
+    g.pointerUp(click(west.x, west.y));
+    expect(g.ui.panel).not.toBeNull();
+    expect(g.mapView.screenOf(forge)).toEqual(before);
+  }, 120_000);
+
+  it('graphics: a right click (Look) at the right moves the tile into view; `k` over the same tile does not move the view', async () => {
+    const g = await hallsGame('graphics');
+    const forge = workshop(g);
+    const at = place(g, forge, 900, 300);
+    g.pointerDown(click(at.x, at.y, 2));
+    g.pointerUp(click(at.x, at.y, 2));
+    expect(g.ui.panel).toBe('look');
+    const cursor = g.ui.cursor;
+    if (cursor === null) throw new Error('no cursor');
+    const shown = g.mapView.screenOf({ x: cursor.x, y: cursor.y, z: g.ui.z });
+    expect(shown).not.toBeNull();
+    expect((shown as { x: number }).x).toBeLessThan(panelLeft(g) - PANEL_REVEAL_MARGIN * 64);
+
+    // A key opens Look at the pointer's tile and nothing was clicked: the picture keeps its place by the top left.
+    shut(g);
+    const again = place(g, forge, 900, 300);
+    g.pointerMove(click(again.x, again.y));
+    g.handleKey(press('k'));
+    g.render();
+    expect(g.ui.panel).toBe('look');
+    expect(g.mapView.screenOf(forge)).toBeNull();
+  }, 120_000);
+
+  it('glyph mode: a tile clicked in the map view\'s last columns opens Look with the tile in view, as near the middle as the map\'s edge lets it', async () => {
+    const g = await hallsGame('glyphs');
+    const cell = g.atlas.cellPx;
+    const map = g.compositor.layout.map;
+    const world = g.host.readers.map;
+    // A click on the left keeps the camera.
+    const cam = { x: g.ui.camX, y: g.ui.camY };
+    g.pointerDown(click(10.5 * cell, 20.5 * cell));
+    g.pointerUp(click(10.5 * cell, 20.5 * cell));
+    expect(g.ui.panel).not.toBeNull();
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
+    shut(g);
+    // A press that drags a selection from a tile by the panel's edge does not move the view under the drag.
+    const from = { x: (map.cols - 37 + 0.5) * cell, y: 20.5 * cell };
+    expect(g.mapView.tileAt(from.x, from.y)).not.toBeNull();
+    g.pointerDown(click(from.x, from.y));
+    g.pointerMove(click(from.x - 3 * cell, from.y + 2 * cell));
+    g.pointerUp(click(from.x - 3 * cell, from.y + 2 * cell));
+    expect(g.fortress.selection).not.toBeNull();
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
+    shut(g);
+    // The save's map is narrower than the shut view: its east edge is on screen, and the panel covers it.
+    const p = { x: world.w - 2, y: g.ui.camY + 20, z: g.ui.z };
+    const at = g.mapView.screenOf(p);
+    if (at === null) throw new Error('not in view');
+    expect(Math.floor(at.x / cell)).toBeGreaterThanOrEqual(map.cols - 36);
+    g.pointerDown(click(at.x, at.y));
+    g.pointerUp(click(at.x, at.y));
+    expect(g.ui.panel).not.toBeNull();
+    const open = g.compositor.layout.map;
+    const now = g.mapView.screenOf(p);
+    expect(now).not.toBeNull();
+    // The camera went as far right as the clamp allows ("the viewport never shows outside the map").
+    expect(g.ui.camX).toBe(Math.min(Math.max(0, world.w - open.cols), p.x - Math.floor(open.cols / 2)));
+    expect(Math.floor((now as { x: number }).x / cell)).toBeLessThan(open.col + open.cols);
+
+  }, 120_000);
+});
+
+describe('T-1135 zoom with the pointer on the boxes over the map keeps the centre', () => {
+  it('Ctrl+wheel on the minimap and Ctrl+↑ on the camera bar keep the centre; on the map the ground under the pointer stays', async () => {
+    const g = await hallsGame('graphics');
+    g.centerOn(24, 20, g.ui.z, true);
+    g.render();
+    const l = g.fortress.minimap.layout();
+    if (l === null || l.camera === null) throw new Error('no minimap or camera bar drawn');
+    const cell = g.atlas.cellPx;
+    const mid = (r: { col: number; row: number; cols: number; rows: number }): { x: number; y: number } => ({ x: (r.col + r.cols / 2) * cell, y: (r.row + r.rows / 2) * cell });
+
+    const centre = g.mapView.centre();
+    const onMinimap = mid(l.picture);
+    g.wheel(wheel(onMinimap.x, onMinimap.y, 100));
+    expect(g.userSettings.graphicsZoom).toBe(1);
+    expect(g.mapView.centre()).toEqual(centre);
+
+    // Ctrl+↑ with the pointer resting on the camera bar's middle (between its turn and zoom buttons).
+    const bar = g.fortress.minimap.layout()?.camera;
+    if (bar === undefined || bar === null) throw new Error('no camera bar');
+    const onBar = mid(bar.box);
+    g.pointerMove(click(onBar.x, onBar.y));
+    g.handleKey(press('↑', { ctrl: true }));
+    expect(g.userSettings.graphicsZoom).toBe(2);
+    expect(g.mapView.centre()).toEqual(centre);
+
+    // On the map the zoom keeps the tile under the pointer (and moves the centre).
+    const px = { x: 300, y: 250 };
+    const under = g.mapView.tileAt(px.x, px.y);
+    g.wheel(wheel(px.x, px.y, -100));
+    expect(g.userSettings.graphicsZoom).toBe(3);
+    expect(g.mapView.tileAt(px.x, px.y)).toEqual(under);
+    expect(g.mapView.centre()).not.toEqual(centre);
+  }, 120_000);
+});
