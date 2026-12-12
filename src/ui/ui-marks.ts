@@ -10,6 +10,7 @@
 
 import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
+import type { Rgb } from '@render/palette';
 import type { PortraitLook } from './graphical/portraits';
 
 /**
@@ -61,8 +62,12 @@ export type UiMark =
   | { readonly kind: 'row'; readonly rect: Rect; readonly selected: boolean; readonly marked: boolean }
   /** The cells of one `[k]` key as drawn, brackets included. */
   | { readonly kind: 'keycap'; readonly rect: Rect }
-  /** A sprite in its cells; `anim` the animation to show (else its `idle`, or its first). */
-  | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey; readonly anim?: string }
+  /**
+   * A sprite in its cells; `anim` the animation to show (else its `idle`, or its first). `over`: more
+   * sprites laid on its frame, anchor to anchor, each tinted by its own colour, before the whole is
+   * fitted to the cells (the Legend's flowers: their specks on the grass tile).
+   */
+  | { readonly kind: 'icon'; readonly rect: Rect; readonly sprite: SpriteKey; readonly anim?: string; readonly over?: readonly IconLayer[] }
   /** A creature's portrait (`graphical/portraits.ts`): who it is and what it looks like. */
   | { readonly kind: 'portrait'; readonly rect: Rect; readonly creature: EntityId; readonly name: string; readonly look: PortraitLook }
   /**
@@ -100,7 +105,21 @@ export type UiMark =
    * A box drawn over what the screen drew before it (a dropdown's open list, a tooltip): the marks
    * recorded before it do not show in its cells, which are drawn from their background up again.
    */
-  | { readonly kind: 'cover'; readonly rect: Rect };
+  | { readonly kind: 'cover'; readonly rect: Rect }
+  /**
+   * A tooltip box (24 § Input model): a `cover` drawn as a small framed panel, its edge lantern and a
+   * shadow under its right and bottom sides; graphics mode writes its words with no brackets.
+   */
+  | { readonly kind: 'tooltip'; readonly rect: Rect };
+
+/** A sprite laid over an icon's own (`UiMark` icon's `over`), in its own colour. */
+export interface IconLayer {
+  readonly sprite: SpriteKey;
+  readonly anim?: string;
+  /** The frame of its animation (a variant), else its first. */
+  readonly frame?: number;
+  readonly tint: Rgb;
+}
 
 /** Where the pointer is over the cells, and whether its primary button is held: what is lit and what is sunk. */
 export interface UiPointer {

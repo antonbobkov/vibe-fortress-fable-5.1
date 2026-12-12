@@ -11,7 +11,7 @@ import type { Ctx2D } from '@platform/canvas';
 import type { CellBuffer, Rect } from '@render/cellbuffer';
 import { blend, type Rgb } from '@render/palette';
 import { hash01, Raster } from '@render/sprites/raster';
-import type { BarTone, CardTone, UiMark } from '../ui-marks';
+import type { BarTone, CardTone, IconLayer, UiMark } from '../ui-marks';
 import { drawBodyOutline } from './body-outline';
 import { drawPortrait, portraitDrawsPicture } from './portraits';
 import {
@@ -24,6 +24,8 @@ import {
   GUI_STONE_NOISE,
   GUI_STONE_STREAK,
   GUI_STONE_STREAK_EVERY,
+  GUI_TOOLTIP_SHADOW_ALPHA,
+  GUI_TOOLTIP_SHADOW_UNITS,
   GUI_UNIT_CELL_PX,
   growth,
   type GuiTheme,
@@ -76,8 +78,8 @@ export interface MarkScene {
   isRule(col: number, row: number): boolean;
   /** Whether a cell draws nothing (a blank). */
   isBlank(col: number, row: number): boolean;
-  /** Draw an icon mark's sprite from the atlas in its cells; false when its key has no art (the glyph stands in). */
-  icon(r: Rect, key: string, anim?: string): boolean;
+  /** Draw an icon mark's sprite from the atlas in its cells, `over` laid on it; false when its key has no art (the glyph stands in). */
+  icon(r: Rect, key: string, anim?: string, over?: readonly IconLayer[]): boolean;
   /** The button, tab or row under the pointer (drawn lit), or null. */
   readonly hot: UiMark | null;
   /** The button pressed under the pointer (drawn sunk, its words a unit lower), or null. */
@@ -146,7 +148,7 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'tab': drawTab(scene, m.rect, m.active, m.icon, scene.hot === m); break;
     case 'row': drawRow(scene, m.rect, m.selected, m.marked, scene.hot === m); break;
     case 'keycap': drawKeycap(scene, m.rect, scene.sunk !== null && within(m.rect, scene.sunk) ? scene.unit : 0); break;
-    case 'icon': if (!scene.icon(m.rect, m.sprite, m.anim)) drawPlinth(scene, m.rect); break;
+    case 'icon': if (!scene.icon(m.rect, m.sprite, m.anim, m.over)) drawPlinth(scene, m.rect); break;
     case 'portrait': {
       const p = pxRect(scene, m.rect);
       drawPortrait(scene.pen.ctx, scene.theme, p.x, p.y, p.w, p.h, m.look, m.rect.rows, scene.cell / GUI_UNIT_CELL_PX);
@@ -169,7 +171,24 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
     case 'field': drawField(scene, m.rect, m.focused); break;
     case 'vignette': break; // drawn on the map's picture before the cells (`GraphicalUiPainter.underlay`)
     case 'cover': scene.ground(m.rect); break;
+    case 'tooltip': drawTooltipBox(scene, m.rect); break;
   }
+}
+
+/**
+ * A tooltip box (24 § Input model): its shadow along its right and bottom sides over what lies
+ * there, its cells' backgrounds drawn again over the marks under it (as a `cover`), then a frame of
+ * a unit of outline with a unit of lantern inside it.
+ */
+function drawTooltipBox(scene: MarkScene, r: Rect): void {
+  const { pen, theme: t, unit } = scene;
+  const p = pxRect(scene, r);
+  const d = GUI_TOOLTIP_SHADOW_UNITS * unit;
+  scene.wash(p.x + p.w, p.y + d, d, p.h, t.outline, GUI_TOOLTIP_SHADOW_ALPHA);
+  scene.wash(p.x + d, p.y + p.h, p.w - d, d, t.outline, GUI_TOOLTIP_SHADOW_ALPHA);
+  scene.ground(r);
+  pen.outline(p.x, p.y, p.w, p.h, t.outline, unit);
+  pen.outline(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, t.lantern, unit);
 }
 
 // ---------- plates ----------

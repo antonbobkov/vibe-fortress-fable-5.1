@@ -37,6 +37,9 @@ export const GUI_ALERT_EDGE_CELLS = 4;
 export const GUI_ALERT_EDGE_ALPHA = 0.6;
 /** The fortress under a dialog or the game menu: a black wash this strong over it. */
 export const GUI_DIM_ALPHA = 0.6;
+/** A tooltip box's shadow: this many units wide along its right and bottom sides, a wash of the outline this strong. */
+export const GUI_TOOLTIP_SHADOW_UNITS = 2;
+export const GUI_TOOLTIP_SHADOW_ALPHA = 0.45;
 
 /** The theme's colours, resolved from the live palette. */
 export interface GuiTheme {

@@ -1,6 +1,8 @@
 # T-1133 — Help › Legend: a wrapped row overprints the next, and flowers are a glyph
 
-**Source:** [graphics play-test 6](../../reports/audits/2026-12-12-graphics-playtest-6.md) § 5 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in da1128e6.
+
+**Source:** [graphics play-test 6](../../../reports/audits/2026-12-12-graphics-playtest-6.md) § 5 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

@@ -397,4 +397,22 @@ describe("T-1008 the stroke falls where 06's lightning strikes", () => {
     expect(d.sprites.length + d.ops.length).toBe(0);
     expect(strikesOf(r.scene as unknown as SceneLayers).size).toBe(0);
   });
+
+  it('play-test 7: drops a later strike with Reduced motion too, and starts one heard within a frame already drawn', () => {
+    // Reduced motion's clock stands at 0: a second strike once kept its NaN start and threw on every frame.
+    const r = sky();
+    layerEvents(r.scene as unknown as SceneLayers, [{ type: 'LightningStrike', tile: index(3, 3, 2) } as never]);
+    r.frame(0, true);
+    layerEvents(r.scene as unknown as SceneLayers, [{ type: 'LightningStrike', tile: index(4, 4, 2) } as never]);
+    const d = r.frame(0, true);
+    expect(d.sprites.length + d.ops.length).toBe(0);
+    expect(strikesOf(r.scene as unknown as SceneLayers).size).toBe(0);
+    const s = sky();
+    const t0 = calm();
+    s.frame(t0);
+    layerEvents(s.scene as unknown as SceneLayers, [{ type: 'LightningStrike', tile: index(5, 5, 2) } as never]);
+    const again = s.frame(t0).sprites.filter((x) => x.key === 'fx:weather/storm');
+    expect(again).toHaveLength(1);
+    expect(again[0]?.o).toMatchObject({ anim: 'strike', variant: 0 });
+  });
 });

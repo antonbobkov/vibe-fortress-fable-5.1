@@ -1557,16 +1557,29 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   }
   const orderRows = reader.ordersOf(id);
   separator(s, col, foot, width, strings.get('ui.workshop.orders', { n: orderRows.length }));
-  // The orders in their rows, each wrapped under itself; one the rows left cannot hold whole waits for `[o]`.
+  // The orders in their rows, each wrapped under itself. When they do not all fit, the last row says
+  // how many are not shown and that `[o]` shows them, and the orders before it fill the rows above.
+  const orderLines = orderRows.map((order, k) => {
+    const row: OrderRow = { kind: 'live', entry: { workshopId: id, index: k, order } };
+    return { row, lines: wrapHang(keepCounts(panel.rowText(ctx, row)), width, 2) };
+  });
+  const allFit = orderLines.reduce((n, o) => n + o.lines.length, 0) <= WORKSHOP_ORDER_ROWS;
+  const room = allFit ? WORKSHOP_ORDER_ROWS : WORKSHOP_ORDER_ROWS - 1;
   let orderAt = foot + 1;
-  for (let k = 0; k < orderRows.length; k += 1) {
-    const row: OrderRow = { kind: 'live', entry: { workshopId: id, index: k, order: orderRows[k] as WorkOrder } };
-    const lines = wrapHang(keepCounts(panel.rowText(ctx, row)), width, 2);
-    if (orderAt + lines.length > foot + 1 + WORKSHOP_ORDER_ROWS) break;
+  let shownOrders = 0;
+  for (const { row, lines } of orderLines) {
+    if (orderAt + lines.length > foot + 1 + room) break;
     lines.forEach((line, n) => label(s, col, orderAt + n, line, { fg: statusColor(s, panel.status(ctx, row).kind), width, keys: false }));
     const click = run('orders');
     if (click !== undefined) s.hit({ col, row: orderAt, cols: width, rows: lines.length }, click);
     orderAt += lines.length;
+    shownOrders += 1;
+  }
+  if (shownOrders < orderLines.length) {
+    const more = foot + WORKSHOP_ORDER_ROWS;
+    label(s, col, more, strings.get('ui.workshop.more_orders', { n: orderLines.length - shownOrders }), { fg: t.dim, width });
+    const click = run('orders');
+    if (click !== undefined) s.hit({ col, row: more, cols: width, rows: 1 }, click);
   }
   const actions = foot + 1 + WORKSHOP_ORDER_ROWS;
   actionRow(s, col, actions, width, [part(strings.get('ui.workshop.new'), 'new'), part(strings.get('ui.workshop.its_orders'), 'orders')]);

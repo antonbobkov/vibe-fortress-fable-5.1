@@ -1675,6 +1675,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.workshop.orders': 'Orders ({n})',
   'ui.workshop.new': '[n] new order',
   'ui.workshop.its_orders': '[o] its orders',
+  'ui.workshop.more_orders': '+{n} more: [o] its orders',
   'ui.workshop.material': '[f] material',
   'ui.workshop.worker_action': '[w] worker',
   'ui.workshop.suspend': '[S-s] suspend',

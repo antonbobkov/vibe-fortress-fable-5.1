@@ -1,10 +1,11 @@
 /**
  * `Separator` (24 § Concepts › Widget): a box-drawing rule across a width, optionally titled
  * (`── Skills (points left: 0) ─────`, `ui-screens/embark.md`). "Panel borders use box-drawing
- * glyphs" (23 § Text cells).
+ * glyphs" (23 § Text cells). A `[k]` key its title names is a key cap in graphics mode.
  */
 
 import type { Surface } from '../surface';
+import { markKeyCaps } from './label';
 
 const RULE = '─';
 
@@ -18,9 +19,13 @@ export function separator(s: Surface, col: number, row: number, width: number, t
     // A title that does not fit ends with `»` and has the whole as its tooltip, as any cut label.
     const chars = Array.from(title);
     const room = width - 5;
-    if (chars.length <= room) s.text(col + 3, row, ` ${title} `, s.theme.text, bg, width - 4);
-    else {
+    // A `[k]` key the title shows whole is a key cap on the rule in graphics mode ("Orders waiting (1) [Tab]").
+    if (chars.length <= room) {
+      s.text(col + 3, row, ` ${title} `, s.theme.text, bg, width - 4);
+      markKeyCaps(s, col + 4, row, title, room);
+    } else {
       s.text(col + 3, row, ` ${chars.slice(0, Math.max(0, room - 1)).join('')}» `, s.theme.text, bg, width - 4);
+      markKeyCaps(s, col + 4, row, title, Math.max(0, room - 1));
       s.tooltip({ col, row, cols: width, rows: 1 }, title);
     }
   }

@@ -360,9 +360,11 @@ export class BuildTool {
   /**
    * The build list's figure (`fortress-screen.md` § Build tool): "no stone" for the first input
    * with none in stock, else how many of the building the stock allows, every input counted
-   * ("3"); '' for a building with no inputs.
+   * ("3"); '' for a building with no inputs, and in a playground, which builds from nothing
+   * (24 § Playground: no stock line shows).
    */
   countText(ctx: PanelContext, row: BuildingRow): string {
+    if (ctx.playground !== undefined) return '';
     const inputs = this.inputsFor(ctx, row);
     if (inputs.length === 0) return '';
     let fewest = Infinity;

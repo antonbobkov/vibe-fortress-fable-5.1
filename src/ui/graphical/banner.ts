@@ -399,6 +399,12 @@ export class RaidBanner {
     return true;
   }
 
+  /** Whether a cell lies on the banner drawn last frame. */
+  covers(col: number, row: number): boolean {
+    const r = this.rect;
+    return this.drawn && r !== null && col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows;
+  }
+
   /** `Esc`: the banner shown last frame closes. False when none showed (glyph mode, or no raid). */
   close(): boolean {
     const shown = this.drawn && this.raid !== null;
