@@ -292,10 +292,66 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
   const variants: { name: string; t: PageTimes }[] = [];
+  // Micro-benchmark: sub-rect blits from each kind of source canvas.
+  const micro: string[] = [];
+  {
+    const keptMap = (backends[backends.length - 1] as unknown as { kept: Map<string, { canvas: HTMLCanvasElement }> }).kept;
+    const layer = [...keptMap.values()].map((k) => k.canvas).sort((a, b) => b.width * b.height - a.width * a.height)[0] as HTMLCanvasElement;
+    const page = atlas.canvases()[0] as unknown as HTMLCanvasElement;
+    const mk = (w: number, h: number, opts?: CanvasRenderingContext2DSettings): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      return [cv, cv.getContext('2d', opts) as CanvasRenderingContext2D];
+    };
+    const [byDraw, byDrawCtx] = mk(layer.width, layer.height);
+    byDrawCtx.drawImage(layer, 0, 0);
+    const [byPut, byPutCtx] = mk(layer.width, layer.height);
+    byPutCtx.putImageData((layer.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, layer.width, layer.height), 0, 0);
+    const [cpuPut, cpuPutCtx] = mk(layer.width, layer.height, { willReadFrequently: true });
+    cpuPutCtx.putImageData((layer.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, layer.width, layer.height), 0, 0);
+    const [small, smallCtx] = mk(40, 40);
+    smallCtx.fillStyle = '#884422';
+    smallCtx.fillRect(4, 4, 30, 30);
+    const bitmap = await createImageBitmap(layer);
+    const [dest, d] = mk(2048, 1208);
+    const [cdest, cd] = mk(2048, 1208, { willReadFrequently: true });
+    const sources: [string, CanvasImageSource, number, number][] = [['atlas page', page, page.width, page.height], ['layer', layer, layer.width, layer.height], ['layer copied by drawImage', byDraw, layer.width, layer.height], ['layer copied by putImageData', byPut, layer.width, layer.height], ['layer on a cpu canvas', cpuPut, layer.width, layer.height], ['small canvas', small, 40, 40], ['layer as ImageBitmap', bitmap, layer.width, layer.height]];
+    let seed = 1;
+    const rnd = (n: number): number => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed % Math.max(1, n);
+    };
+    for (const [dname, dc] of [['frame', d], ['cpu frame', cd]] as const) {
+      for (const clip of [false, true]) {
+        for (const [name, src, w, h] of sources) {
+          const N = 1000;
+          dc.save();
+          if (clip) {
+            dc.beginPath();
+            for (let k = 0; k < 150; k += 1) dc.rect(rnd(1900), rnd(1100), 8 * (1 + rnd(6)), 8 * (1 + rnd(6)));
+            dc.clip();
+          }
+          dc.getImageData(0, 0, 1, 1);
+          const t = performance.now();
+          for (let k = 0; k < N; k += 1) dc.drawImage(src, rnd(w - 40), rnd(h - 40), 40, 40, rnd(1900), rnd(1100), 40, 40);
+          const mid = performance.now();
+          dc.getImageData(0, 0, 1, 1);
+          const end = performance.now();
+          dc.restore();
+          micro.push(`${dname}${clip ? ' under a clip of 150 rects' : ''}, from ${name} (${w}×${h}): ${(((mid - t) * 1000) / N).toFixed(2)} µs a call + flush ${(((end - mid) * 1000) / N).toFixed(2)} µs a call`);
+        }
+      }
+    }
+    void dest;
+    void cdest;
+  }
   FrameComposer.byRect = false;
   FrameComposer.skipFill = true;
   const setWay = (w: string): void => {
     CanvasBackend.exp.alpha = w.includes('alpha');
+    CanvasBackend.exp.readLayers = w.includes('read');
+    FrameComposer.exp.allBase = w.includes('allbase');
   };
   const cpuFactory = ((w: number, h: number) => {
     const cv = factory(w, h);
@@ -304,7 +360,7 @@ export async function run(fixture: string): Promise<PageResult> {
   }) as typeof factory;
   const cpuAtlas = SpriteAtlas.build(registry, palette, cpuFactory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
   const envOf = async (w: string): Promise<Env> => ({ game: (await loadGame(bytes, { registry, now: () => 0 })).game, atlas: w.includes('cpu') ? cpuAtlas : atlas, factory: w.includes('cpu') ? cpuFactory : factory });
-  const ways = ['none', 'cpu', 'alpha', 'cpu alpha', 'cpu alpha', 'alpha', 'cpu', 'none'];
+  const ways = ['none', 'read', 'allbase', 'allbase', 'read', 'none'];
   for (const w of ways) {
     setWay(w);
     variants.push({ name: w, t: runCase(`at 4× at zoom 1 (${w})`, (b) => b.snowfall(false), 1, await envOf(w)) });
@@ -352,8 +408,8 @@ export async function run(fixture: string): Promise<PageResult> {
   let alphaSets = 0;
   Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', { configurable: true, get: glob.get as () => number, set(v: number) { if (counting) alphaSets += 1; (glob.set as (v: number) => void).call(this, v); } });
   const censusFrames = 40;
-  const censusLines: string[] = [];
-  for (const w of ['none', 'cpu alpha']) {
+  const censusLines: string[] = [...micro];
+  for (const w of ['none', 'allbase']) {
     setWay(w);
     census.clear();
     alphaSets = 0;

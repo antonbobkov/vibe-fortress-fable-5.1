@@ -684,7 +684,7 @@ export class FrameComposer {
   private buriedBoxes(levels: DrawList['levels'], last: number, area: number): Bounds[] | null {
     let count = 0;
     for (let n = 0; n < last; n += 1) count += (levels[n] as DrawList['levels'][number]).moving.length;
-    if (count > MOST_BURIED) return null;
+    if (count > MOST_BURIED && !FrameComposer.exp.allBase) return null;
     let boxes: Bounds[] = [];
     for (let n = 0; n < last; n += 1) {
       for (const op of (levels[n] as DrawList['levels'][number]).moving) {
@@ -710,7 +710,7 @@ export class FrameComposer {
     }
     let covered = 0;
     for (const b of boxes) covered += (b.x1 - b.x0) * (b.y1 - b.y0);
-    return covered > area * MOST_BURIED_AREA ? null : boxes;
+    return covered > area * MOST_BURIED_AREA && !FrameComposer.exp.allBase ? null : boxes;
   }
 
   /**
@@ -820,7 +820,7 @@ export class FrameComposer {
   private boxStart = new Int32Array(0);
   private boxOps = new Int32Array(256);
   static byRect = false;
-  static exp = { layersWhole: false, baseByBox: false };
+  static exp = { layersWhole: false, baseByBox: false, allBase: false };
   static skipFill = true;
 
   /**
