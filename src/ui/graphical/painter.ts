@@ -34,13 +34,14 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
+import { ISO_FRAME_MS } from '@render/constants';
 import { GLYPH_MAP_HOLE, isBlankGlyph, type CellBuffer, type Rect } from '@render/cellbuffer';
 import type { Palette, Rgb } from '@render/palette';
 import type { FrameRef, SpriteAtlas } from '@render/sprites/atlas';
 import type { Raster } from '@render/sprites/raster';
 import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
-import type { UiMark, UiPointer } from '../ui-marks';
+import type { IconLayer, UiMark, UiPointer } from '../ui-marks';
 import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, GUI_UNIT_CELL_PX, guiThemeOf, guiUnit, type GuiTheme } from './theme';
 import { boxArms, cardColour, drawIronCell, drawMark, drawnMarks, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
 
@@ -145,7 +146,7 @@ export class GraphicalUiPainter {
       ground: (r) => this.backgrounds(cells, cell, theme, stone, stoneDark, r),
       isRule: (col, row) => this.isRule(cells, col, row),
       isBlank: (col, row) => isBlankGlyph(cells.glyph[row * cells.cols + col] as number),
-      icon: (r, key, anim) => this.icon(cells, r, key, cell, theme, anim),
+      icon: (r, key, anim, over) => this.icon(cells, r, key, cell, theme, anim, over),
       hot,
       sunk,
       wash: (x, y, w, h, c, alpha) => this.wash(x, y, w, h, c, alpha),
@@ -170,7 +171,7 @@ export class GraphicalUiPainter {
   private flag(cells: CellBuffer, m: UiMark): void {
     const r = m.rect;
     // A box over what was drawn before it: the marks before it say nothing about its cells.
-    if (m.kind === 'cover') this.clear(cells, r);
+    if (m.kind === 'cover' || m.kind === 'tooltip') this.clear(cells, r);
     else if (hidesCells(m) || (m.kind === 'icon' && this.hasArt(m.sprite))) this.set(cells, r, HIDE);
     else if ((m.kind === 'row' && m.selected) || (m.kind === 'button' && m.state === 'hot') || (m.kind === 'tab' && m.active)) this.set(cells, r, UNINVERT);
     else if (m.kind === 'frame') this.set(cells, r, IRON);
@@ -459,8 +460,11 @@ export class GraphicalUiPainter {
     }
   }
 
-  /** Draw an icon mark's sprite fitted to its cells; false when its key has no art. */
-  private icon(cells: CellBuffer, r: Rect, key: string, cell: number, theme: GuiTheme, anim = 'idle'): boolean {
+  /**
+   * Draw an icon mark's sprite fitted to its cells, the sprites `over` it laid on its frame anchor to
+   * anchor first, each in its own colour; false when its key has no art.
+   */
+  private icon(cells: CellBuffer, r: Rect, key: string, cell: number, theme: GuiTheme, anim = 'idle', over: readonly IconLayer[] = []): boolean {
     if (!this.hasArt(key) || this.sprites === null) return false;
     const atlas = this.sprites();
     const sprite = atlas.resolve(key);
@@ -472,11 +476,18 @@ export class GraphicalUiPainter {
     const cellColour = this.fg[at] as number;
     const tinted = sprite.tint !== 'none' && cellColour !== theme.value;
     const colour = tinted ? cellColour : -1;
-    const name = `${key}|${anim}|${colour}|${w}x${h}`;
+    const layers = over.filter((layer) => this.hasArt(layer.sprite));
+    const name = `${key}|${anim}|${colour}|${w}x${h}${layers.map((layer) => `|${layer.sprite}:${layer.anim ?? 'idle'}:${layer.frame ?? 0}:${layer.tint}`).join('')}`;
     let canvas = this.icons.get(name);
     if (canvas === undefined) {
       const ref = atlas.frame(sprite, anim, 0, 0);
-      const fitted = fitIcon(tinted ? tintedIcon(atlas, ref, colour) : atlas.pixels(ref), w, h, cell / GUI_UNIT_CELL_PX);
+      const picture = tinted ? tintedIcon(atlas, ref, colour) : atlas.pixels(ref);
+      for (const layer of layers) {
+        const on = atlas.resolve(layer.sprite);
+        const top = atlas.frame(on, layer.anim ?? 'idle', (layer.frame ?? 0) * ISO_FRAME_MS, 0);
+        picture.draw(on.tint !== 'none' ? tintedIcon(atlas, top, layer.tint) : atlas.pixels(top), ref.anchor.x - top.anchor.x, ref.anchor.y - top.anchor.y);
+      }
+      const fitted = fitIcon(picture, w, h, cell / GUI_UNIT_CELL_PX);
       canvas = this.createCanvas(Math.max(1, w), Math.max(1, h));
       const ctx = canvas.getContext('2d');
       if (ctx !== null) {

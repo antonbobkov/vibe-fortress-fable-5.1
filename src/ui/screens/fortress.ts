@@ -871,7 +871,7 @@ export class FortressScreen implements Screen {
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
-    drawTooltip(surface, this.pointer, layout.map.rows);
+    drawTooltip(surface, this.pointer, layout.map.rows, layout.map.row + layout.map.rows);
   }
 
   /** The world columns the map shows on the view's level. */

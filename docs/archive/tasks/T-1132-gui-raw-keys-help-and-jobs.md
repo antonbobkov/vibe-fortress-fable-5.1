@@ -1,6 +1,8 @@
 # T-1132 — Help and the Jobs panel still show keys as raw "[d]" in graphics mode
 
-**Source:** [graphics play-test 6](../../reports/audits/2026-12-12-graphics-playtest-6.md) § 4 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in da1128e6.
+
+**Source:** [graphics play-test 6](../../../reports/audits/2026-12-12-graphics-playtest-6.md) § 4 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

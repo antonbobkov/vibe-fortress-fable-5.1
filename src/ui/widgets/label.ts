@@ -287,20 +287,23 @@ export function labelRow(s: Surface, col: number, row: number, width: number, te
  * Draw a tooltip overlay if the pointer hovers over a truncated cell (24 § Input model): a box
  * `[…]` with the whole text, one row when it fits the window's width, otherwise wrapped over as
  * many rows as it needs and at most `maxRows` (the map view's height on the fortress screen),
- * above the hovered cell when there is room and below it otherwise.
+ * above the hovered cell when there is room and below it otherwise. The box lies above row `floor`
+ * (the fortress screen's map bottom, so a box over the status row or the key bar stands above the
+ * bars). Graphics mode writes no brackets: the box is a `tooltip` mark, a framed panel.
  */
-export function drawTooltip(s: Surface, pointer: { col: number; row: number } | null, maxRows = s.rows): void {
+export function drawTooltip(s: Surface, pointer: { col: number; row: number } | null, maxRows = s.rows, floor = s.rows): void {
   if (pointer === null) return;
   const tip = s.tooltipAt(pointer.col, pointer.row);
   if (tip === null || tip.box === false || s.cols < 3) return;
   const t = s.theme;
   const length = (text: string): number => Array.from(text).length;
   const lines = length(tip.text) + 2 <= s.cols ? [tip.text] : wrapHang(tip.text, s.cols - 2, 0);
-  const above = pointer.row;
-  const below = s.rows - pointer.row - 1;
+  const end = Math.max(0, Math.min(s.rows, floor));
+  const above = Math.min(pointer.row, end);
+  const below = Math.max(0, end - pointer.row - 1);
   let rows = Math.min(lines.length, Math.max(1, maxRows));
   let boxRow: number;
-  if (rows <= above) boxRow = pointer.row - rows;
+  if (rows <= above) boxRow = above - rows;
   else if (rows <= below) boxRow = pointer.row + 1;
   else {
     // Neither side holds it: the side with more room, its last row cut with `»`.
@@ -315,12 +318,14 @@ export function drawTooltip(s: Surface, pointer: { col: number; row: number } | 
   }
   const width = Math.min(s.cols, Math.max(...shown.map(length)) + 2);
   const boxCol = Math.max(0, Math.min(s.cols - width, tip.rect.col));
-  s.fill({ col: boxCol, row: boxRow, cols: width, rows }, t.panelBg);
-  s.mark({ kind: 'cover', rect: { col: boxCol, row: boxRow, cols: width, rows } });
-  s.put(boxCol, boxRow, s.glyphs.index('['), t.border, t.panelBg);
+  const box = { col: boxCol, row: boxRow, cols: width, rows };
+  const graphics = s.mode === 'graphics';
+  s.fill(box, t.panelBg);
+  s.mark({ kind: graphics ? 'tooltip' : 'cover', rect: box });
+  if (!graphics) s.put(boxCol, boxRow, s.glyphs.index('['), t.border, t.panelBg);
   shown.forEach((line, k) => {
     s.text(boxCol + 1, boxRow + k, line, t.value, t.panelBg, width - 2);
     markKeyCaps(s, boxCol + 1, boxRow + k, line, width - 2);
   });
-  s.put(boxCol + width - 1, boxRow + rows - 1, s.glyphs.index(']'), t.border, t.panelBg);
+  if (!graphics) s.put(boxCol + width - 1, boxRow + rows - 1, s.glyphs.index(']'), t.border, t.panelBg);
 }
