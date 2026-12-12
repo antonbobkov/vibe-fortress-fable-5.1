@@ -14,7 +14,8 @@
  * against dark ground and at night (23 § Graphical mode › Creatures).
  *
  * The raster backend tints per pixel ({@link tintPixel}). The canvas backend draws tinted frames
- * from a {@link TintCache}: one canvas per (frame, colour, rim), kept in an LRU of `SPRITE_TINT_CACHE`.
+ * from shared pages (`render/iso/tint-sheet.ts`), and from a {@link TintCache} those with no room
+ * there: one canvas per (frame, colour, rim), kept in an LRU of `SPRITE_TINT_CACHE`.
  */
 
 import type { CanvasFactory, CanvasLike } from '@platform/canvas';

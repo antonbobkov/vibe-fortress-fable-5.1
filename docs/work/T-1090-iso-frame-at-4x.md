@@ -51,3 +51,10 @@ Still open, at low priority: the 4× frame is within 8 ms on fast runners and 7.
 | change (3.42 ms) | 7.12 | 8 | 7.21 | 5.25 (17.7) |
 
 Left to do: canvas work is most of the frame (`drawImage` 2.2–2.9 ms a frame, silhouettes' `putImageData` 0.4–0.7 ms), then the moving pass's walk of the cut's tiles.
+
+## Progress (2026-12-12, branch t1090-frame-4x, pass 2)
+
+Closed: the 4× frame at zoom 3 on the reference fortress takes 7.77 and 7.17 ms on two runs (still frames 5.83 and 4.73 ms), and at zoom 4 4.7–6.0 ms on every run, 0 pixels differ ([the measurement](../../reports/audits/2026-12-12-graphics-frame-at-4x-pass-2.md)). Done:
+
+- **Tinted frames on shared pages** (`tint-sheet.ts`), put once a page before the frame draws from them: no canvas made per tinted frame. The played fixture's frames that tint 76–83 frames again take 10.4–11.9 ms, not 11.9–13.8.
+- **The measurement** times the world's ticks before each 4× frame, and adds zoom 4. Play-test 6's 26 fps at 4× is the simulation: the ticks take 6–7 ms a frame in Chromium, about 9.3 ms each in Node, with a hauling tick of 40–220 ms every 50 ([T-NEW reference-4x-ticks](T-NEW-reference-4x-ticks.md)).
