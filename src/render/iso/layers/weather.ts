@@ -116,16 +116,20 @@ function strikesNow(ctx: LayerContext): Sky {
     if (sky.map !== null) sky.strikes.clear();
     sky.map = ctx.readers.map;
   }
-  if (sky.strikes.size === 0 || sky.at === ctx.animMs) return sky;
+  if (sky.strikes.size === 0) return sky;
+  // Reduced motion's clock stands still, so every strike goes as it is heard, not only the first frame's.
+  if (ctx.reducedMotion) {
+    sky.strikes.clear();
+    sky.flash = false;
+    return sky;
+  }
+  // A strike heard since the last look starts on this clock, even in a frame already brought up to it.
+  for (const [tile, start] of sky.strikes) if (Number.isNaN(start)) sky.strikes.set(tile, ctx.animMs);
+  if (sky.at === ctx.animMs) return sky;
   sky.at = ctx.animMs;
   sky.flash = false;
   for (const [tile, start] of sky.strikes) {
-    if (ctx.reducedMotion) {
-      sky.strikes.delete(tile);
-      continue;
-    }
-    if (Number.isNaN(start)) sky.strikes.set(tile, ctx.animMs);
-    const k = Number.isNaN(start) ? 0 : Math.floor((ctx.animMs - start) / ISO_FRAME_MS);
+    const k = Math.floor((ctx.animMs - start) / ISO_FRAME_MS);
     if (k < 0 || k >= ISO_STORM_SLOT) sky.strikes.delete(tile);
     else if (k === ISO_FLASH_FRAME) sky.flash = true;
   }
