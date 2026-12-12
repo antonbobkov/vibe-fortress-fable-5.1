@@ -329,7 +329,7 @@ export async function run(fixture: string): Promise<PageResult> {
   }
   const glob = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha') as PropertyDescriptor;
   let alphaSets = 0;
-  Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', { configurable: true, get: glob.get, set(v: number) { if (counting) alphaSets += 1; (glob.set as (v: number) => void).call(this, v); } });
+  Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', { configurable: true, get: glob.get as () => number, set(v: number) { if (counting) alphaSets += 1; (glob.set as (v: number) => void).call(this, v); } });
   const censusFrames = 40;
   {
     caseName = `${fixture} census`;
