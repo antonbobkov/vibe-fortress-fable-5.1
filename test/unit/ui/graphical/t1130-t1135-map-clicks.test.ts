@@ -157,6 +157,15 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect(g.ui.panel).not.toBeNull();
     expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
     shut(g);
+    // A press that drags a selection from a tile by the panel's edge does not move the view under the drag.
+    const from = { x: (map.cols - 37 + 0.5) * cell, y: 20.5 * cell };
+    expect(g.mapView.tileAt(from.x, from.y)).not.toBeNull();
+    g.pointerDown(click(from.x, from.y));
+    g.pointerMove(click(from.x - 3 * cell, from.y + 2 * cell));
+    g.pointerUp(click(from.x - 3 * cell, from.y + 2 * cell));
+    expect(g.fortress.selection).not.toBeNull();
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
+    shut(g);
     // The save's map is narrower than the shut view: its east edge is on screen, and the panel covers it.
     const p = { x: world.w - 2, y: g.ui.camY + 20, z: g.ui.z };
     const at = g.mapView.screenOf(p);
@@ -171,6 +180,7 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     // The camera went as far right as the clamp allows ("the viewport never shows outside the map").
     expect(g.ui.camX).toBe(Math.min(Math.max(0, world.w - open.cols), p.x - Math.floor(open.cols / 2)));
     expect(Math.floor((now as { x: number }).x / cell)).toBeLessThan(open.col + open.cols);
+
   }, 120_000);
 });
 

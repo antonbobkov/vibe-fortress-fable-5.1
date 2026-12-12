@@ -259,6 +259,8 @@ export class FortressScreen implements Screen {
   lookFollow = false;
   /** The tile a click on the map has just opened a panel on, for the frame that lays the panel out to move the view off it (24 § Panels). */
   private clickedOpen: TilePoint | null = null;
+  /** A press that was the click ladder's click: its tile, kept out from under the panel on the release unless the press dragged a selection. */
+  private pressOpen: TilePoint | null = null;
   /** A tame grazer's pasture picker in its view (24 § Inspection, `[p]`). */
   readonly lookPasture = new PastureChoice();
   /** How the things Look shows or can go back to ended: a death with its cause and body, an item's destruction (24 § Inspection). */
@@ -2021,11 +2023,13 @@ export class FortressScreen implements Screen {
    * panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
    * creature or one item is open lists the tile.
    */
-  private clickLook(at: TilePoint): void {
+  private clickLook(at: TilePoint, onPress = false): void {
     const tile = this.tileOf(at);
     if (tile === null) return;
     this.clickLadder(at, tile);
-    this.noteClickedOpen(at);
+    // A press may go on to drag a selection from its tile: the view waits for the release.
+    if (onPress) this.pressOpen = at;
+    else this.noteClickedOpen(at);
   }
 
   /** The click ladder's rungs for {@link clickLook}. */
@@ -3454,6 +3458,7 @@ export class FortressScreen implements Screen {
   pointerDown(p: CellPointer): void {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
     this.pressPan = null;
+    this.pressOpen = null;
     // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
     if (p.button === 0 && this.banner.click(p.col, p.row)) return;
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
@@ -3548,7 +3553,7 @@ export class FortressScreen implements Screen {
       return;
     }
     this.selection = null;
-    this.clickLook(this.clickPoint(p, at));
+    this.clickLook(this.clickPoint(p, at), true);
   }
 
   pointerMove(p: CellPointer): void {
@@ -3620,6 +3625,9 @@ export class FortressScreen implements Screen {
       this.selecting = null;
       return;
     }
+    const opened = this.pressOpen;
+    this.pressOpen = null;
+    if (opened !== null && this.selection === null) this.noteClickedOpen(opened);
     this.selecting = null;
     if (!this.dragging) return;
     this.dragging = false;
