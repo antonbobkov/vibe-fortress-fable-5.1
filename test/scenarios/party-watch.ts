@@ -74,7 +74,7 @@ export class PartyWatch {
           for (const [id, , to] of e['moves'] as [EntityId, TileIndex, TileIndex][]) {
             if (!buildings.doorAt(to) || !hostile(ent.get(id, C.Creature)?.faction ?? '')) continue;
             f.doorSteps += 1;
-            const others = w.readers.entities.at(to).filter((o) => o !== id && ent.get(o, C.Creature)?.faction === 'fortress' && !liesDown(ent, o));
+            const others = w.readers.entities.at(to).filter((o) => o !== id && ent.get(o, C.Creature)?.faction === 'fortress' && !liesDown(ent, w.readers.map, o));
             if (others.length > 0) f.doorStepsPastFortress += 1;
             if (others.some((o) => ent.has(o, C.Soldier))) f.doorStepsPastSoldier += 1;
           }

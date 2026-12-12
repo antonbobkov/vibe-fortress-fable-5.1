@@ -16,6 +16,7 @@ import { C, type Item } from '@core/components';
 import { CHUNK_SIZE } from '@core/constants';
 import { surfaceTileHash } from '@core/flowers';
 import { Designation, FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
+import { liesAsleep } from '@core/movement';
 import type { GameEvent } from '@core/events';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -724,15 +725,11 @@ export class SceneLayers {
   }
 
   /**
-   * Asleep where it sleeps (23 § Graphical mode › Creatures): on 10's sleep errand (the `sleep`
-   * activity), on the tile it sleeps on, with no path to walk. On its way to bed it is awake and walks.
+   * Asleep where it sleeps (23 § Graphical mode › Creatures; 10 § Sleeping, core's `liesAsleep`): on
+   * 10's sleep errand, on the tile it sleeps on, with no path to walk. On its way to bed it is awake and walks.
    */
   private sleeping(readers: ReaderSet, id: EntityId): boolean {
-    const entities = readers.entities;
-    const brain = entities.get(id, C.Brain);
-    if (brain?.activity !== 'sleep' || (entities.get(id, C.Motion)?.pathId ?? 0) !== 0) return false;
-    const p = entities.get(id, C.Position);
-    return p !== undefined && readers.map.index(p.x, p.y, p.z) === brain.targetTile;
+    return liesAsleep(readers.entities, readers.map, id);
   }
 
   /**

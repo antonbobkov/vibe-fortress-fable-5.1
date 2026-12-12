@@ -12,6 +12,7 @@
 import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import type { EntityId, TileIndex, Alert } from '@core/types';
+import { liesAsleep } from '@core/movement';
 import type { ReaderSet } from '@core/readers';
 import { SQUAD_MAX_COUNT, SQUAD_MAX_SIZE, TICKS_PER_YEAR } from '@core/constants';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
@@ -123,7 +124,7 @@ export function armedLines(ctx: PanelContext, squad: SquadWithId): { readonly te
 }
 
 /** What a member of a squad on duty is doing, in the order the status line counts them. */
-const SQUAD_STATES = ['at_post', 'standing', 'fighting', 'on_the_way', 'eating', 'drinking', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
+const SQUAD_STATES = ['at_post', 'standing', 'fighting', 'on_the_way', 'eating', 'drinking', 'to_bed', 'asleep', 'on_break', 'in_hospital', 'down', 'fled'] as const;
 type SquadState = typeof SQUAD_STATES[number];
 
 /** The need errands a member on duty may leave its post for, by the activity 10 gives them. */
@@ -141,6 +142,8 @@ function memberState(ctx: PanelContext, squad: SquadWithId, id: EntityId): Squad
   const brain = readers.entities.get(id, C.Brain);
   if (brain?.behavior === 'patient') return 'in_hospital';
   if (brain?.behavior === 'flee' || brain?.behavior === 'retreat') return 'fled';
+  // 10 § Sleeping: on the sleep errand, asleep only lying where it sleeps; on its way there, going to bed.
+  if (brain?.behavior === 'need' && brain.activity === 'sleep' && !liesAsleep(readers.entities, readers.map, id)) return 'to_bed';
   if (brain?.behavior === 'need') return NEED_STATES[brain.activity] ?? 'on_break';
   const combat = readers.of<CombatReader>('16');
   if (combat.targetOf(id) !== 0) return 'fighting';
