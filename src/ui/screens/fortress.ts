@@ -1,5 +1,7 @@
 import type { BuildingsReader } from '@systems/buildings';
 import type { TerrainReader } from '@systems/terrain';
+import type { MoraleReader } from '@systems/morale';
+import { MIN_VIEW_COLS } from '@core/constants';
 /**
  * The fortress screen: `ui-screens/fortress-screen.md`, `02-systems/24-ui-and-input.md`
  * § Fortress screen layout, § Input model, § Inspection, § Announcements and the log, and
@@ -44,7 +46,7 @@ import { drawUnitsPanel, dwarvesOf, idleCount, UnitsPanel } from '../panels/unit
 import { drawZonesPanel, removalConfirm, ZoneTool } from '../panels/zones';
 import { countStep, drawOrdersPanel, drawWorkshopPanel, OrdersPanel } from '../panels/orders';
 import { drawAnimalsPanel, AnimalsPanel } from '../panels/animals';
-import { drawMoodPanel, MoodPanel } from '../panels/mood';
+import { drawMoodPanel, moodTierName, MoodPanel } from '../panels/mood';
 import { changePopulationCap, drawPopulationPanel, POPULATION_CAP_STEP } from '../panels/population';
 import { drawMilitaryPanel, MilitaryPanel } from '../panels/military';
 import { drawThreatsPanel, ThreatsPanel } from '../panels/threats';
@@ -59,12 +61,12 @@ import { drawPastureChoice, PastureChoice, pastureFootText, pastureGrazer } from
 import type { ItemsReader } from '@systems/items';
 import { drawLogPanel, drawLogStrip, filterLines, LogView, matchLines, type LogFilter } from '../panels/log';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
-import { markHoverPicture, markStatusRow1, speedText, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, type Speed } from '../status';
+import { markHoverPicture, markStatusRow1, speedText, statusDate, statusFields, statusRight, statusRow1, statusFieldSpacing, statusPanelStrip, statusShort, type Speed } from '../status';
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
 import { raidArrival } from '../raid-lines';
 import { Minimap, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
-import { drawCalendarPanel, weatherColor, weatherGlyph, weatherOf } from '../panels/calendar';
+import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
 import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
@@ -861,7 +863,10 @@ export class FortressScreen implements Screen {
     // Reduced motion: no flash; the alert line's own `!` and colour mark it (24 § Accessibility and comfort).
     const flash = this.host.now() < this.flashUntil && this.settings.reducedMotion !== true;
     drawLogStrip(surface, layout.log, this.log.lines, this.pinned, flash, this.strings, (line) => this.focusFeedLine(line), this.ctx);
-    this.minimap.draw(surface, layout.map, surface.mode === 'graphics' ? this.minimapFrame() : null);
+    // Under `MIN_VIEW_COLS` columns (the large-text grid) an open panel leaves the map view too narrow
+    // for the boxes: the minimap, the gauge and the camera bar wait until it closes (24 › The minimap and the level gauge).
+    const boxes = surface.mode === 'graphics' && !(layout.sidebar !== null && surface.cols < MIN_VIEW_COLS);
+    this.minimap.draw(surface, layout.map, boxes ? this.minimapFrame() : null);
     this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
@@ -1130,6 +1135,8 @@ export class FortressScreen implements Screen {
     }
     const date = Array.from(fields[0] ?? '').length;
     const weather = weatherOf(readers);
+    // A short row (fortress-screen.md § Status row 1) says its shortened words in tooltips; graphics mode's icons say the weather's and the spirit's.
+    const short = statusShort(readers, this.strings, this.ui.z, speed, loadShedding, viewOnly, rect.cols);
     // Every field of row 1 is a button (T-270): the date and the weather open the Calendar, `☺` Units, `♥` Mood, `+n` Units with the wounded first, `!n` Threats, `$` Civilizations; the speed pauses or resumes, and a right click steps it.
     this.speedRegion = null;
     let hitCol = rect.col + 1;
@@ -1138,6 +1145,9 @@ export class FortressScreen implements Screen {
       const cells = { col: hitCol, row: rect.row, cols: width, rows: 1 };
       hitCol += width + fieldSpacing;
       if (k === (viewOnly ? fields.length - 1 : fields.length - 2)) this.landmarks.set('z', cells);
+      if (short > 0 && k === 0) surface.tooltip(cells, statusDate(readers, this.strings));
+      if (short > 0 && k === 1 && weather !== null && surface.mode !== 'graphics') surface.tooltip(cells, weatherField(readers, this.strings) ?? field);
+      if (short > 1 && field === '♥' && surface.mode !== 'graphics') surface.tooltip(cells, moodTierName(this.strings, readers.of<MoraleReader>('15').hallSpiritTier()));
       if (k === 0 || (k === 1 && weather !== null)) surface.hit(cells, () => this.openPanel('calendar'));
       else if (k === speedField) {
         this.speedRegion = cells;

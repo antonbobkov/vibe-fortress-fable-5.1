@@ -18,7 +18,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import type { KeyContext, Keymap } from '../keymap';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { button, label } from '../widgets';
+import { button, drawnCols, label } from '../widgets';
 import type { ScreenPictures } from './world_map';
 
 /** What the screen shows of one save: its id and the fields of its header it draws. */
@@ -49,6 +49,36 @@ export interface LoadHost {
 }
 
 /** `menus-and-world.md` § Load: the group order. */
+/** A button along the Load screen's bottom. */
+interface LoadButton {
+  readonly key: string;
+  readonly caption: string;
+  readonly press: () => void;
+  readonly enabled: boolean;
+}
+
+/**
+ * The buttons laid out from the second column, two cells apart, over as few rows as hold them
+ * inside the panel's right edge: one row on an 80-column grid, two on a narrow one.
+ */
+export function buttonRows<T extends { readonly key: string; readonly caption: string }>(surface: Surface, buttons: readonly T[]): T[][] {
+  const room = surface.cols - 4;
+  const rows: T[][] = [];
+  let width = 0;
+  for (const b of buttons) {
+    const n = drawnCols(surface, `[${b.key}] ${b.caption}`);
+    const last = rows[rows.length - 1];
+    if (last !== undefined && width + 2 + n <= room) {
+      last.push(b);
+      width += 2 + n;
+    } else {
+      rows.push([b]);
+      width = n;
+    }
+  }
+  return rows;
+}
+
 const GROUPS: readonly { kind: SaveListing['kind']; key: string }[] = [
   { kind: 'manual', key: 'ui.load.manual' },
   { kind: 'auto', key: 'ui.load.auto' },
@@ -240,6 +270,11 @@ export class LoadScreen implements Screen, ScreenPictures {
     const current = this.current();
     let row = 1;
     const title = this.strings.get('ui.load.title');
+    // The buttons on the bottom edge's row, and on the row above it too when the grid is too narrow
+    // for them on one (a narrow grid, 24 § Graphical interface); the list ends a row higher.
+    const buttons = this.buttons(current);
+    const lines = buttonRows(surface, buttons);
+    const end = surface.rows - 1 - lines.length;
     // 24 § Graphical interface: the screen is a panel, its title on the top edge and its buttons on
     // the bottom edge's row; each save a row, the selected one brass. The edge cells are blank.
     surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 1) }, title });
@@ -255,7 +290,7 @@ export class LoadScreen implements Screen, ScreenPictures {
         row += 1;
       }
       for (const s of saves) {
-        if (row >= surface.rows - 2) break;
+        if (row >= end) break;
         const selected = current !== null && s.id === current.id;
         const line = this.line(s);
         surface.mark({ kind: 'row', rect: { col: 2, row, cols: Math.max(0, Math.min(Array.from(line).length, surface.cols - 4)) + 2, rows: 1 }, selected, marked: false });
@@ -266,10 +301,10 @@ export class LoadScreen implements Screen, ScreenPictures {
         });
         row += 1;
         if (selected && s.thumbnail !== undefined && surface.mode === 'graphics') {
-          row += this.markPreview(surface, row, s.thumbnail);
+          row += this.markPreview(surface, row, s.thumbnail, end);
           continue;
         }
-        if (selected && s.thumbnail !== undefined && row + s.thumbnail.rows < surface.rows - 2) {
+        if (selected && s.thumbnail !== undefined && row + s.thumbnail.rows < end) {
           const cells = decodeThumbnail(s.thumbnail.cells);
           for (let r = 0; r < s.thumbnail.rows; r += 1) {
             for (let c = 0; c < s.thumbnail.cols; c += 1) {
@@ -282,16 +317,24 @@ export class LoadScreen implements Screen, ScreenPictures {
       }
     }
     if (this.message !== null) {
-      surface.text(4, surface.rows - 2, this.message, t.alert);
+      surface.text(4, end, this.message, t.alert);
     }
-    const r = surface.rows - 1;
-    let c = 2;
+    lines.forEach((line, k) => {
+      let c = 2;
+      for (const b of line) c += button(surface, c, end + 1 + k, b.key, b.caption, b.press, { enabled: b.enabled }) + 2;
+    });
+  }
+
+  /** The buttons along the bottom, left to right. */
+  private buttons(current: SaveListing | null): LoadButton[] {
     const readable = current !== null && current.unreadable === undefined;
-    c += button(surface, c, r, 'Enter', this.strings.get('ui.load.load'), () => this.activate(), { enabled: readable }) + 2;
-    c += button(surface, c, r, 'x', this.strings.get('ui.load.delete'), () => this.remove(), { enabled: current !== null }) + 2;
-    c += button(surface, c, r, 'e', this.strings.get('ui.load.export'), () => this.exportSelected(), { enabled: readable }) + 2;
-    c += button(surface, c, r, 'i', this.strings.get('ui.load.import'), () => this.host.importSave()) + 2;
-    button(surface, c, r, 'Esc', this.strings.get('ui.load.back'), () => this.host.back());
+    return [
+      { key: 'Enter', caption: this.strings.get('ui.load.load'), press: () => this.activate(), enabled: readable },
+      { key: 'x', caption: this.strings.get('ui.load.delete'), press: () => this.remove(), enabled: current !== null },
+      { key: 'e', caption: this.strings.get('ui.load.export'), press: () => this.exportSelected(), enabled: readable },
+      { key: 'i', caption: this.strings.get('ui.load.import'), press: () => this.host.importSave(), enabled: true },
+      { key: 'Esc', caption: this.strings.get('ui.load.back'), press: () => this.host.back(), enabled: true },
+    ];
   }
 
   /**
@@ -299,10 +342,10 @@ export class LoadScreen implements Screen, ScreenPictures {
    * Graphical interface › Menus and dialogs): its cells left holes, which {@link paintPictures}
    * fills. Returns the rows it takes, none when the screen has no room for it.
    */
-  private markPreview(surface: Surface, row: number, thumbnail: NonNullable<SaveListing['thumbnail']>): number {
+  private markPreview(surface: Surface, row: number, thumbnail: NonNullable<SaveListing['thumbnail']>, end: number): number {
     const inner = previewCells(thumbnail.cols, thumbnail.rows);
     const box: Rect = { col: 4, row, cols: inner.cols + 2, rows: inner.rows + 2 };
-    if (row + box.rows >= surface.rows - 2 || box.col + box.cols > surface.cols - 1) return 0;
+    if (row + box.rows >= end || box.col + box.cols > surface.cols - 1) return 0;
     const t = surface.theme;
     surface.fill(box, t.panelBg);
     surface.mark({ kind: 'panel', rect: box });
