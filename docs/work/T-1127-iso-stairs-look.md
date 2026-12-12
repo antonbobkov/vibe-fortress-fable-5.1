@@ -40,7 +40,7 @@ Recommendation: **B** (readable at zoom 1, unmistakable direction, matches the s
   - **B1**: the flight in the back-left half (−u), the well in front of it at the right (+u); round 1's well and lip, 1 px outline.
   - **B2**: mirrored, the well back-left and the flight in front of it at the right; a deeper, darker well with a wider, brighter near lip.
   - **B3**: as B1, the flight outlined 2 px, a shallower well (more of its steps seen) inside a worked curb lit on every side.
-  Sheet: `out/t1127-stairs-shots/stairs-round2-sheet.png` in the main checkout (rows C, B1, B2, B3), each row alone in `stairs-round2-<option>.png`.
+  Sheet: `out/t1127-stairs-shots/stairs-round2-sheet.png` in the main checkout (rows C, B1, B2, B3), each row alone in `stairs-round2-<option>.png`. Before and after C in the game: row A of round 1's sheet against row C of this one, at the same views.
 
 ## Left to do
 
