@@ -18,6 +18,14 @@ export const PURPOSE_IDLE_PER_HOUR = 2;
 export const PURPOSE_WORK_PER_HOUR = -10;
 export const JOY_PER_HOUR = 0.75;
 export const ENDURANCE_BASE = 150;
+/**
+ * 10 § Behavior selection steps 2 and 5: an alert's order holds a soldier's want-level hunger, thirst or rest
+ * back, and a shelter without a free bed holds a civilian's rest, only to this share of the way from the want
+ * threshold to the critical one (hunger and thirst 67.5, rest 75), where 15 counts the need as neglected (T-767's
+ * margin). Past it the soldier serves the need and comes back, and the civilian sleeps on the shelter's floor:
+ * about as long a hold as the want-to-critical span gave before T-1128 slowed the needs.
+ */
+export const HOLD_MARK_SHARE = 0.5;
 export const PERCENT = 100;
 
 const clamp = (n: number): number => Math.max(0, Math.min(NEED_MAX, n));
@@ -38,6 +46,12 @@ export function advanceNeeds(n: Needs, endurance: number, thirstPercent: number,
     purpose: clamp(n.purpose + (working ? PURPOSE_WORK_PER_HOUR : PURPOSE_IDLE_PER_HOUR)),
     joy: clamp(n.joy + JOY_PER_HOUR),
   };
+}
+
+/** Whether a want-level need is past the mark to which duty or shelter holds it back (`HOLD_MARK_SHARE`). */
+export function pastHoldMark(n: Needs, name: NeedName): boolean {
+  const critical = CRITICAL[name];
+  return critical !== undefined && n[name] >= WANT[name] + (critical - WANT[name]) * HOLD_MARK_SHARE;
 }
 
 /** The critical need furthest over its mark (§ Behavior selection's ranking), or null for none. */
