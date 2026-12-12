@@ -310,7 +310,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     const line = (label: string, t: PageResult['still'] | null): string =>
       t === null
         ? `${label}: none`
-        : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}`;
+        : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}${t.sim[2] > 0.05 ? `; the world's ticks before it ${range(t.sim)}, with the frame ${range(t.withSim)}` : ''}`;
     const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms: ${ps[k] ?? ''}`)].join('\n');
     console.log(
       [
@@ -320,6 +320,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  at 4× (T-1075)', r.played),
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
         line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
+        line('  at 4× at zoom 4 (T-1090)', r.playedZoom4),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
         `  after a level down from a view still 3 s: ${r.levelStill.map(ms).join(', ')} ms; the new view shown from frame ${r.levelStillShown}`,
@@ -345,6 +346,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
     // T-1115: the same at zoom 1.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 1 (2[1-9]|[3-5]\d|60)$/).join('\n'));
+    // T-1090: the same at zoom 4, the most zoomed-in view.
+    if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 4 (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }
   if (cdp !== null) console.log(allocations.lines(60, 15).join('\n'));
   expect(errors).toEqual([]);
