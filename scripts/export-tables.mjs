@@ -75,6 +75,7 @@ import {
   exportStrings,
 } from './lib/export/ui.mjs';
 import { exportInstruments, exportTunes } from './lib/export/music.mjs';
+import { exportSounds } from './lib/export/sounds.mjs';
 import { exportIntro } from './lib/export/intro.mjs';
 import { exportDeepIntro } from './lib/export/deep-intro.mjs';
 import { exportRowOrder } from './lib/export/row-order.mjs';
@@ -164,6 +165,7 @@ function build() {
     keymap: exportKeymap(),
     instruments: exportInstruments(),
     tunes: exportTunes(),
+    sounds: exportSounds(),
     intro: exportIntro(),
     deepIntro: exportDeepIntro(),
     strings: exportStrings(thoughts),

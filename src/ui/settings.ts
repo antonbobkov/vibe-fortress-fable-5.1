@@ -20,7 +20,9 @@ export interface UserSettings {
   music: boolean;
   /** Music volume, 0 to 100 in steps of {@link SETTINGS_VOLUME_STEP}. */
   musicVolume: number;
-  /** Reserved for sound effects, which the game does not have yet; saved, not shown. */
+  /** Sound effects on or off (24 § Sound effects). */
+  sounds: boolean;
+  /** Sound effects volume, 0 to 100 in steps of {@link SETTINGS_VOLUME_STEP}. */
   soundVolume: number;
   /** When the intro plays at launch (`menus-and-world.md` § Intro). */
   intro: 'first time' | 'always' | 'off';
@@ -67,6 +69,7 @@ export function readSettings(value: unknown): UserSettings {
     combatLog: SETTINGS_COMBAT_LOG_OPTIONS.includes(row['combatLog'] as typeof SETTINGS_COMBAT_LOG_OPTIONS[number]) ? row['combatLog'] as UserSettings['combatLog'] : DEFAULT_USER_SETTINGS.combatLog,
     music: bool('music'),
     musicVolume: volume(row['musicVolume'], DEFAULT_USER_SETTINGS.musicVolume),
+    sounds: bool('sounds'),
     soundVolume: volume(row['soundVolume'], DEFAULT_USER_SETTINGS.soundVolume),
     intro: SETTINGS_INTRO_OPTIONS.includes(row['intro'] as typeof SETTINGS_INTRO_OPTIONS[number]) ? row['intro'] as UserSettings['intro'] : DEFAULT_USER_SETTINGS.intro,
     introSeen: bool('introSeen'),

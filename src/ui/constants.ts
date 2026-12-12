@@ -152,6 +152,7 @@ export const DEFAULT_USER_SETTINGS: Readonly<UserSettings> = Object.freeze({
   combatLog: 'hits only',
   music: true,
   musicVolume: 50,
+  sounds: true,
   soundVolume: 50,
   intro: 'first time',
   introSeen: false,
@@ -215,6 +216,31 @@ export const MUSIC_MASTER_GAIN = 0.6;
 export const MUSIC_REVERB_S = 2.4;
 /** 24 § Music: how long after music turns off (or the volume reaches 0) the audio context is suspended, so the last piece has faded. */
 export const MUSIC_SUSPEND_DELAY_S = 3;
+/** 24 § Music: the view is deep under the mountain this many levels or more below the ground of its centre's column. */
+export const MUSIC_DEEP_LEVELS = 10;
+
+/** 24 § Sound effects: the loudest the sound effects play, at volume 100. */
+export const SOUND_MASTER_GAIN = 0.8;
+/** 24 § Sound effects: the longest a sound's sample lasts, seconds. */
+export const SOUND_MAX_S = 2.5;
+/** 24 § Sound effects: a sound this many levels above or below the view's level is still heard. */
+export const SOUND_LEVELS = 1;
+/** 24 § Sound effects: a sound is this much quieter for each level it is off the view's level. */
+export const SOUND_LEVEL_GAIN = 0.4;
+/** 24 § Sound effects: a sound this many tiles outside the columns in view is still heard. */
+export const SOUND_EDGE_TILES = 2;
+/** 24 § Sound effects: the share of its loudness a sound loses from the view's centre to its edge. */
+export const SOUND_FALLOFF = 0.7;
+/** 24 § Sound effects: how far to the side a sound at the view's edge is placed (1: all the way). */
+export const SOUND_PAN = 0.6;
+/** 24 § Sound effects: how often the working dwarves in view are looked at, seconds. */
+export const SOUND_SCAN_S = 0.1;
+/** 24 § Sound effects: at most this many sounds start a second, over a while. */
+export const SOUND_MAX_PER_S = 8;
+/** 24 § Sound effects: at most this many sounds start at once, after a quiet while. */
+export const SOUND_BURST = 4;
+/** 24 § Sound effects: at most this many events wait for the next frame's sounds; later ones are let go. */
+export const SOUND_QUEUE_MAX = 512;
 
 /** `command-catalog.md` `AddWorkOrder`: "count 1–999 or maintain threshold 1–999" (the picker's bounds, D-U5). */
 export const ORDER_COUNT_MIN = 1;

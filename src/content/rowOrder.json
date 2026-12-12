@@ -2266,5 +2266,81 @@
   {
     "table": "milestones",
     "id": "m_black_day"
+  },
+  {
+    "table": "tunes",
+    "id": "the_quiet_shift"
+  },
+  {
+    "table": "tunes",
+    "id": "the_lightless_reach"
+  },
+  {
+    "table": "tunes",
+    "id": "snow_on_the_crags"
+  },
+  {
+    "table": "tunes",
+    "id": "first_thaw_reel"
+  },
+  {
+    "table": "sounds",
+    "id": "pick"
+  },
+  {
+    "table": "sounds",
+    "id": "chop"
+  },
+  {
+    "table": "sounds",
+    "id": "tree_fall"
+  },
+  {
+    "table": "sounds",
+    "id": "hammer"
+  },
+  {
+    "table": "sounds",
+    "id": "craft"
+  },
+  {
+    "table": "sounds",
+    "id": "crafted"
+  },
+  {
+    "table": "sounds",
+    "id": "haul_drop"
+  },
+  {
+    "table": "sounds",
+    "id": "door"
+  },
+  {
+    "table": "sounds",
+    "id": "water"
+  },
+  {
+    "table": "sounds",
+    "id": "magma"
+  },
+  {
+    "table": "sounds",
+    "id": "hit"
+  },
+  {
+    "table": "sounds",
+    "id": "parry"
+  },
+  {
+    "table": "sounds",
+    "id": "miss"
+  },
+  {
+    "table": "sounds",
+    "id": "eat"
+  },
+  {
+    "table": "sounds",
+    "id": "drink"
   }
 ]

@@ -32,7 +32,8 @@ import { GlyphAtlas, glyphChars } from '@render/atlas';
 import { Palette } from '@render/palette';
 import { Renderer } from '@render/renderer';
 import type { MapMark } from '@render/map-marks';
-import type { DisplayMode, MapView } from '@render/map-view';
+import type { DisplayMode, MapView, TilePoint } from '@render/map-view';
+import type { ReaderSet } from '@core/readers';
 import { GlyphMapView } from '@render/map-view-glyph';
 import type { IsoMapPainter } from '@render/iso/painter';
 import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
@@ -81,8 +82,9 @@ import { ruinsOf, withRuin } from '@systems/terrain/generate/ruins';
 import type { LegendReader } from '@systems/legend';
 import { SettingsStore } from '@app/settings-store';
 import { LoadoutStore } from '@app/loadout-store';
-import { Music, type MusicScene } from '@ui/music';
-import { MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
+import { Music, NO_PLACE, type MusicPlace, type MusicScene } from '@ui/music';
+import { Sounds, type SoundView } from '@ui/sounds';
+import { MUSIC_DEEP_LEVELS, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S, TUTORIAL_CHECK_MS, TUTORIAL_WORLD_SEED } from '@ui/constants';
 import { readTutorialFacts, Tutorial, tutorialRegion, type TutorialStep } from '@ui/tutorial';
 import { AudioGate, browserAudioContext } from '@platform/audio';
 import type { CombatReader } from '@systems/combat';
@@ -213,6 +215,8 @@ export class Game {
   readonly fortress: FortressScreen;
   /** The music (24 § Music): it follows the events always, and plays once {@link boot} gives it an output. */
   readonly music: Music;
+  /** The sound effects (24 § Sound effects): they play once {@link boot} gives them an output. */
+  readonly sounds: Sounds;
   /**
    * What paints the map rect in graphics mode (23 § Graphical mode); null in glyph mode, where the
    * compositor's cells are the map. Presentation only: switching it touches no world state.
@@ -330,6 +334,7 @@ export class Game {
     this.fortress = new FortressScreen(this.fortressHost(), this.keymap, this.strings);
     this.fortress.settings.reducedMotion = this.userSettings.reducedMotion || this.forceReducedMotion;
     this.music = new Music(this.registry, options.musicRandom ?? Math.random);
+    this.sounds = new Sounds(this.registry, options.musicRandom ?? Math.random);
     this.resize(options.width, options.height, options.devicePixelRatio ?? 1);
   }
 
@@ -433,9 +438,11 @@ export class Game {
     this.lastDwarfDeath = null;
     this.finished = false;
     this.music.reset(this.tenseState());
+    this.sounds.reset();
     this.unsubscribe = this.host.onEvents((events) => {
       this.fortress.onEvents(events);
       this.music.onEvents(events);
+      this.sounds.onEvents(events);
       this.compositor.onEvents(events, Math.floor(Date.now() / FLUID_ANIM_MS));
       this.mapPainter?.onEvents(events);
       // `persistence.md` § Autosave: "On every `SeasonChanged`, the app saves". The world is in the
@@ -469,9 +476,51 @@ export class Game {
     return this.stack[0] === FORTRESS && this.host.started ? 'fortress' : 'menu';
   }
 
+  /**
+   * The fortress's place for the music: whether the view is deep under the mountain (its level
+   * `MUSIC_DEEP_LEVELS` or more below the ground of its centre's column) and whether it is winter.
+   */
+  private musicPlace(): MusicPlace {
+    if (this.musicScene !== 'fortress') return NO_PLACE;
+    const readers = this.host.readers;
+    const centre = this.fortress.mapView().centre();
+    const ground = readers.map.columnSurfaceZ(centre.x, centre.y);
+    return { deep: ground >= 0 && ground - centre.z >= MUSIC_DEEP_LEVELS, winter: readers.calendar.season === 3 };
+  }
+
   /** Once a frame: the music chooses and plays (nothing without an audio output). */
   updateMusic(): void {
-    this.music.update(this.musicScene, this.userSettings);
+    this.music.update(this.musicScene, this.userSettings, this.music.attached ? this.musicPlace() : NO_PLACE);
+  }
+
+  /**
+   * What the sound effects hear from (24 § Sound effects): the fortress map's view while the fortress
+   * screen shows it, or null.
+   */
+  private soundView(): { readers: ReaderSet; view: SoundView } | null {
+    if (this.top() !== FORTRESS || !this.host.started) return null;
+    const map = this.fortress.mapView();
+    const centre = map.centre();
+    const box = map.columns();
+    // How far to the side a tile is drawn, against the farthest corner of the columns in view.
+    const middle = map.screenOf(centre);
+    let half = 0;
+    if (middle !== null) {
+      for (const [x, y] of [[box.x0, box.y0], [box.x1, box.y0], [box.x0, box.y1], [box.x1, box.y1]] as const) {
+        const corner = map.screenOf({ x, y, z: centre.z });
+        if (corner !== null) half = Math.max(half, Math.abs(corner.x - middle.x));
+      }
+    }
+    const across = middle === null || half <= 0 ? undefined : (p: TilePoint): number | null => {
+      const at = map.screenOf({ x: p.x, y: p.y, z: centre.z });
+      return at === null ? null : (at.x - middle.x) / half;
+    };
+    return { readers: this.host.readers, view: across === undefined ? { centre, box } : { centre, box, across } };
+  }
+
+  /** Once a frame: the sound effects of what happened in view (nothing without an audio output). */
+  updateSounds(): void {
+    this.sounds.update(() => this.soundView(), this.userSettings);
   }
 
   /** The display mode the game draws in now (23 § Graphical mode). */
@@ -2479,11 +2528,16 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   // the page stays black until it has come. If it cannot load or start, the launch draws glyphs.
   await game.displayReady();
   await game.loadouts.load();
-  // 24 § Music: audio waits for the first key press or click, and a test build makes none.
+  // 24 § Music, § Sound effects: audio waits for the first key press or click, and a test build makes none.
   if (!testBuild) {
-    const gate = new AudioGate(() => game.userSettings.music && game.userSettings.musicVolume > 0, browserAudioContext, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S);
+    const wanted = (): boolean => {
+      const settings = game.userSettings;
+      return (settings.music && settings.musicVolume > 0) || (settings.sounds && settings.soundVolume > 0);
+    };
+    const gate = new AudioGate(wanted, browserAudioContext, MUSIC_REVERB_S, MUSIC_SUSPEND_DELAY_S);
     gate.attach(window as unknown as EventTargetLike);
     game.music.attach(() => gate.output());
+    game.sounds.attach(() => gate.output());
   }
   const start = query?.get('start') ?? null;
   // 24 § Playground: `?playground` (or `?playground=forest`, `=rock`) opens one at launch, in any build.
@@ -2530,10 +2584,13 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   const now = browserNow();
   document.addEventListener('visibilitychange', () => {
     game.driver.reset(now());
-    // 24 § Music: the music pauses while the document is hidden, and goes on when it is shown.
+    // 24 § Music: the music pauses while the document is hidden, and goes on when it is shown;
+    // § Sound effects: no sound plays while it is hidden.
     game.music.setHidden(document.hidden === true);
+    game.sounds.setHidden(document.hidden === true);
   });
   game.music.setHidden(document.hidden === true);
+  game.sounds.setHidden(document.hidden === true);
   const loop = new FrameLoop({
     scheduler: options.scheduler ?? browserFrameScheduler(),
     hidden: browserHidden(),
@@ -2541,6 +2598,7 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
   loop.start((nowMs, hidden) => {
     game.driver.onFrame(nowMs, hidden);
     game.updateMusic();
+    game.updateSounds();
   });
 
   if (testBuild) {
