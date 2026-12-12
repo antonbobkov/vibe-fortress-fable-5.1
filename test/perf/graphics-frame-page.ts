@@ -299,7 +299,7 @@ export async function run(fixture: string): Promise<PageResult> {
   };
   const cpuFactory = ((w: number, h: number) => {
     const cv = factory(w, h);
-    cv.getContext('2d', { willReadFrequently: true });
+    (cv as unknown as HTMLCanvasElement).getContext('2d', { willReadFrequently: true });
     return cv;
   }) as typeof factory;
   const cpuAtlas = SpriteAtlas.build(registry, palette, cpuFactory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
