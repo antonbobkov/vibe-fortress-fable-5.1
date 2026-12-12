@@ -122,7 +122,7 @@ describe('T-281 the Zoom setting', () => {
       bindingsChanged: () => {}, resetDefaults: () => {}, back: () => {},
       ...(view === undefined ? {} : { zoomView: () => view }),
     });
-    const text = (): string => { const s = surface(80, 25); screen.draw(s); return s.lines().join('\n'); };
+    const text = (): string => { const s = surface(80, 45); screen.draw(s); return s.lines().join('\n'); };
     return { screen, text, settings };
   }
 
