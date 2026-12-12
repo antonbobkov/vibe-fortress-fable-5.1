@@ -184,14 +184,18 @@ export class CanvasBackend {
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     this.stacksMade = 0;
-    // The silhouettes the frame lists, those not kept written to their pages, and put on them at once.
+    // The silhouettes the frame lists, those not kept written to their pages and put on them at once; and the runs not kept, the
+    // frame's share, drawn on theirs: a page drawn from between draws on it waits for them each time.
     this.sheet.nextFrame();
     this.stackPages.nextFrame();
     for (const level of list.levels) {
       const moving = level.moving;
-      for (let n = 0; n < moving.length; n += 1) {
+      for (let n = 0; n < moving.length; ) {
         const op = moving[n] as DrawOp;
         if (op.kind === 'silhouette') this.silhouetteCanvas(op);
+        const run = this.composer === null ? 1 : this.runAt(moving, n);
+        if (run > 1) this.keptStack(moving, n, run);
+        n += run;
       }
     }
     this.sheet.flush();
@@ -570,6 +574,14 @@ export class CanvasBackend {
    */
   private stack(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement): void {
     const first = ops[k] as DrawOp & { kind: 'sprite' };
+    const s = this.keptStack(ops, k, n) ?? this.stackOn(ops, k, n, (w, h) => this.scratchFor(w, h));
+    const z = at.zoom;
+    ctx.globalAlpha = 1;
+    if (s.w > 0 && s.h > 0) ctx.drawImage(s.canvas, s.sx, s.sy, s.w, s.h, at.ox + (first.x + s.dx) * z, at.oy + (first.y + s.dy) * z, s.w * z, s.h * z);
+  }
+
+  /** A run kept on the runs' pages (now the last drawn), else drawn on them when the frame has made fewer than its share; undefined otherwise. */
+  private keptStack(ops: readonly DrawOp[], k: number, n: number): Stack | undefined {
     let key = '';
     for (let j = k; j < k + n; j += 1) {
       const o = ops[j] as DrawOp & { kind: 'sprite' };
@@ -584,14 +596,10 @@ export class CanvasBackend {
       s = this.stackCanvas(ops, k, n);
       if (s !== undefined) this.stacksMade += 1;
     }
-    s ??= this.stackOn(ops, k, n, (w, h) => this.scratchFor(w, h));
-    if (s.spot !== null) {
-      this.stacks.set(key, s);
-      if (this.stacks.size > STACKS_KEPT) this.stacks.delete(this.stacks.keys().next().value as string);
-    }
-    const z = at.zoom;
-    ctx.globalAlpha = 1;
-    if (s.w > 0 && s.h > 0) ctx.drawImage(s.canvas, s.sx, s.sy, s.w, s.h, at.ox + (first.x + s.dx) * z, at.oy + (first.y + s.dy) * z, s.w * z, s.h * z);
+    if (s === undefined) return undefined;
+    this.stacks.set(key, s);
+    if (this.stacks.size > STACKS_KEPT) this.stacks.delete(this.stacks.keys().next().value as string);
+    return s;
   }
 
   /** A run's layers drawn on a place of their packed cuts' box on the runs' pages; undefined when there is none this frame. */
