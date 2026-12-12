@@ -144,6 +144,13 @@ export interface DrawList {
    * built over several frames does not make them all in the frame it is first drawn.
    */
   readonly warm?: readonly DrawOp[];
+  /**
+   * Given on a frame whose view is settled (nothing held, built again or made ready): the layers built
+   * ahead this frame for the views a level up and down (none, often). A backend that keeps what it
+   * draws of layers may draw them into its keeping in such frames, with the time it has to spare, so
+   * a level change finds them drawn.
+   */
+  readonly ahead?: readonly DrawLayer[];
 }
 
 /** The bounds of what one op covers, in world px. */
