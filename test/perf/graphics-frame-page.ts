@@ -65,6 +65,7 @@ export interface PageResult {
   readonly playedZoom1: PageTimes;
   /** T-1115 experiment: the zoom-1 case drawn each way, in turn. */
   readonly variants: readonly { readonly name: string; readonly t: PageTimes }[];
+  readonly census: readonly string[];
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -120,7 +121,20 @@ export async function run(fixture: string): Promise<PageResult> {
   installProbe();
   const registry = loadContent();
   const palette = new Palette(registry);
-  const factory = domCanvasFactory(document);
+  const baseFactory = domCanvasFactory(document);
+  // T-1115 census: each canvas tagged with the function that made it.
+  const tags = new WeakMap<object, string>();
+  const tagOf = (): string => {
+    const st = new Error().stack ?? '';
+    for (const name of ['TintCache', 'stackOn', 'silhouetteCanvas', 'FrameComposer.surface', 'SpriteAtlas.canvases', 'drawHeldOps', 'CanvasBackend.render', 'CanvasBackend.patch']) if (st.includes(name)) return name;
+    return 'other';
+  };
+  const factory = ((w: number, h: number) => {
+    const c = baseFactory(w, h);
+    if (censusOn) tags.set(c, tagOf());
+    return c;
+  }) as typeof baseFactory;
+  let censusOn = true;
   const font = new Uint8Array(await (await fetch('/src/assets/unscii-8.ttf')).arrayBuffer());
   const t0 = performance.now();
   const atlas = SpriteAtlas.build(registry, palette, factory, { masks: fontGlyphMasks(font, glyphChars(registry)) });
@@ -277,14 +291,62 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
   const variants: { name: string; t: PageTimes }[] = [];
-  const ways: [string, boolean, boolean][] = [['old', false, false], ['by box + no fill', true, true], ['no fill', false, true], ['old', false, false], ['by box + no fill', true, true]];
-  for (const [name, byRect, skipFill] of ways) {
-    FrameComposer.byRect = byRect;
-    FrameComposer.skipFill = skipFill;
-    variants.push({ name, t: runCase(`at 4× at zoom 1 (${name})`, (b) => b.snowfall(false), 1) });
-  }
-  FrameComposer.byRect = true;
+  FrameComposer.byRect = false;
   FrameComposer.skipFill = true;
+  // The census: every 2D context call timed, by method and (for drawImage) by the source canvas's maker and the target.
+  const proto = CanvasRenderingContext2D.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
+  const census = new Map<string, { n: number; ms: number; px: number }>();
+  let counting = false;
+  const add = (k: string, ms: number, px: number): void => {
+    const e = census.get(k);
+    if (e === undefined) census.set(k, { n: 1, ms, px });
+    else {
+      e.n += 1;
+      e.ms += ms;
+      e.px += px;
+    }
+  };
+  const originals: [string, (...a: unknown[]) => unknown][] = [];
+  for (const name of ['drawImage', 'fillRect', 'clearRect', 'save', 'restore', 'clip', 'rect', 'beginPath', 'putImageData', 'createImageData', 'getImageData']) {
+    const orig = proto[name] as (...a: unknown[]) => unknown;
+    originals.push([name, orig]);
+    proto[name] = function (this: CanvasRenderingContext2D, ...a: unknown[]): unknown {
+      if (!counting) return orig.apply(this, a);
+      const t = performance.now();
+      const r = orig.apply(this, a);
+      const dt = performance.now() - t;
+      if (name === 'drawImage') {
+        const src = a[0] as object;
+        const target = this.canvas === canvas ? 'screen' : (tags.get(this.canvas) ?? 'untagged');
+        const w = (a.length >= 9 ? a[7] : a.length >= 5 ? a[3] : (src as HTMLCanvasElement).width) as number;
+        const h = (a.length >= 9 ? a[8] : a.length >= 5 ? a[4] : (src as HTMLCanvasElement).height) as number;
+        const px = w * h;
+        const bucket = px < 1024 ? '<1k' : px < 16384 ? '<16k' : px < 262144 ? '<256k' : '>=256k';
+        add(`drawImage ${tags.get(src) ?? 'untagged'} -> ${target} ${bucket}`, dt, px);
+      } else add(`${name} on ${this.canvas === canvas ? 'screen' : (tags.get(this.canvas) ?? 'untagged')}`, dt, 0);
+      return r;
+    };
+  }
+  const glob = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha') as PropertyDescriptor;
+  let alphaSets = 0;
+  Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', { configurable: true, get: glob.get, set(v: number) { if (counting) alphaSets += 1; (glob.set as (v: number) => void).call(this, v); } });
+  const censusFrames = 40;
+  {
+    caseName = `${fixture} census`;
+    const b = frameBench(game, c, deps, 1);
+    const backend = new CanvasBackend(atlas, factory, palette, { clock });
+    for (let f = 0; f < 60; f += 1) {
+      b.snowfall(false);
+      counting = f >= 60 - censusFrames;
+      one(b, backend);
+    }
+    counting = false;
+  }
+  for (const [name, orig] of originals) proto[name] = orig;
+  Object.defineProperty(CanvasRenderingContext2D.prototype, 'globalAlpha', glob);
+  const censusLines = [...census.entries()].sort((a, b) => b[1].ms - a[1].ms).map(([k, e]) => `${k}: ${(e.n / censusFrames).toFixed(1)} a frame, ${(e.ms / censusFrames).toFixed(3)} ms a frame, ${(e.ms * 1000 / e.n).toFixed(2)} µs each, ${Math.round(e.px / e.n)} px each`);
+  censusLines.push(`globalAlpha sets: ${(alphaSets / censusFrames).toFixed(1)} a frame`);
+  censusOn = false;
   await allocMark(null);
-  return { fixture, variants, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, variants, census: censusLines, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
