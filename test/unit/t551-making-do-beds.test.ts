@@ -119,11 +119,11 @@ describe('T-551 the clothier records the stuffing', () => {
 });
 
 describe('T-551 rest falls by the bed', () => {
-  it('rest falls 15 × rest / 100 an hour asleep', () => {
+  it('rest falls 10 × rest / 100 an hour asleep', () => {
     const zero = { hunger: 0, thirst: 0, rest: 60, social: 0, comfort: 0, purpose: 0, joy: 0 };
     expect(advanceNeeds(zero, 50, 100, true, false).rest).toBe(60 + REST_ASLEEP_PER_HOUR);
     expect(advanceNeeds(zero, 50, 100, true, false, FLOOR_REST_PERCENT).rest).toBe(60 + REST_ASLEEP_PER_HOUR * FLOOR_REST_PERCENT / 100);
-    expect(advanceNeeds(zero, 50, 100, true, false, 60).rest).toBe(51);
+    expect(advanceNeeds(zero, 50, 100, true, false, 60).rest).toBe(54);
     expect(advanceNeeds(zero, 50, 100, true, false, MADE_UP_REST_PERCENT).rest).toBe(60 + REST_ASLEEP_PER_HOUR * MADE_UP_REST_PERCENT / 100);
   });
 
@@ -134,7 +134,7 @@ describe('T-551 rest falls by the bed', () => {
       if (withBed) w.build('bed', tiles[0] as TileIndex, 'oak');
       w.step(10);
       const dwarf = w.spawnDwarf({ at: tiles[4] as TileIndex });
-      w.setNeed(dwarf, 'rest', 89);
+      w.setNeed(dwarf, 'rest', 60);
       const start = w.tick;
       w.until((v) => slept(v, dwarf).length > 0, 2000);
       const event = slept(w, dwarf)[0] as GameEvent;
@@ -144,7 +144,7 @@ describe('T-551 rest falls by the bed', () => {
     const bed = run(true);
     expect(floor.event).toMatchObject({ onFloor: true, rest: FLOOR_REST_PERCENT, bedding: 'none', bedType: '' });
     expect(bed.event).toMatchObject({ onFloor: false, rest: 100, bedding: 'none', bedType: 'bed' });
-    // From 89, rest 0 is 89 / 12.75 hours on the floor and 89 / 15 in a bed, within the hour's rounding (T-572).
+    // From 60, rest 0 is 60 / 8.5 hours on the floor and 60 / 10 in a bed, within the hour's rounding (T-572).
     expect(floor.ticks).toBeGreaterThan(bed.ticks);
     expect(floor.ticks).toBeLessThan(1.5 * bed.ticks);
     expect(floor.ticks).toBeLessThan(SLEEP_HOURS * TICKS_PER_HOUR * 100 / FLOOR_REST_PERCENT);

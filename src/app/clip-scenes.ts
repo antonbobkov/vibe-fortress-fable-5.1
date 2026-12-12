@@ -29,6 +29,7 @@ import type { BuildingsSystem } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat';
 import type { FluidsSystem } from '@systems/fluids';
 import { SULK_DAY_HOURS, SULK_DAYS } from '@systems/morale/mood';
+import { sulkKind } from '@systems/morale/sulks';
 import type { TerrainSystem } from '@systems/terrain';
 import { FUSE_TICKS } from '@systems/terrain/constants';
 import type { MaterialsSystem } from '@systems/materials';
@@ -332,7 +333,8 @@ const SULKERS = 4;
  * Sulks (15 § Sulks): the game played to `SULK_LEAD_TICKS` before the day's turn, then the
  * `SULKERS` dwarves nearest the centre given a miserable week (their sulk counter one day short and
  * the day's Miserable hours made), so each sulks at the turn by its personality: takes the day off,
- * argues, weeps at the hearth, hoards or breaks a chair.
+ * argues, weeps at the hearth, hoards or breaks a chair. When none of the four would break
+ * something, the nearest dwarf who would takes the fourth place, so the clip has its smashed piece.
  */
 export function sulkScene(game: HeadlessGame, centre: { x: number; y: number; z: number } | undefined): ClipScene {
   const at = centre ?? game.arrival?.wagon;
@@ -341,7 +343,11 @@ export function sulkScene(game: HeadlessGame, centre: { x: number; y: number; z:
   const wait = (TICKS_PER_DAY - intoDay - SULK_LEAD_TICKS + TICKS_PER_DAY) % TICKS_PER_DAY;
   if (wait > 0) game.step(wait);
   const e = game.world.entities;
-  const sulkers = dwarvesNearest(game, at).slice(0, SULKERS);
+  const nearest = dwarvesNearest(game, at);
+  const sulkers = nearest.slice(0, SULKERS);
+  const breaks = (id: EntityId): boolean => sulkKind(game.registry, e.get(id, C.Personality)?.traits ?? []) === 'break';
+  const breaker = nearest.find(breaks);
+  if (sulkers.length === SULKERS && !sulkers.some(breaks) && breaker !== undefined) sulkers[SULKERS - 1] = breaker;
   if (sulkers.length === 0) throw new Error('sulk: no dwarf');
   for (const id of sulkers) {
     const mood = e.get(id, C.Mood);

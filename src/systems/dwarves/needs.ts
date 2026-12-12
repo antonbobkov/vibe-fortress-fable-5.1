@@ -19,7 +19,6 @@ export const PURPOSE_WORK_PER_HOUR = -10;
 export const JOY_PER_HOUR = 0.75;
 export const ENDURANCE_BASE = 150;
 export const PERCENT = 100;
-export const SLEEP_NEED_MIN = 40;
 
 const clamp = (n: number): number => Math.max(0, Math.min(NEED_MAX, n));
 

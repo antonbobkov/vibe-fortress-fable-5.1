@@ -9,8 +9,7 @@ import { FLAT_TEST_SURFACE_Z, buildFlatTestMap } from '@app/headless';
 import { C, type Needs } from '@core/components';
 import { NEED_MAX, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { advanceNeeds, CRITICAL, WANT } from '@systems/dwarves';
-import { DEHYDRATE_DAYS, SLEEP_HOURS } from '@systems/dwarves/constants';
-import { SLEEP_NEED_MIN } from '@systems/dwarves/needs';
+import { DEHYDRATE_DAYS, SLEEP_HOURS, SLEEP_NEED_MIN } from '@systems/dwarves/constants';
 import { TestWorld } from '../../scenarios/test-world';
 
 const zero: Needs = { hunger: 0, thirst: 0, rest: 0, social: 0, comfort: 0, purpose: 0, joy: 0 };

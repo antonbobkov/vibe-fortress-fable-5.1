@@ -107,7 +107,7 @@ Malformed commands for an unknown huntable species, null work order or patch, an
 | `dw_legendary` | level-19 miner one XP below level 20 completes a real dig | `LegendaryReached` exactly once for mining |
 | `dw_near_spring` | squad station walk crosses into a configured warm-spring neighbourhood | one `DwarfNearSpring`; staying there does not repeat it |
 | `dw_felt_mist` | station walk into mist above a source-fed waterfall | `DwarfFeltMist` for the walking dwarf |
-| `dw_needs` | 7 dwarves, food and drink stocked, 3 days | each eats 3–5 times and drinks 6–8 times; no need reaches 100 |
+| `dw_needs` | 7 dwarves, food and drink stocked, 6 days | each eats 1–2 times and drinks 2–3 times; no need reaches 100 |
 | `dw_starve` | no food | `Starving` at hunger 100; `Starvation` damage daily after `STARVE_DAYS`; death on the 13th day of damage |
 | `dw_sleep` | beds assigned | each dwarf sleeps once per day in their own bed; `Slept { ownBed: true }` |
 | `dw_critical_interrupt` | miner mid-dig with thirst forced to 90 | job returns to open with progress kept; miner drinks; job resumes |

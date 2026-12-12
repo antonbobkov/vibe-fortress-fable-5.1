@@ -3,7 +3,7 @@ import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { TICKS_PER_DAY } from '@core/constants';
 import type { Scenario } from './runner';
 
-/** Seven civilians consume the stocked food and drink over three days. */
+/** Seven civilians consume the stocked food and drink over six days. */
 const scenario: Scenario = {
   id: 'dw_needs', milestone: 4, seed: 'dw-needs', world: 'flat-test', embark: 'none',
   setup: (w) => {
@@ -21,7 +21,7 @@ const scenario: Scenario = {
     w.spawnItem('drink', 'ale', { containerId: b3 }, 20);
     w.spawnItem('drink', 'ale', { containerId: b4 }, 10);
   },
-  run: 3 * TICKS_PER_DAY,
+  run: 6 * TICKS_PER_DAY,
   expect: (w) => {
     for (const id of w.dwarves.reader().list()) {
       const eaten = w.events('MealEaten').filter((e) => e['id'] === id).length;
