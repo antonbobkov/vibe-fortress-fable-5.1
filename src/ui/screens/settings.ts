@@ -12,7 +12,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import type { UserSettings } from '../settings';
 import type { Surface } from '../surface';
 import type { Strings } from '../strings';
-import { bindingConflict, bindingReset, browserBinding, fixedBinding, invalidBindingModifiers } from '../messages';
+import { bindingConflict, bindingReset, browserBinding, fixedBinding, invalidBindingModifiers, wrapText } from '../messages';
 import { captionButtons, drawnCols, keyCells, label, type ListState } from '../widgets';
 import { SETTINGS_COMBAT_LOG_OPTIONS, SETTINGS_DISPLAY_OPTIONS, SETTINGS_GRAPHICS_ZOOM_OPTIONS, SETTINGS_INTRO_OPTIONS, SETTINGS_INTRO_STYLE_OPTIONS, SETTINGS_SNAPSHOT_OPTIONS, SETTINGS_VOLUME_STEP, SETTINGS_WHEEL_UP_OPTIONS, SETTINGS_ZOOM_OPTIONS } from '../constants';
 
@@ -58,6 +58,8 @@ const STEPPER_COLS = 8;
 /** The editor's columns: the action from here, the key from {@link KEY_COL}. */
 const ACTION_COL = 4;
 const KEY_COL = 50;
+/** The cells the key column keeps at least: the longest key with a note (`Shift+Tab  fixed`). */
+const KEY_COLS = 16;
 
 /** A row of the editor's list: a context heading, or a binding by its index in the keymap. */
 type EditorRow = { readonly heading: string } | { readonly index: number };
@@ -310,7 +312,13 @@ export class SettingsScreen implements Screen {
       if (graphics) for (let index = 0; index < count; index += 1) if (index !== KEYBINDINGS_ROW && this.onOff(index) === null) words = Math.max(words, Array.from(this.value(index)).length);
       const valueEnd = Math.max(VALUE_COL + VALUE_WIDTH, VALUE_COL + STEPPER_COLS + words);
       const right = Math.min(surface.cols - 1, 1 + Math.max(valueEnd, ...[hint, shown ?? '', footer].map((text) => 2 + drawnCols(surface, text))));
-      surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: right, rows: count + 6 }, title });
+      // A line wider than the panel leaves (a narrow grid, 24 § Settings) wraps under itself, and the
+      // footer and the panel's bottom edge move down by the rows it takes.
+      const wrap = (text: string): string[] => (3 + drawnCols(surface, text) > right ? wrapText(text, Math.max(1, right - 3), 3) : [text]);
+      const hintLines = wrap(hint);
+      const shownLines = shown === null ? [] : wrap(shown);
+      const extra = hintLines.length - 1 + Math.max(0, shownLines.length - 1);
+      surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: right, rows: count + 6 + extra }, title });
       label(surface, 2, 1, title, { fg: t.key });
       for (let index = 0; index < count; index += 1) {
         const row = 3 + index;
@@ -323,14 +331,18 @@ export class SettingsScreen implements Screen {
           else label(surface, VALUE_COL, row, `[${this.value(index)}]`, { fg: t.value, width: VALUE_WIDTH });
         }
       }
-      label(surface, 2, below, hint, { fg: t.dim });
-      if (shown !== null) label(surface, 2, below + 1, shown, { fg: t.alert });
-      if (surface.mode === 'graphics') markCaptionButtons(surface, 2, below + 2, footer);
-      captionButtons(surface, 2, below + 2, footer, [() => this.host.resetDefaults(), () => this.host.back()], { fg: t.dim });
+      hintLines.forEach((line, k) => label(surface, 2, below + k, line, { fg: t.dim }));
+      const shownRow = below + hintLines.length;
+      shownLines.forEach((line, k) => label(surface, 2, shownRow + k, line, { fg: t.alert }));
+      const footerRow = shownRow + Math.max(1, shownLines.length);
+      if (surface.mode === 'graphics') markCaptionButtons(surface, 2, footerRow, footer);
+      captionButtons(surface, 2, footerRow, footer, [() => this.host.resetDefaults(), () => this.host.back()], { fg: t.dim });
       return;
     }
-    // The editor's panel ends over its footer and its message, which stand under it.
-    surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 3) }, title });
+    // The editor's panel ends over its footer and its message, which stand under it; a footer wider
+    // than the grid wraps, and the panel ends a row higher for each row it takes.
+    const footerRows = this.editorFooter(surface).length - 1;
+    surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: Math.max(1, surface.cols - 2), rows: Math.max(1, surface.rows - 3 - footerRows) }, title });
     label(surface, 2, 1, title, { fg: t.key });
     this.drawKeybindings(surface);
   }
@@ -383,20 +395,29 @@ export class SettingsScreen implements Screen {
     }
   }
 
+  /** The editor's footer as drawn: one line, or two on a grid too narrow for it. */
+  private editorFooter(surface: Surface): string[] {
+    const text = this.host.strings.get(this.capturing ? 'ui.settings.editor.capture' : 'ui.settings.editor.footer');
+    return 4 + drawnCols(surface, text) > surface.cols ? wrapText(text, Math.max(1, surface.cols - 4), 2) : [text];
+  }
+
   private drawKeybindings(surface: Surface): void {
     const t = surface.theme;
     const strings = this.host.strings;
     const keymap = this.host.keymap;
     const rows = this.rows();
-    const height = Math.max(1, surface.rows - 6);
+    const footer = this.editorFooter(surface);
+    const height = Math.max(1, surface.rows - 6 - (footer.length - 1));
+    // The key column keeps at least `KEY_COLS` cells: a narrow grid moves it left, the actions cut sooner.
+    const keyCol = Math.max(ACTION_COL + 8, Math.min(KEY_COL, surface.cols - 2 - KEY_COLS));
     // Keep the cursor's row in view, with its context's heading when it fits.
     const at = Math.max(0, rows.findIndex((row) => 'index' in row && row.index === this.bindingList.selected));
     const maxScroll = Math.max(0, rows.length - height);
     if (at - 1 < this.bindingList.scroll) this.bindingList.scroll = Math.max(0, at - 1);
     if (at >= this.bindingList.scroll + height) this.bindingList.scroll = at - height + 1;
     this.bindingList.scroll = Math.max(0, Math.min(maxScroll, this.bindingList.scroll));
-    const keyWidth = Math.max(4, surface.cols - KEY_COL - 2);
-    label(surface, 2, 2, `${strings.get('ui.settings.editor.action').padEnd(KEY_COL - ACTION_COL)}${strings.get('ui.settings.editor.key')}`, { fg: t.key, keys: false });
+    const keyWidth = Math.max(4, surface.cols - keyCol - 2);
+    label(surface, 2, 2, `${strings.get('ui.settings.editor.action').padEnd(keyCol - ACTION_COL)}${strings.get('ui.settings.editor.key')}`, { fg: t.key, keys: false });
     const clashing = new Set<Binding>(KEY_CONTEXTS.flatMap((context) => keymap.conflicts(context)));
     for (let k = this.bindingList.scroll; k < Math.min(rows.length, this.bindingList.scroll + height); k += 1) {
       const entry = rows[k] as EditorRow;
@@ -413,14 +434,14 @@ export class SettingsScreen implements Screen {
       const fg = bad ? t.bad : selected ? t.key : fixed ? t.dim : t.text;
       surface.mark({ kind: 'row', rect: { col: 2, row, cols: surface.cols - 4, rows: 1 }, selected, marked: false });
       label(surface, 2, row, selected ? '▶' : ' ', { fg, keys: false });
-      label(surface, ACTION_COL, row, actionText(binding, strings), { fg, width: KEY_COL - ACTION_COL - 1, keys: false });
+      label(surface, ACTION_COL, row, actionText(binding, strings), { fg, width: keyCol - ACTION_COL - 1, keys: false });
       // The key as it is now; a changed one says what it was, a fixed one says so.
       const was = keymap.defaultOf(index);
       const note = fixed ? `  ${strings.get('ui.settings.editor.fixed')}` : keymap.rebound(index) && was !== undefined ? `  ${strings.get('ui.settings.editor.default', { key: this.keyText(was.spec) })}` : '';
-      label(surface, KEY_COL, row, `${this.keyText(binding.spec)}${note}`, { fg: bad ? t.bad : keymap.rebound(index) ? t.value : fg, width: keyWidth, keys: false });
+      label(surface, keyCol, row, `${this.keyText(binding.spec)}${note}`, { fg: bad ? t.bad : keymap.rebound(index) ? t.value : fg, width: keyWidth, keys: false });
       surface.hit({ col: 2, row, cols: surface.cols - 4, rows: 1 }, () => this.startCapture(index));
     }
-    label(surface, 2, surface.rows - 2, strings.get(this.capturing ? 'ui.settings.editor.capture' : 'ui.settings.editor.footer'), { fg: t.dim, keys: false });
+    footer.forEach((line, k) => label(surface, 2, surface.rows - 1 - footer.length + k, line, { fg: t.dim, keys: false }));
     if (this.conflict) label(surface, 2, surface.rows - 1, this.conflict, { fg: this.refused ? t.bad : t.value, width: surface.cols - 4, keys: false });
   }
 

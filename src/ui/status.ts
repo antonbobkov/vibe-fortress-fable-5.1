@@ -12,7 +12,7 @@
  */
 
 import type { ReaderSet } from '@core/readers';
-import { weatherField, weatherOf } from './panels/calendar';
+import { weatherField, weatherGlyph, weatherOf } from './panels/calendar';
 import { creaturesAt } from './panels/look';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
@@ -44,13 +44,43 @@ export function speedText(speed: Speed): string {
 }
 
 /**
+ * How short row 1's words are (`fortress-screen.md` § Status row 1): 0 as written; 1 the date short
+ * (`1 Spr Y1`) and the weather its glyph alone; 2 the hall spirit its `♥` alone as well.
+ */
+export type StatusShort = 0 | 1 | 2;
+
+/**
  * The fields of row 1, left to right, without the right-aligned help. A view-only final save never
  * runs, so it has no speed field. Paused, the speed field reads `║ paused` when the row of `cols`
  * cells has room for it beside `[Esc]  [?] help` (the menu entry gives way first), and `║` alone
- * when it does not.
+ * when it does not. A row too narrow for the fields beside `[Esc]  [?]` shortens their words
+ * ({@link statusShort}), so the speed field still shows.
  */
 export function statusFields(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding = false, viewOnly = false, cols = Infinity): string[] {
-  const fields = statusFieldsBare(readers, strings, z, speed, loadShedding, viewOnly);
+  let fields: string[] = [];
+  for (let short = 0 as StatusShort; short <= 2; short = (short + 1) as StatusShort) {
+    fields = statusFieldsAt(readers, strings, z, speed, loadShedding, viewOnly, cols, short);
+    if (statusFits(fields, strings, cols)) return fields;
+  }
+  return fields;
+}
+
+/** How short row 1's words are at `cols` cells: the first {@link StatusShort} whose row fits, else 2. */
+export function statusShort(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding = false, viewOnly = false, cols = Infinity): StatusShort {
+  for (let short = 0 as StatusShort; short < 2; short = (short + 1) as StatusShort) {
+    if (statusFits(statusFieldsAt(readers, strings, z, speed, loadShedding, viewOnly, cols, short), strings, cols)) return short;
+  }
+  return 2;
+}
+
+/** Whether the fields, at their spacing, leave room for `[Esc]  [?]` on a row of `cols` cells. */
+function statusFits(fields: readonly string[], strings: Strings, cols: number): boolean {
+  const left = 1 + fields.reduce((sum, field) => sum + Array.from(field).length, 0) + Math.max(0, fields.length - 1) * statusFieldSpacing(fields, strings, cols);
+  return left + Array.from(strings.get('ui.status.menu_short')).length + 2 + Array.from(strings.get('ui.status.help_short')).length + 3 <= cols;
+}
+
+function statusFieldsAt(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding: boolean, viewOnly: boolean, cols: number, short: StatusShort): string[] {
+  const fields = statusFieldsBare(readers, strings, z, speed, loadShedding, viewOnly, short);
   if (speed !== 0 || viewOnly || loadShedding) return fields;
   const named = [...fields.slice(0, -1), `${speedText(0)} ${strings.get('ui.status.paused')}`];
   const spacing = statusFieldSpacing(named, strings, cols);
@@ -59,17 +89,26 @@ export function statusFields(readers: ReaderSet, strings: Strings, z: number, sp
   return left + right <= cols ? named : fields;
 }
 
-function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding: boolean, viewOnly: boolean): string[] {
+/** Row 1's date as written ("Day 1 of Spring, Year 1"), for the short date's tooltip. */
+export function statusDate(readers: ReaderSet, strings: Strings): string {
   const cal = readers.calendar;
   const season = cal.seasonName.charAt(0).toUpperCase() + cal.seasonName.slice(1);
-  const fields = [strings.get('ui.status.date', { day: cal.dayOfSeason, season, year: cal.year })];
-  // 06 weather (T-M3-08): "weather glyph, word and temperature".
+  return strings.get('ui.status.date', { day: cal.dayOfSeason, season, year: cal.year });
+}
+
+function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding: boolean, viewOnly: boolean, short: StatusShort = 0): string[] {
+  const cal = readers.calendar;
+  const fields = [short > 0
+    ? strings.get('ui.status.date_short', { day: cal.dayOfSeason, season: strings.get(`ui.season_short.${cal.seasonName}`), year: cal.year })
+    : statusDate(readers, strings)];
+  // 06 weather (T-M3-08): "weather glyph, word and temperature"; the glyph alone when short.
   const weather = weatherField(readers, strings);
-  if (weather !== null) fields.push(weather);
+  const w = weatherOf(readers);
+  if (weather !== null && w !== null) fields.push(short > 0 ? weatherGlyph(w) : weather);
   if (readers.has('10')) {
     fields.push(strings.get('ui.status.pop', { n: readers.of<{ population(): number }>('10').population() }));
   }
-  if (readers.has('15')) fields.push(`♥ ${moodTierName(strings, readers.of<MoraleReader>('15').hallSpiritTier())}`);
+  if (readers.has('15')) fields.push(short > 1 ? '♥' : `♥ ${moodTierName(strings, readers.of<MoraleReader>('15').hallSpiritTier())}`);
   if (readers.has('17') && readers.has('10')) {
     const health = readers.of<HealthReader>('17');
     const n = readers.of<{ list(): number[] }>('10').list().filter((id) => health.isPatient(id)).length;

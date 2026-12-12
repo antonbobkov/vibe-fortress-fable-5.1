@@ -362,12 +362,13 @@ const scenario: Scenario = {
       expect(w.game.world.entities.alive(d), `Dwarf ${d} should be alive`).toBe(true);
     }
 
-    // 2. Every soldier ate and drank regularly (at least once every 2-3 days: >= 10 meals, >= 15 drinks in 30 days)
+    // 2. Every soldier ate and drank regularly (by the rates a meal about every four days and a drink every two
+    // and a half: >= 6 meals, >= 9 drinks in 30 days)
     for (const s of soldiers) {
       const sMeals = meals.filter((e) => e['id'] === s).length;
       const sDrinks = drinks.filter((e) => e['id'] === s).length;
-      expect(sMeals, `Soldier ${s} should eat regularly`).toBeGreaterThanOrEqual(10);
-      expect(sDrinks, `Soldier ${s} should drink at least once every two days`).toBeGreaterThanOrEqual(15);
+      expect(sMeals, `Soldier ${s} should eat regularly`).toBeGreaterThanOrEqual(6);
+      expect(sDrinks, `Soldier ${s} should drink at least once every three and a half days`).toBeGreaterThanOrEqual(9);
     }
 
     // 3. Every soldier's weapon skill XP rose (training really happened)

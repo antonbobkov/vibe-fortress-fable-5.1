@@ -23,7 +23,7 @@ import { clickHit, type CellPointer, type Screen } from '../screen';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { ScreenPictures } from './world_map';
-import { bar, button, editText, label, textField, type TextFieldState } from '../widgets';
+import { bar, button, drawnCols, editText, label, textField, type TextFieldState } from '../widgets';
 
 export const WORLD_SIZES: readonly { readonly id: 'small' | 'standard' | 'large'; readonly size: number }[] = [
   { id: 'small', size: WORLD_SIZE_SMALL },
@@ -125,7 +125,10 @@ export class WorldGenScreen implements Screen, ScreenPictures {
     label(surface, 1, 1, s.get('ui.worldgen.seed'));
     textField(surface, 7, 1, 20, this.seed, () => this.setFocus('seed'));
     button(surface, 32, 1, 'r', s.get('ui.worldgen.random'), () => this.randomize());
-    if (this.focus === 'seed') label(surface, 46, 1, s.get('ui.worldgen.seed_hint'), { fg: t.dim, width: Math.max(0, surface.cols - 47) });
+    // The seed's keys beside it; on a grid too narrow for them there, beside Generate (24 § Screens outside the fortress).
+    const seedHint = s.get('ui.worldgen.seed_hint');
+    const hintBeside = 46 + drawnCols(surface, seedHint) <= surface.cols - 1;
+    if (this.focus === 'seed' && hintBeside) label(surface, 46, 1, seedHint, { fg: t.dim, width: Math.max(0, surface.cols - 47) });
 
     label(surface, 1, 2, s.get('ui.worldgen.size'));
     let c = 7;
@@ -140,7 +143,8 @@ export class WorldGenScreen implements Screen, ScreenPictures {
       c += n + 3;
     });
     if (this.focus === 'size') surface.invert({ col: 1, row: 2, cols: 4, rows: 1 });
-    button(surface, 1, 3, 'g', s.get('ui.worldgen.generate'), () => this.generate(), { focused: this.focus === 'generate' });
+    const generateCols = button(surface, 1, 3, 'g', s.get('ui.worldgen.generate'), () => this.generate(), { focused: this.focus === 'generate' });
+    if (this.focus === 'seed' && !hintBeside) label(surface, generateCols + 4, 3, seedHint, { fg: t.dim, width: Math.max(0, surface.cols - generateCols - 5) });
 
     // The preview box and the stage line.
     const boxCols = Math.max(10, Math.min(42, surface.cols - 38));

@@ -74,7 +74,8 @@ describe('T-757 status row 1 names the pause', () => {
     const game = await fortressGame('t757-narrow');
     const readers = game.host.readers;
     expect(statusFields(readers, strings, 32, 0, false, false, 80).at(-1)).toBe('║ paused');
-    expect(statusFields(readers, strings, 32, 0, false, false, 60).at(-1)).toBe('║');
+    // T-1125: at 60 the row shortens its date first, which leaves room for the word; at 52 even the short row has none.
+    expect(statusFields(readers, strings, 32, 0, false, false, 52).at(-1)).toBe('║');
     expect(statusFields(readers, strings, 32, 1, false, false, 80).at(-1)).toBe('► 1×');
   });
 });

@@ -69,7 +69,12 @@ describe('T-521 a hunter who joins a squad and takes an axe puts the crossbow do
     };
     const free = (): boolean => items.get(crossbow)?.carriedBy === 0 && ((items.get(crossbow)?.flags ?? 0) & 8) === 0;
     expect(playUntil(w, () => free() || takenForHunt() || claimedForHunt(), TICKS_PER_DAY), 'the crossbow lies free, or another dwarf has it for a hunt').toBe(true);
-    if (free()) comesByDeer(w, cx, cy);
+    if (free()) {
+      // The deer comes while a dwarf is idle, as a hunt is offered to an idle hunter (09 § Hunting): one
+      // that comes while every dwarf sleeps or hauls may cross the small map and leave before any is.
+      playUntil(w, () => fortressDwarves(w).some((id) => ent.get(id, C.Brain)?.behavior === 'idle'), TICKS_PER_DAY);
+      comesByDeer(w, cx, cy);
+    }
     expect(playUntil(w, takenForHunt, 10 * TICKS_PER_DAY), 'another dwarf takes the crossbow to hunt within ten days').toBe(true);
     expect(w.events('ProjectileFired').slice(firedBefore).some((e) => Number(e['shooterId']) === hunter), 'the soldier shoots no more').toBe(false);
   });
