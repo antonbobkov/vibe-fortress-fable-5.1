@@ -309,4 +309,29 @@ export class IsoMapView implements MapView {
     if (dx !== 0 || dy !== 0) cam.panPx(-dx, -dy);
     this.writeBack();
   }
+
+  /**
+   * A tile a click opened a panel on, past the map rect's right edge or with its diamond within
+   * `margin` diamond widths of it: the picture moves sideways until the tile is in the middle of
+   * the rect's width, then up or left (whichever is shorter) when the boxes over the map lie there.
+   */
+  reveal(p: TilePoint, margin: number): boolean {
+    const cam = this.camera();
+    if (cam === null || p.z !== cam.z) return false;
+    const r = this.source.rect();
+    const s = cam.screenOf(p.x + 0.5, p.y + 0.5, p.z);
+    const tileW = ISO_TILE_W * cam.zoom;
+    if (s.x <= r.w - (margin + 0.5) * tileW) return false;
+    let dx = s.x - r.w / 2;
+    let dy = 0;
+    const clear = this.clearOfBoxes(s.x - dx, s.y, tileW / 2, (ISO_TILE_H * cam.zoom) / 2);
+    if (clear !== null) {
+      if (clear.x <= clear.y) dx += clear.x;
+      else dy += clear.y;
+    }
+    cam.panPx(-dx, -dy);
+    this.writeBack();
+    const now = cam.screenOf(p.x + 0.5, p.y + 0.5, p.z);
+    return now.x !== s.x || now.y !== s.y;
+  }
 }

@@ -441,7 +441,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
   }
   let row = rect.row + top + height;
   for (const line of detail) {
-    label(s, rect.col + 1, row, line, { fg: detailColor, width: rect.cols - 2, keys: false });
+    label(s, rect.col + 1, row, line, { fg: detailColor, width: rect.cols - 2, keys: false, caps: true });
     row += 1;
   }
   if (waiting.length > 0 && orders !== undefined) {
