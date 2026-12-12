@@ -131,7 +131,8 @@ describe('T-NEW (level-ahead) the levels next to a settled view are built ahead'
     for (let f = 0; f < 3000 && (r as unknown as { aheadDone: string | null }).aheadDone === null; f += 1) {
       frameOps = 0;
       const list = r.build({ readers: s.w.readers, view: { reducedMotion: true }, camera: s.camera, marks: [], animMs: 0 });
-      expect(list.ahead).toBeDefined();
+      // None in the frame that first finds the view settled (the frame that shows a view): it has enough to do.
+      if (f > 0) expect(list.ahead).toBeDefined();
       ahead += list.ahead?.length ?? 0;
       most = Math.max(most, frameOps);
     }

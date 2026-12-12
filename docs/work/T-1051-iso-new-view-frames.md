@@ -117,3 +117,7 @@ Still open, at low priority: the remaining frames over 8 ms are within what GitH
 | change (3.42 ms) | 1.8–8.1, 1 | 1.5–4.8, none | 2.6–6.0, none |
 
 Left to do: nothing that a measurement on these runners can tell from noise. A runner of steady speed (or the ratio to the still frame of the same run) would show the rest.
+
+## Progress (2026-12-12, branch t-level-lag-mouse)
+
+- A settled view now builds and draws the views a level up and down ahead ([T-NEW level-first-visit](T-NEW-level-first-visit.md)): a level change from a view still a while shows from frame 6–9 on the reference fortress, not 25–37 ([the measurement](../../reports/audits/2026-12-12-graphics-level-ahead.md)). Turns are still built when they happen. The 8 ms margin is not wholly met yet (one frame of 8.3–10.3 ms in some runs), so T-1051 stays open.

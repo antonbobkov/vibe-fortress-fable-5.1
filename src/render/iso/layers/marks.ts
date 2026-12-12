@@ -9,7 +9,10 @@
  *
  * - **Where.** A mark of a tile is drawn on the tile's drawn surface on its level: a block's top
  *   (plane `z + 1`, the cut or the natural top the picking answers), else the floor plane `z`.
- *   Boxes and tile lists are drawn on the view's level; a ghost where its tiles lie.
+ *   Boxes and tile lists are drawn on the view's level; a ghost where its tiles lie. A tile of the
+ *   view's level in a box, a tile list or the hover outline is drawn on the surface its column shows
+ *   ({@link shownPlane}: down an open tile, the first floor, liquid or block top), the one under the
+ *   pointer that picked it, so the outline does not float above the ground with the view up a level.
  * - **Boxes.** A box being drawn fills every tile, a selection its border tiles, in `text` at
  *   {@link BOX_FILL_ALPHA} (the glyph map inverts those cells), and both outline the box's edge.
  * - **Tile lists.** Each tile is a diamond filled at {@link MARK_FILL_ALPHA} in the background

@@ -824,6 +824,8 @@ export class IsoRenderer {
   private aheadDone: string | null = null;
   /** The way the level last changed (+1 up, −1 down): that way's view is built ahead first. */
   private lastDz = -1;
+  /** Frames in a row that were settled with nothing to build, make ready or draw: none is built ahead in the first (the frame that shows a view). */
+  private quiet = 0;
   /**
    * The key of the layer last built for each chunk column, level and turn (any light, view level or
    * overlays): a layer built whose pictures come out as that one's shares its flat and standing lists
@@ -1022,10 +1024,10 @@ export class IsoRenderer {
     this.last = { list, turn: drawn.turn, z: drawn.z };
     const warm = this.firstTinted;
     if (warm.length > 0) this.firstTinted = [];
-    // A settled frame's spare time: the views a level up and down built ahead, and listed for the backend to draw.
-    if (this.ahead && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null) {
-      return { ...list, ahead: this.buildAhead(frame, camera, light) };
-    }
+    // A settled frame's spare time, from the second in a row: the views a level up and down built ahead, and listed for the backend to draw.
+    const quiet = this.ahead && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null;
+    this.quiet = quiet ? this.quiet + 1 : 0;
+    if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, light) };
     return pending.length === 0 && next === undefined && warm.length === 0
       ? list
       : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }), ...(warm.length > 0 ? { warm } : {}) };
