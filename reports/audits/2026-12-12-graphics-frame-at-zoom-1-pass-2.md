@@ -25,7 +25,7 @@ The second run's atlas build case failed on its budget (1,508 ms cold against 1,
 
 - **The buried pictures are marked by 8 px cell**, not joined box by box: however many there are, each costs its cells, and the base stops below them only when their cells cover more than a quarter of the frame (the rule of more than 64 is gone). The reference fortress at zoom 1 now keeps every level in its base.
 - **Silhouettes and runs lie on shared page canvases** (`src/render/iso/canvas-pages.ts`): shelves on three 256 × 256 pages for silhouettes, written into a copy in memory and put once a page a frame; three 512 × 512 pages for runs, drawn on before the frame is drawn so it does not wait for a page between its draws. A full set of pages empties its next page (not one used in the frame); a silhouette with no room is drawn from a canvas of its own, a run past the frame's share from the scratch canvas as before.
-- **The map's rect is filled with the background only where the frame's blit does not cover it**, and an op at full opacity no longer sets the opacity twice.
+- **An op at full opacity no longer sets the opacity twice.** Filling the map's rect only where the frame's blit does not cover it saved little and broke the rule that the map rect is painted before its cells (T-929): kept as it was.
 
 Tried and not kept: drawing the changed cells box by box with a clip each (more draws, slower, and five pixels off by one); CPU-backed canvases (`willReadFrequently`) and a one-pixel read after each layer drawn (no change).
 

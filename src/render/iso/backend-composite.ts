@@ -658,12 +658,9 @@ export class FrameComposer {
     ctx.clip?.();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
-    // The rect filled first, as the backend drawing op by op does: the map's own pixels before any other, where the blit does not
-    // cover it (the frame is opaque: where it covers the rect, its pixels are the rect's whatever lay under them).
-    if (ox + fx0 * z > x || oy + fy0 * z > y || ox + (fx0 + fw) * z < x + list.viewW || oy + (fy0 + fh) * z < y + list.viewH) {
-      ctx.fillStyle = this.draws.fill(list.background);
-      ctx.fillRect(x, y, list.viewW, list.viewH);
-    }
+    // The rect filled first, as the backend drawing op by op does: the map's own pixels before any other, whatever the blit covers.
+    ctx.fillStyle = this.draws.fill(list.background);
+    ctx.fillRect(x, y, list.viewW, list.viewH);
     ctx.drawImage(frame.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
     ctx.restore?.();
   }

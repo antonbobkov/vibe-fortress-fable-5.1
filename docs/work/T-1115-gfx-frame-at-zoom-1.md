@@ -58,7 +58,7 @@ Still open: zoom 1 at 4× on the reference fortress takes 11.53 and 14.23 ms on 
 
 - **Every level in the base however many pictures are buried**: buried pictures marked by 8 px cell, the base stopping below them only when their cells cover more than a quarter of the frame (the rule of 64 is gone; holding every level was the faster way on the same runner, 8.35–8.78 against 9.16–10.57 ms).
 - **Silhouettes and runs on shared page canvases** (`canvas-pages.ts`), made before the frame draws from them: no canvas made a silhouette or a run, and no wait for a page between draws.
-- **The background fill only where the frame's blit does not cover the rect**; the opacity set only for an op not opaque.
+- **The opacity set only for an op not opaque.** (The map rect is still filled before the blit, whatever it covers: the painter's rule that it is painted before its cells.)
 
 Left to do (by the profile of the pass):
 
