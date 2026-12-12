@@ -2,7 +2,7 @@
  * The music of `02-systems/24-ui-and-input.md` § Music: a presentation listener on the event bus.
  *
  * {@link TenseWatch} reads the events for the danger that makes the music tense (the hearth alert, a
- * siege on the map), and for the moments it answers (a siege beaten, a dwarf's death);
+ * siege on the map), and for the moments it answers (a siege beaten, a dwarf's death, spring);
  * {@link MusicDirector} decides what plays when, from the mood, those moments and a clock;
  * {@link MusicPlayer} hands a piece's notes to the synthesizer a little ahead of time; {@link Music}
  * puts them together for the app. None of it reads or writes the simulation beyond its events and
@@ -58,13 +58,27 @@ export function volumeGain(volume: number): number {
   return MUSIC_MASTER_GAIN * share * share;
 }
 
-/** What the music heard since it last asked: whether a siege ended, and how, and whether a dwarf died. */
+/** What the music heard since it last asked: whether a siege ended, and how, whether a dwarf died, and whether spring began. */
 export interface MusicMoments {
   /** `true` when the last siege to end was beaten (`repelled` or `wiped`), `false` when it ended otherwise, `null` when none ended. */
   readonly beaten: boolean | null;
   /** Whether a dwarf of the fortress died. */
   readonly died: boolean;
+  /** Whether spring began (`SeasonChanged` to season 0): the festival's moment. Absent when it did not. */
+  readonly spring?: boolean;
 }
+
+/** Where the fortress's view and calendar are, for the pieces chosen by them: deep under the mountain, winter. */
+export interface MusicPlace {
+  readonly deep: boolean;
+  readonly winter: boolean;
+}
+
+/** Neither deep nor winter. */
+export const NO_PLACE: MusicPlace = { deep: false, winter: false };
+
+/** The roles a fortress piece takes from the place (`deep`, `winter`); one never follows another. */
+const PLACE_ROLES: ReadonlySet<MusicMood> = new Set<MusicMood>(['deep', 'winter']);
 
 /** Nothing heard. */
 export const NO_MOMENTS: MusicMoments = { beaten: null, died: false };
@@ -77,13 +91,15 @@ const BEATEN: ReadonlySet<unknown> = new Set<unknown>(['repelled', 'wiped']);
  * (`AlertChanged` to `hearth`, until it changes again) and every siege on the map (`RaidArrived` of
  * kind `siege`, until that party's `RaidEnded`). It also notes the moments the music answers: how
  * the last siege to end ended, and a dwarf's death (`CreatureDied` of faction `fortress` and the
- * species `dwarfSpecies`), until {@link take} hands them over.
+ * species `dwarfSpecies`), and the first day of spring (`SeasonChanged` to season 0), until
+ * {@link take} hands them over.
  */
 export class TenseWatch {
   private hearth = false;
   private readonly sieges = new Set<number>();
   private beaten: boolean | null = null;
   private died = false;
+  private spring = false;
 
   /** `dwarfSpecies`: the row number of the dwarf in `creatures` (0 or less: no death is heard). */
   constructor(private readonly dwarfSpecies = 0) {}
@@ -100,15 +116,16 @@ export class TenseWatch {
         if (this.sieges.delete(Number(event['partyId']))) this.beaten = BEATEN.has(event['outcome']);
       } else if (event.type === 'CreatureDied' && event['faction'] === 'fortress' && this.dwarfSpecies > 0 && event['species'] === this.dwarfSpecies) {
         this.died = true;
-      }
+      } else if (event.type === 'SeasonChanged' && event['season'] === 0) this.spring = true;
     }
   }
 
   /** The moments heard since the last call, which are then forgotten. */
   take(): MusicMoments {
-    const out: MusicMoments = { beaten: this.beaten, died: this.died };
+    const out: MusicMoments = this.spring ? { beaten: this.beaten, died: this.died, spring: true } : { beaten: this.beaten, died: this.died };
     this.beaten = null;
     this.died = false;
+    this.spring = false;
     return out;
   }
 
@@ -119,6 +136,7 @@ export class TenseWatch {
     for (const id of state.sieges) this.sieges.add(id);
     this.beaten = null;
     this.died = false;
+    this.spring = false;
   }
 }
 
@@ -144,7 +162,12 @@ export interface TuneLength {
  * Two moments change the fortress's next piece. When the danger ends and the last siege to end was
  * beaten, a `victory` piece plays after {@link MUSIC_CHANGE_GAP_S} and the whole silence follows it.
  * After a dwarf's death, the next fortress piece to start is a `lament` (several deaths, one lament);
- * the piece that plays is not cut short.
+ * the piece that plays is not cut short. After spring begins, the next one is a `festival`, after any
+ * lament owed.
+ *
+ * The place chooses the others, again only when a piece starts: while the view is deep under the
+ * mountain a `deep` piece, in winter a `winter` piece (deep first when both hold), never two of these
+ * one after the other, so a fortress piece comes between them.
  */
 export class MusicDirector {
   private mood: MusicMood | null = null;
@@ -158,6 +181,10 @@ export class MusicDirector {
   private victoryOwed = false;
   /** Whether a dwarf died since the last lament began. */
   private lamentOwed = false;
+  /** Whether spring began since the last festival piece began. */
+  private festivalOwed = false;
+  /** The role of the last piece that started, to keep two place pieces apart. */
+  private lastRole: MusicMood | null = null;
   /** The role of the next piece when it is not the mood's own (the victory). */
   private next: MusicMood | null = null;
   private readonly byRole: Readonly<Record<MusicMood, readonly TuneLength[]>>;
@@ -167,12 +194,12 @@ export class MusicDirector {
     const of = (role: MusicMood): TuneLength[] => tunes.filter((tune) => tune.role === role);
     this.byRole = {
       intro: of('intro'), deep_intro: of('deep_intro'), menu: of('menu'), fortress: of('fortress'), tense: of('tense'),
-      victory: of('victory'), lament: of('lament'),
+      victory: of('victory'), lament: of('lament'), festival: of('festival'), deep: of('deep'), winter: of('winter'),
     };
     // The fortress pieces begin at a random one of them; each role then goes round in table order.
     this.turns = {
       intro: 0, deep_intro: 0, menu: 0, fortress: Math.floor(random() * Math.max(1, this.byRole.fortress.length)), tense: 0,
-      victory: 0, lament: 0,
+      victory: 0, lament: 0, festival: 0, deep: 0, winter: 0,
     };
   }
 
@@ -207,15 +234,31 @@ export class MusicDirector {
   forget(): void {
     this.victoryOwed = false;
     this.lamentOwed = false;
+    this.festivalOwed = false;
     this.next = null;
   }
 
   /**
-   * At `now` seconds, with the mood the game is in and the moments heard since the last call: what
-   * to start or stop, if anything.
+   * The role of the next fortress piece: a lament owed, then a festival owed, then the place's
+   * (`deep`, then `winter`) unless the last piece was one of those, then the fortress's own.
    */
-  update(now: number, requested: MusicMood | null, heard: MusicMoments = NO_MOMENTS): MusicCue | null {
+  private fortressRole(place: MusicPlace): MusicMood {
+    const has = (role: MusicMood): boolean => this.byRole[role].length > 0;
+    if (this.lamentOwed && has('lament')) return 'lament';
+    if (this.festivalOwed && has('festival')) return 'festival';
+    const after = this.lastRole !== null && PLACE_ROLES.has(this.lastRole);
+    if (!after && place.deep && has('deep')) return 'deep';
+    if (!after && place.winter && has('winter')) return 'winter';
+    return 'fortress';
+  }
+
+  /**
+   * At `now` seconds, with the mood the game is in, the moments heard since the last call and the
+   * place: what to start or stop, if anything.
+   */
+  update(now: number, requested: MusicMood | null, heard: MusicMoments = NO_MOMENTS, place: MusicPlace = NO_PLACE): MusicCue | null {
     if (heard.died) this.lamentOwed = true;
+    if (heard.spring === true) this.festivalOwed = true;
     if (heard.beaten !== null) this.victoryOwed = heard.beaten;
     // The intro's piece is heard once; with none, or after it, the intro is the menu's mood.
     let mood = requested;
@@ -246,13 +289,15 @@ export class MusicDirector {
       } else this.quietUntil = now + this.gapAfter(mood);
     }
     if (this.playing !== null || now < this.quietUntil) return null;
-    const role = this.next ?? (mood === 'fortress' && this.lamentOwed && this.byRole.lament.length > 0 ? 'lament' : mood);
+    const role = this.next ?? (mood === 'fortress' ? this.fortressRole(place) : mood);
     this.next = null;
     if (role === 'lament') this.lamentOwed = false;
+    if (role === 'festival') this.festivalOwed = false;
     const list = this.byRole[role];
     const tune = list[this.turns[role] % Math.max(1, list.length)];
     if (tune === undefined) return null;
     this.turns[role] += 1;
+    this.lastRole = role;
     this.playing = { tune: tune.id, endsAt: now + tune.seconds };
     return { kind: 'play', tune: tune.id };
   }
@@ -446,8 +491,8 @@ export class Music {
     return out;
   }
 
-  /** Once a frame. */
-  update(scene: MusicScene, settings: MusicSettings): void {
+  /** Once a frame; `place` is the fortress's view and season (neither deep nor winter by default). */
+  update(scene: MusicScene, settings: MusicSettings, place: MusicPlace = NO_PLACE): void {
     if (this.output === null) return;
     const on = settings.music && settings.musicVolume > 0;
     const synth = this.output();
@@ -464,7 +509,7 @@ export class Music {
       this.paused = false;
       this.director.resume(synth.now);
     }
-    const cue = this.director.update(synth.now, on ? moodOf(scene, this.watch.tense, settings.introStyle) : null, this.watch.take());
+    const cue = this.director.update(synth.now, on ? moodOf(scene, this.watch.tense, settings.introStyle) : null, this.watch.take(), place);
     if (cue?.kind === 'stop') this.player.stop();
     else if (cue?.kind === 'play') this.player.start(this.arrangement(cue.tune), synth);
     else if (goOn) this.player.resume(synth);

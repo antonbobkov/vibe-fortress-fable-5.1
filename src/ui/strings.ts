@@ -38,6 +38,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.settings.row.keybindings': 'Keybindings ▸',
   'ui.settings.row.music_volume': 'Music volume',
   'ui.settings.row.music': 'Music',
+  'ui.settings.row.sound_volume': 'Sound volume',
+  'ui.settings.row.sounds': 'Sounds',
   'ui.settings.row.intro': 'Intro at launch',
   'ui.settings.row.intro_style': 'Intro style',
   'ui.settings.row.reduced_motion': 'Reduced motion',

@@ -1,7 +1,7 @@
 /**
- * The Web Audio adapter of `02-systems/24-ui-and-input.md` § Music: a small synthesizer that plays
- * notes, and the gate that creates the audio context only after the player's first key press or
- * click (the browsers' autoplay policy). This is the only module that touches `AudioContext`; the
+ * The Web Audio adapter of `02-systems/24-ui-and-input.md` § Music and § Sound effects: a small
+ * synthesizer that plays notes and short samples, and the gate that creates the audio context only
+ * after the player's first key press or click (the browsers' autoplay policy). This is the only module that touches `AudioContext`; the
  * headless runner, the tests and the e2e build never load a gate, so they create none.
  */
 
@@ -54,6 +54,28 @@ export interface SynthOut {
 }
 
 /**
+ * The sound effects' output (24 § Sound effects): short samples, each rendered once and played at a
+ * loudness and a place, through a bus of their own beside the music's.
+ */
+export interface SoundOut {
+  /** The audio clock, in seconds. */
+  readonly now: number;
+  /** The sound effects' gain, from 0. */
+  setSoundVolume(gain: number): void;
+  /**
+   * Whether sound effects are wanted at all (on, with some volume). The audio context is suspended
+   * only while neither they nor the music are.
+   */
+  setSoundAudible(audible: boolean): void;
+  /**
+   * Play the sample `id` now: `render` makes it at the context's sample rate the first time; `gain`
+   * scales it, `pan` places it from -1 (left) to 1 (right) and `rate` plays it faster (higher) or
+   * slower (lower).
+   */
+  playSound(id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void;
+}
+
+/**
  * Resume an audio context in any state but `running` and `closed`: a browser leaves one `suspended`
  * until a gesture, and Safari leaves one `interrupted` after a call. A refused resume is ignored;
  * the next gesture tries again.
@@ -77,12 +99,20 @@ function noise(seed: number): () => number {
   };
 }
 
-/** The synthesizer over a Web Audio context: a master gain, a cave reverb, and a bus per piece. */
-export class WebAudioSynth implements SynthOut {
+/**
+ * The synthesizer over a Web Audio context: a master gain, a cave reverb, and a bus per piece for
+ * the music; a gain of its own and the rendered samples for the sound effects.
+ */
+export class WebAudioSynth implements SynthOut, SoundOut {
   private readonly master: GainNode;
   private readonly reverb: ConvolverNode;
   private volume = -1;
   private audible = true;
+  /** The sound effects' bus, made with the first sound. */
+  private sfx: GainNode | null = null;
+  private soundVolume = 0;
+  private soundAudible = false;
+  private readonly samples = new Map<string, AudioBuffer>();
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly ctx: AudioContext, reverbSeconds: number, private readonly suspendDelaySeconds = 0) {
@@ -111,22 +141,83 @@ export class WebAudioSynth implements SynthOut {
     this.master.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.05);
   }
 
+  /** Whether the music or the sound effects want the context running. */
+  private get wanted(): boolean {
+    return this.audible || this.soundAudible;
+  }
+
   setAudible(audible: boolean): void {
     if (audible === this.audible) return;
+    const was = this.wanted;
     this.audible = audible;
+    this.settle(was);
+  }
+
+  setSoundAudible(audible: boolean): void {
+    if (audible === this.soundAudible) return;
+    const was = this.wanted;
+    this.soundAudible = audible;
+    this.settle(was);
+  }
+
+  /** Resume the context when something wants it again; suspend it, after the delay, when nothing does. */
+  private settle(was: boolean): void {
+    const wanted = this.wanted;
+    if (wanted === was) return;
     if (this.suspendTimer !== null) {
       clearTimeout(this.suspendTimer);
       this.suspendTimer = null;
     }
-    if (audible) {
+    if (wanted) {
       resumeContext(this.ctx);
       return;
     }
     // The piece that was playing fades first; then the clock and the graph stop.
     this.suspendTimer = setTimeout(() => {
       this.suspendTimer = null;
-      if (!this.audible && String(this.ctx.state) === 'running') void Promise.resolve(this.ctx.suspend()).catch(() => undefined);
+      if (!this.wanted && String(this.ctx.state) === 'running') void Promise.resolve(this.ctx.suspend()).catch(() => undefined);
     }, this.suspendDelaySeconds * 1000);
+  }
+
+  setSoundVolume(gain: number): void {
+    if (gain === this.soundVolume) return;
+    this.soundVolume = gain;
+    this.sfx?.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.05);
+  }
+
+  playSound(id: string, render: (sampleRate: number) => Float32Array, gain: number, pan: number, rate: number): void {
+    const ctx = this.ctx;
+    if (this.sfx === null) {
+      this.sfx = ctx.createGain();
+      this.sfx.gain.value = this.soundVolume;
+      this.sfx.connect(ctx.destination);
+    }
+    let buffer = this.samples.get(id);
+    if (buffer === undefined) {
+      const data = render(ctx.sampleRate);
+      buffer = ctx.createBuffer(1, data.length, ctx.sampleRate);
+      buffer.getChannelData(0).set(data);
+      this.samples.set(id, buffer);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    const level = ctx.createGain();
+    level.gain.value = gain;
+    source.connect(level);
+    // A browser without a stereo panner plays the sound in the middle.
+    const panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    if (panner !== null) {
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      level.connect(panner);
+      panner.connect(this.sfx);
+    } else level.connect(this.sfx);
+    source.onended = () => {
+      source.disconnect();
+      level.disconnect();
+      panner?.disconnect();
+    };
+    source.start(ctx.currentTime);
   }
 
   begin(): SynthPiece {
@@ -199,8 +290,8 @@ export class WebAudioSynth implements SynthOut {
 
 /**
  * The audio context, made on demand and never before a key press or a click: the browser lets a
- * page start sound only after the player has used it. `wanted` says whether music should sound now
- * (on, with some volume); while it is not, no context is made.
+ * page start sound only after the player has used it. `wanted` says whether music or sound effects
+ * should sound now (on, with some volume); while neither should, no context is made.
  */
 export class AudioGate {
   private gestured = false;
@@ -216,8 +307,8 @@ export class AudioGate {
   ) {}
 
   /**
-   * Listen for the first gesture on `target`. While music is wanted, every gesture also resumes a
-   * context the browser suspended or interrupted; while it is not, the context stays suspended.
+   * Listen for the first gesture on `target`. While music or sound is wanted, every gesture also
+   * resumes a context the browser suspended or interrupted; while neither is, it stays suspended.
    */
   attach(target: EventTargetLike): void {
     const gesture = (): void => {
@@ -235,8 +326,8 @@ export class AudioGate {
     return this.gestured;
   }
 
-  /** The synthesizer: made after the first gesture while music is wanted, then kept. */
-  output(): SynthOut | null {
+  /** The synthesizer: made after the first gesture while music or sound is wanted, then kept. */
+  output(): WebAudioSynth | null {
     if (this.synth !== null) return this.synth;
     if (!this.gestured || this.failed || !this.wanted()) return null;
     try {

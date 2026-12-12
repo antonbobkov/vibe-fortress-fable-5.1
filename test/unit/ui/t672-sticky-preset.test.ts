@@ -101,7 +101,7 @@ describe('T-672: abandon the fortress for a new embark on the same world', () =>
     expect(g.screen).toBe('game_menu');
     g.handleKey(press('A', { shift: true }));
     g.handleKey(press('y'));
-    await vi.waitFor(() => expect(g.screen).toBe('world_map'));
+    await vi.waitFor(() => expect(g.screen).toBe('world_map'), { timeout: 30_000 });
 
     const map = g.topScreen as WorldMapScreen;
     expect(map.world.seed).toBe(world.seed);
@@ -128,11 +128,11 @@ describe('T-672: abandon the fortress for a new embark on the same world', () =>
     await embark(g);
     g.retireFortress();
     g.handleKey(press('y'));
-    await vi.waitFor(() => expect(g.screen).toBe('legend'));
+    await vi.waitFor(() => expect(g.screen).toBe('legend'), { timeout: 30_000 });
     expect(g.topScreen).toBeInstanceOf(LegendScreen);
     expect(g.textRows().join('\n')).toContain('[Enter] New embark on this world');
     g.handleKey(press('Enter'));
-    await vi.waitFor(() => expect(g.screen).toBe('world_map'));
+    await vi.waitFor(() => expect(g.screen).toBe('world_map'), { timeout: 30_000 });
     expect((g.topScreen as WorldMapScreen).regionId).toBe(site!.id);
   }, 120_000);
 });

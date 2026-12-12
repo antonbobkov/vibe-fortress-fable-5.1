@@ -4,8 +4,8 @@
  *
  * One humanoid rig, re-skinned and resized for every species of the `humanoid` body plan: two legs,
  * a torso, two arms, a head, posed per animation frame (idle 2, walk 4, attack 3, hurt 1, lying 1,
- * asleep 1) in two drawn facings, front (0, toward the lower right) and back (3, toward the upper
- * right); the atlas mirrors them to the other two. A species adds its look (a hood, a cloak, tusks,
+ * asleep 1, and an adult dwarf's work 3) in two drawn facings, front (0, toward the lower right)
+ * and back (3, toward the upper right); the atlas mirrors them to the other two. A species adds its look (a hood, a cloak, tusks,
  * glowing eyes) and its kit (the gloams' weapons, the warden's glaive) to the rig.
  *
  * The rig paints roles, not colours: every pixel is a role (skin, shirt, boot, hair, metal …) and a
@@ -191,6 +191,13 @@ function standHeight(b: Build): number {
 /** The animations of every humanoid and their frame counts (`ASSETS.md` § Assumptions: 12 a facing). */
 export const HUMANOID_FRAMES: Readonly<Record<string, number>> = Object.freeze({ idle: 2, walk: 4, attack: 3, hurt: 1, lying: 1, asleep: 1 });
 
+/**
+ * An adult dwarf's animations: a humanoid's and `work`, the two-handed swing of a pick or an axe at
+ * the face or the tree it works (23 › Creatures): wound up over the head, struck down in front of
+ * it, eased back. Its layers and every piece of gear worn over them have these frames.
+ */
+export const DWARF_FRAMES: Readonly<Record<string, number>> = Object.freeze({ ...HUMANOID_FRAMES, work: 3 });
+
 /** A pose: offsets from the rest stance. */
 interface Pose {
   /** The body (torso, head, arms) moved down by this; the legs bend to meet it. */
@@ -203,6 +210,8 @@ interface Pose {
   readonly handR: readonly [number, number];
   /** The held weapon's direction in screen degrees: 0 points right, -90 up. */
   readonly weapon: number;
+  /** Seen from behind, the weapon's direction when it differs: a blow at what stands beyond it goes up into the picture. */
+  readonly weaponBack?: number;
   readonly eyes: boolean;
   readonly lying: boolean;
 }
@@ -224,6 +233,17 @@ function poseOf(anim: string, frame: number, b: Build, reach: boolean): Pose {
     const up = -(b.armH + 1);
     p = { ...REST, eyes: false, lying: true, handL: [-3, up], handR: [3, up] };
   } else if (anim === 'asleep') p = { ...REST, eyes: false, lying: true };
+  else if (anim === 'work') {
+    // Both hands on the haft: wound up over the head, the tool's head behind it; struck down in front,
+    // the knees bent; eased back up. Facing the camera the blow lands about level, so the face it hits
+    // (drawn in front of the worker) does not hide it.
+    const k = frame % 3;
+    p = k === 0
+      ? { ...REST, lean: -1, handL: [3, -(b.armH + 2)], handR: [-1, -(b.armH + 2)], weapon: -150 }
+      : k === 1
+        ? { ...REST, lean: 1, bob: 1, handL: [5, -2], handR: [3, -1], weapon: 15, weaponBack: -15 }
+        : { ...REST, lean: 1, handL: [4, -3], handR: [2, -3], weapon: -5, weaponBack: -35 };
+  }
   // Arms held out in front, the restless dead's walk.
   if (reach && !p.lying && anim !== 'attack' && anim !== 'hurt') {
     const lift = -(b.armH - 2);
@@ -286,7 +306,7 @@ function geomOf(b: Build, p: Pose, facing: number, a: Point): HumanoidGeom {
     shoulderR,
     handL: { x: shoulderL.x + p.handL[0], y: shoulderL.y + rest + p.handL[1] },
     handR: { x: shoulderR.x + p.handR[0], y: shoulderR.y + rest + p.handR[1] },
-    weapon: p.weapon,
+    weapon: facing !== 0 && p.weaponBack !== undefined ? p.weaponBack : p.weapon,
     // A fallen or sleeping creature lies on its back, its face up, whichever way it faced.
     back: facing !== 0 && !p.lying,
     eyes: p.eyes,
@@ -479,7 +499,7 @@ interface FrameExtent {
  * every frame's figure pixels with their outline, laid down when lying, and its shadow. Measured on
  * the figures alone (nothing painted), on a scratch canvas sized for the standing height `standH`.
  */
-function measure(standH: number, extentOf: (w: number, h: number, anchor: Point, anim: string, frame: number, facing: number) => FrameExtent): { size: { w: number; h: number }; anchor: Point } {
+function measure(standH: number, frames: Readonly<Record<string, number>>, extentOf: (w: number, h: number, anchor: Point, anim: string, frame: number, facing: number) => FrameExtent): { size: { w: number; h: number }; anchor: Point } {
   const w = 2 * standH + 48;
   const h = 2 * standH + 40;
   const anchor: Point = { x: standH + 24, y: standH + 30 };
@@ -494,8 +514,8 @@ function measure(standH: number, extentOf: (w: number, h: number, anchor: Point,
     y1 = Math.max(y1, y);
   };
   for (const facing of DRAWN) {
-    for (const anim of Object.keys(HUMANOID_FRAMES)) {
-      for (let fr = 0; fr < (HUMANOID_FRAMES[anim] as number); fr += 1) {
+    for (const anim of Object.keys(frames)) {
+      for (let fr = 0; fr < (frames[anim] as number); fr += 1) {
         const e = extentOf(w, h, anchor, anim, fr, facing);
         for (const f of e.figures) {
           for (let i = 0; i < f.role.length; i += 1) {
@@ -554,7 +574,7 @@ function drawSpecies(r: Raster, sp: Species, anchor: Point, anim: string, frame:
 }
 
 function defineSpecies(id: string, sp: Species): SpriteDef {
-  const m = measure(standHeight(sp.build), (w, h, a, anim, fr, facing) => speciesFrame(sp, w, h, a, anim, fr, facing));
+  const m = measure(standHeight(sp.build), HUMANOID_FRAMES, (w, h, a, anim, fr, facing) => speciesFrame(sp, w, h, a, anim, fr, facing));
   return {
     key: `creature:${id}`,
     size: m.size,
@@ -1483,10 +1503,13 @@ function drawDwarf(r: Raster, b: DwarfBuild, part: DwarfPart, anchor: Point, ani
   }
 }
 
+/** The animations of each build: a child does no work. */
+const DWARF_BUILD_FRAMES: Readonly<Record<DwarfBuild, Readonly<Record<string, number>>>> = { adult: DWARF_FRAMES, child: HUMANOID_FRAMES };
+
 /** One frame size and anchor for every layer of a build, so the layers stack at one anchor. */
 function dwarfFrame(b: DwarfBuild): { size: { w: number; h: number }; anchor: Point } {
   const sb = DWARF_BUILDS[b];
-  return measure(standHeight(sb), (w, h, a, anim, fr, facing) => {
+  return measure(standHeight(sb), DWARF_BUILD_FRAMES[b], (w, h, a, anim, fr, facing) => {
     const { g, body, pose } = dwarfFigures(b, anim, fr, facing, a, w, h);
     const styles = new Figure(w, h);
     for (let st = 0; st < DWARF_HAIR_STYLES.length; st += 1) dwarfHair(styles, g, st);
@@ -1526,7 +1549,7 @@ function dwarfDef(key: string, b: DwarfBuild, part: DwarfPart, tint: SpriteDef['
     size: fr.size,
     anchor: fr.anchor,
     facings: 2,
-    frames: HUMANOID_FRAMES,
+    frames: DWARF_BUILD_FRAMES[b],
     tint,
     draw(r, ctx) {
       drawDwarf(r, b, part, anchorOf(ctx), ctx.anim, ctx.frame, ctx.facing, ctx.basis);
@@ -1565,6 +1588,19 @@ export function dwarfLayers(a: Appearance, child: boolean): DwarfLayer[] {
 export function humanoidPose(b: DwarfBuild, anim: string, frame: number, facing: 0 | 3): HumanoidGeom {
   const sp = DWARF_SPECIES[b];
   return geomOf(sp.build, poseOf(anim, frame, sp.build, false), facing, DWARF_FRAME[b].anchor);
+}
+
+/** How far along the tool from the hand its head bites: a pick's point, an axe's edge. */
+const WORK_BITE = 8;
+
+/**
+ * Where the tool's head lands on a work stroke (`work` frame 1), in px from an adult dwarf's anchor,
+ * drawn from the front (facing 0) or from behind (3): where the chips fly from.
+ */
+export function workBite(facing: 0 | 3): Point {
+  const g = humanoidPose('adult', 'work', 1, facing);
+  const a = (g.weapon * Math.PI) / 180;
+  return { x: Math.round(g.handR.x + Math.cos(a) * WORK_BITE) - g.anchor.x, y: Math.round(g.handR.y + Math.sin(a) * WORK_BITE) - g.anchor.y };
 }
 
 // ---------- registration ----------

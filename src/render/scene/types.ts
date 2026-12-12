@@ -6,7 +6,7 @@
  */
 
 import type { Designation, TileKind } from '@core/map3d';
-import type { EntityId } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { DesignationWork } from '@systems/terrain';
 
 /** `ui-keymap-and-screens.md` § Overlays: the ids of the toggles (the overlay menu reads them). */
@@ -178,6 +178,7 @@ export interface SceneCreature {
   readonly state: SceneStateKey | null;
   readonly hostile: boolean;
   readonly unconscious: boolean;
+  /** Asleep where it sleeps: a dwarf on its way to bed is not (its state colour is `asleep` from the start). */
   readonly asleep: boolean;
   /** Under a `ward` effect (25 § Effects). */
   readonly ward: boolean;
@@ -187,6 +188,18 @@ export interface SceneCreature {
   readonly glow: boolean;
   /** The thing it carries and the graphical map draws in its hands (a haul, a body, a raider's loot), or null. */
   readonly carrying: EntityId | null;
+}
+
+/**
+ * A fortress dwarf swinging a tool at its work (23 § Graphical mode › Creatures): working a job done
+ * with a pick or an axe (11's `tool`), at its stand.
+ */
+export interface SceneWork {
+  readonly tool: 'pick' | 'axe';
+  /** The tile it works: the face it digs, the tree it fells. */
+  readonly target: TileIndex;
+  /** The tool in its hands: its held tool, or the weapon it holds when that is the tool. */
+  readonly item: EntityId;
 }
 
 export interface SceneProjectile {

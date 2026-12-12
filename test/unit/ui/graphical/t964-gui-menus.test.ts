@@ -237,7 +237,7 @@ describe('T-964 Settings', () => {
     if (panel === undefined) return;
     edgeBlank(s, panel.rect, strings.get('ui.settings.title'));
     const rows = of(s, 'row');
-    expect(rows).toHaveLength(19);
+    expect(rows).toHaveLength(21);
     expect(rows.map((r) => r.selected)).toEqual(rows.map((_, k) => k === 3));
     for (const r of rows) expect(inside(panel.rect, r.rect)).toBe(true);
     // Every line inside the frame ends before its right edge, the zoom hint the widest.
@@ -254,8 +254,8 @@ describe('T-964 Settings', () => {
     const s = surface(100, 30);
     screen.draw(s);
     const toggles = of(s, 'toggle');
-    // Nine settings are on or off (Minimap shows in graphics mode).
-    expect(toggles).toHaveLength(9);
+    // Ten settings are on or off (Minimap shows in graphics mode).
+    expect(toggles).toHaveLength(10);
     const hints = toggles.find((t) => (s.lines()[t.rect.row] ?? '').includes('Hints'));
     expect(hints?.on).toBe(false);
     // The switch stands over the word's cells: the screen's text still reads it.

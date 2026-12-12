@@ -15,7 +15,11 @@
  * bounds how many change in one frame); a held view's layers, listed as `pending`, are drawn into
  * canvases over the frames the view is held, `ISO_LAYER_DRAW_OPS_PER_FRAME` ops a frame (with the
  * game's clock, as many as the frames before drew in `ISO_HELD_DRAW_MS`), and the renderer holds
- * the view until they are all drawn ({@link CanvasBackend.behind}). The kept canvases
+ * the view until they are all drawn ({@link CanvasBackend.behind}). A settled frame's layers built
+ * ahead (`ahead`: the views a level up and down) are drawn into canvases in settled frames with
+ * nothing else of layers to draw, as many ops as the frames before drew in `ISO_AHEAD_DRAW_MS`,
+ * while they fit within `ISO_AHEAD_CANVAS_SHARE` of the kept bytes; when the view they are for is
+ * handed over (`next`), those not drawn yet are drawn first, as a held view's are. The kept canvases
  * hold at most `ISO_LAYER_CANVAS_BYTES`, the least recently used let go first.
  *
  * Sprites come from the atlas's page canvases; a tinted or mirrored frame from a {@link TintCache}.
@@ -24,7 +28,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
@@ -90,6 +94,8 @@ const SCRATCH_STEP = 8;
 /** The side of a page the runs are drawn on, px, and the pages kept. */
 const STACK_PAGE_PX = 512;
 const STACK_PAGES = 3;
+/** The layers built ahead kept waiting to be drawn, at most: the first handed let go first. */
+const AHEAD_KEPT = 1024;
 
 /**
  * A creature's layered picture drawn as one (T-1115): the pictures kept side by side on a few shared
@@ -120,6 +126,8 @@ export class CanvasBackend {
   private readonly kept = new Map<string, KeptLayer>();
   /** A held view's layers handed over as pending and not yet drawn into their canvases, the first handed first. */
   private readonly drawing = new Map<string, Drawing>();
+  /** The layers built ahead not yet drawn into their canvases, the first handed first: drawn in settled frames. */
+  private readonly aheadDrawing = new Map<string, Drawing>();
   /** The held-back view's list (`DrawList.next`), made ready over the frames after its layers are drawn: its pictures' tinted frames (`at`), then its base. */
   private readying: { readonly list: DrawList; readonly ops: readonly DrawOp[]; at: number } | null = null;
   /** The bytes of the kept layers' canvases, and the most they may come to. */
@@ -206,16 +214,43 @@ export class CanvasBackend {
     for (const layer of list.pending ?? []) {
       if (layer.ops.length === 0) continue;
       this.drawing.delete(layer.key);
+      this.aheadDrawing.delete(layer.key);
       this.drawing.set(layer.key, { layer, canvas: null, next: 0 });
+    }
+    const ahead = list.ahead;
+    if (ahead !== undefined) {
+      for (let n = 0; n < ahead.length; n += 1) {
+        const layer = ahead[n] as DrawLayer;
+        if (layer.ops.length === 0 || this.drawing.has(layer.key) || this.kept.get(layer.key)?.version === layer.version) continue;
+        this.aheadDrawing.delete(layer.key);
+        this.aheadDrawing.set(layer.key, { layer, canvas: null, next: 0 });
+      }
+      // The oldest let go past AHEAD_KEPT (left for want of room, for views the camera has moved away from).
+      for (const key of this.aheadDrawing.keys()) {
+        if (this.aheadDrawing.size <= AHEAD_KEPT) break;
+        this.aheadDrawing.delete(key);
+      }
     }
     // The frame that hands over the held-back view's list (its moving pass made it) draws none of the held work.
     // A list handed again for the base made ready makes no tinted frames ahead: the frame drawn ahead from it, in the next frame, makes the few it lacks.
     if (list.next !== undefined) {
       const again = this.composer !== null && this.composer.readyFor(list.next);
       this.readying = { list: list.next, ops: again ? [] : [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0 };
+      // Its layers built ahead and not drawn yet are drawn first, over the frames after, as a held view's.
+      if (this.aheadDrawing.size > 0) {
+        for (const level of list.next.levels) {
+          for (const layer of level.layers) {
+            const d = this.aheadDrawing.get(layer.key);
+            if (d === undefined) continue;
+            this.aheadDrawing.delete(layer.key);
+            if (d.layer.version === layer.version && !this.drawing.has(layer.key)) this.drawing.set(layer.key, d);
+          }
+        }
+      }
     }
     else if (this.drawing.size > 0) this.drawHeld();
-    else this.readyNext();
+    else if (this.readying !== null) this.readyNext();
+    else if (ahead !== undefined && this.aheadDrawing.size > 0) this.drawAhead();
     if (this.composer !== null) {
       this.composer.draw(ctx, list, x, y);
       return;
@@ -273,6 +308,7 @@ export class CanvasBackend {
     if (kept === undefined || kept.version !== layer.version) {
       kept = this.redrawn(kept, layer);
       if (this.drawing.get(layer.key)?.layer.version === layer.version) this.drawing.delete(layer.key);
+      if (this.aheadDrawing.get(layer.key)?.layer.version === layer.version) this.aheadDrawing.delete(layer.key);
     }
     this.store(layer.key, kept);
     return kept;
@@ -331,37 +367,55 @@ export class CanvasBackend {
    * of every layer of a held view into the frame that shows it. A layer drawn whole is kept.
    */
   private drawHeld(): void {
-    // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more. With a clock, as many as the frames before drew in ISO_HELD_DRAW_MS.
+    this.drawQueued(this.drawing, ISO_HELD_DRAW_MS, false);
+  }
+
+  /**
+   * The layers built ahead drawn into their canvases as a held view's are, within ISO_AHEAD_DRAW_MS
+   * of ops: a layer whose canvas would take the kept canvases past ISO_AHEAD_CANVAS_SHARE of their
+   * cap is left (drawn when its view is handed over, or when it is first drawn).
+   */
+  private drawAhead(): void {
+    this.drawQueued(this.aheadDrawing, ISO_AHEAD_DRAW_MS, true);
+  }
+
+  /** {@link drawHeld} and {@link drawAhead}: a queue's layers drawn within `ms` of ops (as the frames before drew them). */
+  private drawQueued(queue: Map<string, Drawing>, ms: number, ahead: boolean): void {
+    // Each tinted frame made counts as ISO_TINT_MADE_OPS ops more. With a clock, as many as the frames before drew in `ms`.
     const clock = this.clock;
     const rate = this.msPerOp;
-    const budget = clock === null || rate === null || rate <= 0 ? ISO_LAYER_DRAW_OPS_PER_FRAME : Math.max(ISO_LAYER_DRAW_OPS_MIN, Math.min(ISO_LAYER_DRAW_OPS_PER_FRAME, Math.floor(ISO_HELD_DRAW_MS / rate)));
+    const budget = clock === null || rate === null || rate <= 0 ? ISO_LAYER_DRAW_OPS_PER_FRAME : Math.max(ISO_LAYER_DRAW_OPS_MIN, Math.min(ISO_LAYER_DRAW_OPS_PER_FRAME, Math.floor(ms / rate)));
     const t0 = clock === null ? 0 : clock();
-    const left = this.drawHeldOps(budget);
+    const left = this.drawHeldOps(budget, queue, ahead);
     if (clock === null || budget - left <= 0) return;
     const now = (clock() - t0) / (budget - left);
     this.msPerOp = rate === null ? now : (rate + now) / 2;
   }
 
-  /** {@link drawHeld}'s drawing, `budget` ops at most: what is left of them. */
-  private drawHeldOps(budget: number): number {
+  /** {@link drawQueued}'s drawing, `budget` ops at most: what is left of them. */
+  private drawHeldOps(budget: number, queue: Map<string, Drawing>, ahead: boolean): number {
     let left = budget;
-    for (const [key, d] of this.drawing) {
+    for (const [key, d] of queue) {
       if (left <= 0) break;
       const layer = d.layer;
       const was = this.kept.get(key);
       if (was !== undefined && was.version === layer.version) {
-        this.drawing.delete(key);
+        queue.delete(key);
         continue;
       }
       if (d.canvas === null && was !== undefined && this.composer !== null && sameBounds(was.bounds, layer.bounds)) {
         // An older version of the same bounds: patched within the box of its changed ops.
         this.store(key, this.patch(was, layer).kept);
-        this.drawing.delete(key);
+        queue.delete(key);
         left -= 1;
         continue;
       }
       const b = layer.bounds;
-      d.canvas ??= this.factory(Math.max(1, b.x1 - b.x0), Math.max(1, b.y1 - b.y0));
+      const w = Math.max(1, b.x1 - b.x0);
+      const h = Math.max(1, b.y1 - b.y0);
+      // Left in the queue for want of room: drawn first when its view is handed over.
+      if (ahead && d.canvas === null && this.keptBytes + w * h * 4 > this.keptCap * ISO_AHEAD_CANVAS_SHARE) continue;
+      d.canvas ??= this.factory(w, h);
       const c = d.canvas.getContext('2d') as IsoCtx | null;
       if (c === null) throw new Error('iso canvas: no 2d context');
       c.imageSmoothingEnabled = false;
@@ -376,7 +430,7 @@ export class CanvasBackend {
       d.next = end;
       if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
       if (end < layer.ops.length) break;
-      this.drawing.delete(key);
+      queue.delete(key);
       this.store(key, { version: layer.version, canvas: d.canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b });
     }
     return left;

@@ -36,7 +36,7 @@ export interface SettingsHost {
 const SETTING_ROWS = [
   'auto_pause_danger', 'auto_pause_alert', 'hints', 'colorblind', 'zoom',
   'display', 'edge_scrolling', 'autosave', 'snapshots', 'combat_log', 'keybindings',
-  'music_volume', 'music', 'intro', 'intro_style', 'reduced_motion',
+  'music_volume', 'music', 'sound_volume', 'sounds', 'intro', 'intro_style', 'reduced_motion',
   'wheel_up', 'graphics_zoom', 'minimap',
 ] as const;
 
@@ -46,7 +46,7 @@ type SettingRow = typeof SETTING_ROWS[number];
 /** The row of {@link SETTING_ROWS} that opens the keybinding editor, and has no value. */
 const KEYBINDINGS_ROW = SETTING_ROWS.indexOf('keybindings');
 
-/** The music volumes, 0 to 100. */
+/** The music and sound volumes, 0 to 100. */
 const VOLUME_OPTIONS: readonly number[] = Array.from({ length: 100 / SETTINGS_VOLUME_STEP + 1 }, (_, k) => k * SETTINGS_VOLUME_STEP);
 
 /** A setting's value: its first cell and the cells it may take. */
@@ -70,6 +70,8 @@ export class SettingsScreen implements Screen {
   keybindings = false;
   /** `selected`: the keymap index of the binding the cursor is on; `scroll`: the first editor row shown. */
   readonly bindingList: ListState = { selected: 0, scroll: 0 };
+  /** The first setting row shown when the grid is too short for them all. */
+  private rowScroll = 0;
   capturing = false;
   /** The last refusal or reset, shown under the list (a conflict in the bad colour). */
   conflict: string | null = null;
@@ -115,6 +117,8 @@ export class SettingsScreen implements Screen {
       case 'combat_log': return this.word(settings.combatLog);
       case 'music_volume': return `${settings.musicVolume}%`;
       case 'music': return onOff(settings.music);
+      case 'sound_volume': return `${settings.soundVolume}%`;
+      case 'sounds': return onOff(settings.sounds);
       case 'intro': return this.word(settings.intro);
       case 'intro_style': return this.word(settings.introStyle);
       case 'reduced_motion': return onOff(settings.reducedMotion);
@@ -142,6 +146,8 @@ export class SettingsScreen implements Screen {
       case 'keybindings': this.openKeybindings(); break;
       case 'music_volume': this.host.change({ musicVolume: cycle(VOLUME_OPTIONS, current.musicVolume) }); break;
       case 'music': this.host.change({ music: !current.music }); break;
+      case 'sound_volume': this.host.change({ soundVolume: cycle(VOLUME_OPTIONS, current.soundVolume) }); break;
+      case 'sounds': this.host.change({ sounds: !current.sounds }); break;
       case 'intro': this.host.change({ intro: cycle(SETTINGS_INTRO_OPTIONS, current.intro) }); break;
       case 'intro_style': this.host.change({ introStyle: cycle(SETTINGS_INTRO_STYLE_OPTIONS, current.introStyle) }); break;
       case 'reduced_motion': this.host.change({ reducedMotion: !current.reducedMotion }); break;
@@ -296,7 +302,6 @@ export class SettingsScreen implements Screen {
     if (!this.keybindings) {
       const count = this.rowCount();
       this.selected = Math.min(this.selected, count - 1);
-      const below = 3 + count;
       const hint = this.host.strings.get('ui.settings.zoom_hint');
       const view = this.host.zoomView?.();
       const shown = view !== undefined && view.shown < view.requested
@@ -318,10 +323,17 @@ export class SettingsScreen implements Screen {
       const hintLines = wrap(hint);
       const shownLines = shown === null ? [] : wrap(shown);
       const extra = hintLines.length - 1 + Math.max(0, shownLines.length - 1);
-      surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: right, rows: count + 6 + extra }, title });
+      // 24 § Settings: on a grid too short for every row (the large-text grid), the rows scroll under
+      // the title, the selected one kept in view, so the hint and the footer stay on the screen.
+      const shownRows = Math.max(1, Math.min(count, surface.rows - 6 - extra));
+      if (this.selected < this.rowScroll) this.rowScroll = this.selected;
+      if (this.selected >= this.rowScroll + shownRows) this.rowScroll = this.selected - shownRows + 1;
+      this.rowScroll = Math.max(0, Math.min(count - shownRows, this.rowScroll));
+      const below = 3 + shownRows;
+      surface.mark({ kind: 'panel', rect: { col: 1, row: 1, cols: right, rows: shownRows + 6 + extra }, title });
       label(surface, 2, 1, title, { fg: t.key });
-      for (let index = 0; index < count; index += 1) {
-        const row = 3 + index;
+      for (let index = this.rowScroll; index < this.rowScroll + shownRows; index += 1) {
+        const row = 3 + index - this.rowScroll;
         const prefix = index === this.selected ? '▶' : ' ';
         surface.mark({ kind: 'row', rect: { col: 2, row, cols: valueEnd - 2, rows: 1 }, selected: index === this.selected, marked: false });
         label(surface, 2, row, `${prefix} ${strings.get(`ui.settings.row.${this.rowName(SETTING_ROWS[index] as SettingRow)}`)}`, { fg: index === this.selected ? t.key : t.text, width: 29 });
@@ -388,9 +400,10 @@ export class SettingsScreen implements Screen {
       case 'edge_scrolling': return settings.edgeScrolling;
       case 'autosave': return settings.autosave;
       case 'music': return settings.music;
+      case 'sounds': return settings.sounds;
       case 'reduced_motion': return settings.reducedMotion;
       case 'minimap': return settings.minimap;
-      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'music_volume':
+      case 'zoom': case 'display': case 'snapshots': case 'combat_log': case 'keybindings': case 'music_volume': case 'sound_volume':
       case 'intro': case 'intro_style': case 'wheel_up': case 'graphics_zoom': return null;
     }
   }

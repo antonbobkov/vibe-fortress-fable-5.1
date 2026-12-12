@@ -25,7 +25,7 @@ The music is synthesized while it plays: each instrument is an oscillator shaped
 
 ## Tunes
 
-`Role` says when a tune plays (24 § Music): `deep_intro` under the deep intro and `intro` under the hall intro (the Intro style setting), once; `menu` on the screens before a fortress, `fortress` in turn while a fortress runs, `tense` while the hearth alert or a siege stands, `victory` once when the danger ends with a siege beaten, and `lament` as the next fortress piece after a dwarf of the fortress dies. `Tempo` is steps per minute; a step is the unit of the scores below (an eighth note in all of these).
+`Role` says when a tune plays (24 § Music): `deep_intro` under the deep intro and `intro` under the hall intro (the Intro style setting), once; `menu` on the screens before a fortress, `fortress` in turn while a fortress runs, `tense` while the hearth alert or a siege stands, `victory` once when the danger ends with a siege beaten, `lament` as the next fortress piece after a dwarf of the fortress dies, `festival` as the next fortress piece after spring begins, `deep` in place of a fortress piece while the view is deep under the mountain, and `winter` in place of one in winter. `Tempo` is steps per minute; a step is the unit of the scores below (an eighth note in all of these).
 
 | id | name | Role | Tempo (steps/min) | Mode | Source |
 |---|---|---|---|---|---|
@@ -47,6 +47,10 @@ The music is synthesized while it plays: each instrument is an oscillator shaped
 | `hold_the_breach` | Hold the Breach | tense | 168 | D phrygian | original |
 | `the_gate_holds` | The Gate Holds | victory | 160 | C major | original |
 | `the_empty_seat` | The Empty Seat | lament | 100 | D minor | original |
+| `the_quiet_shift` | The Quiet Shift | fortress | 108 | A major pentatonic | original |
+| `the_lightless_reach` | The Lightless Reach | deep | 72 | B phrygian | original |
+| `snow_on_the_crags` | Snow on the Crags | winter | 92 | F# aeolian | original |
+| `first_thaw_reel` | The First Thaw Reel | festival | 232 | A mixolydian | original |
 
 ## Scores
 
@@ -616,3 +620,112 @@ A short fanfare in C major when a siege is beaten: the horn's call, the flute ru
 | 5 | pad | `.*8 .*8 F3+A3+C4*8 G3+B3+D4*8 C3+E3+G3+C4*16` |
 | 6 | harp | `.*8 .*8 .*8 .*8 C4 E4 G4 C5 E5 G5 C6*2 .*8` |
 | 7 | bell | `.*8 .*8 .*8 .*8 C5+G5+C6*16` |
+
+### the_quiet_shift
+
+An easy working tune in A major pentatonic for the calm hours: the harp sings over the lyre's rolling chords, the hand drum keeps an unhurried step from the second part, and the bell marks the end of each part.
+
+| Voice | Instrument | Notes |
+|---|---|---|
+| 1 | harp | `E5*2 C#5*2 B4*2 A4*2 F#4*3 A4 B4*2 C#5*2 A4*2 B4*2 C#5*2 E5*2 B4*6 .*2` |
+| 1 | harp | `E5*2 F#5*2 E5*2 C#5*2 B4*3 C#5 A4*2 F#4*2 A4*2 F#4*2 E4*2 F#4*2 A4*8` |
+| 1 | harp | `C#6*3 B5 A5*2 F#5*2 A5*4 E5*4 F#5*2 E5*2 C#5*2 B4*2 C#5*2 E5*2 B4*4` |
+| 1 | harp | `A4*2 C#5*2 E5*2 F#5*2 E5*3 C#5 B4*2 A4*2 B4*2 C#5*2 B4*2 E4*2 A4*8` |
+| 2 | lyre | `A2 E3 A3 C#4 E4 C#4 A3 E3 F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 D3 A3 D4 F#4 A4 F#4 D4 A3 E2 B2 E3 G#3 B3 G#3 E3 B2` |
+| 2 | lyre | `A2 E3 A3 C#4 E4 C#4 A3 E3 F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 D3 A3 D4 F#4 A4 F#4 D4 A3 A2 E3 A3 C#4 E4 C#4 A3 E3` |
+| 2 | lyre | `F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 A2 E3 A3 C#4 E4 C#4 A3 E3 D3 A3 D4 F#4 A4 F#4 D4 A3 E2 B2 E3 G#3 B3 G#3 E3 B2` |
+| 2 | lyre | `A2 E3 A3 C#4 E4 C#4 A3 E3 F#2 C#3 F#3 A3 C#4 A3 F#3 C#3 E2 B2 E3 G#3 B3 G#3 E3 B2 A2 E3 A3 C#4 E4 C#4 A3 E3` |
+| 3 | bass | `A2*4 E2*4 F#2*4 C#3*4 D2*4 A2*4 E2*4 B2*4` |
+| 3 | bass | `A2*4 E2*4 F#2*4 C#3*4 D2*4 A2*4 A2*4 E2*4` |
+| 3 | bass | `F#2*4 C#3*4 A2*4 E2*4 D2*4 A2*4 E2*4 B2*4` |
+| 3 | bass | `A2*4 E2*4 F#2*4 C#3*4 E2*4 B2*4 A2*4 E2*4` |
+| 4 | tabor | `.*32` |
+| 4 | tabor | `.*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 .` |
+| 4 | tabor | `.*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 .` |
+| 4 | tabor | `.*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 . .*4 A3 . A3 .` |
+| 5 | bell | `.*24 E6*8` |
+| 5 | bell | `.*24 A5*8` |
+| 5 | bell | `.*24 C#6*8` |
+| 5 | bell | `.*24 A5+E6*8` |
+
+### the_lightless_reach
+
+For the view deep under the mountain, in B phrygian: the bellows drone and slow choir chords, bell drips falling into the dark, the deep viol feeling its way down to B, and two low harp chords like distant echoes.
+
+| Voice | Instrument | Notes |
+|---|---|---|
+| 1 | drone | `B1+F#2*64 B1+F#2*32` |
+| 2 | pad | `B2+F#3+D4*16 C3+G3+E4*16 B2+F#3+D4*16 A2+E3+C4*16 G2+D3+B3*16 B2+F#3+D4*16` |
+| 3 | bell | `.*6 F#6 .*9 .*12 D6 .*3 .*7 B5 .*8 .*16 .*3 C6 .*12 .*4 F#5 .*11` |
+| 4 | viol | `.*16 F#3*6 G3*2 A3*4 G3*2 F#3*2 E3*8 D3*4 E3*4 F#3*8 B2*8 C3*4 D3*4 E3*6 D3*2 C3*4 B2*12` |
+| 5 | harp | `.*48 B3 D4 F#4 .*13 .*16 B2 F#3 C4 .*13` |
+
+### snow_on_the_crags
+
+A winter tune in F# minor: the bone flute like wind over the crags, the harp's cold arpeggios, a still choir and single bell notes falling like snow.
+
+| Voice | Instrument | Notes |
+|---|---|---|
+| 1 | flute | `C#5*4 A4*2 F#4*2 A4*3 B4 A4*2 F#4*2 E4*2 A4*2 C#5*2 E5*2 B4*6 .*2` |
+| 1 | flute | `C#5*3 D5 C#5*2 A4*2 B4*2 D5*2 F#5*4 F#5*2 E5*2 D5*2 A4*2 G#4*6 .*2` |
+| 1 | flute | `A5*4 F#5*2 D5*2 E5*3 C#5 A4*4 B4*2 D5*2 F#5*2 E5 D5 C#5*8` |
+| 1 | flute | `D5*2 F#5*2 A5*2 F#5*2 G#5*3 F#5 E5*2 B4*2 C#5*4 A4*2 F#4*2 F#4*8` |
+| 2 | harp | `F#3 C#4 F#4 A4 C#5 A4 F#4 C#4 D3 A3 D4 F#4 A4 F#4 D4 A3 A2 E3 A3 C#4 E4 C#4 A3 E3 E3 B3 E4 G#4 B4 G#4 E4 B3` |
+| 2 | harp | `F#3 C#4 F#4 A4 C#5 A4 F#4 C#4 B2 F#3 B3 D4 F#4 D4 B3 F#3 D3 A3 D4 F#4 A4 F#4 D4 A3 C#3 G#3 C#4 E4 G#4 E4 C#4 G#3` |
+| 2 | harp | `D3 A3 D4 F#4 A4 F#4 D4 A3 A2 E3 A3 C#4 E4 C#4 A3 E3 B2 F#3 B3 D4 F#4 D4 B3 F#3 F#3 C#4 F#4 A4 C#5 A4 F#4 C#4` |
+| 2 | harp | `D3 A3 D4 F#4 A4 F#4 D4 A3 E3 B3 E4 G#4 B4 G#4 E4 B3 F#3 C#4 F#4 A4 C#5 A4 F#4 C#4 F#3 C#4 F#4 A4 C#5 A4 F#4 C#4` |
+| 3 | pad | `F#3+A3+C#4*8 D3+F#3+A3*8 A3+C#4+E4*8 E3+G#3+B3*8` |
+| 3 | pad | `F#3+A3+C#4*8 B2+D3+F#3*8 D3+F#3+A3*8 C#3+E3+G#3*8` |
+| 3 | pad | `D3+F#3+A3*8 A3+C#4+E4*8 B2+D3+F#3*8 F#3+A3+C#4*8` |
+| 3 | pad | `D3+F#3+A3*8 E3+G#3+B3*8 F#3+A3+C#4*8 F#3+A3+C#4*8` |
+| 4 | bass | `F#2*8 D2*8 A2*8 E2*8` |
+| 4 | bass | `F#2*8 B2*8 D2*8 C#2*8` |
+| 4 | bass | `D2*8 A2*8 B2*8 F#2*8` |
+| 4 | bass | `D2*8 E2*8 F#2*8 F#2*8` |
+| 5 | bell | `.*5 C#6 .*10 .*3 A6 .*12` |
+| 5 | bell | `.*7 F#6 .*8 .*11 E6 .*4` |
+| 5 | bell | `.*2 A5 .*13 .*9 C#6 .*6` |
+| 5 | bell | `.*6 F#6 .*9 .*16` |
+
+### first_thaw_reel
+
+A reel in A mixolydian for the first day of spring: the fiddle alone the first time through over the drum and the low string, then the flute's long notes, the hand drum and the choir join it, and the bell rings out the end.
+
+| Voice | Instrument | Notes |
+|---|---|---|
+| 1 | fiddle | `A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2` |
+| 1 | fiddle | `A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2` |
+| 1 | fiddle | `F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2` |
+| 1 | fiddle | `F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2` |
+| 1 | fiddle | `A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2` |
+| 1 | fiddle | `A4 C#5 E5 C#5 A5 E5 C#5 E5 G4 B4 D5 B4 G5 D5 B4 D5 A4 C#5 E5 F#5 G5 F#5 E5 C#5 D5 B4 G4 B4 A4*2 .*2` |
+| 1 | fiddle | `F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2` |
+| 1 | fiddle | `F#5 A5 F#5 D5 A4 D5 F#5 A5 E5 A5 E5 C#5 A4 C#5 E5 A5 G5 F#5 E5 D5 B4 D5 E5 F#5 E5 C#5 B4 G4 A4*2 .*2` |
+| 2 | flute | `.*64` |
+| 2 | flute | `.*64` |
+| 2 | flute | `E5*4 C#5*4 D5*4 B4*4 E5*4 G5*4 F#5*4 E5*4` |
+| 2 | flute | `E5*4 C#5*4 D5*4 B4*4 E5*4 G5*4 F#5*4 E5*4` |
+| 2 | flute | `F#5*4 A5*4 E5*4 C#5*4 D5*4 B4*4 C#5*8` |
+| 2 | flute | `F#5*4 A5*4 E5*4 C#5*4 D5*4 B4*4 C#5*8` |
+| 3 | bass | `A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 .` |
+| 3 | bass | `A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 .` |
+| 3 | bass | `D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 .` |
+| 3 | bass | `D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 .` |
+| 3 | bass | `A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 .` |
+| 3 | bass | `A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 .` |
+| 3 | bass | `D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 .` |
+| 3 | bass | `D2 . A2 . D2 . A2 . A2 . E3 . A2 . E3 . G2 . D3 . G2 . D3 . A2 . E3 . A2 . E3 .` |
+| 4 | drum | `A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3` |
+| 4 | drum | `A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3 A2 .*3` |
+| 5 | tabor | `.*64` |
+| 5 | tabor | `.*64` |
+| 5 | tabor | `. . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3 . . A3 . . . A3 A3` |
+| 6 | pad | `.*64 .*64` |
+| 6 | pad | `A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8 G3+B3+D4*8` |
+| 6 | pad | `A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8 G3+B3+D4*8` |
+| 6 | pad | `D3+F#3+A3*8 A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8` |
+| 6 | pad | `D3+F#3+A3*8 A3+C#4+E4*8 G3+B3+D4*8 A3+C#4+E4*8` |
+| 7 | bell | `.*64` |
+| 7 | bell | `.*56 A5+E6*8` |
+| 7 | bell | `.*64` |
+| 7 | bell | `.*56 A5+C#6+E6*8` |

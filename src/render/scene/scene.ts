@@ -60,6 +60,7 @@ import {
   type SceneStateKey,
   type SceneTerrain,
   type SceneView,
+  type SceneWork,
 } from './types';
 
 /** A record the caller fills and reuses ({@link SceneLayers.terrainInto}). */
@@ -694,12 +695,44 @@ export class SceneLayers {
       state: rank === CreatureRank.Dwarf ? this.stateKey(readers, id) : null,
       hostile: rank === CreatureRank.Hostile,
       unconscious: entities.get(id, C.Body)?.conscious === false,
-      asleep: entities.get(id, C.Brain)?.activity === 'sleep',
+      asleep: this.sleeping(readers, id),
       ward: effectValue(entities, id, 'ward', readers.calendar.tick) > 0,
       flash: (this.flashUntil.get(id) ?? -1) > this.frame,
       glow: this.glowing.has(id),
       carrying: carried === 0 ? null : carried,
     };
+  }
+
+  /**
+   * The work a fortress dwarf swings a tool at (23 § Graphical mode › Creatures), or null: a job of
+   * 11 in its `working` state done with a pick or an axe, the tile it works, and the tool in its
+   * hands (its held tool, else its weapon). Asked by the graphical map of the dwarves it draws.
+   */
+  work(id: EntityId): SceneWork | null {
+    const readers = this.frameReaders;
+    if (readers === null || !readers.has('11')) return null;
+    const entities = readers.entities;
+    const worker = entities.get(id, C.Worker);
+    if (worker === undefined || worker.jobId === 0) return null;
+    const job = readers.of<JobsReader>('11').forWorker(id);
+    if (job === undefined || job.state !== 'working' || (job.tool !== 'pick' && job.tool !== 'axe')) return null;
+    const target = jobTargetTile(readers, job);
+    if (target === null) return null;
+    const held = worker.toolId !== 0 && entities.get(worker.toolId, C.Item)?.carriedBy === id ? worker.toolId : 0;
+    const item = held !== 0 ? held : (entities.get(id, C.Equipment)?.weapon ?? 0);
+    return { tool: job.tool, target, item };
+  }
+
+  /**
+   * Asleep where it sleeps (23 § Graphical mode › Creatures): on 10's sleep errand (the `sleep`
+   * activity), on the tile it sleeps on, with no path to walk. On its way to bed it is awake and walks.
+   */
+  private sleeping(readers: ReaderSet, id: EntityId): boolean {
+    const entities = readers.entities;
+    const brain = entities.get(id, C.Brain);
+    if (brain?.activity !== 'sleep' || (entities.get(id, C.Motion)?.pathId ?? 0) !== 0) return false;
+    const p = entities.get(id, C.Position);
+    return p !== undefined && readers.map.index(p.x, p.y, p.z) === brain.targetTile;
   }
 
   /**
