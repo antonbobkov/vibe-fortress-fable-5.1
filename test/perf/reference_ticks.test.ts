@@ -52,8 +52,11 @@ describe('T-1153 perf: the reference fortress ticks at 4x', () => {
       hourWorstMaxMs: Math.max(...hourWorst),
       longTicks: least.filter((t) => t > LONG_TICK_MS).length,
       singlePassWorstMs: Math.max(...first.times),
+      slowest: least.map((ms, k) => [SETTLE + k + 1, Math.round(ms * 10) / 10] as const).sort((a, b) => b[1] - a[1]).slice(0, 10),
     };
     console.log(`reference_ticks: ${JSON.stringify(figures)}`);
-    expect(figures.averageMs).toBeLessThanOrEqual(12);
+    // performance-budget.md: the tick's 6 ms. Before T-1153 the hourly sweep's items tick took 40 to 220 ms.
+    expect(figures.averageMs).toBeLessThanOrEqual(6);
+    expect(figures.hourWorstMeanMs).toBeLessThanOrEqual(40);
   }, 600_000);
 });
