@@ -217,6 +217,8 @@ export interface StockpileHost {
   zone(id: EntityId): { readonly type: string; readonly tiles: readonly TileIndex[]; readonly settings?: Readonly<Record<string, unknown>> } | undefined;
   /** The items lying on a tile, ascending. */
   itemsOn(i: TileIndex): EntityId[];
+  /** Whether any item lies on a tile, allocating nothing; absent: `itemsOn`. */
+  anyItemOn?(i: TileIndex): boolean;
   /** The building on a tile (a workshop is a link source), or 0. */
   buildingAt(i: TileIndex): EntityId;
   /**
@@ -647,11 +649,16 @@ export class StockpileStore {
     return n;
   }
 
+  /** Whether any item lies on the tile. */
+  anyItemOn(i: TileIndex): boolean {
+    return this.host.anyItemOn?.(i) ?? this.host.itemsOn(i).length > 0;
+  }
+
   /** An empty tile no reservation holds and a dwarf can stand on, in `(y, x)` order, or -1. */
   emptyTile(spId: EntityId): TileIndex {
     for (const t of this.tilesOf(spId)) {
       if (this.reservations.has(this.tileKey(t))) continue;
-      if (this.host.itemsOn(t).length === 0 && this.host.standable(t)) return t;
+      if (!this.anyItemOn(t) && this.host.standable(t)) return t;
     }
     return -1;
   }
@@ -660,7 +667,7 @@ export class StockpileStore {
   freeSlots(spId: EntityId): number {
     let n = 0;
     for (const t of this.tilesOf(spId)) {
-      if (!this.reservations.has(this.tileKey(t)) && this.host.itemsOn(t).length === 0 && this.host.standable(t)) n += 1;
+      if (!this.reservations.has(this.tileKey(t)) && !this.anyItemOn(t) && this.host.standable(t)) n += 1;
     }
     return n;
   }

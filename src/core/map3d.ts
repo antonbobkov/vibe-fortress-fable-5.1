@@ -181,6 +181,12 @@ export class Map3D {
   readonly tempOverride: Int8Array;
   readonly buildingAt: Map<TileIndex, EntityId>;
   readonly chunks: ChunkRecord[];
+  /**
+   * Writes of a tile's kind, designation or building through {@link setKind}, {@link setDesignation} and
+   * {@link setBuildingAt}, counted by chunk: a reader that keeps what it read of a chunk's tiles knows it is still
+   * current while the count stands (13's tiles out of the way). Derived, never saved.
+   */
+  readonly chunkWrites: Uint32Array;
 
   readonly chunksPerRow: number;
   readonly chunksPerCol: number;
@@ -226,6 +232,7 @@ export class Map3D {
     this.chunkLayers = d;
     const chunkCount = this.chunksPerRow * this.chunksPerCol * d;
     this.chunks = new Array<ChunkRecord>(chunkCount);
+    this.chunkWrites = new Uint32Array(chunkCount);
     for (let c = 0; c < chunkCount; c += 1) {
       this.chunks[c] = { dirtyRender: true, dirtyPath: true, activeFluidCount: 0, entities: [] };
     }
@@ -344,6 +351,7 @@ export class Map3D {
     this.kind[i] = kind;
     this.material[i] = material;
     const c = this.chunkOf(i);
+    this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
     const rec = this.chunks[c];
     if (rec !== undefined) {
       rec.dirtyRender = true;
@@ -431,7 +439,9 @@ export class Map3D {
       }
       this.designation[i] = ((priority & 0x0f) << 4) | (designation & 0x0f);
     }
-    const rec = this.chunks[this.chunkOf(i)];
+    const c = this.chunkOf(i);
+    this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
+    const rec = this.chunks[c];
     if (rec !== undefined) rec.dirtyRender = true;
   }
 
@@ -554,6 +564,8 @@ export class Map3D {
   setBuildingAt(i: TileIndex, id: EntityId): void {
     if (id === 0) this.buildingAt.delete(i);
     else this.buildingAt.set(i, id);
+    const c = this.chunkOf(i);
+    this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
     this.markChunkDirty(i, true, true);
   }
 
@@ -573,6 +585,7 @@ export class Map3D {
     this.flags.fill(0);
     this.tempOverride.fill(0);
     this.buildingAt.clear();
+    for (let c = 0; c < this.chunkWrites.length; c += 1) this.chunkWrites[c] = (this.chunkWrites[c] as number) + 1;
     for (let c = 0; c < this.chunks.length; c += 1) {
       const rec = this.chunks[c];
       if (rec === undefined) continue;

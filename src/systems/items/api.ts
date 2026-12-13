@@ -369,6 +369,14 @@ export class ItemCore implements ItemsApi {
     this.stamps().fill(this.renderGen);
   }
 
+  /**
+   * The generation at which the loose items of the tile's chunk last changed (`renderChangesSince`'s stamps): 13's
+   * tiles out of the way keep what they read of a chunk's items while it stands. Derived, never saved.
+   */
+  looseItemsStamp(tile: TileIndex): number {
+    return this.stamps()[this.map.chunkOf(tile)] ?? 0;
+  }
+
   private stamps(): Float64Array {
     this.renderStamps ??= new Float64Array(this.map.chunksPerRow * this.map.chunksPerCol * this.map.d);
     return this.renderStamps;

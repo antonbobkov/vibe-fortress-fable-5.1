@@ -191,6 +191,14 @@ export class SpatialIndex {
     return out.sort(ascending);
   }
 
+  /** Whether an entity standing on exactly this tile passes `test`, allocating nothing; the answer does not depend on the bucket's order. */
+  someAt(i: TileIndex, test: EntityPredicate): boolean {
+    const bucket = this.tiles.get(i);
+    if (bucket === undefined || bucket.size === 0) return false;
+    for (const id of bucket) if (this.tileOf(id) === i && test(id)) return true;
+    return false;
+  }
+
   /** How many entities this tile's bucket holds: at least as many as stand on the tile. */
   bucketSize(i: TileIndex): number {
     return this.tiles.get(i)?.size ?? 0;
@@ -324,6 +332,7 @@ export class SpatialIndex {
   reader(): SpatialIndexReader {
     return {
       at: (i) => this.at(i),
+      someAt: (i, predicate) => this.someAt(i, predicate),
       inRadius: (i, r, kind) => this.inRadius(i, r, undefined, kind, kind),
       inBox: (a, b, kind) => this.inBox(a, b, undefined, kind),
       nearest: (i, predicate, maxRadius) => this.nearest(i, predicate, maxRadius),
@@ -336,6 +345,8 @@ export class SpatialIndex {
 /** The shape `readers.spatial` exposes. */
 export interface SpatialIndexReader {
   at(i: TileIndex): readonly EntityId[];
+  /** Whether an entity on the tile passes the predicate, allocating nothing. */
+  someAt(i: TileIndex, predicate: EntityPredicate): boolean;
   inRadius(i: TileIndex, r: number, kind?: EntityKind): readonly EntityId[];
   inBox(from: TileIndex, to: TileIndex, kind?: EntityKind): readonly EntityId[];
   nearest(i: TileIndex, predicate: EntityPredicate, maxRadius: number): EntityId;
