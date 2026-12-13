@@ -68,3 +68,33 @@ Not met: 20 ms. What is left is mostly **13's items tick**, which every items ti
    - The path queue's remaining 9 ms is the budget's worth of expansion. A smaller `PATH_NODES_PER_TICK` for non-dwarf long paths is an option, but it is a rule change and needs a paired sweep.
 3. **11's tick spikes** (ticks 189, 497, 900: 12 to 24 ms) with 16's `ItemCreated` (7 ms).
 4. **The drink search** (10's tick at 1300, 24 ms slow): what is left is `acceptable` and `findItem`'s rings over many barrels. A per-tick memo of the ranked list by holder would help.
+
+Pass 3 (branch `t1161-pass3`; every decision as before, world hash `d16745d7c81b0cb5` unchanged). Cut:
+
+- **13's turns at a stockpile's slots:** `noHome` by kind (`WaitingIndex`, `src/systems/items/waiting.ts`) is built at load and kept as `noHome` and its goods change, instead of being read from every good at each turn. A turn walks only the kinds the stockpile's filter takes (`TurnOrder`), with the filter's answer by kind kept while no stockpile and no zone changes. A hospital's or a linked stockpile's turn first asks whether any waiting good's kind could pass (`mayTakeAny`): at tick 1200 that dropped 24,000 `accepts` calls to 46.
+- **13's tiles out of the way:** the tile lists of each chunk last across ticks, kept by the map's per-chunk write count (`Map3D.chunkWrites`) and 13's loose-item stamp per chunk (`looseItemsStamp`). Only free tiles are sorted. "Any item here" and "the items here" no longer allocate (`spatial.someAt`, `spatial.eachAt`).
+- **13's containers:** the reservations keep, by container, the items promised to it (`Reservations.promisedTo`), so `pendingIn` and `scanContainers` no longer walk every reservation.
+- **11's spikes (ticks 189, 343, 497, 667, 900):** `findUnits` read every raw stone (4,790) or log (1,718) to fetch one. It now reads the first `FIND_UNITS_FIRST` (8) matches and stops when one of them holds the units alone. The choice is then the same, because `findItems` of fewer matches is the start of the same order. `test/unit/t1161-kept-reads.test.ts` checks this against the full read.
+
+`reference_ticks` (`REFERENCE_TICKS=3000`), with each run's average tick beside its worst:
+
+| Run | Branch | Average | Worst | Ticks at 1200 / 1300 / 800 |
+|---|---|---|---|---|
+| 49126560919 | master | 5.82 ms | 38.6 ms | 35.6 / 34.3 / 38.6 |
+| 49126555357 | pass 3 | 5.57 ms | 36.9 ms | 24.7 / 28.0 / 36.9 |
+| 49126558098 | pass 3 | 4.64 ms | 34.2 ms | under 20 / 21.7 / 34.2 |
+| 49126112126 | pass 3 (fast runner) | 3.03 ms | 22.4 ms | 12.8 / 15.3 / 22.4 |
+
+On master's 5.8 ms runner, 138 ticks were long. On pass 3's 5.6 ms runner, 49 were. Tick 189 fell from 33 to 25 ms in a single-pass breakdown (11's tick from 18.8 to 5.0).
+
+Not met: 20 ms. On a typical runner the worst ticks are now 800 (34 to 37 ms), 799, the new day (25 to 29), 1300 (22 to 28) and some items ticks after 2500 (21 to 26). Next steps, largest first:
+
+1. **Tick 800, the raid's arrival** (single-pass breakdown run 49126117563, average 3.7 ms: 52 ms):
+   - 13's tick: 14 ms. `clearAside` 1.9, `containersIn`/`requestContainers` 1.3, `bestFor` and the haul creation.
+   - The connectivity pass: 9 ms.
+   - 15's tick: 6 ms. `layEgg` → `freeNestBox` → `byTag` 1.4, and `standingThoughts` → `bedroomOf` 1.5.
+   - 16's `ItemCreated` (`reequipAllSquads`): 5 ms, of which `kitPool` is 2.3 (`entities.with(C.Item)` over every item). A kit pool kept by item type would give the same pool without the scan. Running the re-equip less often is a rule question, not taken.
+   - 11's tick and its `ItemCreated`: 6 ms.
+2. **The new day (799):** 20's `DayPassed` 9 ms, 18's `DayPassed` 5 ms, 13's `HourPassed` 4 ms.
+3. **The drink search (10's tick at 1300):** 14 to 16 ms in a single pass. `select` → `start` → `source` → `findItem` 7 to 8 ms, `water` 4.6 ms, `hasUrgent` 4 ms, `findFleeTile` 2.2 ms.
+4. **13's items tick after 2500** (12 to 19 ms in a single pass): `takeTurns` is now about 6 ms at a turn tick. The rest is `bestFor` → `scanContainers`/`containersIn` over the barrel stockpiles, and `clearAside`.
