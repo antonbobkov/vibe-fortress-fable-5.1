@@ -462,7 +462,19 @@ export class SettingsScreen implements Screen {
       label(surface, keyCol, row, `${this.keyText(binding.spec)}${note}`, { fg: bad ? t.bad : keymap.rebound(index) ? t.value : fg, width: keyWidth, keys: false });
       surface.hit({ col: 2, row, cols: surface.cols - 4, rows: 1 }, () => this.startCapture(index));
     }
-    footer.forEach((line, k) => label(surface, 2, surface.rows - 1 - footer.length + k, line, { fg: t.dim, keys: false }));
+    // The footer's pieces are buttons that do what their keys do, as the settings list's footer's are
+    // (24 § Keyboard parity); in graphics mode its keys are key caps. Glyph mode draws it as before.
+    const runs: (() => void)[] = this.capturing
+      ? [() => { this.capturing = false; this.clearMessage(); }]
+      : [() => this.startCapture(this.bindingList.selected), () => this.resetSelected(), () => this.resetAll(), () => { this.keybindings = false; this.clearMessage(); }];
+    let piece = 0;
+    footer.forEach((line, k) => {
+      const row = surface.rows - 1 - footer.length + k;
+      const pieces = keyCells(surface, line).length;
+      if (surface.mode === 'graphics') markCaptionButtons(surface, 2, row, line);
+      captionButtons(surface, 2, row, line, runs.slice(piece, piece + pieces), { fg: t.dim, keys: false, caps: true });
+      piece += pieces;
+    });
     if (this.conflict) label(surface, 2, surface.rows - 1, this.conflict, { fg: this.refused ? t.bad : t.value, width: surface.cols - 4, keys: false });
   }
 

@@ -127,6 +127,22 @@ const PAUSED_HINT_COMMANDS: ReadonlySet<string> = new Set(['Designate', 'Designa
 /** The panels a row of Look's tile list or a link opens, whose `Backspace` returns to Look (24 § Inspection). */
 const BACK_TO_LOOK_PANELS: readonly string[] = ['building', 'workshop', 'depot', 'zones'];
 
+/**
+ * Drop the marks, click regions and tooltips recorded since `from` that start below `rect`: a panel
+ * taller than the rows it has writes past them, and the status rows drawn next repaint those cells,
+ * so nothing of it may show there (a key cap's plate over the status bar) or take a click there.
+ */
+function cutPast(s: Surface, rect: Rect, from: { readonly marks: number; readonly hits: number; readonly tooltips: number }): void {
+  const end = rect.row + rect.rows;
+  const keep = <T extends { readonly rect: Rect }>(list: T[], start: number): void => {
+    const kept = list.slice(start).filter((item) => item.rect.row < end);
+    list.splice(start, list.length - start, ...kept);
+  };
+  keep(s.marks, from.marks);
+  keep(s.hits, from.hits);
+  keep(s.tooltips, from.tooltips);
+}
+
 /** Milliseconds an alert flashes the strip ("the log strip flashes for one second"). */
 export const ALERT_FLASH_MS = 1000;
 
@@ -1068,6 +1084,8 @@ export class FortressScreen implements Screen {
     const closeCells = { col: closeAt, row: inner.row, cols: key.length, rows: 1 };
     surface.tooltip(closeCells, this.strings.get('ui.panel.close_tip'));
     surface.hit(closeCells, () => this.openPanel(null));
+    // What a panel draws past the sidebar's last row is cut: the status rows repaint its words, so its marks and clicks go too.
+    const drawn = { marks: surface.marks.length, hits: surface.hits.length, tooltips: surface.tooltips.length };
     let body = { col: inner.col, row: inner.row + 1, cols: inner.cols, rows: inner.rows - 1 };
     // A building's or a zone's panel opened from Look ends with `[Bksp] back`, a button (24 § Inspection).
     if (this.backToLook() && body.rows > 2) {
@@ -1106,6 +1124,7 @@ export class FortressScreen implements Screen {
       else if (line.focus !== undefined) this.focusLine(line.focus);
     }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null }, ctx);
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
+    cutPast(surface, rect, drawn);
   }
 
   /**
