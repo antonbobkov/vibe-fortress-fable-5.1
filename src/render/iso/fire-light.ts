@@ -112,73 +112,95 @@ export interface LightLevels {
   readonly reached: Map<number, Uint8Array>;
 }
 
-/**
- * Each tile's light on the levels the sources burn on, in parts of {@link ISO_FIRE_LIGHT_PARTS}: by
- * level, a part per tile of the level (`y * w + x`); and the tiles the floods reached, stopped or not.
- */
-export function lightParts(readers: ReaderSet, sources: readonly LightSource[]): LightLevels {
+/** One source's flood: its level, the tiles it reached and its light on each. */
+interface Flood {
+  readonly z: number;
+  readonly tiles: Int32Array;
+  readonly light: Float32Array;
+}
+
+/** What stops the light at a tile: a wall, a door, a closed floodgate or raised bridge. */
+function stopsOf(readers: ReaderSet): (i: TileIndex) => boolean {
+  const map = readers.map;
+  const b = readers.has('14') ? readers.of<BuildingsLike>('14') : null;
+  return (i) => map.kindAt(i) === TileKind.Wall || (b !== null && ((b.doorAt?.(i) ?? false) || (b.blocksSightAt?.(i) ?? false)));
+}
+
+/** A source's flood over its level, 8-connected from its tiles, within its reach; null for a source with no tiles. */
+function floodOf(readers: ReaderSet, s: LightSource, stops: (i: TileIndex) => boolean): Flood | null {
   const map = readers.map;
   const plane = map.w * map.h;
-  const b = readers.has('14') ? readers.of<BuildingsLike>('14') : null;
-  const stops = (i: TileIndex): boolean => map.kindAt(i) === TileKind.Wall || (b !== null && ((b.doorAt?.(i) ?? false) || (b.blocksSightAt?.(i) ?? false)));
-  const dark = new Map<number, Float32Array>();
-  const reached = new Map<number, Uint8Array>();
+  const first = s.seeds[0];
+  if (first === undefined) return null;
+  const z = Math.floor(first / plane);
+  let cx = 0;
+  let cy = 0;
+  for (const t of s.seeds) {
+    cx += t % map.w;
+    cy += Math.floor((t % plane) / map.w);
+  }
+  cx /= s.seeds.length;
+  cy /= s.seeds.length;
   const best = new Map<TileIndex, number>();
   const queue: TileIndex[] = [];
-  for (const s of sources) {
-    const first = s.seeds[0];
-    if (first === undefined) continue;
-    const z = Math.floor(first / plane);
-    let cx = 0;
-    let cy = 0;
-    for (const t of s.seeds) {
-      cx += t % map.w;
-      cy += Math.floor((t % plane) / map.w);
-    }
-    cx /= s.seeds.length;
-    cy /= s.seeds.length;
-    best.clear();
-    queue.length = 0;
-    for (const t of s.seeds) {
-      best.set(t, s.strength);
-      queue.push(t);
-    }
-    for (let head = 0; head < queue.length; head += 1) {
-      const t = queue[head] as TileIndex;
-      const x = t % map.w;
-      const y = Math.floor((t % plane) / map.w);
-      for (let dy = -1; dy <= 1; dy += 1) {
-        for (let dx = -1; dx <= 1; dx += 1) {
-          if (dx === 0 && dy === 0) continue;
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
-          const n = z * plane + ny * map.w + nx;
-          if (best.has(n)) continue;
-          const d = Math.max(0, Math.hypot(nx - cx, ny - cy) - 0.5);
-          if (d > s.reach) continue;
-          const f = 1 - d / s.reach;
-          const l = s.strength * f * f * (3 - 2 * f);
-          if (stops(n)) {
-            best.set(n, l * ISO_FIRE_LIGHT_WALL);
-            continue;
-          }
-          best.set(n, l);
-          queue.push(n);
+  for (const t of s.seeds) {
+    best.set(t, s.strength);
+    queue.push(t);
+  }
+  for (let head = 0; head < queue.length; head += 1) {
+    const t = queue[head] as TileIndex;
+    const x = t % map.w;
+    const y = Math.floor((t % plane) / map.w);
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+        const n = z * plane + ny * map.w + nx;
+        if (best.has(n)) continue;
+        const d = Math.max(0, Math.hypot(nx - cx, ny - cy) - 0.5);
+        if (d > s.reach) continue;
+        const f = 1 - d / s.reach;
+        const l = s.strength * f * f * (3 - 2 * f);
+        if (stops(n)) {
+          best.set(n, l * ISO_FIRE_LIGHT_WALL);
+          continue;
         }
+        best.set(n, l);
+        queue.push(n);
       }
     }
-    let level = dark.get(z);
-    let touched = reached.get(z);
+  }
+  const tiles = new Int32Array(best.size);
+  const light = new Float32Array(best.size);
+  let k = 0;
+  for (const [t, l] of best) {
+    tiles[k] = t;
+    light[k] = l;
+    k += 1;
+  }
+  return { z, tiles, light };
+}
+
+/** The floods together: each tile's light in parts, `1 − Π(1 − l)`, and the tiles they reached, by level. */
+function combine(floods: Iterable<Flood>, plane: number): LightLevels {
+  const dark = new Map<number, Float32Array>();
+  const reached = new Map<number, Uint8Array>();
+  for (const f of floods) {
+    let level = dark.get(f.z);
+    let touched = reached.get(f.z);
     if (level === undefined || touched === undefined) {
       level = new Float32Array(plane).fill(1);
       touched = new Uint8Array(plane);
-      dark.set(z, level);
-      reached.set(z, touched);
+      dark.set(f.z, level);
+      reached.set(f.z, touched);
     }
-    for (const [t, l] of best) {
-      level[t - z * plane] = (level[t - z * plane] as number) * (1 - l);
-      touched[t - z * plane] = 1;
+    const base = f.z * plane;
+    for (let k = 0; k < f.tiles.length; k += 1) {
+      const at = (f.tiles[k] as number) - base;
+      level[at] = (level[at] as number) * (1 - (f.light[k] as number));
+      touched[at] = 1;
     }
   }
   const parts = new Map<number, Uint8Array>();
@@ -189,6 +211,23 @@ export function lightParts(readers: ReaderSet, sources: readonly LightSource[]):
   }
   return { parts, reached };
 }
+
+/**
+ * Each tile's light on the levels the sources burn on, in parts of {@link ISO_FIRE_LIGHT_PARTS}: by
+ * level, a part per tile of the level (`y * w + x`); and the tiles the floods reached, stopped or not.
+ */
+export function lightParts(readers: ReaderSet, sources: readonly LightSource[]): LightLevels {
+  const stops = stopsOf(readers);
+  const floods: Flood[] = [];
+  for (const s of sources) {
+    const f = floodOf(readers, s, stops);
+    if (f !== null) floods.push(f);
+  }
+  return combine(floods, readers.map.w * readers.map.h);
+}
+
+/** A source as text: its tiles, strength and reach (the key of its flood). */
+const keyOf = (s: LightSource): string => `${s.seeds.join(',')}:${s.strength}:${s.reach}`;
 
 /**
  * How a tile is lit: as the outdoors (an outdoor tile, a cut top under one), underground (neither it,
@@ -239,6 +278,11 @@ export class FireLight {
   private sourcesKey = '';
   private levels: LightLevels = { parts: new Map(), reached: new Map() };
   private plane = 0;
+  /** Each source's flood, by its key, kept while nothing it reached changed. */
+  private floods = new Map<string, Flood>();
+  /** The tiles changed since the light was worked out, within a flood's reach; whether every flood is stale (a door, a floodgate or a bridge may have moved). */
+  private readonly changed = new Set<TileIndex>();
+  private allStale = true;
 
   /** The events of a batch: any that may move a light makes it looked at again at the next frame. */
   onEvents(events: readonly GameEvent[]): void {
@@ -248,21 +292,25 @@ export class FireLight {
         this.staleLamps = true;
         // A door built or gone, a floodgate or bridge moved.
         this.staleStops = true;
+        this.allStale = true;
       } else if (CANDLE_EVENTS.has(t)) this.staleCandles = true;
       else if (FIRE_EVENTS.has(t)) this.staleFires = true;
-      else if (t === 'MechanismToggled') this.staleStops = true;
-      else if (t === 'TilesChanged' && !this.staleStops && this.reaches(e['tiles'])) this.staleStops = true;
+      else if (t === 'MechanismToggled') {
+        this.staleStops = true;
+        this.allStale = true;
+      } else if (t === 'TilesChanged') this.reaches(e['tiles']);
     }
   }
 
-  /** Whether any of the tiles an event names lies where a light's flood reached. */
-  private reaches(tiles: unknown): boolean {
-    if (!Array.isArray(tiles) || this.levels.reached.size === 0 || this.plane === 0) return false;
+  /** The tiles an event names that lie where a light's flood reached, kept for their floods to be flooded again. */
+  private reaches(tiles: unknown): void {
+    if (this.allStale || !Array.isArray(tiles) || this.levels.reached.size === 0 || this.plane === 0) return;
     for (const i of tiles as number[]) {
       const z = Math.floor(i / this.plane);
-      if (this.levels.reached.get(z)?.[i - z * this.plane] === 1) return true;
+      if (this.levels.reached.get(z)?.[i - z * this.plane] !== 1) continue;
+      this.changed.add(i);
+      this.staleStops = true;
     }
-    return false;
   }
 
   /** Worked out afresh at the next frame (a new map, every layer forgotten). */
@@ -277,6 +325,9 @@ export class FireLight {
     this.fires = [];
     this.sourcesKey = '';
     this.levels = { parts: new Map(), reached: new Map() };
+    this.floods.clear();
+    this.changed.clear();
+    this.allStale = true;
   }
 
   /**
@@ -301,10 +352,33 @@ export class FireLight {
     this.staleFires = false;
     this.staleStops = false;
     const sources = [...this.lit, ...this.fires];
-    const key = sources.map((s) => `${s.seeds.join(',')}:${s.strength}:${s.reach}`).join(';');
+    const keys = sources.map(keyOf);
+    const key = keys.join(';');
     if (key === this.sourcesKey && !stops) return;
     this.sourcesKey = key;
-    const next = lightParts(readers, sources);
+    // The floods kept are those of the sources still burning that reached none of the tiles changed.
+    if (this.allStale) this.floods.clear();
+    else if (this.changed.size > 0) {
+      for (const [k, f] of this.floods) {
+        for (const t of f.tiles) {
+          if (!this.changed.has(t)) continue;
+          this.floods.delete(k);
+          break;
+        }
+      }
+    }
+    this.allStale = false;
+    this.changed.clear();
+    const stop = stopsOf(readers);
+    const kept = new Map<string, Flood>();
+    for (let n = 0; n < sources.length; n += 1) {
+      const k = keys[n] as string;
+      if (kept.has(k)) continue;
+      const f = this.floods.get(k) ?? floodOf(readers, sources[n] as LightSource, stop);
+      if (f !== null) kept.set(k, f);
+    }
+    this.floods = kept;
+    const next = combine(kept.values(), map.w * map.h);
     const plane = this.plane;
     const was = this.levels.parts;
     for (const z of new Set([...was.keys(), ...next.parts.keys()])) {

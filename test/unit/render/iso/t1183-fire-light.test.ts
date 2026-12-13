@@ -203,4 +203,22 @@ describe('T-1183 a fire on the surface at night lifts the dark round it', () => 
     expect(level[map.index(18, 16, 2) - 2 * plane]).toBeLessThan(level[map.index(17, 16, 2) - 2 * plane] as number);
     expect(level[map.index(19, 16, 2) - 2 * plane]).toBe(0);
   });
+
+  it('lights the floor behind a wall once the wall is dug out, and only after the tile\'s change is heard', () => {
+    const s = surface();
+    const map = s.map;
+    const granite = map.material[map.index(17, 16, 2)] as number;
+    for (let y = 10; y <= 22; y += 1) map.setKind(map.index(18, y, 2), TileKind.Wall, granite);
+    const fire = map.index(16, 16, 2);
+    s.burning.add(fire);
+    s.renderer.onEvents([{ type: 'FireStarted', tile: fire } as unknown as GameEvent]);
+    const before = tintOf(floorOp(s.camera, s.build(), 19, 16, 2));
+    // A change far from every light moves nothing.
+    s.renderer.onEvents([{ type: 'TilesChanged', tiles: [map.index(2, 2, 2)] } as unknown as GameEvent]);
+    expect(tintOf(floorOp(s.camera, s.build(), 19, 16, 2))).toBe(before);
+    map.setKind(map.index(18, 16, 2), TileKind.Floor, granite);
+    s.renderer.onEvents([{ type: 'TilesChanged', tiles: [map.index(18, 16, 2)] } as unknown as GameEvent]);
+    const after = tintOf(floorOp(s.camera, s.build(), 19, 16, 2));
+    expect(warmthOf(after)).toBeGreaterThan(warmthOf(before));
+  });
 });
