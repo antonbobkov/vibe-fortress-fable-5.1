@@ -1,6 +1,6 @@
 # T-1182 — In a big stockpile the dwarves are lost among barrels their own size and colour
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 4 · **Size:** S–M · **Needs:** owner's pick of a mock-up (look change) · **Status:** open
+**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 4 · **Size:** S–M · **Needs:** nothing; option picked · **Status:** open
 
 ## Why
 
@@ -27,3 +27,23 @@ Mock-ups first (with and without the heap change), then the owner picks:
 ## Tests
 
 Unit (`test/unit/render/iso/`): a dwarf draws its shadow (A) or rim (C) under or round it; a barrel on a stockpile tile draws at the smaller scale (B). Graphics goldens re-recorded and named.
+
+## Mock-ups
+
+Drawn by the game itself: `node test/mockups/t1182/run.mjs` on branch `t1182-mockups` (mock-up code, not for master). Each option is a Vite transform of the creature layer and/or the items layer; the game code is unchanged. The pictures are in `out/t-gfx-poses-shots/t1182/` (not committed): `sheet.png` shows Now and A to D side by side, one row per scene, each a still of a clip (`<option>-<row>.png` are the APNG clips). All four scenes are the reference fortress: following Dain Wolfcrown through the stockpiles by the farms (zoom 3, the play-test's `d06` view), the stockpile field with a dozen dwarves at zooms 3 and 1, and the workshops with their stockpiles at zoom 1. The grey heap behind every pile (T-1179) is left as it is on master; T-1179 is being changed on another branch, so the mock-ups show only this task's part.
+
+- **Now.** A dwarf is the height and the browns of the barrels, bins and blocks round it.
+- **A, ground shadow.** Two filled dark diamonds under every creature's feet (16 × 8 and 11 × 5 px, black at 0.3 each; smaller for a small creature), not under one lying or asleep. *Pros:* nothing else in a stockpile has a shadow, so a standing figure is set apart, most at zoom 3; cheap (two diamond ops a creature). *Cons:* the shadow is mostly hidden by the barrel in front on a full stockpile; at zoom 1 it is a pixel or two.
+- **B, goods darker.** Every item picture on the floor drawn at 0.66 of its colour. *Pros:* the strongest change at zoom 1: the stockpile becomes a dark carpet and the dwarves' clothes and hair show as bright dots on it; no creature art changes. *Cons:* every item everywhere is darker, so goods and dropped tools read less well (a real fix would limit it to stockpile tiles, or draw the containers darker in their art); the grey heap darkens with them.
+- **C, light rim on dwarves.** Every dwarf's body layers rimmed as a dark creature is now, the edge lifted 0.6 of the way toward `text`. *Pros:* no change to anything else; the dwarf keeps its own colours. *Cons:* the weakest: at zoom 3 the rim is a thin lighter edge, at zoom 1 it is lost; a light dwarf on light goods gains nothing.
+- **D, A and B (recommended).** The shadow under the creatures and the goods a step darker. *Pros:* B carries zoom 1 and A adds to it at zooms 2–4; both are small changes in the layers, no new art. *Cons:* B's cost to every item's look (above).
+
+**Recommendation: D**, with B limited to the items on stockpile tiles. Drawing the goods smaller (the work file's B) was not mocked up: the sprite op draws a frame at its size, so it needs a second, smaller set of item pictures; darker is the cheap form of the same idea. If only one: B for zoom 1, A for close views.
+
+## Progress
+
+- 2026-12-13: mock-ups made (`t1182-mockups`, sheet in `out/t-gfx-poses-shots/t1182/sheet.png`); branch `t-gfx-poses` CI run 49136602467 green. Waiting for the owner's pick. Next: implement the pick (a shadow in `creatures.ts`'s `drawOne` before the ring; a darker tint for stockpile tiles' items in `items.ts`'s `push`), tuning constants in `render/constants.ts`, the tests above.
+
+## Decision
+
+2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option D**: a soft ground shadow under every creature, and goods drawn a step darker, on stockpile tiles only (not every item).

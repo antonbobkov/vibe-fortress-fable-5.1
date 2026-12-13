@@ -1,6 +1,6 @@
 # T-1181 — A workshop standing on goods wears an orange diamond on every tile
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 3 · **Size:** S · **Needs:** owner's pick of a mock-up (look change) · **Status:** open
+**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 3 · **Size:** S · **Needs:** nothing; option picked · **Status:** open
 
 ## Why
 
@@ -37,3 +37,7 @@ Drawn by the game itself: `node test/mockups/t1181/run.mjs` (branch `t1181-mocku
 - **C. Half alpha on a building of more than one tile.** *Pros:* the smallest change. *Cons:* still nine dots, only fainter; at zoom 2 they still pattern the floor.
 
 **Recommendation: A.** It removes the grid of dots that hides what the workshop is, and keeps the one fact the mark is for (goods lie here). B is a fine second if the owner would rather the map not say it at all.
+
+## Decision
+
+2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option A**: one item mark per building, on its front tile.

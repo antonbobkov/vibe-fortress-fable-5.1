@@ -1,6 +1,6 @@
 # T-1184 — Where a hill rises two levels, its cut has a black pit in the first view
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 6 · **Size:** S–M · **Needs:** owner's pick of a mock-up (look change) · **Status:** open
+**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 6 · **Size:** S–M · **Needs:** nothing; option picked · **Status:** open
 
 ## Why
 
@@ -43,3 +43,7 @@ Drawn by the game itself: `node test/mockups/t1184/run.mjs` (branch `t1184-mocku
 - **C. Black, with the higher ground outlined** faintly in the rock's colour. *Pros:* no rule about what undiscovered is drawn as changes. *Cons:* the pit is as black as before; the outline is too faint to change the reading at zooms 1 and 2.
 
 **Recommendation: A.** It removes what the player saw in the first view with the smallest, most local rule, and gives nothing away; B only if a tall-hill map shows black cores (then A's rule could look up the column, B's half).
+
+## Decision
+
+2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option A**: draw the cut plane where a discovered block sits straight above, in that block's material.
