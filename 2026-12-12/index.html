@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 12</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Deepholm daily · 12 Dec</h1>
+<p class="sub">Your play-test notes from this morning are all handled except the stairs, which now use your tentative pick (the spiral). Dwarves now show what they're doing on the map, there's new music and sound, and the game runs smoother at 4× speed. No email went out on the 11th; this covers both days.</p>
+
+<h2>Your notes</h2>
+<ul>
+<li><b>Lag on a new level:</b> the levels above and below are now built ahead while the view is still.</li>
+<li><b>Square off the mouse when up a few levels:</b> the hover square is drawn on the level you're looking at.</li>
+<li><b>Stairs:</b> the spiral is in the game; three half-width flight variants are waiting for your pick (round 2 sheet).</li>
+<li><b>More music and sounds:</b> four new pieces chosen by what's happening, and 15 sounds for what's in view (digging, chopping, doors, fights…).</li>
+<li><b>Sleeping dwarf sliding:</b> a real bug — dwarves were drawn lying down while walking to bed. Now they walk, then lie down.</li>
+<li><b>Dig animation:</b> miners and woodcutters swing their tools.</li>
+<li><b>Sleep too frequent:</b> about 31–34 h between sleeps (was 15) and 100+ h between meals; food and drink use halved.</li>
+<li><b>Workshop add-order flipping to text:</b> those screens now draw in the graphics style.</li>
+</ul>
+
+<h2>Dwarves at work</h2>
+<figure><img src="dig-chop.png" alt="A miner and a woodcutter swinging" loading="lazy"><figcaption>Digging and chopping.</figcaption></figure>
+<div class="grid">
+<figure><img src="pose-builder.png" alt="Builder" loading="lazy"><figcaption>Builders tap with a hammer.</figcaption></figure>
+<figure><img src="pose-mason.png" alt="Mason" loading="lazy"><figcaption>Masons chip with mallet and chisel.</figcaption></figure>
+<figure><img src="pose-crafter.png" alt="Crafter" loading="lazy"><figcaption>Crafters work at the bench.</figcaption></figure>
+<figure><img src="pose-fisher.png" alt="Fisher" loading="lazy"><figcaption>Fishers hold a rod over the water.</figcaption></figure>
+<figure><img src="pose-eater.png" alt="Eating" loading="lazy"><figcaption>Sitting to eat at a table.</figcaption></figure>
+<figure><img src="pose-wader.png" alt="Wading" loading="lazy"><figcaption>Wading: cut at the surface with a ripple.</figcaption></figure>
+</div>
+<figure><img src="sleep-walk.png" alt="Walking to bed" loading="lazy"><figcaption>Walking to bed, then lying down (no more sliding).</figcaption></figure>
+
+<h2>Stairs, hover, panels, sound</h2>
+<figure><img src="stairs-spiral.png" alt="Spiral stairs" loading="lazy"><figcaption>Spiral stairs, now in the game.</figcaption></figure>
+<div class="grid">
+<figure><img src="hover.png" alt="Hover square" loading="lazy"><figcaption>The hover square on the level you're viewing.</figcaption></figure>
+<figure><img src="add-order.png" alt="Add order screen" loading="lazy"><figcaption>Workshop Add order in graphics style.</figcaption></figure>
+</div>
+<figure><img src="settings-sound.png" alt="Settings" loading="lazy"><figcaption>Settings with the new sound options.</figcaption></figure>
+
+<h2>Smoother play</h2>
+<ul>
+<li>The map draws within budget at 4× speed. The stutters were the simulation: a tick on a big fortress went from about 6.8 ms to 4 ms, and the hourly hitch from about 107 ms to 16 ms. The game plays exactly the same.</li>
+<li>One hitch left (when a full stockpile frees a tile) is filed.</li>
+</ul>
+
+<h2>Bugs and fixes</h2>
+<ul>
+<li><span class="tag fix">fix</span>Soldiers on alert stood frozen for days after the sleep change, since their needs now take much longer to turn critical. They now step away at half-way, then return. Merging tonight.</li>
+<li><span class="tag fix">fix</span>A dwarf walking to bed was hit in fights as if asleep. Fixed.</li>
+<li><span class="tag fix">fix</span>A lightning storm froze the map with Reduced motion on. Fixed.</li>
+<li><span class="tag fix">fix</span>Sleeping wild animals are hit as if awake (no bonus). Being made to match dwarves.</li>
+</ul>
+
+<h2>Waiting for you</h2>
+<ul>
+<li><span class="tag ask">pick</span><b>Large text:</b> at Interface size 1.5 the minimap and camera buttons cover 23% of the map. Options below; my pick is A.</li>
+<li><span class="tag ask">pick</span><b>Stairs:</b> keep the spiral (C) or pick B1–B3 from the round-2 sheet.</li>
+</ul>
+<div class="grid">
+<figure><img src="large-text-now.png" alt="Now" loading="lazy"><figcaption>Now: 23% covered.</figcaption></figure>
+<figure><img src="large-text-A.png" alt="Option A" loading="lazy"><figcaption>A: boxes stay normal size, text stays large. 14%.</figcaption></figure>
+<figure><img src="large-text-B.png" alt="Option B" loading="lazy"><figcaption>B: one compact keypad, fold-out minimap. 5%.</figcaption></figure>
+<figure><img src="large-text-C.png" alt="Option C" loading="lazy"><figcaption>C: auto-hide, slides out near the corner. 1% at rest.</figcaption></figure>
+</div>
+
+<h2>Next</h2>
+<ul>
+<li>Small UI fixes from play-test 7, the hover square after a camera turn, pick-up and stair-climb poses, and the zoomed-out map speed.</li>
+</ul>
+</main>
+</body>
+</html>
