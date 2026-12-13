@@ -135,8 +135,8 @@ describe('T-332 panels: military, threats, hospital, creature health, and combat
     expect(rows[19]).toBe('Now: 1 in hospital');
     // The member holds nothing, and the stock has no weapon but the tools the workers need.
     expect(rows[20]).toMatch(/^Armed 0 of 1 · unarmed: \S+ \S+\.$/);
-    expect(rows[21]).toBe('No weapon in stock: order one [o]');
-    expect(rows[22]).toBe('  or buy one.');
+    expect(rows[21]).toBe('No weapon in stock: order one');
+    expect(rows[22]).toBe('  ([Esc] then [o]) or buy one.');
     expect(rows[23]).toBe('Gear [w] weapon [any ▼]');
     expect(rows[24]?.trim()).toBe('[g] armor [any ▼]');
     expect(rows[25]?.trim()).toBe('[j] ranged');

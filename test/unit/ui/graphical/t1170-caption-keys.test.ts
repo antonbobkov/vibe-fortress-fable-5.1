@@ -179,10 +179,10 @@ describe('T-1170 the Log, Mood, Military, Labors and Designate captions', () => 
       click(game, '[Esc] all');
       expect(f.mood.held).toBeNull();
 
-      // Military: the stock line's `[o]` opens Orders.
+      // Military: the stock line's `[o]` (after `[Esc]`, T-1177) opens Orders.
       f.openPanel('military');
       renderSettled(game);
-      click(game, 'order one [o]', '[o]');
+      click(game, 'then [o])', '[o]');
       expect(game.ui.panel).toBe('orders');
 
       // Labors: `[a]` the cursor's whole row.

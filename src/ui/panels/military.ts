@@ -1063,7 +1063,7 @@ export function drawMilitaryPanel(
       row += 1;
     }
     if (armed.stock !== null) {
-      // Its `[o]` names the Orders panel: a click opens it.
+      // `[Esc] then [o]` is the way to Orders from here (Military binds `o` itself): a click on either opens Orders.
       for (const part of wrapHang(armed.stock, width, 2)) {
         captionButtons(s, col, row, part, keyCells(s, part, { width }).map(() => () => ctx.openPanel('orders')), { fg: t.alert, width });
         row += 1;
