@@ -115,8 +115,11 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | A heap of guards | Five Gate Guards sleep in a heap on their guard post, drawn as one "×5", while twelve gloam wait outside; kept by the owner, 2026-12-13 ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md), `reference-fortress`) | [16](02-systems/16-combat.md) | — |
 | Holding the wagon | Five dwarves pile onto the wagon to hold it against thirteen Gloam, drawn as one "×5" under a hail of bolts ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `pt9-a` day 129) | [16](02-systems/16-combat.md) | — |
 | A nap-heap at the hearth | Four dwarves nap in a heap on the hearth floor while the Thane warms his hands beside them ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `pt9-a` day 180) | [10](02-systems/10-dwarves.md) | — |
-| Dancing on the furniture | A dwarf in full armour walks across a bedroom table, since tables are walkable; decide: keep or fix ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `pt9-a` day 180) | [10](02-systems/10-dwarves.md) | — |
+| Dancing on the furniture | A dwarf in full armour walks across a bedroom table, since tables are walkable; decide: keep or fix; seen again in [the tenth play-test](../reports/audits/2026-12-13-playtest-10.md), a dwarf standing in the dining table ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `pt9-a` day 180) | [10](02-systems/10-dwarves.md) | — |
 | Meals rot, sheep starve | 3,754 meals rot in the stockpiles while the sheep starve by the wagon, their skeletons left in the grass ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `reference-fortress`) | [13](02-systems/13-items-and-storage.md) | — |
+| A wagon nap | Two dwarves nap inside the wagon at noon ([the tenth play-test](../reports/audits/2026-12-13-playtest-10.md), scripted fortress day 36) | [10](02-systems/10-dwarves.md) | — |
+| Bones by the fire | A skeleton lies by the hearth chairs while four cats and the dogs crowd the fire ([the tenth play-test](../reports/audits/2026-12-13-playtest-10.md), scripted fortress day 150) | [10](02-systems/10-dwarves.md) | — |
+| A rough first fortnight | Two fires and four wolves arrive while the seven sit at the wagon among the trees they felled and left lying ([the tenth play-test](../reports/audits/2026-12-13-playtest-10.md), `pt10-a`) | [10](02-systems/10-dwarves.md) | — |
 
 ## Candidates, not yet planned
 
