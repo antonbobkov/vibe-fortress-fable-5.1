@@ -113,14 +113,26 @@ const MINIMAP_BUILDING_LIGHT = 0.25;
 const GAUGE_FIXED_ROWS = 4;
 
 /**
- * Where the boxes go in a map rect of `map`, for a world `w × h` tiles: the minimap `GUI_MINIMAP_COLS`
- * cells wide inside its frame (rows by the world's shape), a cell in from the map's right and bottom
- * edges, the gauge `GUI_GAUGE_COLS` wide and as tall, a cell to its left. A map too small for it is
- * given a smaller minimap, down to `GUI_MINIMAP_MIN_COLS`; smaller still, neither box is drawn.
+ * The minimap's width inside its frame, cells, at an interface scale `scale` (a cell's size on screen
+ * over that of Interface size 1): `GUI_MINIMAP_COLS` at 1 and below; above, as many of the larger
+ * cells as keep the picture the size it has at 1 (8 at 1.5, 6 at 2), so large text does not grow it
+ * over the map (24 § The minimap and the level gauge).
  */
-export function minimapLayout(map: Rect, w: number, h: number): MinimapLayout | null {
+export function minimapCols(scale = 1): number {
+  return scale > 1 ? Math.max(1, Math.round(GUI_MINIMAP_COLS / scale)) : GUI_MINIMAP_COLS;
+}
+
+/**
+ * Where the boxes go in a map rect of `map`, for a world `w × h` tiles: the minimap
+ * {@link minimapCols} cells wide inside its frame (rows by the world's shape), a cell in from the
+ * map's right and bottom edges, the gauge `GUI_GAUGE_COLS` wide and as tall, a cell to its left. A
+ * map too small for it is given a smaller minimap, down to `GUI_MINIMAP_MIN_COLS` (or its own width
+ * when that is less); smaller still, neither box is drawn.
+ */
+export function minimapLayout(map: Rect, w: number, h: number, scale = 1): MinimapLayout | null {
   if (w <= 0 || h <= 0) return null;
-  for (let cols = GUI_MINIMAP_COLS; cols >= GUI_MINIMAP_MIN_COLS; cols -= 1) {
+  const most = minimapCols(scale);
+  for (let cols = most; cols >= Math.min(GUI_MINIMAP_MIN_COLS, most); cols -= 1) {
     const rows = Math.max(GAUGE_FIXED_ROWS + 1, Math.round((cols * h) / w));
     const boxCols = cols + 2;
     const boxRows = rows + 2;
@@ -212,6 +224,11 @@ export interface MinimapFrame {
   readonly strings: Strings;
   /** Settings' `Minimap` row: off, neither box is drawn. */
   readonly on: boolean;
+  /**
+   * The interface's scale: a cell's size on screen over that of Interface size 1 (1.5 at Interface
+   * size 1.5; 1 at size 2 on a screen of twice the pixel density). Absent, 1.
+   */
+  readonly scale?: number;
   /** The view's level and the tile at its centre. */
   readonly z: number;
   readonly centre: { readonly x: number; readonly y: number };
@@ -293,7 +310,7 @@ export class Minimap {
     this.shown = null;
     if (f === null || s.mode !== 'graphics' || !f.on) return;
     const world = f.readers.map;
-    const layout = minimapLayout(map, world.w, world.h);
+    const layout = minimapLayout(map, world.w, world.h, f.scale ?? 1);
     if (layout === null) return;
     const t = s.theme;
     const g = (ch: string): number => s.glyphs.index(ch);

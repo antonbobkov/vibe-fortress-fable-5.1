@@ -353,7 +353,7 @@ export const GUI_FEED_MIN_COLS = 32;
 /** The most rows a feed card's words take (*unmeasured*). */
 export const GUI_FEED_ROWS = 3;
 
-/** The minimap's width inside its frame, cells; its rows follow the world's shape (24 § Graphical interface; *unmeasured*). */
+/** The minimap's width inside its frame, cells of 16 CSS px (fewer, larger cells above Interface size 1: `minimapCols`); its rows follow the world's shape (24 § Graphical interface; *unmeasured*). */
 export const GUI_MINIMAP_COLS = 12;
 
 /** The narrowest the minimap is made to fit a small map view, cells; narrower, neither box is drawn (*unmeasured*). */

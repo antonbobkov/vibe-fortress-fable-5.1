@@ -192,6 +192,11 @@ export interface FortressHost {
   mapView?(): MapView;
   /** Canvas device px a cell: where the graphics map's px fall on the cell grid (the raiders' tags). */
   cellPx?(): number;
+  /**
+   * The interface's scale: a cell's size on screen (CSS px) over that of Interface size 1, 16 px
+   * (24 § The minimap and the level gauge: above 1 the minimap keeps its size); absent, 1.
+   */
+  interfaceScale?(): number;
   /** The layout of the last composed frame. */
   layout(): Layout;
   /** 03's precondition for designating a tile. */
@@ -1256,7 +1261,7 @@ export class FortressScreen implements Screen {
   /** What the minimap shows this frame (graphics mode). */
   private minimapFrame(): MinimapFrame {
     const view = this.mapView();
-    return { readers: this.host.readers, registry: this.host.registry, strings: this.strings, on: this.settings.minimap !== false, z: this.ui.z, centre: view.centre(), columns: view.columns() };
+    return { readers: this.host.readers, registry: this.host.registry, strings: this.strings, on: this.settings.minimap !== false, scale: this.host.interfaceScale?.() ?? 1, z: this.ui.z, centre: view.centre(), columns: view.columns() };
   }
 
   /** What a press or a drag on the minimap and the level gauge does: the camera's moves of the keys. */
@@ -1604,7 +1609,7 @@ export class FortressScreen implements Screen {
     const surface = this.last;
     const world = this.host.readers.map;
     const shown = surface !== null && surface.mode === 'graphics' && this.settings.minimap !== false && !(this.host.layout().sidebar !== null && surface.cols < MIN_VIEW_COLS);
-    const l = shown ? minimapLayout(map, world.w, world.h) : null;
+    const l = shown ? minimapLayout(map, world.w, world.h, this.host.interfaceScale?.() ?? 1) : null;
     if (l !== null && [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])].some(within)) return true;
     const banner = this.banner.rectOver(map);
     if (banner !== null && within(banner)) return true;

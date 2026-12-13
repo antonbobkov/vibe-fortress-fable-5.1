@@ -13,7 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1115 | [Measure the graphical frame at zoom 1 over a big fortress](work/T-1115-gfx-frame-at-zoom-1.md) | [src](../reports/audits/2026-12-10-graphics-playtest-4.md) | — | open |
-| T-1148 | [At Interface size 1.5 the camera bar, gauge and minimap cover a quarter of the map](work/T-1148-gui-large-text-map-widgets.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
 | T-1155 | [A soldier at its post goes twenty hours at a critical thirst](work/T-1155-critical-thirst-at-post.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
 | T-1156 | [A training job holds its worker's wants for two days](work/T-1156-training-job-holds-wants.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
 | T-1157 | [Playground: an erase tool whose plain drag selects and erases, for mouse-only play](work/T-1157-gfx-playground-erase-tool.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
