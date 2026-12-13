@@ -54,4 +54,4 @@ Found while mocking up:
 
 ## Progress
 
-- 2026-12-13: mock-ups made (`t1180-mockups`, sheet in `out/t-gfx-poses-shots/t1180/sheet.png`). Waiting for the owner's pick. Next: implement the picked set in `creatures-humanoid.ts` (poses), `scene.ts` (a `need` query next to `work` and `seat`), `creatures.ts` (choice and facing), `gear-layers.ts` (props, if B); the tests above.
+- 2026-12-13: mock-ups made (`t1180-mockups`, sheet in `out/t-gfx-poses-shots/t1180/sheet.png`); branch `t-gfx-poses` CI run 49136602467 green. Waiting for the owner's pick. Next: implement the picked set in `creatures-humanoid.ts` (poses), `scene.ts` (a `need` query next to `work` and `seat`), `creatures.ts` (choice and facing), `gear-layers.ts` (props, if B); the tests above.

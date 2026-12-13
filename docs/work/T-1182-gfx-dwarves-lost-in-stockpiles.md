@@ -42,4 +42,4 @@ Drawn by the game itself: `node test/mockups/t1182/run.mjs` on branch `t1182-moc
 
 ## Progress
 
-- 2026-12-13: mock-ups made (`t1182-mockups`, sheet in `out/t-gfx-poses-shots/t1182/sheet.png`). Waiting for the owner's pick. Next: implement the pick (a shadow in `creatures.ts`'s `drawOne` before the ring; a darker tint for stockpile tiles' items in `items.ts`'s `push`), tuning constants in `render/constants.ts`, the tests above.
+- 2026-12-13: mock-ups made (`t1182-mockups`, sheet in `out/t-gfx-poses-shots/t1182/sheet.png`); branch `t-gfx-poses` CI run 49136602467 green. Waiting for the owner's pick. Next: implement the pick (a shadow in `creatures.ts`'s `drawOne` before the ring; a darker tint for stockpile tiles' items in `items.ts`'s `push`), tuning constants in `render/constants.ts`, the tests above.
