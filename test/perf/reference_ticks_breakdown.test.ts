@@ -99,19 +99,22 @@ describe('T-1161 perf: the reference fortress slow ticks by part', () => {
     }
     console.log(`reference_ticks_breakdown: ${slow.length} ticks over ${SLOW_MS} ms of ${TICKS}\n${lines.join('\n')}`);
 
-    // Pass 2: the same ticks again, profiled.
+    // Pass 2: the same ticks again, profiled: each of `REFERENCE_PROFILE`'s ticks (after the load) apart, or else the
+    // slow ticks pooled, the new day's apart from the others.
     const again = await ensureScriptedReference(now);
     again.step(SETTLE);
-    const wanted = new Set(slow.map((s) => s.k));
+    const named = (process.env['REFERENCE_PROFILE'] ?? '').split(',').filter((t) => t.trim() !== '').map((t) => Number(t) - SETTLE - 1);
+    const wanted = new Set(named.length > 0 ? named : slow.map((s) => s.k));
     const session = new Session();
     session.connect();
     await session.post('Profiler.enable');
-    await session.post('Profiler.setSamplingInterval', { interval: 100 });
-    const day = { self: new Map<string, number>(), total: new Map<string, number>(), runs: 0 };
-    const other = { self: new Map<string, number>(), total: new Map<string, number>(), runs: 0 };
+    await session.post('Profiler.setSamplingInterval', { interval: 50 });
+    const groups = new Map<string, { self: Map<string, number>; total: Map<string, number>; runs: number }>();
     for (let k = 0; k < TICKS; k += 1) {
       if (!wanted.has(k)) { again.step(1); continue; }
-      const into = again.world.calendar.tick % TICKS_PER_DAY === 0 ? day : other;
+      const label = named.length > 0 ? `tick +${SETTLE + k + 1}` : again.world.calendar.tick % TICKS_PER_DAY === 0 ? 'new day' : 'other slow';
+      const into = groups.get(label) ?? { self: new Map<string, number>(), total: new Map<string, number>(), runs: 0 };
+      groups.set(label, into);
       await session.post('Profiler.start');
       again.step(1);
       const { profile } = (await session.post('Profiler.stop')) as { profile: Profile };
@@ -119,9 +122,9 @@ describe('T-1161 perf: the reference fortress slow ticks by part', () => {
       into.runs += 1;
     }
     session.disconnect();
-    for (const [label, g] of [['new day', day], ['other slow', other]] as const) {
-      if (g.runs === 0) continue;
-      console.log([`${label} ticks (${g.runs}), self time:`, ...top(g.self, 30, g.runs), `${label} ticks, total time:`, ...top(g.total, 45, g.runs)].join('\n'));
+    for (const [label, g] of groups) {
+      for (const m of [g.self, g.total]) for (const key of [...m.keys()]) if (/node:inspector|^\(root\)|util:47|breakdown\.test/.test(key)) m.delete(key);
+      console.log([`${label} (${g.runs}), self time:`, ...top(g.self, 30, g.runs), `${label}, total time:`, ...top(g.total, 60, g.runs)].join('\n'));
     }
     expect(slow.length).toBeGreaterThanOrEqual(0);
   }, 1_200_000);
