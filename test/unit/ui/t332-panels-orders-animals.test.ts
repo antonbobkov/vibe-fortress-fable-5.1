@@ -161,11 +161,12 @@ describe('T-332 panels: orders, add order, workshop, animals, mood, population a
     expect(rows[29]).toBe('Breeding cap: 12');
   });
 
-  it('Wild lists no wild animals while none are in view, and offers the hunt toggle', () => {
+  it('Wild lists no wild animals while none are in view, says so, and writes the hunt toggle', () => {
     const rows = render('wild');
     expect(rows[0]).toMatch(/\[2\] Wild \(0\)$/);
     expect(rows[1]).toMatch(/^Species +Hunt +Doing$/);
-    expect(rows.slice(2, 26).filter((row) => row !== '')).toEqual([]);
+    expect(rows[2]).toBe('No wild animals seen yet.');
+    expect(rows.slice(3, 26).filter((row) => row !== '')).toEqual([]);
     expect(rows[27]).toBe('[h] hunt toggle');
   });
 

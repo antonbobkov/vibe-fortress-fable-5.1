@@ -175,6 +175,8 @@ describe('T-428 a caption\'s click regions follow the drawn text', () => {
 
   it('Animals: the cap caption, and the Civilizations footer', () => {
     const f = setup('t428-animals');
+    // An empty tab's actions are not live (T-1174): the caption's tab has an animal to act on.
+    f.w.spawnTame('cow', f.w.index(12, 10, z));
     f.rebind('animals_panel', 'cap', key('F7', { ctrl: true }));
     f.screen.openPanel('animals');
     const animals = f.draw().lines.join('\n');
