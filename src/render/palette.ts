@@ -4,14 +4,16 @@
  * Implements `02-systems/23-rendering.md` § Palette over the `palette` table of
  * `03-content/glyphs-and-colors.md`: named colors (base 16, state and UI, fluid ramps,
  * designation and zone tints, material and nature colors), the colorblind alternates, and
- * `dim(color, level)` = each channel × `DIM_FACTOR^level`, "computed once per color and cached".
+ * `dim(color, level)` = each channel × `DIM_FACTOR^level`, "computed once per color and cached";
+ * `lit(color, level, warm)`: the same dimmed colour warmed by a fire's light (23 § Graphical mode ›
+ * The cut, the graphical map's light).
  *
  * A color is carried as a 24-bit `0xRRGGBB` number so that it is a cheap cache key for the atlas
  * and the dim cache; `hex()` turns one into the `#rrggbb` string the canvas wants, also cached.
  */
 
 import type { Registry } from '@core/registry';
-import { DIM_FACTOR } from './constants';
+import { DIM_FACTOR, ISO_FIRE_LIGHT_ADD, ISO_FIRE_LIGHT_COLOR, ISO_FIRE_LIGHT_HOLD, ISO_FIRE_LIGHT_PARTS } from './constants';
 
 /** A color as `0xRRGGBB`. */
 export type Rgb = number;
@@ -382,6 +384,8 @@ export function blendWithFloor(base: Rgb, tint: Rgb, alpha: number, floor: numbe
 export class Palette {
   private readonly colors = new Map<string, Rgb>();
   private readonly dimCache = new Map<number, Rgb>();
+  /** `lit`'s colours by warm part (1 …), each keyed as the dim cache is. */
+  private readonly litCache: Map<number, Rgb>[] = [];
   private readonly hexCache = new Map<Rgb, string>();
   colorblind: boolean;
   /** Moves each time the colours change (the colorblind setting): what was read from the palette before is stale. */
@@ -398,6 +402,7 @@ export class Palette {
     this.version += 1;
     this.colors.clear();
     this.dimCache.clear();
+    this.litCache.length = 0;
     this.loadColors();
   }
 
@@ -446,6 +451,39 @@ export class Palette {
       Math.floor(blue(color) * factor),
     );
     this.dimCache.set(key, value);
+    return value;
+  }
+
+  /**
+   * A colour dimmed by `level` lighting steps (as {@link dim}) and warmed by a fire's light of
+   * `warm` parts of `ISO_FIRE_LIGHT_PARTS`: each channel screen-blended `ISO_FIRE_LIGHT_ADD × warm`
+   * of the way toward `ISO_FIRE_LIGHT_COLOR`, then its green and blue held back by
+   * `ISO_FIRE_LIGHT_HOLD` in the same share, truncated. With no warmth it is {@link dim}. Cached per
+   * `(color, level, warm)`.
+   */
+  lit(color: Rgb, level: number, warm: number): Rgb {
+    if (warm <= 0) return this.dim(color, level);
+    const part = Math.min(warm, ISO_FIRE_LIGHT_PARTS);
+    let cache = this.litCache[part];
+    if (cache === undefined) {
+      cache = new Map();
+      this.litCache[part] = cache;
+    }
+    const key = (color & 0xffffff) * 8 + Math.min(Math.max(level, 0), 7);
+    const cached = cache.get(key);
+    if (cached !== undefined) return cached;
+    const base = this.dim(color, level);
+    const k = part / ISO_FIRE_LIGHT_PARTS;
+    const warmChannel = (c: number, toward: number, hold: number): number => {
+      const screened = c + (255 - c) * ISO_FIRE_LIGHT_ADD * k * (toward / 255);
+      return Math.max(0, Math.min(255, Math.floor(screened * (1 - (1 - hold) * k))));
+    };
+    const value = rgb(
+      warmChannel(red(base), red(ISO_FIRE_LIGHT_COLOR), ISO_FIRE_LIGHT_HOLD[0]),
+      warmChannel(green(base), green(ISO_FIRE_LIGHT_COLOR), ISO_FIRE_LIGHT_HOLD[1]),
+      warmChannel(blue(base), blue(ISO_FIRE_LIGHT_COLOR), ISO_FIRE_LIGHT_HOLD[2]),
+    );
+    cache.set(key, value);
     return value;
   }
 

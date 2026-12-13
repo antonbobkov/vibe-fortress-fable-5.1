@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { C, type Creature, type Item, type Projectile } from '@core/components';
 import { START_HOUR, TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
-import { ISO_STAIN_DAYS } from '@render/constants';
+import { ISO_STAIN_DAYS, ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { SpatialIndex } from '@core/spatial';
@@ -38,6 +38,9 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
+
+/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
+const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 const species = registry.table<{ id: string; attacks?: { name: string; type: string; range?: number }[] }>('creatures');
@@ -211,7 +214,7 @@ describe('T-943 the effects layer: missiles and spells', () => {
     expect(drawn(s.build(1100), 'fx:ammo/sling_stone', 'fly')[0]).toMatchObject({ x: Math.round(from.x), y: Math.round(from.y) - FLIGHT_LIFT_PX });
     const half = drawn(s.build(1125), 'fx:ammo/sling_stone', 'fly')[0];
     expect(half).toMatchObject({ x: Math.round((from.x + to.x) / 2), y: Math.round((from.y + to.y) / 2) - FLIGHT_LIFT_PX });
-    expect(half?.tint).toBe(palette.color((registry.table<{ id: string; color: string }>('materials').byId('granite') as { color: string }).color));
+    expect(half?.tint).toBe(shade(palette.color((registry.table<{ id: string; color: string }>('materials').byId('granite') as { color: string }).color)));
     expect(drawn(s.build(1150), 'fx:ammo/sling_stone', 'fly')[0]).toMatchObject({ x: Math.round(to.x), y: Math.round(to.y) - FLIGHT_LIFT_PX });
   });
 

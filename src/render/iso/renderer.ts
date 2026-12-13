@@ -19,20 +19,22 @@ import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_AHEAD_BUILD_MS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
-import { SceneLayers } from '../scene/scene';
+import { type Mutable, SceneLayers } from '../scene/scene';
 import type { SceneView } from '../scene/types';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../sprites/atlas';
 import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
 import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, IsoCut, levelsDrawn, type CutMap } from './cut';
-import { boundsOf, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type SilhouetteOp, type SpriteOp } from './draw-list';
+import { boundsOf, type FlashArea, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type SilhouetteOp, type SpriteOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
+import { FireLight, Lit, litSteps, warmth } from './fire-light';
 import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
 import { creatureTiles, drawCreatures } from './layers/creatures';
@@ -43,7 +45,7 @@ import { drawMarks } from './layers/marks';
 import { drawOverlays, overlayKey, overlayTiles } from './layers/overlays';
 import { drawPlants, plantTiles } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
-import { drawWeather, weatherTiles } from './layers/weather';
+import { drawWeather, flashNow, groundY, isGround, weatherTiles } from './layers/weather';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
 import { ISO_TILE_BASIS, viewDelta, type IsoProjection, type Turn } from './projection';
 import { bodySolidBox, hiddenShare, type SilhouettePixels, silhouetteArea, silhouettePixels, solidCount } from './silhouette';
@@ -83,8 +85,13 @@ export interface LayerTile {
   /** World px of the tile's top centre on its floor plane: where a picture's anchor goes. */
   readonly sx: number;
   readonly sy: number;
-  /** Its lighting steps (night, a gloomy day and fog outdoors, in parts of a step: `light.ts`), each a `DIM_FACTOR`. */
+  /**
+   * Its lighting steps (night, a gloomy day and fog outdoors, in parts of a step: `light.ts`; the
+   * underground's shade; each lifted by its fire light: `fire-light.ts`), each a `DIM_FACTOR`.
+   */
   readonly steps: number;
+  /** How warm its fire light draws its pictures, in parts of `ISO_FIRE_LIGHT_PARTS` (`Palette.lit`); absent, none. */
+  readonly light?: number;
 }
 
 /** How a sprite is drawn. */
@@ -102,6 +109,8 @@ export interface SpriteOptions {
   readonly alpha?: number;
   /** Lighting steps to dim it by; the tile's by default. */
   readonly steps?: number;
+  /** Its fire light's warmth, parts (`LayerTile.light`): the tile's by default, none when `steps` is given. */
+  readonly light?: number;
 }
 
 /** What a layer draws with. */
@@ -289,6 +298,12 @@ export interface IsoRendererOptions {
    * the ops are counted (the tests).
    */
   readonly clock?: () => number;
+  /**
+   * The fire light (23 § Graphical mode › The cut): a warm pool round each fire and the underground
+   * shaded outside them; `false` draws the light as it was without them (the frame measurement's
+   * reference). On by default.
+   */
+  readonly fireLight?: boolean;
   /**
    * While the view is settled (paced only), the layers of the views a level up and a level down that
    * no layer of their places stands in for are built ahead, within ISO_AHEAD_BUILD_MS a frame, and
@@ -625,11 +640,12 @@ class Context implements LayerContext {
     }
     const frame = this.frameOf(s, o.anim ?? 'idle', tMs, o.facing ?? 0);
     const steps = o.steps ?? tile.steps;
+    const warm = o.light ?? (o.steps === undefined ? (tile.light ?? 0) : 0);
     let tint: Rgb | null = s.tint === 'none' ? null : (s.fg ?? o.tint ?? this.white);
-    if (steps > 0) tint = this.palette.dim(tint ?? this.white, steps);
+    if (steps > 0 || warm > 0) tint = this.palette.lit(tint ?? this.white, steps, warm);
     if (tint === this.white) tint = null;
     // A frame with layers of its own colour carries the light step alone for them (the op made with the field, not spread into it).
-    if (frame.accent !== undefined || frame.glow !== undefined) this.push({ kind: 'sprite', frame, x, y, tint, light: steps > 0 ? this.palette.dim(this.white, steps) : null, alpha: o.alpha ?? 1 });
+    if (frame.accent !== undefined || frame.glow !== undefined) this.push({ kind: 'sprite', frame, x, y, tint, light: steps > 0 || warm > 0 ? this.palette.lit(this.white, steps, warm) : null, alpha: o.alpha ?? 1 });
     else this.push({ kind: 'sprite', frame, x, y, tint, alpha: o.alpha ?? 1 });
   }
 
@@ -778,6 +794,10 @@ export class IsoRenderer {
   private partial: PartialBuild | null = null;
   /** The outdoor tiles' lighting steps this frame: night or a gloomy day, and fog (`light.ts`). */
   private outdoor = 0;
+  /** The fire light, or null when the renderer draws none (`IsoRendererOptions.fireLight`). */
+  private readonly fire: FireLight | null;
+  /** While a flash frame's levels are listed: the outdoor tiles' pictures (`DrawList.flash`); null on other frames. */
+  private flashAreas: FlashArea[] | null = null;
   /** While a frame's levels are listed: each drawn level's built layers by chunk, from the lowest, and the lowest's level. */
   private levelChunks: Map<number, BuiltLayer>[] = [];
   private levelFrom = 0;
@@ -840,6 +860,7 @@ export class IsoRenderer {
     this.paced = options.paced === true;
     this.ahead = this.paced && options.ahead === true;
     this.clock = options.clock ?? null;
+    this.fire = options.fireLight === false ? null : new FireLight();
     this.scene = new SceneLayers(registry);
     const materials = registry.table<{ id: string; color: string }>('materials');
     const colors = new Int32Array(materials.ids().length + 1);
@@ -866,6 +887,7 @@ export class IsoRenderer {
   /** Render-dirty marks and the scene's flashes. */
   onEvents(events: readonly GameEvent[], animFrame = 0): void {
     this.cache?.onEvents(events);
+    this.fire?.onEvents(events);
     this.scene.onEvents(events, animFrame);
     layerEvents(this.scene, events);
   }
@@ -880,11 +902,13 @@ export class IsoRenderer {
     if (cache === null) return;
     for (const i of tiles) cache.markTile(i);
     cache.onEvents(pending);
+    this.fire?.onEvents(pending);
   }
 
   /** Forget every built layer (a new world). */
   reset(): void {
     this.cache = null;
+    this.fire?.reset();
     this.redraws.clear();
     this.partial = null;
     this.cut = null;
@@ -928,6 +952,7 @@ export class IsoRenderer {
     const scene = this.scene;
     scene.beginFrame(readers, frame.view);
     cache.resolve(readers);
+    this.fire?.update(readers, cache);
     const ctx = this.ctx;
     ctx.surface.setBiome(scene.biome);
     ctx.scene = scene;
@@ -1119,14 +1144,18 @@ export class IsoRenderer {
     const cam = view.camera;
     const o = cam.origin();
     this.viewBox = { x0: -o.x / cam.zoom - 1, y0: -o.y / cam.zoom - 1, x1: (cam.viewW - o.x) / cam.zoom + 1, y1: (cam.viewH - o.y) / cam.zoom + 1 };
+    this.flashAreas = flashNow(ctx) ? [] : null;
     const levels: DrawLevel[] = layersOf.map((built, n) => this.level(view.from + n, built, order));
+    const flash = this.flashAreas;
+    this.flashAreas = null;
     for (const k of this.redraws.keys()) if (k < view.from || k >= view.from + layersOf.length) this.redraws.delete(k);
     this.levelChunks = [];
     this.levelBuilt = [];
     this.above.clear();
     const dc = view.camera;
     const origin = dc.origin();
-    return { viewW: dc.viewW, viewH: dc.viewH, originX: origin.x, originY: origin.y, zoom: dc.zoom, background: this.background, levels, top: this.marksOf(frame) };
+    const list: DrawList = { viewW: dc.viewW, viewH: dc.viewH, originX: origin.x, originY: origin.y, zoom: dc.zoom, background: this.background, levels, top: this.marksOf(frame) };
+    return flash !== null && flash.length > 0 ? { ...list, flash } : list;
   }
 
   /** The marks, over everything, drawn in the view the context is set to. */
@@ -1417,7 +1446,7 @@ export class IsoRenderer {
       const i = map.index(x, y, k);
       const { u, v } = proj.viewOf(x, y);
       const p = proj.projectView(u + 0.5, v + 0.5, k);
-      const tile: LayerTile = { x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: this.stepsOf(i, mask) };
+      const tile: LayerTile = this.lit({ x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: 0 });
       const own: StandingOp[] = [];
       ctx.standingOut = own;
       ctx.tileIndex = i;
@@ -1542,17 +1571,48 @@ export class IsoRenderer {
   }
 
   /**
-   * A tile's lighting steps: the outdoors' for an outdoor tile, and for a cut top whose tile above
-   * (the one the cut takes away) is outdoor, so a hill cut by the view's level darkens with the land
-   * round it; none underground.
+   * Whether a tile is lit as the outdoors: an outdoor tile, and a cut top whose tile above (the one
+   * the cut takes away) is outdoor, so a hill cut by the view's level darkens with the land round it.
    */
-  private stepsOf(i: TileIndex, mask: number): number {
+  private outdoorTile(i: TileIndex, mask: number): boolean {
     const map = this.ctx.readers.map;
-    if (this.outdoor === 0) return 0;
-    if (map.isOutdoor(i)) return this.outdoor;
-    if ((mask & CUT_SECTION) === 0) return 0;
+    if (map.isOutdoor(i)) return true;
+    if ((mask & CUT_SECTION) === 0) return false;
     const above = i + map.w * map.h;
-    return above < map.w * map.h * map.d && map.isOutdoor(above) ? this.outdoor : 0;
+    return above < map.w * map.h * map.d && map.isOutdoor(above);
+  }
+
+  /**
+   * A tile with its lighting (`steps`, `light`) set: an outdoor one ({@link outdoorTile}) the
+   * outdoors' steps, the underground none; with the fire light, each lifted and warmed by the tile's
+   * light, and the underground outside every light shaded (`fire-light.ts`).
+   */
+  private lit(tile: Mutable<LayerTile>): LayerTile {
+    const outdoor = this.outdoorTile(tile.i, tile.mask);
+    const fire = this.fire;
+    if (fire === null) {
+      tile.steps = outdoor ? this.outdoor : 0;
+      return tile;
+    }
+    const map = this.ctx.readers.map;
+    const plane = map.w * map.h;
+    const i = tile.i;
+    let how = Lit.Outdoor;
+    if (!outdoor) {
+      // Underground unless one beside it on its level lies under the open sky (a cave's mouth, a hill's side), or it is a
+      // block with the open sky over it (a hill); a room's floor under the ground is underground, whatever is above.
+      const x = tile.x;
+      const y = tile.y;
+      const exposed = (map.kindAt(i) === TileKind.Wall && i + plane < plane * map.d && map.isOutdoor(i + plane))
+        || (x > 0 && map.isOutdoor(i - 1)) || (x + 1 < map.w && map.isOutdoor(i + 1))
+        || (y > 0 && map.isOutdoor(i - map.w)) || (y + 1 < map.h && map.isOutdoor(i + map.w));
+      how = exposed ? Lit.Exposed : Lit.Underground;
+    }
+    const part = fire.at(i, plane);
+    tile.steps = litSteps(this.outdoor, how, part);
+    const warm = warmth(this.outdoor, how, part);
+    if (warm > 0) tile.light = warm;
+    return tile;
   }
 
   /** One static layer called on a tile, its standing ops kept at its place in the tile's order. */
@@ -1591,7 +1651,7 @@ export class IsoRenderer {
       if ((mask & CUT_BLOCK) === 0) continue;
       const { u, v } = proj.viewOf(x, y);
       const p = proj.projectView(u + 0.5, v + 0.5, k);
-      out.push({ x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: this.stepsOf(i, mask) });
+      out.push(this.lit({ x, y, z: k, u, v, i, mask, sx: p.sx, sy: p.sy, steps: 0 }));
       seen.add(i);
     }
     return out;
@@ -1865,6 +1925,38 @@ export class IsoRenderer {
    * everything is drawn in painter's order: a moving picture behind a static one is covered by it,
    * one in front of it is drawn over it; and outside the box nothing changes.
    */
+  /**
+   * A flash frame's outdoor pictures on a level (`DrawList.flash`): each ground tile in view (the
+   * weather's), its ground's diamond and the box of its standing pictures and its moving ones.
+   */
+  private flashOf(built: readonly BuiltLayer[], movers: readonly Mover[], out: FlashArea[]): void {
+    const ctx = this.ctx;
+    const moved = new Map<string, Bounds>();
+    for (const m of movers) {
+      const key = `${m.u},${m.v}`;
+      const was = moved.get(key);
+      moved.set(key, was === undefined ? m.box : { x0: Math.min(was.x0, m.box.x0), y0: Math.min(was.y0, m.box.y0), x1: Math.max(was.x1, m.box.x1), y1: Math.max(was.y1, m.box.y1) });
+    }
+    const view = this.viewBox;
+    for (const b of built) {
+      for (const tile of b.tiles) {
+        if (!isGround(ctx, tile.i)) continue;
+        let box: Bounds | null = moved.get(`${tile.u},${tile.v}`) ?? null;
+        for (const st of b.standing.get(tile.i) ?? []) {
+          const s = st.bounds;
+          box = box === null ? s : { x0: Math.min(box.x0, s.x0), y0: Math.min(box.y0, s.y0), x1: Math.max(box.x1, s.x1), y1: Math.max(box.y1, s.y1) };
+        }
+        const y = groundY(ctx, tile);
+        const x0 = Math.min(tile.sx - ISO_TILE_W / 2, box?.x0 ?? Infinity);
+        const y0 = Math.min(y - ISO_TILE_H / 2, box?.y0 ?? Infinity);
+        const x1 = Math.max(tile.sx + ISO_TILE_W / 2, box?.x1 ?? -Infinity);
+        const y1 = Math.max(y + ISO_TILE_H / 2, box?.y1 ?? -Infinity);
+        if (x1 < view.x0 || x0 > view.x1 || y1 < view.y0 || y0 > view.y1) continue;
+        out.push({ x: tile.sx, y, box });
+      }
+    }
+  }
+
   private level(k: number, built: readonly BuiltLayer[], order: DrawOrder): DrawLevel {
     const ctx = this.ctx;
     const keyed: Keyed[] = [];
@@ -1889,6 +1981,7 @@ export class IsoRenderer {
       }
       if (keyed.length > before) movers.push({ u: tile.u, v: tile.v, first, box: boxOf(keyed, before) });
     }
+    if (this.flashAreas !== null) this.flashOf(built, movers, this.flashAreas);
     // The silhouettes of the creatures below over this level's pictures: each just after its picture,
     // and what stands in front of that picture drawn again over it, as over any moving picture.
     for (const a of this.above.get(k) ?? []) {

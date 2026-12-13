@@ -17,6 +17,7 @@ import { SpatialIndex } from '@core/spatial';
 import type { EntityId } from '@core/types';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
+import { ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, SilhouetteOp } from '@render/iso/draw-list';
@@ -30,6 +31,9 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
+
+/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
+const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 const materials = registry.table('materials');
@@ -76,10 +80,10 @@ describe('T-1071 the creature Look shows is silhouetted whatever it is', () => {
   it('draws a focused tame yak behind a grove as a silhouette in world_cursor, the same yak not focused in text_dim, and a wild one as none', () => {
     const focused = silhouettes(build('yak', 'fortress', true));
     expect(focused.length).toBeGreaterThan(0);
-    for (const op of focused) expect(op.color).toBe(palette.color('world_cursor'));
+    for (const op of focused) expect(op.color).toBe(shade(palette.color('world_cursor')));
     const own = silhouettes(build('yak', 'fortress', false));
     expect(own.length).toBeGreaterThan(0);
-    for (const op of own) expect(op.color).toBe(palette.color('text_dim'));
+    for (const op of own) expect(op.color).toBe(shade(palette.color('text_dim')));
     expect(silhouettes(build('yak', 'wild', false))).toEqual([]);
   });
 
@@ -89,6 +93,6 @@ describe('T-1071 the creature Look shows is silhouetted whatever it is', () => {
     expect(silhouettes(build('dwarf', 'fortress', false, one))).toEqual([]);
     const focused = silhouettes(build('dwarf', 'fortress', true, one));
     expect(focused.length).toBeGreaterThan(0);
-    expect((focused[0] as SilhouetteOp).color).toBe(palette.color('dwarf_normal'));
+    expect((focused[0] as SilhouetteOp).color).toBe(shade(palette.color('dwarf_normal')));
   });
 });

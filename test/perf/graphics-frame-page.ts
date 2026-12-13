@@ -21,7 +21,8 @@
  * zoom-1 case two ways frame for frame (two renderers and backends on one world, stepped once a
  * pair): as it is, and with no building ahead of the levels next to the view, which a fresh renderer
  * does through these frames and a view held a while has done. T-1180: the same pairing with no dwarf
- * given a need pose on the second side, for the need poses' cost.
+ * given a need pose on the second side, for the need poses' cost. T-1183: and the same pairing with the
+ * fire light and without it (the light before it), at 4× and with the world still.
  */
 
 import { loadGame } from '@app/game-save';
@@ -256,13 +257,13 @@ export async function run(fixture: string): Promise<PageResult> {
    * this far, the reference fortress has creatures whose half-clear layers lie over each other, which
    * a run drawn as one rounds otherwise (T-1160).
    */
-  const pairCase = (name: string, aheadB: boolean, prepB?: (b: ReturnType<typeof frameBench>) => void): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
+  const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...compared };
     const sides = [
       { bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
-      { bench: frameBench(game, c, deps, 1, aheadB), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
+      { bench: frameBench(game, c, deps, 1, aheadB, o.lightB ?? true), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
     ];
-    prepB?.((sides[1] as (typeof sides)[number]).bench);
+    o.prepB?.((sides[1] as (typeof sides)[number]).bench);
     for (const side of sides) {
       side.backend = new CanvasBackend(atlas, factory, palette, { clock });
       side.ref = new CanvasBackend(atlas, factory, palette, { compose: false });
@@ -270,7 +271,7 @@ export async function run(fixture: string): Promise<PageResult> {
     }
     for (let f = 0; f < FRAMES; f += 1) {
       const w0 = performance.now();
-      (sides[0] as (typeof sides)[number]).bench.snowfall(false);
+      if (o.still !== true) (sides[0] as (typeof sides)[number]).bench.snowfall(false);
       const sim = performance.now() - w0;
       for (let j = 0; j < 2; j += 1) {
         const side = sides[(j + f) % 2] as (typeof sides)[number];
@@ -374,8 +375,10 @@ export async function run(fixture: string): Promise<PageResult> {
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   // T-1180: the need poses' cost, frame for frame: as it is (a), and with no dwarf given a need pose (b: drawn idle, as before them).
   await allocMark(`${fixture} at 4× at zoom 1, need poses paired`);
-  const needPaired = pairCase('need poses or none', true, (b) => {
-    b.renderer.scene.need = () => null;
+  const needPaired = pairCase('need poses or none', true, {
+    prepB: (b) => {
+      b.renderer.scene.need = () => null;
+    },
   });
   // How many dwarves stood at a need pose in the last frame: a's scene, asked again of every dwarf.
   const scene = frameBench(game, c, deps, 1).renderer.scene;
@@ -387,6 +390,10 @@ export async function run(fixture: string): Promise<PageResult> {
     if (scene.need(id) !== null) posed += 1;
   }
   trials.push({ name: `need poses (a) or none (b), ${posed} of ${dwarves} dwarves at a need pose in the last frame`, ...needPaired });
+  // T-1183: the fire light (a) and the light before it (b), frame for frame: the game at 4×, and a still frame.
+  await allocMark(`${fixture} at zoom 1, fire light or none`);
+  trials.push({ name: 'fire light (a) or none (b)', ...pairCase('fire light or none', true, { lightB: false }) });
+  trials.push({ name: 'still, fire light (a) or none (b)', ...pairCase('still, fire light or none', true, { lightB: false, still: true }) });
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

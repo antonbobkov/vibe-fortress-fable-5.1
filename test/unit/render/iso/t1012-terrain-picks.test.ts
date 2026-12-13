@@ -16,6 +16,7 @@ import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
+import { ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, DrawOp, SpriteOp } from '@render/iso/draw-list';
@@ -29,6 +30,9 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
+
+/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
+const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 
@@ -142,7 +146,7 @@ describe('T-1012 the terrain layer picks the tile pictures by material', () => {
       return (list.levels.find((l) => l.z === Z)?.layers ?? []).flatMap((l) => l.ops).filter((op): op is SpriteOp => op.kind === 'sprite' && op.x === c.sx && op.y === c.sy);
     };
     const [cut, , face] = ops(2, 1);
-    expect(face?.tint).toEqual(palette.color(registry.table<{ id: string; color: string }>('materials').byId('hematite')?.color ?? ''));
+    expect(face?.tint).toEqual(shade(palette.color(registry.table<{ id: string; color: string }>('materials').byId('hematite')?.color ?? '')));
     expect(cut?.tint).not.toEqual(face?.tint);
   });
 
@@ -158,12 +162,12 @@ describe('T-1012 the terrain layer picks the tile pictures by material', () => {
     expect(keysAt(list, world, 9, 4)).toEqual(['tile:floor/mud']);
   });
 
-  it('draws a web over the terrain of a tile that has one, untinted', () => {
+  it('draws a web over the terrain of a tile that has one, untinted but for the underground’s shade', () => {
     expect(keysAt(list, world, 8, 4)).toEqual(['tile:floor/rough', 'fx:web']);
     expect(keysAt(list, world, 7, 4)).toEqual(['tile:floor/rough']);
     const level = list.levels.find((l) => l.z === Z);
     const web = level?.layers.flatMap((l) => l.ops).find((op): op is SpriteOp => op.kind === 'sprite' && keyOf(op) === 'fx:web');
-    expect(web?.tint).toBeNull();
+    expect(web?.tint).toBe(shade(0xffffff));
   });
 
   it('draws the same pictures when the layer is built again', () => {

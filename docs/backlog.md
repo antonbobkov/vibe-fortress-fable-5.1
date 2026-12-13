@@ -23,9 +23,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1178 | [A sheltering civilian waits two days with a want-level hunger and thirst](work/T-1178-shelter-holds-hunger-thirst.md) | [src](archive/tasks/T-1176-soldiers-frozen-below-hold-mark.md) | — | open |
 | T-1181 | [A workshop standing on goods wears an orange diamond on every tile](work/T-1181-gfx-workshop-item-marks.md) | [src](../reports/audits/2026-12-13-playtest-10.md) | — | open |
 | T-1182 | [In a big stockpile the dwarves are lost among barrels their own size and colour](work/T-1182-gfx-dwarves-lost-in-stockpiles.md) | [src](../reports/audits/2026-12-13-playtest-10.md) | — | open |
-| T-1183 | [The halls are lit evenly grey: a hearth, a forge or a candle lights nothing round it](work/T-1183-gfx-fire-light-in-the-halls.md) | [src](../reports/audits/2026-12-13-playtest-10.md) | — | open |
 | T-1184 | [Where a hill rises two levels, its cut has a black pit in the first view](work/T-1184-gfx-hill-cut-black-pits.md) | [src](../reports/audits/2026-12-13-playtest-10.md) | — | open |
-| T-1185 | [A lightning flash washes the ground and the goods white and leaves the furniture and trees dark](work/T-1185-gfx-lightning-flash-negative.md) | [src](../reports/audits/2026-12-13-playtest-10.md) | — | open |
 | T-1186 | [A sheltering dwarf huddles facing the fire, not glancing toward the danger](work/T-1186-gfx-huddle-glance.md) | [src](archive/tasks/T-1180-gfx-need-and-leisure-poses.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

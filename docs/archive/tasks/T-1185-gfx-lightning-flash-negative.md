@@ -1,6 +1,8 @@
 # T-1185 — A lightning flash washes the ground and the goods white and leaves the furniture and trees dark
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 7 · **Size:** S · **Needs:** nothing; option picked · **Status:** open
+**Closed:** 2026-12-13, in 808275d3.
+
+**Source:** [play-test 10](../../../reports/audits/2026-12-13-playtest-10.md) § 7 · **Size:** S · **Needs:** nothing; option picked · **Status:** open
 
 ## Why
 
@@ -43,6 +45,8 @@ Reduced motion keeps no flash, as now, in every option.
 ## Progress
 
 2026-12-13 (t-gfx-light): mock-ups made and the pick written; waiting for the owner. Next: on the pick, drop the ground diamond, add the flash's additive draw after the moving pass in `backend-canvas.ts` and `backend-raster.ts` clipped to the outdoor pictures, the unit test of "What to do" (a table on an outdoor tile brighter on the flash frame; Reduced motion unchanged), and re-record the storm goldens (`fluids-brook`).
+
+2026-12-13 (t-gfx-light-impl): built (option D): the renderer lists the outdoor pictures on the stroke frame (`DrawList.flash`); the raster backend, the canvas composer (a cut copy of its frame added with `lighter`, the frame canvas untouched) and the reference path brighten them ×1.8; the white diamond wash is gone; unit test `t1185-flash.test.ts`, t938's flash expectations moved to `flashNow`. Then: the reference path blends the flash as the composer does (a cut canvas added with `lighter`), pixel for pixel alike; storm flash pictures in out/t-gfx-light-impl-shots/ (storm-z1/z2-f030-before/after). Done.
 
 ## Decision
 

@@ -28,12 +28,13 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
 import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
+import { flashMask } from './draw-list';
 import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
 import { CanvasPages, type PageSpot } from './canvas-pages';
@@ -156,6 +157,8 @@ export class CanvasBackend {
   private stacksMade = 0;
   /** The canvas a run past the frame's share is drawn on as one and blitted from, kept by none (grown to the largest run asked). */
   private scratchStack: { readonly canvas: CanvasLike; readonly ctx: Ctx2D } | null = null;
+  /** The canvas the reference path cuts a flash frame's outdoor pictures into (`flashDrawn`). */
+  private flashCut: CanvasLike | null = null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
   private readonly clock: (() => number) | null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
@@ -289,7 +292,41 @@ export class CanvasBackend {
       for (const op of level.moving) this.op(ctx, op, at);
     }
     for (const op of list.top) this.op(ctx, op, at);
+    if (list.flash !== undefined && list.flash.length > 0) this.flashDrawn(ctx, list, x, y);
     ctx.restore?.();
+  }
+
+  /**
+   * A flash frame drawn op by op (the composer's reference): the pixels drawn in the view's rect read
+   * back, those outside the flash's outdoor pictures made clear, and the rest added over the frame at
+   * `ISO_FLASH_GAIN` (`lighter`), as the composer adds its cut frame, so the two blend alike.
+   */
+  private flashDrawn(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+    const z = list.zoom;
+    const wx0 = Math.floor(-list.originX / z);
+    const wy0 = Math.floor(-list.originY / z);
+    const ww = Math.ceil((list.viewW - list.originX) / z) - wx0 + 1;
+    const wh = Math.ceil((list.viewH - list.originY) / z) - wy0 + 1;
+    const mask = flashMask(list.flash ?? [], wx0, wy0, ww, wh);
+    const image = ctx.getImageData(x, y, list.viewW, list.viewH);
+    const d = image.data;
+    for (let py = 0; py < list.viewH; py += 1) {
+      const my = (Math.floor((py - list.originY) / z) - wy0) * ww;
+      for (let px = 0; px < list.viewW; px += 1) d[(py * list.viewW + px) * 4 + 3] = mask[my + Math.floor((px - list.originX) / z) - wx0] === 1 ? 255 : 0;
+    }
+    let cut = this.flashCut;
+    if (cut === null || cut.width !== list.viewW || cut.height !== list.viewH) {
+      cut = this.factory(list.viewW, list.viewH);
+      this.flashCut = cut;
+    }
+    const c = cut.getContext('2d') as IsoCtx | null;
+    if (c === null) throw new Error('iso canvas: no 2d context');
+    c.putImageData(image, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = ISO_FLASH_GAIN;
+    ctx.drawImage(cut, 0, 0, list.viewW, list.viewH, x, y, list.viewW, list.viewH);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
   }
 
   /**

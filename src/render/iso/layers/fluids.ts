@@ -81,7 +81,8 @@ export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
   const tMs = ctx.reducedMotion ? 0 : ctx.animMs;
   if (liquid(f) && f.active) {
     const key = f.kind === 'magma' ? 'fluid:magma-light' : 'fluid:water-light';
-    ctx.sprite(tile, key, tile.sx, tile.sy - h, { anim: 'flow', tMs, steps: f.kind === 'magma' ? 0 : tile.steps });
+    if (f.kind === 'magma') ctx.sprite(tile, key, tile.sx, tile.sy - h, { anim: 'flow', tMs, steps: 0 });
+    else ctx.sprite(tile, key, tile.sx, tile.sy - h, { anim: 'flow', tMs });
   }
   if (f.mist) veil(ctx, tile, 'fx:veil/mist', tile.sx, tile.sy - h);
   if (f.smoke) veil(ctx, tile, 'fx:veil/smoke', tile.sx, tile.sy - h);

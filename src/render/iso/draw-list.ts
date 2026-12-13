@@ -13,6 +13,7 @@
  * their own places; after every level, the top ops (the cursor and the marks).
  */
 
+import { ISO_FLASH_GAIN, ISO_TILE_H, ISO_TILE_W } from '../constants';
 import type { Rgb } from '../palette';
 import type { FrameRef } from '../sprites/atlas';
 
@@ -89,6 +90,17 @@ export interface Bounds {
 }
 
 /**
+ * An outdoor tile's pictures on a flash frame (23 § Graphical mode › Fluids, fire and weather): the
+ * diamond of its ground, `ISO_TILE_W × ISO_TILE_H` centred at world px `(x, y)`, and the box of the
+ * pictures standing on it and moving over it (null: none).
+ */
+export interface FlashArea {
+  readonly x: number;
+  readonly y: number;
+  readonly box: Bounds | null;
+}
+
+/**
  * The static pictures of one chunk of one level: what the layer cache keeps. Its key names the
  * chunk, the level, the turn, the light step and the view's level (the cut decides what a level
  * shows); its version moves when the chunk is render-dirty. A backend may keep what it drew of a
@@ -151,6 +163,49 @@ export interface DrawList {
    * a level change finds them drawn.
    */
   readonly ahead?: readonly DrawLayer[];
+  /**
+   * Given on a frame the outdoors flashes (a lightning stroke's): where the outdoor tiles' pictures
+   * lie. A backend adds what it drew there over itself at `ISO_FLASH_GAIN` ({@link flashMask},
+   * {@link flashed}), the marks included.
+   */
+  readonly flash?: readonly FlashArea[];
+}
+
+/**
+ * Which world px of the rect `w × h` from `(x0, y0)` a flash lights: 1 in each area's diamond (the
+ * pixels {@link inDiamond} gives) and box, 0 elsewhere, row by row from the top left.
+ */
+export function flashMask(areas: readonly FlashArea[], x0: number, y0: number, w: number, h: number, out: Uint8Array = new Uint8Array(w * h)): Uint8Array {
+  out.fill(0, 0, w * h);
+  const span = (y: number, a: number, b: number): void => {
+    const lo = Math.max(a, x0);
+    const hi = Math.min(b, x0 + w);
+    if (y < y0 || y >= y0 + h || hi <= lo) return;
+    out.fill(1, (y - y0) * w + (lo - x0), (y - y0) * w + (hi - x0));
+  };
+  const hw = ISO_TILE_W / 2;
+  const hh = ISO_TILE_H / 2;
+  for (const f of areas) {
+    const top = Math.floor(f.y - hh);
+    for (let y = top; y <= Math.ceil(f.y + hh); y += 1) {
+      // The row's run of the diamond: the pixels inDiamond answers, found from its middle outward.
+      const r = (1 - Math.abs((y + 0.5 - f.y) / hh)) * hw;
+      if (r < 0) continue;
+      let a = Math.floor(f.x - r - 0.5) - 1;
+      let b = Math.ceil(f.x + r - 0.5) + 1;
+      while (a <= b && !inDiamond(a, y, f.x, f.y, ISO_TILE_W, ISO_TILE_H)) a += 1;
+      while (b >= a && !inDiamond(b, y, f.x, f.y, ISO_TILE_W, ISO_TILE_H)) b -= 1;
+      if (a <= b) span(y, a, b + 1);
+    }
+    const box = f.box;
+    if (box !== null) for (let y = Math.floor(box.y0); y < Math.ceil(box.y1); y += 1) span(y, Math.floor(box.x0), Math.ceil(box.x1));
+  }
+  return out;
+}
+
+/** A channel of a pixel the flash lights: the picture added over itself at `ISO_FLASH_GAIN`, clamped. */
+export function flashed(c: number): number {
+  return Math.min(255, Math.round(c * (1 + ISO_FLASH_GAIN)));
 }
 
 /** The bounds of what one op covers, in world px. */

@@ -18,7 +18,7 @@ import { fontGlyphMasks } from '@render/font-masks';
 import { CUT_BLOCK, CUT_SEEN } from '@render/iso/cut';
 import type { DrawOp } from '@render/iso/draw-list';
 import { drawFluids, waterLook } from '@render/iso/layers/fluids';
-import { drawWeather, stormStrikes, strikesOf } from '@render/iso/layers/weather';
+import { drawWeather, flashNow, stormStrikes, strikesOf } from '@render/iso/layers/weather';
 import { layerEvents } from '@render/iso/layer-events';
 import type { SceneLayers } from '@render/scene/scene';
 import { ART_MODULES } from '@render/iso/painter';
@@ -319,16 +319,17 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
     }
   });
 
-  it('flashes the outdoors white on a striking slot\'s stroke frame, and not otherwise', () => {
+  it('flashes the outdoors on a striking slot\'s stroke frame, and not otherwise (T-1185: the picture brightened, no wash drawn)', () => {
     let slot = 1;
     while (!stormStrikes(slot)) slot += 1;
     const at = (frame: number): Drawn => drawSky({ spots: new Map(), weather: 'storm', animMs: frame * ISO_FRAME_MS }, FIELD);
-    const flash = at(slot * ISO_STORM_SLOT + ISO_FLASH_FRAME);
-    expect(flash.ops.filter((o) => o.kind === 'diamond').length).toBe(FIELD.length);
-    expect(at(slot * ISO_STORM_SLOT + ISO_FLASH_FRAME + 1).ops.length).toBe(0);
+    const flashes = (frame: number): boolean => flashNow(context({ spots: new Map(), weather: 'storm', animMs: frame * ISO_FRAME_MS }, { sprites: [], ops: [] }));
+    expect(flashes(slot * ISO_STORM_SLOT + ISO_FLASH_FRAME)).toBe(true);
+    expect(at(slot * ISO_STORM_SLOT + ISO_FLASH_FRAME).ops.length).toBe(0);
+    expect(flashes(slot * ISO_STORM_SLOT + ISO_FLASH_FRAME + 1)).toBe(false);
     let calm = 1;
     while (stormStrikes(calm)) calm += 1;
-    expect(at(calm * ISO_STORM_SLOT + ISO_FLASH_FRAME).ops.length).toBe(0);
+    expect(flashes(calm * ISO_STORM_SLOT + ISO_FLASH_FRAME)).toBe(false);
   });
 
   it('drops the particles, strikes and flash with Reduced motion, and keeps the veils on their first frame', () => {
@@ -346,7 +347,7 @@ describe('T-986 the weather layer draws T-955\'s rain, snow, storm and veils', (
 
 describe("T-1008 the stroke falls where 06's lightning strikes", () => {
   /** One renderer's frames: the same scene and readers, the clock and the weather moving on. */
-  function sky(): { scene: { fluid: (i: number) => SceneFluid | null; weather: string | null }; frame: (animMs: number, reducedMotion?: boolean) => Drawn } {
+  function sky(): { scene: { fluid: (i: number) => SceneFluid | null; weather: string | null }; frame: (animMs: number, reducedMotion?: boolean) => Drawn & { flash: boolean } } {
     const world: World = { spots: new Map() };
     const base = context(world, { sprites: [], ops: [] });
     const scene = { fluid: () => null, weather: 'storm' as string | null };
@@ -356,8 +357,9 @@ describe("T-1008 the stroke falls where 06's lightning strikes", () => {
       frame: (animMs, reducedMotion = false) => {
         const out: Drawn = { sprites: [], ops: [] };
         const ctx = { ...context({ ...world, animMs, reducedMotion }, out), scene, readers } as unknown as LayerContext;
+        const flash = flashNow(ctx);
         for (const t of FIELD) drawWeather(ctx, t, 'moving');
-        return out;
+        return { ...out, flash };
       },
     };
   }
@@ -378,8 +380,8 @@ describe("T-1008 the stroke falls where 06's lightning strikes", () => {
       const strokes = d.sprites.filter((x) => x.key === 'fx:weather/storm');
       expect(strokes, `frame ${k}`).toHaveLength(1);
       expect(strokes[0]?.o).toMatchObject({ anim: 'strike', variant: k, steps: 0 });
-      const flashes = d.ops.filter((o) => o.kind === 'diamond').length;
-      expect(flashes, `frame ${k}`).toBe(k === ISO_FLASH_FRAME ? FIELD.length : 0);
+      expect(d.flash, `frame ${k}`).toBe(k === ISO_FLASH_FRAME);
+      expect(d.ops.filter((o) => o.kind === 'diamond'), `frame ${k}`).toEqual([]);
     }
     const after = s.frame(t0 + ISO_STORM_SLOT * ISO_FRAME_MS);
     expect(after.sprites.filter((x) => x.key === 'fx:weather/storm')).toEqual([]);

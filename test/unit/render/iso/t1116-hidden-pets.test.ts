@@ -17,6 +17,7 @@ import type { Registry } from '@core/registry';
 import { SpatialIndex } from '@core/spatial';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
+import { ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, SilhouetteOp, SpriteOp } from '@render/iso/draw-list';
@@ -30,6 +31,9 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
+
+/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
+const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 const materials = registry.table('materials');
@@ -94,7 +98,7 @@ describe('T-1116 a crowd\'s count over hidden pets', () => {
     expect(ops.length).toBeGreaterThan(0);
     // Three cats shown on the tile (the fourth cycles into the third place): three silhouettes, each in text_dim.
     expect(new Set(ops.map((op) => `${op.x},${op.y}`)).size).toBe(3);
-    for (const op of ops) expect(op.color).toBe(palette.color('text_dim'));
+    for (const op of ops) expect(op.color).toBe(shade(palette.color('text_dim')));
     expect(countOps(list).sort((p, q) => p.x - q.x).map((op) => op.frame.id)).toEqual([frameOf(TIMES_KEY), frameOf(digitKey(4))]);
   });
 
