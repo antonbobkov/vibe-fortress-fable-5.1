@@ -485,6 +485,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
       alloyInputs: (m) => this.alloys.get(m) ?? [],
       isWarmSpring: (i) => this.springSet.has(i),
       isSmoky: (i) => this.isSmoky(i),
+      smokyTiles: () => this.smokyTiles(),
     };
   }
 
@@ -501,6 +502,24 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
       if (Math.max(Math.abs(map.xOf(tile) - x), Math.abs(map.yOf(tile) - y)) <= SMOKE_RADIUS) return true;
     }
     return false;
+  }
+
+  /** `materials.smokyTiles()`: the tiles within `SMOKE_RADIUS` of a smoky workshop on its level, each once. */
+  smokyTiles(): TileIndex[] {
+    if (this.smoke.size === 0) return [];
+    const map = this.map;
+    const now = this.now();
+    const out = new Set<TileIndex>();
+    for (const [tile, until] of this.smoke) {
+      if (until <= now) continue;
+      const x = map.xOf(tile);
+      const y = map.yOf(tile);
+      const z = map.zOf(tile);
+      for (let dy = -SMOKE_RADIUS; dy <= SMOKE_RADIUS; dy += 1) {
+        for (let dx = -SMOKE_RADIUS; dx <= SMOKE_RADIUS; dx += 1) if (map.inBounds(x + dx, y + dy, z)) out.add(map.index(x + dx, y + dy, z));
+      }
+    }
+    return [...out];
   }
 
   override reader(): MaterialsReader {

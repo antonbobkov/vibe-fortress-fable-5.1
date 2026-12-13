@@ -116,7 +116,7 @@ A craft job that burns a fuel tagged `smoky` (`peat_brick`, `dung_cake`: 12 § F
 - `materials.temperatureAt(i)`
 - `materials.surfaceTempC()` — the surface temperature this system is using (06's, or its own fallback when 06 is absent)
 - `materials.isWarmSpring(i)` — the tile is a warm spring
-- `materials.isSmoky(i)` — the tile is within `SMOKE_RADIUS` of a smoky workshop on its level (§ Smoke)
+- `materials.isSmoky(i)` — the tile is within `SMOKE_RADIUS` of a smoky workshop on its level (§ Smoke); `materials.smokyTiles()` — every tile `isSmoky` holds for
 - `materials.isBurning(i)`, `materials.burningTiles()`, `materials.burnableTile(i)` — the tile can catch fire (§ Fire, burnable tiles)
 - `materials.propertyOf(materialIdx, property)` and the typed accessors `hardness(idx)`, `meltsAt(idx)`, `burnable(idx)`, `value(idx)`, `classOf(idx)`, `isMagmaSafe(idx)`
 - `materials.yieldsOf(oreIdx)`, `materials.alloyInputs(metalIdx)`

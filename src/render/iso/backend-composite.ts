@@ -507,6 +507,57 @@ function cellBoxes(c: Cells, kind: number, out: Boxes): void {
   }
 }
 
+/** The side of a block of a layer's {@link Occupancy}, world px. */
+const OCC = 8;
+
+/**
+ * The `OCC` px blocks of a layer's bounds that its ops' boxes reach, from its top left: a part of
+ * its canvas over none of them is clear, and drawing it changes no pixel.
+ */
+interface Occupancy {
+  readonly x0: number;
+  readonly y0: number;
+  readonly gw: number;
+  readonly gh: number;
+  readonly bits: Uint8Array;
+}
+
+/** Each layer's occupancy, by its ops (a layer built again has new ones; layers that share their ops share it). */
+const occupancies = new WeakMap<readonly DrawOp[], Occupancy>();
+const occBox = new Float64Array(4);
+
+function occupancyOf(l: DrawLayer): Occupancy {
+  let o = occupancies.get(l.ops);
+  if (o !== undefined) return o;
+  const x0 = Math.floor(l.bounds.x0);
+  const y0 = Math.floor(l.bounds.y0);
+  const gw = Math.max(1, Math.ceil((l.bounds.x1 - x0) / OCC));
+  const gh = Math.max(1, Math.ceil((l.bounds.y1 - y0) / OCC));
+  const bits = new Uint8Array(gw * gh);
+  const ops = l.ops;
+  for (let n = 0; n < ops.length; n += 1) {
+    opBoundsInto(ops[n] as DrawOp, occBox, 0);
+    const cx0 = Math.max(0, Math.floor(((occBox[0] as number) - x0) / OCC));
+    const cy0 = Math.max(0, Math.floor(((occBox[1] as number) - y0) / OCC));
+    const cx1 = Math.min(gw - 1, Math.ceil(((occBox[2] as number) - x0) / OCC) - 1);
+    const cy1 = Math.min(gh - 1, Math.ceil(((occBox[3] as number) - y0) / OCC) - 1);
+    for (let cy = cy0; cy <= cy1; cy += 1) bits.fill(1, cy * gw + cx0, cy * gw + cx1 + 1);
+  }
+  o = { x0, y0, gw, gh, bits };
+  occupancies.set(ops, o);
+  return o;
+}
+
+/** Whether a box (world px) reaches a block of a layer that its ops reach. */
+function occupied(o: Occupancy, bx0: number, by0: number, bx1: number, by1: number): boolean {
+  const cx0 = Math.max(0, Math.floor((bx0 - o.x0) / OCC));
+  const cy0 = Math.max(0, Math.floor((by0 - o.y0) / OCC));
+  const cx1 = Math.min(o.gw - 1, Math.ceil((bx1 - o.x0) / OCC) - 1);
+  const cy1 = Math.min(o.gh - 1, Math.ceil((by1 - o.y0) / OCC) - 1);
+  for (let cy = cy0; cy <= cy1; cy += 1) for (let cx = cx0; cx <= cx1; cx += 1) if (o.bits[cy * o.gw + cx] === 1) return true;
+  return false;
+}
+
 function overlaps(a: Bounds, b: Bounds): boolean {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
@@ -762,9 +813,29 @@ export class FrameComposer {
     f.clip?.();
     f.globalAlpha = 1;
     // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
-    // a canvas drawn whole under the clip costs about as much as `WHOLE_UNDER_CLIP` boxes drawn.
-    if (from !== null && rects.n > WHOLE_UNDER_CLIP) f.drawImage(from.canvas, 0, 0, from.canvas.width, from.canvas.height, from.x0 + at.ox, from.y0 + at.oy, from.canvas.width, from.canvas.height);
-    else if (from !== null) {
+    // else the part of its canvas within the boxes' bounds, once under the clip (about as costly as `WHOLE_UNDER_CLIP` boxes drawn).
+    const all = this.box;
+    all.x0 = Infinity;
+    all.y0 = Infinity;
+    all.x1 = -Infinity;
+    all.y1 = -Infinity;
+    for (let k = 0; k < rects.n * 4; k += 4) {
+      all.x0 = Math.min(all.x0, r[k] as number);
+      all.y0 = Math.min(all.y0, r[k + 1] as number);
+      all.x1 = Math.max(all.x1, r[k + 2] as number);
+      all.y1 = Math.max(all.y1, r[k + 3] as number);
+    }
+    const ax0 = all.x0;
+    const ay0 = all.y0;
+    const ax1 = all.x1;
+    const ay1 = all.y1;
+    if (from !== null && rects.n > WHOLE_UNDER_CLIP) {
+      const x0 = Math.max(ax0, from.x0);
+      const y0 = Math.max(ay0, from.y0);
+      const x1 = Math.min(ax1, from.x0 + from.canvas.width);
+      const y1 = Math.min(ay1, from.y0 + from.canvas.height);
+      if (x1 > x0 && y1 > y0) f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, x1 - x0, y1 - y0, x0 + at.ox, y0 + at.oy, x1 - x0, y1 - y0);
+    } else if (from !== null) {
       for (let k = 0; k < rects.n * 4; k += 4) {
         const x0 = r[k] as number;
         const y0 = r[k + 1] as number;
@@ -785,14 +856,22 @@ export class FrameComposer {
         for (const l of level.layers) {
           const lb = l.bounds;
           if (!inView(l) || !reaches(cells, lb.x0, lb.y0, lb.x1, lb.y1, kind)) continue;
+          // Only the boxes the layer's ops reach: elsewhere its canvas is clear.
+          const occ = occupancyOf(l);
+          const hit = (k: number): boolean => (r[k] as number) < lb.x1 && lb.x0 < (r[k + 2] as number) && (r[k + 1] as number) < lb.y1 && lb.y0 < (r[k + 3] as number) && occupied(occ, r[k] as number, r[k + 1] as number, r[k + 2] as number, r[k + 3] as number);
           let within = 0;
-          for (let k = 0; k < rects.n * 4; k += 4) if ((r[k] as number) < lb.x1 && lb.x0 < (r[k + 2] as number) && (r[k + 1] as number) < lb.y1 && lb.y0 < (r[k + 3] as number)) within += 1;
+          for (let k = 0; k < rects.n * 4; k += 4) if (hit(k)) within += 1;
+          if (within === 0) continue;
           if (within > WHOLE_UNDER_CLIP) {
-            this.draws.layer(f, l, at);
+            part.x0 = ax0;
+            part.y0 = ay0;
+            part.x1 = ax1;
+            part.y1 = ay1;
+            this.draws.layerWithin(f, l, at, part);
             continue;
           }
           for (let k = 0; k < rects.n * 4; k += 4) {
-            if (!((r[k] as number) < lb.x1 && lb.x0 < (r[k + 2] as number) && (r[k + 1] as number) < lb.y1 && lb.y0 < (r[k + 3] as number))) continue;
+            if (!hit(k)) continue;
             part.x0 = r[k] as number;
             part.y0 = r[k + 1] as number;
             part.x1 = r[k + 2] as number;

@@ -109,7 +109,7 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
     freezer.scan();
     sim.onLevel = (i) => freezer.note(i);
     this.freezerRef = freezer;
-    this.readerRef = makeReader(sim, (i) => sim.isMisty(i));
+    this.readerRef = makeReader(sim, (i) => sim.isMisty(i), () => sim.mistyTiles());
     // `04` § Registrations: overlay `fluid levels`, inspector section `tile › fluid`.
     ctx.register.overlay({ id: 'fluid_levels', label: 'Fluid levels', defaultOn: false });
     ctx.register.inspector('tile', { id: 'fluid', order: 10 });

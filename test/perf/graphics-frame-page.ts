@@ -15,7 +15,8 @@
  * its case and number), so a trace of the page (`graphics-frame.spec.ts` with `GRAPHICS_TRACE`)
  * shows what else ran in it, a garbage collection or nothing; T-1090: every frame is marked too
  * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
- * T-1115: last, the game at 4× at zoom 1, the whole fortress in view. T-1090: each case's world
+ * T-1115: last, the game at 4× at zoom 1, the whole fortress in view, timed once the view has
+ * settled (held still until the renderer has built the levels next to it ahead). T-1090: each case's world
  * ticks before its frames are timed apart (`sim`), so the game's whole frame at 4× is reported too,
  * and the game at 4× at zoom 4, the most zoomed-in view, is measured after zoom 1.
  */
@@ -52,7 +53,7 @@ export interface PageTimes {
   /** T-1090: the world's ticks run before each frame (the game at 4×: 80 a second), ms, and with the frame. */
   readonly sim: readonly [number, number, number];
   readonly withSim: readonly [number, number, number];
-  /** T-1115: the frames the view was held still before the case's frames until the levels next to it were built ahead (0: not settled). */
+  /** T-1115: the frames the view was held still before the case's frames until the levels next to it were built ahead (0: not held). */
   readonly settling: number;
 }
 
@@ -67,12 +68,10 @@ export interface PageResult {
   readonly snowfall: PageTimes;
   /** The same with no snow: the game at 4×, its reference. */
   readonly played: PageTimes;
-  /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
+  /** T-1115: the game at 4× at zoom 1, the whole fortress in view, once the levels next to it are built ahead. */
   readonly playedZoom1: PageTimes;
   /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
   readonly playedZoom4: PageTimes;
-  /** T-1115: the game at 4× at zoom 1 once the view has settled: the levels next to it built ahead. */
-  readonly playedZoom1Settled: PageTimes;
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -111,7 +110,7 @@ export interface PageMemory {
 }
 
 /** T-1115: the most frames a view is held still for the levels next to it to be built ahead. */
-const SETTLE_MAX = 1200;
+const SETTLE_MAX = 600;
 
 /** The game's painter's clock, which the backends weigh a held view's drawing by. */
 const clock = (): number => performance.now();
@@ -198,14 +197,15 @@ export async function run(fixture: string): Promise<PageResult> {
     const b = frameBench(game, c, deps, zoom);
     const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
-    // The view held still until the levels next to it are built ahead and drawn (the world not stepped).
+    // T-1115: the view held still (the world not stepped) until the renderer has built the levels next to it ahead, as a
+    // player's view settles within seconds: the frames timed are those of a settled view, with no layer built ahead.
     let settling = 0;
     if (settle) {
       let empty = 0;
       while (settling < SETTLE_MAX && empty < 3) {
         const l = one(b, backend)[2];
         settling += 1;
-        empty = l.ahead !== undefined && l.ahead.length === 0 && backend.aheadQueued === 0 ? empty + 1 : 0;
+        empty = l.ahead !== undefined && l.ahead.length === 0 ? empty + 1 : 0;
       }
     }
     caseName = `${fixture} ${name}`;
@@ -318,11 +318,9 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× in a snowfall`);
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
-  const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
+  const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1, true);
   await allocMark(`${fixture} at 4× at zoom 4`);
   const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
-  await allocMark(`${fixture} at 4× at zoom 1 settled`);
-  const playedZoom1Settled = runCase('at 4× at zoom 1 settled', (b) => b.snowfall(false), 1, true);
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, playedZoom1Settled, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

@@ -39,4 +39,6 @@ export interface MaterialsReader {
   isWarmSpring(i: TileIndex): boolean;
   /** `05` § Smoke: the tile lies within `SMOKE_RADIUS` of a smoky workshop (23 tints it). */
   isSmoky(i: TileIndex): boolean;
+  /** The tiles `isSmoky` holds for, each once. */
+  smokyTiles(): TileIndex[];
 }

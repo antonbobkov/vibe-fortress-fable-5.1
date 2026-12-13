@@ -147,13 +147,17 @@ const WEIGHT_RANK: Readonly<Record<string, number>> = { light: 1, medium: 2, hea
 interface FluidsLike {
   isMisty(i: TileIndex): boolean;
   isActive?(i: TileIndex): boolean;
+  activeTiles?(): readonly TileIndex[];
+  mistyTiles?(): readonly TileIndex[];
 }
 
 interface MaterialsLike {
   isBurning(i: TileIndex): boolean;
+  burningTiles?(): readonly TileIndex[];
   temperatureAt(i: TileIndex): number;
   /** `05` § Smoke. */
   isSmoky?(i: TileIndex): boolean;
+  smokyTiles?(): readonly TileIndex[];
 }
 
 /** One item as step 5 ranks it. */
@@ -226,6 +230,8 @@ export class SceneLayers {
   private itemsReader: ItemsReader | null = null;
   private buildings: BuildingsReader | null = null;
   private materials: MaterialsLike | null = null;
+  /** {@link movingFluidTiles}, worked out once a frame (undefined: not yet). */
+  private fluidSet: ReadonlySet<TileIndex> | null | undefined = undefined;
   private weatherState: string | null = null;
   private isDay = true;
   private grassDry = false;
@@ -311,6 +317,7 @@ export class SceneLayers {
     this.usage.clear();
     this.zoneTypes.clear();
     this.workingIds = null;
+    this.fluidSet = undefined;
     this.indexProjectiles(readers);
     this.indexGlow(readers);
     this.indexTunnels(readers);
@@ -444,6 +451,27 @@ export class SceneLayers {
   }
 
   // ---------- step 3 ----------
+
+  /**
+   * The tiles whose fluid may move this frame (an active tile, mist, smoke, fire): every tile
+   * `fluid` answers active, misty, smoky or burning for is among them. Null (any tile) when the
+   * readers do not list them.
+   */
+  movingFluidTiles(): ReadonlySet<TileIndex> | null {
+    if (this.fluidSet !== undefined) return this.fluidSet;
+    const fluids = this.fluids;
+    const materials = this.materials;
+    if (fluids?.activeTiles === undefined || fluids.mistyTiles === undefined || materials?.burningTiles === undefined || materials.smokyTiles === undefined) {
+      this.fluidSet = null;
+      return null;
+    }
+    const out = new Set<TileIndex>(fluids.activeTiles());
+    for (const i of fluids.mistyTiles()) out.add(i);
+    for (const i of materials.smokyTiles()) out.add(i);
+    for (const i of materials.burningTiles()) out.add(i);
+    this.fluidSet = out;
+    return out;
+  }
 
   /** Water or magma, mist, smoke and fire on a tile; null when there is none of them. */
   fluid(i: TileIndex): SceneFluid | null {
