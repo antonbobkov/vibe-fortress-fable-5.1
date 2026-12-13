@@ -3,7 +3,6 @@ import type { Needs } from '@core/components';
 import { NEED_MAX } from '@core/constants';
 import { HOLD_MARK_SHARE } from './constants';
 
-
 export type NeedName = keyof Needs;
 export const NEED_NAMES: readonly NeedName[] = ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'];
 export const WANT: Readonly<Record<NeedName, number>> = {
