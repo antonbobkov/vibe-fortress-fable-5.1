@@ -42,6 +42,8 @@ Drawn by the game itself: `node test/mockups/t1182/run.mjs` on branch `t1182-moc
 
 ## Progress
 
+- 2026-12-13, branch `t-gfx-items`: option D built. `fx:shadow` (`sprites/art/ground-shadow.ts`), two black diamonds at `ISO_CREATURE_SHADOW_ALPHA` (0.22), drawn before a creature's ring and picture, not lying, asleep or in a liquid; drawn as one sprite at the two diamonds' alpha together, so the canvas backend leaves it out of a creature's run (inside one it rounded off by one against layer-by-layer drawing, T-1160). Goods on a stockpile tile are tinted at `ISO_STOCKPILE_GOODS_SHADE` (0.66) of their colour, a cached tinted frame like any other; the item mark keeps the goods' own colour. T-1179's piles (next item behind the top one) are unchanged. Tests: `t1182-shadow-and-stock.test.ts`. Frame (`measure.yml` suite graphics, run 49145940566, the looks on and off frame by frame at zoom 1): reference fortress 10.39 ms on, 10.41 off (b less a -0.01 ms). Finding: in the reference fortress most goods lie off stockpiles (274 of 2,296 item tiles are stockpile tiles), so the shade shows little there: `T-NEW-gfx-goods-off-stockpiles-not-darker.md`.
+
 - 2026-12-13: mock-ups made (`t1182-mockups`, sheet in `out/t-gfx-poses-shots/t1182/sheet.png`); branch `t-gfx-poses` CI run 49136602467 green. Waiting for the owner's pick. Next: implement the pick (a shadow in `creatures.ts`'s `drawOne` before the ring; a darker tint for stockpile tiles' items in `items.ts`'s `push`), tuning constants in `render/constants.ts`, the tests above.
 
 ## Decision

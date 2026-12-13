@@ -44,6 +44,10 @@ Drawn by the game itself: `node test/mockups/t1184/run.mjs` (branch `t1184-mocku
 
 **Recommendation: A.** It removes what the player saw in the first view with the smallest, most local rule, and gives nothing away; B only if a tall-hill map shows black cores (then A's rule could look up the column, B's half).
 
+## Progress
+
+- 2026-12-13, branch `t-gfx-items`: option A built. `cut.ts` gives a hidden tile on the cut level's top with a discovered block straight above `CUT_UNDER_SEEN`; `terrain.ts` draws its cut plane (section) in that block's material, not black. Nothing else about the hidden tile is shown. Spec 23 and 03 say so. Tests: `t1184-hill-cut.test.ts`; `t935-renderer.test.ts`'s pocket now expects the section where a block above is known. Follow-up for the light: `T-NEW-gfx-hill-cut-night-light.md`. Pictures: `out/t-gfx-items-shots/t1184-sheet-*.png`.
+
 ## Decision
 
 2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option A**: draw the cut plane where a discovered block sits straight above, in that block's material.
