@@ -82,3 +82,26 @@ Left to do (by the pass's profile):
 - The buried cells, 2.8–3.1 ms: the low base's copy and three levels' moving ops under a clip of a few hundred cells.
 - The composer's bookkeeping and the blit, about 1.8 ms.
 - The profiled measurement finds pixels off by one at zoom 1 (T-NEW, [the profiled frame's pixels](T-1160-profiled-frame-pixels-off-by-one.md)).
+
+## Progress (2026-12-13, branch t1115-pass4)
+
+Still open: zoom 1 at 4× on the reference fortress takes 10.90 and 11.13 ms on two runs (49078068927, 49078092253; still frames 4.69 and 5.21 ms; 0 pixels differ). Before the pass, master took 15.68 ms on a slower runner (49075322029, still frame 7.95). The runners vary too much to credit the pass with that gap: in-run, the kept code took 12.2–13.5 ms on runners at 5.5–6.6 ms, about pass 3's numbers. Parts of the final runs: build 4.6 (moving pass 3.6–3.7, ahead built 0.5–0.6) + draw 6.3–6.6 (compose 4.7–4.9: cells 0.8–1.1, buried cells 2.4, layers in part 0.8–0.9 in 65 draws).
+
+Done:
+
+- **Silhouettes ruled out by their boxes before their pixels**: a creature whose candidate silhouettes' boxes (its solid pixels' box, the mask's solid pixels' box and the mask's clip) together cover less than `ISO_SILHOUETTE_MIN_HIDDEN` of its solid pixels is not silhouetted, and no pixels are worked out (it would have been ruled out by `hiddenShare` anyway; same pictures). In Node, `silhouettePixels` time per frame fell about a third. The silhouettes' whole part fell only about 0.15 ms: most candidates pass the bound, and the loop over the levels above (`overAbove`) stays.
+
+Tried and not kept:
+
+- **Cells drawn again with no clip onto a scratch canvas** (the bounds of the cells), then copied into the cells under one clip. A/B in the same runs: 17.96 / 18.32 / 18.32 ms against 13.50 / 13.42 / 12.18 ms under the clip, and 3,183 pixels differed (at most by 2). Copying the cells' bounds in and out costs more than the clip saves, so drawing ops under the cells' clip stays.
+
+Found:
+
+- **Building ahead is a start-up cost the case catches.** The views a level up and down are other layers (a layer's key holds the view level), so at zoom 1 about 600–940 layers are built ahead from a fresh renderer. Counted in Node, building ahead ran in 204 of the first 519 frames of a still view, then stopped. At 4× it ran in 126 of 1,500 frames, spread out. The case times frames 21–60 of a fresh renderer, when nearly every frame builds ahead (0.5–1.0 ms a frame). That share is not in the steady frame.
+
+Left to do:
+
+- The moving pass, 3.6–3.7 ms: the creatures layer (in Node about a third of the moving pass; `scene.creatures` makes each creature's record anew per frame, and its blits), the silhouettes' pixels for creatures that moved, and `level`'s own work (sorting and filtering the keyed ops of 9 levels).
+- The buried cells, 2.4 ms, and the cells 0.8–1.1 ms: ops under a clip of a few hundred cells. A scratch canvas did not pay (above).
+- The frame's blit and fill, about 1–1.9 ms at 1920 × 1080.
+- The profiled measurement's pixels off by one (T-1160) are still open. The first profiled run of this pass, on master, again found 916 pixels.
