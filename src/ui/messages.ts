@@ -18,6 +18,7 @@
 
 import { C, ItemFlag, type StockpileFilter, type WorkOrder } from '@core/components';
 import { Designation } from '@core/map3d';
+import { liesAsleep } from '@core/movement';
 import type { Command } from '@core/commands';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -1133,7 +1134,11 @@ export function tradeWaitFor(env: MessageEnv, workerId: EntityId, assigned: Enti
   if (late && others) return notTaken();
   if (broker !== 0 && env.readers.entities.alive(broker)) {
     // The Broker is asleep or far off at a need: another trading dwarf takes the trade.
-    if (facts.brokerAway && others) return s.get(dwarves.activityText(broker) === 'sleep' ? 'ui.trade.wait.asleep_stand_in' : 'ui.trade.wait.away_stand_in', { who: who(broker) });
+    if (facts.brokerAway && others) {
+      const sleep = dwarves.activityText(broker) === 'sleep';
+      const key = !sleep ? 'away_stand_in' : liesAsleep(env.readers.entities, env.readers.map, broker) ? 'asleep_stand_in' : 'to_bed_stand_in';
+      return s.get(`ui.trade.wait.${key}`, { who: who(broker) });
+    }
     const squad = combat?.onDuty(broker) === true ? combat.squadOf(broker) : undefined;
     if (squad !== undefined) return s.get(others ? 'ui.trade.wait.on_duty_stand_in' : 'ui.trade.wait.on_duty_nobody', { who: who(broker), squad: squad.name });
     if (!env.readers.of<JobsReader>('11').laborEnabled(broker, 'trading')) return s.get(others ? 'ui.trade.wait.labor_off_stand_in' : 'ui.trade.wait.labor_off_nobody', { who: who(broker) });
@@ -1160,7 +1165,9 @@ function dwarfWait(env: MessageEnv, id: EntityId, who: string, workTile: TileInd
   if (behavior === 'flee') return s.get('ui.trade.wait.fleeing', { who });
   if (behavior === 'need' || behavior === 'social') {
     const activity = dwarves.activityText(id);
-    const key = activity === 'sleep' ? 'asleep' : activity === 'hunger' ? 'eating' : activity === 'thirst' ? 'drinking' : 'break';
+    // 10 § Sleeping: asleep lying where it sleeps; on the sleep errand before that, going to bed.
+    const sleep = activity === 'sleep' ? (liesAsleep(env.readers.entities, env.readers.map, id) ? 'asleep' : 'to_bed') : null;
+    const key = sleep ?? (activity === 'hunger' ? 'eating' : activity === 'thirst' ? 'drinking' : 'break');
     return s.get(late ? 'ui.trade.wait.late' : `ui.trade.wait.${key}`, { who });
   }
   if (late) return s.get('ui.trade.wait.late', { who });

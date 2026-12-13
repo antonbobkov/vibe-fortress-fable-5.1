@@ -434,7 +434,7 @@ const WARD_CASTER_RUNE = 50_000;
 
 /**
  * A ward against hexes (25 § Spells, Ward): the hexers' raid ({@link hexersAtWagon}) set down by
- * the wagon, and the `WARD_SQUAD` dwarves nearest the centre in no squad made a squad on duty there, the first
+ * the wagon, and the `WARD_SQUAD` dwarves nearest the centre in no squad and at no need made a squad on duty there, the first
  * a runecaster holding an iron staff of warding (quartz) with a full rune, so the ward is cast on
  * the squad as the hexers' frost bolts come in.
  */
@@ -445,7 +445,8 @@ export function wardScene(game: HeadlessGame, centre: { x: number; y: number; z:
   const e = world.entities;
   const registry = game.registry;
   hexersAtWagon(game);
-  const members = dwarvesNearest(game, at).filter((id) => !e.has(id, C.Soldier)).slice(0, WARD_SQUAD);
+  // At no need errand: a squad member on its way to bed or to a drink serves the need first (16 § Squads).
+  const members = dwarvesNearest(game, at).filter((id) => !e.has(id, C.Soldier) && e.get(id, C.Brain)?.behavior !== 'need').slice(0, WARD_SQUAD);
   const caster = members[0];
   if (caster === undefined) throw new Error('ward: no dwarf');
   const station = game.map.index(at.x, at.y, at.z);

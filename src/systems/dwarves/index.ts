@@ -288,16 +288,18 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       const brain = entities.get(id, C.Brain);
       const schedule = entities.get(id, C.Schedule);
       const end = entities.get(id, C.Attributes)?.end ?? 50;
-      const asleep = brain?.behavior === 'need' && brain.activity === 'sleep';
+      // 10 § Sleeping: the sleep errand, the walk to bed included (rest falls from setting off), and not
+      // only lying asleep (core's `liesAsleep`, which a dwarf on its way to bed is not).
+      const sleepErrand = brain?.behavior === 'need' && brain.activity === 'sleep';
       const working = brain?.behavior === 'work' && (entities.get(id, C.Worker)?.jobId ?? 0) !== 0;
-      const after = advanceNeeds(before, end, thirstPercent, asleep, working, asleep ? this.activities.restPercent(ctx, id) : 100);
+      const after = advanceNeeds(before, end, thirstPercent, sleepErrand, working, sleepErrand ? this.activities.restPercent(ctx, id) : 100);
       entities.add(id, C.Needs, after);
       this.recordCrossings(id, before, after, (e) => ctx.emit(e));
-      // 10 § Sleeping: a sleeper whose hunger or thirst is further over its critical mark than any other
-      // need wakes to eat or drink (the brain abandons the sleep for the critical need, rest kept), when it
+      // 10 § Sleeping: a dwarf on the sleep errand whose hunger or thirst is further over its critical mark than any
+      // other need wakes (or turns back on its way to bed) to eat or drink (the brain abandons the sleep for the critical need, rest kept), when it
       // can reach something to eat or drink. With nothing to serve it, it sleeps on: woken each hour for a
       // meal it cannot have, a dwarf locked in with the drink outside never got its rest (T-883).
-      if (asleep && after.rest > 0) {
+      if (sleepErrand && after.rest > 0) {
         const first = firstCritical(after);
         if ((first === 'hunger' || first === 'thirst') && this.activities.canServe(ctx, id, first)) this.interruptFlags.add(id);
       }

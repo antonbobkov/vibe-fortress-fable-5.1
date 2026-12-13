@@ -1,6 +1,8 @@
 # T-1135 — Zooming with the pointer on the minimap or the camera bar jumps the view
 
-**Source:** [graphics play-test 6](../../reports/audits/2026-12-12-graphics-playtest-6.md) § 7 · **Size:** XS · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in d6d421d6.
+
+**Source:** [graphics play-test 6](../../../reports/audits/2026-12-12-graphics-playtest-6.md) § 7 · **Size:** XS · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -22,3 +24,7 @@ The player is looking at the minimap and the fortress slides away. A plain wheel
 ## Tests
 
 Unit (graphics): `Ctrl+wheel` with the pointer on the minimap and `Ctrl+↑` with it on the camera bar keep the centre. With the pointer on the map, the zoom still anchors on the pointer.
+
+## Choice
+
+The simple rule: a pointer on the minimap, the gauge, the camera bar, the raid banner or a card of the feed is off the map for the zoom's anchor, for `Ctrl` + wheel and for `Ctrl+↑↓`; the zoom keeps the view's centre. No zoom about the minimap's tile.

@@ -48,7 +48,7 @@
  *   alone (`tile:cut/marks/<class>`), drawn over its cut in the material's colour lightened.
  */
 
-import { CUT_HATCH, drawBox, type Face, FACE_LIGHT, grey, hash01, outline, type Raster } from '../raster';
+import { CUT_HATCH, drawBox, type Face, FACE_LIGHT, grey, hash01, outline, Raster } from '../raster';
 import { defineSprite, type SpriteDrawContext } from '../registry';
 
 /** A block's frame: the floor diamond and one level of height; the anchor is the floor diamond's top centre. */
@@ -996,7 +996,13 @@ defineRamp(refined('tile:ramp/constructed', 'wood'), rampWood);
 
 // ---------- stairs ----------
 
-/** How a flight of stairs is drawn: its footing, its well, its treads. */
+/**
+ * How a flight of stairs is drawn: its footing and its treads. Every stair is a spiral round a
+ * newel (T-1127): up, seven wedge treads winding up round a post to a level's height, outlined like
+ * a thing standing on the floor; down, a round hole in the floor with the post and the treads
+ * winding down into the dark; up/down, the hole with the spiral rising out of it. The same from
+ * every side, so one picture serves every camera turn.
+ */
 interface StairLook {
   /** The floor under the steps. */
   readonly footing: FloorTexture;
@@ -1030,27 +1036,82 @@ const STAIR_SOIL: StairLook = {
   },
 };
 
+/** The treads of a full turn: seven round the newel, each a seventh of a turn on. */
+const SPIRAL_TREADS = 7;
+/** A tread's centre's distance from the newel, and its half width, in tiles. */
+const SPIRAL_RADIUS = 0.27;
+const TREAD_HALF = 0.15;
+/** The round hole of a down stair: its rim's square in the tile, and its lip's inner radius (of 0.5). */
+const HOLE_FROM = 0.08;
+const HOLE_LIP = 0.45;
+/** How fast a step's light falls with its depth below the floor, and the least it falls to. */
+const DEEP_FALL = 0.8;
+const DEEP_MIN = 0.15;
+
 /** A stair's footing under the steps. */
 function stairFloor(r: Raster, ctx: SpriteDrawContext, look: StairLook): void {
   drawBox(r, ctx.origin, ctx.basis, { ...UNIT, dz: 0 }, (_f, a, b, px, py) => lv(look.footing(a, b, px, py, 0)), 1, onlyFace('top'));
 }
 
-/** The well of a down stair: a dark opening with steps going down into it. */
-function stairWell(r: Raster, ctx: SpriteDrawContext, from: number, to: number): void {
-  drawBox(r, ctx.origin, ctx.basis, { u: 0.12, v: from, z: 0, du: 0.76, dv: to - from, dz: 0 }, (_f, a, b) => {
-    const depth = Math.min(1, (a + b) / 1.6);
-    const step = ((a + b) * 3) % 1 < 0.16;
-    return lv((step ? 0.6 : 0.42) - depth * 0.3);
-  }, 1, onlyFace('top'));
+/** The light left at height `z` below the floor (1 at and above it). */
+const deep = (z: number): number => (z < 0 ? Math.max(DEEP_MIN, 1 + z * DEEP_FALL) : 1);
+
+/**
+ * A spiral stair round the tile's centre: `n` treads from height `z0` winding round to `z1`, from
+ * the front round counter-clockwise on screen, and the newel from `newel[0]` to `newel[1]`, drawn
+ * back to front. Outlined when it stands on the floor; seen only through `clip` (the hole) when it
+ * goes down.
+ */
+function spiral(r: Raster, ctx: SpriteDrawContext, look: StairLook, z0: number, z1: number, n: number, newel: readonly [number, number], clip?: Uint8Array): void {
+  const { origin: o, basis: b } = ctx;
+  const parts: { key: number; draw: (t: Raster) => void }[] = [];
+  for (let k = 0; k < n; k += 1) {
+    const th = Math.PI / 4 + (k * 2 * Math.PI) / SPIRAL_TREADS;
+    const cu = 0.5 + SPIRAL_RADIUS * Math.cos(th);
+    const cv = 0.5 + SPIRAL_RADIUS * Math.sin(th);
+    const z = z0 + ((k + 1) * (z1 - z0)) / n;
+    const box = { u: cu - TREAD_HALF, v: cv - TREAD_HALF, z: z - 0.08, du: 2 * TREAD_HALF, dv: 2 * TREAD_HALF, dz: 0.08 };
+    parts.push({ key: cu + cv + z * 0.01, draw: (t) => drawBox(t, o, b, box, (face, a, bb, px, py) =>
+      lv((face === 'top' ? look.step('top', k, a, bb, px, py) * (a > 0.8 || bb > 0.8 ? 1.08 : 1) : 0.62 * FACE_LIGHT[face]) * deep(z))) });
+  }
+  parts.push({ key: 1, draw: (t) => drawBox(t, o, b, { u: 0.43, v: 0.43, z: newel[0], du: 0.14, dv: 0.14, dz: newel[1] - newel[0] }, (face, _a, bb) =>
+    lv((face === 'top' ? 0.95 : 0.78 * FACE_LIGHT[face]) * deep(newel[1] - bb * (newel[1] - newel[0])))) });
+  parts.sort((p, q) => p.key - q.key);
+  const t = new Raster(r.width, r.height);
+  for (const p of parts) p.draw(t);
+  if (clip === undefined) outline(t);
+  for (let y = 0; y < t.height; y += 1) for (let x = 0; x < t.width; x += 1) {
+    const at = (y * t.width + x) * 4;
+    const a = t.data[at + 3] as number;
+    if (a === 0 || (clip !== undefined && clip[y * t.width + x] !== 1)) continue;
+    r.set(x, y, ((t.data[at] as number) << 16) | ((t.data[at + 1] as number) << 8) | (t.data[at + 2] as number), a / 255);
+  }
 }
 
-/** The flight of an up stair, rising toward the back so it is seen. */
-function stairFlight(r: Raster, ctx: SpriteDrawContext, look: StairLook, from: number, depth: number): void {
-  const n = 4;
-  for (let s = 0; s < n; s += 1) {
-    const d = (n - s) / n;
-    drawBox(r, ctx.origin, ctx.basis, { u: 0.15, v: from, z: 0, du: 0.7 * d, dv: depth * (depth < 0.5 ? 1 : d), dz: (s + 1) * 0.22 }, (face, a, b, px, py) => lv(look.step(face, s, a, b, px, py)));
-  }
+/** The round hole of a down stair, dark and darker toward its far side, a lit near lip and a dark far one: answers its pixels. */
+function roundHole(r: Raster, ctx: SpriteDrawContext): Uint8Array {
+  const box = { u: HOLE_FROM, v: HOLE_FROM, z: 0, du: 1 - 2 * HOLE_FROM, dv: 1 - 2 * HOLE_FROM, dz: 0 };
+  const mask = new Raster(r.width, r.height);
+  drawBox(mask, ctx.origin, ctx.basis, box, (_f, a, bb) => ((a - 0.5) ** 2 + (bb - 0.5) ** 2 > 0.25 ? -1 : 0xffffff), 1, onlyFace('top'));
+  drawBox(r, ctx.origin, ctx.basis, box, (_f, a, bb) => {
+    const d = Math.sqrt((a - 0.5) ** 2 + (bb - 0.5) ** 2);
+    if (d > 0.5) return -1;
+    if (d > HOLE_LIP) return lv(a + bb > 1 ? 0.98 : 0.3);
+    return lv(0.1 + (a + bb) * 0.12);
+  }, 1, onlyFace('top'));
+  const out = new Uint8Array(r.width * r.height);
+  for (let k = 0; k < out.length; k += 1) out[k] = (mask.data[k * 4 + 3] as number) > 0 ? 1 : 0;
+  return out;
+}
+
+/** The spiral going down through a hole into the level below. */
+function spiralDown(r: Raster, ctx: SpriteDrawContext, look: StairLook): void {
+  spiral(r, ctx, look, -1.1, -0.05, 6, [-1.2, -0.02], roundHole(r, ctx));
+}
+
+/** The spiral rising out of the floor to a level's height. */
+function spiralUp(r: Raster, ctx: SpriteDrawContext, look: StairLook): void {
+  spiral(r, ctx, look, 0, 0.98, SPIRAL_TREADS, [0, 1.05]);
 }
 
 /** The three stairs in a look: `tile:stair/up`, `down` and `updown`, each refined by `by` when given. */
@@ -1060,16 +1121,16 @@ function defineStairs(look: StairLook, by: string | null): void {
     defineSprite({ key: k, size: BLOCK_SIZE, anchor: BLOCK_ANCHOR, facings: 1, frames: { idle: 1 }, tint: 'material', draw });
   stair(key('tile:stair/up'), (r, ctx) => {
     stairFloor(r, ctx, look);
-    stairFlight(r, ctx, look, 0.15, 0.7);
+    spiralUp(r, ctx, look);
   });
   stair(key('tile:stair/down'), (r, ctx) => {
     stairFloor(r, ctx, look);
-    stairWell(r, ctx, 0.12, 0.88);
+    spiralDown(r, ctx, look);
   });
   stair(key('tile:stair/updown'), (r, ctx) => {
     stairFloor(r, ctx, look);
-    stairWell(r, ctx, 0.5, 0.88);
-    stairFlight(r, ctx, look, 0.12, 0.35);
+    spiralDown(r, ctx, look);
+    spiralUp(r, ctx, look);
   });
 }
 

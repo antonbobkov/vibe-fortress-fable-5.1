@@ -1,0 +1,96 @@
+{
+  "$note": "The work and rest poses (23 § Graphical mode › Creatures › Work poses) on a flat test world, one dwarf at each kind of work: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/creatures-work`; the PNGs go to out/golden-iso/.",
+  "seed": "t1129-work-poses",
+  "views": [
+    {
+      "centre": [
+        22,
+        16
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 1,
+      "w": 560,
+      "h": 320,
+      "hash": "be1de71fe3a89e019ddf20371e710d8225ef396eeca0d8ce4c69dca438c4fd26"
+    },
+    {
+      "centre": [
+        22,
+        16
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 1,
+      "w": 560,
+      "h": 320,
+      "animMs": 375,
+      "hash": "17c8d40121bae095f1a1aa82c73061fbb9bd029ce1d806d91ecb8d4efa3b46ad"
+    },
+    {
+      "centre": [
+        22,
+        16
+      ],
+      "z": 32,
+      "turn": 2,
+      "zoom": 1,
+      "w": 560,
+      "h": 320,
+      "animMs": 375,
+      "hash": "ae8c771cc7f8456dda83f2943bf83619faf95260fff91a0785518be2dc6309ec"
+    },
+    {
+      "centre": [
+        15,
+        10
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 2,
+      "w": 480,
+      "h": 240,
+      "animMs": 375,
+      "hash": "169d8c8044225ee28baf7c5a3996cf8ac690c24f18a542402898a2213ffb9667"
+    },
+    {
+      "centre": [
+        25,
+        12
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 2,
+      "w": 400,
+      "h": 240,
+      "animMs": 375,
+      "hash": "967661871ecc8d63176e9098c2518f6a1d1a215c1d9d33abd96f105acf42a77b"
+    },
+    {
+      "centre": [
+        14,
+        19
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 2,
+      "w": 400,
+      "h": 240,
+      "animMs": 375,
+      "hash": "4f81c75b44c5ea4302d6e301769f3fa145910c4251c99f0f4d2a4db3b3b7f80e"
+    },
+    {
+      "centre": [
+        24,
+        17
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 2,
+      "w": 400,
+      "h": 240,
+      "animMs": 375,
+      "hash": "f40e7858e14a16a69d284a90c7a88f3d829ecb853b5d41ad1632d4f04fc8bb8c"
+    }
+  ]
+}

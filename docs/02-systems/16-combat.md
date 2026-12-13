@@ -37,6 +37,7 @@ attackSkill  = skill(attacker, weapon.skill)            // or the species' natur
 dodgeSkill   = skill(defender, 'dodge')
 hit = 50 + (attackSkill − dodgeSkill) × 3 + (Agility(att) − Agility(def)) / 4
     + (defender unconscious or asleep ? 40 : 0) + (defender fleeing ? 10 : 0) + (defender in deep water ? 20 : 0)
+    // asleep: lying where it sleeps (10 § Sleeping); a dwarf on its way to bed is awake
     // fleeing: a brain or wild animal in flight, or a creature under a `flee` effect (25 § Effects)
     + to_hit of the weapon's enchantment                 // 25 § Enchantments in combat; 0 with none, as every enchantment term below
 hit = clamp(5, 95, hit)
@@ -228,7 +229,7 @@ Panel `military`; inspector section `creature › combat` (weapon, armor per par
 
 ## Player-facing behavior
 
-- Military panel: squads list; per squad: members (add several at once from a multi-select list, or from the marked dwarves of the units panel), what they are doing now (how many stand at their post, and how many are fighting, on the way, eating, drinking, asleep, in hospital, down, named, or fled), how many of those not down hold a weapon and who holds none or one not of the squad's choice, with what to do when the stock has none of the chosen class (`ui-screens/panels.md` § Military), leader, name, barracks zone (the one it trains at by default when none is assigned), mode (on `train`, how many dwarves it takes off work, and, with no barracks at all, a warning that they cannot drill), equipment preferences, station and patrol placement on the map, orders (kill: click a creature; station: click a tile; patrol: click several tiles), stance (`pursue` or `hold`), alert selector at the top, with a line that says what the alert does and, under a calm alert, names the squads on duty, whose members work no job.
+- Military panel: squads list; per squad: members (add several at once from a multi-select list, or from the marked dwarves of the units panel), what they are doing now (how many stand at their post, and how many are fighting, on the way, eating, drinking, going to bed, asleep, in hospital, down, named, or fled), how many of those not down hold a weapon and who holds none or one not of the squad's choice, with what to do when the stock has none of the chosen class (`ui-screens/panels.md` § Military), leader, name, barracks zone (the one it trains at by default when none is assigned), mode (on `train`, how many dwarves it takes off work, and, with no barracks at all, a warning that they cannot drill), equipment preferences, station and patrol placement on the map, orders (kill: click a creature; station: click a tile; patrol: click several tiles), stance (`pursue` or `hold`), alert selector at the top, with a line that says what the alert does and, under a calm alert, names the squads on duty, whose members work no job.
 - Combat log tab: the blows, the kills, and a civilian giving up a fight it cannot win (§ Combat log).
 - Glyphs: soldiers on duty are `☺` in green; projectiles `-`, `|`, `/`, `\` by direction.
 - Hints: "Make a squad and give it a station at the gate", "Training weapons let recruits spar safely", "Fortifications let crossbows shoot without being reached".

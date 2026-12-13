@@ -79,7 +79,7 @@ Left to do:
 
 - Find the single long frames (a still or hauled frame of 15–350 ms, on the base too): a pause of the page, or a garbage collection the frame's allocations cause.
 - The new season's frames of 8.4–8.7 ms.
-- The frame at 4× is [its own follow-up](T-1090-iso-frame-at-4x.md).
+- The frame at 4× is [its own follow-up](../archive/tasks/T-1090-iso-frame-at-4x.md).
 
 ## Progress (2026-12-10, branch t1090-frame-4x)
 

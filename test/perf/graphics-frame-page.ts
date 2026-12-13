@@ -15,7 +15,9 @@
  * its case and number), so a trace of the page (`graphics-frame.spec.ts` with `GRAPHICS_TRACE`)
  * shows what else ran in it, a garbage collection or nothing; T-1090: every frame is marked too
  * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
- * T-1115: last, the game at 4× at zoom 1, the whole fortress in view.
+ * T-1115: last, the game at 4× at zoom 1, the whole fortress in view. T-1090: each case's world
+ * ticks before its frames are timed apart (`sim`), so the game's whole frame at 4× is reported too,
+ * and the game at 4× at zoom 4, the most zoomed-in view, is measured after zoom 1.
  */
 
 import { loadGame } from '@app/game-save';
@@ -47,6 +49,9 @@ export interface PageTimes {
   readonly parts: string;
   /** The kept frames over 8 ms: their number in the case, time and parts. */
   readonly slow: readonly string[];
+  /** T-1090: the world's ticks run before each frame (the game at 4×: 80 a second), ms, and with the frame. */
+  readonly sim: readonly [number, number, number];
+  readonly withSim: readonly [number, number, number];
 }
 
 export interface PageResult {
@@ -62,6 +67,8 @@ export interface PageResult {
   readonly played: PageTimes;
   /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
   readonly playedZoom1: PageTimes;
+  /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
+  readonly playedZoom4: PageTimes;
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -189,10 +196,13 @@ export async function run(fixture: string): Promise<PageResult> {
     const builds: number[] = [];
     const draws: number[] = [];
     const statics: number[] = [];
+    const sims: number[] = [];
     let list: DrawList | null = null;
     const probes: Probe[] = [];
     for (let f = 0; f < FRAMES; f += 1) {
+      const w0 = performance.now();
       each(b);
+      sims.push(performance.now() - w0);
       takeProbe();
       const [bt, dt, l] = one(b, backend);
       probes.push(takeProbe());
@@ -213,7 +223,10 @@ export async function run(fixture: string): Promise<PageResult> {
       const t = (builds[k] as number) + (draws[k] as number);
       if (t > 8) slow.push(`${k + 1}: ${t.toFixed(2)} ms: ${probeLine(probes[k] as Probe)}`);
     }
-    return { build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow };
+    return {
+      build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow,
+      sim: stats(sims), withSim: stats(sims.map((x, k) => x + (builds[k] as number) + (draws[k] as number))),
+    };
   };
   const after = (name: string, change: (b: FrameBench) => void, before = 5): { times: number[]; shown: number; settled: number; parts: string[] } => {
     caseName = `${fixture} ${name} (before)`;
@@ -287,6 +300,8 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
+  await allocMark(`${fixture} at 4× at zoom 4`);
+  const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

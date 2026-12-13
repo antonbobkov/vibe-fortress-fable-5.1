@@ -192,11 +192,26 @@ function standHeight(b: Build): number {
 export const HUMANOID_FRAMES: Readonly<Record<string, number>> = Object.freeze({ idle: 2, walk: 4, attack: 3, hurt: 1, lying: 1, asleep: 1 });
 
 /**
- * An adult dwarf's animations: a humanoid's and `work`, the two-handed swing of a pick or an axe at
- * the face or the tree it works (23 › Creatures): wound up over the head, struck down in front of
- * it, eased back. Its layers and every piece of gear worn over them have these frames.
+ * An adult dwarf's animations (23 › Creatures): a humanoid's, and its work and its seat. Its layers
+ * and every piece of gear worn over them have these frames.
+ *
+ * - `work` 3: the two-handed swing of a pick or an axe at the face or the tree it works: wound up
+ *   over the head, struck down in front of it, eased back.
+ * - `tap` 2: a one-handed blow, the off hand held to the work: a hammer raised and struck (building),
+ *   a mallet on a chisel (smoothing, engraving).
+ * - `craft` 2: bent over a bench, both hands at work before it, one up while the other is down.
+ * - `tend` 2: stooped low, the hands at the ground before it, one then the other (planting,
+ *   harvesting, gathering, fishing, tending a patient).
+ * - `sit` 2: seated, the knees forward and the feet off the floor, the hands in the lap; the second
+ *   frame lifts the weapon hand to the mouth (a meal, a drink).
  */
-export const DWARF_FRAMES: Readonly<Record<string, number>> = Object.freeze({ ...HUMANOID_FRAMES, work: 3 });
+export const DWARF_FRAMES: Readonly<Record<string, number>> = Object.freeze({ ...HUMANOID_FRAMES, work: 3, tap: 2, craft: 2, tend: 2, sit: 2 });
+
+/**
+ * The animations in which both a dwarf's hands are at its work or its meal: a shield is slung on its
+ * back and a cloak hangs close (23 › Creatures).
+ */
+export const HANDS_BUSY: ReadonlySet<string> = new Set(['work', 'tap', 'craft', 'tend', 'sit']);
 
 /** A pose: offsets from the rest stance. */
 interface Pose {
@@ -212,6 +227,10 @@ interface Pose {
   readonly weapon: number;
   /** Seen from behind, the weapon's direction when it differs: a blow at what stands beyond it goes up into the picture. */
   readonly weaponBack?: number;
+  /** The legs moved toward the side the figure faces by this (a seated figure's knees). */
+  readonly legDx?: number;
+  /** Seated: a lap at the hips reaching to the knees, and the shins hanging under them. */
+  readonly seat?: boolean;
   readonly eyes: boolean;
   readonly lying: boolean;
 }
@@ -243,6 +262,29 @@ function poseOf(anim: string, frame: number, b: Build, reach: boolean): Pose {
       : k === 1
         ? { ...REST, lean: 1, bob: 1, handL: [5, -2], handR: [3, -1], weapon: 15, weaponBack: -15 }
         : { ...REST, lean: 1, handL: [4, -3], handR: [2, -3], weapon: -5, weaponBack: -35 };
+  } else if (anim === 'tap') {
+    // The off hand held to the work before it; the weapon hand raised over the shoulder, the hammer
+    // or mallet back, then brought down on the work.
+    p = frame % 2 === 0
+      ? { ...REST, lean: 1, handL: [5, -3], handR: [0, -(b.armH + 1)], weapon: -115, weaponBack: -125 }
+      : { ...REST, lean: 1, bob: 1, handL: [5, -3], handR: [3, -3], weapon: 25, weaponBack: -10 };
+  } else if (anim === 'craft') {
+    // Bent over the bench, both hands on the work: one up while the other is down.
+    p = frame % 2 === 0
+      ? { ...REST, lean: 1, bob: 1, handL: [5, -5], handR: [3, 0], weapon: -20 }
+      : { ...REST, lean: 1, bob: 1, handL: [5, -1], handR: [4, -5], weapon: -40 };
+  } else if (anim === 'tend') {
+    // Stooped low over the ground, the hands at it before the feet, one reaching while the other lifts.
+    p = frame % 2 === 0
+      ? { ...REST, lean: 2, bob: 1, handL: [4, 0], handR: [4, -3], weapon: -30 }
+      : { ...REST, lean: 2, bob: 1, handL: [4, -3], handR: [4, 0], weapon: -22 };
+  } else if (anim === 'sit') {
+    // Seated: the knees forward and the feet off the floor; the hands in the lap, or the weapon hand
+    // raised to the mouth.
+    const seated = { ...REST, legDx: 2, seat: true };
+    p = frame % 2 === 0
+      ? { ...seated, handL: [4, -2], handR: [1, -2] }
+      : { ...seated, handL: [4, -2], handR: [-2, -(b.armH + 1)] };
   }
   // Arms held out in front, the restless dead's walk.
   if (reach && !p.lying && anim !== 'attack' && anim !== 'hurt') {
@@ -283,6 +325,8 @@ export interface HumanoidGeom {
   /** Feet to the head's top at rest. */
   readonly standH: number;
   readonly bob: number;
+  /** A seated figure's lap, from the hips to the knees (drawn as the legs are); null standing. */
+  readonly lap: Rect | null;
 }
 
 function geomOf(b: Build, p: Pose, facing: number, a: Point): HumanoidGeom {
@@ -290,9 +334,11 @@ function geomOf(b: Build, p: Pose, facing: number, a: Point): HumanoidGeom {
   const torso: Rect = { x: a.x - Math.floor(b.torsoW / 2) + p.lean, y: hipY - b.torsoH, w: b.torsoW, h: b.torsoH };
   const head: Rect = { x: a.x - Math.floor(b.headW / 2) + p.lean + b.hunch, y: torso.y - b.headH + b.headDrop, w: b.headW, h: b.headH };
   const span = 2 * b.legW + b.legGap;
-  const lx = a.x - Math.floor(span / 2);
-  const legL: Rect = { x: lx, y: hipY, w: b.legW, h: a.y - hipY + 1 - p.liftL };
-  const legR: Rect = { x: lx + b.legW + b.legGap, y: hipY, w: b.legW, h: a.y - hipY + 1 - p.liftR };
+  const lx = a.x - Math.floor(span / 2) + (p.legDx ?? 0);
+  // Seated, the legs are the shins under the knees, below a lap a row deep (the shins keep a row for greaves).
+  const lapH = p.seat === true ? 1 : 0;
+  const legL: Rect = { x: lx, y: hipY + lapH, w: b.legW, h: a.y - hipY - lapH + 1 - p.liftL };
+  const legR: Rect = { x: lx + b.legW + b.legGap, y: hipY + lapH, w: b.legW, h: a.y - hipY - lapH + 1 - p.liftR };
   const shoulderL = { x: torso.x - b.armW, y: torso.y + b.shoulder };
   const shoulderR = { x: torso.x + torso.w, y: torso.y + b.shoulder };
   const rest = b.armH - 1;
@@ -313,6 +359,7 @@ function geomOf(b: Build, p: Pose, facing: number, a: Point): HumanoidGeom {
     lying: p.lying,
     standH: standHeight(b),
     bob: p.bob,
+    lap: p.seat === true ? { x: torso.x, y: hipY, w: Math.max(torso.w, lx + span - torso.x), h: lapH } : null,
   };
 }
 
@@ -388,6 +435,9 @@ function drawRig(f: Figure, sp: Species, g: HumanoidGeom, k: FrameKey): void {
     for (const [leg, l] of [[g.legL, 1], [g.legR, 0.85]] as const) {
       for (let j = 0; j < leg.h; j += 1) for (let i = 0; i < leg.w; i += 1) f.put(leg.x + i, leg.y + j, j >= leg.h - b.bootH ? 'boot' : 'pants', sideLight(i, leg.w) * l);
     }
+    // A seated figure's lap: the thighs from the hips to the knees, the knees' ends in light.
+    const lap = g.lap;
+    if (lap !== null) for (let j = 0; j < lap.h; j += 1) for (let i = 0; i < lap.w; i += 1) f.put(lap.x + i, lap.y + j, 'pants', (j === 0 ? 1 : 0.8) * (i >= lap.w - 2 ? 1.05 : 0.9));
   }
   const t = g.torso;
   for (let j = 0; j < t.h; j += 1) for (let i = 0; i < t.w; i += 1) f.put(t.x + i, t.y + j, b.belt && j === t.h - 1 ? 'belt' : 'shirt', sideLight(i, t.w));
@@ -1601,6 +1651,22 @@ export function workBite(facing: 0 | 3): Point {
   const g = humanoidPose('adult', 'work', 1, facing);
   const a = (g.weapon * Math.PI) / 180;
   return { x: Math.round(g.handR.x + Math.cos(a) * WORK_BITE) - g.anchor.x, y: Math.round(g.handR.y + Math.sin(a) * WORK_BITE) - g.anchor.y };
+}
+
+/** The angle a chisel is held to the work at from the off hand, drawn from the front and from behind (screen degrees). */
+export const CHISEL_ANGLE: Readonly<{ front: number; back: number }> = Object.freeze({ front: 20, back: -35 });
+
+/** How far along the chisel from the hand its edge is. */
+export const CHISEL_REACH = 4;
+
+/**
+ * Where a chisel's edge is on the blow of a `tap` (frame 1), in px from an adult dwarf's anchor,
+ * drawn from the front (facing 0) or from behind (3): where the dust flies from.
+ */
+export function chiselBite(facing: 0 | 3): Point {
+  const g = humanoidPose('adult', 'tap', 1, facing);
+  const a = ((facing === 0 ? CHISEL_ANGLE.front : CHISEL_ANGLE.back) * Math.PI) / 180;
+  return { x: Math.round(g.handL.x + Math.cos(a) * CHISEL_REACH) - g.anchor.x, y: Math.round(g.handL.y + Math.sin(a) * CHISEL_REACH) - g.anchor.y };
 }
 
 // ---------- registration ----------

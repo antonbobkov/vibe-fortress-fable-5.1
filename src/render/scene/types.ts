@@ -191,15 +191,37 @@ export interface SceneCreature {
 }
 
 /**
- * A fortress dwarf swinging a tool at its work (23 § Graphical mode › Creatures): working a job done
- * with a pick or an axe (11's `tool`), at its stand.
+ * How a dwarf at its work moves (23 § Graphical mode › Creatures): `swing` a pick or an axe, `tap`
+ * with a hammer or a mallet and chisel, `craft` at a bench, `tend` stooped at the ground.
+ */
+export type SceneWorkVerb = 'swing' | 'tap' | 'craft' | 'tend';
+
+/** The tool a dwarf's work shows in its hands: the job's pick or axe, or one the work's verb brings. */
+export type SceneWorkTool = 'pick' | 'axe' | 'hammer' | 'chisel' | 'rod';
+
+/**
+ * A fortress dwarf at its work (23 § Graphical mode › Creatures): working a job of 11 (its `working`
+ * state) whose kind has a verb, at its stand.
  */
 export interface SceneWork {
-  readonly tool: 'pick' | 'axe';
-  /** The tile it works: the face it digs, the tree it fells. */
+  readonly verb: SceneWorkVerb;
+  /** What it works with; null for bare hands. */
+  readonly tool: SceneWorkTool | null;
+  /** The tile it works and faces: the face it digs, the tree it fells, the wall it smooths, the workshop, the water it fishes. */
   readonly target: TileIndex;
-  /** The tool in its hands: its held tool, or the weapon it holds when that is the tool. */
+  /** A swing's tool item in its hands: its held tool, or the weapon it holds when that is the tool; 0 for any other verb. */
   readonly item: EntityId;
+}
+
+/**
+ * A fortress dwarf seated (23 § Graphical mode › Creatures): standing still on a built seat (a
+ * building tagged `sit`).
+ */
+export interface SceneSeat {
+  /** At a meal or a drink: on 10's errand for hunger or thirst, at its errand's tile. */
+  readonly eating: boolean;
+  /** A built table (tagged `eat_at`) beside the seat that it faces, or null. */
+  readonly table: TileIndex | null;
 }
 
 export interface SceneProjectile {

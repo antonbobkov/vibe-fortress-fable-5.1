@@ -30,7 +30,7 @@ import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, MAP_DRAG_PX, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -257,6 +257,10 @@ export class FortressScreen implements Screen {
   readonly lookView = new LookScroll();
   /** Follow (24 § Inspection, `[f]`): the view keeps the creature or the item Look shows inside the middle half of the map. */
   lookFollow = false;
+  /** The tile a click on the map has just opened a panel on, for the frame that lays the panel out to move the view off it (24 § Panels). */
+  private clickedOpen: TilePoint | null = null;
+  /** A press that was the click ladder's click: its tile, kept out from under the panel on the release unless the press dragged a selection. */
+  private pressOpen: TilePoint | null = null;
   /** A tame grazer's pasture picker in its view (24 § Inspection, `[p]`). */
   readonly lookPasture = new PastureChoice();
   /** How the things Look shows or can go back to ended: a death with its cause and body, an item's destruction (24 § Inspection). */
@@ -871,7 +875,7 @@ export class FortressScreen implements Screen {
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
-    drawTooltip(surface, this.pointer, layout.map.rows);
+    drawTooltip(surface, this.pointer, layout.map.rows, layout.map.row + layout.map.rows);
   }
 
   /** The world columns the map shows on the view's level. */
@@ -1533,12 +1537,25 @@ export class FortressScreen implements Screen {
     return at === null || this.tileOf(at) === null ? null : at;
   }
 
-  /** The pointer's canvas px while it is over the map rect, for a zoom that keeps the ground under it. */
-  private pointerOnMap(): { x: number; y: number } | undefined {
-    const p = this.pointer;
+  /**
+   * The zoom's anchor: the pointer's canvas px while it is over the map's own picture, for a zoom
+   * that keeps the ground under it; undefined (the zoom keeps the view's centre) off the map rect and
+   * over a box drawn on the map: the minimap, the level gauge, the camera bar, the raid banner or a
+   * card of the feed (23 § Graphical mode › Camera).
+   */
+  private zoomAnchor(p: { readonly col: number; readonly row: number; readonly px?: number | undefined; readonly py?: number | undefined } | null): { x: number; y: number } | undefined {
     if (p === null || p.px === undefined || p.py === undefined) return undefined;
     const rect = this.host.layout().map;
-    return p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows ? undefined : { x: p.px, y: p.py };
+    if (p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows) return undefined;
+    return this.overMapBox(p.col, p.row) ? undefined : { x: p.px, y: p.py };
+  }
+
+  /** Whether a cell of the map rect lies on a box drawn over the map last frame (graphics mode): the minimap, the gauge, the camera bar, the raid banner, a feed card. */
+  private overMapBox(col: number, row: number): boolean {
+    const l = this.minimap.layout();
+    const boxes = l === null ? [] : [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])];
+    if (boxes.some((r) => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows)) return true;
+    return this.banner.covers(col, row) || this.feed.cardAt(col, row) !== null;
   }
 
   /** The click ladder's tile: a creature's picture under the pixel is a click on its tile (23 § Graphical mode › Picking). */
@@ -2006,9 +2023,17 @@ export class FortressScreen implements Screen {
    * panel, else the zone's inspector, else the bare tile. A second click on the tile whose one
    * creature or one item is open lists the tile.
    */
-  private clickLook(at: TilePoint): void {
+  private clickLook(at: TilePoint, onPress = false): void {
     const tile = this.tileOf(at);
     if (tile === null) return;
+    this.clickLadder(at, tile);
+    // A press may go on to drag a selection from its tile: the view waits for the release.
+    if (onPress) this.pressOpen = at;
+    else this.noteClickedOpen(at);
+  }
+
+  /** The click ladder's rungs for {@link clickLook}. */
+  private clickLadder(at: TilePoint, tile: TileIndex): void {
     const rung = clickRung(this.host.readers, tile);
     const shown = this.ui.panel === 'look' && this.ui.sidebar ? this.lookAt : null;
     if ((rung.kind === 'creature' || rung.kind === 'item') && !(shown?.kind === rung.kind && shown.id === rung.id)) {
@@ -2164,6 +2189,24 @@ export class FortressScreen implements Screen {
       return;
     }
     this.mapView().follow(this.host.readers.map.unpack(at.last));
+  }
+
+  /** A click on the map at `at` has run: when a panel is open after it, the next frame keeps the tile out from under it. */
+  private noteClickedOpen(at: TilePoint): void {
+    this.clickedOpen = this.ui.panel !== null && this.ui.sidebar ? at : null;
+  }
+
+  /**
+   * A panel opened by a click on the map (24 § Panels), once the frame has laid the panel out: a
+   * clicked tile under the panel or within `PANEL_REVEAL_MARGIN` tiles of its edge moves sideways to
+   * the middle of the map view, keeping the level and the turn. Once, at the open; true when the
+   * view moved, and the frame is composed again.
+   */
+  revealClicked(): boolean {
+    const at = this.clickedOpen;
+    this.clickedOpen = null;
+    if (at === null || this.ui.panel === null || !this.ui.sidebar) return false;
+    return this.mapView().reveal(at, PANEL_REVEAL_MARGIN);
   }
 
   /**
@@ -2885,7 +2928,7 @@ export class FortressScreen implements Screen {
           this.goToDanger();
           return true;
         case 'zoom':
-          this.host.zoom(Number(map.arg), this.pointerOnMap());
+          this.host.zoom(Number(map.arg), this.zoomAnchor(this.pointer));
           return true;
         // The turn keys (23 § Graphical mode › Keyboard and mouse): a quarter turn keeping the centre; glyph mode does nothing.
         case 'turn_left':
@@ -3415,6 +3458,7 @@ export class FortressScreen implements Screen {
   pointerDown(p: CellPointer): void {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
     this.pressPan = null;
+    this.pressOpen = null;
     // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
     if (p.button === 0 && this.banner.click(p.col, p.row)) return;
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
@@ -3451,7 +3495,10 @@ export class FortressScreen implements Screen {
       else if (this.build.listing) this.build.cancel();
       else if (this.zones.chosen) this.zones.cancel();
       else if (this.tool.active) this.tool.cancel();
-      else this.look(at);
+      else {
+        this.look(at);
+        this.noteClickedOpen(at);
+      }
       return;
     }
     if (p.button !== 0) return;
@@ -3506,7 +3553,7 @@ export class FortressScreen implements Screen {
       return;
     }
     this.selection = null;
-    this.clickLook(this.clickPoint(p, at));
+    this.clickLook(this.clickPoint(p, at), true);
   }
 
   pointerMove(p: CellPointer): void {
@@ -3578,6 +3625,9 @@ export class FortressScreen implements Screen {
       this.selecting = null;
       return;
     }
+    const opened = this.pressOpen;
+    this.pressOpen = null;
+    if (opened !== null && this.selection === null) this.noteClickedOpen(opened);
     this.selecting = null;
     if (!this.dragging) return;
     this.dragging = false;
@@ -3609,7 +3659,7 @@ export class FortressScreen implements Screen {
 
   wheel(w: CellWheel): void {
     if (w.ctrl) {
-      this.host.zoom(w.dy < 0 ? 1 : -1, w.px !== undefined && w.py !== undefined ? { x: w.px, y: w.py } : undefined);
+      this.host.zoom(w.dy < 0 ? 1 : -1, this.zoomAnchor(w));
       return;
     }
     if (w.shift) {

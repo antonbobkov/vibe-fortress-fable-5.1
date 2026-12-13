@@ -1,6 +1,8 @@
 # T-1134 — The workshop panel says "Orders (5)" and shows 3, with nothing for the rest
 
-**Source:** [graphics play-test 6](../../reports/audits/2026-12-12-graphics-playtest-6.md) § 6 · **Size:** XS · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in da1128e6.
+
+**Source:** [graphics play-test 6](../../../reports/audits/2026-12-12-graphics-playtest-6.md) § 6 · **Size:** XS · **Needs:** — · **Status:** open
 
 ## Why
 
