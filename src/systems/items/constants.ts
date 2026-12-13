@@ -14,6 +14,8 @@ export const CHEST_CAPACITY = 20;
 export const HAUL_JOBS_PER_TICK = 20;
 /** Ticks (a day) an open haul to a stockpile waits untaken before it gives its slot to the next good waiting for room (13 § Stockpiles). */
 export const HAUL_TURN_TICKS = 1200;
+/** Goods without a home that go back to the wants set an items tick after a notice, in id order (13 § The "wants hauling" set). */
+export const NO_HOME_RETURNS_PER_TICK = 1000;
 /** How far from an item on a stockpile that does not take it a tile out of the way is looked for (13 § Stockpiles, T-677). */
 export const ASIDE_RADIUS = 12;
 /** The side of the blocks of a level in which the tiles out of the way are kept while a tick's pass asks for them (derived, no rule). */

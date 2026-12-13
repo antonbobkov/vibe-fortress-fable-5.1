@@ -36,9 +36,11 @@ describe('T-M2-04 the wants-hauling set', () => {
     w.step(2);
     expect(h.wants).toEqual([]);
     expect(h.noHome).toEqual([log]);
-    // A stockpile is created and its filter comes to include it: back in the set.
+    // A stockpile is created and its filter comes to include it: back in the set at the next items tick.
     const sp = w.zone('stockpile', rect(w, 10, 10, Z, 2, 2));
     expect(apply(w, { type: 'SetStockpileFilter', zoneId: sp, filter: 'wood' }).ok).toBe(true);
+    expect(h.noHome).toEqual([log]);
+    w.step(10);
     expect(h.wants).toEqual([log]);
     expect(h.noHome).toEqual([]);
     // Forbidden: out; claimed: in.

@@ -1,5 +1,7 @@
 # T-1154 — A full stockpile's freed tile sends every good without a home back through hauling at once
 
+**Closed:** 2026-12-12, in cfe48938.
+
 **Source:** T-1153's measurement (the reference fortress at 4×, `test/perf/reference_ticks.test.ts` on GitHub's runners) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
@@ -20,3 +22,7 @@ Also over 20 ms on a runner (46 ms), once a day: the tick of the new day, where 
 ## Tests
 
 `reference_ticks.test.ts`'s worst tick within 20 ms on a runner; a unit test where one stockpile's freed tile returns the goods the rule names and no others, and one where brew waiting for barrel room finds it when a barrel is emptied.
+
+## Decision
+
+The goods go back spread over the items ticks: `NO_HOME_RETURNS_PER_TICK` (1000) an items tick, in id order, round `noHome` from where the last return stopped (13 § The "wants hauling" set). Returning only the goods the freed stockpile takes was not chosen: it bounds nothing when the freed stockpile is the one most homeless goods want (a stone stockpile with 20,000 stones waiting), and it needs new notices for every home that now comes back unannounced (a barrel's room after drinking, a loose stack's room after a meal, a hospital chest's) or those goods wait longer. Spreading bounds every tick whatever is freed, changes when a good finds its home by at most a few items ticks and never whether, and needs no new notice; with fewer than a thousand goods without a home it decides as before. The brew-for-barrel-room test is moot: that path is unchanged.

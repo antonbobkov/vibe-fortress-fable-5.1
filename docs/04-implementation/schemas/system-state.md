@@ -87,6 +87,7 @@ interface ItemsState { stateVersion: 1; wantsHauling: EntityId[]; noHome: Entity
   rotQueue: { bucketTick: Tick; items: EntityId[] }[]; miasmaTiles: [TileIndex, Tick][]; counts: [Idx<ItemTypeDef>, StockCount][];
   wealthCached: number; wealthLastEmitted: number; stockpileTiles: [TileIndex, EntityId][]; explicitPriority: EntityId[]; // ascending ids whose haul priority the player set
   dirtyTypes: number[]; fullStockpiles: EntityId[]; buildingWealth: number;
+  noHomeReview?: { at: EntityId; lapStart: EntityId; wrapped: boolean } /* the goods without a home still to go back to the wants set (13 § The "wants hauling" set): the next id, where the lap began, and whether it has gone round to the lowest id; omitted when none, absent in older saves means none */;
   pendingDeaths: { id: EntityId; species: number; tile: TileIndex; name: string | null; wornItems: EntityId[]; foreign?: boolean }[]; rng: RngState }
 interface StockCount { total: number; available: number; byClass: [MaterialClass, number][]; byQuality: number[] }
 

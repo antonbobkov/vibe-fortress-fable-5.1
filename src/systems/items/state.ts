@@ -42,6 +42,8 @@ export interface ItemsStateV1 {
   explicitPriority: EntityId[];
   /** Superset: empty containers on their way to a stockpile that wants them, `[containerId, stockpileId]`. */
   incomingContainers: [EntityId, EntityId][];
+  /** Superset: the goods without a home still to go back to the set since the last notice (`Hauling.review`); omitted when none. */
+  noHomeReview?: { at: EntityId; lapStart: EntityId; wrapped: boolean };
 }
 
 /** Binary search: the insertion point of `value` in an ascending array. */

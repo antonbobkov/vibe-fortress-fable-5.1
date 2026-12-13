@@ -1,5 +1,7 @@
 # T-1152 — A sleeping animal or cavern monster is struck as awake
 
+**Closed:** 2026-12-12, in cfe48938.
+
 **Source:** T-1140 (a dwarf walking to bed is awake): 16's `isAsleep` reads only a dwarf's sleep (core's `liesAsleep`) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
