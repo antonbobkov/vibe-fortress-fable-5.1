@@ -405,6 +405,16 @@ export class RaidBanner {
     return this.drawn && r !== null && col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows;
   }
 
+  /**
+   * The banner drawn last frame laid over another map rect (a panel opened or closed since): across
+   * the top of its inner rect as {@link draw} puts it, its rows as drawn. Null when none showed.
+   */
+  rectOver(map: Rect): Rect | null {
+    const r = this.rect;
+    if (!this.drawn || r === null || map.cols < 8 || map.rows < 6) return null;
+    return { col: map.col + 1, row: map.row + 1, cols: map.cols - 2, rows: Math.min(r.rows, map.rows - 2) };
+  }
+
   /** `Esc`: the banner shown last frame closes. False when none showed (glyph mode, or no raid). */
   close(): boolean {
     const shown = this.drawn && this.raid !== null;

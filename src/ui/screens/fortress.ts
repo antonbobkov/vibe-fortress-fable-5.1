@@ -65,7 +65,7 @@ import { markHoverPicture, markStatusRow1, speedText, statusDate, statusFields, 
 import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
 import { raidArrival } from '../raid-lines';
-import { Minimap, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
+import { Minimap, minimapLayout, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
 import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
@@ -847,6 +847,9 @@ export class FortressScreen implements Screen {
     }
   }
 
+  /** The map rect the boxes over the map (minimap, gauge, camera bar, banner, feed) were laid out for at the last draw. */
+  private boxesMap: Rect | null = null;
+
   /** The marks the last draw put on the map, in the order they were painted. */
   private marks: readonly MapMark[] = [];
 
@@ -883,6 +886,7 @@ export class FortressScreen implements Screen {
     const boxes = surface.mode === 'graphics' && !(layout.sidebar !== null && surface.cols < MIN_VIEW_COLS);
     this.minimap.draw(surface, layout.map, boxes ? this.minimapFrame() : null);
     this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
+    this.boxesMap = { ...layout.map };
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
@@ -1580,12 +1584,42 @@ export class FortressScreen implements Screen {
     return point === null ? null : this.tileOf(point);
   }
 
-  /** Whether a cell of the map rect lies on a box drawn over the map last frame (graphics mode): the minimap, the gauge, the camera bar, the raid banner, a feed card. */
+  /**
+   * Whether a cell of the map rect lies on a box drawn over the map (graphics mode): the minimap,
+   * the gauge, the camera bar, the raid banner, a feed card. The boxes are those of the map rect as
+   * it is now: drawn last frame, or, when the rect has changed since (a panel opened or closed and
+   * nothing is drawn yet), laid out again for it as the next draw will (24 § The minimap and the
+   * level gauge).
+   */
   private overMapBox(col: number, row: number): boolean {
-    const l = this.minimap.layout();
-    const boxes = l === null ? [] : [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])];
-    if (boxes.some((r) => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows)) return true;
-    return this.banner.covers(col, row) || this.feed.cardAt(col, row) !== null;
+    const within = (r: Rect): boolean => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows;
+    const map = this.host.layout().map;
+    const drawn = this.boxesMap;
+    if (drawn === null || (drawn.col === map.col && drawn.row === map.row && drawn.cols === map.cols && drawn.rows === map.rows)) {
+      const l = this.minimap.layout();
+      const boxes = l === null ? [] : [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])];
+      if (boxes.some(within)) return true;
+      return this.banner.covers(col, row) || this.feed.cardAt(col, row) !== null;
+    }
+    const surface = this.last;
+    const world = this.host.readers.map;
+    const shown = surface !== null && surface.mode === 'graphics' && this.settings.minimap !== false && !(this.host.layout().sidebar !== null && surface.cols < MIN_VIEW_COLS);
+    const l = shown ? minimapLayout(map, world.w, world.h) : null;
+    if (l !== null && [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])].some(within)) return true;
+    const banner = this.banner.rectOver(map);
+    if (banner !== null && within(banner)) return true;
+    const rest = banner === null ? map : { col: map.col, row: banner.row + banner.rows, cols: map.cols, rows: map.row + map.rows - banner.row - banner.rows };
+    return this.feed.cardRects('graphics', rest, this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx).some(within);
+  }
+
+  /**
+   * The map tile under a pointer for what follows it (the map cursor and a building's ghost, a
+   * drag's end): none on a box drawn over the graphical map, as off the map, so they stay where the
+   * pointer left it (24 § The minimap and the level gauge).
+   */
+  private mapPointOf(p: { readonly col: number; readonly row: number; readonly px?: number | undefined; readonly py?: number | undefined }): TilePoint | null {
+    if (this.mapView().mode === 'graphics' && this.overMapBox(p.col, p.row)) return null;
+    return this.pointOfCell(p);
   }
 
   /** The click ladder's tile: a creature's picture under the pixel is a click on its tile (23 § Graphical mode › Picking). */
@@ -3495,7 +3529,7 @@ export class FortressScreen implements Screen {
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
     // Graphics mode: a press on the minimap or the level gauge is theirs; it centres or steps the level as the keys do.
     if (this.minimap.click(p, this.minimapActions())) return;
-    const at = this.pointOfCell(p);
+    const at = this.mapPointOf(p);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) {
       const sr = this.speedRegion;
@@ -3602,7 +3636,7 @@ export class FortressScreen implements Screen {
     // While the button is held on a scrollbar the list follows the pointer's row and the map is left alone.
     if (this.scrollDrag !== null) { this.scrollDrag.set(p.row); return; }
     this.dropPickRefusal();
-    const at = this.pointOfCell(p);
+    const at = this.mapPointOf(p);
     this.hover = this.hoverOf(p, at);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) this.build.clearPlacement();
@@ -3679,19 +3713,19 @@ export class FortressScreen implements Screen {
     this.dragging = false;
     if (this.build.anchor !== null) {
       const from = this.build.anchor;
-      const up = this.pointOfCell(p);
+      const up = this.mapPointOf(p);
       this.placeMany(from, up ?? this.build.end ?? from);
       return;
     }
     if (this.zones.anchor !== null) {
       const za = this.zones.anchor;
-      const zat = this.pointOfCell(p);
+      const zat = this.mapPointOf(p);
       const zb = zat === null ? this.zones.end : { x: zat.x, y: zat.y, z: za.z };
       if (zb !== null) this.commitZone(za, zb);
       return;
     }
     const a = this.tool.anchor;
-    const at = this.pointOfCell(p);
+    const at = this.mapPointOf(p);
     const b = at === null ? this.tool.end : { x: at.x, y: at.y, z: a?.z ?? this.ui.z };
     if (a === null || b === null) return;
     // A click that stays on its tile is the first corner: the box follows the cursor until the
