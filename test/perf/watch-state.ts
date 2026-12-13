@@ -9,6 +9,12 @@ import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { TestWorld } from '../scenarios/test-world';
 
+/** A watched dwarf's squad: its mode and standing orders (16 § Squads), for the frozen-soldier traces. */
+function squadText(sq: ReturnType<CombatReader['squadOf']>): string {
+  if (sq === undefined) return '';
+  return `squad ${sq.mode} station ${sq.station === null ? '-' : 'set'} patrol ${sq.patrol?.length ?? 0} orders ${sq.orders.length}`;
+}
+
 export class WatchState {
   private readonly last = new Map<EntityId, string>();
   private readonly from = Number(process.env['THREE_YEARS_WATCH_FROM'] ?? 0);
@@ -60,6 +66,8 @@ export class WatchState {
       body?.conscious === false ? 'unconscious' : '',
       `harmless ${this.w.game.world.services.combat?.harmlessFor(id) ?? '-'} engaged ${combat?.lastEngagementTick(id) ?? '-'}`,
       needs ? `needs ${Object.values(needs).map((v) => Math.round(Number(v))).join('/')}` : '',
+      isDwarf ? `end ${e.get(id, C.Attributes)?.end ?? '-'} alert ${this.w.game.world.fortress.alert}` : '',
+      isDwarf ? squadText(combat?.squadOf(id)) : '',
     ].filter((s) => s !== '');
     const sig = parts.join(' | ');
     // Needs and the harmless count move all the time; a still state is logged again after 1200 ticks.

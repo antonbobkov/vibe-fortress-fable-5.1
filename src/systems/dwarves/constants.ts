@@ -14,6 +14,14 @@ export const DRINK_TICKS = 40;
 export const SLEEP_HOURS = 7;
 /** 10 § Sleeping: the bedtime sends a dwarf to bed only with rest above this (twenty hours awake at Endurance 50). */
 export const SLEEP_NEED_MIN = 40;
+/**
+ * 10 § Behavior selection steps 2 and 5: an alert's order holds a soldier's want-level hunger, thirst or rest
+ * back, and a shelter without a free bed holds a civilian's rest, only to this share of the way from the want
+ * threshold to the critical one (hunger and thirst 67.5, rest 75), where 15 counts the need as neglected (T-767's
+ * margin). Past it the soldier serves the need and comes back, and the civilian sleeps on the shelter's floor:
+ * about as long a hold as the want-to-critical span gave before T-1128 slowed the needs.
+ */
+export const HOLD_MARK_SHARE = 0.5;
 /** 10 § Sleeping: the percent sleeping on the floor rests at, below every bed's. */
 export const FLOOR_REST_PERCENT = 85;
 export const TALK_TICKS = 80;
