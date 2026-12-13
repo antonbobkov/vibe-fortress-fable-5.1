@@ -182,7 +182,7 @@ export class Hauling {
    * `asideTile`'s answer by the tile asked from, kept within a tick while no reservation, zone, stockpile tile, building
    * or item place changes: the items on one stockpile tile with no tile out of the way near ask it once.
    */
-  private asideAnswers: { readonly key: string; readonly byTile: Map<TileIndex, TileIndex>; readonly free: Map<string, readonly TileIndex[]> } | null = null;
+  private asideAnswers: { readonly key: readonly number[]; readonly byTile: Map<TileIndex, TileIndex>; readonly free: Map<number, readonly TileIndex[]> } | null = null;
   /** `noHome` by the goods' kinds as a filter sees them (`filterKind`), for the turns (`takeTurns`). */
   private readonly waiting: WaitingIndex;
   /** By stockpile, its filter's answer by kind (`kindAnswers`). */
@@ -1013,8 +1013,9 @@ export class Hauling {
    */
   private asideTile(from: TileIndex): TileIndex {
     const store = this.host.store;
-    const key = `${this.core.host.tick()}|${store.reservations.changes}|${this.asideKey()}|${this.core.host.entities.revision(C.Building)}|${this.core.placeNotices}`;
-    if (this.asideAnswers === null || this.asideAnswers.key !== key) this.asideAnswers = { key, byTile: new Map(), free: new Map() };
+    const key = [this.core.host.tick(), store.reservations.changes, this.asideKey(), this.core.host.entities.revision(C.Building), this.core.placeNotices];
+    const was = this.asideAnswers?.key;
+    if (this.asideAnswers === null || was === undefined || key.some((v, k) => v !== was[k])) this.asideAnswers = { key, byTile: new Map(), free: new Map() };
     let answer = this.asideAnswers.byTile.get(from);
     if (answer === undefined) {
       answer = this.asideTileAfresh(from, this.asideAnswers.free);
@@ -1027,8 +1028,9 @@ export class Hauling {
    * The tiles of a chunk out of the way (`asideBlock`) that no haul is bound for, that a dwarf may walk and that lie in
    * the area, ascending; kept in `free` with `asideTile`'s answers.
    */
-  private asideFree(cx: number, cy: number, z: number, area: number, free: Map<string, readonly TileIndex[]>, areaOf: (t: TileIndex) => number): readonly TileIndex[] {
-    const at = `${cx},${cy},${z},${area}`;
+  private asideFree(cx: number, cy: number, z: number, area: number, free: Map<number, readonly TileIndex[]>, areaOf: (t: TileIndex) => number): readonly TileIndex[] {
+    const map = this.core.host.map;
+    const at = area * map.chunkWrites.length + map.chunkAt(cx, cy, z);
     let tiles = free.get(at);
     if (tiles === undefined) {
       const store = this.host.store;
@@ -1038,7 +1040,7 @@ export class Hauling {
     return tiles;
   }
 
-  private asideTileAfresh(from: TileIndex, free: Map<string, readonly TileIndex[]>): TileIndex {
+  private asideTileAfresh(from: TileIndex, free: Map<number, readonly TileIndex[]>): TileIndex {
     const map = this.core.host.map;
     const store = this.host.store;
     const areaOf = this.host.areaOf;
