@@ -171,7 +171,10 @@ export class SceneLayers {
   creatures(i: TileIndex): readonly SceneCreature[];   // in 23 step 6's rank order; shown first
   work(id: EntityId): SceneWork | null;     // a dwarf working its job: the pose (swing, tap, craft,
                                             // tend) and tool from the job type, the tile, the swung item
-  seat(id: EntityId): SceneSeat | null;     // a dwarf on a `sit` building: eating there, the table
+  seat(id: EntityId): SceneSeat | null;     // a dwarf on a `sit` building: eating or drinking there,
+                                            // the table, else the hearth beside it
+  need(id: EntityId): SceneNeed | null;     // a dwarf standing at its needs: the pose (drink, eat, warm,
+                                            // huddle, chat) from 10's errand, and what it faces
   projectile(i: TileIndex): SceneProjectile | null;
   overlays(i: TileIndex): readonly SceneOverlay[];     // designation (kind, work state, priority), zone,
                                                        // usage, temperature, light, jobs, debug, tunnel

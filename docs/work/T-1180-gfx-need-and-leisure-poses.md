@@ -56,6 +56,8 @@ Found while mocking up:
 
 - 2026-12-13: mock-ups made (`t1180-mockups`, sheet in `out/t-gfx-poses-shots/t1180/sheet.png`); branch `t-gfx-poses` CI run 49136602467 green. Waiting for the owner's pick. Next: implement the picked set in `creatures-humanoid.ts` (poses), `scene.ts` (a `need` query next to `work` and `seat`), `creatures.ts` (choice and facing), `gear-layers.ts` (props, if B); the tests above.
 
+- 2026-12-13 (t-gfx-poses-impl): option B built in game code: `SceneLayers.need()` (scene.ts) and `SceneSeat.drink`/`fire`, the five poses in `creatures-humanoid.ts`, the mug and bread `tool:` layers (drink/eat and the seat's meal) in `gear-layers.ts`, `fx:talk` (`art/talk.ts`), the creatures layer's choice, facing, props and puff; constants `ISO_HEARTH_REACH`, `ISO_TALK_REACH`; spec 23 › Need poses; tests `t1180-need-poses.test.ts`, golden `iso/creatures-needs`; the zoom-1 paired trial `need poses (a) or none (b)` in `test/perf/graphics-frame-page.ts`. Next: goldens, CI, measure.yml graphics, after-clips.
+
 ## Decision
 
 2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option B**: the five 2-frame poses (drink, eat, warm, huddle, chat) with dwarves facing the hearth or their partner, plus the props (a mug, a bite of bread, a small speech puff). Measure the frame cost on GitHub; the zoom-1 budget is T-1115's.

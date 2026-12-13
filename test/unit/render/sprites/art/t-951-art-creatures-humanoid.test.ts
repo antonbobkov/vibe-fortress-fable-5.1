@@ -76,10 +76,10 @@ describe('T-951 art: the dwarf body and the humanoids', () => {
         }
       }
     }
-    // 12 frames in each of two drawn facings, for every key; 23 for an adult dwarf's (the swing's 3,
-    // and T-1129's tap, craft, tend and sit, 2 each).
+    // 12 frames in each of two drawn facings, for every key; 33 for an adult dwarf's (the swing's 3,
+    // T-1129's tap, craft, tend and sit, and T-1180's drink, eat, warm, huddle and chat, 2 each).
     const adults = HUMANOID_KEYS.filter((k) => (k.startsWith('dwarf:') && !k.includes('child')) || k === 'creature:dwarf').length;
-    expect(frames).toBe(HUMANOID_KEYS.length * 24 + adults * 22);
+    expect(frames).toBe(HUMANOID_KEYS.length * 24 + adults * 42);
   });
 
   it('draws the creature sprites in colour and the dwarf layers in tintable greys', () => {

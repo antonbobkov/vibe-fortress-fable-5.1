@@ -31,6 +31,7 @@ import { wearsLight } from '@systems/magic/enchant';
 import type { PlantsReader } from '@systems/plants';
 import type { TerrainReader } from '@systems/terrain';
 import type { ThreatsReader } from '@systems/threats';
+import { ISO_HEARTH_REACH, ISO_TALK_REACH } from '../constants';
 import {
   CreatureRank,
   DEFAULT_OVERLAYS,
@@ -54,6 +55,7 @@ import {
   type SceneFluid,
   type SceneItem,
   type SceneLighting,
+  type SceneNeed,
   type SceneOverlay,
   type SceneProjectile,
   type SceneRamp,
@@ -259,6 +261,8 @@ export class SceneLayers {
   private readonly workPoses = new Map<number, { verb: SceneWork['verb']; tool: SceneWorkTool | null } | null>();
   /** The buildings a worker holds a job at this frame; built when first asked. */
   private workingIds: Set<EntityId> | null = null;
+  /** The built hearth's middle this frame (null: none); undefined until first asked. */
+  private hearthMiddle: TileIndex | null | undefined = undefined;
 
   private readonly attackedPairs = new Set<string>();
   private readonly flashUntil = new Map<EntityId, number>();
@@ -317,6 +321,7 @@ export class SceneLayers {
     this.usage.clear();
     this.zoneTypes.clear();
     this.workingIds = null;
+    this.hearthMiddle = undefined;
     this.fluidSet = undefined;
     this.indexProjectiles(readers);
     this.indexGlow(readers);
@@ -902,8 +907,9 @@ export class SceneLayers {
   /**
    * A fortress dwarf seated (23 § Graphical mode › Creatures), or null: standing with no path to walk
    * on a built building tagged `sit`, not at work; at a meal when on 10's errand for hunger or thirst
-   * at its errand's tile; facing the first built table (tagged `eat_at`) beside it, west to east and
-   * north to south.
+   * at its errand's tile (a drink on the thirst errand); facing the first built table (tagged
+   * `eat_at`) beside it, west to east and north to south, and with none, the hearth's middle when
+   * that is within `ISO_HEARTH_REACH` on its level.
    */
   seat(id: EntityId): SceneSeat | null {
     const readers = this.frameReaders;
@@ -917,6 +923,7 @@ export class SceneLayers {
     if (!this.builtWithTag(readers, at, 'sit')) return null;
     const brain = entities.get(id, C.Brain);
     const eating = brain !== undefined && brain.behavior === 'need' && (brain.activity === 'hunger' || brain.activity === 'thirst') && brain.targetTile === at;
+    const drink = eating && brain.activity === 'thirst';
     let table: TileIndex | null = null;
     for (let dy = -1; dy <= 1 && table === null; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) {
@@ -928,7 +935,87 @@ export class SceneLayers {
         }
       }
     }
-    return { eating, table };
+    return { eating, drink, table, fire: table === null ? this.hearthNear(readers, at) : null };
+  }
+
+  /**
+   * A fortress dwarf standing at its needs (23 § Graphical mode › Creatures › Need poses), or null:
+   * with no path to walk, on 10's `need` errand at its errand's tile, drinking (`thirst`, facing the
+   * water beside it, if any), eating (`hunger`), warming itself (`comfort` within `ISO_HEARTH_REACH`
+   * of the hearth's middle, facing it) or talking (`social`, facing the dwarf it talks to); or
+   * sheltering (`retreat`), facing the hearth's middle when within reach of it. Asked by the
+   * graphical map of the dwarves it draws, after {@link work} and {@link seat}.
+   */
+  need(id: EntityId): SceneNeed | null {
+    const readers = this.frameReaders;
+    if (readers === null) return null;
+    const entities = readers.entities;
+    const brain = entities.get(id, C.Brain);
+    if (brain === undefined || (brain.behavior !== 'need' && brain.behavior !== 'retreat')) return null;
+    if ((entities.get(id, C.Motion)?.pathId ?? 0) !== 0) return null;
+    const p = entities.get(id, C.Position);
+    if (p === undefined) return null;
+    const at = readers.map.index(p.x, p.y, p.z);
+    if (brain.behavior === 'retreat') return { pose: 'huddle', face: this.hearthNear(readers, at) };
+    if (brain.targetTile !== at) return null;
+    switch (brain.activity) {
+      case 'thirst': return { pose: 'drink', face: this.waterBeside(readers, at) };
+      case 'hunger': return { pose: 'eat', face: null };
+      case 'comfort': {
+        const fire = this.hearthNear(readers, at);
+        return fire === null ? null : { pose: 'warm', face: fire };
+      }
+      case 'social': return { pose: 'chat', face: this.talkPartner(readers, id, at) };
+      default: return null;
+    }
+  }
+
+  /** The built hearth's middle when it is on `at`'s level within `ISO_HEARTH_REACH` of it, else null. */
+  private hearthNear(readers: ReaderSet, at: TileIndex): TileIndex | null {
+    if (this.hearthMiddle === undefined) {
+      const hearth = readers.has('14') ? readers.of<BuildingsReader>('14').hearth() : 0;
+      const b = hearth === 0 ? undefined : readers.of<BuildingsReader>('14').get(hearth);
+      this.hearthMiddle = b === undefined || b.state !== 'built' ? null : this.middleOf(readers, hearth);
+    }
+    const mid = this.hearthMiddle;
+    if (mid === null) return null;
+    const map = readers.map;
+    const h = map.unpack(mid);
+    const a = map.unpack(at);
+    return h.z === a.z && Math.max(Math.abs(h.x - a.x), Math.abs(h.y - a.y)) <= ISO_HEARTH_REACH ? mid : null;
+  }
+
+  /**
+   * The tile of the dwarf a talker turns to: of the other fortress dwarves within `ISO_TALK_REACH`
+   * on its level, one also talking (10's `social` errand) first, then the nearest, then the lowest
+   * id; null for none.
+   */
+  private talkPartner(readers: ReaderSet, id: EntityId, at: TileIndex): TileIndex | null {
+    const map = readers.map;
+    const entities = readers.entities;
+    const { x, y, z } = map.unpack(at);
+    let best: TileIndex | null = null;
+    let bestRank = Infinity;
+    let bestId = 0;
+    for (let dy = -ISO_TALK_REACH; dy <= ISO_TALK_REACH; dy += 1) {
+      for (let dx = -ISO_TALK_REACH; dx <= ISO_TALK_REACH; dx += 1) {
+        if ((dx === 0 && dy === 0) || !map.inBounds(x + dx, y + dy, z)) continue;
+        const n = map.index(x + dx, y + dy, z);
+        for (const other of entities.at(n)) {
+          if (other === id || !entities.has(other, C.Needs)) continue;
+          const b = entities.get(other, C.Brain);
+          if (b === undefined) continue;
+          const talking = b.behavior === 'need' && b.activity === 'social';
+          const rank = Math.max(Math.abs(dx), Math.abs(dy)) + (talking ? 0 : ISO_TALK_REACH + 1);
+          if (rank < bestRank || (rank === bestRank && other < bestId)) {
+            best = n;
+            bestRank = rank;
+            bestId = other;
+          }
+        }
+      }
+    }
+    return best;
   }
 
   /** Whether a built building with this tag stands on a tile. */

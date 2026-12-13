@@ -1,0 +1,56 @@
+{
+  "$note": "The need and leisure poses (23 § Graphical mode › Creatures › Need poses) on a flat test world round a hearth, one dwarf at each pose, its errand staged: sha256 of the RGBA buffer the raster backend draws. Rewrite only through `npm run golden:update -- iso/creatures-needs`; the PNGs go to out/golden-iso/.",
+  "seed": "t1180-need-poses",
+  "views": [
+    {
+      "centre": [
+        20,
+        14
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 2,
+      "w": 480,
+      "h": 300,
+      "hash": "e2019bce5c9fb34751192df275f0f7035f0e502e9a64af434e11af3fa1dc457d"
+    },
+    {
+      "centre": [
+        20,
+        14
+      ],
+      "z": 32,
+      "turn": 2,
+      "zoom": 2,
+      "w": 480,
+      "h": 300,
+      "animMs": 3750,
+      "hash": "8f9fddef0e828501a2af405445d545bbfdcd085ed71db5537fc34b6d0bbddf96"
+    },
+    {
+      "centre": [
+        20,
+        14
+      ],
+      "z": 32,
+      "turn": 0,
+      "zoom": 3,
+      "w": 640,
+      "h": 400,
+      "animMs": 3375,
+      "hash": "f1cde61a1f694148a7eaa43462c6e23d91f89ef2e20e6e9961b1cd56a3cd756c"
+    },
+    {
+      "centre": [
+        20,
+        14
+      ],
+      "z": 32,
+      "turn": 1,
+      "zoom": 3,
+      "w": 640,
+      "h": 400,
+      "hash": "36000c1d7e2c35d1c1a2ce272fc6d707376cfd03d964b28a45253f9efeebc391"
+    }
+  ]
+}

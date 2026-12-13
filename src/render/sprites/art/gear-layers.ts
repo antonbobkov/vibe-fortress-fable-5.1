@@ -389,8 +389,9 @@ const gauntlets: Draw = (L, g) => {
 /** Over each leg, the rows from `top` to `bottom` counted from the hip (negative: from the foot). */
 function legRows(L: Layer, g: HumanoidGeom, top: number, bottom: number, light: (i: number, row: number, leg: Rect) => number): void {
   for (const [leg, l] of legs(g)) {
-    const y0 = leg.y + (top < 0 ? leg.h + top : top);
-    const y1 = leg.y + (bottom < 0 ? leg.h + bottom : bottom);
+    // A crouch's short shins keep at least one row of the leg.
+    const y0 = Math.min(leg.y + leg.h - 1, leg.y + (top < 0 ? leg.h + top : top));
+    const y1 = Math.max(y0, leg.y + (bottom < 0 ? leg.h + bottom : bottom));
     for (let y = y0; y <= y1; y += 1) for (let i = 0; i < leg.w; i += 1) L.put(leg.x + i, y, mat(sideLight(i, leg.w) * l * light(i, y - leg.y, leg)));
   }
 }
@@ -732,15 +733,47 @@ const rod: Draw = (L, g, k) => {
   for (let j = 1; j <= 5; j += 1) L.put(tip.x, tip.y + j, LINE);
 };
 
+// ---------- what a meal brings ----------
+
+/** A mug of ale: its wood, and the froth on top. */
+const MUG: Rgb = 0x7a5232;
+const FROTH: Rgb = 0xf0e8c8;
+const FROTH_SHADE: Rgb = 0xe0d4b0;
+/** A bite of bread: its crust lit, its crumb shaded. */
+const BREAD: readonly Rgb[] = [0xd8a060, 0xc08848, 0xb07838, 0x986430];
+
+/** A mug at the weapon hand, three px tall with its handle; froth on top while it is held low, none tipped up at the mouth (the second frame). */
+const mug: Draw = (L, g, k) => {
+  const h = g.handR;
+  for (let j = 0; j < 3; j += 1) for (let i = 1; i <= 2; i += 1) L.put(h.x + i, h.y - j, shade(MUG, i === 2 ? 0.8 : 1.05));
+  L.put(h.x + 3, h.y - 1, shade(MUG, 0.7));
+  if (k.frame % 2 === 0) {
+    L.put(h.x + 1, h.y - 3, FROTH);
+    L.put(h.x + 2, h.y - 3, FROTH_SHADE);
+  }
+};
+
+/** A bite of bread at the weapon hand, two px square. */
+const bread: Draw = (L, g) => {
+  const h = g.handR;
+  L.put(h.x + 1, h.y - 1, BREAD[0] as Rgb);
+  L.put(h.x + 2, h.y - 1, BREAD[1] as Rgb);
+  L.put(h.x + 1, h.y, BREAD[2] as Rgb);
+  L.put(h.x + 2, h.y, BREAD[3] as Rgb);
+};
+
 /**
- * The tools a dwarf's work brings with it (23 § Creatures › Work poses), which are no item it holds:
- * `tool:<id>`, drawn only in the animation that uses them, in their own colours, over the dwarf's
- * other held gear.
+ * The tools a dwarf's work brings with it (23 § Creatures › Work poses) and what its meal puts in its
+ * hand (› Need poses), which are no item it holds: `tool:<id>`, drawn only in the animations that use
+ * them, in their own colours, over the dwarf's other held gear and its beard. The mug and the bread
+ * are drawn at a drink and a meal standing and in the seat.
  */
-const TOOLS: Readonly<Record<string, { readonly anim: string; readonly draw: Draw }>> = {
-  hammer: { anim: 'tap', draw: hammer },
-  chisel: { anim: 'tap', draw: chisel },
-  rod: { anim: 'tend', draw: rod },
+const TOOLS: Readonly<Record<string, { readonly anims: readonly string[]; readonly draw: Draw }>> = {
+  hammer: { anims: ['tap'], draw: hammer },
+  chisel: { anims: ['tap'], draw: chisel },
+  rod: { anims: ['tend'], draw: rod },
+  mug: { anims: ['drink', 'sit'], draw: mug },
+  bread: { anims: ['eat', 'sit'], draw: bread },
 };
 
 /** The key of a work tool's layer. */
@@ -962,11 +995,11 @@ function gearDef(item: string, art: GearArt): SpriteDef {
 
 // ---------- ammunition in flight ----------
 
-/** A work tool's layer: the frames of its one animation, in its own colours. */
+/** A work tool's or a meal's layer: the frames of its animations, in its own colours. */
 function toolDef(tool: string): SpriteDef {
-  const t = TOOLS[tool] as { readonly anim: string; readonly draw: Draw };
+  const t = TOOLS[tool] as { readonly anims: readonly string[]; readonly draw: Draw };
   const art: GearArt = { group: 'held', rank: 2, draw: t.draw };
-  const frames = { [t.anim]: DWARF_FRAMES[t.anim] as number };
+  const frames = Object.fromEntries(t.anims.map((a) => [a, DWARF_FRAMES[a] as number]));
   const m = measure(frames, (w, h, a, anim, fr, facing) => gearFrame(art, w, h, a, anim, fr, facing));
   return {
     key: toolKey(tool),

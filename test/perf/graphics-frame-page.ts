@@ -20,11 +20,13 @@
  * and the game at 4× at zoom 4, the most zoomed-in view, is measured after zoom 1. T-1115: last, the
  * zoom-1 case two ways frame for frame (two renderers and backends on one world, stepped once a
  * pair): as it is, and with no building ahead of the levels next to the view, which a fresh renderer
- * does through these frames and a view held a while has done.
+ * does through these frames and a view held a while has done. T-1180: the same pairing with no dwarf
+ * given a need pose on the second side, for the need poses' cost.
  */
 
 import { loadGame } from '@app/game-save';
 import { loadContent } from '@content/loader';
+import { C } from '@core/components';
 import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
@@ -254,12 +256,13 @@ export async function run(fixture: string): Promise<PageResult> {
    * this far, the reference fortress has creatures whose half-clear layers lie over each other, which
    * a run drawn as one rounds otherwise (T-1160).
    */
-  const pairCase = (name: string, aheadB: boolean): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
+  const pairCase = (name: string, aheadB: boolean, prepB?: (b: ReturnType<typeof frameBench>) => void): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...compared };
     const sides = [
       { bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
       { bench: frameBench(game, c, deps, 1, aheadB), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
     ];
+    prepB?.((sides[1] as (typeof sides)[number]).bench);
     for (const side of sides) {
       side.backend = new CanvasBackend(atlas, factory, palette, { clock });
       side.ref = new CanvasBackend(atlas, factory, palette, { compose: false });
@@ -369,6 +372,21 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1, paired`);
   const trials: PageResult['trials'][number][] = [];
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
+  // T-1180: the need poses' cost, frame for frame: as it is (a), and with no dwarf given a need pose (b: drawn idle, as before them).
+  await allocMark(`${fixture} at 4× at zoom 1, need poses paired`);
+  const needPaired = pairCase('need poses or none', true, (b) => {
+    b.renderer.scene.need = () => null;
+  });
+  // How many dwarves stood at a need pose in the last frame: a's scene, asked again of every dwarf.
+  const scene = frameBench(game, c, deps, 1).renderer.scene;
+  scene.beginFrame(game.world.readers, {});
+  let posed = 0;
+  let dwarves = 0;
+  for (const id of game.world.entities.with(C.Brain, C.Position)) {
+    dwarves += 1;
+    if (scene.need(id) !== null) posed += 1;
+  }
+  trials.push({ name: `need poses (a) or none (b), ${posed} of ${dwarves} dwarves at a need pose in the last frame`, ...needPaired });
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
