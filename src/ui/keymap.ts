@@ -119,6 +119,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   'end the tutorial': 'tutorial_end',
   'playground: an hour later': 'playground_hour',
   'playground: the next season': 'playground_season',
+  'playground: the erase tool': 'playground_erase',
   'pan by 1 cell (Shift: 10)': 'pan',
   'pan or move the map cursor (Shift: 10)': 'pan',
   'z-level down': 'z_down',

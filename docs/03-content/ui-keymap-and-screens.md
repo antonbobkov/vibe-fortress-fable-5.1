@@ -102,8 +102,11 @@ The music key acts on every screen, not only the fortress: a screen that does no
 | `r` | with a building tool: rotate |
 | `x` | with a building tool: cycle material |
 | `Delete` | with a selection: cancel designations / remove zone / cancel building |
+| `w` | playground: the erase tool |
 
 `End` goes to the newest danger, marked: in graphics mode, while a raid's banner shows, where its `Go there` goes (the party where it is now); otherwise the place of the newest danger line that has one (`02-systems/24-ui-and-input.md` § Graphical interface › The alert moment).
+
+In a playground `w` arms the erase tool, and `w` again or `Esc` puts it away (`02-systems/24-ui-and-input.md` § Playground); in a fortress the key does nothing.
 
 With the map cursor shown (a tool armed, or a panel asking for a tile or a creature), the arrows move the cursor instead of panning, and `Enter` acts at it; with a building tool that places many, `Enter` with `Shift` sets a corner. In the Build list `Enter` picks the highlighted building and, with a building armed, `Backspace` returns to the list. See `02-systems/24-ui-and-input.md` § Rules (input model).
 

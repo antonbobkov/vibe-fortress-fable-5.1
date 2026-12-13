@@ -255,10 +255,16 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.playground.back': 'Back',
   'ui.playground.status': 'Playground · {keys}',
   // Its keys; in graphics mode a left drag pans, so the select key is named. The short forms when the row is narrow.
-  'ui.playground.keys': '[Shift+F3] +1 hour · [Shift+F4] next season · [Delete] erases',
-  'ui.playground.keys_short': '[Shift+F3] +1 h  [Shift+F4] season  [Del] erases',
-  'ui.playground.keys_select': '[Shift+F3] +1 hour · [Shift+F4] next season · [Shift]+drag select · [Delete] erases',
-  'ui.playground.keys_select_short': '[Shift+F3] +1 h  [Shift+F4] season  [Shift]+drag select  [Del] erases',
+  'ui.playground.keys': '[Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Delete] erases',
+  'ui.playground.keys_short': '[Shift+F3] +1 h  [Shift+F4] season  [w] erase  [Del] erases',
+  'ui.playground.keys_select': '[Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Shift]+drag select · [Delete] erases',
+  'ui.playground.keys_select_short': '[Shift+F3] +1 h  [Shift+F4] season  [w] erase  [Shift]+drag [Del]',
+  // The erase tool's entry on the line, in the long and the short form: a click arms the tool.
+  'ui.playground.erase_entry': '[w] erase tool',
+  'ui.playground.erase_entry_short': '[w] erase',
+  // The erase tool armed, and while its box is drawn.
+  'ui.playground.erase_armed': 'Erase: drag a box; what it covers is erased when you let go · [Esc] cancel',
+  'ui.playground.erase_drag': 'Erase {w}×{h} ({n} tiles): let go to erase · [Esc] cancel',
   'ui.playground.not_saved': 'A playground is not saved.',
   // The intro (`ui-screens/menus-and-world.md` § Intro); its captions are `intro.*` rows of strings.json.
   'ui.intro.skip': 'Any key or click to skip',
