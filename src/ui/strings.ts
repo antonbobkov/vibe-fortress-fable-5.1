@@ -2728,7 +2728,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // Graphics mode: the hint of the zoom row selected, Graphics zoom's on its row, Interface size's on any other.
   'ui.settings.interface_size_hint': 'Interface size Auto: larger text on a large window.',
   'ui.settings.graphics_zoom_hint': 'Graphics zoom Auto: a closer map on a large window.',
-  // {row}: the zoom row's name (Zoom, or Interface size in graphics mode).
+  // {zoom}: the row's value as the row shows it (`1.5×`).
+  'ui.settings.interface_size_hint_fixed': 'Interface size {zoom}: the same on any window. Auto: larger text on a large one.',
+  'ui.settings.graphics_zoom_hint_fixed': 'Graphics zoom {zoom}: the same on any window. Auto: a closer map on a large one.',
+  // {row}: the zoom row's name (Zoom, or Interface size in graphics mode); {zoom} and {shown} as the row words them (`2×`, `Auto`).
   'ui.settings.zoom_shown': '{row} {zoom} (shown at {shown}: the window is small)',
   'ui.settings.zoom_needs': '{row} {zoom} (shown at {shown}: needs {width} × {height} px)',
   'ui.music.on': 'Music on.',

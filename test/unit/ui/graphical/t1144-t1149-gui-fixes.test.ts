@@ -199,12 +199,12 @@ describe('T-1149 Settings names its zoom row in graphics mode', () => {
     return game;
   }
 
-  it('graphics at 2 on 1280 × 800: "Interface size 2 (shown at 1.5", no "Zoom 2"; the hint names Interface size', async () => {
+  it('graphics at 2 on 1280 × 800: "Interface size 2× (shown at 1.5×", no "Zoom 2"; the hint names Interface size', async () => {
     const game = await settings('graphics');
     const words = game.textRows().map((r) => r.trim()).join(' ');
-    expect(words).toContain('Interface size 2 (shown at 1.5');
+    expect(words).toContain('Interface size 2x (shown at 1.5x');
     expect(words).not.toContain('Zoom 2');
-    expect(words).toContain(strings.get('ui.settings.interface_size_hint'));
+    expect(words).toContain(strings.get('ui.settings.interface_size_hint_fixed', { zoom: '2×' }).replace(/×/g, 'x'));
     expect(words).not.toContain('the old look');
   });
 
@@ -227,7 +227,7 @@ describe('T-1149 Settings names its zoom row in graphics mode', () => {
   it('glyph mode keeps "Zoom 2" and its hint', async () => {
     const game = await settings('glyphs');
     const words = game.textRows().map((r) => r.trim()).join(' ');
-    expect(words).toContain('Zoom 2 (shown at');
+    expect(words).toContain('Zoom 2x (shown at');
     expect(words).toContain(strings.get('ui.settings.zoom_hint'));
   });
 });

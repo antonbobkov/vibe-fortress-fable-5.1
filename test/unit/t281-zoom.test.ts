@@ -144,8 +144,8 @@ describe('T-281 the Zoom setting', () => {
   });
 
   it('says when the window shows a smaller zoom than the setting', () => {
-    expect(screenWith(1, { requested: 1, shown: 0.75 }).text()).toContain('Zoom 1 (shown at 0.75: the window is small)');
-    expect(screenWith('auto', { requested: 1, shown: 0.75 }).text()).toContain('Zoom Auto (shown at 0.75: the window is small)');
+    expect(screenWith(1, { requested: 1, shown: 0.75 }).text()).toContain('Zoom 1x (shown at 0.75x: the window is small)');
+    expect(screenWith('auto', { requested: 1, shown: 0.75 }).text()).toContain('Zoom Auto (shown at 0.75x: the window is small)');
     expect(screenWith(1, { requested: 1, shown: 1 }).text()).not.toContain('shown at');
   });
 });
