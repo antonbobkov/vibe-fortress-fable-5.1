@@ -98,3 +98,35 @@ Not met: 20 ms. On a typical runner the worst ticks are now 800 (34 to 37 ms), 7
 2. **The new day (799):** 20's `DayPassed` 9 ms, 18's `DayPassed` 5 ms, 13's `HourPassed` 4 ms.
 3. **The drink search (10's tick at 1300):** 14 to 16 ms in a single pass. `select` → `start` → `source` → `findItem` 7 to 8 ms, `water` 4.6 ms, `hasUrgent` 4 ms, `findFleeTile` 2.2 ms.
 4. **13's items tick after 2500** (12 to 19 ms in a single pass): `takeTurns` is now about 6 ms at a turn tick. The rest is `bestFor` → `scanContainers`/`containersIn` over the barrel stockpiles, and `clearAside`.
+
+Pass 4 (branch `t1161-pass4`; every decision as before, world hash `d16745d7c81b0cb5` unchanged in every run). Cut:
+
+- **16's kit pool** reads the weapons, armour and ammunition from 13's items kept by type (`items.ofTypes`) instead of every item.
+- **14:** a zone's room, a dwarf's bedroom, the buildings of a tag and the tile of a building's linked furniture are kept while no room, zone or building changes.
+- **13's tiles out of the way:** the answers of a tick are kept by tile, and a chunk's free tiles in the item's area are read once. A tile in no area reaches none.
+- **13's containers on a stockpile** (`containersIn`) are kept while no position, container, building, zone or stockpile tile changes. `requestContainers` skips a class no stockpile wants before counting.
+- **The drink search:** the barrelled drinks that may be taken are kept while no item or container changes. Those a dwarf's area reaches are kept while nothing is placed and no building or label changes. At 1300, `findItem` fell from about 9 ms to 2 ms locally.
+- **The new day:** a container's contents take one more item without a sort. Portable wealth keeps each item's portable value at the cap. `sweepForeign` reads the items on the stockpile tiles when those are fewer than the goods without a home.
+
+`reference_ticks` (`REFERENCE_TICKS=3000`), with each run's average tick beside its worst:
+
+| Run | Commit | Average | Worst | 800 / 799 / next |
+|---|---|---|---|---|
+| 49135073509 | wip 1 | 4.95 ms | 32.0 ms | 26.6 / 22.1 / 1300 32.0 |
+| 49136629992 | wip 2 | 3.87 ms | 21.7 ms | 21.7 / 20.5 / 2750 15.8 |
+| 49137207039 | wip 3 | 4.31 ms | 21.7 ms | 21.7 / 17.5 / 500 18.0 |
+| 49138203502 | wip 4 | 4.10 ms | 21.2 ms | 21.2 / 20.0 / 2750 16.9 |
+| 49138206491 | wip 4 | 3.96 ms | 20.0 ms | 20.0 / 17.8 / 530 14.5 |
+
+Long ticks fell from 21 (wip 1) to 2 to 5. Tick 1300 is no longer among the slowest (15 ms). The items ticks after 2500 are at most 17 ms.
+
+Not met: 20 ms on a typical runner. Ticks 800 and 799 still stand at 20 to 21 ms on a 4 ms runner. Next steps, largest first (single-pass breakdown run 49138208944, average 3.25 ms):
+
+1. **Tick 800** (37 ms in a single pass):
+   - 13's tick (10.6 ms): about 500 goods without a home come back to `wants` at once (`returnSome`, `NO_HOME_RETURNS_PER_TICK`). Each is foreign on a stockpile, finds no stockpile with room (`bestFor` null or full) and no tile out of the way (`asideTile` -1 for all of them). Each costs `wantsHauling`, `bestFor` and `clearAside`, about 20 µs locally. An answer kept by the item's kind, stockpile and area for the tick would need proof that nothing it reads changes between items. A smaller return budget is a rule question.
+   - The connectivity pass (8 to 11 ms): the budget's worth of expansion (`PATH_NODES_PER_TICK`), about 0.3 µs a node. What is left is micro-work in `forEachEdgeMemo`, `vertical` and the edge sink.
+   - 11's tick and `ItemCreated` (`trigger('missing_input')` and `trigger('no_tool')` walk the blocked jobs once per created item), 08's tick, 16's `ItemCreated` (now about 1 ms).
+2. **The new day (799)** (22.6 ms in a single pass):
+   - 20's `DayPassed` (7.7 ms): the caravan's goods made one by one (`createOne` with its listeners: hauling's `examine`, `indexItem`), `putStacks` and `putIn`.
+   - 18's `DayPassed` (6.5 ms).
+   - 13's `HourPassed` (2.0 ms): `sweepForeign`.

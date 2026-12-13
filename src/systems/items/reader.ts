@@ -55,6 +55,8 @@ export interface ItemsReader {
   containerOf(id: EntityId): EntityId;
   /** The items holding a creature (occupied cages, whoever holds them), in entity order. */
   occupiedCages(): EntityId[];
+  /** The items of these types (registry indices), in entity order; kept by type as the items change. */
+  ofTypes(types: readonly number[]): EntityId[];
   /** The tile an item is on, directly or through its container or carrier; -1 when nowhere. */
   tileOf(id: EntityId): TileIndex;
   /** Units of a type in the fortress (`typeId` is an item id or registry index). */
@@ -153,6 +155,7 @@ export function makeReader(
     bestUnattendedItems: (from, radius) => core.bestUnattendedItems(from, radius),
     containerOf: (id) => core.get(id)?.containerId ?? 0,
     occupiedCages: () => core.occupiedItems(),
+    ofTypes: (types) => core.idsOfTypes(types),
     tileOf: (id) => core.tileOf(id),
     count: (typeId) => core.counts.total(typeOf(typeId)),
     countOf: (typeId) => core.counts.total(typeOf(typeId)),

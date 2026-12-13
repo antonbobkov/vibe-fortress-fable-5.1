@@ -128,10 +128,26 @@ export class RoomStore {
     return ROOM_TYPES.includes(typeId);
   }
 
+  /**
+   * The room entity of each zone (the first in entity order), kept while no `Room` is written; and each owner's
+   * bedroom (the first in zone order), kept while no `Room` and no `Zone` is written. Derived, never saved.
+   */
+  private roomsByZone: { readonly rooms: number; readonly byZone: Map<EntityId, EntityId> } | null = null;
+  private bedrooms: { readonly rooms: number; readonly zones: number; readonly byOwner: Map<EntityId, EntityId> } | null = null;
+
   /** The room entity of a zone, or 0. */
   roomOf(zoneId: EntityId): EntityId {
-    for (const id of this.host.entities.with(C.Room)) if (this.host.entities.get(id, C.Room)?.zoneId === zoneId) return id;
-    return 0;
+    const e = this.host.entities;
+    const rooms = e.revision(C.Room);
+    if (this.roomsByZone === null || this.roomsByZone.rooms !== rooms) {
+      const byZone = new Map<EntityId, EntityId>();
+      for (const id of e.with(C.Room)) {
+        const zone = (e.get(id, C.Room) as Room).zoneId;
+        if (!byZone.has(zone)) byZone.set(zone, id);
+      }
+      this.roomsByZone = { rooms, byZone };
+    }
+    return this.roomsByZone.byZone.get(zoneId) ?? 0;
   }
 
   room(zoneId: EntityId): Room | undefined {
@@ -440,10 +456,19 @@ export class RoomStore {
   /** The bedroom zone a dwarf owns, or 0. */
   bedroomOf(dwarfId: EntityId): EntityId {
     if (dwarfId === 0) return 0;
-    for (const zoneId of this.roomZones()) {
-      if (this.host.zones.typeIdOf(zoneId) === 'bedroom' && this.room(zoneId)?.ownerId === dwarfId) return zoneId;
+    const e = this.host.entities;
+    const rooms = e.revision(C.Room);
+    const zones = e.revision(C.Zone);
+    if (this.bedrooms === null || this.bedrooms.rooms !== rooms || this.bedrooms.zones !== zones) {
+      const byOwner = new Map<EntityId, EntityId>();
+      for (const zoneId of this.roomZones()) {
+        if (this.host.zones.typeIdOf(zoneId) !== 'bedroom') continue;
+        const owner = this.room(zoneId)?.ownerId ?? 0;
+        if (owner !== 0 && !byOwner.has(owner)) byOwner.set(owner, zoneId);
+      }
+      this.bedrooms = { rooms, zones, byOwner };
     }
-    return 0;
+    return this.bedrooms.byOwner.get(dwarfId) ?? 0;
   }
 
   /** A bedroom is free in its owner's death tick; reserved coffins are untouched. */

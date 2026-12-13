@@ -260,6 +260,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const label = readers.pathing.labelOf(a, 'walker');
         return label !== 0 && label === readers.pathing.labelOf(b, 'walker');
       },
+      areaOf: (t) => (readers.has('pathing') ? readers.pathing.labelOf(t, 'walker') : 1),
       emit: (event) => world.emit(event),
       holders: () => (readers.has('14') ? readers.of<HoldersView>('14').withWants() : []),
       holderWants: (id) => {
