@@ -977,6 +977,8 @@ export class ItemCore implements ItemsApi {
       const item = this.item(id);
       if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
       if (this.counted(item)) this.counts.add(this.contribution(item), 1);
+      // The day's first portable wealth after a load reads the memo, not 25,000 rows (T-1161).
+      this.portableTerms(item);
     }
   }
 

@@ -74,6 +74,12 @@ export class JobBoard implements JobsApi, JobSink {
   readonly jobs = new Map<number, Job>();
   /** Every job id, ascending (creation order). */
   readonly ids: number[] = [];
+  /**
+   * Every blocked job's id, and perhaps some that have since left the blocked state (dropped when
+   * {@link trigger} meets them): what a trigger looks through, as an item created reads it once per
+   * stack (T-1161). Derived from the jobs; rebuilt on load, never saved.
+   */
+  private readonly blockedIds = new Set<number>();
   private readonly byKeyMap = new Map<string, number>();
   private readonly byEntityTarget = new Map<EntityId, Set<number>>();
   private readonly unsubscribeDestroyed: () => void;
@@ -652,6 +658,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.invalidateWorkAvailability();
     job.state = 'blocked';
     job.blockedReason = reason;
+    this.blockedIds.add(job.id);
     job.retryTick = this.now + BLOCKED_RETRY_TICKS;
     this.notify(job, { type: 'JobBlocked', jobId: job.id, jobType: this.typeId(job), reason, target: job.target.ref });
   }
@@ -687,9 +694,14 @@ export class JobBoard implements JobsApi, JobSink {
   /** A trigger fired: blocked jobs with this reason (and, for tiles, in a changed chunk) retry now. */
   trigger(reason: string, chunks: ReadonlySet<number> | null = null): void {
     const map = this.world.map;
-    for (const id of this.ids) {
-      const job = this.jobs.get(id) as Job;
-      if (job.state !== 'blocked' || job.blockedReason !== reason) continue;
+    // Each blocked job is touched alone, so the order the set gives does not matter.
+    for (const id of this.blockedIds) {
+      const job = this.jobs.get(id);
+      if (job === undefined || job.state !== 'blocked') {
+        this.blockedIds.delete(id);
+        continue;
+      }
+      if (job.blockedReason !== reason) continue;
       if (chunks !== null && job.target.kind === 'tile' && map.validIndex(job.target.ref) && !chunks.has(map.chunkOf(job.target.ref))) {
         continue;
       }
@@ -1684,10 +1696,12 @@ export class JobBoard implements JobsApi, JobSink {
     this.jobs.clear();
     this.byKeyMap.clear();
     this.byEntityTarget.clear();
+    this.blockedIds.clear();
     this.ids.length = 0;
     for (const j of state.jobs) {
       const job = structuredCopy(j);
       this.jobs.set(job.id, job);
+      if (job.state === 'blocked') this.blockedIds.add(job.id);
       this.indexTarget(job);
       this.ids.push(job.id);
       this.byKeyMap.set(job.key, job.id);
