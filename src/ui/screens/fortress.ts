@@ -289,7 +289,11 @@ export class FortressScreen implements Screen {
   /** The help and debug panels (T-M7-08). */
   readonly help: HelpPanel;
   readonly debugPanel = new DebugPanel();
-  /** The tile under the mouse, for the status bar's second row. */
+  /**
+   * The tile under the mouse, for the hover line and the graphical map's hover outline: worked out
+   * from the pointer as it moves and again at each draw, so a camera that moves under a still pointer
+   * moves it too; null off the map and over a box drawn on it ({@link hoverOf}).
+   */
   hover: TileIndex | null = null;
   /** Whether the last look at the screen needed the keyboard cursor (a tool armed or a panel picking). */
   private cursorNeeded = false;
@@ -850,6 +854,8 @@ export class FortressScreen implements Screen {
     this.ensureRegistered();
     this.last = surface;
     this.landmarks.clear();
+    // A turn, a zoom, a level or a centring moves the map under a still pointer: the hover is the tile under it now.
+    if (this.pointer !== null) this.hover = this.hoverOf(this.pointer);
     this.syncCursor();
     const layout = this.host.layout();
     this.marks = [
@@ -1548,6 +1554,18 @@ export class FortressScreen implements Screen {
     const rect = this.host.layout().map;
     if (p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows) return undefined;
     return this.overMapBox(p.col, p.row) ? undefined : { x: p.px, y: p.py };
+  }
+
+  /**
+   * The hover of a pointer: the tile under it, but none while it is on a box drawn over the
+   * graphical map (the minimap, the gauge, the camera bar, the raid banner, a feed card), which
+   * hides the map under it, as off the map (24 § The minimap and the level gauge). `at` is the
+   * pointer's map point when the caller has it already.
+   */
+  private hoverOf(p: { readonly col: number; readonly row: number; readonly px?: number | undefined; readonly py?: number | undefined }, at?: TilePoint | null): TileIndex | null {
+    if (this.mapView().mode === 'graphics' && this.overMapBox(p.col, p.row)) return null;
+    const point = at === undefined ? this.pointOfCell(p) : at;
+    return point === null ? null : this.tileOf(point);
   }
 
   /** Whether a cell of the map rect lies on a box drawn over the map last frame (graphics mode): the minimap, the gauge, the camera bar, the raid banner, a feed card. */
@@ -3564,7 +3582,7 @@ export class FortressScreen implements Screen {
     if (this.scrollDrag !== null) { this.scrollDrag.set(p.row); return; }
     this.dropPickRefusal();
     const at = this.pointOfCell(p);
-    this.hover = at === null ? null : this.tileOf(at);
+    this.hover = this.hoverOf(p, at);
     if (at !== null && (this.toolActive || this.picking())) this.ui.cursor = { x: at.x, y: at.y };
     if (at === null) this.build.clearPlacement();
     else this.build.placementAt(this.ctx, at);
