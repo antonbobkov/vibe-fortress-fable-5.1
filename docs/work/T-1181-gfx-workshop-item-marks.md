@@ -26,3 +26,14 @@ Glyph mode unchanged.
 ## Tests
 
 Unit (`test/unit/render/iso/`): a 3 × 3 workshop with items on all nine tiles draws one `mark:items` (A) or none (B); a chair on a tile with an item still draws its mark. Graphics goldens with workshops in stockpiles (`iso-reference-*`) re-recorded and named.
+
+## Mock-ups
+
+Drawn by the game itself: `node test/mockups/t1181/run.mjs` (branch `t1181-mockups`, not for master) loads `test/fixtures/reference-fortress.deepholm` and draws its workshop row by the wagon with the iso renderer at 1280 × 800, zooms 1 to 4. Each option is a Vite transform of `src/render/iso/layers/items.ts` that only that option's server loads; the game code is unchanged. Pictures in `out/t-gfx-heap-shots/t1181/` (`t1181-<option>-<view>.png`), one labelled sheet per zoom (`t1181-sheet-shops-z1.png`, `-shops-z2`, `-shops-z3`, `-carpenter-z4`: Now, A, B, C, the middle 640 × 400 of each).
+
+- **Now.** Every workshop tile that goods lie on has its orange diamond: at zooms 2 to 4 the carpenter's, the craftsdwarf's and the forge read as grey squares with a grid of dots; the dots are the brightest thing on them.
+- **A. One mark per building**, at the front corner of its footprint's front tile (the tile nearest the viewer at the camera's turn), in the colour of the first top item found from the front, when any of its tiles holds items. *Pros:* the workshops read as their floor and pieces; the player still sees that goods lie there; furniture (one tile) keeps its mark as now. *Cons:* the mark no longer says which tile; a building's mark depends on other tiles' items, so a change of items on one tile must redraw the front tile's chunk too (a footprint can cross a chunk edge).
+- **B. No mark on a building of more than one tile.** *Pros:* the cleanest workshops; nothing to keep in step. *Cons:* goods left on a workshop's tiles (a stockpile under it, a stuck haul) are invisible on the map; only Look and the panel tell.
+- **C. Half alpha on a building of more than one tile.** *Pros:* the smallest change. *Cons:* still nine dots, only fainter; at zoom 2 they still pattern the floor.
+
+**Recommendation: A.** It removes the grid of dots that hides what the workshop is, and keeps the one fact the mark is for (goods lie here). B is a fine second if the owner would rather the map not say it at all.

@@ -114,7 +114,7 @@ function spritesAt(list: DrawList, at: { sx: number; sy: number }, key: string, 
 }
 
 describe('T-940 the items layer', () => {
-  it('a corpse beats a sword on the same tile: the species lying over a stain, the heap behind it, no sword', () => {
+  it('a corpse beats a sword on the same tile: the species lying over a stain, the sword behind it (T-1179)', () => {
     const s = new Items();
     s.item('short_sword', 'iron', 0, 0);
     s.corpse('wolf', 0, 0);
@@ -122,10 +122,11 @@ describe('T-940 the items layer', () => {
     const at = s.anchor(0, 0);
     expect(spritesAt(list, at, 'creature:wolf', 'lying')).toHaveLength(1);
     expect(spritesAt(list, at, 'item:short_sword')).toHaveLength(0);
-    expect(spritesAt(list, at, GENERIC_HEAP_KEY, 'idle', HEAP_OFFSET)).toHaveLength(1);
-    // The heap is drawn behind (before) the corpse, the stain under it.
+    expect(spritesAt(list, at, GENERIC_HEAP_KEY, 'idle', HEAP_OFFSET)).toHaveLength(0);
+    expect(spritesAt(list, at, 'item:short_sword', 'idle', HEAP_OFFSET)).toHaveLength(1);
+    // The sword is drawn behind (before) the corpse, the stain under it.
     const ops = drawn(list);
-    const heap = ops.indexOf(spritesAt(list, at, GENERIC_HEAP_KEY, 'idle', HEAP_OFFSET)[0] as SpriteOp);
+    const heap = ops.indexOf(spritesAt(list, at, 'item:short_sword', 'idle', HEAP_OFFSET)[0] as SpriteOp);
     const wolf = ops.indexOf(spritesAt(list, at, 'creature:wolf', 'lying')[0] as SpriteOp);
     const stains = [0, 1, 2].flatMap((n) => spritesAt(list, at, `fx:blood/${n}`, 'stain'));
     expect(stains).toHaveLength(1);

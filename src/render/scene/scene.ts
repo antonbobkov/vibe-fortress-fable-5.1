@@ -672,6 +672,67 @@ export class SceneLayers {
     };
   }
 
+  /**
+   * The thing drawn behind a tile's top item in graphics (23 § Graphical mode › Items): the next by
+   * step 5's order among the tile's other items, where a container and what it holds are one thing;
+   * null when the tile holds no other thing. Asked only when a tile with `more` is drawn.
+   */
+  behind(i: TileIndex): SceneItem | null {
+    const readers = this.frameReaders;
+    if (readers === null || !readers.has('13')) return null;
+    const top = this.itemsIn(readers, i);
+    if (top === null || top.entity === null || !top.more) return null;
+    const entities = readers.entities;
+    const reader = readers.of<ItemsReader>('13');
+    const topContainer = entities.get(top.entity, C.Item)?.containerId ?? 0;
+    const topThing = topContainer !== 0 ? topContainer : top.entity;
+    let best: EntityId | null = null;
+    let bestCorpse = false;
+    let bestValue = Number.NaN;
+    let it: Item | undefined;
+    for (const id of entities.at(i)) {
+      const item = entities.get(id, C.Item);
+      if (item === undefined || id === topThing || (item.containerId !== 0 && item.containerId === topThing)) continue;
+      const corpse = this.itemRows[item.type]?.category === 'refuse/corpse';
+      if (best === null) {
+        best = id;
+        bestCorpse = corpse;
+        it = item;
+        continue;
+      }
+      if (corpse !== bestCorpse) {
+        if (corpse) {
+          best = id;
+          bestCorpse = true;
+          bestValue = Number.NaN;
+          it = item;
+        }
+        continue;
+      }
+      if (Number.isNaN(bestValue)) bestValue = reader.value(best);
+      const value = reader.value(id);
+      if (value > bestValue || (value === bestValue && id < best)) {
+        best = id;
+        bestValue = value;
+        it = item;
+      }
+    }
+    if (best === null || it === undefined) return null;
+    const row = this.itemRows[it.type];
+    return {
+      entity: best,
+      type: it.type,
+      typeId: row?.id ?? null,
+      material: it.material,
+      units: it.count,
+      count: top.count,
+      more: false,
+      refuse: REFUSE[row?.category ?? ''] ?? null,
+      inContainer: it.containerId !== 0,
+      charge: null,
+    };
+  }
+
   // ---------- step 6 ----------
 
   /** How a creature ranks: fortress dwarves, hostiles (`hostile*`, `deep`), tame, wild. */

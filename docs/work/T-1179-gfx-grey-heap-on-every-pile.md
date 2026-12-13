@@ -1,6 +1,6 @@
 # T-1179 — A tile of two or more things wears a grey rock heap: felled logs read as stones, a stockpile as rubble
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 1 · **Size:** S · **Needs:** owner's pick of a mock-up (look change) · **Status:** open
+**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 1 · **Size:** S · **Needs:** — (option A, picked by the orchestrator 2026-12-13) · **Status:** open
 
 ## Why
 
@@ -27,3 +27,15 @@ Glyph mode unchanged (its `+` count rule is its own).
 ## Tests
 
 Unit (`test/unit/render/iso/`): a tile of three logs draws no `gray` heap (A: two log pictures; B: the heap in the log's material colour); a tile of one item draws one picture, as now. Graphics goldens with stockpiles (`iso-reference-*`, `iso-played-*`) re-recorded and named; glyph goldens byte-identical.
+
+## Decision
+
+**A, built.** A tile of two or more things draws the next of them behind the top one, at the heap's offset (`HEAP_OFFSET`, 5 px right and 4 up), as that thing is drawn on its own: its picture, its pile, its container's state, the dead as themselves. The generic heap in `gray` is gone from the items layer (it stays the fallback picture of an item row with no art).
+
+- **Mixed piles: the next thing, not a copy of the top.** The thing behind is the next by step 5's order (corpses first, then the highest value, ties to the lowest id) among the tile's items other than the top one. So two logs lie as two logs, a log under a sword as a log behind a sword, logs of two woods as two logs in their woods; a tile of one kind (the felled logs, a stone stockpile) looks exactly as mock-up A, and a mixed tile says nothing untrue. Chosen over "a copy of the top item" (the work file's caveat: it says more of the top thing than is true) and over C (B's tinted lumps for a mixed tile), which keeps a second look for the same idea.
+- **A container and what it holds are one thing.** An item in a container is skipped when the container is the top thing, and the container when the top item is in it, so a full barrel alone is one barrel (drawn `full`), not two.
+- The scene decides it (`SceneLayers.behind(i)`, 23 step 5's rule on the rest of the tile), asked only by the iso items layer when it builds a tile with `more`; the glyph mode is unchanged (its `+` and grey background rule is its own).
+
+## Pictures
+
+`out/t-gfx-heap-shots/t1179/`: `stock-z{1,2,3}-{before,after}.png` (reference fortress, the stockpile field at 30,8,27), `logs-z{1,2,3}-…` (the scripted fortress's day 22, felled logs at 19,2,32), `wagon-z{1,2,3}-…` (`pt10-a` day 14, the wagon and the felled trees round it at 93,48,28).
