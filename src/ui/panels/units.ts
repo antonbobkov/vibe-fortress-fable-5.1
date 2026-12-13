@@ -35,7 +35,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { MoraleReader } from '@systems/morale';
 import { TITLE_IDS, UI_COMPACT_SPACING, UNITS_ACTIVITY_MIN_COLS } from '../constants';
 import type { Surface } from '../surface';
-import { clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
+import { captionButtons, clampList, label, Marks, separator, table, tabs, tabsWidth, type ListState } from '../widgets';
 import { whimProgressText, whimWhereMade, wrapText } from '../messages';
 import { markPortrait } from '../graphical/portraits';
 import { shutInNeed } from '../shut-in';
@@ -839,8 +839,19 @@ export function drawUnitsPanel(s: Surface, whole: Rect, panel: UnitsPanel, ctx: 
   const col = rect.col + 1;
   const width = rect.cols - 2;
   separator(s, col, row, width);
-  label(s, col, row + 1, strings.get('ui.units.actions1'), { width });
-  label(s, col, row + 2, strings.get('ui.units.actions2'), { width });
+  // Every action row is clickable (`panels.md`): each piece does what its key does.
+  const cursor = panel.selectedId(ctx);
+  captionButtons(s, col, row + 1, strings.get('ui.units.actions1'), [
+    cursor === 0 ? null : () => ctx.inspect?.(cursor),
+    ctx.laborManager === undefined ? null : () => panel.key(ctx, { key: 'l', repeat: false, shift: false, ctrl: false, alt: false, meta: false }),
+  ], { width });
+  captionButtons(s, col, row + 2, strings.get('ui.units.actions2'), [
+    cursor === 0 ? null : () => {
+      const p = ctx.readers.entities.get(cursor, C.Position);
+      if (p !== undefined) ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+    },
+    () => panel.key(ctx, { key: 'i', repeat: false, shift: false, ctrl: false, alt: false, meta: false }),
+  ], { width });
   actionRow(s, col, row + 3, width, [
     [strings.get('ui.units.mark'), () => panel.toggleMark(ctx)],
     [strings.get('ui.units.mark_all'), () => panel.marks.all(rows)],

@@ -241,7 +241,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
     label(s, col, row, mark, { fg: t.value, width: 1, keys: false });
     let rows = wrapLabel(s, col + 1, row, thoughtText(thought), { width: room, indent: 2, keys: false });
     const helps = helped.includes(thought) ? helpsText(ctx.strings, thought.id) : null;
-    if (helps !== null) rows += wrapLabel(s, col + 1 + HELPS_INDENT, row + rows, helps, { fg: t.dim, width: room - HELPS_INDENT, indent: 2, keys: false });
+    if (helps !== null) rows += wrapLabel(s, col + 1 + HELPS_INDENT, row + rows, helps, { fg: t.dim, width: room - HELPS_INDENT, indent: 2, keys: false, caps: true });
     label(s, col + width - Array.from(count).length, row, count, { fg: t.value, keys: false });
     const cells = { col, row, cols: width, rows };
     if (k === panel.list.selected) s.invert(cells);
@@ -284,7 +284,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
     label(s, col, row, d.name, { width: nameCols - 1, keys: false });
     if (d.name !== d.full) s.tooltip({ col, row, cols: nameCols - 1, rows: 1 }, d.full);
     label(s, col + nameCols, row, d.tier, { width: TIER_COLS - 1, keys: false });
-    d.lines.slice(0, rows - 1).forEach((line, n) => label(s, col + THOUGHT_INDENT, row + 1 + n, line, { fg: t.dim, width: listCols - THOUGHT_INDENT, keys: false }));
+    d.lines.slice(0, rows - 1).forEach((line, n) => label(s, col + THOUGHT_INDENT, row + 1 + n, line, { fg: t.dim, width: listCols - THOUGHT_INDENT, keys: false, caps: true }));
     if (summary.length + k === panel.list.selected) s.invert(cells);
     // Graphics mode: the dwarf's portrait in the blank cell before its name, the chosen dwarf on brass.
     rowMark(s, cells, summary.length + k === panel.list.selected);
