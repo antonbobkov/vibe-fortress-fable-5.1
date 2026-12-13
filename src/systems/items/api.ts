@@ -37,8 +37,10 @@ export interface ItemHost {
 /** What happened to an item, for the listeners that keep derived sets (the wants-hauling set). */
 export type ItemChange = 'created' | 'placed' | 'lifted' | 'contained' | 'flags' | 'count' | 'destroyed';
 
-/** What § Portable value reads of an item: its value, its carry weight, and whether it is food or drink. */
-interface PortableTerms { readonly value: number; readonly weight: number; readonly food: boolean }
+/** {@link ItemCore}'s portable terms by entity slot: not counted, goods, or food and drink. */
+const PORTABLE_NONE = 0;
+const PORTABLE_GOODS = 1;
+const PORTABLE_FOOD = 2;
 
 export type ItemListener = (id: EntityId, change: ItemChange) => void;
 
@@ -69,8 +71,14 @@ export class ItemCore implements ItemsApi {
    * rule, no random drawn; a world's hash does not see it.
    */
   private renderGen = 0;
-  /** {@link portableTerms} by item record; derived, never saved. */
-  private readonly portableMemo = new WeakMap<Item, PortableTerms | null>();
+  /**
+   * § Portable value's terms of every item by entity slot, kept as the stock counts and the wealth
+   * are (T-1161: the day's renown read 25,000 items' rows and values): whether portable wealth counts
+   * the item and as what, its value, and its carry weight. Derived, never saved; rebuilt after load.
+   */
+  private portableKind = new Uint8Array(0);
+  private portableValues = new Float64Array(0);
+  private portableWeights = new Float64Array(0);
   private renderStamps: Float64Array | null = null;
 
   /** Derived stock instances; rebuilt after load, never part of simulation state. */
@@ -296,6 +304,8 @@ export class ItemCore implements ItemsApi {
 
   constructor(host: ItemHost) {
     this.host = host;
+    // An item destroyed by any path leaves portable wealth with it.
+    host.entities.onDestroy((id) => this.setPortable(id, null));
   }
 
   private get map(): Map3D {
@@ -456,8 +466,9 @@ export class ItemCore implements ItemsApi {
     return (required & ItemFlag.Melt) !== 0 && this.meltMarked === 0;
   }
 
-  private account(it: Item, sign: 1 | -1): void {
+  private account(id: EntityId, it: Item, sign: 1 | -1): void {
     if ((it.flags & ItemFlag.Melt) !== 0) this.meltMarked += sign;
+    this.setPortable(id, sign > 0 ? it : null);
     if (!this.counted(it)) return;
     this.counts.add(this.contribution(it), sign);
     this.wealth += sign * this.valueOf(it);
@@ -467,9 +478,9 @@ export class ItemCore implements ItemsApi {
   private mutate(id: EntityId, patch: Partial<Item>): Item {
     const before = this.item(id);
     const after: Item = { ...before, ...patch };
-    this.account(before, -1);
+    this.account(id, before, -1);
     this.entities.add(id, C.Item, after);
-    this.account(after, 1);
+    this.account(id, after, 1);
     if (drawnChanged(before, after)) {
       this.markDrawn(id, before);
       this.markDrawn(id, after);
@@ -597,7 +608,7 @@ export class ItemCore implements ItemsApi {
       carriedBy: 0,
     };
     this.entities.add(id, C.Item, it);
-    this.account(it, 1);
+    this.account(id, it, 1);
     const cls = facts.containerClassOf(type);
     if (cls !== '') {
       this.entities.add(id, C.Container, { contents: [], capacity: facts.capacityOf(type), classId: cls as Container['classId'] });
@@ -706,7 +717,7 @@ export class ItemCore implements ItemsApi {
     const id = this.entities.create('item');
     const part: Item = { ...it, count, containerId: 0, carriedBy: 0, reservedBy: 0, flags: it.flags & ~ItemFlag.Reserved };
     this.entities.add(id, C.Item, part);
-    this.account(part, 1);
+    this.account(id, part, 1);
     if (it.containerId !== 0) {
       const c = this.container(it.containerId) as Container;
       const contents = c.contents.slice();
@@ -757,7 +768,7 @@ export class ItemCore implements ItemsApi {
     if (!this.canMerge(a, b)) return false;
     const y = this.item(b);
     this.detach(b);
-    this.account(this.item(b), -1);
+    this.account(b, this.item(b), -1);
     this.entities.destroy(b);
     const x = this.mutate(a, { count: this.item(a).count + y.count });
     // 13 § Aging in a cellar: a merged stack keeps the fewer cellar days of the two.
@@ -823,7 +834,7 @@ export class ItemCore implements ItemsApi {
     }
     this.detach(itemId);
     const last = this.item(itemId);
-    this.account(last, -1);
+    this.account(itemId, last, -1);
     this.entities.destroy(itemId);
     this.host.emit({ type: 'ItemDestroyed', id: itemId, itemType: this.host.facts.row(last.type).id, reason, crafterId: last.crafterId, quality: last.quality });
     this.notify(itemId, 'destroyed');
@@ -933,9 +944,9 @@ export class ItemCore implements ItemsApi {
       this.entities.add(itemId, C.Item, next);
       return;
     }
-    this.account(it, -1);
+    this.account(itemId, it, -1);
     this.entities.add(itemId, C.Item, next);
-    this.account(next, 1);
+    this.account(itemId, next, 1);
     this.markDrawn(itemId, next);
     this.notify(itemId, 'flags');
   }
@@ -973,12 +984,12 @@ export class ItemCore implements ItemsApi {
   rebuildStockCounts(): void {
     this.counts.clear();
     this.meltMarked = 0;
+    this.portableKind.fill(PORTABLE_NONE);
     for (const id of this.entities.with(C.Item)) {
       const item = this.item(id);
       if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
       if (this.counted(item)) this.counts.add(this.contribution(item), 1);
-      // The day's first portable wealth after a load reads the memo, not 25,000 rows (T-1161).
-      this.portableTerms(item);
+      this.setPortable(id, item);
     }
   }
 
@@ -1013,32 +1024,43 @@ export class ItemCore implements ItemsApi {
   portableWealth(cap: number): { goods: number; food: number } {
     let goods = 0;
     let food = 0;
-    for (const id of this.entities.with(C.Item)) {
-      const terms = this.portableTerms(this.item(id));
-      if (terms === null) continue;
-      const value = portableValue(terms.value, terms.weight, cap);
-      if (terms.food) food += value;
+    const kinds = this.portableKind;
+    // In entity order, as a scan of the items adds them.
+    for (let i = 0; i < kinds.length; i += 1) {
+      const kind = kinds[i] as number;
+      if (kind === PORTABLE_NONE) continue;
+      const value = portableValue(this.portableValues[i] as number, this.portableWeights[i] as number, cap);
+      if (kind === PORTABLE_FOOD) food += value;
       else goods += value;
     }
     return { goods, food };
   }
 
-  /**
-   * An item's value, carry weight and food flag for § Portable value, or null when portable wealth
-   * leaves it out. Memoised by record: every change to an item writes a new record, so a record
-   * read again has the same terms (T-1161: the day's renown read 25,000 items' rows and values).
-   */
-  private portableTerms(it: Item): PortableTerms | null {
-    let terms = this.portableMemo.get(it);
-    if (terms === undefined) {
-      if (!this.counted(it) || (it.flags & ItemFlag.Installed) !== 0) terms = null;
-      else {
-        const row = this.host.facts.row(it.type);
-        terms = { value: this.valueOf(it), weight: weightUnits(row.weight) * it.count, food: isFoodCategory(row.category) };
-      }
-      this.portableMemo.set(it, terms);
+  /** Writes an item's portable terms at its slot, or clears them (`null`, or an item portable wealth leaves out). */
+  private setPortable(id: EntityId, it: Item | null): void {
+    const i = entityIndex(id);
+    if (it === null || !this.counted(it) || (it.flags & ItemFlag.Installed) !== 0) {
+      if (i < this.portableKind.length) this.portableKind[i] = PORTABLE_NONE;
+      return;
     }
-    return terms;
+    if (i >= this.portableKind.length) this.growPortable(i + 1);
+    const row = this.host.facts.row(it.type);
+    this.portableKind[i] = isFoodCategory(row.category) ? PORTABLE_FOOD : PORTABLE_GOODS;
+    this.portableValues[i] = this.valueOf(it);
+    this.portableWeights[i] = weightUnits(row.weight) * it.count;
+  }
+
+  private growPortable(size: number): void {
+    const n = Math.max(size, this.portableKind.length * 2, 1024);
+    const kind = new Uint8Array(n);
+    kind.set(this.portableKind);
+    const values = new Float64Array(n);
+    values.set(this.portableValues);
+    const weights = new Float64Array(n);
+    weights.set(this.portableWeights);
+    this.portableKind = kind;
+    this.portableValues = values;
+    this.portableWeights = weights;
   }
 }
 

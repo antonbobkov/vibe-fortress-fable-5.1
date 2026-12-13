@@ -10,7 +10,7 @@ interface Core {
   value(id: number): number;
 }
 
-/** 13 § Portable value read afresh, item by item in entity order, as the scan did before its terms were memoised. */
+/** 13 § Portable value read afresh, item by item in entity order, as the scan did before its terms were kept. */
 function fresh(w: TestWorld, core: Core): { goods: number; food: number } {
   let goods = 0;
   let food = 0;
@@ -25,7 +25,7 @@ function fresh(w: TestWorld, core: Core): { goods: number; food: number } {
   return { goods, food };
 }
 
-describe('T-1161 portable wealth memoised by item record', () => {
+describe('T-1161 portable wealth kept by item slot', () => {
   it('reads the same sums as a fresh scan after every kind of change, and reads no row of an unchanged item again', () => {
     const w = new TestWorld({ seed: 't1161-portable', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
     const items = w.readers.of<ItemsReader>('13');
