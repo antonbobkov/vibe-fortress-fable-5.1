@@ -319,7 +319,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  one item moved a tile each frame', r.moved),
         line('  at 4× (T-1075)', r.played),
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
-        line(`  at 4× at zoom 1, after ${r.playedZoom1.settling} frames still (T-1115)`, r.playedZoom1),
+        line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
         line('  at 4× at zoom 4 (T-1090)', r.playedZoom4),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,

@@ -15,8 +15,7 @@
  * its case and number), so a trace of the page (`graphics-frame.spec.ts` with `GRAPHICS_TRACE`)
  * shows what else ran in it, a garbage collection or nothing; T-1090: every frame is marked too
  * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
- * T-1115: last, the game at 4× at zoom 1, the whole fortress in view, timed once the view has
- * settled (held still until the renderer has built the levels next to it ahead). T-1090: each case's world
+ * T-1115: last, the game at 4× at zoom 1, the whole fortress in view. T-1090: each case's world
  * ticks before its frames are timed apart (`sim`), so the game's whole frame at 4× is reported too,
  * and the game at 4× at zoom 4, the most zoomed-in view, is measured after zoom 1.
  */
@@ -53,8 +52,6 @@ export interface PageTimes {
   /** T-1090: the world's ticks run before each frame (the game at 4×: 80 a second), ms, and with the frame. */
   readonly sim: readonly [number, number, number];
   readonly withSim: readonly [number, number, number];
-  /** T-1115: the frames the view was held still before the case's frames until the levels next to it were built ahead (0: not held). */
-  readonly settling: number;
 }
 
 export interface PageResult {
@@ -68,7 +65,7 @@ export interface PageResult {
   readonly snowfall: PageTimes;
   /** The same with no snow: the game at 4×, its reference. */
   readonly played: PageTimes;
-  /** T-1115: the game at 4× at zoom 1, the whole fortress in view, once the levels next to it are built ahead. */
+  /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
   readonly playedZoom1: PageTimes;
   /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
   readonly playedZoom4: PageTimes;
@@ -108,9 +105,6 @@ export interface PageMemory {
   /** Chromium's `performance.memory` after the cases, bytes; null where it is not given. */
   readonly heap: { readonly used: number; readonly total: number } | null;
 }
-
-/** T-1115: the most frames a view is held still for the levels next to it to be built ahead. */
-const SETTLE_MAX = 600;
 
 /** The game's painter's clock, which the backends weigh a held view's drawing by. */
 const clock = (): number => performance.now();
@@ -191,25 +185,12 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number, settle = false): PageTimes => {
-    caseName = `${fixture} ${name} (settling)`;
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
+    caseName = `${fixture} ${name}`;
     caseFrame = 0;
     const b = frameBench(game, c, deps, zoom);
     const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
-    // T-1115: the view held still (the world not stepped) until the renderer has built the levels next to it ahead, as a
-    // player's view settles within seconds: the frames timed are those of a settled view, with no layer built ahead.
-    let settling = 0;
-    if (settle) {
-      let empty = 0;
-      while (settling < SETTLE_MAX && empty < 3) {
-        const l = one(b, backend)[2];
-        settling += 1;
-        empty = l.ahead !== undefined && l.ahead.length === 0 ? empty + 1 : 0;
-      }
-    }
-    caseName = `${fixture} ${name}`;
-    caseFrame = 0;
     const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     const builds: number[] = [];
@@ -244,7 +225,7 @@ export async function run(fixture: string): Promise<PageResult> {
     }
     return {
       build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow,
-      sim: stats(sims), withSim: stats(sims.map((x, k) => x + (builds[k] as number) + (draws[k] as number))), settling,
+      sim: stats(sims), withSim: stats(sims.map((x, k) => x + (builds[k] as number) + (draws[k] as number))),
     };
   };
   const after = (name: string, change: (b: FrameBench) => void, before = 5): { times: number[]; shown: number; settled: number; parts: string[] } => {
@@ -318,7 +299,7 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× in a snowfall`);
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
-  const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1, true);
+  const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
   await allocMark(`${fixture} at 4× at zoom 4`);
   const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
   await allocMark(null);

@@ -1,8 +1,9 @@
 /**
- * T-1115 (third pass): the frame at zoom 1 over a big fortress. The frame composer draws a layer
- * again in the cells a buried picture reaches only where the layer's ops reach (elsewhere its canvas
- * is clear), so a layer of a level above whose pictures lie away from a flowing river below draws
- * nothing again when the river moves. And the fluids layer's moving pass is asked only on the tiles
+ * T-1115 (third pass): the frame at zoom 1 over a big fortress. The frame composer draws the cells a
+ * buried picture reaches again over a low base, the background and the layers of the levels up to the
+ * lowest with buried pictures, kept as the base is, so the floor under a flowing river is not drawn
+ * again as the river moves; and a layer above only where its ops reach (elsewhere its canvas is
+ * clear), so a layer whose pictures lie away from the river draws nothing again. And the fluids layer's moving pass is asked only on the tiles
  * whose fluid may move (active, misty, smoky or burning), which the readers of 04 and 05 list, not
  * on every tile the cut shows.
  */
@@ -54,8 +55,8 @@ function differing(a: PixelCanvas, b: PixelCanvas): number {
   return n;
 }
 
-describe('T-1115 a layer drawn again under a buried picture only where its ops reach', () => {
-  it('draws nothing of a layer whose pictures lie away from the moving river, with the pixels of the backend drawing every layer and op', () => {
+describe('T-1115 the cells of a buried picture drawn again over a low base, a layer above only where its ops reach', () => {
+  it('draws neither the floor under the moving river nor a layer whose pictures lie away from it, with the pixels of the backend drawing every layer and op', () => {
     const composed = new CanvasBackend(noAtlas, pixelCanvasFactory, palette);
     const reference = new CanvasBackend(noAtlas, pixelCanvasFactory, palette, { compose: false });
     const draws = composed as unknown as { layer: (ctx: unknown, l: DrawLayer) => boolean; layerWithin: (ctx: unknown, l: DrawLayer) => void };
@@ -76,8 +77,8 @@ describe('T-1115 a layer drawn again under a buried picture only where its ops r
       reference.draw(b.getContext('2d') as unknown as IsoCtx, l, 0, 0);
       expect(differing(a, b)).toBe(0);
     }
-    // After the first frame, the river's cells are drawn again from the background up: the floor under it, not the corners' layer.
-    expect(floorDrawn.slice(1).every((n) => n > 0)).toBe(true);
+    // The first frame draws the low base too; then the river's cells are copied from it, and the corners' layer is not drawn.
+    expect(floorDrawn.slice(1)).toEqual([0, 0, 0]);
     expect(cornersDrawn.slice(1)).toEqual([0, 0, 0]);
   });
 });

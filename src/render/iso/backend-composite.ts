@@ -578,6 +578,12 @@ interface Ready {
 
 export class FrameComposer {
   private base: Base | null = null;
+  /**
+   * The background and the layers of the levels up to the lowest with buried pictures, with them: what
+   * the cells a buried picture reaches are drawn again over, kept as the base is (null until a frame has
+   * buried pictures).
+   */
+  private low: Base | null = null;
   /** The base of a view not drawn yet (`DrawList.next`), drawn ahead; taken as the base by the first frame that draws most of its layers. */
   private ready: Ready | null = null;
   private frame: Surface | null = null;
@@ -653,6 +659,15 @@ export class FrameComposer {
     const { fx0, fy0, fw, fh, inView, last, boxes, split, baseLayers } = this.geometry(list);
     const levels = list.levels;
     const base = this.baseFor(fx0, fy0, fw, fh, list.background, baseLayers);
+    // With buried pictures, the low base kept up to date from the frame that first has them, so a frame that draws their cells again finds it drawn.
+    let lowest = -1;
+    if (boxes !== null && boxes.length > 0) for (let n = 0; n < last && lowest < 0; n += 1) if ((levels[n] as DrawList['levels'][number]).moving.length > 0) lowest = n;
+    let low: Base | null = null;
+    if (lowest >= 0) {
+      const lowLayers: DrawLayer[] = [];
+      for (let n = 0; n <= lowest; n += 1) for (const l of (levels[n] as DrawList['levels'][number]).layers) if (inView(l)) lowLayers.push(l);
+      low = this.lowFor(fx0, fy0, fw, fh, list.background, lowLayers);
+    }
 
     const frame = this.surface(fw, fh, this.frame);
     const fresh = frame !== this.frame;
@@ -687,7 +702,9 @@ export class FrameComposer {
         // A cell a buried picture reaches is drawn from the background up; the others are copied from the base and the pictures over every layer drawn over them.
         for (const b of boxes) markWithin(cells, b, 2);
         this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn);
-        this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
+        // The cells a buried picture reaches: from the low base, then the levels from the lowest with buried pictures up.
+        if (low === null) this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
+        else this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
       } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
     } else if (boxes !== null) this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
     else {
@@ -1045,6 +1062,21 @@ export class FrameComposer {
     }
     this.update(base, layers);
     return base;
+  }
+
+  /** The low base for a frame's place, brought up to date as the base is (after it, so a layer patched is patched once). */
+  private lowFor(fx0: number, fy0: number, fw: number, fh: number, background: number, layers: readonly DrawLayer[]): Base {
+    let low = this.low;
+    const fits = low !== null && low.background === background && fx0 >= low.x0 && fy0 >= low.y0 && fx0 + fw <= low.x0 + low.canvas.width && fy0 + fh <= low.y0 + low.canvas.height;
+    if (low === null || !fits) {
+      const s = this.surface(fw + 2 * MARGIN_PX, fh + 2 * MARGIN_PX, low);
+      low = { ...s, stamp: 0, x0: fx0 - MARGIN_PX, y0: fy0 - MARGIN_PX, background, drawn: [], changes: null };
+      this.low = low;
+      this.whole(low, layers);
+      return low;
+    }
+    this.update(low, layers);
+    return low;
   }
 
   private whole(base: Base, layers: readonly DrawLayer[]): void {
