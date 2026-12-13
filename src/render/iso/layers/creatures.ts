@@ -13,10 +13,14 @@
  *   `creature-young:<id>` in its species' colour while it idles or walks; every other creature is
  *   `creature:<id>`, whose chain falls back to its body plan and its glyph. A creature of a dark
  *   species is drawn with a lit rim (`tint.ts`'s `rimColor`).
- * - **Presentation memory** (23 § State), per renderer and dropped when a creature leaves the view
- *   or dies: its last tile and the world direction of its last step (the facing), when it stepped
- *   (the slide and the walk), the last blow and wound count it was seen with (attack, hurt), and
- *   when it was seen becoming warded and when its ward last glanced a hit (the shell, the flash).
+ * - **Presentation memory** (23 § State), per renderer, for every creature on the map (followed
+ *   once a frame by `creatureTiles`, drawn or not) and dropped when it dies or leaves the map: its
+ *   last tile and the world direction of its last step (the facing), when it stepped (the slide and
+ *   the walk, along a stair's or a ramp's slope; a fall heard from 04's `Fell` drops), the last blow
+ *   and wound count it was seen with (attack, hurt), what it carried when last drawn and when it
+ *   bent to take it up or set it down, and when it was seen becoming warded and when its ward last
+ *   glanced a hit (the shell, the flash). A creature coming down from a higher level is drawn on
+ *   the tile over its own its feet are at, so the levels it passes do not cover it.
  * - **Carried things.** What a creature carries (the scene's `carrying`: a haul, a body, a raider's
  *   loot) is drawn by its kind at hand size (`art/carried.ts`): at its hands or on its shoulder, in
  *   front of the body while it faces the camera (facings 0 and 1) and behind it while it faces away;
@@ -29,7 +33,7 @@ import { C, type Equipment } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
 import { FLUID_DEEP_LEVEL } from '@core/constants';
 import type { Registry } from '@core/registry';
-import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FRAME_MS, ISO_RIPPLE_ALPHA, ISO_STEP_TWEEN_MS, ISO_SWIM_SHOWN_PX, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
+import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FALL_MS, ISO_FRAME_MS, ISO_RIPPLE_ALPHA, ISO_STEP_TWEEN_MS, ISO_SWIM_SHOWN_PX, ISO_TILE_H, ISO_TILE_W, ISO_WARD_SHELL_ALPHA } from '../../constants';
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { sulkOf } from '../../scene/sulk';
@@ -52,6 +56,7 @@ import { viewDelta } from '../projection';
 import type { Bounds } from '../draw-list';
 import { fluidHeightPx } from '../../sprites/art/fluids';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import { registerEventRule } from '../layer-events';
 import { pale } from './items';
 
 /** Most creatures drawn on one tile (23 › Creatures): the rest cycle into the last place, and a count shows how many stand there. */
@@ -90,10 +95,19 @@ interface Memory {
   /** The world direction of its last step (or of its target while it strikes): what it faces. */
   fx: number;
   fy: number;
-  /** The tile it slid from and when its last step was seen (ms on the presentation clock). */
+  /** The tile it slid from (its level too: a stair, a ramp, a fall), when its last step was seen (ms on the presentation clock) and how long its slide takes. */
   fromX: number;
   fromY: number;
+  fromZ: number;
   stepAt: number;
+  slideMs: number;
+  /** Whether its slide is a fall (04's `Fell`): it drops, faster as it goes, in its hurt pose. */
+  falling: boolean;
+  /** What it carried when last drawn (0: nothing), and when it last took a thing up or set one down: the bend. */
+  carrying: EntityId;
+  bendAt: number;
+  /** The bend is a pick-up (true) or a put-down. */
+  bendUp: boolean;
   /** When its current run of steps began: the walk cycle's start. */
   walkSince: number;
   /** The last blow (16's engagement tick) and wound count it was seen with, and when each changed. */
@@ -106,8 +120,9 @@ interface Memory {
   wardAt: number;
   /** When its ward last stopped a hit (the effects layer's glance), ms on the presentation clock. */
   glanceAt: number;
-  /** The frame it was last seen in. */
+  /** The frame it was last seen in (drawn or not), and the frame it was last drawn in. */
   seen: number;
+  drawn: number;
 }
 
 /** The layer's state for one renderer (one scene). */
@@ -132,6 +147,11 @@ interface LayerState {
   crownTop: number;
   /** Whether each species (by creatures row) wades in a liquid ({@link wades}). */
   readonly wades: Map<number, boolean>;
+  /** The creatures drawn on a tile over their own while they come down to it, by the tile they are drawn on; and each one's own tile. */
+  readonly guests: Map<TileIndex, EntityId[]>;
+  readonly away: Map<EntityId, TileIndex>;
+  /** The falls heard (04's `Fell`) and not drawn yet, by creature: where it landed, how many levels, and the frame it was heard in. */
+  readonly falls: Map<EntityId, { readonly tile: TileIndex; readonly levels: number; readonly frame: number }>;
 }
 
 /** A carried thing's pictures ({@link carriedPicture}), worked out when its carrier takes it up. */
@@ -167,7 +187,7 @@ const NEVER = -1e15;
 function stateOf(scene: SceneLayers): LayerState {
   let st = states.get(scene);
   if (st === undefined) {
-    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map(), crownTop: Infinity, wades: new Map() };
+    st = { frame: 0, animMs: Number.NaN, lastZ: -1, visited: new Set(), memory: new Map(), boxes: [], order: null, orderW: 0, orderH: 0, stall: null, pictures: new Map(), carried: new Map(), crownTop: Infinity, wades: new Map(), falls: new Map(), guests: new Map(), away: new Map() };
     states.set(scene, st);
   }
   return st;
@@ -194,6 +214,10 @@ function startFrame(st: LayerState, ctx: LayerContext): void {
     st.pictures.delete(id);
     st.carried.delete(id);
   }
+  // A fall heard for a creature not drawn since (out of view) is forgotten.
+  for (const [id, f] of st.falls) if (f.frame < st.frame) st.falls.delete(id);
+  st.guests.clear();
+  st.away.clear();
   st.frame += 1;
   st.animMs = ctx.animMs;
   st.visited = new Set();
@@ -219,10 +243,25 @@ export function creatureTiles(ctx: LayerContext): ReadonlySet<TileIndex> {
   const map = readers.map;
   const entities = readers.entities;
   const out = new Set<TileIndex>();
+  const st = stateOf(ctx.scene);
   for (const id of entities.with(C.Creature, C.Position)) {
     const p = entities.get(id, C.Position);
     if (p === undefined || !map.inBounds(p.x, p.y, p.z)) continue;
-    out.add(map.index(p.x, p.y, p.z));
+    const i = map.index(p.x, p.y, p.z);
+    out.add(i);
+    // Every creature's place, drawn or not, so a step into view slides in.
+    const m = st.memory.get(id) ?? newMemory(st, ctx, id, p.x, p.y, p.z, combatOf(ctx));
+    stepTo(st, ctx.animMs, m, id, p.x, p.y, p.z, i);
+    // On its way down from a higher level, drawn on the tile over its own its feet are at.
+    const host = hostLevel(ctx, m);
+    if (host !== p.z && map.inBounds(p.x, p.y, host)) {
+      const h = map.index(p.x, p.y, host);
+      out.add(h);
+      st.away.set(id, i);
+      const guests = st.guests.get(h);
+      if (guests === undefined) st.guests.set(h, [id]);
+      else guests.push(id);
+    }
     for (let dy = -1; dy <= 1; dy += 1) {
       for (let dx = -1; dx <= 1; dx += 1) {
         if (!map.inBounds(p.x + dx, p.y + dy, p.z)) continue;
@@ -323,37 +362,106 @@ function combatOf(ctx: LayerContext): CombatLike | null {
   return ctx.readers.has('16') ? ctx.readers.of<CombatLike>('16') : null;
 }
 
-/** Bring a creature's memory up to this frame: a step, a blow, a wound. */
-function remember(st: LayerState, ctx: LayerContext, tile: LayerTile, id: EntityId, combat: CombatLike | null): Memory {
+/** A fall heard (04's `Fell`): the creature drops from where it stepped off, drawn at the next frames. */
+registerEventRule((scene, events) => {
+  for (const e of events) {
+    if (e.type !== 'Fell' || typeof e['id'] !== 'number' || typeof e['landedOn'] !== 'number') continue;
+    const levels = Number(e['levels'] ?? 0);
+    if (levels <= 0) continue;
+    const st = stateOf(scene);
+    st.falls.set(e['id'] as EntityId, { tile: e['landedOn'] as TileIndex, levels, frame: st.frame });
+  }
+});
+
+/** A creature's first memory, at its tile: facing a way chosen by its id, its blows and wounds as they are (not played). */
+function newMemory(st: LayerState, ctx: LayerContext, id: EntityId, x: number, y: number, z: number, combat: CombatLike | null): Memory {
+  const [fx, fy] = firstDirection(id);
+  const m: Memory = { x, y, z, fx, fy, fromX: x, fromY: y, fromZ: z, stepAt: NEVER, slideMs: ISO_STEP_TWEEN_MS, falling: false, carrying: 0, bendAt: NEVER, bendUp: false, walkSince: NEVER, engaged: combat?.lastEngagementTick(id), attackAt: NEVER, wounds: woundCount(ctx, id), hurtAt: NEVER, warded: null, wardAt: NEVER, glanceAt: NEVER, seen: st.frame, drawn: NEVER };
+  st.memory.set(id, m);
+  st.falls.delete(id);
+  return m;
+}
+
+
+/**
+ * Bring a creature's place up to this frame, whether it is drawn or not (`creatureTiles` asks every
+ * creature once a frame, so one that steps into view up a stair from a tile the cut hides slides
+ * in): a step on its level, or up or down a stair or a ramp (along the slope between the levels), or
+ * a fall heard; anything else a jump.
+ */
+function stepTo(st: LayerState, now: number, m: Memory, id: EntityId, x: number, y: number, z: number, i: TileIndex): void {
+  m.seen = st.frame;
+  if (m.x === x && m.y === y && m.z === z) return;
+  const dx = x - m.x;
+  const dy = y - m.y;
+  const dz = z - m.z;
+  const near = Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
+  const fall = st.falls.get(id);
+  st.falls.delete(id);
+  if (fall !== undefined && fall.tile === i) {
+    // A fall: from the tile it stepped off (when that is beside it), dropping its levels.
+    if (near && (dx !== 0 || dy !== 0)) {
+      m.fx = dx;
+      m.fy = dy;
+    }
+    m.fromX = near ? m.x : x;
+    m.fromY = near ? m.y : y;
+    m.fromZ = z + fall.levels;
+    m.stepAt = now;
+    m.slideMs = ISO_FALL_MS * Math.sqrt(fall.levels);
+    m.falling = true;
+  } else if (near && Math.abs(dz) <= 1) {
+    // A step: on its level, or up or down a stair or a ramp.
+    if (dx !== 0 || dy !== 0) {
+      m.fx = dx;
+      m.fy = dy;
+    }
+    if (now - m.stepAt > WALK_MS) m.walkSince = now;
+    m.fromX = m.x;
+    m.fromY = m.y;
+    m.fromZ = m.z;
+    m.stepAt = now;
+    m.slideMs = ISO_STEP_TWEEN_MS;
+    m.falling = false;
+  } else {
+    // A jump (a cage, a load, a teleport): no slide, the facing kept.
+    m.fromX = x;
+    m.fromY = y;
+    m.fromZ = z;
+    m.stepAt = NEVER;
+    m.falling = false;
+  }
+  m.x = x;
+  m.y = y;
+  m.z = z;
+}
+
+/** Bring a creature's memory up to this frame: a step, a blow, a wound, a thing taken up or set down. */
+function remember(st: LayerState, ctx: LayerContext, i: TileIndex, c: SceneCreature, combat: CombatLike | null): Memory {
+  const id = c.entity;
   const now = ctx.animMs;
   const engaged = combat?.lastEngagementTick(id);
   const wounds = woundCount(ctx, id);
-  let m = st.memory.get(id);
-  if (m === undefined) {
-    const [fx, fy] = firstDirection(id);
-    m = { x: tile.x, y: tile.y, z: tile.z, fx, fy, fromX: tile.x, fromY: tile.y, stepAt: NEVER, walkSince: NEVER, engaged, attackAt: NEVER, wounds, hurtAt: NEVER, warded: null, wardAt: NEVER, glanceAt: NEVER, seen: st.frame };
-    st.memory.set(id, m);
-    return m;
+  const carrying = c.carrying ?? 0;
+  const tile = ctx.readers.map.unpack(i);
+  const m = st.memory.get(id) ?? newMemory(st, ctx, id, tile.x, tile.y, tile.z, combat);
+  stepTo(st, now, m, id, tile.x, tile.y, tile.z, i);
+  // Not drawn in the frame before (out of view, hidden by the cut): what changed meanwhile is not played as it shows again.
+  if (m.drawn < st.frame - 1) {
+    m.carrying = carrying;
+    m.engaged = engaged;
+    m.wounds = wounds;
+    m.warded = null;
   }
-  if (m.x !== tile.x || m.y !== tile.y || m.z !== tile.z) {
-    const dx = tile.x - m.x;
-    const dy = tile.y - m.y;
-    if (m.z === tile.z && Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
-      m.fx = dx;
-      m.fy = dy;
-      if (now - m.stepAt > WALK_MS) m.walkSince = now;
-      m.fromX = m.x;
-      m.fromY = m.y;
-      m.stepAt = now;
-    } else {
-      // A jump (a level, a cage, a load): no slide, the facing kept.
-      m.fromX = tile.x;
-      m.fromY = tile.y;
-      m.stepAt = NEVER;
+  m.drawn = st.frame;
+  if (carrying !== m.carrying) {
+    // A thing taken up, or set down where it still lies (not eaten, drunk or used up): an adult dwarf bends for it.
+    const up = carrying !== 0;
+    if (bends(ctx, c) && (up || setDown(ctx, m.carrying))) {
+      m.bendAt = now;
+      m.bendUp = up;
     }
-    m.x = tile.x;
-    m.y = tile.y;
-    m.z = tile.z;
+    m.carrying = carrying;
   }
   if (engaged !== undefined && engaged !== m.engaged) {
     m.attackAt = now;
@@ -391,17 +499,28 @@ interface Busy {
   readonly beat: readonly number[] | null;
 }
 
+/** The animation a creature shows, the time on its clock, and whether it is the bend of a thing taken up or set down. */
+interface Shown {
+  readonly anim: string;
+  readonly tMs: number;
+  readonly bend?: boolean;
+}
+
 /**
  * The animation a creature shows and the time on its clock (23 › Creatures). A sleeper whose step
- * onto its bed is still sliding in walks it, and lies down once it is there.
+ * onto its bed is still sliding in walks it, and lies down once it is there. A creature falling
+ * drops in its hurt pose; one that has just taken a thing up or set one down bends for it.
  */
-function animationOf(c: SceneCreature, m: Memory, animMs: number, reduced: boolean, sliding: boolean, busy: Busy | null): { anim: string; tMs: number } {
+function animationOf(c: SceneCreature, m: Memory, animMs: number, reduced: boolean, sliding: boolean, busy: Busy | null): Shown {
+  if (sliding && m.falling) return { anim: 'hurt', tMs: 0 };
   if (c.unconscious) return { anim: 'lying', tMs: 0 };
   if (c.asleep && !sliding) return { anim: 'asleep', tMs: 0 };
   // A worker holds its work's first frame with Reduced motion (a tool wound up), a sitter sits.
   if (reduced) return { anim: busy?.anim ?? 'idle', tMs: 0 };
   if (animMs - m.hurtAt < HURT_MS) return { anim: 'hurt', tMs: 0 };
   if (animMs - m.attackAt < ATTACK_MS) return { anim: 'attack', tMs: animMs - m.attackAt };
+  const bend = bendStep(m, animMs);
+  if (bend >= 0) return { anim: BEND_ANIM, tMs: (m.bendUp ? bend : BEND_FRAMES - 1 - bend) * ISO_FRAME_MS, bend: true };
   if (sliding) return { anim: 'walk', tMs: animMs - m.walkSince };
   if (busy !== null) return { anim: busy.anim, tMs: busy.beat === null ? 0 : (busy.beat[beatStep(c, animMs, busy.beat)] as number) * ISO_FRAME_MS };
   if (animMs - m.stepAt < WALK_MS) return { anim: 'walk', tMs: animMs - m.walkSince };
@@ -444,25 +563,86 @@ function busyOf(work: SceneWork | null, seat: SceneSeat | null): Busy | null {
   return null;
 }
 
-/** Whether its last step is still sliding in: within `ISO_STEP_TWEEN_MS` of it; never with Reduced motion. */
+/**
+ * The bend (23 › Creatures): the tend pose's two frames played once, a frame each, stooped low with
+ * the hands at the floor: in order as a thing is taken up, backward as one is set down.
+ */
+const BEND_ANIM = 'tend';
+const BEND_FRAMES = 2;
+
+/** The frame step of the bend a creature is in (0 or 1), or -1 for none. */
+function bendStep(m: Memory, animMs: number): number {
+  if (m.bendAt === NEVER) return -1;
+  const step = Math.floor((animMs - m.bendAt) / ISO_FRAME_MS);
+  return step >= 0 && step < BEND_FRAMES ? step : -1;
+}
+
+/** Whether a creature bends to take a thing up or set it down: an adult fortress dwarf, whose pictures have the tend pose. */
+function bends(ctx: LayerContext, c: SceneCreature): boolean {
+  if (c.rank !== CreatureRank.Dwarf) return false;
+  return !(ctx.readers.has('10') && ctx.readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(c.entity));
+}
+
+/** Whether a thing no longer carried was set down: it still lies somewhere (on the floor, in a container), not eaten, drunk or used up. */
+function setDown(ctx: LayerContext, itemId: EntityId): boolean {
+  const item = itemId === 0 ? undefined : ctx.readers.entities.get(itemId, C.Item);
+  return item !== undefined && item.carriedBy === 0;
+}
+
+/** Whether its last step is still sliding in: within its slide's time of it (`ISO_STEP_TWEEN_MS`, or a fall's); never with Reduced motion. */
 function sliding(ctx: LayerContext, m: Memory): boolean {
   if (ctx.reducedMotion || m.stepAt === NEVER) return false;
-  const t = (ctx.animMs - m.stepAt) / ISO_STEP_TWEEN_MS;
+  const t = (ctx.animMs - m.stepAt) / m.slideMs;
   return t >= 0 && t < 1;
 }
 
 const NO_SLIDE = { dx: 0, dy: 0 } as const;
 
 /**
- * The slide's offset in world px: from the last tile toward this one over `ISO_STEP_TWEEN_MS`; none
- * with Reduced motion, and none for a creature lying fallen, which is set down where it is.
+ * The slide's offset in world px: from the last tile (on its level) toward this one over its slide's
+ * time, in a straight line, so a step up or down a stair or a ramp climbs the level's height as it
+ * goes; a fall drops its levels faster as it goes (the drop's share left `1 − t²`). None with
+ * Reduced motion, and none for a creature lying fallen, which is set down where it is (but one that
+ * falls drops first).
  */
 function slideOffset(ctx: LayerContext, tile: LayerTile, c: SceneCreature, m: Memory): { dx: number; dy: number } {
-  if (c.unconscious || !sliding(ctx, m)) return NO_SLIDE;
-  const t = (ctx.animMs - m.stepAt) / ISO_STEP_TWEEN_MS;
+  // Drawn on a tile over its own (on its way down, {@link hostLevel}): from that tile to its own first.
+  let ox = 0;
+  let oy = 0;
+  if (tile.z !== m.z) {
+    const own = ctx.projection.viewOf(m.x, m.y);
+    const at = ctx.projection.projectView(own.u + 0.5, own.v + 0.5, m.z);
+    ox = at.sx - tile.sx;
+    oy = at.sy - tile.sy;
+  }
+  if ((c.unconscious && !m.falling) || !sliding(ctx, m)) return ox === 0 && oy === 0 ? NO_SLIDE : { dx: ox, dy: oy };
+  const t = (ctx.animMs - m.stepAt) / m.slideMs;
+  const own = ctx.projection.viewOf(m.x, m.y);
+  const end = ctx.projection.projectView(own.u + 0.5, own.v + 0.5, m.z);
   const from = ctx.projection.viewOf(m.fromX, m.fromY);
-  const p = ctx.projection.projectView(from.u + 0.5, from.v + 0.5, tile.z);
-  return { dx: (p.sx - tile.sx) * (1 - t), dy: (p.sy - tile.sy) * (1 - t) };
+  const across = ctx.projection.projectView(from.u + 0.5, from.v + 0.5, m.z);
+  const p = ctx.projection.projectView(from.u + 0.5, from.v + 0.5, m.fromZ);
+  const rise = riseOf(m, t);
+  return { dx: ox + (across.sx - end.sx) * (1 - t) + (p.sx - across.sx) * rise, dy: oy + (across.sy - end.sy) * (1 - t) + (p.sy - across.sy) * rise };
+}
+
+/** The share of the levels between its last tile and its own still to go, `t` of the way through its slide: a step's falls evenly, a fall's faster as it goes. */
+function riseOf(m: Memory, t: number): number {
+  return m.falling ? 1 - t * t : 1 - t;
+}
+
+/**
+ * The level a creature is drawn on (23 › Creatures): its own, but while it slides down from a
+ * higher level (down a stair or a ramp, or falling) the level its feet are still at or under,
+ * so the pictures of the levels it passes, drawn after its own, do not cover it: it is drawn in
+ * its column on that level, the floor in front of it hiding what is below its floor. Never over the
+ * view's level.
+ */
+function hostLevel(ctx: LayerContext, m: Memory): number {
+  if (m.fromZ <= m.z || !sliding(ctx, m)) return m.z;
+  const t = (ctx.animMs - m.stepAt) / m.slideMs;
+  const h = m.z + (m.fromZ - m.z) * riseOf(m, t);
+  return Math.max(m.z, Math.min(Math.ceil(h - 1e-6), ctx.viewZ, m.fromZ));
 }
 
 /**
@@ -653,15 +833,16 @@ function carriedLayersOf(ctx: LayerContext, itemId: EntityId): CarriedMemo {
 /**
  * Draw a carried thing at a creature whose picture's first frame is `lead`, anchored at world px
  * `(x, y)`: at its hands, about a third of its height up, or on its shoulder, half way
- * up, each to the side it faces on the screen (held at the hands behind it, in its middle).
+ * up, each to the side it faces on the screen (held at the hands behind it, in its middle); `low`,
+ * at its hands on the floor before it, as it bends to take it up.
  */
-function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, lead: FrameRef, x: number, y: number, facing: number, behind: boolean, clip: Bounds | undefined): void {
+function drawCarried(ctx: LayerContext, tile: LayerTile, carried: CarriedMemo, lead: FrameRef, x: number, y: number, facing: number, behind: boolean, low: boolean, clip: Bounds | undefined): void {
   const h = lead.anchor.y - opaqueTop(ctx.atlas, lead);
   const dir = facing === 1 || facing === 2 ? -1 : 1;
-  const shoulder = carried.place === 'shoulder';
+  const shoulder = carried.place === 'shoulder' && !low;
   // Held before the body, it shows beside the hip it faces; behind it, centred, so both its ends show past the body.
-  const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
-  const cy = y - Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP));
+  const cx = x + dir * (shoulder ? CARRY_SHOULDER_SIDE : low ? CARRY_FLOOR_SIDE : behind ? 0 : CARRY_HANDS_SIDE);
+  const cy = y - (low ? CARRY_FLOOR_UP : Math.round(h * (shoulder ? CARRY_SHOULDER_UP : CARRY_HANDS_UP)));
   for (const layer of carried.layers) blit(ctx, tile, layer.key, cx, cy, 'idle', 0, facing, layer.tint, 1, clip);
 }
 
@@ -670,6 +851,9 @@ const CARRY_HANDS_UP = 0.36;
 const CARRY_HANDS_SIDE = 1;
 const CARRY_SHOULDER_UP = 0.5;
 const CARRY_SHOULDER_SIDE = 4;
+/** A thing being taken up: px up from the feet and to the side it faces, at the stooped hands. */
+const CARRY_FLOOR_UP = 2;
+const CARRY_FLOOR_SIDE = 4;
 
 /** The ring's colour under a creature (23 › Creatures), or null for none: a dwarf's state (not `normal`), a hostile, a trader. */
 function ringColor(ctx: LayerContext, c: SceneCreature): Rgb | null {
@@ -834,9 +1018,9 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const awake = c.rank === CreatureRank.Dwarf && !c.unconscious && !c.asleep;
   const work = awake ? ctx.scene.work(c.entity) : null;
   const seat = awake && work === null ? ctx.scene.seat(c.entity) : null;
-  const { anim, tMs } = animationOf(c, m, ctx.animMs, ctx.reducedMotion, sliding(ctx, m), busyOf(work, seat));
-  const atWork = work !== null && anim === VERB_ANIM[work.verb];
-  const seated = seat !== null && anim === 'sit';
+  const { anim, tMs, bend } = animationOf(c, m, ctx.animMs, ctx.reducedMotion, sliding(ctx, m), busyOf(work, seat));
+  const atWork = bend !== true && work !== null && anim === VERB_ANIM[work.verb];
+  const seated = bend !== true && seat !== null && anim === 'sit';
   // A worker faces the face, the tree, the wall or the workshop it works (and goes on facing it); a sitter its table.
   if (atWork) faceTile(ctx, tile, m, work.target);
   else if (seated && seat.table !== null) faceTile(ctx, tile, m, seat.table);
@@ -863,18 +1047,20 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
   const body: FrameRef[] = [];
-  // What it carries: in front of it facing the camera, behind it facing away; not while it lies, works or sits.
-  const carried = anim === 'lying' || anim === 'asleep' || atWork || seated ? null : carriedPicture(ctx, st, c);
+  // What it carries: in front of it facing the camera, behind it facing away; not while it lies, works
+  // or sits. Bending to take it up, it is at the hands on the floor; bending after it set it down, gone.
+  const carried = anim === 'lying' || anim === 'asleep' || atWork || seated || (bend === true && !m.bendUp) ? null : carriedPicture(ctx, st, c);
   const behind = facing === 2 || facing === 3;
   const lead = carried === null || layers[0] === undefined ? null : ctx.atlas.frame(ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
-  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, clip);
+  const low = bend === true;
+  if (carried !== null && lead !== null && behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip);
   for (const layer of layers) {
     const frame = blit(ctx, tile, layer.key, x, y + limp, anim, tMs, facing, layer.tint, 1, clip);
     if (layer.body) body.push(frame);
   }
   // The work's own tool (a hammer, a mallet and chisel, a rod), over the held gear.
   if (atWork && work.tool !== null && WORK_TOOL_LAYERS.has(work.tool) && ctx.hasArt(toolKey(work.tool))) blit(ctx, tile, toolKey(work.tool), x, y + limp, anim, tMs, facing, null, 1, clip);
-  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, clip);
+  if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip);
   const top = body[0];
   if (top !== undefined) {
     // A hit the ward stopped is its glance (the effects layer's), not the red of an attack.
@@ -1021,16 +1207,31 @@ export function shownCreatures(scene: SceneLayers, all: readonly SceneCreature[]
   return [...fixed, rest[scene.cycle(rest.length)] as SceneCreature];
 }
 
+/** The creatures drawn on a tile: the scene's, but for those drawn over it on their way down, and those coming down to a tile under it. */
+function tileCreatures(ctx: LayerContext, st: LayerState, tile: LayerTile): readonly SceneCreature[] {
+  const own = ctx.scene.creatures(tile.i);
+  const guests = st.guests.get(tile.i);
+  if (st.away.size === 0) return own;
+  const out = own.filter((c) => !st.away.has(c.entity));
+  if (guests !== undefined) {
+    for (const id of guests) {
+      const c = ctx.scene.creatures(st.away.get(id) as TileIndex).find((x) => x.entity === id);
+      if (c !== undefined) out.push(c);
+    }
+  }
+  return out;
+}
+
 export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
   if (pass !== 'moving') return;
   const st = stateOf(ctx.scene);
   enterFrame(st, ctx, tile);
   drawGlow(ctx, tile);
-  const all = ctx.scene.creatures(tile.i);
+  const all = tileCreatures(ctx, st, tile);
   if (all.length === 0) return;
   const combat = combatOf(ctx);
   // Every creature of the tile is remembered, drawn or not, so one cycled out keeps its facing.
-  const memory = all.map((c) => remember(st, ctx, tile, c.entity, combat));
+  const memory = all.map((c) => remember(st, ctx, st.away.get(c.entity) ?? tile.i, c, combat));
   const shown = shownCreatures(ctx.scene, all);
   const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
   const order = st.order as DrawOrder;

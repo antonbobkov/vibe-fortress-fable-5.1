@@ -218,6 +218,9 @@ export const ISO_LAYER_CANVAS_BYTES = 60 * 1024 * 1024;
 /** The time a creature's picture takes to slide from its last tile to its tile, ms. */
 export const ISO_STEP_TWEEN_MS = 150;
 
+/** 23 › Creatures: the time a creature's picture takes to drop one level when it falls, ms; `levels` levels take `√levels` times it, falling faster as it goes (*unmeasured*). */
+export const ISO_FALL_MS = 250;
+
 /** 23 › Creatures: how much of a creature swimming in deep water shows above the surface, px from the top of its head: a dwarf's head and shoulders (*unmeasured*). */
 export const ISO_SWIM_SHOWN_PX = 8;
 
