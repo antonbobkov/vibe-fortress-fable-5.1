@@ -1723,6 +1723,8 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.animals.name_prompt': 'Name:',
   'ui.animals.cap_line': 'Breeding cap: {n}',
   'ui.animals.hunt_keys': '[h] hunt toggle',
+  'ui.animals.empty_tame': 'No tame animals. Buy them from a caravan, or cage wild ones and tame them at a kennel.',
+  'ui.animals.empty_wild': 'No wild animals seen yet.',
   'ui.animals.detail.pasture': 'pasture #{n}',
   'ui.animals.detail.no_pasture': 'no pasture',
   'ui.animals.detail.pregnant': 'pregnant',

@@ -10,7 +10,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { ForagingReader } from '@systems/foraging';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
-import { asWritten, button, captionButtons, label, normalizeName, numberField, separator, table, textField, type ListState, type TextFieldState } from '../widgets';
+import { asWritten, button, captionButtons, label, normalizeName, numberField, separator, table, textField, wrapLabel, type ListState, type TextFieldState } from '../widgets';
 import { buildings, confirmThen, type PanelContext } from './context';
 import { dwarvesOf } from './units';
 import { acceleratorLabel } from '../keymap';
@@ -351,9 +351,20 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       if (level !== null) s.mark({ kind: 'bar', rect: { col: col + FED_COL, row: rect.row + 2 + k, cols: FED_LEVELS, rows: 1 }, value: level, max: FED_LEVELS, tone: 'need' });
     }
   }
+  // An empty tab says so under its header, and its actions, with no row to act on, are dim words.
+  if (groups.length === 0) wrapLabel(s, col, rect.row + 2, str.get(panel.tab === 0 ? 'ui.animals.empty_tame' : 'ui.animals.empty_wild'), { fg: s.theme.dim, width, maxRows: height - 1, keys: false });
   let row = rect.row + height + 1;
   for (const line of detail) { label(s, col, row, line, { fg: detailFg, width, keys: false }); row += 1; }
   separator(s, col, row, width); row += 1;
+  if (groups.length === 0) {
+    const idle = (text: string): void => { label(s, col, row, text, { fg: s.theme.dim, width, keys: false, relabel: true }); row += 1; };
+    if (panel.tab === 0) {
+      idle(str.get('ui.animals.actions1'));
+      idle(str.get('ui.animals.actions2'));
+      idle(`${acceleratorLabel('t', ctx.shiftLetters)} ${str.get('ui.animals.train')}`);
+    } else idle(str.get('ui.animals.hunt_keys'));
+    return;
+  }
   if (panel.tab === 0) {
     if (panel.capEditor !== null) {
       const editor = panel.capEditor;
