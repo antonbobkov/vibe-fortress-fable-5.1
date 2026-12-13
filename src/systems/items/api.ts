@@ -18,6 +18,7 @@ import type { ItemsApi, SpatialWriter } from '@core/system';
 import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { StockCounts, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
+import { CONTAINED_MEMO_KEPT } from './constants';
 import { itemValue, portableValue, weightUnits } from './value';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
@@ -85,6 +86,7 @@ export class ItemCore implements ItemsApi {
   resetSearchIndex(): void {
     this.markRenderAll();
     this.searchTypes = null;
+    this.typeChanges += 1;
     this.indexedItems.clear();
     this.carriers.clear();
     this.contained.clear();
@@ -240,15 +242,31 @@ export class ItemCore implements ItemsApi {
       || (value === best.value && entityIndex(id) < entityIndex(best.id)))) this.setLooseBest(after, { id, value });
   }
 
-  containedItems(classId: string, types: readonly number[]): EntityId[] {
+  /**
+   * The items of these types in a container of the class, in entity order. Kept while no item's type changes and no
+   * container changes (`typeChanges`, the `Container` revision): the dwarves that look for a drink in one tick read
+   * the list once.
+   */
+  containedItems(classId: string, types: readonly number[]): readonly EntityId[] {
     this.ensureSearchIndex();
+    const key = `${classId}|${types.join(',')}`;
+    const containers = this.entities.revision(C.Container);
+    const kept = this.containedMemo.get(key);
+    if (kept !== undefined && kept.typeChanges === this.typeChanges && kept.containers === containers) return kept.ids;
     const ids: EntityId[] = [];
     for (const type of types) for (const id of this.searchTypes?.get(type) ?? []) {
       const container = this.get(id)?.containerId ?? 0;
       if (container !== 0 && this.container(container)?.classId === classId) ids.push(id);
     }
-    return ids.sort((a, b) => entityIndex(a) - entityIndex(b));
+    ids.sort((a, b) => entityIndex(a) - entityIndex(b));
+    if (this.containedMemo.size >= CONTAINED_MEMO_KEPT) this.containedMemo.clear();
+    this.containedMemo.set(key, { typeChanges: this.typeChanges, containers, ids });
+    return ids;
   }
+
+  /** Counts each item's type changing, an item made or gone in the search index; derived, never saved. */
+  private typeChanges = 0;
+  private readonly containedMemo = new Map<string, { readonly typeChanges: number; readonly containers: number; readonly ids: readonly EntityId[] }>();
 
   private ensureSearchIndex(): void {
     if (this.searchTypes === null) {
@@ -274,6 +292,7 @@ export class ItemCore implements ItemsApi {
         ids.add(id);
       }
     };
+    if (old?.type !== item?.type) this.typeChanges += 1;
     update(this.searchTypes, old?.type, item?.type);
     update(this.carriers, old?.carrier, item?.carriedBy);
     update(this.contained, old?.container, item?.containerId);
@@ -305,7 +324,10 @@ export class ItemCore implements ItemsApi {
   constructor(host: ItemHost) {
     this.host = host;
     // An item destroyed by any path leaves portable wealth with it.
-    host.entities.onDestroy((id) => this.setPortable(id, null));
+    host.entities.onDestroy((id) => {
+      this.setPortable(id, null);
+      this.occupied.delete(id);
+    });
   }
 
   private get map(): Map3D {
@@ -466,8 +488,20 @@ export class ItemCore implements ItemsApi {
     return (required & ItemFlag.Melt) !== 0 && this.meltMarked === 0;
   }
 
+  /** The items holding a creature (an occupied cage), of any holder. Derived from the items; rebuilt after load. */
+  private readonly occupied = new Set<EntityId>();
+
+  /** The items holding a creature (`occupantId` set), in entity order. */
+  occupiedItems(): EntityId[] {
+    return Array.from(this.occupied).sort((a, b) => entityIndex(a) - entityIndex(b));
+  }
+
   private account(id: EntityId, it: Item, sign: 1 | -1): void {
     if ((it.flags & ItemFlag.Melt) !== 0) this.meltMarked += sign;
+    if ((it.occupantId ?? 0) !== 0) {
+      if (sign > 0) this.occupied.add(id);
+      else this.occupied.delete(id);
+    }
     this.setPortable(id, sign > 0 ? it : null);
     if (!this.counted(it)) return;
     this.counts.add(this.contribution(it), sign);
@@ -573,9 +607,10 @@ export class ItemCore implements ItemsApi {
 
   /**
    * `spawn.item(type, material, at | containerId, count, quality)`. A count above the type's stack
-   * size makes several stacks at the same place (D-068); the first id is returned.
+   * size makes several stacks at the same place (D-068); the first id is returned. `flags` are the new stacks' flags
+   * from the start (a merchant's goods), as if set right after.
    */
-  create(type: number, material: number, at: TileIndex | { containerId: EntityId }, count = 1, quality = 1): EntityId {
+  create(type: number, material: number, at: TileIndex | { containerId: EntityId }, count = 1, quality = 1, flags = 0): EntityId {
     const row = this.host.facts.row(type);
     const stack = Math.max(1, row.stack);
     let remaining = Math.max(1, Math.floor(count));
@@ -583,13 +618,13 @@ export class ItemCore implements ItemsApi {
     while (remaining > 0) {
       const n = Math.min(stack, remaining);
       remaining -= n;
-      const id = this.createOne(type, material, at, n, quality);
+      const id = this.createOne(type, material, at, n, quality, flags);
       if (first === 0) first = id;
     }
     return first;
   }
 
-  private createOne(type: number, material: number, at: TileIndex | { containerId: EntityId }, count: number, quality: number): EntityId {
+  private createOne(type: number, material: number, at: TileIndex | { containerId: EntityId }, count: number, quality: number, flags: number): EntityId {
     const facts = this.host.facts;
     const id = this.entities.create('item');
     const it: Item = {
@@ -600,7 +635,7 @@ export class ItemCore implements ItemsApi {
       count,
       containerId: 0,
       ownerId: 0,
-      flags: 0,
+      flags,
       crafterId: 0,
       rotStart: this.host.tick(),
       rotStage: 0,
@@ -984,10 +1019,12 @@ export class ItemCore implements ItemsApi {
   rebuildStockCounts(): void {
     this.counts.clear();
     this.meltMarked = 0;
+    this.occupied.clear();
     this.portableKind.fill(PORTABLE_NONE);
     for (const id of this.entities.with(C.Item)) {
       const item = this.item(id);
       if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
+      if ((item.occupantId ?? 0) !== 0) this.occupied.add(id);
       if (this.counted(item)) this.counts.add(this.contribution(item), 1);
       this.setPortable(id, item);
     }

@@ -213,6 +213,7 @@ Filters: `{ type | types (any of several types) | category | tag, materialClass 
 - `items.get(id)` (the `Item` record), `items.value(id)`, `items.rotStage(id)`, `items.isMiasma(i)`
 - `items.rotOutlook(id)` — a perishable item's stage and the ticks it has left to the rotting stage and to gone, at its present speed (§ Rot); null for an item that never rots
 - `items.at(i)` (ids on a tile), `items.inContainer(id)`, `items.containerOf(id)`
+- `items.occupiedCages()` — the items that hold a creature (an occupied cage, whoever holds it), in entity order; kept as the items change, so it reads no other item (20's hillfolk caravan takes the caged bandits from it)
 - `items.findItem`, `items.findItems`, `items.countAvailable`, `items.count(typeId)`
 - `items.stockpileAt(i)`, `items.stockpileAccepts(stockpileId, itemId)`, `items.freeSlots(stockpileId)`
 - `items.wealth()`, `items.wantsHaulingCount()`

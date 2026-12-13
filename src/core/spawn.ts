@@ -187,9 +187,9 @@ export class CoreSpawn implements SpawnApi {
    * Every item asked for is recorded (the tests read the list); 13 creates the entity once it has
    * installed its creator (T-M2-01). Without an item system this is the M1 stub: no entity, 0.
    */
-  item(type: number, material: number, at: TileIndex | { containerId: EntityId }, count = 1, quality = 1): EntityId {
+  item(type: number, material: number, at: TileIndex | { containerId: EntityId }, count = 1, quality = 1, flags = 0): EntityId {
     this.intendedItems.push({ type, material, at, count, quality, tick: this.now() });
-    return this.itemCreator === null ? 0 : this.itemCreator(type, material, at, count, quality);
+    return this.itemCreator === null ? 0 : this.itemCreator(type, material, at, count, quality, flags);
   }
 
   /** 13 installs its creator at `init` (D-068). */

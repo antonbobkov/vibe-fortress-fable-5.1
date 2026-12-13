@@ -258,6 +258,7 @@ export interface SpawnApi {
     at: TileIndex | { containerId: EntityId },
     count?: number,
     quality?: number,
+    flags?: number,
   ): EntityId;
   /** 13 installs the real item creator at `init` (T-M2-01, D-068). */
   setItemCreator?(creator: ItemCreator | null): void;
@@ -270,6 +271,7 @@ export type ItemCreator = (
   at: TileIndex | { containerId: EntityId },
   count: number,
   quality: number,
+  flags?: number,
 ) => EntityId;
 
 // ---------- registration ----------

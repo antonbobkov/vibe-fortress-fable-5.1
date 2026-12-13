@@ -221,16 +221,15 @@ export class ItemSearch {
         if (best !== 0) return best;
       }
     } else if (spatial !== null && contained !== undefined) {
-      let best = 0;
-      let bestRing = Number.POSITIVE_INFINITY;
-      let bestD = Number.POSITIVE_INFINITY;
+      // The acceptable item of the nearest ring, then the nearest, then the lowest id: the candidates are ranked first
+      // (the ring and distance read only where each lies) and asked whether they are acceptable in that order.
       const map = core.host.map;
+      const ranked: { readonly id: EntityId; readonly ring: number; readonly d: number }[] = [];
       for (const id of contained) {
-        const t = this.acceptable(id, filter, opts, fromLabel, cls);
-        if (t < 0) continue;
+        const item = core.get(id);
+        if (item === undefined) continue;
         // The old spatial expansion offers ground items and one level of an item container's
         // contents. Building containers (wagon) participate only in the stock fallback.
-        const item = core.item(id);
         const holder = core.host.entities.has(id, C.Position) ? id : item.containerId;
         if (!core.isItem(holder) || (holder !== id && !core.container(holder)?.contents.includes(id))) continue;
         const pos = core.host.entities.get(holder, C.Position);
@@ -238,12 +237,16 @@ export class ItemSearch {
         const radius = Math.max(Math.abs(map.xOf(from) - pos.x), Math.abs(map.yOf(from) - pos.y), Math.abs(map.zOf(from) - pos.z));
         const ring = FIND_RADII.findIndex((r) => radius <= r);
         if (ring < 0) continue;
-        const d = distance(core, from, t);
-        if (ring < bestRing || (ring === bestRing && (d < bestD || (d === bestD && id < best)))) {
-          best = id; bestRing = ring; bestD = d;
-        }
+        // `acceptable` answers the item's tile, `tileOf`, when it takes the item.
+        const t = core.tileOf(id);
+        if (t < 0) continue;
+        ranked.push({ id, ring, d: distance(core, from, t) });
       }
-      if (best !== 0) return best;
+      ranked.sort((a, b) => a.ring - b.ring || a.d - b.d || a.id - b.id);
+      for (const c of ranked) {
+        if (this.acceptable(c.id, filter, opts, fromLabel, cls) >= 0) return c.id;
+        rejected.add(c.id);
+      }
     }
     // The stock index: items in stockpiles first, then the rest, each in id order.
     const all = contained ?? core.idsOfTypes(types);

@@ -150,6 +150,56 @@ export type EdgeSink = (to: TileIndex, stepCost: number) => void;
 
 // ---------- the tile graph ----------
 
+const MEMO_PASSABLE_KNOWN = 1;
+const MEMO_PASSABLE = 2;
+const MEMO_CORNER_KNOWN = 4;
+const MEMO_CORNER = 8;
+const MEMO_COST_KNOWN = 16;
+
+/**
+ * What the tile graph answered for each tile, for one movement class and mover, while nothing it reads changes (one
+ * tick of the path queue): `passable`, `cornerBlocksFor` and `cost`, each asked once a tile. A search asks each tile
+ * up to eight times, once from each neighbour it expands. Generation-stamped, so `begin` forgets it all.
+ */
+export class EdgeMemo {
+  private readonly stamp: Int32Array;
+  private readonly flags: Uint8Array;
+  private readonly costs: Int32Array;
+  private gen = 0;
+
+  constructor(tiles: number) {
+    this.stamp = new Int32Array(tiles);
+    this.flags = new Uint8Array(tiles);
+    this.costs = new Int32Array(tiles);
+  }
+
+  begin(): void {
+    this.gen += 1;
+  }
+
+  /** The answers known for a tile (the `MEMO_` bits), 0 when none. */
+  known(i: TileIndex): number {
+    return this.stamp[i] === this.gen ? (this.flags[i] as number) : 0;
+  }
+
+  set(i: TileIndex, bits: number): void {
+    if (this.stamp[i] !== this.gen) {
+      this.stamp[i] = this.gen;
+      this.flags[i] = 0;
+    }
+    this.flags[i] = (this.flags[i] as number) | bits;
+  }
+
+  costOf(i: TileIndex): number {
+    return this.costs[i] as number;
+  }
+
+  setCost(i: TileIndex, cost: number): void {
+    this.set(i, MEMO_COST_KNOWN);
+    this.costs[i] = cost;
+  }
+}
+
 /** Passability, cost, edges and line of sight over one `Map3D`. */
 export class TileGraph implements ConnectivityGraph {
   readonly map: Map3D;
@@ -285,6 +335,12 @@ export class TileGraph implements ConnectivityGraph {
     const x = map.xOf(i);
     const y = map.yOf(i);
     const z = map.zOf(i);
+    // Whether each cardinal neighbour blocks a diagonal past it (-1: not yet asked), in the order -x, +x, -y, +y: each is
+    // asked once for the two diagonals beside it.
+    let westBlocks = -1;
+    let eastBlocks = -1;
+    let northBlocks = -1;
+    let southBlocks = -1;
     for (let k = 0; k < HORIZONTALS.length; k += 1) {
       const d = HORIZONTALS[k] as readonly [number, number];
       const nx = x + d[0];
@@ -293,9 +349,24 @@ export class TileGraph implements ConnectivityGraph {
       const j = map.index(nx, ny, z);
       if (!this.passable(j, cls, mover)) continue;
       if (d[0] !== 0 && d[1] !== 0) {
-        const a = map.index(nx, y, z);
-        const b = map.index(x, ny, z);
-        if (this.cornerBlocksFor(a, cls, mover) || this.cornerBlocksFor(b, cls, mover)) continue;
+        let a: number;
+        if (d[0] < 0) {
+          if (westBlocks < 0) westBlocks = this.cornerBlocksFor(map.index(nx, y, z), cls, mover) ? 1 : 0;
+          a = westBlocks;
+        } else {
+          if (eastBlocks < 0) eastBlocks = this.cornerBlocksFor(map.index(nx, y, z), cls, mover) ? 1 : 0;
+          a = eastBlocks;
+        }
+        if (a === 1) continue;
+        let b: number;
+        if (d[1] < 0) {
+          if (northBlocks < 0) northBlocks = this.cornerBlocksFor(map.index(x, ny, z), cls, mover) ? 1 : 0;
+          b = northBlocks;
+        } else {
+          if (southBlocks < 0) southBlocks = this.cornerBlocksFor(map.index(x, ny, z), cls, mover) ? 1 : 0;
+          b = southBlocks;
+        }
+        if (b === 1) continue;
         fn(j, withCost ? Math.trunc((this.cost(j, cls, mover) * DIAGONAL_COST_NUMERATOR) / STEP_COST) : 0);
       } else {
         fn(j, withCost ? this.cost(j, cls, mover) : 0);
@@ -373,6 +444,77 @@ export class TileGraph implements ConnectivityGraph {
   forEachEdge(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions = NO_MOVER): void {
     this.forEachHorizontalEdge(i, cls, fn, mover);
     this.forEachVerticalEdge(i, cls, fn, mover);
+  }
+
+  /**
+   * {@link forEachEdge}, the same edges in the same order at the same costs, with the horizontal neighbours' answers
+   * kept in `memo` (begun for this class and mover, while nothing the graph reads changes).
+   */
+  forEachEdgeMemo(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, memo: EdgeMemo): void {
+    const map = this.map;
+    if (map.validIndex(i)) {
+      const x = map.xOf(i);
+      const y = map.yOf(i);
+      const z = map.zOf(i);
+      // Whether each cardinal neighbour blocks a diagonal past it (-1: not yet asked).
+      let westBlocks = -1;
+      let eastBlocks = -1;
+      let northBlocks = -1;
+      let southBlocks = -1;
+      for (let k = 0; k < HORIZONTALS.length; k += 1) {
+        const d = HORIZONTALS[k] as readonly [number, number];
+        const dx = d[0];
+        const dy = d[1];
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!map.inBounds(nx, ny, z)) continue;
+        const j = map.index(nx, ny, z);
+        let bits = memo.known(j);
+        if ((bits & MEMO_PASSABLE_KNOWN) === 0) {
+          const pass = this.passable(j, cls, mover);
+          memo.set(j, pass ? MEMO_PASSABLE_KNOWN | MEMO_PASSABLE : MEMO_PASSABLE_KNOWN);
+          bits = memo.known(j);
+        }
+        if ((bits & MEMO_PASSABLE) === 0) continue;
+        if (dx !== 0 && dy !== 0) {
+          if (dx < 0) {
+            if (westBlocks < 0) westBlocks = this.memoCorner(map.index(nx, y, z), cls, mover, memo);
+            if (westBlocks === 1) continue;
+          } else {
+            if (eastBlocks < 0) eastBlocks = this.memoCorner(map.index(nx, y, z), cls, mover, memo);
+            if (eastBlocks === 1) continue;
+          }
+          if (dy < 0) {
+            if (northBlocks < 0) northBlocks = this.memoCorner(map.index(x, ny, z), cls, mover, memo);
+            if (northBlocks === 1) continue;
+          } else {
+            if (southBlocks < 0) southBlocks = this.memoCorner(map.index(x, ny, z), cls, mover, memo);
+            if (southBlocks === 1) continue;
+          }
+          fn(j, Math.trunc((this.memoCost(j, bits, cls, mover, memo) * DIAGONAL_COST_NUMERATOR) / STEP_COST));
+        } else {
+          fn(j, this.memoCost(j, bits, cls, mover, memo));
+        }
+      }
+    }
+    this.vertical(i, cls, fn, mover, true);
+  }
+
+  /** `cornerBlocksFor`, kept in the memo: 1 when it blocks, else 0. */
+  private memoCorner(i: TileIndex, cls: MovementClass, mover: MoverOptions, memo: EdgeMemo): number {
+    const bits = memo.known(i);
+    if ((bits & MEMO_CORNER_KNOWN) !== 0) return (bits & MEMO_CORNER) !== 0 ? 1 : 0;
+    const blocks = this.cornerBlocksFor(i, cls, mover);
+    memo.set(i, blocks ? MEMO_CORNER_KNOWN | MEMO_CORNER : MEMO_CORNER_KNOWN);
+    return blocks ? 1 : 0;
+  }
+
+  /** `cost`, kept in the memo. */
+  private memoCost(i: TileIndex, bits: number, cls: MovementClass, mover: MoverOptions, memo: EdgeMemo): number {
+    if ((bits & MEMO_COST_KNOWN) !== 0) return memo.costOf(i);
+    const c = this.cost(i, cls, mover);
+    memo.setCost(i, c);
+    return c;
   }
 
   /** The edges leaving `i` as a flat `[to, cost, ...]` list; for tests and the inspector. */
@@ -713,6 +855,10 @@ export class Pathfinder {
   private readonly cache = new Map<string, CacheEntry>();
   /** Nodes expanded during the most recent {@link tick}. */
   lastTickNodes = 0;
+  /** The tile graph's answers within one {@link tick}, for one class and mover (`memoKey`); derived, never saved. */
+  private memo: EdgeMemo | null = null;
+  private memoKey = '';
+  private ticks = 0;
   /** Requests settled so far; presentation only (see {@link servedRequests}). */
   private served = 0;
 
@@ -839,6 +985,8 @@ export class Pathfinder {
    * and resumes next tick; at most `PATH_CONCURRENT` searches are in progress at once.
    */
   tick(budget: number = PATH_NODES_PER_TICK): number {
+    // Nothing the tile graph reads changes within a tick of the queue: its answers are kept until the next.
+    this.ticks += 1;
     let left = budget;
     let nonDwarfLeft = this.shedNonDwarves ? Math.floor(budget / LOAD_SHEDDING_PATH_DIVISOR) : budget;
     let running = 0;
@@ -908,8 +1056,30 @@ export class Pathfinder {
     const open = r.open;
     if (scratch === null || open === null) return 0;
     let used = 0;
+    const memo = this.edgeMemo(r);
+    // `heuristic(to, r.to)` with the target's coordinates read once; one edge sink for the whole advance.
+    const map = this.map;
+    const target = r.to;
+    const tx = map.xOf(target);
+    const ty = map.yOf(target);
+    const tz = map.zOf(target);
+    let g = 0;
+    let cur = 0;
+    const sink: EdgeSink = (to, stepCost) => {
+      const ng = g + stepCost;
+      if (ng >= scratch.gOf(to)) return;
+      scratch.relax(to, ng, cur);
+      const dx = Math.abs(map.xOf(to) - tx);
+      const dy = Math.abs(map.yOf(to) - ty);
+      const h = (dx > dy ? dx : dy) * STEP_COST + Math.abs(map.zOf(to) - tz) * Z_HEURISTIC_COST;
+      open.push(to, ng + h);
+      if (h < r.bestH || (h === r.bestH && to < r.bestNode)) {
+        r.bestH = h;
+        r.bestNode = to;
+      }
+    };
     while (used < budget && open.size > 0) {
-      const cur = open.pop();
+      cur = open.pop();
       if (cur === r.to) {
         this.succeed(r, this.reconstruct(r, cur));
         return used;
@@ -923,29 +1093,26 @@ export class Pathfinder {
         else this.fail(r, 'too_far');
         return used;
       }
-      const g = scratch.gOf(cur);
-      this.graph.forEachEdge(
-        cur,
-        r.cls,
-        (to, stepCost) => {
-          const ng = g + stepCost;
-          if (ng >= scratch.gOf(to)) return;
-          scratch.relax(to, ng, cur);
-          open.push(to, ng + this.heuristic(to, r.to));
-          const h = this.heuristic(to, r.to);
-          if (h < r.bestH || (h === r.bestH && to < r.bestNode)) {
-            r.bestH = h;
-            r.bestNode = to;
-          }
-        },
-        r.mover,
-      );
+      g = scratch.gOf(cur);
+      this.graph.forEachEdgeMemo(cur, r.cls, sink, r.mover, memo);
     }
     if (open.size === 0) {
       if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
       else this.fail(r, 'unreachable');
     }
     return used;
+  }
+
+  /** The memo of the tile graph's answers for this request's class and mover, begun afresh for another or a new tick. */
+  private edgeMemo(r: PathRequest): EdgeMemo {
+    this.memo ??= new EdgeMemo(this.map.tileCount);
+    const m = r.mover;
+    const key = `${this.ticks}|${r.cls}|${m.faction}|${m.magmaSafe}|${m.size}|${m.opensDoors}|${m.tame}|${m.zone}`;
+    if (key !== this.memoKey) {
+      this.memoKey = key;
+      this.memo.begin();
+    }
+    return this.memo;
   }
 
   private reconstruct(r: PathRequest, end: TileIndex): TileIndex[] {

@@ -196,7 +196,7 @@ interface MovementApi {
 
 ## The spawn API
 
-`ctx.spawn.creature(species, at, faction, overrides?)` and `ctx.spawn.item(type, material, at | containerId, count?, quality?)` create entities with every component the data model requires for that kind. This keeps component invariants in one place. Systems that create creatures (10, 08, 18, 20, 21) and items (03, 07, 09, 12, 13, 20, 02) use only these.
+`ctx.spawn.creature(species, at, faction, overrides?)` and `ctx.spawn.item(type, material, at | containerId, count?, quality?, flags?)` create entities with every component the data model requires for that kind. This keeps component invariants in one place. Systems that create creatures (10, 08, 18, 20, 21) and items (03, 07, 09, 12, 13, 20, 02) use only these.
 
 Invariants enforced by `spawn.creature`:
 - Every creature receives `Kind`, `Creature`, `Motion` (species base speed and movement class), `Body`, and `Position` placed through the movement helper (so the spatial index and current tick movement batch register it).
@@ -205,7 +205,7 @@ Invariants enforced by `spawn.creature`:
 - A `wild` creature receives 08's `Wild` component initialized to the home chunk of its spawn tile.
 - Dwarves: the creator (02 embark, 21 immigration, or test helper) provides 10's eight dwarf components (`Attributes`, `Skills`, `Needs`, `Personality`, `Schedule`, `Relationships`, `Title`, `Brain`) via `overrides.dwarf`. The spawn API automatically attaches 11's `Labors` (all enabled, or restricted to `hauling` for children) and `Worker` component. The complete M1 dwarf set comprises `Position`, `Motion`, `Creature`, `Body`, 10's eight components, and 11's two components; subsequent systems (15 `Mood`, 16 `Equipment`) attach theirs during their respective tasks.
 
-`spawn.item` records `{ type, material, at, count, quality, tick }` and returns entity id `0` in stubbed mode (e.g. 03 terrain digging drops through it). Once system 13 initializes, it registers its concrete item creator via `spawn.setItemCreator(creator)`.
+`spawn.item` records `{ type, material, at, count, quality, tick }` and returns entity id `0` in stubbed mode (e.g. 03 terrain digging drops through it). Once system 13 initializes, it registers its concrete item creator via `spawn.setItemCreator(creator)`. `flags` (default none) are the new item's flags from its creation, as if set right after it (20's caravan creates its goods `Merchant`): no system looks at the item as unflagged first.
 
 ## Presentation contracts
 
