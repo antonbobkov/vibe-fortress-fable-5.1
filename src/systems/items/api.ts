@@ -37,6 +37,9 @@ export interface ItemHost {
 /** What happened to an item, for the listeners that keep derived sets (the wants-hauling set). */
 export type ItemChange = 'created' | 'placed' | 'lifted' | 'contained' | 'flags' | 'count' | 'destroyed';
 
+/** What § Portable value reads of an item: its value, its carry weight, and whether it is food or drink. */
+interface PortableTerms { readonly value: number; readonly weight: number; readonly food: boolean }
+
 export type ItemListener = (id: EntityId, change: ItemChange) => void;
 
 export class ItemCore implements ItemsApi {
@@ -66,6 +69,8 @@ export class ItemCore implements ItemsApi {
    * rule, no random drawn; a world's hash does not see it.
    */
   private renderGen = 0;
+  /** {@link portableTerms} by item record; derived, never saved. */
+  private readonly portableMemo = new WeakMap<Item, PortableTerms | null>();
   private renderStamps: Float64Array | null = null;
 
   /** Derived stock instances; rebuilt after load, never part of simulation state. */
@@ -1007,14 +1012,31 @@ export class ItemCore implements ItemsApi {
     let goods = 0;
     let food = 0;
     for (const id of this.entities.with(C.Item)) {
-      const it = this.item(id);
-      if (!this.counted(it) || (it.flags & ItemFlag.Installed) !== 0) continue;
-      const row = this.host.facts.row(it.type);
-      const value = portableValue(this.valueOf(it), weightUnits(row.weight) * it.count, cap);
-      if (isFoodCategory(row.category)) food += value;
+      const terms = this.portableTerms(this.item(id));
+      if (terms === null) continue;
+      const value = portableValue(terms.value, terms.weight, cap);
+      if (terms.food) food += value;
       else goods += value;
     }
     return { goods, food };
+  }
+
+  /**
+   * An item's value, carry weight and food flag for § Portable value, or null when portable wealth
+   * leaves it out. Memoised by record: every change to an item writes a new record, so a record
+   * read again has the same terms (T-1161: the day's renown read 25,000 items' rows and values).
+   */
+  private portableTerms(it: Item): PortableTerms | null {
+    let terms = this.portableMemo.get(it);
+    if (terms === undefined) {
+      if (!this.counted(it) || (it.flags & ItemFlag.Installed) !== 0) terms = null;
+      else {
+        const row = this.host.facts.row(it.type);
+        terms = { value: this.valueOf(it), weight: weightUnits(row.weight) * it.count, food: isFoodCategory(row.category) };
+      }
+      this.portableMemo.set(it, terms);
+    }
+    return terms;
   }
 }
 
