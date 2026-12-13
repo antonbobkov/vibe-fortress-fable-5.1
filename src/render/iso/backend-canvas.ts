@@ -193,6 +193,11 @@ export class CanvasBackend {
     return this.drawing.size > 0 || this.readying !== null;
   }
 
+  /** The layers built ahead not yet drawn into their canvases. */
+  get aheadQueued(): number {
+    return this.aheadDrawing.size;
+  }
+
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     this.stacksMade = 0;

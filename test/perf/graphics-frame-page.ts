@@ -52,6 +52,8 @@ export interface PageTimes {
   /** T-1090: the world's ticks run before each frame (the game at 4×: 80 a second), ms, and with the frame. */
   readonly sim: readonly [number, number, number];
   readonly withSim: readonly [number, number, number];
+  /** T-1115: the frames the view was held still before the case's frames until the levels next to it were built ahead (0: not settled). */
+  readonly settling: number;
 }
 
 export interface PageResult {
@@ -69,6 +71,8 @@ export interface PageResult {
   readonly playedZoom1: PageTimes;
   /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
   readonly playedZoom4: PageTimes;
+  /** T-1115: the game at 4× at zoom 1 once the view has settled: the levels next to it built ahead. */
+  readonly playedZoom1Settled: PageTimes;
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -105,6 +109,9 @@ export interface PageMemory {
   /** Chromium's `performance.memory` after the cases, bytes; null where it is not given. */
   readonly heap: { readonly used: number; readonly total: number } | null;
 }
+
+/** T-1115: the most frames a view is held still for the levels next to it to be built ahead. */
+const SETTLE_MAX = 1200;
 
 /** The game's painter's clock, which the backends weigh a held view's drawing by. */
 const clock = (): number => performance.now();
@@ -185,12 +192,24 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
-    caseName = `${fixture} ${name}`;
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number, settle = false): PageTimes => {
+    caseName = `${fixture} ${name} (settling)`;
     caseFrame = 0;
     const b = frameBench(game, c, deps, zoom);
     const backend = new CanvasBackend(atlas, factory, palette, { clock });
     backends.push(backend);
+    // The view held still until the levels next to it are built ahead and drawn (the world not stepped).
+    let settling = 0;
+    if (settle) {
+      let empty = 0;
+      while (settling < SETTLE_MAX && empty < 3) {
+        const l = one(b, backend)[2];
+        settling += 1;
+        empty = l.ahead !== undefined && l.ahead.length === 0 && backend.aheadQueued === 0 ? empty + 1 : 0;
+      }
+    }
+    caseName = `${fixture} ${name}`;
+    caseFrame = 0;
     const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
     const builds: number[] = [];
@@ -225,7 +244,7 @@ export async function run(fixture: string): Promise<PageResult> {
     }
     return {
       build: stats(builds), draw: stats(draws), frame: stats(builds.map((x, k) => x + (draws[k] as number))), drawStatic: stats(statics), moving: s.moving, layers: s.layers, parts, slow,
-      sim: stats(sims), withSim: stats(sims.map((x, k) => x + (builds[k] as number) + (draws[k] as number))),
+      sim: stats(sims), withSim: stats(sims.map((x, k) => x + (builds[k] as number) + (draws[k] as number))), settling,
     };
   };
   const after = (name: string, change: (b: FrameBench) => void, before = 5): { times: number[]; shown: number; settled: number; parts: string[] } => {
@@ -302,6 +321,8 @@ export async function run(fixture: string): Promise<PageResult> {
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
   await allocMark(`${fixture} at 4× at zoom 4`);
   const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
+  await allocMark(`${fixture} at 4× at zoom 1 settled`);
+  const playedZoom1Settled = runCase('at 4× at zoom 1 settled', (b) => b.snowfall(false), 1, true);
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, playedZoom1Settled, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
