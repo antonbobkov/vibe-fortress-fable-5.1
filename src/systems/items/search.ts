@@ -84,6 +84,8 @@ export interface SearchHost {
   pathing(): PathingReader | null;
   /** The stockpile a tile belongs to, 0 when none (T-M2-03). */
   stockpileAt(i: TileIndex): EntityId;
+  /** Counts the changes to which tile belongs to which stockpile (only grows); none counted when absent. */
+  stockpileChanges?(): number;
 }
 
 /** `match(it, filter)`: type, category, tag, material, quality, edible, drinkable, empty container. */
@@ -137,6 +139,42 @@ function distance(core: ItemCore, from: TileIndex, to: TileIndex): number {
 export class ItemSearch {
   private readonly typeFilters = new Map<string, number[]>();
   constructor(private readonly host: SearchHost) {}
+
+  /**
+   * The items of `contained` that pass the part of `acceptable` that does not depend on where the search starts or on
+   * the call's tile test: kept while no item, container, position, building or stockpile tile changes and the list
+   * is the same, so that searches of one tick that find nothing (dwarves looking for a drink in barrels all taken) do
+   * not ask it of every barrelled drink again. `acceptable` is asked of them as before.
+   */
+  private standing(contained: readonly EntityId[], filter: ItemFilter, opts: SearchOptions): readonly EntityId[] {
+    const core = this.host.core;
+    const e = core.host.entities;
+    const key = e.revision(C.Item) + e.revision(C.Container) + e.revision(C.Position) + e.revision(C.Building)
+      + (this.host.stockpileChanges?.() ?? 0);
+    const at = JSON.stringify([filter, opts.reservable === true, opts.stockpiledContainerClass, opts.anywhere === true]);
+    if (this.standingKept === null || this.standingKept.key !== key) this.standingKept = { key, lists: new Map() };
+    const kept = this.standingKept.lists.get(at);
+    if (kept !== undefined && kept.from === contained) return kept.ids;
+    const ids = contained.filter((id) => this.stands(id, filter, opts));
+    this.standingKept.lists.set(at, { from: contained, ids });
+    return ids;
+  }
+
+  private standingKept: { readonly key: number; readonly lists: Map<string, { readonly from: readonly EntityId[]; readonly ids: readonly EntityId[] }> } | null = null;
+
+  /** `acceptable`'s tests that read neither the start nor the tile test (nor the paths): the item, its holder, its tile. */
+  private stands(id: EntityId, filter: ItemFilter, opts: SearchOptions): boolean {
+    const core = this.host.core;
+    const it = core.get(id);
+    if (it === undefined || !inReach(core, it)) return false;
+    if (opts.reservable === true && (it.flags & UNRESERVABLE) !== 0) return false;
+    if (it.containerId !== 0 && opts.reservable === true && core.hasFlag(it.containerId, ItemFlag.Forbidden)) return false;
+    if (opts.stockpiledContainerClass !== undefined && core.container(it.containerId)?.classId !== opts.stockpiledContainerClass) return false;
+    const t = core.tileOf(id);
+    if (t < 0) return false;
+    if (opts.stockpiledContainerClass !== undefined && opts.anywhere !== true && this.host.stockpileAt(t) === 0) return false;
+    return matches(core, id, it, filter);
+  }
 
   private acceptable(id: EntityId, filter: ItemFilter, opts: SearchOptions, fromLabel: number, cls: MovementClass): TileIndex {
     const core = this.host.core;
@@ -202,7 +240,8 @@ export class ItemSearch {
     if (filter.itemId !== undefined) return this.acceptable(filter.itemId, filter, opts, fromLabel, cls) >= 0 ? filter.itemId : 0;
     const types = this.candidateTypes(filter);
     if (!core.hasTypes(types)) return 0;
-    const contained = opts.stockpiledContainerClass === undefined ? undefined : core.containedItems(opts.stockpiledContainerClass, types);
+    const contained = opts.stockpiledContainerClass === undefined ? undefined
+      : this.standing(core.containedItems(opts.stockpiledContainerClass, types), filter, opts);
     if (contained?.length === 0) return 0;
     const spatial = this.host.spatial();
     const rejected = new Set<EntityId>();

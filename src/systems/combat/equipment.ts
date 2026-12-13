@@ -419,6 +419,17 @@ export interface KitPool {
 }
 
 const kitTypeFlags = new WeakMap<Registry, readonly boolean[]>();
+const kitTypeLists = new WeakMap<Registry, readonly number[]>();
+
+/** The kit types' indices, ascending (`kitTypes`). */
+function kitTypeList(registry: Registry): readonly number[] {
+  const known = kitTypeLists.get(registry);
+  if (known !== undefined) return known;
+  const list: number[] = [];
+  kitTypes(registry).forEach((on, index) => { if (on) list.push(index); });
+  kitTypeLists.set(registry, list);
+  return list;
+}
 
 /**
  * Per item type index: whether a soldier's kit can name an item of the type. A rune vial (tag
@@ -448,6 +459,13 @@ export function kitPool(ctx: TickContext, previous?: KitPool): KitPool {
   const entities = ctx.world.entities;
   const total = entities.countOfKind('item');
   if (previous !== undefined && previous.total === total) return previous;
+  // 13 keeps its items by type: the kit types' items in entity order, with no read of the stone, food and cloth.
+  const types = kitTypeList(ctx.registry);
+  // (13's index by type leaves out type 0.)
+  if (ctx.readers.has('13') && types[0] !== 0) {
+    const items = ctx.readers.of<ItemsReader>('13').ofTypes(types);
+    return { items, total };
+  }
   const flags = kitTypes(ctx.registry);
   const items: EntityId[] = [];
   for (const itemId of entities.with(C.Item)) {

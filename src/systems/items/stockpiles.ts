@@ -646,8 +646,31 @@ export class StockpileStore {
     return n;
   }
 
-  /** The containers of a class lying on a stockpile's tiles, in tile order (each tile's ascending). */
+  /**
+   * What `containersIn` reads: the stockpiles' tiles, what lies on them (an item comes, goes or is made or destroyed
+   * there only with its `Position`), the containers, and the buildings there. Equal values mean none of it has changed.
+   */
+  private containersKey(): number {
+    const e = this.entities;
+    return e.revision(C.Position) + e.revision(C.Container) + e.revision(C.Building) + e.revision(C.Zone) + this.tiles.changes;
+  }
+
+  private lyingKept: { readonly key: number; readonly lists: Map<string, readonly EntityId[]> } | null = null;
+
+  /** The containers of a class lying on a stockpile's tiles, in tile order (each tile's ascending); kept while nothing it reads changes. */
   containersIn(spId: EntityId, cls: string): EntityId[] {
+    const key = this.containersKey();
+    if (this.lyingKept === null || this.lyingKept.key !== key) this.lyingKept = { key, lists: new Map() };
+    const at = `${spId}:${cls}`;
+    let list = this.lyingKept.lists.get(at);
+    if (list === undefined) {
+      list = this.containersInAfresh(spId, cls);
+      this.lyingKept.lists.set(at, list);
+    }
+    return list.slice();
+  }
+
+  private containersInAfresh(spId: EntityId, cls: string): EntityId[] {
     const out: EntityId[] = [];
     const each = this.host.eachItemOn;
     const take = (id: EntityId): void => {

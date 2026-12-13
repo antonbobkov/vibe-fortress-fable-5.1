@@ -282,6 +282,21 @@ export class BuildingStore {
     return this.host.entities.with(C.Building);
   }
 
+  /** The buildings of each tag asked for, ascending; kept while no `Building` is written. Derived, never saved. */
+  private tagged: { readonly revision: number; readonly byTag: Map<string, readonly EntityId[]> } | null = null;
+
+  /** The buildings whose type has the tag, ascending (a fresh array). */
+  byTag(tag: string): EntityId[] {
+    const revision = this.host.entities.revision(C.Building);
+    if (this.tagged === null || this.tagged.revision !== revision) this.tagged = { revision, byTag: new Map() };
+    let ids = this.tagged.byTag.get(tag);
+    if (ids === undefined) {
+      ids = this.all().filter((id) => this.row((this.get(id) as Building).type).tags.includes(tag));
+      this.tagged.byTag.set(tag, ids);
+    }
+    return ids.slice();
+  }
+
   // ---------- building wants and beds (14 § Building wants, § Beds) ----------
 
   /** The living items a building holds, in its order. */
@@ -1468,12 +1483,21 @@ export class BuildingStore {
   holderTile(id: EntityId): TileIndex {
     const b = this.get(id);
     if (b !== undefined) return this.anchorOf(b);
-    for (const other of this.host.entities.with(C.Building)) {
-      const furniture = this.get(other);
-      if (furniture !== undefined && furniture.itemId === id && furniture.state === 'built') return furniture.origin;
+    // The built furniture's tile by its linked item (the first in entity order), kept while no `Building` is written.
+    const revision = this.host.entities.revision(C.Building);
+    if (this.linkedTiles === null || this.linkedTiles.revision !== revision) {
+      const byItem = new Map<EntityId, TileIndex>();
+      for (const other of this.host.entities.with(C.Building)) {
+        const furniture = this.get(other) as Building;
+        if (furniture.state === 'built' && !byItem.has(furniture.itemId)) byItem.set(furniture.itemId, furniture.origin);
+      }
+      this.linkedTiles = { revision, byItem };
     }
-    return -1;
+    return this.linkedTiles.byItem.get(id) ?? -1;
   }
+
+  /** `holderTile`'s furniture by linked item. Derived, never saved. */
+  private linkedTiles: { readonly revision: number; readonly byItem: Map<EntityId, TileIndex> } | null = null;
 
   /** `SetDoorMode { buildingId, mode }` / `SetHatchMode { buildingId, mode }`: "building has the tag". */
   setMode(cmd: Command, tag: 'door' | 'hatch'): CommandResult {

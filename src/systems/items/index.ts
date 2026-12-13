@@ -204,6 +204,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       spatial: () => (readers.has('spatial') ? readers.spatial : null),
       pathing: () => (readers.has('pathing') ? readers.pathing : null),
       stockpileAt: (i) => store.stockpileAt(i),
+      stockpileChanges: () => store.tiles.changes,
     });
     this.rotRef = new RotQueue(core, store, (tile) => readers.of<MaterialsReader>('05').temperatureAt(tile));
     this.powderRef = new PowderHazards(core);

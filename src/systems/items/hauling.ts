@@ -1009,11 +1009,11 @@ export class Hauling {
     const x0 = map.xOf(from);
     const y0 = map.yOf(from);
     const z = map.zOf(from);
-    // The free tiles, each as `r × tiles + t`: ring by ring, and within a ring in `(y, x)` order, which is the order
-    // of the tiles' indices on one level. A reserved or unwalkable tile is passed over in any order, so it is dropped
-    // before the sort.
+    // Each tile as `r × tiles + t`: ring by ring, and within a ring in `(y, x)` order, which is the order of the tiles'
+    // indices on one level. The least such key whose tile passes is the answer, so a tile is asked about only when
+    // it would come before the best found so far.
     const tiles = map.w * map.h * map.d;
-    const found: number[] = [];
+    let best = -1;
     const cx1 = Math.floor(Math.min(map.w - 1, x0 + ASIDE_RADIUS) / CHUNK_SIZE);
     const cy1 = Math.floor(Math.min(map.h - 1, y0 + ASIDE_RADIUS) / CHUNK_SIZE);
     for (let cy = Math.floor(Math.max(0, y0 - ASIDE_RADIUS) / CHUNK_SIZE); cy <= cy1; cy += 1) {
@@ -1021,18 +1021,15 @@ export class Hauling {
         for (const t of this.asideBlock(cx, cy, z)) {
           const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
           if (r < 1 || r > ASIDE_RADIUS) continue;
+          const key = r * tiles + t;
+          if (best >= 0 && key >= best) continue;
           if (store.reservations.has(`t${t}`) || !this.host.walkable(t)) continue;
-          found.push(r * tiles + t);
+          if (!(this.host.sameArea?.(from, t) ?? true)) continue;
+          best = key;
         }
       }
     }
-    if (found.length === 0) return -1;
-    found.sort((a, b) => a - b);
-    for (const key of found) {
-      const t = key % tiles;
-      if (this.host.sameArea?.(from, t) ?? true) return t;
-    }
-    return -1;
+    return best < 0 ? -1 : best % tiles;
   }
 
   /**
@@ -1045,9 +1042,18 @@ export class Hauling {
     // The items without a home that lie on such a stockpile, in the order of a walk over the stockpiles' tiles
     // (stockpile, tile, id); they leave `noHome` together, then each is looked at again.
     const found: { readonly id: EntityId; readonly sp: EntityId; readonly t: TileIndex }[] = [];
-    for (const id of this.noHome) {
+    const visit = (id: EntityId): void => {
       const sp = this.foreignOn(id);
       if (sp !== 0) found.push({ id, sp, t: this.core.tileOf(id) });
+    };
+    // Such an item lies on a stockpile's tile: when there are fewer stockpile tiles than goods in `noHome`, the items on
+    // those tiles are read instead (the same items, sorted below).
+    const store = this.host.store;
+    const each = store.host.eachItemOn;
+    if (each !== undefined && store.tiles.size < this.noHome.length) {
+      for (const t of store.tiles.keys()) each(t, (id) => { if (sortedHas(this.noHome, id)) visit(id); });
+    } else {
+      for (const id of this.noHome) visit(id);
     }
     if (found.length === 0) return;
     found.sort((a, b) => entityIndex(a.sp) - entityIndex(b.sp) || a.t - b.t || a.id - b.id);
@@ -1068,7 +1074,8 @@ export class Hauling {
       const rec = store.stockpile(sp);
       if (rec === undefined) continue;
       for (const cls of WANTED_CLASSES) {
-        if (rec.containersWanted[cls] <= store.containersPresent(sp, cls)) continue;
+        // (None wanted: as many are present as wanted, with no read of the tiles.)
+        if (rec.containersWanted[cls] <= 0 || rec.containersWanted[cls] <= store.containersPresent(sp, cls)) continue;
         const container = this.freeContainer(cls, sp);
         if (container === 0) continue;
         const slot = store.containerSlot(sp);
