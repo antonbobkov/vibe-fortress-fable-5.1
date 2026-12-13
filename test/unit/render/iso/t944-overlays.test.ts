@@ -154,9 +154,9 @@ describe('T-944 the overlays layer of the graphical map', () => {
     const under = h.middle(UNDER);
     const cases: readonly (readonly [string, (ops: readonly DrawOp[]) => number])[] = [
       ['designations', (ops) => fillsAt(ops, wallTop, designationTint(Designation.Dig)).length],
-      ['zones', (ops) => fillsAt(ops, pile, tint(ZONE_TINTS['stockpile'] as string)).length],
-      ['stockpile_usage', (ops) => fillsAt(ops, pile, tint('green')).length],
-      ['temperature', (ops) => fillsAt(ops, under, tint('red')).length],
+      ['zones', (ops) => fillsAt(ops, pile, shade(tint(ZONE_TINTS['stockpile'] as string))).length],
+      ['stockpile_usage', (ops) => fillsAt(ops, pile, shade(tint('green'))).length],
+      ['temperature', (ops) => fillsAt(ops, under, shade(tint('red'))).length],
       ['connectivity', (ops) => diamonds(ops).filter((d) => d.x === under.sx && d.y === under.sy && d.fill).length],
       ['chunks', (ops) => fillsAt(ops, h.middle({ x: 16, y: 20 }, Z + 1), tint('panel_border')).length + fillsAt(ops, h.middle({ x: 32, y: 21 }, Z + 1), tint('panel_border')).length],
     ];
@@ -203,7 +203,7 @@ describe('T-944 the overlays layer of the graphical map', () => {
     h.w.spawnCreature('cat', h.at(POOL), 'wild');
     const list = h.build();
     const level = levelOf(list);
-    const channel = designationTint(Designation.Channel);
+    const channel = shade(designationTint(Designation.Channel));
     // The dry floor's: in the cached layer, drawn before every moving picture of the level.
     expect(fillsAt(layerOf(list, UNDER, Z, true).ops, h.middle(UNDER), channel)).toHaveLength(1);
     expect(fillsAt(level.moving, h.middle(UNDER), channel)).toHaveLength(0);
@@ -243,7 +243,7 @@ describe('T-944 the overlays layer of the graphical map', () => {
     expect(layerOf(h.build({ animFrame: 1 }), far)).toBe(layerOf(h.build({ animFrame: 0 }), far));
     // Selecting the stockpile draws its tiles at twice the tint, with a solid border, in its chunk only.
     const pile = h.middle(PILE[0] as { x: number; y: number });
-    const stock = tint(ZONE_TINTS['stockpile'] as string);
+    const stock = shade(tint(ZONE_TINTS['stockpile'] as string));
     const plain = h.build({ reducedMotion: true });
     const before = layerOf(plain, PILE[0] as { x: number; y: number }, Z, true);
     const farBefore = layerOf(plain, far);

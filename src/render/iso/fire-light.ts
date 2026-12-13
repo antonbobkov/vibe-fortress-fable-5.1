@@ -230,9 +230,9 @@ export function lightParts(readers: ReaderSet, sources: readonly LightSource[]):
 const keyOf = (s: LightSource): string => `${s.seeds.join(',')}:${s.strength}:${s.reach}`;
 
 /**
- * How a tile is lit: as the outdoors (an outdoor tile, a cut top under one), underground (neither it,
- * the tile above it nor a tile beside it on its level outdoor), or neither (a hill's side, a cave's
- * mouth: not darkened, not shaded).
+ * How a tile is lit: as the outdoors (an outdoor tile, a cut top under one), underground (neither it
+ * nor a tile beside it on its level outdoor, and not a block under the open sky), or neither (a hill,
+ * a cave's mouth: not darkened, not shaded).
  */
 export enum Lit {
   Outdoor = 0,

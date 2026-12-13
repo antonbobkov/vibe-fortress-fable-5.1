@@ -19,8 +19,9 @@ import type { GameEvent } from '@core/events';
 import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
+import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_TILE_H, ISO_TILE_W, ISO_AHEAD_BUILD_MS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { type Mutable, SceneLayers } from '../scene/scene';
@@ -1598,10 +1599,11 @@ export class IsoRenderer {
     const i = tile.i;
     let how = Lit.Outdoor;
     if (!outdoor) {
-      // Underground unless the tile above it or one beside it on its level lies under the open sky (a hill's side, a cave's mouth).
+      // Underground unless one beside it on its level lies under the open sky (a cave's mouth, a hill's side), or it is a
+      // block with the open sky over it (a hill); a room's floor under the ground is underground, whatever is above.
       const x = tile.x;
       const y = tile.y;
-      const exposed = (i + plane < plane * map.d && map.isOutdoor(i + plane))
+      const exposed = (map.kindAt(i) === TileKind.Wall && i + plane < plane * map.d && map.isOutdoor(i + plane))
         || (x > 0 && map.isOutdoor(i - 1)) || (x + 1 < map.w && map.isOutdoor(i + 1))
         || (y > 0 && map.isOutdoor(i - map.w)) || (y + 1 < map.h && map.isOutdoor(i + map.w));
       how = exposed ? Lit.Exposed : Lit.Underground;
