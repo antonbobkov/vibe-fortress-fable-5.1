@@ -45,6 +45,8 @@ const TRIALS: readonly (readonly [string, Partial<typeof COMPOSE_TRIAL>])[] = [
   ['no fill under a covering blit', { noFill: true }],
   ['opaque canvases', { opaque: true }],
   ['ops cut to the cells', { crop: true }],
+  ['cells grown to boxes', { merge: true }],
+  ['cells grown to boxes, ops cut to them', { merge: true, crop: true }],
 ];
 
 /** The median and range of a case's kept frames: the build, the draw and the two together, ms. */

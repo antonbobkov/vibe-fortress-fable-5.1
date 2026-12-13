@@ -68,7 +68,7 @@ export interface ComposerDraw {
 }
 
 /** T-1115 pass 5 (trial, not kept as is): ways of drawing compared in one run. */
-export const COMPOSE_TRIAL = { crop: false, noFill: false, opaque: false };
+export const COMPOSE_TRIAL = { crop: false, noFill: false, opaque: false, merge: false };
 
 /** World px the base reaches past the view on each side, so a small pan keeps it. */
 const MARGIN_PX = 64;
@@ -450,6 +450,82 @@ function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: numb
   return covered > fw * fh * MOST_REDRAWN_AREA ? null : c;
 }
 
+/** {@link grown}'s labels and its stack of cells, kept from frame to frame. */
+let growLabels = new Int32Array(0);
+let growStack = new Int32Array(0);
+
+/**
+ * The cells marked `kind` (any mark: 0) grown to the box round each group of them that touch, where
+ * that box is not much more than the group (at most twice its cells and `GROW_SLACK` more), marked
+ * `to` (a cell marked already kept unless `to` is 2): the cells as fewer boxes. Whether any grew.
+ */
+function grown(c: Cells, kind: number, to: number): boolean {
+  const n = c.gw * c.gh;
+  if (growLabels.length < n) {
+    growLabels = new Int32Array(n);
+    growStack = new Int32Array(n);
+  }
+  const labels = growLabels;
+  const stack = growStack;
+  labels.fill(0, 0, n);
+  const mark = c.mark;
+  const gw = c.gw;
+  const is = (k: number): boolean => (kind === 0 ? mark[k] !== 0 : mark[k] === kind);
+  let label = 0;
+  let any = false;
+  for (let cy = 0; cy < c.gh; cy += 1) {
+    if (c.rows[cy] === 0) continue;
+    for (let cx = 0; cx < gw; cx += 1) {
+      const k0 = cy * gw + cx;
+      if (labels[k0] !== 0 || !is(k0)) continue;
+      label += 1;
+      let top = 0;
+      stack[top++] = k0;
+      labels[k0] = label;
+      let count = 0;
+      let x0 = cx;
+      let x1 = cx;
+      let y0 = cy;
+      let y1 = cy;
+      while (top > 0) {
+        const k = stack[--top] as number;
+        count += 1;
+        const x = k % gw;
+        const y = (k - x) / gw;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        const visit = (j: number): void => {
+          if (labels[j] !== 0 || !is(j)) return;
+          labels[j] = label;
+          stack[top++] = j;
+        };
+        if (x > 0) visit(k - 1);
+        if (x < gw - 1) visit(k + 1);
+        if (y > 0) visit(k - gw);
+        if (y < c.gh - 1) visit(k + gw);
+      }
+      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+      if (area === count || area > 2 * count + GROW_SLACK) continue;
+      for (let y = y0; y <= y1; y += 1) {
+        c.rows[y] = 1;
+        for (let x = x0; x <= x1; x += 1) {
+          const k = y * gw + x;
+          if (mark[k] === 0 || (to === 2 && mark[k] !== 2)) {
+            mark[k] = to;
+            any = true;
+          }
+        }
+      }
+    }
+  }
+  return any;
+}
+
+/** Cells a group of cells may grow by past twice its own, to the box round it. */
+const GROW_SLACK = 16;
+
 /** The marked cells that a box reaches marked `to` (a buried picture's box: 2). */
 function markWithin(c: Cells, b: Bounds, to: number): void {
   if (!cellRange(c, b.x0, b.y0, b.x1, b.y1)) return;
@@ -720,12 +796,17 @@ export class FrameComposer {
     if (cells !== null) {
       if (boxes !== null) {
         // A cell a buried picture reaches is drawn from the background up; the others are copied from the base and the pictures over every layer drawn over them.
+        if (COMPOSE_TRIAL.merge) for (let pass = 0; pass < 3 && grown(cells, 0, 1); pass += 1);
         for (const b of boxes) markWithin(cells, b, 2);
+        if (COMPOSE_TRIAL.merge) for (let pass = 0; pass < 3 && grown(cells, 2, 2); pass += 1);
         this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn);
         // The cells a buried picture reaches: from the low base, then the levels from the lowest with buried pictures up.
         if (low === null) this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
         else this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
-      } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
+      } else {
+        if (COMPOSE_TRIAL.merge) for (let pass = 0; pass < 3 && grown(cells, 0, 1); pass += 1);
+        this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
+      }
     } else if (boxes !== null) this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
     else {
       f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
