@@ -3,7 +3,8 @@
  *
  * For each tile the cut shows, in the static pass: a block's top (its natural top, or the cut when
  * it lies on the view's level under something that is not open air) and the faces the cut shows;
- * an undiscovered block plain in `undiscovered`; a floor by its finish and surface (grass, cave moss,
+ * an undiscovered block plain in `undiscovered`, but as the cut in the material of a discovered
+ * block straight above it on the view's level; a floor by its finish and surface (grass, cave moss,
  * mud, snow, ash; the outdoor surface varied as the glyph map varies it, but outdoor grass in its
  * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with the mud's puddles on
  * one tile in `ISO_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}, and its coming and
@@ -35,7 +36,7 @@ import type { SpriteAtlas } from '../../sprites/atlas';
 import { CUT_VEIN_CLASSES, refinedTileKeys, SNOW_SIDE, snowMaskAnim } from '../../sprites/art/tiles';
 import { shownTerrain, shownTileFlags } from '../snow-stagger';
 import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
-import { CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
+import { blockAbove, CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDER_SEEN, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
 import { viewDelta } from '../projection';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
@@ -258,7 +259,11 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
   }
 }
 
-/** A block: the faces the cut shows and its top, natural or cut; an undiscovered one plain. */
+/**
+ * A block: the faces the cut shows and its top, natural or cut; an undiscovered one plain, but one
+ * under a discovered block (`CUT_UNDER_SEEN`) as the cut in that block's material, read from the
+ * block above and never from its own tile.
+ */
 function block(ctx: LayerContext, tile: LayerTile): void {
   const m = tile.mask;
   let key = 'tile:undiscovered/rough';
@@ -266,13 +271,14 @@ function block(ctx: LayerContext, tile: LayerTile): void {
   let variant = 0;
   let section = false;
   let material = 0;
-  if ((m & CUT_UNDISCOVERED) === 0) {
-    const t = ctx.scene.terrainAt(ctx.readers.map, tile.i);
+  const shown = (m & CUT_UNDISCOVERED) === 0 ? tile.i : (m & CUT_UNDER_SEEN) !== 0 ? blockAbove(ctx.readers.map, tile.x, tile.y, tile.z) : null;
+  if (shown !== null) {
+    const t = ctx.scene.terrainAt(ctx.readers.map, shown);
     material = t.material;
     tint = ctx.materialColor(material);
     key = refinedKey(ctx, t.kind === TileKind.Fortification ? 'tile:fortification/rough' : WALL_KEY[t.finish], material);
     variant = variantOf(t);
-    section = (m & CUT_SECTION) !== 0;
+    section = (m & (CUT_SECTION | CUT_UNDER_SEEN)) !== 0;
   }
   if ((m & CUT_TOP) !== 0) {
     if (section) {
