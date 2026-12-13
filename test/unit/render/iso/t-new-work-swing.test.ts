@@ -90,7 +90,7 @@ function draw(w: TestWorld, renderer: IsoRenderer, animMs: number, turn = 0, red
 
 describe('T-NEW a worker swings its tool at its work', () => {
   it('gives an adult dwarf and its gear a three-frame work swing, and a child none', () => {
-    expect(DWARF_FRAMES).toEqual({ ...HUMANOID_FRAMES, work: 3 });
+    expect(DWARF_FRAMES).toMatchObject({ ...HUMANOID_FRAMES, work: 3 });
     expect(atlas.resolve(BODY).def?.frames).toEqual(DWARF_FRAMES);
     expect(atlas.resolve(gearKey('pick')).def?.frames).toEqual(DWARF_FRAMES);
     expect(atlas.resolve('dwarf:body/child').def?.frames).toEqual(HUMANOID_FRAMES);

@@ -23,17 +23,32 @@ import type { MoverOptions, PathingCore, PathUrgency } from './pathfinding';
 import type { SpatialIndex } from './spatial';
 import type { EntityId, TileIndex } from './types';
 
+type ComponentGetter = { get<T>(id: EntityId, type: ComponentType<T>): T | undefined };
+type TileIndexer = { index(x: number, y: number, z: number): TileIndex };
+
 /**
- * A creature lying down (22 § Crowding): unconscious (17), asleep (10: resting, with no path to
- * walk), or a pet curled in the heap by the hearth with no path to walk (08, T-482). It adds nothing
- * to a tile's crowd.
+ * Asleep (10 § Sleeping): on the sleep errand (the `need` behavior with the `sleep` activity), on
+ * the tile it sleeps on (the brain's target: its bed, or the floor where it lies down), with no
+ * path to walk. A dwarf on its way to bed is awake. The one rule for every reader: 16's to-hit,
+ * 22's crowd, 23's picture, 24's words.
  */
-export function liesDown(entities: { get<T>(id: EntityId, type: ComponentType<T>): T | undefined }, id: EntityId): boolean {
+export function liesAsleep(entities: ComponentGetter, map: TileIndexer, id: EntityId): boolean {
+  const brain = entities.get(id, C.Brain);
+  if (brain?.behavior !== 'need' || brain.activity !== 'sleep') return false;
+  if ((entities.get(id, C.Motion)?.pathId ?? 0) !== 0) return false;
+  const p = entities.get(id, C.Position);
+  return p !== undefined && map.index(p.x, p.y, p.z) === brain.targetTile;
+}
+
+/**
+ * A creature lying down (22 § Crowding): unconscious (17), asleep ({@link liesAsleep}), or a pet
+ * curled in the heap by the hearth with no path to walk (08, T-482). It adds nothing to a tile's crowd.
+ */
+export function liesDown(entities: ComponentGetter, map: TileIndexer, id: EntityId): boolean {
   if (entities.get(id, C.Body)?.conscious === false) return true;
   if ((entities.get(id, C.Motion)?.pathId ?? 0) !== 0) return false;
   if (entities.get(id, C.Tame)?.curled === true) return true;
-  const brain = entities.get(id, C.Brain);
-  return brain?.behavior === 'need' && brain.activity === 'sleep';
+  return liesAsleep(entities, map, id);
 }
 
 /** What one call to {@link MovementHelper.moveAlongPath} did. */
@@ -333,7 +348,7 @@ export class MovementHelper implements MovementApi {
     return crowdPercent(joining + this.spatial.countAt(tile, this.standing));
   }
 
-  private readonly standing = (id: EntityId): boolean => this.entities.kind(id) === 'creature' && !liesDown(this.entities, id);
+  private readonly standing = (id: EntityId): boolean => this.entities.kind(id) === 'creature' && !liesDown(this.entities, this.map, id);
 
   /**
    * `fall(id)`: drop to the first solid-bottomed tile below (or the surface of a full fluid),

@@ -9,6 +9,8 @@ import { effectValue, hastedTicks, immuneToBurn } from '@core/effects';
 import { BODY_SLOTS } from '@core/types';
 import type { BodySlot, DamageType, EntityId, Quality } from '@core/types';
 import type { EntityStore } from '@core/entities';
+import type { Map3D } from '@core/map3d';
+import { liesAsleep } from '@core/movement';
 import type { Registry } from '@core/registry';
 import type { RngStream } from '@core/rng';
 import type { TickContext } from '@core/system';
@@ -163,9 +165,12 @@ export function isConscious(entities: EntityStore, id: EntityId): boolean {
   return body !== undefined ? body.conscious : true;
 }
 
-export function isAsleep(entities: EntityStore, id: EntityId): boolean {
-  const brain = entities.get(id, C.Brain);
-  return brain?.activity === 'sleep';
+/**
+ * Asleep (16 § Melee resolution, 10 § Sleeping): lying where it sleeps, by core's {@link liesAsleep};
+ * a dwarf on its way to bed is awake, and is hit, parries and blocks as one.
+ */
+export function isAsleep(entities: EntityStore, map: Map3D, id: EntityId): boolean {
+  return liesAsleep(entities, map, id);
 }
 
 /**
@@ -545,7 +550,7 @@ export function resolveMelee(
   const agiA = getAttribute(entities, attackerId, 'agi');
   const agiD = getAttribute(entities, defenderId, 'agi');
 
-  const unconOrAsleep = !isConscious(entities, defenderId) || isAsleep(entities, defenderId);
+  const unconOrAsleep = !isConscious(entities, defenderId) || isAsleep(entities, ctx.world.map, defenderId);
   const fleeing = isFleeing(entities, defenderId, tick);
   const posD = entities.get(defenderId, C.Position);
   const inDeepWater = posD !== undefined &&

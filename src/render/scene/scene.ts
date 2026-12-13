@@ -16,6 +16,7 @@ import { C, type Item } from '@core/components';
 import { CHUNK_SIZE } from '@core/constants';
 import { surfaceTileHash } from '@core/flowers';
 import { Designation, FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT, TileFlag, TileKind } from '@core/map3d';
+import { liesAsleep } from '@core/movement';
 import type { GameEvent } from '@core/events';
 import type { MapReader, ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
@@ -59,8 +60,10 @@ import {
   type SceneRefuse,
   type SceneStateKey,
   type SceneTerrain,
+  type SceneSeat,
   type SceneView,
   type SceneWork,
+  type SceneWorkTool,
 } from './types';
 
 /** A record the caller fills and reuses ({@link SceneLayers.terrainInto}). */
@@ -105,6 +108,31 @@ interface BuildingRowLike {
   readonly tags: readonly string[];
   readonly magmaVariantOf?: string;
 }
+
+interface JobTypeRowLike {
+  readonly id: string;
+  readonly skill: string | null;
+  readonly workTile: string;
+}
+
+/**
+ * 23 § Creatures › Work poses: the verb and tool of a job kind's work by its skill, for the kinds
+ * that need no pick or axe and are not done at a workshop. A kind whose skill is not here has none.
+ */
+const WORK_POSES: Readonly<Record<string, { verb: SceneWork['verb']; tool: SceneWorkTool | null }>> = Object.freeze({
+  building: { verb: 'tap', tool: 'hammer' },
+  mechanics: { verb: 'tap', tool: 'hammer' },
+  masonry: { verb: 'tap', tool: 'chisel' },
+  engraving: { verb: 'tap', tool: 'chisel' },
+  farming: { verb: 'tend', tool: null },
+  herbalism: { verb: 'tend', tool: null },
+  animal_care: { verb: 'tend', tool: null },
+  medicine: { verb: 'tend', tool: null },
+  fishing: { verb: 'tend', tool: 'rod' },
+});
+
+/** A job done at a workshop (its kind's work tile `workshop`): bent over the bench, bare-handed. */
+const WORKSHOP_POSE = Object.freeze({ verb: 'craft', tool: null } as const);
 
 interface ItemRowLike {
   readonly id: string;
@@ -221,6 +249,8 @@ export class SceneLayers {
   /** Each stockpile's fullness and each zone's type this frame, filled as they are asked. */
   private readonly usage = new Map<EntityId, number>();
   private readonly zoneTypes = new Map<EntityId, string>();
+  /** Each job kind's work pose (by its `jobTypes` index), worked out when first asked. */
+  private readonly workPoses = new Map<number, { verb: SceneWork['verb']; tool: SceneWorkTool | null } | null>();
   /** The buildings a worker holds a job at this frame; built when first asked. */
   private workingIds: Set<EntityId> | null = null;
 
@@ -704,9 +734,10 @@ export class SceneLayers {
   }
 
   /**
-   * The work a fortress dwarf swings a tool at (23 § Graphical mode › Creatures), or null: a job of
-   * 11 in its `working` state done with a pick or an axe, the tile it works, and the tool in its
-   * hands (its held tool, else its weapon). Asked by the graphical map of the dwarves it draws.
+   * The work a fortress dwarf is at (23 § Graphical mode › Creatures), or null: a job of 11 in its
+   * `working` state whose kind has a verb ({@link workPoseOf}), the tile it works, and for a swing
+   * the tool in its hands (its held tool, else its weapon). Asked by the graphical map of the dwarves
+   * it draws.
    */
   work(id: EntityId): SceneWork | null {
     const readers = this.frameReaders;
@@ -715,24 +746,116 @@ export class SceneLayers {
     const worker = entities.get(id, C.Worker);
     if (worker === undefined || worker.jobId === 0) return null;
     const job = readers.of<JobsReader>('11').forWorker(id);
-    if (job === undefined || job.state !== 'working' || (job.tool !== 'pick' && job.tool !== 'axe')) return null;
-    const target = jobTargetTile(readers, job);
+    if (job === undefined || job.state !== 'working') return null;
+    const pose = this.workPoseOf(job.type, job.tool);
+    if (pose === null) return null;
+    let target = jobTargetTile(readers, job);
     if (target === null) return null;
-    const held = worker.toolId !== 0 && entities.get(worker.toolId, C.Item)?.carriedBy === id ? worker.toolId : 0;
-    const item = held !== 0 ? held : (entities.get(id, C.Equipment)?.weapon ?? 0);
-    return { tool: job.tool, target, item };
+    if (pose.verb === 'swing') {
+      const held = worker.toolId !== 0 && entities.get(worker.toolId, C.Item)?.carriedBy === id ? worker.toolId : 0;
+      const item = held !== 0 ? held : (entities.get(id, C.Equipment)?.weapon ?? 0);
+      return { verb: 'swing', tool: pose.tool, target, item };
+    }
+    // A fisher faces the water beside its stand; one at a workshop, the workshop's middle.
+    if (pose.tool === 'rod') target = this.waterBeside(readers, target) ?? target;
+    else if (pose.verb === 'craft' && job.target.kind === 'building') target = this.middleOf(readers, job.target.ref as EntityId) ?? target;
+    return { verb: pose.verb, tool: pose.tool, target, item: 0 };
+  }
+
+  /** The verb and tool of a job kind's work (23 § Creatures › Work poses), by its row's tool, work tile and skill; cached by kind. */
+  private workPoseOf(type: number, tool: string | null): { verb: SceneWork['verb']; tool: SceneWorkTool | null } | null {
+    if (tool === 'pick' || tool === 'axe') return { verb: 'swing', tool };
+    let pose = this.workPoses.get(type);
+    if (pose === undefined) {
+      const row = this.registry.table<JobTypeRowLike>('jobTypes').byIndex(type);
+      pose = row === undefined ? null : row.workTile === 'workshop' ? WORKSHOP_POSE : (WORK_POSES[row.skill ?? ''] ?? null);
+      this.workPoses.set(type, pose);
+    }
+    return pose;
+  }
+
+  /** The middle tile of a building's footprint (its first tile's level), or null for none. */
+  private middleOf(readers: ReaderSet, id: EntityId): TileIndex | null {
+    const b = readers.entities.get(id, C.Building);
+    if (b === undefined || b.footprint.length === 0) return null;
+    const map = readers.map;
+    let sx = 0;
+    let sy = 0;
+    for (const t of b.footprint) {
+      const p = map.unpack(t);
+      sx += p.x;
+      sy += p.y;
+    }
+    const z = map.unpack(b.footprint[0] as TileIndex).z;
+    return map.index(Math.round(sx / b.footprint.length), Math.round(sy / b.footprint.length), z);
   }
 
   /**
-   * Asleep where it sleeps (23 § Graphical mode › Creatures): on 10's sleep errand (the `sleep`
-   * activity), on the tile it sleeps on, with no path to walk. On its way to bed it is awake and walks.
+   * The first tile of water (not ice) beside `i`, on its level, else on the levels below it down to
+   * the fishing's reach (a bank over a channel), west to east and north to south; null for none.
+   */
+  private waterBeside(readers: ReaderSet, i: TileIndex): TileIndex | null {
+    const map = readers.map;
+    const { x, y, z } = map.unpack(i);
+    for (let dz = 0; dz <= 2; dz += 1) {
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if ((dx === 0 && dy === 0) || !map.inBounds(x + dx, y + dy, z - dz)) continue;
+          const n = map.index(x + dx, y + dy, z - dz);
+          const f = map.fluidAt(n);
+          if ((f & FLUID_LEVEL_MASK) > 0 && (f & (FLUID_TYPE_BIT | FLUID_FROZEN_BIT)) === 0) return n;
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * A fortress dwarf seated (23 § Graphical mode › Creatures), or null: standing with no path to walk
+   * on a built building tagged `sit`, not at work; at a meal when on 10's errand for hunger or thirst
+   * at its errand's tile; facing the first built table (tagged `eat_at`) beside it, west to east and
+   * north to south.
+   */
+  seat(id: EntityId): SceneSeat | null {
+    const readers = this.frameReaders;
+    if (readers === null || !readers.has('14')) return null;
+    const entities = readers.entities;
+    if ((entities.get(id, C.Motion)?.pathId ?? 0) !== 0) return null;
+    const p = entities.get(id, C.Position);
+    if (p === undefined) return null;
+    const map = readers.map;
+    const at = map.index(p.x, p.y, p.z);
+    if (!this.builtWithTag(readers, at, 'sit')) return null;
+    const brain = entities.get(id, C.Brain);
+    const eating = brain !== undefined && brain.behavior === 'need' && (brain.activity === 'hunger' || brain.activity === 'thirst') && brain.targetTile === at;
+    let table: TileIndex | null = null;
+    for (let dy = -1; dy <= 1 && table === null; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        if ((dx === 0 && dy === 0) || !map.inBounds(p.x + dx, p.y + dy, p.z)) continue;
+        const n = map.index(p.x + dx, p.y + dy, p.z);
+        if (this.builtWithTag(readers, n, 'eat_at')) {
+          table = n;
+          break;
+        }
+      }
+    }
+    return { eating, table };
+  }
+
+  /** Whether a built building with this tag stands on a tile. */
+  private builtWithTag(readers: ReaderSet, i: TileIndex, tag: string): boolean {
+    const id = readers.map.buildingAt(i);
+    if (id === 0) return false;
+    const b = readers.of<BuildingsReader>('14').get(id);
+    return b !== undefined && b.state === 'built' && this.buildingRows.get(b.typeId)?.tags.includes(tag) === true;
+  }
+
+  /**
+   * Asleep where it sleeps (23 § Graphical mode › Creatures; 10 § Sleeping, core's `liesAsleep`): on
+   * 10's sleep errand, on the tile it sleeps on, with no path to walk. On its way to bed it is awake and walks.
    */
   private sleeping(readers: ReaderSet, id: EntityId): boolean {
-    const entities = readers.entities;
-    const brain = entities.get(id, C.Brain);
-    if (brain?.activity !== 'sleep' || (entities.get(id, C.Motion)?.pathId ?? 0) !== 0) return false;
-    const p = entities.get(id, C.Position);
-    return p !== undefined && readers.map.index(p.x, p.y, p.z) === brain.targetTile;
+    return liesAsleep(readers.entities, readers.map, id);
   }
 
   /**

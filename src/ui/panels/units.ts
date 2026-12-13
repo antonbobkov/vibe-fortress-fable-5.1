@@ -24,6 +24,7 @@ import { C } from '@core/components';
 import type { Command } from '@core/commands';
 import { SQUAD_MAX_SIZE } from '@core/constants';
 import { TileKind } from '@core/map3d';
+import { liesAsleep } from '@core/movement';
 import type { EntityId, MoodTier } from '@core/types';
 import type { KeyPress } from '@platform/input';
 import type { Rect } from '@render/cellbuffer';
@@ -146,6 +147,8 @@ export function isIdle(ctx: PanelContext, id: EntityId): boolean {
 
 /** The need errands whose activity is the need's own name, read as verbs (10 § Player-facing behavior). */
 const NEED_ACTIVITIES = new Set(['hunger', 'thirst', 'sleep', 'social', 'comfort', 'joy']);
+/** Rest's errand, by the activity 10 gives it. */
+const SLEEP_ACTIVITY = 'sleep';
 
 /**
  * Whether a creature is down (17 § Bleeding, pain, consciousness): a dwarf whose activity 10 gives
@@ -190,6 +193,8 @@ export function activityLabel(ctx: Pick<PanelContext, 'readers' | 'registry' | '
   if (isDown(ctx, id)) return downLabel(ctx, id, raw);
   if (!ctx.readers.has('10')) return '';
   if (raw === NO_JOB) return idleLabel(ctx, id);
+  // 10 § Player-facing behavior: the sleep errand reads "Going to bed" until the dwarf lies asleep.
+  if (raw === SLEEP_ACTIVITY && !liesAsleep(ctx.readers.entities, ctx.readers.map, id)) return ctx.strings.get('ui.units.need.to_bed');
   if (NEED_ACTIVITIES.has(raw)) return ctx.strings.get(`ui.units.need.${raw}`);
   const RECIPE = ' (recipe)';
   if (raw.endsWith(RECIPE) && ctx.readers.has('11')) {

@@ -1,6 +1,8 @@
 # T-1090 — The graphical map's frame at 4× on the reference fortress
 
-**Source:** T-1075's measurement ([report](../../reports/audits/2026-12-10-graphics-moving-pass-and-snow.md)) · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in 16f9fe8e.
+
+**Source:** T-1075's measurement ([report](../../../reports/audits/2026-12-10-graphics-moving-pass-and-snow.md)) · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -18,7 +20,7 @@ The frame measurement's `played` case on the reference fortress within 8 ms on t
 
 ## Progress (2026-12-10, branch t1090-frame-4x)
 
-Still open: the 4× frame is about a third shorter but takes 8.7–10.3 ms on GitHub's slower runners ([the measurement](../../reports/audits/2026-12-10-graphics-frame-at-4x.md)). Done:
+Still open: the 4× frame is about a third shorter but takes 8.7–10.3 ms on GitHub's slower runners ([the measurement](../../../reports/audits/2026-12-10-graphics-frame-at-4x.md)). Done:
 
 - **The composer** draws a frame over the last one in the 8 × 8 px cells the changed pictures reach, under one clip, not in boxes joined round them. It does this with many buried pictures too, which the 4× case has: before, that frame was drawn whole every frame. 347 ops drawn a frame, not 1,068.
 - **The renderer** leaves out the moving pictures outside the view (1,136 listed became 622).
@@ -38,9 +40,9 @@ Left to do (V8's profile of the 4× frame, 6.9 ms on a fast runner, `measure.yml
 
 ## Progress (2026-12-10, branch t1051-alloc)
 
-Still open, at low priority: the 4× frame is within 8 ms on fast runners and 7.1–7.7 ms, with frames over 8, on slower ones ([the measurement](../../reports/audits/2026-12-10-graphics-frame-allocations.md)). GitHub's runners differ by about 1.5×, more than the gap. Against its own still frame the 4× frame takes 2.1–2.3 times it, in the base and the change alike. Done:
+Still open, at low priority: the 4× frame is within 8 ms on fast runners and 7.1–7.7 ms, with frames over 8, on slower ones ([the measurement](../../../reports/audits/2026-12-10-graphics-frame-allocations.md)). GitHub's runners differ by about 1.5×, more than the gap. Against its own still frame the 4× frame takes 2.1–2.3 times it, in the base and the change alike. Done:
 
-- **Fewer objects a frame**, a third fewer bytes allocated (most of what the 4× cases still make is the simulation's: [a follow-up](../archive/tasks/T-1103-spatial-query-allocations.md)).
+- **Fewer objects a frame**, a third fewer bytes allocated (most of what the 4× cases still make is the simulation's: [a follow-up](T-1103-spatial-query-allocations.md)).
 - **The played fixture's lighting-step frames at 4×** make their tinted frames over the frames their layers are built in: 19–22 ms became 12–13 ms on a runner of the same speed.
 - **The one-pixel read stays.** The 1.1–2.4 ms of `getImageData` in the 4× frame's profile is the measurement's own read after each frame, its fence that the GPU has drawn it. The canvas backend reads only in a held view's frames and while it makes the new view ready.
 
@@ -51,3 +53,10 @@ Still open, at low priority: the 4× frame is within 8 ms on fast runners and 7.
 | change (3.42 ms) | 7.12 | 8 | 7.21 | 5.25 (17.7) |
 
 Left to do: canvas work is most of the frame (`drawImage` 2.2–2.9 ms a frame, silhouettes' `putImageData` 0.4–0.7 ms), then the moving pass's walk of the cut's tiles.
+
+## Progress (2026-12-12, branch t1090-frame-4x, pass 2)
+
+Closed: the 4× frame at zoom 3 on the reference fortress takes 7.77 and 7.17 ms on two runs (still frames 5.83 and 4.73 ms), and at zoom 4 4.7–6.0 ms on every run, 0 pixels differ ([the measurement](../../../reports/audits/2026-12-12-graphics-frame-at-4x-pass-2.md)). Done:
+
+- **Tinted frames on shared pages** (`tint-sheet.ts`), put once a page before the frame draws from them: no canvas made per tinted frame. The played fixture's frames that tint 76–83 frames again take 10.4–11.9 ms, not 11.9–13.8.
+- **The measurement** times the world's ticks before each 4× frame, and adds zoom 4. Play-test 6's 26 fps at 4× is the simulation: the ticks take 6–7 ms a frame in Chromium, about 9.3 ms each in Node, with a hauling tick of 40–220 ms every 50 ([T-NEW reference-4x-ticks](../../work/T-1153-reference-4x-ticks.md)).

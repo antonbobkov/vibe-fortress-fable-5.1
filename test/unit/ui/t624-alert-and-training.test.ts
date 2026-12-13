@@ -153,9 +153,13 @@ describe('T-624 training needs a barracks', () => {
 
 describe('T-624 activity words', () => {
   function withActivity(f: ReturnType<typeof setup>, id: EntityId, activity: string): void {
-    const brain = f.w.game.world.entities.get(id, C.Brain);
-    if (brain === undefined) throw new Error('no brain');
-    f.w.game.world.entities.add(id, C.Brain, { ...brain, activity });
+    const entities = f.w.game.world.entities;
+    const brain = entities.get(id, C.Brain);
+    const p = entities.get(id, C.Position);
+    if (brain === undefined || p === undefined) throw new Error('no brain');
+    // T-1140: the sleep errand reads "Sleeping" lying where it sleeps (here, its own tile).
+    const asleep = activity === 'sleep' ? { behavior: 'need' as const, targetTile: f.w.index(p.x, p.y, p.z) } : {};
+    entities.add(id, C.Brain, { ...brain, activity, ...asleep });
   }
 
   it('need errands read as verbs, and the hover line says Idle as Units does', () => {
@@ -167,6 +171,11 @@ describe('T-624 activity words', () => {
       withActivity(f, id, raw);
       expect(activityLabel(ctx, id)).toBe(shown);
     }
+    // T-1140: on its way to bed (its target another tile) the sleep errand reads "Going to bed".
+    withActivity(f, id, 'sleep');
+    const brain = f.w.game.world.entities.get(id, C.Brain);
+    if (brain !== undefined) f.w.game.world.entities.add(id, C.Brain, { ...brain, targetTile: brain.targetTile + 1 });
+    expect(activityLabel(ctx, id)).toBe('Going to bed');
     withActivity(f, id, 'No job');
     expect(creatureSummary(f.w.readers, f.w.game.registry, strings, id)).toBe('Dwarf00 Stone, Idle');
     withActivity(f, id, 'hunger');

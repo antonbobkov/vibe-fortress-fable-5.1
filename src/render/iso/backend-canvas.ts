@@ -38,6 +38,7 @@ import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDi
 import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
 import { CanvasPages, type PageSpot } from './canvas-pages';
 import { SilhouetteSheet } from './silhouette-sheet';
+import { TintSheet } from './tint-sheet';
 
 /** Where a silhouette's pixels lie: its canvas and its top left there. */
 interface SheetSpot {
@@ -140,6 +141,8 @@ export class CanvasBackend {
    * their pixels put at once).
    */
   private readonly sheet: SilhouetteSheet;
+  /** The tinted frames, on shared pages; the tint cache's canvases hold only those with no room there. */
+  private readonly tintSheet: TintSheet;
   /** Each silhouette op's pixels and key, worked out once: a creature standing still lists the same op frame after frame. */
   private readonly silhouetteOps = new WeakMap<SilhouetteOp, { readonly s: ReturnType<typeof silhouettePixels>; readonly key: string }>();
   /** The frame at zoom 1; null draws every op scaled onto the context and every kept layer whole (the reference of the composer and the patches). */
@@ -164,6 +167,7 @@ export class CanvasBackend {
   ) {
     this.tints = new TintCache(factory);
     this.sheet = new SilhouetteSheet(factory);
+    this.tintSheet = new TintSheet(factory);
     this.stackPages = new CanvasPages(factory, STACK_PAGE_PX, STACK_PAGES);
     this.clock = options.clock ?? null;
     this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
@@ -195,7 +199,15 @@ export class CanvasBackend {
     // The silhouettes the frame lists, those not kept written to their pages and put on them at once; and the runs not kept, the
     // frame's share, drawn on theirs: a page drawn from between draws on it waits for them each time.
     this.sheet.nextFrame();
+    this.tintSheet.nextFrame();
     this.stackPages.nextFrame();
+    // The tinted frames of the moving pictures and the marks not held, written to their pages and put on them at once, before anything draws from them.
+    for (const level of list.levels) {
+      const moving = level.moving;
+      for (let n = 0; n < moving.length; n += 1) this.warmTints(moving[n] as DrawOp);
+    }
+    for (let n = 0; n < list.top.length; n += 1) this.warmTints(list.top[n] as DrawOp);
+    this.tintSheet.flush();
     for (const level of list.levels) {
       const moving = level.moving;
       for (let n = 0; n < moving.length; ) {
@@ -210,6 +222,7 @@ export class CanvasBackend {
     // The tinted frames of the layers being built, made in the frames they are built over.
     const warm = list.warm;
     if (warm !== undefined) for (let n = 0; n < warm.length; n += 1) this.warm(warm[n] as DrawOp);
+    this.tintSheet.flush();
     // A held view's layers, drawn into canvases over the frames it is held, ISO_LAYER_DRAW_OPS_PER_FRAME ops a frame: the frame that shows the view blits them.
     for (const layer of list.pending ?? []) {
       if (layer.ops.length === 0) continue;
@@ -420,12 +433,11 @@ export class CanvasBackend {
       if (c === null) throw new Error('iso canvas: no 2d context');
       c.imageSmoothingEnabled = false;
       const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
+      // The ops this frame draws, each tinted frame made counted as ISO_TINT_MADE_OPS more: their tinted frames made first, put on their pages at once.
       let end = d.next;
-      for (; end < layer.ops.length && left > 0; end += 1) {
-        const made = this.tints.canvasesMade;
-        this.op(c, layer.ops[end] as DrawOp, at);
-        left -= 1 + ISO_TINT_MADE_OPS * (this.tints.canvasesMade - made);
-      }
+      for (; end < layer.ops.length && left > 0; end += 1) left -= 1 + ISO_TINT_MADE_OPS * this.warm(layer.ops[end] as DrawOp);
+      this.tintSheet.flush();
+      for (let n = d.next; n < end; n += 1) this.op(c, layer.ops[n] as DrawOp, at);
       c.globalAlpha = 1;
       d.next = end;
       if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
@@ -450,6 +462,7 @@ export class CanvasBackend {
       made += this.warm(r.ops[r.at] as DrawOp);
       r.at += 1;
     }
+    this.tintSheet.flush();
     if (r.at < r.ops.length || made > 0) return;
     if (this.composer !== null && !this.composer.prepare(r.list, ISO_READY_LAYERS_PER_FRAME)) return;
     this.readying = null;
@@ -458,6 +471,11 @@ export class CanvasBackend {
   /** The tinted frames (and a silhouette's canvas) an op draws, made now: how many were made. */
   private warm(op: DrawOp): number {
     if (op.kind === 'silhouette') return this.silhouetteCanvas(op).made ? 1 : 0;
+    return this.warmTints(op);
+  }
+
+  /** The tinted frames a sprite op draws, written to their pages if they are not held (put at the next flush): how many were made. */
+  private warmTints(op: DrawOp): number {
     if (op.kind !== 'sprite') return 0;
     const f = op.frame;
     let made = this.warmLayer(f, op.tint, op.rim ?? null);
@@ -470,8 +488,8 @@ export class CanvasBackend {
   private warmLayer(f: FrameRef, tint: Rgb | null, rim: Rgb | null): number {
     if (f.cut.w === 0 || f.cut.h === 0 || (tint === null && rim === null && !f.flip)) return 0;
     const color = tint ?? 0xffffff;
-    if (this.tints.hasCanvas(f.id, color, rim)) return 0;
-    this.tints.canvas(this.atlas.tintSource(f), color, rim);
+    if (this.tintSheet.get(f.id, color, rim) !== null || this.tints.hasCanvas(f.id, color, rim)) return 0;
+    if (this.tintSheet.put(this.atlas.tintSource(f), color, rim) === null) this.tints.canvas(this.atlas.tintSource(f), color, rim);
     return 1;
   }
 
@@ -483,6 +501,8 @@ export class CanvasBackend {
     if (ctx === null) throw new Error('iso canvas: no 2d context');
     ctx.imageSmoothingEnabled = false;
     const at: Placement = { ox: -b.x0, oy: -b.y0, zoom: 1 };
+    for (const op of layer.ops) this.warmTints(op);
+    this.tintSheet.flush();
     for (const op of layer.ops) this.op(ctx, op, at);
     ctx.globalAlpha = 1;
     return { version: layer.version, canvas, x0: b.x0, y0: b.y0, ops: layer.ops, bounds: b };
@@ -514,10 +534,13 @@ export class CanvasBackend {
     ctx.clip?.();
     ctx.globalAlpha = 1;
     ctx.clearRect(box.x0 - kept.x0, box.y0 - kept.y0, box.x1 - box.x0, box.y1 - box.y0);
-    for (const op of b) {
+    const over = b.filter((op) => {
       const o = opBounds(op);
-      if (o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1) this.op(ctx, op, at);
-    }
+      return o.x0 < box.x1 && box.x0 < o.x1 && o.y0 < box.y1 && box.y0 < o.y1;
+    });
+    for (const op of over) this.warmTints(op);
+    this.tintSheet.flush();
+    for (const op of over) this.op(ctx, op, at);
     ctx.restore?.();
     return { kept: next, box };
   }
@@ -551,10 +574,24 @@ export class CanvasBackend {
       ctx.drawImage(page, f.x + i0, f.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     } else {
       const color = tint ?? 0xffffff;
+      // On its page, made there now (and put at once) if it was not made before the drawing; else on a canvas of its own.
+      const spot = this.tintSheet.get(f.id, color, rim) ?? this.tintNow(f, color, rim);
+      if (spot !== null) {
+        ctx.drawImage(spot.page.canvas, spot.x + i0, spot.y + j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
+        return;
+      }
       // Asked by the frame's id first: the source, a closure, is made only to tint it.
       const tinted = this.tints.heldCanvas(f.id, color, rim) ?? this.tints.canvas(this.atlas.tintSource(f), color, rim);
       ctx.drawImage(tinted, i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     }
+  }
+
+  /** A tinted frame not made before the drawing that asks for it: written to a page and put now, or null when there is no room (or one on a canvas of its own already). */
+  private tintNow(f: FrameRef, color: Rgb, rim: Rgb | null): PageSpot | null {
+    if (this.tints.hasCanvas(f.id, color, rim)) return null;
+    const spot = this.tintSheet.put(this.atlas.tintSource(f), color, rim);
+    if (spot !== null) this.tintSheet.flush();
+    return spot;
   }
 
   /** One op, at whole pixels. */

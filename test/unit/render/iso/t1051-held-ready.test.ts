@@ -25,13 +25,13 @@ import { ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME } from '@render/c
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { FrameComposer } from '@render/iso/backend-composite';
+import type { TintSheet } from '@render/iso/tint-sheet';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawLayer, DrawLevel, DrawList, DrawOp } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
-import { TintCache } from '@render/sprites/tint';
 import { TestWorld } from '../../../scenarios/test-world';
 import { MockCtx, mockCanvasFactory } from '../canvas-mock';
 import { PixelCanvas, pixelCanvasFactory } from './pixel-canvas';
@@ -180,8 +180,8 @@ describe('T-1051 a held view drawn as it was, the new one made ready', () => {
     frame();
     const before = frame();
     camera.turnBy(1);
-    const tints = (backend as unknown as { tints: TintCache }).tints;
-    const made = vi.spyOn(tints, 'canvas');
+    // T-1090: tinted frames are made on the backend's shared pages.
+    const made = vi.spyOn((backend as unknown as { tintSheet: TintSheet }).tintSheet, 'put');
     let nexts = 0;
     let next: DrawList | undefined;
     let pendingDone = false;
@@ -239,8 +239,8 @@ describe('T-1051 a held view drawn as it was, the new one made ready', () => {
       frames += 1;
       expect(frames).toBeLessThan(400);
     }
-    const tints = (backend as unknown as { tints: TintCache }).tints;
-    const made = vi.spyOn(tints, 'canvas');
+    // T-1090: tinted frames are made on the backend's shared pages.
+    const made = vi.spyOn((backend as unknown as { tintSheet: TintSheet }).tintSheet, 'put');
     const priv = FrameComposer.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
     const whole = vi.spyOn(priv as { whole: (...a: unknown[]) => unknown }, 'whole');
     const repaint = vi.spyOn(priv as { repaint: (...a: unknown[]) => unknown }, 'repaint');
