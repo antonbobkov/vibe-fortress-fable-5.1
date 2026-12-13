@@ -157,7 +157,7 @@ describe('T-1145 T-1146 the Playground\'s status row', () => {
     const text = lines[row] as string;
     expect(Array.from(text.trimEnd()).length).toBeLessThanOrEqual(80);
     expect(text).toContain('[Shift]+drag [Del]');
-    expect(text).toContain('[g] erase');
+    expect(text).toContain('[w] erase');
     expect(text.trimEnd().endsWith('[≡] more')).toBe(true);
     // Row 3 is not the spill of row 2.
     expect(lines[row + 1]?.trimStart().startsWith('more')).toBe(false);
@@ -168,7 +168,7 @@ describe('T-1145 T-1146 the Playground\'s status row', () => {
     const game = newGame('t1146-wide', 'graphics');
     await game.startPlayground('rock');
     const row = game.fortress.statusRow2(200);
-    expect(row).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [g] erase tool · [Shift]+drag select · [Delete] erases');
+    expect(row).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Shift]+drag select · [Delete] erases');
     expect(row).toContain('[d] dig');
     expect(row.endsWith('[≡] more')).toBe(true);
   }, 120_000);
@@ -176,11 +176,11 @@ describe('T-1145 T-1146 the Playground\'s status row', () => {
   it('glyph mode names no Shift+drag; at 80 columns it drops the title and keeps [≡] more', async () => {
     const game = newGame('t1146-glyphs', 'glyphs');
     await game.startPlayground('rock');
-    expect(game.fortress.statusRow2(200)).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [g] erase tool · [Delete] erases');
+    expect(game.fortress.statusRow2(200)).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Delete] erases');
     expect(game.fortress.statusRow2(200)).not.toContain('drag');
     const row = game.fortress.statusRow2(79);
     expect(Array.from(row).length).toBeLessThanOrEqual(79);
-    expect(row.startsWith('[Shift+F3] +1 h  [Shift+F4] season  [g] erase  [Del] erases  ')).toBe(true);
+    expect(row.startsWith('[Shift+F3] +1 h  [Shift+F4] season  [w] erase  [Del] erases  ')).toBe(true);
     expect(row.endsWith('[≡] more')).toBe(true);
   }, 120_000);
 

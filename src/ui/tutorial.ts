@@ -256,11 +256,13 @@ function before(a: readonly number[], b: readonly number[]): boolean {
 }
 
 /**
- * The contexts a step's keys are read in, as a hint's are: the global keys, the panel letters, the
- * map and list keys, then the step's own panel. A panel letter in the text puts that panel's keys
+ * The contexts a step's keys are read in: the global keys, the panel letters, the step's own panel,
+ * then the map and list keys, so a letter the panel and the map both have is the panel's (Designate's
+ * `[w]` stairs, not the playground's erase key). A panel letter in the text puts that panel's keys
  * first for the keys after it (`[z]`, then `[S-s]`).
  */
-const STEP_CONTEXTS: readonly KeyContext[] = ['global', 'fortress_panel', 'map', 'panel'];
+const STEP_CONTEXTS: readonly KeyContext[] = ['global', 'fortress_panel'];
+const STEP_AFTER: readonly KeyContext[] = ['map', 'panel'];
 
 interface Button { readonly rect: Rect; readonly run: () => void }
 
@@ -318,9 +320,9 @@ export class Tutorial {
   /** The step's text with its keys as they are bound now. */
   text(): string {
     const step = this.step;
-    if (step === null) return this.keymap.relabel(this.strings.get('ui.tutorial.done'), STEP_CONTEXTS, true);
+    if (step === null) return this.keymap.relabel(this.strings.get('ui.tutorial.done'), [...STEP_CONTEXTS, ...STEP_AFTER], true);
     const own = PANEL_CONTEXTS[step.highlight];
-    return this.keymap.relabel(this.strings.get(`tutorial.${step.id}`), own === undefined ? STEP_CONTEXTS : [...STEP_CONTEXTS, own], true);
+    return this.keymap.relabel(this.strings.get(`tutorial.${step.id}`), own === undefined ? [...STEP_CONTEXTS, ...STEP_AFTER] : [...STEP_CONTEXTS, own, ...STEP_AFTER], true);
   }
 
   /** The box's title. */
