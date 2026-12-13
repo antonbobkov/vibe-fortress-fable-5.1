@@ -284,6 +284,11 @@ export class FortressScreen implements Screen {
    * link), the one it came from last: `Backspace` there returns to it. Opening any panel ends it.
    */
   private panelBack: LookSelection[] | null = null;
+  /**
+   * The Workshop panel that opened Orders (`[n]`, a recipe, `[o]`, `[f]`), and the Look views it kept:
+   * `Esc` from Orders goes back to it. Opening any other panel ends it.
+   */
+  private ordersBack: { readonly workshop: EntityId; readonly look: LookSelection[] | null } | null = null;
   /** The overlays panel (T-M3-08). */
   readonly overlayMenu = new OverlayMenu();
   /** The help and debug panels (T-M7-08). */
@@ -1833,7 +1838,15 @@ export class FortressScreen implements Screen {
     // Zones opens on its menu (T-680): a zone's settings come from a click on it or from the menu's list.
     if (id === 'zones' && (this.ui.panel !== 'zones' || !this.ui.sidebar)) this.zones.menu();
     if (id !== 'building') this.building.cancel();
+    // Orders opened from a workshop goes back to it on `Esc`, with the way back to Look the workshop had.
+    const back = this.ordersBack;
+    if (id === 'orders' && this.ui.sidebar && this.ui.panel === 'workshop') this.ordersBack = { workshop: this.workshopId, look: this.panelBack };
+    else if (id !== this.ui.panel || !this.ui.sidebar) this.ordersBack = null;
     this.panelBack = null;
+    if (id === 'workshop' && this.ui.panel === 'orders' && back !== null) {
+      this.workshopId = back.workshop;
+      this.panelBack = back.look;
+    }
     // Look opened from the log keeps the log as it was, to go back to (T-679).
     const backToLog = id === 'log' && this.lookFromLog && this.ui.panel === 'look';
     if (id !== this.ui.panel) this.clearFilters();
@@ -2699,7 +2712,7 @@ export class FortressScreen implements Screen {
     // The Esc chain of 24 § Input model, innermost first: a modal editor, then a rectangle in
     // progress, then the selection, then the tool, then the panel, then the game menu.
     if (this.orders.materialOpen) { this.orders.materialOpen = false; return; }
-    if (this.orders.picker.open) { this.orders.picker.open = false; return; }
+    if (this.orders.picker.open) { this.orders.closePicker(this.ctx); return; }
     if (this.orders.workerPick.open) { this.orders.workerPick.open = false; return; }
     if (this.animals.capEditor !== null) { this.animals.capEditor = null; return; }
     if (this.animals.name.focused) { this.animals.name.focused = false; return; }
@@ -2755,6 +2768,11 @@ export class FortressScreen implements Screen {
       this.zones.menu();
       return;
     }
+      // Orders opened from a workshop goes back to its panel while the workshop stands.
+      if (this.ui.panel === 'orders' && this.ui.sidebar && this.ordersBack !== null && this.host.readers.entities.has(this.ordersBack.workshop, C.Workshop)) {
+        this.openPanel('workshop');
+        return;
+      }
       if (this.ui.panel !== null) {
         this.clearFilters();
         this.ui.panel = null;
@@ -3198,7 +3216,7 @@ export class FortressScreen implements Screen {
         if (fromUnits !== 0) this.labors.selectedRow = Math.max(0, dwarvesOf(this.ctx).indexOf(fromUnits));
       }
       // `[o]` shows every order again after a workshop's own list.
-      if (opened.id === 'orders') { this.orders.workshopId = 0; this.orders.list.selected = 0; this.orders.picker.open = false; this.orders.materialOpen = false; }
+      if (opened.id === 'orders') { this.orders.workshopId = 0; this.orders.list.selected = 0; this.orders.picker.open = false; this.orders.materialOpen = false; this.ordersBack = null; }
       // `[d] dig` (the status strip, `hint_dig`): the panel opens with Dig chosen (D-241); `d` again chooses Dig (D-253).
       if (opened.id === 'designate' && !this.tool.active) this.tool.choose('d');
     }
