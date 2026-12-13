@@ -23,10 +23,12 @@
  * - **Storm**: the presentation clock is cut in slots of {@link ISO_STORM_SLOT} frames; one slot in
  *   {@link ISO_STORM_ONE_IN}, by the slot's hash, strikes: the stroke (`strike`, its four frames through
  *   the slot) lands on the ground tiles whose hash picks them, one in {@link ISO_STRIKE_ONE_IN}, and on
- *   the stroke's frame the whole outdoor ground flashes white ({@link ISO_FLASH_ALPHA}).
+ *   the stroke's frame the outdoors flashes ({@link flashNow}): the renderer lists the outdoor tiles'
+ *   pictures (`DrawList.flash`) and the backend adds the drawn picture over itself there
+ *   (`ISO_FLASH_GAIN`), so the ground, the goods, the furniture and the trees brighten together.
  * - **Lightning** (06's `LightningStrike`, heard through `layer-events.ts`): the stroke falls on
  *   the strike's tile through its four frames from the first frame after the event, and the
- *   outdoor ground flashes white on its stroke frame, as a storm's own strike does, so the stroke
+ *   outdoors flashes on its stroke frame, as a storm's own strike does, so the stroke
  *   meets the fire 05 may light there. The renderer remembers each strike until its frames are
  *   done; one heard with Reduced motion is dropped.
  * - **Fog**: soft banks, not a pattern: each ground tile carries a puff (`fx:fog/bank`, a round of
@@ -45,7 +47,6 @@
 import { TileKind } from '@core/map3d';
 import type { TileIndex } from '@core/types';
 import {
-  ISO_FLASH_ALPHA,
   ISO_FLASH_FRAME,
   ISO_FOG_ALPHA,
   ISO_FOG_BANK_TILES,
@@ -73,7 +74,6 @@ import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
 import { veil } from './fluids';
 
-const WHITE = 0xffffff;
 /** The fog's wash, before the night darkens it. */
 const FOG = 0xd8dce4;
 
@@ -153,6 +153,12 @@ export function isGround(ctx: LayerContext, i: TileIndex): boolean {
   return f !== null && f.kind !== null && f.level > 0;
 }
 
+/** World px y of a ground tile's surface: its floor plane, lifted by a liquid's height. */
+export function groundY(ctx: LayerContext, tile: LayerTile): number {
+  const f = ctx.scene.fluid(tile.i);
+  return tile.sy - (f !== null && f.kind !== null && !f.frozen ? fluidHeightPx(f.level) : 0);
+}
+
 /** Where a particle lands on a tile, px from its top centre: a point of the diamond picked by its hash. */
 function landing(h: number): { dx: number; dy: number } {
   const a = ((h >>> 4) & 0xff) / 255 - 0.5;
@@ -187,12 +193,9 @@ export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
   const heard = sky.strikes.size > 0;
   if ((keys === undefined || keys.length === 0) && !heard) return;
   if (!isGround(ctx, tile.i)) return;
-  const f = ctx.scene.fluid(tile.i);
-  const lift = f !== null && f.kind !== null && !f.frozen ? fluidHeightPx(f.level) : 0;
   const gx = tile.sx;
-  const gy = tile.sy - lift;
+  const gy = groundY(ctx, tile);
   const frame = Math.floor(ctx.animMs / ISO_FRAME_MS);
-  let flash = heard && sky.flash;
   for (const key of keys ?? []) {
     if (key === 'fx:weather/rain') {
       if (!ctx.reducedMotion) rain(ctx, tile, gx, gy, frame, state === 'storm' ? ISO_STORM_RAIN_ONE_IN : ISO_RAIN_ONE_IN);
@@ -201,14 +204,29 @@ export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass)
     } else if (key === 'fx:fog/bank') {
       fogBank(ctx, tile, gx, gy);
     } else if (key === 'fx:weather/storm') {
-      if (!ctx.reducedMotion) flash = storm(ctx, tile, gx, gy, frame) || flash;
+      if (!ctx.reducedMotion) storm(ctx, tile, gx, gy, frame);
     } else {
       veil(ctx, tile, key, gx, gy);
     }
   }
   const start = heard ? sky.strikes.get(tile.i) : undefined;
   if (start !== undefined) ctx.sprite(tile, 'fx:weather/storm', gx, gy, { anim: 'strike', variant: Math.floor((ctx.animMs - start) / ISO_FRAME_MS), steps: 0 });
-  if (flash) ctx.push({ kind: 'diamond', x: gx, y: gy, w: ISO_TILE_W, h: ISO_TILE_H, color: WHITE, alpha: ISO_FLASH_ALPHA, fill: true });
+}
+
+/**
+ * Whether the outdoors flashes this frame: the stroke's frame of a strike of 06 heard, or of a
+ * storm's own striking slot. Never with Reduced motion.
+ */
+export function flashNow(ctx: LayerContext): boolean {
+  if (ctx.reducedMotion) return false;
+  const sky = strikesNow(ctx);
+  if (sky.strikes.size > 0 && sky.flash) return true;
+  const state = ctx.scene.weather;
+  const keys = state === null ? undefined : WEATHER_FX[state];
+  if (keys === undefined || !keys.includes('fx:weather/storm')) return false;
+  const frame = Math.floor(ctx.animMs / ISO_FRAME_MS);
+  const slot = Math.floor(frame / ISO_STORM_SLOT);
+  return stormStrikes(slot) && frame - slot * ISO_STORM_SLOT === ISO_FLASH_FRAME;
 }
 
 /** The particle of a tile in its current cycle, or null: its frame within the cycle and its landing point. */
@@ -241,13 +259,12 @@ function snow(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame:
   ctx.sprite(tile, 'fx:weather/snow', gx + p.dx, gy + p.dy - up - 1, { anim: 'fall', variant: p.k });
 }
 
-/** A storm's own strike now and then: its stroke on the tiles its slot picks; answers whether the outdoors flashes this frame. */
-function storm(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame: number): boolean {
+/** A storm's own strike now and then: its stroke on the tiles its slot picks. */
+function storm(ctx: LayerContext, tile: LayerTile, gx: number, gy: number, frame: number): void {
   const slot = Math.floor(frame / ISO_STORM_SLOT);
-  if (!stormStrikes(slot)) return false;
+  if (!stormStrikes(slot)) return;
   const k = frame - slot * ISO_STORM_SLOT;
   if (weatherHash(tile.x, tile.y, tile.z, slot) % ISO_STRIKE_ONE_IN === 0) ctx.sprite(tile, 'fx:weather/storm', gx, gy, { anim: 'strike', variant: k, steps: 0 });
-  return k === ISO_FLASH_FRAME;
 }
 
 /** A lattice value of the fog's noise field, 0 … 1. */

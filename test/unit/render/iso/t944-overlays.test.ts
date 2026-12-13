@@ -23,7 +23,7 @@ import type { ReaderSet } from '@core/readers';
 import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
 import { glyphChars } from '@render/atlas';
-import { DESIGNATION_PULSE_FACTOR, ISO_TILE_H, ISO_TILE_W, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '@render/constants';
+import { DESIGNATION_PULSE_FACTOR, ISO_TILE_H, ISO_TILE_W, ISO_UNDERGROUND_SHADE, ZONE_SELECTED_ALPHA_FACTOR, ZONE_TINT_ALPHA } from '@render/constants';
 import { DESIGNATION_TINTS } from '@render/compositor';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
@@ -68,6 +68,9 @@ beforeAll(() => {
 
 const tint = (id: string): Rgb => lifted(palette.color(id));
 const designationTint = (d: Designation): Rgb => tint(DESIGNATION_TINTS[d] as string);
+
+/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
+const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const diamonds = (ops: readonly DrawOp[]): DiamondOp[] => ops.filter((o): o is DiamondOp => o.kind === 'diamond');
 const lines = (ops: readonly DrawOp[]): LineOp[] => ops.filter((o): o is LineOp => o.kind === 'line');
 const sprites = (ops: readonly DrawOp[]): SpriteOp[] => ops.filter((o): o is SpriteOp => o.kind === 'sprite');
@@ -182,7 +185,7 @@ describe('T-944 the overlays layer of the graphical map', () => {
     const dig = designationTint(Designation.Dig);
     expect(fillsAt(layerOf(list, WALL).ops, h.middle(WALL, Z + 1), dig)).toHaveLength(1);
     expect(fillsAt(allOps(list), h.middle(WALL, Z), dig)).toHaveLength(0);
-    const remove = designationTint(Designation.Remove);
+    const remove = shade(designationTint(Designation.Remove));
     expect(fillsAt(layerOf(list, PIT, Z - 1, true).ops, h.middle(PIT, Z - 1), remove)).toHaveLength(1);
     expect(fillsAt(allOps(list), h.middle(PIT, Z), remove)).toHaveLength(0);
     // Its fill, then its outline in the tint, inside the diamond.

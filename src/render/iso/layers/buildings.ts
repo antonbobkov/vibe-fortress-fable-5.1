@@ -305,12 +305,12 @@ function draw(ctx: LayerContext, tile: LayerTile, b: SceneBuilding, look: Buildi
     return;
   }
   picture(ctx, tile, look.key, look.anim, look.facing, tMs, b.material, tile.steps);
-  if (b.role === 'trap' && b.danger) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W - 4, h: ISO_TILE_H - 4, color: ctx.palette.dim(c.red, tile.steps), alpha: 1, fill: false });
+  if (b.role === 'trap' && b.danger) ctx.push({ kind: 'diamond', x: tile.sx, y: tile.sy, w: ISO_TILE_W - 4, h: ISO_TILE_H - 4, color: ctx.palette.lit(c.red, tile.steps, tile.light ?? 0), alpha: 1, fill: false });
 }
 
 /** One sprite of a building, in its material's colour. */
 function picture(ctx: LayerContext, tile: LayerTile, key: SpriteKey, anim: string, facing: number, tMs: number, material: number, steps: number): void {
-  ctx.sprite(tile, key, tile.sx, tile.sy, { anim, tMs, facing, tint: ctx.materialColor(material), steps });
+  ctx.sprite(tile, key, tile.sx, tile.sy, { anim, tMs, facing, tint: ctx.materialColor(material), steps, light: tile.light ?? 0 });
 }
 
 /** The hearth's glow on the ground round it, pulsing on the 1000 ms clock. */
@@ -337,7 +337,7 @@ function scaffold(ctx: LayerContext, tile: LayerTile): void {
     ctx.sprite(tile, SCAFFOLD_KEY, tile.sx, tile.sy, { tint: colors(ctx.palette).scaffold });
     return;
   }
-  const near = ctx.palette.dim(colors(ctx.palette).scaffold, tile.steps + 1);
+  const near = ctx.palette.lit(colors(ctx.palette).scaffold, tile.steps + 1, tile.light ?? 0);
   const far = ctx.palette.dim(near, 1);
   const x = tile.sx;
   const y = tile.sy;

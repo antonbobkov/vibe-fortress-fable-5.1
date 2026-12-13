@@ -268,6 +268,36 @@ export const ISO_LIGHT_PARTS = 4;
 /** Lighting steps the outdoors is darkened by day, by 06's weather state (a gloomy day); none for the rest. */
 export const ISO_GLOOM_STEPS: Readonly<Record<string, number>> = Object.freeze({ overcast: 0.5, rain: 0.5, storm: 1 });
 
+/** A fire's light on the graphical map, by source: how strong at the source (0 … 1) and how far it reaches, in tiles. */
+export const ISO_FIRE_LIGHT: Readonly<Record<'hearth' | 'workshop' | 'candle' | 'burning', { readonly strength: number; readonly reach: number }>> = Object.freeze({
+  hearth: { strength: 1, reach: 4.5 },
+  workshop: { strength: 0.85, reach: 3.5 },
+  candle: { strength: 0.6, reach: 2.5 },
+  burning: { strength: 1, reach: 3.5 },
+});
+
+/** A tile's fire light is kept in parts this fine: each part a key of the tinted frames. */
+export const ISO_FIRE_LIGHT_PARTS = 8;
+
+/** A wall's or shut door's share of the fire light of the floor before it. */
+export const ISO_FIRE_LIGHT_WALL = 0.5;
+
+/** The fire light's colour, and how far toward it a fully lit picture goes (a screen blend). */
+export const ISO_FIRE_LIGHT_COLOR = 0xffa854;
+export const ISO_FIRE_LIGHT_ADD = 0.42;
+
+/** A fully lit picture's red, green and blue times these: the green and blue held back, so even white art warms. */
+export const ISO_FIRE_LIGHT_HOLD: readonly [number, number, number] = [1, 0.94, 0.8];
+
+/** How much of the outdoors' night (and gloom) a fully lit tile is spared. */
+export const ISO_FIRE_LIGHT_NIGHT_LIFT = 0.85;
+
+/** Outdoors by day a fire's warmth is this share of its light. */
+export const ISO_FIRE_LIGHT_DAY = 0.4;
+
+/** Lighting steps the underground is darkened by outside every fire's light. */
+export const ISO_UNDERGROUND_SHADE = 0.5;
+
 /** One outdoor ground tile in this many carries a raindrop at a time, in rain. */
 export const ISO_RAIN_ONE_IN = 6;
 
@@ -320,8 +350,11 @@ export const ISO_STRIKE_ONE_IN = 256;
 /** The stroke's frame on which the outdoors flashes. */
 export const ISO_FLASH_FRAME = 1;
 
-/** The flash's opacity: how white the outdoor ground is drawn on the stroke's frame. */
-export const ISO_FLASH_ALPHA = 0.45;
+/**
+ * The flash's gain: on the stroke's frame the drawn outdoor picture is added over itself at this
+ * opacity, each channel times `1 + ISO_FLASH_GAIN`, clamped.
+ */
+export const ISO_FLASH_GAIN = 0.8;
 
 // Graphical mode: effects
 

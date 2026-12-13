@@ -34,6 +34,7 @@ import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TintCache } from '../sprites/tint';
 import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
+import { flashed, flashMask } from './draw-list';
 import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
 import { CanvasPages, type PageSpot } from './canvas-pages';
@@ -289,6 +290,7 @@ export class CanvasBackend {
       for (const op of level.moving) this.op(ctx, op, at);
     }
     for (const op of list.top) this.op(ctx, op, at);
+    if (list.flash !== undefined && list.flash.length > 0) flashDrawn(ctx, list, x, y);
     ctx.restore?.();
   }
 
@@ -837,4 +839,30 @@ export class CanvasBackend {
     c.putImageData(image, 0, 0);
     return { canvas, x: 0, y: 0 };
   }
+}
+
+/**
+ * A flash frame drawn op by op (the composer's reference): the pixels drawn in the view's rect read
+ * back, those of the flash's outdoor pictures added over themselves ({@link flashed}), and put back.
+ */
+function flashDrawn(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
+  const z = list.zoom;
+  const wx0 = Math.floor(-list.originX / z);
+  const wy0 = Math.floor(-list.originY / z);
+  const ww = Math.ceil((list.viewW - list.originX) / z) - wx0 + 1;
+  const wh = Math.ceil((list.viewH - list.originY) / z) - wy0 + 1;
+  const mask = flashMask(list.flash ?? [], wx0, wy0, ww, wh);
+  const image = ctx.getImageData(x, y, list.viewW, list.viewH);
+  const d = image.data;
+  for (let py = 0; py < list.viewH; py += 1) {
+    const my = (Math.floor((py - list.originY) / z) - wy0) * ww;
+    for (let px = 0; px < list.viewW; px += 1) {
+      if (mask[my + Math.floor((px - list.originX) / z) - wx0] !== 1) continue;
+      const at = (py * list.viewW + px) * 4;
+      d[at] = flashed(d[at] as number);
+      d[at + 1] = flashed(d[at + 1] as number);
+      d[at + 2] = flashed(d[at + 2] as number);
+    }
+  }
+  ctx.putImageData(image, x, y);
 }

@@ -655,14 +655,15 @@ function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: 
   const white: Rgb = 0xffffff;
   const own = s.tint === 'none' ? null : (s.fg ?? tint ?? white);
   let c: Rgb | null = own;
-  if (tile.steps > 0) c = ctx.palette.dim(c ?? white, tile.steps);
+  const warm = tile.light ?? 0;
+  if (tile.steps > 0 || warm > 0) c = ctx.palette.lit(c ?? white, tile.steps, warm);
   if (c === white) c = null;
   let rim = s.tint === 'species' && own !== null ? rimColor(own, ctx.palette.color('text')) : null;
-  if (rim !== null && tile.steps > 0) rim = ctx.palette.dim(rim, tile.steps);
+  if (rim !== null && (tile.steps > 0 || warm > 0)) rim = ctx.palette.lit(rim, tile.steps, warm);
   // Its fields in the order the spreads made them, made at once (no object made for each spread).
   let op: { -readonly [K in keyof SpriteOp]: SpriteOp[K] };
   if (frame.accent !== undefined || frame.glow !== undefined) {
-    const light = tile.steps > 0 ? ctx.palette.dim(white, tile.steps) : null;
+    const light = tile.steps > 0 || warm > 0 ? ctx.palette.lit(white, tile.steps, warm) : null;
     op = rim === null ? { kind: 'sprite', frame, x, y, tint: c, light, alpha } : { kind: 'sprite', frame, x, y, tint: c, light, rim, alpha };
   } else op = rim === null ? { kind: 'sprite', frame, x, y, tint: c, alpha } : { kind: 'sprite', frame, x, y, tint: c, rim, alpha };
   if (clip !== undefined) op.clip = clip;

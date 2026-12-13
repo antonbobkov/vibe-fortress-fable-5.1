@@ -3,6 +3,8 @@
  * clears, blits scaled by a whole number with no smoothing, a clip rect, the opacity) on real RGBA
  * pixels; a clip is the union of the path's rects. Blending is source-over on straight alpha, rounded to bytes after each call, so a picture
  * drawn in another order, or composed in another grouping, comes out different, as a browser's can.
+ * T-1185: a blit also composes `copy` (the source replaces the destination), `destination-in` (the
+ * destination keeps the source's opacity) and `lighter` (the source added on), as the flash does.
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D, ImageDataLike } from '@platform/canvas';
@@ -68,9 +70,30 @@ export class PixelCtx implements Ctx2D {
 
   /** Blend one pixel of colour `(r, g, b)` at opacity `a` (0 … 1) into `(x, y)`, inside the clip. */
   private blend(x: number, y: number, r: number, g: number, b: number, a: number): void {
-    if (!this.inClip(x, y) || x < 0 || y < 0 || x >= this.canvas.width || y >= this.canvas.height || a <= 0) return;
+    if (!this.inClip(x, y) || x < 0 || y < 0 || x >= this.canvas.width || y >= this.canvas.height) return;
     const d = this.canvas.data;
     const at = (y * this.canvas.width + x) * 4;
+    const op = this.globalCompositeOperation;
+    if (op === 'copy') {
+      d[at] = r;
+      d[at + 1] = g;
+      d[at + 2] = b;
+      d[at + 3] = Math.round(a * 255);
+      return;
+    }
+    if (op === 'destination-in') {
+      d[at + 3] = Math.round((d[at + 3] as number) * a);
+      return;
+    }
+    if (a <= 0) return;
+    if (op === 'lighter') {
+      // Straight colours of opaque pixels: the source's, by its opacity, added on.
+      d[at] = Math.min(255, (d[at] as number) + Math.round(r * a));
+      d[at + 1] = Math.min(255, (d[at + 1] as number) + Math.round(g * a));
+      d[at + 2] = Math.min(255, (d[at + 2] as number) + Math.round(b * a));
+      d[at + 3] = Math.min(255, (d[at + 3] as number) + Math.round(a * 255));
+      return;
+    }
     const da = (d[at + 3] as number) / 255;
     const oa = a + da * (1 - a);
     const mix = (s: number, t: number): number => (oa === 0 ? 0 : Math.round((s * a + t * da * (1 - a)) / oa));
@@ -144,7 +167,7 @@ export class PixelCtx implements Ctx2D {
         if (x < 0 || y < 0 || x >= src.width || y >= src.height) continue;
         const at = (y * src.width + x) * 4;
         const a = ((src.data[at + 3] as number) / 255) * this.globalAlpha;
-        if (a === 0) continue;
+        if (a === 0 && this.globalCompositeOperation !== 'copy' && this.globalCompositeOperation !== 'destination-in') continue;
         for (let v = 0; v < zy; v += 1) for (let u = 0; u < zx; u += 1) this.blend(dx + i * zx + u, dy + j * zy + v, src.data[at] as number, src.data[at + 1] as number, src.data[at + 2] as number, a);
       }
     }

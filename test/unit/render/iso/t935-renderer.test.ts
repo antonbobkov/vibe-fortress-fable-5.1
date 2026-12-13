@@ -15,6 +15,7 @@ import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
+import { ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { RasterBackend } from '@render/iso/backend-raster';
 import { IsoCamera } from '@render/iso/camera';
@@ -31,6 +32,9 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
+
+/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
+const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const masks = fontGlyphMasks(font, glyphChars(registry));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks });
@@ -165,7 +169,7 @@ describe('T-935 the iso renderer', () => {
     for (const y of [1, 2]) {
       const ops = opsAt(list, world, 8, y, Z);
       expect(ops.map(nameOf)).toEqual(['tile:undiscovered/rough:top']);
-      expect((ops[0] as SpriteOp).tint).toBe(undiscovered);
+      expect((ops[0] as SpriteOp).tint).toBe(shade(undiscovered));
     }
   });
 

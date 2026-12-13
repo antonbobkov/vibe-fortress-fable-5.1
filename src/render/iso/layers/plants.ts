@@ -243,7 +243,7 @@ function shaded(ctx: LayerContext, tile: LayerTile, key: string, anim: string, s
   }
   const frame = ctx.atlas.frame(s, anim, 0, 0);
   const tinted = s.tint === 'species' ? times(s.fg ?? WHITE, shade) : shade;
-  const tint = tile.steps > 0 ? ctx.palette.dim(tinted, tile.steps) : tinted;
+  const tint = tile.steps > 0 || (tile.light ?? 0) > 0 ? ctx.palette.lit(tinted, tile.steps, tile.light ?? 0) : tinted;
   ctx.push({ kind: 'sprite', frame, x: tile.sx, y: tile.sy, tint, alpha: 1 });
 }
 

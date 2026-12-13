@@ -1,0 +1,334 @@
+/**
+ * The fire light of the graphical map (23 § Graphical mode › The cut, the graphical map's light): a
+ * warm pool round each fire, and the underground outside every pool shaded.
+ *
+ * - **Sources.** A built hearth, a built workshop that works with fire (tag `fire`), a burning
+ *   candle stand or a built lantern (tag `light`), and a burning tile (05's `burningTiles`), each
+ *   with its strength and reach ({@link ISO_FIRE_LIGHT}).
+ * - **The pool.** From each source a flood over the tiles of its level, 8-connected, within its
+ *   reach from the source's middle: the light falls smoothly from the source's strength to nothing
+ *   at its reach. A wall (a `Wall` tile) or a door, a closed floodgate or a raised bridge stops it,
+ *   and takes {@link ISO_FIRE_LIGHT_WALL} of the light of the tile before it (its faces onto the lit
+ *   floor). Sources add as `1 − Π(1 − light)`. A tile's light is kept in whole parts of
+ *   {@link ISO_FIRE_LIGHT_PARTS}.
+ * - **What it does.** A tile's light is part of its lighting ({@link litSteps}, {@link warmth}):
+ *   underground it takes the shade ({@link ISO_UNDERGROUND_SHADE} steps) away as it grows; outdoors
+ *   at night it lifts the night's steps ({@link ISO_FIRE_LIGHT_NIGHT_LIFT}); and every picture the
+ *   tile's lighting dims is warmed by it (`Palette.lit`), by day outdoors only a share of it.
+ * - **The cache.** The light is worked out again only when what it hangs on may have changed: a
+ *   building built, changed or removed, a floodgate or bridge moved, a tile a flood reached changed,
+ *   a fire started, spread or gone out, a candle brought or burnt out (a job done, a day passed);
+ *   the chunks whose tiles' light moved are marked for their level's layers to be built again
+ *   (`LayerCache.markRedraw`). A still frame costs nothing.
+ */
+
+import { CHUNK_SIZE } from '@core/constants';
+import type { GameEvent } from '@core/events';
+import { TileKind } from '@core/map3d';
+import type { ReaderSet } from '@core/readers';
+import type { EntityId, TileIndex } from '@core/types';
+import {
+  ISO_FIRE_LIGHT,
+  ISO_FIRE_LIGHT_DAY,
+  ISO_FIRE_LIGHT_NIGHT_LIFT,
+  ISO_FIRE_LIGHT_PARTS,
+  ISO_FIRE_LIGHT_WALL,
+  ISO_UNDERGROUND_SHADE,
+} from '../constants';
+
+/** The parts of 14's reader the light reads. */
+interface BuildingsLike {
+  byTag(tag: string): EntityId[];
+  get(id: EntityId): { readonly state: string; readonly origin: TileIndex; readonly footprint: readonly TileIndex[] } | undefined;
+  standCandles?(id: EntityId): { readonly burning: string } | undefined;
+  doorAt?(i: TileIndex): boolean;
+  blocksSightAt?(i: TileIndex): boolean;
+}
+
+/** One source: the tiles it burns on, its strength and its reach. */
+export interface LightSource {
+  readonly seeds: readonly TileIndex[];
+  readonly strength: number;
+  readonly reach: number;
+}
+
+/** The events after which the light buildings may have changed: one built, changed or removed. */
+const BUILDING_EVENTS: ReadonlySet<string> = new Set(['BuildingCompleted', 'BuildingRemoved', 'BuildingStateChanged']);
+
+/** The events after which a candle stand may have lit or gone out (a candle brought by a haul, or burnt out on a day's turn). */
+const CANDLE_EVENTS: ReadonlySet<string> = new Set(['JobCompleted', 'DayPassed']);
+
+/** The events after which the burning tiles may have changed. */
+const FIRE_EVENTS: ReadonlySet<string> = new Set(['FireStarted', 'FireSpread', 'FireOut']);
+
+/** A light building found: its id, its seeds and its light, and whether it lights only while it burns a candle. */
+interface Lamp {
+  readonly id: EntityId;
+  readonly source: LightSource;
+  readonly candle: boolean;
+}
+
+/** The built light buildings, in a fixed order: hearths, fire workshops, candle stands and lanterns. */
+function lamps(readers: ReaderSet): Lamp[] {
+  const out: Lamp[] = [];
+  if (!readers.has('14')) return out;
+  const b = readers.of<BuildingsLike>('14');
+  const seen = new Set<EntityId>();
+  for (const [tag, light] of [['hearth', ISO_FIRE_LIGHT.hearth], ['fire', ISO_FIRE_LIGHT.workshop], ['light', ISO_FIRE_LIGHT.candle]] as const) {
+    for (const id of b.byTag(tag)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const v = b.get(id);
+      if (v === undefined || v.state !== 'built') continue;
+      out.push({ id, source: { seeds: v.footprint.length > 0 ? v.footprint : [v.origin], strength: light.strength, reach: light.reach }, candle: tag === 'light' && b.standCandles?.(id) !== undefined });
+    }
+  }
+  return out;
+}
+
+/** Whether a candle stand burns a candle now. */
+function burns(readers: ReaderSet, id: EntityId): boolean {
+  return (readers.of<BuildingsLike>('14').standCandles?.(id)?.burning ?? '') !== '';
+}
+
+/** The burning tiles as sources. */
+function fires(readers: ReaderSet): LightSource[] {
+  if (!readers.has('05')) return [];
+  const burning = readers.of<{ burningTiles?(): readonly TileIndex[] }>('05').burningTiles?.() ?? [];
+  return burning.map((i) => ({ seeds: [i], strength: ISO_FIRE_LIGHT.burning.strength, reach: ISO_FIRE_LIGHT.burning.reach }));
+}
+
+/**
+ * The light sources of the world now, in a fixed order: hearths, fire workshops, candle stands (while
+ * one burns a candle) and lanterns, burning tiles.
+ */
+export function lightSources(readers: ReaderSet): LightSource[] {
+  return [...lamps(readers).filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source), ...fires(readers)];
+}
+
+/** What {@link lightParts} works out: each tile's light, and the tiles its floods reached (whose change may move it), by level. */
+export interface LightLevels {
+  readonly parts: Map<number, Uint8Array>;
+  readonly reached: Map<number, Uint8Array>;
+}
+
+/**
+ * Each tile's light on the levels the sources burn on, in parts of {@link ISO_FIRE_LIGHT_PARTS}: by
+ * level, a part per tile of the level (`y * w + x`); and the tiles the floods reached, stopped or not.
+ */
+export function lightParts(readers: ReaderSet, sources: readonly LightSource[]): LightLevels {
+  const map = readers.map;
+  const plane = map.w * map.h;
+  const b = readers.has('14') ? readers.of<BuildingsLike>('14') : null;
+  const stops = (i: TileIndex): boolean => map.kindAt(i) === TileKind.Wall || (b !== null && ((b.doorAt?.(i) ?? false) || (b.blocksSightAt?.(i) ?? false)));
+  const dark = new Map<number, Float32Array>();
+  const reached = new Map<number, Uint8Array>();
+  const best = new Map<TileIndex, number>();
+  const queue: TileIndex[] = [];
+  for (const s of sources) {
+    const first = s.seeds[0];
+    if (first === undefined) continue;
+    const z = Math.floor(first / plane);
+    let cx = 0;
+    let cy = 0;
+    for (const t of s.seeds) {
+      cx += t % map.w;
+      cy += Math.floor((t % plane) / map.w);
+    }
+    cx /= s.seeds.length;
+    cy /= s.seeds.length;
+    best.clear();
+    queue.length = 0;
+    for (const t of s.seeds) {
+      best.set(t, s.strength);
+      queue.push(t);
+    }
+    for (let head = 0; head < queue.length; head += 1) {
+      const t = queue[head] as TileIndex;
+      const x = t % map.w;
+      const y = Math.floor((t % plane) / map.w);
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+          const n = z * plane + ny * map.w + nx;
+          if (best.has(n)) continue;
+          const d = Math.max(0, Math.hypot(nx - cx, ny - cy) - 0.5);
+          if (d > s.reach) continue;
+          const f = 1 - d / s.reach;
+          const l = s.strength * f * f * (3 - 2 * f);
+          if (stops(n)) {
+            best.set(n, l * ISO_FIRE_LIGHT_WALL);
+            continue;
+          }
+          best.set(n, l);
+          queue.push(n);
+        }
+      }
+    }
+    let level = dark.get(z);
+    let touched = reached.get(z);
+    if (level === undefined || touched === undefined) {
+      level = new Float32Array(plane).fill(1);
+      touched = new Uint8Array(plane);
+      dark.set(z, level);
+      reached.set(z, touched);
+    }
+    for (const [t, l] of best) {
+      level[t - z * plane] = (level[t - z * plane] as number) * (1 - l);
+      touched[t - z * plane] = 1;
+    }
+  }
+  const parts = new Map<number, Uint8Array>();
+  for (const [z, level] of dark) {
+    const p = new Uint8Array(plane);
+    for (let k = 0; k < plane; k += 1) p[k] = Math.round((1 - (level[k] as number)) * ISO_FIRE_LIGHT_PARTS);
+    parts.set(z, p);
+  }
+  return { parts, reached };
+}
+
+/**
+ * How a tile is lit: as the outdoors (an outdoor tile, a cut top under one), underground (neither it,
+ * the tile above it nor a tile beside it on its level outdoor), or neither (a hill's side, a cave's
+ * mouth: not darkened, not shaded).
+ */
+export enum Lit {
+  Outdoor = 0,
+  Underground = 1,
+  Exposed = 2,
+}
+
+/**
+ * A tile's lighting steps with its fire light of `part` parts: outdoors, the outdoors' steps this
+ * frame (`sky`: night, gloom, fog) lifted by {@link ISO_FIRE_LIGHT_NIGHT_LIFT} of its light, in
+ * sixteenths of a step; underground, the shade less its light; else none.
+ */
+export function litSteps(sky: number, lit: Lit, part: number): number {
+  const k = part / ISO_FIRE_LIGHT_PARTS;
+  if (lit === Lit.Outdoor) return sky > 0 ? Math.round(sky * (1 - ISO_FIRE_LIGHT_NIGHT_LIFT * k) * 16) / 16 : 0;
+  if (lit === Lit.Underground) return ISO_UNDERGROUND_SHADE * (1 - k);
+  return 0;
+}
+
+/** How warm a tile's pictures are drawn, in parts: its light, but under a clear day's sky (not underground) only {@link ISO_FIRE_LIGHT_DAY} of it. */
+export function warmth(sky: number, lit: Lit, part: number): number {
+  return lit !== Lit.Underground && sky === 0 ? Math.round(part * ISO_FIRE_LIGHT_DAY) : part;
+}
+
+/** What the light marks when a tile's light moves: its chunk's layers on its level. */
+export interface LightMarks {
+  readonly cols: number;
+  markRedraw(cx: number, cy: number, z: number): void;
+}
+
+/** One renderer's fire light: each tile's part, worked out again only after the events that may move it. */
+export class FireLight {
+  private map: unknown = null;
+  /** What may have changed since the light was worked out: the light buildings, a candle's burning, the burning tiles, what stops the light. */
+  private staleLamps = true;
+  private staleCandles = true;
+  private staleFires = true;
+  private staleStops = true;
+  private lamps: Lamp[] = [];
+  private lit: LightSource[] = [];
+  private fires: LightSource[] = [];
+  /** The sources the light was last worked out from, as text. */
+  private sourcesKey = '';
+  private levels: LightLevels = { parts: new Map(), reached: new Map() };
+  private plane = 0;
+
+  /** The events of a batch: any that may move a light makes it looked at again at the next frame. */
+  onEvents(events: readonly GameEvent[]): void {
+    for (const e of events) {
+      const t = e.type;
+      if (BUILDING_EVENTS.has(t)) {
+        this.staleLamps = true;
+        // A door built or gone, a floodgate or bridge moved.
+        this.staleStops = true;
+      } else if (CANDLE_EVENTS.has(t)) this.staleCandles = true;
+      else if (FIRE_EVENTS.has(t)) this.staleFires = true;
+      else if (t === 'MechanismToggled') this.staleStops = true;
+      else if (t === 'TilesChanged' && !this.staleStops && this.reaches(e['tiles'])) this.staleStops = true;
+    }
+  }
+
+  /** Whether any of the tiles an event names lies where a light's flood reached. */
+  private reaches(tiles: unknown): boolean {
+    if (!Array.isArray(tiles) || this.levels.reached.size === 0 || this.plane === 0) return false;
+    for (const i of tiles as number[]) {
+      const z = Math.floor(i / this.plane);
+      if (this.levels.reached.get(z)?.[i - z * this.plane] === 1) return true;
+    }
+    return false;
+  }
+
+  /** Worked out afresh at the next frame (a new map, every layer forgotten). */
+  reset(): void {
+    this.map = null;
+    this.staleLamps = true;
+    this.staleCandles = true;
+    this.staleFires = true;
+    this.staleStops = true;
+    this.lamps = [];
+    this.lit = [];
+    this.fires = [];
+    this.sourcesKey = '';
+    this.levels = { parts: new Map(), reached: new Map() };
+  }
+
+  /**
+   * Once a frame, before the layers are looked up: when the light may have moved, the sources found
+   * again, and when they or what stops their light changed, the light worked out again and the
+   * chunks whose tiles' light moved marked.
+   */
+  update(readers: ReaderSet, marks: LightMarks): void {
+    if (this.map !== readers.map) {
+      this.reset();
+      this.map = readers.map;
+    }
+    const map = readers.map;
+    this.plane = map.w * map.h;
+    if (!this.staleLamps && !this.staleCandles && !this.staleFires && !this.staleStops) return;
+    if (this.staleLamps) this.lamps = lamps(readers);
+    if (this.staleLamps || this.staleCandles) this.lit = this.lamps.filter((l) => !l.candle || burns(readers, l.id)).map((l) => l.source);
+    if (this.staleFires) this.fires = fires(readers);
+    const stops = this.staleStops;
+    this.staleLamps = false;
+    this.staleCandles = false;
+    this.staleFires = false;
+    this.staleStops = false;
+    const sources = [...this.lit, ...this.fires];
+    const key = sources.map((s) => `${s.seeds.join(',')}:${s.strength}:${s.reach}`).join(';');
+    if (key === this.sourcesKey && !stops) return;
+    this.sourcesKey = key;
+    const next = lightParts(readers, sources);
+    const plane = this.plane;
+    const was = this.levels.parts;
+    for (const z of new Set([...was.keys(), ...next.parts.keys()])) {
+      const a = was.get(z);
+      const b = next.parts.get(z);
+      const marked = new Set<number>();
+      for (let k = 0; k < plane; k += 1) {
+        if ((a?.[k] ?? 0) === (b?.[k] ?? 0)) continue;
+        const cx = Math.floor((k % map.w) / CHUNK_SIZE);
+        const cy = Math.floor(Math.floor(k / map.w) / CHUNK_SIZE);
+        const c = cy * marks.cols + cx;
+        if (marked.has(c)) continue;
+        marked.add(c);
+        marks.markRedraw(cx, cy, z);
+      }
+    }
+    this.levels = next;
+  }
+
+  /** A tile's fire light, in parts of {@link ISO_FIRE_LIGHT_PARTS}; `plane` is the map's tiles a level. */
+  at(i: TileIndex, plane: number): number {
+    const parts = this.levels.parts;
+    if (parts.size === 0) return 0;
+    const z = Math.floor(i / plane);
+    return parts.get(z)?.[i - z * plane] ?? 0;
+  }
+}

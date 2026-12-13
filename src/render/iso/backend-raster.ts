@@ -13,7 +13,7 @@ import { blue, green, red, type Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { Raster } from '../sprites/raster';
 import { rimMask, tintChannel } from '../sprites/tint';
-import { type Bounds, type DrawList, type DrawOp, inDiamond } from './draw-list';
+import { type Bounds, type DrawList, type DrawOp, flashed, flashMask, inDiamond } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouettePixels } from './silhouette';
 
 /** Draws lists into rasters; keeps the atlas frames it has cut out. */
@@ -31,6 +31,7 @@ export class RasterBackend {
       for (const op of level.moving) this.op(out, list, op);
     }
     for (const op of list.top) this.op(out, list, op);
+    if (list.flash !== undefined && list.flash.length > 0) flashRaster(out, list);
     return out;
   }
 
@@ -133,6 +134,30 @@ export class RasterBackend {
         }
         return;
       }
+    }
+  }
+}
+
+/**
+ * A flash frame's outdoor pictures added over themselves (`DrawList.flash`): each pixel of the view
+ * whose world px the flash's mask holds, every channel {@link flashed}.
+ */
+export function flashRaster(out: Raster, list: DrawList): void {
+  const z = list.zoom;
+  const wx0 = Math.floor(-list.originX / z);
+  const wy0 = Math.floor(-list.originY / z);
+  const ww = Math.ceil((list.viewW - list.originX) / z) - wx0 + 1;
+  const wh = Math.ceil((list.viewH - list.originY) / z) - wy0 + 1;
+  const mask = flashMask(list.flash ?? [], wx0, wy0, ww, wh);
+  const d = out.data;
+  for (let y = 0; y < Math.min(list.viewH, out.height); y += 1) {
+    const my = (Math.floor((y - list.originY) / z) - wy0) * ww;
+    for (let x = 0; x < Math.min(list.viewW, out.width); x += 1) {
+      if (mask[my + Math.floor((x - list.originX) / z) - wx0] !== 1) continue;
+      const at = (y * out.width + x) * 4;
+      d[at] = flashed(d[at] as number);
+      d[at + 1] = flashed(d[at + 1] as number);
+      d[at + 2] = flashed(d[at + 2] as number);
     }
   }
 }

@@ -459,10 +459,11 @@ const WHITE: Rgb = 0xffffff;
 function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
   const frame = b.frame ?? ctx.atlas.frame(b.s, b.anim, ctx.animMs, 0);
   let c = b.color;
-  if (tile.steps > 0) c = ctx.palette.dim(c ?? WHITE, tile.steps);
+  const warm = tile.light ?? 0;
+  if (tile.steps > 0 || warm > 0) c = ctx.palette.lit(c ?? WHITE, tile.steps, warm);
   if (c === WHITE) c = null;
   // A frame with layers of its own colour (a spent shot's head and fletching) carries the light step alone for them.
   const layered = frame.accent !== undefined || frame.glow !== undefined;
-  const light = layered ? { light: tile.steps > 0 ? ctx.palette.dim(WHITE, tile.steps) : null } : {};
+  const light = layered ? { light: tile.steps > 0 || warm > 0 ? ctx.palette.lit(WHITE, tile.steps, warm) : null } : {};
   ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, alpha: 1 });
 }

@@ -34,7 +34,8 @@
 import type { CanvasFactory, CanvasLike } from '@platform/canvas';
 import type { IsoCtx } from './backend-canvas';
 import type { FrameRef } from '../sprites/atlas';
-import { type Bounds, type DrawLayer, type DrawList, type DrawOp, opBounds, opBoundsInto } from './draw-list';
+import { ISO_FLASH_GAIN } from '../constants';
+import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, opBounds, opBoundsInto } from './draw-list';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -600,6 +601,9 @@ export class FrameComposer {
   /** The canvases a base and a frame drawn ahead gave way to (or one drawn ahead and not taken), drawn over again for the next view drawn ahead. */
   private spareBase: Surface | null = null;
   private spareFrame: Surface | null = null;
+  /** A flash frame's canvases: the frame's outdoor pictures, and the mask they are cut out by (`DrawList.flash`). */
+  private flashFrame: Surface | null = null;
+  private flashCut: Surface | null = null;
   /** What the frame canvas holds, when it was drawn whole from the base with every layer in it: to draw again only where its moving pictures changed. */
   private shown: Shown | null = null;
   /** Kept from frame to frame, not to make them anew each frame: the pictures of the frame before the last, filled again; the boxes changed; the cells' marks; the cells' boxes; a box. */
@@ -746,7 +750,37 @@ export class FrameComposer {
       ctx.fillRect(x, y, list.viewW, list.viewH);
     }
     ctx.drawImage(frame.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
+    if (list.flash !== undefined && list.flash.length > 0) this.flash(ctx, list.flash, frame, fx0, fy0, fw, fh, ox, oy, z);
     ctx.restore?.();
+  }
+
+  /**
+   * A flash frame (`DrawList.flash`): the frame's outdoor pictures, cut out of a copy of it by the
+   * flash's mask, added over its blit at `ISO_FLASH_GAIN`. The frame canvas is left as it is, so the
+   * next frame is drawn over it as over any.
+   */
+  private flash(ctx: IsoCtx, areas: NonNullable<DrawList['flash']>, frame: Surface, fx0: number, fy0: number, fw: number, fh: number, ox: number, oy: number, z: number): void {
+    const cut = this.surface(fw, fh, this.flashCut);
+    this.flashCut = cut;
+    const mask = flashMask(areas, fx0, fy0, fw, fh);
+    const image = cut.ctx.createImageData(fw, fh);
+    const px = image.data;
+    for (let k = 0; k < mask.length; k += 1) if (mask[k] === 1) px[k * 4 + 3] = 255;
+    cut.ctx.putImageData(image, 0, 0);
+    const lit = this.surface(fw, fh, this.flashFrame);
+    this.flashFrame = lit;
+    const l = lit.ctx;
+    l.globalAlpha = 1;
+    l.globalCompositeOperation = 'copy';
+    l.drawImage(frame.canvas, 0, 0, fw, fh, 0, 0, fw, fh);
+    l.globalCompositeOperation = 'destination-in';
+    l.drawImage(cut.canvas, 0, 0, fw, fh, 0, 0, fw, fh);
+    l.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = ISO_FLASH_GAIN;
+    ctx.drawImage(lit.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
   }
 
   /** A frame drawn whole over a copy of a base that holds every level's layers: the buried pictures' boxes from the background up, then the pictures over every layer and the top ops. */
