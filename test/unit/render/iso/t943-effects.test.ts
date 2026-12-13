@@ -447,7 +447,7 @@ describe('T-1014 the effects layer: a stain under what stands on it', () => {
     expect(drawn(s.build(2000), key, 'stain')).toHaveLength(1);
     // A sword dropped on the stain: 13's render-dirty signal names its chunk, which is built again with the sword in it.
     const chunk = s.world.readers.map.chunkOf(s.tile(3, 4));
-    s.world.readers.register('13', { value: () => 0, renderChangesSince: (g: number) => ({ generation: 1, chunks: g < 1 ? [chunk] : [] }) });
+    s.world.readers.register('13', { value: () => 0, stockpileAt: () => 0, renderChangesSince: (g: number) => ({ generation: 1, chunks: g < 1 ? [chunk] : [] }) });
     const sword = s.item('short_sword', 3, 4);
     Object.assign(s.world.entities.get(sword, C.Item) as Item, { containerId: 0, count: 1 });
     s.spatial.insert(sword, s.tile(3, 4));

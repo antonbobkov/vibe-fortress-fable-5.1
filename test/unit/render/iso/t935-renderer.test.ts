@@ -59,7 +59,7 @@ const Z = 4;
  * Granite rock, discovered, with on the view's level 4: a room (x 2…5, y 2…5) of floors on the rock
  * below; a ramp at (3, 2) against the room's north wall; a shaft at (7, 7) open on levels 4 and 3
  * down to a floor on level 2; a glass floor at (4, 4) over a pit open on level 3 down to a floor on
- * level 2; an undiscovered pocket at (8, 1) and (8, 2).
+ * level 2; an undiscovered pocket at (8, 1) and (8, 2), the rock over (8, 2) on level 5 undiscovered too.
  */
 function handMade(): { world: World; map: Map3D } {
   const map = new Map3D(W, H, D);
@@ -83,6 +83,7 @@ function handMade(): { world: World; map: Map3D } {
   map.setKind(at(4, 4, Z - 2), TileKind.Floor, granite);
   map.flags[at(8, 1, Z)] = 0;
   map.flags[at(8, 2, Z)] = 0;
+  map.flags[at(8, 2, Z + 1)] = 0;
   const world = new World({ seed: 't935', registry, map, startTick: START_HOUR * TICKS_PER_HOUR });
   world.init();
   return { world, map };
@@ -164,13 +165,11 @@ describe('T-935 the iso renderer', () => {
     expect(opsAt(list, world, 4, 4, Z - 2).map(nameOf)).toEqual(['tile:floor/rough']);
   });
 
-  it('draws an undiscovered pocket as plain undiscovered blocks, never cut', () => {
-    const undiscovered = palette.color('undiscovered');
-    for (const y of [1, 2]) {
-      const ops = opsAt(list, world, 8, y, Z);
-      expect(ops.map(nameOf)).toEqual(['tile:undiscovered/rough:top']);
-      expect((ops[0] as SpriteOp).tint).toBe(shade(undiscovered));
-    }
+  it('draws an undiscovered pocket as a plain undiscovered block, never cut; T-1184: as the cut where discovered rock lies over it', () => {
+    const ops = opsAt(list, world, 8, 2, Z);
+    expect(ops.map(nameOf)).toEqual(['tile:undiscovered/rough:top']);
+    expect((ops[0] as SpriteOp).tint).toBe(shade(palette.color('undiscovered')));
+    expect(opsAt(list, world, 8, 1, Z).map(nameOf)).toEqual(['tile:cut/section']);
   });
 
   it('marks the blocks as occluders and draws no moving picture of its own', () => {

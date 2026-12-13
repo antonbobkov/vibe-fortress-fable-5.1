@@ -22,7 +22,8 @@
  * pair): as it is, and with no building ahead of the levels next to the view, which a fresh renderer
  * does through these frames and a view held a while has done. T-1180: the same pairing with no dwarf
  * given a need pose on the second side, for the need poses' cost. T-1183: and the same pairing with the
- * fire light and without it (the light before it), at 4× and with the world still.
+ * fire light and without it (the light before it), at 4× and with the world still. T-1182: and with the looks of T-1181
+ * and T-1182 and without them (`lookSwitch`), the frame before and after those tasks on one world.
  */
 
 import { loadGame } from '@app/game-save';
@@ -32,7 +33,8 @@ import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
-import type { DrawList } from '@render/iso/draw-list';
+import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
+import { lookSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -95,6 +97,8 @@ export interface PageResult {
   readonly levelUpStillParts: readonly string[];
   /** The frames drawn again by a backend that blits every layer's own canvas: how many pixels differ, and by how much at most. */
   readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
+  /** T-1160: the first compared frames that differ: the case and frame, how many pixels, their box, and the two frames' pixels there (PNG data URLs, 4×, composed then reference). */
+  readonly differing: readonly { readonly at: string; readonly pixels: number; readonly box: readonly [number, number, number, number]; readonly png: string; readonly ops: readonly string[] }[];
   /** T-1052: the bytes held after the cases. */
   readonly memory: PageMemory;
   /** T-1051: where each frame's time went after a turn, a level down and a new season ({@link probeLine}). */
@@ -160,6 +164,41 @@ export async function run(fixture: string): Promise<PageResult> {
   reference.height = VIEW_H;
   const refCtx = reference.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   const compared = { frames: 0, pixels: 0, maxDelta: 0 };
+  const differing: { at: string; pixels: number; box: [number, number, number, number]; png: string; ops: string[] }[] = [];
+  // T-1160: the ops of a list over a box of the view (px): where, what, and whether it is a layer's or a moving op (with the run it is in).
+  const opsOver = (list: DrawList, box: readonly number[]): string[] => {
+    const out: string[] = [];
+    const z = list.zoom;
+    const hit = (op: DrawOp): boolean => {
+      const b = opBounds(op);
+      return list.originX + b.x1 * z > (box[0] as number) && list.originX + b.x0 * z <= (box[2] as number) && list.originY + b.y1 * z > (box[1] as number) && list.originY + b.y0 * z <= (box[3] as number);
+    };
+    const what = (op: DrawOp): string => (op.kind === 'sprite' ? `sprite ${op.frame.id} at ${op.x},${op.y} alpha ${op.alpha} tint ${op.tint} light ${op.light}${op.clip === undefined ? '' : ' clipped'}` : `${op.kind} alpha ${op.alpha}`);
+    for (const level of list.levels) {
+      for (const layer of level.layers) for (const op of layer.ops) if (hit(op) && out.length < 40) out.push(`z ${level.z} layer ${layer.key} v${layer.version}: ${what(op)}`);
+      level.moving.forEach((op, k) => {
+        const prev = level.moving[k - 1];
+        const joins = prev !== undefined && prev.kind === 'sprite' && op.kind === 'sprite' && prev.alpha === 1 && op.alpha === 1 && prev.x === op.x && prev.y === op.y && prev.clip === undefined && op.clip === undefined;
+        if (hit(op) && out.length < 40) out.push(`z ${level.z} moving ${k}${joins ? ' (joins the run before)' : ''}: ${what(op)}`);
+      });
+    }
+    return out;
+  };
+  // T-1160: the two frames' pixels round a box that differs, 4× and side by side (composed, then reference), at most 48 px square.
+  const crops = (box: readonly number[]): string => {
+    const w = Math.min(48, (box[2] as number) - (box[0] as number) + 9);
+    const h = Math.min(48, (box[3] as number) - (box[1] as number) + 9);
+    const x = Math.max(0, (box[0] as number) - 4);
+    const y = Math.max(0, (box[1] as number) - 4);
+    const out = document.createElement('canvas');
+    out.width = w * 8 + 4;
+    out.height = h * 4;
+    const o = out.getContext('2d') as CanvasRenderingContext2D;
+    o.imageSmoothingEnabled = false;
+    o.drawImage(canvas, x, y, w, h, 0, 0, w * 4, h * 4);
+    o.drawImage(reference, x, y, w, h, w * 4 + 4, 0, w * 4, h * 4);
+    return out.toDataURL('image/png');
+  };
   const compare = (backend: CanvasBackend, list: DrawList): number => {
     // Drawn until every layer has its canvas: a layer past the frame's redraws is drawn op by op, which blends otherwise.
     for (let k = 0; k < 40; k += 1) backend.draw(refCtx as unknown as IsoCtx, list, 0, 0);
@@ -167,13 +206,20 @@ export async function run(fixture: string): Promise<PageResult> {
     const b = refCtx.getImageData(0, 0, VIEW_W, VIEW_H).data;
     compared.frames += 1;
     let differ = 0;
+    const box: [number, number, number, number] = [VIEW_W, VIEW_H, -1, -1];
     for (let p = 0; p < a.length; p += 4) {
       const d = Math.max(Math.abs((a[p] as number) - (b[p] as number)), Math.abs((a[p + 1] as number) - (b[p + 1] as number)), Math.abs((a[p + 2] as number) - (b[p + 2] as number)));
       if (d === 0) continue;
       compared.pixels += 1;
       differ += 1;
       compared.maxDelta = Math.max(compared.maxDelta, d);
+      const q = p >> 2;
+      box[0] = Math.min(box[0], q % VIEW_W);
+      box[1] = Math.min(box[1], Math.floor(q / VIEW_W));
+      box[2] = Math.max(box[2], q % VIEW_W);
+      box[3] = Math.max(box[3], Math.floor(q / VIEW_W));
     }
+    if (differ > 0 && differing.length < 6) differing.push({ at: `${caseName} ${caseFrame}`, pixels: differ, box: [box[0], box[1], box[2], box[3]], png: crops(box), ops: differing.length === 0 ? opsOver(list, box) : [] });
     return differ;
   };
   const reads: number[] = [];
@@ -257,7 +303,7 @@ export async function run(fixture: string): Promise<PageResult> {
    * this far, the reference fortress has creatures whose half-clear layers lie over each other, which
    * a run drawn as one rounds otherwise (T-1160).
    */
-  const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
+  const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void; readonly sideSet?: (b: boolean) => void } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...compared };
     const sides = [
       { bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
@@ -277,6 +323,7 @@ export async function run(fixture: string): Promise<PageResult> {
         const side = sides[(j + f) % 2] as (typeof sides)[number];
         caseName = `${fixture} at 4× at zoom 1, ${name} ${side === sides[0] ? 'a' : 'b'}`;
         caseFrame = f;
+        o.sideSet?.(side !== sides[0]);
         takeProbe();
         const [bt, dt, l] = one(side.bench, side.backend as CanvasBackend);
         side.probes.push(takeProbe());
@@ -287,6 +334,7 @@ export async function run(fixture: string): Promise<PageResult> {
         if (f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
       }
     }
+    o.sideSet?.(false);
     Object.assign(compared, was);
     const [a, b] = sides.map((s) => timesOf(s.builds, s.draws, s.sims, s.probes, s.list as DrawList, s.differ)) as [PageTimes, PageTimes];
     // Frame by frame, b less a: the build, the draw and the two.
@@ -394,6 +442,9 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at zoom 1, fire light or none`);
   trials.push({ name: 'fire light (a) or none (b)', ...pairCase('fire light or none', true, { lightB: false }) });
   trials.push({ name: 'still, fire light (a) or none (b)', ...pairCase('still, fire light or none', true, { lightB: false, still: true }) });
+  // T-1181, T-1182: the frame with their looks (one items mark a building, ground shadows, darker stockpile goods) and without, as before them.
+  await allocMark(`${fixture} at 4× at zoom 1, looks paired`);
+  trials.push({ name: 'T-1181/T-1182 looks (a) or none (b)', ...pairCase('looks or none', true, { sideSet: (b) => { lookSwitch.off = b; } }) });
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

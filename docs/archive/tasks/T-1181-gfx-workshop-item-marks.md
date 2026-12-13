@@ -1,6 +1,8 @@
 # T-1181 — A workshop standing on goods wears an orange diamond on every tile
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 3 · **Size:** S · **Needs:** nothing; option picked · **Status:** open
+**Closed:** 2026-12-13, in 625eb3de.
+
+**Source:** [play-test 10](../../../reports/audits/2026-12-13-playtest-10.md) § 3 · **Size:** S · **Needs:** nothing; option picked · **Status:** open
 
 ## Why
 
@@ -37,6 +39,10 @@ Drawn by the game itself: `node test/mockups/t1181/run.mjs` (branch `t1181-mocku
 - **C. Half alpha on a building of more than one tile.** *Pros:* the smallest change. *Cons:* still nine dots, only fainter; at zoom 2 they still pattern the floor.
 
 **Recommendation: A.** It removes the grid of dots that hides what the workshop is, and keeps the one fact the mark is for (goods lie here). B is a fine second if the owner would rather the map not say it at all.
+
+## Progress
+
+- 2026-12-13, branch `t-gfx-items`: option A built. `items.ts`'s `drawItemsOver` marks a workshop standing on goods once, on its front tile (the nearest the viewer at the turn), in the colour of the first goods found from the front; a 1 × 1 building keeps its mark. `buildings.ts` gives `footprintOf` (the footprint as it stands, cached). The cross-chunk catch: the items dirty poll also redraws the items of a chunk across the edge where a building spans it (`markAcross`). Tests: `t1181-workshop-mark.test.ts` (every turn, back tile only, colour, none, a chair, across a chunk edge, cached against fresh). Pictures: `out/t-gfx-items-shots/t1181-sheet-*.png`.
 
 ## Decision
 

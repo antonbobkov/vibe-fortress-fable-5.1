@@ -307,6 +307,13 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
       return m.run(f);
     }, { f: fixture, url: '/test/perf/graphics-frame-page.ts' });
     results.push(r);
+    // T-1160: the first compared frames that differ, their pixels saved beside the log.
+    r.differing.forEach((d, k) => {
+      console.log(`${r.fixture}: compared frame differs: ${d.at}: ${d.pixels} pixels in x ${d.box[0]}–${d.box[2]}, y ${d.box[1]}–${d.box[3]}${d.ops.map((o) => `\n    ${o}`).join('')}`);
+      const file = `out/graphics-differ-${r.fixture.replace(/\W+/g, '-')}-${k}.png`;
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, Buffer.from(d.png.slice(d.png.indexOf(',') + 1), 'base64'));
+    });
     const line = (label: string, t: PageResult['still'] | null): string =>
       t === null
         ? `${label}: none`

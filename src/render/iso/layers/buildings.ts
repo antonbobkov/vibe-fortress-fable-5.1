@@ -114,6 +114,26 @@ function rows(registry: Registry): Map<string, RowLike> {
   return r;
 }
 
+const ONE_TILE: { readonly w: number; readonly h: number } = { w: 1, h: 1 };
+const footprints = new WeakMap<Registry, Map<string, readonly [{ readonly w: number; readonly h: number }, { readonly w: number; readonly h: number }]>>();
+
+/** A building's footprint as it stands, `w × h` tiles after its orientation (1 × 1 for a row not found); kept per row, so a frame makes none. */
+export function footprintOf(registry: Registry, b: { readonly typeId: string; readonly orientation: number }): { readonly w: number; readonly h: number } {
+  let byRow = footprints.get(registry);
+  if (byRow === undefined) {
+    byRow = new Map();
+    footprints.set(registry, byRow);
+  }
+  let both = byRow.get(b.typeId);
+  if (both === undefined) {
+    const row = rows(registry).get(b.typeId);
+    const f = row === undefined ? ONE_TILE : { w: row.footprint.w, h: row.footprint.h };
+    both = [f, row?.footprint.rotatable === true ? { w: f.h, h: f.w } : f];
+    byRow.set(b.typeId, both);
+  }
+  return b.orientation % 2 === 1 ? both[1] : both[0];
+}
+
 interface Colors {
   readonly dim: Rgb;
   readonly red: Rgb;
@@ -244,10 +264,7 @@ export function lookOf(ctx: LayerContext, tile: LayerTile, b: SceneBuilding): Bu
   const info = pieceInfo(s.def);
   const built = b.stage === 'built';
   if (info.pieces) {
-    const row = rows(ctx.registry).get(b.typeId);
-    const turned = row?.footprint.rotatable === true && b.orientation % 2 === 1;
-    const w = row === undefined ? 1 : turned ? row.footprint.h : row.footprint.w;
-    const h = row === undefined ? 1 : turned ? row.footprint.w : row.footprint.h;
+    const { w, h } = footprintOf(ctx.registry, b);
     const p = pieceOf(b.dx, b.dy, w, h, b.orientation, ctx.turn);
     const def = s.def as SpriteDef;
     const moving = built && info.work;

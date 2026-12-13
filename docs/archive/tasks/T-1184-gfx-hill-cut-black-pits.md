@@ -1,6 +1,8 @@
 # T-1184 — Where a hill rises two levels, its cut has a black pit in the first view
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 6 · **Size:** S–M · **Needs:** nothing; option picked · **Status:** open
+**Closed:** 2026-12-13, in 625eb3de.
+
+**Source:** [play-test 10](../../../reports/audits/2026-12-13-playtest-10.md) § 6 · **Size:** S–M · **Needs:** nothing; option picked · **Status:** open
 
 ## Why
 
@@ -43,6 +45,10 @@ Drawn by the game itself: `node test/mockups/t1184/run.mjs` (branch `t1184-mocku
 - **C. Black, with the higher ground outlined** faintly in the rock's colour. *Pros:* no rule about what undiscovered is drawn as changes. *Cons:* the pit is as black as before; the outline is too faint to change the reading at zooms 1 and 2.
 
 **Recommendation: A.** It removes what the player saw in the first view with the smallest, most local rule, and gives nothing away; B only if a tall-hill map shows black cores (then A's rule could look up the column, B's half).
+
+## Progress
+
+- 2026-12-13, branch `t-gfx-items`: option A built. `cut.ts` gives a hidden tile on the cut level's top with a discovered block straight above `CUT_UNDER_SEEN`; `terrain.ts` draws its cut plane (section) in that block's material, not black. Nothing else about the hidden tile is shown. Spec 23 and 03 say so. Tests: `t1184-hill-cut.test.ts`; `t935-renderer.test.ts`'s pocket now expects the section where a block above is known. Follow-up for the light: `T-1188-gfx-hill-cut-night-light.md`. Pictures: `out/t-gfx-items-shots/t1184-sheet-*.png`.
 
 ## Decision
 

@@ -12,7 +12,7 @@
       "zoom": 1,
       "w": 560,
       "h": 320,
-      "hash": "20a283153bdffd2194532065a535208971c9eaf033334058fa194ab502082171"
+      "hash": "168285c0485438f82210ecc09c8319edba8a6677c75002a236e54ba2dd4deda9"
     },
     {
       "centre": [
@@ -25,7 +25,7 @@
       "w": 560,
       "h": 320,
       "animMs": 375,
-      "hash": "ed6f5613ced5f8935848dc7b3fb8be14457e7a2f67a04c333461a6f52731b07d"
+      "hash": "7217b2b2b93648930824ac9c471a456d6f65571b7e7f7b8c9172f6991a80fb77"
     },
     {
       "centre": [
@@ -38,7 +38,7 @@
       "w": 560,
       "h": 320,
       "animMs": 375,
-      "hash": "ce01634f868f8e17033d11b1dfcce45d7692222e2b3806b02bd12ab33d709db6"
+      "hash": "4a29174cd76995a4cfea5e5ad2dc5caeafa66e710e114b7489161512d0aec103"
     },
     {
       "centre": [
@@ -51,7 +51,7 @@
       "w": 480,
       "h": 240,
       "animMs": 375,
-      "hash": "169d8c8044225ee28baf7c5a3996cf8ac690c24f18a542402898a2213ffb9667"
+      "hash": "4297987a4c3435a0f022e39b9f6b85abc1994334f954a9bd7fac5d02589841c6"
     },
     {
       "centre": [
@@ -64,7 +64,7 @@
       "w": 400,
       "h": 240,
       "animMs": 375,
-      "hash": "967661871ecc8d63176e9098c2518f6a1d1a215c1d9d33abd96f105acf42a77b"
+      "hash": "86923bb4ae860720f3eff7495ca89825a510ce2cb60c41999e594956a606fd17"
     },
     {
       "centre": [
@@ -77,7 +77,7 @@
       "w": 400,
       "h": 240,
       "animMs": 375,
-      "hash": "1c7b9cd5a07da26b8397e219f863ef58f3b773d04ee7d137edf07cdfb3fbfcdf"
+      "hash": "28ddd22b4fbbfb780ea6ab3411960cabd4e7df7d3279583b59241cc809b40d55"
     },
     {
       "centre": [
@@ -90,7 +90,7 @@
       "w": 400,
       "h": 240,
       "animMs": 375,
-      "hash": "795fd0f488c52b84c58c43905c0032be287767986f3ffd436574760d5dbc90e5"
+      "hash": "0a9d1cdbad69f6f6d12d144bb89096395a64013057bc195e2b39d06445018272"
     }
   ]
 }

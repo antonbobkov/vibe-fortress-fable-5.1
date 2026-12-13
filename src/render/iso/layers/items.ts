@@ -44,11 +44,11 @@
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
-import { ISO_CORPSE_PALLOR, ISO_FRAME_MS } from '../../constants';
+import { ISO_CORPSE_PALLOR, ISO_FRAME_MS, ISO_STOCKPILE_GOODS_SHADE } from '../../constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
-import { blend, type Rgb } from '../../palette';
+import { blend, brighten, type Rgb } from '../../palette';
 import type { SceneItem } from '../../scene/types';
 import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers } from '../../sprites/art/creatures-humanoid';
@@ -58,9 +58,11 @@ import { ITEMS_MARK_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import { CUT_BLOCK } from '../cut';
-import { registerDirtyPoll } from '../layer-cache';
+import { lookSwitch } from '../look-switch';
+import { type DirtyMarks, registerDirtyPoll } from '../layer-cache';
 import { STATIC_REACH_PX } from '../order';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import { footprintOf } from './buildings';
 
 /** Where the next thing of a tile with several lies, world px from the tile's top centre: behind the top one. */
 export const HEAP_OFFSET: readonly [number, number] = [5, -4];
@@ -104,6 +106,8 @@ interface Blit {
   readonly color: Rgb | null;
   readonly dx: number;
   readonly dy: number;
+  /** The white its own colours and its accent are lit from: white, or a stockpile's goods' shade of it. */
+  readonly white: Rgb;
 }
 
 /**
@@ -145,8 +149,10 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
     moving.delete(tile.i);
     return;
   }
-  const blits = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
-  if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: topColor(ctx, blits) };
+  const lying = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
+  if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: topColor(ctx, lying) };
+  // T-1182: goods on a stockpile's tile a step darker, worked out here, so no frame does it again.
+  const blits = !lookSwitch.off && onStockpile(ctx, tile.i) ? lying.map(shaded) : lying;
   if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
     moving.set(tile.i, blits);
     return;
@@ -208,7 +214,63 @@ export function drawItemsOver(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   over = null;
   under = null;
   if (o !== null && o.i === tile.i) still(ctx, tile, o.blits);
-  if (u !== null && u.i === tile.i) mark(ctx, tile, u.color);
+  buildingMark(ctx, tile, u !== null && u.i === tile.i ? u.color : null);
+}
+
+/**
+ * T-1181: the mark of the items a building covers, once a building: on a building of one tile, on
+ * that tile when items lie there; on a larger one, on its footprint's front tile (the nearest the
+ * viewer at the camera's turn) when items lie on any of its tiles, in the colour of the first top
+ * item found from the front. `here` is the tile's own top item's colour, or null.
+ */
+function buildingMark(ctx: LayerContext, tile: LayerTile, here: Rgb | null): void {
+  const map = ctx.readers.map;
+  if (map.buildingAt(tile.i) === 0) return;
+  const b = ctx.scene.building(tile.i);
+  if (b === null) return;
+  const { w, h } = footprintOf(ctx.registry, b);
+  if (w * h === 1 || lookSwitch.off) {
+    if (here !== null) mark(ctx, tile, here);
+    return;
+  }
+  const tiles = footprintFromFront(ctx, tile.x - b.dx, tile.y - b.dy, w, h);
+  const front = tiles[0] as readonly [number, number];
+  if (front[0] !== tile.x || front[1] !== tile.y) return;
+  for (const [x, y] of tiles) {
+    const j = map.index(x, y, tile.z);
+    if (map.buildingAt(j) !== map.buildingAt(tile.i)) continue;
+    const it = ctx.scene.items(j);
+    if (it === null || it.entity === null) continue;
+    mark(ctx, tile, j === tile.i && here !== null ? here : topColor(ctx, itemLayers(ctx, it, j).map((l) => blitOf(ctx, l))));
+    return;
+  }
+}
+
+/** A footprint's tiles (west edge `x0`, north edge `y0`, `w × h`), the nearest the viewer at the camera's turn first. */
+export function footprintFromFront(ctx: LayerContext, x0: number, y0: number, w: number, h: number): (readonly [number, number])[] {
+  const out: (readonly [number, number, number, number])[] = [];
+  for (let y = y0; y < y0 + h; y += 1) {
+    for (let x = x0; x < x0 + w; x += 1) {
+      const { u, v } = ctx.projection.viewOf(x, y);
+      out.push([x, y, u + v, u]);
+    }
+  }
+  // Nearer first (the larger u + v); of two as near, the one further to the screen's left (the smaller u).
+  out.sort((a, b) => b[2] - a[2] || a[3] - b[3]);
+  return out.map(([x, y]) => [x, y] as const);
+}
+
+/** Whether a tile is a stockpile's (13's `stockpileAt`). */
+function onStockpile(ctx: LayerContext, i: TileIndex): boolean {
+  return ctx.readers.has('13') && ctx.readers.of<ItemsReader>('13').stockpileAt(i) !== 0;
+}
+
+/** The white a stockpile's goods are lit from: `ISO_STOCKPILE_GOODS_SHADE` of white. */
+const STOCK_WHITE: Rgb = brighten(0xffffff, ISO_STOCKPILE_GOODS_SHADE);
+
+/** A picture of goods on a stockpile's tile: its colour (white for one in its own colours) at `ISO_STOCKPILE_GOODS_SHADE`. */
+function shaded(b: Blit): Blit {
+  return { ...b, color: brighten(b.color ?? WHITE, ISO_STOCKPILE_GOODS_SHADE), white: STOCK_WHITE };
 }
 
 /** The colour of a tile's top item: its topmost picture's that has one of its own (a body is in its own colours), else `gray`. */
@@ -259,9 +321,43 @@ registerDirtyPoll(() => {
     if (changes.chunks.length === 0) return;
     const cols = Math.ceil(readers.map.w / CHUNK_SIZE);
     const perLevel = cols * Math.ceil(readers.map.h / CHUNK_SIZE);
-    for (const c of changes.chunks) marks.level((c % perLevel) % cols, Math.floor((c % perLevel) / cols), Math.floor(c / perLevel));
+    for (const c of changes.chunks) {
+      const cx = (c % perLevel) % cols;
+      const cy = Math.floor((c % perLevel) / cols);
+      const z = Math.floor(c / perLevel);
+      marks.level(cx, cy, z);
+      markAcross(readers.map, cx, cy, z, marks);
+    }
   };
 });
+
+/**
+ * T-1181: a building's mark lies on its front tile and says what lies on any of its tiles, so a
+ * change of items in one chunk changes the mark of a building that reaches over the chunk's edge:
+ * each chunk such a building reaches into (found from the chunk's edge tiles and their neighbours
+ * across it, the same building's) is drawn again on that level too.
+ */
+function markAcross(map: MapReader, cx: number, cy: number, z: number, marks: DirtyMarks): void {
+  const x0 = cx * CHUNK_SIZE;
+  const y0 = cy * CHUNK_SIZE;
+  const x1 = Math.min(map.w, x0 + CHUNK_SIZE) - 1;
+  const y1 = Math.min(map.h, y0 + CHUNK_SIZE) - 1;
+  for (let y = y0; y <= y1; y += 1) {
+    const edgeRow = y === y0 || y === y1;
+    for (let x = x0; x <= x1; x += edgeRow || x === x1 ? 1 : x1 - x0) {
+      const b = map.buildingAt(map.index(x, y, z));
+      if (b === 0) continue;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if ((nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1) || !map.inBounds(nx, ny, z)) continue;
+          if (map.buildingAt(map.index(nx, ny, z)) === b) marks.level(Math.floor(nx / CHUNK_SIZE), Math.floor(ny / CHUNK_SIZE), z);
+        }
+      }
+    }
+  }
+}
 
 /** What a row is drawn as, worked out once per atlas. */
 interface RowLook {
@@ -446,14 +542,14 @@ function stillFrame(atlas: SpriteAtlas, s: ResolvedSprite, anim: string, n = 0):
   return frame;
 }
 
+const WHITE: Rgb = 0xffffff;
+
 /** A picture's sprite, still frame and colour before the light. */
 function blitOf(ctx: LayerContext, l: ItemLayer): Blit {
   const s = ctx.atlas.resolve(l.key);
   const color: Rgb | null = s.tint === 'none' && !l.force ? null : l.force ? l.tint : (s.fg ?? l.tint ?? WHITE);
-  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim, l.frame), color, dx: l.dx, dy: l.dy };
+  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim, l.frame), color, dx: l.dx, dy: l.dy, white: WHITE };
 }
-
-const WHITE: Rgb = 0xffffff;
 
 /** One picture, at facing 0, lit as its tile; one on the animation clock at the frame's time. */
 function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
@@ -464,6 +560,7 @@ function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
   if (c === WHITE) c = null;
   // A frame with layers of its own colour (a spent shot's head and fletching) carries the light step alone for them.
   const layered = frame.accent !== undefined || frame.glow !== undefined;
-  const light = layered ? { light: tile.steps > 0 || warm > 0 ? ctx.palette.lit(WHITE, tile.steps, warm) : null } : {};
+  const lit = tile.steps > 0 || warm > 0 ? ctx.palette.lit(b.white, tile.steps, warm) : b.white;
+  const light = layered ? { light: lit === WHITE ? null : lit } : {};
   ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, alpha: 1 });
 }

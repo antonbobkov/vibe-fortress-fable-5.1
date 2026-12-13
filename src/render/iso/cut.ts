@@ -15,6 +15,9 @@
  *   a column passes through it;
  * - **seen**: `k` is the view's level, or every tile above `t` up to the view's level is
  *   see-through. Whatever is in a seen tile (its floor, fluid, building, items, creatures) can show.
+ *
+ * An undiscovered block of the view's level under a discovered block is drawn as the cut in the
+ * material of the block above it (`CUT_UNDER_SEEN`); every other undiscovered block is plain.
  */
 
 import { TileFlag, TileKind } from '@core/map3d';
@@ -49,8 +52,22 @@ export const CUT_V_FACE = 16;
 export const CUT_UNDISCOVERED = 32;
 /** The tile is a block (see the module comment). */
 export const CUT_BLOCK = 64;
+/**
+ * T-1184: an undiscovered block on the view's level whose tile straight above is a discovered block
+ * (the body of a hill two levels tall, seen from the level above): it is drawn as the cut in that
+ * block's material, as the discovered rock round it is. It reads only the tile above, so it says
+ * nothing of the tile itself; `CUT_UNDISCOVERED` stays set (nothing on the tile is drawn).
+ */
+export const CUT_UNDER_SEEN = 128;
 
 const discovered = (map: CutMap, i: TileIndex): boolean => (map.flagsAt(i) & TileFlag.Discovered) !== 0;
+
+/** The tile straight above `(x, y, k)` when it is a discovered block (a wall or a fortification), else null. */
+export function blockAbove(map: CutMap, x: number, y: number, k: number): TileIndex | null {
+  if (!map.inBounds(x, y, k + 1)) return null;
+  const a = map.index(x, y, k + 1);
+  return discovered(map, a) && isBlock(map, a) ? a : null;
+}
 
 /** A wall, a fortification or an undiscovered tile: drawn as a cube. */
 export function isBlock(map: CutMap, i: TileIndex): boolean {
@@ -139,7 +156,10 @@ export class IsoCut {
       if (this.faceShows(x + v.dx, y + v.dy, k)) m |= CUT_V_FACE;
       if (m !== 0) m |= CUT_BLOCK;
     }
-    if (m !== 0 && !known) m |= CUT_UNDISCOVERED;
+    if (m !== 0 && !known) {
+      m |= CUT_UNDISCOVERED;
+      if ((m & CUT_TOP) !== 0 && k === this.z && blockAbove(map, x, y, k) !== null) m |= CUT_UNDER_SEEN;
+    }
     return m;
   }
 

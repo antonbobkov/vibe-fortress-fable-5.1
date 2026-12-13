@@ -16,3 +16,7 @@ A difference of 1 is canvas blending rounded per draw. It is the known way a cre
 ## Tests
 
 The profiled graphics measurement finds 0 pixels differ on two runs.
+
+## Progress
+
+- 2026-12-13, from T-1181/T-1182 (branch `t-gfx-items`): the page now saves the first compared frames that differ (`out/graphics-differ-<fixture>-<n>.png`, composed then reference, 4×) and lists the ops over the first one's box. With T-1181's one mark per workshop, T-1182's shadow and stockpile shade, the unprofiled zoom-1 case of the reference fortress fails every time: 299 pixels by 1, in every compared frame, all at one spot of the river (x 686–702, y 724–737 of the view, a diagonal strip along a tile edge). Over it: the z 25 water layer's half-clear ops (alpha 0.55–0.87, tinted) and the moving animated water (`10448`, alpha 1), buried under z 27. Runs 49146980865, 49150905230, 49151605219. What was tried on GitHub (each run once): the looks all off: 0; the shadow off: 181; the items' looks off: 379; T-1184 off or the cross-chunk redraw off: 299; the reference backend's kept canvases uncapped: 756, elsewhere; every backend uncapped: 299; every canvas `willReadFrequently` (all on the CPU): 299. So it is not the kept canvases' cap, nor GPU against CPU blending: the composer draws that spot otherwise than op by op, deterministically, once the moving lists change. A translucent water op drawn twice or left out of a cell over water of nearly its own colour would differ by 1; look at the buried pictures' boxes and the cells drawn again there.

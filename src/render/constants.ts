@@ -242,6 +242,19 @@ export const ISO_SILHOUETTE_FILL_ALPHA = 0.35;
 export const ISO_CORPSE_PALLOR = 0.5;
 
 /**
+ * T-1182, 23 › Creatures: the opacity of each of the two dark diamonds of a creature's ground
+ * shadow (`fx:shadow`), the inner one over the outer, so a standing figure is set off from the
+ * goods round it (*unmeasured*).
+ */
+export const ISO_CREATURE_SHADOW_ALPHA = 0.22;
+
+/**
+ * T-1182, 23 › Items: the goods on a stockpile's tile are drawn at this share of their colour, a
+ * step darker than goods elsewhere, so the dwarves among them stand out (*unmeasured*).
+ */
+export const ISO_STOCKPILE_GOODS_SHADE = 0.66;
+
+/**
  * The opacity of the ward's shell over a warded creature (`fx:ward/shell`), on the two frames of
  * its shimmer; Reduced motion holds the first.
  */
