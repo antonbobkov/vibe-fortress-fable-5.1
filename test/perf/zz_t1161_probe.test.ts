@@ -4,7 +4,7 @@ import { worldHash } from '@app/headless';
 import { ensureScriptedReference } from './scripted-reference';
 
 const TICKS = Number(process.env['PROBE_TICKS'] ?? 600);
-const PARTS = ['takeTurns', 'dropStaleReservations', 'clearAside', 'bestFor', 'requestContainers', 'fillHolders', 'createStrips', 'returnSome', 'takenOf', 'asideTile', 'settle', 'createHaul', 'wantsHauling', 'hasJob', 'contentsBusy', 'foreignOn'];
+const PARTS = ['takeTurns', 'dropStaleReservations', 'clearAside', 'bestFor', 'requestContainers', 'fillHolders', 'createStrips', 'returnSome', 'takenOf', 'mayTakeAny', 'kindAnswers', 'asideTile', 'settle', 'createHaul', 'wantsHauling', 'hasJob', 'contentsBusy', 'foreignOn'];
 
 describe('probe', () => {
   it('items tick parts', async () => {
@@ -88,6 +88,9 @@ describe('probe', () => {
     let turnAccepts = 0; let turnAcceptsFalse = 0;
     const acc0 = (h['accepts'] as (...a: unknown[]) => boolean).bind(h);
     h['accepts'] = (...a: unknown[]): boolean => { const r = acc0(...a); if (inTurns) { turnAccepts += 1; if (!r) turnAcceptsFalse += 1; } return r; };
+    const mta = (h['mayTakeAny'] as (...a: unknown[]) => boolean);
+    let mtaCalls = 0; let mtaTrue = 0; let held = 0; let negIds = 0; let kindsN = 0;
+    h['mayTakeAny'] = (index: any, sp: number): boolean => { mtaCalls += 1; held += index.heldBack().length; kindsN += index.kinds().length; for (const k of index.kinds()) if (k < 0) negIds += index.ids(k).length; const r = mta(index, sp); if (r) mtaTrue += 1; return r; };
     let items = 0;
     let worst = 0;
     const per: string[] = [];
@@ -99,7 +102,7 @@ describe('probe', () => {
       if (ms > 0) { items += 1; worst = Math.max(worst, ms); if (ms > 8) per.push(`+${100 + k + 1}: ${ms.toFixed(1)} wants ${h.wants.length} noHome ${h.noHome.length}`); }
     }
     const lines = [...sums.entries()].sort((a, b) => b[1] - a[1]).map(([n, ms]) => `${n.padEnd(24)} ${(ms / items).toFixed(2)} ms/items tick  calls/items tick ${((calls.get(n) ?? 0) / items).toFixed(1)}`);
-    console.log(`turn accepts ${turnAccepts} false ${turnAcceptsFalse}\nverify: aside bad ${asideBad}, taken bad ${takenBad} of ${takenChecks}\nturn findSlots ${turnSlots} turn wantsHauling ${turnTakes} takenOf lengths ${takenLens.length} sum ${takenLens.reduce((a, b) => a + b, 0)} max ${Math.max(0, ...takenLens)}\naside ${asideFail}/${asideAll} failed; changes over ${TICKS} ticks: zone ${zoneCh} building ${bldCh} sptiles ${tilesCh} any ${keyChanges}\nitems ticks ${items}, worst ${worst.toFixed(1)}, wants ${h.wants.length} noHome ${h.noHome.length}, hash ${worldHash(game)}\n${lines.join('\n')}\n${per.slice(0, 40).join('\n')}`);
+    console.log(`mayTakeAny ${mtaCalls} true ${mtaTrue} held ${held} kinds ${kindsN} negIds ${negIds}\nturn accepts ${turnAccepts} false ${turnAcceptsFalse}\nverify: aside bad ${asideBad}, taken bad ${takenBad} of ${takenChecks}\nturn findSlots ${turnSlots} turn wantsHauling ${turnTakes} takenOf lengths ${takenLens.length} sum ${takenLens.reduce((a, b) => a + b, 0)} max ${Math.max(0, ...takenLens)}\naside ${asideFail}/${asideAll} failed; changes over ${TICKS} ticks: zone ${zoneCh} building ${bldCh} sptiles ${tilesCh} any ${keyChanges}\nitems ticks ${items}, worst ${worst.toFixed(1)}, wants ${h.wants.length} noHome ${h.noHome.length}, hash ${worldHash(game)}\n${lines.join('\n')}\n${per.slice(0, 40).join('\n')}`);
     expect(items).toBeGreaterThan(0);
   }, 1_200_000);
 });

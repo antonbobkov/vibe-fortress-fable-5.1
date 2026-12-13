@@ -120,6 +120,16 @@ export class WaitingIndex {
     return Array.from(this.lists.keys());
   }
 
+  /** The first good of a kind that passes `test`, in no set order, read without putting the list in order. */
+  find(kind: number, test: (id: EntityId) => boolean): EntityId | undefined {
+    const list = this.lists.get(kind);
+    if (list === undefined) return undefined;
+    for (const part of [list.ids, list.added]) {
+      for (const id of part) if (this.kindOf.get(id) === kind && test(id)) return id;
+    }
+    return undefined;
+  }
+
   /** Whether a good is in the index with this kind. */
   holds(id: EntityId, kind: number): boolean {
     return this.kindOf.get(id) === kind;

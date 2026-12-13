@@ -1405,13 +1405,12 @@ export class Hauling {
     const store = this.host.store;
     const answers = this.kindAnswers(sp);
     for (const kind of index.kinds()) {
-      const ids = index.ids(kind);
       if (kind < 0) {
-        if (ids.some((id) => index.holds(id, kind) && store.accepts(sp, id))) return true;
+        if (index.find(kind, (id) => store.accepts(sp, id)) !== undefined) return true;
         continue;
       }
       if (answers.get(kind) === false) continue;
-      const first = ids.find((id) => index.holds(id, kind));
+      const first = index.find(kind, () => true);
       const it = first === undefined ? undefined : this.core.get(first);
       if (it === undefined) continue;
       let ok = answers.get(kind);
