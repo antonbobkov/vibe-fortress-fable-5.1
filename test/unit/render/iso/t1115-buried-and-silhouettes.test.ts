@@ -11,7 +11,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import type { DrawLayer, DrawLevel, DrawList, DrawOp, SilhouetteOp, SpriteOp } from '@render/iso/draw-list';
-import { SILHOUETTE_ALPHA, silhouettePixels } from '@render/iso/silhouette';
+import { bodySolidBox, SILHOUETTE_ALPHA, silhouetteArea, silhouettePixels } from '@render/iso/silhouette';
 import type { Palette } from '@render/palette';
 import type { FrameRef, SpriteAtlas } from '@render/sprites/atlas';
 import { PixelCanvas, pixelCanvasFactory } from './pixel-canvas';
@@ -146,5 +146,19 @@ describe('T-1115 silhouettes on shared pages', () => {
     }
     // Three pages, not one a silhouette.
     expect(made).toBeLessThanOrEqual(3);
+  });
+
+  // Pass 4: a creature whose silhouettes' boxes are too small to hide its share is not silhouetted, and their pixels are not worked out.
+  it('bounds a silhouette\'s pixels by its creature\'s and its mask\'s solid boxes, tighter than their frames\' boxes', () => {
+    let tighter = 0;
+    for (const op of ops(0, 400)) {
+      const s = silhouettePixels(atlas, op);
+      const area = silhouetteArea(atlas, op, bodySolidBox(atlas, op.frames));
+      expect(area).toBe(silhouetteArea(atlas, op));
+      expect(s.count).toBeLessThanOrEqual(area);
+      // The frames' boxes' overlap, the box the pixels are worked out in.
+      if (area < s.w * s.h) tighter += 1;
+    }
+    expect(tighter).toBeGreaterThan(100);
   });
 });
