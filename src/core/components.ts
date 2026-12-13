@@ -168,6 +168,13 @@ export interface Brain {
   daysUnderground: number;
   /** The last tick this dwarf was in danger from fire or running from it (10 § Behavior selection); absent before its first flight and in older saves. */
   fireFlight?: Tick;
+  /**
+   * The tick this soldier's watch at its post began: an alert's order holds it (10 § Behavior selection step 5,
+   * `WATCH_HOURS`); absent off such a watch and in older saves.
+   */
+  watchSince?: Tick;
+  /** Whether the soldier has left its post for a need since `watchSince`: on its return a new watch begins. Absent: no. */
+  watchLeft?: boolean;
 }
 
 export interface Labors {

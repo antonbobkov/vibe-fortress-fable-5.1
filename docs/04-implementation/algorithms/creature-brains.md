@@ -44,18 +44,25 @@ select(id):
      if criticalHungerOrThirst(id) and not awaitsBandage(id) and startActivity(that need): return   // the patient nobody feeds eats for itself
      b.behavior = 'patient'; goal = bedTile(id) or stay; return   // a soldier on duty fights on while a hostile is in sight; stay while awaitsBandage(id) (combat-and-health.md: a bleeding patient is bandaged where it lies)
   crit = highest need over its critical threshold
-  if crit:                                                      startNeed(id, crit); return                       // interrupts jobs
+  if crit:                                                      startNeed(id, crit); if watchSince: watchLeft = true; return   // interrupts jobs
   if combat.onDuty(id):
     if Worker[id].jobId: jobs.interrupt(id, keepProgress = true)       // a soldier on duty steps no job; it returns to the board
     want = highest need with an errand (not purpose) over its want threshold, or scheduled sleep
     active = squad.mode == 'active' or alert != 'calm'                 // an alert treats every squad as active
     pressing = a want of hunger, thirst or rest past its hold mark (HOLD_MARK_SHARE of the way from want to critical)
-    dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((alert != 'calm' and hasExplicitOrder(squad) and not pressing) or (active and hostileInSight(id))))
+    ordered = alert != 'calm' and hasExplicitOrder(squad)           // a watch (T-1176); off it: watchSince = watchLeft = absent
+    if ordered and watchSince absent: watchSince = tick
+    relieved = ordered and tick - watchSince >= WATCH_HOURS hours
+    if ordered and watchLeft and not relieved: watchSince = tick; watchLeft = absent   // back from a need: a new watch
+    dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((ordered and not pressing and not relieved) or (active and hostileInSight(id))))
                                                                     // hostileInSight scans perception last, only when nothing else decides;
                                                                     // a held combat target is not sight
     if dutyHolds:                                               b.behavior = 'duty'; return
-    if want:                                                    startNeed(id, want, targets outside remembered danger); return
-    b.behavior = 'duty'; return
+    if want:                                                    startNeed(id, want, targets outside remembered danger); if ordered: watchLeft = true; return
+    if relieved and not (active and hostileInSight(id)) and not combat.targetOf(id):
+      if not watchLeft and startNeed(id, thirst or hunger, whichever nearer its want; else a hall sit): watchLeft = true; return
+      watchSince = tick; watchLeft = absent                           // nothing to take, or back from its turn: a new watch
+    b.behavior = 'duty'; return                                     // hourly: a soldier on duty under an order with no watch begun, or one run out, selects again
   want = highest of hunger, thirst, rest over its want threshold
   if want and not (jobs.hasUrgent(id, NEED_DEFER_PRIORITY)):    startNeed(id, want, targets outside remembered danger); return
   if not want and not jobs.hasUrgent(id, NEED_DEFER_PRIORITY) and max(N.social, N.comfort, N.joy) >= LEISURE_MARK and tick >= hallRetryUntil[id]:

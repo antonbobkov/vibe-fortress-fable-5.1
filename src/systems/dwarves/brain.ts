@@ -17,11 +17,11 @@ import type { TickContext } from '@core/system';
 import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { MoverOptions } from '@core/pathfinding';
 import { hourOf } from '@core/calendar';
-import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, IDLE_TICKS, LEISURE_MARK, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS } from './constants';
+import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, IDLE_TICKS, LEISURE_MARK, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS, WATCH_HOURS } from './constants';
 import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
-import { PRIORITY_MAX, TICKS_PER_YEAR } from '@core/constants';
+import { PRIORITY_MAX, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import type { HealthReader } from '@systems/health/reader';
 import { awaitsBandage } from '@systems/health/wounds';
@@ -474,6 +474,11 @@ function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
 export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain): void {
   if (b.targetTile < 0) b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
   const civ = !ctx.readers.has('16') || !ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id);
+  // A dwarf off duty stands no watch (T-1176).
+  if (civ) {
+    delete b.watchSince;
+    delete b.watchLeft;
+  }
   const threatId = host.threatOf(id);
   let avoidTile = -1;
   if (threatId !== 0 && civ) {
@@ -563,6 +568,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     for (const critical of ranked(n, true)) {
       if (host.activities.start(ctx, id, critical, b, host.idleGoal(id), host.dwarfIds())) {
         host.setCombatTarget(id, 0);
+        if (!civ && b.watchSince !== undefined) b.watchLeft = true;
         return;
       }
     }
@@ -572,12 +578,6 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // A soldier on duty steps no job: what it held goes back to the board for somebody else.
     if (host.hasJobs && jobIdOf(ctx, id) !== 0) ctx.jobs.interrupt(id, true);
     const combat = ctx.readers.has('16') ? ctx.readers.of<CombatReader>('16') : undefined;
-    const squad = combat?.squadOf(id);
-    const hasOrder =
-      squad !== undefined &&
-      (squad.station !== null ||
-        (squad.patrol !== null && squad.patrol.length > 0) ||
-        squad.orders.length > 0);
     // Purpose has no errand: a want of it alone gives nothing for duty to hold back.
     const wants = n === undefined ? [] : ranked(n, false).filter((want) => want !== 'purpose');
     const sleepWindow = n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
@@ -586,10 +586,26 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     // own perception scan and target retention. An order holds a want back only to its hold mark
     // (`HOLD_MARK_SHARE`): past it the soldier serves the need, so a long alert does not keep it
     // at its post until the need is critical.
+    // T-1176: and only for a watch of `WATCH_HOURS`. A soldier relieved at its end serves its wants
+    // below their marks, or with none takes a turn off its post (`reliefTurn`), and comes back to a
+    // new watch; one that left its post for a need starts a new watch on its return.
+    const ordered = onWatch(ctx, id, alert);
+    if (!ordered) {
+      delete b.watchSince;
+      delete b.watchLeft;
+    } else if (b.watchSince === undefined) b.watchSince = ctx.tick;
+    const relieved = ordered && ctx.tick - (b.watchSince as number) >= WATCH_TICKS;
+    if (ordered && b.watchLeft === true && !relieved) {
+      b.watchSince = ctx.tick;
+      delete b.watchLeft;
+    }
+    const squad = combat?.squadOf(id);
     const active = squad?.mode === 'active' || alert !== 'calm';
+    let sight: boolean | undefined;
+    const fighting = (): boolean => active && (sight ??= hasHostileInSight(ctx, id));
     const pressing = n !== undefined && wants.some((want) => pastHoldMark(n, want));
     const dutyHolds = patientFighting || ((wants.length > 0 || sleepWindow) &&
-      ((alert !== 'calm' && hasOrder && !pressing) || (active && hasHostileInSight(ctx, id))));
+      ((ordered && !pressing && !relieved) || fighting()));
     if (dutyHolds) {
       b.behavior = 'duty';
       b.activity = 'On duty';
@@ -599,13 +615,28 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     if (n !== undefined) {
       if (sleepWindow && host.activities.start(ctx, id, 'rest', b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
         host.setCombatTarget(id, 0);
+        if (ordered) b.watchLeft = true;
         return;
       }
       for (const want of wants) {
         if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
           host.setCombatTarget(id, 0);
+          if (ordered) b.watchLeft = true;
           return;
         }
+      }
+    }
+    if (relieved) {
+      // A soldier in a fight is not relieved until it is over: the hourly look sends it then.
+      const inFight = fighting() || (combat?.targetOf(id) ?? 0) !== 0;
+      if (!inFight && b.watchLeft !== true && n !== undefined && reliefTurn(host, ctx, id, b, n, safeTarget)) {
+        host.setCombatTarget(id, 0);
+        b.watchLeft = true;
+        return;
+      }
+      if (!inFight) {
+        b.watchSince = ctx.tick;
+        delete b.watchLeft;
       }
     }
     b.behavior = 'duty';
@@ -641,6 +672,35 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     return;
   }
   leisureOrIdle(host, ctx, id, b, safeTarget, false);
+}
+
+/** 10 § Behavior selection step 5: the longest watch an alert's order holds a soldier at its post, in ticks. */
+export const WATCH_TICKS = WATCH_HOURS * TICKS_PER_HOUR;
+
+/**
+ * Whether the soldier stands a watch: its squad has an explicit order (`station`, `patrol`, `follow`,
+ * `kill`) under a `watchful` or `hearth` alert, the order that holds its wants back (step 5).
+ */
+export function onWatch(ctx: TickContext, id: EntityId, alert?: string): boolean {
+  if (!ctx.readers.has('16')) return false;
+  const combat = ctx.readers.of<CombatReader>('16');
+  if ((alert ?? combat.alert()) === 'calm') return false;
+  const squad = combat.squadOf(id);
+  return squad !== undefined &&
+    (squad.station !== null || (squad.patrol !== null && squad.patrol.length > 0) || squad.orders.length > 0);
+}
+
+/**
+ * T-1176: a soldier relieved at the end of its watch with no hunger, thirst or rest over its want
+ * takes a turn off its post: a drink or a meal, whichever need stands nearer its want threshold
+ * (thirst first on a tie), else a seat in the hearth hall. Rest is not served below its want.
+ */
+function reliefTurn(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, n: Needs, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean {
+  const order: NeedName[] = n.thirst - WANT.thirst >= n.hunger - WANT.hunger ? ['thirst', 'hunger'] : ['hunger', 'thirst'];
+  for (const need of order) {
+    if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) return true;
+  }
+  return host.activities.startHallErrand(ctx, id, b, safeTarget);
 }
 
 /** First need above its threshold, ordered by excess over the threshold and then needs-table order. */
