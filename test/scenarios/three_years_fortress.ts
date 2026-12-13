@@ -69,6 +69,13 @@ const WILD_NEAR = 14;
 const ALL_CLEAR_TICKS = 300;
 /** T-387: a threat warning's lead (a day, 18 § Schedule) and the first raider's arrival after it. */
 const WARNED_TICKS = TICKS_PER_DAY + 100;
+/**
+ * T-1175: how long a raid's party may stand on the map before the squads posted on the gatehouse stair are brought
+ * below the second line. The alert locks the gate above them and the line below, so they stand shut in with no
+ * drink or food: on `three-years-p2-1` at shift 50 (T-1155) a soldier stood twenty hours at a critical thirst there
+ * through a four-day alert, while the Gloam worked at the gate. A siege is waited for below from the start (T-518).
+ */
+const RAID_POST_TICKS = TICKS_PER_DAY;
 /** T-387: the longest a hearth alert stands for wild animals that nobody hunts. */
 const WILD_ALERT_TICKS = TICKS_PER_DAY / 2;
 /**
@@ -420,6 +427,11 @@ export interface FortressState {
   letInAlert?: number;
   /** T-835: the alert (by its raising tick) under which the army last sallied against a raid (journal only). */
   sallyAlert?: number;
+  /**
+   * T-1175: the alert (by its raising tick) under which the melee squads were brought below the second line after a
+   * raid had stood a day outside (`RAID_POST_TICKS`); they wait there for the rest of that alert.
+   */
+  belowAlert?: number;
 }
 
 
@@ -1936,8 +1948,9 @@ function shutBetween(w: TestWorld, state: FortressState): boolean {
   // T-884: or once a tunnel is heard coming in in front of the line, while none of the Gloam is in
   // front of it yet: the squad at the gatehouse stair, and anybody else there, is let in behind it
   // before the tunnel breaks through (see `tunnelInFront`).
+  // T-1175: or once the squads are brought below for a raid that has stood a day outside (`RAID_POST_TICKS`).
   if (threatOnMap(w)) {
-    if (!tunnelInFront(w, state) || hostileInFront(w, state)) return false;
+    if (!(tunnelInFront(w, state) || state.belowAlert === state.alertSince) || hostileInFront(w, state)) return false;
     between = (q) => inFrontOfLine(w, state, w.index(q.x, q.y, q.z));
   }
   return ent.with(C.Labors).some((id) => {
@@ -3479,6 +3492,8 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   let siege = false;
   // T-575: an ambush, and how many it is: those of its members alive and those still to arrive.
   let atGate = false;
+  // T-1175: the earliest arrival of a party on the map that makes the alert a raid's.
+  let raidSince = Infinity;
   let ambushSize = 0;
   let mouth = -1;
   // T-825: the driver of a heard rockgnaw's tunnel, for the marksdwarves.
@@ -3492,7 +3507,10 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     if (p.purpose === 'ambush' && p.ambushSprung !== true) continue;
     // A thief is a threat from the moment it is spotted; until then the player does not see it.
     if (p.purpose === 'thief') intruders.push(...p.members.filter((m) => ent.alive(m) && ent.get(m, C.Hostile)?.stealthed !== true));
-    else raid = true;
+    else {
+      raid = true;
+      raidSince = Math.min(raidSince, p.arrivedTick);
+    }
     if (p.purpose === 'siege') siege = true;
     // T-824: a heard tunnel's mouth, the fortress tile it breaks into, as the map's dotted line shows it.
     // T-825: a rockgnaw's too, while it is chained.
@@ -3744,7 +3762,18 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
     const galleryAt = raid && !ambushOnly && !fights && galleryShut(w, state) ? galleryPost(state) : 0;
     const gallery = galleryAt !== 0 && fuseNear(w, galleryAt) ? 0 : galleryAt;
     state.galleryManned = gallery !== 0;
-    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
+    // T-1175: a raid (or an ambush met at the gate) whose party has stood on the map a day is waited for
+    // below the second line, as a siege is: the squads on the gatehouse stair go down to the halls, with
+    // their drink, food and beds, and the line opens for them while no hostile stands in front of it
+    // (`shutBetween`). Not a sally, a muster or a fight in the field, nor at a heard tunnel's mouth.
+    const tunnelAhead = mouth >= 0 && line && !(!inFrontOfLine(w, state, mouth) && w.readers.pathing.labelOf(mouth, 'walker') === insideLabel);
+    if (line && raid && !siege && !sallying && !mustering && !tunnelAhead && fought.length === 0 && sallied.length === 0 &&
+        w.tick - raidSince >= RAID_POST_TICKS && state.belowAlert !== state.alertSince && !hostileInFront(w, state)) {
+      state.belowAlert = state.alertSince;
+      note('three_years_squad_below', { tick: w.tick, day: Math.floor(w.tick / TICKS_PER_DAY) + 1, since: raidSince });
+    }
+    const waitBelow = line && state.belowAlert === state.alertSince;
+    const answer = `${raid ? 'raid' : ''}${siege ? ' siege' : ''}${waitBelow ? ' below' : ''}${standingDown ? ' stood down' : ''}${mouth >= 0 ? ` tunnel ${mouth}` : ''}${gnawDriver !== 0 ? ` driver ${gnawDriver}` : ''}:${armed}:${mustering ? 'muster' : ''}:${targets.join(',')}:${ambushIn.join(',')}:${fought.join(',')}:${sallied.join(',')}:${gallery}`;
     if (state.squadId !== 0 && state.answered !== answer) {
       state.answered = answer;
       for (const id of meleeSquads(state)) command(w, { type: 'SquadOrder', squadId: id, order: { kind: 'cancel' } });
@@ -3770,7 +3799,7 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
       // stationed at a mouth in the coal drift so, and the line locked with it in front.
       const mouthBehind = line && mouth >= 0 && !inFrontOfLine(w, state, mouth) && w.readers.pathing.labelOf(mouth, 'walker') === insideLabel;
       const tunnelFront = mouth >= 0 && line && !mouthBehind;
-      const outdoors = (raid && !(siege && line) && !tunnelFront && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
+      const outdoors = (raid && !(siege && line) && !waitBelow && !tunnelFront && !(ambushOnly && ambushIn.length > 0)) || hunted.length > indoors.length + ambushIn.length || mustering;
       const atMouth = raid && mouth >= 0 && !tunnelFront && w.readers.pathing.passable(mouth, 'walker') && (squad?.members ?? []).some((id) => {
         const q = ent.get(id, C.Position);
         return q !== undefined && w.readers.pathing.reachable(w.index(q.x, q.y, q.z), mouth, 'walker');

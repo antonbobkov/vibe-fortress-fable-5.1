@@ -22,3 +22,10 @@ Decide one of the following, then sweep it:
 - **The invariant knows a watch.** `dwarf.frozen-2d` passes over a soldier on duty under an alert whose squad has a station order, as it does over sleep and patients. The task that sets this file up says the invariant stays unchanged, so this one needs the owner's word.
 
 Whichever is chosen, include a unit test with a rested soldier of Endurance 90 at a station through a three-day hearth alert, watched by the invariant.
+
+## Progress (branch t-sim-watch)
+
+- Rule (10 § Behavior selection step 5, 16 § Squads, `creature-brains.md`): an alert's order holds a soldier at its post for one watch of `WATCH_HOURS` (24) at most. Relieved, it serves its wants below their hold marks (all of them, the highest first); with none over its want it takes one turn: a drink or a meal (whichever need is nearer its want), else a sit in the hearth hall; then a new watch begins. Leaving the post for a need within the watch also begins a new watch on return. A soldier with a hostile in sight or a combat target is not relieved until the fight is over (the hourly look sends it then); a soldier shut in at its post (T-1155) finds nothing on its turn and begins a new watch where it stands. Saved in the brain: `watchSince`, `watchLeft`. The frozen-dwarf invariant, T-1128's rates and T-1151's hold mark are unchanged.
+- Test `test/unit/dwarves/t1176-watch-length.test.ts` (5 tests): the rested soldier of Endurance 90 through a three-day hearth alert, watched by the invariant (relieved for a drink after 24 hours, for sleep after the second watch, no finding).
+- The sheltering civilian (`p4-3`@100) does not fall out of the watch: filed as docs/work/T-NEW-shelter-holds-hunger-thirst.md.
+- Base sweep of master `58776a17`: run 49101534596; base defence_seeds: run 49101536590. Next: the branch's sweep paired with the base, and its defence_seeds; record the verdict and the seed jobs' invariant findings here.

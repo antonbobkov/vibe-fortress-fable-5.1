@@ -9,3 +9,9 @@ Under a raid alert the three-year player stations its melee squads on the gateho
 ## What to do
 
 Script only (sweep batched): keep a barrel of drink and some meals in the gatehouse, on a small stockpile there, or bring the squad below the line once a raid alert has lasted a day with no raider at the gate. Probe `three-years-p2-1` at shift 50 before and after.
+
+## Progress (branch t-sim-watch)
+
+- Script (`test/scenarios/three_years_fortress.ts`): once a raid's party (or an ambush met at the gate) has stood on the map `RAID_POST_TICKS` (a day, from its `arrivedTick`, so a warning's lead does not count), with the second line built and no hostile in front of it, the melee squads are posted below the line for the rest of that alert, as a siege's are (T-518), and `shutBetween` opens the line for them (journal `three_years_squad_below`). Not a sally, a muster, a fight in the field, or a heard tunnel in front of the line. Without a line the stair's foot is open to the halls and nothing changes.
+- Test `test/unit/t1175-raid-post-below.test.ts` (fails without the change).
+- Swept with T-1176 on the same branch (its paired sweep), so `p2-1`@50's seed job is the probe before (base) and after.
