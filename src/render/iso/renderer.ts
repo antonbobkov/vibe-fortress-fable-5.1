@@ -129,6 +129,8 @@ export interface LayerContext {
   hasArt(key: SpriteKey): boolean;
   /** A sprite with its anchor at world px `(x, y)`, lit as `tile` is. */
   sprite(tile: LayerTile, key: SpriteKey, x: number, y: number, options?: SpriteOptions): void;
+  /** `atlas.frame`, kept by sprite, animation, frame and facing (the atlas's answer never changes). */
+  frameOf?(s: ResolvedSprite, anim: string, tMs: number, facing: number): FrameRef;
   /** An op as it is. */
   push(op: DrawOp): void;
   /**
@@ -632,7 +634,7 @@ class Context implements LayerContext {
   }
 
   /** `atlas.frame`, kept per sprite and animation by its frame and facing (the atlas's answer never changes). */
-  private frameOf(s: ResolvedSprite, anim: string, tMs: number, facing: number): FrameRef {
+  frameOf(s: ResolvedSprite, anim: string, tMs: number, facing: number): FrameRef {
     const def = s.def;
     if (def === null || !(facing === 0 || facing === 1 || facing === 2 || facing === 3)) return this.atlas.frame(s, anim, tMs, facing);
     let byAnim = this.frames.get(s);

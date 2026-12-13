@@ -310,7 +310,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     const line = (label: string, t: PageResult['still'] | null): string =>
       t === null
         ? `${label}: none`
-        : `${label}: frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}${t.sim[2] > 0.05 ? `; the world's ticks before it ${range(t.sim)}, with the frame ${range(t.withSim)}` : ''}`;
+        : `${label}: ${t.differ} pixels differ; frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}${t.sim[2] > 0.05 ? `; the world's ticks before it ${range(t.sim)}, with the frame ${range(t.withSim)}` : ''}`;
     const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms: ${ps[k] ?? ''}`)].join('\n');
     console.log(
       [
@@ -321,6 +321,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
         line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
         line('  at 4× at zoom 4 (T-1090)', r.playedZoom4),
+        ...r.trials.flatMap((t) => [`  at 4× at zoom 1, ${t.name}: b less a frame by frame (median): frame ${ms(t.by.frame)} ms, build ${ms(t.by.build)}, draw ${ms(t.by.draw)}`, line(`  at 4× at zoom 1, ${t.name}: a`, t.a), line(`  at 4× at zoom 1, ${t.name}: b`, t.b)]),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
         `  after a level down from a view still 3 s: ${r.levelStill.map(ms).join(', ')} ms; the new view shown from frame ${r.levelStillShown}`,

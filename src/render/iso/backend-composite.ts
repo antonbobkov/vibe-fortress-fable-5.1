@@ -395,6 +395,8 @@ interface Cells {
   readonly gw: number;
   readonly gh: number;
   readonly mark: Uint8Array;
+  /** Whether a row has a marked cell (a row with none is passed over whole). */
+  readonly rows: Uint8Array;
 }
 
 /** The cells {@link cellRange} found: `cx0, cy0, cx1, cy1`, inclusive. */
@@ -415,11 +417,12 @@ function cellRange(c: Cells, bx0: number, by0: number, bx1: number, by1: number)
 }
 
 /** The cells of a frame `fw × fh` from `(fx0, fy0)` that boxes reach, marked in `mark` (cleared first); null when they cover more than `MOST_REDRAWN_AREA` of it. */
-function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: number, mark: Uint8Array): Cells | null {
+function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: number, mark: Uint8Array, rows: Uint8Array): Cells | null {
   const gw = Math.ceil(fw / CELL);
   const gh = Math.ceil(fh / CELL);
   mark.fill(0, 0, gw * gh);
-  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark };
+  rows.fill(0, 0, gh);
+  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows };
   let covered = 0;
   const xs = boxes.xs;
   for (let b = 0; b < boxes.n; b += 1) {
@@ -428,6 +431,7 @@ function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: numb
     const cx1 = range[2] as number;
     const cy1 = range[3] as number;
     for (let cy = range[1] as number; cy <= cy1; cy += 1) {
+      rows[cy] = 1;
       for (let cx = cx0; cx <= cx1; cx += 1) {
         const k = cy * gw + cx;
         if (mark[k] !== 0) continue;
@@ -478,6 +482,12 @@ function cellBoxes(c: Cells, kind: number, out: Boxes): void {
     out.push(c.fx0 + (open[k * 3] as number) * CELL, c.fy0 + (open[k * 3 + 2] as number) * CELL, c.fx0 + Math.min(c.fw, ((open[k * 3 + 1] as number) + 1) * CELL), c.fy0 + Math.min(c.fh, cy1 * CELL));
   };
   for (let cy = 0; cy <= c.gh; cy += 1) {
+    if (cy < c.gh && c.rows[cy] === 0) {
+      // A row with no cell marked: the runs still open end above it.
+      for (let p = 0; p < openN; p += 1) close(p, cy);
+      openN = 0;
+      continue;
+    }
     let nextN = 0;
     let p = 0;
     for (let cx = 0; cy < c.gh && cx < c.gw; cx += 1) {
@@ -596,10 +606,12 @@ export class FrameComposer {
   private spareDrawn: DrawnOps | null = null;
   private readonly changed = new Boxes();
   private marks = new Uint8Array(0);
+  private markedRows = new Uint8Array(0);
   private readonly rects = new Boxes();
   private readonly box = { x0: 0, y0: 0, x1: 0, y1: 0 };
   /** {@link buriedBoxes}' cells' marks, their boxes, and an op's box. */
   private buriedMarks = new Uint8Array(0);
+  private buriedRows = new Uint8Array(0);
   private readonly buriedRects = new Boxes();
   private readonly opBox = new Float64Array(4);
 
@@ -694,7 +706,8 @@ export class FrameComposer {
         const gw = Math.ceil(fw / CELL);
         const gh = Math.ceil(fh / CELL);
         if (this.marks.length < gw * gh) this.marks = new Uint8Array(gw * gh);
-        cells = dirtyCells(changed, fx0, fy0, fw, fh, this.marks);
+        if (this.markedRows.length < gh) this.markedRows = new Uint8Array(gh);
+        cells = dirtyCells(changed, fx0, fy0, fw, fh, this.marks, this.markedRows);
       }
     }
     if (cells !== null) {
@@ -726,9 +739,12 @@ export class FrameComposer {
     ctx.clip?.();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
-    // The rect filled first, as the backend drawing op by op does: the map's own pixels before any other, whatever the blit covers.
-    ctx.fillStyle = this.draws.fill(list.background);
-    ctx.fillRect(x, y, list.viewW, list.viewH);
+    // The rect filled first, as the backend drawing op by op does, unless the frame's blit covers it
+    // (the frame is opaque: its every pixel comes from the base, filled with the background first).
+    if (!(ox + fx0 * z <= x && oy + fy0 * z <= y && ox + (fx0 + fw) * z >= x + list.viewW && oy + (fy0 + fh) * z >= y + list.viewH)) {
+      ctx.fillStyle = this.draws.fill(list.background);
+      ctx.fillRect(x, y, list.viewW, list.viewH);
+    }
     ctx.drawImage(frame.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
     ctx.restore?.();
   }
@@ -757,9 +773,12 @@ export class FrameComposer {
     const gw = Math.ceil(fw / CELL);
     const gh = Math.ceil(fh / CELL);
     if (this.buriedMarks.length < gw * gh) this.buriedMarks = new Uint8Array(gw * gh);
+    if (this.buriedRows.length < gh) this.buriedRows = new Uint8Array(gh);
     const mark = this.buriedMarks;
+    const rows = this.buriedRows;
     mark.fill(0, 0, gw * gh);
-    const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark };
+    rows.fill(0, 0, gh);
+    const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows };
     const b = this.opBox;
     let covered = 0;
     for (let n = 0; n < last; n += 1) {
@@ -771,6 +790,7 @@ export class FrameComposer {
         const cx1 = range[2] as number;
         const cy1 = range[3] as number;
         for (let cy = range[1] as number; cy <= cy1; cy += 1) {
+          rows[cy] = 1;
           for (let cx = cx0; cx <= cx1; cx += 1) {
             const at = cy * gw + cx;
             if (mark[at] !== 0) continue;

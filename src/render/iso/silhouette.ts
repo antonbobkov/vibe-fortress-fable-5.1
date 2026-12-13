@@ -180,17 +180,19 @@ function made(atlas: SpriteAtlas, op: Pick<SilhouetteOp, 'frames' | 'x' | 'y' | 
   const bx = op.x + body.dx;
   const by = op.y + body.dy;
   let count = 0;
+  // Each row over the columns within both the mask's frame and the body's.
+  const i0 = Math.max(0, mx - box.x0, bx - box.x0);
+  const i1 = Math.min(w, mx + mw - box.x0, bx + body.w - box.x0);
   for (let j = 0; j < h; j += 1) {
     const wy = box.y0 + j;
     const mj = wy - my;
     const bj = wy - by;
     if (mj < 0 || mj >= mh || bj < 0 || bj >= body.h) continue;
-    for (let i = 0; i < w; i += 1) {
-      const wx = box.x0 + i;
-      const mi = wx - mx;
-      const bi = wx - bx;
-      if (mi < 0 || mi >= mw || bi < 0 || bi >= body.w || maskSolid[mj * mw + mi] !== 1) continue;
-      const k = body.px[bj * body.w + bi] as number;
+    const mRow = mj * mw + box.x0 - mx;
+    const bRow = bj * body.w + box.x0 - bx;
+    for (let i = i0; i < i1; i += 1) {
+      if (maskSolid[mRow + i] !== 1) continue;
+      const k = body.px[bRow + i] as number;
       if (k === 0) continue;
       px[j * w + i] = k;
       count += 1;
