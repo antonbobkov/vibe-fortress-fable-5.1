@@ -277,6 +277,9 @@ export const LABOR_SKILL_GOOD_LEVEL = 10;
 export const LABOR_NAME_COLS_MIN = 14;
 export const LABOR_NAME_COLS_MAX = 24;
 
+/** The fewest cells the dwarf's name keeps on the labor manager's row 2 before it goes and the cell's facts stand alone. */
+export const LABOR_INFO_WHO_MIN = 4;
+
 /** One labor column of the labor manager, in cells: as wide as the screen allows between these. */
 export const LABOR_CELL_COLS_MIN = 2;
 export const LABOR_CELL_COLS_MAX = 4;

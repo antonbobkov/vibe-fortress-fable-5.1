@@ -1219,9 +1219,9 @@ export class FortressScreen implements Screen {
       const cells = { col: hitCol, row: rect.row, cols: width, rows: 1 };
       hitCol += width + fieldSpacing;
       if (k === (viewOnly ? fields.length - 1 : fields.length - 2)) this.landmarks.set('z', cells);
-      if (short > 0 && k === 0) surface.tooltip(cells, statusDate(readers, this.strings));
+      if (short > 1 && k === 0) surface.tooltip(cells, statusDate(readers, this.strings));
       if (short > 0 && k === 1 && weather !== null && surface.mode !== 'graphics') surface.tooltip(cells, weatherField(readers, this.strings) ?? field);
-      if (short > 1 && field === '♥' && surface.mode !== 'graphics') surface.tooltip(cells, moodTierName(this.strings, readers.of<MoraleReader>('15').hallSpiritTier()));
+      if (short > 2 && field === '♥' && surface.mode !== 'graphics') surface.tooltip(cells, moodTierName(this.strings, readers.of<MoraleReader>('15').hallSpiritTier()));
       if (k === 0 || (k === 1 && weather !== null)) surface.hit(cells, () => this.openPanel('calendar'));
       else if (k === speedField) {
         this.speedRegion = cells;
