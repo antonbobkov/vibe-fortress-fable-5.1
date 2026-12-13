@@ -1,6 +1,8 @@
 # T-1177 — Military's "order one [o]" names a key that, in Military, turns the squad off
 
-**Source:** [T-1170](../archive/tasks/T-1170-caption-keys-clickable.md) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-13, in b09d6cd5.
+
+**Source:** [T-1170](T-1170-caption-keys-clickable.md) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -13,3 +15,7 @@ Make the line name a way to Orders that works from Military: `Esc` then `[o]` (a
 ## Tests
 
 A unit test: with Military open and the stock line showing, the key the line names reaches Orders and leaves the squad's mode as it was.
+
+## Progress
+
+Done on branch `t-ui-help`. The line names `([Esc] then [o])`: `Esc` backs out of Military and `o` then opens Orders, the way `panels.md` says any panel is reached; Military binds nearly every free letter, so no single key fits, and dropping the key would leave the keyboard player with nothing. A click on either cap opens Orders, as T-1170 made the `[o]`. Rule in `panels.md` § Military; test `test/unit/ui/graphical/t1177-military-stock-key.test.ts`.
