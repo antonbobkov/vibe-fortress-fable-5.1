@@ -212,6 +212,8 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       zonesOfType(type: string): number[];
     };
     const b = (): BuildingsView | null => (readers.has('14') ? readers.of<BuildingsView>('14') : null);
+    const zoneTypes = new Map<EntityId, string>();
+    let zoneTypesAt = -1;
     /** 14's side of 13 § Buildings that want items. */
     type HoldersView = { withWants(): EntityId[]; holderWants(id: EntityId): HolderWant[] };
     const hauling = new Hauling({
@@ -224,7 +226,19 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
         const v = b();
         if (v === null) return '';
         const z = v.zoneAt(i);
-        return z === 0 ? '' : (v.zone(z)?.type ?? '');
+        if (z === 0) return '';
+        // 14's view of a zone is a fresh copy of its tiles and settings: its type is kept until a zone is written.
+        const revision = world.entities.revision(C.Zone);
+        if (revision !== zoneTypesAt) {
+          zoneTypes.clear();
+          zoneTypesAt = revision;
+        }
+        let type = zoneTypes.get(z);
+        if (type === undefined) {
+          type = v.zone(z)?.type ?? '';
+          zoneTypes.set(z, type);
+        }
+        return type;
       },
       zonesOfType: (type) => {
         const v = b();

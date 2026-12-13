@@ -8,7 +8,7 @@
 
 - The measurement now times the world's ticks run before each frame (at 4×, 80 a second: 1⅓ a frame at 60 Hz) beside the frame. In Chromium on the reference fortress the ticks take 6.7–7.3 ms a frame (median) and the frame 7.6–8.5 ms; the worst ticks of a case 20–103 ms, the frame's worst 11–14 ms.
 - In Node the reference fortress's average tick is about 9.3 ms (the target is 6). At 80 ticks a second that is about 740 ms of every second, leaving room for about 26 frames: the play-test's figure.
-- Every 50th tick takes 40–220 ms, nearly all in 13 items' hauling (`bestFor` / `slotFor`, `clearAside` / `asideTile`, the stockpiles' scans). A frame that runs one, with the frame loop's catch-up ticks or a collection, is the play-test's hitch. Filed: [T-NEW reference-4x-ticks](../../docs/work/T-1153-reference-4x-ticks.md).
+- Every 50th tick takes 40–220 ms, nearly all in 13 items' hauling (`bestFor` / `slotFor`, `clearAside` / `asideTile`, the stockpiles' scans). A frame that runs one, with the frame loop's catch-up ticks or a collection, is the play-test's hitch. Filed: [T-NEW reference-4x-ticks](../../docs/archive/tasks/T-1153-reference-4x-ticks.md).
 
 ## The frame at 4× (the map alone)
 

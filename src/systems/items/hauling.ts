@@ -27,10 +27,10 @@ import { Designation, TileKind } from '@core/map3d';
 import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
-import { ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS } from './constants';
+import { ASIDE_BLOCK, ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
 import { sortedHas, sortedInsert, sortedMerge, sortedRemove } from './state';
-import { WANTED_CLASSES, type ContainerNeeded, type Slot, type StockpileStore, type TileScan, type ContainerScan } from './stockpiles';
+import { WANTED_CLASSES, type ContainerNeeded, type Slot, type SlotMemo, type StockpileStore, type TileScan, type ContainerScan } from './stockpiles';
 
 /** What hauling reads of 11 (`readers.of('11')`). */
 export interface JobsView {
@@ -105,11 +105,23 @@ interface StockpileCache {
   readonly slots: Map<string, Slot | ContainerNeeded | null>;
   tiles: TileScan | null;
   readonly containers: Map<string, ContainerScan>;
+  /** The centroid of its tiles (`distanceTo`), once asked. */
+  centre: { readonly x: number; readonly y: number; readonly z: number } | null;
+}
+
+/** The waiting goods by kind for one tick's turns, less those given a haul since it was built. */
+interface WaitingByKind {
+  readonly kinds: ReadonlyMap<number, readonly EntityId[]>;
+  readonly removed: ReadonlySet<EntityId>;
+  readonly size: number;
+  remove(id: EntityId): void;
 }
 
 interface PassCache {
-  readonly key: number;
+  key: number;
   readonly stockpiles: readonly EntityId[];
+  /** By an item's filter kind, the stockpiles that may accept it (`mayAccept`). */
+  readonly byKind: Map<number, readonly EntityId[]>;
   readonly bySp: Map<EntityId, StockpileCache>;
 }
 
@@ -140,6 +152,14 @@ export class Hauling {
   private readonly parked = new Map<EntityId, { readonly epoch: number; readonly cls: string; readonly needs: number }>();
   private roomCache: { readonly key: number; readonly rooms: Map<string, number> } | null = null;
   private passCache: PassCache | null = null;
+  /**
+   * The tiles out of the way (`asideTile`'s test of a tile, all but whether it is reached from the item), by block of
+   * `ASIDE_BLOCK` × `ASIDE_BLOCK` tiles of a level, ascending; read within one tick while nothing they are read from
+   * changes (`asideKey`). Hundreds of items on a stockpile with no tile out of the way near ask the same blocks.
+   */
+  /** Each item's haul and dump job keys, made once (a pass asks thousands of items whether they have a job). */
+  private readonly jobKeys = new Map<EntityId, readonly [string, string]>();
+  private asideBlocks: { key: number; readonly tick: number; readonly blocks: Map<number, TileIndex[]> } | null = null;
 
   constructor(host: HaulHost) {
     this.host = host;
@@ -199,6 +219,7 @@ export class Hauling {
     this.parked.clear();
     this.roomCache = null;
     this.passCache = null;
+    this.asideBlocks = null;
   }
 
   /** The item API reports a change: decide again whether the item wants hauling. */
@@ -386,7 +407,13 @@ export class Hauling {
 
   private hasJob(id: EntityId): boolean {
     const jobs = this.host.jobs();
-    return jobs.exists(haulKey(id)) || jobs.exists(dumpKey(id));
+    let keys = this.jobKeys.get(id);
+    if (keys === undefined) {
+      if (this.jobKeys.size >= JOB_KEYS_KEPT) this.jobKeys.clear();
+      keys = [haulKey(id), dumpKey(id)];
+      this.jobKeys.set(id, keys);
+    }
+    return jobs.exists(keys[0]) || jobs.exists(keys[1]);
   }
 
   /** The item is gone (or stops wanting hauling): its haul jobs go too (Decision F-01d, D-154). */
@@ -415,9 +442,9 @@ export class Hauling {
     return { x: Math.floor(x / n), y: Math.floor(y / n), z: Math.floor(z / n) };
   }
 
-  private distanceTo(tile: TileIndex, tiles: readonly TileIndex[]): number {
+  private distanceTo(tile: TileIndex, tiles: readonly TileIndex[], centre?: { readonly x: number; readonly y: number; readonly z: number }): number {
     const map = this.core.host.map;
-    const c = this.centroid(tiles);
+    const c = centre ?? this.centroid(tiles);
     return Math.max(Math.abs(map.xOf(tile) - c.x), Math.abs(map.yOf(tile) - c.y), Math.abs(map.zOf(tile) - c.z));
   }
 
@@ -429,9 +456,45 @@ export class Hauling {
       + e.revision(C.Building) + store.reservations.changes + store.tiles.changes + store.groundChanges;
   }
 
+  /**
+   * A reservation is about to be made (`reserve`), and nothing else changes with it. Answers kept for a pass that
+   * were current before it stay current but those that read it: the slots of the stockpile whose tile or container it
+   * holds (and of any that scanned that container, and of the hospitals, whose supply counts read reservations into
+   * their chests). Answers kept out of the way stay, but for the tile it holds.
+   */
+  private reserving(slot: { readonly tile: TileIndex; readonly container: EntityId }, reserve: () => void): void {
+    const pass = this.passCache;
+    const passFresh = pass !== null && pass.key === this.slotKey();
+    const aside = this.asideBlocks;
+    const asideFresh = aside !== null && aside.key === this.asideKey();
+    const before = this.host.store.reservations.changes;
+    reserve();
+    // Only the reservation itself may have changed what the kept answers are read from.
+    if (this.host.store.reservations.changes !== before + 1) return;
+    if (passFresh) {
+      const store = this.host.store;
+      const sp = store.stockpileAt(slot.tile);
+      for (const [id, spc] of pass.bySp) {
+        let reads = id === sp || (slot.container !== 0 && store.isHospital(id));
+        if (!reads && slot.container !== 0) {
+          // Which containers a scan read does not depend on the order the scans are looked at in.
+          reads = Array.from(spc.containers.keys()).some((cls) => (spc.containers.get(cls) as ContainerScan).rooms.some((r) => r.container === slot.container));
+        }
+        if (reads) pass.bySp.delete(id);
+      }
+      pass.key = this.slotKey();
+    }
+    if (asideFresh) {
+      const block = aside.blocks.get(this.asideBlockOf(slot.tile));
+      const at = block?.indexOf(slot.tile) ?? -1;
+      if (block !== undefined && at >= 0) block.splice(at, 1);
+      aside.key = this.asideKey();
+    }
+  }
+
   private cache(): PassCache {
     const key = this.slotKey();
-    if (this.passCache === null || this.passCache.key !== key) this.passCache = { key, stockpiles: this.host.store.all(), bySp: new Map() };
+    if (this.passCache === null || this.passCache.key !== key) this.passCache = { key, stockpiles: this.host.store.all(), bySp: new Map(), byKind: new Map() };
     return this.passCache;
   }
 
@@ -439,7 +502,7 @@ export class Hauling {
     let spc = cache.bySp.get(sp);
     if (spc === undefined) {
       const store = this.host.store;
-      spc = { byKind: store.acceptsByKind(sp), hospital: store.isHospital(sp) || store.isCompost(sp), accepts: new Map(), slots: new Map(), tiles: null, containers: new Map() };
+      spc = { byKind: store.acceptsByKind(sp), hospital: store.isHospital(sp) || store.isCompost(sp), accepts: new Map(), slots: new Map(), tiles: null, containers: new Map(), centre: null };
       cache.bySp.set(sp, spc);
     }
     return spc;
@@ -502,6 +565,23 @@ export class Hauling {
       ? -1 : ((it.type * 65536 + it.material) * 8 + it.quality) * 2 + (it.rotStage >= 2 ? 1 : 0);
   }
 
+  /**
+   * The stockpiles of a pass that may accept an item of a kind, in their order: all but those whose filter's answer
+   * follows from the kind alone and refuses it. A hospital stays in the list (its supply count can change in a pass).
+   */
+  private mayAccept(cache: PassCache, kind: number, it: Item): readonly EntityId[] {
+    if (kind < 0 || (it.flags & ItemFlag.Forbidden) !== 0) return cache.stockpiles;
+    let list = cache.byKind.get(kind);
+    if (list === undefined) {
+      list = cache.stockpiles.filter((sp) => {
+        const spc = this.stockpileCache(cache, sp);
+        return !spc.byKind || spc.hospital || this.accepts(spc, sp, 0, it, kind);
+      });
+      cache.byKind.set(kind, list);
+    }
+    return list;
+  }
+
   /** `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room. */
   bestFor(id: EntityId): { sp: EntityId; slot: Slot } | 'wait' | 'full' | null {
     const store = this.host.store;
@@ -517,23 +597,25 @@ export class Hauling {
     const holds = this.core.container(id);
     const kind = this.filterKind(it, holds);
     const cls = holds !== undefined ? 'none' : this.core.host.facts.row(it.type).container;
-    const slotKind = cls === 'none' ? `${it.type}:${it.material}:${it.quality}:${it.count}` : `${cls}:${this.core.needs(id, cls)}`;
+    let slotKind: string | null = null;
     // An item stored in a stockpile moves only to a hospital that takes it (`forHospital`).
     const stored = store.isStored(id);
-    for (const sp of cache.stockpiles) {
+    for (const sp of this.mayAccept(cache, kind, it)) {
       const spc = this.stockpileCache(cache, sp);
       if (stored && !store.isHospital(sp)) continue;
       if (!this.accepts(spc, sp, id, it, kind)) continue;
       // An item already in this stockpile stays.
       if (store.stockpileAt(tile) === sp) continue;
       accepted = true;
+      slotKind ??= cls === 'none' ? `${it.type}:${it.material}:${it.quality}:${it.count}` : `${cls}:${this.core.needs(id, cls)}`;
       const slot = this.slotFor(spc, sp, id, cls, slotKind);
       if (slot === null) continue;
       if ('needContainer' in slot) {
         waiting = true;
         continue;
       }
-      const d = this.distanceTo(tile, store.tilesOf(sp));
+      spc.centre ??= this.centroid(store.tilesOf(sp));
+      const d = this.distanceTo(tile, store.tilesOf(sp), spc.centre);
       const p = store.stockpile(sp)?.priority ?? 0;
       if (best === null || d < best.d || (d === best.d && p < best.p)) best = { sp, slot, d, p };
     }
@@ -610,6 +692,7 @@ export class Hauling {
     let epoch = this.epoch();
     let roomKey = this.roomKey(epoch);
     let worked = false;
+    this.asideBlocks = null;
     try {
       for (const id of this.wants.slice()) {
         if (created >= HAUL_JOBS_PER_TICK) break;
@@ -659,6 +742,7 @@ export class Hauling {
       }
     } finally {
       this.settle();
+      this.asideBlocks = null;
     }
     created += this.createStrips(jobs, HAUL_JOBS_PER_TICK - created);
   }
@@ -754,7 +838,7 @@ export class Hauling {
       inputs: [{ filter: { itemId: id }, count: 1 }],
       data: { stockpile: sp, slotKey: slot.key, container: slot.container, merge: slot.merge, ...(beside ? { anchorTile: slot.tile } : {}) },
     });
-    store.reserve(slot, jobId);
+    this.reserving(slot, () => store.reserve(slot, jobId));
   }
 
   /** The ordinary stockpile an item lies on loose and does not belong on (13 § Stockpiles, T-677), or 0. */
@@ -791,33 +875,79 @@ export class Hauling {
       inputs: [{ filter: { itemId: id }, count: 1 }],
       data: { aside: sp, slotKey: key },
     });
-    this.host.store.reservations.set(key, jobId);
+    this.reserving({ tile: dest, container: 0 }, () => this.host.store.reservations.set(key, jobId));
     return true;
   }
 
+  /** What the tiles out of the way are read from, within one tick: equal values mean none of it has changed. */
+  private asideKey(): number {
+    const e = this.core.host.entities;
+    const store = this.host.store;
+    return e.revision(C.Item) + e.revision(C.Position) + e.revision(C.Zone) + e.revision(C.Building) + e.revision(C.Stockpile)
+      + store.tiles.changes + store.reservations.changes + store.groundChanges;
+  }
+
+  private asideBlockOf(t: TileIndex): number {
+    const map = this.core.host.map;
+    const across = Math.ceil(map.w / ASIDE_BLOCK);
+    const down = Math.ceil(map.h / ASIDE_BLOCK);
+    return (map.zOf(t) * down + Math.floor(map.yOf(t) / ASIDE_BLOCK)) * across + Math.floor(map.xOf(t) / ASIDE_BLOCK);
+  }
+
+  /** A tile out of the way but for whether it is reached: a floor a dwarf may walk, in no zone, with no building, no item and no haul bound for it. */
+  private outOfTheWay(t: TileIndex): boolean {
+    const map = this.core.host.map;
+    const store = this.host.store;
+    if (map.kindAt(t) !== TileKind.Floor || map.designationAt(t) !== Designation.None) return false;
+    if (store.stockpileAt(t) !== 0 || this.host.zoneTypeAt(t) !== '' || map.buildingAtTile(t) !== 0) return false;
+    if (store.reservations.has(`t${t}`) || store.host.itemsOn(t).length > 0) return false;
+    return this.host.walkable(t);
+  }
+
+  /** The tiles out of the way in one block of a level (`bx`, `by` in blocks), ascending. */
+  private asideBlock(bx: number, by: number, z: number): TileIndex[] {
+    const map = this.core.host.map;
+    const now = this.core.host.tick();
+    const key = this.asideKey();
+    if (this.asideBlocks === null || this.asideBlocks.key !== key || this.asideBlocks.tick !== now) this.asideBlocks = { key, tick: now, blocks: new Map() };
+    const id = (z * Math.ceil(map.h / ASIDE_BLOCK) + by) * Math.ceil(map.w / ASIDE_BLOCK) + bx;
+    let block = this.asideBlocks.blocks.get(id);
+    if (block === undefined) {
+      block = [];
+      for (let y = by * ASIDE_BLOCK; y < Math.min(map.h, (by + 1) * ASIDE_BLOCK); y += 1) {
+        for (let x = bx * ASIDE_BLOCK; x < Math.min(map.w, (bx + 1) * ASIDE_BLOCK); x += 1) {
+          const t = map.index(x, y, z);
+          if (this.outOfTheWay(t)) block.push(t);
+        }
+      }
+      this.asideBlocks.blocks.set(id, block);
+    }
+    return block;
+  }
+
   /**
-   * The nearest tile, ring by ring on the item's level within `ASIDE_RADIUS`, that is out of the way: a floor a dwarf
-   * may walk, reached from where the item lies, in no zone, with no building, no item and no haul bound for it; or -1.
+   * The nearest tile, ring by ring on the item's level within `ASIDE_RADIUS` (each ring in `(y, x)` order), that is out
+   * of the way (`outOfTheWay`) and reached from where the item lies; or -1.
    */
   private asideTile(from: TileIndex): TileIndex {
     const map = this.core.host.map;
-    const store = this.host.store;
     const x0 = map.xOf(from);
     const y0 = map.yOf(from);
     const z = map.zOf(from);
-    for (let r = 1; r <= ASIDE_RADIUS; r += 1) {
-      for (let y = y0 - r; y <= y0 + r; y += 1) {
-        for (let x = x0 - r; x <= x0 + r; x += 1) {
-          if (Math.max(Math.abs(x - x0), Math.abs(y - y0)) !== r || !map.inBounds(x, y, z)) continue;
-          const t = map.index(x, y, z);
-          if (map.kindAt(t) !== TileKind.Floor || map.designationAt(t) !== Designation.None) continue;
-          if (store.stockpileAt(t) !== 0 || this.host.zoneTypeAt(t) !== '' || map.buildingAtTile(t) !== 0) continue;
-          if (store.reservations.has(`t${t}`) || store.host.itemsOn(t).length > 0) continue;
-          if (!this.host.walkable(t) || !(this.host.sameArea?.(from, t) ?? true)) continue;
-          return t;
+    const found: { readonly r: number; readonly t: TileIndex }[] = [];
+    const bx1 = Math.floor(Math.min(map.w - 1, x0 + ASIDE_RADIUS) / ASIDE_BLOCK);
+    const by1 = Math.floor(Math.min(map.h - 1, y0 + ASIDE_RADIUS) / ASIDE_BLOCK);
+    for (let by = Math.floor(Math.max(0, y0 - ASIDE_RADIUS) / ASIDE_BLOCK); by <= by1; by += 1) {
+      for (let bx = Math.floor(Math.max(0, x0 - ASIDE_RADIUS) / ASIDE_BLOCK); bx <= bx1; bx += 1) {
+        for (const t of this.asideBlock(bx, by, z)) {
+          const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
+          if (r >= 1 && r <= ASIDE_RADIUS) found.push({ r, t });
         }
       }
     }
+    // Ring by ring, and within a ring in `(y, x)` order, which is the order of the tiles' indices on one level.
+    found.sort((a, b) => a.r - b.r || a.t - b.t);
+    for (const { t } of found) if (this.host.sameArea?.(from, t) ?? true) return t;
     return -1;
   }
 
@@ -1081,14 +1211,13 @@ export class Hauling {
     const jobs = this.host.jobs();
     /** The stockpiles found to accept no waiting good at this tick. */
     const none = new Set<EntityId>();
+    /** The waiting goods by their kind as a filter sees it, built when first asked (`waitingByKind`). */
+    let byKind: WaitingByKind | null = null;
     for (const turn of due) {
       if (none.has(turn.sp) || !jobs.exists(haulKey(turn.item))) continue;
       const waiting = this.noHome;
       const n = waiting.length;
       if (n === 0) return;
-      // The waiting goods in turn after the haul's own: the first id above it, round again from the lowest.
-      let start = 0;
-      while (start < n && (waiting[start] as EntityId) <= turn.item) start += 1;
       // The filter's answer by kind, as a pass asks it (the turn changes no filter).
       const spc = this.stockpileCache(this.cache(), turn.sp);
       const takes = (id: EntityId): boolean => {
@@ -1096,26 +1225,87 @@ export class Hauling {
         return it !== undefined && id !== turn.item && this.accepts(spc, turn.sp, id, it, this.filterKind(it, this.core.container(id))) &&
           this.wantsHauling(id) && !this.hasJob(id);
       };
+      // The waiting goods in turn after the haul's own: the first id above it, round again from the lowest. Only those
+      // the stockpile's filter takes can take the slot: where the filter's answer follows from a good's kind and from
+      // nothing the turn changes (no linked sources, no hospital's supply count), only the goods of the kinds it takes
+      // are looked at.
+      let order: readonly EntityId[];
+      if (spc.byKind && !store.isHospital(turn.sp)) {
+        if (byKind === null || byKind.size !== waiting.length) byKind = this.waitingByKind(waiting);
+        order = this.inTurn(this.takenOf(byKind, spc, turn.sp), turn.item);
+      } else {
+        let start = 0;
+        while (start < n && (waiting[start] as EntityId) <= turn.item) start += 1;
+        const all: EntityId[] = [];
+        for (let k = 0; k < n; k += 1) all.push(waiting[(start + k) % n] as EntityId);
+        order = all;
+      }
       let first = 0;
-      while (first < n && !takes(waiting[(start + first) % n] as EntityId)) first += 1;
-      if (first === n) {
+      while (first < order.length && !takes(order[first] as EntityId)) first += 1;
+      if (first === order.length) {
         none.add(turn.sp);
         continue;
       }
       // The waiting goods in turn, copied: a haul made below takes its good out of `noHome`.
-      const ring: EntityId[] = [];
-      for (let k = first; k < n; k += 1) ring.push(waiting[(start + k) % n] as EntityId);
+      const ring = order.slice(first);
       jobs.cancel(turn.jobId, 'waited');
+      // Nothing changes between the slots asked for below until one is taken: the stockpile's scans are read once.
+      const memo: SlotMemo = { containers: new Map(), empty: null };
       for (const id of ring) {
         if (!takes(id)) continue;
-        const slot = store.findSlot(turn.sp, id);
+        const slot = store.findSlot(turn.sp, id, memo);
         if (slot === null || 'needContainer' in slot) continue;
         this.leaveNoHome(id);
+        byKind?.remove(id);
         sortedInsert(this.wants, id);
         this.createHaul(id, turn.sp, slot, jobs);
         break;
       }
     }
+  }
+
+  /** The waiting goods (`noHome`, ascending) by their kind as a filter sees it (`filterKind`); a forbidden good, which no filter takes, in none. */
+  private waitingByKind(waiting: readonly EntityId[]): WaitingByKind {
+    const kinds = new Map<number, EntityId[]>();
+    let size = 0;
+    const removed = new Set<EntityId>();
+    for (const id of waiting) {
+      size += 1;
+      const it = this.core.get(id);
+      if (it === undefined || (it.flags & ItemFlag.Forbidden) !== 0) continue;
+      const kind = this.filterKind(it, this.core.container(id));
+      const list = kinds.get(kind);
+      if (list === undefined) kinds.set(kind, [id]);
+      else list.push(id);
+    }
+    return {
+      kinds,
+      removed,
+      get size() { return size; },
+      remove(id: EntityId) { if (!removed.has(id)) { removed.add(id); size -= 1; } },
+    };
+  }
+
+  /** The waiting goods a stockpile's filter takes, ascending: those of the kinds it takes, and each container with goods it takes. */
+  private takenOf(byKind: WaitingByKind, spc: StockpileCache, sp: EntityId): EntityId[] {
+    const out: EntityId[] = [];
+    for (const [kind, ids] of byKind.kinds) {
+      if (kind < 0) {
+        for (const id of ids) if (!byKind.removed.has(id) && this.host.store.accepts(sp, id)) out.push(id);
+        continue;
+      }
+      const first = this.core.get(ids[0] as EntityId);
+      if (first === undefined || !this.accepts(spc, sp, ids[0] as EntityId, first, kind)) continue;
+      for (const id of ids) if (!byKind.removed.has(id)) out.push(id);
+    }
+    return out.sort((a, b) => a - b);
+  }
+
+  /** Ascending ids in turn after `after`: those above it, then round again from the lowest. */
+  private inTurn(ids: readonly EntityId[], after: EntityId): EntityId[] {
+    let start = 0;
+    while (start < ids.length && (ids[start] as EntityId) <= after) start += 1;
+    return [...ids.slice(start), ...ids.slice(0, start)];
   }
 
   /**

@@ -200,6 +200,12 @@ export interface ContainerScan {
   readonly present: number;
 }
 
+/** What `findSlot` read of a stockpile, kept between calls while nothing it is read from changes. */
+export interface SlotMemo {
+  readonly containers: Map<string, ContainerScan>;
+  empty: TileIndex | null;
+}
+
 /** What `findSlot` answers when a wanted container must be hauled in first. */
 export interface ContainerNeeded {
   readonly needContainer: 'barrel' | 'bag' | 'bin';
@@ -495,7 +501,29 @@ export class StockpileStore {
     return -1;
   }
 
+  /** What `countInStockpile` reads: equal values mean none of it has changed. */
+  private countsKey(): number {
+    const e = this.entities;
+    return e.revision(C.Item) + e.revision(C.Container) + e.revision(C.Position) + e.revision(C.Building) + e.revision(C.Zone)
+      + this.reservations.changes + this.tiles.changes;
+  }
+
+  private counted: { readonly key: number; readonly counts: Map<string, number> } | null = null;
+
+  /** The units of a type on a stockpile's tiles, in containers there and promised to them; kept while nothing it reads changes. */
   countInStockpile(spId: EntityId, itemType: number): number {
+    const key = this.countsKey();
+    if (this.counted === null || this.counted.key !== key) this.counted = { key, counts: new Map() };
+    const at = `${spId}:${itemType}`;
+    let count = this.counted.counts.get(at);
+    if (count === undefined) {
+      count = this.countAfresh(spId, itemType);
+      this.counted.counts.set(at, count);
+    }
+    return count;
+  }
+
+  private countAfresh(spId: EntityId, itemType: number): number {
     let count = 0;
     for (const t of this.tilesOf(spId)) {
       for (const id of this.host.itemsOn(t)) {
@@ -680,8 +708,11 @@ export class StockpileStore {
     return it.containerId === 0 || !this.core.isItem(it.containerId);
   }
 
-  /** `findSlot(sp, it)` of the algorithm, with 13's wait when a wanted container is missing. */
-  findSlot(spId: EntityId, itemId: EntityId): Slot | ContainerNeeded | null {
+  /**
+   * `findSlot(sp, it)` of the algorithm, with 13's wait when a wanted container is missing. A caller asking for several
+   * items while nothing changes passes a `memo` of the same stockpile, and its container scans and empty tile are read once.
+   */
+  findSlot(spId: EntityId, itemId: EntityId, memo?: SlotMemo): Slot | ContainerNeeded | null {
     const sp = this.stockpile(spId);
     const it = this.core.get(itemId);
     if (sp === undefined || it === undefined) return null;
@@ -694,10 +725,16 @@ export class StockpileStore {
     const compost = this.isCompost(spId);
     const cls = compost || this.core.container(itemId) !== undefined ? 'none' : facts.row(it.type).container;
     if (cls !== 'none') {
-      const slot = this.slotInContainerScan(spId, itemId, cls, this.scanContainers(spId, cls));
+      let scan = memo?.containers.get(cls);
+      if (scan === undefined) {
+        scan = this.scanContainers(spId, cls);
+        memo?.containers.set(cls, scan);
+      }
+      const slot = this.slotInContainerScan(spId, itemId, cls, scan);
       if (slot !== null || this.isHospital(spId) || !this.mayLieLoose(itemId)) return slot;
     }
-    const t = this.emptyTile(spId);
+    const t = memo?.empty ?? this.emptyTile(spId);
+    if (memo !== undefined) memo.empty = t;
     if (t >= 0) return { tile: t, container: 0, merge: 0, key: this.tileKey(t) };
     if (compost) return null;
     for (const tile of this.tilesOf(spId)) {

@@ -1,6 +1,8 @@
 # T-1153 — The reference fortress's ticks at 4×: the average over budget and a spike every 50 ticks
 
-**Source:** T-1090's measurement ([report](../../reports/audits/2026-12-12-graphics-frame-at-4x-pass-2.md)); [play-test 6](../../reports/audits/2026-12-12-graphics-playtest-6.md) item 8 · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in b7f115ac.
+
+**Source:** T-1090's measurement ([report](../../../reports/audits/2026-12-12-graphics-frame-at-4x-pass-2.md)); [play-test 6](../../../reports/audits/2026-12-12-graphics-playtest-6.md) item 8 · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
