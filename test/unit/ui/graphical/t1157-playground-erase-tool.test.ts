@@ -1,6 +1,6 @@
 /**
  * T-1157: a playground's erase tool, for mouse-only play (24 § Playground). A click on its entry on
- * the status row (or its key, `w`) arms it; armed, a plain left drag draws a box and erases what it
+ * the status row (or its key, `q`) arms it; armed, a plain left drag draws a box and erases what it
  * covers on the release, in graphics mode too, where a plain drag otherwise pans. `Esc` and a right
  * click put it away. At 80 columns the row still ends with `[≡] more`.
  */
@@ -103,19 +103,19 @@ describe('T-1157 the playground\'s erase tool', () => {
 
   it('its key arms it and a right click puts it away; outside it a plain graphics drag still pans', async () => {
     const { game, start } = await playgroundWithWorkshop('graphics');
-    key(game, 'w');
+    key(game, 'q');
     expect(game.fortress.erasing).toBe(true);
     const p = game.mapView.screenOf(start);
     if (p === null) throw new Error('not in view');
     const css = game.cssPx(p.x, p.y);
     game.pointerDown({ x: css.x, y: css.y, button: 2, shift: false, ctrl: false, alt: false, meta: false });
     expect(game.fortress.erasing).toBe(false);
-    key(game, 'w');
+    key(game, 'q');
     expect(game.fortress.erasing).toBe(true);
-    key(game, 'w');
+    key(game, 'q');
     expect(game.fortress.erasing).toBe(false);
     // A panel opened puts it away too.
-    key(game, 'w');
+    key(game, 'q');
     key(game, 'd');
     expect(game.fortress.erasing).toBe(false);
     expect(game.ui.panel).toBe('designate');
@@ -128,7 +128,7 @@ describe('T-1157 the playground\'s erase tool', () => {
     const lines = (game.uiSurface as Surface).lines();
     expect(lines[0]?.length).toBe(80);
     const row = lines.find((line) => line.includes('[Shift+F3]')) ?? '';
-    expect(row).toContain('[w] erase');
+    expect(row).toContain('[q] erase');
     expect(Array.from(row.trimEnd()).length).toBeLessThanOrEqual(80);
     expect(row.trimEnd().endsWith('[≡] more')).toBe(true);
   }, 120_000);
