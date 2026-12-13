@@ -76,7 +76,8 @@ describe('T-1185 the backends add the flash\'s pictures over themselves', () => 
     expect(mask[2 * (VIEW_W / 2) + 48]).toBe(1);
   });
 
-  it('brightens the canvas the same way, composed or op by op, and leaves the next frame as it was', () => {
+  it('brightens the canvas the same way, composed or op by op (pixel for pixel alike), and leaves the next frame as it was', () => {
+    const lits: PixelCanvas[] = [];
     for (const compose of [true, false]) {
       const backend = new CanvasBackend(atlas, pixelCanvasFactory, palette, { compose });
       const draw = (l: DrawList): PixelCanvas => {
@@ -86,6 +87,7 @@ describe('T-1185 the backends add the flash\'s pictures over themselves', () => 
       };
       const plain = draw(list(false));
       const lit = draw(list(true));
+      lits.push(lit);
       const after = draw(list(false));
       for (let y = 0; y < VIEW_H; y += 1) {
         for (let x = 0; x < VIEW_W; x += 1) {
@@ -101,6 +103,8 @@ describe('T-1185 the backends add the flash\'s pictures over themselves', () => 
         }
       }
     }
+    // The composer's frame and the reference's blend the flash alike: the browser's measurement compares them pixel for pixel.
+    expect(Array.from((lits[0] as PixelCanvas).data)).toEqual(Array.from((lits[1] as PixelCanvas).data));
   });
 });
 

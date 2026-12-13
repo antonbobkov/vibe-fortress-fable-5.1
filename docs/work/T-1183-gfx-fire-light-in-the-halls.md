@@ -50,6 +50,8 @@ Drawn by the game itself: `node test/mockups/t1183/run.mjs` (branch `t1183-mocku
 
 2026-12-13 (t-gfx-light): mock-ups made and the pick written; waiting for the owner. Next: on the pick, carry the light part in `LayerTile`, the light map per chunk (built with its layers, dirtied by the light buildings' and burning tiles' changes), the warm tint in `palette`, the unit test of "What to do", and re-record the graphics goldens of halls.
 
+2026-12-13 (t-gfx-light-impl): built (option B, no flicker): `render/iso/fire-light.ts` (sources, flood, `FireLight` cache dirtying the chunks whose light moved), `LayerTile.light` and `palette.lit`, the underground shade, `IsoRendererOptions.fireLight`; spec 23 and graphical-mode.md updated; unit test `t1183-fire-light.test.ts`; ten render tests' colours now expect the shade. Next: graphics goldens re-recorded and looked at, the zoom-1 measurement (measure.yml graphics, pair `fire light (a) or none (b)`), before/after pictures, CI.
+
 ## Decision
 
 2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option B without flicker**: a warm pool round each fire, and the underground outside every light half a lighting step darker. This changes spec 23's "the underground is never darkened"; the owner was shown the sheet and may switch to A. Flicker (C) stays out for the frame budget (T-1115).

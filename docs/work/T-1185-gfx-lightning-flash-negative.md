@@ -44,6 +44,8 @@ Reduced motion keeps no flash, as now, in every option.
 
 2026-12-13 (t-gfx-light): mock-ups made and the pick written; waiting for the owner. Next: on the pick, drop the ground diamond, add the flash's additive draw after the moving pass in `backend-canvas.ts` and `backend-raster.ts` clipped to the outdoor pictures, the unit test of "What to do" (a table on an outdoor tile brighter on the flash frame; Reduced motion unchanged), and re-record the storm goldens (`fluids-brook`).
 
+2026-12-13 (t-gfx-light-impl): built (option D): the renderer lists the outdoor pictures on the stroke frame (`DrawList.flash`); the raster backend, the canvas composer (a cut copy of its frame added with `lighter`, the frame canvas untouched) and the reference path brighten them ×1.8; the white diamond wash is gone; unit test `t1185-flash.test.ts`, t938's flash expectations moved to `flashNow`. Next: goldens, the flash picture, CI.
+
 ## Decision
 
 2026-12-13, by the orchestrator (a play-test finding, not owner-raised): **option D**, the drawn outdoor picture added over itself for the flash frame, clipped to the outdoor tiles, in both backends.
