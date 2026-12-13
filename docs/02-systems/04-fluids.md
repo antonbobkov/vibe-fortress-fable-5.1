@@ -118,11 +118,11 @@ When a step ends with water at level ≥ 1 on a tile whose kind is `floor` and w
 ### Reader
 
 - `fluids.levelAt(i)`, `fluids.typeAt(i)` (`none | water | magma`), `fluids.isSource(i)`, `fluids.isFrozen(i)`
-- `fluids.isMisty(i)`
+- `fluids.isMisty(i)`; `fluids.mistyTiles()` — every tile `isMisty` holds for
 - `fluids.waterBelow(i, maxDepth)`
 - `fluids.isMagmaAdjacent(i, radius)` — for magma workshops (12)
 - `fluids.activeCount()` — debug
-- `fluids.isActive(i)` — the tile is in the active set, so its fluid may still move (23 animates only these tiles)
+- `fluids.isActive(i)` — the tile is in the active set, so its fluid may still move (23 animates only these tiles); `fluids.activeTiles()` — every tile in the active set, so 23 asks only these
 
 ### Commands
 

@@ -26,11 +26,15 @@ export interface FluidsReader {
    * tiles do not animate" (D-103).
    */
   isActive(i: TileIndex): boolean;
+  /** The tiles in the active set, chunk by chunk (23 animates only these). */
+  activeTiles(): TileIndex[];
+  /** The tiles with mist that has not expired. */
+  mistyTiles(): TileIndex[];
   /** Debug: tiles in the active set. */
   activeCount(): number;
 }
 
-export function makeReader(sim: FluidSim, misty: (i: TileIndex) => boolean): FluidsReader {
+export function makeReader(sim: FluidSim, misty: (i: TileIndex) => boolean, mistyTiles: () => TileIndex[] = () => []): FluidsReader {
   const map = sim.map;
   return {
     levelAt: (i) => sim.level(i),
@@ -61,6 +65,12 @@ export function makeReader(sim: FluidSim, misty: (i: TileIndex) => boolean): Flu
       return false;
     },
     isActive: (i) => sim.isActive[i] === 1,
+    activeTiles: () => {
+      const out: TileIndex[] = [];
+      for (let c = 0; c < sim.active.length; c += 1) for (const i of sim.active[c] as number[]) out.push(i);
+      return out;
+    },
+    mistyTiles,
     activeCount: () => sim.activeCount(),
   };
 }

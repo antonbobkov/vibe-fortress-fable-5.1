@@ -35,12 +35,22 @@ interface FluidsGolden {
   readonly views: readonly FluidsView[];
 }
 
-/** The readers as they are, but for the weather state and every liquid tile flowing. */
+/**
+ * The readers as they are, but for the weather state and every liquid tile flowing; the lists of
+ * active and burning tiles say the same (the fire is set on the map's flags alone).
+ */
 function inWeather(readers: ReaderSet, weather: string): ReaderSet {
+  const map = readers.map;
+  const tiles = (keep: (i: number) => boolean): number[] => {
+    const out: number[] = [];
+    for (let i = 0; i < map.w * map.h * map.d; i += 1) if (keep(i)) out.push(i);
+    return out;
+  };
   const of = (id: string): unknown => {
     const r = readers.of<object>(id);
     if (id === '06') return new Proxy(r, { get: (t, p) => (p === 'state' ? () => weather : bound(t, p)) });
-    if (id === '04') return new Proxy(r, { get: (t, p) => (p === 'isActive' ? () => true : bound(t, p)) });
+    if (id === '04') return new Proxy(r, { get: (t, p) => (p === 'isActive' ? () => true : p === 'activeTiles' ? () => tiles((i) => map.fluidLevelAt(i) > 0) : bound(t, p)) });
+    if (id === '05') return new Proxy(r, { get: (t, p) => (p === 'burningTiles' ? () => tiles((i) => (map.flagsAt(i) & TileFlag.Burning) !== 0) : bound(t, p)) });
     return r;
   };
   return new Proxy(readers, { get: (t, p) => (p === 'of' ? of : bound(t, p)) });

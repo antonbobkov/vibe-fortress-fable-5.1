@@ -31,7 +31,7 @@ import { mix } from '../../sprites/raster';
 import type { SceneFluid } from '../../scene/types';
 import { fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
 import { CUT_BLOCK, CUT_TOP, CUT_UNDISCOVERED } from '../cut';
-import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
 
 /** How far above the floor a burning tree's crown burns, world px. */
 const CROWN_PX = 22;
@@ -51,6 +51,14 @@ function ramps(palette: Palette): { readonly water: readonly Rgb[]; readonly mag
 /** A tile's glints, by its world place, so neighbours differ. */
 function glintOf(tile: LayerTile): number {
   return (((tile.x * 7 + tile.y * 13 + tile.z * 5) % GLINT_VARIANTS) + GLINT_VARIANTS) % GLINT_VARIANTS;
+}
+
+/**
+ * Where the moving pass may draw this frame: the active tiles, the misty, the smoky and the burning
+ * (a burning block's flames are the block's moving pass); any tile when the readers do not list them.
+ */
+export function fluidTiles(ctx: LayerContext): TileSet | null {
+  return ctx.scene.movingFluidTiles();
 }
 
 /** Whether a tile shows a liquid surface (water or magma, not ice). */

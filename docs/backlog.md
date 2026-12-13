@@ -22,5 +22,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1157 | [Playground: an erase tool whose plain drag selects and erases, for mouse-only play](work/T-1157-gfx-playground-erase-tool.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
 | T-1158 | [The tool cursor and the ghost follow the pointer under the camera bar, the gauge and the minimap](work/T-1158-gfx-tool-cursor-under-widgets.md) | [src](archive/tasks/T-1147-gfx-hover-after-turn-and-under-widgets.md) | — | open |
 | T-1159 | [The stoop reads from behind](work/T-1159-gfx-stoop-from-behind.md) | [src](archive/tasks/T-1150-gfx-pickup-and-stairs.md) | — | open |
+| T-1160 | [The profiled graphics measurement finds pixels off by one at zoom 1](work/T-1160-profiled-frame-pixels-off-by-one.md) | [src](../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-3.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -67,3 +67,18 @@ Left to do (by the profile of the pass):
 - New tinted frames, eight a frame at 50–100 µs each (a canvas each): onto shared pages as the runs.
 - The frame blitted to the screen, 1.1–1.9 ms at 1920 × 1080: unavoidable while the frame is a canvas of its own.
 
+
+## Progress (2026-12-13, branch t1115-zoom1)
+
+Still open: zoom 1 at 4× on the reference fortress takes 12.23 and 13.49 ms on two runs (still frames 6.04 and 5.62 ms; 14.82 ms before the pass on a runner at 6.00 ms), 0 pixels differ ([the measurement](../../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-3.md)). Done:
+
+- **A low base for the buried pictures' cells**: the background and the layers of the levels up to the lowest with buried pictures, kept as the base is; those cells copy it and draw only the levels above.
+- **A layer drawn under those cells only where its ops reach** (a map of its 8 px blocks, worked out once for its ops): the layers drawn there 2.5 ms in 103 draws → 1.0–1.1 ms in 65.
+- **The fluids layer's moving pass on the tiles whose fluid may move**, from the new reader lists `fluids.activeTiles`, `fluids.mistyTiles` and `materials.smokyTiles`, with `materials.burningTiles` (25–175 tiles, not every shown tile).
+
+Left to do (by the pass's profile):
+
+- The moving pass, 3.6–4.2 ms: the creatures layer, and the silhouettes' pixels for shapes new each frame (0.8 ms).
+- The buried cells, 2.8–3.1 ms: the low base's copy and three levels' moving ops under a clip of a few hundred cells.
+- The composer's bookkeeping and the blit, about 1.8 ms.
+- The profiled measurement finds pixels off by one at zoom 1 (T-NEW, [the profiled frame's pixels](T-1160-profiled-frame-pixels-off-by-one.md)).

@@ -556,6 +556,13 @@ export class FluidSim {
     return until !== undefined && until > this.now;
   }
 
+  /** `fluids.mistyTiles()`: the tiles whose mist has not expired. */
+  mistyTiles(): TileIndex[] {
+    const out: TileIndex[] = [];
+    for (const [m, until] of this.mist) if (until > this.now) out.push(m);
+    return out;
+  }
+
   /** `processMistExpiry()`: forget the mist that has expired. */
   expireMist(): void {
     for (const [m, until] of this.mist) if (until <= this.now) this.mist.delete(m);

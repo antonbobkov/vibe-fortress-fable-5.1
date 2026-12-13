@@ -37,7 +37,7 @@ import { outdoorSteps } from './light';
 import { drawBuildings } from './layers/buildings';
 import { creatureTiles, drawCreatures } from './layers/creatures';
 import { drawEffects, drawStains, effectTiles } from './layers/effects';
-import { drawBlockFire, drawFluids } from './layers/fluids';
+import { drawBlockFire, drawFluids, fluidTiles } from './layers/fluids';
 import { drawItems, drawItemsOver, movingItemTiles } from './layers/items';
 import { drawMarks } from './layers/marks';
 import { drawOverlays, overlayKey, overlayTiles } from './layers/overlays';
@@ -190,7 +190,7 @@ const STATIC_LAYERS: readonly (readonly [number, TileLayerFn])[] = [
  * may draw; a layer without one is called on every tile the cut shows.
  */
 const MOVING_LAYERS: readonly (readonly [number, TileLayerFn, MovingTilesFn | 'marked' | null])[] = [
-  [TileLayer.Fluid, drawFluids, null],
+  [TileLayer.Fluid, drawFluids, fluidTiles],
   [TileLayer.Overlay, drawOverlays, overlayTiles],
   [TileLayer.Overlay, drawStains, effectTiles],
   [TileLayer.Item, drawItems, movingItemTiles],
@@ -1652,7 +1652,7 @@ export class IsoRenderer {
         was.y1 = Math.max(was.y1, runBox[3] as number);
       }
     };
-    for (let bi = 0; bi < built.length; bi += 1) {
+    for (let bi = 0; anywhere.length > 0 && bi < built.length; bi += 1) {
       const b = built[bi] as BuiltLayer;
       const start = starts[bi] as number;
       for (let t = 0; t < b.tiles.length; t += 1) {
