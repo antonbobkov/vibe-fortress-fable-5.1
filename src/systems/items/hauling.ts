@@ -381,10 +381,11 @@ export class Hauling {
       const to = review.wrapped ? lowerBound(this.noHome, review.lapStart) : this.noHome.length;
       const n = Math.min(budget, Math.max(0, to - from));
       if (n > 0) {
-        const taken = this.noHome.splice(from, n);
-        for (const id of taken) back.push(id);
+        for (let k = from; k < from + n; k += 1) back.push(this.noHome[k] as EntityId);
+        this.noHome.copyWithin(from, from + n);
+        this.noHome.length -= n;
         budget -= n;
-        review.at = (taken[n - 1] as EntityId) + 1;
+        review.at = (back[back.length - 1] as EntityId) + 1;
       }
       if (budget === 0 && from + n < to) break;
       if (review.wrapped) {

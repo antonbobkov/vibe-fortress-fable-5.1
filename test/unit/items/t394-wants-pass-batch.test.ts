@@ -52,9 +52,11 @@ describe('T-394 the pass over the wants set does not splice per item', () => {
     expect(h.noHome).toEqual(logs);
     expect(onWants.calls()).toBe(0);
     expect(onNoHome.calls()).toBe(0);
-    // A stockpile that takes wood: the whole set returns to wants in one step, in order.
+    // A stockpile that takes wood: the whole set returns to wants in one step of the next items tick, in order (T-1154).
     const sp = w.zone('stockpile', rect(w, 10, 10, Z, 2, 2));
     w.game.world.applyCommand({ type: 'SetStockpileFilter', zoneId: sp, filter: 'wood' } as never);
+    expect(h.noHome).toEqual(logs);
+    (h as unknown as { returnSome(): void }).returnSome();
     expect(h.noHome).toEqual([]);
     expect(h.wants).toEqual(logs);
     expect(onWants.calls()).toBe(0);
