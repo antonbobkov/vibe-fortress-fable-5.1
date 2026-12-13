@@ -55,20 +55,16 @@ export interface ComposerDraw {
    */
   patched(layer: DrawLayer): Bounds | null;
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void;
-  /** An op drawn within a box (world px, whole), as under a clip of it. */
-  opWithin(ctx: IsoCtx, op: DrawOp, at: Placement, box: Bounds): void;
   /** How many ops from `k` of a moving list the backend draws as one (a creature's layered picture), 1 for none. */
   run(ops: readonly DrawOp[], k: number): number;
   /** Ops `k` to `k + n` of a moving list, a run, drawn as one. */
   stack(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement): void;
-  /** The same within a box (world px, whole). */
-  stackWithin(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement, box: Bounds): void;
   /** A colour as a canvas fill style. */
   fill(color: number): string;
 }
 
 /** T-1115 pass 5 (trial, not kept as is): ways of drawing compared in one run. */
-export const COMPOSE_TRIAL = { crop: false, noFill: false, opaque: false, merge: false };
+export const COMPOSE_TRIAL = { opaque: false };
 
 /** World px the base reaches past the view on each side, so a small pan keeps it. */
 const MARGIN_PX = 64;
@@ -450,82 +446,6 @@ function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: numb
   return covered > fw * fh * MOST_REDRAWN_AREA ? null : c;
 }
 
-/** {@link grown}'s labels and its stack of cells, kept from frame to frame. */
-let growLabels = new Int32Array(0);
-let growStack = new Int32Array(0);
-
-/**
- * The cells marked `kind` (any mark: 0) grown to the box round each group of them that touch, where
- * that box is not much more than the group (at most twice its cells and `GROW_SLACK` more), marked
- * `to` (a cell marked already kept unless `to` is 2): the cells as fewer boxes. Whether any grew.
- */
-function grown(c: Cells, kind: number, to: number): boolean {
-  const n = c.gw * c.gh;
-  if (growLabels.length < n) {
-    growLabels = new Int32Array(n);
-    growStack = new Int32Array(n);
-  }
-  const labels = growLabels;
-  const stack = growStack;
-  labels.fill(0, 0, n);
-  const mark = c.mark;
-  const gw = c.gw;
-  const is = (k: number): boolean => (kind === 0 ? mark[k] !== 0 : mark[k] === kind);
-  let label = 0;
-  let any = false;
-  for (let cy = 0; cy < c.gh; cy += 1) {
-    if (c.rows[cy] === 0) continue;
-    for (let cx = 0; cx < gw; cx += 1) {
-      const k0 = cy * gw + cx;
-      if (labels[k0] !== 0 || !is(k0)) continue;
-      label += 1;
-      let top = 0;
-      stack[top++] = k0;
-      labels[k0] = label;
-      let count = 0;
-      let x0 = cx;
-      let x1 = cx;
-      let y0 = cy;
-      let y1 = cy;
-      while (top > 0) {
-        const k = stack[--top] as number;
-        count += 1;
-        const x = k % gw;
-        const y = (k - x) / gw;
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-        const visit = (j: number): void => {
-          if (labels[j] !== 0 || !is(j)) return;
-          labels[j] = label;
-          stack[top++] = j;
-        };
-        if (x > 0) visit(k - 1);
-        if (x < gw - 1) visit(k + 1);
-        if (y > 0) visit(k - gw);
-        if (y < c.gh - 1) visit(k + gw);
-      }
-      const area = (x1 - x0 + 1) * (y1 - y0 + 1);
-      if (area === count || area > 2 * count + GROW_SLACK) continue;
-      for (let y = y0; y <= y1; y += 1) {
-        c.rows[y] = 1;
-        for (let x = x0; x <= x1; x += 1) {
-          const k = y * gw + x;
-          if (mark[k] === 0 || (to === 2 && mark[k] !== 2)) {
-            mark[k] = to;
-            any = true;
-          }
-        }
-      }
-    }
-  }
-  return any;
-}
-
-/** Cells a group of cells may grow by past twice its own, to the box round it. */
-const GROW_SLACK = 16;
-
 /** The marked cells that a box reaches marked `to` (a buried picture's box: 2). */
 function markWithin(c: Cells, b: Bounds, to: number): void {
   if (!cellRange(c, b.x0, b.y0, b.x1, b.y1)) return;
@@ -796,17 +716,12 @@ export class FrameComposer {
     if (cells !== null) {
       if (boxes !== null) {
         // A cell a buried picture reaches is drawn from the background up; the others are copied from the base and the pictures over every layer drawn over them.
-        if (COMPOSE_TRIAL.merge) for (let pass = 0; pass < 3 && grown(cells, 0, 1); pass += 1);
         for (const b of boxes) markWithin(cells, b, 2);
-        if (COMPOSE_TRIAL.merge) for (let pass = 0; pass < 3 && grown(cells, 2, 2); pass += 1);
         this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn);
         // The cells a buried picture reaches: from the low base, then the levels from the lowest with buried pictures up.
         if (low === null) this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
         else this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
-      } else {
-        if (COMPOSE_TRIAL.merge) for (let pass = 0; pass < 3 && grown(cells, 0, 1); pass += 1);
-        this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
-      }
+      } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
     } else if (boxes !== null) this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
     else {
       f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
@@ -827,9 +742,9 @@ export class FrameComposer {
     ctx.clip?.();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = 1;
-    // The rect filled first, as the backend drawing op by op does: the map's own pixels before any other, whatever the blit covers.
-    const covers = ox + fx0 * z <= x && oy + fy0 * z <= y && ox + (fx0 + fw) * z >= x + list.viewW && oy + (fy0 + fh) * z >= y + list.viewH;
-    if (!(COMPOSE_TRIAL.noFill && covers)) {
+    // The rect filled first, as the backend drawing op by op does, unless the frame's blit covers it
+    // (the frame is opaque: its every pixel comes from the base, filled with the background first).
+    if (!(ox + fx0 * z <= x && oy + fy0 * z <= y && ox + (fx0 + fw) * z >= x + list.viewW && oy + (fy0 + fh) * z >= y + list.viewH)) {
       ctx.fillStyle = this.draws.fill(list.background);
       ctx.fillRect(x, y, list.viewW, list.viewH);
     }
@@ -931,10 +846,6 @@ export class FrameComposer {
     rects.clear();
     cellBoxes(cells, kind, rects);
     if (rects.n === 0) return;
-    if (COMPOSE_TRIAL.crop) {
-      this.cellsCropped(f, cells, kind, from, list, layersFrom, movingFrom, inView, at, drawn);
-      return;
-    }
     const r = rects.xs;
     f.save?.();
     f.beginPath?.();
@@ -1022,124 +933,6 @@ export class FrameComposer {
       if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, list.top[k] as DrawOp, at);
     }
     f.restore?.();
-  }
-
-  /** Each cell's box among {@link rects} (its index + 1; 0: none), and a stamp per box not to draw an op twice in one. */
-  private rectOf = new Int32Array(0);
-  private rectStamp = new Int32Array(0);
-  private stampNow = 0;
-  private readonly hits: number[] = [];
-
-  /**
-   * {@link cellsAgain} with no clip: each picture drawn within each box of the cells it reaches, cut to
-   * it (the boxes do not overlap, so every pixel of the cells is drawn by the same pictures in the same
-   * order as under a clip of them all).
-   */
-  private cellsCropped(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): void {
-    const rects = this.rects;
-    const r = rects.xs;
-    const n4 = rects.n * 4;
-    const gw = cells.gw;
-    if (this.rectOf.length < gw * cells.gh) this.rectOf = new Int32Array(gw * cells.gh);
-    if (this.rectStamp.length < rects.n) this.rectStamp = new Int32Array(Math.max(rects.n, this.rectStamp.length * 2));
-    const rectOf = this.rectOf;
-    for (let k = 0, id = 1; k < n4; k += 4, id += 1) {
-      const cx0 = Math.floor(((r[k] as number) - cells.fx0) / CELL);
-      const cy0 = Math.floor(((r[k + 1] as number) - cells.fy0) / CELL);
-      const cx1 = Math.ceil(((r[k + 2] as number) - cells.fx0) / CELL) - 1;
-      const cy1 = Math.ceil(((r[k + 3] as number) - cells.fy0) / CELL) - 1;
-      for (let cy = cy0; cy <= cy1; cy += 1) rectOf.fill(id, cy * gw + cx0, cy * gw + cx1 + 1);
-    }
-    f.globalAlpha = 1;
-    if (from !== null) {
-      for (let k = 0; k < n4; k += 4) {
-        const x0 = r[k] as number;
-        const y0 = r[k + 1] as number;
-        const w = (r[k + 2] as number) - x0;
-        const h = (r[k + 3] as number) - y0;
-        f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, w, h, x0 + at.ox, y0 + at.oy, w, h);
-      }
-    } else {
-      f.fillStyle = this.draws.fill(list.background);
-      for (let k = 0; k < n4; k += 4) f.fillRect((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
-    }
-    const part = this.box;
-    // The boxes a box (world px) reaches, each once, into `hits` (by their offset in `rects.xs`).
-    const hits = this.hits;
-    const hitsOf = (bx0: number, by0: number, bx1: number, by1: number): number => {
-      hits.length = 0;
-      if (!cellRange(cells, bx0, by0, bx1, by1)) return 0;
-      this.stampNow += 1;
-      const stamp = this.stampNow;
-      const cx0 = range[0] as number;
-      const cx1 = range[2] as number;
-      const cy1 = range[3] as number;
-      for (let cy = range[1] as number; cy <= cy1; cy += 1) {
-        for (let cx = cx0; cx <= cx1; cx += 1) {
-          const c = cy * gw + cx;
-          if (cells.mark[c] !== kind) continue;
-          const id = (rectOf[c] as number) - 1;
-          if (id < 0 || this.rectStamp[id] === stamp) continue;
-          this.rectStamp[id] = stamp;
-          hits.push(id * 4);
-        }
-      }
-      return hits.length;
-    };
-    const within = (k: number): Bounds => {
-      part.x0 = r[k] as number;
-      part.y0 = r[k + 1] as number;
-      part.x1 = r[k + 2] as number;
-      part.y1 = r[k + 3] as number;
-      return part;
-    };
-    const levels = list.levels;
-    const box = drawn.box;
-    for (let n = Math.min(layersFrom, movingFrom); n < levels.length; n += 1) {
-      const level = levels[n] as DrawList['levels'][number];
-      if (n >= layersFrom) {
-        for (const l of level.layers) {
-          const lb = l.bounds;
-          if (!inView(l) || !reaches(cells, lb.x0, lb.y0, lb.x1, lb.y1, kind)) continue;
-          // Only the boxes the layer's ops reach: elsewhere its canvas is clear.
-          const occ = occupancyOf(l);
-          for (let k = 0; k < n4; k += 4) {
-            if (!((r[k] as number) < lb.x1 && lb.x0 < (r[k + 2] as number) && (r[k + 1] as number) < lb.y1 && lb.y0 < (r[k + 3] as number) && occupied(occ, r[k] as number, r[k + 1] as number, r[k + 2] as number, r[k + 3] as number))) continue;
-            this.draws.layerWithin(f, l, at, within(k));
-          }
-        }
-      }
-      if (n < movingFrom) continue;
-      const first = drawn.starts[n] as number;
-      const ops = level.moving;
-      for (let k = 0; k < ops.length; ) {
-        const m = this.draws.run(ops, k);
-        let x0 = Infinity;
-        let y0 = Infinity;
-        let x1 = -Infinity;
-        let y1 = -Infinity;
-        for (let j = k; j < k + m; j += 1) {
-          const b = (first + j) * 4;
-          x0 = Math.min(x0, box[b] as number);
-          y0 = Math.min(y0, box[b + 1] as number);
-          x1 = Math.max(x1, box[b + 2] as number);
-          y1 = Math.max(y1, box[b + 3] as number);
-        }
-        if (hitsOf(Math.floor(x0), Math.floor(y0), Math.ceil(x1), Math.ceil(y1)) > 0) {
-          for (const h of hits) {
-            if (m === 1) this.draws.opWithin(f, ops[k] as DrawOp, at, within(h));
-            else this.draws.stackWithin(f, ops, k, m, at, within(h));
-          }
-        }
-        k += m;
-      }
-    }
-    const top = drawn.starts[levels.length] as number;
-    for (let k = 0; k < list.top.length; k += 1) {
-      const b = (top + k) * 4;
-      if (hitsOf(Math.floor(box[b] as number), Math.floor(box[b + 1] as number), Math.ceil(box[b + 2] as number), Math.ceil(box[b + 3] as number)) === 0) continue;
-      for (const h of hits) this.draws.opWithin(f, list.top[k] as DrawOp, at, within(h));
-    }
   }
 
   /**

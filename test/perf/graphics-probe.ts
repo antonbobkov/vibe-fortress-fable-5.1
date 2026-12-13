@@ -44,10 +44,15 @@ export interface Probe {
   /** T-1115: the views a level up and down built ahead, and drawn into the backend's keeping. */
   readonly aheadBuild: Part;
   readonly aheadDraw: Part;
+  /** T-1115: the ops drawn in the cells drawn again over the base's copy (1) and from the background up (2), and their boxes. */
+  ops1: number;
+  ops2: number;
+  rects1: number;
+  rects2: number;
 }
 
 const part = (): Part => ({ ms: 0, n: 0 });
-const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part(), ops: part(), cells1: part(), cells2: part(), layerWhole: part(), layerPart: part(), aheadBuild: part(), aheadDraw: part() });
+const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part(), ops: part(), cells1: part(), cells2: part(), layerWhole: part(), layerPart: part(), aheadBuild: part(), aheadDraw: part(), ops1: 0, ops2: 0, rects1: 0, rects2: 0 });
 
 let acc: Probe = fresh();
 let installed = false;
@@ -96,6 +101,21 @@ export function installProbe(): void {
   wrap(FrameComposer.prototype, 'update', (q) => q.update);
   wrap(FrameComposer.prototype, 'cellsAgain', (q) => q.cells1, undefined, (_s, a) => a[2] === 1);
   wrap(FrameComposer.prototype, 'cellsAgain', (q) => q.cells2, undefined, (_s, a) => a[2] === 2);
+  // Counted round the timed calls: the ops drawn within them and the boxes they drew in.
+  const cellsAgain = (FrameComposer.prototype as unknown as Record<string, Fn>)['cellsAgain'] as Fn;
+  (FrameComposer.prototype as unknown as Record<string, Fn>)['cellsAgain'] = function (this: unknown, ...args: unknown[]): unknown {
+    const n0 = acc.ops.n;
+    const result = cellsAgain.apply(this, args);
+    const rects = (this as { rects: { n: number } }).rects.n;
+    if (args[2] === 1) {
+      acc.ops1 += acc.ops.n - n0;
+      acc.rects1 += rects;
+    } else {
+      acc.ops2 += acc.ops.n - n0;
+      acc.rects2 += rects;
+    }
+    return result;
+  };
   wrap(CanvasBackend.prototype, 'layer', (q) => q.layerWhole);
   wrap(CanvasBackend.prototype, 'layerWithin', (q) => q.layerPart);
   wrap(IsoRenderer.prototype, 'buildAhead', (q) => q.aheadBuild);
@@ -138,6 +158,7 @@ export function probeLine(p: Probe): string {
   add('ahead built', p.aheadBuild);
   add('ahead drawn', p.aheadDraw);
   if (p.ops.n > 0) out.push(`${Math.round(p.ops.n)} ops drawn`);
+  if (p.rects1 + p.rects2 > 0) out.push(`cells: ${Math.round(p.ops1)} ops in ${Math.round(p.rects1)} boxes, buried ${Math.round(p.ops2)} ops in ${Math.round(p.rects2)} boxes`);
   return out.join(', ');
 }
 
@@ -152,6 +173,10 @@ export function meanProbe(ps: readonly Probe[]): Probe {
       m[k].n += p[k].n / ps.length;
     }
     m.buildOps += p.buildOps / ps.length;
+    m.ops1 += p.ops1 / ps.length;
+    m.ops2 += p.ops2 / ps.length;
+    m.rects1 += p.rects1 / ps.length;
+    m.rects2 += p.rects2 / ps.length;
     m.renderOps += p.renderOps / ps.length;
   }
   for (const k of parts) m[k].n = Math.round(m[k].n * 10) / 10;

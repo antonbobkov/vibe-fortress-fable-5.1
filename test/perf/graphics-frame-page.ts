@@ -42,11 +42,8 @@ void ART_MODULES;
 
 /** T-1115 pass 5 (trial): the ways of drawing compared frame for frame with the composer as it is. */
 const TRIALS: readonly (readonly [string, Partial<typeof COMPOSE_TRIAL>])[] = [
-  ['no fill under a covering blit', { noFill: true }],
+  ['the same (a check of the pairing)', {}],
   ['opaque canvases', { opaque: true }],
-  ['ops cut to the cells', { crop: true }],
-  ['cells grown to boxes', { merge: true }],
-  ['cells grown to boxes, ops cut to them', { merge: true, crop: true }],
 ];
 
 /** The median and range of a case's kept frames: the build, the draw and the two together, ms. */
@@ -85,7 +82,7 @@ export interface PageResult {
   /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
   readonly playedZoom4: PageTimes;
   /** T-1115: the zoom-1 case two ways frame for frame on one world: with and without building ahead, and the trials of pass 5. */
-  readonly trials: readonly { readonly name: string; readonly a: PageTimes; readonly b: PageTimes }[];
+  readonly trials: readonly { readonly name: string; readonly a: PageTimes; readonly b: PageTimes; readonly by: { readonly build: number; readonly draw: number; readonly frame: number } }[];
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -261,7 +258,7 @@ export async function run(fixture: string): Promise<PageResult> {
    * T-1115: the game at 4× at zoom 1 two ways frame for frame: two renderers and backends on one world,
    * stepped once a pair, each drawn with its trial's settings (the first of each pair alternating).
    */
-  const pairCase = (name: string, setA: Partial<typeof COMPOSE_TRIAL>, setB: Partial<typeof COMPOSE_TRIAL>, aheadB: boolean): { a: PageTimes; b: PageTimes } => {
+  const pairCase = (name: string, setA: Partial<typeof COMPOSE_TRIAL>, setB: Partial<typeof COMPOSE_TRIAL>, aheadB: boolean): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...COMPOSE_TRIAL };
     const sides = [
       { set: setA, bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
@@ -294,7 +291,11 @@ export async function run(fixture: string): Promise<PageResult> {
     }
     Object.assign(COMPOSE_TRIAL, was);
     const [a, b] = sides.map((s) => timesOf(s.builds, s.draws, s.sims, s.probes, s.list as DrawList, s.differ)) as [PageTimes, PageTimes];
-    return { a, b };
+    // Frame by frame, b less a: the build, the draw and the two.
+    const [sa, sb] = sides as [(typeof sides)[number], (typeof sides)[number]];
+    const delta = (f: (s: (typeof sides)[number], k: number) => number): number => stats(sa.builds.map((_, k) => f(sb, k) - f(sa, k)))[0];
+    const by = { build: delta((s, k) => s.builds[k] as number), draw: delta((s, k) => s.draws[k] as number), frame: delta((s, k) => (s.builds[k] as number) + (s.draws[k] as number)) };
+    return { a, b, by };
   };
   const after = (name: string, change: (b: FrameBench) => void, before = 5): { times: number[]; shown: number; settled: number; parts: string[] } => {
     caseName = `${fixture} ${name} (before)`;
@@ -372,7 +373,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
   // T-1115: the zoom-1 case with no building ahead of the levels next to the view, frame for frame beside the case as it is (one world, stepped once a pair).
   await allocMark(`${fixture} at 4× at zoom 1, paired`);
-  const trials: { name: string; a: PageTimes; b: PageTimes }[] = [];
+  const trials: PageResult['trials'][number][] = [];
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('ahead', {}, {}, false) });
   if (fixture === 'reference-fortress.deepholm') {
     for (const [name, set] of TRIALS) trials.push({ name: `as it is (a) or ${name} (b)`, ...pairCase(name, {}, set, true) });

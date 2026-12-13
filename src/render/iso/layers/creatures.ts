@@ -53,7 +53,7 @@ import { rimColor, tintPixel } from '../../sprites/tint';
 import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
 import { viewDelta } from '../projection';
-import type { Bounds } from '../draw-list';
+import type { Bounds, SpriteOp } from '../draw-list';
 import { fluidHeightPx } from '../../sprites/art/fluids';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 import { registerEventRule } from '../layer-events';
@@ -651,7 +651,7 @@ function hostLevel(ctx: LayerContext, m: Memory): number {
  */
 function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: number, anim: string, tMs: number, facing: number, tint: Rgb | null, alpha = 1, clip?: Bounds): FrameRef {
   const s = ctx.atlas.resolve(key);
-  const frame = ctx.atlas.frame(s, anim, tMs, facing);
+  const frame = ctx.frameOf?.(s, anim, tMs, facing) ?? ctx.atlas.frame(s, anim, tMs, facing);
   const white: Rgb = 0xffffff;
   const own = s.tint === 'none' ? null : (s.fg ?? tint ?? white);
   let c: Rgb | null = own;
@@ -659,9 +659,14 @@ function blit(ctx: LayerContext, tile: LayerTile, key: SpriteKey, x: number, y: 
   if (c === white) c = null;
   let rim = s.tint === 'species' && own !== null ? rimColor(own, ctx.palette.color('text')) : null;
   if (rim !== null && tile.steps > 0) rim = ctx.palette.dim(rim, tile.steps);
-  const layered = frame.accent !== undefined || frame.glow !== undefined;
-  const light = layered ? { light: tile.steps > 0 ? ctx.palette.dim(white, tile.steps) : null } : {};
-  ctx.push({ kind: 'sprite', frame, x, y, tint: c, ...light, ...(rim === null ? {} : { rim }), alpha, ...(clip === undefined ? {} : { clip }) });
+  // Its fields in the order the spreads made them, made at once (no object made for each spread).
+  let op: { -readonly [K in keyof SpriteOp]: SpriteOp[K] };
+  if (frame.accent !== undefined || frame.glow !== undefined) {
+    const light = tile.steps > 0 ? ctx.palette.dim(white, tile.steps) : null;
+    op = rim === null ? { kind: 'sprite', frame, x, y, tint: c, light, alpha } : { kind: 'sprite', frame, x, y, tint: c, light, rim, alpha };
+  } else op = rim === null ? { kind: 'sprite', frame, x, y, tint: c, alpha } : { kind: 'sprite', frame, x, y, tint: c, rim, alpha };
+  if (clip !== undefined) op.clip = clip;
+  ctx.push(op);
   return frame;
 }
 
