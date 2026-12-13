@@ -1097,11 +1097,11 @@ export class Hauling {
       if (sp !== 0) found.push({ id, sp, t: this.core.tileOf(id) });
     };
     // Such an item lies on a stockpile's tile: when there are fewer stockpile tiles than goods in `noHome`, the items on
-    // those tiles are read instead (the same items, sorted below).
+    // those tiles are read instead (the same items, sorted below, so the order the tiles are read in does not matter).
     const store = this.host.store;
     const each = store.host.eachItemOn;
     if (each !== undefined && store.tiles.size < this.noHome.length) {
-      for (const t of store.tiles.keys()) each(t, (id) => { if (sortedHas(this.noHome, id)) visit(id); });
+      for (const t of Array.from(store.tiles.keys())) each(t, (id) => { if (sortedHas(this.noHome, id)) visit(id); });
     } else {
       for (const id of this.noHome) visit(id);
     }
