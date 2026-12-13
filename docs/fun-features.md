@@ -113,6 +113,10 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Asleep with his axe | Ulf's bed is taken by a friend, so he lies down on the floor beside it with his axe ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md), `played-fortress`) | [10](02-systems/10-dwarves.md) § Sleeping | — |
 | Supper on one tile | Nineteen dwarves who fled a raid eat together on a single grass tile ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md)) | [10](02-systems/10-dwarves.md) § Needs | — |
 | A heap of guards | Five Gate Guards sleep in a heap on their guard post, drawn as one "×5", while twelve gloam wait outside; kept by the owner, 2026-12-13 ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md), `reference-fortress`) | [16](02-systems/16-combat.md) | — |
+| Holding the wagon | Five dwarves pile onto the wagon to hold it against thirteen Gloam, drawn as one "×5" under a hail of bolts ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `pt9-a` day 129) | [16](02-systems/16-combat.md) | — |
+| A nap-heap at the hearth | Four dwarves nap in a heap on the hearth floor while the Thane warms his hands beside them ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `pt9-a` day 180) | [10](02-systems/10-dwarves.md) | — |
+| Dancing on the furniture | A dwarf in full armour walks across a bedroom table, since tables are walkable; decide: keep or fix ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `pt9-a` day 180) | [10](02-systems/10-dwarves.md) | — |
+| Meals rot, sheep starve | 3,754 meals rot in the stockpiles while the sheep starve by the wagon, their skeletons left in the grass ([the ninth play-test](../reports/audits/2026-12-13-playtest-9.md), `reference-fortress`) | [13](02-systems/13-items-and-storage.md) | — |
 
 ## Candidates, not yet planned
 
