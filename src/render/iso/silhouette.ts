@@ -65,12 +65,24 @@ const kept = new WeakMap<SpriteAtlas, Lru<string, Kept>>();
 
 const SILHOUETTES_KEPT = 512;
 
+/** The frames' ids joined, by the frames' list (a creature's list is kept while its pictures are the same). */
+const framesKeys = new WeakMap<readonly FrameRef[], string>();
+
+function framesKey(frames: readonly FrameRef[]): string {
+  let k = framesKeys.get(frames);
+  if (k === undefined) {
+    k = frames.map((f) => f.id).join('.');
+    framesKeys.set(frames, k);
+  }
+  return k;
+}
+
 /** A key of what a silhouette's pixels depend on: the frames, and the mask's frame and clip relative to the creature's anchor. */
 export function silhouetteKey(op: Pick<SilhouetteOp, 'frames' | 'x' | 'y' | 'mask'>): string {
   const m = op.mask;
   const c = m.clip;
   const clip = c === undefined ? '-' : `${c.x0 - op.x},${c.y0 - op.y},${c.x1 - op.x},${c.y1 - op.y}`;
-  return `${op.frames.map((f) => f.id).join('.')}|${m.frame.id}|${m.x - op.x},${m.y - op.y}|${clip}`;
+  return `${framesKey(op.frames)}|${m.frame.id}|${m.x - op.x},${m.y - op.y}|${clip}`;
 }
 
 /** The pixels of a silhouette: where its mask covers the creature, its outline marked. */
@@ -107,7 +119,7 @@ function bodyOf(atlas: SpriteAtlas, frames: readonly FrameRef[]): Body {
     cache = new Lru(SILHOUETTES_KEPT);
     bodies.set(atlas, cache);
   }
-  const key = frames.map((f) => f.id).join('.');
+  const key = framesKey(frames);
   let b = cache.get(key);
   if (b !== undefined) return b;
   let x0 = Infinity;
@@ -213,7 +225,7 @@ export function solidCount(atlas: SpriteAtlas, frames: readonly FrameRef[]): num
     cache = new Lru(SILHOUETTES_KEPT);
     counts.set(atlas, cache);
   }
-  const key = frames.map((f) => f.id).join('.');
+  const key = framesKey(frames);
   let n = cache.get(key);
   if (n === undefined) {
     n = countOf(atlas, frames);
