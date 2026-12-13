@@ -32,3 +32,26 @@ Choose by 10's errand (`Brain.behavior` `need` with `activity` thirst, hunger, c
 ## Tests
 
 Unit (`test/unit/render/iso/`): a dwarf on a `thirst` errand at its drink's tile, in its drinking step, draws `drink`; one warming at a hearth draws `warm` facing the hearth; one walking to its drink draws `walk`. Graphics goldens with these dwarves re-recorded and named; glyph goldens byte-identical.
+
+## Mock-ups
+
+Drawn by the game itself: `node test/mockups/t1180/run.mjs` on branch `t1180-mockups` (mock-up code, not for master). Each option is a Vite transform of `creatures-humanoid.ts` (the five poses, 2 frames each), `creatures.ts` (which pose, which way it faces) and, for B, `gear-layers.ts` (the props); the game code is unchanged. The pictures are in `out/t-gfx-poses-shots/t1180/` (not committed): `sheet.png` shows Now, A and B side by side in four rows, each a still of a clip (`<option>-<row>.png` are the APNG clips), then each pose's frames at zoom 4, front and back (`strips-*.png`).
+
+- **Rows.** The played halls' hearth during the raid, nine dwarves sheltering, as played (zoom 3, `*-shelter.png`); the same hall with those dwarves given an evening's errands (staged, so every pose shows at once: two chat, one drinks, one eats, three warm their hands) at zooms 3, 2 and 4 (`*-evening*.png`); the three-year script's day-150 hearth with its comfort and social errands, as played, at zooms 2 and 3 (`*-d150*.png`, the save from T-1112's measure run).
+- **The poses.** `drink` (held out at the belly, then tipped up at the side of the face, the head back), `eat` (a bite held out, then up at the mouth, a bob as it chews), `warm` (both arms out to the fire at the chest; a slow sway), `huddle` (crouched on its heels, arms round the knees, head down; a one-pixel shiver), `chat` (the hand up and open at head height, then out at the chest; leaning in). Facing: `warm` and `huddle` face the hearth's middle when within three tiles of it; `chat` faces the nearest dwarf within two tiles, one also chatting first; a dwarf seated on the hearth's chairs with no table turns to the fire. Chosen from 10's errand: `need` thirst or hunger at its errand's tile; comfort within three tiles of the hearth; social; `retreat` standing still. Beats on each dwarf's own clock, as work's are.
+- **Now.** Every one of these stands idle, facing the way it came.
+- **A, poses.** *Pros:* no new art beyond the rig; the crouch of a sheltering crowd and the arms held out to the fire read at zooms 2–4. *Cons:* the rig is 7 px wide and the beard layer is drawn over the clothes, so a hand at the chest or the mouth is hidden: drinking and eating read only as a lean and a bob, and chat's raised hand is one pixel beside the head.
+- **B, poses with props (recommended).** A, plus a mug in the hand when drinking (froth on top while it is held low), a bite of bread when eating, and a small pale speech puff (three dots) over a talker on its gesture beat. *Pros:* drinking, eating and talking read at zoom 3 and from a glance; the mug and bread are two `tool:` layers like the hammer and the rod (drawn only in their pose). *Cons:* two more tool sprites and the puff on top of A's atlas cost; the puff is one more mark over the heads (the sleeper's `z` and the sulk cloud are the others), and at zoom 2 it is a white fleck.
+
+**Recommendation: B.** Most of a dwarf's need time is drink and food; without the prop those poses are invisible behind the beard. If the puff is too busy, keep B's props and drop the puff.
+
+Found while mocking up:
+
+- **The beard hides the hands.** Any hand held over the chest is under the beard layer. This includes T-1129's `sit` meal, whose hand to the mouth does not show on a bearded dwarf. B's mug and bread are drawn over the beard, as the work tools are.
+- **Day 150's comfort errands at the hearth sit** on the hearth's chairs (T-1129's `sit`), so they are already posed; what they lack is facing the fire, which A and B add.
+- **Not mocked up:** the huddle's glance toward the threat (it needs the threat's side in the scene); eating at a barrel away from a table is staged, not seen as played.
+- **Cost:** five animations × 2 frames × 2 facings on every adult dwarf layer and every gear layer (`DWARF_FRAMES`), plus B's two tool layers; to be measured on GitHub as `performance-budget.md` asks.
+
+## Progress
+
+- 2026-12-13: mock-ups made (`t1180-mockups`, sheet in `out/t-gfx-poses-shots/t1180/sheet.png`). Waiting for the owner's pick. Next: implement the picked set in `creatures-humanoid.ts` (poses), `scene.ts` (a `need` query next to `work` and `seat`), `creatures.ts` (choice and facing), `gear-layers.ts` (props, if B); the tests above.
