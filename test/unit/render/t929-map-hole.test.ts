@@ -113,7 +113,11 @@ describe('T-929 renderer and text: a hole is skipped', () => {
     expect(painter.mode).toBe('graphics');
     painter.paint({ readers: fixture.world.readers, view: { camX: 0, camY: 0, z: FIXTURE_Z, sidebarOpen: false }, rect: { x: 0, y: 0, w: 160, h: 80 }, marks: [], animMs: 0 });
     const calls = canvas.ctx.calls;
-    expect([calls[0]?.op, calls[0]?.args, calls[0]?.fillStyle]).toEqual(['fillRect', [0, 0, 160, 80], palette.hex(palette.color('abyss'))]);
+    const first = calls[0];
+    if (first?.op === 'drawImage') {
+      // The composed frame (its base filled with abyss) blitted over the whole rect: no fill under it (T-1115).
+      expect(first.args.slice(5, 9)).toEqual([0, 0, 160, 80]);
+    } else expect([first?.op, first?.args, first?.fillStyle]).toEqual(['fillRect', [0, 0, 160, 80], palette.hex(palette.color('abyss'))]);
     expect(canvas.ctx.of('drawImage').length).toBeGreaterThan(0);
   });
 });
