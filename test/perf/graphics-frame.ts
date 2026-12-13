@@ -65,6 +65,11 @@ export const KEPT = 40;
 export const AFTER = 60;
 /** The frames a view is still before the level changes in the `levelStill` cases: 3 s at 60 Hz. */
 export const STILL_BEFORE = 180;
+/**
+ * T-1115: the untimed frames before the settled zoom-1 case's own: 10 s at 60 Hz, past the frames in
+ * which a fresh renderer builds the views a level up and down ahead (about the first 500 of a view).
+ */
+export const SETTLE_FRAMES = 600;
 const FRAME_MS = 1000 / 60;
 
 /** What one frame's list holds. */

@@ -17,7 +17,8 @@
  * (`frame: ` and the same name), so a profile of the page reports what a case's frames spend.
  * T-1115: last, the game at 4× at zoom 1, the whole fortress in view. T-1090: each case's world
  * ticks before its frames are timed apart (`sim`), so the game's whole frame at 4× is reported too,
- * and the game at 4× at zoom 4, the most zoomed-in view, is measured after zoom 1.
+ * and the game at 4× at zoom 4, the most zoomed-in view, is measured after zoom 1. T-1115: last, zoom 1
+ * again after `SETTLE_FRAMES` untimed frames, past the start-up's building ahead of the levels next to the view.
  */
 
 import { loadGame } from '@app/game-save';
@@ -26,13 +27,14 @@ import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
+import { COMPOSE_TRIAL } from '@render/iso/backend-composite';
 import type { DrawList } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
 import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
-import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, SETTLE_FRAMES, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
 
@@ -69,6 +71,10 @@ export interface PageResult {
   readonly playedZoom1: PageTimes;
   /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
   readonly playedZoom4: PageTimes;
+  /** T-1115: the game at 4× at zoom 1 after `SETTLE_FRAMES` untimed frames: the levels next to the view built ahead, as in a view held a while. */
+  readonly playedZoom1Settled: PageTimes;
+  /** T-1115 pass 5 (trial): the zoom-1 case drawn in other ways. */
+  readonly trials: readonly { readonly name: string; readonly times: PageTimes }[];
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -185,7 +191,7 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number, warm = 0): PageTimes => {
     caseName = `${fixture} ${name}`;
     caseFrame = 0;
     const b = frameBench(game, c, deps, zoom);
@@ -193,6 +199,12 @@ export async function run(fixture: string): Promise<PageResult> {
     backends.push(backend);
     const bareBackend = new CanvasBackend(atlas, factory, palette, { clock });
     const refBackend = new CanvasBackend(atlas, factory, palette, { compose: false });
+    // T-1115: frames drawn before the case's own, untimed: past the start-up's building ahead of the levels next to the view.
+    for (let f = 0; f < warm; f += 1) {
+      each(b);
+      one(b, backend);
+    }
+    caseFrame = 0;
     const builds: number[] = [];
     const draws: number[] = [];
     const statics: number[] = [];
@@ -300,8 +312,25 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
+  // T-1115 pass 5 (trial): the zoom-1 case drawn in other ways, in turn, then as it is again.
+  const trials: { name: string; times: PageTimes }[] = [];
+  const trial = (name: string, set: Partial<typeof COMPOSE_TRIAL>): void => {
+    const was = { ...COMPOSE_TRIAL };
+    Object.assign(COMPOSE_TRIAL, set);
+    trials.push({ name, times: runCase(`at 4× at zoom 1, ${name}`, (b) => b.snowfall(false), 1) });
+    Object.assign(COMPOSE_TRIAL, was);
+  };
+  if (fixture === 'reference-fortress.deepholm') {
+    trial('crop', { crop: true });
+    trial('noFill+opaque', { noFill: true, opaque: true });
+    trial('crop+noFill+opaque', { crop: true, noFill: true, opaque: true });
+    trial('as it is, again', {});
+  }
   await allocMark(`${fixture} at 4× at zoom 4`);
   const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
+  // T-1115: the zoom-1 case again after SETTLE_FRAMES frames of its own, so the levels next to the view are built ahead as a view held a while has them.
+  await allocMark(`${fixture} at 4× at zoom 1, settled`);
+  const playedZoom1Settled = runCase('at 4× at zoom 1, settled', (b) => b.snowfall(false), 1, SETTLE_FRAMES);
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, playedZoom1Settled, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

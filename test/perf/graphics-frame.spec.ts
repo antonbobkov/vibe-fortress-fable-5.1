@@ -321,6 +321,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
         line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
         line('  at 4× at zoom 4 (T-1090)', r.playedZoom4),
+        line('  at 4× at zoom 1 after 600 frames, settled (T-1115)', r.playedZoom1Settled),
+        ...r.trials.map((t) => line(`  at 4× at zoom 1, ${t.name} (T-1115 trial)`, t.times)),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
         `  after a level down from a view still 3 s: ${r.levelStill.map(ms).join(', ')} ms; the new view shown from frame ${r.levelStillShown}`,
@@ -346,6 +348,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× (2[1-9]|[3-5]\d|60)$/).join('\n'));
     // T-1115: the same at zoom 1.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 1 (2[1-9]|[3-5]\d|60)$/).join('\n'));
+    if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 1, settled (2[1-9]|[3-5]\d|60)$/).join('\n'));
     // T-1090: the same at zoom 4, the most zoomed-in view.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 4 (2[1-9]|[3-5]\d|60)$/).join('\n'));
   }

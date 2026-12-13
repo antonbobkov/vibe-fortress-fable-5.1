@@ -158,6 +158,9 @@ export class CanvasBackend {
   private readonly clock: (() => number) | null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
   private msPerOp: number | null = null;
+  /** The box (world px, whole) an op is drawn within by {@link opWithin}, its pictures cut to it; null: none. */
+  private within: Bounds | null = null;
+  private readonly clipBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
   constructor(
     private readonly atlas: SpriteAtlas,
@@ -179,8 +182,10 @@ export class CanvasBackend {
             layerWithin: (ctx, layer, at, box) => this.layerWithin(ctx, layer, at, box),
             patched: (layer) => this.patched(layer),
             op: (ctx, op, at) => this.op(ctx, op, at),
+            opWithin: (ctx, op, at, box) => this.opWithin(ctx, op, at, box),
             run: (ops, k) => this.runAt(ops, k),
             stack: (ctx, ops, k, n, at) => this.stack(ctx, ops, k, n, at),
+            stackWithin: (ctx, ops, k, n, at, box) => this.stackWithin(ctx, ops, k, n, at, box),
             fill: (c) => this.color(c),
           });
   }
@@ -561,6 +566,16 @@ export class CanvasBackend {
     const z = at.zoom;
     const left = x - f.anchor.x + f.cut.x;
     const top = y - f.anchor.y + f.cut.y;
+    const within = this.within;
+    if (within !== null) {
+      // Cut to the box an op is drawn within, as well as to its own clip.
+      const c = this.clipBox;
+      c.x0 = clip === undefined ? within.x0 : Math.max(clip.x0, within.x0);
+      c.y0 = clip === undefined ? within.y0 : Math.max(clip.y0, within.y0);
+      c.x1 = clip === undefined ? within.x1 : Math.min(clip.x1, within.x1);
+      c.y1 = clip === undefined ? within.y1 : Math.min(clip.y1, within.y1);
+      clip = c;
+    }
     // The cut's part within the clip (a static picture drawn again over a moving one), in cut px.
     const i0 = clip === undefined ? 0 : Math.max(0, clip.x0 - left);
     const i1 = clip === undefined ? w : Math.min(w, clip.x1 - left);
@@ -596,7 +611,6 @@ export class CanvasBackend {
 
   /** One op, at whole pixels. */
   op(ctx: IsoCtx, op: DrawOp, at: Placement): void {
-    const z = at.zoom;
     // The opacity is 1 between ops: set (and set back) only for an op drawn at another.
     const alpha = op.alpha !== 1;
     if (alpha) ctx.globalAlpha = op.alpha;
@@ -620,7 +634,7 @@ export class CanvasBackend {
             const inside = wx <= x0 + op.w && inDiamond(wx, wy, op.x, op.y, op.w, op.h) && (op.fill || !diamondInterior(wx, wy, op));
             if (inside && run === null) run = wx;
             if (!inside && run !== null) {
-              ctx.fillRect(at.ox + run * z, at.oy + wy * z, (wx - run) * z, z);
+              this.fillWithin(ctx, run, wy, wx - run, at);
               run = null;
             }
           }
@@ -629,13 +643,37 @@ export class CanvasBackend {
       }
       case 'line':
         ctx.fillStyle = this.color(op.color);
-        linePixels(op.x0, op.y0, op.x1, op.y1, op.dash, (wx, wy) => ctx.fillRect(at.ox + wx * z, at.oy + wy * z, z, z));
+        linePixels(op.x0, op.y0, op.x1, op.y1, op.dash, (wx, wy) => this.fillWithin(ctx, wx, wy, 1, at));
         break;
       case 'silhouette':
         this.silhouette(ctx, op, at);
         break;
     }
     if (alpha) ctx.globalAlpha = 1;
+  }
+
+  /** A row of `w` world px from `(wx, wy)` filled, within the box an op is drawn within. */
+  private fillWithin(ctx: IsoCtx, wx: number, wy: number, w: number, at: Placement): void {
+    const z = at.zoom;
+    const b = this.within;
+    if (b === null) {
+      ctx.fillRect(at.ox + wx * z, at.oy + wy * z, w * z, z);
+      return;
+    }
+    if (wy < b.y0 || wy >= b.y1) return;
+    const x0 = Math.max(wx, b.x0);
+    const x1 = Math.min(wx + w, b.x1);
+    if (x1 > x0) ctx.fillRect(at.ox + x0 * z, at.oy + wy * z, (x1 - x0) * z, z);
+  }
+
+  /** One op drawn within a box (world px, whole): its pixels outside it left as they are, as under a clip of it. */
+  private opWithin(ctx: IsoCtx, op: DrawOp, at: Placement, box: Bounds): void {
+    this.within = box;
+    try {
+      this.op(ctx, op, at);
+    } finally {
+      this.within = null;
+    }
   }
 
   /** How many ops of a moving list from `k` are drawn as one: a run of a creature's layers (at least two), else 1. */
@@ -669,6 +707,23 @@ export class CanvasBackend {
     const z = at.zoom;
     ctx.globalAlpha = 1;
     if (s.w > 0 && s.h > 0) ctx.drawImage(s.canvas, s.sx, s.sy, s.w, s.h, at.ox + (first.x + s.dx) * z, at.oy + (first.y + s.dy) * z, s.w * z, s.h * z);
+  }
+
+  /** A run drawn as one within a box (world px, whole), as under a clip of it. */
+  private stackWithin(ctx: IsoCtx, ops: readonly DrawOp[], k: number, n: number, at: Placement, box: Bounds): void {
+    const first = ops[k] as DrawOp & { kind: 'sprite' };
+    const s = this.keptStack(ops, k, n) ?? this.stackOn(ops, k, n, (w, h) => this.scratchFor(w, h));
+    if (s.w <= 0 || s.h <= 0) return;
+    const left = first.x + s.dx;
+    const top = first.y + s.dy;
+    const x0 = Math.max(left, box.x0);
+    const y0 = Math.max(top, box.y0);
+    const x1 = Math.min(left + s.w, box.x1);
+    const y1 = Math.min(top + s.h, box.y1);
+    if (x1 <= x0 || y1 <= y0) return;
+    const z = at.zoom;
+    ctx.globalAlpha = 1;
+    ctx.drawImage(s.canvas, s.sx + x0 - left, s.sy + y0 - top, x1 - x0, y1 - y0, at.ox + x0 * z, at.oy + y0 * z, (x1 - x0) * z, (y1 - y0) * z);
   }
 
   /** A run kept on the runs' pages (now the last drawn), else drawn on them when the frame has made fewer than its share; undefined otherwise. */
@@ -782,7 +837,16 @@ export class CanvasBackend {
     if (spot === null) return;
     this.sheet.flush();
     const z = at.zoom;
-    ctx.drawImage(spot.canvas, spot.x, spot.y, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
+    const b = this.within;
+    if (b === null) {
+      ctx.drawImage(spot.canvas, spot.x, spot.y, s.w, s.h, at.ox + s.x0 * z, at.oy + s.y0 * z, s.w * z, s.h * z);
+      return;
+    }
+    const x0 = Math.max(s.x0, b.x0);
+    const y0 = Math.max(s.y0, b.y0);
+    const x1 = Math.min(s.x0 + s.w, b.x1);
+    const y1 = Math.min(s.y0 + s.h, b.y1);
+    if (x1 > x0 && y1 > y0) ctx.drawImage(spot.canvas, spot.x + x0 - s.x0, spot.y + y0 - s.y0, x1 - x0, y1 - y0, at.ox + x0 * z, at.oy + y0 * z, (x1 - x0) * z, (y1 - y0) * z);
   }
 
   /**
