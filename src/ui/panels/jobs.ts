@@ -16,8 +16,8 @@ import { acceleratorLabel } from '../keymap';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { jobBlockText, keepCounts, wrapHang, wrapText } from '../messages';
 import { jobWait } from '../job-wait';
-import { clampList, label, separator, table, wrapLabel, type ListState } from '../widgets';
-import { buildings, tileXyz, type PanelContext } from './context';
+import { captionButtons, clampList, keyCells, label, separator, table, wrapLabel, type ListState } from '../widgets';
+import { buildings, ownKeyRun, tileXyz, type PanelContext } from './context';
 import { listIcons } from './gfx';
 
 type JobLike = ReturnType<JobsReader['list']>[number];
@@ -460,15 +460,19 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     });
   }
   separator(s, rect.col + 1, row, rect.cols - 2);
-  label(s, rect.col + 1, row + 1, strings.get('ui.jobs.actions1'), { width: rect.cols - 2 });
-  label(s, rect.col + 1, row + 2, strings.get('ui.jobs.actions_priority'), { width: rect.cols - 2 });
-  label(s, rect.col + 1, row + 3, strings.get('ui.jobs.actions2'), { width: rect.cols - 2 });
+  // Every action row is clickable (`panels.md`): each piece does what its key does, or nothing with no job selected.
+  const picked = panel.selected(ctx) !== undefined;
+  captionButtons(s, rect.col + 1, row + 1, strings.get('ui.jobs.actions1'), [picked ? ownKeyRun(ctx, 'Enter') : null, picked ? ownKeyRun(ctx, 'x') : null], { width: rect.cols - 2 });
+  captionButtons(s, rect.col + 1, row + 2, strings.get('ui.jobs.actions_priority'), [picked ? ownKeyRun(ctx, 'p') : null, picked ? ownKeyRun(ctx, 'p', true) : null], { width: rect.cols - 2 });
+  captionButtons(s, rect.col + 1, row + 3, strings.get('ui.jobs.actions2'), [() => ctx.openPanel('orders')], { width: rect.cols - 2 });
   row += 4;
   separator(s, rect.col + 1, row, rect.cols - 2, strings.get('ui.jobs.labor_priorities'));
   row += 1;
+  // The line's `[l]` names the way to the labor manager: a click opens it.
+  const manager = ctx.laborManager === undefined ? null : () => ctx.laborManager?.({});
   for (const line of priorities) {
     if (row >= rect.row + rect.rows) break;
-    label(s, rect.col + 1, row, line, { width: rect.cols - 2 });
+    captionButtons(s, rect.col + 1, row, line, keyCells(s, line, { width: rect.cols - 2 }).map(() => manager), { width: rect.cols - 2 });
     row += 1;
   }
 }

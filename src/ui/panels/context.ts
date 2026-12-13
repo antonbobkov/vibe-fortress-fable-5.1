@@ -48,6 +48,17 @@ export interface PanelContext {
   prompt?(spec: { readonly title: string; readonly value: string; readonly maxLength: number }, answer: (text: string | null) => void): void;
   /** In a playground (24 § Playground): what its build tool offers. Absent in a game. */
   readonly playground?: PlaygroundView;
+  /**
+   * Press one of the open panel's own keys, written as its default (`Enter`, `x`, `p` with `shift`):
+   * what a click on the key's caption does (`panels.md`: every action row is clickable). Absent
+   * outside the fortress screen.
+   */
+  ownKey?(key: string, shift?: boolean): void;
+}
+
+/** A caption piece that presses the open panel's key `key` ({@link PanelContext.ownKey}); `null` where the host has none. */
+export function ownKeyRun(ctx: PanelContext, key: string, shift = false): (() => void) | null {
+  return ctx.ownKey === undefined ? null : () => ctx.ownKey?.(key, shift);
 }
 
 /** What a playground tells the panels: the materials a building may be placed in, by registry index. */

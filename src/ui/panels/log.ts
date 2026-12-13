@@ -14,7 +14,7 @@ import type { Rgb } from '@render/palette';
 import { combatOnly, lineText, type LogLine, type Severity } from '../announcements';
 import type { Strings } from '../strings';
 import type { Surface, Theme } from '../surface';
-import { label, markKeyCaps, type ListState } from '../widgets';
+import { captionButtons, label, markKeyCaps, type ListState } from '../widgets';
 import { PanelFilter, drawPanelFilter } from './filter';
 import { wrapHang, wrapText } from '../messages';
 import type { KeyContext } from '../keymap';
@@ -172,8 +172,11 @@ export function drawLogPanel(
   creatures?: LogCreatures,
   /** Graphics mode: what the portraits of the creatures a line names are read with; none, no portraits. */
   portraits?: PortraitContext,
+  /** A click on a tab, `[1] All` … `[3] Combat`: what its key does. None, the tabs take no click. */
+  onFilter?: (filter: LogFilter) => void,
 ): void {
-  label(s, rect.col + 1, rect.row, strings.get('ui.log.filter'), { width: rect.cols - 2 });
+  const tabs = [0, 1, 2].map((n) => (onFilter === undefined ? null : () => onFilter(n as LogFilter)));
+  captionButtons(s, rect.col + 1, rect.row, strings.get('ui.log.filter'), tabs, { width: rect.cols - 2 });
   if (rect.rows > 1) drawPanelFilter(s, rect.col + 1, rect.row + 1, rect.cols - 2, view.filter, { strings });
   const shown = matchLines(s, lines, filter, view.filter.value, strings).reverse();
   if (shown.length === 0) {

@@ -15,8 +15,8 @@ import type { EntityId } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
-import { clampList, label, separator, toggleGlyph } from '../widgets';
-import type { PanelContext } from './context';
+import { captionButtons, clampList, label, separator, toggleGlyph } from '../widgets';
+import { ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { cellPortrait, cellToggle, graphics, rowMark } from './gfx';
 
@@ -160,7 +160,7 @@ export function drawLaborsPanel(s: Surface, rect: Rect, panel: LaborsPanel, ctx:
   const row = rect.row + headRows + height;
   separator(s, rect.col + 1, row, rect.cols - 2);
   label(s, rect.col + 1, row + 1, strings.get('ui.labors.help1'), { fg: t.dim, width: rect.cols - 2 });
-  label(s, rect.col + 1, row + 2, strings.get('ui.labors.help2'), { fg: t.dim, width: rect.cols - 2 });
+  captionButtons(s, rect.col + 1, row + 2, strings.get('ui.labors.help2'), [ownKeyRun(ctx, 'a')], { fg: t.dim, width: rect.cols - 2 });
   label(s, rect.col + 1, row + 3, strings.get('ui.labors.manager'), { width: rect.cols - 2 });
   s.hit({ col: rect.col + 1, row: row + 3, cols: rect.cols - 2, rows: 1 }, () => ctx.laborManager?.({ focus: dwarves[panel.selectedRow] }));
 }

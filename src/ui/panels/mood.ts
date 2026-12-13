@@ -14,9 +14,9 @@ import { MOOD_SUMMARY_THOUGHTS } from '../constants';
 import { shutInFrom } from '../shut-in';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
+import { captionButtons, label, separator, wrapHang, wrapLabel, type ListState } from '../widgets';
 import { dwarvesOf, fitName, nameOf } from './units';
-import type { PanelContext } from './context';
+import { ownKeyRun, type PanelContext } from './context';
 import { cellIcon, cellPortrait, rowMark, scrollMark } from './gfx';
 
 /** A mood tier's name (15 § Tiers), lowest first: `ui.mood_tier.<tier>`. */
@@ -311,5 +311,7 @@ export function drawMoodPanel(s: Surface, rect: Rect, panel: MoodPanel, ctx: Pan
 
   separator(s, col, bottom, width);
   const actions = panel.selectedThought(ctx, summary) !== null ? 'ui.mood.actions_held' : panel.held !== null ? 'ui.mood.actions_holders' : 'ui.mood.actions';
-  label(s, col, bottom + 1, strings.get(actions), { width });
+  // Every action row is clickable (`panels.md`): each piece does what its key does; `[Esc] all` lists every dwarf again.
+  const second = actions === 'ui.mood.actions_holders' ? () => { panel.showAll(ctx); } : ownKeyRun(ctx, 's');
+  captionButtons(s, col, bottom + 1, strings.get(actions), [ownKeyRun(ctx, 'Enter'), second], { width });
 }

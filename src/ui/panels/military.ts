@@ -20,7 +20,7 @@ import type { Rect } from '@render/cellbuffer';
 import type { CombatReader, SquadWithId } from '@systems/combat';
 import { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, clampList, label, Marks, separator, table, type ListState } from '../widgets';
+import { captionButtons, clampList, keyCells, label, Marks, separator, table, type ListState } from '../widgets';
 import { accel, confirmThen, type PanelContext } from './context';
 import type { ThreatsReader } from '@systems/threats';
 import { visibleThreatParties } from './threats';
@@ -1063,8 +1063,9 @@ export function drawMilitaryPanel(
       row += 1;
     }
     if (armed.stock !== null) {
+      // Its `[o]` names the Orders panel: a click opens it.
       for (const part of wrapHang(armed.stock, width, 2)) {
-        label(s, col, row, part, { fg: t.alert, width });
+        captionButtons(s, col, row, part, keyCells(s, part, { width }).map(() => () => ctx.openPanel('orders')), { fg: t.alert, width });
         row += 1;
       }
     }

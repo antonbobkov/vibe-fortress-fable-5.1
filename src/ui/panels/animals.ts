@@ -11,7 +11,7 @@ import type { ForagingReader } from '@systems/foraging';
 import type { JobsReader } from '@systems/jobs';
 import type { Surface } from '../surface';
 import { asWritten, button, captionButtons, label, normalizeName, numberField, separator, table, textField, type ListState, type TextFieldState } from '../widgets';
-import { buildings, confirmThen, type PanelContext } from './context';
+import { buildings, confirmThen, ownKeyRun, type PanelContext } from './context';
 import { dwarvesOf } from './units';
 import { acceleratorLabel } from '../keymap';
 import { rejectionText, speciesPlural, wrapText, zoneName } from '../messages';
@@ -309,7 +309,7 @@ export function tameDetail(ctx: PanelContext, r: AnimalsReader, ids: readonly En
 export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ctx: PanelContext): void {
   const r = panel.reader(ctx); if (r === null) return;
   const col = rect.col + 1; const width = rect.cols - 2;
-  label(s, col, rect.row, ctx.strings.get('ui.animals.tabs', { tame: r.tameList().length, wild: r.wildList().length }), { fg: s.theme.key, width });
+  captionButtons(s, col, rect.row, ctx.strings.get('ui.animals.tabs', { tame: r.tameList().length, wild: r.wildList().length }), [ownKeyRun(ctx, '1'), ownKeyRun(ctx, '2')], { fg: s.theme.key, width });
   const groups = panel.groups(ctx);
   const str = ctx.strings;
   const pastures = buildings(ctx)?.zonesOfType('pasture') ?? [];
@@ -388,14 +388,16 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       button(s, col + n + 1, row, 'Esc', ctx.strings.get('ui.text_input.cancel'), () => { panel.trainChoice = null; });
     } else {
       // The panel's letters come before the panel letters; slaughter stays on `Shift` (D-253).
-      label(s, col, row, ctx.strings.get('ui.animals.actions1'), { width }); row += 1;
-      captionButtons(s, col, row, ctx.strings.get('ui.animals.actions2'), [() => panel.startCap(ctx)], { width }); row += 1;
+      // Every action row is clickable (`panels.md`): each piece does what its key does, or nothing with no animal selected.
+      const one = panel.selected(ctx) !== 0;
+      captionButtons(s, col, row, ctx.strings.get('ui.animals.actions1'), [one ? ownKeyRun(ctx, 'p') : null, one ? ownKeyRun(ctx, 's', true) : null], { width }); row += 1;
+      captionButtons(s, col, row, ctx.strings.get('ui.animals.actions2'), [() => panel.startCap(ctx), one ? ownKeyRun(ctx, 'a') : null, one ? ownKeyRun(ctx, 'n') : null], { width }); row += 1;
       button(s, col, row, acceleratorLabel('t', ctx.shiftLetters).slice(1, -1), ctx.strings.get('ui.animals.train'), () => panel.startTrain(ctx)); row += 1;
       const species = ctx.readers.entities.get(panel.selected(ctx), C.Creature)?.species;
       if (species !== undefined) label(s, col, row, panel.name.focused ? ctx.strings.get('ui.animals.name_prompt') : ctx.strings.get('ui.animals.cap_line', { n: r.breedingCap(species) }), { width });
       if (panel.name.focused) textField(s, col + 6, row, Math.max(1, width - 10), panel.name);
     }
   } else {
-    label(s, col, row, ctx.strings.get('ui.animals.hunt_keys'), { width });
+    captionButtons(s, col, row, ctx.strings.get('ui.animals.hunt_keys'), [panel.selected(ctx) !== 0 ? ownKeyRun(ctx, 'h') : null], { width });
   }
 }

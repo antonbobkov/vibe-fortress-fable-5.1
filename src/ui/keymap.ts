@@ -562,7 +562,7 @@ function coActive(target: KeyContext, other: KeyContext): boolean {
 }
 
 /** A token of a caption, `[S-t]` or `[Del]`, as a key; `null` for one that names no key. */
-function tokenSpec(token: string): KeySpec | null {
+export function tokenSpec(token: string): KeySpec | null {
   if (token === 'Del') return { key: 'Delete', ctrl: false, shift: false };
   if (token === 'Bksp') return { key: 'Backspace', ctrl: false, shift: false };
   const shifted = /^S-(.)$/.exec(token);

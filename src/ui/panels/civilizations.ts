@@ -10,8 +10,8 @@ import { itemName, tradeWait, wrapHang } from '../messages';
 import { DEPOT_WARNING_ROWS } from '../constants';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { captionButtons, label } from '../widgets';
-import { accel, buildings, type PanelContext } from './context';
+import { captionButtons, label, type CaptionRun } from '../widgets';
+import { accel, buildings, ownKeyRun, type PanelContext } from './context';
 import { drawPanelFilter, PanelFilter } from './filter';
 import { creatureIcon, itemIcon } from './building';
 import { cellIcon, graphics, rowMark } from './gfx';
@@ -313,10 +313,12 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
     const what = request === null ? ctx.strings.get('ui.civ.request_none') : any ? ctx.strings.get('ui.civ.request_any', { item: requestText(ctx.registry, ctx.strings, request) }) : requestText(ctx.registry, ctx.strings, request);
     label(s, col, row++, ctx.strings.get('ui.civ.request_add', { what }), { fg: s.theme.key, width });
     drawPanelFilter(s, col, row++, width, panel.filter, ctx);
-    label(s, col, row++, ctx.strings.get('ui.civ.request_keys1'), { fg: s.theme.dim, width });
-    label(s, col, row++, ctx.strings.get('ui.civ.request_keys2'), { fg: s.theme.dim, width });
+    // Every action row is clickable (`panels.md`): each piece does what its key does; a two-arrow key's halves step either way.
+    captionButtons(s, col, row++, ctx.strings.get('ui.civ.request_keys1'), [pair(ctx, '↑', '↓'), pair(ctx, '←', '→')], { fg: s.theme.dim, width });
+    captionButtons(s, col, row++, ctx.strings.get('ui.civ.request_keys2'), [ownKeyRun(ctx, 'Enter'), ownKeyRun(ctx, 'Esc')], { fg: s.theme.dim, width });
   }
-  if (row < rect.row + rect.rows - 4) label(s, col, row++, ctx.strings.get('ui.civ.request_keys'), { fg: s.theme.dim, width });
+  const some = entries.length > 0;
+  if (row < rect.row + rect.rows - 4) captionButtons(s, col, row++, ctx.strings.get('ui.civ.request_keys'), [some ? pair(ctx, '←', '→') : null, some ? ownKeyRun(ctx, 'p') : null, some ? ownKeyRun(ctx, 'x') : null], { fg: s.theme.dim, width });
   if (row < rect.row + rect.rows - 3) label(s, col, row++, ctx.strings.get('ui.civ.reputation_log'), { fg: s.theme.key, width });
   // Newest first, one reason's changes on one day folded, as many as fit above the footer, each reason in words ("−50 caravan member killed (Au 3)").
   for (const entry of foldReputationLog(trade.reputationLog(civ))) {
@@ -325,6 +327,13 @@ export function drawCivilizationsPanel(s: Surface, rect: Rect, panel: Civilizati
   }
   const footer = rect.row + rect.rows - 1;
   captionButtons(s, col, footer, ctx.strings.get('ui.civ.footer'), [() => ctx.openPanel('depot'), openTrade], { fg: s.theme.key, width });
+}
+
+/** A two-key caption piece (`[←→]`): its left half presses the first key, the rest the second. */
+function pair(ctx: PanelContext, first: string, second: string): CaptionRun {
+  const a = ownKeyRun(ctx, first);
+  const b = ownKeyRun(ctx, second);
+  return a === null || b === null ? null : [a, b];
 }
 
 /** The first depot's waiting trade request in words (`panels.md` § Civilizations), or null. */

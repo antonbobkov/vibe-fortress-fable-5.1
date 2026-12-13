@@ -187,6 +187,13 @@ export function keyCells(s: Surface, text: string, options: LabelOptions = {}): 
 }
 
 /**
+ * What one `[k] words` piece of a caption does on a click: `null` for a piece that does nothing now,
+ * or, for a key of two keys (`[←→] pick`, `[+/-]`), a pair: the cells of the key left of its middle
+ * do the first, the rest of the piece the second.
+ */
+export type CaptionRun = null | (() => void) | readonly [() => void, () => void];
+
+/**
  * Draw a caption of `[k] words` pieces (`[S-t] train  [x] disband`) and make each piece clickable at
  * the cells it is drawn in: a piece starts at its `[` and ends before the blanks that precede the
  * next one, measured on the text as drawn, so a rebound key with a longer or shorter name moves the
@@ -198,20 +205,44 @@ export function captionButtons(
   col: number,
   row: number,
   text: string,
-  runs: readonly (null | (() => void))[],
+  runs: readonly CaptionRun[],
   options: LabelOptions = {},
 ): number {
   const written = label(s, col, row, text, options);
+  captionHits(s, col, row, text, runs, options, written);
+  return written;
+}
+
+/**
+ * The click regions of {@link captionButtons} over a caption already drawn at `(col, row)` in its
+ * first `written` cells (all of them when not given): a row whose text was written some other way
+ * (the status row) takes its keys' clicks here.
+ */
+export function captionHits(
+  s: Surface,
+  col: number,
+  row: number,
+  text: string,
+  runs: readonly CaptionRun[],
+  options: LabelOptions = {},
+  written = Infinity,
+): void {
   const chars = Array.from(named(s, text, options));
   const cells = keyCells(s, text, options);
   cells.forEach((cell, i) => {
     const run = runs[i];
     if (run === undefined || run === null) return;
-    let end = Math.min(written, cells[i + 1]?.from ?? chars.length);
+    let end = Math.min(written, chars.length, cells[i + 1]?.from ?? chars.length);
     while (end > cell.from + 1 && /\s/.test(chars[end - 1] as string)) end -= 1;
-    if (end > cell.from) s.hit({ col: col + cell.from, row, cols: end - cell.from, rows: 1 }, run);
+    if (end <= cell.from) return;
+    if (typeof run === 'function') {
+      s.hit({ col: col + cell.from, row, cols: end - cell.from, rows: 1 }, run);
+      return;
+    }
+    const middle = Math.min(end, cell.from + Math.floor(cell.cols / 2));
+    s.hit({ col: col + cell.from, row, cols: middle - cell.from, rows: 1 }, run[0]);
+    if (end > middle) s.hit({ col: col + middle, row, cols: end - middle, rows: 1 }, run[1]);
   });
-  return written;
 }
 
 /**

@@ -26,7 +26,7 @@ import { BURST_RUNE_LENGTH, OIL_KEGS } from '@systems/terrain/constants';
 import type { BlastDirection } from '@core/system';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
-import { keyCells, label } from '../widgets';
+import { captionButtons, keyCells, label } from '../widgets';
 import { cellIcon, graphics } from './gfx';
 
 export type TrafficMode = 'normal' | 'restricted' | 'forbidden';
@@ -657,7 +657,7 @@ export class DesignateTool {
 /** The designation letters kept on `Shift` by default (`ui-keymap-and-screens.md` § Designate panel). */
 const DESIGNATE_SHIFT: ReadonlySet<string> = new Set(['b', 'k']);
 
-export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, strings: Strings, reprioritize?: () => void, undo?: () => void, clear?: () => void): void {
+export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, strings: Strings, reprioritize?: () => void, undo?: () => void, clear?: () => void, level?: (dz: number) => void): void {
   const t = s.theme;
   let row = rect.row;
   // The left column is as wide as its longest caption, "[S-b] Set a fire"; the right takes the rest, which holds "[S-t] Chop trees".
@@ -731,5 +731,7 @@ export function drawDesignatePanel(s: Surface, rect: Rect, tool: DesignateTool, 
   label(s, rect.col + 1, row, strings.get('ui.tool.designate.reprioritize', { n: tool.priority }), { fg: tool.lastBox === null ? s.theme.dim : s.theme.text, width: rect.cols - 2 });
   if (reprioritize !== undefined) s.hit({ col: rect.col + 1, row, cols: rect.cols - 2, rows: 1 }, () => reprioritize());
   row += 1;
-  label(s, rect.col + 1, row, strings.get('ui.tool.designate.help1'), { fg: t.dim, width: rect.cols - 2 });
+  // `[<]` and `[>]` are buttons: a level down and up, as the keys.
+  const step = (dz: number): (() => void) | null => (level === undefined ? null : () => level(dz));
+  captionButtons(s, rect.col + 1, row, strings.get('ui.tool.designate.help1'), [step(-1), step(1)], { fg: t.dim, width: rect.cols - 2 });
 }
