@@ -253,7 +253,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.playground.terrain.forest': 'Forest',
   'ui.playground.terrain.rock': 'Inside the rock',
   'ui.playground.back': 'Back',
-  'ui.playground.status': 'Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [Delete] erases',
+  'ui.playground.status': 'Playground · {keys}',
+  // Its keys; in graphics mode a left drag pans, so the select key is named. The short forms when the row is narrow.
+  'ui.playground.keys': '[Shift+F3] +1 hour · [Shift+F4] next season · [Delete] erases',
+  'ui.playground.keys_short': '[Shift+F3] +1 h  [Shift+F4] season  [Del] erases',
+  'ui.playground.keys_select': '[Shift+F3] +1 hour · [Shift+F4] next season · [Shift]+drag select · [Delete] erases',
+  'ui.playground.keys_select_short': '[Shift+F3] +1 h  [Shift+F4] season  [Shift]+drag select  [Del] erases',
   'ui.playground.not_saved': 'A playground is not saved.',
   // The intro (`ui-screens/menus-and-world.md` § Intro); its captions are `intro.*` rows of strings.json.
   'ui.intro.skip': 'Any key or click to skip',
@@ -2720,8 +2725,12 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.look.hostile.loot': 'carrying loot',
   'ui.look.hostile.nerve': 'lost its nerve',
   'ui.settings.zoom_hint': 'Auto: a larger cell on a large window. A fixed zoom keeps the old look.',
-  'ui.settings.zoom_shown': 'Zoom {zoom} (shown at {shown}: the window is small)',
-  'ui.settings.zoom_needs': 'Zoom {zoom} (shown at {shown}: needs {width} × {height} px)',
+  // Graphics mode: the hint of the zoom row selected, Graphics zoom's on its row, Interface size's on any other.
+  'ui.settings.interface_size_hint': 'Interface size Auto: larger text on a large window.',
+  'ui.settings.graphics_zoom_hint': 'Graphics zoom Auto: a closer map on a large window.',
+  // {row}: the zoom row's name (Zoom, or Interface size in graphics mode).
+  'ui.settings.zoom_shown': '{row} {zoom} (shown at {shown}: the window is small)',
+  'ui.settings.zoom_needs': '{row} {zoom} (shown at {shown}: needs {width} × {height} px)',
   'ui.music.on': 'Music on.',
   'ui.music.off': 'Music off.',
   'ui.display.glyphs': 'Display: glyphs.',

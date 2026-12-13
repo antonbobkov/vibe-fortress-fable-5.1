@@ -308,14 +308,15 @@ describe('T-936 the graphics map in play', () => {
     g.handleKey(press('Esc'));
     expect(g.ui.panel).toBeNull();
 
-    // The press opens Look's sidebar, and the picture keeps its place against the map rect's left edge.
+    // The Shift press opens no panel over the drag (T-1145), and the picture keeps its place.
     const pressed = view.tileAt(x0, y0) as TilePoint;
     const centre = view.screenOf(pressed) as { x: number; y: number };
     g.pointerDown(at(centre.x, centre.y, { shift: true }));
-    expect(g.ui.panel).toBe('look');
+    expect(g.ui.panel).toBeNull();
     expect(view.tileAt(centre.x, centre.y)).toEqual(pressed);
     g.pointerMove(at(centre.x - 64, centre.y + 48, { shift: true }));
     g.pointerUp(at(centre.x - 64, centre.y + 48, { shift: true }));
+    expect(g.ui.panel).toBeNull();
     expect(g.fortress.selection).not.toBeNull();
     expect(g.fortress.selectionTiles().length).toBeGreaterThan(1);
   });

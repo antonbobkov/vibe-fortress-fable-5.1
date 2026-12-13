@@ -134,11 +134,10 @@ describe('T-1125 screens over the large-text grid', () => {
     g.openSettings();
     g.render();
     const text = g.textRows();
-    const hint = strings.get('ui.settings.zoom_hint');
+    const hint = strings.get('ui.settings.interface_size_hint');
     const words = text.map((r) => r.trim()).join(' ');
     expect(words).toContain(hint);
     for (const row of text) expect(row.length).toBeLessThanOrEqual(53);
-    expect(text.join('\n')).not.toMatch(/fixed zoom$/m);
     expect(words).toContain('[d] Reset to defaults');
   });
 

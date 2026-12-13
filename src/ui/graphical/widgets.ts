@@ -176,17 +176,23 @@ export function drawMark(scene: MarkScene, m: UiMark): void {
 }
 
 /**
- * A tooltip box (24 § Input model): its shadow along its right and bottom sides over what lies
- * there, its cells' backgrounds drawn again over the marks under it (as a `cover`), then a frame of
- * a unit of outline with a unit of lantern inside it.
+ * A tooltip box (24 § Input model) or a dropdown's open list: its shadow along its right and bottom
+ * sides over what lies there, and its cells' backgrounds drawn again over the marks under it (as a
+ * `cover`). Its frame ({@link drawTooltipFrame}) is drawn after the marks inside it.
  */
 function drawTooltipBox(scene: MarkScene, r: Rect): void {
-  const { pen, theme: t, unit } = scene;
+  const { theme: t, unit } = scene;
   const p = pxRect(scene, r);
   const d = GUI_TOOLTIP_SHADOW_UNITS * unit;
   scene.wash(p.x + p.w, p.y + d, d, p.h, t.outline, GUI_TOOLTIP_SHADOW_ALPHA);
   scene.wash(p.x + d, p.y + p.h, p.w - d, d, t.outline, GUI_TOOLTIP_SHADOW_ALPHA);
   scene.ground(r);
+}
+
+/** A tooltip box's frame: a unit of outline with a unit of lantern inside it. */
+export function drawTooltipFrame(scene: MarkScene, r: Rect): void {
+  const { pen, theme: t, unit } = scene;
+  const p = pxRect(scene, r);
   pen.outline(p.x, p.y, p.w, p.h, t.outline, unit);
   pen.outline(p.x + unit, p.y + unit, p.w - 2 * unit, p.h - 2 * unit, t.lantern, unit);
 }

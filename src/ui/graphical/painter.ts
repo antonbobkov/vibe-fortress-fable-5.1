@@ -43,7 +43,7 @@ import { Lru, tintRaster } from '@render/sprites/tint';
 import type { GlyphMap } from '../surface';
 import type { IconLayer, UiMark, UiPointer } from '../ui-marks';
 import { GUI_ALERT_EDGE_ALPHA, GUI_DIM_ALPHA, GUI_STONE_TILE_PX, GUI_STONE_TILE_ROWS, GUI_UNIT_CELL_PX, guiThemeOf, guiUnit, type GuiTheme } from './theme';
-import { boxArms, cardColour, drawIronCell, drawMark, drawnMarks, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, type Arms, type MarkScene } from './widgets';
+import { boxArms, cardColour, drawIronCell, drawMark, drawnMarks, drawTooltipFrame, fitIcon, hidesCells, hoveredMark, Pen, stonePixels, within, type Arms, type MarkScene } from './widgets';
 
 /** The glyph sheets the text is drawn from: the glyph atlas of the cell size in effect. */
 export interface GlyphSheets {
@@ -158,10 +158,19 @@ export class GraphicalUiPainter {
     if (seeThrough) for (const m of marks) if (m.kind === 'panel') this.set(cells, m.rect, INSIDE);
     this.colours(cells, theme, seeThrough);
     this.backgrounds(cells, cell, theme, stone, stoneDark);
+    // A tooltip box's frame waits for the marks drawn inside it (a dropdown's rows, the brass of its
+    // highlighted one), so it is never cut by them; the first mark outside it, or the end, draws it.
+    let framed: Rect | null = null;
     for (const m of marks) {
+      if (framed !== null && !within(m.rect, framed)) {
+        drawTooltipFrame(scene, framed);
+        framed = null;
+      }
       drawMark(scene, m);
       if (m.kind === 'keycap') this.shiftSign(cells, m.rect, cell, theme);
+      if (m.kind === 'tooltip') framed = m.rect;
     }
+    if (framed !== null) drawTooltipFrame(scene, framed);
     this.text(cells, scene, sheets);
     this.frames += 1;
   }

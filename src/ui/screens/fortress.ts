@@ -326,6 +326,11 @@ export class FortressScreen implements Screen {
    * (D-255) and is the click ladder's click when it is released where it was pressed.
    */
   private pressPan: { at: TilePoint; px: number; py: number; lastX: number; lastY: number; moved: boolean } | null = null;
+  /**
+   * Graphics mode: a `Shift` + left press with no tool, which selects when it is dragged; it is the
+   * click ladder's click only when it is released having selected nothing, so no panel opens over the drag.
+   */
+  private pressSelect: TilePoint | null = null;
   /** The glyph view of a host that gives none (the tests' hosts). */
   private glyphView: GlyphMapView | null = null;
   private lastSpeed: Speed = 1;
@@ -1487,10 +1492,17 @@ export class FortressScreen implements Screen {
       const h = Math.abs(sel.a.y - sel.b.y) + 1;
       return s.get('ui.status.selection', { w, h, n: w * h });
     }
-    // 24 § Playground: its line first, then as much of the strip as fits after it.
+    // 24 § Playground: its line first, then as much of the strip as fits after it. The line gives
+    // way before `[≡] more` does: its title goes, then its words shorten. In graphics mode, where a
+    // left drag pans, it names the select key.
     if (this.playground !== null) {
-      const line = s.get('ui.playground.status');
-      const rest = cols - Array.from(line).length - 2;
+      const select = this.mapView().mode === 'graphics';
+      const keys = s.get(select ? 'ui.playground.keys_select' : 'ui.playground.keys');
+      const short = s.get(select ? 'ui.playground.keys_select_short' : 'ui.playground.keys_short');
+      const width = (text: string): number => Array.from(this.keymap.relabel(text, this.labelContexts())).length;
+      const more = width(s.get('ui.status.strip_more'));
+      const line = [s.get('ui.playground.status', { keys }), keys].find((l) => width(l) + 2 + more <= cols) ?? short;
+      const rest = cols - width(line) - 2;
       const strip = rest > 0 ? statusPanelStrip(s, rest) : '';
       return strip === '' ? line : `${line}  ${strip}`;
     }
@@ -3459,6 +3471,7 @@ export class FortressScreen implements Screen {
     this.pointer = { col: p.col, row: p.row, px: p.px, py: p.py };
     this.pressPan = null;
     this.pressOpen = null;
+    this.pressSelect = null;
     // Graphics mode: a card of the feed over the map takes the press and goes to its line's focus.
     if (p.button === 0 && this.banner.click(p.col, p.row)) return;
     if (p.button === 0 && this.feed.click(p.col, p.row, (line) => this.focusFeedLine(line))) return;
@@ -3552,6 +3565,14 @@ export class FortressScreen implements Screen {
       this.pressPan = { at: this.clickPoint(p, at), px: p.px, py: p.py, lastX: p.px, lastY: p.py, moved: false };
       return;
     }
+    // A `Shift` press there opens nothing yet: the drag selects, and a press released having selected
+    // nothing is the click ladder's click (24 § Input model).
+    if (this.mapView().mode === 'graphics' && p.shift) {
+      this.selection = null;
+      this.selecting = at;
+      this.pressSelect = this.clickPoint(p, at);
+      return;
+    }
     this.selection = null;
     this.clickLook(this.clickPoint(p, at), true);
   }
@@ -3622,6 +3643,13 @@ export class FortressScreen implements Screen {
         this.selection = null;
         this.clickLook(press.at);
       }
+      this.selecting = null;
+      return;
+    }
+    const select = this.pressSelect;
+    if (select !== null && p.button === 0) {
+      this.pressSelect = null;
+      if (this.selection === null) this.clickLook(select);
       this.selecting = null;
       return;
     }
