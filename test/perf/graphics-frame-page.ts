@@ -20,7 +20,8 @@
  * and the game at 4× at zoom 4, the most zoomed-in view, is measured after zoom 1. T-1115: last, the
  * zoom-1 case two ways frame for frame (two renderers and backends on one world, stepped once a
  * pair): as it is, and with no building ahead of the levels next to the view, which a fresh renderer
- * does through these frames and a view held a while has done.
+ * does through these frames and a view held a while has done. T-1182: and with the looks of T-1181
+ * and T-1182 and without them (`lookSwitch`), the frame before and after those tasks on one world.
  */
 
 import { loadGame } from '@app/game-save';
@@ -30,6 +31,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import type { DrawList } from '@render/iso/draw-list';
+import { lookSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -254,7 +256,7 @@ export async function run(fixture: string): Promise<PageResult> {
    * this far, the reference fortress has creatures whose half-clear layers lie over each other, which
    * a run drawn as one rounds otherwise (T-1160).
    */
-  const pairCase = (name: string, aheadB: boolean): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
+  const pairCase = (name: string, aheadB: boolean, sideSet?: (b: boolean) => void): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...compared };
     const sides = [
       { bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
@@ -273,6 +275,7 @@ export async function run(fixture: string): Promise<PageResult> {
         const side = sides[(j + f) % 2] as (typeof sides)[number];
         caseName = `${fixture} at 4× at zoom 1, ${name} ${side === sides[0] ? 'a' : 'b'}`;
         caseFrame = f;
+        sideSet?.(side !== sides[0]);
         takeProbe();
         const [bt, dt, l] = one(side.bench, side.backend as CanvasBackend);
         side.probes.push(takeProbe());
@@ -283,6 +286,7 @@ export async function run(fixture: string): Promise<PageResult> {
         if (f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
       }
     }
+    sideSet?.(false);
     Object.assign(compared, was);
     const [a, b] = sides.map((s) => timesOf(s.builds, s.draws, s.sims, s.probes, s.list as DrawList, s.differ)) as [PageTimes, PageTimes];
     // Frame by frame, b less a: the build, the draw and the two.
@@ -369,6 +373,9 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1, paired`);
   const trials: PageResult['trials'][number][] = [];
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
+  // T-1181, T-1182: the frame with their looks (one items mark a building, ground shadows, darker stockpile goods) and without, as before them.
+  await allocMark(`${fixture} at 4× at zoom 1, looks paired`);
+  trials.push({ name: 'T-1181/T-1182 looks (a) or none (b)', ...pairCase('looks or none', true, (b) => { lookSwitch.off = b; }) });
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
