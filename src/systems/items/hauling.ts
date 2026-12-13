@@ -1009,21 +1009,27 @@ export class Hauling {
     const x0 = map.xOf(from);
     const y0 = map.yOf(from);
     const z = map.zOf(from);
-    const found: { readonly r: number; readonly t: TileIndex }[] = [];
+    // The free tiles, each as `r × tiles + t`: ring by ring, and within a ring in `(y, x)` order, which is the order
+    // of the tiles' indices on one level. A reserved or unwalkable tile is passed over in any order, so it is dropped
+    // before the sort.
+    const tiles = map.w * map.h * map.d;
+    const found: number[] = [];
     const cx1 = Math.floor(Math.min(map.w - 1, x0 + ASIDE_RADIUS) / CHUNK_SIZE);
     const cy1 = Math.floor(Math.min(map.h - 1, y0 + ASIDE_RADIUS) / CHUNK_SIZE);
     for (let cy = Math.floor(Math.max(0, y0 - ASIDE_RADIUS) / CHUNK_SIZE); cy <= cy1; cy += 1) {
       for (let cx = Math.floor(Math.max(0, x0 - ASIDE_RADIUS) / CHUNK_SIZE); cx <= cx1; cx += 1) {
         for (const t of this.asideBlock(cx, cy, z)) {
           const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
-          if (r >= 1 && r <= ASIDE_RADIUS) found.push({ r, t });
+          if (r < 1 || r > ASIDE_RADIUS) continue;
+          if (store.reservations.has(`t${t}`) || !this.host.walkable(t)) continue;
+          found.push(r * tiles + t);
         }
       }
     }
-    // Ring by ring, and within a ring in `(y, x)` order, which is the order of the tiles' indices on one level.
-    found.sort((a, b) => a.r - b.r || a.t - b.t);
-    for (const { t } of found) {
-      if (store.reservations.has(`t${t}`) || !this.host.walkable(t)) continue;
+    if (found.length === 0) return -1;
+    found.sort((a, b) => a - b);
+    for (const key of found) {
+      const t = key % tiles;
       if (this.host.sameArea?.(from, t) ?? true) return t;
     }
     return -1;

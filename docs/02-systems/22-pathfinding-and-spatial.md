@@ -150,6 +150,7 @@ When a command has dirtied connectivity and its normal pass has not run, a save 
 - `pathing.connectivityRevision()` — a counter that changes whenever the connectivity labels are rebuilt. It is derived and not saved; 10 uses it to recheck the shelter of shut-out civilians only when connectivity has changed
 - `spatial.inRadius`, `spatial.inBox`, `spatial.at`, `spatial.nearest`
 - `spatial.inRadiusWhere(i, r, predicate)`, `spatial.inBoxWhere(from, to, predicate)` — the same searches with a caller's predicate in place of an entity kind
+- `spatial.someAt(i, predicate)`, `spatial.eachAt(i, fn)` — whether an entity on a tile passes a predicate, and each entity on a tile, without building a list
 
 ### Core API
 
