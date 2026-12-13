@@ -26,7 +26,7 @@ import {
 } from '@platform/realtime';
 import { contentRegistry } from '@content/loader';
 import { formatDate, SEASON_NAMES, seasonOf } from '@core/calendar';
-import { FORTRESS_NAME_MAX_CHARS, LOCAL_MAP_Z, WORLD_SIZE_STANDARD, ZOOM_LEVELS } from '@core/constants';
+import { CELL_PX_ZOOM_1, FORTRESS_NAME_MAX_CHARS, LOCAL_MAP_Z, WORLD_SIZE_STANDARD, ZOOM_LEVELS } from '@core/constants';
 import { Compositor, type ViewState } from '@render/compositor';
 import { GlyphAtlas, glyphChars } from '@render/atlas';
 import { Palette } from '@render/palette';
@@ -367,6 +367,8 @@ export class Game {
       zoom: (delta, at) => this.zoomBy(delta, at),
       mapView: () => this.mapView,
       cellPx: () => this.atlas.cellPx,
+      // A cell's CSS px over Interface size 1's: the device px a cell, over the device px a CSS px.
+      interfaceScale: () => (this.atlas.cellPx * this.cssScale) / (CELL_PX_ZOOM_1 * this.surface.pixelRatio),
       layout: () => this.compositor.layout,
       precondition: (i, kind) => {
         facts ??= new TerrainFacts(this.registry);
