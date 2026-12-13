@@ -22,4 +22,4 @@ Bisect the range by sweeping (or by `measure.yml -f suite=scenario` on one faili
 
 **Tests:** `test/unit/dwarves/hold-mark.test.ts` (the marks; hunger and rest held below and served past them; a hostile in sight still holds; the shelter floor sleep; Ylva's post from the failing seed, three days watched by the invariant). Four fail without the fix.
 
-**Follow-ups:** [T-NEW critical thirst at a post](../../work/T-1155-critical-thirst-at-post.md) (Lida Hearthgate, `three-years-p2-1` shift 50, run 49037764809) and [T-NEW training job holds its worker's wants](../../work/T-1156-training-job-holds-wants.md) (`three-years-p4-5` shift 150).
+**Follow-ups:** [T-NEW critical thirst at a post](T-1155-critical-thirst-at-post.md) (Lida Hearthgate, `three-years-p2-1` shift 50, run 49037764809) and [T-NEW training job holds its worker's wants](T-1156-training-job-holds-wants.md) (`three-years-p4-5` shift 150).

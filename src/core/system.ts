@@ -295,6 +295,13 @@ export interface JobProducer {
    */
   canComplete?(job: unknown): boolean;
   /**
+   * How long finished work may wait on {@link canComplete} before the job is given back, blocked with
+   * `reason` (11 § Job steps, `working`); undefined: it waits as long as it must (a creature on a wall's tile).
+   */
+  completeWait?(job: unknown): { readonly ticks: number; readonly reason: string } | undefined;
+  /** For a job blocked with a reason of this producer's `completeWait`, whether that reason still holds at its retry. */
+  blockHolds?(job: unknown): boolean;
+  /**
    * After the player's `SetJobPriority` changed a job's priority (11 § Commands): a producer whose
    * jobs follow a priority of its own (03's designations) takes the new one there too.
    */

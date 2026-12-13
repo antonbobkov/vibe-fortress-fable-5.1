@@ -13,8 +13,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 |---|---|---|---|---|
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1115 | [Measure the graphical frame at zoom 1 over a big fortress](work/T-1115-gfx-frame-at-zoom-1.md) | [src](../reports/audits/2026-12-10-graphics-playtest-4.md) | — | open |
-| T-1155 | [A soldier at its post goes twenty hours at a critical thirst](work/T-1155-critical-thirst-at-post.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
-| T-1156 | [A training job holds its worker's wants for two days](work/T-1156-training-job-holds-wants.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
 | T-1160 | [The profiled graphics measurement finds pixels off by one at zoom 1](work/T-1160-profiled-frame-pixels-off-by-one.md) | [src](../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-3.md) | — | open |
 | T-1161 | [The reference fortress's new day and hours still take 20 to 50 ms a tick at 4×](work/T-1161-reference-new-day-tick.md) | [src](archive/tasks/T-1154-full-stockpiles-return-hitch.md) | — | open |
 | T-1162 | [With a tool panel open, the camera bar, gauge and minimap sit mid-map, where the tool's clicks go](work/T-1162-gfx-map-widgets-beside-tool-panel.md) | [src](../reports/audits/2026-12-13-playtest-8.md) | — | open |
@@ -28,5 +26,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1172 | [Labor manager: the cursor's line loses its priority on a narrow grid](work/T-1172-labor-manager-cursor-line-cut.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1173 | [Help's tab icons sit in the gap and touch the previous tab's word](work/T-1173-gui-help-tab-icons-touch-words.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1174 | [Animals: an empty tab shows a bare header and actions that look live](work/T-1174-animals-empty-tabs.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
+| T-1175 | [The scripted player posts its soldiers in the gatehouse with nothing to drink](work/T-1175-gatehouse-post-without-drink.md) | [src](archive/tasks/T-1156-training-job-holds-wants.md) | — | open |
+| T-1176 | [Soldiers stand two days at their post with every want below its hold mark](work/T-1176-soldiers-frozen-below-hold-mark.md) | [src](archive/tasks/T-1156-training-job-holds-wants.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

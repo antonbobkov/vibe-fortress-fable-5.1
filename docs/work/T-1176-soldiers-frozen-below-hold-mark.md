@@ -1,0 +1,24 @@
+# T-1176 — Soldiers stand two days at their post with every want below its hold mark
+
+**Source:** T-1155/T-1156's base sweep of master `2383d9c1` for T-1155/T-1156 (measure run 49077639692, 2026-12-13): 3 of 80 seed jobs failed their T-176 invariants (the verdict passed) · **Size:** M · **Needs:** the paired sweep (rule change) · **Status:** open
+
+## Why
+
+`dwarf.frozen-2d (duty/On duty)` on `three-years-p2-4` at shifts 50 and 150 (Halla Wolfpick from tick 305866, Wilrun Thunderaxe from 295083, both at 16,10,27) and `three-years-p4-1` at shift 100 (Runa Stormcloak at 29,10,26 from 358599): each stood at its station under an alert for two days with rest 72.8–74.5, thirst 48–62 and hunger 30–57, every want below its hold mark (T-1151's `HOLD_MARK_SHARE`: rest 75, hunger and thirst 67.5), so the order held them all. T-1151's sweep (run 49040316984) had all 80 green; the merges since moved the timelines, and the cases are of the same kind.
+
+The arithmetic says the hold mark cannot close this. Since T-1128 a soldier of Endurance 73 tires 1.54 an hour awake, so one who comes to its post rested reaches the rest mark of 75 after 48.7 hours, just past the invariant's two days. At Endurance 88 and above (1.24 an hour or less), rest reaches even its want threshold of 60 only after two days, and thirst (0.8 an hour) reaches 50 after 62 hours: such a soldier stands two days with no want at all, and no hold rule is involved. So a station kept through a long alert is "frozen" by the invariant's definition, whatever the hold mark is set to.
+
+The T-1155/T-1156 branch's sweep (run 49080672004, paired with the base above) kept two of these (`p2-4` at 150, `p4-1` at 100, the same findings), lost `p2-4` at 50 with its moved timeline, and found a sheltering civilian of the same kind: `three-years-p4-3` at shift 100, Brida Boardelve `retreat/Retreating` at 27,6,27 from tick 191914 with hunger 80.6, thirst 68 and rest 73.5. A shelter holds a want-level hunger and thirst until critical when nothing inside it serves them (10 § Behavior selection step 2; T-1151 gave the shelter a hold mark for rest only), and at T-1128's rates that is two days.
+
+## Decision
+
+2026-12-13, by the orchestrator under the owner's standing "decide without asking": **give a watch a length** (a rule change, paired sweep). The frozen-dwarf invariant stays as it is: a soldier on a station is still a dwarf whose wants must move. A guard is relieved after a set watch to eat, drink and sleep, even below its hold marks, then returns; the civilian sheltering case (`p4-3`) is checked under the same sweep and filed again if it remains.
+
+## What to do
+
+Decide one of the following, then sweep it:
+
+- **A watch has a length.** An order holds a soldier at its post at most `WATCH_HOURS` (say 24) at a stretch: past it the soldier serves its highest want, or, with none, steps away for a turn (a meal, a drink, a seat in the hall) and comes back. This needs a saved per-dwarf "on watch since" tick. It is a rule change of 10 § Behavior selection step 5 and 16 § Squads.
+- **The invariant knows a watch.** `dwarf.frozen-2d` passes over a soldier on duty under an alert whose squad has a station order, as it does over sleep and patients. The task that sets this file up says the invariant stays unchanged, so this one needs the owner's word.
+
+Whichever is chosen, include a unit test with a rested soldier of Endurance 90 at a station through a three-day hearth alert, watched by the invariant.
