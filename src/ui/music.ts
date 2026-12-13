@@ -162,7 +162,7 @@ export interface TuneLength {
  * Two moments change the fortress's next piece. When the danger ends and the last siege to end was
  * beaten, a `victory` piece plays after {@link MUSIC_CHANGE_GAP_S} and the whole silence follows it.
  * After a dwarf's death, the next fortress piece to start is a `lament` (several deaths, one lament);
- * the piece that plays is not cut short. After spring begins, the next one is a `festival`, after any
+ * the piece that plays is not cut short, and a lament never follows a lament. After spring begins, the next one is a `festival`, after any
  * lament owed.
  *
  * The place chooses the others, again only when a piece starts: while the view is deep under the
@@ -239,12 +239,13 @@ export class MusicDirector {
   }
 
   /**
-   * The role of the next fortress piece: a lament owed, then a festival owed, then the place's
+   * The role of the next fortress piece: a lament owed (unless the last piece was a lament: a death
+   * heard during one waits for the next piece but one), then a festival owed, then the place's
    * (`deep`, then `winter`) unless the last piece was one of those, then the fortress's own.
    */
   private fortressRole(place: MusicPlace): MusicMood {
     const has = (role: MusicMood): boolean => this.byRole[role].length > 0;
-    if (this.lamentOwed && has('lament')) return 'lament';
+    if (this.lamentOwed && has('lament') && this.lastRole !== 'lament') return 'lament';
     if (this.festivalOwed && has('festival')) return 'festival';
     const after = this.lastRole !== null && PLACE_ROLES.has(this.lastRole);
     if (!after && place.deep && has('deep')) return 'deep';

@@ -163,6 +163,20 @@ describe('T-919 the director: victory and lament', () => {
     expect(d.update(after + MUSIC_SILENCE_MIN_S, 'fortress')).toEqual({ kind: 'play', tune: 'f2' });
   });
 
+  it('play-test 9: a death heard during the lament owes it again, but a fortress piece comes between', () => {
+    const d = new MusicDirector(tunes, () => 0);
+    d.update(0, 'fortress', died);
+    expect(d.update(MUSIC_CHANGE_GAP_S, 'fortress')).toEqual({ kind: 'play', tune: 'l' });
+    // Another dwarf dies while the lament plays (a fortress losing dwarves often, as the reference fortress at 4x).
+    expect(d.update(20, 'fortress', died)).toBeNull();
+    const end = MUSIC_CHANGE_GAP_S + 40;
+    expect(d.update(end, 'fortress')).toBeNull();
+    expect(d.update(end + MUSIC_SILENCE_MIN_S, 'fortress')).toEqual({ kind: 'play', tune: 'f1' });
+    const after = end + MUSIC_SILENCE_MIN_S + 60;
+    expect(d.update(after, 'fortress')).toBeNull();
+    expect(d.update(after + MUSIC_SILENCE_MIN_S, 'fortress')).toEqual({ kind: 'play', tune: 'l' });
+  });
+
   it('deaths in a siege that is beaten: the victory first, the lament after the silence', () => {
     const d = underSiege();
     expect(d.update(8, 'tense', died)).toBeNull();
