@@ -747,6 +747,12 @@ export class JobBoard implements JobsApi, JobSink {
           continue;
         }
       }
+      // T-1156: a reason of the producer's bounded wait (`completeWait`) holds while the producer says so.
+      if (reason !== null && this.producers.find((p) => p.id === job.producer)?.completeWait?.(job)?.reason === reason &&
+        this.producers.find((p) => p.id === job.producer)?.blockHolds?.(job) === true) {
+        job.retryTick = this.now + BLOCKED_RETRY_TICKS;
+        continue;
+      }
       if (reason === 'missing_input' || reason === 'no_tool') {
         if (!this.inputsAvailable(job)) {
           job.retryTick = this.now + BLOCKED_RETRY_TICKS;

@@ -208,8 +208,20 @@ export function stepWorker(board: JobBoard, workerId: EntityId, ctx: TickContext
         if (producer?.canComplete?.(job) === false) {
           job.data['effort'] = required;
           job.progress = progressOf(required, required) - 1;
+          // T-1156: a wait the producer bounds (an animal that cannot come to the workshop) gives the job
+          // back when it runs out, its work kept, so the worker is not held at it for days.
+          const wait = producer.completeWait?.(job);
+          if (wait !== undefined) {
+            const since = typeof job.data['completeWaitSince'] === 'number' ? job.data['completeWaitSince'] as number : ctx.tick;
+            job.data['completeWaitSince'] = since;
+            if (ctx.tick - since >= wait.ticks) {
+              delete job.data['completeWaitSince'];
+              board.unclaim(job, wait.reason, null);
+            }
+          }
           return;
         }
+        delete job.data['completeWaitSince'];
       }
       job.data['effort'] = done;
       job.progress = progressOf(done, required);

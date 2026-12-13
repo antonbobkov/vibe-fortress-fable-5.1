@@ -18,6 +18,7 @@ import type { Job, JobSink, JobsReader } from '@systems/jobs';
 import type { BuildingsReader } from '@systems/buildings';
 import { killCreature } from '@systems/health/tick';
 import {
+  ANIMAL_WAIT_TICKS,
   COLLECT_HONEY_TICKS,
   KENNEL_WORKSHOP,
   TRAIN_TICKS,
@@ -52,6 +53,11 @@ export function trainKey(animalId: EntityId): string {
   return `train_animal:${animalId}`;
 }
 
+/** The jobs whose animal comes to the worker at the workshop, and which complete only with it beside it. */
+function leadsAnimal(key: string): boolean {
+  return key.startsWith('slaughter:') || key.startsWith('milk:') || key.startsWith('wool:') || key.startsWith('train_animal:');
+}
+
 export function tameKey(cageId: EntityId): string {
   return `tame_animal:${cageId}`;
 }
@@ -82,6 +88,12 @@ export interface AnimalsProducerHost {
   /** `08` § Products, The camel spits: the worker's spit roll after a milking or shearing, on 08's stream. */
   spit(workerId: EntityId, animalId: EntityId, tick: number, emit: TickContext['emit']): void;
   animalNear(id: EntityId, tile: TileIndex): boolean;
+  /** Whether the animal is the fortress's own, on the map and out of a cage. */
+  animalOurs(id: EntityId): boolean;
+  /** The animal's faction (`fortress`, `trader:<civ>` for a caravan's), '' when it has none. */
+  factionOf(id: EntityId): string;
+  /** Whether the animal is the fortress's, out of a cage, and can walk to `tile` (22's labels, its movement class). */
+  animalCanCome(id: EntityId, tile: TileIndex): boolean;
 }
 
 /** The job type a product kind is worked with. */
@@ -155,7 +167,14 @@ export class AnimalsProducer implements JobProducer {
           continue;
         }
         const key = trainKey(animalId);
-        if (sink.exists(key)) continue;
+        // T-1156: a caravan's animal is not the fortress's to train (sold since the order, or a
+        // merchant's caged dog): the order is dropped. A caged one of its own waits for its release.
+        if (this.host.factionOf(animalId) !== 'fortress') {
+          this.host.clearPendingTrain(animalId);
+          if (sink.exists(key)) sink.cancelKey(key, 'target_gone');
+          continue;
+        }
+        if (sink.exists(key) || !this.host.animalOurs(animalId)) continue;
         sink.create(key, {
           type: 'train_animal',
           target: { kind: 'entity', ref: animalId },
@@ -340,9 +359,25 @@ export class AnimalsProducer implements JobProducer {
 
   onJobEvent(_event: GameEvent): void {}
 
+  /**
+   * `08` § Training and taming (T-1156): a job at a workshop whose animal must come to the worker
+   * waits `ANIMAL_WAIT_TICKS` for it once the work is done, then is given back, blocked `animal_away`.
+   */
+  completeWait(jobIn: unknown): { readonly ticks: number; readonly reason: string } | undefined {
+    return leadsAnimal((jobIn as Job).key) ? { ticks: ANIMAL_WAIT_TICKS, reason: 'animal_away' } : undefined;
+  }
+
+  /** An `animal_away` job opens again once its animal can walk to the workshop. */
+  blockHolds(jobIn: unknown): boolean {
+    const job = jobIn as Job;
+    const animal = job.data['animal'];
+    const tile = job.data['anchorTile'];
+    return typeof animal !== 'number' || typeof tile !== 'number' || !this.host.animalCanCome(animal, tile);
+  }
+
   canComplete(jobIn: unknown): boolean {
     const job = jobIn as Job;
-    if (!job.key.startsWith('slaughter:') && !job.key.startsWith('milk:') && !job.key.startsWith('wool:') && !job.key.startsWith('train_animal:')) return true;
+    if (!leadsAnimal(job.key)) return true;
     const animal = job.data['animal'];
     const tile = job.data['anchorTile'];
     return typeof animal === 'number' && typeof tile === 'number' && this.host.animalNear(animal, tile);

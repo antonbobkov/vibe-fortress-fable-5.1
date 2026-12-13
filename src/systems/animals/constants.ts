@@ -52,6 +52,8 @@ export const BREED_RADIUS = 10;
 export const BREED_PERMILLE = 60;
 export const HATCH_DAYS = 12;
 export const TRAIN_TICKS = 400;
+/** `08` § Training and taming (T-1156): how long a finished animal job waits for an animal that does not come, two hours. */
+export const ANIMAL_WAIT_TICKS = 100;
 export const TRAIN_BASE_PERMILLE = 300;
 /** Per skill level. */
 export const TRAIN_PER_SKILL = 35;

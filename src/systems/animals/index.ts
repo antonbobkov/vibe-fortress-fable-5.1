@@ -462,6 +462,17 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
         const at = this.tileOf(id);
         return at >= 0 && Math.max(Math.abs(this.map.xOf(at) - this.map.xOf(tile)), Math.abs(this.map.yOf(at) - this.map.yOf(tile))) <= 1 && this.map.zOf(at) === this.map.zOf(tile);
       },
+      factionOf: (id) => this.entities.get(id, C.Creature)?.faction ?? '',
+      animalOurs: (id) => {
+        const creature = this.entities.get(id, C.Creature);
+        return creature !== undefined && creature.faction === 'fortress' && !creature.cagedIn && this.tileOf(id) >= 0;
+      },
+      animalCanCome: (id, tile) => {
+        const creature = this.entities.get(id, C.Creature);
+        const at = this.tileOf(id);
+        if (creature === undefined || creature.faction !== 'fortress' || creature.cagedIn || at < 0 || tile < 0) return false;
+        return this.readers.pathing.reachable(at, tile, this.entities.get(id, C.Motion)?.movementClass ?? 'walker');
+      },
     };
   }
 
@@ -1429,6 +1440,10 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       const animalId = cmd['animalId'];
       const t = typeof animalId === 'number' ? ctx.world.entities.get(animalId, C.Tame) : undefined;
       if (t === undefined || typeof animalId !== 'number') return reject('not_tame');
+      // T-1156: only the fortress's own animal, out of a cage, comes to the kennel: a caravan's caged
+      // dog held a trainer at the kennel for days.
+      const owner = ctx.world.entities.get(animalId, C.Creature);
+      if (owner === undefined || owner.faction !== 'fortress' || owner.cagedIn) return reject('not_tame');
       const kind = cmd['kind'];
       if (kind !== 'war' && kind !== 'hunting') return reject('precondition_failed');
       const species = ctx.world.entities.get(animalId, C.Creature)?.species ?? 0;
@@ -1578,7 +1593,8 @@ export class AnimalsSystem extends BaseSystem<AnimalsStateV1> {
       isTame: (id) => this.entities.has(id, C.Tame),
       state: (id) => this.entities.get(id, C.Wild)?.state ?? '',
       // 25 § Summons: the lists the panels show leave summons out.
-      tameList: () => this.unsummoned(this.entities.with(C.Tame)),
+      // T-1156: and a caravan's animal, which is its merchandise until bought.
+      tameList: () => this.unsummoned(this.entities.with(C.Tame)).filter((id) => this.entities.get(id, C.Creature)?.faction === 'fortress'),
       wildList: () => this.unsummoned(this.entities.with(C.Wild)),
       bySpecies: (s, wild) => {
         const species = asSpecies(s);

@@ -4068,7 +4068,8 @@ function keepGateWatch(w: TestWorld, state: FortressState, adults: readonly numb
     }
     for (const id of dogs) {
       const t = ent.get(id, C.Tame);
-      if (t?.trained === 'none' && !phases.has(`train:${id}`)) {
+      // T-1156: a dog still in the cage it was bought in is trained once it is let out.
+      if (t?.trained === 'none' && !phases.has(`train:${id}`) && !ent.get(id, C.Creature)?.cagedIn) {
         phases.add(`train:${id}`);
         command(w, { type: 'TrainAnimal', animalId: id, kind: 'war' }, ['not_trainable']);
       }
