@@ -2,7 +2,7 @@
  * The goods without a home (13 § The "wants hauling" set, `noHome`) by their kind as a stockpile's filter sees it, for
  * the turns at a stockpile's slots (13 § Stockpiles): a stockpile whose filter's answer follows from a good's kind looks
  * only at the goods of the kinds it takes. Kept as `noHome` changes and as its goods change, instead of being read again
- * from every good at each items tick with turns. Derived, never saved: after a load it is built when first asked.
+ * from every good at each items tick with turns. Derived, never saved: a load builds it again from `noHome`.
  */
 
 import type { EntityId } from '@core/types';
@@ -23,7 +23,7 @@ export class WaitingIndex {
   /** Each good of the index and its kind. */
   private readonly kindOf = new Map<EntityId, number>();
   private readonly lists = new Map<number, KindList>();
-  private built = false;
+  private built = true;
   /** While frozen, the goods whose place is to be read again from `noHome` and from the good when it thaws. */
   private frozen = false;
   private readonly deferred: EntityId[] = [];
@@ -40,7 +40,7 @@ export class WaitingIndex {
     return this.kindOf.size;
   }
 
-  /** Forget everything (a load): the index is built again from `noHome` when next asked. */
+  /** Forget everything (a load): until it is built again (`sync`), nothing is kept. */
   reset(): void {
     this.kindOf.clear();
     this.lists.clear();
@@ -54,7 +54,15 @@ export class WaitingIndex {
     if (this.built && !this.frozen && this.kindOf.size === noHome.length) return;
     this.reset();
     this.built = true;
-    for (const id of noHome) this.put(id, this.kindNow(id));
+    // `noHome` is ascending: each list is made in order.
+    for (const id of noHome) {
+      const kind = this.kindNow(id);
+      this.kindOf.set(id, kind);
+      if (kind === NO_KIND) continue;
+      const list = this.lists.get(kind);
+      if (list === undefined) this.lists.set(kind, { ids: [id], added: [], stale: false });
+      else list.ids.push(id);
+    }
   }
 
   /** A good joined `noHome`. */

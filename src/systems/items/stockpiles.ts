@@ -219,6 +219,8 @@ export interface StockpileHost {
   itemsOn(i: TileIndex): EntityId[];
   /** Whether any item lies on a tile, allocating nothing; absent: `itemsOn`. */
   anyItemOn?(i: TileIndex): boolean;
+  /** Each item lying on a tile, in no set order, allocating nothing; absent: `itemsOn`. */
+  eachItemOn?(i: TileIndex, fn: (id: EntityId) => void): void;
   /** The building on a tile (a workshop is a link source), or 0. */
   buildingAt(i: TileIndex): EntityId;
   /**
@@ -253,12 +255,59 @@ export class CountedMap<K, V> extends Map<K, V> {
   }
 }
 
+/**
+ * `slotReservations`, which also keeps, for each container, the items its slot keys (`c<container>:<item>`) promise it,
+ * so that what a container is promised is read without a walk over every reservation.
+ */
+export class Reservations extends CountedMap<string, number> {
+  private readonly promised = new Map<EntityId, Set<EntityId>>();
+
+  /** The items reservations promise a container a place in. */
+  promisedTo(c: EntityId): ReadonlySet<EntityId> | undefined {
+    return this.promised.get(c);
+  }
+
+  override set(key: string, value: number): this {
+    const slot = containerSlotKey(key);
+    if (slot !== null) {
+      const items = this.promised.get(slot.c);
+      if (items === undefined) this.promised.set(slot.c, new Set([slot.item]));
+      else items.add(slot.item);
+    }
+    return super.set(key, value);
+  }
+
+  override delete(key: string): boolean {
+    const had = super.delete(key);
+    const slot = had ? containerSlotKey(key) : null;
+    if (slot !== null) {
+      const items = this.promised.get(slot.c);
+      items?.delete(slot.item);
+      if (items?.size === 0) this.promised.delete(slot.c);
+    }
+    return had;
+  }
+
+  override clear(): void {
+    this.promised.clear();
+    super.clear();
+  }
+}
+
+/** A container slot's key `c<container>:<item>` read, or null for another key. */
+function containerSlotKey(key: string): { readonly c: EntityId; readonly item: EntityId } | null {
+  if (!key.startsWith('c')) return null;
+  const colon = key.indexOf(':');
+  if (colon < 0) return null;
+  return { c: Number(key.slice(1, colon)), item: Number(key.slice(colon + 1)) };
+}
+
 export class StockpileStore {
   readonly host: StockpileHost;
   /** `stockpileTiles: Map<TileIndex, stockpileId>`. */
   readonly tiles = new CountedMap<TileIndex, EntityId>();
   /** `slotReservations: Map<slotKey, jobId>`. */
-  readonly reservations = new CountedMap<string, number>();
+  readonly reservations = new Reservations();
   /** Stockpiles whose priority the player set (`11`: "inherits the stockpile's priority setting if the player changes it"). */
   readonly explicitPriority: EntityId[] = [];
   /** Container hauls in flight: `containerId → stockpileId`, counted as present. */
@@ -583,20 +632,25 @@ export class StockpileStore {
   /** Units (or items, for bins) already promised to a container by reservations. */
   private pendingIn(c: EntityId, cls: string): number {
     let n = 0;
-    const prefix = `c${c}:`;
-    for (const key of Array.from(this.reservations.keys())) {
-      if (!key.startsWith(prefix)) continue;
-      const itemId = Number(key.slice(prefix.length));
-      n += this.core.needs(itemId, cls);
-    }
+    for (const itemId of this.reservations.promisedTo(c) ?? []) n += this.core.needs(itemId, cls);
     return n;
   }
 
-  /** The containers of a class lying on a stockpile's tiles, in tile order. */
+  /** The containers of a class lying on a stockpile's tiles, in tile order (each tile's ascending). */
   containersIn(spId: EntityId, cls: string): EntityId[] {
     const out: EntityId[] = [];
+    const each = this.host.eachItemOn;
+    const take = (id: EntityId): void => {
+      if (this.core.container(id)?.classId === cls) out.push(id);
+    };
     for (const t of this.tilesOf(spId)) {
-      for (const id of this.host.itemsOn(t)) if (this.core.container(id)?.classId === cls) out.push(id);
+      if (each === undefined) {
+        for (const id of this.host.itemsOn(t)) take(id);
+      } else {
+        const from = out.length;
+        each(t, take);
+        if (out.length - from > 1) out.push(...out.splice(from).sort((a, b) => a - b));
+      }
       const bId = this.host.buildingAt(t);
       if (bId !== 0) {
         const building = this.entities.get(bId, C.Building);
@@ -801,20 +855,9 @@ export class StockpileStore {
   scanContainers(spId: EntityId, cls: string): ContainerScan {
     const rooms: { container: EntityId; room: number; tile: TileIndex }[] = [];
     const lying = this.containersIn(spId, cls);
-    // What the reservations promise each container, read from them once (`pendingIn` of every container of the class).
-    const promised = new Map<EntityId, number>();
-    for (const c of lying) promised.set(c, 0);
-    for (const key of Array.from(this.reservations.keys())) {
-      if (!key.startsWith('c')) continue;
-      const colon = key.indexOf(':');
-      if (colon < 0) continue;
-      const c = Number(key.slice(1, colon));
-      const sofar = promised.get(c);
-      if (sofar !== undefined) promised.set(c, sofar + this.core.needs(Number(key.slice(colon + 1)), cls));
-    }
     for (const c of lying) {
       if (((this.core.get(c)?.flags ?? 0) & ItemFlag.Reserved) !== 0) continue;
-      rooms.push({ container: c, room: this.core.room(c) - (promised.get(c) ?? 0), tile: this.core.tileOf(c) });
+      rooms.push({ container: c, room: this.core.room(c) - this.pendingIn(c, cls), tile: this.core.tileOf(c) });
     }
     return { rooms, lying: lying.length, present: lying.length + this.incomingCount(spId, cls) };
   }

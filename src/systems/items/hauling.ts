@@ -238,6 +238,11 @@ export class Hauling {
     this.homeless.add(id);
   }
 
+  /** After a load, the goods without a home are read by kind again (`noHome` restored). */
+  restored(): void {
+    this.waiting.sync(this.noHome);
+  }
+
   /** After a load every waiting item is looked at again. */
   forgetParked(): void {
     this.parked.clear();

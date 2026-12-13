@@ -163,6 +163,13 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       zone: (id) => (readers.has('14') ? readers.of<{ zone(id: number): ZoneViewLike | undefined }>('14').zone(id) : undefined),
       itemsOn,
       anyItemOn: (i) => (readers.has('spatial') ? readers.spatial.someAt(i, isItem) : itemsOn(i).length > 0),
+      eachItemOn: (i, fn) => {
+        if (!readers.has('spatial')) {
+          for (const id of itemsOn(i)) fn(id);
+          return;
+        }
+        readers.spatial.eachAt(i, (id) => { if (core.isItem(id)) fn(id); });
+      },
       buildingAt: (i) => world.map.buildingAtTile(i),
       // 13 § Stockpiles: solid or open terrain, or a built building that blocks walkers, leaves no place to stand.
       standable: (i) => {
@@ -553,6 +560,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     hauling.wants.push(...state.wantsHauling);
     hauling.noHome.length = 0;
     hauling.noHome.push(...state.noHome);
+    hauling.restored();
     hauling.full.length = 0;
     hauling.full.push(...state.fullStockpiles);
     hauling.review = state.noHomeReview !== undefined ? { ...state.noHomeReview } : null;

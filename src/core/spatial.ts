@@ -199,6 +199,13 @@ export class SpatialIndex {
     return false;
   }
 
+  /** Calls `fn` with each entity standing on exactly this tile, in no set order, allocating nothing. */
+  eachAt(i: TileIndex, fn: (id: EntityId) => void): void {
+    const bucket = this.tiles.get(i);
+    if (bucket === undefined || bucket.size === 0) return;
+    for (const id of bucket) if (this.tileOf(id) === i) fn(id);
+  }
+
   /** How many entities this tile's bucket holds: at least as many as stand on the tile. */
   bucketSize(i: TileIndex): number {
     return this.tiles.get(i)?.size ?? 0;
@@ -333,6 +340,7 @@ export class SpatialIndex {
     return {
       at: (i) => this.at(i),
       someAt: (i, predicate) => this.someAt(i, predicate),
+      eachAt: (i, fn) => this.eachAt(i, fn),
       inRadius: (i, r, kind) => this.inRadius(i, r, undefined, kind, kind),
       inBox: (a, b, kind) => this.inBox(a, b, undefined, kind),
       nearest: (i, predicate, maxRadius) => this.nearest(i, predicate, maxRadius),
@@ -347,6 +355,8 @@ export interface SpatialIndexReader {
   at(i: TileIndex): readonly EntityId[];
   /** Whether an entity on the tile passes the predicate, allocating nothing. */
   someAt(i: TileIndex, predicate: EntityPredicate): boolean;
+  /** Each entity on the tile, in no set order, allocating nothing. */
+  eachAt(i: TileIndex, fn: (id: EntityId) => void): void;
   inRadius(i: TileIndex, r: number, kind?: EntityKind): readonly EntityId[];
   inBox(from: TileIndex, to: TileIndex, kind?: EntityKind): readonly EntityId[];
   nearest(i: TileIndex, predicate: EntityPredicate, maxRadius: number): EntityId;
