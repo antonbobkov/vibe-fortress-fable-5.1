@@ -38,3 +38,33 @@ Not met: 20 ms. Next steps, largest first:
 2. **The caravan's arrival** (15 ms fast, 30 slow): create the goods with `Merchant` set (no hauling look at each), and find caged bandits through the cage types, not a scan of every item. Each changes the order of what hauling looks at: check the hash.
 3. **13's hourly sweeps** (`sweepForeign`, `restockHospitals`, 5 ms fast, 11 slow): they read every item on every stockpile each hour; keep the foreign items in `noHome` and the hospital candidates as sets.
 4. **13's items tick on the hours** and **the drink search** (tick 1300).
+
+Pass 2 (branch `t1161-pass2`; every decision as before, world hash `d16745d7c81b0cb5` unchanged). Cut:
+
+- **The caravan's arrival:** its goods are created `Merchant` (`ctx.spawn.item`'s `flags`), and the hillfolk find caged bandits through 13's `occupiedCages()` rather than a scan of every item.
+- **13's hourly sweeps:** `sweepForeign` takes the foreign goods out of `noHome` in one pass, and `restockHospitals` reads only the items of the types a hospital stocks (`hospitalTypes`) on the stockpiles.
+- **The path queue:** each node asks each cardinal corner once and reads the heuristic once an edge, and a tick of the queue keeps the tile graph's answers per tile for one class and mover (`EdgeMemo`). The A* gives the same paths: `test/unit/t1161-astar-same.test.ts` checks it against a plain A*.
+- **The drink search:** a stockpiled-container search ranks its candidates first and asks `acceptable` in that order. 13 keeps the list of the drinks in barrels while no container and no item type changes.
+
+Measured on slow runners, comparing with the base run's ticks (base `reference_ticks_breakdown`, run 49101499000; after, run 49105518386, average 5.5 ms):
+
+| Tick | Before | After |
+|---|---|---|
+| 800 | 88.6 to 117 ms (connectivity pass 25 to 33) | 66.4 ms (connectivity pass 9.1) |
+| 799, the new day | 46.6 to 63 ms (20's `DayPassed` 24 to 35) | 32.6 ms (20's `DayPassed` 12) |
+| 1300 | 58 to 73 ms (10's drink search 30 to 39) | 50 ms (10's drink search 24.5) |
+
+`reference_ticks` (`REFERENCE_TICKS=3000`), run 49105526148, slow runner, average 6.65 ms: worst 47.2 ms. The worst ticks were 800 (47.2), 1200 (43.3), 1300 (38.9) and the hours after 1500 (34 to 39). The base, run 49102520556, was a fast runner (average 4.5 ms): worst 43.3 ms.
+
+Not met: 20 ms. What is left is mostly **13's items tick**, which every items tick spends 10 to 15 ms on (slow runner). Next steps, largest first:
+
+1. **13's items tick** (`hauling.tick`), 10 to 15 ms every 10th tick, and 30+ on the turns (ticks 1200, 2400: `takeTurns` → `waitingByKind`, `takenOf`):
+   - Keep `waitingByKind` across items ticks, updated as `noHome` changes, instead of rebuilding it at each turn.
+   - `clearAside`'s blocks out of the way are rebuilt every tick (`asideBlocks` is keyed by tick, since nothing counts map changes). A map change counter in `Map3D` would let them last while nothing changes.
+   - `outOfTheWay` asks `itemsOn(t)`, which allocates; it only needs to know whether any item is there.
+2. **Tick 800, the raid's arrival:**
+   - 15's tick: 8 ms.
+   - 16's `ItemCreated`: `reequipAllSquads` once a tick with created items, 7 ms. Running it less often is a rule question.
+   - The path queue's remaining 9 ms is the budget's worth of expansion. A smaller `PATH_NODES_PER_TICK` for non-dwarf long paths is an option, but it is a rule change and needs a paired sweep.
+3. **11's tick spikes** (ticks 189, 497, 900: 12 to 24 ms) with 16's `ItemCreated` (7 ms).
+4. **The drink search** (10's tick at 1300, 24 ms slow): what is left is `acceptable` and `findItem`'s rings over many barrels. A per-tick memo of the ranked list by holder would help.
