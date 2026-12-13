@@ -8,7 +8,8 @@ import { worldHash } from '@app/headless';
 import { ensureScriptedReference } from './scripted-reference';
 
 const PASSES = 3;
-const TICKS = 2_000;
+/** The ticks timed after `SETTLE`; `REFERENCE_TICKS` overrides (3,000 reaches the hours where every stockpile is full). */
+const TICKS = Number(process.env['REFERENCE_TICKS'] ?? 2_000);
 /** The ticks run after the load before the first one timed. */
 const SETTLE = 100;
 /** T-1090's window: ticks 100 to 800 after the load. */
@@ -50,6 +51,7 @@ describe('T-1153 perf: the reference fortress ticks at 4x', () => {
       averageMs: mean(least),
       hourWorstMeanMs: mean(hourWorst),
       hourWorstMaxMs: Math.max(...hourWorst),
+      worstMs: Math.max(...least),
       longTicks: least.filter((t) => t > LONG_TICK_MS).length,
       singlePassWorstMs: Math.max(...first.times),
       slowest: least.map((ms, k) => [SETTLE + k + 1, Math.round(ms * 10) / 10] as const).sort((a, b) => b[1] - a[1]).slice(0, 10),
