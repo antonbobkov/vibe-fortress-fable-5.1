@@ -112,7 +112,7 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | Long days at the bench | A dwarf works more than a day between sleeps, about four days between meals and two and a half between drinks, and sleeps a long night when it does: less like life, more time at work. The owner's call after a play-test (2026-12-12): "It's okay if it's less realistic" | [10](02-systems/10-dwarves.md) § Needs, § Sleeping; [balance](03-content/balance.md#needs-and-consumption) | Not removable by this rule: the owner's call |
 | Asleep with his axe | Ulf's bed is taken by a friend, so he lies down on the floor beside it with his axe ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md), `played-fortress`) | [10](02-systems/10-dwarves.md) § Sleeping | — |
 | Supper on one tile | Nineteen dwarves who fled a raid eat together on a single grass tile ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md)) | [10](02-systems/10-dwarves.md) § Needs | — |
-| A heap of guards | Five Gate Guards sleep in a heap on their guard post, drawn as one "×5", while twelve gloam wait outside; the owner to decide ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md), `reference-fortress`) | [16](02-systems/16-combat.md) | — |
+| A heap of guards | Five Gate Guards sleep in a heap on their guard post, drawn as one "×5", while twelve gloam wait outside; kept by the owner, 2026-12-13 ([the eighth play-test](../reports/audits/2026-12-13-playtest-8.md), `reference-fortress`) | [16](02-systems/16-combat.md) | — |
 
 ## Candidates, not yet planned
 

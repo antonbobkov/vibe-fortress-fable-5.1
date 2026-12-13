@@ -1,6 +1,8 @@
 # T-1127 — A nicer look for stairs on the graphical map
 
-**Source:** the owner's play-test of the live game in graphics mode, 2026-12-12 ("Pass on stairs graphics - can we make it look nicer? Have a few mocks for me to look at.") · **Size:** S (once picked) · **Needs:** — · **Status:** open: tentative: C in game; B variants for the owner to compare
+**Closed:** 2026-12-12, in HEAD.
+
+**Source:** the owner's play-test of the live game in graphics mode, 2026-12-12 ("Pass on stairs graphics - can we make it look nicer? Have a few mocks for me to look at.") · **Size:** S (once picked) · **Needs:** — · **Status:** done
 
 ## What is there now
 
@@ -42,6 +44,8 @@ Recommendation: **B** (readable at zoom 1, unmistakable direction, matches the s
   - **B3**: as B1, the flight outlined 2 px, a shallower well (more of its steps seen) inside a worked curb lit on every side.
   Sheet: `out/t1127-stairs-shots/stairs-round2-sheet.png` in the main checkout (rows C, B1, B2, B3), each row alone in `stairs-round2-<option>.png`. Before and after C in the game: row A of round 1's sheet against row C of this one, at the same views.
 
+- 2026-12-13, the owner's final pick: "Pick a, spiral, keep quirk" — the spiral (**C**) stays; the B variants are dropped. Nothing more to draw: C has been in the game since the tentative pick.
+
 ## Left to do
 
-- The owner's final pick between C and a B variant. If a B variant: redraw `art/tiles.ts` § stairs from `test/mockups/stairs/options.ts` on `t1127-stairs-mockups` (with the game's own footings), update 23 and the unit test (for B: the up stair's pixels reach a level's height and are outlined; the down well darker than its footing at its back), re-record the picture goldens with stairs.
+- Nothing.
