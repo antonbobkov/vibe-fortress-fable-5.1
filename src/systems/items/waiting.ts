@@ -12,11 +12,11 @@ import { lowerBound } from './state';
 export const NO_KIND = -2;
 
 interface KindList {
-  /** Ascending; may hold goods that left the list since it was last read (`stale`). */
+  /** Ascending; may hold goods that have left the list since (`stale` of them at most). */
   ids: EntityId[];
   /** Goods that joined since it was last read, in the order they joined. */
   added: EntityId[];
-  stale: boolean;
+  stale: number;
 }
 
 export class WaitingIndex {
@@ -60,7 +60,7 @@ export class WaitingIndex {
       this.kindOf.set(id, kind);
       if (kind === NO_KIND) continue;
       const list = this.lists.get(kind);
-      if (list === undefined) this.lists.set(kind, { ids: [id], added: [], stale: false });
+      if (list === undefined) this.lists.set(kind, { ids: [id], added: [], stale: 0 });
       else list.ids.push(id);
     }
   }
@@ -110,17 +110,30 @@ export class WaitingIndex {
     }
   }
 
+  /** The goods whose place is held back while frozen (they may have joined, left or changed kind). */
+  heldBack(): readonly EntityId[] {
+    return this.deferred;
+  }
+
   /** The kinds that have goods (some lists may have lost theirs since they were last read). */
   kinds(): number[] {
     return Array.from(this.lists.keys());
   }
 
-  /** The goods of a kind, ascending. The array is not changed afterwards: a later change makes a new one. */
+  /** Whether a good is in the index with this kind. */
+  holds(id: EntityId, kind: number): boolean {
+    return this.kindOf.get(id) === kind;
+  }
+
+  /**
+   * The goods of a kind, ascending, with perhaps some that have left it since (`holds` tells them). The array is not
+   * changed afterwards: a later change makes a new one.
+   */
   ids(kind: number): readonly EntityId[] {
     const list = this.lists.get(kind);
     if (list === undefined) return [];
-    if (!list.stale && list.added.length === 0) return list.ids;
-    const kept = list.stale ? list.ids.filter((id) => this.kindOf.get(id) === kind) : list.ids;
+    if (list.added.length === 0 && list.stale * 2 <= list.ids.length) return list.ids;
+    const kept = list.stale > 0 ? list.ids.filter((id) => this.kindOf.get(id) === kind) : list.ids;
     const added = list.added.filter((id) => this.kindOf.get(id) === kind).sort((a, b) => a - b);
     let ids = kept;
     if (added.length > 0) {
@@ -140,7 +153,7 @@ export class WaitingIndex {
       this.lists.delete(kind);
       return ids;
     }
-    this.lists.set(kind, { ids, added: [], stale: false });
+    this.lists.set(kind, { ids, added: [], stale: 0 });
     return ids;
   }
 
@@ -151,7 +164,7 @@ export class WaitingIndex {
     this.kindOf.set(id, kind);
     if (kind === NO_KIND) return;
     const list = this.lists.get(kind);
-    if (list === undefined) this.lists.set(kind, { ids: [], added: [id], stale: false });
+    if (list === undefined) this.lists.set(kind, { ids: [], added: [id], stale: 0 });
     else list.added.push(id);
   }
 
@@ -160,22 +173,24 @@ export class WaitingIndex {
     if (kind === undefined) return;
     this.kindOf.delete(id);
     const list = kind === NO_KIND ? undefined : this.lists.get(kind);
-    if (list !== undefined) list.stale = true;
+    if (list !== undefined) list.stale += 1;
   }
 }
 
 /**
  * Ascending lists of goods walked as one, in turn after a good: the ids above it in ascending order, then round again
- * from the lowest up to it. Each list is read, never changed.
+ * from the lowest up to it, but those `keep` refuses (of a list, by its place in `lists`). Each list is read, never changed.
  */
 export class TurnOrder {
   private readonly lists: readonly (readonly EntityId[])[];
+  private readonly keep: ((id: EntityId, list: number) => boolean) | undefined;
   private readonly from: number[];
   private readonly at: number[];
   private wrapped = false;
 
-  constructor(lists: readonly (readonly EntityId[])[], after: EntityId) {
+  constructor(lists: readonly (readonly EntityId[])[], after: EntityId, keep?: (id: EntityId, list: number) => boolean) {
     this.lists = lists;
+    this.keep = keep;
     this.from = lists.map((l) => lowerBound(l, after + 1));
     this.at = this.from.slice();
   }
@@ -196,6 +211,7 @@ export class TurnOrder {
       }
       if (best >= 0) {
         this.at[best] = (this.at[best] as number) + 1;
+        if (this.keep !== undefined && !this.keep(bestId, best)) continue;
         return bestId;
       }
       if (this.wrapped) return 0;

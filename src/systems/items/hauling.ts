@@ -178,6 +178,8 @@ export class Hauling {
   private asideBlocks: { readonly key: number; readonly blocks: Map<number, AsideBlock> } | null = null;
   /** `noHome` by the goods' kinds as a filter sees them (`filterKind`), for the turns (`takeTurns`). */
   private readonly waiting: WaitingIndex;
+  /** By stockpile, its filter's answer by kind (`kindAnswers`). */
+  private kindAnswersKept: { readonly key: number; readonly bySp: Map<EntityId, Map<number, boolean>> } | null = null;
 
   constructor(host: HaulHost) {
     this.host = host;
@@ -249,6 +251,7 @@ export class Hauling {
     this.roomCache = null;
     this.passCache = null;
     this.asideBlocks = null;
+    this.kindAnswersKept = null;
     this.waiting.reset();
   }
 
@@ -1322,8 +1325,15 @@ export class Hauling {
             index.freeze();
             read = true;
           }
-          order = new TurnOrder(this.takenOf(index, spc, turn.sp), turn.item);
+          const taken = this.takenOf(index, turn.sp);
+          order = new TurnOrder(taken.lists, turn.item, (id, k) => index.holds(id, taken.kinds[k] as number));
         } else {
+          // A hospital's or a linked stockpile's filter is asked good by good; when no waiting good's kind passes it,
+          // none would be found.
+          if (!this.mayTakeAny(index, turn.sp)) {
+            none.add(turn.sp);
+            continue;
+          }
           order = new TurnOrder([waiting.slice()], turn.item);
         }
         let id = order.next();
@@ -1352,24 +1362,87 @@ export class Hauling {
   }
 
   /**
-   * The waiting goods a stockpile's filter takes, as ascending lists: those of each kind it takes, and the containers
-   * with goods it takes.
+   * The waiting goods a stockpile's filter takes, as ascending lists, each of a kind (which tells the goods that have
+   * left it since): those of each kind it takes, and the containers with goods it takes. Only for a stockpile whose
+   * filter's answer follows from the kind (`acceptsByKind`), not a hospital.
    */
-  private takenOf(index: WaitingIndex, spc: StockpileCache, sp: EntityId): (readonly EntityId[])[] {
-    const out: (readonly EntityId[])[] = [];
+  private takenOf(index: WaitingIndex, sp: EntityId): { readonly lists: (readonly EntityId[])[]; readonly kinds: number[] } {
+    const lists: (readonly EntityId[])[] = [];
+    const kinds: number[] = [];
+    const answers = this.kindAnswers(sp);
     for (const kind of index.kinds()) {
-      const ids = index.ids(kind);
-      if (ids.length === 0) continue;
       if (kind < 0) {
-        const taken = ids.filter((id) => this.host.store.accepts(sp, id));
-        if (taken.length > 0) out.push(taken);
+        const taken = index.ids(kind).filter((id) => index.holds(id, kind) && this.host.store.accepts(sp, id));
+        if (taken.length > 0) {
+          lists.push(taken);
+          kinds.push(kind);
+        }
         continue;
       }
-      const first = this.core.get(ids[0] as EntityId);
-      if (first === undefined || !this.accepts(spc, sp, ids[0] as EntityId, first, kind)) continue;
-      out.push(ids);
+      let ok = answers.get(kind);
+      if (ok === false) continue;
+      const ids = index.ids(kind);
+      if (ok === undefined) {
+        const first = ids.find((id) => index.holds(id, kind));
+        const it = first === undefined ? undefined : this.core.get(first);
+        if (it === undefined) continue;
+        ok = this.host.store.filterTakesKind(sp, it);
+        answers.set(kind, ok);
+      }
+      if (!ok) continue;
+      lists.push(ids);
+      kinds.push(kind);
     }
-    return out;
+    return { lists, kinds };
+  }
+
+  /**
+   * Whether any waiting good might be taken by a stockpile's filter (`store.accepts`): one of a kind the filter takes
+   * (`filterTakesKind`, and a hospital's supply count), a container with goods it takes, or one whose place in the index
+   * is held back (asked as `takeTurns` asks it). False only when no waiting good would be.
+   */
+  private mayTakeAny(index: WaitingIndex, sp: EntityId): boolean {
+    const store = this.host.store;
+    const answers = this.kindAnswers(sp);
+    for (const kind of index.kinds()) {
+      const ids = index.ids(kind);
+      if (kind < 0) {
+        if (ids.some((id) => index.holds(id, kind) && store.accepts(sp, id))) return true;
+        continue;
+      }
+      if (answers.get(kind) === false) continue;
+      const first = ids.find((id) => index.holds(id, kind));
+      const it = first === undefined ? undefined : this.core.get(first);
+      if (it === undefined) continue;
+      let ok = answers.get(kind);
+      if (ok === undefined) {
+        ok = store.filterTakesKind(sp, it);
+        answers.set(kind, ok);
+      }
+      if (ok && store.acceptsKind(sp, it)) return true;
+    }
+    for (const id of index.heldBack()) {
+      if (!sortedHas(this.noHome, id)) continue;
+      const it = this.core.get(id);
+      if (it !== undefined && (it.flags & ItemFlag.Forbidden) === 0 && store.accepts(sp, id)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * A stockpile's filter's answer by an item's kind (`filterTakesKind`), kept while no stockpile and no zone changes: it
+   * reads nothing else. For an ordinary stockpile it is `acceptsKind`.
+   */
+  private kindAnswers(sp: EntityId): Map<number, boolean> {
+    const e = this.core.host.entities;
+    const key = e.revision(C.Stockpile) + e.revision(C.Zone);
+    if (this.kindAnswersKept === null || this.kindAnswersKept.key !== key) this.kindAnswersKept = { key, bySp: new Map() };
+    let answers = this.kindAnswersKept.bySp.get(sp);
+    if (answers === undefined) {
+      answers = new Map();
+      this.kindAnswersKept.bySp.set(sp, answers);
+    }
+    return answers;
   }
 
   /**

@@ -465,6 +465,16 @@ export class StockpileStore {
     return sp !== undefined && sp.linkedSources.length === 0;
   }
 
+  /**
+   * The filter's part of `accepts` for an item without contents (a hospital's supplies too), which reads the item's kind
+   * and the stockpile's settings and zone alone: `acceptsKind` without a hospital's supply count, and what any stockpile
+   * needs, linked sources or not.
+   */
+  filterTakesKind(spId: EntityId, it: Item): boolean {
+    const sp = this.stockpile(spId);
+    return sp !== undefined && this.spFilterAccepts(spId, sp.filter, it);
+  }
+
   /** `accepts` of an item without contents or the Forbidden flag, for a stockpile `acceptsByKind` names: the filter, and a hospital's supply. */
   acceptsKind(spId: EntityId, it: Item): boolean {
     const sp = this.stockpile(spId);

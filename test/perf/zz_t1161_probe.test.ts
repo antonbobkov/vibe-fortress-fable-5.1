@@ -32,8 +32,8 @@ describe('probe', () => {
     const st = (h as unknown as { host: { store: Record<string, unknown> } }).host.store;
     const fs0 = (st['findSlot'] as (...a: unknown[]) => unknown).bind(st);
     st['findSlot'] = (...a: unknown[]): unknown => { if (inTurns) turnSlots += 1; return fs0(...a); };
-    const to0 = h['takenOf'] as (...a: unknown[]) => number[];
-    h['takenOf'] = (...a: unknown[]): number[] => { const r = to0(...a); takenLens.push(r.length); return r; };
+    const to0 = h['takenOf'] as (...a: unknown[]) => { lists: number[][] };
+    h['takenOf'] = (...a: unknown[]): { lists: number[][] } => { const r = to0(...a); takenLens.push(r.lists.length); return r; };
     const ws0 = h['wantsHauling'] as (id: number) => boolean;
     h['wantsHauling'] = (id: number): boolean => { if (inTurns) turnTakes += 1; return ws0(id); };
     // Verification: the aside tile against a fresh scan, and the turns' taken goods against a fresh read of noHome.
@@ -59,10 +59,11 @@ describe('probe', () => {
     if (VERIFY) {
       const at1 = h['asideTile'] as (t: number) => number;
       h['asideTile'] = (t: number): number => { const r = at1(t); if (r !== fresh(t)) asideBad += 1; return r; };
-      const tk = h['takenOf'] as (index: any, spc: any, sp: number) => number[][];
-      h['takenOf'] = (index: any, spc: any, sp: number): number[][] => {
-        const r = tk(index, spc, sp);
-        const got = r.flat().sort((a, b) => a - b);
+      const tk = h['takenOf'] as (index: any, sp: number) => { lists: number[][]; kinds: number[] };
+      h['takenOf'] = (index: any, sp: number): { lists: number[][]; kinds: number[] } => {
+        const r = tk(index, sp);
+        const spc = hh.stockpileCache(hh.cache(), sp);
+        const got = r.lists.flatMap((l, k) => l.filter((id) => index.holds(id, r.kinds[k]))).sort((a, b) => a - b);
         const want: number[] = [];
         for (const id of hh.noHome as number[]) {
           const it = hh.core.get(id); if (it === undefined || (it.flags & 1) !== 0) continue;
@@ -84,6 +85,9 @@ describe('probe', () => {
       const f = (wi[name] as (...a: unknown[]) => unknown).bind(wi);
       wi[name] = (...a: unknown[]): unknown => { const t = now(); try { return f(...a); } finally { const key = `waiting.${name}`; sums.set(key, (sums.get(key) ?? 0) + now() - t); calls.set(key, (calls.get(key) ?? 0) + 1); } };
     }
+    let turnAccepts = 0; let turnAcceptsFalse = 0;
+    const acc0 = (h['accepts'] as (...a: unknown[]) => boolean).bind(h);
+    h['accepts'] = (...a: unknown[]): boolean => { const r = acc0(...a); if (inTurns) { turnAccepts += 1; if (!r) turnAcceptsFalse += 1; } return r; };
     let items = 0;
     let worst = 0;
     const per: string[] = [];
@@ -95,7 +99,7 @@ describe('probe', () => {
       if (ms > 0) { items += 1; worst = Math.max(worst, ms); if (ms > 8) per.push(`+${100 + k + 1}: ${ms.toFixed(1)} wants ${h.wants.length} noHome ${h.noHome.length}`); }
     }
     const lines = [...sums.entries()].sort((a, b) => b[1] - a[1]).map(([n, ms]) => `${n.padEnd(24)} ${(ms / items).toFixed(2)} ms/items tick  calls/items tick ${((calls.get(n) ?? 0) / items).toFixed(1)}`);
-    console.log(`verify: aside bad ${asideBad}, taken bad ${takenBad} of ${takenChecks}\nturn findSlots ${turnSlots} turn wantsHauling ${turnTakes} takenOf lengths ${takenLens.length} sum ${takenLens.reduce((a, b) => a + b, 0)} max ${Math.max(0, ...takenLens)}\naside ${asideFail}/${asideAll} failed; changes over ${TICKS} ticks: zone ${zoneCh} building ${bldCh} sptiles ${tilesCh} any ${keyChanges}\nitems ticks ${items}, worst ${worst.toFixed(1)}, wants ${h.wants.length} noHome ${h.noHome.length}, hash ${worldHash(game)}\n${lines.join('\n')}\n${per.slice(0, 40).join('\n')}`);
+    console.log(`turn accepts ${turnAccepts} false ${turnAcceptsFalse}\nverify: aside bad ${asideBad}, taken bad ${takenBad} of ${takenChecks}\nturn findSlots ${turnSlots} turn wantsHauling ${turnTakes} takenOf lengths ${takenLens.length} sum ${takenLens.reduce((a, b) => a + b, 0)} max ${Math.max(0, ...takenLens)}\naside ${asideFail}/${asideAll} failed; changes over ${TICKS} ticks: zone ${zoneCh} building ${bldCh} sptiles ${tilesCh} any ${keyChanges}\nitems ticks ${items}, worst ${worst.toFixed(1)}, wants ${h.wants.length} noHome ${h.noHome.length}, hash ${worldHash(game)}\n${lines.join('\n')}\n${per.slice(0, 40).join('\n')}`);
     expect(items).toBeGreaterThan(0);
   }, 1_200_000);
 });
