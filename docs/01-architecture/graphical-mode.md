@@ -166,6 +166,8 @@ export class SceneLayers {
   fluid(i: TileIndex): SceneFluid | null;   // water or magma, level, active, frozen, mist, smoke, burning
   building(i: TileIndex): SceneBuilding | null;  // type, footprint offset, orientation, stage, state, material
   items(i: TileIndex): SceneItem | null;    // the top item by 23 step 5, the count, corpse/skeleton/rotten
+  behind(i: TileIndex): SceneItem | null;   // the next thing by step 5 on a tile of several, drawn
+                                            // behind the top one (graphics only)
   creatures(i: TileIndex): readonly SceneCreature[];   // in 23 step 6's rank order; shown first
   work(id: EntityId): SceneWork | null;     // a dwarf working its job: the pose (swing, tap, craft,
                                             // tend) and tool from the job type, the tile, the swung item

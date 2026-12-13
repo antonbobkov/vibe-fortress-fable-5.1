@@ -1,6 +1,6 @@
 /**
  * The items layer of the graphical map (23 § Graphical mode › Items): the top item of a tile lying
- * on its floor, its pile, its container's state, the small heap behind it when several lie there,
+ * on its floor, its pile, its container's state, the next thing behind it when several lie there,
  * and the dead: a corpse, a skeleton, a body part and a rotten thing.
  *
  * - **What** lies on a tile is the scene's (`SceneLayers.items`: 23 step 5's top item, corpses
@@ -30,7 +30,8 @@
  *   `pile:<id>` (the goods), else its sprite's `pile` state (the gear), else `pile:generic`. A
  *   container is drawn `full` while it holds something; one alone whose sprite has `strewn` (a spent
  *   arrow or bolt) is drawn by the one of those the tile's hash picks. An item has no facing: facing
- *   0 at every turn. Several items on the tile add `item:generic` in `gray` behind the top one.
+ *   0 at every turn. A tile of several things draws the next of them (`SceneLayers.behind`) behind
+ *   the top one at {@link HEAP_OFFSET}, as it would be drawn alone: two logs lie as two logs.
  * - **The dead.** A corpse is its species' `lying` picture over a blood stain (a dwarf's in its
  *   looks and worn gear, as the creatures layer draws it); a skeleton is its body plan's bones
  *   (`skeleton:<plan>`); a body part is its picture in `corpse_red`; a rotten item is its row's,
@@ -53,7 +54,7 @@ import { appearanceOf } from '../../sprites/appearance';
 import { dwarfLayers } from '../../sprites/art/creatures-humanoid';
 import { bloodStainKey, skeletonKey } from '../../sprites/art/effects';
 import { gearStack } from '../../sprites/art/gear-layers';
-import { GENERIC_HEAP_KEY, ITEMS_MARK_KEY } from '../../sprites/art/items-base';
+import { ITEMS_MARK_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import { CUT_BLOCK } from '../cut';
@@ -61,7 +62,7 @@ import { registerDirtyPoll } from '../layer-cache';
 import { STATIC_REACH_PX } from '../order';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
 
-/** Where the small heap of a tile with several items lies, world px from the tile's top centre: behind the top one. */
+/** Where the next thing of a tile with several lies, world px from the tile's top centre: behind the top one. */
 export const HEAP_OFFSET: readonly [number, number] = [5, -4];
 
 /** What one picture of an item is drawn as. */
@@ -299,11 +300,20 @@ function rowLook(ctx: LayerContext, type: number): RowLook | null {
   return look;
 }
 
-/** The pictures a tile's items are drawn as, bottom first. */
+/** The pictures a tile's items are drawn as, bottom first: the next thing behind (several lie there), then the top one. */
 export function itemLayers(ctx: LayerContext, it: SceneItem, tileIndex: number): ItemLayer[] {
   const out: ItemLayer[] = [];
   if (it.entity === null) return out;
-  if (it.more) out.push(plain(GENERIC_HEAP_KEY, 'idle', ctx.palette.color('gray'), HEAP_OFFSET[0], HEAP_OFFSET[1]));
+  const next = it.more ? ctx.scene.behind(tileIndex) : null;
+  if (next !== null) for (const l of thingLayers(ctx, next, tileIndex)) out.push({ ...l, dx: l.dx + HEAP_OFFSET[0], dy: l.dy + HEAP_OFFSET[1] });
+  for (const l of thingLayers(ctx, it, tileIndex)) out.push(l);
+  return out;
+}
+
+/** The pictures of one thing on a tile (an item, or the container it lies in), bottom first. */
+function thingLayers(ctx: LayerContext, it: SceneItem, tileIndex: number): ItemLayer[] {
+  const out: ItemLayer[] = [];
+  if (it.entity === null) return out;
   // An item in a container shows as the container (13: a container is hauled with what it holds).
   let entity: EntityId = it.entity;
   let type = it.type;
