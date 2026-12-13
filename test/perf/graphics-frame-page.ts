@@ -26,7 +26,6 @@ import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
-import { setComposerScratch } from '@render/iso/backend-composite';
 import type { DrawList } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
@@ -68,8 +67,6 @@ export interface PageResult {
   readonly played: PageTimes;
   /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
   readonly playedZoom1: PageTimes;
-  /** T-1115 A/B (experiment): zoom 1 with the cells drawn under their clip. */
-  readonly playedZoom1Clip: PageTimes;
   /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
   readonly playedZoom4: PageTimes;
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
@@ -303,12 +300,8 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
-  // T-1115 A/B (experiment): the same with the cells drawn under their clip, as before.
-  setComposerScratch(false);
-  const playedZoom1Clip = runCase('at 4× at zoom 1 under the clip', (b) => b.snowfall(false), 1);
-  setComposerScratch(true);
   await allocMark(`${fixture} at 4× at zoom 4`);
   const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom1Clip, playedZoom4, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

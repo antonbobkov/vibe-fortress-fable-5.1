@@ -72,12 +72,6 @@ const MOST_CHANGES = 12;
 /** Buried moving pictures whose boxes reach cells over more than a quarter of a frame draw the levels above the first with moving pictures onto the frame. */
 const MOST_BURIED_AREA = 1 / 4;
 
-/** T-1115 (experiment): cells drawn again with no clip onto a scratch canvas, then copied under their clip. */
-let composerScratch = true;
-export function setComposerScratch(on: boolean): void {
-  composerScratch = on;
-}
-
 /** Where a list's frame lies and what its base holds ({@link FrameComposer.geometry}). */
 interface Geometry {
   readonly fx0: number;
@@ -608,8 +602,6 @@ export class FrameComposer {
   private buriedMarks = new Uint8Array(0);
   private readonly buriedRects = new Boxes();
   private readonly opBox = new Float64Array(4);
-  /** {@link cellsAgain}'s scratch canvas (T-1115), null until first drawn on. */
-  private scratch: Surface | null = null;
 
   constructor(
     private readonly factory: CanvasFactory,
@@ -832,6 +824,13 @@ export class FrameComposer {
     cellBoxes(cells, kind, rects);
     if (rects.n === 0) return;
     const r = rects.xs;
+    f.save?.();
+    f.beginPath?.();
+    for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
+    f.clip?.();
+    f.globalAlpha = 1;
+    // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
+    // else the part of its canvas within the boxes' bounds, once under the clip (about as costly as `WHOLE_UNDER_CLIP` boxes drawn).
     const all = this.box;
     all.x0 = Infinity;
     all.y0 = Infinity;
@@ -847,40 +846,23 @@ export class FrameComposer {
     const ay0 = all.y0;
     const ax1 = all.x1;
     const ay1 = all.y1;
-    // T-1115: drawn with no clip onto a scratch canvas of the cells' bounds, then copied into the cells under their clip:
-    // the same draws in the same order over the same pixels within the cells, each with no clip to test its pixels against.
-    const scratch = composerScratch && rects.n > 1 ? this.scratchFor(ax1 - ax0, ay1 - ay0) : null;
-    const g = scratch === null ? f : scratch.ctx;
-    const gat: Placement = scratch === null ? at : { ox: -ax0, oy: -ay0, zoom: 1 };
-    if (scratch === null) {
-      f.save?.();
-      f.beginPath?.();
-      for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
-      f.clip?.();
-    }
-    g.globalAlpha = 1;
-    // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
-    // else the part of its canvas within the boxes' bounds, once under the clip (about as costly as `WHOLE_UNDER_CLIP` boxes drawn).
-    if (from !== null && (scratch !== null || rects.n > WHOLE_UNDER_CLIP)) {
+    if (from !== null && rects.n > WHOLE_UNDER_CLIP) {
       const x0 = Math.max(ax0, from.x0);
       const y0 = Math.max(ay0, from.y0);
       const x1 = Math.min(ax1, from.x0 + from.canvas.width);
       const y1 = Math.min(ay1, from.y0 + from.canvas.height);
-      if (x1 > x0 && y1 > y0) g.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, x1 - x0, y1 - y0, x0 + gat.ox, y0 + gat.oy, x1 - x0, y1 - y0);
+      if (x1 > x0 && y1 > y0) f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, x1 - x0, y1 - y0, x0 + at.ox, y0 + at.oy, x1 - x0, y1 - y0);
     } else if (from !== null) {
       for (let k = 0; k < rects.n * 4; k += 4) {
         const x0 = r[k] as number;
         const y0 = r[k + 1] as number;
         const w = (r[k + 2] as number) - x0;
         const h = (r[k + 3] as number) - y0;
-        g.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, w, h, x0 + gat.ox, y0 + gat.oy, w, h);
+        f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, w, h, x0 + at.ox, y0 + at.oy, w, h);
       }
-    } else if (scratch !== null) {
-      g.fillStyle = this.draws.fill(list.background);
-      g.fillRect(0, 0, ax1 - ax0, ay1 - ay0);
     } else {
-      g.fillStyle = this.draws.fill(list.background);
-      for (let k = 0; k < rects.n * 4; k += 4) g.fillRect((r[k] as number) + gat.ox, (r[k + 1] as number) + gat.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
+      f.fillStyle = this.draws.fill(list.background);
+      for (let k = 0; k < rects.n * 4; k += 4) f.fillRect((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
     }
     const levels = list.levels;
     const box = drawn.box;
@@ -902,7 +884,7 @@ export class FrameComposer {
             part.y0 = ay0;
             part.x1 = ax1;
             part.y1 = ay1;
-            this.draws.layerWithin(g, l, gat, part);
+            this.draws.layerWithin(f, l, at, part);
             continue;
           }
           for (let k = 0; k < rects.n * 4; k += 4) {
@@ -911,13 +893,13 @@ export class FrameComposer {
             part.y0 = r[k + 1] as number;
             part.x1 = r[k + 2] as number;
             part.y1 = r[k + 3] as number;
-            this.draws.layerWithin(g, l, gat, part);
+            this.draws.layerWithin(f, l, at, part);
           }
         }
       }
       if (n < movingFrom) continue;
       const first = drawn.starts[n] as number;
-      this.drawOps(g, level.moving, gat, (k) => {
+      this.drawOps(f, level.moving, at, (k) => {
         const b = (first + k) * 4;
         return reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind);
       });
@@ -925,27 +907,9 @@ export class FrameComposer {
     const top = drawn.starts[levels.length] as number;
     for (let k = 0; k < list.top.length; k += 1) {
       const b = (top + k) * 4;
-      if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(g, list.top[k] as DrawOp, gat);
-    }
-    g.globalAlpha = 1;
-    if (scratch !== null) {
-      f.save?.();
-      f.beginPath?.();
-      for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
-      f.clip?.();
-      f.globalAlpha = 1;
-      f.drawImage(scratch.canvas, 0, 0, ax1 - ax0, ay1 - ay0, ax0 + at.ox, ay0 + at.oy, ax1 - ax0, ay1 - ay0);
+      if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, list.top[k] as DrawOp, at);
     }
     f.restore?.();
-  }
-
-  /** The scratch canvas, at least `w × h` (grown, never shrunk). */
-  private scratchFor(w: number, h: number): Surface {
-    const s = this.scratch;
-    if (s !== null && s.canvas.width >= w && s.canvas.height >= h) return s;
-    const next = this.surface(Math.max(w, s?.canvas.width ?? 0), Math.max(h, s?.canvas.height ?? 0), null);
-    this.scratch = next;
-    return next;
   }
 
   /**
