@@ -59,6 +59,8 @@ export interface HaulHost {
   walkable(i: TileIndex): boolean;
   /** Whether a walker on one tile reaches the other (the connectivity labels); absent: always. */
   sameArea?(a: TileIndex, b: TileIndex): boolean;
+  /** The walkers' area of a tile (`sameArea` is the same non-zero area), 0 when none. */
+  areaOf?(t: TileIndex): number;
   emit(event: GameEvent): void;
   /** Ticks between two items ticks (the system's cadence); absent: 1. */
   readonly cadence?: number;
@@ -176,6 +178,11 @@ export class Hauling {
    * (`asideKey`). Hundreds of items on a stockpile with no tile out of the way near ask the same chunks, tick after tick.
    */
   private asideBlocks: { readonly key: number; readonly blocks: Map<number, AsideBlock> } | null = null;
+  /**
+   * `asideTile`'s answer by the tile asked from, kept within a tick while no reservation, zone, stockpile tile, building
+   * or item place changes: the items on one stockpile tile with no tile out of the way near ask it once.
+   */
+  private asideAnswers: { readonly key: string; readonly byTile: Map<TileIndex, TileIndex>; readonly free: Map<string, readonly TileIndex[]> } | null = null;
   /** `noHome` by the goods' kinds as a filter sees them (`filterKind`), for the turns (`takeTurns`). */
   private readonly waiting: WaitingIndex;
   /** By stockpile, its filter's answer by kind (`kindAnswers`). */
@@ -251,6 +258,7 @@ export class Hauling {
     this.roomCache = null;
     this.passCache = null;
     this.asideBlocks = null;
+    this.asideAnswers = null;
     this.kindAnswersKept = null;
     this.waiting.reset();
   }
@@ -1004,8 +1012,39 @@ export class Hauling {
    * item lies; or -1.
    */
   private asideTile(from: TileIndex): TileIndex {
+    const store = this.host.store;
+    const key = `${this.core.host.tick()}|${store.reservations.changes}|${this.asideKey()}|${this.core.host.entities.revision(C.Building)}|${this.core.placeNotices}`;
+    if (this.asideAnswers === null || this.asideAnswers.key !== key) this.asideAnswers = { key, byTile: new Map(), free: new Map() };
+    let answer = this.asideAnswers.byTile.get(from);
+    if (answer === undefined) {
+      answer = this.asideTileAfresh(from, this.asideAnswers.free);
+      this.asideAnswers.byTile.set(from, answer);
+    }
+    return answer;
+  }
+
+  /**
+   * The tiles of a chunk out of the way (`asideBlock`) that no haul is bound for, that a dwarf may walk and that lie in
+   * the area, ascending; kept in `free` with `asideTile`'s answers.
+   */
+  private asideFree(cx: number, cy: number, z: number, area: number, free: Map<string, readonly TileIndex[]>, areaOf: (t: TileIndex) => number): readonly TileIndex[] {
+    const at = `${cx},${cy},${z},${area}`;
+    let tiles = free.get(at);
+    if (tiles === undefined) {
+      const store = this.host.store;
+      tiles = this.asideBlock(cx, cy, z).filter((t) => !store.reservations.has(`t${t}`) && this.host.walkable(t) && areaOf(t) === area);
+      free.set(at, tiles);
+    }
+    return tiles;
+  }
+
+  private asideTileAfresh(from: TileIndex, free: Map<string, readonly TileIndex[]>): TileIndex {
     const map = this.core.host.map;
     const store = this.host.store;
+    const areaOf = this.host.areaOf;
+    const area = areaOf?.(from) ?? 0;
+    // With the areas known, a tile from no area reaches none, and a chunk's free tiles in the area are read once.
+    if (areaOf !== undefined && area === 0) return -1;
     const x0 = map.xOf(from);
     const y0 = map.yOf(from);
     const z = map.zOf(from);
@@ -1018,6 +1057,15 @@ export class Hauling {
     const cy1 = Math.floor(Math.min(map.h - 1, y0 + ASIDE_RADIUS) / CHUNK_SIZE);
     for (let cy = Math.floor(Math.max(0, y0 - ASIDE_RADIUS) / CHUNK_SIZE); cy <= cy1; cy += 1) {
       for (let cx = Math.floor(Math.max(0, x0 - ASIDE_RADIUS) / CHUNK_SIZE); cx <= cx1; cx += 1) {
+        if (areaOf !== undefined) {
+          for (const t of this.asideFree(cx, cy, z, area, free, areaOf)) {
+            const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
+            if (r < 1 || r > ASIDE_RADIUS) continue;
+            const key = r * tiles + t;
+            if (best < 0 || key < best) best = key;
+          }
+          continue;
+        }
         for (const t of this.asideBlock(cx, cy, z)) {
           const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
           if (r < 1 || r > ASIDE_RADIUS) continue;

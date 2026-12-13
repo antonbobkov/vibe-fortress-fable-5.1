@@ -348,8 +348,15 @@ export class ItemCore implements ItemsApi {
    */
   containerNotices = 0;
 
+  /**
+   * Counts the notices that move an item, or make or destroy one (created, placed, lifted, contained, destroyed): where
+   * the items lie has not changed while it stands. Derived; the item search keeps what it read of where they lie by it.
+   */
+  placeNotices = 0;
+
   private notify(id: EntityId, change: ItemChange): void {
     if (this.entities.has(id, C.Container)) this.containerNotices += 1;
+    if (change !== 'flags' && change !== 'count') this.placeNotices += 1;
     this.indexItem(id);
     for (let k = 0; k < this.listeners.length; k += 1) (this.listeners[k] as ItemListener)(id, change);
   }
