@@ -16,3 +16,7 @@ On a fortress with no tame animals (the played fixture), the Animals panel's Tam
 ## Tests
 
 Unit, both modes: on a fortress with no animals, the Tame tab shows the empty line, and in graphics mode none of its action keys has an enabled key cap.
+
+## Progress
+
+Done on `t-ui-small2`. Wording: "No tame animals. Buy them from a caravan, or cage wild ones and tame them at a kennel." (taming is cage trap plus kennel, 08 § Training and taming) and "No wild animals seen yet.". The actions of an empty tab are dim words with their keys as bound: no key caps, no clicks.

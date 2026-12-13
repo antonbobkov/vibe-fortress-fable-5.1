@@ -2022,6 +2022,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.block.no_magma': 'No magma power below',
   'ui.block.no_worker': 'Its worker is gone: [w] worker',
   'ui.block.not_found': 'An order does not suit this workshop',
+  'ui.jobs.recipe_at': '{recipe} at {workshop}',
   'ui.jobs.type.dig': 'Dig',
   'ui.jobs.type.build': 'Build',
   'ui.jobs.type.deconstruct': 'Take apart',

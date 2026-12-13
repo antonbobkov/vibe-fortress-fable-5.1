@@ -100,17 +100,17 @@ const PICTURE_HEADER_ROWS = 3;
 
 /**
  * Row 2 of the labor manager in `room` cells: who, then the cell under the cursor (the labor, its
- * state, priority and the dwarf's skill). When it does not fit, the dwarf's name gives way, cut
- * with `»`, so the cell's facts stay whole; on a row too narrow even for those, the cell alone.
+ * state, priority and the dwarf's skill). `who` is its forms from the longest (name and profession)
+ * to the shortest (the name). When none fits whole, the shortest gives way, cut with `»`, so the
+ * cell's facts stay whole; on a row too narrow even for those, the cell alone.
  */
-export function infoLine(strings: Strings, who: string, cell: string, room: number): string {
-  const whole = strings.get('ui.labor_manager.info', { who, cell });
-  if (Array.from(whole).length <= room) return whole;
-  const rest = Array.from(strings.get('ui.labor_manager.info', { who: '', cell })).length;
-  const whoRoom = room - rest;
+export function infoLine(strings: Strings, who: readonly string[], cell: string, room: number): string {
+  const line = (w: string): string => strings.get('ui.labor_manager.info', { who: w, cell });
+  for (const w of who) if (Array.from(line(w)).length <= room) return line(w);
+  const whoRoom = room - Array.from(line('')).length;
   // A name cut to fewer than a few letters says nothing: the cell alone, then.
   if (whoRoom < LABOR_INFO_WHO_MIN) return cutText(cell, room);
-  return strings.get('ui.labor_manager.info', { who: cutText(who, whoRoom), cell });
+  return line(cutText(who[who.length - 1] ?? '', whoRoom));
 }
 
 export class LaborManagerScreen implements Screen {
@@ -477,7 +477,7 @@ export class LaborManagerScreen implements Screen {
           priority: this.priority(infoLabor.id),
           skill: this.skillLevel(infoDwarf, infoLabor.id) === 0 ? strings.get('ui.labor_manager.no_skill') : strings.get('ui.labor_manager.skill', { level: this.skillLevel(infoDwarf, infoLabor.id), tier: this.skillTier(infoDwarf, infoLabor.id) }),
         });
-      const info = infoLine(strings, who, cell, s.cols - 2);
+      const info = infoLine(strings, [who, nameOf(ctx, infoDwarf)], cell, s.cols - 2);
       label(s, 1, 1, info, { fg: t.value, width: s.cols - 2, keys: false });
       if (info !== strings.get('ui.labor_manager.info', { who, cell })) s.tooltip({ col: 1, row: 1, cols: s.cols - 2, rows: 1 }, strings.get('ui.labor_manager.info', { who, cell }));
       // Graphics mode: the labor's skill (the dwarf's best of it) as a picture before the line.

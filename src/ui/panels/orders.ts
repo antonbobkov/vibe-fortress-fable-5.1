@@ -1256,7 +1256,8 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
     wrappedList(s, { col, row: top, cols: width, rows: height }, rows.map((row, k): GroupRow => {
       if ('heading' in row) return { heading: row.heading };
       const recipe = row.recipe;
-      const named = `${row.recipe.name}${twins.has(recipe.name) ? ` · ${workshopOf(recipe)}` : ''}`;
+      // A twin whose note is its missing workshop ("· no forge") is named by that note alone.
+      const named = `${row.recipe.name}${twins.has(recipe.name) && panel.rank(ctx, recipe) !== 2 ? ` · ${workshopOf(recipe)}` : ''}`;
       const dot = (): string => (panel.makeable(ctx, recipe) ? '●' : '○');
       const text = (): string => {
         const full = panel.pickerNote(ctx, recipe);

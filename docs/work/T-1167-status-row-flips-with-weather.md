@@ -15,3 +15,7 @@ Shorten the weather before the date. A `StatusShort` of four steps: 1 the weathe
 ## Tests
 
 Unit (`status` tests): at 80 columns with weather `overcast`, 79 dwarves, `!10`, `$` and `4× slow`, row 1 keeps "Day 27 of Summer, Year 3" and shows the weather glyph alone; at the large-text width the date still shortens as before. Goldens with a status row at 80 columns stay as they are unless their weather word did not fit.
+
+## Progress
+
+Done on `t-ui-small2`, as proposed: `StatusShort` 1 the weather's glyph alone, 2 the date short as well, 3 the spirit `♥`. At 80 columns the date now keeps its words in every weather, `$`, `!n` and `slow` included (the unit test's worst row fits with the weather a glyph). What still moves at 80 columns when the weather word comes and goes: the fields after the weather, and the field spacing (3 cells or 1). The date at the left no longer changes, which was the visible jump.
