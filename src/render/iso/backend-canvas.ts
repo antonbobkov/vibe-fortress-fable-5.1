@@ -40,6 +40,7 @@ import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette'
 import { CanvasPages, type PageSpot } from './canvas-pages';
 import { SilhouetteSheet } from './silhouette-sheet';
 import { TintSheet } from './tint-sheet';
+import { RunJoins, type RunNode } from './run-joins';
 
 /** Where a silhouette's pixels lie: its canvas and its top left there. */
 interface SheetSpot {
@@ -151,6 +152,8 @@ export class CanvasBackend {
   /** The runs of each moving list (how many ops from each are drawn as one; 0 within a run), and the runs' canvases, the least recently drawn first. */
   private readonly runs = new WeakMap<readonly DrawOp[], Uint16Array>();
   private readonly stacks = new Map<string, Stack>();
+  /** Which frames of a run may be drawn as one: those whose pixels come out as drawn one by one. */
+  private readonly joins: RunJoins;
   /** Each moving list's runs' keys, by the run's first op. */
   private readonly runKeys = new WeakMap<readonly DrawOp[], string[]>();
   private readonly stackPages: CanvasPages;
@@ -174,6 +177,7 @@ export class CanvasBackend {
     this.sheet = new SilhouetteSheet(factory);
     this.tintSheet = new TintSheet(factory);
     this.stackPages = new CanvasPages(factory, STACK_PAGE_PX, STACK_PAGES);
+    this.joins = new RunJoins(atlas);
     this.clock = options.clock ?? null;
     this.keptCap = options.keptBytes ?? ISO_LAYER_CANVAS_BYTES;
     this.composer =
@@ -685,7 +689,14 @@ export class CanvasBackend {
       for (let a = 0; a < ops.length; ) {
         const first = ops[a] as DrawOp;
         let b = a + 1;
-        while (b < ops.length && b - a < 0xffff && stacks(first, ops[b] as DrawOp)) b += 1;
+        // A run ends before the layer whose pixel, neither clear nor opaque, would lie over another such of the run (run-joins.ts).
+        let node: RunNode | null = null;
+        while (b < ops.length && b - a < 0xffff && stacks(first, ops[b] as DrawOp)) {
+          const next: RunNode = this.joins.then(node ?? this.joins.first((first as DrawOp & { kind: 'sprite' }).frame), (ops[b] as DrawOp & { kind: 'sprite' }).frame);
+          if (!next.ok) break;
+          node = next;
+          b += 1;
+        }
         r[a] = b - a;
         a = b;
       }
