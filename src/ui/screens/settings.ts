@@ -302,10 +302,16 @@ export class SettingsScreen implements Screen {
     if (!this.keybindings) {
       const count = this.rowCount();
       this.selected = Math.min(this.selected, count - 1);
-      const hint = this.host.strings.get('ui.settings.zoom_hint');
+      // 24 § Settings: in graphics mode, where two rows have an Auto, the hint names its row: Graphics
+      // zoom's while that row is selected, Interface size's otherwise.
+      const hints = this.host.settings().display === 'graphics'
+        ? [strings.get('ui.settings.interface_size_hint'), strings.get('ui.settings.graphics_zoom_hint')]
+        : [strings.get('ui.settings.zoom_hint')];
+      const hint = (SETTING_ROWS[this.selected] === 'graphics_zoom' ? hints[1] : undefined) ?? (hints[0] as string);
       const view = this.host.zoomView?.();
+      const zoomRow = strings.get(`ui.settings.row.${this.rowName('zoom')}`);
       const shown = view !== undefined && view.shown < view.requested
-        ? this.host.strings.get(view.needs === undefined ? 'ui.settings.zoom_shown' : 'ui.settings.zoom_needs', { zoom: this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested), shown: view.shown, ...view.needs })
+        ? strings.get(view.needs === undefined ? 'ui.settings.zoom_shown' : 'ui.settings.zoom_needs', { row: zoomRow, zoom: this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested), shown: view.shown, ...view.needs })
         : null;
       const footer = strings.get('ui.settings.footer');
       // 24 § Graphical interface: the screen is a panel, its title on the top edge and its right edge
@@ -316,13 +322,15 @@ export class SettingsScreen implements Screen {
       let words = 0;
       if (graphics) for (let index = 0; index < count; index += 1) if (index !== KEYBINDINGS_ROW && this.onOff(index) === null) words = Math.max(words, Array.from(this.value(index)).length);
       const valueEnd = Math.max(VALUE_COL + VALUE_WIDTH, VALUE_COL + STEPPER_COLS + words);
-      const right = Math.min(surface.cols - 1, 1 + Math.max(valueEnd, ...[hint, shown ?? '', footer].map((text) => 2 + drawnCols(surface, text))));
+      // The panel is as wide and as tall for either hint, so it holds still as the cursor moves.
+      const right = Math.min(surface.cols - 1, 1 + Math.max(valueEnd, ...[...hints, shown ?? '', footer].map((text) => 2 + drawnCols(surface, text))));
       // A line wider than the panel leaves (a narrow grid, 24 § Settings) wraps under itself, and the
       // footer and the panel's bottom edge move down by the rows it takes.
       const wrap = (text: string): string[] => (3 + drawnCols(surface, text) > right ? wrapText(text, Math.max(1, right - 3), 3) : [text]);
       const hintLines = wrap(hint);
+      const hintRows = Math.max(...hints.map((text) => wrap(text).length));
       const shownLines = shown === null ? [] : wrap(shown);
-      const extra = hintLines.length - 1 + Math.max(0, shownLines.length - 1);
+      const extra = hintRows - 1 + Math.max(0, shownLines.length - 1);
       // 24 § Settings: on a grid too short for every row (the large-text grid), the rows scroll under
       // the title, the selected one kept in view, so the hint and the footer stay on the screen.
       const shownRows = Math.max(1, Math.min(count, surface.rows - 6 - extra));
@@ -344,7 +352,7 @@ export class SettingsScreen implements Screen {
         }
       }
       hintLines.forEach((line, k) => label(surface, 2, below + k, line, { fg: t.dim }));
-      const shownRow = below + hintLines.length;
+      const shownRow = below + hintRows;
       shownLines.forEach((line, k) => label(surface, 2, shownRow + k, line, { fg: t.alert }));
       const footerRow = shownRow + Math.max(1, shownLines.length);
       if (surface.mode === 'graphics') markCaptionButtons(surface, 2, footerRow, footer);

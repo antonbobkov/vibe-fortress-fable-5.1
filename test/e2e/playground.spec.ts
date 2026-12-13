@@ -1,6 +1,6 @@
 /**
  * E2E `playground` (`02-systems/24-ui-and-input.md` § Playground): the main menu's Playground
- * opens its menu of sites and starts one, paused, with its status line; `?playground=rock` starts
+ * opens its menu of sites and starts one, paused, with its status line and `[≡] more`; `?playground=rock` starts
  * one at launch in graphics mode, and the save key says a playground is not saved.
  */
 
@@ -23,7 +23,9 @@ test('playground', async ({ page }) => {
   expect(await textOf(page)).toContain('Inside the rock');
   await page.keyboard.press('m');
   await expect.poll(() => screenOf(page), { timeout: 30_000 }).toBe('fortress');
-  await expect.poll(() => textOf(page)).toContain('Playground ·');
+  // At 80 columns the line gives way to `[≡] more`: its title goes first (24 § Playground).
+  await expect.poll(() => textOf(page)).toContain('[Shift+F3] +1 h');
+  await expect.poll(() => textOf(page)).toContain('[≡] more');
 
   // From the page's address, in graphics mode: the rock; F5 saves nothing.
   await page.goto('/?playground=rock&display=graphics');

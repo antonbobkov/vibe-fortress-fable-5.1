@@ -1,6 +1,8 @@
 # T-1149 — Settings in graphics mode: the zoom hint names no row, and the shown-at note says "Zoom"
 
-**Source:** [play-test 7](../../reports/audits/2026-12-12-playtest-7.md) § 7 · **Size:** XS · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in 2ed8631e.
+
+**Source:** [play-test 7](../../../reports/audits/2026-12-12-playtest-7.md) § 7 · **Size:** XS · **Needs:** — · **Status:** open
 
 ## Why
 

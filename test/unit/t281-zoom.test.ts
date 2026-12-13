@@ -116,7 +116,8 @@ describe('T-281 the Zoom setting', () => {
   });
 
   function screenWith(zoom: number | 'auto', view?: { requested: number; shown: number }): { screen: SettingsScreen; text: () => string; settings: { zoom: number | 'auto' } } {
-    const settings = { ...DEFAULT_USER_SETTINGS, zoom };
+    // Glyph mode's screen: graphics mode names the row Interface size, its hint and its note too (T-1149).
+    const settings = { ...DEFAULT_USER_SETTINGS, display: 'glyphs' as const, zoom };
     const screen = new SettingsScreen({
       keymap, strings, settings: () => settings, change: (patch) => Object.assign(settings, patch),
       bindingsChanged: () => {}, resetDefaults: () => {}, back: () => {},

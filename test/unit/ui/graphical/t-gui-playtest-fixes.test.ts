@@ -4,8 +4,8 @@
  *   is never cut to "Constructi»" (24 › Panels in graphics, Build); glyph mode keeps its two columns.
  * - The trade session's keys line is a row of buttons: a click on a key or its word does what the key
  *   does, and in graphics mode each key is a cap (trade-session.md › Rules of the display).
- * - A dropdown's open list and a tooltip box are `cover` marks: a bar drawn under the list does not
- *   strike through its words (graphical-mode.md › The UI painter).
+ * - A dropdown's open list and a tooltip box cover what was drawn under them (a `tooltip` mark in
+ *   graphics mode): a bar drawn under the list does not strike through its words (graphical-mode.md › The UI painter).
  * - A raider's name tag is not drawn over the minimap or the level gauge (24 › The alert moment).
  */
 // Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
@@ -138,7 +138,8 @@ describe('a dropdown\'s open list covers what was drawn under it', () => {
     expect(barMark).toBeDefined();
     const options = [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Bravo' }, { id: 'c', label: 'Charlie' }];
     dropdown(s, 0, 0, 16, 'Alpha', options, { open: true, highlighted: 0 }, () => undefined, () => undefined, 18);
-    const cover = s.marks.find((m): m is Extract<UiMark, { kind: 'cover' }> => m.kind === 'cover');
+    // In graphics mode the list is a framed cover, a `tooltip` mark (T-1144).
+    const cover = s.marks.find((m): m is Extract<UiMark, { kind: 'tooltip' }> => m.kind === 'tooltip');
     expect(cover?.rect).toEqual({ col: 0, row: 1, cols: 18, rows: 3 });
     // The list's cells are drawn as they would be with no bar under them.
     const withBar = paint(s, s.marks);

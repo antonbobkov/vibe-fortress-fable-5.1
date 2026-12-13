@@ -1,6 +1,8 @@
 # T-1145 — Playground in graphics mode: nothing says Shift+drag selects, and Look's panel covers the drag
 
-**Source:** [play-test 7](../../reports/audits/2026-12-12-playtest-7.md) § 3 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in 2ed8631e.
+
+**Source:** [play-test 7](../../../reports/audits/2026-12-12-playtest-7.md) § 3 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

@@ -1,6 +1,8 @@
 # T-1144 — A dropdown's open list has no frame in graphics mode
 
-**Source:** [T-1131](../archive/tasks/T-1131-gui-tooltip-box-text-look.md) (graphics play-test 6 § 3) · **Size:** XS · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in 2ed8631e.
+
+**Source:** [T-1131](T-1131-gui-tooltip-box-text-look.md) (graphics play-test 6 § 3) · **Size:** XS · **Needs:** — · **Status:** open
 
 ## Why
 

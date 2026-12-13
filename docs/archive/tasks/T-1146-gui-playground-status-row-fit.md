@@ -1,6 +1,8 @@
 # T-1146 — The Playground's status row spills "more" onto the hover row
 
-**Source:** [play-test 7](../../reports/audits/2026-12-12-playtest-7.md) § 4 · **Size:** XS · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in 2ed8631e.
+
+**Source:** [play-test 7](../../../reports/audits/2026-12-12-playtest-7.md) § 4 · **Size:** XS · **Needs:** — · **Status:** open
 
 ## Why
 

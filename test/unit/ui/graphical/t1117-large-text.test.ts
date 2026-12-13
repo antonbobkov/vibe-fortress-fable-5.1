@@ -102,6 +102,7 @@ describe('T-1117 large text on a small window in graphics mode', () => {
     g.openSettings();
     const need = leastCanvasPx(2, true);
     expect(need).toEqual({ width: 1664, height: 832 });
-    expect(g.textRows().join('\n')).toContain('Zoom 2 (shown at 1.5: needs 1664 x 832 px)');
+    // Graphics mode names the row Interface size (T-1149); the note wraps inside the panel at 1.5.
+    expect(g.textRows().map((r) => r.trim()).join(' ')).toContain('Interface size 2 (shown at 1.5: needs 1664 x 832 px)');
   });
 });
