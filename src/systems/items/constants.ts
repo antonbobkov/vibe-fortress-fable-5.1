@@ -22,6 +22,8 @@ export const ASIDE_RADIUS = 12;
 export const ASIDE_BLOCK = 16;
 /** How many items' job keys hauling keeps made before it starts again (derived, no rule). */
 export const JOB_KEYS_KEPT = 65_536;
+/** The lists of items in a container of a class kept at once (`containedItems`, by class and types); derived, never saved. */
+export const CONTAINED_MEMO_KEPT = 64;
 /** Rot speed inside a container in a stockpile. */
 export const ROT_CONTAINER_PERCENT = 25;
 export const ROT_HOT_C = 30;

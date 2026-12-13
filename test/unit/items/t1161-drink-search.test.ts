@@ -4,6 +4,7 @@
  * take. It finds what the search found before (the oracle of T-M8-01), and asks far fewer candidates.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { ItemsSystem } from '@systems/items';
 import { ItemSearch, type ItemFilter, type SearchHost, type SearchOptions } from '@systems/items/search';
@@ -58,5 +59,26 @@ describe('T-1161 a drink search asks the nearest barrels first', () => {
     expect(found.has(0)).toBe(false);
     // Asking every barrel in reach was 60 a search.
     expect(asked.mock.calls.length).toBeLessThan(searches * 10);
+  });
+
+  it('reads the list of the drinks in barrels once while no container and no item type changes', () => {
+    const w = new TestWorld({ seed: 't1161-drink-list', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const core = (w.game.world.scheduler.byId('13') as unknown as ItemsSystem).core;
+    const drinkTypes = [w.game.registry.table('items').index('drink')];
+    const barrel = w.spawnItem('barrel', 'oak', w.index(10, 10, Z));
+    const first = w.spawnItem('drink', 'ale', { containerId: barrel }, 5);
+    w.spawnItem('drink', 'ale', w.index(12, 10, Z), 5);
+    const list = core.containedItems('barrel', drinkTypes);
+    expect(list).toEqual([first]);
+    // A reservation or a flag changes no list: the same one is read.
+    core.reserve(first, 7);
+    expect(core.containedItems('barrel', drinkTypes)).toBe(list);
+    // A drink put in a barrel, one taken out, a barrel destroyed: read afresh each time.
+    const second = w.spawnItem('drink', 'ale', { containerId: barrel }, 5);
+    expect(core.containedItems('barrel', drinkTypes)).toEqual([first, second]);
+    core.takeOut(first);
+    expect(core.containedItems('barrel', drinkTypes)).toEqual([second]);
+    core.destroy(barrel, 'test');
+    expect(core.containedItems('barrel', drinkTypes)).toEqual(w.game.world.entities.get(second, C.Item)?.containerId === 0 ? [] : [second]);
   });
 });

@@ -18,6 +18,7 @@ import type { ItemsApi, SpatialWriter } from '@core/system';
 import type { EntityId, Idx, Quality, Tick, TileIndex } from '@core/types';
 import { StockCounts, isAvailable, type Contribution } from './counts';
 import type { ItemFacts } from './facts';
+import { CONTAINED_MEMO_KEPT } from './constants';
 import { itemValue, portableValue, weightUnits } from './value';
 
 /** 13 § Value: the stuffing that makes a featherbed (`items.md` § Furniture, `stuffed`). */
@@ -85,6 +86,7 @@ export class ItemCore implements ItemsApi {
   resetSearchIndex(): void {
     this.markRenderAll();
     this.searchTypes = null;
+    this.typeChanges += 1;
     this.indexedItems.clear();
     this.carriers.clear();
     this.contained.clear();
@@ -240,15 +242,31 @@ export class ItemCore implements ItemsApi {
       || (value === best.value && entityIndex(id) < entityIndex(best.id)))) this.setLooseBest(after, { id, value });
   }
 
-  containedItems(classId: string, types: readonly number[]): EntityId[] {
+  /**
+   * The items of these types in a container of the class, in entity order. Kept while no item's type changes and no
+   * container changes (`typeChanges`, the `Container` revision): the dwarves that look for a drink in one tick read
+   * the list once.
+   */
+  containedItems(classId: string, types: readonly number[]): readonly EntityId[] {
     this.ensureSearchIndex();
+    const key = `${classId}|${types.join(',')}`;
+    const containers = this.entities.revision(C.Container);
+    const kept = this.containedMemo.get(key);
+    if (kept !== undefined && kept.typeChanges === this.typeChanges && kept.containers === containers) return kept.ids;
     const ids: EntityId[] = [];
     for (const type of types) for (const id of this.searchTypes?.get(type) ?? []) {
       const container = this.get(id)?.containerId ?? 0;
       if (container !== 0 && this.container(container)?.classId === classId) ids.push(id);
     }
-    return ids.sort((a, b) => entityIndex(a) - entityIndex(b));
+    ids.sort((a, b) => entityIndex(a) - entityIndex(b));
+    if (this.containedMemo.size >= CONTAINED_MEMO_KEPT) this.containedMemo.clear();
+    this.containedMemo.set(key, { typeChanges: this.typeChanges, containers, ids });
+    return ids;
   }
+
+  /** Counts each item's type changing, an item made or gone in the search index; derived, never saved. */
+  private typeChanges = 0;
+  private readonly containedMemo = new Map<string, { readonly typeChanges: number; readonly containers: number; readonly ids: readonly EntityId[] }>();
 
   private ensureSearchIndex(): void {
     if (this.searchTypes === null) {
@@ -274,6 +292,7 @@ export class ItemCore implements ItemsApi {
         ids.add(id);
       }
     };
+    if (old?.type !== item?.type) this.typeChanges += 1;
     update(this.searchTypes, old?.type, item?.type);
     update(this.carriers, old?.carrier, item?.carriedBy);
     update(this.contained, old?.container, item?.containerId);

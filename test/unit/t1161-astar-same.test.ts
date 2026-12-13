@@ -158,4 +158,30 @@ describe('T-1161 A* expands faster and finds the same paths', () => {
     expect(checked).toBe(120);
     expect(ready).toBeGreaterThan(60);
   });
+
+  it('finds the same paths with many requests of different classes and movers served in one tick, the map changing between ticks', () => {
+    const graph = graphOf(6);
+    const map = graph.map;
+    const floors: TileIndex[] = [];
+    for (let i = 0; i < map.tileCount; i += 1) if (graph.passable(i, 'walker')) floors.push(i);
+    const finder = new Pathfinder(map, graph);
+    for (let round = 0; round < 3; round += 1) {
+      const asked: { id: number; from: TileIndex; to: TileIndex; cls: MovementClass; mover: MoverOptions }[] = [];
+      for (let k = 0; k < 12; k += 1) {
+        const from = floors[(k * 131 + round * 7) % floors.length] as TileIndex;
+        const to = floors[(k * 433 + 29 + round * 13) % floors.length] as TileIndex;
+        const cls = CLASSES[(k + round) % CLASSES.length] as MovementClass;
+        const mover = MOVERS[Math.floor(k / 3) % MOVERS.length] as MoverOptions;
+        asked.push({ id: finder.requestPath(1, from, to, cls, 'job', {}, mover), from, to, cls, mover });
+      }
+      while (asked.some((a) => finder.pathResult(a.id).state === 'pending')) finder.tick();
+      for (const a of asked) {
+        const want = plainAStar(graph, a.from, a.to, a.cls, a.mover);
+        expect(finder.pathResult(a.id)).toEqual(typeof want === 'string' ? { state: 'failed', reason: want } : { state: 'ready', path: want });
+        finder.release(a.id);
+      }
+      // A wall across the middle before the next round's searches: what the last tick read is not kept.
+      for (let y = 1; y < H - 1; y += 1) map.setKind(map.index(20 + round, y, 0), TileKind.Wall, 1);
+    }
+  });
 });
