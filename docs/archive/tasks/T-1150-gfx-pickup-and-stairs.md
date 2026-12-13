@@ -1,6 +1,8 @@
 # T-1150 — A dwarf bends to pick things up, and climbs stairs and ramps
 
-**Source:** [T-1129](../archive/tasks/T-1129-gfx-work-and-sit-poses.md) § Why (graphics play-test 6 § 1): the hauling and stairs items it did not do · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in 8231f75c.
+
+**Source:** [T-1129](T-1129-gfx-work-and-sit-poses.md) § Why (graphics play-test 6 § 1): the hauling and stairs items it did not do · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
