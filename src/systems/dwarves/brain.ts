@@ -117,10 +117,13 @@ function shelterAreaOf(ctx: TickContext, shelter: TileIndex): (tile: TileIndex) 
 /**
  * Step 2 of `10` § Behavior selection: a critical need overrides the retreat, a critical hunger or
  * thirst served from a target that is not outdoors first (T-905) and else by the usual rules; a
- * want-level hunger, thirst or rest is served only from a target inside the shelter.
+ * want-level hunger, thirst or rest is served only from a target inside the shelter, except that a
+ * hunger or thirst past its hold mark that nothing inside serves is served as a critical one is
+ * (T-1178), outside the remembered danger of step 1 (`safeTarget`).
  * Returns whether the dwarf started a need activity (it returns to `retreat` when it ends).
  */
-function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, shelter: TileIndex): boolean {
+function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, shelter: TileIndex,
+  safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean {
   const n = ctx.world.entities.get(id, C.Needs);
   if (n === undefined) return false;
   const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
@@ -149,6 +152,18 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
     }
     host.setCombatTarget(id, 0);
     return true;
+  }
+  // T-1178: the shelter holds a hunger or thirst only to its hold mark. Past it, with nothing inside to
+  // serve it, the dwarf goes for food or drink as for a critical need, indoors first, and comes back;
+  // a dwarf whose shelter had nothing waited two days for the need to turn critical.
+  for (const want of wants) {
+    if ((want !== 'hunger' && want !== 'thirst') || !pastHoldMark(n, want)) continue;
+    const indoorsSafe = (tile: TileIndex): boolean => indoors(tile) && (safeTarget === undefined || safeTarget(tile));
+    if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), indoorsSafe)
+      || host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
+      host.setCombatTarget(id, 0);
+      return true;
+    }
   }
   return false;
 }
@@ -538,7 +553,7 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     const target = ctx.readers.has('19') ? ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id) : host.idleGoal(id);
     host.watchShelter?.(id, target < 0);
     if (target >= 0) {
-      if (leaveShelterForNeed(host, ctx, id, b, target)) return;
+      if (leaveShelterForNeed(host, ctx, id, b, target, safeTarget)) return;
       if (patientCareUnderAlert(host, ctx, id, b)) return;
       b.behavior = 'retreat';
       b.targetTile = target;
@@ -883,12 +898,14 @@ export function tickDwarf(host: BrainHost, ctx: TickContext, id: EntityId): void
   if (fleeBlast(host, ctx, id, b)) { write(ctx, id, b); return; }
   if (fleeDread(host, ctx, id, b)) { write(ctx, id, b); return; }
   // Alert/shelter changes interrupt even a running activity or job; flee still wins in select. An errand
-  // to eat or drink at a critical need is not one of them: the critical need overrides the retreat (step 2), and
-  // restarting it at every interrupt (a need crossing its want mark) walks the dwarf back and forth.
+  // to eat or drink at a critical need, or past its hold mark (T-1178), is not one of them: the need
+  // overrides the retreat (step 2), and restarting it at every interrupt (a need crossing its want mark)
+  // walks the dwarf back and forth.
   const plan = host.activities.plans.get(id);
-  const servingCritical = current.behavior === 'need' && plan !== undefined && (plan.need === 'hunger' || plan.need === 'thirst') && CRITICAL[plan.need as NeedName] !== undefined &&
-    (ctx.world.entities.get(id, C.Needs)?.[plan.need as NeedName] ?? 0) >= (CRITICAL[plan.need as NeedName] as number);
-  if (interrupted && !servingCritical && ctx.world.fortress.alert === 'hearth' && host.threatOf(id) === 0 &&
+  const held = ctx.world.entities.get(id, C.Needs);
+  const servingPressing = current.behavior === 'need' && plan !== undefined && (plan.need === 'hunger' || plan.need === 'thirst') &&
+    held !== undefined && pastHoldMark(held, plan.need);
+  if (interrupted && !servingPressing && ctx.world.fortress.alert === 'hearth' && host.threatOf(id) === 0 &&
       (!ctx.readers.has('16') || !ctx.readers.of<{ onDuty(id: EntityId): boolean }>('16').onDuty(id)) &&
       ctx.readers.has('19') && ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id) >= 0) {
     host.activities.cancel(ctx, id);
