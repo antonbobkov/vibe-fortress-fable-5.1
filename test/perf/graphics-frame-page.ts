@@ -35,6 +35,10 @@ import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
 import { lookSwitch } from '@render/iso/look-switch';
+import { CanvasPages } from '@render/iso/canvas-pages';
+import { SilhouetteSheet } from '@render/iso/silhouette-sheet';
+import { TintSheet } from '@render/iso/tint-sheet';
+import { TintCache } from '@render/sprites/tint';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -167,20 +171,20 @@ export async function run(fixture: string): Promise<PageResult> {
   const compared = { frames: 0, pixels: 0, maxDelta: 0 };
   const differing: { at: string; pixels: number; box: [number, number, number, number]; png: string; ops: string[] }[] = [];
   // T-1160: the ops of a list over a box of the view (px): where, what, and whether it is a layer's or a moving op (with the run it is in).
-  const opsOver = (list: DrawList, box: readonly number[]): string[] => {
+  const opsOver = (list: DrawList, box: readonly number[], most = 40): string[] => {
     const out: string[] = [];
     const z = list.zoom;
     const hit = (op: DrawOp): boolean => {
       const b = opBounds(op);
       return list.originX + b.x1 * z > (box[0] as number) && list.originX + b.x0 * z <= (box[2] as number) && list.originY + b.y1 * z > (box[1] as number) && list.originY + b.y0 * z <= (box[3] as number);
     };
-    const what = (op: DrawOp): string => (op.kind === 'sprite' ? `sprite ${op.frame.id} at ${op.x},${op.y} alpha ${op.alpha} tint ${op.tint} light ${op.light}${op.clip === undefined ? '' : ' clipped'}` : `${op.kind} alpha ${op.alpha}`);
+    const what = (op: DrawOp): string => (op.kind === 'sprite' ? `sprite ${op.frame.id} at ${op.x},${op.y} alpha ${op.alpha} tint ${op.tint} light ${op.light} rim ${op.rim}${op.clip === undefined ? '' : ` clipped ${JSON.stringify(op.clip)}`}` : op.kind === 'silhouette' ? `silhouette ${op.frames.map((f) => f.id).join('+')} at ${op.x},${op.y} mask ${op.mask.frame.id} at ${op.mask.x},${op.mask.y} clip ${JSON.stringify(op.mask.clip)} colour ${op.color} alpha ${op.alpha}` : `${op.kind} alpha ${op.alpha}`);
     for (const level of list.levels) {
-      for (const layer of level.layers) for (const op of layer.ops) if (hit(op) && out.length < 40) out.push(`z ${level.z} layer ${layer.key} v${layer.version}: ${what(op)}`);
+      for (const layer of level.layers) for (const op of layer.ops) if (hit(op) && out.length < most) out.push(`z ${level.z} layer ${layer.key} v${layer.version}: ${what(op)}`);
       level.moving.forEach((op, k) => {
         const prev = level.moving[k - 1];
         const joins = prev !== undefined && prev.kind === 'sprite' && op.kind === 'sprite' && prev.alpha === 1 && op.alpha === 1 && prev.x === op.x && prev.y === op.y && prev.clip === undefined && op.clip === undefined;
-        if (hit(op) && out.length < 40) out.push(`z ${level.z} moving ${k}${joins ? ' (joins the run before)' : ''}: ${what(op)}`);
+        if (hit(op) && out.length < most) out.push(`z ${level.z} moving ${k}${joins ? ' (joins the run before)' : ''}: ${what(op)}`);
       });
     }
     return out;
@@ -227,6 +231,7 @@ export async function run(fixture: string): Promise<PageResult> {
       if (a[p] === b[p] && a[p + 1] === b[p + 1] && a[p + 2] === b[p + 2]) continue;
       px.push(`${(p >> 2) % VIEW_W},${Math.floor((p >> 2) / VIEW_W)}: ${a[p]},${a[p + 1]},${a[p + 2]} vs ${b[p]},${b[p + 1]},${b[p + 2]}`);
     }
+    const firstPx = px[0] ?? '';
     diag.push(`pixels (composed vs reference): ${px.join('; ')}`);
     const comp = (composed as unknown as { composer: Record<string, unknown> & { debug: string } }).composer;
     diag.push(`composer: ${comp.debug}`);
@@ -254,6 +259,40 @@ export async function run(fixture: string): Promise<PageResult> {
       be.kept.clear();
       be.keptBytes = 0;
     });
+    // Each kind of state the backend keeps, made anew in turn (cumulative), and the frame drawn whole again.
+    const be = composed as unknown as Record<string, unknown>;
+    const whole = (): void => {
+      comp['shown'] = null;
+      comp['base'] = null;
+      comp['low'] = null;
+      comp['ready'] = null;
+      (be['kept'] as Map<string, unknown>).clear();
+      be['keptBytes'] = 0;
+    };
+    again('runs and their pages anew', () => {
+      whole();
+      be['runs'] = new WeakMap();
+      be['runKeys'] = new WeakMap();
+      (be['stacks'] as Map<string, unknown>).clear();
+      be['stackPages'] = new CanvasPages(factory, 512, 3);
+      be['scratchStack'] = null;
+    });
+    again('tinted frames anew', () => {
+      whole();
+      be['tintSheet'] = new TintSheet(factory);
+      be['tints'] = new TintCache(factory);
+    });
+    again('silhouettes anew', () => {
+      whole();
+      be['sheet'] = new SilhouetteSheet(factory);
+      be['silhouetteOps'] = new WeakMap();
+    });
+    const at = firstPx.match(/^(\d+),(\d+):/);
+    if (at !== null && at !== undefined) {
+      const x = Number(at[1]);
+      const y = Number(at[2]);
+      for (const o of opsOver(list, [x, y, x, y], 80)) diag.push(`over ${x},${y}: ${o}`);
+    }
     for (const [label, compose, times] of [['a fresh composer once', true, 1], ['a fresh composer 40 times', true, 40], ['a fresh reference 40 times', false, 40]] as const) {
       const c = scratch();
       const be = new CanvasBackend(atlas, factory, palette, compose ? { clock } : { compose: false });
