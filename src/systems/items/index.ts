@@ -531,6 +531,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
       incomingContainers: Array.from(this.stockpiles.incomingContainers.keys())
         .sort((a, b) => a - b)
         .map((c): [number, number] => [c, this.stockpiles.incomingContainers.get(c) as number]),
+      ...(this.hauling.review !== null ? { noHomeReview: { ...this.hauling.review } } : {}),
     };
   }
 
@@ -552,6 +553,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     hauling.noHome.push(...state.noHome);
     hauling.full.length = 0;
     hauling.full.push(...state.fullStockpiles);
+    hauling.review = state.noHomeReview !== undefined ? { ...state.noHomeReview } : null;
     const store = this.stockpiles;
     store.reservations.clear();
     for (const [k, j] of state.slotReservations) store.reservations.set(k, j);

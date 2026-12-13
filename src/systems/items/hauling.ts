@@ -18,7 +18,7 @@
  * The set is kept incrementally from the item API's change notices. On delivery the item is put in
  * its container or merged with its stack and the slot is released. A stockpile at capacity emits
  * `StockpileFull` once until it has space again, and then the `noHome` items are looked at again
- * (D-072).
+ * (D-072): `NO_HOME_RETURNS_PER_TICK` of them an items tick, in id order (`NoHomeReview`).
  */
 
 import { C, ItemFlag, type Corpse, type Item } from '@core/components';
@@ -27,9 +27,9 @@ import { Designation, TileKind } from '@core/map3d';
 import type { JobsApi, TickContext } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemCore, ItemChange } from './api';
-import { ASIDE_BLOCK, ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT } from './constants';
+import { ASIDE_BLOCK, ASIDE_RADIUS, HAUL_JOBS_PER_TICK, HAUL_TURN_TICKS, JOB_KEYS_KEPT, NO_HOME_RETURNS_PER_TICK } from './constants';
 import { HAUL_PRIORITY } from '@systems/jobs/constants';
-import { sortedHas, sortedInsert, sortedMerge, sortedRemove } from './state';
+import { lowerBound, sortedHas, sortedInsert, sortedMerge, sortedRemove } from './state';
 import { WANTED_CLASSES, type ContainerNeeded, type Slot, type SlotMemo, type StockpileStore, type TileScan, type ContainerScan } from './stockpiles';
 
 /** What hauling reads of 11 (`readers.of('11')`). */
@@ -117,6 +117,17 @@ interface WaitingByKind {
   remove(id: EntityId): void;
 }
 
+/**
+ * 13 § The "wants hauling" set: the goods without a home going back to the set after a notice, `NO_HOME_RETURNS_PER_TICK`
+ * an items tick, once round `noHome` in id order: from `lapStart` up (`wrapped` false), then from the lowest id up to
+ * `lapStart` (`wrapped` true); `at` is the next id to return. A notice during a review starts a new lap at `at`.
+ */
+export interface NoHomeReview {
+  at: EntityId;
+  lapStart: EntityId;
+  wrapped: boolean;
+}
+
 interface PassCache {
   key: number;
   readonly stockpiles: readonly EntityId[];
@@ -133,6 +144,8 @@ export class Hauling {
   readonly noHome: EntityId[] = [];
   /** Stockpiles that announced `StockpileFull` and have not had space since, ascending. */
   readonly full: EntityId[] = [];
+  /** The goods without a home still to go back to the set since the last notice; null: none. */
+  review: NoHomeReview | null = null;
   /** The item whose haul is being completed. */
   private completing: EntityId = 0;
   /**
@@ -347,11 +360,45 @@ export class Hauling {
     this.noHomeReturns();
   }
 
-  /** Every item without a home returns to `wants`. */
+  /**
+   * Every item without a home returns to `wants`: from the next items tick on, `NO_HOME_RETURNS_PER_TICK` a tick in id
+   * order (`returnSome`). A review under way goes on from where it is, round to there again.
+   */
   private noHomeReturns(): void {
+    const at = this.review?.at ?? 0;
+    this.review = { at, lapStart: at, wrapped: false };
+  }
+
+  /** The next `NO_HOME_RETURNS_PER_TICK` goods of the review return to `wants`. */
+  private returnSome(): void {
+    const review = this.review;
+    if (review === null) return;
     this.settle();
-    sortedMerge(this.wants, this.noHome);
-    this.noHome.length = 0;
+    let budget = NO_HOME_RETURNS_PER_TICK;
+    const back: EntityId[] = [];
+    for (;;) {
+      const from = lowerBound(this.noHome, review.at);
+      const to = review.wrapped ? lowerBound(this.noHome, review.lapStart) : this.noHome.length;
+      const n = Math.min(budget, Math.max(0, to - from));
+      if (n > 0) {
+        const taken = this.noHome.splice(from, n);
+        for (const id of taken) back.push(id);
+        budget -= n;
+        review.at = (taken[n - 1] as EntityId) + 1;
+      }
+      if (budget === 0 && from + n < to) break;
+      if (review.wrapped) {
+        this.review = null;
+        break;
+      }
+      review.wrapped = true;
+      review.at = 0;
+      if (budget === 0) {
+        if (lowerBound(this.noHome, review.lapStart) === 0) this.review = null;
+        break;
+      }
+    }
+    sortedMerge(this.wants, back);
   }
 
   /**
@@ -682,6 +729,7 @@ export class Hauling {
         this.noHomeReturns();
       }
     }
+    this.returnSome();
     let created = this.requestContainers();
     created += this.fillHolders(HAUL_JOBS_PER_TICK - created);
     const jobs = this.host.jobs();
