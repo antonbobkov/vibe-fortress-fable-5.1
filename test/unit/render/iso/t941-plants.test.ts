@@ -16,6 +16,7 @@ import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
+import { CUT_BLOCK, CUT_SEEN, CUT_UNDISCOVERED } from '@render/iso/cut';
 import type { DrawOp } from '@render/iso/draw-list';
 import { LayerCache } from '@render/iso/layer-cache';
 import { layerEvents } from '@render/iso/layer-events';
@@ -62,6 +63,8 @@ interface Stand {
   animFrame?: number;
   reducedMotion?: boolean;
   steps?: number;
+  /** The tile's cut mask (default 1, seen). */
+  mask?: number;
 }
 
 interface Drawn {
@@ -101,7 +104,7 @@ function draw(stand: Stand, pass: LayerPass): Drawn {
     },
     push: (op: DrawOp) => out.ops.push({ op }),
   } as unknown as LayerContext;
-  const tile: LayerTile = { x: 3, y: 4, z: 2, u: 3, v: 4, i: 123, mask: 1, sx: 100, sy: 80, steps: stand.steps ?? 0 };
+  const tile: LayerTile = { x: 3, y: 4, z: 2, u: 3, v: 4, i: 123, mask: stand.mask ?? 1, sx: 100, sy: 80, steps: stand.steps ?? 0 };
   drawPlants(ctx, tile, pass);
   return out;
 }
@@ -126,6 +129,15 @@ describe('T-941 the plants layer', () => {
     expect(treeShape(PLAIN)).toBe(0);
     expect(treeShape(SHAPE_B)).toBe(1);
     expect(treeAnim(3, treeShape(SHAPE_B))).toBe('winter-b');
+  });
+
+  it('play-test 8: draws no tree, shrub or crop on an undiscovered tile (a cavern unexplored)', () => {
+    const hidden = CUT_SEEN | CUT_BLOCK | CUT_UNDISCOVERED;
+    expect(draw({ kind: TileKind.Tree, plant: 'oak', mask: hidden }, 'static').sprites).toEqual([]);
+    expect(draw({ kind: TileKind.Shrub, plant: 'oak', mask: hidden }, 'static').sprites).toEqual([]);
+    expect(draw({ crop: { species: 'barley', stage: 1, ready: false }, mask: hidden }, 'moving').sprites).toEqual([]);
+    // Once discovered, it is drawn.
+    expect(draw({ kind: TileKind.Tree, plant: 'oak', mask: CUT_SEEN }, 'static').sprites).toHaveLength(1);
   });
 
   it('changes a tree with the season', () => {
