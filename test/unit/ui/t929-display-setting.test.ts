@@ -160,8 +160,18 @@ describe('T-929 the display key', () => {
     const rect = g.compositor.layout.map;
     const px = g.atlas.cellPx;
     const calls = canvas.ctx.calls;
-    expect(calls[0]?.op).toBe('fillRect');
-    expect(calls[0]?.args).toEqual([rect.col * px, rect.row * px, rect.cols * px, rect.rows * px]);
+    // The map rect's first paint covers it: a fill of it, or the composed frame's opaque blit over it (T-1115).
+    const first = calls[0];
+    if (first?.op === 'drawImage') {
+      const [dx, dy, dw, dh] = first.args.slice(5, 9) as number[];
+      expect(dx).toBeLessThanOrEqual(rect.col * px);
+      expect(dy).toBeLessThanOrEqual(rect.row * px);
+      expect((dx as number) + (dw as number)).toBeGreaterThanOrEqual((rect.col + rect.cols) * px);
+      expect((dy as number) + (dh as number)).toBeGreaterThanOrEqual((rect.row + rect.rows) * px);
+    } else {
+      expect(first?.op).toBe('fillRect');
+      expect(first?.args).toEqual([rect.col * px, rect.row * px, rect.cols * px, rect.rows * px]);
+    }
     expect(painted).toBeGreaterThan(1);
     expect(calls.some((c) => c.op === 'clearRect')).toBe(false);
     const cells = g.cellBuffer();

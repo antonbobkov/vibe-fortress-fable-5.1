@@ -105,3 +105,23 @@ Left to do:
 - The buried cells, 2.4 ms, and the cells 0.8–1.1 ms: ops under a clip of a few hundred cells. A scratch canvas did not pay (above).
 - The frame's blit and fill, about 1–1.9 ms at 1920 × 1080.
 - The profiled measurement's pixels off by one (T-1160) are still open. The first profiled run of this pass, on master, again found 916 pixels.
+
+## Progress (2026-12-13, branch t1115-pass5)
+
+Still open. Zoom 1 at 4× on the reference fortress took 11.63 and 10.26 ms on the two final runs (49119527417, 49119537861; still frames 4.82 and 4.26 ms; 0 pixels differ), and 9.52 ms one commit earlier (49118512522, still frame 4.80). Parts: build 3.9–4.4 + draw 6.2–7.3 (compose 4.8–5.6: cells 0.7–0.9, buried cells 2.6–2.9, layers in part 0.9–1.0 in 65 draws). See the [report](../../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-5.md).
+
+Done:
+
+- The view is not filled under the frame's blit when the blit covers it (paired, draw −0.4 to −0.5 ms).
+- Rows with no marked cell are skipped in `cellBoxes`; a run's key is made once per moving list.
+- The creatures layer takes its frames from the renderer's kept `frameOf`, builds each blit's op in one literal, and a silhouette's pixels loop only over the columns its mask and body share. In Node, the build fell about 0.5 ms.
+- The measurement draws the zoom-1 case paired, with and without building ahead, frame for frame (the median of the per-frame differences). Building ahead costs 0.21–0.29 ms in the timed frames on the reference fortress and 0.9–1.2 ms on the played one. The standard case keeps it in.
+
+Tried and not kept: ops cut to each cell box without a clip (+0.3–0.4 ms); cells grown to the boxes round their groups (+0.9–1.1 ms, +1.1–1.4 ms with cutting); opaque canvases (within noise).
+
+Left to do, largest first:
+
+- **The buried water, about 2 ms of compose in two frames of three.** The river's lights on the two levels below the view (z25 and z26, 150–160 moving ops) are buried, so each change draws their cells again from the low base through the upper levels' layers. Ideas: draw the water's animation less often at zoom 1 (a spec decision: its frame changes every `FLUID_ANIM_MS`, but the moving ops change in two frames of three, so first find what changes in the frames between, for example the light's flicker or the clock's sub-steps); or keep the upper levels' layers over the low base in a canvas of their own (not pixel-identical in general: blending in a different order rounds otherwise).
+- **The moving pass, 3.0–3.6 ms.** In Node the creatures layer is still the largest share: the sprite resolve, `dwarfPicture`, spatial lookups, and `scene.creatures` making each creature's record anew per frame. Silhouettes are worked out anew for about 85 of 100 per frame, because their key holds the mask's place relative to the creature. Keying by the shape (frames, mask frame and the offset between them) would reuse them while a creature stands still behind a moving one, but not while it moves.
+- **Part times in the browser mislead.** The canvas defers its work, so the time shows where it is flushed. Profile with a one-pixel read after each part (in the probe, not the game) before acting on a part's time.
+- T-1160: the paired cases show the run-against-layers rounding 60 frames further into the game, which is very likely what the profiled runs hit.
