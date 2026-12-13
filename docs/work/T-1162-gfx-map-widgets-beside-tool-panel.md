@@ -12,7 +12,7 @@ That is where a player clicks to place things. Playing a new fortress (seed `pt8
 - **Stairs again:** a corner click landed on the gauge's track and stepped the view a level.
 - **Dig:** a corner landed on the gauge.
 
-Each looks to the player like the map ignoring the click and moving on its own. [T-1158](T-1158-gfx-tool-cursor-under-widgets.md) stops the tool cursor and ghost following the pointer under the boxes. That makes the boxes' cover visible, but they are still in the way. [T-1148](T-1148-gui-large-text-map-widgets.md) is about their size at Interface size 1.5 and 2, where this gets worse.
+Each looks to the player like the map ignoring the click and moving on its own. [T-1158](../archive/tasks/T-1158-gfx-tool-cursor-under-widgets.md) stops the tool cursor and ghost following the pointer under the boxes. That makes the boxes' cover visible, but they are still in the way. [T-1148](T-1148-gui-large-text-map-widgets.md) is about their size at Interface size 1.5 and 2, where this gets worse.
 
 ## What to do
 

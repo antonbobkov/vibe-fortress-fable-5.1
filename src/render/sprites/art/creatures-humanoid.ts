@@ -233,6 +233,10 @@ interface Pose {
   readonly seat?: boolean;
   readonly eyes: boolean;
   readonly lying: boolean;
+  /** The head sunk into the shoulders by this (a stoop seen from behind: the back over the head). */
+  readonly headSink?: number;
+  /** Seen from behind, what differs: a stoop away from the camera drawn lower, the arms down at the floor. */
+  readonly back?: Partial<Omit<Pose, 'back'>>;
 }
 
 const REST: Pose = { bob: 0, lean: 0, liftL: 0, liftR: 0, handL: [0, 0], handR: [0, 0], weapon: -80, eyes: true, lying: false };
@@ -275,9 +279,11 @@ function poseOf(anim: string, frame: number, b: Build, reach: boolean): Pose {
       : { ...REST, lean: 1, bob: 1, handL: [5, -1], handR: [4, -5], weapon: -40 };
   } else if (anim === 'tend') {
     // Stooped low over the ground, the hands at it before the feet, one reaching while the other lifts.
+    // Seen from behind the stoop hides the face, so it shows in the height: crouched lower, the head
+    // sunk into the shoulders, the arms reaching down past the hips to the floor either side.
     p = frame % 2 === 0
-      ? { ...REST, lean: 2, bob: 1, handL: [4, 0], handR: [4, -3], weapon: -30 }
-      : { ...REST, lean: 2, bob: 1, handL: [4, -3], handR: [4, 0], weapon: -22 };
+      ? { ...REST, lean: 2, bob: 1, handL: [4, 0], handR: [4, -3], weapon: -30, back: { lean: 1, bob: 1, headSink: 2, handL: [-2, 3], handR: [2, 1] } }
+      : { ...REST, lean: 2, bob: 1, handL: [4, -3], handR: [4, 0], weapon: -22, back: { lean: 1, bob: 1, headSink: 2, handL: [-2, 1], handR: [2, 3] } };
   } else if (anim === 'sit') {
     // Seated: the knees forward and the feet off the floor; the hands in the lap, or the weapon hand
     // raised to the mouth.
@@ -329,10 +335,11 @@ export interface HumanoidGeom {
   readonly lap: Rect | null;
 }
 
-function geomOf(b: Build, p: Pose, facing: number, a: Point): HumanoidGeom {
+function geomOf(b: Build, pose: Pose, facing: number, a: Point): HumanoidGeom {
+  const p: Pose = facing !== 0 && pose.back !== undefined ? { ...pose, ...pose.back } : pose;
   const hipY = a.y - b.legH + 1 + p.bob;
   const torso: Rect = { x: a.x - Math.floor(b.torsoW / 2) + p.lean, y: hipY - b.torsoH, w: b.torsoW, h: b.torsoH };
-  const head: Rect = { x: a.x - Math.floor(b.headW / 2) + p.lean + b.hunch, y: torso.y - b.headH + b.headDrop, w: b.headW, h: b.headH };
+  const head: Rect = { x: a.x - Math.floor(b.headW / 2) + p.lean + b.hunch, y: torso.y - b.headH + b.headDrop + (p.headSink ?? 0), w: b.headW, h: b.headH };
   const span = 2 * b.legW + b.legGap;
   const lx = a.x - Math.floor(span / 2) + (p.legDx ?? 0);
   // Seated, the legs are the shins under the knees, below a lap a row deep (the shins keep a row for greaves).

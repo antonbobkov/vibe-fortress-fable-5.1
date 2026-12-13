@@ -1,6 +1,8 @@
 # T-1159 — The stoop reads from behind
 
-**Source:** [T-1150](../archive/tasks/T-1150-gfx-pickup-and-stairs.md) (its clips, `out/t1150-poses-shots/putdown-strip.png`) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in e5226f16.
+
+**Source:** [T-1150](T-1150-gfx-pickup-and-stairs.md) (its clips, `out/t1150-poses-shots/putdown-strip.png`) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

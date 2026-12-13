@@ -1,6 +1,8 @@
 # T-1158 — The tool cursor and the ghost follow the pointer under the camera bar, the gauge and the minimap
 
-**Source:** T-1147's work ([T-1147](../archive/tasks/T-1147-gfx-hover-after-turn-and-under-widgets.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in e5226f16.
+
+**Source:** T-1147's work ([T-1147](T-1147-gfx-hover-after-turn-and-under-widgets.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
