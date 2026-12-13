@@ -37,7 +37,8 @@ attackSkill  = skill(attacker, weapon.skill)            // or the species' natur
 dodgeSkill   = skill(defender, 'dodge')
 hit = 50 + (attackSkill − dodgeSkill) × 3 + (Agility(att) − Agility(def)) / 4
     + (defender unconscious or asleep ? 40 : 0) + (defender fleeing ? 10 : 0) + (defender in deep water ? 20 : 0)
-    // asleep: lying where it sleeps (10 § Sleeping); a dwarf on its way to bed is awake
+    // asleep: a dwarf lying where it sleeps (10 § Sleeping; a dwarf on its way to bed is awake), a wild animal
+    // in its `sleep` state (08 § Wild behavior), a cavern monster lying `asleep` (18 § Cavern monsters)
     // fleeing: a brain or wild animal in flight, or a creature under a `flee` effect (25 § Effects)
     + to_hit of the weapon's enchantment                 // 25 § Enchantments in combat; 0 with none, as every enchantment term below
 hit = clamp(5, 95, hit)

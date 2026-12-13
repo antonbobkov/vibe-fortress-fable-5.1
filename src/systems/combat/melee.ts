@@ -166,10 +166,13 @@ export function isConscious(entities: EntityStore, id: EntityId): boolean {
 }
 
 /**
- * Asleep (16 § Melee resolution, 10 § Sleeping): lying where it sleeps, by core's {@link liesAsleep};
- * a dwarf on its way to bed is awake, and is hit, parries and blocks as one.
+ * Asleep (16 § Melee resolution): a dwarf lying where it sleeps, by core's {@link liesAsleep} (10 §
+ * Sleeping; a dwarf on its way to bed is awake, and is hit, parries and blocks as one); a wild animal
+ * in its `sleep` state (08 § Wild behavior); a cavern monster lying `asleep` (18 § Cavern monsters).
  */
 export function isAsleep(entities: EntityStore, map: Map3D, id: EntityId): boolean {
+  if (entities.get(id, C.Wild)?.state === 'sleep') return true;
+  if (entities.get(id, C.Hostile)?.behaviorState === 'asleep') return true;
   return liesAsleep(entities, map, id);
 }
 
