@@ -108,6 +108,8 @@ interface Body {
   readonly w: number;
   readonly h: number;
   readonly px: Uint8Array;
+  /** Its solid pixels' box round the anchor (empty: `x1` ≤ `x0`). */
+  readonly solid: SolidBox;
 }
 
 /** Bodies kept by their frames' ids: a creature's own, wherever it stands. */
@@ -143,13 +145,22 @@ function bodyOf(atlas: SpriteAtlas, frames: readonly FrameRef[]): Body {
   }
   const px = new Uint8Array(w * h);
   const at = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < w && j < h && solid[j * w + i] === 1;
+  let sx0 = Infinity;
+  let sy0 = Infinity;
+  let sx1 = -Infinity;
+  let sy1 = -Infinity;
   for (let j = 0; j < h; j += 1) {
     for (let i = 0; i < w; i += 1) {
       if (solid[j * w + i] !== 1) continue;
       px[j * w + i] = !at(i - 1, j) || !at(i + 1, j) || !at(i, j - 1) || !at(i, j + 1) ? 2 : 1;
+      sx0 = Math.min(sx0, i);
+      sy0 = Math.min(sy0, j);
+      sx1 = Math.max(sx1, i + 1);
+      sy1 = Math.max(sy1, j + 1);
     }
   }
-  b = { dx: x0, dy: y0, w, h, px };
+  const solidBox = sx1 > sx0 ? { x0: x0 + sx0, y0: y0 + sy0, x1: x0 + sx1, y1: y0 + sy1 } : { x0: 0, y0: 0, x1: 0, y1: 0 };
+  b = { dx: x0, dy: y0, w, h, px, solid: solidBox };
   cache.set(key, b);
   return b;
 }
@@ -186,6 +197,68 @@ function made(atlas: SpriteAtlas, op: Pick<SilhouetteOp, 'frames' | 'x' | 'y' | 
     }
   }
   return { dx: box.x0 - op.x, dy: box.y0 - op.y, w, h, px, count };
+}
+
+/**
+ * T-1115: how many pixels a silhouette may have at most, its box's area, worked out without its pixels:
+ * a creature whose silhouettes' areas together fall short of the share it must be hidden by is not
+ * silhouetted, and their pixels need not be worked out.
+ */
+export function silhouetteArea(atlas: SpriteAtlas, op: Pick<SilhouetteOp, 'frames' | 'x' | 'y' | 'mask'>, b: SolidBox = bodySolidBox(atlas, op.frames)): number {
+  const box = boxOf(op.frames, op.x, op.y, op.mask);
+  // Within the box, the creature's solid pixels' box and the mask's.
+  const mask = op.mask;
+  const m = solidBoxOf(atlas, mask.frame);
+  const mx = mask.x - mask.frame.anchor.x;
+  const my = mask.y - mask.frame.anchor.y;
+  const x0 = Math.max(box.x0, op.x + b.x0, mx + m.x0);
+  const y0 = Math.max(box.y0, op.y + b.y0, my + m.y0);
+  const x1 = Math.min(box.x1, op.x + b.x1, mx + m.x1);
+  const y1 = Math.min(box.y1, op.y + b.y1, my + m.y1);
+  return Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+}
+
+/** A creature's frames' solid pixels' box round its anchor (empty: `x1` ≤ `x0`): {@link silhouetteArea}'s, asked once for a creature. */
+export function bodySolidBox(atlas: SpriteAtlas, frames: readonly FrameRef[]): SolidBox {
+  return bodyOf(atlas, frames).solid;
+}
+
+/** A frame's solid pixels' box, from its top left (empty: `x1` ≤ `x0`). */
+export interface SolidBox {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+const solidBoxes = new WeakMap<SpriteAtlas, Map<number, SolidBox>>();
+
+function solidBoxOf(atlas: SpriteAtlas, f: FrameRef): SolidBox {
+  let byFrame = solidBoxes.get(atlas);
+  if (byFrame === undefined) {
+    byFrame = new Map();
+    solidBoxes.set(atlas, byFrame);
+  }
+  let b = byFrame.get(f.id);
+  if (b === undefined) {
+    const m = solidOf(atlas, f);
+    let x0 = f.w;
+    let y0 = f.h;
+    let x1 = 0;
+    let y1 = 0;
+    for (let j = 0; j < f.h; j += 1) {
+      for (let i = 0; i < f.w; i += 1) {
+        if (m[j * f.w + i] !== 1) continue;
+        x0 = Math.min(x0, i);
+        y0 = Math.min(y0, j);
+        x1 = Math.max(x1, i + 1);
+        y1 = Math.max(y1, j + 1);
+      }
+    }
+    b = { x0, y0, x1, y1 };
+    byFrame.set(f.id, b);
+  }
+  return b;
 }
 
 /** The box a silhouette may draw in, whole world px: its frames' within its mask's and the mask's clip. */

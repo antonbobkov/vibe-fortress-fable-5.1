@@ -46,7 +46,7 @@ import { drawTerrain } from './layers/terrain';
 import { drawWeather, weatherTiles } from './layers/weather';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
 import { ISO_TILE_BASIS, viewDelta, type IsoProjection, type Turn } from './projection';
-import { hiddenShare, type SilhouettePixels, silhouettePixels } from './silhouette';
+import { bodySolidBox, hiddenShare, type SilhouettePixels, silhouetteArea, silhouettePixels, solidCount } from './silhouette';
 
 /** What the painter hands the renderer each frame. */
 export interface IsoFrame {
@@ -396,7 +396,7 @@ interface Above {
   readonly op: SilhouetteOp;
 }
 
-/** One picture in front of a creature that its silhouette is drawn over: its level, tile and place, the op and its pixels. */
+/** One picture in front of a creature that its silhouette may be drawn over: its level, tile and place, and the op. */
 interface Over {
   readonly k: number;
   readonly u: number;
@@ -404,7 +404,6 @@ interface Over {
   readonly place: number;
   readonly key: number;
   readonly op: SilhouetteOp;
-  readonly px: SilhouettePixels;
 }
 
 /**
@@ -1731,16 +1730,30 @@ export class IsoRenderer {
   private silhouettes(k: number, subjects: readonly Subject[], things: readonly { key: number; op: SpriteOp }[], keyed: Keyed[], aboveOut: { k: number; a: Above }[]): void {
     const atlas = this.ctx.atlas;
     for (const s of subjects) {
-      const over: Over[] = [];
+      const may: Over[] = [];
       for (const t of things) {
         if (t.key <= s.key || !intersects(opBounds(t.op), s.bounds)) continue;
-        const op: SilhouetteOp = { kind: 'silhouette', frames: s.frames, x: s.x, y: s.y, mask: t.op, color: s.color, alpha: 1 };
-        const px = silhouettePixels(atlas, op);
-        if (px.count > 0) over.push({ k, u: 0, v: 0, place: 0, key: t.key, op, px });
+        may.push({ k, u: 0, v: 0, place: 0, key: t.key, op: { kind: 'silhouette', frames: s.frames, x: s.x, y: s.y, mask: t.op, color: s.color, alpha: 1 } });
       }
-      this.overAbove(k, s, over);
+      this.overAbove(k, s, may);
+      if (may.length === 0) continue;
+      // T-1115: their boxes' areas are as many pixels as they may hide; short of the share, none is worked out.
+      if (!s.always) {
+        const body = bodySolidBox(atlas, s.frames);
+        let most = 0;
+        for (const o of may) most += silhouetteArea(atlas, o.op, body);
+        if (most < ISO_SILHOUETTE_MIN_HIDDEN * solidCount(atlas, s.frames)) continue;
+      }
+      const over: Over[] = [];
+      const pxs: SilhouettePixels[] = [];
+      for (const o of may) {
+        const px = silhouettePixels(atlas, o.op);
+        if (px.count === 0) continue;
+        over.push(o);
+        pxs.push(px);
+      }
       if (over.length === 0) continue;
-      if (!s.always && hiddenShare(atlas, s.frames, over.map((o) => o.px)) < ISO_SILHOUETTE_MIN_HIDDEN) continue;
+      if (!s.always && hiddenShare(atlas, s.frames, pxs) < ISO_SILHOUETTE_MIN_HIDDEN) continue;
       for (const o of over) {
         if (o.k === k) {
           this.ctx.keyedOf(keyed, o.key + SILHOUETTE_AFTER, o.op);
@@ -1824,8 +1837,7 @@ export class IsoRenderer {
           for (const { place, op, bounds } of ops) {
             if (op.kind !== 'sprite' || op.alpha !== 1 || !(place === TileLayer.Terrain || isThing(place)) || !intersects(bounds, b)) continue;
             const sil: SilhouetteOp = { kind: 'silhouette', frames: s.frames, x: s.x, y: s.y, mask: op, color: s.color, alpha: 1 };
-            const px = silhouettePixels(ctx.atlas, sil);
-            if (px.count > 0) out.push({ k: j, u, v, place, key: order.tile(u, v, j) + place - 0.5, op: sil, px });
+            out.push({ k: j, u, v, place, key: order.tile(u, v, j) + place - 0.5, op: sil });
           }
         }
       }
