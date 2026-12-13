@@ -1,6 +1,8 @@
 # T-1173 — Help's tab icons sit in the gap and touch the previous tab's word
 
-**Source:** [UI sweep](../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** S · **Needs:** nothing; option A picked · **Status:** open
+**Closed:** 2026-12-13, in 48f03615.
+
+**Source:** [UI sweep](../../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** S · **Needs:** nothing; option A picked · **Status:** open
 
 ## Why
 

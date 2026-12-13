@@ -37,7 +37,7 @@ import { brighten, type Rgb } from '@render/palette';
 import { DESIGNATION_PULSE_FACTOR } from '@render/constants';
 import { CUT_COLOR, CUT_TINT, mix } from '@render/sprites/raster';
 import { DESIGNATION_TINTS } from '@render/compositor';
-import { UI_NORMAL_SPACING } from '../constants';
+import { UI_COMPACT_SPACING, UI_NORMAL_SPACING } from '../constants';
 import { ACTION_IDS, KEY_CONTEXTS, acceleratorLabel, keyLabel, type Binding, type KeyContext, type KeySpec, type Keymap } from '../keymap';
 import { wrapHang } from '../messages';
 import type { Strings } from '../strings';
@@ -717,16 +717,21 @@ export function drawHelpPanel(surface: Surface, rect: Rect, panel: HelpPanel, pr
   if (rect.rows <= 0) return;
   const t = surface.theme;
   const strings = panel.strings;
-  // Graphics mode: each tab its icon, the tabs side by side (each plate has its own rim), as long as
-  // the row fits the panel to its edge; otherwise as glyph mode draws them.
+  // Graphics mode (T-1173): as on Units' tabs, each tab its icon, a blank and its key cap, a cell
+  // between tabs. The row is a cell too wide for the sidebar, so each caption gives up its blank
+  // after the key cap (`[1]Keys`) when it must; a row that still does not fit to the panel's edge
+  // is drawn as glyph mode draws it, without icons.
   const items = [
     { key: '1', label: strings.get('ui.help.tab.keys'), icon: 'icon:tab/keys' },
     { key: '2', label: strings.get('ui.help.tab.legend'), icon: 'icon:tab/legend' },
     { key: '3', label: strings.get('ui.help.tab.start'), icon: 'icon:tab/start' },
   ];
-  const icons = surface.mode === 'graphics' && tabsWidth(surface, items, 0) <= rect.cols - 1;
+  const graphics = surface.mode === 'graphics';
+  const roomy = graphics && tabsWidth(surface, items, UI_COMPACT_SPACING) <= rect.cols - 1;
+  const tight = graphics && !roomy && tabsWidth(surface, items, UI_COMPACT_SPACING, true) <= rect.cols - 1;
+  const icons = roomy || tight;
   tabs(surface, rect.col + 1, rect.row, icons ? items : items.map(({ key, label: caption }) => ({ key, label: caption })), panel.tab,
-    (index) => panel.setTab(index as HelpTab), icons ? 0 : UI_NORMAL_SPACING);
+    (index) => panel.setTab(index as HelpTab), icons ? UI_COMPACT_SPACING : UI_NORMAL_SPACING, tight);
   const width = rect.cols - 2;
   const lines = helpLines(panel.rows((glyph) => surface.glyphs.char(glyph), surface.mode === 'graphics'), width, strings);
   const room = rect.rows - 1;

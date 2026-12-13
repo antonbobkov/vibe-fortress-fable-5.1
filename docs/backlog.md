@@ -20,7 +20,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1166 | [Music plays under half the time in a running fortress](work/T-1166-music-silence-share.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1168 | [Over two years a dwarf spends more of its day walking to its bed, food and the hearth than using them](work/T-1168-walks-to-needs-pacing.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1169 | [After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list](work/T-1169-gui-add-order-lands-on-plain-orders-list.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
-| T-1173 | [Help's tab icons sit in the gap and touch the previous tab's word](work/T-1173-gui-help-tab-icons-touch-words.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1178 | [A sheltering civilian waits two days with a want-level hunger and thirst](work/T-1178-shelter-holds-hunger-thirst.md) | [src](archive/tasks/T-1176-soldiers-frozen-below-hold-mark.md) | — | open |
 | T-1179 | [A tile of two or more things wears a grey rock heap: felled logs read as stones, a stockpile as rubble](work/T-1179-gfx-grey-heap-on-every-pile.md) | [src](../reports/audits/2026-12-13-playtest-10.md) | — | open |
 | T-1180 | [Drinking, warming at the hearth, chatting and sheltering have no pose: a dwarf at its needs stands idle](work/T-1180-gfx-need-and-leisure-poses.md) | [src](../reports/audits/2026-12-13-playtest-10.md) | — | open |
