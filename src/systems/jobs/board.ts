@@ -74,6 +74,12 @@ export class JobBoard implements JobsApi, JobSink {
   readonly jobs = new Map<number, Job>();
   /** Every job id, ascending (creation order). */
   readonly ids: number[] = [];
+  /**
+   * By reason, the id of every job blocked for it, and perhaps some that have since left the state or
+   * the reason (dropped when {@link trigger} meets them): what a trigger looks through, as an item
+   * created triggers once a stack (T-1161). Derived from the jobs; rebuilt on load, never saved.
+   */
+  private readonly blockedBy = new Map<string, Set<number>>();
   private readonly byKeyMap = new Map<string, number>();
   private readonly byEntityTarget = new Map<EntityId, Set<number>>();
   private readonly unsubscribeDestroyed: () => void;
@@ -648,10 +654,20 @@ export class JobBoard implements JobsApi, JobSink {
     return 'unreachable';
   }
 
+  private noteBlocked(id: number, reason: string): void {
+    let ids = this.blockedBy.get(reason);
+    if (ids === undefined) {
+      ids = new Set();
+      this.blockedBy.set(reason, ids);
+    }
+    ids.add(id);
+  }
+
   block(job: Job, reason: string): void {
     this.invalidateWorkAvailability();
     job.state = 'blocked';
     job.blockedReason = reason;
+    this.noteBlocked(job.id, reason);
     job.retryTick = this.now + BLOCKED_RETRY_TICKS;
     this.notify(job, { type: 'JobBlocked', jobId: job.id, jobType: this.typeId(job), reason, target: job.target.ref });
   }
@@ -687,9 +703,15 @@ export class JobBoard implements JobsApi, JobSink {
   /** A trigger fired: blocked jobs with this reason (and, for tiles, in a changed chunk) retry now. */
   trigger(reason: string, chunks: ReadonlySet<number> | null = null): void {
     const map = this.world.map;
-    for (const id of this.ids) {
-      const job = this.jobs.get(id) as Job;
-      if (job.state !== 'blocked' || job.blockedReason !== reason) continue;
+    const ids = this.blockedBy.get(reason);
+    if (ids === undefined) return;
+    // Each blocked job is touched alone, so the order the set gives does not matter.
+    for (const id of ids) {
+      const job = this.jobs.get(id);
+      if (job === undefined || job.state !== 'blocked' || job.blockedReason !== reason) {
+        ids.delete(id);
+        continue;
+      }
       if (chunks !== null && job.target.kind === 'tile' && map.validIndex(job.target.ref) && !chunks.has(map.chunkOf(job.target.ref))) {
         continue;
       }
@@ -737,6 +759,7 @@ export class JobBoard implements JobsApi, JobSink {
         const still = this.openProblem(job);
         if (still !== null) {
           job.blockedReason = still;
+          this.noteBlocked(job.id, still);
           job.retryTick = this.now + BLOCKED_RETRY_TICKS;
           continue;
         }
@@ -1684,10 +1707,12 @@ export class JobBoard implements JobsApi, JobSink {
     this.jobs.clear();
     this.byKeyMap.clear();
     this.byEntityTarget.clear();
+    this.blockedBy.clear();
     this.ids.length = 0;
     for (const j of state.jobs) {
       const job = structuredCopy(j);
       this.jobs.set(job.id, job);
+      if (job.state === 'blocked' && job.blockedReason !== null) this.noteBlocked(job.id, job.blockedReason);
       this.indexTarget(job);
       this.ids.push(job.id);
       this.byKeyMap.set(job.key, job.id);

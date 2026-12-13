@@ -285,8 +285,11 @@ export function spawnTestingItems(
       if (item === undefined) continue;
       if (line.stone !== undefined) world.entities.add(id, C.Item, { ...item, stone: materials.index(line.stone) });
       if (line.enchant !== undefined && enchants !== null) {
-        const current = world.entities.get(id, C.Item) ?? item;
-        world.entities.add(id, C.Item, { ...current, enchant: { id: enchants.index(line.enchant), tier: quality } });
+        // Through 13, which re-accounts the value as it changes (the wealth, portable wealth).
+        const enchant = { id: enchants.index(line.enchant), tier: quality };
+        const api = world.services.items;
+        if (api?.setEnchant !== undefined) api.setEnchant(id, enchant);
+        else world.entities.add(id, C.Item, { ...(world.entities.get(id, C.Item) ?? item), enchant });
       }
     }
   }
