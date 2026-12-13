@@ -59,6 +59,8 @@ export interface HaulHost {
   walkable(i: TileIndex): boolean;
   /** Whether a walker on one tile reaches the other (the connectivity labels); absent: always. */
   sameArea?(a: TileIndex, b: TileIndex): boolean;
+  /** The walkers' area of a tile (`sameArea` is the same non-zero area), 0 when none. */
+  areaOf?(t: TileIndex): number;
   emit(event: GameEvent): void;
   /** Ticks between two items ticks (the system's cadence); absent: 1. */
   readonly cadence?: number;
@@ -176,6 +178,11 @@ export class Hauling {
    * (`asideKey`). Hundreds of items on a stockpile with no tile out of the way near ask the same chunks, tick after tick.
    */
   private asideBlocks: { readonly key: number; readonly blocks: Map<number, AsideBlock> } | null = null;
+  /**
+   * `asideTile`'s answer by the tile asked from, kept within a tick while no reservation, zone, stockpile tile, building
+   * or item place changes: the items on one stockpile tile with no tile out of the way near ask it once.
+   */
+  private asideAnswers: { readonly key: readonly number[]; readonly byTile: Map<TileIndex, TileIndex>; readonly free: Map<number, readonly TileIndex[]> } | null = null;
   /** `noHome` by the goods' kinds as a filter sees them (`filterKind`), for the turns (`takeTurns`). */
   private readonly waiting: WaitingIndex;
   /** By stockpile, its filter's answer by kind (`kindAnswers`). */
@@ -251,6 +258,7 @@ export class Hauling {
     this.roomCache = null;
     this.passCache = null;
     this.asideBlocks = null;
+    this.asideAnswers = null;
     this.kindAnswersKept = null;
     this.waiting.reset();
   }
@@ -1004,35 +1012,74 @@ export class Hauling {
    * item lies; or -1.
    */
   private asideTile(from: TileIndex): TileIndex {
+    const store = this.host.store;
+    const key = [this.core.host.tick(), store.reservations.changes, this.asideKey(), this.core.host.entities.revision(C.Building), this.core.placeNotices];
+    const was = this.asideAnswers?.key;
+    if (this.asideAnswers === null || was === undefined || key.some((v, k) => v !== was[k])) this.asideAnswers = { key, byTile: new Map(), free: new Map() };
+    let answer = this.asideAnswers.byTile.get(from);
+    if (answer === undefined) {
+      answer = this.asideTileAfresh(from, this.asideAnswers.free);
+      this.asideAnswers.byTile.set(from, answer);
+    }
+    return answer;
+  }
+
+  /**
+   * The tiles of a chunk out of the way (`asideBlock`) that no haul is bound for, that a dwarf may walk and that lie in
+   * the area, ascending; kept in `free` with `asideTile`'s answers.
+   */
+  private asideFree(cx: number, cy: number, z: number, area: number, free: Map<number, readonly TileIndex[]>, areaOf: (t: TileIndex) => number): readonly TileIndex[] {
+    const map = this.core.host.map;
+    const at = area * map.chunkWrites.length + map.chunkAt(cx, cy, z);
+    let tiles = free.get(at);
+    if (tiles === undefined) {
+      const store = this.host.store;
+      tiles = this.asideBlock(cx, cy, z).filter((t) => !store.reservations.has(`t${t}`) && this.host.walkable(t) && areaOf(t) === area);
+      free.set(at, tiles);
+    }
+    return tiles;
+  }
+
+  private asideTileAfresh(from: TileIndex, free: Map<number, readonly TileIndex[]>): TileIndex {
     const map = this.core.host.map;
     const store = this.host.store;
+    const areaOf = this.host.areaOf;
+    const area = areaOf?.(from) ?? 0;
+    // With the areas known, a tile from no area reaches none, and a chunk's free tiles in the area are read once.
+    if (areaOf !== undefined && area === 0) return -1;
     const x0 = map.xOf(from);
     const y0 = map.yOf(from);
     const z = map.zOf(from);
-    // The free tiles, each as `r × tiles + t`: ring by ring, and within a ring in `(y, x)` order, which is the order
-    // of the tiles' indices on one level. A reserved or unwalkable tile is passed over in any order, so it is dropped
-    // before the sort.
+    // Each tile as `r × tiles + t`: ring by ring, and within a ring in `(y, x)` order, which is the order of the tiles'
+    // indices on one level. The least such key whose tile passes is the answer, so a tile is asked about only when
+    // it would come before the best found so far.
     const tiles = map.w * map.h * map.d;
-    const found: number[] = [];
+    let best = -1;
     const cx1 = Math.floor(Math.min(map.w - 1, x0 + ASIDE_RADIUS) / CHUNK_SIZE);
     const cy1 = Math.floor(Math.min(map.h - 1, y0 + ASIDE_RADIUS) / CHUNK_SIZE);
     for (let cy = Math.floor(Math.max(0, y0 - ASIDE_RADIUS) / CHUNK_SIZE); cy <= cy1; cy += 1) {
       for (let cx = Math.floor(Math.max(0, x0 - ASIDE_RADIUS) / CHUNK_SIZE); cx <= cx1; cx += 1) {
+        if (areaOf !== undefined) {
+          for (const t of this.asideFree(cx, cy, z, area, free, areaOf)) {
+            const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
+            if (r < 1 || r > ASIDE_RADIUS) continue;
+            const key = r * tiles + t;
+            if (best < 0 || key < best) best = key;
+          }
+          continue;
+        }
         for (const t of this.asideBlock(cx, cy, z)) {
           const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
           if (r < 1 || r > ASIDE_RADIUS) continue;
+          const key = r * tiles + t;
+          if (best >= 0 && key >= best) continue;
           if (store.reservations.has(`t${t}`) || !this.host.walkable(t)) continue;
-          found.push(r * tiles + t);
+          if (!(this.host.sameArea?.(from, t) ?? true)) continue;
+          best = key;
         }
       }
     }
-    if (found.length === 0) return -1;
-    found.sort((a, b) => a - b);
-    for (const key of found) {
-      const t = key % tiles;
-      if (this.host.sameArea?.(from, t) ?? true) return t;
-    }
-    return -1;
+    return best < 0 ? -1 : best % tiles;
   }
 
   /**
@@ -1045,9 +1092,18 @@ export class Hauling {
     // The items without a home that lie on such a stockpile, in the order of a walk over the stockpiles' tiles
     // (stockpile, tile, id); they leave `noHome` together, then each is looked at again.
     const found: { readonly id: EntityId; readonly sp: EntityId; readonly t: TileIndex }[] = [];
-    for (const id of this.noHome) {
+    const visit = (id: EntityId): void => {
       const sp = this.foreignOn(id);
       if (sp !== 0) found.push({ id, sp, t: this.core.tileOf(id) });
+    };
+    // Such an item lies on a stockpile's tile: when there are fewer stockpile tiles than goods in `noHome`, the items on
+    // those tiles are read instead (the same items, sorted below, so the order the tiles are read in does not matter).
+    const store = this.host.store;
+    const each = store.host.eachItemOn;
+    if (each !== undefined && store.tiles.size < this.noHome.length) {
+      for (const t of Array.from(store.tiles.keys())) each(t, (id) => { if (sortedHas(this.noHome, id)) visit(id); });
+    } else {
+      for (const id of this.noHome) visit(id);
     }
     if (found.length === 0) return;
     found.sort((a, b) => entityIndex(a.sp) - entityIndex(b.sp) || a.t - b.t || a.id - b.id);
@@ -1068,7 +1124,8 @@ export class Hauling {
       const rec = store.stockpile(sp);
       if (rec === undefined) continue;
       for (const cls of WANTED_CLASSES) {
-        if (rec.containersWanted[cls] <= store.containersPresent(sp, cls)) continue;
+        // (None wanted: as many are present as wanted, with no read of the tiles.)
+        if (rec.containersWanted[cls] <= 0 || rec.containersWanted[cls] <= store.containersPresent(sp, cls)) continue;
         const container = this.freeContainer(cls, sp);
         if (container === 0) continue;
         const slot = store.containerSlot(sp);

@@ -138,6 +138,61 @@ export class ItemSearch {
   private readonly typeFilters = new Map<string, number[]>();
   constructor(private readonly host: SearchHost) {}
 
+  /**
+   * The items of `contained` that pass the part of `acceptable` that reads only the items and their containers (not
+   * where the search starts, where they lie, the paths or the call's tile test): kept while no item and no container
+   * changes and the list is the same, so that the searches of one tick that find nothing (dwarves looking for a drink
+   * in barrels all taken) do not ask it of every barrelled drink again. `acceptable` is asked of them as before.
+   */
+  private standing(contained: readonly EntityId[], filter: ItemFilter, opts: SearchOptions): readonly EntityId[] {
+    const e = this.host.core.host.entities;
+    const key = e.revision(C.Item) + e.revision(C.Container);
+    const at = JSON.stringify([filter, opts.reservable === true, opts.stockpiledContainerClass]);
+    if (this.standingKept === null || this.standingKept.key !== key) this.standingKept = { key, lists: new Map() };
+    const kept = this.standingKept.lists.get(at);
+    if (kept !== undefined && kept.from === contained) return kept.ids;
+    const ids = contained.filter((id) => this.stands(id, filter, opts));
+    this.standingKept.lists.set(at, { from: contained, ids });
+    return ids;
+  }
+
+  private standingKept: { readonly key: number; readonly lists: Map<string, { readonly from: readonly EntityId[]; readonly ids: readonly EntityId[] }> } | null = null;
+
+  /**
+   * The items of a `standing` list that a mover of the label reaches where they lie (`reached`), in its order: kept
+   * while no item moves, no building changes and the labels stand, so that the searches of one tick from one area
+   * that find nothing do not read where each barrelled drink lies again. `acceptable` is asked of them as before.
+   */
+  private reachedFrom(list: readonly EntityId[], fromLabel: number, cls: MovementClass): readonly EntityId[] {
+    const pathing = this.host.pathing();
+    if (pathing === null) return list;
+    const core = this.host.core;
+    const key = `${core.placeNotices}|${core.host.entities.revision(C.Building)}|${pathing.connectivityRevision()}|${cls}|${fromLabel}`;
+    if (this.reachedKept === null || this.reachedKept.key !== key) this.reachedKept = { key, lists: new Map() };
+    const kept = this.reachedKept.lists.get(list);
+    if (kept !== undefined) return kept;
+    const ids = list.filter((id) => {
+      const it = core.get(id);
+      const t = core.tileOf(id);
+      return it !== undefined && t >= 0 && this.reached(pathing, it, t, cls, fromLabel);
+    });
+    this.reachedKept.lists.set(list, ids);
+    return ids;
+  }
+
+  private reachedKept: { readonly key: string; readonly lists: Map<readonly EntityId[], readonly EntityId[]> } | null = null;
+
+  /** `acceptable`'s tests that read only the item and its holder. */
+  private stands(id: EntityId, filter: ItemFilter, opts: SearchOptions): boolean {
+    const core = this.host.core;
+    const it = core.get(id);
+    if (it === undefined || !inReach(core, it)) return false;
+    if (opts.reservable === true && (it.flags & UNRESERVABLE) !== 0) return false;
+    if (it.containerId !== 0 && opts.reservable === true && core.hasFlag(it.containerId, ItemFlag.Forbidden)) return false;
+    if (opts.stockpiledContainerClass !== undefined && core.container(it.containerId)?.classId !== opts.stockpiledContainerClass) return false;
+    return matches(core, id, it, filter);
+  }
+
   private acceptable(id: EntityId, filter: ItemFilter, opts: SearchOptions, fromLabel: number, cls: MovementClass): TileIndex {
     const core = this.host.core;
     const it = core.get(id);
@@ -202,7 +257,8 @@ export class ItemSearch {
     if (filter.itemId !== undefined) return this.acceptable(filter.itemId, filter, opts, fromLabel, cls) >= 0 ? filter.itemId : 0;
     const types = this.candidateTypes(filter);
     if (!core.hasTypes(types)) return 0;
-    const contained = opts.stockpiledContainerClass === undefined ? undefined : core.containedItems(opts.stockpiledContainerClass, types);
+    const contained = opts.stockpiledContainerClass === undefined ? undefined
+      : this.reachedFrom(this.standing(core.containedItems(opts.stockpiledContainerClass, types), filter, opts), fromLabel, cls);
     if (contained?.length === 0) return 0;
     const spatial = this.host.spatial();
     const rejected = new Set<EntityId>();
