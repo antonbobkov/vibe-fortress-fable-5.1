@@ -1,6 +1,8 @@
 # T-1172 — Labor manager: the cursor's line loses its priority on a narrow grid
 
-**Source:** [UI sweep](../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-13, in 838f6da3.
+
+**Source:** [UI sweep](../../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -25,3 +27,7 @@ Build the line from the end the player needs: the labor, on/off, priority, skill
 ## Tests
 
 Unit: at 53 × 33 cells, the labor manager's cursor line contains the priority digit and the "N of M marked" text whole, in both display modes.
+
+## Progress
+
+Done on `t-ui-small2`. Row 2 keeps its order (who, then the cell); when it does not fit, the profession goes first, then the name is cut with `»`, then (fewer than `LABOR_INFO_WHO_MIN` cells left) the line is the cell alone; the whole line is the row's tooltip. The name column is never narrower than "M of M marked" + 1, so the count is whole (one labor column fewer scrolls in at 60 columns). 80 columns are as before. Not wrapped onto a second row: that would move the grid down a row on every screen.

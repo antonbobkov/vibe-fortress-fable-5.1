@@ -44,10 +44,11 @@ export function speedText(speed: Speed): string {
 }
 
 /**
- * How short row 1's words are (`fortress-screen.md` § Status row 1): 0 as written; 1 the date short
- * (`1 Spr Y1`) and the weather its glyph alone; 2 the hall spirit its `♥` alone as well.
+ * How short row 1's words are (`fortress-screen.md` § Status row 1): 0 as written; 1 the weather its
+ * glyph alone; 2 the date short (`1 Spr Y1`) as well; 3 the hall spirit its `♥` alone as well. The
+ * weather's words change most often, so they go first and the date keeps its words at 80 columns.
  */
-export type StatusShort = 0 | 1 | 2;
+export type StatusShort = 0 | 1 | 2 | 3;
 
 /**
  * The fields of row 1, left to right, without the right-aligned help. A view-only final save never
@@ -58,19 +59,19 @@ export type StatusShort = 0 | 1 | 2;
  */
 export function statusFields(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding = false, viewOnly = false, cols = Infinity): string[] {
   let fields: string[] = [];
-  for (let short = 0 as StatusShort; short <= 2; short = (short + 1) as StatusShort) {
+  for (let short = 0 as StatusShort; short <= 3; short = (short + 1) as StatusShort) {
     fields = statusFieldsAt(readers, strings, z, speed, loadShedding, viewOnly, cols, short);
     if (statusFits(fields, strings, cols)) return fields;
   }
   return fields;
 }
 
-/** How short row 1's words are at `cols` cells: the first {@link StatusShort} whose row fits, else 2. */
+/** How short row 1's words are at `cols` cells: the first {@link StatusShort} whose row fits, else 3. */
 export function statusShort(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding = false, viewOnly = false, cols = Infinity): StatusShort {
-  for (let short = 0 as StatusShort; short < 2; short = (short + 1) as StatusShort) {
+  for (let short = 0 as StatusShort; short < 3; short = (short + 1) as StatusShort) {
     if (statusFits(statusFieldsAt(readers, strings, z, speed, loadShedding, viewOnly, cols, short), strings, cols)) return short;
   }
-  return 2;
+  return 3;
 }
 
 /** Whether the fields, at their spacing, leave room for `[Esc]  [?]` on a row of `cols` cells. */
@@ -98,7 +99,7 @@ export function statusDate(readers: ReaderSet, strings: Strings): string {
 
 function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed: Speed, loadShedding: boolean, viewOnly: boolean, short: StatusShort = 0): string[] {
   const cal = readers.calendar;
-  const fields = [short > 0
+  const fields = [short > 1
     ? strings.get('ui.status.date_short', { day: cal.dayOfSeason, season: strings.get(`ui.season_short.${cal.seasonName}`), year: cal.year })
     : statusDate(readers, strings)];
   // 06 weather (T-M3-08): "weather glyph, word and temperature"; the glyph alone when short.
@@ -108,7 +109,7 @@ function statusFieldsBare(readers: ReaderSet, strings: Strings, z: number, speed
   if (readers.has('10')) {
     fields.push(strings.get('ui.status.pop', { n: readers.of<{ population(): number }>('10').population() }));
   }
-  if (readers.has('15')) fields.push(short > 1 ? '♥' : `♥ ${moodTierName(strings, readers.of<MoraleReader>('15').hallSpiritTier())}`);
+  if (readers.has('15')) fields.push(short > 2 ? '♥' : `♥ ${moodTierName(strings, readers.of<MoraleReader>('15').hallSpiritTier())}`);
   if (readers.has('17') && readers.has('10')) {
     const health = readers.of<HealthReader>('17');
     const n = readers.of<{ list(): number[] }>('10').list().filter((id) => health.isPatient(id)).length;

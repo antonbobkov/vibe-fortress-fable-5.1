@@ -77,11 +77,11 @@ describe('T-1125 status row 1 keeps the speed on a narrow grid', () => {
     expect(statusRow(wide)).toContain('Day 1 of Spring, Year 1');
   });
 
-  it('the words give way in order: the date and the weather, then the hall spirit', async () => {
+  it('the words give way in order: the weather, then the date, then the hall spirit', async () => {
     const g = await fortress(1920, 1080);
     const readers = g.host.readers;
     expect(statusShort(readers, strings, 32, 1, false, false, 80)).toBe(0);
-    expect(statusShort(readers, strings, 32, 1, false, false, 52)).toBe(1);
+    expect(statusShort(readers, strings, 32, 1, false, false, 52)).toBe(2);
     const short = statusFields(readers, strings, 32, 1, false, false, 52);
     expect(short[0]).toBe('1 Spr Y1');
     expect(Array.from(short[1] ?? '')).toHaveLength(1);

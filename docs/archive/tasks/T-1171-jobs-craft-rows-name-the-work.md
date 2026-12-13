@@ -1,6 +1,8 @@
 # T-1171 — Jobs: craft rows read just "Craft", and Add order's "Buckler · forge · no forge"
 
-**Source:** [UI sweep](../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-13, in 838f6da3.
+
+**Source:** [UI sweep](../../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -18,3 +20,9 @@
 ## Tests
 
 Unit: on the played fixture, no Jobs row's job text is a bare job kind when the job has a recipe. Add order's row for a locked recipe names its workshop once.
+
+## Progress
+
+Done on `t-ui-small2`. A job made by a recipe is named by the recipe, as Orders names it ("Bed", "Brew drink", "Stone crafts"); its whole text adds the workshop ("Bed at carpenter's workshop", the cell's tooltip and what the filter matches). A batch of one recipe reads "Bed ×3". Add order's twin with no workshop reads "Buckler · no forge" (or "· forge not built yet"); a built twin still says "Buckler · carpenter's workshop".
+
+Not done: the Job column taking a share of a wider sidebar. The sidebar is always `SIDEBAR_COLS` (36) wide, the large-text grid only narrows it, so there is no wider sidebar for the column to grow into; it stays 16.

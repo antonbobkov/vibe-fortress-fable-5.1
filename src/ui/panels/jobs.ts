@@ -217,9 +217,28 @@ export class JobsPanel {
   }
 }
 
+/** A job made by a recipe, named as Orders names the recipe ("Craft bed", "Brew drink"); null for any other job. */
+function recipeName(ctx: PanelContext, j: JobLike): string | null {
+  const id = j.data['recipe'];
+  if (typeof id !== 'string') return null;
+  return ctx.registry.table<{ id: string; name: string }>('recipes').byId(id)?.name ?? null;
+}
+
+/** A row's job named short: its recipe's name, else its kind ("Haul", "Craft bed"). */
+function jobShortName(ctx: PanelContext, j: JobLike): string {
+  return recipeName(ctx, j) ?? jobTypeName(ctx, ctx.readers.of<JobsReader>('11').typeOf(j.id) ?? '');
+}
+
 function jobText(ctx: PanelContext, panel: JobsPanel, j: JobLike): string {
   const type = ctx.readers.of<JobsReader>('11').typeOf(j.id) ?? '';
   const name = jobTypeName(ctx, type);
+  // A recipe's job says what it makes, and at which workshop: "Craft bed at carpenter's workshop".
+  const recipe = recipeName(ctx, j);
+  if (recipe !== null) {
+    const building = j.target.kind === 'tile' ? undefined : ctx.readers.entities.get(j.target.ref, C.Building);
+    const workshop = building === undefined ? undefined : ctx.registry.table<{ id: string; name: string }>('buildings').byIndex(building.type)?.name.toLowerCase();
+    return workshop === undefined ? recipe : ctx.strings.get('ui.jobs.recipe_at', { recipe, workshop });
+  }
   if (j.target.kind !== 'tile') {
     // A trade names its depot by the depot's number, to fit the column: "Trade, depot #1".
     const depot = type === 'trade' ? buildings(ctx)?.get(j.target.ref) : undefined;
@@ -241,7 +260,7 @@ function jobText(ctx: PanelContext, panel: JobsPanel, j: JobLike): string {
 function batchText(ctx: PanelContext, panel: JobsPanel, row: JobRow): string {
   const first = row.jobs[0] as JobLike;
   const type = ctx.readers.of<JobsReader>('11').typeOf(first.id) ?? '';
-  const name = first.target.kind === 'tile' ? jobTypeName(ctx, type) : jobText(ctx, panel, first);
+  const name = first.target.kind === 'tile' ? recipeName(ctx, first) ?? jobTypeName(ctx, type) : jobText(ctx, panel, first);
   return ctx.strings.get('ui.jobs.batch', { name, n: row.jobs.length });
 }
 
@@ -401,7 +420,7 @@ export function drawJobsPanel(s: Surface, rect: Rect, panel: JobsPanel, ctx: Pan
     const j = r.jobs[0] as JobLike;
     const job = r.jobs.length > 1 ? batchText(ctx, panel, r) : jobText(ctx, panel, j);
     const who = whoText(ctx, r);
-    const kind = jobTypeName(ctx, ctx.readers.of<JobsReader>('11').typeOf(j.id) ?? '');
+    const kind = jobShortName(ctx, j);
     const shownJob = r.jobs.length > 1 ? batchCell(ctx, job, kind, r.jobs.length, jobRoom) : fitCell(job, kind, jobRoom);
     return { job, who, shownJob, shownWho: fitCell(who, who.split(/[:,]/)[0] ?? who, whoRoom) };
   });

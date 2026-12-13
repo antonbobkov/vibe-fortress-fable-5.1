@@ -29,6 +29,7 @@ import {
   LABOR_CELL_COLS_MAX,
   LABOR_CELL_COLS_MIN,
   LABOR_HEADER_ROWS,
+  LABOR_INFO_WHO_MIN,
   LABOR_SKILL_GOOD_LEVEL,
   LABOR_SKILL_VALUE_LEVEL,
   LABOR_TALL_WINDOW_ROWS,
@@ -43,7 +44,7 @@ import { clickHit, type CellPointer, type CellWheel, type Screen } from '../scre
 import { Strings } from '../strings';
 import type { KeyContext } from '../keymap';
 import type { Surface } from '../surface';
-import { button, clampList, drawTooltip, label, Marks, separator } from '../widgets';
+import { button, clampList, cutText, drawTooltip, label, Marks, separator } from '../widgets';
 
 export interface LaborManagerHost {
   readonly readers: ReaderSet;
@@ -96,6 +97,21 @@ const KEY_ROWS: readonly (readonly (readonly [key: string, id: string])[])[] = [
 ];
 /** Graphics mode's head: a row for the cursor's labor's name, then the labors' pictures two cells square. */
 const PICTURE_HEADER_ROWS = 3;
+
+/**
+ * Row 2 of the labor manager in `room` cells: who, then the cell under the cursor (the labor, its
+ * state, priority and the dwarf's skill). `who` is its forms from the longest (name and profession)
+ * to the shortest (the name). When none fits whole, the shortest gives way, cut with `»`, so the
+ * cell's facts stay whole; on a row too narrow even for those, the cell alone.
+ */
+export function infoLine(strings: Strings, who: readonly string[], cell: string, room: number): string {
+  const line = (w: string): string => strings.get('ui.labor_manager.info', { who: w, cell });
+  for (const w of who) if (Array.from(line(w)).length <= room) return line(w);
+  const whoRoom = room - Array.from(line('')).length;
+  // A name cut to fewer than a few letters says nothing: the cell alone, then.
+  if (whoRoom < LABOR_INFO_WHO_MIN) return cutText(cell, room);
+  return line(cutText(who[who.length - 1] ?? '', whoRoom));
+}
 
 export class LaborManagerScreen implements Screen {
   readonly id = 'labor_manager' as const;
@@ -354,8 +370,11 @@ export class LaborManagerScreen implements Screen {
     // The name column gets its full width before the labor columns widen.
     let cellCols = Math.floor((room - LABOR_NAME_COLS_MAX) / count);
     cellCols = Math.max(LABOR_CELL_COLS_MIN, Math.min(LABOR_CELL_COLS_MAX, cellCols));
-    const fit = Math.max(1, Math.min(count, Math.floor((room - LABOR_NAME_COLS_MIN) / cellCols)));
-    const nameCols = Math.max(LABOR_NAME_COLS_MIN, Math.min(LABOR_NAME_COLS_MAX, room - fit * cellCols));
+    // The name column is never narrower than "N of M marked" at its widest, so the count is whole.
+    const total = this.dwarves().length;
+    const nameMin = Math.max(LABOR_NAME_COLS_MIN, Array.from(this.strings.get('ui.labor_manager.marked', { n: total, total })).length + 1);
+    const fit = Math.max(1, Math.min(count, Math.floor((room - nameMin) / cellCols)));
+    const nameCols = Math.max(nameMin, Math.min(LABOR_NAME_COLS_MAX, room - fit * cellCols));
     const headerRow = TOP_ROWS;
     // A tall window writes every name in full; a short one cuts them (every name is unique within the cut).
     const longest = Math.max(...this.labors().map((l) => Array.from(l.name).length), 0);
@@ -447,15 +466,20 @@ export class LaborManagerScreen implements Screen {
     const infoLabor = labors[under.col >= 0 ? under.col : this.cursorCol];
     if (infoDwarf !== undefined && infoLabor !== undefined) {
       const child = this.isChild(infoDwarf);
-      const info = strings.get(child ? 'ui.labor_manager.info_child' : 'ui.labor_manager.info', {
-        dwarf: nameOf(ctx, infoDwarf),
-        profession: professionOf(ctx, infoDwarf),
-        labor: infoLabor.name,
-        state: strings.get(this.enabled(infoDwarf, infoLabor.id) ? 'ui.labor_manager.on' : 'ui.labor_manager.off'),
-        priority: this.priority(infoLabor.id),
-        skill: this.skillLevel(infoDwarf, infoLabor.id) === 0 ? strings.get('ui.labor_manager.no_skill') : strings.get('ui.labor_manager.skill', { level: this.skillLevel(infoDwarf, infoLabor.id), tier: this.skillTier(infoDwarf, infoLabor.id) }),
-      });
+      const who = child
+        ? strings.get('ui.labor_manager.who_child', { dwarf: nameOf(ctx, infoDwarf) })
+        : strings.get('ui.labor_manager.who', { dwarf: nameOf(ctx, infoDwarf), profession: professionOf(ctx, infoDwarf) });
+      const cell = child
+        ? strings.get('ui.labor_manager.cell_child', { labor: infoLabor.name, priority: this.priority(infoLabor.id) })
+        : strings.get('ui.labor_manager.cell', {
+          labor: infoLabor.name,
+          state: strings.get(this.enabled(infoDwarf, infoLabor.id) ? 'ui.labor_manager.on' : 'ui.labor_manager.off'),
+          priority: this.priority(infoLabor.id),
+          skill: this.skillLevel(infoDwarf, infoLabor.id) === 0 ? strings.get('ui.labor_manager.no_skill') : strings.get('ui.labor_manager.skill', { level: this.skillLevel(infoDwarf, infoLabor.id), tier: this.skillTier(infoDwarf, infoLabor.id) }),
+        });
+      const info = infoLine(strings, [who, nameOf(ctx, infoDwarf)], cell, s.cols - 2);
       label(s, 1, 1, info, { fg: t.value, width: s.cols - 2, keys: false });
+      if (info !== strings.get('ui.labor_manager.info', { who, cell })) s.tooltip({ col: 1, row: 1, cols: s.cols - 2, rows: 1 }, strings.get('ui.labor_manager.info', { who, cell }));
       // Graphics mode: the labor's skill (the dwarf's best of it) as a picture before the line.
       cellIcon(s, 0, 1, this.skillIcon(infoDwarf, infoLabor.id));
     } else if (dwarves.length === 0) {

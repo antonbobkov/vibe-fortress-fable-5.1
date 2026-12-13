@@ -18,13 +18,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1162 | [With a tool panel open, the camera bar, gauge and minimap sit mid-map, where the tool's clicks go](work/T-1162-gfx-map-widgets-beside-tool-panel.md) | [src](../reports/audits/2026-12-13-playtest-8.md) | — | open |
 | T-1165 | [At 4× one routine sound plays once or twice a second: the hearth slurps, the halls creak](work/T-1165-routine-sounds-at-speed.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1166 | [Music plays under half the time in a running fortress](work/T-1166-music-silence-share.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
-| T-1167 | [At 80 columns the status row's date flips between its long and short form as the weather changes](work/T-1167-status-row-flips-with-weather.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1168 | [Over two years a dwarf spends more of its day walking to its bed, food and the hearth than using them](work/T-1168-walks-to-needs-pacing.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1169 | [After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list](work/T-1169-gui-add-order-lands-on-plain-orders-list.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
-| T-1171 | [Jobs: craft rows read just "Craft", and Add order's "Buckler · forge · no forge"](work/T-1171-jobs-craft-rows-name-the-work.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
-| T-1172 | [Labor manager: the cursor's line loses its priority on a narrow grid](work/T-1172-labor-manager-cursor-line-cut.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1173 | [Help's tab icons sit in the gap and touch the previous tab's word](work/T-1173-gui-help-tab-icons-touch-words.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
-| T-1174 | [Animals: an empty tab shows a bare header and actions that look live](work/T-1174-animals-empty-tabs.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1175 | [The scripted player posts its soldiers in the gatehouse with nothing to drink](work/T-1175-gatehouse-post-without-drink.md) | [src](archive/tasks/T-1156-training-job-holds-wants.md) | — | open |
 | T-1176 | [Soldiers stand two days at their post with every want below its hold mark](work/T-1176-soldiers-frozen-below-hold-mark.md) | [src](archive/tasks/T-1156-training-job-holds-wants.md) | — | open |
 | T-1177 | [Military's "order one [o]" names a key that, in Military, turns the squad off](work/T-1177-military-stock-line-key.md) | [src](archive/tasks/T-1170-caption-keys-clickable.md) | — | open |
