@@ -154,7 +154,7 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     this.rng = ctx.rng;
     this.entitiesAt = (i) => ctx.readers.entities.at(i);
     world.services.items = core;
-    world.services.spawn.setItemCreator?.((type, material, at, count, quality) => core.create(type, material, at, count, quality));
+    world.services.spawn.setItemCreator?.((type, material, at, count, quality, flags) => core.create(type, material, at, count, quality, flags));
     const readers = ctx.readers;
     const itemsOn = (i: TileIndex): number[] => readers.entities.at(i).filter((id) => core.isItem(id));
     const store = new StockpileStore({

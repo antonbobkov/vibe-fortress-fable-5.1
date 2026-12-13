@@ -50,11 +50,10 @@ function equipGuard(ctx: TickContext, id: EntityId, tile: TileIndex, civ: Civ, r
   const materials = ctx.registry.table('materials');
   for (const kit of guardGear(civ, reputation)) {
     if (!types.has(kit.item) || !materials.has(kit.material)) continue;
-    const item = ctx.spawn.item(types.index(kit.item), materials.index(kit.material), tile, kit.count ?? 1, 1);
+    const item = ctx.spawn.item(types.index(kit.item), materials.index(kit.material), tile, kit.count ?? 1, 1, ItemFlag.Merchant);
     if (item === 0) continue;
     ctx.world.services.items?.attachToCarrier(item, id);
     ctx.world.services.items?.setOwner(item, id);
-    ctx.world.services.items?.setFlag(item, ItemFlag.Merchant, true);
     if (kit.slot === 'weapon') eq.weapon = item;
     else if (kit.slot === 'shield') eq.shield = item;
     else if (kit.slot === 'head') eq.armor.head = item;
@@ -244,11 +243,9 @@ export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: numb
     let remaining = count;
     while (remaining > 0) {
       const units = Math.min(remaining, stack);
-      const id = ctx.spawn.item(type, material, { containerId: holder }, units, 1);
-      if (id !== 0) {
-        ctx.world.services.items?.setFlag(id, ItemFlag.Merchant, true);
-        goods.push(id);
-      }
+      // The merchants' from the start: hauling never looks at them.
+      const id = ctx.spawn.item(type, material, { containerId: holder }, units, 1, ItemFlag.Merchant);
+      if (id !== 0) goods.push(id);
       remaining -= units;
     }
   };
@@ -257,7 +254,7 @@ export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: numb
     const carrier = animalIds[i % animalIds.length] as EntityId;
     if (good.species !== undefined) {
       for (let n = 0; n < good.count; n += 1) {
-        const cage = ctx.spawn.item(good.type, good.material, { containerId: carrier }, 1, 1);
+        const cage = ctx.spawn.item(good.type, good.material, { containerId: carrier }, 1, 1, ItemFlag.Merchant);
         if (cage === 0) continue;
         const occupant = ctx.spawn.creature(good.species, edgeTile, memberFaction);
         const creature = ctx.world.entities.get(occupant, C.Creature);
@@ -273,7 +270,6 @@ export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: numb
           lastProductTick: {}, juvenileUntil: 0, slaughter: false, petOf: 0, noBreed: false,
         });
         ctx.world.services.items?.setOccupant?.(cage, occupant);
-        ctx.world.services.items?.setFlag(cage, ItemFlag.Merchant, true);
         goods.push(cage);
       }
       continue;
@@ -283,9 +279,8 @@ export function spawnCaravan(ctx: TickContext, civ: Civ, edge: Edge, peril: numb
       const unitsPerContainer = good.units ?? CARAVAN_BUNDLE_UNITS[key] ?? good.count;
       let remaining = good.count;
       while (remaining > 0) {
-        const packageId = ctx.spawn.item(good.container, pine, { containerId: carrier }, 1, 1);
+        const packageId = ctx.spawn.item(good.container, pine, { containerId: carrier }, 1, 1, ItemFlag.Merchant);
         if (packageId === 0) break;
-        ctx.world.services.items?.setFlag(packageId, ItemFlag.Merchant, true);
         goods.push(packageId);
         const units = Math.min(remaining, unitsPerContainer);
         putStacks(good.type, good.material, units, packageId);

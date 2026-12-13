@@ -670,6 +670,24 @@ export class StockpileStore {
     return this.all().filter((sp) => this.isHospital(sp));
   }
 
+  /**
+   * The item types one of these hospitals might accept, by category alone (its filter's nodes and a hospital's
+   * supplies; a drink by any of its groups): no item of another type is ever accepted by them. Ascending.
+   */
+  hospitalTypes(hospitals: readonly EntityId[]): number[] {
+    const nodes: string[] = [...HOSPITAL_EXTRA_CATEGORIES];
+    for (const sp of hospitals) nodes.push(...(this.stockpile(sp)?.filter.categories ?? []));
+    const facts = this.core.host.facts;
+    const drinkCats = ['drink', ...new Set(Object.values(DRINK_GROUPS))];
+    const types: number[] = [];
+    for (let type = 1; type <= facts.typeCount; type += 1) {
+      const cat = facts.row(type).category;
+      const cats = cat === 'drink' ? drinkCats : [cat];
+      if (cats.some((c) => nodes.some((node) => categoryUnder(c, node)))) types.push(type);
+    }
+    return types;
+  }
+
   /** A hospital's chest with room for the item, after what reservations promise it. */
   private chestSlot(spId: EntityId, itemId: EntityId): Slot | null {
     for (const c of this.containersIn(spId, 'chest')) {

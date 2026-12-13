@@ -629,7 +629,8 @@ export class TradeSystem extends BaseSystem<TradeStateV1> {
       const bandit = ctx.registry.table('creatures').index('hillfolk_bandit');
       let carrier = 0;
       for (const id of this.active.animals) if (ctx.world.entities.alive(id)) { carrier = id; break; }
-      if (carrier) for (const id of ctx.world.entities.with(C.Item)) {
+      // The caged bandits: among the items that hold a creature, in entity order.
+      if (carrier) for (const id of ctx.readers.of<ItemsReader>('13').occupiedCages()) {
         const item = ctx.world.entities.get(id, C.Item);
         const creature = ctx.world.entities.get(item?.occupantId ?? 0, C.Creature);
         if (!item || !creature || creature.species !== bandit || !ctx.world.entities.alive(item.occupantId ?? 0) || (item.flags & ItemFlag.Merchant) !== 0) continue;

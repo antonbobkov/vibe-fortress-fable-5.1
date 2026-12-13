@@ -22,6 +22,7 @@
  */
 
 import { C, ItemFlag, type Corpse, type Item } from '@core/components';
+import { entityIndex } from '@core/entities';
 import type { GameEvent } from '@core/events';
 import { Designation, TileKind } from '@core/map3d';
 import type { JobsApi, TickContext } from '@core/system';
@@ -291,14 +292,30 @@ export class Hauling {
     const store = this.host.store;
     const hospitals = store.hospitals();
     if (!hospitals.some((h) => store.containersIn(h, 'chest').length > 0)) return;
-    for (const sp of store.all()) {
-      if (store.isHospital(sp) || store.isCompost(sp)) continue;
-      for (const t of store.tilesOf(sp)) {
-        for (const id of store.host.itemsOn(t)) {
-          if (!sortedHas(this.wants, id) && !this.hasJob(id) && this.forHospital(id)) this.examine(id);
-        }
-      }
+    // The items lying on the ordinary stockpiles, of the types a hospital may take, in the order of a walk over the
+    // stockpiles' tiles (stockpile, tile, id): no other item would be taken.
+    const found = this.onStockpiles(store.hospitalTypes(hospitals), (sp) => !store.isHospital(sp) && !store.isCompost(sp));
+    for (const id of found) {
+      if (!sortedHas(this.wants, id) && !this.hasJob(id) && this.forHospital(id)) this.examine(id);
     }
+  }
+
+  /**
+   * The items of these types that lie on a tile (with a position) of a stockpile `on` names, in the order of a walk over
+   * the stockpiles in id order, each one's tiles ascending, each tile's items ascending.
+   */
+  private onStockpiles(types: readonly number[], on: (sp: EntityId) => boolean): EntityId[] {
+    const store = this.host.store;
+    const entities = this.core.host.entities;
+    const found: { readonly id: EntityId; readonly sp: EntityId; readonly t: TileIndex }[] = [];
+    this.core.forEachOfTypes(types, (id) => {
+      if (!entities.has(id, C.Position)) return;
+      const t = this.core.tileOf(id);
+      const sp = t < 0 ? 0 : store.stockpileAt(t);
+      if (sp !== 0 && on(sp)) found.push({ id, sp, t });
+    });
+    found.sort((a, b) => entityIndex(a.sp) - entityIndex(b.sp) || a.t - b.t || a.id - b.id);
+    return found.map((f) => f.id);
   }
 
   /**
@@ -1005,18 +1022,22 @@ export class Hauling {
    * (no tile out of the way was free when it was looked at) is looked at again.
    */
   sweepForeign(): void {
-    const store = this.host.store;
     if (this.noHome.length === 0) return;
-    for (const sp of store.all()) {
-      if (store.isHospital(sp)) continue;
-      for (const t of store.tilesOf(sp)) {
-        for (const id of store.host.itemsOn(t)) {
-          if (!this.inNoHome(id) || this.foreignOn(id) === 0) continue;
-          this.leaveNoHome(id);
-          this.examine(id);
-        }
-      }
+    this.settle();
+    // The items without a home that lie on such a stockpile, in the order of a walk over the stockpiles' tiles
+    // (stockpile, tile, id); they leave `noHome` together, then each is looked at again.
+    const found: { readonly id: EntityId; readonly sp: EntityId; readonly t: TileIndex }[] = [];
+    for (const id of this.noHome) {
+      const sp = this.foreignOn(id);
+      if (sp !== 0) found.push({ id, sp, t: this.core.tileOf(id) });
     }
+    if (found.length === 0) return;
+    found.sort((a, b) => entityIndex(a.sp) - entityIndex(b.sp) || a.t - b.t || a.id - b.id);
+    const leaving = new Set(found.map((f) => f.id));
+    let kept = 0;
+    for (const id of this.noHome) if (!leaving.has(id)) this.noHome[kept++] = id;
+    this.noHome.length = kept;
+    for (const { id } of found) this.examine(id);
   }
 
   /** `containersWanted` "produces haul jobs for empty containers from wherever they are": one per class per tick. */

@@ -305,7 +305,10 @@ export class ItemCore implements ItemsApi {
   constructor(host: ItemHost) {
     this.host = host;
     // An item destroyed by any path leaves portable wealth with it.
-    host.entities.onDestroy((id) => this.setPortable(id, null));
+    host.entities.onDestroy((id) => {
+      this.setPortable(id, null);
+      this.occupied.delete(id);
+    });
   }
 
   private get map(): Map3D {
@@ -466,8 +469,20 @@ export class ItemCore implements ItemsApi {
     return (required & ItemFlag.Melt) !== 0 && this.meltMarked === 0;
   }
 
+  /** The items holding a creature (an occupied cage), of any holder. Derived from the items; rebuilt after load. */
+  private readonly occupied = new Set<EntityId>();
+
+  /** The items holding a creature (`occupantId` set), in entity order. */
+  occupiedItems(): EntityId[] {
+    return Array.from(this.occupied).sort((a, b) => entityIndex(a) - entityIndex(b));
+  }
+
   private account(id: EntityId, it: Item, sign: 1 | -1): void {
     if ((it.flags & ItemFlag.Melt) !== 0) this.meltMarked += sign;
+    if ((it.occupantId ?? 0) !== 0) {
+      if (sign > 0) this.occupied.add(id);
+      else this.occupied.delete(id);
+    }
     this.setPortable(id, sign > 0 ? it : null);
     if (!this.counted(it)) return;
     this.counts.add(this.contribution(it), sign);
@@ -573,9 +588,10 @@ export class ItemCore implements ItemsApi {
 
   /**
    * `spawn.item(type, material, at | containerId, count, quality)`. A count above the type's stack
-   * size makes several stacks at the same place (D-068); the first id is returned.
+   * size makes several stacks at the same place (D-068); the first id is returned. `flags` are the new stacks' flags
+   * from the start (a merchant's goods), as if set right after.
    */
-  create(type: number, material: number, at: TileIndex | { containerId: EntityId }, count = 1, quality = 1): EntityId {
+  create(type: number, material: number, at: TileIndex | { containerId: EntityId }, count = 1, quality = 1, flags = 0): EntityId {
     const row = this.host.facts.row(type);
     const stack = Math.max(1, row.stack);
     let remaining = Math.max(1, Math.floor(count));
@@ -583,13 +599,13 @@ export class ItemCore implements ItemsApi {
     while (remaining > 0) {
       const n = Math.min(stack, remaining);
       remaining -= n;
-      const id = this.createOne(type, material, at, n, quality);
+      const id = this.createOne(type, material, at, n, quality, flags);
       if (first === 0) first = id;
     }
     return first;
   }
 
-  private createOne(type: number, material: number, at: TileIndex | { containerId: EntityId }, count: number, quality: number): EntityId {
+  private createOne(type: number, material: number, at: TileIndex | { containerId: EntityId }, count: number, quality: number, flags: number): EntityId {
     const facts = this.host.facts;
     const id = this.entities.create('item');
     const it: Item = {
@@ -600,7 +616,7 @@ export class ItemCore implements ItemsApi {
       count,
       containerId: 0,
       ownerId: 0,
-      flags: 0,
+      flags,
       crafterId: 0,
       rotStart: this.host.tick(),
       rotStage: 0,
@@ -984,10 +1000,12 @@ export class ItemCore implements ItemsApi {
   rebuildStockCounts(): void {
     this.counts.clear();
     this.meltMarked = 0;
+    this.occupied.clear();
     this.portableKind.fill(PORTABLE_NONE);
     for (const id of this.entities.with(C.Item)) {
       const item = this.item(id);
       if ((item.flags & ItemFlag.Melt) !== 0) this.meltMarked += 1;
+      if ((item.occupantId ?? 0) !== 0) this.occupied.add(id);
       if (this.counted(item)) this.counts.add(this.contribution(item), 1);
       this.setPortable(id, item);
     }

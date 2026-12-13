@@ -9,7 +9,7 @@
  */
 import { Session } from 'node:inspector/promises';
 import { describe, expect, it } from 'vitest';
-import type { HeadlessGame } from '@app/headless';
+import { worldHash, type HeadlessGame } from '@app/headless';
 import type { GameEvent } from '@core/events';
 import type { TickContext } from '@core/system';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -83,12 +83,14 @@ describe('T-1161 perf: the reference fortress slow ticks by part', () => {
     let current: Parts = new Map();
     instrument(game, now, () => current);
     const slow: { k: number; tick: number; ms: number; parts: Parts }[] = [];
+    let totalMs = 0;
     for (let k = 0; k < TICKS; k += 1) {
       current = new Map();
       const tick = game.world.calendar.tick;
       const t = now();
       game.step(1);
       const ms = now() - t;
+      totalMs += ms;
       if (ms > SLOW_MS) slow.push({ k, tick, ms, parts: current });
     }
     const lines: string[] = [];
@@ -97,7 +99,8 @@ describe('T-1161 perf: the reference fortress slow ticks by part', () => {
         .map(([key, ms]) => `${key} ${ms.toFixed(1)}`);
       lines.push(`tick +${SETTLE + s.k + 1} (world ${s.tick}${s.tick % TICKS_PER_DAY === 0 ? ', new day' : ''}): ${s.ms.toFixed(1)} ms: ${parts.join(', ')}`);
     }
-    console.log(`reference_ticks_breakdown: ${slow.length} ticks over ${SLOW_MS} ms of ${TICKS}\n${lines.join('\n')}`);
+    // The average tick (instrumented) says how fast the runner is; the hash that the ticks decided as before.
+    console.log(`reference_ticks_breakdown: ${slow.length} ticks over ${SLOW_MS} ms of ${TICKS}, average ${(totalMs / TICKS).toFixed(2)} ms, hash ${worldHash(game)}\n${lines.join('\n')}`);
 
     // Pass 2: the same ticks again, profiled: each of `REFERENCE_PROFILE`'s ticks (after the load) apart, or else the
     // slow ticks pooled, the new day's apart from the others.
