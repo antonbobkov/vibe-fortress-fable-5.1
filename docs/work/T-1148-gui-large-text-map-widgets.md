@@ -1,6 +1,6 @@
 # T-1148 — At Interface size 1.5 the camera bar, gauge and minimap cover a quarter of the map
 
-**Source:** [play-test 7](../../reports/audits/2026-12-12-playtest-7.md) § 6 · **Size:** S · **Needs:** a mock-up for the owner (look change) · **Status:** open
+**Source:** [play-test 7](../../reports/audits/2026-12-12-playtest-7.md) § 6 · **Size:** S · **Needs:** a mock-up for the owner (look change) · **Status:** done (branch `t1148-impl`)
 
 ## Why
 
