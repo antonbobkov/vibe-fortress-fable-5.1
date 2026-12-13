@@ -32,6 +32,9 @@
  *   (`plant-kind:<kind>`, `art/plants-base.ts`), in greys tinted by its row's colour, and takes the
  *   plant shade as its own art would: the row's colour times the shade.
  *
+ * - **Undiscovered.** Nothing is drawn on an undiscovered tile: it is unexplored rock until 03's
+ *   `TilesDiscovered`, which dirties its chunk.
+ *
  * The static pictures change on a new season and on a shrub gathered, grazed or regrown: the
  * layer's dirty rule marks those.
  */
@@ -45,6 +48,7 @@ import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { SceneTerrainFlag } from '../../scene/types';
 import { cropAnim, saplingAnim, shrubAnim, treeAnim } from '../../sprites/art/plants';
+import { CUT_UNDISCOVERED } from '../cut';
 import { registerDirtyRule } from '../layer-cache';
 import { registerEventRule } from '../layer-events';
 import type { LayerContext, LayerPass, LayerTile } from '../renderer';
@@ -132,6 +136,8 @@ export function cropSparkles(animFrame: number, reducedMotion: boolean): boolean
 }
 
 export function drawPlants(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {
+  // An undiscovered tile is drawn as unexplored rock: a cavern's tree or shrub there is not shown (play-test 8).
+  if ((tile.mask & CUT_UNDISCOVERED) !== 0) return;
   if (pass === 'static') {
     wildPlant(ctx, tile);
     return;
