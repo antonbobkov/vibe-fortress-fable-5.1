@@ -1,6 +1,7 @@
 /** `10-dwarves.md` § Needs and `creature-brains.md` § Dwarf brain (hourly). */
 import type { Needs } from '@core/components';
 import { NEED_MAX } from '@core/constants';
+import { HOLD_MARK_SHARE } from './constants';
 
 export type NeedName = keyof Needs;
 export const NEED_NAMES: readonly NeedName[] = ['hunger', 'thirst', 'rest', 'social', 'comfort', 'purpose', 'joy'];
@@ -38,6 +39,12 @@ export function advanceNeeds(n: Needs, endurance: number, thirstPercent: number,
     purpose: clamp(n.purpose + (working ? PURPOSE_WORK_PER_HOUR : PURPOSE_IDLE_PER_HOUR)),
     joy: clamp(n.joy + JOY_PER_HOUR),
   };
+}
+
+/** Whether a want-level need is past the mark to which duty or shelter holds it back (`HOLD_MARK_SHARE`). */
+export function pastHoldMark(n: Needs, name: NeedName): boolean {
+  const critical = CRITICAL[name];
+  return critical !== undefined && n[name] >= WANT[name] + (critical - WANT[name]) * HOLD_MARK_SHARE;
 }
 
 /** The critical need furthest over its mark (§ Behavior selection's ranking), or null for none. */

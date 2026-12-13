@@ -21,8 +21,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1148 | [At Interface size 1.5 the camera bar, gauge and minimap cover a quarter of the map](work/T-1148-gui-large-text-map-widgets.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
 | T-1149 | [Settings in graphics mode: the zoom hint names no row, and the shown-at note says "Zoom"](work/T-1149-gui-settings-zoom-wording-graphics.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
 | T-1150 | [A dwarf bends to pick things up, and climbs stairs and ramps](work/T-1150-gfx-pickup-and-stairs.md) | [src](archive/tasks/T-1129-gfx-work-and-sit-poses.md) | — | open |
-| T-1151 | [Soldiers stand frozen on duty for two days in the twenty-seed sweep](work/T-1151-sweep-soldiers-frozen-on-duty.md) | [src](archive/tasks/T-1140-asleep-on-the-way-to-bed.md) | — | open |
 | T-1152 | [A sleeping animal or cavern monster is struck as awake](work/T-1152-sleeping-beasts-struck-awake.md) | [src](archive/tasks/T-1140-asleep-on-the-way-to-bed.md) | — | open |
 | T-1154 | [A full stockpile's freed tile sends every good without a home back through hauling at once](work/T-1154-full-stockpiles-return-hitch.md) | [src](archive/tasks/T-1153-reference-4x-ticks.md) | — | open |
+| T-1155 | [A soldier at its post goes twenty hours at a critical thirst](work/T-1155-critical-thirst-at-post.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
+| T-1156 | [A training job holds its worker's wants for two days](work/T-1156-training-job-holds-wants.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

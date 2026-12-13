@@ -35,7 +35,7 @@ select(id):
   if alert == 'hearth' and civ and not (health.isPatient(id) and health.isConscious(id)): target = defense.retreatTile(id); watchShelter(id, target < 0)
      if target >= 0:                                            // a critical need overrides the retreat; a want-level hunger, thirst or rest is served only from a target inside the shelter
        if crit = highest need over its critical threshold and startNeed(id, crit): return
-       if want = highest of hunger, thirst, rest over its want threshold and startNeed(id, want, targets in shelterArea(target), rest only where a bed is free there): return
+       if want = highest of hunger, thirst, rest over its want threshold and startNeed(id, want, targets in shelterArea(target), rest only where a bed is free there, or on its floor past rest's hold mark): return
        if jobs.holdsShelterWork(id) or (able to work and not day off and jobs.hasUrgent(id, PRIORITY_MAX)):   // under the alert 11 offers a sheltering civilian patient-care jobs, pulls of levers inside its shelter and jobs done wholly inside it
          jobs.assign(id) unless it holds the job; b.behavior = 'work'; return   // back to 'retreat' when the job ends; a retreating dwarf looks for such a job every tick
        b.behavior = 'retreat'; goal = target; return          // otherwise continue; flee has precedence
@@ -49,7 +49,8 @@ select(id):
     if Worker[id].jobId: jobs.interrupt(id, keepProgress = true)       // a soldier on duty steps no job; it returns to the board
     want = highest need with an errand (not purpose) over its want threshold, or scheduled sleep
     active = squad.mode == 'active' or alert != 'calm'                 // an alert treats every squad as active
-    dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((alert != 'calm' and hasExplicitOrder(squad)) or (active and hostileInSight(id))))
+    pressing = a want of hunger, thirst or rest past its hold mark (HOLD_MARK_SHARE of the way from want to critical)
+    dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((alert != 'calm' and hasExplicitOrder(squad) and not pressing) or (active and hostileInSight(id))))
                                                                     // hostileInSight scans perception last, only when nothing else decides;
                                                                     // a held combat target is not sight
     if dutyHolds:                                               b.behavior = 'duty'; return
@@ -103,7 +104,7 @@ passingTalks():                                                   // 10's tick, 
 
 Talks in passing, the hearth-hall tick counts, `hallRetryUntil` and `tipsyUntil` are saved with 10's state and omitted when empty. A dead dwarf's talk, count and retry tick are dropped.
 
-Hourly (on `HourPassed`): apply the rates in 10's Needs table, clamping 0..100. `endFactor = (150 − Endurance)/100` scales only hunger and awake rest; weather alone scales thirst, and sleeping rest uses the unscaled relief rate. Crossing a threshold sets a saved `interruptFlag`; critical crossing emits `NeedCritical`. Sleep schedule: at `sleepStartHour` with `N.rest > SLEEP_NEED_MIN` (40) set `interruptFlag` and prefer `rest`.
+Hourly (on `HourPassed`): apply the rates in 10's Needs table, clamping 0..100. `endFactor = (150 − Endurance)/100` scales only hunger and awake rest; weather alone scales thirst, and sleeping rest uses the unscaled relief rate. Crossing a threshold sets a saved `interruptFlag`; critical crossing emits `NeedCritical`. Sleep schedule: at `sleepStartHour` with `N.rest > SLEEP_NEED_MIN` (40) set `interruptFlag` and prefer `rest`. A dwarf on `duty` with a hunger, thirst or rest past its hold mark, or in `retreat` with its rest past it, sets `interruptFlag` each hour (10 § Behavior selection steps 2 and 5).
 
 Movement side effects on entering a tile: mist → `DwarfFeltMist` (cooldown), warm spring adjacency → `DwarfNearSpring`, outdoors in bad weather → `DwarfOutdoorsIn` (hourly), miasma → 15 standing check, undiscovered neighbors → 03 discovery, a fine-or-better statue or a masterwork item in view (same room) → `admired_statue` / `SawMasterwork` (per-object memory sets).
 

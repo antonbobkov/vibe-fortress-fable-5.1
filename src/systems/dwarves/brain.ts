@@ -18,7 +18,7 @@ import type { EntityId, MovementClass, TileIndex } from '@core/types';
 import type { MoverOptions } from '@core/pathfinding';
 import { hourOf } from '@core/calendar';
 import { ADULT_AGE_YEARS, CIVILIAN_COMBAT_TIMEOUT_TICKS, CIVILIAN_FLEE_NODE_LIMIT, IDLE_TICKS, LEISURE_MARK, NEED_DEFER_PRIORITY, SLEEP_NEED_MIN, THREAT_RADIUS } from './constants';
-import { CRITICAL, NEED_NAMES, WANT, type NeedName } from './needs';
+import { CRITICAL, NEED_NAMES, pastHoldMark, WANT, type NeedName } from './needs';
 import { Activities } from './activities';
 import { avoidsFire, BLAST_FLEE_ACTIVITY, burnsNear, DREAD_FLEE_ACTIVITY, FIRE_FLEE_ACTIVITY, findFireRefuge, findWaterRefuge, fireDanger, WATER_FLEE_ACTIVITY, waterDanger } from './fire';
 import { PRIORITY_MAX, TICKS_PER_YEAR } from '@core/constants';
@@ -139,7 +139,10 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
     const before = { ...b };
     if (!host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), inside)) continue;
     // Rest falls back to the floor where no bed is free; the floor is not a thing the shelter lacks.
-    if (want === 'rest' && (host.activities.plans.get(id)?.itemId ?? 0) === 0) {
+    // Past its hold mark the dwarf sleeps on the shelter's floor rather than wait in it, awake, until
+    // its rest is critical and sends it out to a bed wherever one is.
+    const restPlan = host.activities.plans.get(id);
+    if (want === 'rest' && (restPlan?.itemId ?? 0) === 0 && !(restPlan !== undefined && pastHoldMark(n, 'rest') && inside(restPlan.target))) {
       host.activities.cancel(ctx, id);
       Object.assign(b, before);
       continue;
@@ -580,10 +583,13 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     const sleepWindow = n !== undefined && schedule !== undefined && hourOf(ctx.tick) === schedule.sleepStartHour && n.rest > SLEEP_NEED_MIN;
     // Under an alert every squad is treated as active (16 § Squads). The sight scan runs only
     // when there is a want to hold back and no alert order already holds it; combat keeps its
-    // own perception scan and target retention.
+    // own perception scan and target retention. An order holds a want back only to its hold mark
+    // (`HOLD_MARK_SHARE`): past it the soldier serves the need, so a long alert does not keep it
+    // at its post until the need is critical.
     const active = squad?.mode === 'active' || alert !== 'calm';
+    const pressing = n !== undefined && wants.some((want) => pastHoldMark(n, want));
     const dutyHolds = patientFighting || ((wants.length > 0 || sleepWindow) &&
-      ((alert !== 'calm' && hasOrder) || (active && hasHostileInSight(ctx, id))));
+      ((alert !== 'calm' && hasOrder && !pressing) || (active && hasHostileInSight(ctx, id))));
     if (dutyHolds) {
       b.behavior = 'duty';
       b.activity = 'On duty';
