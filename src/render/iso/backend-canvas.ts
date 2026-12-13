@@ -150,6 +150,8 @@ export class CanvasBackend {
   /** The runs of each moving list (how many ops from each are drawn as one; 0 within a run), and the runs' canvases, the least recently drawn first. */
   private readonly runs = new WeakMap<readonly DrawOp[], Uint16Array>();
   private readonly stacks = new Map<string, Stack>();
+  /** Each moving list's runs' keys, by the run's first op. */
+  private readonly runKeys = new WeakMap<readonly DrawOp[], string[]>();
   private readonly stackPages: CanvasPages;
   private stacksMade = 0;
   /** The canvas a run past the frame's share is drawn on as one and blitted from, kept by none (grown to the largest run asked). */
@@ -728,10 +730,20 @@ export class CanvasBackend {
 
   /** A run kept on the runs' pages (now the last drawn), else drawn on them when the frame has made fewer than its share; undefined otherwise. */
   private keptStack(ops: readonly DrawOp[], k: number, n: number): Stack | undefined {
-    let key = '';
-    for (let j = k; j < k + n; j += 1) {
-      const o = ops[j] as DrawOp & { kind: 'sprite' };
-      key += `${o.frame.id},${o.tint},${o.light},${o.rim};`;
+    // Its key made once a list (the frame's drawing asks again for the runs it made ready).
+    let keys = this.runKeys.get(ops);
+    if (keys === undefined) {
+      keys = [];
+      this.runKeys.set(ops, keys);
+    }
+    let key = keys[k];
+    if (key === undefined) {
+      key = '';
+      for (let j = k; j < k + n; j += 1) {
+        const o = ops[j] as DrawOp & { kind: 'sprite' };
+        key += `${o.frame.id},${o.tint},${o.light},${o.rim};`;
+      }
+      keys[k] = key;
     }
     let s = this.stacks.get(key);
     if (s !== undefined) {

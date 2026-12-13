@@ -65,11 +65,6 @@ export const KEPT = 40;
 export const AFTER = 60;
 /** The frames a view is still before the level changes in the `levelStill` cases: 3 s at 60 Hz. */
 export const STILL_BEFORE = 180;
-/**
- * T-1115: the untimed frames before the settled zoom-1 case's own: 10 s at 60 Hz, past the frames in
- * which a fresh renderer builds the views a level up and down ahead (about the first 500 of a view).
- */
-export const SETTLE_FRAMES = 600;
 const FRAME_MS = 1000 / 60;
 
 /** What one frame's list holds. */
@@ -159,10 +154,10 @@ export interface FrameBench {
 }
 
 /** A renderer and a camera on a game's fixture view at `zoom` (T-1115), its clock a 60 Hz frame further each build. */
-export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, zoom = ZOOM): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
+export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, zoom = ZOOM, ahead = true): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
   const readers = game.world.readers;
-  // The game's painter's renderer: paced, building the levels next to a still view ahead, on the presentation's clock.
-  const options = { ...deps, paced: true, ahead: true, clock: () => performance.now() };
+  // The game's painter's renderer: paced, building the levels next to a still view ahead (T-1115: unless asked not to), on the presentation's clock.
+  const options = { ...deps, paced: true, ahead, clock: () => performance.now() };
   const renderer = new IsoRenderer(options);
   const camera = new IsoCamera(readers.map);
   camera.resize(VIEW_W, VIEW_H);
