@@ -39,3 +39,7 @@ Unit (`test/unit/render/iso/`): a tile of three logs draws no `gray` heap (A: tw
 ## Pictures
 
 `out/t-gfx-heap-shots/t1179/`: `stock-z{1,2,3}-{before,after}.png` (reference fortress, the stockpile field at 30,8,27), `logs-z{1,2,3}-…` (the scripted fortress's day 22, felled logs at 19,2,32), `wagon-z{1,2,3}-…` (`pt10-a` day 14, the wagon and the felled trees round it at 93,48,28).
+
+## Progress
+
+Built and closed on `t-gfx-heap`: CI run 49136077035 green (e2e: 59 passed). The reference stockpile's tiles are mixed (a barrel, a log or a block with another kind under it), so they now show their real second thing, not a doubled top as the throw-away mock-up A did.
