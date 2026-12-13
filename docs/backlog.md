@@ -21,12 +21,12 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1167 | [At 80 columns the status row's date flips between its long and short form as the weather changes](work/T-1167-status-row-flips-with-weather.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1168 | [Over two years a dwarf spends more of its day walking to its bed, food and the hearth than using them](work/T-1168-walks-to-needs-pacing.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1169 | [After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list](work/T-1169-gui-add-order-lands-on-plain-orders-list.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
-| T-1170 | [The key captions under many panels are plain text: a click on them does nothing](work/T-1170-caption-keys-clickable.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1171 | [Jobs: craft rows read just "Craft", and Add order's "Buckler · forge · no forge"](work/T-1171-jobs-craft-rows-name-the-work.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1172 | [Labor manager: the cursor's line loses its priority on a narrow grid](work/T-1172-labor-manager-cursor-line-cut.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1173 | [Help's tab icons sit in the gap and touch the previous tab's word](work/T-1173-gui-help-tab-icons-touch-words.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1174 | [Animals: an empty tab shows a bare header and actions that look live](work/T-1174-animals-empty-tabs.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1175 | [The scripted player posts its soldiers in the gatehouse with nothing to drink](work/T-1175-gatehouse-post-without-drink.md) | [src](archive/tasks/T-1156-training-job-holds-wants.md) | — | open |
 | T-1176 | [Soldiers stand two days at their post with every want below its hold mark](work/T-1176-soldiers-frozen-below-hold-mark.md) | [src](archive/tasks/T-1156-training-job-holds-wants.md) | — | open |
+| T-1177 | [Military's "order one [o]" names a key that, in Military, turns the squad off](work/T-1177-military-stock-line-key.md) | [src](archive/tasks/T-1170-caption-keys-clickable.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

@@ -652,9 +652,15 @@ export function drawTileList(
   if (foot > 0) {
     const footRow = rect.row + rect.rows - 2;
     separator(s, rect.col + 1, footRow, width);
-    // `[Enter]` is a button for the first row; the rows take their own clicks.
-    const first = rows.find((r) => r.target !== null && opens(r.target))?.target ?? null;
-    captionButtons(s, rect.col + 1, footRow + 1, strings.get('ui.look.list_keys'), [null, null, first === null || open === undefined ? null : () => open(first)], { width });
+    // `[Enter]` is a button for the first row, `[1]` and `[9]` for the first and ninth numbered rows in
+    // view, as their digits; the rows take their own clicks.
+    const targets = rows.flatMap((r) => (r.target !== null && opens(r.target) ? [r.target] : []));
+    const first = targets[0] ?? null;
+    const nth = (n: number): (() => void) | null => {
+      if (open === undefined || targets.length <= n) return null;
+      return () => { const target = (view?.numbered ?? targets)[n]; if (target !== undefined) open(target); };
+    };
+    captionButtons(s, rect.col + 1, footRow + 1, strings.get('ui.look.list_keys'), [nth(0), nth(8), first === null || open === undefined ? null : () => open(first)], { width });
   }
   const region = { col: rect.col, row: rect.row + 1, cols: rect.cols, rows: rect.rows - 1 - foot };
   scrolled(s, region, view, `tile:${tile}:${rows.map((r) => `${r.target?.kind ?? ''}${r.target?.id ?? ''}`).join(',')}`, (pen) => {

@@ -31,7 +31,7 @@ import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
 import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
-import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, type KeyContext, type Keymap, type KeySpec } from '../keymap';
+import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
 import { batchReach, boxLevels, DESIGNATION_IDS, drawDesignatePanel, DesignateTool, priorityWithWord, rampTopped, rectTiles, type DesignatePlan, type TilePoint } from '../panels/designate';
@@ -73,7 +73,7 @@ import { DebugPanel, drawDebugPanel, type DebugHost } from '../panels/debug';
 import type { Strings } from '../strings';
 import { rowText, type ScrollRegion, type Surface } from '../surface';
 import type { UiState } from '../ui-state';
-import { captionButtons, drawTooltip, editText, label, labelRow, typedChar, wrapHang } from '../widgets';
+import { captionButtons, captionHits, drawTooltip, editText, keyCells, label, labelRow, typedChar, wrapHang } from '../widgets';
 import { blockedText, buildingName, commandFocus, pluralName, rejectionText, speciesPlural, unreachableFrom, zoneName, zoneEditorMessage } from '../messages';
 
 /** The panels the UI draws itself (24 § Panels: `designate` (03), `log`, `look`), by id and hotkey. */
@@ -427,6 +427,11 @@ export class FortressScreen implements Screen {
       ...(host.laborManager === undefined ? {} : { laborManager: (open) => host.laborManager?.(open) }),
       ...(host.prompt === undefined ? {} : { prompt: (spec, answer) => host.prompt?.(spec, answer) }),
       ...(this.playground === null ? {} : { playground: this.playground }),
+      ownKey: (key, shift = false) => {
+        this.syncCursor();
+        this.ownPanelKey(this.ui.panel, { key, repeat: false, shift, ctrl: false, alt: false, meta: false });
+        this.syncCursor();
+      },
     };
   }
 
@@ -1130,7 +1135,7 @@ export class FortressScreen implements Screen {
     }
     const readers = this.host.readers;
     const ctx = this.ctx;
-    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undoDesignation(), () => this.clearSelected());
+    if (panel.id === 'designate') drawDesignatePanel(surface, body, this.tool, this.strings, () => this.reprioritize(), () => this.undoDesignation(), () => this.clearSelected(), (dz) => this.changeLevel(dz));
     else if (panel.id === 'build') drawBuildPanel(surface, body, this.build, ctx, { key: this.ordersCaptionKey(), run: () => void this.orderMissing() });
     else if (panel.id === 'zones') drawZonesPanel(surface, body, this.zones, ctx, () => this.removeZone(this.zones.selected), (id) => this.openListedZone(id));
     else if (panel.id === 'stocks') drawStocksPanel(surface, body, this.stocks, ctx);
@@ -1158,7 +1163,8 @@ export class FortressScreen implements Screen {
       // A click centres on the entry's place; a click on the chosen entry goes there (T-679).
       if (again) this.goToLine(line);
       else if (line.focus !== undefined) this.focusLine(line.focus);
-    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null }, ctx);
+    }, this.logView, { names: this.namedCreatures(), open: (id) => this.inspectCreature(id), subject: (line) => this.logSubject(line)?.name ?? null }, ctx,
+    (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     cutPast(surface, rect, drawn);
   }
@@ -1266,15 +1272,20 @@ export class FortressScreen implements Screen {
       const lines = chars.length > rect.cols && rect.cols > 2 ? wrapHang(text2, rect.cols - 1, 0) : [text2];
       if (lines.length === 2 && rect.rows > 2) {
         wrapped = true;
-        lines.forEach((line, k) => labelRow(surface, rect.col, rect.row + 1 + k, rect.cols, ` ${line}`, { fg, relabel: false }));
+        lines.forEach((line, k) => {
+          labelRow(surface, rect.col, rect.row + 1 + k, rect.cols, ` ${line}`, { fg, relabel: false });
+          this.hitRowKeys(surface, rect.col, rect.row + 1 + k, ` ${line}`);
+        });
         this.hitStrip(surface, rect, ` ${lines[0] as string}`);
       } else if (chars.length > rect.cols && rect.cols > 0) {
         surface.tooltip({ col: rect.col, row: rect.row + 1, cols: rect.cols, rows: 1 }, text2);
         const visible = `${chars.slice(0, rect.cols - 1).join('')}…`;
         labelRow(surface, rect.col, rect.row + 1, rect.cols, visible, { fg, relabel: false });
+        this.hitRowKeys(surface, rect.col, rect.row + 1, visible);
         this.hitStrip(surface, rect, visible);
       } else {
         labelRow(surface, rect.col, rect.row + 1, rect.cols, full, { fg, relabel: false });
+        this.hitRowKeys(surface, rect.col, rect.row + 1, full);
         this.hitStrip(surface, rect, full);
       }
     }
@@ -1358,6 +1369,20 @@ export class FortressScreen implements Screen {
    * Each complete `[x] name` entry of the hotkey strip on row 2 does what its key does. The strip
    * names the panel letters' defaults; the row shows, and a click presses, the key each has now.
    */
+  /**
+   * Status row 2's keys are buttons (24 § Keyboard parity): each `[k] words` piece of the line as
+   * shown (`[Esc] cancel` with a tool armed, `[r] rotate  [x] material` while placing a building)
+   * presses its key as it is bound now, the key the line names. The strip's entries take their own
+   * clicks after these.
+   */
+  private hitRowKeys(surface: Surface, col: number, row: number, shown: string): void {
+    const runs = keyCells(surface, shown, { relabel: false }).map((cell) => {
+      const spec = tokenSpec(cell.key);
+      return spec === null ? null : () => void this.key({ key: spec.key, repeat: false, shift: spec.shift, ctrl: spec.ctrl, alt: false, meta: false });
+    });
+    captionHits(surface, col, row, shown, runs, { relabel: false });
+  }
+
   private hitStrip(surface: Surface, rect: Rect, shown: string): void {
     const contexts = this.labelContexts();
     for (const written of this.strings.get('ui.status.strip').split('  ')) {
@@ -1394,6 +1419,12 @@ export class FortressScreen implements Screen {
     for (const p of PANEL_LIST) if (!this.landmarks.has(`strip:${p}`)) this.landmarks.set(`strip:${p}`, cells);
     surface.tooltip(cells, this.strings.get('ui.status.strip_more_tip'));
     surface.hit(cells, () => this.togglePanel('panels'));
+  }
+
+  /** A level down or up (`<` `>`): the view stops following. */
+  private changeLevel(dz: number): void {
+    this.lookFollow = false;
+    this.host.changeZ(dz);
   }
 
   /** A key as a button presses it: the key a binding has now, what the key does. */
@@ -3071,12 +3102,10 @@ export class FortressScreen implements Screen {
           return true;
         }
         case 'z_down':
-          this.lookFollow = false;
-          this.host.changeZ(-1);
+          this.changeLevel(-1);
           return true;
         case 'z_up':
-          this.lookFollow = false;
-          this.host.changeZ(1);
+          this.changeLevel(1);
           return true;
         case 'home':
           this.lookFollow = false;

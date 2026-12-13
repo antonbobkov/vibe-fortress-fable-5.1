@@ -1,6 +1,8 @@
 # T-1170 — The key captions under many panels are plain text: a click on them does nothing
 
-**Source:** [UI sweep](../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** M · **Needs:** — · **Status:** open
+**Closed:** 2026-12-13, in 2a1d0a8d.
+
+**Source:** [UI sweep](../../../reports/audits/2026-12-13-ui-sweep.md) § 3 · **Size:** M · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -36,3 +38,7 @@ Behaviour only: no change to how anything looks.
 ## Tests
 
 One unit test per panel, in graphics and glyph mode, as in `test/unit/ui/graphical/t-ui-sweep.test.ts` (Units): click the middle of each caption piece and check it does what its key does. A sweep test can also walk every panel and check that every `keycap` mark in the sidebar lies over a hit region.
+
+## Progress
+
+Done on branch `t-ui-keys`: every caption in the table takes its click. Panels pass `ownKeyRun(ctx, key)` (the new `PanelContext.ownKey`, which presses the open panel's own key as written) to `captionButtons`; a two-key piece (`[←→]`, `[↑↓]`, `[+/-]`) takes a pair of runs, split at the key's middle. Status row 2's keys are hit regions that press the key as shown (`FortressScreen.hitRowKeys`). Jobs' `[l]` opens the labor manager and Military's stock-line `[o]` opens Orders (the key `o` in Military turns the squad off: filed as T-NEW military-stock-line-key). Tests: `test/unit/ui/graphical/t1170-caption-keys.test.ts`.

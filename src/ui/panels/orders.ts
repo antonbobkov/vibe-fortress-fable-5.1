@@ -29,7 +29,7 @@ import {
 import { jobLabor, jobWait } from '../job-wait';
 import { buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Surface } from '../surface';
-import { asWritten, label, list, numberField, separator, textField, type ListState } from '../widgets';
+import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
 import { accel, confirmThen, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
@@ -1335,7 +1335,9 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     const listRect = { col, row: rect.row + 1, cols: width, rows: Math.max(1, rect.rows - 3) };
     list(s, listRect, options.map((option) => option.name), panel.materials, (i) => panel.chooseMaterial(ctx, i));
     if (recipe !== undefined) listIcons(s, rect.col, listRect.row, listRect.rows, panel.materials.scroll, options.length, (i) => materialOptionIcon(ctx, recipe, options[i]?.id ?? ''));
-    label(s, col, rect.row + rect.rows - 1, strings.get('ui.orders.material_help'), { width });
+    // The footer's pieces are buttons: each does what its key does.
+    const press = (key: string) => (): void => panel.materialKey(ctx, { key, repeat: false, shift: false, ctrl: false, alt: false, meta: false });
+    captionButtons(s, col, rect.row + rect.rows - 1, strings.get('ui.orders.material_help'), [press('Enter'), press('Esc')], { width });
     return;
   }
   // One workshop's list is headed by its name; the whole fortress's by each workshop in turn.
@@ -1391,7 +1393,9 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
       const name = strings.get(maintain ? 'ui.orders.keep' : 'ui.orders.count');
       const n = label(s, col, row + 2, `${name} `, { width });
       const used = numberField(s, col + n, row + 2, maintain ? order.threshold : order.remaining, (delta) => panel.adjust(ctx, delta), { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX });
-      label(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), { fg: t.dim, width: width - n - used - 1 });
+      // `[+/-]` is a button too: its `+` adds one and the rest takes one, ten with a shift-click, as the keys with `Shift`.
+      const step = (sign: number) => (): void => panel.adjust(ctx, sign * (ctx.shiftClick() ? ORDER_COUNT_BIG_STEP : 1));
+      captionButtons(s, col + n + used + 1, row + 2, strings.get('ui.orders.count_help'), [[step(1), step(-1)]], { fg: t.dim, width: width - n - used - 1 });
       actionRow(s, col, row + 3, width, [
         { text: strings.get('ui.orders.mode_action', { mode: strings.get(`ui.orders.mode.${order.mode}`) }), run: () => panel.toggleMode(ctx) },
         { text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) },

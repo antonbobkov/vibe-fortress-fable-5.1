@@ -384,7 +384,7 @@ The menus, Settings, Load, Legends and the dialogs keep their glyph layout's cel
 
 #### Keyboard parity
 
-Every key of `ui-keymap-and-screens.md` acts the same in both modes, and every action in graphics mode has its key: the turn keys `Ctrl+←` and `Ctrl+→`, the display key `F6` and the danger key `End` (the raid banner's `Go there`) are keymap rows, and the minimap, the level gauge and the camera bar do what keys already do. The other way round, every key that opens a panel or moves the camera has a click: the hotkey strip and its `[≡] more` list reach every panel, Help's panel key rows are buttons, and the camera bar turns and zooms. Captions name keys as their bindings have them now, in both modes.
+Every key of `ui-keymap-and-screens.md` acts the same in both modes, and every action in graphics mode has its key: the turn keys `Ctrl+←` and `Ctrl+→`, the display key `F6` and the danger key `End` (the raid banner's `Go there`) are keymap rows, and the minimap, the level gauge and the camera bar do what keys already do. The other way round, every key that opens a panel or moves the camera has a click: the hotkey strip and its `[≡] more` list reach every panel, Help's panel key rows are buttons, and the camera bar turns and zooms. Every key a panel's key rows or status row 2 name is a button too, which does what its key does (`ui-screens/panels.md`, `ui-screens/fortress-screen.md` § Sidebar closed), so the game is played with the mouse alone. Captions name keys as their bindings have them now, in both modes.
 
 ### Accessibility and comfort
 
