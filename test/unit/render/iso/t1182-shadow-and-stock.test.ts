@@ -29,7 +29,7 @@ import { ART_MODULES } from '@render/iso/painter';
 import { toTurn } from '@render/iso/projection';
 import { IsoRenderer } from '@render/iso/renderer';
 import { brighten, Palette } from '@render/palette';
-import { SHADOW_KEY } from '@render/sprites/art/ground-shadow';
+import { SHADOW_KEY, SHADOW_OP_ALPHA } from '@render/sprites/art/ground-shadow';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { FACINGS } from '@render/sprites/registry';
 import { TestWorld } from '../../../scenarios/test-world';
@@ -96,7 +96,7 @@ function statics(list: DrawList): readonly DrawOp[] {
 }
 
 describe('T-1182 a ground shadow under every standing creature', () => {
-  it('a standing dwarf draws fx:shadow at its own anchor, untinted and whole, just before its body', () => {
+  it('a standing dwarf draws fx:shadow at its own anchor, untinted and at SHADOW_OP_ALPHA, just before its body', () => {
     const f = new Field();
     f.w.spawnDwarf({ at: f.at(20, 20), name: 'Dain Wolfcrown' });
     const ops = moving(f.list());
@@ -107,7 +107,9 @@ describe('T-1182 a ground shadow under every standing creature', () => {
     const s = shadow[0] as SpriteOp;
     const b = ops.find((op): op is SpriteOp => op.kind === 'sprite' && body.has(op.frame.id)) as SpriteOp;
     expect(b).toBeDefined();
-    expect([s.x, s.y, s.tint, s.alpha, s.clip]).toEqual([b.x, b.y, null, 1, undefined]);
+    expect([s.x, s.y, s.tint, s.alpha, s.clip]).toEqual([b.x, b.y, null, SHADOW_OP_ALPHA, undefined]);
+    // At less than whole, so a canvas backend does not draw it as one picture with the body's layers (T-1160).
+    expect(s.alpha).toBeLessThan(1);
     expect(ops.indexOf(s)).toBeLessThan(ops.indexOf(b));
     // The anchor lies on the tile's floor, in the middle of the shadow.
     expect([s.frame.anchor.x, s.frame.anchor.y]).toEqual([8, 4]);
@@ -117,11 +119,11 @@ describe('T-1182 a ground shadow under every standing creature', () => {
     const f = atlas.frame(atlas.resolve(SHADOW_KEY), 'idle', 0, 0);
     const px = atlas.pixels(f);
     const at = (x: number, y: number): readonly number[] => Array.from(px.data.subarray((y * px.width + x) * 4, (y * px.width + x) * 4 + 4));
-    const outer = Math.round(ISO_CREATURE_SHADOW_ALPHA * 255);
-    const inner = Math.round((1 - (1 - ISO_CREATURE_SHADOW_ALPHA) ** 2) * 255);
+    // Drawn at SHADOW_OP_ALPHA: the outer ring at ISO_CREATURE_SHADOW_ALPHA, the middle at the two together.
+    expect(SHADOW_OP_ALPHA).toBeCloseTo(1 - (1 - ISO_CREATURE_SHADOW_ALPHA) ** 2, 9);
     const { x, y } = f.anchor;
-    expect(at(x, y)[3]).toBeCloseTo(inner, -0.5);
-    expect(at(x - 7, y)[3]).toBeCloseTo(outer, -0.5);
+    expect(at(x, y)[3]).toBe(255);
+    expect(((at(x - 7, y)[3] as number) / 255) * SHADOW_OP_ALPHA).toBeCloseTo(ISO_CREATURE_SHADOW_ALPHA, 2);
     expect(at(x, y).slice(0, 3)).toEqual([0, 0, 0]);
     // Nothing past the outer diamond: its corners clear.
     expect(at(0, 0)[3]).toBe(0);

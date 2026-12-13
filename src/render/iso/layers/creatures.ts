@@ -45,7 +45,7 @@ import { CHIPS_FRAMES, CHIPS_KEY } from '../../sprites/art/chips';
 import { chiselBite, dwarfLayers, HUMANOID_FRAMES, workBite } from '../../sprites/art/creatures-humanoid';
 import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
 import { gearStack, toolKey } from '../../sprites/art/gear-layers';
-import { SHADOW_KEY } from '../../sprites/art/ground-shadow';
+import { SHADOW_KEY, SHADOW_OP_ALPHA } from '../../sprites/art/ground-shadow';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
@@ -1049,8 +1049,8 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const ringY = wade === null ? y : wade.clip.y1;
   // The wounded limp: a pixel down on every other walking frame.
   const limp = c.state === 'wounded' && anim === 'walk' && Math.floor(tMs / ISO_FRAME_MS) % 2 === 1 ? 1 : 0;
-  // T-1182: its ground shadow, at its own anchor (drawn as one picture with it); not lying, asleep or in a liquid.
-  if (wade === null && anim !== 'lying' && anim !== 'asleep' && !lookSwitch.off) ctx.push({ kind: 'sprite', frame: frameOf(ctx, ctx.atlas.resolve(SHADOW_KEY), small ? 'small' : 'idle', 0, 0), x, y: y + limp, tint: null, alpha: 1 });
+  // T-1182: its ground shadow, at its own anchor, at less than whole (so not drawn as one picture with its layers); not lying, asleep or in a liquid.
+  if (wade === null && anim !== 'lying' && anim !== 'asleep' && !lookSwitch.off) ctx.push({ kind: 'sprite', frame: frameOf(ctx, ctx.atlas.resolve(SHADOW_KEY), small ? 'small' : 'idle', 0, 0), x, y: y + limp, tint: null, alpha: SHADOW_OP_ALPHA });
   const ring = ringColor(ctx, c);
   if (ring !== null) {
     const color = tile.steps > 0 ? ctx.palette.dim(ring, tile.steps) : ring;
