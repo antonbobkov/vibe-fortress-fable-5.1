@@ -21,3 +21,13 @@ Record the pick in 24 § The minimap and the level gauge.
 ## Tests
 
 Unit (graphics): at 1280 × 800 and Interface size 1.5, the boxes together cover at most N% of the map view (the figure the owner picks), and the camera bar's buttons still answer clicks.
+
+## Decisions
+
+- 2026-12-12, mock-ups (proposed, waiting for the owner; no game change yet). Sheet: `out/t1148-mockups-shots/large-text-sheet.png` in the main checkout, each picture alone beside it as `large-text-<option>-<window>.png`; made by `node test/mockups/large-text/run.mjs` on the branch `t1148-mockups` (not for master). Every picture is the fortress screen of `played-halls` at Interface size 1.5 on a 1280 × 800 and a 1366 × 768 window. "Covers" is the share of the map view under the boxes; at Interface size 1 today it is 9%.
+  - **Now**: the boxes sized in cells grow with the text: 23% (1280 × 800), 22% (1366 × 768).
+  - **A**: the boxes keep their Interface-size-1 size in pixels; the text in them stays large. The minimap 8 cells of 24 px (192 px, as 12 cells of 16 px at size 1, the same picture); the gauge's numbers and arrows and the camera bar's buttons at 1.5. Drawn by the game with only `GUI_MINIMAP_COLS` changed. 14%. The listed (b), `GUI_MINIMAP_MIN_COLS`, looks the same with a smaller picture.
+  - **B**: one small keypad at the bottom right: turn, zoom and level buttons two a row, the level's number beside a button that folds the minimap out (as now) until clicked again. 5%.
+  - **C**: auto-hide: a small tab in the corner at rest; with the pointer over the corner (or a click on the tab) the boxes slide out as in Now or A, and hide again a moment after it leaves. 1% at rest.
+  - B and C are laid out from the game's own panels, buttons and numbers over the game's screen with the boxes off.
+  - **Recommendation: A.** It shows everything the boxes show at size 1, at the size the owner already chose for them, while the numbers and buttons stay easy to read and hit; it is a small change (the minimap's cells follow the cell size). B and C save more of the map but hide the minimap and the level track behind a click or a hover. Settings' `Minimap` row already turns all three off, so no new Settings choice. With A, the test's N is 15%.
