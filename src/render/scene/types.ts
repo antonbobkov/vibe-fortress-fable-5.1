@@ -220,8 +220,25 @@ export interface SceneWork {
 export interface SceneSeat {
   /** At a meal or a drink: on 10's errand for hunger or thirst, at its errand's tile. */
   readonly eating: boolean;
+  /** Its meal is a drink (10's thirst errand): a mug in its hand, not a bite of bread. */
+  readonly drink: boolean;
   /** A built table (tagged `eat_at`) beside the seat that it faces, or null. */
   readonly table: TileIndex | null;
+  /** With no table, the hearth's middle when the seat is within `ISO_HEARTH_REACH` of it (a hearth hall's chair), which it turns to; else null. */
+  readonly fire: TileIndex | null;
+}
+
+/** A dwarf's pose at its needs and its leisure (23 § Graphical mode › Creatures › Need poses). */
+export type SceneNeedPose = 'drink' | 'eat' | 'warm' | 'huddle' | 'chat';
+
+/**
+ * A fortress dwarf standing at its needs (23 § Graphical mode › Creatures › Need poses): drinking or
+ * eating at its errand's tile, warming itself at the hearth, sheltering from danger, talking.
+ */
+export interface SceneNeed {
+  readonly pose: SceneNeedPose;
+  /** The tile it turns to (the hearth's middle, the dwarf it talks to, the water it drinks), or null to keep its facing. */
+  readonly face: TileIndex | null;
 }
 
 export interface SceneProjectile {

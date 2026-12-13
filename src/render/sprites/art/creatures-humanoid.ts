@@ -192,8 +192,8 @@ function standHeight(b: Build): number {
 export const HUMANOID_FRAMES: Readonly<Record<string, number>> = Object.freeze({ idle: 2, walk: 4, attack: 3, hurt: 1, lying: 1, asleep: 1 });
 
 /**
- * An adult dwarf's animations (23 › Creatures): a humanoid's, and its work and its seat. Its layers
- * and every piece of gear worn over them have these frames.
+ * An adult dwarf's animations (23 › Creatures): a humanoid's, its work, its seat, and its needs and
+ * leisure. Its layers and every piece of gear worn over them have these frames.
  *
  * - `work` 3: the two-handed swing of a pick or an axe at the face or the tree it works: wound up
  *   over the head, struck down in front of it, eased back.
@@ -204,14 +204,22 @@ export const HUMANOID_FRAMES: Readonly<Record<string, number>> = Object.freeze({
  *   harvesting, gathering, fishing, tending a patient).
  * - `sit` 2: seated, the knees forward and the feet off the floor, the hands in the lap; the second
  *   frame lifts the weapon hand to the mouth (a meal, a drink).
+ * - `drink` 2: the drink held out at the belly, then tipped up at the side of the face, the head back.
+ * - `eat` 2: a bite held out before it, then up at the side of the mouth, bobbing as it chews.
+ * - `warm` 2: both arms held out at the chest to the fire, swaying toward it and back.
+ * - `huddle` 2: crouched on its heels, the arms round the knees and the head down; a shiver.
+ * - `chat` 2: the weapon hand up and open at the head, leaning in; then out at the chest.
+ *
+ * Every hand of the need poses is held outside the body's outline, where the beard does not cover it.
  */
-export const DWARF_FRAMES: Readonly<Record<string, number>> = Object.freeze({ ...HUMANOID_FRAMES, work: 3, tap: 2, craft: 2, tend: 2, sit: 2 });
+export const DWARF_FRAMES: Readonly<Record<string, number>> = Object.freeze({ ...HUMANOID_FRAMES, work: 3, tap: 2, craft: 2, tend: 2, sit: 2, drink: 2, eat: 2, warm: 2, huddle: 2, chat: 2 });
 
 /**
- * The animations in which both a dwarf's hands are at its work or its meal: a shield is slung on its
- * back and a cloak hangs close (23 › Creatures).
+ * The animations in which both a dwarf's hands are at its work, its meal or its needs: a shield is
+ * slung on its back and a cloak hangs close (23 › Creatures). A talker talks with its weapon hand
+ * alone: its shield stays on its off arm.
  */
-export const HANDS_BUSY: ReadonlySet<string> = new Set(['work', 'tap', 'craft', 'tend', 'sit']);
+export const HANDS_BUSY: ReadonlySet<string> = new Set(['work', 'tap', 'craft', 'tend', 'sit', 'drink', 'eat', 'warm', 'huddle']);
 
 /** A pose: offsets from the rest stance. */
 interface Pose {
@@ -291,6 +299,31 @@ function poseOf(anim: string, frame: number, b: Build, reach: boolean): Pose {
     p = frame % 2 === 0
       ? { ...seated, handL: [4, -2], handR: [1, -2] }
       : { ...seated, handL: [4, -2], handR: [-2, -(b.armH + 1)] };
+  } else if (anim === 'drink') {
+    // The drink held out at the belly, then tipped up at the side of the face, the head back.
+    p = frame % 2 === 0
+      ? { ...REST, handL: [2, -1], handR: [2, -2] }
+      : { ...REST, lean: -1, handL: [2, -1], handR: [0, -(b.armH + 2)] };
+  } else if (anim === 'eat') {
+    // A bite held out before it, then the hand up at the mouth's side, the body bobbing as it chews.
+    p = frame % 2 === 0
+      ? { ...REST, handL: [3, -2], handR: [3, -3] }
+      : { ...REST, bob: 1, handL: [3, -2], handR: [0, -(b.armH + 1)] };
+  } else if (anim === 'warm') {
+    // Both arms stretched out to the fire at the chest, past the body; a slow sway toward it and back.
+    p = frame % 2 === 0
+      ? { ...REST, lean: 1, handL: [b.armH + 4, -3], handR: [4, -3] }
+      : { ...REST, handL: [b.armH + 4, -2], handR: [4, -2] };
+  } else if (anim === 'huddle') {
+    // Crouched on its heels, the arms round the knees, the head down; a shiver a pixel to the side.
+    const crouch: Pose = { ...REST, bob: 2, legDx: 1, seat: true, headSink: 1, handL: [3, -1], handR: [2, -1] };
+    p = frame % 2 === 0 ? crouch : { ...crouch, lean: -1 };
+  } else if (anim === 'chat') {
+    // Turned to the one it talks to: the weapon hand up and open at the head's height, leaning in on
+    // the word; then out at the chest.
+    p = frame % 2 === 0
+      ? { ...REST, lean: 1, handR: [2, -(b.armH + 1)] }
+      : { ...REST, handL: [1, -1], handR: [4, -3] };
   }
   // Arms held out in front, the restless dead's walk.
   if (reach && !p.lying && anim !== 'attack' && anim !== 'hurt') {

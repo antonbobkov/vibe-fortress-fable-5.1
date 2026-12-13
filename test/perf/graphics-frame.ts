@@ -154,7 +154,7 @@ export interface FrameBench {
 }
 
 /** A renderer and a camera on a game's fixture view at `zoom` (T-1115), its clock a 60 Hz frame further each build. */
-export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, zoom = ZOOM, ahead = true): FrameBench & { readonly item: ReturnType<typeof itemToMove> } {
+export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: Registry; palette: Palette; atlas: SpriteAtlas }, zoom = ZOOM, ahead = true): FrameBench & { readonly item: ReturnType<typeof itemToMove>; readonly renderer: IsoRenderer } {
   const readers = game.world.readers;
   // The game's painter's renderer: paced, building the levels next to a still view ahead (T-1115: unless asked not to), on the presentation's clock.
   const options = { ...deps, paced: true, ahead, clock: () => performance.now() };
@@ -198,6 +198,7 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
   };
   return {
     item,
+    renderer,
     build: (behind = false) => {
       frame += 1;
       const animMs = Math.round(frame * FRAME_MS);

@@ -37,7 +37,7 @@ import { FLUID_ANIM_MS, ISO_CROWN_MIN_ZOOM, ISO_FALL_MS, ISO_FRAME_MS, ISO_RIPPL
 import type { Rgb } from '../../palette';
 import type { SceneLayers } from '../../scene/scene';
 import { sulkOf } from '../../scene/sulk';
-import { CreatureRank, type SceneCreature, type SceneSeat, type SceneWork, type SceneWorkVerb } from '../../scene/types';
+import { CreatureRank, type SceneCreature, type SceneNeed, type SceneNeedPose, type SceneSeat, type SceneWork, type SceneWorkVerb } from '../../scene/types';
 import { appearanceOf, dwarfColors } from '../../sprites/appearance';
 import { CROWN_KEY, CROWN_RISE } from '../../sprites/art/crown';
 import { CARRY_BODY_KEYS, CARRY_BUNDLE_KEY, CARRY_CARCASS_KEY, CARRY_PLACE, carryKeyOf, type CarryPlace } from '../../sprites/art/carried';
@@ -49,6 +49,7 @@ import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas'
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
 import { DIGIT_H, DIGIT_W, digitKey, TIMES_KEY } from '../../sprites/art/marks';
+import { TALK_KEY } from '../../sprites/art/talk';
 import { rimColor, tintPixel } from '../../sprites/tint';
 import { DrawOrder, TileLayer } from '../order';
 import { pickSprite, type SpriteBox } from '../picking';
@@ -490,9 +491,9 @@ const ATTACK_MS = (HUMANOID_FRAMES['attack'] ?? 1) * ISO_FRAME_MS;
 const HURT_MS = (HUMANOID_FRAMES['hurt'] ?? 1) * ISO_FRAME_MS;
 
 /**
- * What a dwarf is busy at where it stands (23 › Creatures): the animation of its work's verb, or
- * `sit` in its seat; and the beat it plays it on, or null to hold the first frame (a seat with no
- * meal).
+ * What a dwarf is busy at where it stands (23 › Creatures): the animation of its work's verb, `sit`
+ * in its seat, or its need's pose; and the beat it plays it on, or null to hold the first frame (a
+ * seat with no meal).
  */
 interface Busy {
   readonly anim: string;
@@ -543,7 +544,18 @@ const BEATS: Readonly<Record<string, readonly number[]>> = Object.freeze({
   craft: [0, 0, 1, 1],
   tend: [0, 0, 0, 1, 1, 1],
   sit: [0, 0, 0, 0, 1, 1, 1, 1],
+  // 23 › Creatures › Need poses: a drink held low six steps and tipped up four; a bite held three and
+  // eaten three; the hands to the fire seven and seven; a huddle's shiver now and then; a talker's
+  // hand up three steps, out two, up two, out three.
+  drink: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+  eat: [0, 0, 0, 1, 1, 1],
+  warm: [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1],
+  huddle: [0, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+  chat: [0, 0, 0, 1, 1, 0, 0, 1, 1, 1],
 });
+
+/** What a need's pose puts in the weapon hand (`tool:<id>`), drawn over the beard. */
+const NEED_PROPS: Readonly<Partial<Record<SceneNeedPose, string>>> = Object.freeze({ drink: 'mug', eat: 'bread' });
 
 /** The step of a swing's or a tap's beat its blow lands on: the chips and dust fly from it. */
 const STRIKE_STEP = 2;
@@ -553,13 +565,14 @@ function beatStep(c: SceneCreature, animMs: number, beat: readonly number[]): nu
   return Math.floor((animMs + ((c.entity * 211) % 1000)) / ISO_FRAME_MS) % beat.length;
 }
 
-/** What a dwarf is busy at, from its work or its seat. */
-function busyOf(work: SceneWork | null, seat: SceneSeat | null): Busy | null {
+/** What a dwarf is busy at, from its work, its seat or its need. */
+function busyOf(work: SceneWork | null, seat: SceneSeat | null, need: SceneNeed | null): Busy | null {
   if (work !== null) {
     const anim = VERB_ANIM[work.verb];
     return { anim, beat: BEATS[anim] ?? null };
   }
   if (seat !== null) return { anim: 'sit', beat: seat.eating ? (BEATS['sit'] as readonly number[]) : null };
+  if (need !== null) return { anim: need.pose, beat: BEATS[need.pose] ?? null };
   return null;
 }
 
@@ -577,7 +590,7 @@ function bendStep(m: Memory, animMs: number): number {
   return step >= 0 && step < BEND_FRAMES ? step : -1;
 }
 
-/** Whether a creature bends to take a thing up or set it down: an adult fortress dwarf, whose pictures have the tend pose. */
+/** Whether a creature bends to take a thing up or set it down, and has the need poses: an adult fortress dwarf, whose pictures have them. */
 function bends(ctx: LayerContext, c: SceneCreature): boolean {
   if (c.rank !== CreatureRank.Dwarf) return false;
   return !(ctx.readers.has('10') && ctx.readers.of<{ isChild(id: EntityId): boolean }>('10').isChild(c.entity));
@@ -953,6 +966,14 @@ function sulkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[],
   ctx.sprite(tile, 'fx:sulk', x, top - 1, { anim: 'idle', tMs: ctx.reducedMotion ? 0 : ctx.animMs * 0.5 });
 }
 
+/** A talker's speech puff (`fx:talk`) over its head and a little to the side, its tail a pixel over the head's top. */
+function talkMark(ctx: LayerContext, tile: LayerTile, body: readonly FrameRef[], x: number, y: number): void {
+  let top = Infinity;
+  for (const f of body) top = Math.min(top, y - f.anchor.y + opaqueTop(ctx.atlas, f));
+  if (top === Infinity || !ctx.hasArt(TALK_KEY)) return;
+  ctx.sprite(tile, TALK_KEY, x + 4, top - 1, { anim: 'idle' });
+}
+
 function pixelsOf(atlas: SpriteAtlas, frame: FrameRef): Raster {
   let cache = pixelCache.get(atlas);
   if (cache === undefined) {
@@ -1028,17 +1049,25 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const awake = c.rank === CreatureRank.Dwarf && !c.unconscious && !c.asleep;
   const work = awake ? ctx.scene.work(c.entity) : null;
   const seat = awake && work === null ? ctx.scene.seat(c.entity) : null;
-  const { anim, tMs, bend } = animationOf(c, m, ctx.animMs, ctx.reducedMotion, sliding(ctx, m), busyOf(work, seat));
+  // The need poses are an adult's (a child's pictures have none): a child at its needs stands idle.
+  const asked = awake && work === null && seat === null ? ctx.scene.need(c.entity) : null;
+  const need = asked !== null && bends(ctx, c) ? asked : null;
+  const { anim, tMs, bend } = animationOf(c, m, ctx.animMs, ctx.reducedMotion, sliding(ctx, m), busyOf(work, seat, need));
   const atWork = bend !== true && work !== null && anim === VERB_ANIM[work.verb];
   const seated = bend !== true && seat !== null && anim === 'sit';
-  // A worker faces the face, the tree, the wall or the workshop it works (and goes on facing it); a sitter its table.
+  const needy = bend !== true && need !== null && anim === need.pose;
+  // A worker faces the face, the tree, the wall or the workshop it works (and goes on facing it); a
+  // sitter its table, or with none the fire beside it; a dwarf at its needs the fire, the one it
+  // talks to or the water it drinks.
   if (atWork) faceTile(ctx, tile, m, work.target);
   else if (seated && seat.table !== null) faceTile(ctx, tile, m, seat.table);
+  else if (seated && seat.fire !== null) faceTile(ctx, tile, m, seat.fire);
+  else if (needy && need.face !== null) faceTile(ctx, tile, m, need.face);
   // A member of a caravan waiting at its depot faces the depot while it stands there.
   const stall = anim === 'idle' || anim === 'asleep' ? towardStall(ctx, st, tile, c.entity) : null;
   const facing = stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
-  // The weapon hand: the swung tool at a swing, empty at any other work and in the seat.
-  const hold = atWork ? (work.verb === 'swing' ? (work.item !== 0 ? work.item : null) : 0) : seated ? 0 : null;
+  // The weapon hand: the swung tool at a swing, empty at any other work, in the seat and at its needs.
+  const hold = atWork ? (work.verb === 'swing' ? (work.item !== 0 ? work.item : null) : 0) : seated || needy ? 0 : null;
   const layers = pictureOf(ctx, st, c, anim, hold);
   // In a liquid: cut at its surface, or floating with its head and shoulders over it.
   const wade = anim === 'lying' || anim === 'asleep' ? null : wadeOf(ctx, st, tile, c, layers, anim, tMs, facing, floorY);
@@ -1059,7 +1088,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const body: FrameRef[] = [];
   // What it carries: in front of it facing the camera, behind it facing away; not while it lies, works
   // or sits. Bending to take it up, it is at the hands on the floor; bending after it set it down, gone.
-  const carried = anim === 'lying' || anim === 'asleep' || atWork || seated || (bend === true && !m.bendUp) ? null : carriedPicture(ctx, st, c);
+  const carried = anim === 'lying' || anim === 'asleep' || atWork || seated || needy || (bend === true && !m.bendUp) ? null : carriedPicture(ctx, st, c);
   const behind = facing === 2 || facing === 3;
   const lead = carried === null || layers[0] === undefined ? null : frameOf(ctx, ctx.atlas.resolve(layers[0].key), anim, tMs, facing);
   const low = bend === true;
@@ -1070,6 +1099,9 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   }
   // The work's own tool (a hammer, a mallet and chisel, a rod), over the held gear.
   if (atWork && work.tool !== null && WORK_TOOL_LAYERS.has(work.tool) && ctx.hasArt(toolKey(work.tool))) blit(ctx, tile, toolKey(work.tool), x, y + limp, anim, tMs, facing, null, 1, clip);
+  // A meal's mug or bread in the hand, standing or seated, over the beard.
+  const meal = needy ? (NEED_PROPS[need.pose] ?? null) : seated && seat.eating && bends(ctx, c) ? (seat.drink ? 'mug' : 'bread') : null;
+  if (meal !== null && ctx.hasArt(toolKey(meal))) blit(ctx, tile, toolKey(meal), x, y + limp, anim, tMs, facing, null, 1, clip);
   if (carried !== null && lead !== null && !behind) drawCarried(ctx, tile, carried, lead, x, y + limp, facing, behind, low, clip);
   const top = body[0];
   if (top !== undefined) {
@@ -1085,10 +1117,13 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   if (wade !== null) ripple(ctx, tile, x, wade.clip.y1, small, wade.ripple);
   wardShell(ctx, tile, c, m, x, y + limp);
   st.crownTop = Infinity;
+  const sulking = anim !== 'asleep' && anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null;
   if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
-  else if (anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null) sulkMark(ctx, tile, body, x, y + limp);
+  else if (sulking) sulkMark(ctx, tile, body, x, y + limp);
   // The Thane wears its crown, standing (the sulk's cloud, the sleeper's `z` and a fallen body go without).
   else if (anim !== 'lying' && crowned(ctx, c)) st.crownTop = crownMark(ctx, tile, body, x, y + limp);
+  // A talker's puff over its head on the beat its hand is up (held there with Reduced motion); a sulker's cloud wins.
+  if (needy && need.pose === 'chat' && !sulking && Math.floor(tMs / ISO_FRAME_MS) % 2 === 0) talkMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;
   const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
   if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);

@@ -227,6 +227,12 @@ export const ISO_SWIM_SHOWN_PX = 8;
 /** 23 › Creatures: the opacity of the ripple ring round a creature standing in a liquid. */
 export const ISO_RIPPLE_ALPHA = 0.7;
 
+/** 23 › Creatures › Need poses: how near the hearth's middle (tiles, either way) a dwarf warms itself, shelters facing it, or turns its chair to it (*unmeasured*). */
+export const ISO_HEARTH_REACH = 3;
+
+/** 23 › Creatures › Need poses: how far (tiles, either way, on its level) a talking dwarf looks for the dwarf it turns to: 10's reach of a talk. */
+export const ISO_TALK_REACH = 2;
+
 /** The share of a dwarf's, a hostile's or a tame animal's picture that things in front of it must hide before its silhouette is drawn over them. */
 export const ISO_SILHOUETTE_MIN_HIDDEN = 0.25;
 

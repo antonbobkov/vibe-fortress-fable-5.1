@@ -109,10 +109,10 @@ beforeAll(() => {
 
 describe('T-1129 T-1141 the work and rest poses', () => {
   it('gives an adult dwarf two-frame tap, craft, tend and sit animations beside its swing, and a child none', () => {
-    expect(DWARF_FRAMES).toEqual({ ...HUMANOID_FRAMES, work: 3, tap: 2, craft: 2, tend: 2, sit: 2 });
+    expect(DWARF_FRAMES).toEqual({ ...HUMANOID_FRAMES, work: 3, tap: 2, craft: 2, tend: 2, sit: 2, drink: 2, eat: 2, warm: 2, huddle: 2, chat: 2 });
     expect(atlas.resolve(BODY).def?.frames).toEqual(DWARF_FRAMES);
     expect(atlas.resolve('dwarf:body/child').def?.frames).toEqual(HUMANOID_FRAMES);
-    expect([...HANDS_BUSY].sort()).toEqual(['craft', 'sit', 'tap', 'tend', 'work']);
+    expect([...HANDS_BUSY].sort()).toEqual(['craft', 'drink', 'eat', 'huddle', 'sit', 'tap', 'tend', 'warm', 'work']);
     // Each work tool is drawn only in the pose it is used in.
     expect(Object.keys(atlas.resolve(toolKey('hammer')).def?.frames ?? {})).toEqual(['tap']);
     expect(Object.keys(atlas.resolve(toolKey('chisel')).def?.frames ?? {})).toEqual(['tap']);
@@ -144,7 +144,7 @@ describe('T-1129 T-1141 the work and rest poses', () => {
     expect(c.w.map.fluidLevelAt(fish?.target as TileIndex)).toBeGreaterThan(0);
     // Resting is not work; a seat is not given to a worker.
     expect(scene.work(c.eater)).toBeNull();
-    expect(scene.seat(c.eater)).toEqual({ eating: true, table: c.table });
+    expect(scene.seat(c.eater)).toEqual({ eating: true, drink: false, table: c.table, fire: null });
     expect(scene.seat(c.builder)).toBeNull();
     expect(scene.work(c.wader)).toBeNull();
   });
@@ -155,7 +155,7 @@ describe('T-1129 T-1141 the work and rest poses', () => {
     ['crafter', () => c.crafter, 'craft', null, () => null],
     ['farmer', () => c.farmer, 'tend', null, () => null],
     ['fisher', () => c.fisher, 'tend', 'rod', () => null],
-    ['eater', () => c.eater, 'sit', null, () => c.table],
+    ['eater', () => c.eater, 'sit', 'bread', () => c.table],
   ];
 
   for (const [name, who, anim, tool, at] of cases) {

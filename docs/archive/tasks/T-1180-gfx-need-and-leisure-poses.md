@@ -1,6 +1,8 @@
 # T-1180 — Drinking, warming at the hearth, chatting and sheltering have no pose: a dwarf at its needs stands idle
 
-**Source:** [play-test 10](../../reports/audits/2026-12-13-playtest-10.md) § 2 · **Size:** M · **Needs:** nothing; option picked · **Status:** open
+**Closed:** 2026-12-13, in ff18e835.
+
+**Source:** [play-test 10](../../../reports/audits/2026-12-13-playtest-10.md) § 2 · **Size:** M · **Needs:** nothing; option picked · **Status:** open
 
 ## Why
 
@@ -55,6 +57,9 @@ Found while mocking up:
 ## Progress
 
 - 2026-12-13: mock-ups made (`t1180-mockups`, sheet in `out/t-gfx-poses-shots/t1180/sheet.png`); branch `t-gfx-poses` CI run 49136602467 green. Waiting for the owner's pick. Next: implement the picked set in `creatures-humanoid.ts` (poses), `scene.ts` (a `need` query next to `work` and `seat`), `creatures.ts` (choice and facing), `gear-layers.ts` (props, if B); the tests above.
+
+- 2026-12-13 (t-gfx-poses-impl): option B built in game code: `SceneLayers.need()` (scene.ts) and `SceneSeat.drink`/`fire`, the five poses in `creatures-humanoid.ts`, the mug and bread `tool:` layers (drink/eat and the seat's meal) in `gear-layers.ts`, `fx:talk` (`art/talk.ts`), the creatures layer's choice, facing, props and puff; constants `ISO_HEARTH_REACH`, `ISO_TALK_REACH`; spec 23 › Need poses; tests `t1180-need-poses.test.ts`, golden `iso/creatures-needs`; the zoom-1 paired trial `need poses (a) or none (b)` in `test/perf/graphics-frame-page.ts`. Goldens re-recorded: `iso/creatures-needs` (new), `iso/creatures-work` (the seated eater's bread), `iso-halls` (the raid's sheltering dwarves huddle facing the hearth), `iso-raid`, `iso-surface`, `iso/marks-tools` (one embark dwarf eating by the wagon, bread in hand). Two art fixes the new frames needed: a talker keeps its shield on its arm (not slung; slung, the arm hid it), and leg armour keeps one row on a crouch's short shins.
+- Measured (`measure.yml -f suite=graphics`, branch and master side by side): branch 49146611083 and 49147735546, master 49146613631 and 49147743852. Atlas 8,915 → 10,072 frames, 4 → 5 pages, 16 → 20 MB of pages; release cold 1,446/1,407/1,359 ms against master's 1,436/1,440/1,316 on runners alike (Node cold 2.17 s and 2.19 s on both: slow runners fail the Node bound on master too). Zoom-1 paired trial `need poses (a) or none (b)`, b less a frame by frame: reference fortress −0.49 and +0.15 ms, played fortress +0.07 and −0.02 ms (noise about ±0.25 ms); few dwarves stood at a need pose in those frames (0 of 80, 1 of 20 in the last). The standard zoom-1 case's 916 pixels off by 1 in run 49146611083 is T-1160's: master's 49147743852 found the same 916, the branch's 49147735546 found 0.
 
 ## Decision
 
