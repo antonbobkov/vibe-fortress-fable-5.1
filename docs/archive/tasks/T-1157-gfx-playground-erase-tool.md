@@ -1,6 +1,8 @@
 # T-1157 — Playground: an erase tool whose plain drag selects and erases, for mouse-only play
 
-**Source:** [T-1145](../archive/tasks/T-1145-gfx-playground-select-to-erase.md) (its optional part; play-test 7 § 3) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-13, in 08f69174.
+
+**Source:** [T-1145](T-1145-gfx-playground-select-to-erase.md) (its optional part; play-test 7 § 3) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 

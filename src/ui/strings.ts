@@ -255,10 +255,16 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.playground.back': 'Back',
   'ui.playground.status': 'Playground · {keys}',
   // Its keys; in graphics mode a left drag pans, so the select key is named. The short forms when the row is narrow.
-  'ui.playground.keys': '[Shift+F3] +1 hour · [Shift+F4] next season · [Delete] erases',
-  'ui.playground.keys_short': '[Shift+F3] +1 h  [Shift+F4] season  [Del] erases',
-  'ui.playground.keys_select': '[Shift+F3] +1 hour · [Shift+F4] next season · [Shift]+drag select · [Delete] erases',
-  'ui.playground.keys_select_short': '[Shift+F3] +1 h  [Shift+F4] season  [Shift]+drag select  [Del] erases',
+  'ui.playground.keys': '[Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Delete] erases',
+  'ui.playground.keys_short': '[Shift+F3] +1 h  [Shift+F4] season  [w] erase  [Del] erases',
+  'ui.playground.keys_select': '[Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Shift]+drag select · [Delete] erases',
+  'ui.playground.keys_select_short': '[Shift+F3] +1 h  [Shift+F4] season  [w] erase  [Shift]+drag [Del]',
+  // The erase tool's entry on the line, in the long and the short form: a click arms the tool.
+  'ui.playground.erase_entry': '[w] erase tool',
+  'ui.playground.erase_entry_short': '[w] erase',
+  // The erase tool armed, and while its box is drawn.
+  'ui.playground.erase_armed': 'Erase: drag a box; what it covers is erased when you let go · [Esc] cancel',
+  'ui.playground.erase_drag': 'Erase {w}×{h} ({n} tiles): let go to erase · [Esc] cancel',
   'ui.playground.not_saved': 'A playground is not saved.',
   // The intro (`ui-screens/menus-and-world.md` § Intro); its captions are `intro.*` rows of strings.json.
   'ui.intro.skip': 'Any key or click to skip',
@@ -2728,7 +2734,10 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   // Graphics mode: the hint of the zoom row selected, Graphics zoom's on its row, Interface size's on any other.
   'ui.settings.interface_size_hint': 'Interface size Auto: larger text on a large window.',
   'ui.settings.graphics_zoom_hint': 'Graphics zoom Auto: a closer map on a large window.',
-  // {row}: the zoom row's name (Zoom, or Interface size in graphics mode).
+  // {zoom}: the row's value as the row shows it (`1.5×`).
+  'ui.settings.interface_size_hint_fixed': 'Interface size {zoom}: the same on any window. Auto: larger text on a large one.',
+  'ui.settings.graphics_zoom_hint_fixed': 'Graphics zoom {zoom}: the same on any window. Auto: a closer map on a large one.',
+  // {row}: the zoom row's name (Zoom, or Interface size in graphics mode); {zoom} and {shown} as the row words them (`2×`, `Auto`).
   'ui.settings.zoom_shown': '{row} {zoom} (shown at {shown}: the window is small)',
   'ui.settings.zoom_needs': '{row} {zoom} (shown at {shown}: needs {width} × {height} px)',
   'ui.music.on': 'Music on.',

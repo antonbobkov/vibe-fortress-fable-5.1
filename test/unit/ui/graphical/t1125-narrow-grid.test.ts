@@ -134,7 +134,8 @@ describe('T-1125 screens over the large-text grid', () => {
     g.openSettings();
     g.render();
     const text = g.textRows();
-    const hint = strings.get('ui.settings.interface_size_hint');
+    // The rows draw `×` as `x`; the size is 1.5 here, so the hint is the fixed size's.
+    const hint = strings.get('ui.settings.interface_size_hint_fixed', { zoom: '1.5×' }).replace(/×/g, 'x');
     const words = text.map((r) => r.trim()).join(' ');
     expect(words).toContain(hint);
     for (const row of text) expect(row.length).toBeLessThanOrEqual(53);

@@ -15,7 +15,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1115 | [Measure the graphical frame at zoom 1 over a big fortress](work/T-1115-gfx-frame-at-zoom-1.md) | [src](../reports/audits/2026-12-10-graphics-playtest-4.md) | — | open |
 | T-1155 | [A soldier at its post goes twenty hours at a critical thirst](work/T-1155-critical-thirst-at-post.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
 | T-1156 | [A training job holds its worker's wants for two days](work/T-1156-training-job-holds-wants.md) | [src](archive/tasks/T-1151-sweep-soldiers-frozen-on-duty.md) | — | open |
-| T-1157 | [Playground: an erase tool whose plain drag selects and erases, for mouse-only play](work/T-1157-gfx-playground-erase-tool.md) | [src](../reports/audits/2026-12-12-playtest-7.md) | — | open |
 | T-1160 | [The profiled graphics measurement finds pixels off by one at zoom 1](work/T-1160-profiled-frame-pixels-off-by-one.md) | [src](../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-3.md) | — | open |
 | T-1161 | [The reference fortress's new day and hours still take 20 to 50 ms a tick at 4×](work/T-1161-reference-new-day-tick.md) | [src](archive/tasks/T-1154-full-stockpiles-return-hitch.md) | — | open |
 | T-1162 | [With a tool panel open, the camera bar, gauge and minimap sit mid-map, where the tool's clicks go](work/T-1162-gfx-map-widgets-beside-tool-panel.md) | [src](../reports/audits/2026-12-13-playtest-8.md) | — | open |

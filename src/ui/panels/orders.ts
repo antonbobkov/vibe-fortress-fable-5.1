@@ -86,6 +86,8 @@ export class OrderPicker {
   workshopId: EntityId = 0;
   /** Opened from a workshop: its recipes only, and the order is that workshop's. */
   fixed = false;
+  /** Opened by the Workshop panel (`[n]`, a recipe): closed without ordering, it goes back there. */
+  fromWorkshop = false;
   field: PickerField = 'recipe';
 }
 
@@ -477,6 +479,7 @@ export class OrdersPanel {
     p.material = '';
     p.workshopId = preset.workshopId ?? 0;
     p.fixed = p.workshopId !== 0;
+    p.fromWorkshop = false;
     p.field = 'recipe';
     this.materialOpen = false;
     const recipes = this.pickerRecipes(ctx);
@@ -518,7 +521,7 @@ export class OrdersPanel {
     const digit = /^[0-9]$/.test(k);
     const typing = p.typing;
     p.typing = false;
-    if (k === 'Esc' || k === 'Escape') { p.open = false; return true; }
+    if (k === 'Esc' || k === 'Escape') { this.closePicker(ctx); return true; }
     if (k === 'Enter') { this.pickerAdd(ctx); return true; }
     if (k === 'Tab') {
       const fields = this.pickerFields();
@@ -554,6 +557,15 @@ export class OrdersPanel {
       return true;
     }
     return false;
+  }
+
+  /** `Esc` or `[Esc] back`: close the picker without ordering; one the Workshop panel opened goes back to that panel while the workshop stands. */
+  closePicker(ctx: PanelContext): void {
+    const p = this.picker;
+    const back = p.open && p.fromWorkshop && ctx.readers.entities.has(p.workshopId, C.Workshop);
+    p.open = false;
+    p.fromWorkshop = false;
+    if (back) ctx.openPanel('workshop');
   }
 
   /** `Enter`: submit the picked order and close the picker. */
@@ -884,6 +896,7 @@ export class OrdersPanel {
       this.workshopId = id;
       this.list.selected = 0;
       this.openPicker(ctx, recipeId === undefined ? { workshopId: id } : { workshopId: id, recipeId });
+      this.picker.fromWorkshop = true;
       ctx.openPanel('orders');
     } else if (action === 'orders') {
       this.workshopId = id;
@@ -1298,7 +1311,7 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
   actionRow(s, col, rect.row + rect.rows - 1, width, [
     { text: strings.get('ui.orders.picker.add'), run: () => void panel.pickerAdd(ctx) },
     { text: strings.get('ui.orders.picker.field'), run: () => void panel.pickerKey(ctx, { key: 'Tab', repeat: false, shift: false, ctrl: false, alt: false, meta: false }) },
-    { text: strings.get('ui.orders.picker.back'), run: () => { p.open = false; } },
+    { text: strings.get('ui.orders.picker.back'), run: () => panel.closePicker(ctx) },
   ], 1);
 }
 

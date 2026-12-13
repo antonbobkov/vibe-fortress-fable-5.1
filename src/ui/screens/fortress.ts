@@ -289,6 +289,11 @@ export class FortressScreen implements Screen {
    * link), the one it came from last: `Backspace` there returns to it. Opening any panel ends it.
    */
   private panelBack: LookSelection[] | null = null;
+  /**
+   * The Workshop panel that opened Orders (`[n]`, a recipe, `[o]`, `[f]`), and the Look views it kept:
+   * `Esc` from Orders goes back to it. Opening any other panel ends it.
+   */
+  private ordersBack: { readonly workshop: EntityId; readonly look: LookSelection[] | null } | null = null;
   /** The overlays panel (T-M3-08). */
   readonly overlayMenu = new OverlayMenu();
   /** The help and debug panels (T-M7-08). */
@@ -340,6 +345,12 @@ export class FortressScreen implements Screen {
    * click ladder's click only when it is released having selected nothing, so no panel opens over the drag.
    */
   private pressSelect: TilePoint | null = null;
+  /**
+   * In a playground, the erase tool is armed (24 § Playground): a left press on the map starts a box
+   * (`eraseFrom`, drawn as the selection) and its release erases what the box covers.
+   */
+  erasing = false;
+  private eraseFrom: TilePoint | null = null;
   /** The glyph view of a host that gives none (the tests' hosts). */
   private glyphView: GlyphMapView | null = null;
   private lastSpeed: Speed = 1;
@@ -681,6 +692,26 @@ export class FortressScreen implements Screen {
   selectionTiles(): TileIndex[] {
     const sel = this.selection;
     return sel === null ? [] : rectTiles(this.host.readers.map, sel.a, sel.b);
+  }
+
+  /**
+   * 24 § Playground: arm the erase tool (its key, or a click on its entry on the status row), closing
+   * the panel and its tool; armed, the same puts it away. Nothing outside a playground.
+   */
+  toggleErase(): void {
+    if (this.playground === null) return;
+    if (this.erasing) { this.disarmErase(); return; }
+    this.openPanel(null);
+    this.selection = null;
+    this.selecting = null;
+    this.erasing = true;
+  }
+
+  private disarmErase(): void {
+    if (!this.erasing) return;
+    this.erasing = false;
+    this.eraseFrom = null;
+    this.selection = null;
   }
 
   /**
@@ -1322,6 +1353,18 @@ export class FortressScreen implements Screen {
       if (panel !== undefined) this.landmarks.set(`strip:${panel}`, cells);
       surface.hit(cells, () => void this.key(press));
     }
+    // 24 § Playground: the erase tool's entry on the playground's line arms it, as its key does.
+    if (this.playground !== null) {
+      for (const id of ['ui.playground.erase_entry', 'ui.playground.erase_entry_short']) {
+        const entry = this.keymap.relabel(this.strings.get(id), contexts);
+        const at = shown.indexOf(entry);
+        if (at < 0) continue;
+        const cells = { col: rect.col + Array.from(shown.slice(0, at)).length, row: rect.row + 1, cols: Array.from(entry).length, rows: 1 };
+        this.landmarks.set('strip:erase', cells);
+        surface.hit(cells, () => this.toggleErase());
+        break;
+      }
+    }
     // `[≡] more` at the strip's end opens the list of every panel; a panel the strip leaves out is
     // found there, so the tutorial lights it when it lights such a panel.
     const more = this.strings.get('ui.status.strip_more');
@@ -1498,6 +1541,14 @@ export class FortressScreen implements Screen {
       }
       if (this.tool.kind === 'traffic') return s.get('ui.status.tool_mode', { tool: name, mode: s.get(`ui.tool.traffic.${this.tool.traffic}`) });
       return s.get('ui.status.tool', { tool: name, priority: priorityWithWord(s, this.tool.priority) });
+    }
+    // 24 § Playground: the erase tool, armed or drawing its box.
+    if (this.erasing) {
+      const sel = this.selection;
+      if (sel === null) return s.get('ui.playground.erase_armed');
+      const w = Math.abs(sel.a.x - sel.b.x) + 1;
+      const h = Math.abs(sel.a.y - sel.b.y) + 1;
+      return s.get('ui.playground.erase_drag', { w, h, n: w * h });
     }
     // 24 § Inspection: what is followed, and how to stop.
     if (this.lookFollow && this.ui.panel === 'look' && this.ui.sidebar && this.lookAt.kind !== 'tile') return s.get('ui.status.following', { name: this.lookTitle('') });
@@ -1838,7 +1889,17 @@ export class FortressScreen implements Screen {
     // Zones opens on its menu (T-680): a zone's settings come from a click on it or from the menu's list.
     if (id === 'zones' && (this.ui.panel !== 'zones' || !this.ui.sidebar)) this.zones.menu();
     if (id !== 'building') this.building.cancel();
+    // Any panel puts the playground's erase tool away.
+    this.disarmErase();
+    // Orders opened from a workshop goes back to it on `Esc`, with the way back to Look the workshop had.
+    const back = this.ordersBack;
+    if (id === 'orders' && this.ui.sidebar && this.ui.panel === 'workshop') this.ordersBack = { workshop: this.workshopId, look: this.panelBack };
+    else if (id !== this.ui.panel || !this.ui.sidebar) this.ordersBack = null;
     this.panelBack = null;
+    if (id === 'workshop' && this.ui.panel === 'orders' && back !== null) {
+      this.workshopId = back.workshop;
+      this.panelBack = back.look;
+    }
     // Look opened from the log keeps the log as it was, to go back to (T-679).
     const backToLog = id === 'log' && this.lookFromLog && this.ui.panel === 'look';
     if (id !== this.ui.panel) this.clearFilters();
@@ -2704,11 +2765,16 @@ export class FortressScreen implements Screen {
     // The Esc chain of 24 § Input model, innermost first: a modal editor, then a rectangle in
     // progress, then the selection, then the tool, then the panel, then the game menu.
     if (this.orders.materialOpen) { this.orders.materialOpen = false; return; }
-    if (this.orders.picker.open) { this.orders.picker.open = false; return; }
+    if (this.orders.picker.open) { this.orders.closePicker(this.ctx); return; }
     if (this.orders.workerPick.open) { this.orders.workerPick.open = false; return; }
     if (this.animals.capEditor !== null) { this.animals.capEditor = null; return; }
     if (this.animals.name.focused) { this.animals.name.focused = false; return; }
     if (this.animals.trainChoice !== null) { this.animals.trainChoice = null; return; }
+    // The erase tool: its box first, then the tool.
+    if (this.erasing) {
+      if (this.eraseFrom !== null || this.selection !== null) { this.eraseFrom = null; this.selection = null; } else this.disarmErase();
+      return;
+    }
     if (this.ui.panel === 'look' && this.lookAt.kind === 'creature' && this.lookPasture.showing(this.host.readers, this.lookAt.id)) { this.lookPasture.close(); return; }
     if (this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow || this.military.memberChoice) { this.military.cancel(); return; }
     if (this.zones.farmMenus.some((m) => m.open)) { for (const m of this.zones.farmMenus) m.open = false; return; }
@@ -2760,6 +2826,11 @@ export class FortressScreen implements Screen {
       this.zones.menu();
       return;
     }
+      // Orders opened from a workshop goes back to its panel while the workshop stands.
+      if (this.ui.panel === 'orders' && this.ui.sidebar && this.ordersBack !== null && this.host.readers.entities.has(this.ordersBack.workshop, C.Workshop)) {
+        this.openPanel('workshop');
+        return;
+      }
       if (this.ui.panel !== null) {
         this.clearFilters();
         this.ui.panel = null;
@@ -3039,6 +3110,11 @@ export class FortressScreen implements Screen {
             return true;
           }
           break;
+        case 'playground_erase':
+          // 24 § Playground: the erase tool's key; in a fortress it does nothing.
+          if (this.playground === null) break;
+          this.toggleErase();
+          return true;
         case 'delete_selection':
           if (panel === 'designate') {
             this.tool.cancel();
@@ -3203,7 +3279,7 @@ export class FortressScreen implements Screen {
         if (fromUnits !== 0) this.labors.selectedRow = Math.max(0, dwarvesOf(this.ctx).indexOf(fromUnits));
       }
       // `[o]` shows every order again after a workshop's own list.
-      if (opened.id === 'orders') { this.orders.workshopId = 0; this.orders.list.selected = 0; this.orders.picker.open = false; this.orders.materialOpen = false; }
+      if (opened.id === 'orders') { this.orders.workshopId = 0; this.orders.list.selected = 0; this.orders.picker.open = false; this.orders.materialOpen = false; this.ordersBack = null; }
       // `[d] dig` (the status strip, `hint_dig`): the panel opens with Dig chosen (D-241); `d` again chooses Dig (D-253).
       if (opened.id === 'designate' && !this.tool.active) this.tool.choose('d');
     }
@@ -3559,7 +3635,8 @@ export class FortressScreen implements Screen {
     }
     if (p.button === 2) {
       // "Right click: cancels the current tool; with no tool, opens the inspection panel".
-      if (this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow) this.military.cancel();
+      if (this.erasing) this.disarmErase();
+      else if (this.military.settingStation || this.military.settingPatrol || this.military.settingKill || this.military.settingFollow) this.military.cancel();
       else if (this.ui.panel === 'zones' && this.zones.stockpile.linkingFor !== 0) this.zones.stockpile.cancel();
       else if (this.ui.panel === 'building' && this.building.linking) this.building.cancel();
       else if (this.build.listing) this.build.cancel();
@@ -3572,6 +3649,12 @@ export class FortressScreen implements Screen {
       return;
     }
     if (p.button !== 0) return;
+    // 24 § Playground: with the erase tool armed a left press starts its box, in either display mode.
+    if (this.erasing) {
+      this.eraseFrom = at;
+      this.selection = { a: at, b: at };
+      return;
+    }
     if (this.pickAt(at, false)) return;
     if (this.ui.panel === 'build' && this.build.listing && !this.build.active) {
       // A list is open and nothing is picked: the map places nothing.
@@ -3680,6 +3763,7 @@ export class FortressScreen implements Screen {
     if (this.dragging && at !== null && this.build.anchor !== null) this.build.end = { x: at.x, y: at.y, z: this.build.anchor.z };
     else if (this.dragging && at !== null && this.zones.anchor !== null) this.zones.end = { x: at.x, y: at.y, z: this.zones.anchor.z };
     else if (this.dragging && at !== null && this.tool.anchor !== null) this.tool.end = { x: at.x, y: at.y, z: this.tool.anchor.z };
+    else if (this.eraseFrom !== null && at !== null) this.selection = { a: this.eraseFrom, b: { x: at.x, y: at.y, z: this.eraseFrom.z } };
     else if (this.selecting !== null && at !== null && (at.x !== this.selecting.x || at.y !== this.selecting.y)) {
       this.selection = { a: this.selecting, b: { x: at.x, y: at.y, z: this.selecting.z } };
     }
@@ -3691,6 +3775,13 @@ export class FortressScreen implements Screen {
     if (this.scrollDrag !== null) { this.scrollDrag = null; return; }
     if (p.button === 1 || (p.button === 0 && this.middle?.left === true)) {
       this.middle = null;
+      return;
+    }
+    // The erase tool's box is erased on the release, as `Delete` erases a selection; the tool stays armed.
+    if (this.eraseFrom !== null && p.button === 0) {
+      this.eraseFrom = null;
+      if (this.selection !== null) this.selectionKey({ key: 'Delete', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
+      this.selection = null;
       return;
     }
     const press = this.pressPan;

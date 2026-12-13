@@ -195,6 +195,11 @@
     "action": "with a selection: cancel designations / remove zone / cancel building"
   },
   {
+    "context": "map",
+    "key": "w",
+    "action": "playground: the erase tool"
+  },
+  {
     "context": "panel",
     "key": "↑",
     "action": "move selection"

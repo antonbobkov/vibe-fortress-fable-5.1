@@ -156,8 +156,8 @@ describe('T-1145 T-1146 the Playground\'s status row', () => {
     expect(row).toBeGreaterThan(0);
     const text = lines[row] as string;
     expect(Array.from(text.trimEnd()).length).toBeLessThanOrEqual(80);
-    expect(text).toContain('[Shift]+drag select');
-    expect(text).toContain('erases');
+    expect(text).toContain('[Shift]+drag [Del]');
+    expect(text).toContain('[w] erase');
     expect(text.trimEnd().endsWith('[≡] more')).toBe(true);
     // Row 3 is not the spill of row 2.
     expect(lines[row + 1]?.trimStart().startsWith('more')).toBe(false);
@@ -168,7 +168,7 @@ describe('T-1145 T-1146 the Playground\'s status row', () => {
     const game = newGame('t1146-wide', 'graphics');
     await game.startPlayground('rock');
     const row = game.fortress.statusRow2(200);
-    expect(row).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [Shift]+drag select · [Delete] erases');
+    expect(row).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Shift]+drag select · [Delete] erases');
     expect(row).toContain('[d] dig');
     expect(row.endsWith('[≡] more')).toBe(true);
   }, 120_000);
@@ -176,11 +176,12 @@ describe('T-1145 T-1146 the Playground\'s status row', () => {
   it('glyph mode names no Shift+drag; at 80 columns it drops the title and keeps [≡] more', async () => {
     const game = newGame('t1146-glyphs', 'glyphs');
     await game.startPlayground('rock');
-    expect(game.fortress.statusRow2(200)).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [Delete] erases');
+    expect(game.fortress.statusRow2(200)).toContain('Playground · [Shift+F3] +1 hour · [Shift+F4] next season · [w] erase tool · [Delete] erases');
     expect(game.fortress.statusRow2(200)).not.toContain('drag');
     const row = game.fortress.statusRow2(79);
     expect(Array.from(row).length).toBeLessThanOrEqual(79);
-    expect(row).toBe('[Shift+F3] +1 hour · [Shift+F4] next season · [Delete] erases  [≡] more');
+    expect(row.startsWith('[Shift+F3] +1 h  [Shift+F4] season  [w] erase  [Del] erases  ')).toBe(true);
+    expect(row.endsWith('[≡] more')).toBe(true);
   }, 120_000);
 
   it('the strip is empty when even [≡] more does not fit', () => {
@@ -199,12 +200,12 @@ describe('T-1149 Settings names its zoom row in graphics mode', () => {
     return game;
   }
 
-  it('graphics at 2 on 1280 × 800: "Interface size 2 (shown at 1.5", no "Zoom 2"; the hint names Interface size', async () => {
+  it('graphics at 2 on 1280 × 800: "Interface size 2× (shown at 1.5×", no "Zoom 2"; the hint names Interface size', async () => {
     const game = await settings('graphics');
     const words = game.textRows().map((r) => r.trim()).join(' ');
-    expect(words).toContain('Interface size 2 (shown at 1.5');
+    expect(words).toContain('Interface size 2x (shown at 1.5x');
     expect(words).not.toContain('Zoom 2');
-    expect(words).toContain(strings.get('ui.settings.interface_size_hint'));
+    expect(words).toContain(strings.get('ui.settings.interface_size_hint_fixed', { zoom: '2×' }).replace(/×/g, 'x'));
     expect(words).not.toContain('the old look');
   });
 
@@ -227,7 +228,7 @@ describe('T-1149 Settings names its zoom row in graphics mode', () => {
   it('glyph mode keeps "Zoom 2" and its hint', async () => {
     const game = await settings('glyphs');
     const words = game.textRows().map((r) => r.trim()).join(' ');
-    expect(words).toContain('Zoom 2 (shown at');
+    expect(words).toContain('Zoom 2x (shown at');
     expect(words).toContain(strings.get('ui.settings.zoom_hint'));
   });
 });

@@ -303,15 +303,20 @@ export class SettingsScreen implements Screen {
       const count = this.rowCount();
       this.selected = Math.min(this.selected, count - 1);
       // 24 § Settings: in graphics mode, where two rows have an Auto, the hint names its row: Graphics
-      // zoom's while that row is selected, Interface size's otherwise.
-      const hints = this.host.settings().display === 'graphics'
-        ? [strings.get('ui.settings.interface_size_hint'), strings.get('ui.settings.graphics_zoom_hint')]
+      // zoom's while that row is selected, Interface size's otherwise; each says what its row's value does.
+      const settings = this.host.settings();
+      const sizeHint = (row: 'zoom' | 'graphics_zoom', auto: boolean): string => (auto
+        ? strings.get(`ui.settings.${row === 'zoom' ? 'interface_size' : row}_hint`)
+        : strings.get(`ui.settings.${row === 'zoom' ? 'interface_size' : row}_hint_fixed`, { zoom: this.value(SETTING_ROWS.indexOf(row)) }));
+      const hints = settings.display === 'graphics'
+        ? [sizeHint('zoom', settings.zoom === 'auto'), sizeHint('graphics_zoom', settings.graphicsZoom === 'auto')]
         : [strings.get('ui.settings.zoom_hint')];
       const hint = (SETTING_ROWS[this.selected] === 'graphics_zoom' ? hints[1] : undefined) ?? (hints[0] as string);
       const view = this.host.zoomView?.();
       const zoomRow = strings.get(`ui.settings.row.${this.rowName('zoom')}`);
+      // The note words both zooms as the row does (`2×`, `Auto`).
       const shown = view !== undefined && view.shown < view.requested
-        ? strings.get(view.needs === undefined ? 'ui.settings.zoom_shown' : 'ui.settings.zoom_needs', { row: zoomRow, zoom: this.host.settings().zoom === 'auto' ? this.word('auto') : String(view.requested), shown: view.shown, ...view.needs })
+        ? strings.get(view.needs === undefined ? 'ui.settings.zoom_shown' : 'ui.settings.zoom_needs', { row: zoomRow, zoom: this.value(SETTING_ROWS.indexOf('zoom')), shown: `${view.shown}×`, ...view.needs })
         : null;
       const footer = strings.get('ui.settings.footer');
       // 24 § Graphical interface: the screen is a panel, its title on the top edge and its right edge
