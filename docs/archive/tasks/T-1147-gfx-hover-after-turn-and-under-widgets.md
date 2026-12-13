@@ -1,6 +1,8 @@
 # T-1147 — The hover square stays on the old tile after a turn, and tracks tiles under the camera widgets
 
-**Source:** [play-test 7](../../reports/audits/2026-12-12-playtest-7.md) § 5 · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-12, in f307a55f.
+
+**Source:** [play-test 7](../../../reports/audits/2026-12-12-playtest-7.md) § 5 · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
