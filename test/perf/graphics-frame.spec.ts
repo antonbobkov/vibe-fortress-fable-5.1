@@ -307,6 +307,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
       return m.run(f);
     }, { f: fixture, url: '/test/perf/graphics-frame-page.ts' });
     results.push(r);
+    for (const d of r.diag) console.log(`PROBE ${r.fixture}: ${d}`);
     // T-1160: the first compared frames that differ, their pixels saved beside the log.
     r.differing.forEach((d, k) => {
       console.log(`${r.fixture}: compared frame differs: ${d.at}: ${d.pixels} pixels in x ${d.box[0]}–${d.box[2]}, y ${d.box[1]}–${d.box[3]}${d.ops.map((o) => `\n    ${o}`).join('')}`);

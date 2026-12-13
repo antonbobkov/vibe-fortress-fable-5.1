@@ -98,6 +98,7 @@ export interface PageResult {
   /** The frames drawn again by a backend that blits every layer's own canvas: how many pixels differ, and by how much at most. */
   readonly compared: { readonly frames: number; readonly pixels: number; readonly maxDelta: number };
   /** T-1160: the first compared frames that differ: the case and frame, how many pixels, their box, and the two frames' pixels there (PNG data URLs, 4×, composed then reference). */
+  readonly diag: readonly string[];
   readonly differing: readonly { readonly at: string; readonly pixels: number; readonly box: readonly [number, number, number, number]; readonly png: string; readonly ops: readonly string[] }[];
   /** T-1052: the bytes held after the cases. */
   readonly memory: PageMemory;
@@ -199,7 +200,69 @@ export async function run(fixture: string): Promise<PageResult> {
     o.drawImage(reference, x, y, w, h, w * 4 + 4, 0, w * 4, h * 4);
     return out.toDataURL('image/png');
   };
-  const compare = (backend: CanvasBackend, list: DrawList): number => {
+  // PROBE T-1160: what the first differing frame differs by.
+  const diag: string[] = [];
+  const count = (a: Uint8ClampedArray, b: Uint8ClampedArray): string => {
+    let n = 0;
+    let m = 0;
+    let first = '';
+    for (let p = 0; p < a.length; p += 4) {
+      const d = Math.max(Math.abs((a[p] as number) - (b[p] as number)), Math.abs((a[p + 1] as number) - (b[p + 1] as number)), Math.abs((a[p + 2] as number) - (b[p + 2] as number)));
+      if (d === 0) continue;
+      n += 1;
+      m = Math.max(m, d);
+      if (first === '') first = ` first at ${(p >> 2) % VIEW_W},${Math.floor((p >> 2) / VIEW_W)}`;
+    }
+    return `${n} differ (max ${m})${first}`;
+  };
+  const scratch = (): CanvasRenderingContext2D => {
+    const c = document.createElement('canvas');
+    c.width = VIEW_W;
+    c.height = VIEW_H;
+    return c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+  };
+  const probeDiff = (composed: CanvasBackend, list: DrawList, a: Uint8ClampedArray, b: Uint8ClampedArray): void => {
+    const px: string[] = [];
+    for (let p = 0; p < a.length && px.length < 12; p += 4) {
+      if (a[p] === b[p] && a[p + 1] === b[p + 1] && a[p + 2] === b[p + 2]) continue;
+      px.push(`${(p >> 2) % VIEW_W},${Math.floor((p >> 2) / VIEW_W)}: ${a[p]},${a[p + 1]},${a[p + 2]} vs ${b[p]},${b[p + 1]},${b[p + 2]}`);
+    }
+    diag.push(`pixels (composed vs reference): ${px.join('; ')}`);
+    const comp = (composed as unknown as { composer: Record<string, unknown> & { debug: string } }).composer;
+    diag.push(`composer: ${comp.debug}`);
+    const again = (label: string, before: () => void): void => {
+      before();
+      composed.draw(ctx as unknown as IsoCtx, list, 0, 0);
+      diag.push(`${label}: ${count(ctx.getImageData(0, 0, VIEW_W, VIEW_H).data, b)}; composer: ${comp.debug}`);
+    };
+    again('same list again', () => undefined);
+    again('frame drawn whole from its base', () => {
+      comp['shown'] = null;
+    });
+    again('bases drawn again', () => {
+      comp['shown'] = null;
+      comp['base'] = null;
+      comp['low'] = null;
+      comp['ready'] = null;
+    });
+    again('layer canvases drawn again', () => {
+      comp['shown'] = null;
+      comp['base'] = null;
+      comp['low'] = null;
+      comp['ready'] = null;
+      const be = composed as unknown as { kept: Map<string, unknown>; keptBytes: number };
+      be.kept.clear();
+      be.keptBytes = 0;
+    });
+    for (const [label, compose, times] of [['a fresh composer once', true, 1], ['a fresh composer 40 times', true, 40], ['a fresh reference 40 times', false, 40]] as const) {
+      const c = scratch();
+      const be = new CanvasBackend(atlas, factory, palette, compose ? { clock } : { compose: false });
+      for (let k = 0; k < times; k += 1) be.draw(c as unknown as IsoCtx, list, 0, 0);
+      const d = c.getImageData(0, 0, VIEW_W, VIEW_H).data;
+      diag.push(`${label}: against the reference ${count(d, b)}, against the composed ${count(d, a)}${compose ? `; composer: ${(be as unknown as { composer: { debug: string } }).composer.debug}` : ''}`);
+    }
+  };
+  const compare = (backend: CanvasBackend, list: DrawList, composed?: CanvasBackend): number => {
     // Drawn until every layer has its canvas: a layer past the frame's redraws is drawn op by op, which blends otherwise.
     for (let k = 0; k < 40; k += 1) backend.draw(refCtx as unknown as IsoCtx, list, 0, 0);
     const a = ctx.getImageData(0, 0, VIEW_W, VIEW_H).data;
@@ -219,6 +282,7 @@ export async function run(fixture: string): Promise<PageResult> {
       box[2] = Math.max(box[2], q % VIEW_W);
       box[3] = Math.max(box[3], Math.floor(q / VIEW_W));
     }
+    if (differ > 0 && differing.length === 0 && composed !== undefined) probeDiff(composed, list, a, b);
     if (differ > 0 && differing.length < 6) differing.push({ at: `${caseName} ${caseFrame}`, pixels: differ, box: [box[0], box[1], box[2], box[3]], png: crops(box), ops: differing.length === 0 ? opsOver(list, box) : [] });
     return differ;
   };
@@ -269,7 +333,7 @@ export async function run(fixture: string): Promise<PageResult> {
       builds.push(bt);
       draws.push(dt);
       list = l;
-      if (f % 10 === 9) differ += compare(refBackend, l);
+      if (f % 10 === 9) differ += compare(refBackend, l, backend);
       const bare: DrawList = { ...l, levels: l.levels.map((v) => ({ ...v, moving: [] })), top: [] };
       const s0 = performance.now();
       bareBackend.draw(ctx as unknown as IsoCtx, bare, 0, 0);
@@ -331,7 +395,7 @@ export async function run(fixture: string): Promise<PageResult> {
         side.draws.push(dt);
         side.sims.push(sim);
         side.list = l;
-        if (f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
+        if (f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l, side.backend as CanvasBackend);
       }
     }
     o.sideSet?.(false);
@@ -372,7 +436,7 @@ export async function run(fixture: string): Promise<PageResult> {
       if (settled === 0 && b.settled()) settled = f + 1;
     }
     // Compared after the timed frames: the last one, which the composed runs reached frame by frame.
-    compare(refBackend, lists[lists.length - 1] as DrawList);
+    compare(refBackend, lists[lists.length - 1] as DrawList, backend);
     return { times, shown, settled, parts };
   };
   await allocMark(`${fixture} still`);
@@ -446,5 +510,5 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1, looks paired`);
   trials.push({ name: 'T-1181/T-1182 looks (a) or none (b)', ...pairCase('looks or none', true, { sideSet: (b) => { lookSwitch.off = b; } }) });
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { diag, fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

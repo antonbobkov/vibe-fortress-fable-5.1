@@ -588,6 +588,8 @@ interface Ready {
 }
 
 export class FrameComposer {
+  /** PROBE T-1160. */
+  debug = '';
   private base: Base | null = null;
   /**
    * The background and the layers of the levels up to the lowest with buried pictures, with them: what
@@ -714,6 +716,7 @@ export class FrameComposer {
         cells = dirtyCells(changed, fx0, fy0, fw, fh, this.marks, this.markedRows);
       }
     }
+    this.debug = `levels ${levels.map((l) => `${l.z}:${l.layers.length}/${l.moving.length}`).join(' ')} last ${last} split ${split} lowest ${lowest} boxes ${boxes === null ? 'null' : boxes.length} cells ${cells === null ? 'null' : 'yes'} fresh ${fresh}`;
     if (cells !== null) {
       if (boxes !== null) {
         // A cell a buried picture reaches is drawn from the background up; the others are copied from the base and the pictures over every layer drawn over them.
