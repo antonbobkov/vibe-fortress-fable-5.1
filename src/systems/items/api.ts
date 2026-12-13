@@ -45,6 +45,30 @@ const PORTABLE_FOOD = 2;
 
 export type ItemListener = (id: EntityId, change: ItemChange) => void;
 
+/**
+ * A container's contents with one more item, ascending: as a push and a sort would leave them, without the sort when
+ * they are already ascending (a caravan's hundreds of goods go into one container).
+ */
+export function withOne(contents: EntityId[], id: EntityId): void {
+  let ascending = true;
+  for (let k = 1; k < contents.length; k += 1) {
+    if ((contents[k - 1] as number) > (contents[k] as number)) { ascending = false; break; }
+  }
+  if (!ascending) {
+    contents.push(id);
+    contents.sort((a, b) => a - b);
+    return;
+  }
+  let lo = 0;
+  let hi = contents.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((contents[mid] as number) <= id) lo = mid + 1;
+    else hi = mid;
+  }
+  contents.splice(lo, 0, id);
+}
+
 export class ItemCore implements ItemsApi {
   readonly host: ItemHost;
   readonly counts = new StockCounts();
@@ -80,6 +104,9 @@ export class ItemCore implements ItemsApi {
   private portableKind = new Uint8Array(0);
   private portableValues = new Float64Array(0);
   private portableWeights = new Float64Array(0);
+  /** Each slot's portable value at `termsCap`, the cap last asked for (written with the terms once asked). */
+  private portableTerms = new Float64Array(0);
+  private termsCap: number | null = null;
   private renderStamps: Float64Array | null = null;
 
   /** Derived stock instances; rebuilt after load, never part of simulation state. */
@@ -735,8 +762,7 @@ export class ItemCore implements ItemsApi {
     this.detach(itemId);
     const fresh = this.container(containerId) as Container;
     const contents = fresh.contents.slice();
-    contents.push(itemId);
-    contents.sort((a, b) => a - b);
+    withOne(contents, itemId);
     this.entities.add(containerId, C.Container, { ...fresh, contents });
     this.markDrawn(containerId, this.get(containerId));
     this.mutate(itemId, { containerId });
@@ -771,8 +797,7 @@ export class ItemCore implements ItemsApi {
     if (it.containerId !== 0) {
       const c = this.container(it.containerId) as Container;
       const contents = c.contents.slice();
-      contents.push(id);
-      contents.sort((a, b) => a - b);
+      withOne(contents, id);
       this.entities.add(it.containerId, C.Container, { ...c, contents });
       this.markDrawn(it.containerId, this.get(it.containerId));
       this.mutate(id, { containerId: it.containerId });
@@ -1077,13 +1102,20 @@ export class ItemCore implements ItemsApi {
     let goods = 0;
     let food = 0;
     const kinds = this.portableKind;
+    if (this.termsCap !== cap || this.portableTerms.length !== kinds.length) {
+      this.portableTerms = new Float64Array(kinds.length);
+      this.termsCap = cap;
+      for (let i = 0; i < kinds.length; i += 1) {
+        if (kinds[i] !== PORTABLE_NONE) this.portableTerms[i] = portableValue(this.portableValues[i] as number, this.portableWeights[i] as number, cap);
+      }
+    }
+    const terms = this.portableTerms;
     // In entity order, as a scan of the items adds them.
     for (let i = 0; i < kinds.length; i += 1) {
       const kind = kinds[i] as number;
       if (kind === PORTABLE_NONE) continue;
-      const value = portableValue(this.portableValues[i] as number, this.portableWeights[i] as number, cap);
-      if (kind === PORTABLE_FOOD) food += value;
-      else goods += value;
+      if (kind === PORTABLE_FOOD) food += terms[i] as number;
+      else goods += terms[i] as number;
     }
     return { goods, food };
   }
@@ -1100,6 +1132,9 @@ export class ItemCore implements ItemsApi {
     this.portableKind[i] = isFoodCategory(row.category) ? PORTABLE_FOOD : PORTABLE_GOODS;
     this.portableValues[i] = this.valueOf(it);
     this.portableWeights[i] = weightUnits(row.weight) * it.count;
+    if (this.termsCap !== null && i < this.portableTerms.length) {
+      this.portableTerms[i] = portableValue(this.portableValues[i] as number, this.portableWeights[i] as number, this.termsCap);
+    }
   }
 
   private growPortable(size: number): void {
