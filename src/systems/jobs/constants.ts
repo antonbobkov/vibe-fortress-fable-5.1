@@ -7,6 +7,8 @@
 export { SKILL_TIME_BONUS_PERCENT } from '@systems/terrain/constants';
 
 export const ASSIGN_WORKERS_PER_TICK = 8;
+/** How many matches a search for units reads first: when one of them holds the units alone, no other is read (derived, no rule). */
+export const FIND_UNITS_FIRST = 8;
 export const CANDIDATE_LIMIT = 32;
 /** Tiles of horizontal distance one z-level counts as. */
 export const Z_DISTANCE_WEIGHT = 6;

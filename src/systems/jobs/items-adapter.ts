@@ -19,7 +19,7 @@ import type { TickContext } from '@core/system';
 import type { JobBoard } from './board';
 import type { ItemSource } from './producers';
 import type { ItemFilter, Tool } from './state';
-import { JOB_HOLD_TICKS } from './constants';
+import { FIND_UNITS_FIRST, JOB_HOLD_TICKS } from './constants';
 
 /** The item filter of a tool kind: `pick` and `axe` are `tool/*` rows, `ranged` a ranged weapon. */
 export function toolFilter(tool: Tool): ItemFilter {
@@ -105,12 +105,23 @@ export function itemSourceOf(api: ItemsApi, reader: ItemsReader, entities: Entit
   return {
     findItems: (filter, n, from, allowed) => reader.findItems(filter, n, from, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) }),
     findUnits: (filter, n, from, split = true, allowed) => {
-      const candidates: { id: EntityId; count: number; order: number }[] = [];
-      // Every match in the order `findItem` would return them one after the other.
-      for (const id of reader.findItems({ ...filter }, Number.MAX_SAFE_INTEGER, from, 'walker', { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) })) {
-        const count = reader.get(id)?.count ?? 0;
-        if (count > 0) candidates.push({ id, count, order: candidates.length });
-      }
+      const opts = { reservable: true, ...(allowed === undefined ? {} : { allowedTile: allowed }) };
+      /** The first `limit` matches in the order `findItem` would return them one after the other, and whether that is all. */
+      const matches = (limit: number): { candidates: { id: EntityId; count: number; order: number }[]; all: boolean } => {
+        const ids = reader.findItems({ ...filter }, limit, from, 'walker', opts);
+        const out: { id: EntityId; count: number; order: number }[] = [];
+        for (const id of ids) {
+          const count = reader.get(id)?.count ?? 0;
+          if (count > 0) out.push({ id, count, order: out.length });
+        }
+        return { candidates: out, all: ids.length < limit };
+      };
+      // Every match, in that order. The first few decide when one of them holds the `n` units alone: then the fewest
+      // stacks is one, the first such stack is taken (or the nearest stacks before it, T-659), and no match after it
+      // changes that (`findItems` of fewer is the start of the same order).
+      let first = matches(FIND_UNITS_FIRST);
+      if (!first.all && !first.candidates.some((c) => c.count >= n)) first = matches(Number.MAX_SAFE_INTEGER);
+      const candidates = first.candidates;
       // The fewest stacks, one trip each: as many as the largest stacks need (11 § Assignment step 4).
       const largest = candidates.map((c) => c.count).sort((a, b) => b - a);
       let trips = 0;

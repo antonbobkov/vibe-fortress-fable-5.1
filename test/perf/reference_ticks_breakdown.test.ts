@@ -6,6 +6,7 @@
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/reference_ticks_breakdown.test.ts
  *     -f perf_env="REFERENCE_TICKS=3000"
+ *   (`REFERENCE_PROFILE=110,120,130 REFERENCE_PROFILE_POOL=1`: those ticks after the load profiled together.)
  */
 import { Session } from 'node:inspector/promises';
 import { describe, expect, it } from 'vitest';
@@ -18,6 +19,8 @@ import { ensureScriptedReference } from './scripted-reference';
 const TICKS = Number(process.env['REFERENCE_TICKS'] ?? 2_000);
 const SETTLE = 100;
 const SLOW_MS = Number(process.env['REFERENCE_SLOW_MS'] ?? 12);
+/** `REFERENCE_PROFILE_POOL=1`: the named ticks' profiles pooled, not each apart. */
+const POOL = process.env['REFERENCE_PROFILE_POOL'] === '1';
 
 type Parts = Map<string, number>;
 
@@ -115,7 +118,7 @@ describe('T-1161 perf: the reference fortress slow ticks by part', () => {
     const groups = new Map<string, { self: Map<string, number>; total: Map<string, number>; runs: number }>();
     for (let k = 0; k < TICKS; k += 1) {
       if (!wanted.has(k)) { again.step(1); continue; }
-      const label = named.length > 0 ? `tick +${SETTLE + k + 1}` : again.world.calendar.tick % TICKS_PER_DAY === 0 ? 'new day' : 'other slow';
+      const label = named.length > 0 ? (POOL ? 'the named ticks' : `tick +${SETTLE + k + 1}`) : again.world.calendar.tick % TICKS_PER_DAY === 0 ? 'new day' : 'other slow';
       const into = groups.get(label) ?? { self: new Map<string, number>(), total: new Map<string, number>(), runs: 0 };
       groups.set(label, into);
       await session.post('Profiler.start');

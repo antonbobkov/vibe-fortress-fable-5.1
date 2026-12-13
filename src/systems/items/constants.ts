@@ -18,8 +18,6 @@ export const HAUL_TURN_TICKS = 1200;
 export const NO_HOME_RETURNS_PER_TICK = 1000;
 /** How far from an item on a stockpile that does not take it a tile out of the way is looked for (13 § Stockpiles, T-677). */
 export const ASIDE_RADIUS = 12;
-/** The side of the blocks of a level in which the tiles out of the way are kept while a tick's pass asks for them (derived, no rule). */
-export const ASIDE_BLOCK = 16;
 /** How many items' job keys hauling keeps made before it starts again (derived, no rule). */
 export const JOB_KEYS_KEPT = 65_536;
 /** The lists of items in a container of a class kept at once (`containedItems`, by class and types); derived, never saved. */
