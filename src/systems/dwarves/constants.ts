@@ -22,6 +22,13 @@ export const SLEEP_NEED_MIN = 40;
  * about as long a hold as the want-to-critical span gave before T-1128 slowed the needs.
  */
 export const HOLD_MARK_SHARE = 0.5;
+/**
+ * 10 § Behavior selection step 5 (T-1176): the longest stretch an alert's order holds a soldier at its post. Past
+ * it the soldier is relieved: it serves its hunger, thirst or rest below their hold marks, or with none over its
+ * want takes a drink, a meal or a seat in the hall, and comes back to a new watch. Below T-1128's two days, so a
+ * rested soldier of high Endurance, whose wants do not reach their marks in two days, still leaves its post.
+ */
+export const WATCH_HOURS = 24;
 /** 10 § Sleeping: the percent sleeping on the floor rests at, below every bed's. */
 export const FLOOR_REST_PERCENT = 85;
 export const TALK_TICKS = 80;

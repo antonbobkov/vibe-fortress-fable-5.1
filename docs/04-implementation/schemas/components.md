@@ -75,7 +75,9 @@ interface Title { title: 'none' | 'thane' | 'warden' | 'broker' | 'chief_medic' 
 interface Brain { behavior: 'flee' | 'retreat' | 'patient' | 'need' | 'duty' | 'work' | 'social' | 'idle';
                   behaviorUntil: Tick /* idle wait or cornered civilian combat deadline */; targetTile: TileIndex; activity: string; lastMistTick: Tick;
                   lastOutdoorThoughtHour: number; daysUnderground: number;
-                  fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */ }
+                  fireFlight?: Tick /* last tick in danger from fire or fleeing it; absent before the first flight and in older saves */;
+                  watchSince?: Tick /* 10 § Behavior selection step 5: the tick the soldier's watch at its post began; absent off a watch and in older saves */;
+                  watchLeft?: boolean /* left its post for a need since watchSince: its return begins a new watch; absent: no */ }
 interface Labors { enabled: Uint8Array /* bitset over labor indices */ }
 interface Worker { jobId: number; phase: number; carrying: EntityId; toolId: EntityId }
 interface ActiveThought { thought: Idx<ThoughtDef>; startTick: Tick; baseValue: number; detail?: string /* the word the thought's text names: `smelled_smokehouse`'s `{meat}` (15); absent: none */ }

@@ -13,7 +13,7 @@ import type { GameEvent } from '@core/events';
 import type { RngStream } from '@core/rng';
 import { BaseSystem, type InitContext, type TickContext, type ThoughtSource, type WorldLike } from '@core/system';
 import type { EntityId, TileIndex } from '@core/types';
-import { CARRIED_ACTIVITY, tickDwarf, UNCONSCIOUS_ACTIVITY, type BrainHost } from './brain';
+import { CARRIED_ACTIVITY, onWatch, tickDwarf, UNCONSCIOUS_ACTIVITY, WATCH_TICKS, type BrainHost } from './brain';
 import type { HealthReader } from '@systems/health/reader';
 import type { JobsReader } from '@systems/jobs';
 import { makeReader, type DwarvesReader } from './reader';
@@ -309,6 +309,11 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       // the need once something can serve it.
       if ((brain?.behavior === 'duty' && NEED_NAMES.some((name) => pastHoldMark(after, name))) ||
         (brain?.behavior === 'retreat' && pastHoldMark(after, 'rest'))) this.interruptFlags.add(id);
+      // T-1176: a soldier stands a watch of `WATCH_HOURS` at most. One on duty whose watch has not begun (an
+      // order given after the alert) or has run out selects again, to start it or to be relieved.
+      if (brain?.behavior === 'duty' && (brain.watchSince === undefined || ctx.tick - brain.watchSince >= WATCH_TICKS) && onWatch(ctx, id)) {
+        this.interruptFlags.add(id);
+      }
       // 10 § Behavior selection, step 3: a resting patient at a critical hunger or thirst looks for food
       // or drink again each hour, so food that comes within reach after the need crossed its mark is found.
       if (brain?.behavior === 'patient' && (after.hunger >= (CRITICAL.hunger as number) || after.thirst >= (CRITICAL.thirst as number))) {

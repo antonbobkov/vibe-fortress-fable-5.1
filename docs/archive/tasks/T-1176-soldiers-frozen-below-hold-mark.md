@@ -1,5 +1,7 @@
 # T-1176 — Soldiers stand two days at their post with every want below its hold mark
 
+**Closed:** 2026-12-13, in 66ce0f4e.
+
 **Source:** T-1155/T-1156's base sweep of master `2383d9c1` for T-1155/T-1156 (measure run 49077639692, 2026-12-13): 3 of 80 seed jobs failed their T-176 invariants (the verdict passed) · **Size:** M · **Needs:** the paired sweep (rule change) · **Status:** open
 
 ## Why
@@ -22,3 +24,12 @@ Decide one of the following, then sweep it:
 - **The invariant knows a watch.** `dwarf.frozen-2d` passes over a soldier on duty under an alert whose squad has a station order, as it does over sleep and patients. The task that sets this file up says the invariant stays unchanged, so this one needs the owner's word.
 
 Whichever is chosen, include a unit test with a rested soldier of Endurance 90 at a station through a three-day hearth alert, watched by the invariant.
+
+## Progress (branch t-sim-watch)
+
+- Rule (10 § Behavior selection step 5, 16 § Squads, `creature-brains.md`): an alert's order holds a soldier at its post for one watch of `WATCH_HOURS` (24) at most. Relieved, it serves its wants below their hold marks (all of them, the highest first); with none over its want it takes one turn: a drink or a meal (whichever need is nearer its want), else a sit in the hearth hall; then a new watch begins. Leaving the post for a need within the watch also begins a new watch on return. A soldier with a hostile in sight or a combat target is not relieved until the fight is over (the hourly look sends it then); a soldier shut in at its post (T-1155) finds nothing on its turn and begins a new watch where it stands. Saved in the brain: `watchSince`, `watchLeft`. The frozen-dwarf invariant, T-1128's rates and T-1151's hold mark are unchanged.
+- Test `test/unit/dwarves/t1176-watch-length.test.ts` (5 tests): the rested soldier of Endurance 90 through a three-day hearth alert, watched by the invariant (relieved for a drink after 24 hours, for sleep after the second watch, no finding).
+- The sheltering civilian (`p4-3`@100) does not fall out of the watch: filed as docs/work/T-1178-shelter-holds-hunger-thirst.md.
+- Paired sweep 49104175147 (`eeef51db`, with T-1175) against master `58776a17`'s 49101534596: verdict `pass`, deaths +6 (+0.47 noises, floor), living +45.25 (+1.25 noises), rose 21 / fell 23 (-0.3 noises); pooled 20 / 7 / 0.25 / 1303 living / 140 deaths against 1257.75 / 134. 52 of 80 timelines moved, none at peril 0. Largest movers: `p4-4`@0 +29 deaths, `p4-1`@50 +18, `p4-3`@100 +12, against `p2-5`@150 -16, `p2-2`@100 -11, `p4-3`@50 -10, `p4-5`@50 -9 (and 0 to 33 living); nothing reached 1.5 noises, so none was traced.
+- Seed jobs: all 80 pass their invariants on the branch. The base had 3 failures, all `dwarf.frozen-2d`: `p2-4`@150 (Wilrun Thunderaxe) and `p4-1`@100 (Runa Stormcloak) on duty, and `p4-3`@100 (Brida Boardelve) sheltering; on the branch the first two are gone with the watch, and `p4-3`@100's timeline moved and shows no such finding (the rule behind Brida's case is filed, above).
+- defence_seeds 49104181714 against the base's 49101536590: both `pass`; raids turned back 6.88 against 6.63 of 8, a soldier killed 7.00 against 6.88, dwarves killed by raids 0.5 against 0.88, dwarf deaths a seed 2.14 against 2.34.
