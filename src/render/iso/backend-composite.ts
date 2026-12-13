@@ -63,9 +63,6 @@ export interface ComposerDraw {
   fill(color: number): string;
 }
 
-/** T-1115 pass 5 (trial, not kept as is): ways of drawing compared in one run. */
-export const COMPOSE_TRIAL = { opaque: false };
-
 /** World px the base reaches past the view on each side, so a small pan keeps it. */
 const MARGIN_PX = 64;
 
@@ -626,7 +623,7 @@ export class FrameComposer {
   private surface(w: number, h: number, old: Surface | null): Surface {
     if (old !== null && old.canvas.width === w && old.canvas.height === h) return old;
     const canvas = this.factory(w, h);
-    const ctx = (COMPOSE_TRIAL.opaque ? (canvas.getContext as unknown as (id: string, o: unknown) => IsoCtx | null).call(canvas, '2d', { alpha: false }) : canvas.getContext('2d')) as IsoCtx | null;
+    const ctx = canvas.getContext('2d') as IsoCtx | null;
     if (ctx === null) throw new Error('iso canvas: no 2d context');
     ctx.imageSmoothingEnabled = false;
     return { canvas, ctx };

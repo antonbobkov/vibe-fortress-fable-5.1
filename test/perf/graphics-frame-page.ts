@@ -29,7 +29,6 @@ import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
-import { COMPOSE_TRIAL } from '@render/iso/backend-composite';
 import type { DrawList } from '@render/iso/draw-list';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
@@ -39,12 +38,6 @@ import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './gra
 import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
-
-/** T-1115 pass 5 (trial): the ways of drawing compared frame for frame with the composer as it is. */
-const TRIALS: readonly (readonly [string, Partial<typeof COMPOSE_TRIAL>])[] = [
-  ['the same (a check of the pairing)', {}],
-  ['opaque canvases', { opaque: true }],
-];
 
 /** The median and range of a case's kept frames: the build, the draw and the two together, ms. */
 export interface PageTimes {
@@ -256,16 +249,18 @@ export async function run(fixture: string): Promise<PageResult> {
   };
   /**
    * T-1115: the game at 4× at zoom 1 two ways frame for frame: two renderers and backends on one world,
-   * stepped once a pair, each drawn with its trial's settings (the first of each pair alternating).
+   * stepped once a pair (the first of each pair alternating), the second building ahead or not as asked.
+   * Each side's frames are compared with the reference backend's apart from the other cases: played on
+   * this far, the reference fortress has creatures whose half-clear layers lie over each other, which
+   * a run drawn as one rounds otherwise (T-1160).
    */
-  const pairCase = (name: string, setA: Partial<typeof COMPOSE_TRIAL>, setB: Partial<typeof COMPOSE_TRIAL>, aheadB: boolean): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
-    const was = { ...COMPOSE_TRIAL };
+  const pairCase = (name: string, aheadB: boolean): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
+    const was = { ...compared };
     const sides = [
-      { set: setA, bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
-      { set: setB, bench: frameBench(game, c, deps, 1, aheadB), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
+      { bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
+      { bench: frameBench(game, c, deps, 1, aheadB), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
     ];
     for (const side of sides) {
-      Object.assign(COMPOSE_TRIAL, was, side.set);
       side.backend = new CanvasBackend(atlas, factory, palette, { clock });
       side.ref = new CanvasBackend(atlas, factory, palette, { compose: false });
       backends.push(side.backend);
@@ -276,7 +271,6 @@ export async function run(fixture: string): Promise<PageResult> {
       const sim = performance.now() - w0;
       for (let j = 0; j < 2; j += 1) {
         const side = sides[(j + f) % 2] as (typeof sides)[number];
-        Object.assign(COMPOSE_TRIAL, was, side.set);
         caseName = `${fixture} at 4× at zoom 1, ${name} ${side === sides[0] ? 'a' : 'b'}`;
         caseFrame = f;
         takeProbe();
@@ -289,7 +283,7 @@ export async function run(fixture: string): Promise<PageResult> {
         if (f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
       }
     }
-    Object.assign(COMPOSE_TRIAL, was);
+    Object.assign(compared, was);
     const [a, b] = sides.map((s) => timesOf(s.builds, s.draws, s.sims, s.probes, s.list as DrawList, s.differ)) as [PageTimes, PageTimes];
     // Frame by frame, b less a: the build, the draw and the two.
     const [sa, sb] = sides as [(typeof sides)[number], (typeof sides)[number]];
@@ -374,10 +368,7 @@ export async function run(fixture: string): Promise<PageResult> {
   // T-1115: the zoom-1 case with no building ahead of the levels next to the view, frame for frame beside the case as it is (one world, stepped once a pair).
   await allocMark(`${fixture} at 4× at zoom 1, paired`);
   const trials: PageResult['trials'][number][] = [];
-  trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('ahead', {}, {}, false) });
-  if (fixture === 'reference-fortress.deepholm') {
-    for (const [name, set] of TRIALS) trials.push({ name: `as it is (a) or ${name} (b)`, ...pairCase(name, {}, set, true) });
-  }
+  trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
