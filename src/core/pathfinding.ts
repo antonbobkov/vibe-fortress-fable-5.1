@@ -285,6 +285,12 @@ export class TileGraph implements ConnectivityGraph {
     const x = map.xOf(i);
     const y = map.yOf(i);
     const z = map.zOf(i);
+    // Whether each cardinal neighbour blocks a diagonal past it (-1: not yet asked), in the order -x, +x, -y, +y: each is
+    // asked once for the two diagonals beside it.
+    let westBlocks = -1;
+    let eastBlocks = -1;
+    let northBlocks = -1;
+    let southBlocks = -1;
     for (let k = 0; k < HORIZONTALS.length; k += 1) {
       const d = HORIZONTALS[k] as readonly [number, number];
       const nx = x + d[0];
@@ -293,9 +299,24 @@ export class TileGraph implements ConnectivityGraph {
       const j = map.index(nx, ny, z);
       if (!this.passable(j, cls, mover)) continue;
       if (d[0] !== 0 && d[1] !== 0) {
-        const a = map.index(nx, y, z);
-        const b = map.index(x, ny, z);
-        if (this.cornerBlocksFor(a, cls, mover) || this.cornerBlocksFor(b, cls, mover)) continue;
+        let a: number;
+        if (d[0] < 0) {
+          if (westBlocks < 0) westBlocks = this.cornerBlocksFor(map.index(nx, y, z), cls, mover) ? 1 : 0;
+          a = westBlocks;
+        } else {
+          if (eastBlocks < 0) eastBlocks = this.cornerBlocksFor(map.index(nx, y, z), cls, mover) ? 1 : 0;
+          a = eastBlocks;
+        }
+        if (a === 1) continue;
+        let b: number;
+        if (d[1] < 0) {
+          if (northBlocks < 0) northBlocks = this.cornerBlocksFor(map.index(x, ny, z), cls, mover) ? 1 : 0;
+          b = northBlocks;
+        } else {
+          if (southBlocks < 0) southBlocks = this.cornerBlocksFor(map.index(x, ny, z), cls, mover) ? 1 : 0;
+          b = southBlocks;
+        }
+        if (b === 1) continue;
         fn(j, withCost ? Math.trunc((this.cost(j, cls, mover) * DIAGONAL_COST_NUMERATOR) / STEP_COST) : 0);
       } else {
         fn(j, withCost ? this.cost(j, cls, mover) : 0);
@@ -908,8 +929,29 @@ export class Pathfinder {
     const open = r.open;
     if (scratch === null || open === null) return 0;
     let used = 0;
+    // `heuristic(to, r.to)` with the target's coordinates read once; one edge sink for the whole advance.
+    const map = this.map;
+    const target = r.to;
+    const tx = map.xOf(target);
+    const ty = map.yOf(target);
+    const tz = map.zOf(target);
+    let g = 0;
+    let cur = 0;
+    const sink: EdgeSink = (to, stepCost) => {
+      const ng = g + stepCost;
+      if (ng >= scratch.gOf(to)) return;
+      scratch.relax(to, ng, cur);
+      const dx = Math.abs(map.xOf(to) - tx);
+      const dy = Math.abs(map.yOf(to) - ty);
+      const h = (dx > dy ? dx : dy) * STEP_COST + Math.abs(map.zOf(to) - tz) * Z_HEURISTIC_COST;
+      open.push(to, ng + h);
+      if (h < r.bestH || (h === r.bestH && to < r.bestNode)) {
+        r.bestH = h;
+        r.bestNode = to;
+      }
+    };
     while (used < budget && open.size > 0) {
-      const cur = open.pop();
+      cur = open.pop();
       if (cur === r.to) {
         this.succeed(r, this.reconstruct(r, cur));
         return used;
@@ -923,23 +965,8 @@ export class Pathfinder {
         else this.fail(r, 'too_far');
         return used;
       }
-      const g = scratch.gOf(cur);
-      this.graph.forEachEdge(
-        cur,
-        r.cls,
-        (to, stepCost) => {
-          const ng = g + stepCost;
-          if (ng >= scratch.gOf(to)) return;
-          scratch.relax(to, ng, cur);
-          open.push(to, ng + this.heuristic(to, r.to));
-          const h = this.heuristic(to, r.to);
-          if (h < r.bestH || (h === r.bestH && to < r.bestNode)) {
-            r.bestH = h;
-            r.bestNode = to;
-          }
-        },
-        r.mover,
-      );
+      g = scratch.gOf(cur);
+      this.graph.forEachEdge(cur, r.cls, sink, r.mover);
     }
     if (open.size === 0) {
       if (r.opts.nearest === true) this.succeed(r, this.reconstruct(r, r.bestNode));
