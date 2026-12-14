@@ -11,7 +11,8 @@
  * that is neither (the edges of two layers, with no opaque pixel under them), the two ways round
  * differently, by one. So a run ends before the layer that would make such a pixel: from there the
  * next run begins. Answered from the frames' coverage alone (a tint, a light and a rim keep it), once
- * for each sequence of frames, kept in a tree by frame.
+ * for each sequence of frames, kept in a tree by frame; a sequence is worked out from the one before it,
+ * its last frame's layers laid over that one's pixels (T-1160).
  */
 
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
