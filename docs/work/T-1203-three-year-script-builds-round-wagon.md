@@ -18,3 +18,9 @@ Make the script lay out its fortress round the wagon's site, as a player would (
 ## Tests
 
 The script's own tests; the paired sweep and `defence_seeds` runs, recorded here.
+
+## Progress (branch t1203-script-wagon)
+
+- Script: `fortressGate` (test/scenarios/three_years_fortress.ts) picks the gate stair round the wagon: wanted `GATE_FROM_WAGON` (8 east, 5 north) of the wagon, so the wagon stands by the surface stockpile's south side; kept within `GATE_COLUMNS` 22–35 and `GATE_ROWS` 8–20 (five of the eight bedroom pairs fit south of the halls, seven by the edge) where a site there will do; any surface level, a level from the wagon's counting `GATE_LEVEL_TILES` (4) tiles (a hilltop wagon has its fortress on the ground beside the hill); the wagon off the plan's surface rectangles; `GATE_PILE_TILES` (16) of the stockpile's 8×6 at the gate's level. The caravan road is a strip from the north edge (`ROAD_WEST`/`ROAD_EAST` of cx) rather than every column of the rows above the plan, which round the wagon would have felled twice the trees. The old rule stays as `edgeFortressGate` for the unit tests pinned on an edge layout (t663, t694, t916, t1089).
+- Probe `test/perf/t1203_wagon_plan_probe.test.ts` (setup on the sweep's 20 seeds and defence_seeds' 8; maps in `out/t1203/`): the wagon's nearest stockpile tile 1–11 tiles from the wagon (defence seeds 1–4), rooms 12–18 plans, every surface stockpile 18–42 tiles.
+- Bases: master 98329ea2 sweep 49286419312 (paired with the pre-T-1191 base 49162967338: pass, deaths −0.25, living −20.75; year-one wealth 26,167 → 24,451 marks a timeline), defence_seeds 49286429187.
