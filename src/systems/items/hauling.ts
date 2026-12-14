@@ -133,7 +133,7 @@ const OUTCOME_AGE_LIMIT = 2 ** 32;
 interface AsideBlock {
   readonly writes: number;
   readonly items: number;
-  /** The tiles out of the way but for the items on them (`outOfTheWayStill`), ascending. */
+  /** The tiles out of the way but for the items on them, ascending. */
   readonly still: readonly TileIndex[];
   readonly tiles: readonly TileIndex[];
 }
@@ -1041,18 +1041,10 @@ export class Hauling {
   }
 
   /**
-   * A tile out of the way but for what is read when it is asked for (no haul bound for it, a dwarf may walk it, it is
-   * reached from the item) and for the items on it (it has none): a floor with no designation, in no zone or stockpile,
-   * with no building. What the chunk's tiles (`Map3D.chunkWrites`), the zones and the stockpiles decide.
+   * The tiles out of the way in one chunk of a level, ascending, but for what is read when a tile is asked for (no haul
+   * bound for it, a dwarf may walk it, it is reached from the item): a floor with no designation, in no zone or
+   * stockpile, with no building and no item.
    */
-  private outOfTheWayStill(t: TileIndex): boolean {
-    const map = this.core.host.map;
-    const store = this.host.store;
-    if (map.kindAt(t) !== TileKind.Floor || map.designationAt(t) !== Designation.None) return false;
-    return store.stockpileAt(t) === 0 && this.host.zoneTypeAt(t) === '' && map.buildingAtTile(t) === 0;
-  }
-
-  /** The tiles out of the way (`outOfTheWay`) in one chunk of a level, ascending. */
   private asideBlock(cx: number, cy: number, z: number): readonly TileIndex[] {
     const map = this.core.host.map;
     const key = this.asideKey();
@@ -1063,15 +1055,21 @@ export class Hauling {
     const items = this.core.looseItemsStamp(first);
     let block = this.asideBlocks.blocks.get(c);
     if (block === undefined || block.writes !== writes || block.items !== items) {
-      // The tiles the chunk's tiles, zones and stockpiles leave out of the way are kept while those stand; only the
-      // items on them are read again when the chunk's loose items change.
+      // The tiles the chunk's tiles (`Map3D.chunkWrites`), zones and stockpiles leave out of the way are kept while those
+      // stand; only the items on them are read again when the chunk's loose items change.
       let still = block !== undefined && block.writes === writes ? block.still : null;
       if (still === null) {
         const found: TileIndex[] = [];
+        // A floor with no designation, in no stockpile, building or zone (the cheapest tests first).
+        const store = this.host.store;
+        const floor = TileKind.Floor;
+        const none = Designation.None;
         for (let y = cy * CHUNK_SIZE; y < Math.min(map.h, (cy + 1) * CHUNK_SIZE); y += 1) {
           for (let x = cx * CHUNK_SIZE; x < Math.min(map.w, (cx + 1) * CHUNK_SIZE); x += 1) {
             const t = map.index(x, y, z);
-            if (this.outOfTheWayStill(t)) found.push(t);
+            if (map.kindAt(t) !== floor || map.designationAt(t) !== none) continue;
+            if (store.stockpileAt(t) !== 0 || map.buildingAtTile(t) !== 0 || this.host.zoneTypeAt(t) !== '') continue;
+            found.push(t);
           }
         }
         still = found;
@@ -1086,7 +1084,7 @@ export class Hauling {
 
   /**
    * The nearest tile, ring by ring on the item's level within `ASIDE_RADIUS` of it (each ring in `(y, x)` order), that is
-   * out of the way (`outOfTheWay`), that no haul is bound for, that a dwarf may walk and that is reached from where the
+   * out of the way (`asideBlock`), that no haul is bound for, that a dwarf may walk and that is reached from where the
    * item lies; or -1.
    */
   private asideTile(from: TileIndex): TileIndex {
