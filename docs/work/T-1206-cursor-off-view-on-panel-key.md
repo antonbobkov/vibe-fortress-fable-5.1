@@ -13,3 +13,7 @@ When a panel opens with the map cursor shown and the cursor then lies outside th
 ## Tests
 
 Unit: glyph and graphics, the cursor at the view's far left and far right, `b` pressed: the cursor is inside the map view, at least `CURSOR_SCROLL_MARGIN` from its edges.
+
+## Progress
+
+- 2026-12-14 (done): `Game.fortressFrame` notes the frame a panel opens with no press held (a key, `Tab`, a hotkey button let go); once the frame has laid it out, `FortressScreen.keepCursorInView` moves the view by the map view's `marginPan` of a shown cursor, once, and the frame is composed again; both display modes. `b` opens Build on its list with no tool armed, so it hides the cursor; the test opens Designate (`d`) and Zones (`z`) with Dig armed and the sidebar hidden with `Tab`, the cursor at the view's far left and far right, Interface sizes 1 and 1.5 on 1920 × 1080 (the owner: no special handling for small windows). Spec 24 § Panels and 23 § Viewport and camera.

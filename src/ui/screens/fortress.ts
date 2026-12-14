@@ -2391,6 +2391,21 @@ export class FortressScreen implements Screen {
   }
 
   /**
+   * A panel opened by a key, once the frame has laid it out (the view keeping its centre): a map
+   * cursor shown outside the map view, or within `CURSOR_SCROLL_MARGIN` tiles of its edges, moves the
+   * view as the cursor's own scroll does (`MapView.marginPan`), once. True when the view was moved,
+   * and the frame is composed again.
+   */
+  keepCursorInView(): boolean {
+    const c = this.ui.cursor;
+    if (c === null || this.ui.panel === null || !this.ui.sidebar) return false;
+    const pan = this.mapView().marginPan({ x: c.x, y: c.y, z: this.ui.z }, CURSOR_SCROLL_MARGIN);
+    if (pan.dx === 0 && pan.dy === 0) return false;
+    this.host.pan(pan.dx, pan.dy);
+    return true;
+  }
+
+  /**
    * `[p]` in a tame grazer's view (24 § Inspection): open its pasture picker, or close it. False in
    * any other view, where the letter keeps its other meaning.
    */
