@@ -102,3 +102,37 @@ export function probeMs(now: () => number, runs = PROBE_RUNS): number {
   if (sink < 0) throw new Error('runner probe: impossible sum');
   return least;
 }
+
+/** Diagnostic kernels (T-1202 calibration): each one's least time over 5 runs, ms. */
+export function probeKernels(now: () => number): Record<string, number> {
+  const least = (f: () => number): number => {
+    let sink = f();
+    let best = Infinity;
+    for (let k = 0; k < 5; k += 1) { const t = now(); sink += f(); best = Math.min(best, now() - t); }
+    if (sink === -1) throw new Error('x');
+    return best;
+  };
+  const int = (): number => {
+    const page = new Uint32Array(512 * 512);
+    let h = 7;
+    for (let q = 0; q < 8; q += 1) for (let k = 0; k < page.length; k += 1) { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + k; page[k] = h; }
+    const out = new Uint32Array(512 * 512);
+    for (let r = 0; r < 400; r += 1) for (let y = 0; y < 64; y += 1) out.set(page.subarray((y + r) * 512, (y + r) * 512 + 256), ((y * 7 + r) % 448) * 512 + (r % 2) * 256);
+    return (out[1000] as number) + (page[7] as number);
+  };
+  const alloc = (): number => {
+    const objs: { x: number; y: number; c: string }[] = [];
+    for (let k = 0; k < 150_000; k += 1) objs.push({ x: k, y: k * 2, c: k % 3 === 0 ? 'a' : 'b' });
+    const m = new Map<string, { x: number; y: number; c: string }>();
+    for (let k = 0; k < 30_000; k += 1) m.set(`key/${k % 977}/${k}`, objs[k] as { x: number; y: number; c: string });
+    const nums = objs.slice(0, 60_000).map((o) => (o.x * 7919) % 10007);
+    nums.sort((a, b) => a - b);
+    return m.size + (nums[100] as number);
+  };
+  const float = (): number => {
+    let s = 0;
+    for (let k = 0; k < 2_000_000; k += 1) s += Math.floor(Math.sqrt(k) * 1.7) + Math.round((k % 255) * 0.37);
+    return s;
+  };
+  return { raster: least(() => probeWork()), int: least(int), alloc: least(alloc), float: least(float) };
+}
