@@ -26,8 +26,9 @@
  *   moving pictures, and that level's moving pictures, then every level above (its layers' kept
  *   canvases and its moving pictures) are drawn onto the copy.
  * - **Again over the last frame**: a frame at the same place as the last, drawn the same way, draws
- *   again only the `CELL` px cells the changed pictures' boxes reach (and the base's and the layers'
- *   over it that changed), each picture that reaches them once under one clip of them all, the base
+ *   again only the `CELL` px cells the changed pictures' boxes reach (the box of the pixels a picture
+ *   can draw, `inkBoundsInto`, not its frame's: T-1115; and the base's and the layers' over it that
+ *   changed), each picture that reaches them once under one clip of them all, the base
  *   and the layers box by box: pictures moving all over the view draw again only round themselves.
  */
 
@@ -35,7 +36,8 @@ import type { CanvasFactory, CanvasLike } from '@platform/canvas';
 import type { IsoCtx } from './backend-canvas';
 import type { FrameRef } from '../sprites/atlas';
 import { ISO_FLASH_GAIN } from '../constants';
-import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, opBounds, opBoundsInto } from './draw-list';
+import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, inkBoundsInto, opBounds, opBoundsInto } from './draw-list';
+import { inkSwitch } from './look-switch';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -255,7 +257,8 @@ class Boxes {
 
 /**
  * A list's moving pictures and top ops as a frame draws them, in order: each op, the level it is drawn
- * at (-1: the top ops), a hash of what it draws and its box (world px, as `opBounds` gives it). Kept
+ * at (-1: the top ops), a hash of what it draws and its box (world px, of the pixels it can draw, as
+ * `inkBoundsInto` gives it). Kept
  * with the frame canvas, to tell the next frame what changed, and filled again two frames on.
  */
 class DrawnOps {
@@ -296,7 +299,9 @@ class DrawnOps {
     this.ops[k] = op;
     this.level[k] = level;
     this.hash[k] = hashOf(op, level);
-    opBoundsInto(op, this.box, k * 4);
+    // T-1115: the box of the pixels it can draw, not its frame's (a creature's frame has room round it for its poses).
+    if (inkSwitch.off) opBoundsInto(op, this.box, k * 4);
+    else inkBoundsInto(op, this.box, k * 4);
     return k + 1;
   }
 
@@ -796,7 +801,7 @@ export class FrameComposer {
 
   /**
    * The boxes (whole world px) of the cells of the frame `fw × fh` from `(fx0, fy0)` that the moving
-   * pictures of the levels below `last` reach, as {@link cellBoxes} joins them (none apart); none when
+   * pictures of the levels below `last` reach (by their ink, `inkBoundsInto`), as {@link cellBoxes} joins them (none apart); none when
    * there are none; null when the cells cover more than `MOST_BURIED_AREA` of the frame. Marked on a
    * grid, so however many there are, each picture costs its cells.
    */
@@ -818,7 +823,8 @@ export class FrameComposer {
     for (let n = 0; n < last; n += 1) {
       const moving = (levels[n] as DrawList['levels'][number]).moving;
       for (let k = 0; k < moving.length; k += 1) {
-        opBoundsInto(moving[k] as DrawOp, b, 0);
+        if (inkSwitch.off) opBoundsInto(moving[k] as DrawOp, b, 0);
+        else inkBoundsInto(moving[k] as DrawOp, b, 0);
         if (!cellRange(c, Math.floor(b[0] as number), Math.floor(b[1] as number), Math.ceil(b[2] as number), Math.ceil(b[3] as number))) continue;
         const cx0 = range[0] as number;
         const cx1 = range[2] as number;

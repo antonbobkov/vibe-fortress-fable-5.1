@@ -305,6 +305,106 @@ export function opBoundsInto(op: DrawOp, out: Float64Array, at: number): void {
   }
 }
 
+/** {@link inkBoundsInto}'s box of a frame's drawn layers, frame px. */
+const inkBox = new Float64Array(4);
+
+/** A frame's drawn layers (its packed cut, its accent's and its glow's) widening {@link inkBox}. */
+function inkOf(f: FrameRef | undefined): void {
+  if (f === undefined || f.cut.w === 0 || f.cut.h === 0) return;
+  inkBox[0] = Math.min(inkBox[0] as number, f.cut.x);
+  inkBox[1] = Math.min(inkBox[1] as number, f.cut.y);
+  inkBox[2] = Math.max(inkBox[2] as number, f.cut.x + f.cut.w);
+  inkBox[3] = Math.max(inkBox[3] as number, f.cut.y + f.cut.h);
+}
+
+/**
+ * The box of the pixels an op can draw, world px, into `out` at `at` (T-1115): a sprite's packed cuts
+ * (its frame's, accent's and glow's) within its clip, a silhouette's creature's cuts within its mask's,
+ * and {@link opBounds} for the rest. Within {@link opBounds}, often far smaller (a creature's frame
+ * leaves room round it for its poses); an op that draws nothing has an empty box at its anchor.
+ */
+export function inkBoundsInto(op: DrawOp, out: Float64Array, at: number): void {
+  if (op.kind === 'sprite') {
+    spriteInk(op);
+    const c = op.clip;
+    let x0 = inkBox[0] as number;
+    let y0 = inkBox[1] as number;
+    let x1 = inkBox[2] as number;
+    let y1 = inkBox[3] as number;
+    if (c !== undefined) {
+      x0 = Math.max(x0, c.x0);
+      y0 = Math.max(y0, c.y0);
+      x1 = Math.max(x0, Math.min(x1, c.x1));
+      y1 = Math.max(y0, Math.min(y1, c.y1));
+    }
+    out[at] = x0;
+    out[at + 1] = y0;
+    out[at + 2] = x1;
+    out[at + 3] = y1;
+    return;
+  }
+  if (op.kind !== 'silhouette') {
+    opBoundsInto(op, out, at);
+    return;
+  }
+  // The mask's ink within its clip, then the creature's frames' ink within that.
+  inkBoundsInto(op.mask, out, at);
+  const mx0 = out[at] as number;
+  const my0 = out[at + 1] as number;
+  const mx1 = out[at + 2] as number;
+  const my1 = out[at + 3] as number;
+  let fx0 = Infinity;
+  let fy0 = Infinity;
+  let fx1 = -Infinity;
+  let fy1 = -Infinity;
+  for (let n = 0; n < op.frames.length; n += 1) {
+    const f = op.frames[n] as FrameRef;
+    inkBox[0] = Infinity;
+    inkBox[1] = Infinity;
+    inkBox[2] = -Infinity;
+    inkBox[3] = -Infinity;
+    inkOf(f);
+    inkOf(f.accent);
+    inkOf(f.glow);
+    if (inkBox[0] === Infinity) continue;
+    fx0 = Math.min(fx0, op.x - f.anchor.x + (inkBox[0] as number));
+    fy0 = Math.min(fy0, op.y - f.anchor.y + (inkBox[1] as number));
+    fx1 = Math.max(fx1, op.x - f.anchor.x + (inkBox[2] as number));
+    fy1 = Math.max(fy1, op.y - f.anchor.y + (inkBox[3] as number));
+  }
+  const x0 = fx0 === Infinity ? mx0 : Math.max(mx0, fx0);
+  const y0 = fx0 === Infinity ? my0 : Math.max(my0, fy0);
+  out[at] = x0;
+  out[at + 1] = y0;
+  out[at + 2] = fx0 === Infinity ? x0 : Math.max(x0, Math.min(mx1, fx1));
+  out[at + 3] = fx0 === Infinity ? y0 : Math.max(y0, Math.min(my1, fy1));
+}
+
+/** A sprite's ink, world px, in {@link inkBox}; an empty box at its anchor when it draws nothing. */
+function spriteInk(op: SpriteOp): void {
+  const f = op.frame;
+  inkBox[0] = Infinity;
+  inkBox[1] = Infinity;
+  inkBox[2] = -Infinity;
+  inkBox[3] = -Infinity;
+  inkOf(f);
+  inkOf(f.accent);
+  inkOf(f.glow);
+  if (inkBox[0] === Infinity) {
+    inkBox[0] = op.x;
+    inkBox[1] = op.y;
+    inkBox[2] = op.x;
+    inkBox[3] = op.y;
+    return;
+  }
+  const left = op.x - f.anchor.x;
+  const top = op.y - f.anchor.y;
+  inkBox[0] = left + (inkBox[0] as number);
+  inkBox[1] = top + (inkBox[1] as number);
+  inkBox[2] = left + (inkBox[2] as number);
+  inkBox[3] = top + (inkBox[3] as number);
+}
+
 const scratchBox = new Float64Array(4);
 
 /** Whether an op's bounds ({@link opBounds}) overlap a box, with nothing made. */

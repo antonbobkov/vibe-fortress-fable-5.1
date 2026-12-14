@@ -30,25 +30,25 @@
  * two sides are the same is reported, for the pairs' bias.
  * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), both
  * ways round, the change half the difference of the two pairs' "b less a" (`changes`).
- * T-1194: and with the hill's top ghosted on its cut and without (`hillGhost`), both ways round.
+ * T-1115 (pass 7): the pairs of the tasks before measured (their figures are in their reports) give way
+ * to this pass's change, both ways round: the cells a picture reaches marked by the box of the pixels
+ * it can draw or by its frame's (`inkSwitch`).
  */
 
 import { loadGame } from '@app/game-save';
 import { loadContent } from '@content/loader';
-import { C } from '@core/components';
 import { domCanvasFactory } from '@platform/canvas';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
-import { hillGhost } from '@render/iso/hill-ghost';
-import { lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
+import { inkSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
 import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
-import { AFTER, FRAME_CASES, frameBench, HILL_CASES, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
 
@@ -238,7 +238,7 @@ export async function run(fixture: string): Promise<PageResult> {
     read();
     reads.push(performance.now() - r0);
   }
-  const c = FRAME_CASES[fixture] ?? HILL_CASES[fixture];
+  const c = FRAME_CASES[fixture];
   if (c === undefined) throw new Error(`no frame case for ${fixture}`);
   const deps = { registry, palette, atlas };
   const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
@@ -448,47 +448,12 @@ export async function run(fixture: string): Promise<PageResult> {
     const half = (k: 'build' | 'draw' | 'frame'): number => (two.by[k] - one.by[k]) / 2;
     changes.push({ name, by: { build: half('build'), draw: half('draw'), frame: half('frame') } });
   };
-  // T-1115 pass 6: the flowing light read as its frame changes, against every frame.
-  await allocMark(`${fixture} at 4× at zoom 1, flowing light paired`);
-  bothWays('the flowing light read as its frame changes', (b) => {
-    lightSwitch.off = b;
+  // T-1115 pass 7: the cells marked by the pictures' ink, not their frames' boxes.
+  await allocMark(`${fixture} at 4× at zoom 1, pass 7 paired`);
+  bothWays('the cells by the pictures\' ink', (b) => {
+    inkSwitch.off = b;
   });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
-  // T-1180: the need poses' cost, frame for frame: as it is (a), and with no dwarf given a need pose (b: drawn idle, as before them).
-  await allocMark(`${fixture} at 4× at zoom 1, need poses paired`);
-  const needPaired = pairCase('need poses or none', true, {
-    prepB: (b) => {
-      b.renderer.scene.need = () => null;
-    },
-  });
-  // How many dwarves stood at a need pose in the last frame: a's scene, asked again of every dwarf.
-  const scene = frameBench(game, c, deps, 1).renderer.scene;
-  scene.beginFrame(game.world.readers, {});
-  let posed = 0;
-  let dwarves = 0;
-  for (const id of game.world.entities.with(C.Brain, C.Position)) {
-    dwarves += 1;
-    if (scene.need(id) !== null) posed += 1;
-  }
-  trials.push({ name: `need poses (a) or none (b), ${posed} of ${dwarves} dwarves at a need pose in the last frame`, ...needPaired });
-  // T-1183: the fire light (a) and the light before it (b), frame for frame: the game at 4×, and a still frame.
-  await allocMark(`${fixture} at zoom 1, fire light or none`);
-  trials.push({ name: 'fire light (a) or none (b)', ...pairCase('fire light or none', true, { lightB: false }) });
-  trials.push({ name: 'still, fire light (a) or none (b)', ...pairCase('still, fire light or none', true, { lightB: false, still: true }) });
-  // T-1181, T-1182: the frame with their looks (one items mark a building, ground shadows, darker stockpile goods) and without, as before them.
-  await allocMark(`${fixture} at 4× at zoom 1, looks paired`);
-  trials.push({ name: 'T-1181/T-1182 looks (a) or none (b)', ...pairCase('looks or none', true, { sideSet: (b) => { lookSwitch.off = b; } }) });
-  // T-1160: the frame with a creature's run ended where its layers' half-clear pixels meet and no picture at a page's top left (a), and as before (b).
-  await allocMark(`${fixture} at 4× at zoom 1, T-1160 paired`);
-  trials.push({ name: 'T-1160 runs and pages (a) or as before (b)', ...pairCase('T-1160 or before', true, { sideSet: (b) => { pixelSwitch.off = b; } }) });
-  // And the other way round: half the difference of the two pairs' b less a is the change, whatever a pair's second side gains of itself.
-  trials.push({ name: 'as before (a) or T-1160 runs and pages (b)', ...pairCase('before or T-1160', true, { sideSet: (b) => { pixelSwitch.off = !b; } }) });
-  pixelSwitch.off = false;
-  // T-1194: the hill's top ghosted on its cut (a) and the bare cut (b), frame for frame, and the other way round.
-  await allocMark(`${fixture} at 4× at zoom 1, hill ghost paired`);
-  trials.push({ name: 'T-1194 hill ghost (a) or none (b)', ...pairCase('hill ghost or none', true, { sideSet: (b) => { hillGhost.off = b; } }) });
-  trials.push({ name: 'no hill ghost (a) or T-1194 hill ghost (b)', ...pairCase('none or hill ghost', true, { sideSet: (b) => { hillGhost.off = !b; } }) });
-  hillGhost.off = false;
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, changes, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
