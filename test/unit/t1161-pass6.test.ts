@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import type { EntityId, TileIndex } from '@core/types';
-import type { Hauling } from '@systems/items';
 import type { StockpileStore } from '@systems/items/stockpiles';
 import type { Job } from '@systems/jobs/state';
 import { TestWorld } from '../scenarios/test-world';
@@ -28,10 +27,10 @@ interface HaulingInside {
   asideAnswers: unknown;
 }
 
-function world(seed: string): { w: TestWorld; apply: (cmd: Record<string, unknown>) => void; hauling: Hauling & HaulingInside; store: StockpileStore; destroy: (id: EntityId) => void } {
+function world(seed: string): { w: TestWorld; apply: (cmd: Record<string, unknown>) => void; hauling: HaulingInside; store: StockpileStore; destroy: (id: EntityId) => void } {
   const w = new TestWorld({ seed, world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
   const apply = (cmd: Record<string, unknown>): void => { w.game.world.applyCommand(cmd as never); };
-  const system = w.game.world.scheduler.byId('13') as unknown as { hauling: Hauling & HaulingInside; stockpiles: StockpileStore; core: { destroy(id: EntityId, reason: string): void } };
+  const system = w.game.world.scheduler.byId('13') as unknown as { hauling: HaulingInside; stockpiles: StockpileStore; core: { destroy(id: EntityId, reason: string): void } };
   return { w, apply, hauling: system.hauling, store: system.stockpiles, destroy: (id) => system.core.destroy(id, 'test') };
 }
 
