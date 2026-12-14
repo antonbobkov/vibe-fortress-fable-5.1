@@ -26,7 +26,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1188 | [At night the cut under a hill two levels tall stays at day light while the hill round it darkens](work/T-1188-gfx-hill-cut-night-light.md) | [src](archive/tasks/T-1182-gfx-dwarves-lost-in-stockpiles.md) | — | open |
 | T-1189 | [On the embark screen, a dwarf's trained skills sit at the top of the skill list, apart from the untrained ones](work/T-1189-embark-trained-skills-first.md) | owner 2026-12-14 | — | open |
 | T-1190 | [Enter on the embark screen asks before embarking](work/T-1190-embark-enter-confirms.md) | owner 2026-12-14 | — | open |
-| T-1191 | [The wagon lands near the middle of the map, not at its edge](work/T-1191-wagon-site-near-centre.md) | owner 2026-12-14 | — | open |
 | T-1192 | [The farm screen marks crops that cannot grow there](work/T-1192-farm-crops-that-cannot-grow.md) | owner 2026-12-14 | — | open |
 | T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |
 
