@@ -31,6 +31,10 @@ Drawn by the game: `node test/mockups/t1199/run.mjs` on branch `t1199-mockups` (
 
 **Recommendation: A.** It fixes the finding alone, at zoom 1 too, with no frame cost and the smallest spec change: one sentence in 23 § Graphical mode › Items, "an item in its floor's own material is drawn a step lighter". Add B later only if the owner wants shadows under all goods.
 
+## Decision (2026-12-14, orchestrator)
+
+**A.** An item drawn in its floor's own colour is drawn lighter, at `ISO_OWN_FLOOR_ITEM_LIFT` (1.3) of that colour, worked out when the items layer is built (no new op, no frame cost). Builder's note under the decision: on a stockpile's tile the T-1182 shade (0.66) already sets goods apart from the floor, and lift and shade together (0.86) would draw the item back toward the floor's colour, so the lift applies off stockpiles only.
+
 ## Spec
 
 23 § Graphical mode › Items.

@@ -31,6 +31,10 @@ Drawn by the game: `node test/mockups/t1187/run.mjs` on branch `t1187-mockups` (
 
 **Recommendation: D.** Keep the stockpile-only rule: stored goods look stored, and goods lying about are bright, which says "not stored yet". A real fortress hauls its goods onto stockpiles, so the reference fortress's unstored carpet is the odd case. Add the rim for dark goods: it fixes play-test 11's coal on and off stockpiles. It uses the rim the raster and canvas backends already draw for creatures, so it adds no new op. The rim part goes as well with B or C if the owner prefers either.
 
+## Decision (2026-12-14, orchestrator)
+
+**D.** Keep the stockpile-only shade. Dark goods such as coal (colour luminance under `CREATURE_RIM_LUMINANCE`, as `rimColor` decides for creatures) are not shaded on a stockpile and get a lit rim wherever they lie, using the sprite op's `rim` the backends already draw for dark creatures (no new op).
+
 ## Spec
 
 23 § Graphical mode › Items (the stockpile goods' sentence).
