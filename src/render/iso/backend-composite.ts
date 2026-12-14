@@ -26,8 +26,9 @@
  *   moving pictures, and that level's moving pictures, then every level above (its layers' kept
  *   canvases and its moving pictures) are drawn onto the copy.
  * - **Again over the last frame**: a frame at the same place as the last, drawn the same way, draws
- *   again only the `CELL` px cells the changed pictures' boxes reach (and the base's and the layers'
- *   over it that changed), each picture that reaches them once under one clip of them all, the base
+ *   again only the `CELL` px cells the changed pictures' boxes reach (the box of the pixels a picture
+ *   can draw, `inkBoundsInto`, not its frame's: T-1115; and the base's and the layers' over it that
+ *   changed), each picture that reaches them once under one clip of them all, the base
  *   and the layers box by box: pictures moving all over the view draw again only round themselves.
  */
 
@@ -256,7 +257,8 @@ class Boxes {
 
 /**
  * A list's moving pictures and top ops as a frame draws them, in order: each op, the level it is drawn
- * at (-1: the top ops), a hash of what it draws and its box (world px, as `opBounds` gives it). Kept
+ * at (-1: the top ops), a hash of what it draws and its box (world px, of the pixels it can draw, as
+ * `inkBoundsInto` gives it). Kept
  * with the frame canvas, to tell the next frame what changed, and filled again two frames on.
  */
 class DrawnOps {
@@ -799,7 +801,7 @@ export class FrameComposer {
 
   /**
    * The boxes (whole world px) of the cells of the frame `fw × fh` from `(fx0, fy0)` that the moving
-   * pictures of the levels below `last` reach, as {@link cellBoxes} joins them (none apart); none when
+   * pictures of the levels below `last` reach (by their ink, `inkBoundsInto`), as {@link cellBoxes} joins them (none apart); none when
    * there are none; null when the cells cover more than `MOST_BURIED_AREA` of the frame. Marked on a
    * grid, so however many there are, each picture costs its cells.
    */
