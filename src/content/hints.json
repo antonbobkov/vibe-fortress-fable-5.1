@@ -278,5 +278,15 @@
     "id": "hint_powder_fire",
     "trigger": "a stockpile that takes blasting powder or kegs has a tile within 2 tiles of a fire (a burning tile, or a forge, furnace, kiln, kitchen, still, smokehouse or hearth), hourly",
     "text": "Powder goes off near fire and heat. Keep its stockpile 3 tiles or more from forges, furnaces, kitchens, stills, the hearth, magma and burning ground; a powder keg goes up as a blast, and takes the kegs beside it."
+  },
+  {
+    "id": "hint_walk_beds",
+    "trigger": "the last WALK_HINT_ERRANDS sleeps of the fortress (Slept) were walked to over WALK_HINT_TILES tiles on average (10's walked); {tiles} is that average",
+    "text": "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks."
+  },
+  {
+    "id": "hint_walk_food",
+    "trigger": "the last WALK_HINT_ERRANDS meals and drinks of the fortress (MealEaten, DrankAlcohol, DrankWater, DrankFromPlant) were walked to over WALK_HINT_TILES tiles on average; {tiles} is that average",
+    "text": "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks."
   }
 ]

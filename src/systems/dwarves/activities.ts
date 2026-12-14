@@ -9,7 +9,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, FRIEND_TALKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, FRIEND_TALKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_PATH_CANDIDATES, NEED_PATH_NODE_LIMIT, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import type { EntityStore } from '@core/entities';
@@ -99,6 +99,40 @@ function nearest(ctx: TickContext, from: TileIndex, choices: readonly TileIndex[
 }
 
 /**
+ * 10 § Eating and drinking: of `choices`, ranked as the straight-line search ranks them, the index of the
+ * one the dwarf reaches from `from` in the fewest legal steps: breadth first over the walker graph with
+ * the dwarf's faction, within `NEED_PATH_NODE_LIMIT` tiles. Ties, and a search that reaches none of them,
+ * go by that ranking (0).
+ */
+export function nearestByPath(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId, from: TileIndex, choices: readonly TileIndex[]): number {
+  if (choices.length <= 1 || from < 0) return 0;
+  const wanted = new Map<TileIndex, number>();
+  for (let k = choices.length - 1; k >= 0; k -= 1) if ((choices[k] as TileIndex) >= 0) wanted.set(choices[k] as TileIndex, k);
+  const mover = { faction: ctx.world.entities.get(id, C.Creature)?.faction };
+  const seen = new Set<TileIndex>([from]);
+  let frontier: TileIndex[] = [from];
+  while (frontier.length > 0) {
+    let best = -1;
+    for (const at of frontier) {
+      const k = wanted.get(at);
+      if (k !== undefined && (best < 0 || k < best)) best = k;
+    }
+    if (best >= 0) return best;
+    const next: TileIndex[] = [];
+    for (const at of frontier) {
+      for (const [to] of ctx.readers.pathing.edges(at, 'walker', mover)) {
+        if (seen.has(to)) continue;
+        if (seen.size >= NEED_PATH_NODE_LIMIT) return 0;
+        seen.add(to);
+        next.push(to);
+      }
+    }
+    frontier = next;
+  }
+  return 0;
+}
+
+/**
  * `10` § Behavior selection, step 9, and § Social, comfort, joy: where a dwarf stands in the hearth hall
  * without a seat. It keeps the hall tile it stands on (no building on it) while no other creature stands
  * there, a dwarf of a higher id excepted; otherwise it takes the reachable hall tile with no building on it
@@ -181,10 +215,29 @@ function plan(need: NeedName, target: TileIndex, extra: Partial<ActivityPlan> = 
     startedRest: 0, atTable: false, ...extra };
 }
 
-function seat(ctx: TickContext, from: TileIndex, dining: boolean, allowed: (tile: TileIndex) => boolean = () => true): { tile: TileIndex; tier: number } | null {
+/**
+ * A dining chair (`dining`) or a comfort seat. With `byPath` (the meal of a want-level hunger, carried
+ * from where it was taken) the dining chair is the one in `DINING_SEARCH_RADIUS` the fewest legal steps
+ * away (`nearestByPath`, ranked nearest first by straight-line distance).
+ */
+function seat(ctx: TickContext, from: TileIndex, dining: boolean, allowed: (tile: TileIndex) => boolean = () => true, byPath?: EntityId): { tile: TileIndex; tier: number } | null {
   const b = buildings(ctx);
   if (b === null) return null;
   const choices = dining ? activityTargets(ctx).dining : activityTargets(ctx).comfort;
+  if (dining && byPath !== undefined) {
+    const free: { tile: TileIndex; tier: number; d: number }[] = [];
+    for (const { tile: to, tier } of choices) {
+      if (!reachable(ctx, from, to) || !allowed(to)) continue;
+      const d = distance(ctx, from, to);
+      if (d > DINING_SEARCH_RADIUS) continue;
+      if (ctx.readers.entities.at(to).some((occupant) => ctx.world.entities.has(occupant, C.Brain))) continue;
+      free.push({ tile: to, tier, d });
+    }
+    if (free.length === 0) return null;
+    free.sort((x, y) => x.d - y.d || x.tile - y.tile);
+    const pick = free[nearestByPath(ctx, byPath, from, free.map((x) => x.tile))] as { tile: TileIndex; tier: number };
+    return { tile: pick.tile, tier: pick.tier };
+  }
   let chosen: { tile: TileIndex; tier: number } | null = null;
   let chosenDistance = Number.POSITIVE_INFINITY;
   for (const { tile: to, tier } of choices) {
@@ -567,11 +620,31 @@ export class Activities {
    * What a dwarf on `from` would go to for its hunger or thirst, as {@link start} chooses it (10 § Eating
    * and drinking): an item (the whole stack, not yet split or reserved) with its tile, or, for thirst, the
    * stand tile beside a working well or drinkable water (`item` 0). Null when there is none. Reads only.
+   * With `byPath`, the dwarf's id, a want-level need's: each kind of source in the order below is
+   * the one of its kind the fewest legal steps away (`nearestByPath`): of the places of the
+   * `NEED_PATH_CANDIDATES` nearest items by straight-line distance, and of the working wells.
    */
   private source(ctx: TickContext, from: TileIndex, need: 'hunger' | 'thirst', allowed: (tile: TileIndex) => boolean,
-    searchOptions: SearchOptions): { item: EntityId; target: TileIndex; plant?: boolean } | null {
+    searchOptions: SearchOptions, byPath?: EntityId): { item: EntityId; target: TileIndex; plant?: boolean } | null {
     const its = items(ctx);
     const stocked = its !== null && ctx.world.services.items !== null ? its : null;
+    const find = (filter: ItemFilter, opts: SearchOptions): EntityId => {
+      if (stocked === null) return 0;
+      if (byPath === undefined) return stocked.findItem(filter, from, 'walker', opts);
+      // The places of the nearest items, one item each, nearest first: an item of a place already taken is skipped.
+      const ids: EntityId[] = [];
+      const tiles: TileIndex[] = [];
+      const taken = new Set<TileIndex>();
+      const base = opts.allowedTile;
+      const elsewhere = { ...opts, allowedTile: (t: TileIndex): boolean => !taken.has(t) && (base === undefined || base(t)) };
+      while (ids.length < NEED_PATH_CANDIDATES) {
+        const found = stocked.findItem(filter, from, 'walker', elsewhere);
+        const t = found === 0 ? -1 : stocked.tileOf(found);
+        if (t < 0 || taken.has(t)) break;
+        taken.add(t); ids.push(found); tiles.push(t);
+      }
+      return ids.length === 0 ? 0 : ids[nearestByPath(ctx, byPath, from, tiles)] as EntityId;
+    };
     const placed = (item: EntityId, plant = false): { item: EntityId; target: TileIndex; plant?: boolean } | null => {
       if (item === 0 || stocked === null) return null;
       const target = stocked.tileOf(item);
@@ -580,34 +653,36 @@ export class Activities {
     if (need === 'hunger') {
       if (stocked === null) return null;
       // A feast's serving is taken before any other meal (10 § Eating and drinking, Feasts).
-      const feast = stocked.available(FEAST) > 0 ? stocked.findItem({ edible: true, category: FEAST_CATEGORY }, from, 'walker', searchOptions) : 0;
+      const feast = stocked.available(FEAST) > 0 ? find({ edible: true, category: FEAST_CATEGORY }, searchOptions) : 0;
       return placed(feast
-        || stocked.findItem({ edible: true, category: 'food/meal' }, from, 'walker', searchOptions)
-        || stocked.findItem({ edible: true }, from, 'walker', searchOptions));
+        || find({ edible: true, category: 'food/meal' }, searchOptions)
+        || find({ edible: true }, searchOptions));
     }
     if (stocked !== null) {
       // A barrel on a stockpile, else one standing anywhere else (10 § Eating and drinking).
       const barrelled = { ...searchOptions, stockpiledContainerClass: 'barrel' };
-      const drink = placed(stocked.findItem({ drinkable: true }, from, 'walker', barrelled)
-        || stocked.findItem({ drinkable: true }, from, 'walker', { ...barrelled, anywhere: true }));
+      const drink = placed(find({ drinkable: true }, barrelled)
+        || find({ drinkable: true }, { ...barrelled, anywhere: true }));
       if (drink !== null) return drink;
     }
     const br = buildings(ctx);
     if (br !== null) {
       const wells = activityTargets(ctx).wells.filter((x) => br.wellWorking(x));
       const wellStands = wells.map((x) => standBeside(ctx, from, br.get(x)?.origin ?? -1)).filter((t) => t >= 0 && reachable(ctx, from, t) && allowed(t));
-      const target = wellStands.length === 0 ? -1 : nearest(ctx, from, wellStands);
+      const ranked = byPath === undefined ? wellStands
+        : [...wellStands].sort((x, y) => distance(ctx, from, x) - distance(ctx, from, y) || x - y);
+      const target = ranked.length === 0 ? -1 : byPath === undefined ? nearest(ctx, from, ranked) : ranked[nearestByPath(ctx, byPath, from, ranked)] as TileIndex;
       if (target >= 0) return { item: 0, target };
     }
     const w = water(ctx, from, allowed);
     if (w >= 0) return { item: 0, target: w };
     if (stocked === null) return null;
     // D-120: alcohol out of any barrel is still drinkable when no barrel, well or water exists.
-    const any = placed(stocked.findItem({ drinkable: true }, from, 'walker', searchOptions));
+    const any = placed(find({ drinkable: true }, searchOptions));
     if (any !== null) return any;
     // 10 § Eating and drinking: after every drink source, a plant whose material is `drinkable` (a cactus).
     const plantFood = drinkablePlantFilter(ctx);
-    return plantFood === null ? null : placed(stocked.findItem(plantFood, from, 'walker', searchOptions), true);
+    return plantFood === null ? null : placed(find(plantFood, searchOptions), true);
   }
 
   /**
@@ -629,7 +704,9 @@ export class Activities {
     const searchOptions = { reservable: true, ...(allowTarget === undefined ? {} : { allowedTile: allowTarget }) };
     let p: ActivityPlan | null = null;
     if (need === 'hunger' || need === 'thirst') {
-      const found = this.source(ctx, from, need, allowed, searchOptions);
+      // A want-level hunger or thirst takes the source the fewest steps away; a critical one the nearest in a straight line.
+      const level = ctx.world.entities.get(id, C.Needs)?.[need] ?? 0;
+      const found = this.source(ctx, from, need, allowed, searchOptions, level >= (CRITICAL[need] as number) ? undefined : id);
       const its = items(ctx);
       if (found !== null && found.item === 0) p = plan(need, found.target);
       else if (found !== null && its !== null && ctx.world.services.items !== null) {
@@ -652,6 +729,7 @@ export class Activities {
       if (target >= 0) p = plan(need, target);
     }
     if (p === null || !allowed(p.target)) return false;
+    p.walked = 0; p.walkTile = from;
     this.plans.set(id, p);
     b.behavior = 'need'; b.activity = need === 'rest' ? 'sleep' : need;
     b.targetTile = p.target;
@@ -696,6 +774,11 @@ export class Activities {
       if (this.talks.has(id) && ctx.tick < p.until) return false;
       this.plans.delete(id);
       return true;
+    }
+    if (p.phase !== 'use' && at >= 0 && at !== p.walkTile) {
+      // The tiles walked on the way, which the meal, drink and sleep events carry (`walked`).
+      if (p.walkTile !== undefined) p.walked = (p.walked ?? 0) + 1;
+      p.walkTile = at;
     }
     if (p.phase !== 'use') {
       if (p.target < 0) { this.cancel(ctx, id); return true; }
@@ -751,7 +834,7 @@ export class Activities {
         const critical = (ctx.world.entities.get(id, C.Needs)?.hunger ?? 0) >= (CRITICAL.hunger as number);
         const m = ctx.world.map;
         const s = seat(ctx, at, true, (to) => critical || threat < 0 || m.zOf(to) !== m.zOf(threat) ||
-          Math.max(Math.abs(m.xOf(to) - m.xOf(threat)), Math.abs(m.yOf(to) - m.yOf(threat))) > THREAT_RADIUS);
+          Math.max(Math.abs(m.xOf(to) - m.xOf(threat)), Math.abs(m.yOf(to) - m.yOf(threat))) > THREAT_RADIUS, critical ? undefined : id);
         if (s !== null) { p.target = s.tile; p.roomTier = s.tier; p.phase = 'seat'; p.atTable = true; b.targetTile = s.tile; return false; }
       }
       p.phase = 'use';
@@ -800,7 +883,7 @@ export class Activities {
           stage: item.rotStage, kind: meal ? 'meal' : 'raw', mealType: def?.id ?? '', ...(seasoned.length > 0 ? { seasoned } : {}),
           ...(candlelit ? { candlelit: true } : {}), ...(feast ? { feast: true } : {}), ...(mug ? { mug: true } : {}),
           // 15 § Likes: the chair eaten at, whose table a dwarf may like.
-          ...(p.atTable && b14 !== null && b14.at(at) !== 0 ? { seat: b14.at(at) } : {}) });
+          ...(p.atTable && b14 !== null && b14.at(at) !== 0 ? { seat: b14.at(at) } : {}), walked: p.walked ?? 0 });
         if (meal && item.quality >= 4) change('joy', 20);
         if (p.atTable) {
           // A meal at a table is also a sit in that room.
@@ -815,21 +898,21 @@ export class Activities {
         const item = its?.get(p.itemId);
         if (item !== undefined) {
           ctx.world.services.items?.consume(p.itemId, 1); change('thirst', CACTUS_THIRST_RELIEF);
-          ctx.emit({ type: 'DrankFromPlant', id, material: item.material });
+          ctx.emit({ type: 'DrankFromPlant', id, material: item.material, walked: p.walked ?? 0 });
         }
       } else if (p.itemId !== 0) {
         const item = its?.get(p.itemId);
         if (item !== undefined) {
           ctx.world.services.items?.consume(p.itemId, 1); change('thirst', 100);
           const group = drinkGroup(ctx, item.material);
-          ctx.emit({ type: 'DrankAlcohol', id, material: item.material, quality: item.quality, group, aged: item.age ?? 0 });
+          ctx.emit({ type: 'DrankAlcohol', id, material: item.material, quality: item.quality, group, aged: item.age ?? 0, walked: p.walked ?? 0 });
           // `10` § Tipsy: spirits make a dwarf tipsy for `TIPSY_TICKS`; another drink restarts the time.
           if (group === 'spirits') this.tipsyUntil.set(id, ctx.tick + TIPSY_TICKS);
           hearthTime(DRINK_TICKS);
         }
       } else {
         change('thirst', 80);
-        ctx.emit({ type: 'DrankWater', id, outdoors: ctx.world.map.hasFlag(at, TileFlag.Outdoor) });
+        ctx.emit({ type: 'DrankWater', id, outdoors: ctx.world.map.hasFlag(at, TileFlag.Outdoor), walked: p.walked ?? 0 });
         hearthTime(DRINK_TICKS);
       }
     } else if (p.need === 'rest') {
@@ -840,7 +923,7 @@ export class Activities {
       ctx.emit({ type: 'Slept', id, bedQuality: its?.get(bedItem)?.quality ?? 0, roomTier: p.roomTier,
         onFloor: p.itemId === 0, outdoors: ctx.world.map.hasFlag(at, TileFlag.Outdoor), ownBed: p.ownBed,
         restored: p.startedRest - n.rest, rest: this.restPercent(ctx, id),
-        bedding: p.itemId === 0 ? 'none' : (buildings(ctx)?.bedding(p.itemId) ?? 'none'), bedType: bed?.typeId ?? '' });
+        bedding: p.itemId === 0 ? 'none' : (buildings(ctx)?.bedding(p.itemId) ?? 'none'), bedType: bed?.typeId ?? '', walked: p.walked ?? 0 });
     } else if (p.need === 'social') {
       const partner = p.partner;
       if (partner !== 0 && ctx.world.entities.alive(partner)) this.talked(ctx, id, partner);

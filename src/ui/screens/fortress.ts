@@ -705,6 +705,7 @@ export class FortressScreen implements Screen {
     this.ui.hintPending = [];
     this.ui.hintBareSince = [];
     this.ui.hintUnreachableSince = [];
+    this.ui.hintWalks = { beds: [], food: [] };
     this.ui.hintAlertTick = -1;
     this.ui.workshopIdleNotes = [];
     this.ui.wildlifeAlerted = false;

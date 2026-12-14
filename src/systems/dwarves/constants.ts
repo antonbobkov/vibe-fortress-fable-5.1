@@ -57,6 +57,13 @@ export const WATER_FLEE_NODE_LIMIT = 2048;
 /** A job at priority 1–2 is done before a want-level need. */
 export const NEED_DEFER_PRIORITY = 2;
 export const NEED_RETRY_TICKS = 50;
+/**
+ * 10 § Eating and drinking: a want-level hunger or thirst ranks the places of this many of the nearest
+ * items of its kind (and every well and dining chair in reach) by legal steps from the dwarf.
+ */
+export const NEED_PATH_CANDIDATES = 8;
+/** Tiles the breadth-first search of that ranking visits; a place beyond it ranks by straight-line distance. */
+export const NEED_PATH_NODE_LIMIT = 4096;
 export const THREAT_RADIUS = 8;
 /** Ticks without a melee or ranged attack opportunity before a civilian leaves combat. */
 export const CIVILIAN_COMBAT_TIMEOUT_TICKS = 200;
