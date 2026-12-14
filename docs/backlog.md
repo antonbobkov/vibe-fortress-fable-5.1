@@ -27,7 +27,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1198 | [The puddles on wet grass read as brown dirt or blood, not water](work/T-1198-gfx-puddles-read-as-dirt.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
 | T-1199 | [Stones dug from a hall lie on its floor as hollow black outlines](work/T-1199-gfx-stones-vanish-on-own-floor.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
 | T-1200 | [A dwarf asleep behind the wagon shows through it as a blue-rimmed pill](work/T-1200-gfx-sleeper-silhouette-pill.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
-| T-1201 | [The frame measurement's pairs favour their second side](work/T-1201-gfx-pair-second-side-bias.md) | [src](archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md) | — | open |
 | T-1202 | [The Node atlas build fails its budget on slow runners](work/T-1202-perf-atlas-build-budget-runner-noise.md) | [src](archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md) | — | open |
 | T-1203 | [The three-year script and the defence seeds still lay out their fortress at the old edge wagon site](work/T-1203-three-year-script-builds-round-wagon.md) | [src](archive/tasks/T-1191-wagon-site-near-centre.md) | — | open |
 | T-1204 | [An open side panel can hide the wagon the view starts on](work/T-1204-panel-hides-centred-wagon.md) | [src](archive/tasks/T-1191-wagon-site-near-centre.md) | — | open |
