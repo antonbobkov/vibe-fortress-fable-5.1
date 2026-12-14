@@ -53,9 +53,9 @@ test('embark-custom', async ({ page }) => {
   // Reduce Axe skill by 1 (2 -> 1).
   await page.keyboard.press('-');
 
-  // Move back up to 'Animal care' and increase by 1 (0 -> 1).
+  // Move down past the rule to 'Animal care', the first untrained skill, and increase by 1 (0 -> 1).
   while (!(await textOf(page)).includes('► Animal care')) {
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
   }
   await page.keyboard.press('+');
 

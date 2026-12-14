@@ -148,6 +148,23 @@ describe('T-1189 the trained skills lead the embark skill list', () => {
     expect(after).toContain(selected!.name);
   });
 
+  it('a click on an untrained skill\'s [+] moves the cursor with it into the trained group, in view', () => {
+    const s = screen();
+    s.key(press('Tab'));
+    s.key(press('0'));
+    const last = s.skillGroups().rows.at(-1)!;
+    for (let k = 0; k < 10; k += 1) s.wheel({ col: 50, row: 20, dy: 1, shift: false, ctrl: false, alt: false, meta: false });
+    const surf = surface(100, 30);
+    s.draw(surf);
+    const row = surf.lines().findIndex((line) => line.slice(32).includes(last.name));
+    expect(row).toBeGreaterThan(0);
+    const col = surf.lines()[row]!.indexOf('[+]') + 1;
+    s.pointerDown({ col, row, button: 0, shift: false, ctrl: false, alt: false, meta: false });
+    expect(level(s, last.id)).toBe(1);
+    expect(s.visibleSkills()[s.skills.selected]?.id).toBe(last.id);
+    expect(drawnSkills(s, 100, 30)).toContain(last.name);
+  });
+
   it('testing mode orders its every-skill list the same way', () => {
     const s = screen();
     s.toggleTesting();

@@ -378,6 +378,9 @@ export class EmbarkScreen implements Screen {
    * when both are there. `at(row)` is the skill on a drawn row (null on the rule); `rowOf(index)` the
    * drawn row of a skill.
    */
+  /** The skill whose [-] or [+] the click being handled pressed, for {@link followSkill}. */
+  private pointedSkill: string | null = null;
+
   private skillLines(): { rows: readonly SkillRow[]; count: number; rule: number; at(row: number): number | null; rowOf(index: number): number } {
     const { rows, trained } = this.skillGroups();
     const rule = trained > 0 && trained < rows.length ? trained : -1;
@@ -393,14 +396,21 @@ export class EmbarkScreen implements Screen {
   /**
    * Run a key, click or wheel notch so the skill cursor stays on its skill when the list's order
    * changes under it: a skill given its first point moves up into the trained group, another dwarf
-   * orders the list by its own skills. A move of the cursor, or a new find, is left as it is.
+   * orders the list by its own skills. A move of the cursor, or a new find, is left as it is; a
+   * click on a skill's [-] or [+] moves the cursor to that skill.
    */
   private followSkill<T>(action: () => T): T {
     const index = this.skills.selected;
     const find = this.skillFind.value;
     const before = this.visibleSkills()[index]?.id;
+    this.pointedSkill = null;
     const result = action();
-    if (before !== undefined && this.skills.selected === index && this.skillFind.value === find) {
+    const pointed = this.pointedSkill;
+    this.pointedSkill = null;
+    if (pointed !== null) {
+      const at = this.visibleSkills().findIndex((row) => row.id === pointed);
+      if (at >= 0) this.skills.selected = at;
+    } else if (before !== undefined && this.skills.selected === index && this.skillFind.value === find) {
       const at = this.visibleSkills().findIndex((row) => row.id === before);
       if (at >= 0) this.skills.selected = at;
     }
@@ -850,7 +860,11 @@ export class EmbarkScreen implements Screen {
         this.setFocus('skills');
       });
       const dwarf = this.party.selected;
-      const w = numberField(surface, c + 19, y, level, (delta) => void this.setSkill(dwarf, skill.id, delta), {
+      const w = numberField(surface, c + 19, y, level, (delta) => {
+        // A click on a skill's [-] or [+] puts the cursor on that skill, which it then follows.
+        this.pointedSkill = skill.id;
+        void this.setSkill(dwarf, skill.id, delta);
+      }, {
         min: 0,
         max: this.testing ? maxLevel : Math.min(maxLevel, level + left),
       });
