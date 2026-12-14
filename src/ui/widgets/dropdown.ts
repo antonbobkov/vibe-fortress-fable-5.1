@@ -12,6 +12,10 @@ export interface DropdownOption {
   readonly id: string;
   readonly label: string;
   readonly detail?: string;
+  /** The label in the dim colour: an option that is there but will not serve (a crop that cannot grow). */
+  readonly dim?: boolean;
+  /** The detail in the bad colour, saying why, in place of the dim of a plain detail. */
+  readonly detailBad?: boolean;
 }
 
 export interface DropdownState {
@@ -74,8 +78,8 @@ export function dropdown(
     s.fill({ col, row: r, cols: listWidth, rows: 1 }, t.panelBg);
     const mark = index === state.highlighted ? '▶ ' : '  ';
     s.mark({ kind: 'row', rect: { col, row: r, cols: listWidth, rows: 1 }, selected: index === state.highlighted, marked: false });
-    const n = label(s, col, r, `${mark}${option.label}`, { bg: t.panelBg, width: listWidth });
-    if (option.detail !== undefined) label(s, col + n + 1, r, option.detail, { fg: t.dim, bg: t.panelBg, width: Math.max(1, listWidth - n - 1), keys: false });
+    const n = label(s, col, r, `${mark}${option.label}`, { bg: t.panelBg, width: listWidth, ...(option.dim === true ? { fg: t.dim } : {}) });
+    if (option.detail !== undefined) label(s, col + n + 1, r, option.detail, { fg: option.detailBad === true ? t.bad : t.dim, bg: t.panelBg, width: Math.max(1, listWidth - n - 1), keys: false });
     s.hit({ col, row: r, cols: listWidth, rows: 1 }, () => onChoose(option.id));
   });
   return 1 + options.length;

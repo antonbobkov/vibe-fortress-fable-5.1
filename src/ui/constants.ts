@@ -69,6 +69,35 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.no_hospital': [],
 });
 
+/** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
+export interface HudStock {
+  readonly key: 'food' | 'drink' | 'wood' | 'stone' | 'bars' | 'cloth' | 'ammo';
+  /** Every edible type (13's `edible`). */
+  readonly edible?: true;
+  /** Every drinkable type (13's `drinkable`). */
+  readonly drinkable?: true;
+  /** Every type filed under this category path. */
+  readonly category?: string;
+  /** The category whose picture (`item-cat:`, a top-level one, which every stock has) the entry shows in graphics mode. */
+  readonly icon: string;
+}
+
+/**
+ * The stock bar's entries, left to right: food and drink, whose running out kills; wood, the
+ * first year's want for beds, barrels, charcoal and building; stone, for blocks, workshops and
+ * walls; metal bars, for the arms and armour raids call for; cloth, without which no wound is
+ * dressed; ammunition, the marksdwarves' bolts and arrows and the slingers' stones.
+ */
+export const HUD_STOCKS: readonly HudStock[] = [
+  { key: 'food', edible: true, icon: 'food' },
+  { key: 'drink', drinkable: true, icon: 'drink' },
+  { key: 'wood', category: 'wood/log', icon: 'wood' },
+  { key: 'stone', category: 'stone/raw', icon: 'stone' },
+  { key: 'bars', category: 'bar/metal', icon: 'bar' },
+  { key: 'cloth', category: 'textile/cloth', icon: 'textile' },
+  { key: 'ammo', category: 'ammo', icon: 'ammo' },
+];
+
 /** The keyboard cursor keeps at least this many tiles between itself and the edge of the map view; the camera scrolls to keep it. */
 export const CURSOR_SCROLL_MARGIN = 3;
 /** Device px a left press on the map moves before it is a drag that pans (graphics mode, no tool). */

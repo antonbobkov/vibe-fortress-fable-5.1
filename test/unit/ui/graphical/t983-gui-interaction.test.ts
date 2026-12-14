@@ -17,6 +17,7 @@ import { Palette, type Rgb } from '@render/palette';
 import { arriveParty, spawnHostileMember } from '@systems/threats/parties';
 import { pictureGeometry, type MinimapLayout } from '@ui/graphical/minimap';
 import { GraphicalUiPainter } from '@ui/graphical/painter';
+import { underStockBar } from '@ui/stock-bar';
 import { GUI_ALERT_EDGE_CELLS, GUI_DIM_ALPHA, guiThemeOf, guiUnit } from '@ui/graphical/theme';
 import { hoveredMark } from '@ui/graphical/widgets';
 import { Surface } from '@ui/surface';
@@ -187,8 +188,9 @@ describe('T-1015 the alert edge is a see-through red over the map', () => {
     const { game } = await gameIn('graphics', 't1015-edge');
     raid(game);
     const map = game.compositor.layout.map;
-    expect(game.uiSurface?.marks.find((m) => m.kind === 'vignette')).toEqual({ kind: 'vignette', rect: map, tone: 'danger', depth: GUI_ALERT_EDGE_CELLS });
-    const top = game.textRows()[map.row] ?? '';
+    // T-1193: the wash lies on the map view under the stock bar.
+    expect(game.uiSurface?.marks.find((m) => m.kind === 'vignette')).toEqual({ kind: 'vignette', rect: underStockBar(map), tone: 'danger', depth: GUI_ALERT_EDGE_CELLS });
+    const top = game.textRows()[map.row + 1] ?? '';
     expect(top).not.toContain('░');
     const glyph = await gameIn('glyphs', 't1015-edge');
     raid(glyph.game);

@@ -1,5 +1,7 @@
 # T-1192 — The farm screen marks crops that cannot grow there
 
+**Closed:** 2026-12-14, in 2e5c24e2.
+
 **Source:** the owner's feedback of 2026-12-14 · **Size:** S · **Needs:** an owner pick of a mock-up · **Status:** open
 
 ## Why
@@ -28,3 +30,15 @@ The owner picks; nothing is built yet. Contact sheet: `out/t-owner-ui-shots/t119
   Pros: the most compact; the list looks as now, with the mark; the whole reason has room. Cons: the reason is far from the list (bottom-left of the screen, under the map) and shows for one crop at a time; the `×` alone does not say why.
 
 **Recommendation: B.** It answers "what can I plant here now" without reading the reasons, and still gives each one. Build: the reason in the bad colour after the dim name; keep `Shift+A` and the late-season notes as they are; the same grouping in the Zones panel's crop list in both modes and on the large-text grid (the reasons are short enough for its 36-column panel).
+
+## Decision (owner, 2026-12-14)
+
+Option A: every crop in its place; a crop that cannot grow there is dim with a short reason after it ("not in spring", "needs ash", "too cold"…). Both display modes, Interface sizes 1 and 1.5; designed and checked at 1920 × 1080 (no special narrow large-text variant).
+
+Build notes (the builder's, under the pick): the reason is drawn in the bad colour after the dim name, so the two do not run together; a crop that cannot grow stays choosable (the list is a list of choices, the reason a warning), and drops its "(no seeds)" note. Reasons, the first that applies: not in the season (`seasonAllows`, a cave crop or a plot all under skylights keeps no seasons); too cold / too hot on the current season's row only (no tile of the plot inside the crop's range now; another season's temperature is not known to the panel, so no guess); needs ash (an `ash` crop on a plot not all ash, which `SetPlotCrop` refuses); too late (`ripeningOutlook`, as the late-crop note reckons it).
+
+## Progress
+
+- Built: `ZoneTool.farmOptions(ctx, season)` gives each season row its own list with `farmUnfit`'s reason; the dropdown draws a `dim` option's label dim and a `detailBad` detail in the bad colour. Spec: `ui-screens/panels.md` § Zones. Test: `test/unit/ui/t1192-farm-unfit.test.ts`.
+
+- Gates: CI run 49362035539 green (e2e: 63 passed). Before/after pictures: `out/t-owner-ui2-shots/`.
