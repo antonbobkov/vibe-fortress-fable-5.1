@@ -6,12 +6,19 @@
  * selection step 2: the shelter holds a hunger or thirst only to its hold mark (`HOLD_MARK_SHARE`,
  * 67.5); past it, with nothing inside the shelter to serve it, the dwarf goes for food or drink as for
  * a critical need, indoors first, and comes back.
+ *
+ * The paired sweep of that rule (run 49163876447) found Brida again, at `p4-3` shift 50: she drank
+ * just before a three-day alert and stood two days in the hall with thirst 67.2, short of the mark,
+ * hunger 30 and rest 73.5 (rest's mark is 75). So a stretch in shelter has a length, as a soldier's
+ * watch does (T-1176): at its end (`WATCH_HOURS`) the shelter holds no want, served from indoors, and
+ * with none the dwarf takes a turn (a drink or a meal from indoors, else a sit in the hall).
  */
 
 import { describe, it, expect } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { WATCH_TICKS } from '@systems/dwarves/brain';
 import { TileFlag } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
@@ -162,5 +169,54 @@ describe('T-1178 10 a shelter holds hunger and thirst only to their hold mark', 
     stop();
     expect(drank, 'it drank within two days').toBeGreaterThanOrEqual(0);
     expect(findings).toEqual([]);
+  });
+
+  /** Brida at `p4-3` shift 50: rested, fed and just watered at the alert's start, Endurance 90. */
+  function brida(f: Fortress): void {
+    const e = f.w.game.world.entities;
+    e.add(f.dwarf, C.Attributes, { ...e.get(f.dwarf, C.Attributes)!, end: 90 });
+    shelter(f);
+    for (const need of ['social', 'comfort', 'joy', 'purpose'] as const) f.w.setNeed(f.dwarf, need, 0);
+    f.w.setNeed(f.dwarf, 'hunger', 5);
+    f.w.setNeed(f.dwarf, 'thirst', 27);
+    f.w.setNeed(f.dwarf, 'rest', 10);
+  }
+
+  it('a dwarf that drank just before a three-day alert takes a drink indoors at the end of its stretch: no frozen dwarf', () => {
+    const f = fortress('t1178-stretch', true);
+    brida(f);
+    // In two days thirst reaches 65.4 and rest 67.6: no want passes its hold mark, so the mark alone holds her.
+    const findings: Finding[] = [];
+    const stop = watchInvariants(f.w.game, (rows) => findings.push(...rows.filter((r) => r.inv === 'dwarf.frozen-2d')));
+    let out = false;
+    const start = f.w.tick;
+    const drank = f.w.until(() => {
+      if (f.outdoors(tileOf(f.w, f.dwarf))) out = true;
+      return f.w.events('DrankAlcohol').some((ev) => ev['id'] === f.dwarf);
+    }, 2 * TICKS_PER_DAY);
+    expect(drank, 'it drank within two days').toBeGreaterThanOrEqual(0);
+    expect(f.w.tick - start, 'not before its stretch ran out').toBeGreaterThanOrEqual(WATCH_TICKS - 400);
+    expect(needOf(f.w, f.dwarf, 'thirst'), 'below its want: a turn').toBeLessThan(WANT.thirst);
+    expect(out, 'it never went outdoors').toBe(false);
+    f.w.step(Math.max(0, start + 3 * TICKS_PER_DAY - f.w.tick));
+    stop();
+    expect(findings).toEqual([]);
+    expect(behavior(f)).toBe('retreat');
+  });
+
+  it('with nothing indoors, the turn at the stretch\'s end is a sit in the hall, not a walk outdoors', () => {
+    const f = fortress('t1178-stretch-hall', false);
+    brida(f);
+    const seen = new Set<string>();
+    let out = false;
+    for (let t = 0; t < WATCH_TICKS + 2 * TICKS_PER_HOUR; t += 1) {
+      f.w.step(1);
+      if (f.outdoors(tileOf(f.w, f.dwarf))) out = true;
+      const b = f.w.game.world.entities.get(f.dwarf, C.Brain);
+      if (b !== undefined) seen.add(`${b.behavior}/${b.activity}`);
+    }
+    expect(out, 'it never went outdoors').toBe(false);
+    expect([...seen], 'it sat in the hall').toContain('need/comfort');
+    expect(f.inHall(tileOf(f.w, f.dwarf)), 'in the hall').toBe(true);
   });
 });

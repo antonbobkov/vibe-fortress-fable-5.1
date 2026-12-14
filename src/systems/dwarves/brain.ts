@@ -119,11 +119,14 @@ function shelterAreaOf(ctx: TickContext, shelter: TileIndex): (tile: TileIndex) 
  * thirst served from a target that is not outdoors first (T-905) and else by the usual rules; a
  * want-level hunger, thirst or rest is served only from a target inside the shelter, except that a
  * hunger or thirst past its hold mark that nothing inside serves is served as a critical one is
- * (T-1178), outside the remembered danger of step 1 (`safeTarget`).
+ * (T-1178), outside the remembered danger of step 1 (`safeTarget`). At the end of a stretch in
+ * shelter (`stretchOut`, T-1178) the shelter holds no want: rest sleeps on the shelter's floor, and
+ * hunger and thirst are served from a target that is not outdoors; with no want, and `turn`, the
+ * dwarf takes a turn (`shelterTurn`).
  * Returns whether the dwarf started a need activity (it returns to `retreat` when it ends).
  */
 function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, shelter: TileIndex,
-  safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean {
+  safeTarget: ((tile: TileIndex) => boolean) | undefined, stretchOut: boolean, turn: boolean): boolean {
   const n = ctx.world.entities.get(id, C.Needs);
   if (n === undefined) return false;
   const indoors = (tile: TileIndex): boolean => !ctx.world.map.hasFlag(tile, TileFlag.Outdoor);
@@ -136,16 +139,17 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
     }
   }
   const wants = ranked(n, false).filter((want) => SHELTER_WANTS.includes(want));
-  if (wants.length === 0) return false;
+  if (wants.length === 0 && !(stretchOut && turn)) return false;
   const inside = shelterAreaOf(ctx, shelter);
+  const indoorsSafe = (tile: TileIndex): boolean => indoors(tile) && (safeTarget === undefined || safeTarget(tile));
   for (const want of wants) {
     const before = { ...b };
     if (!host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), inside)) continue;
     // Rest falls back to the floor where no bed is free; the floor is not a thing the shelter lacks.
-    // Past its hold mark the dwarf sleeps on the shelter's floor rather than wait in it, awake, until
-    // its rest is critical and sends it out to a bed wherever one is.
+    // Past its hold mark, or at the end of a stretch, the dwarf sleeps on the shelter's floor rather than
+    // wait in it, awake, until its rest is critical and sends it out to a bed wherever one is.
     const restPlan = host.activities.plans.get(id);
-    if (want === 'rest' && (restPlan?.itemId ?? 0) === 0 && !(restPlan !== undefined && pastHoldMark(n, 'rest') && inside(restPlan.target))) {
+    if (want === 'rest' && (restPlan?.itemId ?? 0) === 0 && !(restPlan !== undefined && (pastHoldMark(n, 'rest') || stretchOut) && inside(restPlan.target))) {
       host.activities.cancel(ctx, id);
       Object.assign(b, before);
       continue;
@@ -158,14 +162,43 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
   // a dwarf whose shelter had nothing waited two days for the need to turn critical.
   for (const want of wants) {
     if ((want !== 'hunger' && want !== 'thirst') || !pastHoldMark(n, want)) continue;
-    const indoorsSafe = (tile: TileIndex): boolean => indoors(tile) && (safeTarget === undefined || safeTarget(tile));
     if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), indoorsSafe)
       || host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
       host.setCombatTarget(id, 0);
       return true;
     }
   }
+  if (!stretchOut) return false;
+  // T-1178: a stretch in shelter has a length, as a soldier's watch does (T-1176). At its end a hunger or
+  // thirst over its want is served from indoors, below its hold mark too; the hold mark alone left a dwarf
+  // that drank just before the alert standing two days in the hall with its thirst short of the mark.
+  for (const want of wants) {
+    if (want !== 'hunger' && want !== 'thirst') continue;
+    if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), indoorsSafe)) {
+      host.setCombatTarget(id, 0);
+      return true;
+    }
+  }
+  if (turn && shelterTurn(host, ctx, id, b, n, inside, indoorsSafe, safeTarget)) {
+    host.setCombatTarget(id, 0);
+    return true;
+  }
   return false;
+}
+
+/**
+ * T-1178: a sheltering civilian at the end of its stretch with no hunger, thirst or rest over its want
+ * takes a turn, as a relieved soldier does (`reliefTurn`), and does not leave the indoors for it: a
+ * drink or a meal from a target that is not outdoors, whichever need stands nearer its want threshold
+ * (thirst first on a tie), else a sit in the hearth hall inside its shelter.
+ */
+function shelterTurn(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, n: Needs, inside: (tile: TileIndex) => boolean,
+  indoorsSafe: (tile: TileIndex) => boolean, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean {
+  const order: NeedName[] = n.thirst - WANT.thirst >= n.hunger - WANT.hunger ? ['thirst', 'hunger'] : ['hunger', 'thirst'];
+  for (const need of order) {
+    if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), indoorsSafe)) return true;
+  }
+  return host.activities.startHallErrand(ctx, id, b, (tile) => inside(tile) && (safeTarget === undefined || safeTarget(tile)));
 }
 
 /**
@@ -553,14 +586,28 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     const target = ctx.readers.has('19') ? ctx.readers.of<{ retreatTile(id: EntityId): TileIndex }>('19').retreatTile(id) : host.idleGoal(id);
     host.watchShelter?.(id, target < 0);
     if (target >= 0) {
-      if (leaveShelterForNeed(host, ctx, id, b, target, safeTarget)) return;
-      if (patientCareUnderAlert(host, ctx, id, b)) return;
+      // T-1178: the shelter holds the dwarf's wants for one stretch of `WATCH_HOURS` at most. The stretch
+      // begins when it takes shelter; at its end the dwarf serves its wants, or takes a turn, and comes
+      // back to a new one. One that leaves the shelter for a need or a job begins a new one on its return.
+      if (b.shelterSince === undefined) b.shelterSince = ctx.tick;
+      const stretchOut = ctx.tick - b.shelterSince >= WATCH_TICKS;
+      if (leaveShelterForNeed(host, ctx, id, b, target, safeTarget, stretchOut, b.shelterLeft !== true) ||
+        patientCareUnderAlert(host, ctx, id, b)) {
+        b.shelterLeft = true;
+        return;
+      }
+      if (b.shelterLeft === true || stretchOut) {
+        b.shelterSince = ctx.tick;
+        delete b.shelterLeft;
+      }
       b.behavior = 'retreat';
       b.targetTile = target;
       b.activity = 'Retreating';
       return;
     }
   } else host.watchShelter?.(id, false);
+  delete b.shelterSince;
+  delete b.shelterLeft;
 
   let patientFighting = false;
   if (ctx.readers.has('17') && ctx.readers.of<HealthReader>('17').isPatient(id)) {

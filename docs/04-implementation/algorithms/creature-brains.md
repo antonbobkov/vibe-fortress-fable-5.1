@@ -34,13 +34,20 @@ select(id):
     clearCombatTarget(id); stopWalking(id); if deadline elapsed: clearThreat(id)
   if alert == 'hearth' and civ and not (health.isPatient(id) and health.isConscious(id)): target = defense.retreatTile(id); watchShelter(id, target < 0)
      if target >= 0:                                            // a critical need overrides the retreat; a want-level hunger, thirst or rest is served only from a target inside the shelter, a hunger or thirst past its hold mark as a critical one
-       if crit = highest need over its critical threshold and startNeed(id, crit): return
-       if want = highest of hunger, thirst, rest over its want threshold and startNeed(id, want, targets in shelterArea(target), rest only where a bed is free there, or on its floor past rest's hold mark): return
-       if want = highest of hunger, thirst past its hold mark and (startNeed(id, want, targets not outdoor and safe) or startNeed(id, want, safe targets)): return   // safe: outside the remembered danger
+       if shelterSince absent: shelterSince = tick                // a stretch in shelter (T-1178)
+       stretchOut = tick - shelterSince >= WATCH_HOURS hours
+       if crit = highest need over its critical threshold and startNeed(id, crit): shelterLeft = true; return
+       if want = highest of hunger, thirst, rest over its want threshold and startNeed(id, want, targets in shelterArea(target), rest only where a bed is free there, or on its floor past rest's hold mark or when stretchOut): shelterLeft = true; return
+       if want = highest of hunger, thirst past its hold mark and (startNeed(id, want, targets not outdoor and safe) or startNeed(id, want, safe targets)): shelterLeft = true; return   // safe: outside the remembered danger
+       if stretchOut and want = highest of hunger, thirst over its want threshold and startNeed(id, want, targets not outdoor and safe): shelterLeft = true; return
+       if stretchOut and not shelterLeft and no hunger, thirst or rest over its want and shelterTurn(id): shelterLeft = true; return
+                                                                // shelterTurn: drink or meal (nearer its want first, thirst on a tie) from safe targets not outdoor, else startHallErrand(seats in shelterArea(target), safe)
        if jobs.holdsShelterWork(id) or (able to work and not day off and jobs.hasUrgent(id, PRIORITY_MAX)):   // under the alert 11 offers a sheltering civilian patient-care jobs, pulls of levers inside its shelter and jobs done wholly inside it
-         jobs.assign(id) unless it holds the job; b.behavior = 'work'; return   // back to 'retreat' when the job ends; a retreating dwarf looks for such a job every tick
+         jobs.assign(id) unless it holds the job; b.behavior = 'work'; shelterLeft = true; return   // back to 'retreat' when the job ends; a retreating dwarf looks for such a job every tick
+       if shelterLeft or stretchOut: shelterSince = tick; shelterLeft = absent   // back from a need or a job, or nothing to take: a new stretch
        b.behavior = 'retreat'; goal = target; return          // otherwise continue; flee has precedence
                                                                 // shelterArea(target): the hearth hall when target is one of its tiles, else the non-outdoor tiles around target reached along walker edges without passing a door, hatch, floodgate or drawbridge
+  shelterSince = shelterLeft = absent                          // not in shelter: no stretch
   if health.isPatient(id) and (civ or not hostileInSight(id)):
      if criticalHungerOrThirst(id) and not awaitsBandage(id) and startActivity(that need): return   // the patient nobody feeds eats for itself
      b.behavior = 'patient'; goal = bedTile(id) or stay; return   // a soldier on duty fights on while a hostile is in sight; stay while awaitsBandage(id) (combat-and-health.md: a bleeding patient is bandaged where it lies)
@@ -112,7 +119,7 @@ passingTalks():                                                   // 10's tick, 
 
 Talks in passing, the hearth-hall tick counts, `hallRetryUntil` and `tipsyUntil` are saved with 10's state and omitted when empty. A dead dwarf's talk, count and retry tick are dropped.
 
-Hourly (on `HourPassed`): apply the rates in 10's Needs table, clamping 0..100. `endFactor = (150 − Endurance)/100` scales only hunger and awake rest; weather alone scales thirst, and sleeping rest uses the unscaled relief rate. Crossing a threshold sets a saved `interruptFlag`; critical crossing emits `NeedCritical`. Sleep schedule: at `sleepStartHour` with `N.rest > SLEEP_NEED_MIN` (40) set `interruptFlag` and prefer `rest`. A dwarf on `duty` with a hunger, thirst or rest past its hold mark, or in `retreat` with its rest past it or a hunger or thirst past it that something it reaches would serve, sets `interruptFlag` each hour (10 § Behavior selection steps 2 and 5).
+Hourly (on `HourPassed`): apply the rates in 10's Needs table, clamping 0..100. `endFactor = (150 − Endurance)/100` scales only hunger and awake rest; weather alone scales thirst, and sleeping rest uses the unscaled relief rate. Crossing a threshold sets a saved `interruptFlag`; critical crossing emits `NeedCritical`. Sleep schedule: at `sleepStartHour` with `N.rest > SLEEP_NEED_MIN` (40) set `interruptFlag` and prefer `rest`. A dwarf on `duty` with a hunger, thirst or rest past its hold mark, or in `retreat` with its rest past it or a hunger or thirst past it that something it reaches would serve, sets `interruptFlag` each hour (10 § Behavior selection steps 2 and 5), and so does a dwarf in `retreat` whose stretch in shelter has run out (`tick - shelterSince >= WATCH_HOURS` hours, T-1178).
 
 Movement side effects on entering a tile: mist → `DwarfFeltMist` (cooldown), warm spring adjacency → `DwarfNearSpring`, outdoors in bad weather → `DwarfOutdoorsIn` (hourly), miasma → 15 standing check, undiscovered neighbors → 03 discovery, a fine-or-better statue or a masterwork item in view (same room) → `admired_statue` / `SawMasterwork` (per-object memory sets).
 
