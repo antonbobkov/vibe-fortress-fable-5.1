@@ -54,7 +54,7 @@ export const BONEYARD_TRIES = 20;
 export const BONEYARD_CLEARANCE = 3;
 /** Stage 9b: the deepest water a `wetland` rib stands in (*unmeasured*). */
 export const BONEYARD_RIB_WATER_MAX = 3;
-/** Stage 9b: the wagon search band, `02`'s `ARRIVAL_SEARCH_DEPTH` (a test holds the two equal). */
+/** Stage 9b: the arrival band a skeleton keeps out of, tiles in from the arrival edge (the wagon search band until T-1191). */
 export const BONEYARD_WAGON_BAND = 20;
 /** By species. */
 export const TREE_LOGS_MIN = 1;

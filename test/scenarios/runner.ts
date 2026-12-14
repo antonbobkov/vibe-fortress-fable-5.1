@@ -6,10 +6,11 @@
  * discovered by `index.test.ts`.
  */
 
-import { generatedSpec, regionSpec } from '@app/headless';
+import { FLAT_TEST_SPEC, generatedSpec, regionSpec } from '@app/headless';
 import type { RegionRecord } from '@systems/worldgen';
 import { expect } from 'vitest';
 import { TestWorld } from './test-world';
+import { edgeWagonSite } from '@systems/embark/edge-site';
 import { checkScenarioEndInvariants, sampleInvariants } from './invariants';
 import type { Command } from '@core/commands';
 import type { GameSystem } from '@core/system';
@@ -50,6 +51,11 @@ export interface Scenario {
   readonly embark?: ScenarioEmbark;
   /** Isolate a single-rule flat-map fixture from natural surface arrivals (T-192). */
   readonly surfaceWildlife?: 'none';
+  /**
+   * T-1191: the wagon by the arrival edge, 02's step 2 before T-1191 (`edgeWagonSite`), for a
+   * scenario whose plan was laid out from it at fixed rows; omitted, the wagon near the centre.
+   */
+  readonly wagonAtEdge?: boolean;
   /**
    * Systems to register before `init`, built fresh for every run. The real systems join the
    * headless game as their milestones land; the `core_*` scenarios of M0 use this slot for the
@@ -110,6 +116,7 @@ function buildWorld(scenario: Scenario): TestWorld {
     ...(scenario.startTick === undefined ? {} : { startTick: scenario.startTick }),
     ...(scenario.surfaceWildlife === undefined ? {} : { surfaceWildlife: scenario.surfaceWildlife }),
     ...(scenario.systems === undefined ? {} : { systems: scenario.systems() }),
+    ...(scenario.wagonAtEdge === true ? { wagonSite: edgeWagonSite('spec' in world ? world.spec.arrivalEdge : FLAT_TEST_SPEC.arrivalEdge) } : {}),
   });
 }
 

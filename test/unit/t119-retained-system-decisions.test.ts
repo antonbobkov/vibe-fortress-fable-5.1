@@ -67,9 +67,11 @@ describe('T-119 retained systems 01-07 resolutions', () => {
     const materials = registry.table('materials');
     const plants = registry.table<{ id: string; logs: [number, number] }>('plants');
     for (let y = 0; y < map.h; y += 1) for (let x = 0; x < map.w; x += 1) map.setKind(map.index(x, y, 32), TileKind.Tree, materials.index('pine'));
+    // T-1191: the wagon site is searched from the map's centre.
     const cx = map.w >> 1;
-    for (let y = 0; y <= 2; y += 1) for (let x = cx - 1; x <= cx + 1; x += 1) map.setKind(map.index(x, y, 32), TileKind.Floor, materials.index('loam'));
-    const trees = [['ash', map.index(cx - 1, 0, 32)], ['oak', map.index(cx + 1, 2, 32)]] as const;
+    const cy = map.h >> 1;
+    for (let y = cy - 1; y <= cy + 1; y += 1) for (let x = cx - 1; x <= cx + 1; x += 1) map.setKind(map.index(x, y, 32), TileKind.Floor, materials.index('loam'));
+    const trees = [['ash', map.index(cx - 1, cy - 1, 32)], ['oak', map.index(cx + 1, cy + 1, 32)]] as const;
     for (const [species, tile] of trees) map.setKind(tile, TileKind.Tree, materials.index(species));
     const w = new TestWorld({ seed: 't119-two-trees', map });
     const result = arrive(w.game.world, FLAT_TEST_SPEC, [], { fortressName: 'Two woods' });

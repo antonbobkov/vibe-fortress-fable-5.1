@@ -21,6 +21,7 @@ import type { JobsReader } from '@systems/jobs';
 import { generateLocal } from '@systems/terrain/generate';
 import type { RegionRecord } from '@systems/worldgen';
 import { checkInvariants } from './invariants';
+import { edgeWagonSite } from '@systems/embark/edge-site';
 import { TestWorld } from './test-world';
 
 /** The compact map side: the size of the three-year fortress, about a fifth of the standard map. */
@@ -46,8 +47,9 @@ export function pathWorld(seed: string, embark: HeadlessEmbark = 'default', regi
   const spec = regionSpec(seed, { ...PATH_REGION, ...region }, registry);
   const map = new Map3D(PATH_MAP_SIZE, PATH_MAP_SIZE, LOCAL_MAP_Z);
   const local = generateLocal(spec, map, registry);
+  // T-1191: the player paths' plans were drawn around the wagon at the arrival edge, so it stays there.
   const w = new TestWorld({ seed, registry, map, spec, systems: HeadlessGame.standardSystems(spec, local.layerStack, local), embark,
-    ...(startTick === undefined ? {} : { startTick }) });
+    wagonSite: edgeWagonSite(spec.arrivalEdge), ...(startTick === undefined ? {} : { startTick }) });
   // Events carry no tick: the day of each death is stamped as it arrives, for the trace.
   const days: number[] = [];
   deathDays.set(w, days);
