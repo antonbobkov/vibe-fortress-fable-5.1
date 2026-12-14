@@ -1,5 +1,7 @@
 # T-1187 — The reference fortress's carpet of goods lies mostly off its stockpiles, so the darker stockpile goods barely show there
 
+**Closed:** 2026-12-14, in 7dca5ced.
+
 **Source:** T-1182 (option D, built on branch `t-gfx-items`) · **Size:** S · **Needs:** a look decision (owner or orchestrator) · **Status:** open
 
 ## Why

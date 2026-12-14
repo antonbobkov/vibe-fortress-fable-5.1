@@ -1,5 +1,7 @@
 # T-1199 — Stones dug from a hall lie on its floor as hollow black outlines
 
+**Closed:** 2026-12-14, in 7dca5ced.
+
 **Source:** play-test 11 (`reports/audits/2026-12-14-playtest-11.md`, finding 6) · **Size:** S · **Needs:** a look decision (owner or orchestrator) · **Status:** open
 
 ## Why

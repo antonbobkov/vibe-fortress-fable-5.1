@@ -1,5 +1,7 @@
 # T-1200 — A dwarf asleep behind the wagon shows through it as a blue-rimmed pill
 
+**Closed:** 2026-12-14, in 7dca5ced.
+
 **Source:** play-test 11 (`reports/audits/2026-12-14-playtest-11.md`, finding 7); first seen in play-test 10 (its finding 9, not filed) · **Size:** S · **Needs:** a look decision (owner or orchestrator) · **Status:** open
 
 ## Why
