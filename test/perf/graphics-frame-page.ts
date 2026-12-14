@@ -27,10 +27,9 @@
  * T-1160: and with its runs and pages and as before it (`pixelSwitch`).
  * T-1201: a pair's sides are compared with the reference backend after their timed frames, not every
  * tenth frame (a compare slowed the frame after it, which was always the first side's), and a pair whose
- * two sides are the same is reported, as compared before and now, for the pairs' bias.
- * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), and
- * the pictures within the cells drawn again with no clip and under it (`clipSwitch`), each both ways
- * round, the change half the difference of the two pairs' "b less a" (`changes`).
+ * two sides are the same is reported, for the pairs' bias.
+ * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), both
+ * ways round, the change half the difference of the two pairs' "b less a" (`changes`).
  */
 
 import { loadGame } from '@app/game-save';
@@ -41,7 +40,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
-import { clipSwitch, lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
+import { lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -311,10 +310,10 @@ export async function run(fixture: string): Promise<PageResult> {
    * Each side's frames are compared with the reference backend's apart from the other cases: a side
    * drawn as before T-1160 rounds some pixels otherwise (a run over half-clear layers, a picture
    * blended from a page's top left), as that task found. T-1201: each side's last frame is compared
-   * after the timed frames, drawn again; with `tenth` every tenth frame instead, between the timed
-   * frames, as before (the frame drawn next after a compare is slower, and it was always side a's).
+   * after the timed frames, drawn again, not every tenth frame between them (the frame drawn next
+   * after a compare is slower, and it was always side a's).
    */
-  const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void; readonly sideSet?: (b: boolean) => void; readonly tenth?: boolean } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
+  const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void; readonly sideSet?: (b: boolean) => void } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...compared };
     const sides = [
       { bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
@@ -342,15 +341,12 @@ export async function run(fixture: string): Promise<PageResult> {
         side.draws.push(dt);
         side.sims.push(sim);
         side.list = l;
-        if (o.tenth === true && f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
       }
     }
-    if (o.tenth !== true) {
-      for (const side of sides) {
-        o.sideSet?.(side !== sides[0]);
-        (side.backend as CanvasBackend).draw(ctx as unknown as IsoCtx, side.list as DrawList, 0, 0);
-        side.differ += compare(side.ref as CanvasBackend, side.list as DrawList);
-      }
+    for (const side of sides) {
+      o.sideSet?.(side !== sides[0]);
+      (side.backend as CanvasBackend).draw(ctx as unknown as IsoCtx, side.list as DrawList, 0, 0);
+      side.differ += compare(side.ref as CanvasBackend, side.list as DrawList);
     }
     o.sideSet?.(false);
     Object.assign(compared, was);
@@ -439,8 +435,7 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1, paired`);
   const trials: PageResult['trials'][number][] = [];
   const changes: PageResult['changes'][number][] = [];
-  // T-1201: the same both sides, compared every tenth frame as before, and after the timed frames: what a pair reads with no change.
-  trials.push({ name: 'the same both sides, compared every tenth frame (as before T-1201)', ...pairCase('same, tenth', true, { tenth: true }) });
+  // T-1201: the same both sides: what a pair reads with no change.
   trials.push({ name: 'the same both sides', ...pairCase('same', true) });
   /** A change measured both ways round: (a) with it, (b) as before; then (a) as before, (b) with it. */
   const bothWays = (name: string, before: (on: boolean) => void): void => {
@@ -455,10 +450,6 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1, flowing light paired`);
   bothWays('the flowing light read as its frame changes', (b) => {
     lightSwitch.off = b;
-  });
-  // T-1115 pass 6: the pictures within the cells drawn again with no clip, against every one under it.
-  bothWays('the pictures within the cells drawn with no clip', (b) => {
-    clipSwitch.off = b;
   });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   // T-1180: the need poses' cost, frame for frame: as it is (a), and with no dwarf given a need pose (b: drawn idle, as before them).

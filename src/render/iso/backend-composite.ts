@@ -36,7 +36,6 @@ import type { IsoCtx } from './backend-canvas';
 import type { FrameRef } from '../sprites/atlas';
 import { ISO_FLASH_GAIN } from '../constants';
 import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, opBounds, opBoundsInto } from './draw-list';
-import { clipSwitch } from './look-switch';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -454,16 +453,6 @@ function markWithin(c: Cells, b: Bounds, to: number): void {
   for (let cy = range[1] as number; cy <= cy1; cy += 1) for (let cx = cx0; cx <= cx1; cx += 1) if (c.mark[cy * c.gw + cx] !== 0) c.mark[cy * c.gw + cx] = to;
 }
 
-/** Whether every cell a box (world px) reaches within the frame is marked `kind`: drawn there, it draws only on those cells. */
-function within(c: Cells, bx0: number, by0: number, bx1: number, by1: number, kind: number): boolean {
-  if (!cellRange(c, bx0, by0, bx1, by1)) return true;
-  const cx0 = range[0] as number;
-  const cx1 = range[2] as number;
-  const cy1 = range[3] as number;
-  for (let cy = range[1] as number; cy <= cy1; cy += 1) for (let cx = cx0; cx <= cx1; cx += 1) if (c.mark[cy * c.gw + cx] !== kind) return false;
-  return true;
-}
-
 /** Whether a box (world px) reaches a cell marked `kind`. */
 function reaches(c: Cells, bx0: number, by0: number, bx1: number, by1: number, kind: number): boolean {
   if (!cellRange(c, bx0, by0, bx1, by1)) return false;
@@ -629,8 +618,6 @@ export class FrameComposer {
   private buriedRows = new Uint8Array(0);
   private readonly buriedRects = new Boxes();
   private readonly opBox = new Float64Array(4);
-  /** The frame measurement's counts of the cells drawn again: the pictures drawn with no clip and under it, and the clips set. */
-  readonly cellCounts = { free: 0, clipped: 0, clips: 0 };
 
   constructor(
     private readonly factory: CanvasFactory,
@@ -891,23 +878,10 @@ export class FrameComposer {
     cellBoxes(cells, kind, rects);
     if (rects.n === 0) return;
     const r = rects.xs;
-    // The clip of the cells, set while a drawing needs it: a picture whose box lies within the cells draws only on them without it.
-    let clipped = false;
-    const clip = (on: boolean): void => {
-      if (on === clipped) return;
-      clipped = on;
-      if (!on) {
-        f.restore?.();
-        return;
-      }
-      this.cellCounts.clips += 1;
-      f.save?.();
-      f.beginPath?.();
-      for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
-      f.clip?.();
-      f.globalAlpha = 1;
-    };
-    clip(true);
+    f.save?.();
+    f.beginPath?.();
+    for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
+    f.clip?.();
     f.globalAlpha = 1;
     // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
     // else the part of its canvas within the boxes' bounds, once under the clip (about as costly as `WHOLE_UNDER_CLIP` boxes drawn).
@@ -960,7 +934,6 @@ export class FrameComposer {
           for (let k = 0; k < rects.n * 4; k += 4) if (hit(k)) within += 1;
           if (within === 0) continue;
           if (within > WHOLE_UNDER_CLIP) {
-            clip(true);
             part.x0 = ax0;
             part.y0 = ay0;
             part.x1 = ax1;
@@ -980,34 +953,17 @@ export class FrameComposer {
       }
       if (n < movingFrom) continue;
       const first = drawn.starts[n] as number;
-      this.drawOps(
-        f,
-        level.moving,
-        at,
-        (k) => {
-          const b = (first + k) * 4;
-          return reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind);
-        },
-        (k, m) => clip(!this.free(cells, box, first + k, m, kind)),
-      );
+      this.drawOps(f, level.moving, at, (k) => {
+        const b = (first + k) * 4;
+        return reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind);
+      });
     }
     const top = drawn.starts[levels.length] as number;
     for (let k = 0; k < list.top.length; k += 1) {
       const b = (top + k) * 4;
-      if (!reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) continue;
-      clip(!this.free(cells, box, top + k, 1, kind));
-      this.draws.op(f, list.top[k] as DrawOp, at);
+      if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, list.top[k] as DrawOp, at);
     }
-    clip(false);
-  }
-
-  /** Whether pictures `d` to `d + n` of a frame's (their boxes in `box`) lie within the cells marked `kind`, so they need no clip (counted). */
-  private free(cells: Cells, box: Float64Array, d: number, n: number, kind: number): boolean {
-    let free = !clipSwitch.off;
-    for (let j = d; free && j < d + n; j += 1) free = within(cells, Math.floor(box[j * 4] as number), Math.floor(box[j * 4 + 1] as number), Math.ceil(box[j * 4 + 2] as number), Math.ceil(box[j * 4 + 3] as number), kind);
-    if (free) this.cellCounts.free += 1;
-    else this.cellCounts.clipped += 1;
-    return free;
+    f.restore?.();
   }
 
   /**
@@ -1040,13 +996,12 @@ export class FrameComposer {
    * picture) drawn so; with `hit`, only the ops it wants, a run when it wants any of it (under a clip
    * of the cells or the box asked, its other ops draw nothing more).
    */
-  private drawOps(f: IsoCtx, ops: readonly DrawOp[], at: Placement, hit?: (k: number) => boolean, before?: (k: number, n: number) => void): void {
+  private drawOps(f: IsoCtx, ops: readonly DrawOp[], at: Placement, hit?: (k: number) => boolean): void {
     for (let k = 0; k < ops.length; ) {
       const n = this.draws.run(ops, k);
       let want = hit === undefined;
       for (let j = k; !want && j < k + n; j += 1) want = (hit as (k: number) => boolean)(j);
       if (want) {
-        before?.(k, n);
         if (n === 1) this.draws.op(f, ops[k] as DrawOp, at);
         else this.draws.stack(f, ops, k, n, at);
       }
