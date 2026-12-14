@@ -17,7 +17,7 @@ import { SpatialIndex } from '@core/spatial';
 import type { EntityId } from '@core/types';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
-import { CREATURE_RIM_LIFT, ISO_UNDERGROUND_SHADE } from '@render/constants';
+import { CREATURE_RIM_LIFT } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { RasterBackend } from '@render/iso/backend-raster';
 import { IsoCamera } from '@render/iso/camera';
@@ -36,9 +36,6 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
-
-/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
-const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 const species = registry.table<{ id: string; fg: string }>('creatures');
@@ -145,7 +142,7 @@ describe('T-980 a dark species\' creatures read against dark ground', () => {
     const list = s.build();
     const yak = spritesOf(list, 'creature:yak')[0];
     const cow = spritesOf(list, 'creature:cow')[0];
-    expect(yak?.rim).toBe(shade(rimColor(fg('yak'), palette.color('text')) as number));
+    expect(yak?.rim).toBe(rimColor(fg('yak'), palette.color('text')));
     expect(cow?.rim).toBeUndefined();
     // The raster backend draws the rim pixels in the rim colour, the rest in the yak's.
     const f = yak?.frame;
@@ -192,10 +189,10 @@ describe('T-997 dwarves wear their looks\' colours', () => {
     const tunics = spritesOf(list, 'gear:tunic').map((op) => op.tint);
     expect(tunics).toHaveLength(2);
     const linen = palette.color('linen_cream');
-    const dyes = names.map((n) => DWARF_CLOTHES[appearanceOf(n, 'dwarf').clothing] as Rgb).map((d) => shade(tintPixel(linen, d)));
+    const dyes = names.map((n) => DWARF_CLOTHES[appearanceOf(n, 'dwarf').clothing] as Rgb).map((d) => tintPixel(linen, d));
     expect(new Set(tunics)).toEqual(new Set(dyes));
     expect(tunics[0]).not.toBe(tunics[1]);
-    for (const op of spritesOf(list, 'gear:boots')) expect(op.tint).toBe(shade(palette.color('leather_brown')));
-    for (const op of spritesOf(list, 'gear:helm')) expect(op.tint).toBe(shade(palette.color('iron_gray')));
+    for (const op of spritesOf(list, 'gear:boots')) expect(op.tint).toBe(palette.color('leather_brown'));
+    for (const op of spritesOf(list, 'gear:helm')) expect(op.tint).toBe(palette.color('iron_gray'));
   });
 });

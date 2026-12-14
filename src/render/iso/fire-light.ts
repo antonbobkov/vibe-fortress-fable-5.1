@@ -1,6 +1,6 @@
 /**
  * The fire light of the graphical map (23 § Graphical mode › The cut, the graphical map's light): a
- * warm pool round each fire, and the underground outside every pool shaded.
+ * warm pool round each fire; nothing is darkened by it (the underground is never darkened).
  *
  * - **Sources.** A built hearth, a built workshop that works with fire (tag `fire`), a burning
  *   candle stand or a built lantern (tag `light`), and a burning tile (05's `burningTiles`), each
@@ -12,9 +12,9 @@
  *   floor). Sources add as `1 − Π(1 − light)`. A tile's light is kept in whole parts of
  *   {@link ISO_FIRE_LIGHT_PARTS}.
  * - **What it does.** A tile's light is part of its lighting ({@link litSteps}, {@link warmth}):
- *   underground it takes the shade ({@link ISO_UNDERGROUND_SHADE} steps) away as it grows; outdoors
- *   at night it lifts the night's steps ({@link ISO_FIRE_LIGHT_NIGHT_LIFT}); and every picture the
- *   tile's lighting dims is warmed by it (`Palette.lit`), by day outdoors only a share of it.
+ *   outdoors at night it lifts the night's steps ({@link ISO_FIRE_LIGHT_NIGHT_LIFT}); and every
+ *   picture the tile's lighting dims is warmed by it (`Palette.lit`), by day outdoors only a share
+ *   of it. The underground is never darkened, lit or not (T-1183's owner decision: option A).
  * - **The cache.** The light is worked out again only when what it hangs on may have changed: a
  *   building built, changed or removed, a floodgate or bridge moved, a tile a flood reached changed,
  *   a fire started, spread or gone out, a candle brought or burnt out (a job done, a day passed);
@@ -33,7 +33,6 @@ import {
   ISO_FIRE_LIGHT_NIGHT_LIFT,
   ISO_FIRE_LIGHT_PARTS,
   ISO_FIRE_LIGHT_WALL,
-  ISO_UNDERGROUND_SHADE,
 } from '../constants';
 
 /** The parts of 14's reader the light reads. */
@@ -243,13 +242,11 @@ export enum Lit {
 /**
  * A tile's lighting steps with its fire light of `part` parts: outdoors, the outdoors' steps this
  * frame (`sky`: night, gloom, fog) lifted by {@link ISO_FIRE_LIGHT_NIGHT_LIFT} of its light, in
- * sixteenths of a step; underground, the shade less its light; else none.
+ * sixteenths of a step; else (underground, or neither) none: the underground is never darkened.
  */
 export function litSteps(sky: number, lit: Lit, part: number): number {
-  const k = part / ISO_FIRE_LIGHT_PARTS;
-  if (lit === Lit.Outdoor) return sky > 0 ? Math.round(sky * (1 - ISO_FIRE_LIGHT_NIGHT_LIFT * k) * 16) / 16 : 0;
-  if (lit === Lit.Underground) return ISO_UNDERGROUND_SHADE * (1 - k);
-  return 0;
+  if (lit !== Lit.Outdoor || sky <= 0) return 0;
+  return Math.round(sky * (1 - ISO_FIRE_LIGHT_NIGHT_LIFT * (part / ISO_FIRE_LIGHT_PARTS)) * 16) / 16;
 }
 
 /** How warm a tile's pictures are drawn, in parts: its light, but under a clear day's sky (not underground) only {@link ISO_FIRE_LIGHT_DAY} of it. */

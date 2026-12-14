@@ -15,7 +15,6 @@ import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
-import { ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, SpriteOp } from '@render/iso/draw-list';
@@ -29,9 +28,6 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
-
-/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
-const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 
@@ -96,22 +92,22 @@ describe('T-1040 ore and gem veins stand out in the cut', () => {
   const list = build(world);
 
   it('leans a granite wall’s cut CUT_TINT toward the stone class’s tone, with no marks', () => {
-    expect(cutOps(list, world, 7, 2)).toEqual([{ key: 'tile:cut/section', tint: shade(mix(CUT_COLOR, classTone('stone'), CUT_TINT)) }]);
+    expect(cutOps(list, world, 7, 2)).toEqual([{ key: 'tile:cut/section', tint: mix(CUT_COLOR, classTone('stone'), CUT_TINT) }]);
   });
 
   it('leans an ore wall’s cut CUT_TINT_VEIN toward its colour and draws its hatching in that colour lightened', () => {
     const c = colourOf('hematite');
     expect(cutOps(list, world, 3, 2)).toEqual([
-      { key: 'tile:cut/section/ore', tint: shade(mix(CUT_COLOR, c, CUT_TINT_VEIN)) },
-      { key: 'tile:cut/marks/ore', tint: shade(mix(c, 0xffffff, CUT_VEIN_LIGHT)) },
+      { key: 'tile:cut/section/ore', tint: mix(CUT_COLOR, c, CUT_TINT_VEIN) },
+      { key: 'tile:cut/marks/ore', tint: mix(c, 0xffffff, CUT_VEIN_LIGHT) },
     ]);
   });
 
   it('does the same for a gem wall', () => {
     const c = colourOf('emerald');
     expect(cutOps(list, world, 5, 2)).toEqual([
-      { key: 'tile:cut/section/gem', tint: shade(mix(CUT_COLOR, c, CUT_TINT_VEIN)) },
-      { key: 'tile:cut/marks/gem', tint: shade(mix(c, 0xffffff, CUT_VEIN_LIGHT)) },
+      { key: 'tile:cut/section/gem', tint: mix(CUT_COLOR, c, CUT_TINT_VEIN) },
+      { key: 'tile:cut/marks/gem', tint: mix(c, 0xffffff, CUT_VEIN_LIGHT) },
     ]);
   });
 });
