@@ -1,6 +1,8 @@
 # T-1201 — The frame measurement's pairs favour their second side
 
-**Source:** T-1160 (its measure runs 49235066615, 49236599900, 49236645861, 49240338142, 49242810385; see [its work file](../archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md)) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-14, in b7015d33.
+
+**Source:** T-1160 (its measure runs 49235066615, 49236599900, 49236645861, 49240338142, 49242810385; see [its work file](T-1160-profiled-frame-pixels-off-by-one.md)) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -17,7 +19,7 @@ The same-sides pair reads within ±0.1 ms on both fixtures over three runs, or t
 
 ## Progress (2026-12-14, branch t1115-pass6)
 
-Done, with T-1115's sixth pass ([its report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-6.md)):
+Done, with T-1115's sixth pass ([its report](../../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-6.md)):
 
 - **One cause, removed.** `pairCase` compared each side with the reference backend every tenth frame, between the timed frames (forty reference draws and a full read a compare). The frames it compared on (9, 19, …) are odd, so side b drew first there, and side a drew right after b's compare and again first in the next frame, right after its own: two of every ten of a's timed frames followed a compare, none of b's. Each side's last frame is now drawn again and compared after the timed frames, so no timed frame follows a compare.
 - **A pair whose sides are the same** ("the same both sides") is reported in every run.

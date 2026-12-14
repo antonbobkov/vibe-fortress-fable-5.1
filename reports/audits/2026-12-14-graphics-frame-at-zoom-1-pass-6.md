@@ -33,7 +33,7 @@ Measured both ways round (half the difference of the two pairs' "b less a", fram
 | 49272172073 | −1.32 / −1.31 | −0.03 / −0.01 |
 | 49272176785 | −0.94 / −1.09 | −0.01 / −0.01 |
 
-**T-1201, the pairs' bias.** The pairs compared each side with the reference backend every tenth frame, between the timed frames, and side a's frame always came right after a compare (two of its ten frames, none of b's). The compare now comes after the timed frames. A same-sides pair is reported in every run: within ±0.1 ms on the played fixture, but on the reference fortress it still strays by up to 0.4 ms (+0.38 and +0.14 in the final runs), so a change is measured both ways round, as above. See the [work file](../../docs/work/T-1201-gfx-pair-second-side-bias.md).
+**T-1201, the pairs' bias.** The pairs compared each side with the reference backend every tenth frame, between the timed frames, and side a's frame always came right after a compare (two of its ten frames, none of b's). The compare now comes after the timed frames. A same-sides pair is reported in every run: within ±0.1 ms on the played fixture, but on the reference fortress it still strays by up to 0.4 ms (+0.38 and +0.14 in the final runs), so a change is measured both ways round, as above. See the [work file](../../docs/archive/tasks/T-1201-gfx-pair-second-side-bias.md).
 
 ## Tried and not kept
 

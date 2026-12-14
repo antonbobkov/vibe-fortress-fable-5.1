@@ -305,13 +305,22 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       }
       if (schedule?.sleepStartHour === hour && after.rest > SLEEP_NEED_MIN) this.interruptFlags.add(id);
       // 10 § Behavior selection, steps 2 and 5: an order holds a soldier's want back, and a shelter a
-      // civilian's rest, only to its hold mark. Past it the dwarf selects again each hour, so it serves
-      // the need once something can serve it.
+      // civilian's rest, hunger and thirst, only to its hold mark. Past it the dwarf selects again each
+      // hour, so it serves the need once something can serve it (a sheltering dwarf's hunger or thirst,
+      // T-1178, only when something it may reach serves it, as the search costs a path each).
       if ((brain?.behavior === 'duty' && NEED_NAMES.some((name) => pastHoldMark(after, name))) ||
-        (brain?.behavior === 'retreat' && pastHoldMark(after, 'rest'))) this.interruptFlags.add(id);
+        (brain?.behavior === 'retreat' && (pastHoldMark(after, 'rest') ||
+          (['hunger', 'thirst'] as const).some((name) => pastHoldMark(after, name) && this.activities.canServe(ctx, id, name))))) {
+        this.interruptFlags.add(id);
+      }
       // T-1176: a soldier stands a watch of `WATCH_HOURS` at most. One on duty whose watch has not begun (an
       // order given after the alert) or has run out selects again, to start it or to be relieved.
       if (brain?.behavior === 'duty' && (brain.watchSince === undefined || ctx.tick - brain.watchSince >= WATCH_TICKS) && onWatch(ctx, id)) {
+        this.interruptFlags.add(id);
+      }
+      // T-1178: a civilian's stretch in shelter is as long as a watch. One whose stretch has run out selects
+      // again, to serve its wants or take a turn, or to begin a new stretch where it is.
+      if (brain?.behavior === 'retreat' && brain.shelterSince !== undefined && ctx.tick - brain.shelterSince >= WATCH_TICKS) {
         this.interruptFlags.add(id);
       }
       // 10 § Behavior selection, step 3: a resting patient at a critical hunger or thirst looks for food
