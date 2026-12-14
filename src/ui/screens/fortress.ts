@@ -66,6 +66,7 @@ import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
 import { raidArrival } from '../raid-lines';
 import { Minimap, minimapLayout, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
+import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
 import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
@@ -280,6 +281,8 @@ export class FortressScreen implements Screen {
   lookFollow = false;
   /** The tile a click on the map has just opened a panel on, for the frame that lays the panel out to move the view off it (24 § Panels). */
   private clickedOpen: TilePoint | null = null;
+  /** A side panel was opened by a key since the last frame (24 § Panels): the frame keeps the map cursor in the map view. */
+  private keyOpened = false;
   /** A press that was the click ladder's click: its tile, kept out from under the panel on the release unless the press dragged a selection. */
   private pressOpen: TilePoint | null = null;
   /** A tame grazer's pasture picker in its view (24 § Inspection, `[p]`). */
@@ -941,8 +944,11 @@ export class FortressScreen implements Screen {
     // Under `MIN_VIEW_COLS` columns (the large-text grid) an open panel leaves the map view too narrow
     // for the boxes: the minimap, the gauge and the camera bar wait until it closes (24 › The minimap and the level gauge).
     const boxes = surface.mode === 'graphics' && !(layout.sidebar !== null && surface.cols < MIN_VIEW_COLS);
-    this.minimap.draw(surface, layout.map, boxes ? this.minimapFrame() : null);
-    this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
+    // The stock bar across the map view's top row; the boxes over the map lay out under it.
+    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'));
+    const under = underStockBar(layout.map);
+    this.minimap.draw(surface, under, boxes ? this.minimapFrame() : null);
+    this.feed.draw(surface, this.banner.draw(surface, under, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
     this.boxesMap = { ...layout.map };
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
@@ -1660,6 +1666,8 @@ export class FortressScreen implements Screen {
   private pointOfCell(p: { readonly col: number; readonly row: number; readonly px?: number | undefined; readonly py?: number | undefined }): TilePoint | null {
     const rect = this.host.layout().map;
     if (p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows) return null;
+    // The stock bar covers the map view's top row: a pointer on it is off the map, in either mode.
+    if (stockBarRect(rect)?.row === p.row) return null;
     const view = this.mapView();
     const at = p.px !== undefined && p.py !== undefined ? view.tileAt(p.px, p.py) : view.tileAtCell(p.col, p.row);
     return at === null || this.tileOf(at) === null ? null : at;
@@ -1699,8 +1707,11 @@ export class FortressScreen implements Screen {
    */
   private overMapBox(col: number, row: number): boolean {
     const within = (r: Rect): boolean => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows;
-    const map = this.host.layout().map;
-    const drawn = this.boxesMap;
+    const view = this.host.layout().map;
+    const bar = stockBarRect(view);
+    if (bar !== null && within(bar)) return true;
+    const map = underStockBar(view);
+    const drawn = this.boxesMap === null ? null : underStockBar(this.boxesMap);
     if (drawn === null || (drawn.col === map.col && drawn.row === map.row && drawn.cols === map.cols && drawn.rows === map.rows)) {
       const l = this.minimap.layout();
       const boxes = l === null ? [] : [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])];
@@ -2016,6 +2027,8 @@ export class FortressScreen implements Screen {
       this.openPanel('depot');
     } else if (this.host.readers.entities.has(buildingId, C.Workshop)) {
       this.workshopId = buildingId;
+      // A workshop opened afresh lights no order (T-1169: the one Add order placed is lit until then).
+      this.orders.added = null;
       this.openPanel('workshop');
     } else {
       this.openPanel('building');
@@ -2388,6 +2401,23 @@ export class FortressScreen implements Screen {
     this.clickedOpen = null;
     if (at === null || this.ui.panel === null || !this.ui.sidebar) return false;
     return this.mapView().reveal(at, PANEL_REVEAL_MARGIN);
+  }
+
+  /**
+   * A panel opened by a key, once the frame has laid it out (the view keeping its centre): a map
+   * cursor shown outside the map view, or within `CURSOR_SCROLL_MARGIN` tiles of its edges, moves the
+   * view as the cursor's own scroll does (`MapView.marginPan`), once. True when the view was moved,
+   * and the frame is composed again.
+   */
+  keepCursorInView(): boolean {
+    const opened = this.keyOpened;
+    this.keyOpened = false;
+    const c = this.ui.cursor;
+    if (!opened || c === null || this.ui.panel === null || !this.ui.sidebar) return false;
+    const pan = this.mapView().marginPan({ x: c.x, y: c.y, z: this.ui.z }, CURSOR_SCROLL_MARGIN);
+    if (pan.dx === 0 && pan.dy === 0) return false;
+    this.host.pan(pan.dx, pan.dy);
+    return true;
   }
 
   /**
@@ -2911,8 +2941,15 @@ export class FortressScreen implements Screen {
 
   key(press: KeyPress): boolean {
     this.syncCursor();
+    const shown = this.ui.panel !== null && this.ui.sidebar;
+    const cursor = this.ui.cursor;
     const handled = this.keyPress(press);
     this.syncCursor();
+    // A side panel this key opened with the map cursor already shown, and left where it was: the next
+    // frame keeps it in the map view the panel leaves ({@link keepCursorInView}). A cursor the panel
+    // brings starts at the pointer's tile or the view's centre.
+    const c = this.ui.cursor;
+    if (!shown && this.ui.panel !== null && this.ui.sidebar && cursor !== null && c !== null && c.x === cursor.x && c.y === cursor.y) this.keyOpened = true;
     return handled;
   }
 
@@ -3801,7 +3838,7 @@ export class FortressScreen implements Screen {
       return;
     }
     if (this.settings.edgeScrolling && at !== null && !this.dragging) {
-      const map = this.host.layout().map;
+      const map = underStockBar(this.host.layout().map);
       const dx = p.col === map.col ? -1 : p.col === map.col + map.cols - 1 ? 1 : 0;
       const dy = p.row === map.row ? -1 : p.row === map.row + map.rows - 1 ? 1 : 0;
       if (dx || dy) {

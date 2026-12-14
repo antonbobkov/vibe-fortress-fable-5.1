@@ -106,7 +106,8 @@ describe('T-936 glyph mode keeps its map arithmetic', () => {
     for (let row = r.row; row < r.row + r.rows; row += 2) {
       for (let col = r.col; col < r.col + r.cols; col += 1) {
         g.fortress.pointerMove({ col, row, button: 0, shift: false, ctrl: false, alt: false, meta: false, px: (col + 0.5) * g.atlas.cellPx, py: (row + 0.5) * g.atlas.cellPx });
-        expect(g.fortress.hover).toBe(map.index(g.ui.camX + col - r.col, g.ui.camY + row - r.row, g.ui.z));
+        // T-1193: the map view's top row is the stock bar's, off the map.
+        expect(g.fortress.hover).toBe(row === r.row ? null : map.index(g.ui.camX + col - r.col, g.ui.camY + row - r.row, g.ui.z));
       }
     }
     // The turn keys do nothing in glyph mode.

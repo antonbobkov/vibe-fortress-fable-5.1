@@ -29,13 +29,14 @@ import {
 import { jobLabor, jobWait } from '../job-wait';
 import { buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Surface } from '../surface';
+import type { CardTone } from '../ui-marks';
 import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
 import { buildingIcon, creatureIcon, drawIcon, itemIcon, matchIcon, type IconCell } from './building';
 import { accel, confirmThen, type PanelContext } from './context';
 import { dwarvesOf, nameOf } from './units';
 import { TITLE_IDS } from '../constants';
 import { markPortrait } from '../graphical/portraits';
-import { cellIcon, graphics, listIcons, rowMark } from './gfx';
+import { graphics, listIcons, rowMark } from './gfx';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat';
 
@@ -222,6 +223,13 @@ export class OrdersPanel {
   recent: string[] = [];
   /** Finished once orders, newest first. */
   finished: FinishedOrder[] = [];
+  /**
+   * The order Add order placed last (T-1169), by its workshop (0: a global order) and recipe: the
+   * Workshop panel lights it in its Orders rows, and the Orders list selects it. Presentation state.
+   */
+  added: { readonly workshopId: EntityId; readonly recipeId: string } | null = null;
+  /** The Orders list selects {@link added} once its order stands in the queue (a running game adds it at the next tick). */
+  private selectAdded = false;
   /** What was asked for per workshop and recipe, oldest first, so a finished order repeats with its count. */
   private readonly placed = new Map<string, { count: number; materialFilter: WorkOrder['materialFilter'] }[]>();
 
@@ -259,6 +267,26 @@ export class OrdersPanel {
   }
   selectedRow(ctx: PanelContext): OrderRow | undefined { return this.rows(ctx)[this.list.selected]; }
 
+  /** Where {@link added} stands in a workshop's queue (0: the global orders): the newest order of its recipe there, or -1. */
+  addedIndex(ctx: PanelContext, workshopId: EntityId): number {
+    const added = this.added;
+    const reader = this.reader(ctx);
+    if (added === null || added.workshopId !== workshopId || reader === null) return -1;
+    const queue = workshopId === 0 ? reader.globalOrders() : reader.ordersOf(workshopId);
+    for (let k = queue.length - 1; k >= 0; k -= 1) if (reader.recipe((queue[k] as WorkOrder).recipe)?.id === added.recipeId) return k;
+    return -1;
+  }
+
+  /** The list selects the order Add order placed, once it stands in the queue (T-1169, `panels.md` § Add order). */
+  settleSelection(ctx: PanelContext): void {
+    if (!this.selectAdded || this.added === null) return;
+    const index = this.addedIndex(ctx, this.added.workshopId);
+    if (index < 0) return;
+    const at = this.rows(ctx).findIndex((row) => row.kind === 'live' && row.entry.workshopId === this.added?.workshopId && row.entry.index === index);
+    if (at >= 0) this.list.selected = at;
+    this.selectAdded = false;
+  }
+
   /** The live orders that have no job and why, as the Orders panel shows them (the Jobs panel's "Orders waiting"). */
   waiting(ctx: PanelContext): { readonly index: number; readonly text: string }[] {
     const out: { index: number; text: string }[] = [];
@@ -289,6 +317,7 @@ export class OrdersPanel {
       this.syncWhere(ctx);
       return;
     }
+    this.selectAdded = false;
     this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta));
   }
 
@@ -568,7 +597,11 @@ export class OrdersPanel {
     if (back) ctx.openPanel('workshop');
   }
 
-  /** `Enter`: submit the picked order and close the picker. */
+  /**
+   * `Enter`: submit the picked order and close the picker (T-1169): one the Workshop panel opened goes
+   * back to that panel while the workshop stands, its Orders rows lighting the new order; else the
+   * Orders list selects it.
+   */
   pickerAdd(ctx: PanelContext): Command | null {
     const p = this.picker;
     const recipe = this.pickerRecipe(ctx);
@@ -591,7 +624,13 @@ export class OrdersPanel {
     if (!maintain) this.ask(p.workshopId, recipe.id, p.quantity, materialFilter);
     const qty = ctx.strings.get(maintain ? 'ui.orders.qty.keep' : 'ui.orders.qty.once', { n: p.quantity });
     ctx.notice?.(this.addedText(ctx, recipe, qty, p.workshopId));
+    const back = p.fromWorkshop && ctx.readers.entities.has(p.workshopId, C.Workshop);
+    this.added = { workshopId: p.workshopId, recipeId: recipe.id };
+    this.selectAdded = !back;
     p.open = false;
+    p.fromWorkshop = false;
+    if (back) ctx.openPanel('workshop');
+    else this.settleSelection(ctx);
     return cmd;
   }
 
@@ -729,6 +768,8 @@ export class OrdersPanel {
     this.placed.clear();
     this.workshopId = 0;
     this.picker.open = false;
+    this.added = null;
+    this.selectAdded = false;
   }
 
   /**
@@ -901,12 +942,16 @@ export class OrdersPanel {
     } else if (action === 'orders') {
       this.workshopId = id;
       this.list.selected = 0;
+      // The order its rows light (T-1169) is the one the list selects.
+      this.selectAdded = this.added?.workshopId === id;
+      this.settleSelection(ctx);
       this.picker.open = false;
       ctx.openPanel('orders');
     } else if (action === 'material') {
       if (ws.orders.length === 0) { ctx.notice?.(ctx.strings.get('ui.orders.none_here')); return; }
       this.workshopId = id;
       this.list.selected = 0;
+      this.selectAdded = false;
       this.picker.open = false;
       this.openMaterials(ctx);
       ctx.openPanel('orders');
@@ -1346,6 +1391,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     { text: strings.get('ui.orders.new'), run: () => panel.openPicker(ctx, { workshopId: panel.workshopId }) },
     ...(panel.workshopId === 0 ? [{ text: strings.get('ui.orders.scope.all'), fg: t.dim }] : []),
   ]);
+  panel.settleSelection(ctx);
   const rows = panel.rows(ctx);
   // The list, a rule, the selected order's six lines, then the standing orders under their rule. In
   // graphics mode the panel's last row is its frame's bottom edge, so the standing orders end a row above it.
@@ -1358,6 +1404,7 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     if (panel.workshopId === 0) label(s, col, top + 1, strings.get('ui.orders.empty2'), { fg: t.dim, width });
   } else {
     const grouped: GroupRow[] = [];
+    const cards = new Map<number, (width: number) => RecipeCard>();
     /** The order of each grouped row (none for a heading). */
     const orderOf: (OrderRow | undefined)[] = [];
     let group = '';
@@ -1366,17 +1413,30 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
         : row.entry.workshopId === 0 ? strings.get('ui.orders.group.global') : buildingName(ctx, row.entry.workshopId);
       if (heading !== group) { grouped.push({ heading }); orderOf.push(undefined); }
       group = heading;
-      grouped.push({ text: () => keepCounts(panel.rowText(ctx, row)), fg: statusColor(s, panel.status(ctx, row).kind) });
+      const text = (): string => keepCounts(panel.rowText(ctx, row));
+      const fg = statusColor(s, panel.status(ctx, row).kind);
+      const recipe = gfx ? reader.recipe(row.kind === 'live' ? row.entry.order.recipe : row.done.recipeId) : undefined;
+      if (recipe === undefined) grouped.push({ text, fg });
+      else {
+        // Graphics mode (T-1169): each order a card as a recipe's, its output's and inputs' pictures (`orderCard`).
+        const memo = new Map<number, RecipeCard>();
+        const card = (cols: number): RecipeCard => {
+          let found = memo.get(cols);
+          if (found === undefined) { found = orderCard(ctx, panel, row, recipe, cols); memo.set(cols, found); }
+          return found;
+        };
+        cards.set(grouped.length, card);
+        grouped.push({ text, lines: (cols) => card(cols).lines, fg });
+      }
       orderOf.push(row);
     }
     // A row too long for the panel ("×1 Brew drink · waiting for plant (0)") wraps its status under itself.
     wrappedList(s, { col, row: rect.row + 1, cols: width, rows: height }, grouped, panel.list, (i) => { panel.list.selected = i; },
-      graphics(s) ? (k, cells, selected) => {
-        // Graphics mode: each order's output as a picture in the blank cell before its row.
-        rowMark(s, cells, selected);
+      gfx ? (k, cells, selected) => {
+        const card = cards.get(k);
         const order = orderOf[k];
-        const recipe = order === undefined ? undefined : reader.recipe(order.kind === 'live' ? order.entry.order.recipe : order.done.recipeId);
-        if (recipe !== undefined) cellIcon(s, cells.col - 1, cells.row, recipeIcon(ctx, recipe));
+        if (card === undefined || order === undefined) { rowMark(s, cells, selected); return; }
+        drawRecipeCard(s, cells, card(cells.cols), selected, orderTone(panel.status(ctx, order).kind));
       } : undefined);
   }
   let row = rect.row + 1 + height;
@@ -1583,19 +1643,31 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   });
   const allFit = orderLines.reduce((n, o) => n + o.lines.length, 0) <= WORKSHOP_ORDER_ROWS;
   const room = allFit ? WORKSHOP_ORDER_ROWS : WORKSHOP_ORDER_ROWS - 1;
-  let orderAt = foot + 1;
-  let shownOrders = 0;
-  for (const { row, lines } of orderLines) {
-    if (orderAt + lines.length > foot + 1 + room) break;
-    lines.forEach((line, n) => label(s, col, orderAt + n, line, { fg: statusColor(s, panel.status(ctx, row).kind), width, keys: false }));
-    const click = run('orders');
-    if (click !== undefined) s.hit({ col, row: orderAt, cols: width, rows: lines.length }, click);
-    orderAt += lines.length;
-    shownOrders += 1;
+  // After Add order (T-1169) the order it placed is lit; when they do not all fit, the rows show the
+  // newest orders under "+N more", so the new one is in view.
+  const lit = panel.addedIndex(ctx, id);
+  const newest = lit >= 0 && !allFit;
+  const shown: typeof orderLines = [];
+  let used = 0;
+  for (let k = 0; k < orderLines.length; k += 1) {
+    const o = orderLines[newest ? orderLines.length - 1 - k : k] as (typeof orderLines)[number];
+    if (used + o.lines.length > room) break;
+    if (newest) shown.unshift(o); else shown.push(o);
+    used += o.lines.length;
   }
-  if (shownOrders < orderLines.length) {
-    const more = foot + WORKSHOP_ORDER_ROWS;
-    label(s, col, more, strings.get('ui.workshop.more_orders', { n: orderLines.length - shownOrders }), { fg: t.dim, width });
+  const hidden = orderLines.length - shown.length;
+  const more = newest ? foot + 1 : foot + WORKSHOP_ORDER_ROWS;
+  let orderAt = newest && hidden > 0 ? foot + 2 : foot + 1;
+  for (const { row, lines } of shown) {
+    lines.forEach((line, n) => label(s, col, orderAt + n, line, { fg: statusColor(s, panel.status(ctx, row).kind), width, keys: false }));
+    const cells = { col, row: orderAt, cols: width, rows: lines.length };
+    if (row.kind === 'live' && row.entry.index === lit) { s.invert(cells); rowMark(s, cells, true); }
+    const click = run('orders');
+    if (click !== undefined) s.hit(cells, click);
+    orderAt += lines.length;
+  }
+  if (hidden > 0) {
+    label(s, col, more, strings.get('ui.workshop.more_orders', { n: hidden }), { fg: t.dim, width });
     const click = run('orders');
     if (click !== undefined) s.hit({ col, row: more, cols: width, rows: 1 }, click);
   }
@@ -1687,17 +1759,38 @@ export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boole
   return { lines, icons, makeable, tooltip: inputs === '' ? full : `${full} · ${inputs}` };
 }
 
-/** A card's graphics over its drawn cells: the card (brass when selected), the lock and the pictures. */
-function drawRecipeCard(s: Surface, cells: Rect, card: RecipeCard, selected: boolean): void {
+/**
+ * A card's graphics over its drawn cells: the card (brass when selected), the lock and the pictures. An
+ * order's card (`tone` given) is edged in its status's tone and has no lock.
+ */
+function drawRecipeCard(s: Surface, cells: Rect, card: RecipeCard, selected: boolean, tone?: CardTone): void {
   if (selected) s.mark({ kind: 'row', rect: cells, selected: true, marked: false });
-  else s.mark({ kind: 'card', rect: cells, tone: card.makeable ? 'trade' : 'note' });
-  if (!card.makeable) s.mark({ kind: 'icon', rect: { col: cells.col + CARD_TEXT, row: cells.row, cols: 1, rows: 1 }, sprite: LOCK_ICON });
+  else s.mark({ kind: 'card', rect: cells, tone: tone ?? (card.makeable ? 'trade' : 'note') });
+  if (!card.makeable && tone === undefined) s.mark({ kind: 'icon', rect: { col: cells.col + CARD_TEXT, row: cells.row, cols: 1, rows: 1 }, sprite: LOCK_ICON });
   for (const icon of card.icons) {
     const side = icon.cells ?? 1;
     // A picture the list's edge cuts keeps the rows it has.
     if (icon.line < cells.rows) drawIcon(s, cells.col + icon.at, cells.row + icon.line, icon.icon, side, Math.min(side, cells.rows - icon.line));
   }
   s.tooltip(cells, card.tooltip);
+}
+
+/**
+ * An order of the Orders list as a card in graphics mode (T-1169, `panels.md` § Orders): its recipe's
+ * card ({@link recipeCard}) with the order's row for its words, "≥10 Barrel · stocked (12)", and that
+ * row with its inputs by name for its tooltip. `makeable`: the order is queued or in progress.
+ */
+export function orderCard(ctx: PanelContext, panel: OrdersPanel, row: OrderRow, recipe: RecipeRow, width: number): RecipeCard {
+  const kind = panel.status(ctx, row).kind;
+  const text = panel.rowText(ctx, row);
+  return recipeCard(ctx, recipe, kind === 'in_progress' || kind === 'queued', keepCounts(text), text, width);
+}
+
+/** An order card's edge: brass while it is queued or in progress, grey stocked or done, red while it waits. */
+export function orderTone(kind: OrderStatus['kind']): CardTone {
+  if (kind === 'in_progress' || kind === 'queued') return 'trade';
+  if (kind === 'stocked' || kind === 'done') return 'note';
+  return 'danger';
 }
 
 /**

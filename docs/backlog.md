@@ -15,16 +15,9 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1115 | [Measure the graphical frame at zoom 1 over a big fortress](work/T-1115-gfx-frame-at-zoom-1.md) | [src](../reports/audits/2026-12-10-graphics-playtest-4.md) | — | open |
 | T-1161 | [The reference fortress's new day and hours still take 20 to 50 ms a tick at 4×](work/T-1161-reference-new-day-tick.md) | [src](archive/tasks/T-1154-full-stockpiles-return-hitch.md) | — | open |
 | T-1162 | [With a tool panel open, the camera bar, gauge and minimap sit mid-map, where the tool's clicks go](work/T-1162-gfx-map-widgets-beside-tool-panel.md) | [src](../reports/audits/2026-12-13-playtest-8.md) | — | open |
-| T-1165 | [At 4× one routine sound plays once or twice a second: the hearth slurps, the halls creak](work/T-1165-routine-sounds-at-speed.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
-| T-1166 | [Music plays under half the time in a running fortress](work/T-1166-music-silence-share.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1168 | [Over two years a dwarf spends more of its day walking to its bed, food and the hearth than using them](work/T-1168-walks-to-needs-pacing.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
-| T-1169 | [After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list](work/T-1169-gui-add-order-lands-on-plain-orders-list.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
-| T-1192 | [The farm screen marks crops that cannot grow there](work/T-1192-farm-crops-that-cannot-grow.md) | owner 2026-12-14 | — | open |
-| T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |
-| T-1198 | [The puddles on wet grass read as brown dirt or blood, not water](work/T-1198-gfx-puddles-read-as-dirt.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
 | T-1203 | [The three-year script and the defence seeds still lay out their fortress at the old edge wagon site](work/T-1203-three-year-script-builds-round-wagon.md) | [src](archive/tasks/T-1191-wagon-site-near-centre.md) | — | open |
 | T-1205 | [A soldier stands two days at its post past its hold marks while a siege's archers stay in sight](work/T-1205-soldier-held-by-hostile-in-sight.md) | [src](archive/tasks/T-1178-shelter-holds-hunger-thirst.md) | — | open |
-| T-1206 | [A panel opened by a key can leave the keyboard cursor outside the map view](work/T-1206-cursor-off-view-on-panel-key.md) | [src](archive/tasks/T-1204-panel-hides-centred-wagon.md) | — | open |
-| T-1207 | [A chop box drawn while paused over built trees shows no marks in graphics mode](work/T-1207-gfx-paused-chop-marks-stale.md) | [src](archive/tasks/T-1204-panel-hides-centred-wagon.md) | — | open |
+| T-1209 | [In glyph mode the stock bar hides the map's northmost row when the view is at the map's north edge](work/T-1209-glyph-view-row-under-stock-bar.md) | [src](archive/tasks/T-1192-farm-crops-that-cannot-grow.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).

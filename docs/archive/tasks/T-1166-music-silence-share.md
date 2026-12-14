@@ -1,6 +1,8 @@
 # T-1166 — Music plays under half the time in a running fortress
 
-**Source:** [play-test 9](../../reports/audits/2026-12-13-playtest-9.md) · **Size:** S · **Needs:** the owner's yes to the new silence · **Status:** open
+**Closed:** 2026-12-14, in 9e37a114.
+
+**Source:** [play-test 9](../../../reports/audits/2026-12-13-playtest-9.md) · **Size:** S · **Needs:** the owner's yes to the new silence · **Status:** open
 
 ## Why
 
@@ -19,3 +21,13 @@ Shorten the silence between fortress pieces to 20–60 s (`MUSIC_SILENCE_MIN_S` 
 ## Tests
 
 Unit (`t919-more-music.test.ts`): with `random` 0 and 1 the next fortress piece starts 20 s and 60 s after the last ends; the existing tests that step by `MUSIC_SILENCE_MIN_S` follow the constant.
+
+## Decision (owner, 2026-12-14)
+
+The silence between fortress pieces is drawn evenly from 20 to 60 s (`MUSIC_SILENCE_MIN_S` 20, `MUSIC_SILENCE_MAX_S` 60), replacing 60 to 180 s. The whole-silence rule after the danger ends and after a victory keeps using the same draw. The numbers stay *unmeasured* until the owner has heard them.
+
+## Progress
+
+Done on branch `t-sound`: the two constants, 24 § Tuning constants. Over an hour of the fortress tunes with a seeded draw (`t919-more-music.test.ts` § T-1166), music played **49%** of the time before (16 silences, mean 116 s) and **73%** after (25 silences, mean 39 s).
+
+Gates: CI 49370503755 green on the merged head (e2e: 61 passed); goldens and world hashes unchanged.

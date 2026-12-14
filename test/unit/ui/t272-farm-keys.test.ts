@@ -96,7 +96,8 @@ describe('T-272 farm plot crops by keyboard', () => {
     for (const option of crops) {
       const seeds = stock.countMatching({ type: g.registry.table<{ id: string }>('items').index('seed'), materialId: g.registry.table<{ id: string }>('materials').index(option.id) });
       const name = (plants.byId(option.id) as PlantRow).name;
-      expect(option.label, option.id).toBe(seeds === 0 ? `${name} (no seeds)` : name);
+      // T-1192: a crop that cannot grow in the season has its reason after it, not a seed note.
+      expect(option.label, option.id).toBe(seeds === 0 && option.dim !== true ? `${name} (no seeds)` : name);
     }
     expect(crops.some((o) => o.label.endsWith('(no seeds)'))).toBe(true);
     expect(crops.some((o) => !o.label.endsWith('(no seeds)'))).toBe(true);

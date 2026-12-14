@@ -30,6 +30,7 @@ import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../../scenarios/test-world';
 import { keymap, registry, strings, surface } from '../ui-fixture';
 import { fontMasks, RasterCanvas, rasterCanvasFactory } from './raster-canvas';
+import { underStockBar } from '@ui/stock-bar';
 
 const masks = fontMasks(registry);
 type Of<K extends UiMark['kind']> = Extract<UiMark, { kind: K }>;
@@ -87,7 +88,7 @@ describe('T-1042 six small gaps from the parity audit', () => {
     for (const p of pendingSpawns) spawnHostileMember(world as never, registry, rng, p.partyId, p.species, p.role, p.tile, p.gearTier, p.isCaptain);
     game.host.step(1);
     const s = frame(game);
-    const map = game.compositor.layout.map;
+    const map = underStockBar(game.compositor.layout.map); // T-1193: the banner lies under the stock bar.
     const card = marksOf(s, 'card').find((m) => m.tone === 'danger' && m.rect.row === map.row + 1 && m.rect.cols === map.cols - 2);
     expect(card).toBeDefined();
     const rows = s.lines().slice((card as Of<'card'>).rect.row + 1, (card as Of<'card'>).rect.row + 3).map((l) => Array.from(l).slice(map.col + 3, map.col + map.cols - 2).join('').trim());

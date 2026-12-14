@@ -28,6 +28,7 @@ import {
   SOUND_BURST,
   SOUND_EDGE_TILES,
   SOUND_FALLOFF,
+  SOUND_GAME_GAPS,
   SOUND_LEVEL_GAIN,
   SOUND_LEVELS,
   SOUND_MASTER_GAIN,
@@ -110,6 +111,8 @@ export class SoundBoard {
   private lastFrame: number | null = null;
   private lastScan = -Infinity;
   private lastTick = -1;
+  /** The game's speed in this frame: the gaps of {@link SOUND_GAME_GAPS} are this many times as long. */
+  private speed = 1;
 
   constructor(readonly defs: readonly SoundDef[], private readonly random: () => number) {
     for (const def of defs) {
@@ -153,18 +156,28 @@ export class SoundBoard {
     this.lastTick = -1;
   }
 
+  /**
+   * A sound's gap at the frame's speed, seconds: a routine sound's ({@link SOUND_GAME_GAPS}) is
+   * counted in game time, so it is the speed's times as long on the clock; the others' are
+   * wall-clock time.
+   */
+  gapOf(def: SoundDef): number {
+    return (def.gapMs / 1000) * (SOUND_GAME_GAPS.includes(def.id) ? this.speed : 1);
+  }
+
   /** Whether `id`'s gap since it last played has passed at `now`. */
   private ready(def: SoundDef, now: number): boolean {
     const last = this.lastPlayed.get(def.id);
-    return last === undefined || now - last >= def.gapMs / 1000;
+    return last === undefined || now - last >= this.gapOf(def);
   }
 
   /**
    * The sounds to play at `now` seconds: those of the events since the last frame and of the dwarves
    * working, placed against `view`, loudest first, each no sooner than its gap after its last play,
-   * and no more than the rate allows.
+   * and no more than the rate allows. `speed` is the game's (1, 2 or 4; paused counts as 1).
    */
-  frame(now: number, readers: ReaderSet, view: SoundView): SoundCue[] {
+  frame(now: number, readers: ReaderSet, view: SoundView, speed = 1): SoundCue[] {
+    this.speed = Math.max(1, speed);
     const elapsed = this.lastFrame === null ? 0 : Math.max(0, now - this.lastFrame);
     this.lastFrame = now;
     this.allowance = Math.min(SOUND_BURST, this.allowance + elapsed * SOUND_MAX_PER_S);
@@ -366,11 +379,11 @@ export class Sounds {
   }
 
   /**
-   * Once a frame: `heard` gives the fortress map's view, or null when no fortress map is shown (a
+   * Once a frame: `heard` gives the fortress map's view and the game's speed, or null when no fortress map is shown (a
    * screen over it, the screens before a fortress), when nothing plays. It is asked only when a
    * sound could play.
    */
-  update(heard: () => { readonly readers: ReaderSet; readonly view: SoundView } | null, settings: SoundSettings): void {
+  update(heard: () => { readonly readers: ReaderSet; readonly view: SoundView; readonly speed?: number } | null, settings: SoundSettings): void {
     const synth = this.output?.() ?? null;
     const on = settings.sounds && settings.soundVolume > 0;
     if (synth !== null) {
@@ -385,7 +398,7 @@ export class Sounds {
       return;
     }
     this.listening = true;
-    for (const cue of this.board.frame(synth.now, view.readers, view.view)) {
+    for (const cue of this.board.frame(synth.now, view.readers, view.view, view.speed ?? 1)) {
       const def = this.defs.get(cue.id);
       if (def === undefined) continue;
       const rate = 1 + (def.varyPercent / 100) * (2 * this.random() - 1);

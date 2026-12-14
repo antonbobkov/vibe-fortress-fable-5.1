@@ -126,6 +126,25 @@ Left to do, largest first:
 - **Part times in the browser mislead.** The canvas defers its work, so the time shows where it is flushed. Profile with a one-pixel read after each part (in the probe, not the game) before acting on a part's time.
 - T-1160: the paired cases show the run-against-layers rounding 60 frames further into the game, which is very likely what the profiled runs hit.
 
+## Progress (2026-12-14, branch t1115-pass7)
+
+Still open. Zoom 1 at 4× on the reference fortress took 7.67 ms on one run (49329706858, still frame 4.21 ms) and 8.99 ms on the other (49329879167, still frame 4.85 ms, a slower runner); 0 pixels differ. Pass 6 took 9.66–11.60 ms on runners at 4.40–5.74 ms. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-7.md).
+
+Done:
+
+- **The cells marked by the pictures' ink.** The composer marked the cells a moving picture reaches by its frame's whole box, and a creature's frame has room round it for every pose: most of it is clear. It now takes the box of the pixels the picture can draw (`draw-list.ts`'s `inkBoundsInto`: the packed cuts of its frame's layers within its clip; for a silhouette, the creature's cuts within its mask's). The cells drawn again a frame fell from 489 ops in 140 boxes (pass 6's profile) to about 340 in 85. Measured both ways round: frame −2.64, −0.74 and −0.98 ms (draw −2.74, −0.92, −1.13) on the reference fortress; −0.07, −0.13, −0.15 on the played fixture.
+
+Tried and not kept:
+
+- **The cells grown to hold their pictures whole, drawn with no clip.** Each marked cell grown till every picture (a backend run as one) drawn again over it lies within the cells, so the pass needs no clip (capped at twice the marked cells: moving water would grow them along the whole river). Both ways round: +0.44 ms alone, and with the ink boxes −0.71 against the ink boxes' −2.64 alone (the same run). Grown, the cells drew more pictures again (452 ops in 102 boxes against 336 in 86) than lifting the clip saves.
+
+Left to do, largest first (by the runs above):
+
+- **The moving pass, 2.5–3.5 ms** (build 3.4–4.6 ms in all): `movingTiles` (the creatures layer most), the silhouettes, sorting. Spread thin; no part over 0.6 ms in pass 6's profile.
+- **The composer, 2.9–3.2 ms**: the cells 0.7, the buried cells 0.8–0.9 (the river's light below the view, once in 7–8 frames), the frame's blit and read about 1.4. What is left in the cells is about 340 ops a frame: a creature's run, its shadow (semi-transparent, so never part of the run), its silhouettes and the standing pictures drawn again over it, each its own image.
+- **Layers built at 4× and building ahead**, 0.5–1.0 ms a frame.
+- The runners vary: on the faster runner the case is within budget; on one at 4.85 ms it is 1 ms over.
+
 ## Progress (2026-12-14, branch t1115-pass6)
 
 Still open. Zoom 1 at 4× on the reference fortress took 11.41 and 11.60 ms on the two final runs (49272172073, 49272176785; still frames 5.74 and 4.96 ms, slow runners; 0 pixels differ), and 10.77 and 9.66 ms on the first two runs of the kept change (49268868986, 49268875389; still frames 4.90 and 4.40). Master before the pass took 13.16 ms on a runner at 5.95 ms (49249750430). See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-6.md).

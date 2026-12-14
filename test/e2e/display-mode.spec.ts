@@ -13,9 +13,9 @@ async function call<T>(page: Page, body: string): Promise<T> {
   return page.evaluate(`(async () => { const h = window.__deepholm; ${body} })()`) as Promise<T>;
 }
 
-/** The share of the map rect's top-left 20 x 10 cells that are holes. */
+/** The share of the map rect's top-left 20 x 10 cells under the stock bar (its row 0, T-1193) that are holes. */
 async function holeShare(page: Page): Promise<number> {
-  return call<number>(page, `const c = h.cells(); let n = 0; for (let r = 0; r < 10; r += 1) for (let k = 0; k < 20; k += 1) if (c.glyph[r * c.cols + k] === ${GLYPH_MAP_HOLE}) n += 1; return n / 200;`);
+  return call<number>(page, `const c = h.cells(); let n = 0; for (let r = 1; r < 11; r += 1) for (let k = 0; k < 20; k += 1) if (c.glyph[r * c.cols + k] === ${GLYPH_MAP_HOLE}) n += 1; return n / 200;`);
 }
 
 test('T-929 display-mode', async ({ page }) => {
@@ -31,7 +31,7 @@ test('T-929 display-mode', async ({ page }) => {
   const ui = await call<string>(page, 'const u = h.readers.ui; return JSON.stringify([u.camX, u.camY, u.z]);');
   expect(await holeShare(page)).toBe(1);
   // A hole reads as a space.
-  expect(await call<string>(page, 'return h.text()[0].slice(0, 20);')).toBe(' '.repeat(20));
+  expect(await call<string>(page, 'return h.text()[1].slice(0, 20);')).toBe(' '.repeat(20));
   await page.screenshot({ path: await call<string>(page, "return h.screenshotName('display-mode-graphics');") });
 
   await page.keyboard.press('F6');

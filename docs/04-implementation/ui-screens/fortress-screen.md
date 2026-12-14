@@ -10,7 +10,7 @@ While the tutorial runs, its box covers the top left corner of the map view and 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│
+│ Food 197  Drink 257  Wood 123  Stone 112  Bars 30  Cloth 5  Ammo 0                                                 [s]│
 │▒▒▒▒▒▒▒▒▒......▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│
 │▒▒▒▒▒▒▒▒▒.☺....+.........▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│
 │▒▒▒▒▒▒▒▒▒......▒▒▒▒▒▒▒▒▒.▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│
@@ -28,6 +28,8 @@ While the tutorial runs, its box covers the top left corner of the map view and 
 │ Sand floor · water 5/7 · 1 trout                                                                                     │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+The map view's top row is the stock bar (24 § Fortress screen layout): food, drink, wood, stone, metal bars, cloth and ammunition, each its word (in graphics mode after its picture) and its count, the Stocks key at its right end. A click on it opens Stocks; each entry's tooltip says its count in words ("197 units of food in stock; a click opens Stocks"). It spans the map view's columns, so it ends at the sidebar's edge while a panel is open, where in graphics mode a narrow view shows the pictures and counts alone.
 
 Status row 1 fields left to right: date (a click on it, or `y`, opens the calendar panel); weather glyph, word and temperature (`{glyph} {word} {temp}°C`; the moon `C` replaces the sun on a clear night; the glyph is red in a heatwave, cyan in a cold snap and dim in fog); `☺` population; `♥` hall spirit tier (colored); `+n` patients (red, hidden when 0); `!n` hostiles on discovered tiles or spotted, matching the threats panel's "Active" (red, hidden when 0); `$` while a caravan is arriving, at the depot or leaving (hidden otherwise); `z` current level; speed glyphs and multiplier (when paused `║ paused` in the key colour while the row has room for it beside `[Esc]  [?] help`, `║` alone when it does not; yellow when the simulation lags; absent in a view-only final save, whose row 2 says it is view only, 24 § The legend record); `[Esc] menu  [?] help` at the right edge (`[Esc]` alone when the row is too narrow for the word, and `[?]` alone as well when it is narrower still, never a cut word). Of the words, `menu` gives way first, then `paused`, then `help`. A row still too narrow for its fields beside `[Esc]  [?]` (the large-text grid, 24 § Graphical interface › Graphical layouts) shortens their words, so the speed field shows: first the weather to its glyph alone (its words change most often, so at 80 columns the date keeps its words in every weather), then the date to `1 Spr Y1` as well (`ui.status.date_short`, the season by `ui.season_short.<season>`), then the hall spirit to `♥` alone; the whole date, the weather's words and the tier are in their tooltips (in graphics mode the weather's and the spirit's icons say them). Only a row narrower still is cut with `»`.
 

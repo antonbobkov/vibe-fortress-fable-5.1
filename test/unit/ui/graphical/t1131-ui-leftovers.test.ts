@@ -107,7 +107,8 @@ describe('T-1131 a tooltip box in graphics mode', () => {
     await game.start({ embark: 'none' });
     game.render();
     const lines = (game.fortress as unknown as { last: Surface }).last.lines();
-    const keyRow = lines.findIndex((line) => line.includes('≡'));
+    // The last row with `≡`: the stock bar's wood picture is the log's glyph `≡` too (T-1193).
+    const keyRow = lines.length - 1 - [...lines].reverse().findIndex((line) => line.includes('≡'));
     expect(keyRow).toBeGreaterThan(0);
     const status = lines.findIndex((line) => line.includes('Day '));
     const date = lines[status];

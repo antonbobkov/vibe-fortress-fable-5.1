@@ -69,6 +69,35 @@ export const LOG_STANDING_ALERTS: Readonly<Record<string, readonly string[]>> = 
   'announce.no_hospital': [],
 });
 
+/** An entry of the stock bar (24 § Fortress screen layout): the stocked types it counts and the stock category whose picture it shows. */
+export interface HudStock {
+  readonly key: 'food' | 'drink' | 'wood' | 'stone' | 'bars' | 'cloth' | 'ammo';
+  /** Every edible type (13's `edible`). */
+  readonly edible?: true;
+  /** Every drinkable type (13's `drinkable`). */
+  readonly drinkable?: true;
+  /** Every type filed under this category path. */
+  readonly category?: string;
+  /** The category whose picture (`item-cat:`, a top-level one, which every stock has) the entry shows in graphics mode. */
+  readonly icon: string;
+}
+
+/**
+ * The stock bar's entries, left to right: food and drink, whose running out kills; wood, the
+ * first year's want for beds, barrels, charcoal and building; stone, for blocks, workshops and
+ * walls; metal bars, for the arms and armour raids call for; cloth, without which no wound is
+ * dressed; ammunition, the marksdwarves' bolts and arrows and the slingers' stones.
+ */
+export const HUD_STOCKS: readonly HudStock[] = [
+  { key: 'food', edible: true, icon: 'food' },
+  { key: 'drink', drinkable: true, icon: 'drink' },
+  { key: 'wood', category: 'wood/log', icon: 'wood' },
+  { key: 'stone', category: 'stone/raw', icon: 'stone' },
+  { key: 'bars', category: 'bar/metal', icon: 'bar' },
+  { key: 'cloth', category: 'textile/cloth', icon: 'textile' },
+  { key: 'ammo', category: 'ammo', icon: 'ammo' },
+];
+
 /** The keyboard cursor keeps at least this many tiles between itself and the edge of the map view; the camera scrolls to keep it. */
 export const CURSOR_SCROLL_MARGIN = 3;
 /** Device px a left press on the map moves before it is a drag that pans (graphics mode, no tool). */
@@ -198,8 +227,8 @@ export const DEEP_INTRO_COURSE_ROWS = 4;
 export const SETTINGS_VOLUME_STEP = 10;
 
 /** 24 § Music: the silence between two fortress pieces is drawn between these, in seconds. */
-export const MUSIC_SILENCE_MIN_S = 60;
-export const MUSIC_SILENCE_MAX_S = 180;
+export const MUSIC_SILENCE_MIN_S = 20;
+export const MUSIC_SILENCE_MAX_S = 60;
 /** 24 § Music: the pause before the main-menu theme plays again. */
 export const MUSIC_MENU_GAP_S = 8;
 /** 24 § Music: the pause before the tense piece plays again while the danger stands. */
@@ -239,6 +268,13 @@ export const SOUND_PAN = 0.6;
 export const SOUND_SCAN_S = 0.1;
 /** 24 § Sound effects: at most this many sounds start a second, over a while. */
 export const SOUND_MAX_PER_S = 8;
+/**
+ * 24 § Sound effects: the routine sounds, whose `Gap` is counted in game time: at speed 4 it lasts
+ * four times as long on the clock, so a fast game does not turn a busy hall's eating, drinking,
+ * hauling and doors into one sound repeating every second (T-1165). The others' gaps (the work
+ * sounds, the fights) are wall-clock time.
+ */
+export const SOUND_GAME_GAPS: readonly string[] = ['eat', 'drink', 'door', 'haul_drop'];
 /** 24 § Sound effects: at most this many sounds start at once, after a quiet while. */
 export const SOUND_BURST = 4;
 /** 24 § Sound effects: at most this many events wait for the next frame's sounds; later ones are let go. */

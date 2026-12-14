@@ -1,6 +1,8 @@
 # T-1207 — A chop box drawn while paused over built trees shows no marks in graphics mode
 
-**Source:** [T-1204](../archive/tasks/T-1204-panel-hides-centred-wagon.md) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-14, in abac82e0.
+
+**Source:** [T-1204](T-1204-panel-hides-centred-wagon.md) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
 
@@ -13,3 +15,7 @@ Find why the paused marks (`IsoRenderer.markPaused`: the command's tiles and its
 ## Tests
 
 Unit: the play-test 5 test with its box at (40, 25) on the played fixture: the frame after the box equals a fresh painter's, in the map rect.
+
+## Progress
+
+- 2026-12-14 (done): no layer was stale. The paused marks rebuild the trees' chunk, the backend's layer canvases and the composer's base come out right, but the composer draws a frame again only in the cells that changed, under one clip of all their rectangles, and the raster canvas the game draws on in Node (`app/raster-canvas.ts`) kept the last rectangle of a path alone; when the changed cells made more than a few rectangles, most of them were left as the last frame drew them. A browser canvas clips to all of them, so the live game was not affected. The raster canvas now keeps a path of rectangles and clips to their union within the clip it narrows. The play-test 5 test keeps its view-as-it-stands case and adds the box at (40, 25) (9549 bytes stale before), with a raster-canvas clip test; tooling.md § Screenshots says what the raster canvas clips.

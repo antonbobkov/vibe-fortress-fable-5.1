@@ -1,6 +1,8 @@
 # T-1169 — After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list
 
-**Source:** [UI sweep](../../reports/audits/2026-12-13-ui-sweep.md) § 1 (the owner's report: "UI for workshop is weird switching from graphics to text mode when adding new items to craft") · **Size:** S · **Needs:** owner's pick of a mock-up (look change) · **Status:** open
+**Closed:** 2026-12-14, in f96a8fb6.
+
+**Source:** [UI sweep](../../../reports/audits/2026-12-13-ui-sweep.md) § 1 (the owner's report: "UI for workshop is weird switching from graphics to text mode when adding new items to craft") · **Size:** S · **Needs:** owner's pick of a mock-up (look change) · **Status:** open
 
 ## Why
 
@@ -36,3 +38,20 @@ Drawn by the game itself: `node test/mockups/t1169/run.mjs` loads `test/fixtures
 - **C.** A for the workshop's `Enter`, B for the Orders panel (`[o] its orders`, `o` from the map). *Pros:* no path from a workshop shows the text list, and adding orders keeps you at the workshop. *Cons:* the most work, and it carries B's shorter list, which matters only in the Orders panel, where scrolling is expected.
 
 **Recommendation: C.** A alone fixes what the owner saw while adding orders. B makes `[o]` and the fortress list look like the rest of graphics mode. Together they remove every jump from cards to text. If only one is done, do A: it is the smaller change and the path the owner reported.
+
+## Decision (owner, 2026-12-14): C
+
+A for the workshop's `Enter`, B for the Orders panel (`[o] its orders`, `o` from the map).
+
+## Progress
+
+Built on branch `t1169-orders` (game code; the mock-up code stays on `t1169-mockups`):
+
+- **A.** `Enter` (or the second click) in Add order opened from a workshop goes back to the Workshop panel while the workshop stands. The Orders panel remembers the order it placed (`OrdersPanel.added`, presentation state, cleared by a new or loaded fortress and when a workshop is opened afresh from the map). The workshop's Orders rows light it (inverted; in graphics mode a brass row); when the orders do not all fit, the first row says "+N more: [o] its orders" and the newest orders fill the rows under it, the new one last. `[o] its orders` from there selects the lit order. Glyph mode does the same, with the inverted row.
+- **B.** In graphics mode each order of the Orders list (one workshop's or the whole fortress's) is a card as a recipe's: the output's picture two cells square, the row's words three cells in, the inputs' pictures under them; edged brass while queued or in progress, grey stocked or done, red (the `danger` card tone) while it waits; no lock; the selected card brass. The 1-cell picture before each row is gone. ASCII (glyph mode) keeps its one text row an order: the cards do not fall out naturally there, since they are pictures.
+- `Enter` in Add order opened from the Orders list goes back to the list with the new order selected (once it stands in the queue: a running game adds it at the next tick).
+- The mock-up drew the waiting edge in the amber `alert` tone while this file said red; the build follows the words (red, `danger`).
+- Spec: `panels.md` §§ Orders, Add order, Workshop; 24 § Graphical interface › Marks (Icon) and › Graphical layouts (Orders).
+- Tests: `test/unit/ui/graphical/t1169-orders-cards.test.ts`; `test/unit/ui/t-new-orders-esc-to-workshop.test.ts` (Enter now goes back to the workshop); e2e `test/e2e/graphics-workshop-orders.spec.ts`.
+- Pictures: `out/t1169-shots/` (before-* and after-*, 1920 × 1080, Interface size 1 and 1.5).
+- Gates: lint, typecheck, docs/strings/interface checks; local test/unit/render + test/golden (781 passed, goldens unchanged); CI run 49357774658 green, e2e: 62 passed.

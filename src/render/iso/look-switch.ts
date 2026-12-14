@@ -20,3 +20,10 @@ export const pixelSwitch = { off: false };
  * before, not as the light's frame changes. The game never sets it.
  */
 export const lightSwitch = { off: false };
+
+/**
+ * The frame measurement's switch for T-1115's ink boxes (`test/perf/graphics-frame-page.ts`): with `off`
+ * set, the frame composer marks the cells a picture reaches by its frame's whole box, as before, not by
+ * the box of the pixels it can draw. The game never sets it.
+ */
+export const inkSwitch = { off: false };

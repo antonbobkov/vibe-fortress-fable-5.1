@@ -4,6 +4,11 @@
  * the next tick, so the map painter marks the tiles it names and the events it queued; before, the
  * cached layers kept the tiles as they were until time ran, and a new player's first dig box (the
  * game starts paused) drew nothing.
+ *
+ * T-1207: a chop box over the trees south of the view's centre drew no marks either. Its layers
+ * were built again, but the frame composer draws a frame again only in the cells that changed,
+ * under one clip of several rectangles, and the raster canvas the game is drawn on in Node clipped
+ * to the last of them alone; it clips to all of them, as a canvas does.
  */
 
 import { readFileSync } from 'node:fs';
@@ -36,41 +41,95 @@ function differing(a: Uint8Array, b: Uint8Array): number {
   return n;
 }
 
+/**
+ * The map rect drawn before and after a box made with the keys while paused (Enter, a step of 10
+ * east and south, Enter) on the Designate panel's Chop trees, and as a fresh map painter draws it.
+ * `at` sets the view's centre and the cursor there first; without it they stand where they start.
+ */
+async function boxWhilePaused(at?: { x: number; y: number; z: number }): Promise<{ before: Uint8Array; shown: Uint8Array; fresh: Uint8Array; added: number }> {
+  const { game, cellPx } = await screenOfSave(blob, { registry, font, display: 'graphics' });
+  const canvas = game.surface.canvas as RasterCanvas;
+  const press = (spec: string): void => {
+    const k = screenshotKey(spec);
+    game.handleKey({ key: k.key, repeat: false, shift: k.shift, ctrl: k.ctrl, alt: false, meta: false });
+  };
+  const map = (): Uint8Array => region(canvas.picture(), cellPx, game.compositor.layout.map);
+  const count = (): number => game.host.readers.of<TerrainReader>('03').designations().length;
+  press('d');
+  press('t');
+  if (at !== undefined) {
+    game.centerOn(at.x, at.y, at.z, true);
+    game.ui.cursor = { x: at.x, y: at.y };
+  }
+  const c = game.mapView.centre();
+  renderSettled(game);
+  const before = map();
+  const designated = count();
+  for (const k of ['Enter', 'S-→', 'S-↓', 'Enter']) press(k);
+  expect(game.host.speed()).toBe(0);
+  const added = count() - designated;
+  game.centerOn(c.x, c.y, c.z, true);
+  renderSettled(game);
+  const shown = map();
+  // A new map painter builds every layer from the readers as they are now.
+  game.startDisplay('glyphs');
+  game.startDisplay('graphics');
+  game.centerOn(c.x, c.y, c.z, true);
+  renderSettled(game);
+  return { before, shown, fresh: map(), added };
+}
+
 describe('graphics play-test 5: designating while paused', () => {
   it('a dig box made with the keys while paused is drawn in the next frame, as a fresh map painter draws it', async () => {
-    const { game, cellPx } = await screenOfSave(blob, { registry, font, display: 'graphics' });
-    const canvas = game.surface.canvas as RasterCanvas;
-    const press = (spec: string): void => {
-      const k = screenshotKey(spec);
-      game.handleKey({ key: k.key, repeat: false, shift: k.shift, ctrl: k.ctrl, alt: false, meta: false });
-    };
-    const map = (): Uint8Array => region(canvas.picture(), cellPx, game.compositor.layout.map);
-    const count = (): number => game.host.readers.of<TerrainReader>('03').designations().length;
-    // The Designate panel open on Chop trees, the view where it stands: the picture before the box.
-    press('d');
-    press('t');
-    // The view and the box's first corner where they stood before T-1204 (the view kept its top left
-    // as the panel opened). Centred where the view stands now, the box falls on trees whose chop
-    // marks a paused box never draws (T-NEW-gfx-paused-chop-marks-stale).
-    const c = { x: 29, y: 32, z: 32 };
-    game.centerOn(c.x, c.y, c.z, true);
-    renderSettled(game);
-    const before = map();
-    const designated = count();
-    game.ui.cursor = { x: 38, y: 23 };
-    for (const k of ['Enter', 'S-→', 'S-↓', 'Enter']) press(k);
-    expect(game.host.speed()).toBe(0);
-    expect(count()).toBeGreaterThan(designated);
-    game.centerOn(c.x, c.y, c.z, true);
-    renderSettled(game);
-    const shown = map();
-    // A new map painter builds every layer from the readers as they are now.
-    game.startDisplay('glyphs');
-    game.startDisplay('graphics');
-    game.centerOn(c.x, c.y, c.z, true);
-    renderSettled(game);
-    const fresh = map();
+    const { before, shown, fresh, added } = await boxWhilePaused();
+    expect(added).toBeGreaterThan(0);
     expect(differing(fresh, before)).toBeGreaterThan(0);
     expect(differing(shown, fresh)).toBe(0);
   }, 120_000);
+
+  it('T-1207: a chop box over trees whose layers are drawn already shows its marks in the next frame', async () => {
+    // The box from (40, 25) to (50, 35): 19 trees, in chunks whose layers the composer has drawn and
+    // draws again in the many cells their marks reach.
+    const { before, shown, fresh, added } = await boxWhilePaused({ x: 40, y: 25, z: 32 });
+    expect(added).toBe(19);
+    expect(differing(fresh, before)).toBeGreaterThan(0);
+    expect(differing(shown, fresh)).toBe(0);
+  }, 120_000);
+});
+
+describe('T-1207: the raster canvas clips to every rectangle of its path', () => {
+  it('a clip of two rectangles lets a fill and a copy through in both, and nowhere else', () => {
+    const src = new RasterCanvas(8, 4);
+    const s = src.getContext('2d') as NonNullable<ReturnType<RasterCanvas['getContext']>>;
+    s.fillStyle = '#ff0000';
+    s.fillRect(0, 0, 8, 4);
+    for (const draw of ['fill', 'copy'] as const) {
+      const c = new RasterCanvas(8, 4);
+      const ctx = c.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, 2, 4);
+      ctx.rect(6, 0, 2, 4);
+      ctx.clip();
+      if (draw === 'fill') {
+        ctx.fillStyle = '#ff0000';
+        ctx.fillRect(0, 0, 8, 4);
+      } else ctx.drawImage(src, 0, 0, 8, 4, 0, 0, 8, 4);
+      ctx.restore();
+      const row = Array.from({ length: 8 }, (_, x) => c.pixel(x, 1) === 0xff0000);
+      expect(row, draw).toEqual([true, true, false, false, false, false, true, true]);
+      // A clip narrows the one it is set within: only the part of each rectangle inside it.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(1, 0, 6, 4);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.rect(0, 0, 2, 4);
+      ctx.rect(6, 0, 2, 4);
+      ctx.clip();
+      ctx.clearRect(0, 0, 8, 4);
+      ctx.restore();
+      expect(Array.from({ length: 8 }, (_, x) => c.pixel(x, 1) === 0xff0000), draw).toEqual([true, false, false, false, false, false, false, true]);
+    }
+  });
 });

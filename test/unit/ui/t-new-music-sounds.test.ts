@@ -23,6 +23,7 @@ import {
   SOUND_BURST,
   SOUND_EDGE_TILES,
   SOUND_FALLOFF,
+  SOUND_GAME_GAPS,
   SOUND_LEVEL_GAIN,
   SOUND_MASTER_GAIN,
   SOUND_MAX_PER_S,
@@ -307,6 +308,80 @@ describe('T-NEW what makes a sound, and how many play', () => {
       walking += board.frame(now, f.readers, VIEW).length;
     }
     expect(walking).toBe(0);
+  });
+});
+
+describe('T-1165 the routine sounds count their gap in game time', () => {
+  /** A seeded draw (mulberry32). */
+  function seeded(seed: number): () => number {
+    let state = seed;
+    return () => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /**
+   * `seconds` of a visible hall at 60 frames a second and `speed`: each frame, each kind of event
+   * comes with the chance its rate a game second times the speed gives. The sounds that started, by id.
+   */
+  function hall(speed: number, seconds: number, rates: Readonly<Record<string, number>>): Map<string, number> {
+    const f = fakeReaders();
+    for (let id = 1; id <= 8; id += 1) f.at.set(id, { x: 46 + id, y: 50, z: 20 });
+    f.doors.add(tile(51, 50, 20));
+    const make: Record<string, (who: number) => GameEvent> = {
+      eat: (who) => ev('MealEaten', { id: who }),
+      drink: (who) => ev('DrankWater', { id: who }),
+      haul_drop: (who) => ev('JobCompleted', { jobType: 'haul_to_stockpile', workerId: who }),
+      door: (who) => ev('EntitiesMoved', { moves: [[who, tile(50, 50, 20), tile(51, 50, 20)]] }),
+      hit: (who) => ev('DamageDealt', { defenderId: who, amount: 1 }),
+    };
+    const board = new SoundBoard(SOUNDS, () => 0.5);
+    const random = seeded(1165);
+    const started = new Map<string, number>();
+    const dt = 1 / 60;
+    for (let k = 0; k < seconds * 60; k += 1) {
+      const events: GameEvent[] = [];
+      for (const [id, rate] of Object.entries(rates)) {
+        if (random() < rate * speed * dt) events.push((make[id] as (who: number) => GameEvent)(1 + Math.floor(random() * 8)));
+      }
+      board.onEvents(events);
+      for (const cue of board.frame(k * dt, f.readers, VIEW, speed)) started.set(cue.id, (started.get(cue.id) ?? 0) + 1);
+    }
+    return started;
+  }
+
+  it('a busy hall at 4× eats no more often a second than at 1×; a blow keeps its wall-clock gap', () => {
+    expect(SOUND_GAME_GAPS).toEqual(['eat', 'drink', 'door', 'haul_drop']);
+    // Forty meals in ten seconds at 1×; the same hall at 4× eats four times as often a second.
+    const slow = hall(1, 10, { eat: 4 }).get('eat') ?? 0;
+    const fast = hall(4, 10, { eat: 4 }).get('eat') ?? 0;
+    expect(slow).toBeGreaterThan(10);
+    expect(fast).toBeLessThanOrEqual(slow);
+    // The gap at 4× is four times the row's: no two eats closer than 1.6 s.
+    expect(fast).toBeLessThanOrEqual(Math.ceil(10 / (4 * 0.4)) + 1);
+    // A fight's blows come as fast at 1× as at 4× here (the same stream), and play the same.
+    const blows1 = hall(1, 10, { hit: 8 }).get('hit') ?? 0;
+    const blows4 = hall(4, 10, { hit: 2 }).get('hit') ?? 0;
+    expect(blows4).toBeGreaterThan(blows1 * 0.8);
+    const board = new SoundBoard(SOUNDS, () => 0.5);
+    const def = (id: string): SoundDef => SOUNDS.find((s) => s.id === id) as SoundDef;
+    const f = fakeReaders();
+    board.frame(0, f.readers, VIEW, 4);
+    expect(board.gapOf(def('eat'))).toBeCloseTo((4 * def('eat').gapMs) / 1000, 9);
+    for (const id of ['pick', 'craft', 'hit', 'parry', 'tree_fall', 'water']) expect(board.gapOf(def(id)), id).toBeCloseTo(def(id).gapMs / 1000, 9);
+  });
+
+  it('play-test 9\'s busy hall at 4×: the routine sounds a second nearly halve, the door\'s more than halve', () => {
+    // pt9-a's hall at 4×: the events a game second behind its logged sounds (door 1.8, haul_drop 0.72,
+    // drink 0.48, eat 0.36 a second at 4× through their old gaps).
+    const rates = { door: 0.82, haul_drop: 0.2, drink: 0.15, eat: 0.1 };
+    const routine = (m: Map<string, number>): number => SOUND_GAME_GAPS.reduce((sum, id) => sum + (m.get(id) ?? 0), 0);
+    const fast = hall(4, 60, rates);
+    // Before T-1165: 3.2 routine sounds a second, the door 1.8; now 1.8 and 0.8.
+    expect(routine(fast) / 60).toBeLessThan(2);
+    expect((fast.get('door') ?? 0) / 60).toBeLessThan(0.9);
   });
 });
 

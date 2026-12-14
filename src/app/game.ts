@@ -71,6 +71,7 @@ import { ConfirmScreen } from '@ui/screens/confirm';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
+import { underStockBar } from '@ui/stock-bar';
 import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
 import { SettingsScreen } from '@ui/screens/settings';
 import { LegendScreen } from '@ui/screens/legend';
@@ -510,7 +511,7 @@ export class Game {
    * What the sound effects hear from (24 § Sound effects): the fortress map's view while the fortress
    * screen shows it, or null.
    */
-  private soundView(): { readers: ReaderSet; view: SoundView } | null {
+  private soundView(): { readers: ReaderSet; view: SoundView; speed: number } | null {
     if (this.top() !== FORTRESS || !this.host.started) return null;
     const map = this.fortress.mapView();
     const centre = map.centre();
@@ -528,7 +529,7 @@ export class Game {
       const at = map.screenOf({ x: p.x, y: p.y, z: centre.z });
       return at === null ? null : (at.x - middle.x) / half;
     };
-    return { readers: this.host.readers, view: across === undefined ? { centre, box } : { centre, box, across } };
+    return { readers: this.host.readers, view: across === undefined ? { centre, box } : { centre, box, across }, speed: this.host.speed() };
   }
 
   /** Once a frame: the sound effects of what happened in view (nothing without an audio output). */
@@ -2035,8 +2036,11 @@ export class Game {
     this.fortress.draw(surface);
     // A panel a click opened is laid out now: a clicked tile it would cover moves into view, and the frame is composed again (24 § Panels).
     if (this.fortress.revealClicked()) return this.fortressFrame(live);
+    // A panel opened by a key, laid out now: a map cursor it left outside the map view, or near its edge, comes in as an arrow would bring it (24 § Panels).
+    if (this.fortress.keepCursorInView()) return this.fortressFrame(live);
     if (live) this.checkTutorial();
-    this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
+    // The tutorial's box covers the map view's top left corner, under the stock bar.
+    this.tutorial?.draw(surface, underStockBar(this.compositor.layout.map), (name) => this.fortress.landmarks.get(name) ?? null);
     return { cells, surface, view };
   }
 

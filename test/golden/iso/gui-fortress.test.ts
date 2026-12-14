@@ -2,13 +2,14 @@
  * T-958 picture golden `gui-fortress`: the fortress screen with the sidebar shut in graphics mode
  * (24 § Graphical interface › The status bar, the log and notifications): the status rows with
  * their icons, the hostiles' pill and the speed button, the hover line's picture, the log strip's
- * cards and the feed's cards over the map. The map's own pixels are left out (zeroed), all but the
- * feed's cards, so the map layers' tasks do not move it. The clock is fixed, so the feed shows.
+ * cards, the stock bar and the feed's cards over the map. The map's own pixels are left out (zeroed), all but the
+ * stock bar and the feed's cards, so the map layers' tasks do not move it. The clock is fixed, so the feed shows.
  * See `gui-pictures.ts`.
  */
 
 import { afterEach, describe, vi } from 'vitest';
 import { C } from '@core/components';
+import { underStockBar } from '@ui/stock-bar';
 import { graphicsGame, pictureGolden } from './gui-pictures';
 
 afterEach(() => {
@@ -46,9 +47,9 @@ describe('T-958 golden: the fortress screen in graphics mode', () => {
     const cell = game.atlas.cellPx;
     game.pointerMove({ x: (rect.col + 24) * cell + 2, y: (rect.row + 30) * cell + 2, button: 0, shift: false, ctrl: false, alt: false, meta: false });
     game.render();
-    // The map's pixels out, the feed's cards kept.
+    // The map's pixels out, the feed's cards and the stock bar across the view's top row (T-1193) kept.
     const cards = (game.uiSurface?.marks ?? []).filter((m) => m.kind === 'card' && m.rect.row < rect.row + rect.rows).map((m) => m.rect);
-    for (let row = rect.row; row < rect.row + rect.rows; row += 1) {
+    for (let row = underStockBar(rect).row; row < rect.row + rect.rows; row += 1) {
       for (let col = rect.col; col < rect.col + rect.cols; col += 1) {
         if (cards.some((r) => col >= r.col && col < r.col + r.cols && row >= r.row && row < r.row + r.rows)) continue;
         canvas.ctx.clearRect(col * cell, row * cell, cell, cell);
