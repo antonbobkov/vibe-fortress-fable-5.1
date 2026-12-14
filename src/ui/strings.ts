@@ -1166,6 +1166,11 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.zone.actions': '[x] remove zone  [e] resize',
   'ui.zone.farm_none': 'none',
   'ui.zone.farm_no_seeds': '{name} (no seeds)',
+  'ui.zone.farm_why_season': 'not in {season}',
+  'ui.zone.farm_why_cold': 'too cold',
+  'ui.zone.farm_why_hot': 'too hot',
+  'ui.zone.farm_why_ash': 'needs ash',
+  'ui.zone.farm_why_late': 'too late',
   'ui.zone.farm_seeds': '({n})',
   'ui.zone.farm_seeds_tip': '{n|seed|seeds} of it in stock',
   // No-break spaces keep each count with its word when the line wraps.

@@ -28,3 +28,8 @@ The owner picks; nothing is built yet. Contact sheet: `out/t-owner-ui-shots/t119
   Pros: answers "how long until we starve" directly; the colour draws the eye only when something needs doing, so the bar can be ignored on a good day; costs what A costs. Cons: days are an estimate (the drink rate and the thresholds need setting from the needs' rates, 10 § Needs); mixes days and counts on one row.
 
 **Recommendation: C.** It is A's one-row bar, which keeps the map's corner free and reads the same in both modes, with the two numbers that matter most turned into days and the warning colour only when a stock is short. Build: the bar as a fixed row above the map (not over it) so nothing is covered, the words at 80 columns in graphics mode too, the pictures alone on the large-text grid; the drink rate and the 10-day mark measured, not guessed.
+
+## Decision (owner, 2026-12-14)
+
+Option A: a stock bar across the top of the map: food, drink, wood, stone, metal bars, cloth and ammunition as counts, each after its word (ASCII) or its picture and word (graphics); a click opens Stocks. Both display modes, Interface sizes 1 and 1.5. The owner, later the same day: design and check at 1920 × 1080; no special narrow large-text variant unless it comes for free.
+
