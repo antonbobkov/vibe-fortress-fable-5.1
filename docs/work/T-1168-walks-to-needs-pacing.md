@@ -30,3 +30,15 @@ A decision for the owner, then a change and its paired sweep:
 ## Tests
 
 The pacing probe's figures before and after (work share up, need walking down), the paired twenty-seed sweep for a rule change, and a unit test of the changed rate.
+
+## Decision (orchestrator, 2026-12-14)
+
+C plus a rule change. No change to how often leisure comes, nor to the walk's speed.
+
+1. **A hint for long walks.** When the fortress's average walk to bed, or to food and drink, passes `WALK_HINT_TILES` tiles, a hint says so: "Beds near the workshops save long walks" / "Food and drink near the workshops save long walks". Shown once, by the hint system's rules.
+2. **Eat and drink nearer the work.** A hunger or thirst below its critical threshold takes its food or drink, and its chair, by the walk from where the dwarf stands, preferring a stocked spot near its work to the dining hall's stores far away. A critical need still goes to the nearest of anything, as before.
+
+## Progress
+
+- The pacing probe (`test/perf/pacing_probe.test.ts`) now measures the walks: for each need, the tiles walked before its `use`, the hours a dwarf-day on the way, and for a meal or drink its legs (to the item, to the seat); `PACE_PATHS=1` also measures the legal steps to the item taken and to the nearest it could have taken; the seed `reference` plays the reference fortress.
+- What the search did (master, `three-years-p0-3` days 100–130, `PACE_PATHS=1`): a meal's item lay 20.2 steps away where the nearest edible one lay 16.6 (125 of 158 meals had a nearer one by the walk); a drink's 20.0 where the nearest drink lay 14.3 (145 of 261). The straight line with a level counted as four tiles ranks stores on other levels wrongly. The seat leg is the dining hall's: 19–20 tiles from where the food was taken, over days 8–224.
