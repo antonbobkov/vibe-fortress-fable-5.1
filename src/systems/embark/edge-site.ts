@@ -1,15 +1,16 @@
 /**
- * T-1191: the wagon site of `02` § Arrival before T-1191, for the fixtures whose plans were drawn
- * around it: the 3×3 patch of walkable surface tiles with no trees nearest to the midpoint of the
- * arrival edge, within `EDGE_SITE_DEPTH` tiles of that edge; if none, the nearest such patch where
- * trees stand, its trees cleared (as the arrival clears them, when `clear`). The game's own site is
- * the patch nearest the map's centre (`findWagonSite`); a test world built with
- * `wagonSite: edgeWagonSite(edge)` keeps its wagon by the edge, as the fixture was written.
+ * T-1191: the wagon site of `02` § Arrival before T-1191, kept for the fixtures whose plans were
+ * drawn around it: the 3×3 patch of walkable surface tiles with no trees nearest to the midpoint of
+ * the arrival edge, within `EDGE_SITE_DEPTH` tiles of that edge; if none, the nearest such patch
+ * where trees stand, its trees cleared (as the arrival clears them, when `clear`). The game's own
+ * site is the patch nearest the map's centre (`findWagonSite`). A test world built with
+ * `wagonSite: edgeWagonSite(edge)`, or a test build's host with `wagonAtEdge` set, keeps its wagon
+ * by the edge, as the fixture was written. Not a rule of the game: nothing in a play calls it.
  */
 
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Edge, TileIndex } from '@core/types';
-import type { WagonSite } from '@systems/embark';
+import type { WagonSite } from './arrival';
 
 /** `ARRIVAL_SEARCH_DEPTH` of `02` before T-1191: tiles inward from the edge. */
 export const EDGE_SITE_DEPTH = 20;

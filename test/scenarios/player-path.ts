@@ -21,7 +21,7 @@ import type { JobsReader } from '@systems/jobs';
 import { generateLocal } from '@systems/terrain/generate';
 import type { RegionRecord } from '@systems/worldgen';
 import { checkInvariants } from './invariants';
-import { edgeWagonSite } from './edge-wagon-site';
+import { edgeWagonSite } from '@systems/embark/edge-site';
 import { TestWorld } from './test-world';
 
 /** The compact map side: the size of the three-year fortress, about a fifth of the standard map. */

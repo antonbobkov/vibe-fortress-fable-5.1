@@ -39,6 +39,15 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
+  // The view with the wagon at its left, so the sites east of it are left of the panels, which cover
+  // the view's right half: the wagon stands near the map's centre since T-1191, the view centred on it.
+  await page.evaluate(() => {
+    const hook = (window as unknown as { __deepholm: { readers: { ui: { camX: number; camY: number }; map: { w: number; h: number }; buildings: { wagon(): number; get(id: number): { origin: number } | undefined } } } }).__deepholm;
+    const { ui, map, buildings } = hook.readers;
+    const origin = buildings.get(buildings.wagon())?.origin ?? 0;
+    ui.camX = Math.max(0, (origin % map.w) - 12);
+    ui.camY = Math.max(0, (Math.floor(origin / map.w) % map.h) - 18);
+  });
   const initialTick = await page.evaluate(() => (window as unknown as { __deepholm: BuildHook }).__deepholm.readers.calendar.tick);
 
   // The view: centred on the wagon at the surface. Pick, in view: a 3×3 patch of free floor for the
@@ -56,6 +65,8 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
       const wx = wagon.origin % map.w;
       const wy = Math.floor(wagon.origin / map.w) % map.h;
       const z = u.z;
+      // In view left of the panels, which cover the view's right half from about forty columns in;
+      // the view is centred on the wagon (at the map's centre since T-1191), so its left.
       const free = (x: number, y: number): boolean =>
         x >= u.camX + 1 && y >= u.camY + 1 && x < u.camX + 40 && y < u.camY + 40 && map.kindAt(map.index(x, y, z)) === FLOOR && b.zoneAt(map.index(x, y, z)) === 0 && !(x >= wx - 1 && x <= wx + 3 && y >= wy - 1 && y <= wy + 3);
       let pile: { x: number; y: number } | null = null;
@@ -73,7 +84,7 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
             } else if (wall === null && (x < pile.x - 3 || x > pile.x + 5 || y < pile.y - 3 || y > pile.y + 5)) {
               // Free floor all round, so the carpenter's ghost over it fits too (generated ground has slopes).
               let ok = true;
-              for (let a = -2; a <= 2 && ok; a += 1) for (let c = -2; c <= 2 && ok; c += 1) ok = free(x + c, y + a);
+              for (let a = -1; a <= 1 && ok; a += 1) for (let c = -1; c <= 1 && ok; c += 1) ok = free(x + c, y + a);
               if (!ok) continue;
               wall = { x, y };
             }
@@ -172,7 +183,9 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain("Carpenter's workshop · blocked: needs a floor");
   const p = await tilePixel(page, wallAt.x, wallAt.y);
   await page.mouse.move(p.x, p.y);
-  await expect.poll(() => textOf(page)).toContain("Carpenter's workshop · click to place");
+  // A shrub under the ghost is cleared (the status row says so): since T-1191 the wagon stands near
+  // the map's centre, where the free floor round it may have shrubs.
+  await expect.poll(() => textOf(page)).toMatch(/Carpenter's workshop · (clears a shrub · )?click to place/);
 
   // 3. A wall from logs: constructions, down to Wall, the material cycled to pine logs, a click.
   await page.keyboard.press('Escape');

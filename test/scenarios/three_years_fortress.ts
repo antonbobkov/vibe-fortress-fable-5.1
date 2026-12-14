@@ -32,7 +32,7 @@ import type { DwarvesReader } from '@systems/dwarves';
 import { CRITICAL, WANT } from '@systems/dwarves/needs';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from './test-world';
-import { edgeSite } from './edge-wagon-site';
+import { edgeSite } from '@systems/embark/edge-site';
 import { command, isKeptOff } from './script-commands';
 import { ambushFromDay, armingSquad, assignBroker, BUILD, cavePlotTiles, dedicate, specialistCandidates, checkEconomy, stepTrading, KIT_FIRST, METAL_BUILD, owned, placeEconomyBuilding, ROUTINE, SQUAD_KIT, SQUAD_SIZE, HUNT_KIT, type EconomyState } from './three_years_economy';
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';

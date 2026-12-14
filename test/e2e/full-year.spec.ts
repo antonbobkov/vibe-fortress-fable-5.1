@@ -491,6 +491,13 @@ test('full-year', async ({ page }) => {
   await moveCursorTo(page, targetRegion.id);
   await expect.poll(() => textOf(page)).toContain('Wealth');
 
+  // T-1191: the year's plan (the stockpile, the farm plots, the stairwell and the trees cleared for
+  // the caravans) was drawn round the wagon by the arrival edge, where 02 placed it before T-1191:
+  // this game keeps it there (the host's `wagonAtEdge`); a play has it near the map's centre.
+  await page.evaluate(() => {
+    ((window as unknown as { __deepholm: FullYearHook }).__deepholm.host as unknown as { wagonAtEdge: boolean }).wagonAtEdge = true;
+  });
+
   // 3. Embark Balanced preset
   await page.keyboard.press('Enter');
   await expect.poll(() => screenOf(page)).toBe('embark');

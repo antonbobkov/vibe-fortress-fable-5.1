@@ -11,7 +11,8 @@
  * (T-M2-11).
  */
 
-import { HeadlessGame, type HeadlessEmbark, type HeadlessOptions } from '@app/headless';
+import { FLAT_TEST_SPEC, HeadlessGame, type HeadlessEmbark, type HeadlessOptions } from '@app/headless';
+import { edgeWagonSite } from '@systems/embark/edge-site';
 import { MAX_TICKS_PER_FRAME, SIM_TICKS_PER_SECOND } from '@core/constants';
 import { C } from '@core/components';
 import { LOAD_SHEDDING_RATE_SAMPLE_MS } from '@core/performance-constants';
@@ -121,6 +122,12 @@ export class InProcessHost implements SimulationHost {
   worldMap: WorldMap | null = null;
   /** The running playground (24 § Playground), or `null` in a game. */
   playground: Playground | null = null;
+  /**
+   * T-1191: the next game's wagon by the arrival edge, as `02` § Arrival placed it before T-1191
+   * (`edgeWagonSite`), for an e2e script whose plan was drawn round it. Set only by a test through
+   * the e2e hook; a play leaves it false and the wagon stands near the map's centre.
+   */
+  wagonAtEdge = false;
 
   /** The world, once `newGame` has built one. */
   get world(): World {
@@ -148,6 +155,7 @@ export class InProcessHost implements SimulationHost {
       ...(spec.fortressName === undefined ? {} : { fortressName: spec.fortressName }),
       ...(spec.spec === undefined ? {} : { spec: spec.spec }),
       ...(spec.embark === undefined ? {} : { embark: spec.embark }),
+      ...(this.wagonAtEdge ? { wagonSite: edgeWagonSite(spec.spec?.arrivalEdge ?? FLAT_TEST_SPEC.arrivalEdge) } : {}),
       // 02 § Ruins (T-686): the ended fortresses' ruins on the chosen site.
       ...(spec.spec === undefined || spec.worldMap?.ruins === undefined ? {} : { ruins: ruinsOf(spec.worldMap, spec.spec.regionId) }),
     };

@@ -49,6 +49,8 @@ const scenario: Scenario = {
   // and '-2' to '-12' all pass.
   surfaceWildlife: 'none',
   embark: 'default',
+  // T-1191: the scout's outpost and the guard's station stand at fixed rows by the north edge.
+  wagonAtEdge: true,
   timeoutMs: 300_000,
   setup: (w: TestWorld) => {
     const arrival = w.game.arrival;
