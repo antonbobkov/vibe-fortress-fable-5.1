@@ -25,6 +25,11 @@
  * fire light and without it (the light before it), at 4× and with the world still. T-1182: and with the looks of T-1181
  * and T-1182 and without them (`lookSwitch`), the frame before and after those tasks on one world.
  * T-1160: and with its runs and pages and as before it (`pixelSwitch`).
+ * T-1201: a pair's sides are compared with the reference backend after their timed frames, not every
+ * tenth frame (a compare slowed the frame after it, which was always the first side's), and a pair whose
+ * two sides are the same is reported, as compared before and now, for the pairs' bias.
+ * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), both
+ * ways round, the change half the difference of the two pairs' "b less a" (`changes`).
  */
 
 import { loadGame } from '@app/game-save';
@@ -35,7 +40,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
-import { lookSwitch, pixelSwitch } from '@render/iso/look-switch';
+import { lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -82,6 +87,8 @@ export interface PageResult {
   readonly playedZoom4: PageTimes;
   /** T-1115: the zoom-1 case two ways frame for frame on one world: with and without building ahead, and the trials of pass 5. */
   readonly trials: readonly { readonly name: string; readonly a: PageTimes; readonly b: PageTimes; readonly by: { readonly build: number; readonly draw: number; readonly frame: number } }[];
+  /** T-1201: a change measured both ways round, half the difference of its two pairs' "b less a" (the change less what it was before). */
+  readonly changes: readonly { readonly name: string; readonly by: { readonly build: number; readonly draw: number; readonly frame: number } }[];
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -302,9 +309,11 @@ export async function run(fixture: string): Promise<PageResult> {
    * stepped once a pair (the first of each pair alternating), the second building ahead or not as asked.
    * Each side's frames are compared with the reference backend's apart from the other cases: a side
    * drawn as before T-1160 rounds some pixels otherwise (a run over half-clear layers, a picture
-   * blended from a page's top left), as that task found.
+   * blended from a page's top left), as that task found. T-1201: each side's last frame is compared
+   * after the timed frames, drawn again; with `tenth` every tenth frame instead, between the timed
+   * frames, as before (the frame drawn next after a compare is slower, and it was always side a's).
    */
-  const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void; readonly sideSet?: (b: boolean) => void } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
+  const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void; readonly sideSet?: (b: boolean) => void; readonly tenth?: boolean } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...compared };
     const sides = [
       { bench: frameBench(game, c, deps, 1), builds: [] as number[], draws: [] as number[], sims: [] as number[], probes: [] as Probe[], list: null as DrawList | null, differ: 0, backend: null as CanvasBackend | null, ref: null as CanvasBackend | null },
@@ -332,7 +341,14 @@ export async function run(fixture: string): Promise<PageResult> {
         side.draws.push(dt);
         side.sims.push(sim);
         side.list = l;
-        if (f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
+        if (o.tenth === true && f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
+      }
+    }
+    if (o.tenth !== true) {
+      for (const side of sides) {
+        o.sideSet?.(side !== sides[0]);
+        (side.backend as CanvasBackend).draw(ctx as unknown as IsoCtx, side.list as DrawList, 0, 0);
+        side.differ += compare(side.ref as CanvasBackend, side.list as DrawList);
       }
     }
     o.sideSet?.(false);
@@ -421,6 +437,24 @@ export async function run(fixture: string): Promise<PageResult> {
   // T-1115: the zoom-1 case with no building ahead of the levels next to the view, frame for frame beside the case as it is (one world, stepped once a pair).
   await allocMark(`${fixture} at 4× at zoom 1, paired`);
   const trials: PageResult['trials'][number][] = [];
+  const changes: PageResult['changes'][number][] = [];
+  // T-1201: the same both sides, compared every tenth frame as before, and after the timed frames: what a pair reads with no change.
+  trials.push({ name: 'the same both sides, compared every tenth frame (as before T-1201)', ...pairCase('same, tenth', true, { tenth: true }) });
+  trials.push({ name: 'the same both sides', ...pairCase('same', true) });
+  /** A change measured both ways round: (a) with it, (b) as before; then (a) as before, (b) with it. */
+  const bothWays = (name: string, before: (on: boolean) => void): void => {
+    const one = pairCase(`${name} or as before`, true, { sideSet: (b) => before(b) });
+    const two = pairCase(`as before or ${name}`, true, { sideSet: (b) => before(!b) });
+    before(false);
+    trials.push({ name: `${name} (a) or as before (b)`, ...one }, { name: `as before (a) or ${name} (b)`, ...two });
+    const half = (k: 'build' | 'draw' | 'frame'): number => (two.by[k] - one.by[k]) / 2;
+    changes.push({ name, by: { build: half('build'), draw: half('draw'), frame: half('frame') } });
+  };
+  // T-1115 pass 6: the flowing light read as its frame changes, against every frame.
+  await allocMark(`${fixture} at 4× at zoom 1, flowing light paired`);
+  bothWays('the flowing light read as its frame changes', (b) => {
+    lightSwitch.off = b;
+  });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   // T-1180: the need poses' cost, frame for frame: as it is (a), and with no dwarf given a need pose (b: drawn idle, as before them).
   await allocMark(`${fixture} at 4× at zoom 1, need poses paired`);
@@ -453,5 +487,5 @@ export async function run(fixture: string): Promise<PageResult> {
   trials.push({ name: 'as before (a) or T-1160 runs and pages (b)', ...pairCase('before or T-1160', true, { sideSet: (b) => { pixelSwitch.off = !b; } }) });
   pixelSwitch.off = false;
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, changes, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
