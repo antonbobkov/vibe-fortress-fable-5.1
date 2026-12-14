@@ -6,7 +6,9 @@
  *
  *   gh workflow run measure.yml --ref <branch> -f suite=perf -f file=test/perf/reference_ticks_breakdown.test.ts
  *     -f perf_env="REFERENCE_TICKS=3000"
- *   (`REFERENCE_PROFILE=110,120,130 REFERENCE_PROFILE_POOL=1`: those ticks after the load profiled together.)
+ *   (`REFERENCE_PROFILE=110,120,130 REFERENCE_PROFILE_POOL=1`: those ticks after the load profiled together;
+ *   `REFERENCE_BREAKDOWN_PASSES=3`: the timed pass made three times, each on a fresh load, and the last one's slow ticks
+ *   named, with the code compiled as the later passes of `reference_ticks.test.ts` find it.)
  */
 import { Session } from 'node:inspector/promises';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +23,8 @@ const SETTLE = 100;
 const SLOW_MS = Number(process.env['REFERENCE_SLOW_MS'] ?? 12);
 /** `REFERENCE_PROFILE_POOL=1`: the named ticks' profiles pooled, not each apart. */
 const POOL = process.env['REFERENCE_PROFILE_POOL'] === '1';
+/** How many times the timed pass is made; the last one's slow ticks are named. */
+const PASSES = Number(process.env['REFERENCE_BREAKDOWN_PASSES'] ?? 1);
 
 type Parts = Map<string, number>;
 
@@ -80,21 +84,26 @@ const top = (m: Map<string, number>, n: number, runs: number): string[] => [...m
 describe('T-1161 perf: the reference fortress slow ticks by part', () => {
   it('names what the slow ticks spend their time in', async () => {
     const now = (): number => performance.now();
-    // Pass 1: the parts of every tick.
-    const game = await ensureScriptedReference(now);
-    game.step(SETTLE);
-    let current: Parts = new Map();
-    instrument(game, now, () => current);
-    const slow: { k: number; tick: number; ms: number; parts: Parts }[] = [];
+    // Pass 1: the parts of every tick (made `PASSES` times; the last one is kept).
+    let game: HeadlessGame | null = null;
+    let slow: { k: number; tick: number; ms: number; parts: Parts }[] = [];
     let totalMs = 0;
-    for (let k = 0; k < TICKS; k += 1) {
-      current = new Map();
-      const tick = game.world.calendar.tick;
-      const t = now();
-      game.step(1);
-      const ms = now() - t;
-      totalMs += ms;
-      if (ms > SLOW_MS) slow.push({ k, tick, ms, parts: current });
+    for (let pass = 0; pass < PASSES; pass += 1) {
+      game = await ensureScriptedReference(now);
+      game.step(SETTLE);
+      let current: Parts = new Map();
+      instrument(game, now, () => current);
+      slow = [];
+      totalMs = 0;
+      for (let k = 0; k < TICKS; k += 1) {
+        current = new Map();
+        const tick = game.world.calendar.tick;
+        const t = now();
+        game.step(1);
+        const ms = now() - t;
+        totalMs += ms;
+        if (ms > SLOW_MS) slow.push({ k, tick, ms, parts: current });
+      }
     }
     const lines: string[] = [];
     for (const s of slow) {
@@ -103,7 +112,7 @@ describe('T-1161 perf: the reference fortress slow ticks by part', () => {
       lines.push(`tick +${SETTLE + s.k + 1} (world ${s.tick}${s.tick % TICKS_PER_DAY === 0 ? ', new day' : ''}): ${s.ms.toFixed(1)} ms: ${parts.join(', ')}`);
     }
     // The average tick (instrumented) says how fast the runner is; the hash that the ticks decided as before.
-    console.log(`reference_ticks_breakdown: ${slow.length} ticks over ${SLOW_MS} ms of ${TICKS}, average ${(totalMs / TICKS).toFixed(2)} ms, hash ${worldHash(game)}\n${lines.join('\n')}`);
+    console.log(`reference_ticks_breakdown: ${slow.length} ticks over ${SLOW_MS} ms of ${TICKS}${PASSES > 1 ? ` (pass ${PASSES} of ${PASSES})` : ''}, average ${(totalMs / TICKS).toFixed(2)} ms, hash ${worldHash(game as HeadlessGame)}\n${lines.join('\n')}`);
 
     // Pass 2: the same ticks again, profiled: each of `REFERENCE_PROFILE`'s ticks (after the load) apart, or else the
     // slow ticks pooled, the new day's apart from the others.
