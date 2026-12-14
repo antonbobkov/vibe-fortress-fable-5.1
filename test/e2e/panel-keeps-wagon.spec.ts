@@ -77,19 +77,26 @@ test('T-1204 a panel opened on a new fortress keeps the wagon in the map view it
   // middle of the map view it leaves.
   await page.keyboard.press('F6');
   await expect.poll(() => call<string>(page, 'return h.display();'), { timeout: 60_000 }).toBe('graphics');
+  // The switch keeps the centre near the wagon (the glyph view's centre, on the graphics grid).
   const centre = await call<{ x: number; y: number; z: number }>(page, 'return h.isoView().centre;');
-  expect(Math.abs(centre.x - wagon.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(centre.y - wagon.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(centre.x - wagon.x)).toBeLessThanOrEqual(4);
+  expect(Math.abs(centre.y - wagon.y)).toBeLessThanOrEqual(4);
   await page.keyboard.press('b');
   await expect.poll(() => call<string | null>(page, 'return h.readers.ui.panel;')).toBe('build');
   await page.waitForTimeout(200);
   const rect = await mapCells(page);
   const cellW = await call<number>(page, 'return h.cellCenter(1, 0).x - h.cellCenter(0, 0).x;');
-  const at = await call<{ x: number; y: number } | null>(page, `return h.isoView().screenOf(${JSON.stringify(centre)});`);
-  expect(at, 'the wagon in view with Build open').not.toBeNull();
-  const x = (at as { x: number }).x;
   const zoom = await call<number>(page, 'return h.isoView().zoom;');
-  expect(Math.abs(x - (rect.cols * cellW) / 2), 'the wagon in the middle of the map view').toBeLessThanOrEqual(32 * zoom);
+  const middle = (rect.cols * cellW) / 2;
+  const at = await call<{ x: number; y: number } | null>(page, `return h.isoView().screenOf(${JSON.stringify(centre)});`);
+  expect(at, 'the centre in view with Build open').not.toBeNull();
+  expect(Math.abs((at as { x: number }).x - middle), 'the centre in the middle of the map view').toBeLessThanOrEqual(32 * zoom);
+  const there = await call<{ x: number; y: number } | null>(page, `return h.isoView().screenOf(${JSON.stringify(wagon)});`);
+  expect(there, 'the wagon in view with Build open').not.toBeNull();
+  const x = (there as { x: number }).x;
+  expect(x, 'the wagon left of the panel').toBeGreaterThan(0);
+  expect(x, 'the wagon left of the panel').toBeLessThan(rect.cols * cellW - 64 * zoom);
+  expect(Math.abs(x - middle), 'the wagon near the middle of the map view').toBeLessThanOrEqual(8 * 32 * zoom);
   expect(await call<{ x: number; y: number; z: number }>(page, 'return h.isoView().centre;')).toEqual(centre);
   await page.screenshot({ path: await call<string>(page, 'return h.screenshotName("t1204-panel-keeps-wagon");') });
   await shutPanel(page);

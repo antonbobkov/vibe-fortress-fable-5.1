@@ -2037,7 +2037,9 @@ export class Game {
    * Glyph mode, before the frame is composed: the sidebar opening or shutting keeps the view's centre
    * (23 § Viewport and camera). The camera moves by half the change of the map view's columns, or,
    * when the sidebar's last opening or shutting left it where it is, goes back to where that found
-   * it, so a panel opened and shut any number of times leaves the camera where it was. While the
+   * it, so a panel opened and shut any number of times leaves the camera where it was. A view against
+   * an edge of the map stays against it (the edge is what it was showing: a wagon at the map's edge
+   * stays in view). While the
    * primary button is held (a press that opened a panel may be dragging a selection) the view keeps
    * its top left, so the map does not move under the pointer, and moves on the release. Returns the
    * camera before the move when the sidebar opened or shut this frame; null otherwise, and in
@@ -2058,10 +2060,17 @@ export class Game {
     }
     const shut = computeLayout(this.cols, this.rows, false).map;
     const shown = computeLayout(this.cols, this.rows, true).map;
-    const dx = Math.floor(shut.cols / 2) - Math.floor(shown.cols / 2);
-    const dy = Math.floor(shut.rows / 2) - Math.floor(shown.rows / 2);
-    this.ui.camX += open ? dx : -dx;
-    this.ui.camY += open ? dy : -dy;
+    const size = this.host.started ? this.host.readers.map : null;
+    // One axis: the shift that keeps the centre, or, against an edge, what keeps the view against it.
+    const turn = (cam: number, shutN: number, openN: number, extent: number): number => {
+      const from = open ? shutN : openN;
+      const to = open ? openN : shutN;
+      if (cam <= 0) return cam;
+      if (cam >= extent - from) return Math.max(0, extent - to);
+      return cam + Math.floor(from / 2) - Math.floor(to / 2);
+    };
+    this.ui.camX = turn(this.ui.camX, shut.cols, shown.cols, size?.w ?? Infinity);
+    this.ui.camY = turn(this.ui.camY, shut.rows, shown.rows, size?.h ?? Infinity);
     return before;
   }
 

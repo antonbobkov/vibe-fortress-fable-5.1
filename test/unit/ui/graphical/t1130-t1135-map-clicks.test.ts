@@ -166,14 +166,15 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     const map = g.compositor.layout.map;
     const world = g.host.readers.map;
     // A click in the middle moves the camera only as the panel's opening does: the view keeps its
-    // centre (T-1204), and shut it is back where it was.
+    // centre, or stays against the map's edge (T-1204), and shut it is back where it was.
     const cam = { x: g.ui.camX, y: g.ui.camY };
     const shift = Math.floor(map.cols / 2) - Math.floor((map.cols - 36) / 2);
+    const opened = cam.x <= 0 ? 0 : cam.x >= world.w - map.cols ? Math.max(0, world.w - (map.cols - 36)) : cam.x + shift;
     g.pointerDown(click(40.5 * cell, 20.5 * cell));
     g.pointerUp(click(40.5 * cell, 20.5 * cell));
     expect(g.ui.panel).not.toBeNull();
     g.render();
-    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual({ x: Math.min(cam.x + shift, Math.max(0, world.w - (map.cols - 36))), y: cam.y });
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual({ x: opened, y: cam.y });
     shut(g);
     expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
     // A press that drags a selection from a tile by the panel's edge does not move the view under the
@@ -185,7 +186,7 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
     g.pointerUp(click(from.x - 3 * cell, from.y + 2 * cell));
     expect(g.fortress.selection).not.toBeNull();
-    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual({ x: Math.min(cam.x + shift, Math.max(0, world.w - (map.cols - 36))), y: cam.y });
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual({ x: opened, y: cam.y });
     shut(g);
     expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
     // The save's map is narrower than the shut view: its east edge is on screen, and the panel covers it.

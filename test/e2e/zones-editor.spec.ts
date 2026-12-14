@@ -31,6 +31,10 @@ test('U-07 M7/M9 stockpile editor and room panel', async ({ page }) => {
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.locator('canvas#screen').click();
   await page.keyboard.press('Escape');
+  // The zones panel first: the site is laid in the map view it leaves (T-1204: the view keeps its
+  // centre, so the left quarter of the view without a panel goes off the screen).
+  await page.keyboard.press('z');
+  await expect.poll(() => textOf(page)).toContain('[s] Stockpile');
   const site = await page.evaluate(() => {
     const h = (window as unknown as { __deepholm: ZoneHook }).__deepholm;
     const { map, ui, buildings } = h.readers;
@@ -56,7 +60,6 @@ test('U-07 M7/M9 stockpile editor and room panel', async ({ page }) => {
     const pile = buildings.zoneAt(map.index(x, y, ui.z));
     return { x, y, pile, priority: h.readers.items.stockpile(pile).priority, room: buildings.zoneAt(map.index(x + 5, y, ui.z)), missing: buildings.zoneAt(map.index(x + 10, y, ui.z)), dwarf: h.dwarves()[0]!.id, tick: h.readers.calendar.tick };
   });
-  await page.keyboard.press('z');
   await clickTile(page, site.x, site.y);
   await expect.poll(() => textOf(page)).toContain('[p] Preset');
   await page.keyboard.press('Shift+P');

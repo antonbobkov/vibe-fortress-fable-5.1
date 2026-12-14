@@ -100,22 +100,26 @@ describe('T-1204 a side panel keeps what the view was centred on in the middle o
     }
   }
 
-  it('glyphs: at the map\'s west edge a panel shows the middle of the view, and the camera comes back to the edge when it shuts', async () => {
+  it('glyphs: a view against the map\'s west or east edge stays against it while a panel is open, and comes back when it shuts', async () => {
     const g = await game('glyphs', 1, 1280, 800);
-    const z = g.ui.z;
-    g.ui.camX = 0;
-    g.render();
-    const map = g.compositor.layout.map;
-    const middle = { x: Math.floor(map.cols / 2), y: g.ui.camY + Math.floor(map.rows / 2), z };
-    const shut = { camX: g.ui.camX, camY: g.ui.camY };
-    for (let k = 0; k < 3; k += 1) {
-      g.fortress.openPanel('units');
+    const w = g.host.readers.map.w;
+    const shutCols = g.compositor.layout.map.cols;
+    const openCols = computeLayout(g.viewCols, g.viewRows, true).map.cols;
+    // West: the edge is what the view shows (a wagon at the map's edge stays in view).
+    // East: the clamp holds the view against the edge, and the edge's tiles stay in view.
+    for (const [edge, camX, openX] of [['west', 0, 0], ['east', w - shutCols, w - openCols]] as const) {
+      g.ui.camX = camX;
       g.render();
-      expect(g.ui.camX).toBe(Math.floor(map.cols / 2) - Math.floor(computeLayout(g.viewCols, g.viewRows, true).map.cols / 2));
-      expect(g.mapView.centre()).toEqual(middle);
-      g.fortress.openPanel(null);
-      g.render();
-      expect({ camX: g.ui.camX, camY: g.ui.camY }).toEqual(shut);
+      const shut = { camX: g.ui.camX, camY: g.ui.camY };
+      expect(shut.camX, edge).toBe(camX);
+      for (let k = 0; k < 3; k += 1) {
+        g.fortress.openPanel('units');
+        g.render();
+        expect(g.ui.camX, edge).toBe(openX);
+        g.fortress.openPanel(null);
+        g.render();
+        expect({ camX: g.ui.camX, camY: g.ui.camY }, edge).toEqual(shut);
+      }
     }
   }, 120_000);
 
