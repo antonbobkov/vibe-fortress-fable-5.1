@@ -366,11 +366,15 @@ function wetGrass(tone: Rgb): Rgb {
 /** Whether wet grass shows the mud's puddles: one tile in `ISO_PUDDLE_ONE_IN`, by bits of its hash nothing else reads. */
 const puddled = (t: SceneTerrain): boolean => (t.variant >>> 24) % ISO_PUDDLE_ONE_IN === 0;
 
-function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number, flowers = true): void {
+/**
+ * A floor's surface, its flowers and its puddles. `meadow`: the meadow's grass under a plant or a
+ * boulder, drawn with no flowers and no puddles.
+ */
+function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number, meadow = false): void {
   const s = surfaceColor(ctx, tile, t);
   ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
-  if (s.flower !== null && flowers) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
-  if (s.wet === true && puddled(t)) ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: colors(ctx.palette).mud, alpha });
+  if (s.flower !== null && !meadow) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
+  if (s.wet === true && !meadow && puddled(t)) ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: colors(ctx.palette).mud, alpha });
 }
 
 /** Whether a tile shows snow: snowed and not ashen (ash covers snow). */
@@ -429,24 +433,25 @@ export function snowSides(ctx: LayerContext, tile: LayerTile): number {
  * beside unsnowed ground draws the surface under its snow and the snow over it thinning raggedly
  * toward those sides; an unsnowed tile beside snow draws a ragged fringe of it along those sides.
  */
-function feathered(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, flowers = true): void {
+function feathered(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, meadow = false): void {
   const mask = snowSides(ctx, tile);
   if (mask === 0) {
-    floor(ctx, tile, t, 1, flowers);
+    floor(ctx, tile, t, 1, meadow);
     return;
   }
   const snowed = (t.flags & (SceneTerrainFlag.Snow | SceneTerrainFlag.Ash)) === SceneTerrainFlag.Snow;
-  if (snowed) floor(ctx, tile, { ...t, flags: t.flags & ~SceneTerrainFlag.Snow }, 1, flowers);
-  else floor(ctx, tile, t, 1, flowers);
+  if (snowed) floor(ctx, tile, { ...t, flags: t.flags & ~SceneTerrainFlag.Snow }, 1, meadow);
+  else floor(ctx, tile, t, 1, meadow);
   ctx.sprite(tile, snowed ? 'tile:floor/snow-edge' : 'tile:floor/snow-fringe', tile.sx, tile.sy, { anim: snowMaskAnim(mask), variant: variantOf(t), tint: colors(ctx.palette).snow });
 }
 
 /**
  * The ground under a plant or a boulder: its grass, else the floor of the rock or soil below it. On
  * a meadow (an outdoor tile with no grass of its own, `ISO_PLANT_GRASS_SIDES` of its four sides
- * outdoor grass) it is the meadow's grass in its tone, with no flowers, and a small patch of the bare
- * ground at the foot (`tile:floor/foot`) unless snow or ash covers it; so a forest stands in its
- * meadow, not on a bare diamond per tree.
+ * outdoor grass) it is the meadow's grass in its tone, with no flowers, wet (with no puddles) when
+ * `ISO_PLANT_GRASS_SIDES` of those sides are wet grass, and a small patch of the bare ground at the
+ * foot (`tile:floor/foot`) unless snow or ash covers it; so a forest stands in its meadow, dry or
+ * wet, not on a bare diamond per tree.
  */
 function ground(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
   const map = ctx.readers.map;
@@ -461,7 +466,7 @@ function ground(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
     feathered(ctx, tile, bare);
     return;
   }
-  feathered(ctx, tile, { ...bare, flags: bare.flags | grass }, false);
+  feathered(ctx, tile, { ...bare, flags: bare.flags | grass }, true);
   if ((t.flags & (SceneTerrainFlag.Snow | SceneTerrainFlag.Ash)) === 0) {
     ctx.sprite(tile, 'tile:floor/foot', tile.sx, tile.sy, { variant: variantOf(t), tint: surfaceColor(ctx, tile, bare).color });
   }
@@ -474,12 +479,15 @@ const SIDE: Mutable<SceneTerrain> = { kind: TileKind.Open, material: 0, finish: 
  * The grass flags a plant's or boulder's ground takes from its meadow: the scene's flags of outdoor
  * grass (with `Dry` when 07's grass is dry) when the tile is outdoor with no grass or moss of its
  * own and at least `ISO_PLANT_GRASS_SIDES` of its four side neighbours on its level are outdoor
- * grass; else 0. Only the sides are read, since a tile's change dirties the chunk across a side.
+ * grass, with `Mud` (wet grass) when at least `ISO_PLANT_GRASS_SIDES` of them are wet grass (06
+ * lays mud on floors alone, so a plant's tile has none of its own); else 0. Only the sides are
+ * read, since a tile's change dirties the chunk across a side.
  */
 function meadowGrass(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): number {
   if ((t.flags & SceneTerrainFlag.Outdoor) === 0 || (t.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Moss)) !== 0) return 0;
   const map = ctx.readers.map;
   let sides = 0;
+  let wet = 0;
   let flags = 0;
   for (const [dx, dy] of STEPS) {
     const x = tile.x + dx;
@@ -488,7 +496,9 @@ function meadowGrass(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): numbe
     const s = ctx.scene.terrainInto(map, map.index(x, y, tile.z), SIDE, false);
     if ((s.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Outdoor)) !== (SceneTerrainFlag.Grass | SceneTerrainFlag.Outdoor)) continue;
     sides += 1;
+    if ((s.flags & SceneTerrainFlag.Mud) !== 0) wet += 1;
     flags = s.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Dry);
   }
-  return sides >= ISO_PLANT_GRASS_SIDES ? flags : 0;
+  if (sides < ISO_PLANT_GRASS_SIDES) return 0;
+  return wet >= ISO_PLANT_GRASS_SIDES ? flags | SceneTerrainFlag.Mud : flags;
 }

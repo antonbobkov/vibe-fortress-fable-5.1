@@ -125,3 +125,24 @@ Left to do, largest first:
 - **The moving pass, 3.0–3.6 ms.** In Node the creatures layer is still the largest share: the sprite resolve, `dwarfPicture`, spatial lookups, and `scene.creatures` making each creature's record anew per frame. Silhouettes are worked out anew for about 85 of 100 per frame, because their key holds the mask's place relative to the creature. Keying by the shape (frames, mask frame and the offset between them) would reuse them while a creature stands still behind a moving one, but not while it moves.
 - **Part times in the browser mislead.** The canvas defers its work, so the time shows where it is flushed. Profile with a one-pixel read after each part (in the probe, not the game) before acting on a part's time.
 - T-1160: the paired cases show the run-against-layers rounding 60 frames further into the game, which is very likely what the profiled runs hit.
+
+## Progress (2026-12-14, branch t1115-pass6)
+
+Still open. Zoom 1 at 4× on the reference fortress took 11.41 and 11.60 ms on the two final runs (49272172073, 49272176785; still frames 5.74 and 4.96 ms, slow runners; 0 pixels differ), and 10.77 and 9.66 ms on the first two runs of the kept change (49268868986, 49268875389; still frames 4.90 and 4.40). Master before the pass took 13.16 ms on a runner at 5.95 ms (49249750430). See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-6.md).
+
+Done:
+
+- **The flowing light read as its frame changes** (spec 23 § Fluids, fire and weather; a spec change, recorded there). The river's light on the two levels below the view changed in two frames of three at 4×: not its four frames (every `ISO_FRAME_MS`, 7.5 frames), but which tiles 04 had active and their levels, a pixel up or down, at every fluid step. The fluids layer now keeps, per renderer, the active liquid tiles and their levels as the light's frame last changed, and draws the light from them; mist, smoke and fire are read every frame as before. In Node the buried moving ops now change once in 7–8 frames, not in two of three. Measured both ways round in six runs: frame −0.53, −0.93, −2.23, −1.51, −1.32 and −0.94 ms on the reference fortress (draw −0.85 to −2.06), nothing on the played fixture.
+- **T-1201**: pairs compared after their timed frames, a same-sides pair in every run, and changes measured both ways round (`bothWays`).
+
+Tried and not kept:
+
+- **The pictures within the cells drawn with no clip** (only those reaching past the marked cells under it, the clip set again as needed): +5.21 and +3.71 ms (draw), with 53 clips set a frame against 2. Setting the cells' clip (140 boxes) costs roughly 0.1 ms each time in Chromium's software canvas, far more than drawing under it saves.
+
+Left to do, largest first (by the profiled run 49272182396, 14.2 ms on a runner at 7.0 ms):
+
+- **The cells drawn again round the moving creatures**, about 4.3 ms of `drawImage` in `cellsAgain`: 489 ops in 140 boxes under one clip. Clips are dear (above), cutting ops to the boxes and growing the boxes were tried in pass 5; what is left is fewer ops reaching the cells (a creature's redraws and silhouettes drawn as part of its run, so one image a creature).
+- **The moving pass, 2.8–4.3 ms**: `movingTiles` 2.4 (the creatures layer 1.1), the silhouettes 0.9, `level`'s own sorting and the redraws' lookups. No single part is over 0.6 ms in the browser's profile.
+- **Layers built at 4×** (items hauled), 0.5–1.0 ms a frame within the paced budget, and building ahead 0.5–0.8 ms in the case's frames (start-up, pass 4).
+- **The frame's blit and read**, about 1.4 ms at 1920 × 1080.
+- The runners vary by 1.5× (still frames 4.4–7.3 ms in this pass's runs): on a runner at 4.4 ms the case took 9.66 ms. Even then the target is about 1.7 ms away.

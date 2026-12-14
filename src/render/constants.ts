@@ -92,7 +92,7 @@ export const ISO_WET_GRASS_DARK = 0.3;
 /** One wet grass tile in this many, by tile hash, shows the mud's puddles. */
 export const ISO_PUDDLE_ONE_IN = 3;
 
-/** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass. */
+/** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass, and how many wet grass ones make that grass wet. */
 export const ISO_PLANT_GRASS_SIDES = 2;
 
 /** How far a bare rock floor in a lichen or moss patch leans toward its tint. */
@@ -253,6 +253,12 @@ export const ISO_CREATURE_SHADOW_ALPHA = 0.22;
  * step darker than goods elsewhere, so the dwarves among them stand out (*unmeasured*).
  */
 export const ISO_STOCKPILE_GOODS_SHADE = 0.66;
+
+/**
+ * 23 › Items: an item drawn in its floor's own colour (a stone dug from that rock) off a stockpile
+ * is drawn at this multiple of it, so it stands up from the floor as a lit lump (*unmeasured*).
+ */
+export const ISO_OWN_FLOOR_ITEM_LIFT = 1.3;
 
 /**
  * The opacity of the ward's shell over a warded creature (`fx:ward/shell`), on the two frames of

@@ -32,6 +32,8 @@
  *   arrow or bolt) is drawn by the one of those the tile's hash picks. An item has no facing: facing
  *   0 at every turn. A tile of several things draws the next of them (`SceneLayers.behind`) behind
  *   the top one at {@link HEAP_OFFSET}, as it would be drawn alone: two logs lie as two logs.
+ * - **On its floor** ({@link onFloor}): a dark item has a lit rim, as a dark creature has; on a
+ *   stockpile's tile the rest are a step darker; off one, one in its floor's own colour a step lighter.
  * - **The dead.** A corpse is its species' `lying` picture over a blood stain (a dwarf's in its
  *   looks and worn gear, as the creatures layer draws it); a skeleton is its body plan's bones
  *   (`skeleton:<plan>`); a body part is its picture in `corpse_red`; a rotten item is its row's,
@@ -44,7 +46,7 @@
 import { C } from '@core/components';
 import { TileKind } from '@core/map3d';
 import { CHUNK_SIZE } from '@core/constants';
-import { ISO_CORPSE_PALLOR, ISO_FRAME_MS, ISO_STOCKPILE_GOODS_SHADE } from '../../constants';
+import { ISO_CORPSE_PALLOR, ISO_FRAME_MS, ISO_OWN_FLOOR_ITEM_LIFT, ISO_STOCKPILE_GOODS_SHADE } from '../../constants';
 import type { MapReader } from '@core/readers';
 import type { EntityId, TileIndex } from '@core/types';
 import type { ItemsReader } from '@systems/items';
@@ -57,6 +59,7 @@ import { gearStack } from '../../sprites/art/gear-layers';
 import { ITEMS_MARK_KEY } from '../../sprites/art/items-base';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
+import { rimColor } from '../../sprites/tint';
 import { CUT_BLOCK } from '../cut';
 import { lookSwitch } from '../look-switch';
 import { type DirtyMarks, registerDirtyPoll } from '../layer-cache';
@@ -108,6 +111,8 @@ interface Blit {
   readonly dy: number;
   /** The white its own colours and its accent are lit from: white, or a stockpile's goods' shade of it. */
   readonly white: Rgb;
+  /** A dark item's rim before the light (`tint.ts`'s `rimColor`, as a dark creature's), or null. */
+  readonly rim: Rgb | null;
 }
 
 /**
@@ -151,8 +156,7 @@ export function drawItems(ctx: LayerContext, tile: LayerTile, pass: LayerPass): 
   }
   const lying = itemLayers(ctx, it, tile.i).map((l) => blitOf(ctx, l));
   if (ctx.scene.building(tile.i) !== null) under = { i: tile.i, color: topColor(ctx, lying) };
-  // T-1182: goods on a stockpile's tile a step darker, worked out here, so no frame does it again.
-  const blits = !lookSwitch.off && onStockpile(ctx, tile.i) ? lying.map(shaded) : lying;
+  const blits = onFloor(ctx, tile.i, lying);
   if (blits.some((b) => b.frame === null || reach(ctx.atlas, b) > STATIC_REACH_PX) || ctx.readers.map.fluidLevelAt(tile.i) > 0) {
     moving.set(tile.i, blits);
     return;
@@ -271,6 +275,35 @@ const STOCK_WHITE: Rgb = brighten(0xffffff, ISO_STOCKPILE_GOODS_SHADE);
 /** A picture of goods on a stockpile's tile: its colour (white for one in its own colours) at `ISO_STOCKPILE_GOODS_SHADE`. */
 function shaded(b: Blit): Blit {
   return { ...b, color: brighten(b.color ?? WHITE, ISO_STOCKPILE_GOODS_SHADE), white: STOCK_WHITE };
+}
+
+/**
+ * The pictures of a tile's items as they lie on its floor, worked out when the layer is built, so no
+ * frame does it again:
+ *
+ * - T-1187: a dark one (its colour's luminance under `CREATURE_RIM_LUMINANCE`: coal, charcoal) has a
+ *   lit rim wherever it lies, as a dark creature has, and is not shaded on a stockpile;
+ * - T-1182: on a stockpile's tile, every other one a step darker (`ISO_STOCKPILE_GOODS_SHADE`);
+ * - T-1199: off a stockpile, one drawn in its floor's own colour (a stone dug from that rock) at
+ *   `ISO_OWN_FLOOR_ITEM_LIFT` of it, so it is not lost in the floor (on a stockpile the shade sets it
+ *   apart, and the two together would draw it back toward the floor's colour).
+ */
+function onFloor(ctx: LayerContext, i: TileIndex, lying: readonly Blit[]): readonly Blit[] {
+  const stock = !lookSwitch.off && onStockpile(ctx, i);
+  const floor = stock ? null : ctx.materialColor(ctx.readers.map.materialAt(i));
+  let out: Blit[] | null = null;
+  for (let n = 0; n < lying.length; n += 1) {
+    const b = lying[n] as Blit;
+    let to = b;
+    if (b.color !== null) {
+      const rim = rimColor(b.color, ctx.palette.color('text'));
+      if (rim !== null) to = { ...b, rim };
+      else if (stock) to = shaded(b);
+      if (b.color === floor) to = { ...to, color: brighten(b.color, ISO_OWN_FLOOR_ITEM_LIFT) };
+    } else if (stock) to = shaded(b);
+    if (to !== b) (out ??= lying.slice())[n] = to;
+  }
+  return out ?? lying;
 }
 
 /** The colour of a tile's top item: its topmost picture's that has one of its own (a body is in its own colours), else `gray`. */
@@ -548,7 +581,7 @@ const WHITE: Rgb = 0xffffff;
 function blitOf(ctx: LayerContext, l: ItemLayer): Blit {
   const s = ctx.atlas.resolve(l.key);
   const color: Rgb | null = s.tint === 'none' && !l.force ? null : l.force ? l.tint : (s.fg ?? l.tint ?? WHITE);
-  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim, l.frame), color, dx: l.dx, dy: l.dy, white: WHITE };
+  return { s, anim: l.anim, frame: l.animated ? null : stillFrame(ctx.atlas, s, l.anim, l.frame), color, dx: l.dx, dy: l.dy, white: WHITE, rim: null };
 }
 
 /** One picture, at facing 0, lit as its tile; one on the animation clock at the frame's time. */
@@ -562,5 +595,11 @@ function push(ctx: LayerContext, tile: LayerTile, b: Blit): void {
   const layered = frame.accent !== undefined || frame.glow !== undefined;
   const lit = tile.steps > 0 || warm > 0 ? ctx.palette.lit(b.white, tile.steps, warm) : b.white;
   const light = layered ? { light: lit === WHITE ? null : lit } : {};
-  ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, alpha: 1 });
+  if (b.rim === null) {
+    ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, alpha: 1 });
+    return;
+  }
+  // T-1187: a dark item's rim, lit as the tile, as a dark creature's.
+  const rim = tile.steps > 0 || warm > 0 ? ctx.palette.lit(b.rim, tile.steps, warm) : b.rim;
+  ctx.push({ kind: 'sprite', frame, x: tile.sx + b.dx, y: tile.sy + b.dy, tint: c, ...light, rim, alpha: 1 });
 }
