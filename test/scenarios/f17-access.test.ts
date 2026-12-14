@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Designation, TileKind } from '@core/map3d';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { upperBand } from './three_years_economy';
-import { designateSmoothTiles, HALL_Z, setupThreeYearsFortress, threeYearsWorld, Z } from './three_years_fortress';
+import { designateSmoothTiles, setupThreeYearsFortress, threeYearsWorld } from './three_years_fortress';
 
 describe('F-17f/F-17g: economy access and designations', () => {
   it('resolves the upper mine bounds after both fixture modules initialize', () => {
@@ -10,13 +10,13 @@ describe('F-17f/F-17g: economy access and designations', () => {
     const state = setupThreeYearsFortress(w);
     const band = upperBand(w, state);
     expect(Number.isFinite(band.zMax)).toBe(true);
-    expect(band.zMax).toBe(HALL_Z);
+    expect(band.zMax).toBe(state.hallZ);
     expect(band.zMin).toBeLessThan(band.zMax);
   });
   it('clears both door approaches before the gate can enclose the stair', () => {
     const w = threeYearsWorld('three-years');
     const state = setupThreeYearsFortress(w);
-    for (const dy of [-2, 2]) expect(w.map.kindAt(w.index(state.cx + 6, state.cy + 6 + dy, Z))).toBe(TileKind.Floor);
+    for (const dy of [-2, 2]) expect(w.map.kindAt(w.index(state.cx + 6, state.cy + 6 + dy, state.z))).toBe(TileKind.Floor);
   });
   it('room finishing preserves the excavation already ordered beside it', () => {
     const w = threeYearsWorld('three-years');

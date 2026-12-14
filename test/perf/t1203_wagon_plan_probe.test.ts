@@ -54,7 +54,9 @@ function probe(seed: string, peril: number, relief: 0 | 1): void {
   const pile = buildings.zone(state.surfaceStockpileId);
   const haul = pile === undefined ? -1 : Math.min(...pile.tiles.map((t) => Math.max(Math.abs(w.map.xOf(t) - wagon.x), Math.abs(w.map.yOf(t) - wagon.y)) - 1));
   const rooms = state.bedroomPlans.length;
-  console.log(`[t1203_plan] ${JSON.stringify({ seed, wagon: [wagon.x, wagon.y, wagon.z], gate: [gate.x, gate.y, state.z], oldGate: before === null ? null : [before.x, before.y], rooms, haul, pileTiles: pile?.tiles.length ?? 0, oldPile })}`);
+  const levels: Record<number, number> = {};
+  for (let y = 0; y < w.map.h; y += 1) for (let x = 0; x < w.map.w; x += 1) { const top = w.map.columnSurfaceZ(x, y); levels[top] = (levels[top] ?? 0) + 1; }
+  console.log(`[t1203_plan] ${JSON.stringify({ seed, wagon: [wagon.x, wagon.y, wagon.z], gate: [gate.x, gate.y, state.z], oldGate: before === null ? null : [before.x, before.y], rooms, haul, pileTiles: pile?.tiles.length ?? 0, oldPile, oldZ, levels })}`);
   const lines: string[] = [`${seed}: wagon W (${wagon.x},${wagon.y},${wagon.z}), gate G (${gate.x},${gate.y}), old gate o ${before === null ? '-' : `(${before.x},${before.y})`}, rooms ${rooms}, haul ${haul}`];
   const wagonId = buildings.wagon();
   for (let y = 0; y < w.map.h; y += 1) {

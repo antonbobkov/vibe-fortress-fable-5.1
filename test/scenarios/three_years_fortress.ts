@@ -32,6 +32,7 @@ import type { DwarvesReader } from '@systems/dwarves';
 import { CRITICAL, WANT } from '@systems/dwarves/needs';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from './test-world';
+import { edgeSite } from '@systems/embark/edge-site';
 import { command, isKeptOff } from './script-commands';
 import { ambushFromDay, armingSquad, assignBroker, BUILD, cavePlotTiles, dedicate, specialistCandidates, checkEconomy, stepTrading, KIT_FIRST, METAL_BUILD, owned, placeEconomyBuilding, ROUTINE, SQUAD_KIT, SQUAD_SIZE, HUNT_KIT, type EconomyState } from './three_years_economy';
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
@@ -704,17 +705,53 @@ export function fortressGate(w: TestWorld): { x: number; y: number; z: number } 
   return { x: site.x, y: site.y, z: site.z };
 }
 
-/** The plan's anchor: cx, cy (the gate stair at cx + 6, cy + 6) and the fortress's surface level. */
-export function fortressAnchor(w: TestWorld): { x: number; y: number; z: number } {
-  const gate = fortressGate(w);
-  return { x: gate.x - 6, y: gate.y - 6, z: gate.z };
+/**
+ * T-1203: the gate stair the plan had before T-1203, drawn from the wagon site by the arrival edge
+ * of before T-1191 (`edgeSite`): in the window x 28 … 35, y 8 … 13 at that site's level, the site
+ * nearest six tiles east and south of it; else (T-448) any on the map at that level. For the unit
+ * tests pinned on a fortress laid out there (`setupThreeYearsFortress(w, edgeFortressGate(w))`);
+ * the script itself lays its fortress out round the wagon (`fortressGate`).
+ */
+export function edgeFortressGate(w: TestWorld): { x: number; y: number; z: number } {
+  const site = edgeSite(w.map, w.readers.of<TerrainReader>('03').spec()?.arrivalEdge ?? 'n', false);
+  if (site === null) throw new Error('three_years: no fortress anchor by the arrival edge');
+  const { z } = site;
+  const map = w.map;
+  const usable = (x: number, y: number): boolean => {
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const kind = map.kindAt(w.index(x + dx, y + dy, z));
+      if (kind !== TileKind.Floor && kind !== TileKind.Tree) return false;
+    }
+    for (const dy of [-2, 2]) {
+      const kind = map.kindAt(w.index(x, y + dy, z));
+      if (kind !== TileKind.Floor && kind !== TileKind.Tree) return false;
+    }
+    return true;
+  };
+  const sites: { x: number; y: number; distance: number }[] = [];
+  for (let y = 8; y <= 13; y += 1) for (let x = 28; x <= 35; x += 1) {
+    if (usable(x, y)) sites.push({ x, y, distance: Math.abs(x - site.x - 6) + Math.abs(y - site.y - 6) });
+  }
+  if (sites.length === 0) {
+    for (let y = 3; y <= map.h - 4; y += 1) for (let x = 2; x <= map.w - 3; x += 1) {
+      if (usable(x, y)) sites.push({ x, y, distance: Math.abs(x - site.x - 6) + Math.abs(y - site.y - 6) });
+    }
+  }
+  sites.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x);
+  if (!sites[0]) throw new Error('three_years: no usable gate site');
+  return { x: sites[0].x, y: sites[0].y, z };
 }
 
-export function setupThreeYearsFortress(w: TestWorld): FortressState {
+/**
+ * Lays the fortress out from its gate stair (`gate`, at cx + 6, cy + 6 of the plan, on the
+ * fortress's surface level): T-1203, round the wagon (`fortressGate`) unless a test gives another.
+ */
+export function setupThreeYearsFortress(w: TestWorld, gate: { x: number; y: number; z: number } = fortressGate(w)): FortressState {
   const arrival = w.game.arrival;
   if (!arrival) throw new Error('three_years: no arrival');
-  // T-1203: the plan is drawn round the wagon.
-  const { x: cx, y: cy, z } = fortressAnchor(w);
+  const cx = gate.x - 6;
+  const cy = gate.y - 6;
+  const { z } = gate;
   // T-448: the fortress's levels come from the map: the surface is the gate's level, so the hall
   // lies SURFACE_TO_HALL below its column.
   const hallZ = z - SURFACE_TO_HALL;
