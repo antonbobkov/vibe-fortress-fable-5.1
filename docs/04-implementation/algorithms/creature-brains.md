@@ -61,13 +61,14 @@ select(id):
     if ordered and watchSince absent: watchSince = tick
     relieved = ordered and tick - watchSince >= WATCH_HOURS hours
     if ordered and watchLeft and not relieved: watchSince = tick; watchLeft = absent   // back from a need: a new watch
-    dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((ordered and not pressing and not relieved) or (active and hostileInSight(id))))
-                                                                    // hostileInSight scans perception last, only when nothing else decides;
-                                                                    // a held combat target is not sight
+    seen = active ? hostilesInSight(id) : []                        // scanned lazily, only when nothing else decides; a held combat target is not sight
+    engaged = some h in seen: comesAt(id, h)                         // 16 hostileReaches with the soldier coming: its walker label at h's tile or beside it, or a launcher's line of fire
+    dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((((ordered and not relieved) or (not ordered and seen)) and not pressing) or engaged))
     if dutyHolds:                                               b.behavior = 'duty'; return
-    if want:                                                    startNeed(id, want, targets outside remembered danger); if ordered: watchLeft = true; return
-    if relieved and not (active and hostileInSight(id)) and not combat.targetOf(id):
-      if not watchLeft and startNeed(id, thirst or hunger, whichever nearer its want; else a hall sit): watchLeft = true; return
+    safe = targets outside remembered danger, and while seen: none within PERCEPTION_RADIUS (two levels) of an h in seen that hostileReaches(h, tile)
+    if want:                                                    startNeed(id, want, safe targets); if ordered: watchLeft = true; return
+    if relieved and not engaged and not (combat.targetOf(id) and comesAt(id, combat.targetOf(id))):
+      if not watchLeft and startNeed(id, thirst or hunger, whichever nearer its want; else a hall sit; safe targets): watchLeft = true; return
       watchSince = tick; watchLeft = absent                           // nothing to take, or back from its turn: a new watch
     b.behavior = 'duty'; return                                     // hourly: a soldier on duty under an order with no watch begun, or one run out, selects again
   want = highest of hunger, thirst, rest over its want threshold

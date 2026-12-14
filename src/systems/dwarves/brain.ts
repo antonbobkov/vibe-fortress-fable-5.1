@@ -29,6 +29,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { fleeSource, stepFled } from '@systems/combat/fled';
+import { hostileReaches } from '@systems/combat/threats';
 
 /** "Idle dwarves are shown as 'No job' in the units panel." */
 export const NO_JOB = 'No job';
@@ -487,10 +488,19 @@ function shouldRestPatient(ctx: TickContext, id: EntityId): boolean {
 }
 
 function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
-  if (!ctx.readers.has('16')) return false;
+  return hostilesInSight(ctx, id, true).length > 0;
+}
+
+/**
+ * The hostiles in the dwarf's sight (10 § Behavior selection, step 5): alive, not stealthed, within
+ * `PERCEPTION_RADIUS` horizontally and two levels, and in line of sight. `first` stops at the first.
+ */
+function hostilesInSight(ctx: TickContext, id: EntityId, first = false): EntityId[] {
+  const seen: EntityId[] = [];
+  if (!ctx.readers.has('16')) return seen;
   const combat = ctx.readers.of<CombatReader>('16');
   const pos = ctx.world.entities.get(id, C.Position);
-  if (!pos) return false;
+  if (!pos) return seen;
   const tileM = ctx.world.map.index(pos.x, pos.y, pos.z);
   const nearby = ctx.readers.spatial.inRadius(tileM, PERCEPTION_RADIUS, 'creature');
   for (const otherId of nearby) {
@@ -503,7 +513,38 @@ function hasHostileInSight(ctx: TickContext, id: EntityId): boolean {
     const dist = Math.max(Math.abs(pos.x - posO.x), Math.abs(pos.y - posO.y));
     if (dist > PERCEPTION_RADIUS) continue;
     const tileO = ctx.world.map.index(posO.x, posO.y, posO.z);
-    if (combat.lineOfSight(tileM, tileO)) return true;
+    if (combat.lineOfSight(tileM, tileO)) {
+      seen.push(otherId);
+      if (first) return seen;
+    }
+  }
+  return seen;
+}
+
+/**
+ * T-1205: whether creature `id` can come at creature `other`, by 16 § Threat detection's test with
+ * `id` as the one coming (`hostileReaches`): its walker label reaches `other`'s tile or a tile beside
+ * it, or it attacks from range and has a clear line of fire to it.
+ */
+function canComeAt(ctx: TickContext, id: EntityId, other: EntityId): boolean {
+  const map = ctx.world.map;
+  const p = ctx.world.entities.get(id, C.Position);
+  const q = ctx.world.entities.get(other, C.Position);
+  if (p === undefined || q === undefined || !ctx.world.entities.alive(other)) return false;
+  return hostileReaches(ctx.readers, ctx.world.entities, ctx.registry, id, map.index(p.x, p.y, p.z), map.index(q.x, q.y, q.z));
+}
+
+/**
+ * T-1205: whether a tile lies within the reach of any of `hostiles`: within `PERCEPTION_RADIUS` of
+ * one horizontally and two levels, where it can come at the tile (16 § Threat detection's test).
+ */
+function inReachOf(ctx: TickContext, hostiles: readonly EntityId[], tile: TileIndex): boolean {
+  const map = ctx.world.map;
+  for (const h of hostiles) {
+    const q = ctx.world.entities.get(h, C.Position);
+    if (q === undefined) continue;
+    if (Math.abs(map.zOf(tile) - q.z) > 2 || Math.max(Math.abs(map.xOf(tile) - q.x), Math.abs(map.yOf(tile) - q.y)) > PERCEPTION_RADIUS) continue;
+    if (hostileReaches(ctx.readers, ctx.world.entities, ctx.registry, h, map.index(q.x, q.y, q.z), tile)) return true;
   }
   return false;
 }
@@ -656,25 +697,36 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
     }
     const squad = combat?.squadOf(id);
     const active = squad?.mode === 'active' || alert !== 'calm';
-    let sight: boolean | undefined;
-    const fighting = (): boolean => active && (sight ??= hasHostileInSight(ctx, id));
+    // T-1205: a hostile in sight holds the soldier's wants until critical only while it is engaged: it
+    // can come at that hostile (walk to it or strike it from where it stands). One it cannot come at
+    // (archers across a gap) holds them as an order does, to their hold marks and for one watch, and
+    // the soldier serves them from targets outside every such hostile's reach.
+    let sight: EntityId[] | undefined;
+    const seen = (): EntityId[] => (active ? (sight ??= hostilesInSight(ctx, id)) : []);
+    let engagedMemo: boolean | undefined;
+    const engaged = (): boolean => (engagedMemo ??= seen().some((h) => canComeAt(ctx, id, h)));
     const pressing = n !== undefined && wants.some((want) => pastHoldMark(n, want));
     const dutyHolds = patientFighting || ((wants.length > 0 || sleepWindow) &&
-      ((ordered && !pressing && !relieved) || fighting()));
+      (((ordered ? !relieved : seen().length > 0) && !pressing) || engaged()));
     if (dutyHolds) {
       b.behavior = 'duty';
       b.activity = 'On duty';
       b.targetTile = ctx.world.services.movement?.tileOf(id) ?? -1;
       return;
     }
+    const outOfReach = (): ((tile: TileIndex) => boolean) | undefined => {
+      const hostiles = seen();
+      return hostiles.length === 0 ? safeTarget
+        : (tile: TileIndex): boolean => tile >= 0 && (safeTarget === undefined || safeTarget(tile)) && !inReachOf(ctx, hostiles, tile);
+    };
     if (n !== undefined) {
-      if (sleepWindow && host.activities.start(ctx, id, 'rest', b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
+      if (sleepWindow && host.activities.start(ctx, id, 'rest', b, host.idleGoal(id), host.dwarfIds(), outOfReach())) {
         host.setCombatTarget(id, 0);
         if (ordered) b.watchLeft = true;
         return;
       }
       for (const want of wants) {
-        if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), safeTarget)) {
+        if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), outOfReach())) {
           host.setCombatTarget(id, 0);
           if (ordered) b.watchLeft = true;
           return;
@@ -682,9 +734,11 @@ export function select(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain
       }
     }
     if (relieved) {
-      // A soldier in a fight is not relieved until it is over: the hourly look sends it then.
-      const inFight = fighting() || (combat?.targetOf(id) ?? 0) !== 0;
-      if (!inFight && b.watchLeft !== true && n !== undefined && reliefTurn(host, ctx, id, b, n, safeTarget)) {
+      // A soldier in a fight is not relieved until it is over: the hourly look sends it then. It is in
+      // a fight while it can come at a hostile in sight, or at the combat target it holds (T-1205).
+      const target = combat?.targetOf(id) ?? 0;
+      const inFight = engaged() || (target !== 0 && canComeAt(ctx, id, target));
+      if (!inFight && b.watchLeft !== true && n !== undefined && reliefTurn(host, ctx, id, b, n, outOfReach())) {
         host.setCombatTarget(id, 0);
         b.watchLeft = true;
         return;
