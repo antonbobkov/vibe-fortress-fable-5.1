@@ -24,6 +24,9 @@ export interface RunNode {
   readonly next: Map<FrameRef, RunNode>;
 }
 
+/** The frames before a run's first. */
+const NO_FRAMES: readonly FrameRef[] = [];
+
 /** The sequences kept, at most: past it the tree is let go and worked out again as asked. */
 const NODES_KEPT = 16384;
 
@@ -38,12 +41,16 @@ export class RunJoins {
   private nodes = 0;
   /** How many sequences it has worked out (the tests). */
   made = 0;
+  /** Each layer's pixels as clear, opaque or neither, by its packed cut: read once. */
+  private readonly classes = new WeakMap<FrameRef, Uint8Array>();
+  /** The run's pixels as they are worked out, kept for the next. */
+  private state = new Uint8Array(0);
 
   constructor(private readonly atlas: SpriteAtlas) {}
 
   /** The sequence of one frame. */
   first(f: FrameRef): RunNode {
-    return this.child(this.root, [], f);
+    return this.child(this.root, NO_FRAMES, f);
   }
 
   /** The sequence `n` followed by frame `f`. */
@@ -66,6 +73,21 @@ export class RunJoins {
     return node;
   }
 
+  /** A layer's pixels as clear, opaque or neither (part-clear), by its packed cut. */
+  private classOf(l: FrameRef): Uint8Array {
+    let cls = this.classes.get(l);
+    if (cls === undefined) {
+      const px = this.atlas.packedPixels(l).data;
+      cls = new Uint8Array(l.cut.w * l.cut.h);
+      for (let k = 0; k < cls.length; k += 1) {
+        const a = px[k * 4 + 3] as number;
+        cls[k] = a === 0 ? CLEAR : a === 255 ? OPAQUE : PART;
+      }
+      this.classes.set(l, cls);
+    }
+    return cls;
+  }
+
   /** Whether frames anchored at one place, each with its accent and glow over it, give the same pixels drawn together as one by one. */
   private together(frames: readonly FrameRef[]): boolean {
     const layers: FrameRef[] = [];
@@ -84,22 +106,25 @@ export class RunJoins {
       y1 = Math.max(y1, l.cut.y - l.anchor.y + l.cut.h);
     }
     const w = x1 - x0;
-    const state = new Uint8Array(w * (y1 - y0));
+    const n = w * (y1 - y0);
+    if (this.state.length < n) this.state = new Uint8Array(n);
+    const state = this.state;
+    state.fill(CLEAR, 0, n);
     for (const l of layers) {
-      const px = this.atlas.packedPixels(l).data;
+      const cls = this.classOf(l);
       const left = l.cut.x - l.anchor.x - x0;
       const top = l.cut.y - l.anchor.y - y0;
       for (let j = 0; j < l.cut.h; j += 1) {
         for (let i = 0; i < l.cut.w; i += 1) {
-          const a = px[(j * l.cut.w + i) * 4 + 3] as number;
-          if (a === 0) continue;
+          const c = cls[j * l.cut.w + i] as number;
+          if (c === CLEAR) continue;
           const k = (top + j) * w + left + i;
           const s = state[k] as number;
-          state[k] = a === 255 ? OPAQUE : s === CLEAR ? PART : s === OPAQUE ? OPAQUE : MIXED;
+          state[k] = c === OPAQUE ? OPAQUE : s === CLEAR ? PART : s === OPAQUE ? OPAQUE : MIXED;
         }
       }
     }
-    for (let k = 0; k < state.length; k += 1) if (state[k] === MIXED) return false;
+    for (let k = 0; k < n; k += 1) if (state[k] === MIXED) return false;
     return true;
   }
 }

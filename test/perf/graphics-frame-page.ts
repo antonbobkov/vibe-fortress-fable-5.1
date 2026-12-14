@@ -449,6 +449,9 @@ export async function run(fixture: string): Promise<PageResult> {
   // T-1160: the frame with a creature's run ended where its layers' half-clear pixels meet and no picture at a page's top left (a), and as before (b).
   await allocMark(`${fixture} at 4× at zoom 1, T-1160 paired`);
   trials.push({ name: 'T-1160 runs and pages (a) or as before (b)', ...pairCase('T-1160 or before', true, { sideSet: (b) => { pixelSwitch.off = b; } }) });
+  // And the other way round: half the difference of the two pairs' b less a is the change, whatever a pair's second side gains of itself.
+  trials.push({ name: 'as before (a) or T-1160 runs and pages (b)', ...pairCase('before or T-1160', true, { sideSet: (b) => { pixelSwitch.off = !b; } }) });
+  pixelSwitch.off = false;
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
