@@ -86,12 +86,18 @@ export interface LayerTile {
   readonly sx: number;
   readonly sy: number;
   /**
-   * Its lighting steps (night, a gloomy day and fog outdoors, in parts of a step: `light.ts`; the
-   * underground's shade; each lifted by its fire light: `fire-light.ts`), each a `DIM_FACTOR`.
+   * Its lighting steps (night, a gloomy day and fog outdoors, in parts of a step: `light.ts`; each
+   * lifted by its fire light: `fire-light.ts`; the underground none), each a `DIM_FACTOR`.
    */
   readonly steps: number;
   /** How warm its fire light draws its pictures, in parts of `ISO_FIRE_LIGHT_PARTS` (`Palette.lit`); absent, none. */
   readonly light?: number;
+  /**
+   * The lighting steps of its cut top (`CUT_SECTION`, `CUT_UNDER_SEEN`): its steps with no fire light,
+   * since a fire's light lights a wall's faces but never the rock its cut stands for; absent, `steps`
+   * (set only where its fire light moved them).
+   */
+  readonly cutSteps?: number;
 }
 
 /** How a sprite is drawn. */
@@ -299,9 +305,9 @@ export interface IsoRendererOptions {
    */
   readonly clock?: () => number;
   /**
-   * The fire light (23 § Graphical mode › The cut): a warm pool round each fire and the underground
-   * shaded outside them; `false` draws the light as it was without them (the frame measurement's
-   * reference). On by default.
+   * The fire light (23 § Graphical mode › The cut): a warm pool round each fire, nothing darkened;
+   * `false` draws the light as it was without them (the frame measurement's reference). On by
+   * default.
    */
   readonly fireLight?: boolean;
   /**
@@ -1596,7 +1602,8 @@ export class IsoRenderer {
   /**
    * A tile with its lighting (`steps`, `light`) set: an outdoor one ({@link outdoorTile}) the
    * outdoors' steps, the underground none; with the fire light, each lifted and warmed by the tile's
-   * light, and the underground outside every light shaded (`fire-light.ts`).
+   * light (`fire-light.ts`), the underground never darkened; a cut top's own steps (`cutSteps`)
+   * those with no fire light.
    */
   private lit(tile: Mutable<LayerTile>): LayerTile {
     const outdoor = this.outdoorTile(tile.i, tile.mask);
@@ -1623,6 +1630,8 @@ export class IsoRenderer {
     tile.steps = litSteps(this.outdoor, how, part);
     const warm = warmth(this.outdoor, how, part);
     if (warm > 0) tile.light = warm;
+    // A cut top keeps the shade it would have with no fire light, as the rock beyond the lit hall's ring.
+    if (part > 0 && (tile.mask & (CUT_SECTION | CUT_UNDER_SEEN)) !== 0) tile.cutSteps = litSteps(this.outdoor, how, 0);
     return tile;
   }
 

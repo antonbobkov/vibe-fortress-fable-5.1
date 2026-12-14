@@ -16,7 +16,7 @@ import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
-import { ISO_PLANT_GRASS_SIDES, ISO_UNDERGROUND_SHADE } from '@render/constants';
+import { ISO_PLANT_GRASS_SIDES } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, SpriteOp } from '@render/iso/draw-list';
@@ -32,9 +32,6 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
-
-/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
-const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 const materials = registry.table<{ id: string; class?: string; color: string }>('materials');
@@ -121,8 +118,8 @@ describe('T-1097 a soil hill\'s cut is one tone, not a quilt', () => {
       const avg = (f: (c: Rgb) => number): number => Math.round(cs.reduce((s, c) => s + f(c), 0) / cs.length);
       return (avg(red) << 16) | (avg(green) << 8) | avg(blue);
     };
-    expect(cut(1).tint).toBe(shade(mix(CUT_COLOR, tone('soil'), CUT_TINT)));
-    expect(cut(7).tint).toBe(shade(mix(CUT_COLOR, tone('stone'), CUT_TINT)));
+    expect(cut(1).tint).toBe(mix(CUT_COLOR, tone('soil'), CUT_TINT));
+    expect(cut(7).tint).toBe(mix(CUT_COLOR, tone('stone'), CUT_TINT));
     // Each class keeps its own hatching: sand its finer stipple, loam the soil's.
     expect(nameOf(cut(5))).toMatch(/^tile:cut\/section\/sand /);
     expect(nameOf(cut(1))).toMatch(/^tile:cut\/section\/soil /);
@@ -131,7 +128,7 @@ describe('T-1097 a soil hill\'s cut is one tone, not a quilt', () => {
   it('still draws an ore vein apart from the stone round it, by its vein tint and marks', () => {
     const vein = opsAt(b, 8, 2).filter((op) => nameOf(op).startsWith('tile:cut/'));
     expect(vein.map(nameOf)).toEqual([expect.stringMatching(/^tile:cut\/section\/ore /), expect.stringMatching(/^tile:cut\/marks\/ore /)]);
-    expect(vein[0]?.tint).toBe(shade(mix(CUT_COLOR, colourOf('hematite'), CUT_TINT_VEIN)));
+    expect(vein[0]?.tint).toBe(mix(CUT_COLOR, colourOf('hematite'), CUT_TINT_VEIN));
     expect(dist(vein[0]?.tint as Rgb, cut(7).tint as Rgb)).toBeGreaterThan(20);
   });
 });

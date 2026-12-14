@@ -21,10 +21,7 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1169 | [After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list](work/T-1169-gui-add-order-lands-on-plain-orders-list.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1192 | [The farm screen marks crops that cannot grow there](work/T-1192-farm-crops-that-cannot-grow.md) | owner 2026-12-14 | — | open |
 | T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |
-| T-1194 | [A hill above the view's level is one blank grey slab: by day a car park, by night a black hole again](work/T-1194-gfx-hill-cut-blank-slab.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
-| T-1196 | [A fire's light falls on the cut rock round its hall: warm smudges on solid stone](work/T-1196-gfx-fire-light-on-rock-cut.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
 | T-1198 | [The puddles on wet grass read as brown dirt or blood, not water](work/T-1198-gfx-puddles-read-as-dirt.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
-| T-1202 | [The Node atlas build fails its budget on slow runners](work/T-1202-perf-atlas-build-budget-runner-noise.md) | [src](archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md) | — | open |
 | T-1203 | [The three-year script and the defence seeds still lay out their fortress at the old edge wagon site](work/T-1203-three-year-script-builds-round-wagon.md) | [src](archive/tasks/T-1191-wagon-site-near-centre.md) | — | open |
 | T-1205 | [A soldier stands two days at its post past its hold marks while a siege's archers stay in sight](work/T-1205-soldier-held-by-hostile-in-sight.md) | [src](archive/tasks/T-1178-shelter-holds-hunger-thirst.md) | — | open |
 | T-1206 | [A panel opened by a key can leave the keyboard cursor outside the map view](work/T-1206-cursor-off-view-on-panel-key.md) | [src](archive/tasks/T-1204-panel-hides-centred-wagon.md) | — | open |
