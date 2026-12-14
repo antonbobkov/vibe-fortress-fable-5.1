@@ -39,3 +39,4 @@ Build notes (the builder's, under the pick): the reason is drawn in the bad colo
 
 - Built: `ZoneTool.farmOptions(ctx, season)` gives each season row its own list with `farmUnfit`'s reason; the dropdown draws a `dim` option's label dim and a `detailBad` detail in the bad colour. Spec: `ui-screens/panels.md` § Zones. Test: `test/unit/ui/t1192-farm-unfit.test.ts`.
 
+- Gates: CI run 49362035539 green (e2e: 63 passed). Before/after pictures: `out/t-owner-ui2-shots/`.

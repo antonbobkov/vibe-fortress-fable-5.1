@@ -39,3 +39,4 @@ Build notes (the builder's, under the pick): the bar covers the map view's top r
 
 - Built: `src/ui/stock-bar.ts` (`stockEntries`, `drawStockBar`, `stockBarRect`, `underStockBar`), `HUD_STOCKS` in `src/ui/constants.ts`, drawn from `FortressScreen.drawScreen`. Spec: 24 § Fortress screen layout (and the tuning table), `ui-screens/fortress-screen.md`. Tests: `test/unit/ui/t1193-stock-bar.test.ts`, `test/e2e/stock-bar.spec.ts`.
 
+- Gates: CI run 49362035539 green (e2e: 63 passed). Before/after pictures: `out/t-owner-ui2-shots/`.
