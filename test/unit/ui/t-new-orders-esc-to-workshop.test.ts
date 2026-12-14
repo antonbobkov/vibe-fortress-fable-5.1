@@ -48,7 +48,7 @@ function carpenter(f: ReturnType<typeof setup>): number {
 }
 
 describe('T-NEW orders Esc to workshop: Esc from Orders opened by a workshop goes back to its panel', () => {
-  it('after Add order from the workshop, Esc from the Orders list is the workshop panel again', () => {
+  it('after Add order from the workshop, Enter is the workshop panel again (T-1169), its [o] list goes back to it on Esc', () => {
     const f = setup('tnew-esc-ws-add');
     const shop = carpenter(f);
     f.screen.key(press('N', { shift: true }));
@@ -57,15 +57,23 @@ describe('T-NEW orders Esc to workshop: Esc from Orders opened by a workshop goe
     f.screen.key(press('Enter'));
     f.w.step(1);
     expect(f.screen.orders.picker.open).toBe(false);
+    expect(f.screen.ui.panel).toBe('workshop');
+    expect(f.screen.ui.sidebar).toBe(true);
+    expect(f.screen.workshopId).toBe(shop);
+    expect(f.screen.orders.added).toMatchObject({ workshopId: shop });
+    // `[o]` from there, and Esc back to the workshop.
+    f.screen.key(press('O', { shift: true }));
     expect(f.screen.ui.panel).toBe('orders');
     f.screen.key(press('Esc'));
     expect(f.screen.ui.panel).toBe('workshop');
-    expect(f.screen.ui.sidebar).toBe(true);
     expect(f.screen.workshopId).toBe(shop);
     // From the workshop, Esc closes the panel as before.
     f.screen.key(press('Esc'));
     expect(f.screen.ui.panel).toBe(null);
     expect(f.menus).toHaveLength(0);
+    // Opened afresh, the workshop lights no order.
+    f.screen.openBuilding(shop);
+    expect(f.screen.orders.added).toBe(null);
   });
 
   it('Add order opened by the workshop and closed without ordering goes straight back to the workshop', () => {
