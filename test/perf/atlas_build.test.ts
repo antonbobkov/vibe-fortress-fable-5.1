@@ -20,7 +20,7 @@ import { fontGlyphMasks } from '@render/font-masks';
 import { Palette } from '@render/palette';
 import { atlasBuildBudget, atlasBuildLines, loadArtBatches, measureAtlasBuild } from './atlas-build';
 import { cpus } from 'node:os';
-import { probeKernels, probeMs } from './runner-probe';
+import { probeMs } from './runner-probe';
 
 const REPEAT = Number(process.env['ATLAS_BUILD_REPEAT'] ?? 1);
 
@@ -38,8 +38,7 @@ describe('T-978 sprite atlas build', () => {
     const r = measureAtlasBuild(batches, { registry, palette: new Palette(registry), masks: fontGlyphMasks(font, glyphChars(registry)), factory: null, now, repeat: REPEAT });
     const probe = Math.min(before, probeMs(now));
     const budget = atlasBuildBudget(probe);
-    console.log([...atlasBuildLines('Node', r, budget), `  runner probe ${probe.toFixed(1)} ms (before ${before.toFixed(1)}); the warm build ${(r.warm.ms / probe).toFixed(1)} probes${REPEAT > 1 ? `; each build made ${REPEAT} times` : ''}`].join('\n'));
-    if (process.env['ATLAS_PROBE_KERNELS'] === '1') console.log(`kernels ${cpus()[0]?.model ?? '?'} ${JSON.stringify(probeKernels(now))} warm ${r.warm.ms.toFixed(1)}`);
+    console.log([...atlasBuildLines('Node', r, budget), `  runner probe ${probe.toFixed(1)} ms (before ${before.toFixed(1)}); the warm build ${(r.warm.ms / probe).toFixed(1)} probes; ${cpus()[0]?.model ?? 'an unknown processor'}${REPEAT > 1 ? `; each build made ${REPEAT} times` : ''}`].join('\n'));
     const out = process.env['ATLAS_BUILD_OUT'];
     if (out !== undefined && out !== '') {
       mkdirSync(dirname(out), { recursive: true });

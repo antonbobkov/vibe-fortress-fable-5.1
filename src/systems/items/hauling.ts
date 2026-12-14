@@ -138,6 +138,12 @@ interface PassCache {
   /** By an item's filter kind, the stockpiles that may accept it (`mayAccept`). */
   readonly byKind: Map<number, readonly EntityId[]>;
   readonly bySp: Map<EntityId, StockpileCache>;
+  /**
+   * `bestFor`'s answers that found no slot, by what it read of the item (`outcomeKey`), for the kinds whose stockpiles
+   * all answer by kind from the shared scans (`sharedKinds`). Forgotten with any reservation (`reserving`).
+   */
+  readonly outcomes: Map<string, 'wait' | 'full' | null>;
+  readonly sharedKinds: Map<number, boolean>;
 }
 
 export class Hauling {
@@ -576,12 +582,15 @@ export class Hauling {
         if (reads) pass.bySp.delete(id);
       }
       pass.key = this.slotKey();
+      pass.outcomes.clear();
     }
   }
 
   private cache(): PassCache {
     const key = this.slotKey();
-    if (this.passCache === null || this.passCache.key !== key) this.passCache = { key, stockpiles: this.host.store.all(), bySp: new Map(), byKind: new Map() };
+    if (this.passCache === null || this.passCache.key !== key) {
+      this.passCache = { key, stockpiles: this.host.store.all(), bySp: new Map(), byKind: new Map(), outcomes: new Map(), sharedKinds: new Map() };
+    }
     return this.passCache;
   }
 
@@ -687,7 +696,18 @@ export class Hauling {
     let slotKind: string | null = null;
     // An item stored in a stockpile moves only to a hospital that takes it (`forHospital`).
     const stored = store.isStored(id);
-    for (const sp of this.mayAccept(cache, kind, it)) {
+    const list = this.mayAccept(cache, kind, it);
+    // An item lying loose finds what any other loose item of its kind, units and age on the same stockpile tile (or none)
+    // found before it in this pass, while no reservation has been made: when its stockpiles answer by kind from the shared
+    // scans (no hospital or compost heap, no linked sources), the loop below reads nothing else of it but where a slot is
+    // found, which is not kept. Hundreds of goods without a home go back to the set together.
+    let outcomeKey: string | null = null;
+    if (kind >= 0 && it.containerId === 0 && (it.flags & ItemFlag.Forbidden) === 0 && this.sharedKind(cache, kind, list)) {
+      outcomeKey = `${kind}|${it.count}|${it.age ?? 0}|${store.stockpileAt(tile)}|${stored ? 1 : 0}|${holds === undefined ? 0 : 1}`;
+      const kept = cache.outcomes.get(outcomeKey);
+      if (kept !== undefined) return kept;
+    }
+    for (const sp of list) {
       const spc = this.stockpileCache(cache, sp);
       if (stored && !store.isHospital(sp)) continue;
       if (!this.accepts(spc, sp, id, it, kind)) continue;
@@ -708,8 +728,22 @@ export class Hauling {
     }
     if (best !== null) return { sp: best.sp, slot: best.slot };
     // A wanted container is on its way (or will be asked for): the item waits in the set.
-    if (waiting) return 'wait';
-    return accepted ? 'full' : null;
+    const outcome = waiting ? 'wait' : accepted ? 'full' : null;
+    if (outcomeKey !== null && this.passCache === cache) cache.outcomes.set(outcomeKey, outcome);
+    return outcome;
+  }
+
+  /** Whether every stockpile of a kind's list answers by kind from the shared scans: no hospital or compost heap, no linked sources. */
+  private sharedKind(cache: PassCache, kind: number, list: readonly EntityId[]): boolean {
+    let shared = cache.sharedKinds.get(kind);
+    if (shared === undefined) {
+      shared = list.every((sp) => {
+        const spc = this.stockpileCache(cache, sp);
+        return spc.byKind && !spc.hospital;
+      });
+      cache.sharedKinds.set(kind, shared);
+    }
+    return shared;
   }
 
   /**
