@@ -59,3 +59,4 @@ C plus a rule change. No change to how often leisure comes, nor to the walk's sp
 - World hashes: `world-hashes.json`'s `deepholm|1000`, `deepholm|5000` and `emberhall|1000` move because a need errand's plan now holds the tiles it walked (`walked`, `walkTile`), which the hash reads; with the ranking switched off they move the same. T-848's hashes without likes move with them.
 - `pp_defence` moves to `pp-defence-3`: on `pp-defence-5` the new timeline sent the squad at a bear that killed a soldier on day 39, and the wagon's food ran out; seeds 1, 3, 6 and 8 meet the goal.
 - Pictures of both hints at 1920×1080: `out/t1168-shots/walk-hints-ascii.png`, `walk-hints-graphics.png` (a day-100 save of `three-years-p0-3` with nineteen long walks of each kind counted).
+- CI run 49412958446 green on the merged tree (e2e: 61 passed). Closed.
