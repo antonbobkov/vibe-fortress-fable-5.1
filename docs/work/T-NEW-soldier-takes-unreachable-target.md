@@ -9,3 +9,21 @@ In T-1205's test a soldier stationed at (20, 20) walks back from a drink toward 
 ## What to do
 
 Decide whether 16's perception step passes over a hostile the soldier cannot come at (16 § Threat detection's test with the soldier as the one coming, as 10 § Behavior selection step 5 now uses), so that the squad's positioning takes the soldier to its post, or whether a soldier should keep facing such a hostile. Include a unit test with a stationed melee soldier and an archer across a trench, both ways.
+
+## Decision
+
+2026-12-14, by the builder under the owner's standing "decide without asking": **a soldier takes as its target only a hostile it can come at, and one it cannot come at does not stop positioning.** 16 § Squads' perception step passes over a hostile in sight that the soldier can neither walk to (its walker label at the hostile's tile or beside it, § Threat detection's walk) nor strike from where it stands (a launcher or channel in hand, or a natural ranged attack, with the hostile within that weapon's range by § Targeting's distance and a clear line of fire). With no hostile it can come at, positioning runs: the soldier goes to its post, or on with its patrol or escort, and holds it, and takes the hostile up if it comes within reach. The other choice, a soldier that keeps facing such a hostile, left a melee soldier wherever it first saw archers across a trench, dropping and retaking them each `TARGET_LOSE_TICKS`, for a whole siege, with its station empty.
+
+Details where the spec was silent:
+- **Range counts for a launcher** (`soldierReaches` in `combat/threats.ts`), unlike § Threat detection's test for hostiles (where `THREAT_RADIUS` 8 lies inside every launcher's range): a slinger (range 8) under an archer twelve tiles off across a gap cannot shoot it, and would loop as the melee soldier did. 10 § Behavior selection step 5's *can come at* (T-1205's `engaged`) now uses the same test, so a soldier holds its wants until critical only for a fight its perception step would take up. The out-of-reach test for need targets (a hostile reaching a tile) keeps § Threat detection's test.
+- **Ammunition does not count**: a launcher in hand counts with or without ammunition, as § Threat detection counts a hostile's. An empty launcher across a gap is rare (soldiers restock), and the check would need the items reader in the perception step.
+- **A kill order's target is taken whether or not the soldier can come at it**: the player chose it, and § Squads walks a soldier toward a kill target anywhere on the map.
+- **A held target is not dropped early**: a target that becomes unreachable is still dropped after `TARGET_LOSE_TICKS` (§ Targeting); only the retaking stops. A `hold` soldier, which never counts unreachable ticks, now never takes such a target at all.
+- The perception step tests the distance before line of sight and reach, so each candidate farther than the nearest kept one costs nothing more (the same pick as before, in the same order).
+
+## Progress (branch t-soldier-target, on t1205-soldier)
+
+- Rule: 16 § Targeting (the soldiers' pick), § Squads (a new bullet), 10 § Behavior selection step 5 (*can come at* by 16 § Squads' test, range included), `combat-and-health.md` (squad duties), `creature-brains.md` (`engaged`).
+- Code: `src/systems/combat/threats.ts` (`soldierReaches`, `walksTo` split out of `hostileReaches`), `src/systems/combat/squads.ts` (perception step), `src/systems/dwarves/brain.ts` (`canComeAt` uses `soldierReaches`).
+- Test `test/unit/combat/soldier-unreachable-target.test.ts` (4): a melee soldier walking to its station past an archer on an island across a trench reaches its post and holds it, with no target, past four `TARGET_LOSE_TICKS`; with no trench it takes the archer where it first sees it and closes on it; a marksdwarf at its post takes and shoots the archer across the trench; a slinger ten tiles off (range 8) takes no target and holds its post. The first and the last fail on the base. T-1205's test comment updated (its soldier is now back at its post).
+- Sweep 49383149157 and defence_seeds 49383155934 on the merge with master c4c55988, against 98329ea2's base runs 49286419312 / 49286429187 (master's sim since then is T-1161 pass 5's speed-ups, merged with world hashes unchanged): pending.
