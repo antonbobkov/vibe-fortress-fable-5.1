@@ -139,6 +139,13 @@ export interface TintSource {
 }
 
 /**
+ * The clear columns at the left of a tinted frame's canvas of its own: the frame never lies at its
+ * canvas's top-left pixel, which a browser blends from on another path when it is drawn at less than
+ * full opacity (`render/iso/canvas-pages.ts` ORIGIN_SKIP, T-1160).
+ */
+export const TINT_CANVAS_LEFT = 1;
+
+/**
  * Tinted frames by (frame, colour), in an LRU of `SPRITE_TINT_CACHE`: a raster each, and a canvas
  * each when a `CanvasFactory` is given (the canvas backend).
  */
@@ -196,7 +203,7 @@ export class TintCache {
     return made;
   }
 
-  /** The frame tinted by `color` (its rim by `rim`) on a canvas of its size, made on a miss; needs a factory. */
+  /** The frame tinted by `color` (its rim by `rim`) on a canvas of its own, made on a miss; needs a factory. The frame lies {@link TINT_CANVAS_LEFT} px in from its left. */
   canvas(src: TintSource, color: Rgb, rim: Rgb | null = null): CanvasLike {
     if (this.factory === null) throw new Error('tint: no canvas factory');
     const key = this.keyOf(src.id, color, rim);
@@ -204,12 +211,12 @@ export class TintCache {
     if (hit !== undefined) return hit;
     const r = tintRaster(src.pixels(), color, rim);
     this.canvasesMade += 1;
-    const canvas = this.factory(r.width, r.height);
+    const canvas = this.factory(TINT_CANVAS_LEFT + r.width, r.height);
     const ctx = canvas.getContext('2d');
     if (ctx === null) throw new Error('tint: no 2d context');
     const image = ctx.createImageData(r.width, r.height);
     image.data.set(r.data);
-    ctx.putImageData(image, 0, 0);
+    ctx.putImageData(image, TINT_CANVAS_LEFT, 0);
     this.canvases.set(key, canvas);
     return canvas;
   }
