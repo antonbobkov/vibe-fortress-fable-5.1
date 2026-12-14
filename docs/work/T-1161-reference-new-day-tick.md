@@ -130,3 +130,40 @@ Not met: 20 ms on a typical runner. Ticks 800 and 799 still stand at 20 to 21 ms
    - 20's `DayPassed` (7.7 ms): the caravan's goods made one by one (`createOne` with its listeners: hauling's `examine`, `indexItem`), `putStacks` and `putIn`.
    - 18's `DayPassed` (6.5 ms).
    - 13's `HourPassed` (2.0 ms): `sweepForeign`.
+
+Pass 5 (branch `t1161-newday`; every decision as before, world hash `d16745d7c81b0cb5` unchanged in every run before master's T-1178 was merged in). Cut:
+
+- **11's triggers:** a trigger of a reason a second time in a tick reads no job unless a job was blocked, unclaimed or put off since (the caravan's goods each triggered `missing_input` and `no_tool`).
+- **Portable wealth:** the kept terms grow with the entity slots (they were read afresh past the first growth), so renown's day reads them and no item.
+- **A good made in a container** (the caravan's goods in their bins) is notified once, as created, not again as contained.
+- **13's sorted lists** take a sorted run of ids in one merge in place.
+- **The path queue:** a node inside the map finds its neighbours by offset, and a tile known to have no vertical edge for the class is not asked again in the tick.
+- **13's goods without a home on the hours:** `bestFor`'s answer that found no slot is kept for the pass by what it reads of a loose good (kind, units, age, the stockpile it lies on, whether stored and whether a holder is set), for kinds whose stockpiles all answer from the shared scans; it is forgotten with any reservation. `isStored`, read by `wantsHauling`, is not read again by `bestFor`.
+
+`test/perf/reference_ticks_breakdown.test.ts` takes `REFERENCE_BREAKDOWN_PASSES=3` to name the parts of a warm pass.
+
+`reference_ticks` (`REFERENCE_TICKS=3000`):
+
+| Run | Commit | Average | Worst | Slowest ticks |
+|---|---|---|---|---|
+| 49275865623 | master (base) | 4.07 ms | 20.2 ms | 800 20.2, 799 19.7, 2750 16.2 |
+| 49279818811 | wip 1 | 3.72 ms | 20.3 ms | 800 20.3, 799 18.7, 500 18.4 |
+| 49279825044 | wip 1 | 5.20 ms | 26.4 ms | 800 26.4, 500 23.3, 799 21.7 |
+| 49283735240 | wip 2 | 3.89 ms | 17.7 ms | 800 17.7, 799 17.3, 500 15.7 |
+| 49283742541 | wip 2 | 5.19 ms | 24.1 ms | 799 24.1, 800 22.0, 530 19.6 |
+| 49284772403 | wip 3 | 3.37 ms | 16.2 ms | 800 16.2, 500 15.9, 799 14.1 |
+| 49284780965 | wip 3 | 2.95 ms | 16.1 ms | 800 16.1, 500 14.6, 799 13.0 |
+| 49285190339 | wip 3 | 3.95 ms | 21.2 ms | 1300 21.2, 799 17.0, 800 17.0 |
+| 49285195346 | wip 3 | 3.35 ms | 17.0 ms | 800 17.0, 500 16.9, 520 14.7 |
+| 49285200866 | wip 3 | 5.21 ms | 28.5 ms | 799 28.5, 800 24.9, 500 21.5 |
+
+After master's T-1178 was merged in, master's hash is still `d16745d7c81b0cb5` (run 49286298055, average 3.23 ms, worst 18.7 at tick 800) and so is the branch's (run 49286309833, average 5.2 ms, worst 23.8 at tick 800).
+
+On runners whose average tick is 3.0 to 3.4 ms the worst tick is now 16 to 17 ms. Tick 800 on a slow runner fell from 74 to 27 ms in a single pass (breakdown runs 49275850915 and 49284790267); renown's portable wealth from about 5 to 0.5 ms.
+
+Not met: 20 ms on every runner. On a 4 ms runner the drink search's tick 1300 can reach 21 ms, and on a 5.2 ms runner the new day and the hours reach 22 to 28 ms. What is left (warm pass 3 of breakdown run 49284790267, a 5.7 ms runner), largest first:
+
+1. **13's items tick on the hours** (500, 520, 530, 2750: 14.5 to 17.4 ms): the thousand goods without a home that come back each items tick (`NO_HOME_RETURNS_PER_TICK`) with the turns' hundreds more, each read by `wantsHauling`, `bestFor` (now mostly a kept answer), `clearAside` and `passLeaves`, 3 to 5 µs each. Cutting it further means not taking back goods nothing could have changed for (a stamp of what each good's answer read), or a smaller return budget, which is a rule and needs the paired sweep.
+2. **Tick 800** (26.6 ms): the path queue's budget of expansion (`PATH_NODES_PER_TICK`, 9.5 ms) and 13's items tick (7.8 ms).
+3. **The new day (799)** (25.9 ms): 18's `DayPassed` 6.8 ms (renown and arrivals), 20's `DayPassed` 5.5 ms (the caravan's goods made, their rot records about half), 13's `HourPassed` 3.3 ms (`sweepForeign`).
+4. **The drink search** (tick 1300): 10's tick 7.4 ms with 13's 8.8.
