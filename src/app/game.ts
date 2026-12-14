@@ -2035,6 +2035,8 @@ export class Game {
     this.fortress.draw(surface);
     // A panel a click opened is laid out now: a clicked tile it would cover moves into view, and the frame is composed again (24 § Panels).
     if (this.fortress.revealClicked()) return this.fortressFrame(live);
+    // A panel opened by a key, laid out now: a map cursor it left outside the map view, or near its edge, comes in as an arrow would bring it (24 § Panels).
+    if (this.fortress.keepCursorInView()) return this.fortressFrame(live);
     if (live) this.checkTutorial();
     this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
     return { cells, surface, view };

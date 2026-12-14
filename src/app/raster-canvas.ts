@@ -4,8 +4,9 @@
  *
  * It does what the painters and the glyph atlas ask of a canvas: opaque `#rrggbb` rectangles, image
  * data in and out, `drawImage` from another raster canvas at whole scales, the opacity
- * (`globalAlpha`) and a rectangular clip, which the map painter's canvas backend sets round the map
- * rect. Its `fillText` stamps the bundled font's design bitmaps, so the glyph atlas reads back the
+ * (`globalAlpha`) and a clip of rectangles: a path of several `rect`s clips to all of them together,
+ * as a canvas does (the map painter's canvas backend clips to the map rect, and its frame composer
+ * to the cells it draws again). Its `fillText` stamps the bundled font's design bitmaps, so the glyph atlas reads back the
  * real glyphs and a picture's words are the game's.
  */
 
@@ -42,37 +43,58 @@ export class RasterCtx implements Ctx2D {
   textAlign = 'start';
   textBaseline = 'alphabetic';
   imageSmoothingEnabled = false;
-  private clipRect: Clip | null = null;
-  private path: Clip | null = null;
-  private readonly saved: { alpha: number; clip: Clip | null; fill: string | CanvasGradient | CanvasPattern }[] = [];
+  /** The clip: the rectangles whose union may be drawn in (null: the whole canvas), and their bounds. */
+  private clipRects: readonly Clip[] | null = null;
+  private clipBound: Clip | null = null;
+  /** The rectangles of the path begun (null: none begun). */
+  private path: Clip[] | null = null;
+  private readonly saved: { alpha: number; clip: readonly Clip[] | null; bound: Clip | null; fill: string | CanvasGradient | CanvasPattern }[] = [];
 
   constructor(private readonly canvas: RasterCanvas, private readonly masks: ReadonlyMap<string, GlyphMask> | null) {}
 
   save(): void {
-    this.saved.push({ alpha: this.globalAlpha, clip: this.clipRect, fill: this.fillStyle });
+    this.saved.push({ alpha: this.globalAlpha, clip: this.clipRects, bound: this.clipBound, fill: this.fillStyle });
   }
 
   restore(): void {
     const s = this.saved.pop();
     if (s === undefined) return;
     this.globalAlpha = s.alpha;
-    this.clipRect = s.clip;
+    this.clipRects = s.clip;
+    this.clipBound = s.bound;
     this.fillStyle = s.fill;
   }
 
   beginPath(): void {
-    this.path = null;
+    this.path = [];
   }
 
+  /** A rectangle added to the path (a path begun by none is begun). */
   rect(x: number, y: number, w: number, h: number): void {
-    this.path = { x0: Math.round(x), y0: Math.round(y), x1: Math.round(x + w), y1: Math.round(y + h) };
+    (this.path ??= []).push({ x0: Math.round(x), y0: Math.round(y), x1: Math.round(x + w), y1: Math.round(y + h) });
   }
 
+  /** The clip narrowed to the path's rectangles: what lies in both the clip and any of them. */
   clip(): void {
     const p = this.path;
     if (p === null) return;
-    const c = this.clipRect;
-    this.clipRect = c === null ? p : { x0: Math.max(c.x0, p.x0), y0: Math.max(c.y0, p.y0), x1: Math.min(c.x1, p.x1), y1: Math.min(c.y1, p.y1) };
+    const c = this.clipRects;
+    const out: Clip[] = [];
+    for (const a of p) {
+      if (c === null) {
+        if (a.x1 > a.x0 && a.y1 > a.y0) out.push(a);
+        continue;
+      }
+      for (const b of c) {
+        const r = { x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) };
+        if (r.x1 > r.x0 && r.y1 > r.y0) out.push(r);
+      }
+    }
+    this.clipRects = out;
+    this.clipBound =
+      out.length === 0
+        ? { x0: 0, y0: 0, x1: 0, y1: 0 }
+        : out.reduce((m, r) => ({ x0: Math.min(m.x0, r.x0), y0: Math.min(m.y0, r.y0), x1: Math.max(m.x1, r.x1), y1: Math.max(m.y1, r.y1) }));
   }
 
   private rgb(): [number, number, number] {
@@ -82,10 +104,10 @@ export class RasterCtx implements Ctx2D {
     return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
   }
 
-  /** The pixels a rectangle covers, inside the canvas and the clip. */
+  /** The pixels a rectangle covers, inside the canvas and the clip's bounds. */
   private span(x: number, y: number, w: number, h: number): [number, number, number, number] | null {
     const c = this.canvas;
-    const k = this.clipRect;
+    const k = this.clipBound;
     const x0 = Math.max(0, Math.round(x), k?.x0 ?? 0);
     const y0 = Math.max(0, Math.round(y), k?.y0 ?? 0);
     const x1 = Math.min(c.width, Math.round(x + w), k?.x1 ?? c.width);
@@ -93,9 +115,16 @@ export class RasterCtx implements Ctx2D {
     return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
   }
 
+  /** Whether the clip is one rectangle or none: every pixel within its bounds may be drawn. */
+  private simpleClip(): boolean {
+    return this.clipRects === null || this.clipRects.length <= 1;
+  }
+
   private inClip(px: number, py: number): boolean {
-    const k = this.clipRect;
-    return k === null || (px >= k.x0 && px < k.x1 && py >= k.y0 && py < k.y1);
+    const rects = this.clipRects;
+    if (rects === null) return true;
+    for (const k of rects) if (px >= k.x0 && px < k.x1 && py >= k.y0 && py < k.y1) return true;
+    return false;
   }
 
   /** Blend one pixel of colour at an opacity of 0..255 over what is there. */
@@ -121,7 +150,11 @@ export class RasterCtx implements Ctx2D {
   clearRect(x: number, y: number, w: number, h: number): void {
     const s = this.span(x, y, w, h);
     if (s === null) return;
-    for (let yy = s[1]; yy < s[3]; yy += 1) this.canvas.data.fill(0, (yy * this.canvas.width + s[0]) * 4, (yy * this.canvas.width + s[2]) * 4);
+    const simple = this.simpleClip();
+    for (let yy = s[1]; yy < s[3]; yy += 1) {
+      if (simple) this.canvas.data.fill(0, (yy * this.canvas.width + s[0]) * 4, (yy * this.canvas.width + s[2]) * 4);
+      else for (let xx = s[0]; xx < s[2]; xx += 1) if (this.inClip(xx, yy)) this.canvas.data.fill(0, (yy * this.canvas.width + xx) * 4, (yy * this.canvas.width + xx + 1) * 4);
+    }
   }
 
   fillRect(x: number, y: number, w: number, h: number): void {
@@ -130,8 +163,9 @@ export class RasterCtx implements Ctx2D {
     const [r, g, b] = this.rgb();
     const a = this.alpha255();
     if (a === 0) return;
+    const simple = this.simpleClip();
     for (let yy = s[1]; yy < s[3]; yy += 1) {
-      for (let xx = s[0]; xx < s[2]; xx += 1) this.blend((yy * this.canvas.width + xx) * 4, r, g, b, a);
+      for (let xx = s[0]; xx < s[2]; xx += 1) if (simple || this.inClip(xx, yy)) this.blend((yy * this.canvas.width + xx) * 4, r, g, b, a);
     }
   }
 

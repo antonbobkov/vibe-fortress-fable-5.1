@@ -280,6 +280,8 @@ export class FortressScreen implements Screen {
   lookFollow = false;
   /** The tile a click on the map has just opened a panel on, for the frame that lays the panel out to move the view off it (24 § Panels). */
   private clickedOpen: TilePoint | null = null;
+  /** A side panel was opened by a key since the last frame (24 § Panels): the frame keeps the map cursor in the map view. */
+  private keyOpened = false;
   /** A press that was the click ladder's click: its tile, kept out from under the panel on the release unless the press dragged a selection. */
   private pressOpen: TilePoint | null = null;
   /** A tame grazer's pasture picker in its view (24 § Inspection, `[p]`). */
@@ -2391,6 +2393,23 @@ export class FortressScreen implements Screen {
   }
 
   /**
+   * A panel opened by a key, once the frame has laid it out (the view keeping its centre): a map
+   * cursor shown outside the map view, or within `CURSOR_SCROLL_MARGIN` tiles of its edges, moves the
+   * view as the cursor's own scroll does (`MapView.marginPan`), once. True when the view was moved,
+   * and the frame is composed again.
+   */
+  keepCursorInView(): boolean {
+    const opened = this.keyOpened;
+    this.keyOpened = false;
+    const c = this.ui.cursor;
+    if (!opened || c === null || this.ui.panel === null || !this.ui.sidebar) return false;
+    const pan = this.mapView().marginPan({ x: c.x, y: c.y, z: this.ui.z }, CURSOR_SCROLL_MARGIN);
+    if (pan.dx === 0 && pan.dy === 0) return false;
+    this.host.pan(pan.dx, pan.dy);
+    return true;
+  }
+
+  /**
    * `[p]` in a tame grazer's view (24 § Inspection): open its pasture picker, or close it. False in
    * any other view, where the letter keeps its other meaning.
    */
@@ -2911,8 +2930,15 @@ export class FortressScreen implements Screen {
 
   key(press: KeyPress): boolean {
     this.syncCursor();
+    const shown = this.ui.panel !== null && this.ui.sidebar;
+    const cursor = this.ui.cursor;
     const handled = this.keyPress(press);
     this.syncCursor();
+    // A side panel this key opened with the map cursor already shown, and left where it was: the next
+    // frame keeps it in the map view the panel leaves ({@link keepCursorInView}). A cursor the panel
+    // brings starts at the pointer's tile or the view's centre.
+    const c = this.ui.cursor;
+    if (!shown && this.ui.panel !== null && this.ui.sidebar && cursor !== null && c !== null && c.x === cursor.x && c.y === cursor.y) this.keyOpened = true;
     return handled;
   }
 

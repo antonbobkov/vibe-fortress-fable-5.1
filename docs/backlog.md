@@ -23,7 +23,5 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |
 | T-1203 | [The three-year script and the defence seeds still lay out their fortress at the old edge wagon site](work/T-1203-three-year-script-builds-round-wagon.md) | [src](archive/tasks/T-1191-wagon-site-near-centre.md) | — | open |
 | T-1205 | [A soldier stands two days at its post past its hold marks while a siege's archers stay in sight](work/T-1205-soldier-held-by-hostile-in-sight.md) | [src](archive/tasks/T-1178-shelter-holds-hunger-thirst.md) | — | open |
-| T-1206 | [A panel opened by a key can leave the keyboard cursor outside the map view](work/T-1206-cursor-off-view-on-panel-key.md) | [src](archive/tasks/T-1204-panel-hides-centred-wagon.md) | — | open |
-| T-1207 | [A chop box drawn while paused over built trees shows no marks in graphics mode](work/T-1207-gfx-paused-chop-marks-stale.md) | [src](archive/tasks/T-1204-panel-hides-centred-wagon.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
