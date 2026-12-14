@@ -19,7 +19,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1166 | [Music plays under half the time in a running fortress](work/T-1166-music-silence-share.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1168 | [Over two years a dwarf spends more of its day walking to its bed, food and the hearth than using them](work/T-1168-walks-to-needs-pacing.md) | [src](../reports/audits/2026-12-13-playtest-9.md) | — | open |
 | T-1169 | [After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list](work/T-1169-gui-add-order-lands-on-plain-orders-list.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
-| T-1178 | [A sheltering civilian waits two days with a want-level hunger and thirst](work/T-1178-shelter-holds-hunger-thirst.md) | [src](archive/tasks/T-1176-soldiers-frozen-below-hold-mark.md) | — | open |
 | T-1187 | [The reference fortress's carpet of goods lies mostly off its stockpiles, so the darker stockpile goods barely show there](work/T-1187-gfx-goods-off-stockpiles-not-darker.md) | [src](archive/tasks/T-1182-gfx-dwarves-lost-in-stockpiles.md) | — | open |
 | T-1192 | [The farm screen marks crops that cannot grow there](work/T-1192-farm-crops-that-cannot-grow.md) | owner 2026-12-14 | — | open |
 | T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |
@@ -34,5 +33,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1202 | [The Node atlas build fails its budget on slow runners](work/T-1202-perf-atlas-build-budget-runner-noise.md) | [src](archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md) | — | open |
 | T-1203 | [The three-year script and the defence seeds still lay out their fortress at the old edge wagon site](work/T-1203-three-year-script-builds-round-wagon.md) | [src](archive/tasks/T-1191-wagon-site-near-centre.md) | — | open |
 | T-1204 | [An open side panel can hide the wagon the view starts on](work/T-1204-panel-hides-centred-wagon.md) | [src](archive/tasks/T-1191-wagon-site-near-centre.md) | — | open |
+| T-1205 | [A soldier stands two days at its post past its hold marks while a siege's archers stay in sight](work/T-1205-soldier-held-by-hostile-in-sight.md) | [src](archive/tasks/T-1178-shelter-holds-hunger-thirst.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
