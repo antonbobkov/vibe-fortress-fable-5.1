@@ -43,34 +43,105 @@ export class RunJoins {
   made = 0;
   /** Each layer's pixels as clear, opaque or neither, by its packed cut: read once. */
   private readonly classes = new WeakMap<FrameRef, Uint8Array>();
-  /** The run's pixels as they are worked out, kept for the next. */
+  /**
+   * The pixels of the sequence last worked out (`held`) over a box of its layers (px from the
+   * anchor), and how many of them are neither over neither: a sequence and the frame after it are
+   * worked out from it, one frame's layers more, as the backend asks for a run's frames in turn.
+   */
   private state = new Uint8Array(0);
+  private held: RunNode | null = null;
+  private bx0 = 0;
+  private by0 = 0;
+  private bw = 0;
+  private bh = 0;
+  private mixed = 0;
 
   constructor(private readonly atlas: SpriteAtlas) {}
 
   /** The sequence of one frame. */
   first(f: FrameRef): RunNode {
-    return this.child(this.root, NO_FRAMES, f);
+    return this.child(this.root, null, f);
   }
 
   /** The sequence `n` followed by frame `f`. */
   then(n: RunNode, f: FrameRef): RunNode {
-    return this.child(n.next, n.frames, f);
+    return this.child(n.next, n, f);
   }
 
-  private child(at: Map<FrameRef, RunNode>, frames: readonly FrameRef[], f: FrameRef): RunNode {
+  private child(at: Map<FrameRef, RunNode>, parent: RunNode | null, f: FrameRef): RunNode {
     const hit = at.get(f);
     if (hit !== undefined) return hit;
     if (this.nodes >= NODES_KEPT) {
       this.root = new Map();
       this.nodes = 0;
     }
-    const all = [...frames, f];
-    const node: RunNode = { ok: this.together(all), frames: all, next: new Map() };
+    const before = parent === null ? NO_FRAMES : parent.frames;
+    const frames = [...before, f];
+    if (parent === null || this.held !== parent || !this.within(f)) this.load(before, f);
+    for (const l of layersOf(f)) this.lay(l);
+    const node: RunNode = { ok: this.mixed === 0, frames, next: new Map() };
+    this.held = node;
     this.made += 1;
     this.nodes += 1;
     at.set(f, node);
     return node;
+  }
+
+  /** The state made anew for `before`'s layers, over a box that holds theirs and `f`'s. */
+  private load(before: readonly FrameRef[], f: FrameRef): void {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const g of [...before, f]) {
+      for (const l of layersOf(g)) {
+        x0 = Math.min(x0, l.cut.x - l.anchor.x);
+        y0 = Math.min(y0, l.cut.y - l.anchor.y);
+        x1 = Math.max(x1, l.cut.x - l.anchor.x + l.cut.w);
+        y1 = Math.max(y1, l.cut.y - l.anchor.y + l.cut.h);
+      }
+    }
+    if (x1 < x0) x0 = y0 = x1 = y1 = 0;
+    this.bx0 = x0;
+    this.by0 = y0;
+    this.bw = x1 - x0;
+    this.bh = y1 - y0;
+    const n = this.bw * this.bh;
+    if (this.state.length < n) this.state = new Uint8Array(n);
+    this.state.fill(CLEAR, 0, n);
+    this.mixed = 0;
+    for (const g of before) for (const l of layersOf(g)) this.lay(l);
+  }
+
+  /** Whether `f`'s layers lie within the state's box. */
+  private within(f: FrameRef): boolean {
+    for (const l of layersOf(f)) {
+      const x = l.cut.x - l.anchor.x;
+      const y = l.cut.y - l.anchor.y;
+      if (x < this.bx0 || y < this.by0 || x + l.cut.w > this.bx0 + this.bw || y + l.cut.h > this.by0 + this.bh) return false;
+    }
+    return true;
+  }
+
+  /** One layer laid over the state: a pixel neither clear nor opaque over one such makes one neither over neither, an opaque one clears that. */
+  private lay(l: FrameRef): void {
+    const cls = this.classOf(l);
+    const state = this.state;
+    const w = this.bw;
+    const left = l.cut.x - l.anchor.x - this.bx0;
+    const top = l.cut.y - l.anchor.y - this.by0;
+    for (let j = 0; j < l.cut.h; j += 1) {
+      for (let i = 0; i < l.cut.w; i += 1) {
+        const c = cls[j * l.cut.w + i] as number;
+        if (c === CLEAR) continue;
+        const k = (top + j) * w + left + i;
+        const s = state[k] as number;
+        const next = c === OPAQUE ? OPAQUE : s === CLEAR ? PART : s === OPAQUE ? OPAQUE : MIXED;
+        if (next === MIXED && s !== MIXED) this.mixed += 1;
+        else if (next !== MIXED && s === MIXED) this.mixed -= 1;
+        state[k] = next;
+      }
+    }
   }
 
   /** A layer's pixels as clear, opaque or neither (part-clear), by its packed cut. */
@@ -87,44 +158,11 @@ export class RunJoins {
     }
     return cls;
   }
+}
 
-  /** Whether frames anchored at one place, each with its accent and glow over it, give the same pixels drawn together as one by one. */
-  private together(frames: readonly FrameRef[]): boolean {
-    const layers: FrameRef[] = [];
-    for (const f of frames) {
-      for (const l of [f, f.accent, f.glow]) if (l !== undefined && l.cut.w > 0 && l.cut.h > 0) layers.push(l);
-    }
-    if (layers.length < 2) return true;
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
-    for (const l of layers) {
-      x0 = Math.min(x0, l.cut.x - l.anchor.x);
-      y0 = Math.min(y0, l.cut.y - l.anchor.y);
-      x1 = Math.max(x1, l.cut.x - l.anchor.x + l.cut.w);
-      y1 = Math.max(y1, l.cut.y - l.anchor.y + l.cut.h);
-    }
-    const w = x1 - x0;
-    const n = w * (y1 - y0);
-    if (this.state.length < n) this.state = new Uint8Array(n);
-    const state = this.state;
-    state.fill(CLEAR, 0, n);
-    for (const l of layers) {
-      const cls = this.classOf(l);
-      const left = l.cut.x - l.anchor.x - x0;
-      const top = l.cut.y - l.anchor.y - y0;
-      for (let j = 0; j < l.cut.h; j += 1) {
-        for (let i = 0; i < l.cut.w; i += 1) {
-          const c = cls[j * l.cut.w + i] as number;
-          if (c === CLEAR) continue;
-          const k = (top + j) * w + left + i;
-          const s = state[k] as number;
-          state[k] = c === OPAQUE ? OPAQUE : s === CLEAR ? PART : s === OPAQUE ? OPAQUE : MIXED;
-        }
-      }
-    }
-    for (let k = 0; k < n; k += 1) if (state[k] === MIXED) return false;
-    return true;
-  }
+/** A frame's layers, each drawn over the one before: the frame, its accent and its glow (those that draw anything). */
+function layersOf(f: FrameRef): FrameRef[] {
+  const out: FrameRef[] = [];
+  for (const l of [f, f.accent, f.glow]) if (l !== undefined && l.cut.w > 0 && l.cut.h > 0) out.push(l);
+  return out;
 }

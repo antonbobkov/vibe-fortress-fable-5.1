@@ -93,4 +93,48 @@ describe('T-1160 a creature drawn as one picture', () => {
     expect(j.then(j.first(body), wash).ok).toBe(false);
     expect(j.made).toBe(made);
   });
+
+  it('answers each sequence the same, whichever was asked before it (worked out from the last one, or anew over a wider box)', () => {
+    // Frames of other sizes and places: a wide one past the others' box, and a narrow tall one.
+    const odd = (id: number, w: number, h: number, ax: number, ay: number, alpha: (i: number, j: number) => number): FrameRef => {
+      const r = new Raster(w, h);
+      for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) r.data.set([90, 90, 90, alpha(i, j)], (j * w + i) * 4);
+      extra.set(id, r);
+      return { id, page: 0, x: 0, y: 0, w, h, anchor: { x: ax, y: ay }, cut: { x: 0, y: 0, w, h }, flip: false };
+    };
+    const extra = new Map<number, Raster>();
+    const all: FrameRef[] = [...frames, odd(10, 9, 2, 4, 3, (i) => (i % 3 === 0 ? 120 : i % 3 === 1 ? 255 : 0)), odd(11, 2, 7, 1, 5, (_, j) => (j < 3 ? 80 : 255))];
+    const both = { canvases: () => [page], packedPixels: (f: FrameRef) => extra.get(f.id) ?? (packed[f.id] as Raster) } as unknown as SpriteAtlas;
+    const seqs: FrameRef[][] = [];
+    for (const a of all) for (const b of all) for (const c of all) seqs.push([a], [a, b], [a, b, c]);
+    const asked = new RunJoins(both);
+    const walk = (j: RunJoins, seq: readonly FrameRef[]): boolean => seq.slice(1).reduce((n, f) => j.then(n, f), j.first(seq[0] as FrameRef)).ok;
+    // Asked in one order on one tree, against each asked on a tree of its own.
+    const inTurn = seqs.map((q) => walk(asked, q));
+    // Worked out here pixel by pixel, the plain way: does any pixel end neither over neither?
+    const plain = (seq: readonly FrameRef[]): boolean => {
+      const at = new Map<string, 'part' | 'opaque' | 'mixed'>();
+      for (const f of seq) {
+        const r = both.packedPixels(f);
+        for (let j = 0; j < f.cut.h; j += 1) {
+          for (let i = 0; i < f.cut.w; i += 1) {
+            const alpha = r.data[(j * f.cut.w + i) * 4 + 3] as number;
+            if (alpha === 0) continue;
+            const key = `${f.cut.x - f.anchor.x + i},${f.cut.y - f.anchor.y + j}`;
+            const was = at.get(key);
+            at.set(key, alpha === 255 ? 'opaque' : was === undefined ? 'part' : was === 'opaque' ? 'opaque' : 'mixed');
+          }
+        }
+      }
+      return ![...at.values()].includes('mixed');
+    };
+    const alone = seqs.map((q) => plain(q));
+    expect(seqs.map((q) => walk(new RunJoins(both), q))).toEqual(alone);
+    expect(inTurn).toEqual(alone);
+    // And backwards on another tree.
+    const back = new RunJoins(both);
+    expect(seqs.map((q, k) => [k, q] as const).reverse().map(([k, q]) => [k, walk(back, q)] as const).sort((x, y) => x[0] - y[0]).map(([, ok]) => ok)).toEqual(alone);
+    expect(alone.some((ok) => ok)).toBe(true);
+    expect(alone.some((ok) => !ok)).toBe(true);
+  });
 });
