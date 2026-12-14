@@ -23,8 +23,8 @@ Give the player every action by keyboard and by mouse and every fact by inspecti
 
 ```
 ┌──────────────────────────────────────────────┬────────────────────────────────────┐
-│ map viewport                                 │ sidebar (SIDEBAR_COLS wide)        │
-│                                              │ title bar with panel name + hotkey │
+│ Food 197  Drink 257  Wood 123  Stone 112  [s]│ sidebar (SIDEBAR_COLS wide)        │
+│ map viewport                                 │ title bar with panel name + hotkey │
 │                                              │ panel content                      │
 │                                              │                                    │
 ├──────────────────────────────────────────────┴────────────────────────────────────┤
@@ -36,7 +36,9 @@ Give the player every action by keyboard and by mouse and every fact by inspecti
 └───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The last row of the status bar is the hover line. It is always shown, whatever tool, panel, zone or selection is active, and describes the tile under the mouse, or under the map cursor when the mouse is off the map (in graphics mode a pointer on a box drawn over the map counts as off it, § The minimap and the level gauge): the tile summary of § Inspection, with the fluid on the tile after the terrain or the creature. With neither a mouse tile nor a cursor the row is blank. The mouse tile is the one under the pointer now: a turn, a zoom, a level change or any other move of the view under a still pointer changes it at once, as a move of the pointer does. The tool's own line stays on row 2.
+The top row of the map view is the stock bar: the fortress's key stocks (`HUD_STOCKS`), each its word and its count in units as the stocks panel counts them ("Food 197  Drink 257  Wood 123  Stone 112  Bars 30  Cloth 5  Ammo 0"), and the Stocks key (`[s]`) at its right end. Food counts every edible unit and drink every drinkable one; wood the logs, stone the raw stone, bars the metal bars, cloth the cloth, ammo the bolts, arrows and sling stones. Each entry's tooltip says its count in words, and a click anywhere on the bar opens Stocks, as `s` does. In graphics mode each entry starts with its category's picture (`item-cat:food`, `drink`, `wood`, `stone`, `bar`, `textile`, `ammo`); where the bar is too narrow for every entry so, the picture goes against the word, and then the words go (the picture and the count, the word in the tooltip); glyph mode keeps the words. An entry that still does not fit is left off, from the right. The bar covers the map view's top row in either mode: a pointer on it is off the map, and the boxes drawn over the map (the minimap, the raid banner and its tags, the feed's cards, the tutorial's box) lie under it.
+
+The last row of the status bar is the hover line. It is always shown, whatever tool, panel, zone or selection is active, and describes the tile under the mouse, or under the map cursor when the mouse is off the map (a pointer on the stock bar counts as off it, and in graphics mode one on a box drawn over the map, § The minimap and the level gauge): the tile summary of § Inspection, with the fluid on the tile after the terrain or the creature. With neither a mouse tile nor a cursor the row is blank. The mouse tile is the one under the pointer now: a turn, a zoom, a level change or any other move of the view under a still pointer changes it at once, as a move of the pointer does. The tool's own line stays on row 2.
 
 The sidebar is closed until a panel is opened; `Tab` toggles it without changing the panel. In a selected stockpile's editor, `Tab` and `Shift+Tab` move between the category tree and numeric fields instead. The status bar hearth glyph is colored by hall spirit tier; a red cross with a count shows patients; `!n` shows active hostiles (those on discovered tiles that are not hidden, plus those spotted); a scale glyph shows a caravan present.
 
@@ -453,6 +455,7 @@ This entire document.
 | `HINT_FOOD_DAYS` | 5 | `hint_food`: the edible stock is below this many days of eating for the population: time to set up fishing, gathering or a slaughter before the stores run out (*unmeasured*) |
 | `HINT_FOOD_DAYS_PER_ITEM` | 4 | Days one edible unit is counted to feed one dwarf, by the UI's food lines (*unmeasured*) |
 | `ROT_ALERT_DAYS` | 3 | Days ahead the stocks panel counts, and the alert warns of, food that will rot (*unmeasured*) |
+| `HUD_STOCKS` | food, drink, wood, stone, bars, cloth, ammo | The stock bar's entries, left to right: food and drink, whose running out kills; wood (logs), the first year's want for beds, barrels, charcoal and building; stone, for blocks, workshops and walls; metal bars, for the arms and armour raids call for; cloth, without which no wound is dressed; ammunition for the marksdwarves |
 | `STOCKS_USE_ROWS` | 2 | Rows under the stocks tree for the selected row's usable line (*unmeasured*) |
 | `STOCKS_PLAIN_QUALITY` | 1 | The quality tier (12's common, the ordinary make) that a Stocks row does not name |
 | `MOOD_SUMMARY_THOUGHTS` | 5 | Thoughts the Mood panel's summary lists, those held by most dwarves (*unmeasured*) |
