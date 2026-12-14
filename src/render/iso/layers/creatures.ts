@@ -46,6 +46,7 @@ import { chiselBite, dwarfLayers, HUMANOID_FRAMES, workBite } from '../../sprite
 import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
 import { gearStack, toolKey } from '../../sprites/art/gear-layers';
 import { SHADOW_KEY, SHADOW_OP_ALPHA } from '../../sprites/art/ground-shadow';
+import { SLEEP_Z_KEY } from '../../sprites/art/sleep';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
@@ -927,11 +928,15 @@ function drawRaiderRing(ctx: LayerContext, tile: LayerTile, c: SceneCreature, x:
 /** The outer raider ring's opacity on each frame of its beat. */
 const RAIDER_GLOW: readonly number[] = [0.6, 0.45, 0.3, 0.45];
 
-/** A small `z` above a sleeper, rising a pixel a step on the fast clock (23 § Animation). */
-function sleepMark(ctx: LayerContext, x: number, y: number, color: Rgb): void {
+/** Where a sleeper's `z` lies, world px of its top left: over the sleeper's anchor `(x, y)`, rising a pixel a step on the fast clock (23 § Animation). */
+function sleepAt(ctx: LayerContext, x: number, y: number): readonly [number, number] {
   const rise = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / FLUID_ANIM_MS) % 3;
-  const x0 = x + 5;
-  const y0 = y - 12 - rise;
+  return [x + 5, y - 12 - rise];
+}
+
+/** A small `z` above a sleeper. */
+function sleepMark(ctx: LayerContext, x: number, y: number, color: Rgb): void {
+  const [x0, y0] = sleepAt(ctx, x, y);
   for (const [ax, ay, bx, by] of [
     [0, 0, 2, 0],
     [2, 0, 0, 2],
@@ -1134,8 +1139,25 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   if (needy && need.pose === 'chat' && !sulking && Math.floor(tMs / ISO_FRAME_MS) % 2 === 0) talkMark(ctx, tile, body, x, y + limp);
   const focused = ctx.focus === c.entity;
   const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
-  if (outline !== null && body.length > 0) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
+  // T-1200: a sleeper is not drawn through what hides it (but the one Look shows): its whole `z` is, over it.
+  if (outline !== null && body.length > 0 && (anim !== 'asleep' || focused)) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
+  if (outline !== null && anim === 'asleep') {
+    const [zx, zy] = sleepAt(ctx, x, y);
+    ctx.silhouette?.(sleepZ(ctx), zx, zy, ctx.palette.color('dwarf_asleep'), true);
+  }
   return { body, y };
+}
+
+/** The `z`'s frame as a creature's frames to silhouette, one list per atlas (a silhouette is kept by its frames' list). */
+const sleepZs = new WeakMap<SpriteAtlas, readonly FrameRef[]>();
+
+function sleepZ(ctx: LayerContext): readonly FrameRef[] {
+  let z = sleepZs.get(ctx.atlas);
+  if (z === undefined) {
+    z = [frameOf(ctx, ctx.atlas.resolve(SLEEP_Z_KEY), 'idle', 0, 0)];
+    sleepZs.set(ctx.atlas, z);
+  }
+  return z;
 }
 
 /** A creature in a liquid: how far its picture is drawn down (up, floating) and the surface it is cut at. */
