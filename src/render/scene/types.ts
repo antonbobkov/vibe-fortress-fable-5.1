@@ -239,6 +239,11 @@ export interface SceneNeed {
   readonly pose: SceneNeedPose;
   /** The tile it turns to (the hearth's middle, the dwarf it talks to, the water it drinks), or null to keep its facing. */
   readonly face: TileIndex | null;
+  /**
+   * A huddler's glance (T-1186): the world direction (one of the four, `[dx, dy]`) toward the nearest
+   * hostile the map shows, from the hearth's middle; absent with none shown, and for the other poses.
+   */
+  readonly glance?: readonly [number, number];
 }
 
 export interface SceneProjectile {

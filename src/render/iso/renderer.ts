@@ -21,7 +21,7 @@ import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_AHEAD_BUILD_MS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_CUT_SKY_LEVELS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { type Mutable, SceneLayers } from '../scene/scene';
@@ -30,7 +30,7 @@ import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../sprites/atlas';
 import type { SpriteKey } from '../sprites/keys';
 import { SurfaceVariety } from '../surface';
 import { IsoCamera } from './camera';
-import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, IsoCut, levelsDrawn, type CutMap } from './cut';
+import { CUT_BLOCK, CUT_SEEN, CUT_SECTION, CUT_UNDER_SEEN, IsoCut, isBlock, levelsDrawn, type CutMap } from './cut';
 import { boundsOf, type FlashArea, opBounds, opBoundsInto, opOverlaps, sameOp, type Bounds, type DrawLayer, type DrawList, type DrawLevel, type DrawOp, type SilhouetteOp, type SpriteOp } from './draw-list';
 import { layerKey, LayerCache, layerPlace } from './layer-cache';
 import { layerEvents } from './layer-events';
@@ -1571,15 +1571,26 @@ export class IsoRenderer {
   }
 
   /**
-   * Whether a tile is lit as the outdoors: an outdoor tile, and a cut top whose tile above (the one
-   * the cut takes away) is outdoor, so a hill cut by the view's level darkens with the land round it.
+   * Whether a tile is lit as the outdoors: an outdoor tile, and a cut top (a discovered block's, or
+   * an undiscovered one's drawn in the material of the block above) whose column, walked up through
+   * blocks (an undiscovered tile counts as one, so a hidden cave gives nothing away), reaches an
+   * outdoor tile within `ISO_CUT_SKY_LEVELS` levels: a hill one or two levels tall cut by the view's
+   * level darkens with the land round it. A cut under a hall's floor, or deeper under the ground, does not.
    */
   private outdoorTile(i: TileIndex, mask: number): boolean {
     const map = this.ctx.readers.map;
     if (map.isOutdoor(i)) return true;
-    if ((mask & CUT_SECTION) === 0) return false;
-    const above = i + map.w * map.h;
-    return above < map.w * map.h * map.d && map.isOutdoor(above);
+    if ((mask & (CUT_SECTION | CUT_UNDER_SEEN)) === 0) return false;
+    const plane = map.w * map.h;
+    const end = plane * map.d;
+    let a = i;
+    for (let n = 0; n < ISO_CUT_SKY_LEVELS; n += 1) {
+      a += plane;
+      if (a >= end) return false;
+      if (map.isOutdoor(a)) return true;
+      if (!isBlock(map, a)) return false;
+    }
+    return false;
   }
 
   /**
