@@ -24,5 +24,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1186 | [A sheltering dwarf huddles facing the fire, not glancing toward the danger](work/T-1186-gfx-huddle-glance.md) | [src](archive/tasks/T-1180-gfx-need-and-leisure-poses.md) | — | open |
 | T-1187 | [The reference fortress's carpet of goods lies mostly off its stockpiles, so the darker stockpile goods barely show there](work/T-1187-gfx-goods-off-stockpiles-not-darker.md) | [src](archive/tasks/T-1182-gfx-dwarves-lost-in-stockpiles.md) | — | open |
 | T-1188 | [At night the cut under a hill two levels tall stays at day light while the hill round it darkens](work/T-1188-gfx-hill-cut-night-light.md) | [src](archive/tasks/T-1182-gfx-dwarves-lost-in-stockpiles.md) | — | open |
+| T-1189 | [On the embark screen, a dwarf's trained skills sit at the top of the skill list, apart from the untrained ones](work/T-1189-embark-trained-skills-first.md) | owner 2026-12-14 | — | open |
+| T-1190 | [Enter on the embark screen asks before embarking](work/T-1190-embark-enter-confirms.md) | owner 2026-12-14 | — | open |
+| T-1191 | [The wagon lands near the middle of the map, not at its edge](work/T-1191-wagon-site-near-centre.md) | owner 2026-12-14 | — | open |
+| T-1192 | [The farm screen marks crops that cannot grow there](work/T-1192-farm-crops-that-cannot-grow.md) | owner 2026-12-14 | — | open |
+| T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
