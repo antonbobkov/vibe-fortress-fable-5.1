@@ -1,5 +1,7 @@
 # T-1193 — The main screen shows how much food, drink, wood and other key stock is left
 
+**Closed:** 2026-12-14, in 2e5c24e2.
+
 **Source:** the owner's feedback of 2026-12-14 · **Size:** S–M · **Needs:** an owner pick of a mock-up · **Status:** open
 
 ## Why
@@ -28,3 +30,15 @@ The owner picks; nothing is built yet. Contact sheet: `out/t-owner-ui-shots/t119
   Pros: answers "how long until we starve" directly; the colour draws the eye only when something needs doing, so the bar can be ignored on a good day; costs what A costs. Cons: days are an estimate (the drink rate and the thresholds need setting from the needs' rates, 10 § Needs); mixes days and counts on one row.
 
 **Recommendation: C.** It is A's one-row bar, which keeps the map's corner free and reads the same in both modes, with the two numbers that matter most turned into days and the warning colour only when a stock is short. Build: the bar as a fixed row above the map (not over it) so nothing is covered, the words at 80 columns in graphics mode too, the pictures alone on the large-text grid; the drink rate and the 10-day mark measured, not guessed.
+
+## Decision (owner, 2026-12-14)
+
+Option A: a stock bar across the top of the map: food, drink, wood, stone, metal bars, cloth and ammunition as counts, each after its word (ASCII) or its picture and word (graphics); a click opens Stocks. Both display modes, Interface sizes 1 and 1.5. The owner, later the same day: design and check at 1920 × 1080; no special narrow large-text variant unless it comes for free.
+
+Build notes (the builder's, under the pick): the bar covers the map view's top row (as the mock-up drew it, and as the boxes over the graphical map cover theirs), rather than taking a layout row of its own: a new layout row moved every map rect, many tests' cell arithmetic and every iso golden other branches are re-recording now, for no gain the owner asked for. A pointer on the bar is off the map in both modes; the minimap, the raid banner and its tags, the feed's cards, the alert wash and the tutorial's box lay out under it; edge scrolling's top edge is the row under it. The seventh entry counts every `ammo` item (bolts, arrows and sling stones) and is called "Ammo", not "Bolts". Pictures are the top-level category pictures (`item-cat:food`, `drink`, `wood`, `stone`, `bar`, `textile`, `ammo`), which every stock has. Where the bar is too narrow (graphics at 1.5 with a panel open, 44 columns), the picture goes against the word, then the words go (pictures and counts, the word in the tooltip): it came for free from the fitting, so it is in; glyph mode keeps the words and leaves off what does not fit. A follow-up: in glyph mode at the map's north edge the bar hides the world's row 0 (`docs/work/T-1209-glyph-view-row-under-stock-bar.md`).
+
+## Progress
+
+- Built: `src/ui/stock-bar.ts` (`stockEntries`, `drawStockBar`, `stockBarRect`, `underStockBar`), `HUD_STOCKS` in `src/ui/constants.ts`, drawn from `FortressScreen.drawScreen`. Spec: 24 § Fortress screen layout (and the tuning table), `ui-screens/fortress-screen.md`. Tests: `test/unit/ui/t1193-stock-bar.test.ts`, `test/e2e/stock-bar.spec.ts`.
+
+- Gates: CI run 49362035539 green (e2e: 63 passed). Before/after pictures: `out/t-owner-ui2-shots/`.

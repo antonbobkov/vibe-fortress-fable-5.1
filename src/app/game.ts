@@ -71,6 +71,7 @@ import { ConfirmScreen } from '@ui/screens/confirm';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
+import { underStockBar } from '@ui/stock-bar';
 import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
 import { SettingsScreen } from '@ui/screens/settings';
 import { LegendScreen } from '@ui/screens/legend';
@@ -2038,7 +2039,8 @@ export class Game {
     // A panel opened by a key, laid out now: a map cursor it left outside the map view, or near its edge, comes in as an arrow would bring it (24 § Panels).
     if (this.fortress.keepCursorInView()) return this.fortressFrame(live);
     if (live) this.checkTutorial();
-    this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
+    // The tutorial's box covers the map view's top left corner, under the stock bar.
+    this.tutorial?.draw(surface, underStockBar(this.compositor.layout.map), (name) => this.fortress.landmarks.get(name) ?? null);
     return { cells, surface, view };
   }
 

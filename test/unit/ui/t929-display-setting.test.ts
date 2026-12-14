@@ -12,6 +12,7 @@ import { MemoryStorage } from '@platform/storage';
 import { GLYPH_MAP_HOLE } from '@render/cellbuffer';
 import { DEFAULT_USER_SETTINGS, readSettings } from '@ui/settings';
 import { SettingsScreen } from '@ui/screens/settings';
+import { underStockBar } from '@ui/stock-bar';
 import { MockCanvas, mockCanvasFactory } from '../render/canvas-mock';
 import { press } from './ui-fixture';
 
@@ -117,7 +118,8 @@ describe('T-929 the display key', () => {
     expect(g.display).toBe('graphics');
     expect(g.textRows().join('\n')).toContain('Display: graphics.');
     const cells = g.cellBuffer();
-    const rect = g.compositor.layout.map;
+    // The map view under the stock bar, which covers its top row (T-1193).
+    const rect = underStockBar(g.compositor.layout.map);
     expect(cells).not.toBeNull();
     // Every map cell the interface does not write over is a hole, and a hole reads as a space.
     let holes = 0;

@@ -23,6 +23,7 @@ import { RAIDER_PURPOSES, raidersShown } from '@ui/raid-lines';
 import type { UiMark } from '@ui/ui-marks';
 import { press, registry } from '../ui-fixture';
 import { fontMasks, RasterCanvas, rasterCanvasFactory } from './raster-canvas';
+import { underStockBar } from '@ui/stock-bar';
 
 const masks = fontMasks(registry);
 
@@ -54,7 +55,7 @@ function marks(game: Game): readonly UiMark[] {
 
 /** The banner's card: a danger card across the map's top, inside its edge. */
 function bannerCard(game: Game): Extract<UiMark, { kind: 'card' }> | undefined {
-  const map = game.compositor.layout.map;
+  const map = underStockBar(game.compositor.layout.map); // T-1193: the boxes over the map lie under the stock bar.
   return marks(game).find((m): m is Extract<UiMark, { kind: 'card' }> => m.kind === 'card' && m.tone === 'danger' && m.rect.row === map.row + 1 && m.rect.cols === map.cols - 2);
 }
 
@@ -112,7 +113,7 @@ describe('T-962 the raid banner', () => {
     const card = bannerCard(game);
     if (card === undefined) throw new Error('no banner');
     // The feed's cards hold no line the banner tells.
-    const map = game.compositor.layout.map;
+    const map = underStockBar(game.compositor.layout.map); // T-1193: the boxes over the map lie under the stock bar.
     const feedCards = marks(game).filter((m) => m.kind === 'card' && m.rect.row > card.rect.row + card.rect.rows && m.rect.row < map.row + map.rows && m.rect.cols > 20);
     const lines = game.uiSurface?.lines() ?? [];
     for (const m of feedCards) expect(lines[m.rect.row]).not.toContain('A Gloam raid has come');
@@ -171,7 +172,7 @@ describe('T-962 the raid banner', () => {
 describe('T-962 the red edges and the raiders\' tags', () => {
   it('tints the map view\'s edges while a raid is on the map, and tags each raider on the view\'s level', async () => {
     const game = await gameIn('graphics', 't962-edges');
-    const map = game.compositor.layout.map;
+    const map = underStockBar(game.compositor.layout.map); // T-1193: the boxes over the map lie under the stock bar.
     // T-1015: the edge is a see-through red wash over the map's picture (a vignette mark), not a ring of cells.
     const vignette = (): UiMark | undefined => marks(game).find((m) => m.kind === 'vignette');
     expect(vignette()).toBeUndefined();
@@ -192,7 +193,7 @@ describe('T-962 the red edges and the raiders\' tags', () => {
 
   it('tints them while the hearth alert stands, with no raid', async () => {
     const game = await gameIn('graphics', 't962-hearth-edge');
-    const map = game.compositor.layout.map;
+    const map = underStockBar(game.compositor.layout.map); // T-1193: the boxes over the map lie under the stock bar.
     expect(marks(game).some((m) => m.kind === 'vignette')).toBe(false);
     game.host.submit({ type: 'SetAlert', level: 'hearth' });
     game.host.step(1);

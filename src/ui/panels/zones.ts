@@ -16,7 +16,7 @@
 
 import type { Command } from '@core/commands';
 import type { StockpileFilter } from '@core/components';
-import { TileFlag } from '@core/map3d';
+import { TileFlag, TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import type { BuildingsReader, RoomDiagnostics, RoomScore, ZoneView } from '@systems/buildings';
@@ -27,6 +27,7 @@ import { SEASON_NAMES } from '@core/calendar';
 import type { PlantRow } from '@systems/plants';
 import { ripeningOutlook, seasonAllows } from '@systems/plants/growth';
 import { FARM_PLOT, lightMatches } from '@systems/plants/plots';
+import { ASH_SOIL } from '@systems/plants/facts';
 import type { ItemsReader } from '@systems/items';
 import { HOSPITAL_BEDS_PER } from '@systems/health/constants';
 import { hospitalWants, noDressingToBeHad, zoneHolds } from '../hospital';
@@ -319,13 +320,24 @@ export class ZoneTool {
     return stock.countMatching({ type: ctx.registry.table<{ id: string }>('items').index('seed'), materialId: ctx.registry.table<{ id: string }>('materials').index(plant.id) });
   }
 
-  farmOptions(ctx: PanelContext): DropdownOption[] {
+  /**
+   * A season row's crop list (`panels.md` § Zones): `none`, then every crop the plot's light allows,
+   * A to Z. A crop that cannot grow on the plot in that season is dim, with why after it in the bad
+   * colour ({@link farmUnfit}) and no seed note; the rest say `(no seeds)` when none are in stock.
+   */
+  farmOptions(ctx: PanelContext, season: number = this.farmRow(ctx)): DropdownOption[] {
     const plants = ctx.readers.has('07') ? ctx.readers.of<PlantsReader>('07') : null;
     const kind = plants?.plotKind(this.selected);
     if (kind === undefined || kind === 'none' || kind === 'mixed') return [];
+    const zone = buildings(ctx)?.zone(this.selected);
+    const plot = zone === undefined ? null : farmPlotFacts(ctx, zone);
     return [{ id: '0', label: ctx.strings.get('ui.zone.farm_none') }, ...ctx.registry.table<PlantRow>('plants').rows
       .filter((p) => (p.kind === 'crop' || p.kind === 'cave_crop') && lightMatches(p, kind))
-      .map((p) => ({ id: p.id, label: this.seedsOf(ctx, p) === 0 ? ctx.strings.get('ui.zone.farm_no_seeds', { name: p.name }) : p.name }))];
+      .map((p): DropdownOption => {
+        const why = plot === null ? null : farmUnfit(ctx, plot, p, season);
+        if (why !== null) return { id: p.id, label: p.name, detail: why, dim: true, detailBad: true };
+        return { id: p.id, label: this.seedsOf(ctx, p) === 0 ? ctx.strings.get('ui.zone.farm_no_seeds', { name: p.name }) : p.name };
+      })];
   }
 
   /**
@@ -339,7 +351,7 @@ export class ZoneTool {
     const season = this.farmRow(ctx);
     const menu = this.farmMenus[season] as DropdownState;
     if (menu.open) {
-      const result = dropdownKey(menu, this.farmOptions(ctx), key);
+      const result = dropdownKey(menu, this.farmOptions(ctx, season), key);
       if (result === null) return false;
       if (result !== 'handled') ctx.submit({ type: 'SetPlotCrop', zoneId: this.selected, season, speciesId: result === '0' ? 0 : result });
       return true;
@@ -349,7 +361,7 @@ export class ZoneTool {
     const down = key.key === '↓' || key.key === 'ArrowDown';
     if ((up || down) && !key.shift) { this.farmSeason = Math.max(0, Math.min(3, season + (up ? -1 : 1))); return true; }
     if (key.key === 'Enter' && !key.shift) {
-      const options = this.farmOptions(ctx);
+      const options = this.farmOptions(ctx, season);
       const plant = this.cropOf(ctx, season);
       menu.open = true;
       menu.highlighted = Math.max(0, options.findIndex((o) => o.id === (plant?.id ?? '0')));
@@ -643,12 +655,13 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   const plants = ctx.readers.has('07') ? ctx.readers.of<PlantsReader>('07') : null;
   if (plants === null) return rect.row;
   const settings = plants.plotSettings(zone.id);
-  const options = tool.farmOptions(ctx);
   const highlighted = tool.farmRow(ctx);
   const t = s.theme;
   let row = rect.row;
   for (let season = 0; season < 4; season += 1) {
     if (row >= rect.row + rect.rows) break;
+    // Each row's list marks the crops that cannot grow in its own season.
+    const options = tool.farmOptions(ctx, season);
     const id = settings[season] ?? 0;
     const plant = id === 0 ? undefined : ctx.registry.table<PlantRow>('plants').byIndex(id);
     const here = season === highlighted;
@@ -692,6 +705,64 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
     row += 1;
   }
   return row;
+}
+
+/** What the crop list's reasons read of a farm plot: its kind and light, its temperature now, whether it is all ash. */
+interface FarmPlotFacts {
+  /** Every tile under a skylight: the plot keeps no seasons (07 § Under a skylight). */
+  readonly covered: boolean;
+  /** A surface plot not under glass: its crops must ripen before their seasons end. */
+  readonly seasonal: boolean;
+  /** The plot's coldest and warmest tile now, °C; null with no temperature reader. */
+  readonly minC: number | null;
+  readonly maxC: number | null;
+  /** Every tile is an ash tile (07 § Ash). */
+  readonly allAsh: boolean;
+}
+
+function farmPlotFacts(ctx: PanelContext, zone: ZoneView): FarmPlotFacts {
+  const map = ctx.readers.map;
+  const covered = allSkylit(map, zone.tiles);
+  const plants = ctx.readers.of<PlantsReader>('07');
+  const seasonal = plants.plotKind(zone.id) === 'surface' && !covered;
+  let minC: number | null = null;
+  let maxC: number | null = null;
+  if (ctx.readers.has('05')) {
+    const materials = ctx.readers.of<MaterialsReader>('05');
+    for (const tile of zone.tiles) {
+      const c = materials.temperatureAt(tile);
+      minC = minC === null ? c : Math.min(minC, c);
+      maxC = maxC === null ? c : Math.max(maxC, c);
+    }
+  }
+  const materials = ctx.registry.table<{ id: string }>('materials');
+  const ashSoil = materials.has(ASH_SOIL) ? materials.index(ASH_SOIL) : -1;
+  // 07 § Ash: an ash tile has the `ash` flag or is a floor of ash soil, as `SetPlotCrop` reads it.
+  const ashTile = (tile: TileIndex): boolean => (map.flagsAt(tile) & TileFlag.Ash) !== 0 || (ashSoil > 0 && map.kindAt(tile) === TileKind.Floor && map.materialAt(tile) === ashSoil);
+  const allAsh = zone.tiles.length > 0 && zone.tiles.every(ashTile);
+  return { covered, seasonal, minC, maxC, allAsh };
+}
+
+/**
+ * Why a crop cannot grow on a farm plot in a season, short, for its crop list (`panels.md` § Zones),
+ * or null when it can. The first that applies, by the rules the plants system grows by: not in the
+ * season (`seasonAllows`; a cave crop or a plot all under glass keeps no seasons); too cold or too
+ * hot (the current season's row only: no tile of the plot is in the crop's range now); it needs ash
+ * (a crop tagged `ash` on a plot not all ash, which `SetPlotCrop` refuses); too late (a surface crop
+ * that cannot ripen before its seasons end, `ripeningOutlook`, sown today in the current season and
+ * on the first day in the others).
+ */
+export function farmUnfit(ctx: PanelContext, plot: FarmPlotFacts, plant: PlantRow, season: number): string | null {
+  const strings = ctx.strings;
+  const cave = plant.kind === 'cave_crop' || plot.covered;
+  if (!seasonAllows(plant, cave, season)) return strings.get('ui.zone.farm_why_season', { season: seasonName(strings, SEASON_NAMES[season] ?? '').toLowerCase() });
+  const calendar = ctx.readers.calendar;
+  const now = season === calendar.season;
+  if (now && plot.maxC !== null && plot.maxC < plant.minC) return strings.get('ui.zone.farm_why_cold');
+  if (now && plot.minC !== null && plot.minC > plant.maxC) return strings.get('ui.zone.farm_why_hot');
+  if (plant.tags?.includes('ash') === true && !plot.allAsh) return strings.get('ui.zone.farm_why_ash');
+  if (plot.seasonal && plant.kind === 'crop' && !ripeningOutlook(plant, season, now ? calendar.dayOfSeason : 1).ripens) return strings.get('ui.zone.farm_why_late');
+  return null;
 }
 
 /**

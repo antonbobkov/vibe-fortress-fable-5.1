@@ -66,6 +66,7 @@ import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
 import { raidArrival } from '../raid-lines';
 import { Minimap, minimapLayout, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
+import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
 import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
 import { drawHelpPanel, HelpPanel, type HelpTab } from '../panels/help';
@@ -943,8 +944,11 @@ export class FortressScreen implements Screen {
     // Under `MIN_VIEW_COLS` columns (the large-text grid) an open panel leaves the map view too narrow
     // for the boxes: the minimap, the gauge and the camera bar wait until it closes (24 › The minimap and the level gauge).
     const boxes = surface.mode === 'graphics' && !(layout.sidebar !== null && surface.cols < MIN_VIEW_COLS);
-    this.minimap.draw(surface, layout.map, boxes ? this.minimapFrame() : null);
-    this.feed.draw(surface, this.banner.draw(surface, layout.map, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
+    // The stock bar across the map view's top row; the boxes over the map lay out under it.
+    drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'));
+    const under = underStockBar(layout.map);
+    this.minimap.draw(surface, under, boxes ? this.minimapFrame() : null);
+    this.feed.draw(surface, this.banner.draw(surface, under, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
     this.boxesMap = { ...layout.map };
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
@@ -1662,6 +1666,8 @@ export class FortressScreen implements Screen {
   private pointOfCell(p: { readonly col: number; readonly row: number; readonly px?: number | undefined; readonly py?: number | undefined }): TilePoint | null {
     const rect = this.host.layout().map;
     if (p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows) return null;
+    // The stock bar covers the map view's top row: a pointer on it is off the map, in either mode.
+    if (stockBarRect(rect)?.row === p.row) return null;
     const view = this.mapView();
     const at = p.px !== undefined && p.py !== undefined ? view.tileAt(p.px, p.py) : view.tileAtCell(p.col, p.row);
     return at === null || this.tileOf(at) === null ? null : at;
@@ -1701,8 +1707,11 @@ export class FortressScreen implements Screen {
    */
   private overMapBox(col: number, row: number): boolean {
     const within = (r: Rect): boolean => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows;
-    const map = this.host.layout().map;
-    const drawn = this.boxesMap;
+    const view = this.host.layout().map;
+    const bar = stockBarRect(view);
+    if (bar !== null && within(bar)) return true;
+    const map = underStockBar(view);
+    const drawn = this.boxesMap === null ? null : underStockBar(this.boxesMap);
     if (drawn === null || (drawn.col === map.col && drawn.row === map.row && drawn.cols === map.cols && drawn.rows === map.rows)) {
       const l = this.minimap.layout();
       const boxes = l === null ? [] : [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])];
@@ -3829,7 +3838,7 @@ export class FortressScreen implements Screen {
       return;
     }
     if (this.settings.edgeScrolling && at !== null && !this.dragging) {
-      const map = this.host.layout().map;
+      const map = underStockBar(this.host.layout().map);
       const dx = p.col === map.col ? -1 : p.col === map.col + map.cols - 1 ? 1 : 0;
       const dy = p.row === map.row ? -1 : p.row === map.row + map.rows - 1 ? 1 : 0;
       if (dx || dy) {
