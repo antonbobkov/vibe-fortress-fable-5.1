@@ -15,3 +15,9 @@ T-1180 gave a dwarf sheltering at the `hearth` alert (10's `retreat`) the `huddl
 ## Tests
 
 Unit (`test/unit/render/iso/`): a sheltering dwarf with a raider to its east leans or faces east on the frame the spec names; with none seen it does as now. Glyph goldens and world hashes unchanged.
+
+## Decision
+
+Picked without mock-ups (on the orchestrator's word): the shiver turns. A huddler by the fire faces the hearth's middle on the huddle's first frame and the danger's side on its second, the shiver (two steps in ten), so the crowd at the fire looks over its shoulders at the raid now and then; one with no hearth near faces the danger's side on both frames. No new frames: the body and every gear layer are drawn at the other facing. The side is the scene's (`SceneLayers.need`'s `glance`), worked out once a frame from the hearth's middle toward the nearest hostile the map shows (a stealthed one only once spotted, an unconscious one not), on any level, along the axis it lies farther along; with no hearth built, from the dwarf's own tile. Read-only: the world hash is unchanged by drawing. With Reduced motion the huddle holds its first frame, facing the fire.
+
+Pictures: `played-halls` with the raid by the wagon and the `hearth` alert, played 800 ticks (the halls' hearth at 27,14,26; the nearest raider west of it), zoom 3: `out/t-gfx-small-shots/t1186-shelter-z3-before.png`, `-after.png`, and `t1186-shelter-z3-sheet.png` (crops at 2×, before on the left, after on the right, at three moments where a huddler shivers: it turns its back to the camera, toward the raid, instead of facing the fire).
