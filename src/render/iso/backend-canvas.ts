@@ -31,15 +31,16 @@ import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
 import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
-import { TintCache } from '../sprites/tint';
+import { TINT_CANVAS_LEFT, TintCache } from '../sprites/tint';
 import { FrameComposer } from './backend-composite';
 import { diamondInterior, linePixels } from './backend-raster';
 import { flashMask } from './draw-list';
 import { boundsOf, type Bounds, type DrawLayer, type DrawList, type DrawOp, inDiamond, opBounds, sameOp, type SilhouetteOp } from './draw-list';
 import { SILHOUETTE_ALPHA, silhouetteKey, silhouettePixels } from './silhouette';
-import { CanvasPages, type PageSpot } from './canvas-pages';
+import { CanvasPages, ORIGIN_SKIP, type PageSpot } from './canvas-pages';
 import { SilhouetteSheet } from './silhouette-sheet';
 import { TintSheet } from './tint-sheet';
+import { pixelSwitch } from './look-switch';
 import { RunJoins, type RunNode } from './run-joins';
 
 /** Where a silhouette's pixels lie: its canvas and its top left there. */
@@ -625,7 +626,7 @@ export class CanvasBackend {
       }
       // Asked by the frame's id first: the source, a closure, is made only to tint it.
       const tinted = this.tints.heldCanvas(f.id, color, rim) ?? this.tints.canvas(this.atlas.tintSource(f), color, rim);
-      ctx.drawImage(tinted, i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
+      ctx.drawImage(tinted, TINT_CANVAS_LEFT + i0, j0, i1 - i0, j1 - j0, dx, dy, (i1 - i0) * z, (j1 - j0) * z);
     }
   }
 
@@ -692,9 +693,11 @@ export class CanvasBackend {
         // A run ends before the layer whose pixel, neither clear nor opaque, would lie over another such of the run (run-joins.ts).
         let node: RunNode | null = null;
         while (b < ops.length && b - a < 0xffff && stacks(first, ops[b] as DrawOp)) {
-          const next: RunNode = this.joins.then(node ?? this.joins.first((first as DrawOp & { kind: 'sprite' }).frame), (ops[b] as DrawOp & { kind: 'sprite' }).frame);
-          if (!next.ok) break;
-          node = next;
+          if (!pixelSwitch.off) {
+            const next: RunNode = this.joins.then(node ?? this.joins.first((first as DrawOp & { kind: 'sprite' }).frame), (ops[b] as DrawOp & { kind: 'sprite' }).frame);
+            if (!next.ok) break;
+            node = next;
+          }
           b += 1;
         }
         r[a] = b - a;
@@ -865,9 +868,9 @@ export class CanvasBackend {
     return { spot: put === null ? this.loneSilhouette(op, s) : { canvas: put.page.canvas, x: put.x, y: put.y }, s, made: true };
   }
 
-  /** A silhouette's pixels on a canvas of their own. */
+  /** A silhouette's pixels on a canvas of their own, {@link ORIGIN_SKIP} px in from its left (they are drawn at less than full opacity). */
   private loneSilhouette(op: SilhouetteOp, s: ReturnType<typeof silhouettePixels>): SheetSpot {
-    const canvas = this.factory(s.w, s.h);
+    const canvas = this.factory(ORIGIN_SKIP + s.w, s.h);
     const c = canvas.getContext('2d');
     if (c === null) throw new Error('iso canvas: no 2d context');
     const image = c.createImageData(s.w, s.h);
@@ -882,7 +885,7 @@ export class CanvasBackend {
       image.data[i * 4 + 2] = b;
       image.data[i * 4 + 3] = SILHOUETTE_ALPHA[k] as number;
     }
-    c.putImageData(image, 0, 0);
-    return { canvas, x: 0, y: 0 };
+    c.putImageData(image, ORIGIN_SKIP, 0);
+    return { canvas, x: ORIGIN_SKIP, y: 0 };
   }
 }
