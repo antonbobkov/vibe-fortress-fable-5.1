@@ -42,3 +42,5 @@ Measured with the board and seeded events at the logged rates (`t-new-music-soun
 | Reference hearth, sounds a second | 1.4 (drink 66 a minute) | 0.7 (drink 29 a minute) |
 
 Gap scaling caps the rate; it equals 1×'s rate only where the gap already bound at 1×. In a busy hall it thins the routine sounds by about half, the door by more.
+
+Gates: CI 49370503755 green on the merged head (e2e: 61 passed); goldens and world hashes unchanged.

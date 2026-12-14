@@ -27,3 +27,5 @@ The silence between fortress pieces is drawn evenly from 20 to 60 s (`MUSIC_SILE
 ## Progress
 
 Done on branch `t-sound`: the two constants, 24 § Tuning constants. Over an hour of the fortress tunes with a seeded draw (`t919-more-music.test.ts` § T-1166), music played **49%** of the time before (16 silences, mean 116 s) and **73%** after (25 silences, mean 39 s).
+
+Gates: CI 49370503755 green on the merged head (e2e: 61 passed); goldens and world hashes unchanged.
