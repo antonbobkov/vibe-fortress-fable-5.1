@@ -46,11 +46,18 @@ function mid(g: Game, r: Rect): { x: number; y: number } {
   return { x: (r.col + Math.floor(r.cols / 2) + 0.5) * cell, y: (r.row + Math.floor(r.rows / 2) + 0.5) * cell };
 }
 
-/** The dig tool armed (its panel open) and drawn, with the boxes laid out beside the panel. */
+/**
+ * The dig tool armed (its panel open) and drawn, with the boxes laid out beside the panel. The view
+ * centred where it was: at this zoom the map view beside the panel is narrower than the cursor's
+ * margins, so the key's panel moves the view a step to keep the cursor in (T-1206).
+ */
 function digArmed(g: Game): void {
+  const c = g.mapView.centre();
   g.handleKey(press('d'));
   g.render();
   expect(g.fortress.tool.active).toBe(true);
+  g.centerOn(c.x, c.y, c.z, true);
+  g.render();
 }
 
 /** `Esc` until the panel is closed (the tool first, then the panel). */
