@@ -294,6 +294,8 @@ export interface HeadlessOptions {
   readonly ruins?: readonly RuinRecord[];
   /** A loaded game labels its map once its buildings are restored (T-M2-11). */
   readonly deferLabels?: boolean;
+  /** A test fixture's own wagon site (`ArrivalOptions.site`, T-1191); omitted, 02's. */
+  readonly wagonSite?: ArrivalOptions['site'];
   /** Bootstrap a saved world without initial populations or their map side effects. */
   readonly loading?: boolean;
   /**
@@ -405,7 +407,7 @@ export class HeadlessGame {
     // A hostile that opens doors (the species flag `O`) passes an unlocked door (D-074).
     const species = this.registry.table<{ id: string; flags?: { opensDoors?: boolean } }>('creatures');
     this.movement.speciesOpensDoors = (s) => species.byIndex(s)?.flags?.opensDoors === true;
-    this.arrival = options.loading === true ? null : this.embark(options.embark ?? 'none', options.spec ?? FLAT_TEST_SPEC, options.fortressName);
+    this.arrival = options.loading === true ? null : this.embark(options.embark ?? 'none', options.spec ?? FLAT_TEST_SPEC, options.fortressName, options.wagonSite);
     // The arrival set the calendar to its hour after 06's `init`: 06 reads the hour again (D-103).
     if (this.arrival !== null) (systems.find((s) => s instanceof WeatherSystem) as WeatherSystem | undefined)?.refresh();
     // The idle anchor until there is a hearth hall: the wagon tile (`creature-brains.md`; D-057).
@@ -421,7 +423,7 @@ export class HeadlessGame {
    * runs with the party of an embark session (`embark.party` stream of the world seed) and the
    * preset's skills and supplies.
    */
-  private embark(embark: HeadlessEmbark, spec: LocalMapSpec, fortressName: string | undefined): ArrivalResult | null {
+  private embark(embark: HeadlessEmbark, spec: LocalMapSpec, fortressName: string | undefined, site?: ArrivalOptions['site']): ArrivalResult | null {
     if (embark === 'none') return null;
     let session: EmbarkSession;
     if (typeof embark === 'object' && 'session' in embark) {
@@ -434,6 +436,7 @@ export class HeadlessGame {
         testing: session.testing,
         spawnDwarf: spawnApiDwarfSpawner(this.world),
         ...this.arrivalHooks(),
+        ...(site === undefined ? {} : { site }),
       });
     }
     const preset = embark === 'default' ? DEFAULT_EMBARK_PRESET : embark.preset;
@@ -447,6 +450,7 @@ export class HeadlessGame {
       testing: session.testing,
       spawnDwarf: spawnApiDwarfSpawner(this.world),
       ...this.arrivalHooks(),
+      ...(site === undefined ? {} : { site }),
     });
   }
 

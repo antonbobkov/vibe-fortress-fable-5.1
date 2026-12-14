@@ -313,6 +313,11 @@ export interface ArrivalOptions {
   readonly items?: readonly TestingItemLine[];
   /** A testing embark: the fortress is marked `testing` (`02` § Testing mode). */
   readonly testing?: boolean;
+  /**
+   * A test fixture's own wagon site in place of step 2's (T-1191: a fixture whose plan was drawn
+   * around the wagon at the arrival edge keeps it there); `null` falls back to step 2.
+   */
+  readonly site?: (map: Map3D) => WagonSite | null;
 }
 
 export interface ArrivalResult {
@@ -465,7 +470,7 @@ export function arrive(world: World, spec: LocalMapSpec, party: readonly DwarfRe
   const registry = world.registry;
   // T-1191: 22's walker labels of the bare map (a world without 22 has none: any patch will do).
   const labelOf = world.readers.has('pathing') ? (i: TileIndex): number => world.readers.pathing.labelOf(i, 'walker') : null;
-  const wagon = findWagonSite(map, labelOf === null ? undefined : onFootFromBorder(map, labelOf));
+  const wagon = options.site?.(map) ?? findWagonSite(map, labelOf === null ? undefined : onFootFromBorder(map, labelOf));
   if (wagon === null) throw new Error('arrival: no wagon site on the map');
   const centre = map.index(wagon.x, wagon.y, wagon.z);
   // The party and the animals stand where they can walk to the wagon: the label of a patch tile

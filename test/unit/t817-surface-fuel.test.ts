@@ -43,6 +43,13 @@ describe('T-817 the three-year script counts the fuel on the smelter\'s side of 
     expect(site, 'a bare surface site').toBeGreaterThanOrEqual(0);
     const smelter = w.build('smelter', site);
     state.placedIds['smelter'] = smelter;
+    // T-1191: on the timeline since the wagon stands at the centre, a little charcoal lies about by
+    // the end of the setup; it is kept out of the count (forbidden), so the fuel starts at none.
+    const types = w.game.registry.table('items');
+    const fuel = new Set([types.index('charcoal_bar'), types.index('coal_bar')]);
+    for (const id of w.game.world.entities.with(C.Item)) {
+      if (fuel.has(w.game.world.entities.get(id, C.Item)!.type)) expect(w.game.world.applyCommand({ type: 'ForbidItem', itemId: id, on: true }).ok).toBe(true);
+    }
     w.step(1);
     const orders = withOrders(w, smelter);
     expect(fuelToHand(w, smelter), 'no fuel yet').toBe(0);

@@ -13,3 +13,10 @@ Find the wagon site nearest the map's centre instead: the 3×3 walkable treeless
 ## Spec
 
 `02-systems/02-embark-and-loadout.md` § Arrival, step 2; `ARRIVAL_SEARCH_DEPTH`.
+
+## Progress (branch t1191-wagon)
+
+- Rule (02 § Arrival step 2, tuning rows `ARRIVAL_SEARCH_RADIUS` 20 and `ARRIVAL_MAGMA_CLEARANCE` 6, replacing `ARRIVAL_SEARCH_DEPTH`): the clear 3×3 patch nearest the map's centre within the radius, else the nearest patch with trees, felled; a patch has no magma within the clearance and a non-tree tile joined on foot (22's walker labels of the bare map) to a surface tile of the border, each rule dropped in turn when no patch meets it. The party and the animals stand ring by ring round the wagon on tiles joined on foot to its patch. Arrivals (migrants, caravans, raids) still enter at their edges. 03's boneyards keep their band at the arrival edge (`BONEYARD_WAGON_BAND`, now its own 20).
+- Probe of 86 maps (14 biomes × relief 0–3, lakes, volcanoes, brooks, rivers, generated worlds): every wagon within 10 tiles of the centre, none needing trees felled, every party joined on foot to the north edge.
+- Test `test/unit/embark/t1191-wagon-near-centre.test.ts`: open ground, a lake, a cliff-bound hill, a hill with ramps, a volcano's pipe, woods.
+- Sweeps: branch sweep 49233567643 paired with base 49162967338 (`5f3057c4`, the same sim code as `9b286f8b`); defence_seeds 49233577755 against 49162969620.
