@@ -157,6 +157,8 @@ Pass 5 (branch `t1161-newday`; every decision as before, world hash `d16745d7c81
 | 49285195346 | wip 3 | 3.35 ms | 17.0 ms | 800 17.0, 500 16.9, 520 14.7 |
 | 49285200866 | wip 3 | 5.21 ms | 28.5 ms | 799 28.5, 800 24.9, 500 21.5 |
 
+After master's T-1178 was merged in, master's hash is still `d16745d7c81b0cb5` (run 49286298055, average 3.23 ms, worst 18.7 at tick 800) and so is the branch's (run 49286309833, average 5.2 ms, worst 23.8 at tick 800).
+
 On runners whose average tick is 3.0 to 3.4 ms the worst tick is now 16 to 17 ms. Tick 800 on a slow runner fell from 74 to 27 ms in a single pass (breakdown runs 49275850915 and 49284790267); renown's portable wealth from about 5 to 0.5 ms.
 
 Not met: 20 ms on every runner. On a 4 ms runner the drink search's tick 1300 can reach 21 ms, and on a 5.2 ms runner the new day and the hours reach 22 to 28 ms. What is left (warm pass 3 of breakdown run 49284790267, a 5.7 ms runner), largest first:
