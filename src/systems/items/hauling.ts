@@ -129,6 +129,8 @@ export interface NoHomeReview {
 interface AsideBlock {
   readonly writes: number;
   readonly items: number;
+  /** The tiles out of the way but for the items on them (`outOfTheWayStill`), ascending. */
+  readonly still: readonly TileIndex[];
   readonly tiles: readonly TileIndex[];
 }
 
@@ -514,6 +516,8 @@ export class Hauling {
 
   private hasJob(id: EntityId): boolean {
     const jobs = this.host.jobs();
+    // Every haul and dump job names its item as its target: an item no job names has neither, and no key is made.
+    if (jobs.targeted !== undefined && !jobs.targeted(id)) return false;
     let keys = this.jobKeys.get(id);
     if (keys === undefined) {
       if (this.jobKeys.size >= JOB_KEYS_KEPT) this.jobKeys.clear();
@@ -824,13 +828,14 @@ export class Hauling {
     try {
       for (const id of this.wants.slice()) {
         if (created >= HAUL_JOBS_PER_TICK) break;
-        if (worked) {
-          epoch = this.epoch();
-          roomKey = this.roomKey(epoch);
-          worked = false;
-        }
         const waiting = this.parked.get(id);
         if (waiting !== undefined) {
+          // (Read again only when a waiting item is compared with them: nothing else reads them.)
+          if (worked) {
+            epoch = this.epoch();
+            roomKey = this.roomKey(epoch);
+            worked = false;
+          }
           if (waiting.epoch === epoch && waiting.needs > this.freeRoom(waiting.cls, roomKey) &&
             !(hospitals.length > 0 && this.host.store.hospitalHasSlot(hospitals, id))) continue;
           this.parked.delete(id);
@@ -1014,14 +1019,14 @@ export class Hauling {
 
   /**
    * A tile out of the way but for what is read when it is asked for (no haul bound for it, a dwarf may walk it, it is
-   * reached from the item): a floor with no designation, in no zone or stockpile, with no building and no item.
+   * reached from the item) and for the items on it (it has none): a floor with no designation, in no zone or stockpile,
+   * with no building. What the chunk's tiles (`Map3D.chunkWrites`), the zones and the stockpiles decide.
    */
-  private outOfTheWay(t: TileIndex): boolean {
+  private outOfTheWayStill(t: TileIndex): boolean {
     const map = this.core.host.map;
     const store = this.host.store;
     if (map.kindAt(t) !== TileKind.Floor || map.designationAt(t) !== Designation.None) return false;
-    if (store.stockpileAt(t) !== 0 || this.host.zoneTypeAt(t) !== '' || map.buildingAtTile(t) !== 0) return false;
-    return !store.anyItemOn(t);
+    return store.stockpileAt(t) === 0 && this.host.zoneTypeAt(t) === '' && map.buildingAtTile(t) === 0;
   }
 
   /** The tiles out of the way (`outOfTheWay`) in one chunk of a level, ascending. */
@@ -1035,14 +1040,22 @@ export class Hauling {
     const items = this.core.looseItemsStamp(first);
     let block = this.asideBlocks.blocks.get(c);
     if (block === undefined || block.writes !== writes || block.items !== items) {
-      const tiles: TileIndex[] = [];
-      for (let y = cy * CHUNK_SIZE; y < Math.min(map.h, (cy + 1) * CHUNK_SIZE); y += 1) {
-        for (let x = cx * CHUNK_SIZE; x < Math.min(map.w, (cx + 1) * CHUNK_SIZE); x += 1) {
-          const t = map.index(x, y, z);
-          if (this.outOfTheWay(t)) tiles.push(t);
+      // The tiles the chunk's tiles, zones and stockpiles leave out of the way are kept while those stand; only the
+      // items on them are read again when the chunk's loose items change.
+      let still = block !== undefined && block.writes === writes ? block.still : null;
+      if (still === null) {
+        const found: TileIndex[] = [];
+        for (let y = cy * CHUNK_SIZE; y < Math.min(map.h, (cy + 1) * CHUNK_SIZE); y += 1) {
+          for (let x = cx * CHUNK_SIZE; x < Math.min(map.w, (cx + 1) * CHUNK_SIZE); x += 1) {
+            const t = map.index(x, y, z);
+            if (this.outOfTheWayStill(t)) found.push(t);
+          }
         }
+        still = found;
       }
-      block = { writes, items, tiles };
+      const store = this.host.store;
+      const tiles = still.length === 0 ? still : still.filter((t) => !store.anyItemOn(t));
+      block = { writes, items, still, tiles };
       this.asideBlocks.blocks.set(c, block);
     }
     return block.tiles;
