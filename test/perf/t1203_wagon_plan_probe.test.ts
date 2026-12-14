@@ -13,7 +13,6 @@ import { edgeSite } from '@systems/embark/edge-site';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 import type { TestWorld } from '../scenarios/test-world';
-import { THREE_YEARS_20_SEEDS } from './three_years_seeds.test';
 import { DEFENCE_YEAR_SEEDS } from './defence_year_seeds';
 
 /** The gate the plan chose before T-1203: the window x 28..35, y 8..13, nearest the old edge site + 6. */
@@ -44,13 +43,18 @@ function probe(seed: string, peril: number, relief: 0 | 1): void {
   const w = relief === 0 ? threeYearsWorld(seed, peril, 'none', 0) : threeYearsWorld(seed, peril);
   const wagon = w.game.arrival!.wagon;
   const before = oldGate(w);
+  const oldZ = edgeSite(w.map, 'n', false)?.z ?? -1;
+  let oldPile = 0;
+  if (before !== null) for (let y = before.y - 2; y <= before.y + 3; y += 1) for (let x = before.x - 11; x <= before.x - 4; x += 1) {
+    if (x >= 1 && x < w.map.w - 1 && w.readers.of<BuildingsReader>('14').zoneTileQualifies('stockpile', w.index(x, y, oldZ))) oldPile += 1;
+  }
   const state = setupThreeYearsFortress(w);
   const gate = { x: state.cx + 6, y: state.cy + 6 };
   const buildings = w.readers.of<BuildingsReader>('14');
   const pile = buildings.zone(state.surfaceStockpileId);
   const haul = pile === undefined ? -1 : Math.min(...pile.tiles.map((t) => Math.max(Math.abs(w.map.xOf(t) - wagon.x), Math.abs(w.map.yOf(t) - wagon.y)) - 1));
   const rooms = state.bedroomPlans.length;
-  console.log(`[t1203_plan] ${JSON.stringify({ seed, wagon: [wagon.x, wagon.y, wagon.z], gate: [gate.x, gate.y], oldGate: before === null ? null : [before.x, before.y], rooms, haul, pileTiles: pile?.tiles.length ?? 0 })}`);
+  console.log(`[t1203_plan] ${JSON.stringify({ seed, wagon: [wagon.x, wagon.y, wagon.z], gate: [gate.x, gate.y, state.z], oldGate: before === null ? null : [before.x, before.y], rooms, haul, pileTiles: pile?.tiles.length ?? 0, oldPile })}`);
   const lines: string[] = [`${seed}: wagon W (${wagon.x},${wagon.y},${wagon.z}), gate G (${gate.x},${gate.y}), old gate o ${before === null ? '-' : `(${before.x},${before.y})`}, rooms ${rooms}, haul ${haul}`];
   const wagonId = buildings.wagon();
   for (let y = 0; y < w.map.h; y += 1) {
@@ -75,7 +79,10 @@ function probe(seed: string, peril: number, relief: 0 | 1): void {
   writeFileSync(`out/t1203/${seed}.txt`, `${lines.join('\n')}\n`);
 }
 
+/** The sweep's twenty seeds (`three_years_seeds.test.ts`, not imported: that would play them). */
+const SWEEP_SEEDS = [0, 2, 4].flatMap((peril) => Array.from({ length: peril === 4 ? 6 : 7 }, (_, i) => ({ seed: `three-years-p${peril}-${i + 1}`, peril })));
+
 describe('T-1203 probe: the plan round the wagon', () => {
-  it.each(THREE_YEARS_20_SEEDS)('$seed', ({ seed, peril }) => probe(seed, peril, 1));
+  it.each(SWEEP_SEEDS)('$seed', ({ seed, peril }) => probe(seed, peril, 1));
   it.each(DEFENCE_YEAR_SEEDS.map((seed) => ({ seed })))('$seed', ({ seed }) => probe(seed, 2, 0));
 });
