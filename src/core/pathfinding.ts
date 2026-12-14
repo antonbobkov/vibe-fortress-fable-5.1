@@ -155,6 +155,9 @@ const MEMO_PASSABLE = 2;
 const MEMO_CORNER_KNOWN = 4;
 const MEMO_CORNER = 8;
 const MEMO_COST_KNOWN = 16;
+/** Whether the tile's vertical edges are known to be none (`MEMO_VERTICAL_NONE` with it) for this class and mover. */
+const MEMO_VERTICAL_KNOWN = 32;
+const MEMO_VERTICAL_NONE = 64;
 
 /**
  * What the tile graph answered for each tile, for one movement class and mover, while nothing it reads changes (one
@@ -374,9 +377,11 @@ export class TileGraph implements ConnectivityGraph {
     }
   }
 
-  private vertical(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, withCost: boolean): void {
+  /** The vertical edges leaving `i`, given to `fn`; returns how many there were. */
+  private vertical(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, withCost: boolean): number {
     const map = this.map;
-    if (!map.validIndex(i)) return;
+    if (!map.validIndex(i)) return 0;
+    let edges = 0;
     const kind = map.kindAt(i);
     // Stairs. `large` creatures cannot use them; ramps are their only vertical route.
     if (cls !== 'large' && (kind === K_STAIRS_UP || kind === K_STAIRS_UPDOWN)) {
@@ -389,6 +394,7 @@ export class TileGraph implements ConnectivityGraph {
           !this.hooks.lockedHatchAt(up)
         ) {
           fn(up, withCost ? this.cost(up, cls, mover) : 0);
+          edges += 1;
         }
       }
     }
@@ -402,6 +408,7 @@ export class TileGraph implements ConnectivityGraph {
           !this.hooks.lockedHatchAt(i)
         ) {
           fn(down, withCost ? this.cost(down, cls, mover) : 0);
+          edges += 1;
         }
       }
     }
@@ -420,6 +427,7 @@ export class TileGraph implements ConnectivityGraph {
           const u = map.above(w);
           if (u < 0 || !this.passable(u, cls, mover)) continue;
           fn(u, withCost ? this.cost(u, cls, mover) : 0);
+          edges += 1;
         }
       }
     }
@@ -436,8 +444,10 @@ export class TileGraph implements ConnectivityGraph {
         const over = map.above(r);
         if (over < 0 || map.kindAt(over) !== K_OPEN || this.hooks.lockedHatchAt(over)) continue;
         fn(r, withCost ? this.cost(r, cls, mover) : 0);
+        edges += 1;
       }
     }
+    return edges;
   }
 
   /** Every edge leaving `i`: the eight horizontal ones, then the vertical ones. */
@@ -453,9 +463,12 @@ export class TileGraph implements ConnectivityGraph {
   forEachEdgeMemo(i: TileIndex, cls: MovementClass, fn: EdgeSink, mover: MoverOptions, memo: EdgeMemo): void {
     const map = this.map;
     if (map.validIndex(i)) {
+      const w = map.w;
       const x = map.xOf(i);
       const y = map.yOf(i);
-      const z = map.zOf(i);
+      // A tile off the map's edge has all eight neighbours on its level: each is `i` plus its offset.
+      const inside = x > 0 && y > 0 && x < w - 1 && y < map.h - 1;
+      const z = inside ? 0 : map.zOf(i);
       // Whether each cardinal neighbour blocks a diagonal past it (-1: not yet asked).
       let westBlocks = -1;
       let eastBlocks = -1;
@@ -465,10 +478,12 @@ export class TileGraph implements ConnectivityGraph {
         const d = HORIZONTALS[k] as readonly [number, number];
         const dx = d[0];
         const dy = d[1];
-        const nx = x + dx;
-        const ny = y + dy;
-        if (!map.inBounds(nx, ny, z)) continue;
-        const j = map.index(nx, ny, z);
+        let j: TileIndex;
+        if (inside) j = i + dy * w + dx;
+        else {
+          if (!map.inBounds(x + dx, y + dy, z)) continue;
+          j = map.index(x + dx, y + dy, z);
+        }
         let bits = memo.known(j);
         if ((bits & MEMO_PASSABLE_KNOWN) === 0) {
           const pass = this.passable(j, cls, mover);
@@ -477,18 +492,19 @@ export class TileGraph implements ConnectivityGraph {
         }
         if ((bits & MEMO_PASSABLE) === 0) continue;
         if (dx !== 0 && dy !== 0) {
+          // The corners beside the diagonal: (x + dx, y) and (x, y + dy).
           if (dx < 0) {
-            if (westBlocks < 0) westBlocks = this.memoCorner(map.index(nx, y, z), cls, mover, memo);
+            if (westBlocks < 0) westBlocks = this.memoCorner(i - 1, cls, mover, memo);
             if (westBlocks === 1) continue;
           } else {
-            if (eastBlocks < 0) eastBlocks = this.memoCorner(map.index(nx, y, z), cls, mover, memo);
+            if (eastBlocks < 0) eastBlocks = this.memoCorner(i + 1, cls, mover, memo);
             if (eastBlocks === 1) continue;
           }
           if (dy < 0) {
-            if (northBlocks < 0) northBlocks = this.memoCorner(map.index(x, ny, z), cls, mover, memo);
+            if (northBlocks < 0) northBlocks = this.memoCorner(i - w, cls, mover, memo);
             if (northBlocks === 1) continue;
           } else {
-            if (southBlocks < 0) southBlocks = this.memoCorner(map.index(x, ny, z), cls, mover, memo);
+            if (southBlocks < 0) southBlocks = this.memoCorner(i + w, cls, mover, memo);
             if (southBlocks === 1) continue;
           }
           fn(j, Math.trunc((this.memoCost(j, bits, cls, mover, memo) * DIAGONAL_COST_NUMERATOR) / STEP_COST));
@@ -496,6 +512,12 @@ export class TileGraph implements ConnectivityGraph {
           fn(j, this.memoCost(j, bits, cls, mover, memo));
         }
       }
+      // Most tiles have no stairs or ramp edge: once found to have none, they are not asked again.
+      const own = memo.known(i);
+      if ((own & MEMO_VERTICAL_KNOWN) !== 0 && (own & MEMO_VERTICAL_NONE) !== 0) return;
+      const edges = this.vertical(i, cls, fn, mover, true);
+      memo.set(i, edges === 0 ? MEMO_VERTICAL_KNOWN | MEMO_VERTICAL_NONE : MEMO_VERTICAL_KNOWN);
+      return;
     }
     this.vertical(i, cls, fn, mover, true);
   }
