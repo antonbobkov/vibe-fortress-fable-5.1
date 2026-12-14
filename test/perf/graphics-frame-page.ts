@@ -28,8 +28,9 @@
  * T-1201: a pair's sides are compared with the reference backend after their timed frames, not every
  * tenth frame (a compare slowed the frame after it, which was always the first side's), and a pair whose
  * two sides are the same is reported, as compared before and now, for the pairs' bias.
- * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), both
- * ways round, the change half the difference of the two pairs' "b less a" (`changes`).
+ * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), and
+ * the pictures within the cells drawn again with no clip and under it (`clipSwitch`), each both ways
+ * round, the change half the difference of the two pairs' "b less a" (`changes`).
  */
 
 import { loadGame } from '@app/game-save';
@@ -40,7 +41,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
-import { lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
+import { clipSwitch, lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -454,6 +455,10 @@ export async function run(fixture: string): Promise<PageResult> {
   await allocMark(`${fixture} at 4× at zoom 1, flowing light paired`);
   bothWays('the flowing light read as its frame changes', (b) => {
     lightSwitch.off = b;
+  });
+  // T-1115 pass 6: the pictures within the cells drawn again with no clip, against every one under it.
+  bothWays('the pictures within the cells drawn with no clip', (b) => {
+    clipSwitch.off = b;
   });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   // T-1180: the need poses' cost, frame for frame: as it is (a), and with no dwarf given a need pose (b: drawn idle, as before them).

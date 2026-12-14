@@ -20,3 +20,10 @@ export const pixelSwitch = { off: false };
  * before, not as the light's frame changes. The game never sets it.
  */
 export const lightSwitch = { off: false };
+
+/**
+ * The frame measurement's switch for T-1115's cells drawn without their clip: with `off` set, the
+ * composer draws every picture of the cells drawn again under the cells' clip, as before, not only
+ * those that reach past them. The game never sets it.
+ */
+export const clipSwitch = { off: false };

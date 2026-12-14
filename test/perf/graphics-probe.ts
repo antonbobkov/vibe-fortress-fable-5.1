@@ -49,10 +49,14 @@ export interface Probe {
   ops2: number;
   rects1: number;
   rects2: number;
+  /** T-1115 pass 6: the pictures (runs) drawn in the cells with no clip and under it, and the clips set. */
+  free: number;
+  clipped: number;
+  clips: number;
 }
 
 const part = (): Part => ({ ms: 0, n: 0 });
-const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part(), ops: part(), cells1: part(), cells2: part(), layerWhole: part(), layerPart: part(), aheadBuild: part(), aheadDraw: part(), ops1: 0, ops2: 0, rects1: 0, rects2: 0 });
+const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part(), ops: part(), cells1: part(), cells2: part(), layerWhole: part(), layerPart: part(), aheadBuild: part(), aheadDraw: part(), ops1: 0, ops2: 0, rects1: 0, rects2: 0, free: 0, clipped: 0, clips: 0 });
 
 let acc: Probe = fresh();
 let installed = false;
@@ -105,7 +109,12 @@ export function installProbe(): void {
   const cellsAgain = (FrameComposer.prototype as unknown as Record<string, Fn>)['cellsAgain'] as Fn;
   (FrameComposer.prototype as unknown as Record<string, Fn>)['cellsAgain'] = function (this: unknown, ...args: unknown[]): unknown {
     const n0 = acc.ops.n;
+    const counts = (this as { cellCounts: { free: number; clipped: number; clips: number } }).cellCounts;
+    const c0 = { ...counts };
     const result = cellsAgain.apply(this, args);
+    acc.free += counts.free - c0.free;
+    acc.clipped += counts.clipped - c0.clipped;
+    acc.clips += counts.clips - c0.clips;
     const rects = (this as { rects: { n: number } }).rects.n;
     if (args[2] === 1) {
       acc.ops1 += acc.ops.n - n0;
@@ -159,6 +168,7 @@ export function probeLine(p: Probe): string {
   add('ahead drawn', p.aheadDraw);
   if (p.ops.n > 0) out.push(`${Math.round(p.ops.n)} ops drawn`);
   if (p.rects1 + p.rects2 > 0) out.push(`cells: ${Math.round(p.ops1)} ops in ${Math.round(p.rects1)} boxes, buried ${Math.round(p.ops2)} ops in ${Math.round(p.rects2)} boxes`);
+  if (p.free + p.clipped > 0) out.push(`pictures in the cells: ${Math.round(p.free)} with no clip, ${Math.round(p.clipped)} under it, ${Math.round(p.clips)} clips set`);
   return out.join(', ');
 }
 
@@ -177,6 +187,9 @@ export function meanProbe(ps: readonly Probe[]): Probe {
     m.ops2 += p.ops2 / ps.length;
     m.rects1 += p.rects1 / ps.length;
     m.rects2 += p.rects2 / ps.length;
+    m.free += p.free / ps.length;
+    m.clipped += p.clipped / ps.length;
+    m.clips += p.clips / ps.length;
     m.renderOps += p.renderOps / ps.length;
   }
   for (const k of parts) m[k].n = Math.round(m[k].n * 10) / 10;
