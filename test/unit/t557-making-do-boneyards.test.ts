@@ -17,7 +17,6 @@ import type { TileIndex } from '@core/types';
 import { Compositor } from '@render/compositor';
 import { Palette } from '@render/palette';
 import type { CombatReader } from '@systems/combat';
-import { ARRIVAL_SEARCH_DEPTH } from '@systems/embark/constants';
 import type { ItemsReader } from '@systems/items';
 import type { MoraleReader } from '@systems/morale';
 import { TerrainFacts, digDrop, type TerrainReader, type TerrainSystem } from '@systems/terrain';
@@ -84,8 +83,8 @@ function inward(s: ReturnType<typeof spec>, map: Map3D, i: TileIndex): number {
 }
 
 describe('T-557 stage 9b draws on its own stream, only in the four biomes', () => {
-  it('the wagon band the skeletons keep out of is 02\'s arrival search depth', () => {
-    expect(BONEYARD_WAGON_BAND).toBe(ARRIVAL_SEARCH_DEPTH);
+  it('the arrival band the skeletons keep out of is 20 tiles (T-1191: the wagon is searched from the centre now)', () => {
+    expect(BONEYARD_WAGON_BAND).toBe(20);
   });
 
   for (const key of Object.keys(BEFORE)) {

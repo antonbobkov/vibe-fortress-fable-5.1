@@ -23,6 +23,8 @@ const scenario: Scenario = {
     },
   },
   embark: { session: () => createHomesteadEmbarkSession(contentRegistry(), 'homestead-year') },
+  // T-1191: the homestead's plan (the farms north of the brook) was laid out round the wagon by the north edge.
+  wagonAtEdge: true,
   timeoutMs: 360_000,
   run: (w: TestWorld) => {
     runHomesteadYear(w);
