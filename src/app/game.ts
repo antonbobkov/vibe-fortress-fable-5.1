@@ -510,7 +510,7 @@ export class Game {
    * What the sound effects hear from (24 § Sound effects): the fortress map's view while the fortress
    * screen shows it, or null.
    */
-  private soundView(): { readers: ReaderSet; view: SoundView } | null {
+  private soundView(): { readers: ReaderSet; view: SoundView; speed: number } | null {
     if (this.top() !== FORTRESS || !this.host.started) return null;
     const map = this.fortress.mapView();
     const centre = map.centre();
@@ -528,7 +528,7 @@ export class Game {
       const at = map.screenOf({ x: p.x, y: p.y, z: centre.z });
       return at === null ? null : (at.x - middle.x) / half;
     };
-    return { readers: this.host.readers, view: across === undefined ? { centre, box } : { centre, box, across } };
+    return { readers: this.host.readers, view: across === undefined ? { centre, box } : { centre, box, across }, speed: this.host.speed() };
   }
 
   /** Once a frame: the sound effects of what happened in view (nothing without an audio output). */

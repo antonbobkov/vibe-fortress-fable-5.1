@@ -1,6 +1,8 @@
 # T-1165 — At 4× one routine sound plays once or twice a second: the hearth slurps, the halls creak
 
-**Source:** [play-test 9](../../reports/audits/2026-12-13-playtest-9.md) · **Size:** S–M · **Needs:** the owner's pick of A, B or C · **Status:** open
+**Closed:** 2026-12-14, in 9e37a114.
+
+**Source:** [play-test 9](../../../reports/audits/2026-12-13-playtest-9.md) · **Size:** S–M · **Needs:** the owner's pick of A, B or C · **Status:** open
 
 ## Why
 
@@ -24,3 +26,23 @@ Pick one (or A with C):
 ## Tests
 
 Unit (`t-new-music-sounds.test.ts` style, a fake sound output): at speed 4, 40 `MealEaten` events in 10 s of a visible hall start no more `eat` sounds than at speed 1 (A), or no more than one every `SOUND_SAME_MIN_S` (B); the work sounds and `hit` are unchanged.
+
+## Decision (owner, 2026-12-14)
+
+Option A: gaps in game time for the routine one-shots (`eat`, `drink`, `door`, `haul_drop`). Their `Gap` scales with the game's speed, so at 4× it lasts four times as long on the clock; the work sounds and the fights keep wall-clock gaps. B and C are not done.
+
+## Progress
+
+Done on branch `t-sound`. `SOUND_GAME_GAPS` (24 § Tuning constants) lists the routine sounds; `SoundBoard.frame` takes the game's speed (the app passes the host's, paused counts as 1) and `gapOf` multiplies those sounds' gaps by it. Spec: 24 § Sound effects (Not too many), the tuning table, sounds.md § Recipes (`Gap`).
+
+Measured with the board and seeded events at the logged rates (`t-new-music-sounds.test.ts` § T-1165):
+
+| At 4× | Before | After |
+|---|---|---|
+| `pt9-a` hall, routine sounds a second | 3.2 (door 1.8) | 1.8 (door 0.8) |
+| `pt9-a` hall, all sounds a second (with the 1.0 a second of work sounds and the rest) | about 4.4 | about 2.8 |
+| Reference hearth, sounds a second | 1.4 (drink 66 a minute) | 0.7 (drink 29 a minute) |
+
+Gap scaling caps the rate; it equals 1×'s rate only where the gap already bound at 1×. In a busy hall it thins the routine sounds by about half, the door by more.
+
+Gates: CI 49370503755 green on the merged head (e2e: 61 passed); goldens and world hashes unchanged.
