@@ -175,6 +175,13 @@ export interface Brain {
   watchSince?: Tick;
   /** Whether the soldier has left its post for a need since `watchSince`: on its return a new watch begins. Absent: no. */
   watchLeft?: boolean;
+  /**
+   * The tick this civilian's stretch in shelter under a `hearth` alert began (10 § Behavior selection step 2,
+   * `WATCH_HOURS`, T-1178); absent out of shelter and in older saves.
+   */
+  shelterSince?: Tick;
+  /** Whether the civilian has left its shelter for a need or a job since `shelterSince`: its return begins a new stretch. Absent: no. */
+  shelterLeft?: boolean;
 }
 
 export interface Labors {

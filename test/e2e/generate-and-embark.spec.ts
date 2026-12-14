@@ -43,7 +43,7 @@ test('generate-and-embark', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('Wealth');
 
   // Part 2 (T-M1-13): Embark with the Balanced preset → the fortress screen with the seven
-  // dwarves near the arrival edge.
+  // dwarves near the centre of the map (T-1191).
   await page.keyboard.press('Enter');
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
@@ -60,16 +60,15 @@ test('generate-and-embark', async ({ page }) => {
   await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 30_000 }).toBe('fortress');
   const placed = await page.evaluate(() => {
-    const hook = (window as unknown as { __deepholm: Hook & { dwarves(): { x: number; y: number }[]; readers: { map: { w: number; h: number }; of(id: string): { spec(): { arrivalEdge: string } | null } } } }).__deepholm;
-    const edge = hook.readers.of('03').spec()?.arrivalEdge ?? 'n';
+    const hook = (window as unknown as { __deepholm: Hook & { dwarves(): { x: number; y: number }[]; readers: { map: { w: number; h: number } } } }).__deepholm;
     const map = hook.readers.map;
-    const depth = hook.dwarves().map((d) => (edge === 'n' ? d.y : edge === 's' ? map.h - 1 - d.y : edge === 'w' ? d.x : map.w - 1 - d.x));
-    return { count: depth.length, deepest: Math.max(...depth) };
+    const far = hook.dwarves().map((d) => Math.hypot(d.x - Math.floor(map.w / 2), d.y - Math.floor(map.h / 2)));
+    return { count: far.length, farthest: Math.max(...far) };
   });
   expect(placed.count).toBe(7);
-  // `02` § Arrival: the wagon site is searched up to ARRIVAL_SEARCH_DEPTH (20) tiles in from the edge.
-  expect(placed.deepest).toBeLessThanOrEqual(20 + 2);
-  // T-M1-15 (D-064): "fortress screen shows seven ☺ cells near the arrival edge". The screen opens
+  // `02` § Arrival (T-1191): the wagon site is the nearest within ARRIVAL_SEARCH_RADIUS (20) tiles of the map's centre.
+  expect(placed.farthest).toBeLessThanOrEqual(20 + 3);
+  // T-M1-15 (D-064): "fortress screen shows seven ☺ cells" (near the arrival edge then; the centre since T-1191). The screen opens
   // paused, centred on the wagon, with the party on seven tiles around it.
   const smileys = await page.evaluate(() => {
     const hook = (window as unknown as { __deepholm: Hook }).__deepholm;

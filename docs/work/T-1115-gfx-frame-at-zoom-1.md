@@ -81,7 +81,7 @@ Left to do (by the pass's profile):
 - The moving pass, 3.6–4.2 ms: the creatures layer, and the silhouettes' pixels for shapes new each frame (0.8 ms).
 - The buried cells, 2.8–3.1 ms: the low base's copy and three levels' moving ops under a clip of a few hundred cells.
 - The composer's bookkeeping and the blit, about 1.8 ms.
-- The profiled measurement finds pixels off by one at zoom 1 (T-NEW, [the profiled frame's pixels](T-1160-profiled-frame-pixels-off-by-one.md)).
+- The profiled measurement finds pixels off by one at zoom 1 (T-NEW, [the profiled frame's pixels](../archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md)).
 
 ## Progress (2026-12-13, branch t1115-pass4)
 

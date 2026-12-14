@@ -36,6 +36,12 @@ for p in "$@"; do
   sedx="$sedx; s/^New rows: T-NEW \(.*T-$n-$slug\)/New rows: T-$n \1/"
 done
 for t in $ids; do node scripts/close-task.mjs "$t" "$head" | tail -1; done
+# No source given: point the new rows at the first task this merge closes.
+if [ -n "$nums" ] && [ -z "$src" ] && [ -n "$ids" ]; then
+  a=$(ls docs/archive/tasks/${ids%% *}-*.md 2>/dev/null | head -1)
+  [ -n "$a" ] && src="[src](archive/tasks/$(basename "$a"))"
+fi
+[ -n "$nums" ] && { [ -n "$src" ] || echo "WARNING: no source, rows not added for$nums"; }
 [ -n "$nums" ] && [ -n "$src" ] && python "$HERE/addrows.py" "$src" $nums | tail -1
 npm run -s docs:check | tail -1
 git add -A docs reports test src scripts

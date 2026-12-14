@@ -1,5 +1,7 @@
 # T-1195 — After rain every tree and shrub stands on a bright dry diamond in a dark wet meadow
 
+**Closed:** 2026-12-14, in 8977d0ab.
+
 **Source:** play-test 11 (`reports/audits/2026-12-14-playtest-11.md`, finding 2) · **Size:** S · **Needs:** none · **Status:** open
 
 ## Why

@@ -15,6 +15,7 @@ interface FluidHook extends Hook {
   host: {
     headless: {
       map: { w: number; h: number; index(x: number, y: number, z: number): number; kindAt(i: number): number };
+      spatial: { at(i: number): readonly number[] };
       world: { scheduler: { byId(id: string): { sim: { pour(i: number, level: number, magma?: boolean, source?: boolean): void } } | undefined } };
     };
   };
@@ -41,9 +42,12 @@ async function pourChannel(page: Page): Promise<{ x: number; y: number; z: numbe
         const y = dwarf.y + dy;
         if (y < 1 || y >= map.h - 1) continue;
         let ok = true;
-        // Floor with no dwarf on it: a creature is drawn over the overlay's digit.
-        const standing = hook.dwarves().filter((d) => d.z === dwarf.z && d.y === y).map((d) => d.x);
-        for (let k = 0; k < 7 && ok; k += 1) ok = map.kindAt(map.index(x0 + k, y, dwarf.z)) === FLOOR && !standing.includes(x0 + k);
+        // Floor with nothing on it: a creature (a dwarf or an embark animal, which since T-1191 may
+        // stand in the row) or an item is drawn over the overlay's digit.
+        for (let k = 0; k < 7 && ok; k += 1) {
+          const i = map.index(x0 + k, y, dwarf.z);
+          ok = map.kindAt(i) === FLOOR && headless.spatial.at(i).length === 0;
+        }
         if (!ok) continue;
         const tiles: { x: number; y: number; z: number }[] = [];
         for (let k = 0; k < 7; k += 1) {
@@ -104,6 +108,10 @@ test('fluid-overlay', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('[■] fluid levels');
+  // The overlay stays on with the panel closed. The panel covers the view's right half, where the
+  // channel beside the wagon may lie: the view is centred on the wagon, at the map's centre since T-1191.
+  await page.keyboard.press('Escape');
+  await expect.poll(() => textOf(page)).not.toContain('[■] fluid levels');
 
   await expect.poll(digitsAt).toBe('1234567');
 

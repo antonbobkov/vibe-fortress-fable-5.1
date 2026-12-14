@@ -5,7 +5,7 @@ import type { EntityId } from '@core/types';
 import { FLAT_TEST_SPEC, HeadlessGame } from '@app/headless';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import {
-  ARRIVAL_SEARCH_DEPTH,
+  ARRIVAL_SEARCH_RADIUS,
   SUPPLY_CONTAINER_MATERIAL,
   WAGON_LOGS,
   arrive,
@@ -46,7 +46,7 @@ function describeItems(game: HeadlessGame, ids: readonly EntityId[]): [string, s
 }
 
 describe('T-M2-08 arrival: the wagon and its supplies', () => {
-  it('the wagon stands within ARRIVAL_SEARCH_DEPTH of the arrival edge and holds the Balanced supplies; two picks', () => {
+  it('the wagon stands within ARRIVAL_SEARCH_RADIUS of the map centre and holds the Balanced supplies; two picks', () => {
     const game = new HeadlessGame({ seed: 'arrival-wagon', world: 'flat-test', embark: 'default' });
     const { items, b } = readers(game);
     const arrival = game.arrival;
@@ -55,7 +55,8 @@ describe('T-M2-08 arrival: the wagon and its supplies', () => {
     expect(b.wagon()).toBe(wagon);
     expect(b.get(wagon)).toMatchObject({ state: 'built', typeId: 'wagon' });
     expect(b.get(wagon)?.footprint).toHaveLength(9);
-    expect(arrival.wagon.y).toBeLessThanOrEqual(ARRIVAL_SEARCH_DEPTH);
+    // T-1191: near the centre of the map, not at its arrival edge.
+    expect(Math.hypot(arrival.wagon.x - game.map.w / 2, arrival.wagon.y - game.map.h / 2)).toBeLessThanOrEqual(ARRIVAL_SEARCH_RADIUS);
     const centre = game.map.index(arrival.wagon.x, arrival.wagon.y, arrival.wagon.z);
     expect(b.holderTile(wagon)).toBe(centre);
     expect(items.count('pick')).toBe(2);

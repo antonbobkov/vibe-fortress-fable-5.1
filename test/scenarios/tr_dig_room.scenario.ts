@@ -52,7 +52,8 @@ const scenario: Scenario = {
   world: 'flat-test',
   embark: 'default',
   setup: (w) => {
-    room = setupRoom(w, 48, 12);
+    // T-1191: twelve rows north of the wagon, which stands at the map's centre (it stood at the north edge, twelve rows from the room).
+    room = setupRoom(w, 48, 36);
   },
   run: (w) => {
     const first = digAll(w, room, SCENARIO_LIMIT);
@@ -62,7 +63,7 @@ const scenario: Scenario = {
     let stones = 0;
     for (let k = 0; k < RUNS; k += 1) {
       const run = new TestWorld({ seed: `tr-dig-room-${k}`, map: buildFlatTestMap(w.game.registry, 32, 32), embark: 'default' });
-      const r = digAll(run, setupRoom(run, 16, 12), RUN_LIMIT);
+      const r = digAll(run, setupRoom(run, 16, 4), RUN_LIMIT);
       expect(r.ticks).toBeLessThanOrEqual(RUN_LIMIT);
       stones += r.stones;
     }

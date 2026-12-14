@@ -5,3 +5,11 @@
  * tasks, so one run can time the frame both ways on one world. The game never sets it.
  */
 export const lookSwitch = { off: false };
+
+/**
+ * The frame measurement's switch for T-1160 (`test/perf/graphics-frame-page.ts`): with `off` set, the
+ * canvas backend draws a creature's layers as one wherever they stack (`run-joins.ts` not asked)
+ * and places a picture at a page's top left, as before that task, so one run can time the frame both
+ * ways on one world. The game never sets it.
+ */
+export const pixelSwitch = { off: false };
