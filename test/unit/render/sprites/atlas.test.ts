@@ -7,7 +7,7 @@ import { fontGlyphMasks } from '@render/font-masks';
 import { Palette } from '@render/palette';
 import { type FrameRef, shelfPack, SpriteAtlas } from '@render/sprites/atlas';
 import { hash01 } from '@render/sprites/raster';
-import { TintCache } from '@render/sprites/tint';
+import { TINT_CANVAS_LEFT, TintCache } from '@render/sprites/tint';
 import { MockCanvas } from '../canvas-mock';
 import { CUT_WALL, MELEE, QUADRUPED, testSprites } from './test-sprites';
 
@@ -128,7 +128,8 @@ describe('T-931 sprite atlas: frames', () => {
     const ref = withCanvas.frame(withCanvas.resolve('item-cat:weapon/melee'), 'idle', 0, 0);
     const c1 = cache.canvas(withCanvas.tintSource(ref), 0xff0000);
     expect(cache.canvas(withCanvas.tintSource(ref), 0xff0000)).toBe(c1);
-    expect([c1.width, c1.height]).toEqual([ref.cut.w, ref.cut.h]);
+    // T-1160: the frame one pixel in from its canvas's left.
+    expect([c1.width, c1.height]).toEqual([TINT_CANVAS_LEFT + ref.cut.w, ref.cut.h]);
     expect(() => atlas.canvases()).toThrow();
   });
 });
