@@ -318,23 +318,28 @@ export function hillGround(map: LayerContext['readers']['map'], x: number, y: nu
   return null;
 }
 
-/** The last answer of {@link landLevel} for each map: its level and tick. */
-const landOf = new WeakMap<object, { z: number; tick: number; land: boolean }>();
+/** The answers of {@link landLevel} for each map, by level: the tick each was worked out at. */
+const landOf = new WeakMap<object, Map<number, { tick: number; land: boolean }>>();
 
 /**
  * Whether level `z` is the land's: at least `ISO_HILL_LAND_SHARE` of the map's columns outdoor on it,
  * so a cut on it is a hill rising over the land and not the rock under the ground (a level a fortress
- * digs its first halls in, whose cut carries no ghost). Worked out at most once a tick per level asked.
+ * digs its first halls in, whose cut carries no ghost). Worked out at most once a tick for each level.
  */
 export function landLevel(map: LayerContext['readers']['map'], z: number, tick: number): boolean {
-  const kept = landOf.get(map);
-  if (kept !== undefined && kept.z === z && kept.tick === tick) return kept.land;
+  let levels = landOf.get(map);
+  if (levels === undefined) {
+    levels = new Map();
+    landOf.set(map, levels);
+  }
+  const kept = levels.get(z);
+  if (kept !== undefined && kept.tick === tick) return kept.land;
   const plane = map.w * map.h;
   const from = z * plane;
   let outdoor = 0;
   for (let i = from; i < from + plane; i += 1) if (map.isOutdoor(i as TileIndex)) outdoor += 1;
   const land = outdoor >= ISO_HILL_LAND_SHARE * plane;
-  landOf.set(map, { z, tick, land });
+  levels.set(z, { tick, land });
   return land;
 }
 
