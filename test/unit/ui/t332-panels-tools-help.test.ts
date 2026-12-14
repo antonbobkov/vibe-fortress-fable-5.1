@@ -206,7 +206,7 @@ describe('T-332 panels: designate, overlays, help, debug, calendar and the botto
     // The map fills the screen above the log, and no panel is open beside it; its top row is the
     // stock bar (T-1193), the Stocks key at its right end.
     // T-436: its bare outdoor floor draws `.`, pebbles `·` and stones `∙`.
-    expect(rows[0]).toMatch(/^ Food \d+ {2}Drink \d+ .*\[s\]$/);
+    expect(rows[0]).toMatch(/^ Food \d+ {2}Drink \d+ .*\[s\] $/);
     expect(rows[1]).toMatch(/^[.·∙]{80}$/);
     // The hint does not fit one line, so it takes two of the strip's lines and none of it is cut.
     expect(rows[45]).toMatch(/^ ☼ Designate a place to dig with \[d\]\. Dwarves dig into rock faces from the {2}/);
