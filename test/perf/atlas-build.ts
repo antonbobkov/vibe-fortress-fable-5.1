@@ -18,6 +18,22 @@ import { SPRITES, SpriteRegistry } from '@render/sprites/registry';
 /** The budget of the whole build, ms (performance-budget.md § Rendering budget). */
 export const ATLAS_BUILD_BUDGET_MS = 1500;
 
+/**
+ * T-1202: the runner probe's time (`runner-probe.ts`) on a runner the Node build's budget is set for, ms. On GitHub's
+ * runners of five kinds the probe took 60 to 115 ms and the warm build of the same art 844 to 1,579 ms, the build 12.3 to
+ * 15.1 probes on every kind; on a runner of this probe time the build's 1,500 ms are 20 probes, so a build twice as slow
+ * (24.6 probes or more) fails on every kind and the slowest kind passes with room.
+ */
+export const ATLAS_PROBE_REFERENCE_MS = 75;
+
+/**
+ * The Node build's budget on a runner whose probe took `probeMs`: `ATLAS_BUILD_BUDGET_MS` scaled by how much slower the
+ * runner is than the reference runner, never less. A slower runner is given its own time; a slower build is not.
+ */
+export function atlasBuildBudget(probeMs: number): number {
+  return Math.max(ATLAS_BUILD_BUDGET_MS, (ATLAS_BUILD_BUDGET_MS * probeMs) / ATLAS_PROBE_REFERENCE_MS);
+}
+
 /** An art batch: its file's name and the keys its import registered. */
 export interface ArtBatch {
   readonly name: string;
@@ -89,6 +105,8 @@ export interface AtlasBuildDeps {
   readonly masks: readonly GlyphMask[];
   readonly factory: CanvasFactory | null;
   readonly now: () => number;
+  /** Each timed build is made this many times (1 when absent): the check's own test of a build twice as slow. */
+  readonly repeat?: number;
 }
 
 function subset(keys: readonly string[]): SpriteRegistry {
@@ -102,7 +120,8 @@ function subset(keys: readonly string[]): SpriteRegistry {
 
 function timed(name: string, sprites: SpriteRegistry, d: AtlasBuildDeps): { figure: BuildFigure; atlas: SpriteAtlas } {
   const t0 = d.now();
-  const atlas = SpriteAtlas.build(d.registry, d.palette, d.factory, { masks: d.masks, sprites });
+  let atlas = SpriteAtlas.build(d.registry, d.palette, d.factory, { masks: d.masks, sprites });
+  for (let k = 1; k < (d.repeat ?? 1); k += 1) atlas = SpriteAtlas.build(d.registry, d.palette, d.factory, { masks: d.masks, sprites });
   // The pages' canvases are part of the build in the browser: the canvas backend blits from them.
   if (d.factory !== null) atlas.canvases();
   const ms = d.now() - t0;
@@ -121,7 +140,7 @@ export function measureAtlasBuild(batches: readonly ArtBatch[], d: AtlasBuildDep
 }
 
 /** The figures as lines of text. */
-export function atlasBuildLines(label: string, r: AtlasBuildResult): string[] {
+export function atlasBuildLines(label: string, r: AtlasBuildResult, budgetMs = ATLAS_BUILD_BUDGET_MS): string[] {
   const row = (f: BuildFigure): string => `  ${f.name.padEnd(22)} ${f.ms.toFixed(1).padStart(8)} ms  ${String(f.sprites).padStart(5)} sprites  ${String(f.frames).padStart(5)} frames  ${f.pages} pages`;
-  return [`${label}: cold ${r.cold.ms.toFixed(1)} ms, warm ${r.warm.ms.toFixed(1)} ms (budget ${ATLAS_BUILD_BUDGET_MS} ms)`, row(r.cold), ...[...r.batches].sort((a, b) => b.ms - a.ms).map(row), row(r.warm)];
+  return [`${label}: cold ${r.cold.ms.toFixed(1)} ms, warm ${r.warm.ms.toFixed(1)} ms (budget ${budgetMs.toFixed(0)} ms)`, row(r.cold), ...[...r.batches].sort((a, b) => b.ms - a.ms).map(row), row(r.warm)];
 }
