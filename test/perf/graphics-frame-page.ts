@@ -23,7 +23,8 @@
  * does through these frames and a view held a while has done. T-1180: the same pairing with no dwarf
  * given a need pose on the second side, for the need poses' cost. T-1183: and the same pairing with the
  * fire light and without it (the light before it), at 4× and with the world still. T-1182: and with the looks of T-1181
- * and T-1182 and without them (`lookSwitch`), the frame before and after those tasks on one world.
+ * and T-1182 and without them (`lookSwitch`), the frame before and after those tasks on one world. T-1194: and with
+ * the hill's top ghosted on its cut and without (`hillGhost`).
  */
 
 import { loadGame } from '@app/game-save';
@@ -34,13 +35,14 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
+import { hillGhost } from '@render/iso/hill-ghost';
 import { lookSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
 import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
-import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+import { AFTER, FRAME_CASES, frameBench, HILL_CASES, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
 
@@ -228,7 +230,7 @@ export async function run(fixture: string): Promise<PageResult> {
     read();
     reads.push(performance.now() - r0);
   }
-  const c = FRAME_CASES[fixture];
+  const c = FRAME_CASES[fixture] ?? HILL_CASES[fixture];
   if (c === undefined) throw new Error(`no frame case for ${fixture}`);
   const deps = { registry, palette, atlas };
   const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
@@ -445,6 +447,10 @@ export async function run(fixture: string): Promise<PageResult> {
   // T-1181, T-1182: the frame with their looks (one items mark a building, ground shadows, darker stockpile goods) and without, as before them.
   await allocMark(`${fixture} at 4× at zoom 1, looks paired`);
   trials.push({ name: 'T-1181/T-1182 looks (a) or none (b)', ...pairCase('looks or none', true, { sideSet: (b) => { lookSwitch.off = b; } }) });
+  // T-1194: the hill's top ghosted on its cut (a) and the bare cut (b), frame for frame, at 4× and with the world still.
+  await allocMark(`${fixture} at 4× at zoom 1, hill ghost paired`);
+  trials.push({ name: 'T-1194 hill ghost (a) or none (b)', ...pairCase('hill ghost or none', true, { sideSet: (b) => { hillGhost.off = b; } }) });
+  trials.push({ name: 'still, T-1194 hill ghost (a) or none (b)', ...pairCase('still, hill ghost or none', true, { still: true, sideSet: (b) => { hillGhost.off = b; } }) });
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

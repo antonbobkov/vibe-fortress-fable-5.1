@@ -34,3 +34,11 @@ Branch `t1196-mockups` (not for master): `node test/mockups/t1196/run.mjs [outDi
 - **Now**: warm blocks where the pool reached the ring (`k-light-on-cut-crop.png`).
 
 **Pick: A.**
+
+## Decision (2026-12-14, orchestrator)
+
+**A, the cut keeps the rock's shade**: a wall's light lights its faces only; the cut plane on its top is drawn with the lighting it would have with no fire light.
+
+## Progress
+
+- Built: the renderer gives a cut top (`CUT_SECTION`, `CUT_UNDER_SEEN`) whose tile has fire light its steps with none (`LayerTile.cutSteps`), and the terrain layer draws the cut (and a vein's marks, and T-1194's ghost) with them and no warmth; the faces keep the light. Unit test on the played halls' hearth hall.

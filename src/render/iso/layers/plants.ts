@@ -201,26 +201,40 @@ function stump(ctx: LayerContext, tile: LayerTile, m: PlantMemory): void {
 
 /** A tree, sapling or shrub standing on the tile. */
 function wildPlant(ctx: LayerContext, tile: LayerTile): void {
+  plantAt(ctx, tile, tile.i, tile.sx, tile.sy, 1, tile.steps, tile.light ?? 0);
+}
+
+/**
+ * The tree, sapling or shrub of discovered tile `i` ghosted at world px `(x, y)` (23 § Graphical mode ›
+ * The cut: a hill's top over the cut): at `alpha`, lit by `steps` with no fire light. Its picture is
+ * drawn as on its own tile, its baked shadow faded with it.
+ */
+export function ghostPlant(ctx: LayerContext, tile: LayerTile, i: TileIndex, x: number, y: number, alpha: number, steps: number): void {
+  plantAt(ctx, tile, i, x, y, alpha, steps, 0);
+}
+
+/** The wild plant of tile `i`, if any, anchored at world px `(x, y)`, at `alpha`, lit by `steps` and `light`. */
+function plantAt(ctx: LayerContext, tile: LayerTile, i: TileIndex, x: number, y: number, alpha: number, steps: number, light: number): void {
   const map = ctx.readers.map;
-  const kind = map.kindAt(tile.i);
+  const kind = map.kindAt(i);
   if (kind !== TileKind.Tree && kind !== TileKind.Sapling && kind !== TileKind.Shrub) return;
-  const t = shownTerrain(ctx.scene, map, tile.i, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, tile.i));
+  const t = shownTerrain(ctx.scene, map, i, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, i));
   if (t.plant === null) return;
   const key = `plant:${t.plant}`;
   const variant = t.variant;
   const season = ctx.readers.calendar.season;
   const snowed = (t.flags & (SceneTerrainFlag.Snow | SceneTerrainFlag.Ash)) === SceneTerrainFlag.Snow;
   if (kind === TileKind.Sapling) {
-    ctx.sprite(tile, key, tile.sx, tile.sy, { anim: saplingAnim(snowed) });
+    ctx.sprite(tile, key, x, y, { anim: saplingAnim(snowed), alpha, steps, light });
     return;
   }
   const shade = ctx.surface.plantShade(WHITE, variant);
   if (kind === TileKind.Tree) {
-    shaded(ctx, tile, key, treeAnim(season, treeShape(variant), snowed), shade);
+    shaded(ctx, tile, key, treeAnim(season, treeShape(variant), snowed), shade, x, y, alpha, steps, light);
     return;
   }
-  const outdoor = map.isOutdoor(tile.i);
-  shaded(ctx, tile, key, shrubAnim(outdoor ? season : NO_SEASON, shrubFruit(ctx, tile.i), outdoor && snowed), shade);
+  const outdoor = map.isOutdoor(i);
+  shaded(ctx, tile, key, shrubAnim(outdoor ? season : NO_SEASON, shrubFruit(ctx, i), outdoor && snowed), shade, x, y, alpha, steps, light);
 }
 
 /** A shrub has fruit to gather while it is mature; without 07 every shrub is. */
@@ -235,16 +249,16 @@ function shrubFruit(ctx: LayerContext, i: TileIndex): boolean {
  * (`plant-kind:<kind>`, greys tinted by the row's colour) takes the row's colour times the shade;
  * the glyph fallback is drawn by the context's rule, in its row's colour, unshaded.
  */
-function shaded(ctx: LayerContext, tile: LayerTile, key: string, anim: string, shade: Rgb): void {
+function shaded(ctx: LayerContext, tile: LayerTile, key: string, anim: string, shade: Rgb, x: number, y: number, alpha: number, steps: number, light: number): void {
   const s = ctx.atlas.resolve(key);
   if (shade === WHITE || s.def === null || s.tint === 'material') {
-    ctx.sprite(tile, key, tile.sx, tile.sy, { anim });
+    ctx.sprite(tile, key, x, y, { anim, alpha, steps, light });
     return;
   }
   const frame = ctx.atlas.frame(s, anim, 0, 0);
   const tinted = s.tint === 'species' ? times(s.fg ?? WHITE, shade) : shade;
-  const tint = tile.steps > 0 || (tile.light ?? 0) > 0 ? ctx.palette.lit(tinted, tile.steps, tile.light ?? 0) : tinted;
-  ctx.push({ kind: 'sprite', frame, x: tile.sx, y: tile.sy, tint, alpha: 1 });
+  const tint = steps > 0 || light > 0 ? ctx.palette.lit(tinted, steps, light) : tinted;
+  ctx.push({ kind: 'sprite', frame, x, y, tint, alpha });
 }
 
 /** Two colours multiplied channel by channel. */
