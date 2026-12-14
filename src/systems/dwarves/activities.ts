@@ -9,7 +9,7 @@ import type { EntityId, TileIndex } from '@core/types';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemFilter, ItemsReader, SearchOptions } from '@systems/items';
 import { Z_DISTANCE_WEIGHT } from '@systems/jobs/constants';
-import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, FRIEND_TALKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS } from './constants';
+import { CACTUS_THIRST_RELIEF, DINING_SEARCH_RADIUS, DRINK_SEARCH_RADIUS, DRINK_TICKS, EAT_TICKS, FRIEND_TALKS, HEARTH_VISIT_TICKS, LEISURE_MARK, LEISURE_RETRY_TICKS, NEED_RETRY_TICKS, FLOOR_REST_PERCENT, SIT_TICKS, SLEEP_HOURS, SOCIAL_WAIT_TICKS, TALK_CHECK_TICKS, TALK_TICKS, THREAT_RADIUS, TIPSY_TICKS, WAGON_STAND_RADIUS } from './constants';
 import { CRITICAL, WANT, type NeedName } from './needs';
 import type { ActivityPlan } from './state';
 import type { EntityStore } from '@core/entities';
@@ -112,14 +112,51 @@ export function hallStand(ctx: Pick<TickContext, 'world' | 'readers'>, id: Entit
   const from = movement?.tileOf(id) ?? -1;
   if (movement === null || from < 0 || !ctx.readers.has('14')) return -1;
   const buildings = ctx.readers.of<BuildingsReader>('14');
-  const map = ctx.world.map;
-  const entities = ctx.world.entities;
   const hallTiles = buildings.hearthHallTiles();
   const hall = hallTiles.filter((tile) => buildings.at(tile) === 0 && allowed(tile) &&
     ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker'));
-  if (hall.length === 0) return -1;
   const hearthView = buildings.get(buildings.hearth());
   const hearth = hearthView?.state === 'built' && hallTiles.includes(hearthView.origin) ? hearthView.origin : from;
+  return standAmong(ctx, id, from, hall, hearth);
+}
+
+/**
+ * `10` § Behavior selection, step 9: where an idle dwarf stands when the wagon is its idle goal (no
+ * hearth hall it can reach, and the wagon not given up for the cold). The tiles round the wagon on its
+ * level, within `WAGON_STAND_RADIUS` of its tile (horizontal Chebyshev distance), with no building on
+ * them (the wagon's own footprint is one) that the dwarf can reach and stand on, chosen as a hall stand
+ * is with the wagon's tile in the hearth's place: so the party waits round the wagon, each on a tile of
+ * its own, instead of all standing inside it on its centre tile. -1 without such a tile.
+ */
+export function wagonStand(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId, wagon: TileIndex): TileIndex {
+  const movement = ctx.world.services.movement ?? null;
+  const from = movement?.tileOf(id) ?? -1;
+  const map = ctx.world.map;
+  if (movement === null || from < 0 || wagon < 0 || !map.validIndex(wagon) || !ctx.readers.has('14')) return -1;
+  const buildings = ctx.readers.of<BuildingsReader>('14');
+  const wx = map.xOf(wagon);
+  const wy = map.yOf(wagon);
+  const wz = map.zOf(wagon);
+  const tiles: TileIndex[] = [];
+  for (let y = wy - WAGON_STAND_RADIUS; y <= wy + WAGON_STAND_RADIUS; y += 1) {
+    for (let x = wx - WAGON_STAND_RADIUS; x <= wx + WAGON_STAND_RADIUS; x += 1) {
+      if (!map.inBounds(x, y, wz)) continue;
+      const tile = map.index(x, y, wz);
+      if (buildings.at(tile) === 0 && ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker')) tiles.push(tile);
+    }
+  }
+  return standAmong(ctx, id, from, tiles, wagon);
+}
+
+/**
+ * The stand rule of `hallStand` and `wagonStand` over `area` (the tiles the dwarf may stand on, each
+ * with no building on it, reachable), ties by the nearest to `centre`. -1 when `area` is empty.
+ */
+function standAmong(ctx: Pick<TickContext, 'world' | 'readers'>, id: EntityId, from: TileIndex, area: readonly TileIndex[], centre: TileIndex): TileIndex {
+  const movement = ctx.world.services.movement ?? null;
+  if (movement === null || area.length === 0) return -1;
+  const map = ctx.world.map;
+  const entities = ctx.world.entities;
   // Where a creature is going: an idle dwarf or one on an errand by its brain's goal (its walk may not have
   // started, and a walk it left for a nearer goal stays recorded), any other by its walk.
   const goalOf = (other: EntityId): TileIndex => {
@@ -128,19 +165,19 @@ export function hallStand(ctx: Pick<TickContext, 'world' | 'readers'>, id: Entit
   };
   const standing = (other: EntityId): boolean => goalOf(other) < 0 || goalOf(other) === movement.tileOf(other);
   const creaturesOn = (tile: TileIndex): EntityId[] => ctx.readers.entities.at(tile).filter((other) => other !== id && entities.kind(other) === 'creature');
-  const inHall = new Set(hall);
-  if (inHall.has(from) && !creaturesOn(from).some((other) => standing(other) && !(entities.has(other, C.Brain) && other > id))) return from;
+  const inArea = new Set(area);
+  if (inArea.has(from) && !creaturesOn(from).some((other) => standing(other) && !(entities.has(other, C.Brain) && other > id))) return from;
   const headed = new Map<TileIndex, number>();
   for (const other of [...entities.with(C.Brain), ...entities.with(C.Tame)]) {
     const target = other === id ? -1 : goalOf(other);
     if (target >= 0 && target !== movement.tileOf(other)) headed.set(target, (headed.get(target) ?? 0) + 1);
   }
   const count = (tile: TileIndex): number => creaturesOn(tile).length + (headed.get(tile) ?? 0);
-  const far = (tile: TileIndex): number => Math.max(Math.abs(map.xOf(hearth) - map.xOf(tile)), Math.abs(map.yOf(hearth) - map.yOf(tile)));
+  const far = (tile: TileIndex): number => Math.max(Math.abs(map.xOf(centre) - map.xOf(tile)), Math.abs(map.yOf(centre) - map.yOf(tile)));
   let best: TileIndex = -1;
   let bestCount = Infinity;
   let bestFar = Infinity;
-  for (const tile of hall) {
+  for (const tile of area) {
     if (tile === from) continue;
     const n = count(tile);
     const f = far(tile);
@@ -150,7 +187,7 @@ export function hallStand(ctx: Pick<TickContext, 'world' | 'readers'>, id: Entit
       bestFar = f;
     }
   }
-  if (!inHall.has(from)) return best;
+  if (!inArea.has(from)) return best;
   return best >= 0 && bestCount < count(from) ? best : from;
 }
 

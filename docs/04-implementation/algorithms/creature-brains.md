@@ -81,7 +81,7 @@ leisureOrIdle(id, workOpen):                                      // also from t
     if talks[id] and tick < talks[id].until: plan = stay here until talks[id].until; b.behavior = 'need'; return
     leisure = highest of social, comfort, joy over its want threshold
     if leisure:                                                 startNeed(id, leisure, targets outside remembered danger); return
-  b.behavior = 'idle'; goal = hearthHallTile(id) or saved wagonTile or currentTile(id); activityEnd = tick + IDLE_TICKS; emit DwarfIdle once per stretch without a job (clear after real work)
+  b.behavior = 'idle'; goal = hallStand(id), else wagonStand(id) when idleGoal(id) is the saved wagonTile, else idleGoal(id) (hearthHallTile(id) or the wagon's stand-in out of the cold or saved wagonTile) or currentTile(id); activityEnd = tick + IDLE_TICKS; emit DwarfIdle once per stretch without a job (clear after real work)
 startNeed(id, need):
   switch need:
     hunger:  it = items.findItem({edible: true}, pos, 'walker', {reservable: true}) preferring category food/meal; if none: emit Starving? (only at 100); b.behavior='idle'; return
