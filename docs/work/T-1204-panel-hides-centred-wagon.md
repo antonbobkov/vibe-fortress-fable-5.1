@@ -13,3 +13,7 @@ When a side panel opens over the view's centre, keep what the player was looking
 ## Tests
 
 Unit: the focus with and without a panel at each interface size. E2E: a new embark with a panel open shows the wagon's tile in the uncovered part.
+
+## Progress
+
+- 2026-12-14: the view keeps its centre as the sidebar opens or shuts (glyph `camX` by half the change of the map view's columns, remembered so a shut and open comes back exactly; graphics `IsoMapView` keeps its continuous centre); a click-opened panel also reveals a tile left of the view; `frameOn`'s `keepWidth` is the kept middle's three quarters. Spec 23, 24, graphical-mode.md edited. Unit `test/unit/ui/t1204-panel-keeps-centre.test.ts`, e2e `test/e2e/panel-keeps-wagon.spec.ts`; the T-1191 e2e sites restored round the wagon. Next: local gates, CI.

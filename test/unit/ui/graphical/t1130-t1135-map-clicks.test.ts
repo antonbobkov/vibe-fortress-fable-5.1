@@ -1,10 +1,11 @@
 /**
  * T-1130: a click on the map that opens a panel keeps the clicked thing in view (24 § Panels). The
- * sidebar takes the map view's right columns and the view keeps its top left, so a click on the
- * right of the map opened Look or a workshop's panel over the thing clicked; now a clicked tile the
- * panel would cover, or leave within `PANEL_REVEAL_MARGIN` tiles of its edge, moves sideways to the
- * middle of the map view, once, at the open. A click on the left, and a panel opened by a key, do
- * not move the view. Both display modes.
+ * sidebar takes the map view's right columns, so a click on the right of the map opened Look or a
+ * workshop's panel over the thing clicked; now a clicked tile the panel would cover, or leave within
+ * `PANEL_REVEAL_MARGIN` tiles of its edge, moves sideways to the middle of the map view, once, at the
+ * open. Since T-1204 the view keeps its centre as the panel opens, so a tile clicked at the view's
+ * far left would leave it on the left and comes to the middle too; a click in the middle, and a panel
+ * opened by a key, move the view only by the panel's half-width shift. Both display modes.
  *
  * T-1135: `Ctrl` + wheel and `Ctrl+↑↓` with the pointer on the minimap or the camera bar zoom about
  * the view's centre, as off the map (23 § Graphical mode › Camera); on the map they still keep the
@@ -90,7 +91,7 @@ function panelLeft(g: Game): number {
 }
 
 describe('T-1130 a click that opens a panel keeps the clicked thing in view', () => {
-  it('graphics, 1280 × 800: a workshop clicked at x 900 opens its panel left of it; a click at x 200 keeps the centre', async () => {
+  it('graphics, 1280 × 800: a workshop clicked at x 900 opens its panel left of it; at x 200 too; a click at x 640 keeps the centre', async () => {
     const g = await hallsGame('graphics');
     const forge = workshop(g);
     const at = place(g, forge, 900, 380);
@@ -112,14 +113,27 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     g.render();
     expect(g.mapView.centre()).toEqual(centre);
 
-    // A click on the left of the map opens Look where it is, and the view does not move.
+    // A click at the view's far left: the view keeping its centre would leave the tile past the map
+    // view's left edge (T-1204), so it comes to the middle too.
     shut(g);
     const west = place(g, forge, 200, 380);
-    const before = g.mapView.screenOf(forge);
     g.pointerDown(click(west.x, west.y));
     g.pointerUp(click(west.x, west.y));
+    expect(g.ui.panel).toBe('workshop');
+    const there = g.mapView.screenOf(forge);
+    expect(there).not.toBeNull();
+    expect(Math.abs((there as { x: number }).x - panelLeft(g) / 2)).toBeLessThan(64);
+
+    // A click in the middle of the map opens the panel with the view keeping its centre: the tile
+    // moves left by half the panel's width, and no more.
+    shut(g);
+    const mid = place(g, forge, 640, 380);
+    const before = g.mapView.screenOf(forge);
+    if (before === null) throw new Error('not in view');
+    g.pointerDown(click(mid.x, mid.y));
+    g.pointerUp(click(mid.x, mid.y));
     expect(g.ui.panel).not.toBeNull();
-    expect(g.mapView.screenOf(forge)).toEqual(before);
+    expect(g.mapView.screenOf(forge)).toEqual({ x: before.x - (1280 - panelLeft(g)) / 2, y: before.y });
   }, 120_000);
 
   it('graphics: a right click (Look) at the right moves the tile into view; `k` over the same tile does not move the view', async () => {
@@ -135,14 +149,15 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect(shown).not.toBeNull();
     expect((shown as { x: number }).x).toBeLessThan(panelLeft(g) - PANEL_REVEAL_MARGIN * 64);
 
-    // A key opens Look at the pointer's tile and nothing was clicked: the picture keeps its place by the top left.
+    // A key opens Look at the pointer's tile and nothing was clicked: the view keeps its centre (the
+    // picture moves left by half the panel's width) and no more.
     shut(g);
     const again = place(g, forge, 900, 300);
     g.pointerMove(click(again.x, again.y));
     g.handleKey(press('k'));
     g.render();
     expect(g.ui.panel).toBe('look');
-    expect(g.mapView.screenOf(forge)).toBeNull();
+    expect(g.mapView.screenOf(forge)).toEqual({ x: again.x - (1280 - panelLeft(g)) / 2, y: again.y });
   }, 120_000);
 
   it('glyph mode: a tile clicked in the map view\'s last columns opens Look with the tile in view, as near the middle as the map\'s edge lets it', async () => {
@@ -150,13 +165,17 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     const cell = g.atlas.cellPx;
     const map = g.compositor.layout.map;
     const world = g.host.readers.map;
-    // A click on the left keeps the camera.
+    // A click in the middle moves the camera only as the panel's opening does: the view keeps its
+    // centre (T-1204), and shut it is back where it was.
     const cam = { x: g.ui.camX, y: g.ui.camY };
-    g.pointerDown(click(10.5 * cell, 20.5 * cell));
-    g.pointerUp(click(10.5 * cell, 20.5 * cell));
+    const shift = Math.floor(map.cols / 2) - Math.floor((map.cols - 36) / 2);
+    g.pointerDown(click(40.5 * cell, 20.5 * cell));
+    g.pointerUp(click(40.5 * cell, 20.5 * cell));
     expect(g.ui.panel).not.toBeNull();
-    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
+    g.render();
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual({ x: Math.min(cam.x + shift, Math.max(0, world.w - (map.cols - 36))), y: cam.y });
     shut(g);
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
     // A press that drags a selection from a tile by the panel's edge does not move the view under the drag.
     const from = { x: (map.cols - 37 + 0.5) * cell, y: 20.5 * cell };
     expect(g.mapView.tileAt(from.x, from.y)).not.toBeNull();

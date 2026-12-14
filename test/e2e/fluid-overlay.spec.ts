@@ -108,10 +108,8 @@ test('fluid-overlay', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('[■] fluid levels');
-  // The overlay stays on with the panel closed. The panel covers the view's right half, where the
-  // channel beside the wagon may lie: the view is centred on the wagon, at the map's centre since T-1191.
-  await page.keyboard.press('Escape');
-  await expect.poll(() => textOf(page)).not.toContain('[■] fluid levels');
+  // The channel beside the wagon shows with the panel open: the panel leaves the view's middle, on
+  // the wagon (T-1204).
 
   await expect.poll(digitsAt).toBe('1234567');
 
