@@ -158,7 +158,8 @@ export interface LayerContext {
   /**
    * In the moving pass: the picture just pushed (these frames, anchored at world px `(x, y)`) is a
    * creature to draw as a silhouette in `color` over the pictures in front of it that hide enough of
-   * it, or with `always` (the creature Look shows) any of it (23 › Draw order).
+   * it, or with `always` any of it: the creature Look shows, and a sleeper's `z` (its frames the `z`
+   * sprite's, so a sleeper hidden behind a wall still shows it; 23 › Draw order).
    */
   silhouette?(frames: readonly FrameRef[], x: number, y: number, color: Rgb, always?: boolean): void;
 }
@@ -1796,7 +1797,7 @@ export class IsoRenderer {
    * The silhouettes of a tile's creatures (23 › Draw order): each thing drawn again over a creature,
    * after it in painter's order, and each standing picture of a level above it (its terrain and its
    * things) covers some of its pixels; when they hide `ISO_SILHOUETTE_MIN_HIDDEN` of it or more (any
-   * of it, for the creature Look shows), its silhouette is drawn over each of them, just after it, so
+   * of it, for the creature Look shows and a sleeper's `z`), its silhouette is drawn over each of them, just after it, so
    * whatever stands in front of that picture still covers the silhouette. One over a level above
    * waits for that level's moving pass.
    */
