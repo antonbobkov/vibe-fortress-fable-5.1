@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '@content/loader';
 import { C, type Creature, type Equipment, type Hostile, type Item, type Tame } from '@core/components';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
-import { ISO_STEP_TWEEN_MS, ISO_UNDERGROUND_SHADE } from '@render/constants';
+import { ISO_STEP_TWEEN_MS } from '@render/constants';
 import { Map3D, TileFlag, TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { SpatialIndex } from '@core/spatial';
@@ -36,9 +36,6 @@ void ART_MODULES;
 
 const registry: Registry = loadContent();
 const palette = new Palette(registry);
-
-/** T-1183: a colour as the underground out of every light draws it, half a lighting step darker. */
-const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const atlas = SpriteAtlas.build(registry, palette, null, { masks: fontGlyphMasks(font, glyphChars(registry)) });
 const species = registry.table<{ id: string; plan: string }>('creatures');
@@ -316,11 +313,11 @@ describe('T-942 the creatures layer', () => {
     const list = s.build(0, { reduced: true });
     const young = spritesOf(list, 'creature-young:cow');
     expect(young).toHaveLength(1);
-    expect(young[0]?.tint).toBe(shade(palette.color((species.byId('cow') as unknown as { fg: string }).fg)));
+    expect(young[0]?.tint).toBe(palette.color((species.byId('cow') as unknown as { fg: string }).fg));
     expect(spritesOf(list, 'creature:cow')).toEqual([]);
     const helmOps = spritesOf(list, 'gear:helm');
     expect(helmOps).toHaveLength(1);
-    expect(helmOps[0]?.tint).toBe(shade(palette.color('iron_gray')));
+    expect(helmOps[0]?.tint).toBe(palette.color('iron_gray'));
     // The helm is over the hair and the body under both.
     const order = moving(list).filter((op): op is SpriteOp => op.kind === 'sprite').map((op) => op.frame.id);
     const bodyAt = order.findIndex((id) => framesOf('dwarf:body/adult').has(id));

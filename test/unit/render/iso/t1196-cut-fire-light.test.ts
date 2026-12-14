@@ -13,7 +13,6 @@ import { loadContent } from '@content/loader';
 import { TileKind } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import { CUT_SECTION, CUT_U_FACE, CUT_V_FACE, IsoCut } from '@render/iso/cut';
@@ -81,18 +80,18 @@ describe('T-1196 a fire’s light lights a wall’s faces, not the cut on its to
     expect(dark).not.toBeNull();
   });
 
-  it('draws each lit wall’s cut top in the underground’s shade, as with no fire light, unwarmed', () => {
+  it('draws each lit wall’s cut top as with no fire light, unwarmed', () => {
     for (const at of lit) {
       const top = (opsAt(withLight, at)[0] as SpriteOp).tint;
       const plain = (opsAt(noLight, at)[0] as SpriteOp).tint ?? 0xffffff;
-      expect(top, `${at}`).toBe(palette.dim(plain, ISO_UNDERGROUND_SHADE));
+      expect(top, `${at}`).toBe(plain);
     }
   });
 
   it('draws it as the cut of a wall the light does not reach', () => {
     const far = (opsAt(withLight, dark as [number, number])[0] as SpriteOp).tint;
     const farPlain = (opsAt(noLight, dark as [number, number])[0] as SpriteOp).tint ?? 0xffffff;
-    expect(far).toBe(palette.dim(farPlain, ISO_UNDERGROUND_SHADE));
+    expect(far).toBe(farPlain);
   });
 
   it('still lights the faces the walls turn to the lit floor: warmer than with no fire light', () => {

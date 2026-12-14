@@ -1,9 +1,10 @@
 /**
  * T-1183: the fire light of the graphical map (23 § Graphical mode › The cut). A warm pool round each
  * hearth, burning workshop, candle stand, lantern and burning tile, stopped by walls and shut doors,
- * warming and brightening what it falls on; outdoors at night it lifts the dark; the underground
- * outside every light is drawn half a lighting step darker. The light lies in the cached layers: a
- * still frame builds nothing, and a fire that starts dirties the chunks it lights.
+ * warming and brightening what it falls on; outdoors at night it lifts the dark. Nothing is darkened:
+ * the underground outside every light is drawn as with no fire light (T-1183's owner decision: A,
+ * no underground shade). The light lies in the cached layers: a still frame builds nothing, and a fire
+ * that starts dirties the chunks it lights.
  */
 
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ import type { Registry } from '@core/registry';
 import type { TileIndex } from '@core/types';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
-import { ISO_FIRE_LIGHT_PARTS, ISO_UNDERGROUND_SHADE } from '@render/constants';
+import { ISO_FIRE_LIGHT_PARTS } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawList, SpriteOp } from '@render/iso/draw-list';
@@ -53,7 +54,7 @@ const tintOf = (op: SpriteOp): Rgb => op.tint ?? 0xffffff;
 const warmthOf = (c: Rgb): number => red(c) - blue(c);
 const brightness = (c: Rgb): number => red(c) + green(c) + blue(c);
 
-describe('T-1183 a hearth lights the hall round it, and the rest of the underground is shaded', async () => {
+describe('T-1183 a hearth lights the hall round it, and the rest of the underground is drawn as without it', async () => {
   const { game } = await loadGame(new Uint8Array(readFileSync(resolve('test/fixtures/played-halls.deepholm'))), { registry, now: () => 0 });
   const readers = game.world.readers;
   const map = game.map;
@@ -108,10 +109,10 @@ describe('T-1183 a hearth lights the hall round it, and the rest of the undergro
     expect(red(with_)).toBeGreaterThan(red(without));
   });
 
-  it('draws a floor far from every light half a lighting step darker, and warmer near the hearth than there', () => {
+  it('draws a floor far from every light as with no fire light (not darkened), and warmer near the hearth than there', () => {
     const farTint = tintOf(floorOp(lit.camera, lit.list, fx, fy, hz));
     const farPlain = tintOf(floorOp(plain.camera, plain.list, fx, fy, hz));
-    expect(farTint).toBe(palette.dim(farPlain, ISO_UNDERGROUND_SHADE));
+    expect(farTint).toBe(farPlain);
     const nearTint = tintOf(floorOp(lit.camera, lit.list, nx, ny, hz));
     const nearPlain = tintOf(floorOp(plain.camera, plain.list, nx, ny, hz));
     expect(warmthOf(nearTint) - warmthOf(nearPlain)).toBeGreaterThan(warmthOf(farTint) - warmthOf(farPlain));

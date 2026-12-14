@@ -16,7 +16,6 @@ import type { Registry } from '@core/registry';
 import { World } from '@core/world';
 import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
-import { ISO_UNDERGROUND_SHADE } from '@render/constants';
 import { IsoCamera } from '@render/iso/camera';
 import { CUT_SECTION, CUT_TOP, CUT_UNDER_SEEN, CUT_UNDISCOVERED, IsoCut } from '@render/iso/cut';
 import type { DrawList, SpriteOp } from '@render/iso/draw-list';
@@ -115,9 +114,8 @@ describe('T-1184 the cut under a hill two levels tall has no black pit', () => {
   const cut = new IsoCut(map);
   cut.setView(Z, 0);
   const list = build(world);
-  // T-1183: the hill's foot is underground (no outdoor tile beside it), so it is shaded as the underground is.
-  const shade = (c: number): number => palette.dim(c, ISO_UNDERGROUND_SHADE);
-  const section = [{ key: 'tile:cut/section idle', tint: shade(mix(CUT_COLOR, classTone('stone'), CUT_TINT)) }];
+  // The hill's foot is underground (no outdoor tile beside it), and the underground is never darkened (T-1183's decision A).
+  const section = [{ key: 'tile:cut/section idle', tint: mix(CUT_COLOR, classTone('stone'), CUT_TINT) }];
 
   it('marks an undiscovered block under a discovered block on the view’s level, and no other', () => {
     expect(cut.mask(3, Y, Z) & (CUT_UNDISCOVERED | CUT_UNDER_SEEN | CUT_TOP)).toBe(CUT_UNDISCOVERED | CUT_UNDER_SEEN | CUT_TOP);
@@ -137,6 +135,6 @@ describe('T-1184 the cut under a hill two levels tall has no black pit', () => {
   });
 
   it('an undiscovered block with nothing discovered above stays black', () => {
-    expect(topOps(list, world, 1, Y)).toEqual([{ key: 'tile:undiscovered/rough top', tint: shade(palette.color('undiscovered')) }]);
+    expect(topOps(list, world, 1, Y)).toEqual([{ key: 'tile:undiscovered/rough top', tint: palette.color('undiscovered') }]);
   });
 });

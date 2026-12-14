@@ -16,7 +16,7 @@
  *   the layer tints with the cut's colour leaning toward the material's;
  * - floors (`tile:floor/<finish or surface>`): the floor diamond, variants as frames; the surfaces
  *   `moss`, `snow`, `mud` and `ash` are drawn over what they cover, in the surface's colour;
- *   `tile:floor/puddles`, the mud's puddles alone, over wet grass; `tile:floor/foot`, a small patch
+ *   `tile:floor/puddles`, a pool of rain water alone, over wet grass and mud; `tile:floor/foot`, a small patch
  *   of bare ground fraying into the grass, at a plant's foot on a meadow; the snow's feathering at its
  *   edge, `tile:floor/snow-edge` (a snowed tile's cover thinning toward the unsnowed sides) and
  *   `tile:floor/snow-fringe` (an unsnowed tile's ragged fringe of snow along the snowed sides),
@@ -602,23 +602,44 @@ function snow(a: number, b: number, px: number, py: number, variant: number): nu
   return Math.min(1, f);
 }
 
-/** Mud's puddles: dark, with a glint that catches the light; below 0 off a puddle. */
-function puddles(a: number, b: number, _px: number, _py: number, variant: number): number {
-  for (let k = 0; k < 2 + variant; k += 1) {
-    const ca = 0.2 + hash01(variant, k, 141) * 0.6;
-    const cb = 0.2 + hash01(variant, k, 142) * 0.6;
-    const da = (a - ca) * 1.2;
-    const db = b - cb;
-    const d = Math.hypot(da, db) / (0.09 + hash01(variant, k, 143) * 0.07);
-    if (d < 1) return Math.abs(da + db + 0.03) < 0.012 && d < 0.75 ? 1 : d > 0.8 ? 0.58 : 0.44;
-  }
-  return -1;
+/** A pool's lobes: the first at its centre, the others overlapping it, so its edge is uneven. */
+const POOL_LOBES = 3;
+/** A pixel of the floor diamond in (a, b), along both: the step to the pool's far edge and its glint's height. */
+const POOL_PIXEL = 0.045;
+
+/** A pool's centre and radius in (a, b), by variant. */
+function poolOf(variant: number): { readonly ca: number; readonly cb: number; readonly r: number } {
+  return { ca: 0.28 + hash01(variant, 0, 141) * 0.44, cb: 0.28 + hash01(variant, 0, 142) * 0.44, r: 0.14 + hash01(variant, 0, 143) * 0.06 };
 }
 
-/** Mud: wet earth churned into ridges, with dark puddles that catch the light. */
+/** Whether (a, b) lies in the variant's pool: in any of its round lobes. */
+function inPool(a: number, b: number, variant: number): boolean {
+  const { ca, cb, r } = poolOf(variant);
+  for (let j = 0; j < POOL_LOBES; j += 1) {
+    const oa = j === 0 ? 0 : (hash01(variant, 0, j, 144) - 0.5) * 1.5 * r;
+    const ob = j === 0 ? 0 : (hash01(variant, 0, j, 145) - 0.5) * 1.5 * r;
+    const rr = j === 0 ? r : r * (0.55 + hash01(variant, 0, j, 146) * 0.3);
+    if (Math.hypot((a - ca - oa) * 1.2, b - cb - ob) < rr) return true;
+  }
+  return false;
+}
+
+/**
+ * A pool of rain water (T-1198): one uneven pool, its far edge a pixel darker (the bank's shadow), a
+ * one-pixel glint the row in from it across its middle at full light (the tint, the water's
+ * shallowest colour); below 0 off it.
+ */
+function puddles(a: number, b: number, _px: number, _py: number, variant: number): number {
+  if (!inPool(a, b, variant)) return -1;
+  if (!inPool(a - POOL_PIXEL, b - POOL_PIXEL, variant)) return 0.38;
+  // The glint: the row in from the far edge, across the pool's middle.
+  const { ca, cb, r } = poolOf(variant);
+  if (Math.abs(a - b - (ca - cb)) < 0.6 * r && !inPool(a - 2 * POOL_PIXEL, b - 2 * POOL_PIXEL, variant)) return 1;
+  return 0.62;
+}
+
+/** Mud: wet earth churned into ridges (a pool of rain water lies on some, `tile:floor/puddles`). */
 function mud(a: number, b: number, px: number, py: number, variant: number): number {
-  const p = puddles(a, b, px, py, variant);
-  if (p >= 0) return p;
   const n = hash01(Math.floor(a * 9), Math.floor(b * 9), variant, 144);
   const ridge = (a * 5 + b * 3 + Math.sin(b * 9) * 0.3) % 1;
   return (ridge < 0.16 ? 0.86 : ridge < 0.3 ? 0.6 : 0.72) + n * 0.08 + (hash01(px, py, variant, 145) < 0.04 ? 0.1 : 0);
