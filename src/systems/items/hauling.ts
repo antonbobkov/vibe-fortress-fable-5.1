@@ -126,6 +126,10 @@ export interface NoHomeReview {
 }
 
 /** One chunk's tiles out of the way, and the chunk's counts they were read at. */
+/** `bestFor`'s kept answers hold an item's age and count as `age × OUTCOME_COUNT_LIMIT + count`, exact below these. */
+const OUTCOME_COUNT_LIMIT = 1 << 20;
+const OUTCOME_AGE_LIMIT = 2 ** 32;
+
 interface AsideBlock {
   readonly writes: number;
   readonly items: number;
@@ -141,10 +145,10 @@ interface PassCache {
   readonly byKind: Map<number, readonly EntityId[]>;
   readonly bySp: Map<EntityId, StockpileCache>;
   /**
-   * `bestFor`'s answers that found no slot, by what it read of the item (`outcomeKey`), for the kinds whose stockpiles
+   * `bestFor`'s answers that found no slot, by what it read of the item (its kind, the stockpile it lies on, its age and its units), for the kinds whose stockpiles
    * all answer by kind from the shared scans (`sharedKinds`). Forgotten with any reservation (`reserving`).
    */
-  readonly outcomes: Map<string, 'wait' | 'full' | null>;
+  readonly outcomes: Map<number, Map<number, Map<number, 'wait' | 'full' | null>>>;
   readonly sharedKinds: Map<number, boolean>;
 }
 
@@ -529,6 +533,9 @@ export class Hauling {
 
   /** The item is gone (or stops wanting hauling): its haul jobs go too (Decision F-01d, D-154). */
   private cancelFor(id: EntityId, onlyUnclaimed = false): void {
+    // Its haul, dump and strip jobs all name it as their target: with no job naming it there is none to cancel.
+    const jobs = this.host.jobs();
+    if (jobs.targeted !== undefined && !jobs.targeted(id)) return;
     const view = this.host.jobsView();
     for (const key of [haulKey(id), dumpKey(id), stripKey(id)]) {
       const job = view?.byKey(key);
@@ -712,10 +719,26 @@ export class Hauling {
     // found before it in this pass, while no reservation has been made: when its stockpiles answer by kind from the shared
     // scans (no hospital or compost heap, no linked sources), the loop below reads nothing else of it but where a slot is
     // found, which is not kept. Hundreds of goods without a home go back to the set together.
-    let outcomeKey: string | null = null;
-    if (kind >= 0 && it.containerId === 0 && (it.flags & ItemFlag.Forbidden) === 0 && this.sharedKind(cache, kind, list)) {
-      outcomeKey = `${kind}|${it.count}|${it.age ?? 0}|${store.stockpileAt(tile)}|${stored ? 1 : 0}|${holds === undefined ? 0 : 1}`;
-      const kept = cache.outcomes.get(outcomeKey);
+    // (Kept by the kind, then the stockpile it lies on with whether it is stored and holds a container, then its age and
+    // units, as numbers: an age or a count past what one number holds apart is not kept.)
+    let outcomes: Map<number, 'wait' | 'full' | null> | null = null;
+    let unitsKey = 0;
+    const age = it.age ?? 0;
+    if (kind >= 0 && it.containerId === 0 && (it.flags & ItemFlag.Forbidden) === 0 && Number.isInteger(age) && age >= 0 && age < OUTCOME_AGE_LIMIT &&
+      Number.isInteger(it.count) && it.count >= 0 && it.count < OUTCOME_COUNT_LIMIT && this.sharedKind(cache, kind, list)) {
+      let bySp = cache.outcomes.get(kind);
+      if (bySp === undefined) {
+        bySp = new Map();
+        cache.outcomes.set(kind, bySp);
+      }
+      const placeKey = store.stockpileAt(tile) * 4 + (stored ? 2 : 0) + (holds === undefined ? 0 : 1);
+      outcomes = bySp.get(placeKey) ?? null;
+      if (outcomes === null) {
+        outcomes = new Map();
+        bySp.set(placeKey, outcomes);
+      }
+      unitsKey = age * OUTCOME_COUNT_LIMIT + it.count;
+      const kept = outcomes.get(unitsKey);
       if (kept !== undefined) return kept;
     }
     for (const sp of list) {
@@ -740,7 +763,7 @@ export class Hauling {
     if (best !== null) return { sp: best.sp, slot: best.slot };
     // A wanted container is on its way (or will be asked for): the item waits in the set.
     const outcome = waiting ? 'wait' : accepted ? 'full' : null;
-    if (outcomeKey !== null && this.passCache === cache) cache.outcomes.set(outcomeKey, outcome);
+    if (outcomes !== null && this.passCache === cache) outcomes.set(unitsKey, outcome);
     return outcome;
   }
 
@@ -1162,11 +1185,16 @@ export class Hauling {
     }
     if (found.length === 0) return;
     found.sort((a, b) => entityIndex(a.sp) - entityIndex(b.sp) || a.t - b.t || a.id - b.id);
-    const leaving = new Set(found.map((f) => f.id));
+    // They leave `noHome` in one walk beside their ids in ascending order (each is in `noHome` once).
+    const leaving = found.map((f) => f.id).sort((a, b) => a - b);
     let kept = 0;
-    for (const id of this.noHome) if (!leaving.has(id)) this.noHome[kept++] = id;
+    let next = 0;
+    for (const id of this.noHome) {
+      if (next < leaving.length && id === leaving[next]) next += 1;
+      else this.noHome[kept++] = id;
+    }
     this.noHome.length = kept;
-    for (const id of leaving) this.waiting.remove(id);
+    for (const { id } of found) this.waiting.remove(id);
     for (const { id } of found) this.examine(id);
   }
 
