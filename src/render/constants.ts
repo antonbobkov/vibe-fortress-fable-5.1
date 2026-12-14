@@ -89,8 +89,11 @@ export const ISO_GRASS_TONE_STEPS = 6;
 /** How far the graphical map darkens wet grass (grass under mud) toward black. */
 export const ISO_WET_GRASS_DARK = 0.3;
 
-/** One wet grass tile in this many, by tile hash, shows the mud's puddles. */
-export const ISO_PUDDLE_ONE_IN = 3;
+/** One wet grass tile in this many, by tile hash, shows a pool of rain water. */
+export const ISO_PUDDLE_ONE_IN = 8;
+
+/** One mud tile in this many, by tile hash, shows a pool of rain water. */
+export const ISO_MUD_PUDDLE_ONE_IN = 3;
 
 /** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass, and how many wet grass ones make that grass wet. */
 export const ISO_PLANT_GRASS_SIDES = 2;

@@ -1,6 +1,6 @@
 # T-1198 — The puddles on wet grass read as brown dirt or blood, not water
 
-**Source:** play-test 11 (`reports/audits/2026-12-14-playtest-11.md`, finding 5) · **Size:** S · **Needs:** a look decision (owner or orchestrator) · **Status:** open (mock-ups done, awaiting the pick)
+**Source:** play-test 11 (`reports/audits/2026-12-14-playtest-11.md`, finding 5) · **Size:** S · **Needs:** a look decision (owner or orchestrator) · **Status:** open
 
 ## Why
 
@@ -33,6 +33,10 @@ Branch `t1198-mockups` (not for master): `node test/mockups/t1198/run.mjs [outDi
 
 **Pick: D**, with C as the fall-back if any blue on grass is too loud. To build: the puddle art becomes D's pool (one, uneven, dark far lip, glint), tinted `water_1` from the palette; `ISO_PUDDLE_ONE_IN` 5; the mud texture loses its own puddles and a mud tile shows the pool on one in `ISO_MUD_PUDDLE_ONE_IN` (2, new) by the same hash bits; spec 23 › Terrain (the wet grass and mud sentences) and § Tuning constants. Glyph mode unchanged. Graphics goldens with rain or mud in view move.
 
+## Decision (2026-12-14, orchestrator)
+
+**D, calmed down**: the brook's blue (`water_1`), one uneven pool a tile with a dark far lip and a one-pixel glint, on one wet grass tile in 8 (`ISO_PUDDLE_ONE_IN` 8) and one mud tile in 3 (`ISO_MUD_PUDDLE_ONE_IN` 3); the mud picture loses its own dark puddles. Glyph mode unchanged.
+
 ## Spec
 
 23 § Graphical mode › Terrain (the wet grass sentence); § Tuning constants (`ISO_PUDDLE_ONE_IN`).
@@ -40,3 +44,9 @@ Branch `t1198-mockups` (not for master): `node test/mockups/t1198/run.mjs [outDi
 ## Tests
 
 Unit (`test/unit/render/iso/`): the puddle picture's tint is the chosen colour; graphics goldens with rain in view move, glyph goldens and world hashes do not.
+
+## Progress
+
+- Built (Decision above): `tile:floor/puddles` is one uneven pool (three lobes) with a darker far edge and a one-pixel glint the row in from it, tinted `water_1`; the mud picture has no puddles of its own; the terrain layer draws the pool on one wet grass tile in `ISO_PUDDLE_ONE_IN` (8) and one mud tile in `ISO_MUD_PUDDLE_ONE_IN` (3, new). Spec 23 › Terrain pictures and § Tuning constants. `ISO_MUD_PUDDLE_ONE_IN` is imported on a line of its own in `layers/terrain.ts`, so the import line `t-gfx-hill` rewrites merges cleanly.
+- Test `test/unit/render/iso/t1198-puddles.test.ts` (fails without the change: brown tint, no pools on mud, the old art's shades, the mud's dark puddles). No golden has rain-made mud in view, so none moved; glyph goldens and world hashes unchanged.
+- Before/after in `out/t1198-shots/`: `t1198-before-after-meadow-z1-day.png`, `-meadow-z2-day.png`, `-mudfloor-z2-day.png` (before: master's Now stills; after: this branch).

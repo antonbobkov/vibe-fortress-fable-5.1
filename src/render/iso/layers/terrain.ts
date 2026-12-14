@@ -6,8 +6,9 @@
  * an undiscovered block plain in `undiscovered`, but as the cut in the material of a discovered
  * block straight above it on the view's level; a floor by its finish and surface (grass, cave moss,
  * mud, snow, ash; the outdoor surface varied as the glyph map varies it, but outdoor grass in its
- * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with the mud's puddles on
- * one tile in `ISO_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}, and its coming and
+ * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with a pool of rain water
+ * (`tile:floor/puddles`, in the water's shallowest colour) on one tile in `ISO_PUDDLE_ONE_IN`, and on
+ * one mud tile in `ISO_MUD_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}, and its coming and
  * going staggered tile by tile (`snow-stagger.ts`); a glass floor at
  * half opacity); a ramp rising toward its wall; stairs; the ground under a plant or a boulder, and the
  * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
@@ -27,6 +28,7 @@
 
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
 import { ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_WET_GRASS_DARK } from '../../constants';
+import { ISO_MUD_PUDDLE_ONE_IN } from '../../constants';
 import type { Registry } from '@core/registry';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import type { Mutable } from '../../scene/scene';
@@ -52,6 +54,8 @@ interface Colors {
   readonly grassDry: Rgb;
   readonly moss: Rgb;
   readonly mud: Rgb;
+  /** A pool of rain water: the water ramp's shallowest colour, the brook's. */
+  readonly puddle: Rgb;
   readonly snow: Rgb;
   readonly ash: Rgb;
 }
@@ -68,6 +72,7 @@ function colors(palette: Palette): Colors {
       grassDry: palette.color('grass_dry'),
       moss: palette.color('moss_teal'),
       mud: palette.color('mud_brown'),
+      puddle: palette.color('water_1'),
       snow: palette.color('snow_white'),
       ash: palette.color('ash_gray'),
     };
@@ -312,7 +317,7 @@ interface Surface {
   readonly bare: boolean;
   /** Whether the surface is grass or cave moss. */
   readonly grassy: boolean;
-  /** Whether it is outdoor grass under mud: wet grass, which may show the mud's puddles. */
+  /** Whether it is outdoor grass under mud: wet grass, which may show a pool of rain water. */
   readonly wet?: boolean;
 }
 
@@ -363,18 +368,25 @@ function wetGrass(tone: Rgb): Rgb {
   return w;
 }
 
-/** Whether wet grass shows the mud's puddles: one tile in `ISO_PUDDLE_ONE_IN`, by bits of its hash nothing else reads. */
-const puddled = (t: SceneTerrain): boolean => (t.variant >>> 24) % ISO_PUDDLE_ONE_IN === 0;
+/**
+ * Whether a wet surface shows a pool of rain water: wet grass one tile in `ISO_PUDDLE_ONE_IN`, mud one
+ * in `ISO_MUD_PUDDLE_ONE_IN`, by bits of its hash nothing else reads; never the meadow's grass under a plant.
+ */
+function puddled(s: Surface, t: SceneTerrain, meadow: boolean): boolean {
+  if (meadow) return false;
+  if (s.wet === true) return (t.variant >>> 24) % ISO_PUDDLE_ONE_IN === 0;
+  return s.key === 'tile:floor/mud' && (t.variant >>> 24) % ISO_MUD_PUDDLE_ONE_IN === 0;
+}
 
 /**
- * A floor's surface, its flowers and its puddles. `meadow`: the meadow's grass under a plant or a
- * boulder, drawn with no flowers and no puddles.
+ * A floor's surface, its flowers and its pool of rain water. `meadow`: the meadow's grass under a
+ * plant or a boulder, drawn with no flowers and no pool.
  */
 function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: number, meadow = false): void {
   const s = surfaceColor(ctx, tile, t);
   ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
   if (s.flower !== null && !meadow) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
-  if (s.wet === true && !meadow && puddled(t)) ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: colors(ctx.palette).mud, alpha });
+  if (puddled(s, t, meadow)) ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: colors(ctx.palette).puddle, alpha });
 }
 
 /** Whether a tile shows snow: snowed and not ashen (ash covers snow). */
