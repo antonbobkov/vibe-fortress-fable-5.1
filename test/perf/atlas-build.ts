@@ -19,9 +19,10 @@ import { SPRITES, SpriteRegistry } from '@render/sprites/registry';
 export const ATLAS_BUILD_BUDGET_MS = 1500;
 
 /**
- * T-1202: the runner probe's time (`runner-probe.ts`) on a runner the Node build's budget is set for, ms. GitHub's
- * runners measured 58 to 98 ms on the probe and 800 to 1,600 ms on the warm build of the same art, the build 11 to 17.5
- * probes; on a runner of this probe time the build's 1,500 ms are 20 probes.
+ * T-1202: the runner probe's time (`runner-probe.ts`) on a runner the Node build's budget is set for, ms. On GitHub's
+ * runners of five kinds the probe took 60 to 115 ms and the warm build of the same art 844 to 1,579 ms, the build 12.3 to
+ * 15.1 probes on every kind; on a runner of this probe time the build's 1,500 ms are 20 probes, so a build twice as slow
+ * (24.6 probes or more) fails on every kind and the slowest kind passes with room.
  */
 export const ATLAS_PROBE_REFERENCE_MS = 75;
 

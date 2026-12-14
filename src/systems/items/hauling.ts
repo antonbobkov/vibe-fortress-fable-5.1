@@ -287,20 +287,26 @@ export class Hauling {
 
   /** Whether an item wants hauling now (13 § The "wants hauling" set). */
   wantsHauling(id: EntityId): boolean {
+    return this.wantsHaulingRead(id) !== 0;
+  }
+
+  /** `wantsHauling`: 0 when not, 1 when it does and lies in no accepting stockpile slot (`isStored` false), 2 when it does otherwise. */
+  private wantsHaulingRead(id: EntityId): 0 | 1 | 2 {
     const it = this.core.get(id);
-    if (it === undefined) return false;
+    if (it === undefined) return 0;
     // Picked up, or inside a container (the container is hauled with its contents); what lies in
     // the wagon (a building's container) is unloaded like anything on the ground (D-074).
-    if (it.carriedBy !== 0) return false;
-    if (it.containerId !== 0 && this.core.isItem(it.containerId)) return this.wantsDecanting(id);
-    if ((it.flags & ItemFlag.Installed) !== 0) return false;
-    if ((it.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.AtDepot)) !== 0) return false;
+    if (it.carriedBy !== 0) return 0;
+    if (it.containerId !== 0 && this.core.isItem(it.containerId)) return this.wantsDecanting(id) ? 2 : 0;
+    if ((it.flags & ItemFlag.Installed) !== 0) return 0;
+    if ((it.flags & (ItemFlag.Forbidden | ItemFlag.Reserved | ItemFlag.Owned | ItemFlag.Merchant | ItemFlag.AtDepot)) !== 0) return 0;
     const t = this.core.tileOf(id);
-    if (t < 0) return false;
-    if ((it.flags & ItemFlag.Dump) !== 0) return this.host.zoneTypeAt(t) !== 'dump';
+    if (t < 0) return 0;
+    if ((it.flags & ItemFlag.Dump) !== 0) return this.host.zoneTypeAt(t) !== 'dump' ? 2 : 0;
     // Dumped items stay on their dump (D-072).
-    if (this.host.zoneTypeAt(t) === 'dump') return false;
-    return !this.stored(id) || this.forHospital(id);
+    if (this.host.zoneTypeAt(t) === 'dump') return 0;
+    if (!this.stored(id)) return 1;
+    return this.forHospital(id) ? 2 : 0;
   }
 
   /**
@@ -679,7 +685,7 @@ export class Hauling {
   }
 
   /** `bestStockpileFor(it)`: accepting stockpiles with a slot; `full` when some accept but none has room. */
-  bestFor(id: EntityId): { sp: EntityId; slot: Slot } | 'wait' | 'full' | null {
+  bestFor(id: EntityId, notStored = false): { sp: EntityId; slot: Slot } | 'wait' | 'full' | null {
     const store = this.host.store;
     const tile = this.core.tileOf(id);
     let best: { sp: EntityId; slot: Slot; d: number; p: number } | null = null;
@@ -695,7 +701,8 @@ export class Hauling {
     const cls = holds !== undefined ? 'none' : this.core.host.facts.row(it.type).container;
     let slotKind: string | null = null;
     // An item stored in a stockpile moves only to a hospital that takes it (`forHospital`).
-    const stored = store.isStored(id);
+    // (`notStored`: the caller has just read `isStored` false, with nothing changed since.)
+    const stored = notStored ? false : store.isStored(id);
     const list = this.mayAccept(cache, kind, it);
     // An item lying loose finds what any other loose item of its kind, units and age on the same stockpile tile (or none)
     // found before it in this pass, while no reservation has been made: when its stockpiles answer by kind from the shared
@@ -833,7 +840,8 @@ export class Hauling {
         // A container whose goods are spoken for (a stack on its way to a stockpile's barrel, a unit
         // a dwarf is about to drink) waits in the set until they are taken or released.
         if (this.contentsBusy(id)) continue;
-        if (!this.wantsHauling(id)) {
+        const wants = this.wantsHaulingRead(id);
+        if (wants === 0) {
           this.passLeaves(id, false);
           continue;
         }
@@ -842,7 +850,7 @@ export class Hauling {
           if (this.createDump(id, jobs)) created += 1;
           continue;
         }
-        const best = this.bestFor(id);
+        const best = this.bestFor(id, wants === 1);
         if (best === 'wait') {
           this.park(id);
           continue;

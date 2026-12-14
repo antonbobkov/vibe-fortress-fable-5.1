@@ -10,8 +10,9 @@ describe('T-1202 the Node atlas build budget scaled by the runner probe', () => 
   });
 
   it('passes the slow runners that failed on master and fails a build twice as slow on every runner measured', () => {
-    // GitHub runs (probe ms, warm build ms) of master's art: the slowest bands that read over 1,500 ms, and the fastest.
-    const runs: readonly (readonly [number, number])[] = [[98.3, 1593.4], [89.7, 1569.6], [93.5, 1515.8], [88.1, 1502.5], [58.5, 885.0], [69.8, 796.8]];
+    // GitHub runs (probe ms, warm build ms) of master's art, one of each kind of runner and the build's least and most
+    // probes: the slow ones read over 1,500 ms, which failed the plain budget.
+    const runs: readonly (readonly [number, number])[] = [[114.8, 1542.6], [113.3, 1579.2], [96.4, 1190.0], [81.8, 1207.9], [60.8, 915.0], [60.0, 844.3]];
     for (const [probe, warm] of runs) {
       expect(warm).toBeLessThanOrEqual(atlasBuildBudget(probe));
       expect(2 * warm).toBeGreaterThan(atlasBuildBudget(probe));
