@@ -14,17 +14,27 @@
  * meals (or drinks) the same for hunger (thirst); a stretch between body needs from the end of any
  * sleep, meal or drink errand to the start of the next of any of them. Each stretch counts its work
  * ticks.
+ *
+ * Walks (T-1168): each need errand counts the tiles it walked before its `use` phase (a tile change a
+ * tick), its travel ticks, and for a meal or a drink its legs: from where the dwarf stood to the item
+ * or water, and from the item to its seat (horizontal Chebyshev + |dz| × 4, 10's `distance`). The
+ * `walks` record gives the hours a dwarf-day spent walking to each need and the mean tiles of an
+ * errand, and the same for errands started straight from work. The seed `reference` plays the saved
+ * reference fortress (`scripted-reference.ts`) instead, from `PACE_FROM` to `PACE_DAYS` days after
+ * its load.
  */
 import { describe, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
+import { CRITICAL } from '@systems/dwarves/needs';
 import type { ActivityPlan } from '@systems/dwarves/state';
 import type { TestWorld } from '../scenarios/test-world';
 import {
   checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld,
 } from '../scenarios/three_years_fortress';
 import { homesteadYearWorld, runHomesteadYear } from '../scenarios/homestead_year_fortress';
+import { buildScriptedReference } from './scripted-reference';
 
 const RUN = process.env['PACE_PROBE'] === '1';
 const SEEDS = (process.env['PACE_SEEDS'] ?? 'three-years,three-years-p0-2,three-years-p0-3').split(',');
@@ -36,8 +46,15 @@ type Bucket = 'sleep' | 'eat' | 'drink' | 'leisure' | 'work' | 'other';
 type Kind = 'sleep' | 'eat' | 'drink' | 'body';
 const KINDS: readonly Kind[] = ['sleep', 'eat', 'drink', 'body'];
 
+interface Walk {
+  bucket: Bucket; start: number; from: number; item: number; seat: number; tiles: number; ticks: number;
+  last: number; fromWork: boolean; critical: boolean; table: boolean;
+}
+
 interface Track {
   errand: Bucket | null;
+  prev: Bucket;
+  walk: Walk | null;
   /** Tick the last errand of each kind ended, or -1. */
   lastEnd: Record<Kind, number>;
   /** Work ticks since the last errand of each kind ended. */
@@ -64,7 +81,12 @@ function measure(seed: string): void {
   const homestead = seed === 'homestead';
   let w: TestWorld;
   let play: (until: number) => void;
-  if (homestead) {
+  let base = 0;
+  if (seed === 'reference') {
+    w = buildScriptedReference();
+    base = w.tick;
+    play = (until) => { while (w.tick < until) w.step(Math.min(300, until - w.tick)); };
+  } else if (homestead) {
     w = homesteadYearWorld();
     play = () => { try { runHomesteadYear(w); } catch (e) { console.log(`PACE homestead script stopped: ${String(e).slice(0, 200)}`); } };
   } else {
@@ -80,8 +102,14 @@ function measure(seed: string): void {
   }
   const ent = w.game.world.entities;
   const plans = (w.game.world.scheduler.byId('10') as unknown as { activities: { plans: Map<number, ActivityPlan> } }).activities.plans;
-  const from = FROM * TICKS_PER_DAY;
-  const end = DAYS * TICKS_PER_DAY;
+  const from = base + FROM * TICKS_PER_DAY;
+  const end = base + DAYS * TICKS_PER_DAY;
+  const map = w.game.world.map;
+  const dist = (a: number, b: number): number => a < 0 || b < 0 ? 0
+    : Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b))) + Math.abs(map.zOf(a) - map.zOf(b)) * 4;
+  const movement = w.game.world.services.movement;
+  const walks: Walk[] = [];
+  const closeWalk = (t: Track): void => { if (t.walk !== null) walks.push(t.walk); t.walk = null; };
   const tracks = new Map<number, Track>();
   const share: Record<Bucket, number> = { sleep: 0, eat: 0, drink: 0, leisure: 0, work: 0, other: 0 };
   const starts: Record<Bucket, number> = { sleep: 0, eat: 0, drink: 0, leisure: 0, work: 0, other: 0 };
@@ -112,11 +140,21 @@ function measure(seed: string): void {
       if (plan !== undefined && plan.phase === 'use') needUse += 1;
       let t = tracks.get(id);
       if (t === undefined) {
-        t = { errand: null, lastEnd: { sleep: -1, eat: -1, drink: -1, body: -1 }, workSince: { sleep: 0, eat: 0, drink: 0, body: 0 } };
+        t = { errand: null, prev: 'other', walk: null, lastEnd: { sleep: -1, eat: -1, drink: -1, body: -1 }, workSince: { sleep: 0, eat: 0, drink: 0, body: 0 } };
         tracks.set(id, t);
       }
       const errand = b === 'work' || b === 'other' ? null : b;
+      const here = movement?.tileOf(id) ?? -1;
       if (errand !== t.errand) {
+        closeWalk(t);
+        if (errand !== null && plan !== undefined) {
+          const n = ent.get(id, C.Needs);
+          const need = plan.need as 'rest' | 'hunger' | 'thirst';
+          const mark = CRITICAL[need];
+          const critical = n !== undefined && mark !== undefined && n[need] >= mark;
+          t.walk = { bucket: errand, start: w.tick, from: here, item: plan.target, seat: -1, tiles: 0, ticks: 0, last: here,
+            fromWork: t.prev === 'work', critical, table: false };
+        }
         // The errand that ended closes its stretches; the one that starts opens a gap.
         const ended = t.errand;
         if (ended === 'sleep' || ended === 'eat' || ended === 'drink') {
@@ -132,13 +170,37 @@ function measure(seed: string): void {
         }
         t.errand = errand;
       }
+      if (t.walk !== null && plan !== undefined && plan.phase !== 'use') {
+        t.walk.ticks += 1;
+        if (here !== t.walk.last) { t.walk.tiles += 1; t.walk.last = here; }
+        if (plan.phase === 'seat') { t.walk.seat = plan.target; t.walk.table = true; }
+      }
       if (b === 'work') for (const k of KINDS) t.workSince[k] += 1;
+      if (errand === null) t.prev = b;
     }
   };
   const original = w.game.world.step.bind(w.game.world);
   w.game.world.step = () => { original(); watch(); };
   play(end);
+  for (const t of tracks.values()) closeWalk(t);
   const dwarfDays = dwarfTicks / TICKS_PER_DAY;
+  const walkOf = (list: Walk[]): Record<string, number> => ({
+    n: list.length, hoursPerDwarfDay: r2(list.reduce((s2, x) => s2 + x.ticks, 0) / TICKS_PER_HOUR / Math.max(1, dwarfDays)),
+    meanTiles: r1(mean(list.map((x) => x.tiles))), medianTiles: med(list.map((x) => x.tiles)),
+    p90Tiles: list.length === 0 ? 0 : [...list.map((x) => x.tiles)].sort((a, b2) => a - b2)[Math.floor(list.length * 0.9)]!,
+    meanTravelHours: hours(mean(list.map((x) => x.ticks))),
+    legToItem: r1(mean(list.map((x) => dist(x.from, x.item)))),
+    legToSeat: r1(mean(list.filter((x) => x.table).map((x) => dist(x.item, x.seat)))),
+    atTable: r2(list.filter((x) => x.table).length / Math.max(1, list.length)),
+    critical: r2(list.filter((x) => x.critical).length / Math.max(1, list.length)),
+  });
+  const walkSummary: Record<string, unknown> = {};
+  for (const bucket of ['sleep', 'eat', 'drink', 'leisure'] as const) {
+    const list = walks.filter((x) => x.bucket === bucket);
+    walkSummary[bucket] = walkOf(list);
+    walkSummary[`${bucket}FromWork`] = walkOf(list.filter((x) => x.fromWork && !x.critical));
+  }
+  walkSummary['allNeedsHoursPerDwarfDay'] = r2(walks.reduce((s2, x) => s2 + x.ticks, 0) / TICKS_PER_HOUR / Math.max(1, dwarfDays));
   const pct = (n: number): number => r1(100 * n / Math.max(1, dwarfTicks));
   const stretch = (k: Kind): Record<string, number> => ({
     n: gaps[k].length,
@@ -151,6 +213,7 @@ function measure(seed: string): void {
       needsInUse: pct(needUse), needsInTravel: pct(share.sleep + share.eat + share.drink + share.leisure - needUse) },
     consumedPerDwarfDay: { meals: r2(meals / dwarfDays), drinks: r2(drinks / dwarfDays) },
     errandsPerDwarfDay: { sleep: r2(starts.sleep / dwarfDays), eat: r2(starts.eat / dwarfDays), drink: r2(starts.drink / dwarfDays), leisure: r2(starts.leisure / dwarfDays) },
+    walks: walkSummary,
     betweenSleeps: stretch('sleep'), betweenMeals: stretch('eat'), betweenDrinks: stretch('drink'), betweenBodyNeeds: stretch('body'),
   };
   console.log(`PACE ${JSON.stringify(summary)}`);
