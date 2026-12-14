@@ -5,7 +5,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface CustomEmbarkHook extends Hook {
   readers: {
@@ -53,9 +53,9 @@ test('embark-custom', async ({ page }) => {
   // Reduce Axe skill by 1 (2 -> 1).
   await page.keyboard.press('-');
 
-  // Move back up to 'Animal care' and increase by 1 (0 -> 1).
+  // Move down past the rule to 'Animal care', the first untrained skill, and increase by 1 (0 -> 1).
   while (!(await textOf(page)).includes('► Animal care')) {
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
   }
   await page.keyboard.press('+');
 
@@ -100,7 +100,7 @@ test('embark-custom', async ({ page }) => {
 
   // 6. Embark:
   // Focus returns to items list; Enter embarks.
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   // Screenshot.

@@ -22,8 +22,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1169 | [After Add order from a workshop, the game drops from the workshop's cards to the plain Orders list](work/T-1169-gui-add-order-lands-on-plain-orders-list.md) | [src](../reports/audits/2026-12-13-ui-sweep.md) | — | open |
 | T-1178 | [A sheltering civilian waits two days with a want-level hunger and thirst](work/T-1178-shelter-holds-hunger-thirst.md) | [src](archive/tasks/T-1176-soldiers-frozen-below-hold-mark.md) | — | open |
 | T-1187 | [The reference fortress's carpet of goods lies mostly off its stockpiles, so the darker stockpile goods barely show there](work/T-1187-gfx-goods-off-stockpiles-not-darker.md) | [src](archive/tasks/T-1182-gfx-dwarves-lost-in-stockpiles.md) | — | open |
-| T-1189 | [On the embark screen, a dwarf's trained skills sit at the top of the skill list, apart from the untrained ones](work/T-1189-embark-trained-skills-first.md) | owner 2026-12-14 | — | open |
-| T-1190 | [Enter on the embark screen asks before embarking](work/T-1190-embark-enter-confirms.md) | owner 2026-12-14 | — | open |
 | T-1191 | [The wagon lands near the middle of the map, not at its edge](work/T-1191-wagon-site-near-centre.md) | owner 2026-12-14 | — | open |
 | T-1192 | [The farm screen marks crops that cannot grow there](work/T-1192-farm-crops-that-cannot-grow.md) | owner 2026-12-14 | — | open |
 | T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |

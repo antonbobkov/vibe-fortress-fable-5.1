@@ -47,6 +47,18 @@ export async function generateWorld(page: Page, seed: string): Promise<void> {
 }
 
 /**
+ * On the embark screen: `Enter` Embark, then `Enter` again on "Embark now?" (`c_embark`, default
+ * Yes; `ui-screens/embark.md` § Validation display). Any missing-tool question comes before it and
+ * is the caller's to answer.
+ */
+export async function embarkNow(page: Page): Promise<void> {
+  await page.keyboard.press('Enter');
+  await expect.poll(() => screenOf(page)).toBe('confirm');
+  await expect.poll(() => textOf(page)).toContain('Embark now?');
+  await page.keyboard.press('Enter');
+}
+
+/**
  * Walk the world-map cursor from the map centre, right and down, until the region panel shows a
  * region that can be embarked on. The cursor starts on a site already; going back to the centre
  * first keeps each spec on the region it has always embarked on.

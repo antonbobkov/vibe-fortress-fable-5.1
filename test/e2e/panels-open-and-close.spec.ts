@@ -6,7 +6,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface PanelHook extends Hook {
   readers: { ui: { panel: string | null; sidebar: boolean } };
@@ -30,7 +30,7 @@ test('panels-open-and-close', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   const panels = await page.evaluate(() => (window as unknown as { __deepholm: PanelHook }).__deepholm.host.world.registrations.panels.map((p) => ({ ...p })));

@@ -6,7 +6,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface FindHook extends Hook {
   readers: {
@@ -105,7 +105,7 @@ test('embark-find', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
 
   // 6. Embark.
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   const arrived = await page.evaluate(() => {
     const h = (window as unknown as { __deepholm: FindHook }).__deepholm;

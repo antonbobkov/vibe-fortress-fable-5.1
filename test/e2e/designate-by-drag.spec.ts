@@ -10,7 +10,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
-import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, type Hook } from './helpers';
+import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 const TILE_FLOOR = 2;
 const TILE_WALL = 1;
@@ -96,7 +96,7 @@ test('U-02 M1/S2 designate-by-drag', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   const initialTick = await page.evaluate(() => (window as unknown as { __deepholm: FullHook }).__deepholm.readers.calendar.tick);
 

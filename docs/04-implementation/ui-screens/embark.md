@@ -12,12 +12,12 @@
 │    Masonry 5, Mechanics 3    │ Wil ▓▓░░░ 40  Wit ▓▓▓░░ 52  Cha ▓▓▓░░ 47                  │
 │   Orm Ashbrow          10/10 │ Stoic · Gregarious · Patient                              │
 │    Farming 5, Brewing 5      │ ── Skills (points left: 0) ─────────────────── [/] find ─ │
-│   Solveig Deephand     10/10 │ ▶ Animal care     [-] 0 [+]                               │
-│    Cooking 5, Herbalism 3 +1 │   …                                                       │
+│   Solveig Deephand     10/10 │ ▶ Mining          [-] 5 [+]  ▓▓▓▓▓                        │
+│    Cooking 5, Herbalism 3 +1 │   Building        [-] 3 [+]  ▓▓▓                          │
 │   Halvar Grimshield    10/10 │   Axe             [-] 2 [+]  ▓▓                           │
-│    Medicine 4, Crossbow 3 +1 │   …                                                       │
-│   Tova Emberheart       0/10 │   Building        [-] 3 [+]  ▓▓▓                          │
-│    no skills yet             │   … (every skill offered at embark, A to Z, scrollable)   │
+│    Medicine 4, Crossbow 3 +1 │ ── Untrained ──────────────────────────────────────────── │
+│   Tova Emberheart       0/10 │   Animal care     [-] 0 [+]                               │
+│    no skills yet             │   … (the untrained skills offered at embark, A to Z)      │
 │ [Tab] list  [↑][↓] select  [+][-] points  [0] clear  [/] find skill                     │
 ├──────────────────────────────┴───────────────────────────────────────────────────────────┤
 │ Fortress name [ Emberhall__________ ]        Budget 1,600 ☼   Spent 1,480   Left 120     │
@@ -26,6 +26,8 @@
 ```
 
 Each dwarf takes two lines in the party list: the name and points spent, then the dwarf's skills, highest first, as many as fit and a count of the rest ("Masonry 5, Mechanics 3 +1"), or "no skills yet". A party too long for two lines each takes one line each; the list scrolls.
+
+The skill list holds every skill offered at embark. The selected dwarf's trained skills (those with points) come first, highest first and A to Z among equals; then a rule titled "Untrained"; then the untrained skills A to Z. A dwarf with no skills, or none untrained, has no rule. The cursor stays on its skill when the order changes under it: a skill given its first point moves up into the trained group with the cursor on it, one lowered to 0 moves down with it, and selecting another dwarf keeps the cursor on the same skill in that dwarf's order. A click on a skill's `[-]` or `[+]` puts the cursor on that skill, so a clicked skill that moves stays in view. The rule is a row of the list (the wheel and the scrollbar count it) that the cursor passes over. A find (`/`) narrows both groups and keeps them in this order. In graphics mode the rule is a rule as the skills heading is; on the large-text grid it is the detail's width.
 
 Supplies tab:
 
@@ -81,7 +83,7 @@ In graphics mode (`02-systems/24-ui-and-input.md` § Graphical interface › Scr
 - `s` asks for a name in the `text_input` dialog, "Loadout 1" (the first number not taken) by default; a taken name asks `c_overwrite_loadout`. `Enter` loads the selected loadout (after `c_load_loadout` when anything was edited), `n` renames it (a taken name is refused and the panel says so), `x` deletes it after `c_delete_loadout`, `Esc` closes the panel.
 - The line above the captions says what the last action did. After a load it lists what was left out or lowered ("No longer in the game, left out: …", "Not offered here, left out: …", "Lowered to the limit: …", "Skills for 2 more dwarves than the party were left out.") and, when the loadout is over this site's budget, "It costs 1,620 ☼, 120 ☼ over the budget here: trim it to embark." The footer's budget line and the Embark reason show the same overspend until it is trimmed.
 
-Validation display: the Embark button is dim with a reason line when over budget ("Over budget by 44 ☼"), when a dwarf has more than 10 points, or when the name is empty. With no reason, the line names the dwarves with points left, which are lost at embark ("Unspent skill points: Tova Emberheart 10, Orm Ashbrow 2"). Over budget, the budget line reads "Budget 1,500 ☼   Spent 1,544   Over 44" in red. Embarking with no pick, no axe, no food item or no drink item asks first, one question for each, in that order ("Embark without a pick?", "Embark without an axe?", "Embark with no food?", "Embark with no drink?"; confirmations `c_embark_no_pick`, `c_embark_no_axe`, `c_embark_no_food`, `c_embark_no_drink`, default No).
+Validation display: the Embark button is dim with a reason line when over budget ("Over budget by 44 ☼"), when a dwarf has more than 10 points, or when the name is empty. With no reason, the line names the dwarves with points left, which are lost at embark ("Unspent skill points: Tova Emberheart 10, Orm Ashbrow 2"). Over budget, the budget line reads "Budget 1,500 ☼   Spent 1,544   Over 44" in red. Embarking with no pick, no axe, no food item or no drink item asks first, one question for each, in that order ("Embark without a pick?", "Embark without an axe?", "Embark with no food?", "Embark with no drink?"; confirmations `c_embark_no_pick`, `c_embark_no_axe`, `c_embark_no_food`, `c_embark_no_drink`, default No). After them every embark, in testing mode too, asks "Embark now?" with the party and its cost on one line ("Embark now? 7 dwarves, spent 1,486 of 1,500 ☼."; in testing mode "Embark now? 7 dwarves, spent 1,486 ☼ in testing mode."; confirmation `c_embark`, default Yes, so a deliberate `Enter` `Enter` embarks and a stray `Enter` starts nothing). `n` or `Esc` goes back to the screen with nothing lost. `Enter` and the Embark button ask alike.
 
 At 80 columns the header reduces tab and preset spacing so every caption and its mouse target fits. The reroll caption is `[r] reroll 25 ☼`. Budget, Spent and Left (or Over) align against the right edge, never over the name field; when they would not fit, the gaps between them close to one space, so their digits are never clipped. The supplies bar's separators close to `│` when the spaced bar would not fit. The party list's skills line, the keys lines and the presets menu fit 80 columns whole. Attribute bars use up to five cells, reducing their width when necessary to preserve the complete attribute numbers and spacing. On the large-text grid of graphics mode (fewer than 80 columns) the screen lays out narrower as `02-systems/24-ui-and-input.md` § Graphical interface › Graphical layouts says: the tabs on the row under the title, a narrower party list, and the keys line over two rows.
 

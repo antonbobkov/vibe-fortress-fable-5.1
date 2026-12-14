@@ -9,7 +9,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 /** The map cell drawn on the cursor colour: the world-map cursor (every other map cell has a black bg). */
 async function cursorCell(page: Page): Promise<number> {
@@ -50,7 +50,14 @@ test('generate-and-embark', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('Balanced');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('Spent 1,486');
+  // T-1190: Enter asks "Embark now?" with the party and its cost; Esc goes back with nothing lost.
   await page.keyboard.press('Enter');
+  await expect.poll(() => screenOf(page)).toBe('confirm');
+  await expect.poll(() => textOf(page)).toMatch(/Embark now\? 7 dwarves, spent 1,486 of [\d,]+ ☼\./);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => screenOf(page)).toBe('embark');
+  expect(await textOf(page)).toContain('Spent 1,486');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 30_000 }).toBe('fortress');
   const placed = await page.evaluate(() => {
     const hook = (window as unknown as { __deepholm: Hook & { dwarves(): { x: number; y: number }[]; readers: { map: { w: number; h: number }; of(id: string): { spec(): { arrivalEdge: string } | null } } } }).__deepholm;

@@ -877,6 +877,7 @@ The tutorial's steps, in order (`../04-implementation/ui-screens/menus-and-world
 | `c_embark_no_axe` | "Embark without an axe?" | No |
 | `c_embark_no_food` | "Embark with no food?" | No |
 | `c_embark_no_drink` | "Embark with no drink?" | No |
+| `c_embark` | "Embark now? {summary}." | Yes |
 | `c_load_loadout` | "Load {loadout}? It replaces the skills and supplies you have set." | No |
 | `c_overwrite_loadout` | "A loadout named {loadout} is saved already. Replace it with this one?" | No |
 | `c_delete_loadout` | "Delete the loadout {loadout}? This cannot be undone." | No |

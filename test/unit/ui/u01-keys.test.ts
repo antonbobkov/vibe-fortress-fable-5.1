@@ -42,14 +42,15 @@ function drop(s: EmbarkScreen, prefix: string): void {
 }
 
 describe('U-01 embark opens with Balanced and asks before a start without a pick, food or drink (D-U3, Q1)', () => {
-  it('opens with the Balanced preset applied: a pick, food and drink, nothing to ask', () => {
-    const { s, asked, embarked } = embark();
+  it('opens with the Balanced preset applied: a pick, food and drink, nothing to ask but "Embark now?"', () => {
+    const { s, asked, embarked } = embark([true]);
     expect(s.session.preset).toBe(EMBARK_DEFAULT_PRESET);
     expect(s.session.total()).toBe(1486);
     expect(s.edited).toBe(false);
     expect(s.missing()).toEqual({ pick: false, axe: false, food: false, drink: false });
     s.key(press('Enter'));
-    expect(asked).toEqual([]);
+    // T-1190: every embark asks "Embark now?" last.
+    expect(asked).toEqual(['c_embark']);
     expect(embarked).toHaveLength(1);
   });
 
@@ -63,11 +64,11 @@ describe('U-01 embark opens with Balanced and asks before a start without a pick
   });
 
   it('no pick and no drink: both are asked in turn, and Yes to both embarks', () => {
-    const { s, asked, embarked } = embark([true, true]);
+    const { s, asked, embarked } = embark([true, true, true]);
     drop(s, 'tool/pick');
     drop(s, 'drink');
     s.key(press('Enter'));
-    expect(asked).toEqual(['c_embark_no_pick', 'c_embark_no_drink']);
+    expect(asked).toEqual(['c_embark_no_pick', 'c_embark_no_drink', 'c_embark']);
     expect(embarked).toHaveLength(1);
     expect(strings.get('confirm.c_embark_no_pick')).toBe('Embark without a pick?');
     expect(strings.get('confirm.c_embark_no_drink')).toBe('Embark with no drink?');
@@ -76,9 +77,9 @@ describe('U-01 embark opens with Balanced and asks before a start without a pick
 });
 
 describe('U-01 every confirmation defaults to the safe answer (D-U9, S5)', () => {
-  it('no row of the confirmations table defaults to Yes', () => {
+  it('no row of the confirmations table defaults to Yes but "Embark now?", which asks before every embark (T-1190)', () => {
     const table = registry.table<ConfirmRow>('confirmations');
-    for (const id of table.ids()) expect(table.byId(id)?.default, id).toBe('no');
+    for (const id of table.ids()) expect(table.byId(id)?.default, id).toBe(id === 'c_embark' ? 'yes' : 'no');
   });
 });
 

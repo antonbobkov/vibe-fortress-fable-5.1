@@ -86,12 +86,13 @@ describe('T-252 first-minute traps: no axe warning, and the second d', () => {
   });
 
   it('asks the axe question after the pick question and before the food question', () => {
-    const { s, asked, embarked } = embark([true, true, true]);
+    const { s, asked, embarked } = embark([true, true, true, true]);
     drop(s, 'tool/pick');
     drop(s, 'tool/axe');
     drop(s, 'food');
     s.key(press('Enter'));
-    expect(asked).toEqual(['c_embark_no_pick', 'c_embark_no_axe', 'c_embark_no_food']);
+    // T-1190: then "Embark now?", as before every embark.
+    expect(asked).toEqual(['c_embark_no_pick', 'c_embark_no_axe', 'c_embark_no_food', 'c_embark']);
     expect(embarked).toHaveLength(1);
   });
 

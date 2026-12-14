@@ -5,7 +5,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface LoadoutHook extends Hook {
   readers: {
@@ -77,7 +77,7 @@ test('loadout-save-load', async ({ page }) => {
   expect(await textOf(page)).toContain(`Spent ${spent}`);
   await page.keyboard.press('Escape');
   await expect.poll(() => textOf(page)).not.toContain('Saved loadouts');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   const arrived = await page.evaluate(() => {
