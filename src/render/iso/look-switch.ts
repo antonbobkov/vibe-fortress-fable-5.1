@@ -13,3 +13,10 @@ export const lookSwitch = { off: false };
  * ways on one world. The game never sets it.
  */
 export const pixelSwitch = { off: false };
+
+/**
+ * The frame measurement's switch for T-1115's flowing light (`test/perf/graphics-frame-page.ts`): with
+ * `off` set, the fluids layer reads the active tiles and their levels for the light every frame, as
+ * before, not as the light's frame changes. The game never sets it.
+ */
+export const lightSwitch = { off: false };

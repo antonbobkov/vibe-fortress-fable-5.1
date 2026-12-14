@@ -110,11 +110,16 @@ test('U-02 M1/S2 designate-by-drag', async ({ page }) => {
     if (u.z === rect.z) break;
     await page.keyboard.press(u.z > rect.z ? '<' : '>');
   }
+  // The panel `d` opens keeps the view's centre (T-1204): the camera it will leave is the shut one
+  // moved right by half the columns the panel takes, or kept against the map's edge.
   const cols = 80 - 36;
   const rows = 50 - 5;
+  const mapW = await page.evaluate(() => (window as unknown as { __deepholm: FullHook }).__deepholm.readers.map.w);
+  const openCamX = (camX: number): number =>
+    camX <= 0 ? 0 : camX >= mapW - 80 ? Math.max(0, mapW - cols) : camX + 40 - Math.floor(cols / 2);
   for (let guard = 0; guard < 200; guard += 1) {
     const u = await ui(page);
-    const col = rect.x - u.camX;
+    const col = rect.x - openCamX(u.camX);
     const row = rect.y - u.camY;
     if (col >= 2 && col + rect.w < cols - 2 && row >= 2 && row + rect.h < rows - 2) break;
     const dx = col < 2 ? -1 : col + rect.w >= cols - 2 ? 1 : 0;

@@ -38,8 +38,9 @@ async function findSite(page: Page, type: string, size: number): Promise<{ x: nu
       for (let y = wy - r; y <= wy + r; y += 1) {
         for (let x = wx - r; x <= wx + r; x += 1) {
           if (Math.max(Math.abs(x - wx), Math.abs(y - wy)) !== r) continue;
-          // Left of the Build panel, which covers the view's right half from about forty columns in.
-          if (x - half < u.camX + 2 || x + half > u.camX + 38 || y - half < u.camY + 2 || y + half > u.camY + 38) continue;
+          // In the view the Build panel leaves, clear of the cursor's scroll margin: the panel takes 36
+          // of the 80 columns and the view keeps its centre (T-1204), the wagon.
+          if (Math.abs(x - wx) + half > 17 || Math.abs(y - wy) + half > 17) continue;
           if (b.ghost(type, map.index(x - half, y - half, u.z), 0).reason === null) return { x, y };
         }
       }
@@ -91,15 +92,6 @@ test('keyboard-build', async ({ page }) => {
   await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.locator('canvas#screen').click();
-  // The view with the wagon at its left, so the sites east of it are left of the panels, which cover
-  // the view's right half: the wagon stands near the map's centre since T-1191, the view centred on it.
-  await page.evaluate(() => {
-    const hook = (window as unknown as { __deepholm: { readers: { ui: { camX: number; camY: number }; map: { w: number; h: number }; buildings: { wagon(): number; get(id: number): { origin: number } | undefined } } } }).__deepholm;
-    const { ui, map, buildings } = hook.readers;
-    const origin = buildings.get(buildings.wagon())?.origin ?? 0;
-    ui.camX = Math.max(0, (origin % map.w) - 12);
-    ui.camY = Math.max(0, (Math.floor(origin / map.w) % map.h) - 18);
-  });
 
   const workshopAt = await findSite(page, 'carpenter', 3);
   expect(workshopAt).not.toBeNull();

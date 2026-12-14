@@ -13,7 +13,9 @@
  *   dirties the chunk. Frozen water is ice, a block or floor of `ice` that the terrain layer draws.
  * - **Moving pass** (every frame): on an active tile (04's `isActive`, which turns off with no
  *   event when the tile settles, so it is never cached) the surface's light flowing in four frames
- *   on the presentation clock; mist and smoke as veils drifting over the tile; a burning tile's
+ *   on the presentation clock, the active tiles and their levels read as its frame changes (T-1115:
+ *   a river 04 moves between levels at every step does not move its light at every step); mist and
+ *   smoke as veils drifting over the tile; a burning tile's
  *   flames, three frames, unlit by the night like magma, and a burning tree's crown alight too.
  *   With Reduced motion the clock is 0: every animation shows its first frame.
  * - **A burning block** (a wooden wall or fortification alight; 05): its static pass marks it as
@@ -30,8 +32,12 @@ import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import { mix } from '../../sprites/raster';
 import type { SceneFluid } from '../../scene/types';
 import { fluidBand, fluidHeightPx, GLINT_VARIANTS, surfaceVariant } from '../../sprites/art/fluids';
+import type { MapReader } from '@core/readers';
+import type { TileIndex } from '@core/types';
 import { CUT_BLOCK, CUT_TOP, CUT_UNDISCOVERED } from '../cut';
-import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
+import { lightSwitch } from '../look-switch';
+import type { LayerContext, LayerPass, LayerTile } from '../renderer';
+import type { SceneLayers } from '../../scene/scene';
 
 /** How far above the floor a burning tree's crown burns, world px. */
 const CROWN_PX = 22;
@@ -57,8 +63,59 @@ function glintOf(tile: LayerTile): number {
  * Where the moving pass may draw this frame: the active tiles, the misty, the smoky and the burning
  * (a burning block's flames are the block's moving pass); any tile when the readers do not list them.
  */
-export function fluidTiles(ctx: LayerContext): TileSet | null {
-  return ctx.scene.movingFluidTiles();
+export function fluidTiles(ctx: LayerContext): ReadonlySet<TileIndex> | null {
+  const tiles = ctx.scene.movingFluidTiles();
+  const m = lightsOf(ctx.scene);
+  if (tiles === null) {
+    // Any tile: the light read on each as it is now.
+    m.lit = null;
+    return null;
+  }
+  const step = Math.floor(ctx.animMs / ISO_FRAME_MS);
+  if (m.lit === null || m.map !== ctx.readers.map || m.step !== step || lightSwitch.off) {
+    m.map = ctx.readers.map;
+    m.step = step;
+    const lit = new Map<TileIndex, number>();
+    for (const i of tiles) {
+      const f = ctx.scene.fluid(i);
+      if (liquid(f) && f.active) lit.set(i, f.level | (f.kind === 'magma' ? MAGMA_BIT : 0));
+    }
+    m.lit = lit;
+  }
+  // The tiles lit at the light's last frame, and those whose mist, smoke or fire may move now (a set, so the renderer visits its tiles alone).
+  let out: Set<TileIndex> | null = null;
+  for (const i of m.lit.keys()) {
+    if (tiles.has(i)) continue;
+    out ??= new Set(tiles);
+    out.add(i);
+  }
+  return out ?? tiles;
+}
+
+/** A lit surface's magma bit, beside its level ({@link FlowLights}). */
+const MAGMA_BIT = 0x100;
+
+/**
+ * The flowing light's memory for one renderer (23 § State: the animation phase): the active surfaces
+ * and their levels as the light's frame last changed (every `ISO_FRAME_MS` of the presentation clock),
+ * by tile, each its level with {@link MAGMA_BIT} for magma; null when the readers do not list the
+ * active tiles (the light is read on each tile as it is).
+ */
+interface FlowLights {
+  map: MapReader | null;
+  step: number;
+  lit: Map<TileIndex, number> | null;
+}
+
+const flowLights = new WeakMap<SceneLayers, FlowLights>();
+
+function lightsOf(scene: SceneLayers): FlowLights {
+  let m = flowLights.get(scene);
+  if (m === undefined) {
+    m = { map: null, step: 0, lit: null };
+    flowLights.set(scene, m);
+  }
+  return m;
 }
 
 /** Whether a tile shows a liquid surface (water or magma, not ice). */
@@ -72,18 +129,21 @@ export function drawFluids(ctx: LayerContext, tile: LayerTile, pass: LayerPass):
     return;
   }
   const f = ctx.scene.fluid(tile.i);
-  if (f === null) return;
   if (pass === 'static') {
     if (liquid(f)) surface(ctx, tile, f);
     return;
   }
-  const h = liquid(f) ? fluidHeightPx(f.level) : 0;
   const tMs = ctx.reducedMotion ? 0 : ctx.animMs;
-  if (liquid(f) && f.active) {
-    const key = f.kind === 'magma' ? 'fluid:magma-light' : 'fluid:water-light';
-    if (f.kind === 'magma') ctx.sprite(tile, key, tile.sx, tile.sy - h, { anim: 'flow', tMs, steps: 0 });
-    else ctx.sprite(tile, key, tile.sx, tile.sy - h, { anim: 'flow', tMs });
+  // The flowing light, as the surface was at the light's last frame (as it is now when the active tiles are not listed).
+  const lit = lightsOf(ctx.scene).lit;
+  const at = lit === null ? (liquid(f) && f.active ? f.level | (f.kind === 'magma' ? MAGMA_BIT : 0) : undefined) : lit.get(tile.i);
+  if (at !== undefined) {
+    const lh = fluidHeightPx(at & ~MAGMA_BIT);
+    if ((at & MAGMA_BIT) !== 0) ctx.sprite(tile, 'fluid:magma-light', tile.sx, tile.sy - lh, { anim: 'flow', tMs, steps: 0 });
+    else ctx.sprite(tile, 'fluid:water-light', tile.sx, tile.sy - lh, { anim: 'flow', tMs });
   }
+  if (f === null) return;
+  const h = liquid(f) ? fluidHeightPx(f.level) : 0;
   if (f.mist) veil(ctx, tile, 'fx:veil/mist', tile.sx, tile.sy - h);
   if (f.smoke) veil(ctx, tile, 'fx:veil/smoke', tile.sx, tile.sy - h);
   if (f.burning) {
