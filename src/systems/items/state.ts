@@ -73,26 +73,37 @@ export function sortedMerge(list: number[], extra: readonly number[]): void {
     for (const v of extra) list.push(v);
     return;
   }
-  const merged: number[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < list.length || j < extra.length) {
-    const a = i < list.length ? (list[i] as number) : Number.POSITIVE_INFINITY;
-    const b = j < extra.length ? (extra[j] as number) : Number.POSITIVE_INFINITY;
-    if (a < b) {
-      merged.push(a);
-      i += 1;
-    } else if (b < a) {
-      merged.push(b);
-      j += 1;
-    } else {
-      merged.push(a);
-      i += 1;
-      j += 1;
-    }
+  // In place, from the back: the values both hold are counted first, so the merged length is known (no second array of
+  // the whole list, which is tens of thousands of goods without a home).
+  const start = lowerBound(list, extra[0] as number);
+  let shared = 0;
+  for (let i = start, j = 0; i < list.length && j < extra.length;) {
+    const a = list[i] as number;
+    const b = extra[j] as number;
+    if (a < b) i += 1;
+    else if (b < a) j += 1;
+    else { shared += 1; i += 1; j += 1; }
   }
-  list.length = 0;
-  for (const v of merged) list.push(v);
+  let i = list.length - 1;
+  let j = extra.length - 1;
+  let w = list.length + extra.length - shared - 1;
+  list.length = w + 1;
+  while (j >= 0) {
+    const a = i >= start ? (list[i] as number) : Number.NEGATIVE_INFINITY;
+    const b = extra[j] as number;
+    if (a > b) {
+      list[w] = a;
+      i -= 1;
+    } else if (b > a) {
+      list[w] = b;
+      j -= 1;
+    } else {
+      list[w] = a;
+      i -= 1;
+      j -= 1;
+    }
+    w -= 1;
+  }
 }
 
 /** Remove from an ascending array; false when absent. */

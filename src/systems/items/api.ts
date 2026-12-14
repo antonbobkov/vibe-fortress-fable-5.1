@@ -692,7 +692,7 @@ export class ItemCore implements ItemsApi {
     }
     if (typeof at === 'number') {
       this.place(id, at);
-    } else if (!this.putIn(id, at.containerId)) {
+    } else if (!this.putInto(id, at.containerId, false)) {
       // A full or missing container: the item lands where the container is.
       const tile = this.tileOf(at.containerId);
       if (tile >= 0) this.place(id, tile);
@@ -753,6 +753,11 @@ export class ItemCore implements ItemsApi {
 
   /** `items.putIn(itemId, containerId)`; false when there is no room or the target is no container. */
   putIn(itemId: EntityId, containerId: EntityId): boolean {
+    return this.putInto(itemId, containerId, true);
+  }
+
+  /** `putIn`; a new item (`notify` false) is told of once, as created, and not first as contained. */
+  private putInto(itemId: EntityId, containerId: EntityId, notify: boolean): boolean {
     const c = this.container(containerId);
     // A container never goes inside another (13: "A container is hauled with its contents"); the
     // wagon, a building's own container, holds the barrels and bags of the supplies (D-076).
@@ -766,7 +771,7 @@ export class ItemCore implements ItemsApi {
     this.entities.add(containerId, C.Container, { ...fresh, contents });
     this.markDrawn(containerId, this.get(containerId));
     this.mutate(itemId, { containerId });
-    this.notify(itemId, 'contained');
+    if (notify) this.notify(itemId, 'contained');
     return true;
   }
 
@@ -1148,6 +1153,12 @@ export class ItemCore implements ItemsApi {
     this.portableKind = kind;
     this.portableValues = values;
     this.portableWeights = weights;
+    // The terms grow with the slots (new slots hold none yet): more items made do not cost every term again.
+    if (this.termsCap !== null) {
+      const terms = new Float64Array(n);
+      terms.set(this.portableTerms.subarray(0, Math.min(this.portableTerms.length, n)));
+      this.portableTerms = terms;
+    }
   }
 }
 
