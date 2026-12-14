@@ -45,9 +45,9 @@ function middle(g: Game): { x: number; y: number } {
   return { x: r.col * cell + Math.floor((r.cols * cell) / 2), y: r.row * cell + Math.floor((r.rows * cell) / 2) };
 }
 
-/** The view's centre in either mode. */
+/** The view's centre in either mode: a panel opening keeps it (T-1204), so it moves only with a pan. */
 function centre(g: Game): unknown {
-  return g.display === 'graphics' ? g.isoViewState()?.centre : [g.ui.camX, g.ui.camY];
+  return g.display === 'graphics' ? g.isoViewState()?.centre : g.mapView.centre();
 }
 
 describe('T-995 Space + left drag pans the map', () => {

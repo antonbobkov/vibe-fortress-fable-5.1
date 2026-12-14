@@ -23,7 +23,8 @@ import { expect, test } from '@playwright/test';
 import type { PageResult } from './graphics-frame-page';
 import { type BackendBytes, backendTotal, mb } from './graphics-memory';
 
-const FIXTURES = ['reference-fortress.deepholm', 'played-fortress.deepholm'];
+// T-1194: with GRAPHICS_HALLS set, the played halls too, on their land's level with a hill over it (the hill ghost's paired trial).
+const FIXTURES = ['reference-fortress.deepholm', 'played-fortress.deepholm', ...((process.env['GRAPHICS_HALLS'] ?? '') !== '' ? ['played-halls.deepholm'] : [])];
 
 const ms = (n: number): string => n.toFixed(2);
 /** The atlas's budget of pages and tinted frames, bytes (performance-budget.md § Rendering budget). */

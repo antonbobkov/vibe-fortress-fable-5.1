@@ -58,11 +58,12 @@ test('first-fire', async ({ page }) => {
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.locator('canvas#screen').click();
   await page.keyboard.press('Escape');
-  const grass = await layGrass(page);
 
-  // `d` opens Designate; `Shift+B` chooses Set a fire.
+  // `d` opens Designate; `Shift+B` chooses Set a fire. The grass is laid in the map view the panel
+  // leaves (T-1204: the view keeps its centre, so its left quarter goes off the screen).
   await page.keyboard.press('d');
   await expect.poll(() => textOf(page)).toContain('Set a fire');
+  const grass = await layGrass(page);
   await page.keyboard.press('Shift+B');
   await expect.poll(() => textOf(page)).toContain('Set a fire · priority');
 

@@ -119,13 +119,15 @@ describe('T-605 a new player\'s first hour', () => {
     g.fortress.openPanel('units');
     g.render();
     expect(g.ui.camX).toBe(open);
-    // A pan while the sidebar is shut keeps the player's camera.
+    // A pan while the sidebar is shut keeps the player's camera: opened again, the view keeps the
+    // panned view's centre (T-1204), not the place it had before the pan.
     g.fortress.openPanel(null);
     g.render();
     g.pan(-3, 0);
     const panned = g.ui.camX;
+    const shut = g.compositor.layout.map.cols;
     g.fortress.openPanel('units');
     g.render();
-    expect(g.ui.camX).toBe(panned);
+    expect(g.ui.camX).toBe(panned + Math.floor(shut / 2) - Math.floor(g.compositor.layout.map.cols / 2));
   });
 });

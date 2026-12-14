@@ -59,6 +59,10 @@ test('T-477 runecraft screens', async ({ page }) => {
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.locator('canvas#screen').click();
   await page.keyboard.press('Escape');
+  // The zones panel first: the sanctum is laid in the map view it leaves (T-1204: the view keeps its
+  // centre, so the left quarter of the view without a panel goes off the screen).
+  await page.keyboard.press('z');
+  await expect.poll(() => textOf(page)).toContain('[s] Stockpile');
 
   // A 3 × 3 sanctum around a built rune circle, glowcap in stock, a staff of embers on the ground
   // and one dwarf as the apprentice; a second dwarf stands two tiles east of the staff.
@@ -101,7 +105,6 @@ test('T-477 runecraft screens', async ({ page }) => {
   });
 
   // The sanctum panel: the zones panel, a click on the sanctum.
-  await page.keyboard.press('z');
   await clickTile(page, site.x, site.y);
   // The apprentice's first session has already counted one glowcap off the stock.
   // T-798: no plot grows glowcap here, so the line says how many sessions the stock lasts.

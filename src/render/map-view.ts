@@ -75,8 +75,8 @@ export interface MapView {
   /** Look's follow: the view moves only as far as it must to keep a tile inside its middle half, and goes to its level. */
   follow(p: TilePoint): void;
   /**
-   * A tile a click opened a panel on: when it lies past the view's right edge or within `margin`
-   * tiles of it, the view moves sideways, keeping its level and turn, so the tile is in the middle
+   * A tile a click opened a panel on: when it lies past the view's right or left edge or within
+   * `margin` tiles of either, the view moves sideways, keeping its level and turn, so the tile is in the middle
    * of the view's width (graphics: and clear of the boxes over the map). True when the view moved.
    */
   reveal(p: TilePoint, margin: number): boolean;
