@@ -5,8 +5,7 @@
  * `PANEL_REVEAL_MARGIN` tiles of its edge, moves sideways to the middle of the map view, once, at the
  * open. Since T-1204 the view keeps its centre as the panel opens, so a tile clicked at the view's
  * far left would leave it on the left and comes to the middle too; a click in the middle, and a panel
- * opened by a key, move the view only by the panel's half-width shift (a key, since T-1206, then as far
- * as keeps the map cursor `CURSOR_SCROLL_MARGIN` tiles inside the view). Both display modes.
+ * opened by a key, move the view only by the panel's half-width shift. Both display modes.
  *
  * T-1135: `Ctrl` + wheel and `Ctrl+↑↓` with the pointer on the minimap or the camera bar zoom about
  * the view's centre, as off the map (23 § Graphical mode › Camera); on the map they still keep the
@@ -25,7 +24,7 @@ import { C } from '@core/components';
 import { MemoryStorage } from '@platform/storage';
 import type { PointerAction, WheelAction } from '@platform/input';
 import type { TilePoint } from '@render/map-view';
-import { CURSOR_SCROLL_MARGIN, PANEL_REVEAL_MARGIN } from '@ui/constants';
+import { PANEL_REVEAL_MARGIN } from '@ui/constants';
 import { MockCanvas, mockCanvasFactory } from '../../render/canvas-mock';
 import { press } from '../ui-fixture';
 
@@ -137,7 +136,7 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect(g.mapView.screenOf(forge)).toEqual({ x: before.x - (1280 - panelLeft(g)) / 2, y: before.y });
   }, 120_000);
 
-  it('graphics: a right click (Look) at the right moves the tile into view; `k` over the same tile moves it only to the cursor\'s margin', async () => {
+  it('graphics: a right click (Look) at the right moves the tile into view; `k` over the same tile does not move the view', async () => {
     const g = await hallsGame('graphics');
     const forge = workshop(g);
     const at = place(g, forge, 900, 300);
@@ -151,23 +150,14 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect((shown as { x: number }).x).toBeLessThan(panelLeft(g) - PANEL_REVEAL_MARGIN * 64);
 
     // A key opens Look at the pointer's tile and nothing was clicked: the view keeps its centre (the
-    // picture moves left by half the panel's width), and then (T-1206) only as far as the cursor's own
-    // scroll would move it to keep the cursor `CURSOR_SCROLL_MARGIN` tiles inside the view, not to the
-    // middle as the click's reveal does.
+    // picture moves left by half the panel's width) and no more.
     shut(g);
     const again = place(g, forge, 900, 300);
     g.pointerMove(click(again.x, again.y));
     g.handleKey(press('k'));
     g.render();
     expect(g.ui.panel).toBe('look');
-    const look = g.ui.cursor;
-    if (look === null) throw new Error('no cursor');
-    const tile = { x: look.x, y: look.y, z: g.ui.z };
-    expect(g.mapView.marginPan(tile, CURSOR_SCROLL_MARGIN)).toEqual({ dx: 0, dy: 0 });
-    const kept = again.x - (1280 - panelLeft(g)) / 2;
-    const now = g.mapView.screenOf(forge) as { x: number; y: number };
-    expect(now.x).toBeLessThan(kept);
-    expect(now.x).toBeGreaterThan(panelLeft(g) / 2 + 64);
+    expect(g.mapView.screenOf(forge)).toEqual({ x: again.x - (1280 - panelLeft(g)) / 2, y: again.y });
   }, 120_000);
 
   it('glyph mode: a tile clicked in the map view\'s last columns opens Look with the tile in view, as near the middle as the map\'s edge lets it', async () => {

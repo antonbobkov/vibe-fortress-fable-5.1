@@ -2931,10 +2931,14 @@ export class FortressScreen implements Screen {
   key(press: KeyPress): boolean {
     this.syncCursor();
     const shown = this.ui.panel !== null && this.ui.sidebar;
+    const cursor = this.ui.cursor;
     const handled = this.keyPress(press);
     this.syncCursor();
-    // A side panel this key opened: the next frame keeps the map cursor in the map view it leaves ({@link keepCursorInView}).
-    if (!shown && this.ui.panel !== null && this.ui.sidebar) this.keyOpened = true;
+    // A side panel this key opened with the map cursor already shown, and left where it was: the next
+    // frame keeps it in the map view the panel leaves ({@link keepCursorInView}). A cursor the panel
+    // brings starts at the pointer's tile or the view's centre.
+    const c = this.ui.cursor;
+    if (!shown && this.ui.panel !== null && this.ui.sidebar && cursor !== null && c !== null && c.x === cursor.x && c.y === cursor.y) this.keyOpened = true;
     return handled;
   }
 
