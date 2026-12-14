@@ -27,3 +27,12 @@ export const lightSwitch = { off: false };
  * the box of the pixels it can draw. The game never sets it.
  */
 export const inkSwitch = { off: false };
+
+/**
+ * The frame measurement's switches for T-1115's eighth pass (`test/perf/graphics-frame-page.ts`): with
+ * `keys` off, the renderer makes a layer's whole key anew for each lookup and the weather layer, with
+ * no weather, is asked of every tile; with `boxes` off, the composer copies the base into the cells
+ * drawn again as one part of it under the cells' clip when they are many, as before. The game never
+ * sets them.
+ */
+export const pass8Switch = { keysOff: false, boxesOff: false };

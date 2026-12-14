@@ -37,7 +37,7 @@ import type { IsoCtx } from './backend-canvas';
 import type { FrameRef } from '../sprites/atlas';
 import { ISO_FLASH_GAIN } from '../constants';
 import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, inkBoundsInto, opBounds, opBoundsInto } from './draw-list';
-import { inkSwitch } from './look-switch';
+import { inkSwitch, pass8Switch } from './look-switch';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -754,9 +754,14 @@ export class FrameComposer {
       ctx.fillStyle = this.draws.fill(list.background);
       ctx.fillRect(x, y, list.viewW, list.viewH);
     }
-    ctx.drawImage(frame.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
+    this.blit(ctx, frame, fw, fh, ox + fx0 * z, oy + fy0 * z, z);
     if (list.flash !== undefined && list.flash.length > 0) this.flash(ctx, list.flash, frame, fx0, fy0, fw, fh, ox, oy, z);
     ctx.restore?.();
+  }
+
+  /** The frame canvas blitted to the view (its own method, so the measurement's probe times it apart). */
+  private blit(ctx: IsoCtx, frame: Surface, fw: number, fh: number, dx: number, dy: number, z: number): void {
+    ctx.drawImage(frame.canvas, 0, 0, fw, fh, dx, dy, fw * z, fh * z);
   }
 
   /**
@@ -884,6 +889,18 @@ export class FrameComposer {
     cellBoxes(cells, kind, rects);
     if (rects.n === 0) return;
     const r = rects.xs;
+    f.globalAlpha = 1;
+    // T-1115: the base's pixels copied box by box before the clip is set: the boxes are the cells, and the base is opaque.
+    const byBox = from !== null && !pass8Switch.boxesOff;
+    if (byBox) {
+      for (let k = 0; k < rects.n * 4; k += 4) {
+        const x0 = r[k] as number;
+        const y0 = r[k + 1] as number;
+        const w = (r[k + 2] as number) - x0;
+        const h = (r[k + 3] as number) - y0;
+        f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, w, h, x0 + at.ox, y0 + at.oy, w, h);
+      }
+    }
     f.save?.();
     f.beginPath?.();
     for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
@@ -906,7 +923,9 @@ export class FrameComposer {
     const ay0 = all.y0;
     const ax1 = all.x1;
     const ay1 = all.y1;
-    if (from !== null && rects.n > WHOLE_UNDER_CLIP) {
+    if (byBox) {
+      // Copied above.
+    } else if (from !== null && rects.n > WHOLE_UNDER_CLIP) {
       const x0 = Math.max(ax0, from.x0);
       const y0 = Math.max(ay0, from.y0);
       const x1 = Math.min(ax1, from.x0 + from.canvas.width);

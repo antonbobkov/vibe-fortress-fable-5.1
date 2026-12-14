@@ -44,6 +44,9 @@ export interface Probe {
   /** T-1115: the views a level up and down built ahead, and drawn into the backend's keeping. */
   readonly aheadBuild: Part;
   readonly aheadDraw: Part;
+  /** T-1115 (pass 8): the backend's whole draw (its work before the composer's with it), and the frame's blit to the view. */
+  readonly backend: Part;
+  readonly blit: Part;
   /** T-1115: the ops drawn in the cells drawn again over the base's copy (1) and from the background up (2), and their boxes. */
   ops1: number;
   ops2: number;
@@ -52,7 +55,7 @@ export interface Probe {
 }
 
 const part = (): Part => ({ ms: 0, n: 0 });
-const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part(), ops: part(), cells1: part(), cells2: part(), layerWhole: part(), layerPart: part(), aheadBuild: part(), aheadDraw: part(), ops1: 0, ops2: 0, rects1: 0, rects2: 0 });
+const fresh = (): Probe => ({ build: part(), buildOps: 0, moving: part(), keep: part(), render: part(), renderOps: 0, patch: part(), compose: part(), whole: part(), update: part(), tint: part(), ops: part(), cells1: part(), cells2: part(), layerWhole: part(), layerPart: part(), aheadBuild: part(), aheadDraw: part(), backend: part(), blit: part(), ops1: 0, ops2: 0, rects1: 0, rects2: 0 });
 
 let acc: Probe = fresh();
 let installed = false;
@@ -120,6 +123,8 @@ export function installProbe(): void {
   wrap(CanvasBackend.prototype, 'layerWithin', (q) => q.layerPart);
   wrap(IsoRenderer.prototype, 'buildAhead', (q) => q.aheadBuild);
   wrap(CanvasBackend.prototype, 'drawAhead', (q) => q.aheadDraw);
+  wrap(CanvasBackend.prototype, 'draw', (q) => q.backend);
+  wrap(FrameComposer.prototype, 'blit', (q) => q.blit);
   const key = (TintCache as unknown as { key(id: number, color: number, rim: number | null): string }).key;
   wrap(TintCache.prototype, 'canvas', (q) => q.tint, undefined, (self, a) => {
     const lru = (self as { canvases: { has(k: string): boolean } }).canvases;
@@ -157,6 +162,8 @@ export function probeLine(p: Probe): string {
   add('layers in part', p.layerPart);
   add('ahead built', p.aheadBuild);
   add('ahead drawn', p.aheadDraw);
+  add('backend', p.backend);
+  add('blit', p.blit);
   if (p.ops.n > 0) out.push(`${Math.round(p.ops.n)} ops drawn`);
   if (p.rects1 + p.rects2 > 0) out.push(`cells: ${Math.round(p.ops1)} ops in ${Math.round(p.rects1)} boxes, buried ${Math.round(p.ops2)} ops in ${Math.round(p.rects2)} boxes`);
   return out.join(', ');
@@ -166,7 +173,7 @@ export function probeLine(p: Probe): string {
 export function meanProbe(ps: readonly Probe[]): Probe {
   const m = fresh();
   if (ps.length === 0) return m;
-  const parts = ['build', 'moving', 'keep', 'render', 'patch', 'compose', 'whole', 'update', 'tint', 'ops', 'cells1', 'cells2', 'layerWhole', 'layerPart', 'aheadBuild', 'aheadDraw'] as const;
+  const parts = ['build', 'moving', 'keep', 'render', 'patch', 'compose', 'whole', 'update', 'tint', 'ops', 'cells1', 'cells2', 'layerWhole', 'layerPart', 'aheadBuild', 'aheadDraw', 'backend', 'blit'] as const;
   for (const p of ps) {
     for (const k of parts) {
       m[k].ms += p[k].ms / ps.length;
