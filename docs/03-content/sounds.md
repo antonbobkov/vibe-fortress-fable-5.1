@@ -22,7 +22,7 @@ A sound is `Hits` strikes, `Hit gap` apart, each softer than the one before by a
 - `door`: a creature stepping into a doorway;
 - `water`, `magma`: that fluid moving (`FluidsChanged`) on a tile of the chunk.
 
-`Gap` is the least time between two plays of the sound anywhere; a sound asked for sooner is not played.
+`Gap` is the least time between two plays of the sound anywhere; a sound asked for sooner is not played. The routine sounds (`eat`, `drink`, `door`, `haul_drop`, 24 `SOUND_GAME_GAPS`) count it in game time, so at 4× it lasts four times as long on the clock; the others count it in wall-clock time.
 
 | id | name | Plays on | Cadence (ms) | Gap (ms) | Level (%) | Tone (Hz) | Partials | Tone (%) | Tone decay (ms) | Glide (%) | Thud (Hz) | Thud (%) | Thud decay (ms) | Noise (Hz) | Noise Q | Noise (%) | Noise decay (ms) | Hits | Hit gap (ms) | Vary (%) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

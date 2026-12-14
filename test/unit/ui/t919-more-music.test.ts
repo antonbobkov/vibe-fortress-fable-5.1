@@ -11,7 +11,7 @@ import type { SynthNote, SynthOut, SynthPiece } from '@platform/audio';
 import { Game } from '@app/game';
 import { SettingsStore } from '@app/settings-store';
 import { MemoryStorage } from '@platform/storage';
-import { Music, MusicDirector, NO_MOMENTS, TenseWatch, type MusicMoments, type TuneLength } from '@ui/music';
+import { Music, MusicDirector, NO_MOMENTS, NO_PLACE, TenseWatch, arrange, type MusicMoments, type TuneLength } from '@ui/music';
 import { MUSIC_CHANGE_GAP_S, MUSIC_SILENCE_MAX_S, MUSIC_SILENCE_MIN_S } from '@ui/constants';
 import { DEFAULT_USER_SETTINGS } from '@ui/settings';
 import type { GameEvent } from '@core/events';
@@ -272,5 +272,57 @@ describe('T-919 the music end to end', () => {
     }
     expect(synth.played.length).toBeGreaterThan(0);
     expect(playing.host.headless.hash()).toBe(quiet.host.headless.hash());
+  });
+});
+
+describe('T-1166 a breath between pieces, not a long silence', () => {
+  const list: TuneLength[] = [{ id: 'f1', role: 'fortress', seconds: 90 }, { id: 'f2', role: 'fortress', seconds: 90 }];
+
+  it('the next fortress piece starts 20 s after the last ends at the shortest draw, 60 s at the longest', () => {
+    expect([MUSIC_SILENCE_MIN_S, MUSIC_SILENCE_MAX_S]).toEqual([20, 60]);
+    for (const [draw, silence] of [[0, 20], [1, 60]] as const) {
+      const d = new MusicDirector(list, () => draw);
+      d.update(0, 'fortress');
+      const first = d.update(MUSIC_CHANGE_GAP_S, 'fortress');
+      expect(first?.kind).toBe('play');
+      const end = MUSIC_CHANGE_GAP_S + 90;
+      expect(d.update(end, 'fortress')).toBeNull();
+      expect(d.update(end + silence - 0.5, 'fortress'), `draw ${draw}`).toBeNull();
+      expect(d.update(end + silence, 'fortress')?.kind, `draw ${draw}`).toBe('play');
+    }
+  });
+
+  it('over an hour of the fortress tunes, music plays about three quarters of the time', () => {
+    const table = registry.table<TuneDef>('tunes');
+    const instruments = registry.table<InstrumentDef>('instruments');
+    const lengths = table.ids().map((id) => table.byId(id) as TuneDef).map((tune) => ({ id: tune.id, role: tune.role, seconds: arrange(tune, (id) => instruments.byId(id) as InstrumentDef | undefined).seconds }));
+    const seconds = new Map(lengths.map((t) => [t.id, t.seconds]));
+    // A seeded draw (mulberry32), so the hour is the same each run.
+    let state = 0x1166;
+    const random = (): number => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const d = new MusicDirector(lengths, random);
+    const HOUR = 3600;
+    let played = 0;
+    let lastEnd: number | null = null;
+    const silences: number[] = [];
+    for (let now = 0; now <= HOUR; now += 0.25) {
+      const cue = d.update(now, 'fortress', NO_MOMENTS, NO_PLACE);
+      if (cue?.kind !== 'play') continue;
+      const length = seconds.get(cue.tune) ?? 0;
+      if (lastEnd !== null) silences.push(now - lastEnd);
+      played += Math.min(length, HOUR - now);
+      lastEnd = now + length;
+    }
+    for (const silence of silences) {
+      expect(silence).toBeGreaterThanOrEqual(MUSIC_SILENCE_MIN_S - 0.25);
+      expect(silence).toBeLessThanOrEqual(MUSIC_SILENCE_MAX_S + 0.25);
+    }
+    // Before T-1166 (60–180 s) the same hour played 49% of the time; now 73%.
+    expect(played / HOUR).toBeGreaterThan(0.65);
   });
 });
