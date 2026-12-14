@@ -3038,12 +3038,15 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
     // T-616: while the squad's steel is owed the stone crafts are made of the commonest stone that is
     // no flux, and the flux goes to the smelter: the crafts took any stone, flux too.
     // The stone chosen is kept while a few of it are left, so the order is not edited every day.
-    const held = w.game.world.entities.get(craftdwarf, C.Workshop)?.orders[0]?.materialFilter ?? null;
+    // T-1203: a craftsdwarf's workshop with no order (on `three-years-p4-5` at shift 150 the order was
+    // gone on day 334, in Year 3) has none to edit: the edit was rejected `not_found` and stopped the run.
+    const first = w.game.world.entities.get(craftdwarf, C.Workshop)?.orders[0];
+    const held = first?.materialFilter ?? null;
     const counts = state.strong?.steelOwed === true ? stoneToHand(w) : new Map<number, number>();
     const keep = typeof held === 'number' && (counts.get(held) ?? 0) >= STONE_KEPT_FOR_CRAFTS;
     const best = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
     const wanted = state.strong?.steelOwed !== true ? null : keep ? held : best;
-    if (held !== wanted) command(w, { type: 'EditWorkOrder', workshopId: craftdwarf, index: 0,
+    if (first !== undefined && held !== wanted) command(w, { type: 'EditWorkOrder', workshopId: craftdwarf, index: 0,
       patch: { materialFilter: wanted === null ? null : w.game.registry.table<{ id: string }>('materials').byIndex(wanted)?.id ?? null } });
   }
   // Work follows the population: a new ore drift every season of years 2 and 3.
