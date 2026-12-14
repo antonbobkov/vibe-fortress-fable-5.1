@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepholm Daily Dec 13</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f3ee;--fg:#211d18;--mute:#6b6257;--card:#fffdf9;--line:#e2dbd0;--accent:#9a4b16;--ok:#2f6b3a;--warn:#8a5a00;--ask:#2c4f86;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#15130f;--fg:#ece6dc;--mute:#a59b8d;--card:#1e1b16;--line:#352f27;--accent:#e08a4a;--ok:#7cc48a;--warn:#e0b45a;--ask:#8fb3ef;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 Inter,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font:600 26px/1.2 "IBM Plex Mono",monospace;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:68ch}
+h2{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{padding-left:20px;margin:0;max-width:72ch}li{margin:6px 0}
+a{color:var(--accent)}
+.tag{font:600 11px "IBM Plex Mono",monospace;padding:1px 6px;border-radius:3px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.fix{color:var(--warn)}.keep{color:var(--ok)}.ask{color:var(--ask)}
+figure{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+figure img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:3px;background:#000}
+figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 16px}
+code{font:13px "IBM Plex Mono",monospace;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 4px;overflow-wrap:anywhere}
+<body>
+<main>
+<h1>Deepholm daily · 13 Dec</h1>
+<p class="sub">A big graphics day: fire now lights the halls, lightning lights the land, dwarves drink, chat and huddle with little props, creatures cast shadows, and piles, workshops and hill cuts draw properly. Two play-tests and a UI sweep found the next batch of fixes.</p>
+
+<h2>Fire light and lightning</h2>
+<figure><img src="fire-light-hall.png" alt="An underground hall at midnight with a warm pool of light round the hearth" loading="lazy"><figcaption>Hearths, burning workshops, candles and lanterns cast a warm pool of light; walls and doors stop it. Halls away from any light are a little darker.</figcaption></figure>
+<figure><img src="storm-flash.png" alt="A storm at night with lightning flashes" loading="lazy"><figcaption>A lightning strike now brightens the whole outdoor picture for a frame (it used to whiten just the ground). Struck trees burn with their own light.</figcaption></figure>
+<figure><img src="raid-night.png" alt="A raid at night" loading="lazy"><figcaption>A raid at night: the kitchen glows on the dark surface, and everyone casts a shadow.</figcaption></figure>
+
+<h2>Dwarves at rest</h2>
+<div class="grid">
+<figure><img src="leisure-drink-chat.png" alt="A dwarf drinking with a mug while two chat" loading="lazy"><figcaption>Drinking with a mug, chatting with a speech puff.</figcaption></figure>
+<figure><img src="huddle-hearth.png" alt="Dwarves huddling round the hearth" loading="lazy"><figcaption>Sheltering from a raid, huddled facing the fire.</figcaption></figure>
+</div>
+
+<h2>Shadows, piles, workshops, hills</h2>
+<figure><img src="piles-shadows.png" alt="Dwarves with shadows walking a field of goods" loading="lazy"><figcaption>Every creature has a soft ground shadow, so dwarves stand out on a field of goods.</figcaption></figure>
+<div class="grid">
+<figure><img src="piles-shadows-before.png" alt="Piles before" loading="lazy"><figcaption>Before: a grey rock heap behind every pile.</figcaption></figure>
+<figure><img src="piles-shadows-after.png" alt="Piles after" loading="lazy"><figcaption>After: the pile's real next item behind the top one.</figcaption></figure>
+<figure><img src="workshop-marks-before.png" alt="Workshops before" loading="lazy"><figcaption>Before: an item mark on every workshop tile.</figcaption></figure>
+<figure><img src="workshop-marks-after.png" alt="Workshops after" loading="lazy"><figcaption>After: one mark per workshop.</figcaption></figure>
+<figure><img src="hill-cut-before.png" alt="Hill cut before" loading="lazy"><figcaption>Before: black pits where the view cuts a tall hill.</figcaption></figure>
+<figure><img src="hill-cut-after.png" alt="Hill cut after" loading="lazy"><figcaption>After: the cut shows the hill's rock.</figcaption></figure>
+</div>
+<figure><img src="stockpile-dwarves.png" alt="Dwarves on a food stockpile" loading="lazy"><figcaption>Goods on stockpiles are drawn a step darker, so the dwarves on them read clearly.</figcaption></figure>
+
+<h2>Also done</h2>
+<ul>
+<li>Play-tests 9 and 10 and a UI sweep: about twenty findings filed and most already fixed.</li>
+<li>A large-text option for the interface; the Help screen's tabs laid out properly.</li>
+<li>Start-of-day stutter cut from 34–37 ms to about 20 ms; zoom-1 frames faster.</li>
+<li>Needs fixes, and soldiers' watches now have an end.</li>
+</ul>
+
+<h2>Fun bugs</h2>
+<ul>
+<li><span class="tag keep">keep</span>Five dwarves pile onto the wagon to hold it against thirteen raiders, drawn as one "×5".</li>
+<li><span class="tag keep">keep</span>Four dwarves nap in a heap on the hearth floor while the Thane warms his hands.</li>
+<li><span class="tag keep">keep</span>Two dwarves nap inside the wagon at noon.</li>
+<li><span class="tag ask">decide</span>A dwarf in full armour walks across a bedroom table (tables are walkable): keep, or keep dwarves off tables.</li>
+<li><span class="tag ask">decide</span>The river's wading line flips sides in one frame: keep, or blend it over a few frames.</li>
+</ul>
+
+<h2>Next</h2>
+<ul>
+<li>Your feedback from tonight: trained skills first and an "Embark now?" check on the embark screen, the wagon near the map centre, and mock-ups for the farm crop warnings and a stock summary on the main screen.</li>
+<li>A pixel-exactness fix in the renderer, the hill cut darkening at night, and civilians leaving shelter when hunger runs high.</li>
+</ul>
+<p><a href="../">All daily pages</a> · <a href="../../">Play the game</a></p>
+</main>
+</body>
+</html>
