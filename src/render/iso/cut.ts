@@ -42,7 +42,7 @@ export interface CutMap {
 export const CUT_SEEN = 1;
 /** The terrain's top is drawn: a block's top on plane `k + 1`, or a floor's surface on plane `k`. */
 export const CUT_TOP = 2;
-/** A discovered block on the view's level whose tile above is not open: its top is drawn as the cut (dark, hatched). */
+/** A discovered block on the view's level whose tile above is not discovered open air: its top is drawn as the cut (dark, hatched). */
 export const CUT_SECTION = 4;
 /** A block's `+u` face is drawn. */
 export const CUT_U_FACE = 8;
@@ -74,6 +74,11 @@ export function isBlock(map: CutMap, i: TileIndex): boolean {
   if (!discovered(map, i)) return true;
   const k = map.kindAt(i);
   return k === TileKind.Wall || k === TileKind.Fortification;
+}
+
+/** A discovered open tile, with or without fluid: what a block's natural top shows under. */
+function openAir(map: CutMap, i: TileIndex): boolean {
+  return discovered(map, i) && map.kindAt(i) === TileKind.Open;
 }
 
 /** A discovered open tile (with or without fluid) or a glass floor: the view down a column passes through it. */
@@ -147,7 +152,8 @@ export class IsoCut {
     if (k >= this.seenFrom(x, y)) {
       m |= CUT_SEEN;
       if (block || map.kindAt(i) !== TileKind.Open) m |= CUT_TOP;
-      if (block && known && k === this.z && map.inBounds(x, y, k + 1) && map.kindAt(map.index(x, y, k + 1)) !== TileKind.Open) m |= CUT_SECTION;
+      // The tile above counts as open only when discovered: a hidden cave over the rock cuts as the rock does.
+      if (block && known && k === this.z && map.inBounds(x, y, k + 1) && !openAir(map, map.index(x, y, k + 1))) m |= CUT_SECTION;
     }
     if (block) {
       const u = worldDelta(1, 0, this.turn);

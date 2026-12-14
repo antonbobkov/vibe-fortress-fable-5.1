@@ -30,6 +30,7 @@
  * two sides are the same is reported, for the pairs' bias.
  * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), both
  * ways round, the change half the difference of the two pairs' "b less a" (`changes`).
+ * T-1194: and with the hill's top ghosted on its cut and without (`hillGhost`), both ways round.
  */
 
 import { loadGame } from '@app/game-save';
@@ -40,13 +41,14 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
+import { hillGhost } from '@render/iso/hill-ghost';
 import { lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
 import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
-import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+import { AFTER, FRAME_CASES, frameBench, HILL_CASES, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
 
@@ -236,7 +238,7 @@ export async function run(fixture: string): Promise<PageResult> {
     read();
     reads.push(performance.now() - r0);
   }
-  const c = FRAME_CASES[fixture];
+  const c = FRAME_CASES[fixture] ?? HILL_CASES[fixture];
   if (c === undefined) throw new Error(`no frame case for ${fixture}`);
   const deps = { registry, palette, atlas };
   const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
@@ -482,6 +484,11 @@ export async function run(fixture: string): Promise<PageResult> {
   // And the other way round: half the difference of the two pairs' b less a is the change, whatever a pair's second side gains of itself.
   trials.push({ name: 'as before (a) or T-1160 runs and pages (b)', ...pairCase('before or T-1160', true, { sideSet: (b) => { pixelSwitch.off = !b; } }) });
   pixelSwitch.off = false;
+  // T-1194: the hill's top ghosted on its cut (a) and the bare cut (b), frame for frame, and the other way round.
+  await allocMark(`${fixture} at 4× at zoom 1, hill ghost paired`);
+  trials.push({ name: 'T-1194 hill ghost (a) or none (b)', ...pairCase('hill ghost or none', true, { sideSet: (b) => { hillGhost.off = b; } }) });
+  trials.push({ name: 'no hill ghost (a) or T-1194 hill ghost (b)', ...pairCase('none or hill ghost', true, { sideSet: (b) => { hillGhost.off = !b; } }) });
+  hillGhost.off = false;
   await allocMark(null);
   return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, changes, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
