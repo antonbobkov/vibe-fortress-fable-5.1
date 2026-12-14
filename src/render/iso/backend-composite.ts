@@ -36,7 +36,7 @@ import type { IsoCtx } from './backend-canvas';
 import type { FrameRef } from '../sprites/atlas';
 import { ISO_FLASH_GAIN } from '../constants';
 import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, inkBoundsInto, opBounds, opBoundsInto } from './draw-list';
-import { cellSwitch, inkSwitch } from './look-switch';
+import { inkSwitch } from './look-switch';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -297,6 +297,7 @@ class DrawnOps {
     this.ops[k] = op;
     this.level[k] = level;
     this.hash[k] = hashOf(op, level);
+    // T-1115: the box of the pixels it can draw, not its frame's (a creature's frame has room round it for its poses).
     if (inkSwitch.off) opBoundsInto(op, this.box, k * 4);
     else inkBoundsInto(op, this.box, k * 4);
     return k + 1;
@@ -400,13 +401,7 @@ interface Cells {
   readonly mark: Uint8Array;
   /** Whether a row has a marked cell (a row with none is passed over whole). */
   readonly rows: Uint8Array;
-  /** How many cells are marked (as {@link dirtyCells} marked them). */
-  marked: number;
 }
-
-/** Cells grown to hold their pictures whole may come to this many times the cells marked (and at least `GROWN_LEAST`), else they are drawn under a clip. */
-const GROWN_MOST = 2;
-const GROWN_LEAST = 64;
 
 /** The cells {@link cellRange} found: `cx0, cy0, cx1, cy1`, inclusive. */
 const range = new Int32Array(4);
@@ -431,7 +426,7 @@ function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: numb
   const gh = Math.ceil(fh / CELL);
   mark.fill(0, 0, gw * gh);
   rows.fill(0, 0, gh);
-  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows, marked: 0 };
+  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows };
   let covered = 0;
   const xs = boxes.xs;
   for (let b = 0; b < boxes.n; b += 1) {
@@ -445,7 +440,6 @@ function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: numb
         const k = cy * gw + cx;
         if (mark[k] !== 0) continue;
         mark[k] = 1;
-        c.marked += 1;
         covered += Math.min(CELL, fw - cx * CELL) * Math.min(CELL, fh - cy * CELL);
       }
     }
@@ -724,21 +718,14 @@ export class FrameComposer {
       }
     }
     if (cells !== null) {
-      // T-1115: the cells grown till each picture drawn again in them lies within them whole, so none is drawn under a clip.
-      const open = !cellSwitch.off;
       if (boxes !== null) {
         // A cell a buried picture reaches is drawn from the background up; the others are copied from the base and the pictures over every layer drawn over them.
         for (const b of boxes) markWithin(cells, b, 2);
-        const grown = open && this.grown(cells, list, drawn, Math.max(0, last), boxes.length > 0 ? this.buriedMarks : null);
-        this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn, grown);
-        // The cells a buried picture reaches: from the low base, then the levels from the lowest with buried pictures up (under a clip:
-        // grown, they would run along the buried water from picture to picture).
+        this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn);
+        // The cells a buried picture reaches: from the low base, then the levels from the lowest with buried pictures up.
         if (low === null) this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
         else this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
-      } else {
-        const grown = open && this.grown(cells, list, drawn, split, null);
-        this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn, grown);
-      }
+      } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
     } else if (boxes !== null) this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
     else {
       f.drawImage(base.canvas, fx0 - base.x0, fy0 - base.y0, fw, fh, 0, 0, fw, fh);
@@ -828,7 +815,7 @@ export class FrameComposer {
     const rows = this.buriedRows;
     mark.fill(0, 0, gw * gh);
     rows.fill(0, 0, gh);
-    const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows, marked: 0 };
+    const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows };
     const b = this.opBox;
     let covered = 0;
     for (let n = 0; n < last; n += 1) {
@@ -889,21 +876,16 @@ export class FrameComposer {
    * then, level by level, the layers in view of the levels from `layersFrom` and the moving pictures
    * of the levels from `movingFrom` that reach those cells, in order; then the top ops that do.
    */
-  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps, open = false): void {
+  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): void {
     const rects = this.rects;
     rects.clear();
     cellBoxes(cells, kind, rects);
     if (rects.n === 0) return;
     const r = rects.xs;
-    const clip = (): void => {
-      f.save?.();
-      f.beginPath?.();
-      for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
-      f.clip?.();
-    };
-    // Open (the cells grown, `grown`): under the clip only the base's copy, when it is one copy of the boxes' bounds.
-    const copyUnderClip = open && from !== null && rects.n > WHOLE_UNDER_CLIP;
-    if (!open || copyUnderClip) clip();
+    f.save?.();
+    f.beginPath?.();
+    for (let k = 0; k < rects.n * 4; k += 4) f.rect?.((r[k] as number) + at.ox, (r[k + 1] as number) + at.oy, (r[k + 2] as number) - (r[k] as number), (r[k + 3] as number) - (r[k + 1] as number));
+    f.clip?.();
     f.globalAlpha = 1;
     // The base and the layers drawn box by box, each the part of its canvas within the box, when the boxes are few;
     // else the part of its canvas within the boxes' bounds, once under the clip (about as costly as `WHOLE_UNDER_CLIP` boxes drawn).
@@ -928,7 +910,6 @@ export class FrameComposer {
       const x1 = Math.min(ax1, from.x0 + from.canvas.width);
       const y1 = Math.min(ay1, from.y0 + from.canvas.height);
       if (x1 > x0 && y1 > y0) f.drawImage(from.canvas, x0 - from.x0, y0 - from.y0, x1 - x0, y1 - y0, x0 + at.ox, y0 + at.oy, x1 - x0, y1 - y0);
-      if (copyUnderClip) f.restore?.();
     } else if (from !== null) {
       for (let k = 0; k < rects.n * 4; k += 4) {
         const x0 = r[k] as number;
@@ -956,7 +937,7 @@ export class FrameComposer {
           let within = 0;
           for (let k = 0; k < rects.n * 4; k += 4) if (hit(k)) within += 1;
           if (within === 0) continue;
-          if (within > WHOLE_UNDER_CLIP && !open) {
+          if (within > WHOLE_UNDER_CLIP) {
             part.x0 = ax0;
             part.y0 = ay0;
             part.x1 = ax1;
@@ -986,76 +967,7 @@ export class FrameComposer {
       const b = (top + k) * 4;
       if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, list.top[k] as DrawOp, at);
     }
-    if (!open) f.restore?.();
-  }
-
-  /**
-   * The marked cells grown till every picture the first pass of {@link cellsAgain} draws again over
-   * them (from level `from1` up; a run of the backend's as one) lies within them whole, so that pass
-   * draws them with no clip (T-1115): a cell such a picture reaches unmarked becomes 1, or 2 where a
-   * buried picture reaches it (`buried`, the marks of {@link buriedBoxes}). A picture of the first
-   * pass may reach cells of 2: their pass, after it and under a clip of them, copies the low base over
-   * them first. Every pixel outside the cells is drawn by the same pictures as in the last frame, and
-   * no picture drawn here reaches it. False when they would grow past `GROWN_MOST` times as many cells
-   * (pictures that touch one another, as moving water, would grow them along the whole of it): drawn
-   * under the clip then, as grown so far.
-   */
-  private grown(c: Cells, list: DrawList, drawn: DrawnOps, from1: number, buried: Uint8Array | null): boolean {
-    const levels = list.levels;
-    const box = drawn.box;
-    const mark = c.mark;
-    const gw = c.gw;
-    const most = Math.max(GROWN_LEAST, c.marked * GROWN_MOST);
-    for (;;) {
-      let grew = false;
-      for (let n = from1; n <= levels.length; n += 1) {
-        const top = n === levels.length;
-        const ops = top ? list.top : (levels[n] as DrawList['levels'][number]).moving;
-        const first = drawn.starts[n] as number;
-        for (let k = 0; k < ops.length; ) {
-          const m = top ? 1 : this.draws.run(ops, k);
-          let x0 = Infinity;
-          let y0 = Infinity;
-          let x1 = -Infinity;
-          let y1 = -Infinity;
-          for (let j = k; j < k + m; j += 1) {
-            const b = (first + j) * 4;
-            x0 = Math.min(x0, Math.floor(box[b] as number));
-            y0 = Math.min(y0, Math.floor(box[b + 1] as number));
-            x1 = Math.max(x1, Math.ceil(box[b + 2] as number));
-            y1 = Math.max(y1, Math.ceil(box[b + 3] as number));
-          }
-          k += m;
-          if (!cellRange(c, x0, y0, x1, y1)) continue;
-          const cx0 = range[0] as number;
-          const cy0 = range[1] as number;
-          const cx1 = range[2] as number;
-          const cy1 = range[3] as number;
-          let none = false;
-          let one = false;
-          for (let cy = cy0; cy <= cy1; cy += 1) {
-            for (let cx = cx0; cx <= cx1; cx += 1) {
-              const v = mark[cy * gw + cx] as number;
-              if (v === 0) none = true;
-              else if (v === 1) one = true;
-            }
-          }
-          if (!one || !none) continue;
-          for (let cy = cy0; cy <= cy1; cy += 1) {
-            c.rows[cy] = 1;
-            for (let cx = cx0; cx <= cx1; cx += 1) {
-              const at = cy * gw + cx;
-              if (mark[at] !== 0) continue;
-              mark[at] = buried !== null && buried[at] !== 0 ? 2 : 1;
-              c.marked += 1;
-            }
-          }
-          if (c.marked > most) return false;
-          grew = true;
-        }
-      }
-      if (!grew) return true;
-    }
+    f.restore?.();
   }
 
   /**
