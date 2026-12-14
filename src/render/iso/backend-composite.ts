@@ -35,8 +35,8 @@ import type { CanvasFactory, CanvasLike } from '@platform/canvas';
 import type { IsoCtx } from './backend-canvas';
 import type { FrameRef } from '../sprites/atlas';
 import { ISO_FLASH_GAIN } from '../constants';
-import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, opBounds, opBoundsInto } from './draw-list';
-import { cellSwitch } from './look-switch';
+import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, inkBoundsInto, opBounds, opBoundsInto } from './draw-list';
+import { cellSwitch, inkSwitch } from './look-switch';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -297,7 +297,8 @@ class DrawnOps {
     this.ops[k] = op;
     this.level[k] = level;
     this.hash[k] = hashOf(op, level);
-    opBoundsInto(op, this.box, k * 4);
+    if (inkSwitch.off) opBoundsInto(op, this.box, k * 4);
+    else inkBoundsInto(op, this.box, k * 4);
     return k + 1;
   }
 
@@ -833,7 +834,8 @@ export class FrameComposer {
     for (let n = 0; n < last; n += 1) {
       const moving = (levels[n] as DrawList['levels'][number]).moving;
       for (let k = 0; k < moving.length; k += 1) {
-        opBoundsInto(moving[k] as DrawOp, b, 0);
+        if (inkSwitch.off) opBoundsInto(moving[k] as DrawOp, b, 0);
+        else inkBoundsInto(moving[k] as DrawOp, b, 0);
         if (!cellRange(c, Math.floor(b[0] as number), Math.floor(b[1] as number), Math.ceil(b[2] as number), Math.ceil(b[3] as number))) continue;
         const cx0 = range[0] as number;
         const cx1 = range[2] as number;
