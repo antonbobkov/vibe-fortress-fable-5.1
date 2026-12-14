@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { C } from '@core/components';
 import type { EntityId } from '@core/types';
-import type { ItemsReader } from '@systems/items';
+import type { Hauling, ItemsReader } from '@systems/items';
 import type { ItemChange } from '@systems/items/api';
 import { sortedInsert, sortedMerge } from '@systems/items/state';
 import type { Job } from '@systems/jobs/state';
@@ -111,7 +111,6 @@ describe('T-1161 pass 5: the new day and the tick after it, deciding as before',
 
 describe('T-1161 pass 5: the hours\' goods without a home, deciding as before', () => {
   it("bestFor's answers kept in a pass are those it gives with nothing kept", async () => {
-    const { Hauling } = await import('@systems/items');
     const { rect } = await import('../scenarios/m1-helpers');
     const w = new TestWorld({ seed: 't1161-outcomes', world: 'flat-test', embark: 'none' });
     const apply = (cmd: Record<string, unknown>): void => { w.game.world.applyCommand(cmd as never); };
@@ -132,7 +131,7 @@ describe('T-1161 pass 5: the hours\' goods without a home, deciding as before', 
     // Goods on the full stockpile's own tiles, and on another stockpile's.
     for (let x = 10; x < 12; x += 1) goods.push(w.spawnItem('log', 'oak', w.index(x, 10, Z)));
     goods.push(w.spawnItem('log', 'oak', w.index(20, 10, Z)));
-    const hauling = (w.game.world.scheduler.byId('13') as unknown as { hauling: InstanceType<typeof Hauling> }).hauling;
+    const hauling = (w.game.world.scheduler.byId('13') as unknown as { hauling: Hauling }).hauling;
     const outcomes = (): Map<string, unknown> | undefined => (hauling as unknown as { passCache: { outcomes: Map<string, unknown> } | null }).passCache?.outcomes;
     const kept = goods.map((id) => JSON.stringify(hauling.bestFor(id)));
     expect((outcomes()?.size ?? 0)).toBeGreaterThan(0);
