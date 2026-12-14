@@ -25,6 +25,12 @@
  * fire light and without it (the light before it), at 4× and with the world still. T-1182: and with the looks of T-1181
  * and T-1182 and without them (`lookSwitch`), the frame before and after those tasks on one world.
  * T-1160: and with its runs and pages and as before it (`pixelSwitch`).
+ * T-1201: a pair's sides are compared with the reference backend after their timed frames, not every
+ * tenth frame (a compare slowed the frame after it, which was always the first side's), and a pair whose
+ * two sides are the same is reported, for the pairs' bias.
+ * T-1115 (pass 6): the flowing light read as its frame changes and every frame (`lightSwitch`), both
+ * ways round, the change half the difference of the two pairs' "b less a" (`changes`).
+ * T-1194: and with the hill's top ghosted on its cut and without (`hillGhost`), both ways round.
  */
 
 import { loadGame } from '@app/game-save';
@@ -35,13 +41,14 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
-import { lookSwitch, pixelSwitch } from '@render/iso/look-switch';
+import { hillGhost } from '@render/iso/hill-ghost';
+import { lightSwitch, lookSwitch, pixelSwitch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
 import { atlasBytes, type AtlasBytes, type BackendBytes, backendBytes, backendTotal } from './graphics-memory';
 import { installProbe, meanProbe, type Probe, probeLine, takeProbe } from './graphics-probe';
-import { AFTER, FRAME_CASES, frameBench, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
+import { AFTER, FRAME_CASES, frameBench, HILL_CASES, type FrameBench, FRAMES, KEPT, STILL_BEFORE, statsOf, VIEW_H, VIEW_W } from './graphics-frame';
 
 void ART_MODULES;
 
@@ -82,6 +89,8 @@ export interface PageResult {
   readonly playedZoom4: PageTimes;
   /** T-1115: the zoom-1 case two ways frame for frame on one world: with and without building ahead, and the trials of pass 5. */
   readonly trials: readonly { readonly name: string; readonly a: PageTimes; readonly b: PageTimes; readonly by: { readonly build: number; readonly draw: number; readonly frame: number } }[];
+  /** T-1201: a change measured both ways round, half the difference of its two pairs' "b less a" (the change less what it was before). */
+  readonly changes: readonly { readonly name: string; readonly by: { readonly build: number; readonly draw: number; readonly frame: number } }[];
   /** Each of the first frames after a quarter turn, a level down and a new season: build + draw, ms. */
   readonly turn: readonly number[];
   readonly level: readonly number[];
@@ -229,7 +238,7 @@ export async function run(fixture: string): Promise<PageResult> {
     read();
     reads.push(performance.now() - r0);
   }
-  const c = FRAME_CASES[fixture];
+  const c = FRAME_CASES[fixture] ?? HILL_CASES[fixture];
   if (c === undefined) throw new Error(`no frame case for ${fixture}`);
   const deps = { registry, palette, atlas };
   const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
@@ -302,7 +311,9 @@ export async function run(fixture: string): Promise<PageResult> {
    * stepped once a pair (the first of each pair alternating), the second building ahead or not as asked.
    * Each side's frames are compared with the reference backend's apart from the other cases: a side
    * drawn as before T-1160 rounds some pixels otherwise (a run over half-clear layers, a picture
-   * blended from a page's top left), as that task found.
+   * blended from a page's top left), as that task found. T-1201: each side's last frame is compared
+   * after the timed frames, drawn again, not every tenth frame between them (the frame drawn next
+   * after a compare is slower, and it was always side a's).
    */
   const pairCase = (name: string, aheadB: boolean, o: { readonly lightB?: boolean; readonly still?: boolean; readonly prepB?: (b: ReturnType<typeof frameBench>) => void; readonly sideSet?: (b: boolean) => void } = {}): { a: PageTimes; b: PageTimes; by: { build: number; draw: number; frame: number } } => {
     const was = { ...compared };
@@ -332,8 +343,12 @@ export async function run(fixture: string): Promise<PageResult> {
         side.draws.push(dt);
         side.sims.push(sim);
         side.list = l;
-        if (f % 10 === 9) side.differ += compare(side.ref as CanvasBackend, l);
       }
+    }
+    for (const side of sides) {
+      o.sideSet?.(side !== sides[0]);
+      (side.backend as CanvasBackend).draw(ctx as unknown as IsoCtx, side.list as DrawList, 0, 0);
+      side.differ += compare(side.ref as CanvasBackend, side.list as DrawList);
     }
     o.sideSet?.(false);
     Object.assign(compared, was);
@@ -421,6 +436,23 @@ export async function run(fixture: string): Promise<PageResult> {
   // T-1115: the zoom-1 case with no building ahead of the levels next to the view, frame for frame beside the case as it is (one world, stepped once a pair).
   await allocMark(`${fixture} at 4× at zoom 1, paired`);
   const trials: PageResult['trials'][number][] = [];
+  const changes: PageResult['changes'][number][] = [];
+  // T-1201: the same both sides: what a pair reads with no change.
+  trials.push({ name: 'the same both sides', ...pairCase('same', true) });
+  /** A change measured both ways round: (a) with it, (b) as before; then (a) as before, (b) with it. */
+  const bothWays = (name: string, before: (on: boolean) => void): void => {
+    const one = pairCase(`${name} or as before`, true, { sideSet: (b) => before(b) });
+    const two = pairCase(`as before or ${name}`, true, { sideSet: (b) => before(!b) });
+    before(false);
+    trials.push({ name: `${name} (a) or as before (b)`, ...one }, { name: `as before (a) or ${name} (b)`, ...two });
+    const half = (k: 'build' | 'draw' | 'frame'): number => (two.by[k] - one.by[k]) / 2;
+    changes.push({ name, by: { build: half('build'), draw: half('draw'), frame: half('frame') } });
+  };
+  // T-1115 pass 6: the flowing light read as its frame changes, against every frame.
+  await allocMark(`${fixture} at 4× at zoom 1, flowing light paired`);
+  bothWays('the flowing light read as its frame changes', (b) => {
+    lightSwitch.off = b;
+  });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   // T-1180: the need poses' cost, frame for frame: as it is (a), and with no dwarf given a need pose (b: drawn idle, as before them).
   await allocMark(`${fixture} at 4× at zoom 1, need poses paired`);
@@ -452,6 +484,11 @@ export async function run(fixture: string): Promise<PageResult> {
   // And the other way round: half the difference of the two pairs' b less a is the change, whatever a pair's second side gains of itself.
   trials.push({ name: 'as before (a) or T-1160 runs and pages (b)', ...pairCase('before or T-1160', true, { sideSet: (b) => { pixelSwitch.off = !b; } }) });
   pixelSwitch.off = false;
+  // T-1194: the hill's top ghosted on its cut (a) and the bare cut (b), frame for frame, and the other way round.
+  await allocMark(`${fixture} at 4× at zoom 1, hill ghost paired`);
+  trials.push({ name: 'T-1194 hill ghost (a) or none (b)', ...pairCase('hill ghost or none', true, { sideSet: (b) => { hillGhost.off = b; } }) });
+  trials.push({ name: 'no hill ghost (a) or T-1194 hill ghost (b)', ...pairCase('none or hill ghost', true, { sideSet: (b) => { hillGhost.off = !b; } }) });
+  hillGhost.off = false;
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, changes, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }

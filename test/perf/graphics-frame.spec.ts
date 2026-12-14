@@ -23,7 +23,8 @@ import { expect, test } from '@playwright/test';
 import type { PageResult } from './graphics-frame-page';
 import { type BackendBytes, backendTotal, mb } from './graphics-memory';
 
-const FIXTURES = ['reference-fortress.deepholm', 'played-fortress.deepholm'];
+// T-1194: with GRAPHICS_HALLS set, the played halls too, on their land's level with a hill over it (the hill ghost's paired trial).
+const FIXTURES = ['reference-fortress.deepholm', 'played-fortress.deepholm', ...((process.env['GRAPHICS_HALLS'] ?? '') !== '' ? ['played-halls.deepholm'] : [])];
 
 const ms = (n: number): string => n.toFixed(2);
 /** The atlas's budget of pages and tinted frames, bytes (performance-budget.md § Rendering budget). */
@@ -328,6 +329,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
         line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
         line('  at 4× at zoom 4 (T-1090)', r.playedZoom4),
+        ...r.changes.map((t) => `  at 4× at zoom 1, ${t.name}, both ways round (half the difference of the two pairs' b less a): frame ${ms(t.by.frame)} ms, build ${ms(t.by.build)}, draw ${ms(t.by.draw)}`),
         ...r.trials.flatMap((t) => [`  at 4× at zoom 1, ${t.name}: b less a frame by frame (median): frame ${ms(t.by.frame)} ms, build ${ms(t.by.build)}, draw ${ms(t.by.draw)}`, line(`  at 4× at zoom 1, ${t.name}: a`, t.a), line(`  at 4× at zoom 1, ${t.name}: b`, t.b)]),
         `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
         `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,

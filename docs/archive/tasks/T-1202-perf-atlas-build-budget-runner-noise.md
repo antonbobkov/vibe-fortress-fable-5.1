@@ -1,5 +1,7 @@
 # T-1202 — The Node atlas build fails its budget on slow runners
 
+**Closed:** 2026-12-14, in 578e4f11.
+
 **Source:** T-1160 (measure runs 49236645861 and 49249750430 failed on it, the frame checks all passing) · **Size:** S · **Needs:** — · **Status:** done
 
 ## Why

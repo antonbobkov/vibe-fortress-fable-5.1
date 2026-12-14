@@ -92,7 +92,7 @@ export const ISO_WET_GRASS_DARK = 0.3;
 /** One wet grass tile in this many, by tile hash, shows the mud's puddles. */
 export const ISO_PUDDLE_ONE_IN = 3;
 
-/** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass. */
+/** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass, and how many wet grass ones make that grass wet. */
 export const ISO_PLANT_GRASS_SIDES = 2;
 
 /** How far a bare rock floor in a lichen or moss patch leans toward its tint. */
@@ -255,6 +255,12 @@ export const ISO_CREATURE_SHADOW_ALPHA = 0.22;
 export const ISO_STOCKPILE_GOODS_SHADE = 0.66;
 
 /**
+ * 23 › Items: an item drawn in its floor's own colour (a stone dug from that rock) off a stockpile
+ * is drawn at this multiple of it, so it stands up from the floor as a lit lump (*unmeasured*).
+ */
+export const ISO_OWN_FLOOR_ITEM_LIFT = 1.3;
+
+/**
  * The opacity of the ward's shell over a warded creature (`fx:ward/shell`), on the two frames of
  * its shimmer; Reduced motion holds the first.
  */
@@ -322,6 +328,18 @@ export const ISO_UNDERGROUND_SHADE = 0.5;
  * blocks: the cut of a hill this tall or less darkens with the land round it at night.
  */
 export const ISO_CUT_SKY_LEVELS = 2;
+
+/**
+ * A level is the land's when at least this share of the map's columns are outdoor on it (the land lies
+ * at or under it): only there is a hill's top ghosted on its cut; under the land the cut stays bare.
+ */
+export const ISO_HILL_LAND_SHARE = 0.4;
+
+/** The opacity of the hill top's ground ghosted on the cut under it (the ground over it within `ISO_CUT_SKY_LEVELS`). */
+export const ISO_HILL_GHOST_ALPHA = 0.45;
+
+/** The opacity of the hill top's trees, saplings and shrubs ghosted on the cut under it: fainter than its ground. */
+export const ISO_HILL_GHOST_PLANT_ALPHA = 0.3;
 
 /** One outdoor ground tile in this many carries a raindrop at a time, in rain. */
 export const ISO_RAIN_ONE_IN = 6;

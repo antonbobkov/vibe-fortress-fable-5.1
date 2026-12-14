@@ -57,6 +57,11 @@ export const FRAME_CASES: Readonly<Record<string, FrameCase>> = {
   'played-fortress.deepholm': { name: 'played fixture', centre: [45, 93], z: 27 },
 };
 
+/** T-1194: the played halls on their land's level, a hill over it ghosted on its cut: the browser half's with `GRAPHICS_HALLS` set. */
+export const HILL_CASES: Readonly<Record<string, FrameCase>> = {
+  'played-halls.deepholm': { name: 'played halls', centre: [24, 24], z: 32 },
+};
+
 export const VIEW_W = 1920;
 export const VIEW_H = 1080;
 export const ZOOM = 3;

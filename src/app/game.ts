@@ -203,14 +203,25 @@ export class Game {
   readonly loadouts: LoadoutStore;
   private readonly legends: LegendStore | null;
   readonly ui: UiState = defaultUiState(START_Z);
-  /** The camera a shutting sidebar clamped (`x`, `y`) and where it stood before (`wasX`, `wasY`); presentation only. */
-  private widenedCamera: { x: number; y: number; wasX: number; wasY: number } | null = null;
+  /**
+   * Glyph mode: whether the sidebar was open in the last fortress frame (null after a load or a new
+   * fortress, whose camera is taken as it is), and the camera its last opening or shutting left
+   * (`x`, `y`) with where it stood before (`wasX`, `wasY`): a sidebar shut and opened again over a
+   * camera nothing else has moved goes back to exactly where it was. Presentation only.
+   */
+  private sidebarWas: boolean | null = null;
+  private sidebarCamera: { x: number; y: number; wasX: number; wasY: number } | null = null;
   /**
    * Glyph mode: the centre a resize kept (`x`, `y`) and the camera it left (`camX`, `camY`). A
    * window wider than the map clamps the camera off that centre; while nothing else moves the
    * camera, the next resize centres on it again. Presentation only.
    */
   private resizeCentre: { x: number; y: number; camX: number; camY: number } | null = null;
+  /**
+   * A game was loaded and the fortress has not been composed since: the compositor's last layout is
+   * none (a new page) or another screen's, so the map rect is the one the fortress frame will have.
+   */
+  private layoutPending = false;
   /** The fortress screen's tools, panels, log and status bar (T-M1-14). */
   readonly fortress: FortressScreen;
   /** The music (24 § Music): it follows the events always, and plays once {@link boot} gives it an output. */
@@ -740,6 +751,7 @@ export class Game {
       },
       creatureBoxes: () => this.mapPainter?.creatureBoxes() ?? [],
       occluded: () => this.minimapPx(),
+      held: () => this.uiPointer?.down === true,
       keepWidth: () => {
         const open = computeLayout(this.cols, this.rows, true).map.cols;
         return this.mapGrid().cols > open ? open * this.atlas.cellPx : null;
@@ -1247,7 +1259,9 @@ export class Game {
   /** The loaded game on screen: its `ui` section restored, the log tail back, paused. */
   enterLoaded(loaded: LoadedGame): void {
     this.fortress.tool.clearHistory();
-    this.widenedCamera = null;
+    this.sidebarWas = null;
+    this.sidebarCamera = null;
+    this.layoutPending = true;
     this.subscribe();
     this.finished = loaded.header.kind === 'final';
     this.finalEnd = loaded.header.kind === 'final' ? finalEndOf(loaded.header) : null;
@@ -1471,6 +1485,8 @@ export class Game {
     this.fortress.resetSession();
     this.fortress.resetHints();
     this.subscribe();
+    this.sidebarWas = null;
+    this.sidebarCamera = null;
     this.resetTo(FORTRESS);
     this.centerOnMap();
     if (this.host.headless.arrival !== null) this.fortress.showFirstHint();
@@ -1770,6 +1786,8 @@ export class Game {
     this.tradeHidden = false;
     this.fortress.resetSession();
     this.fortress.resetHints();
+    this.sidebarWas = null;
+    this.sidebarCamera = null;
     this.resetTo(FORTRESS);
     this.host.setSpeed(0);
     const arrival = this.host.headless.arrival;
@@ -1982,16 +2000,7 @@ export class Game {
   private fortressFrame(live: boolean): { cells: CellBuffer; surface: Surface; view: ViewState } | null {
     if (!this.host.started) return null;
     const sidebarOpen = this.ui.panel !== null && this.ui.sidebar;
-    // The sidebar opens again over a camera that its shutting moved and nothing has moved since:
-    // the view goes back to where it was, so a panel shut and opened keeps the player's place.
-    if (sidebarOpen && this.widenedCamera !== null) {
-      const w = this.widenedCamera;
-      if (this.ui.camX === w.x && this.ui.camY === w.y) {
-        this.ui.camX = w.wasX;
-        this.ui.camY = w.wasY;
-      }
-      this.widenedCamera = null;
-    }
+    const turned = this.sidebarTurn(sidebarOpen);
     // 24 § Inspection: follow moves the view with the thing in Look before the frame is composed.
     this.fortress.followView();
     const view: ViewState = {
@@ -2010,15 +2019,16 @@ export class Game {
       ...(this.mapPainter === null ? {} : { holeMap: true }),
     };
     let cells = this.compositor.compose(this.host.readers, view, this.cols, this.rows);
+    this.layoutPending = false;
     // A frame whose map view is wider than the last one's (the sidebar has shut) could show past the
     // map's edge: "the camera is clamped so the viewport never shows outside the map".
     const camX = this.ui.camX;
     const camY = this.ui.camY;
     this.clampCamera();
     if (this.ui.camX !== camX || this.ui.camY !== camY) {
-      if (!sidebarOpen && this.isoView === null) this.widenedCamera = { x: this.ui.camX, y: this.ui.camY, wasX: camX, wasY: camY };
       cells = this.compositor.compose(this.host.readers, { ...view, camX: this.ui.camX, camY: this.ui.camY }, this.cols, this.rows);
     }
+    if (turned !== null) this.sidebarCamera = { x: this.ui.camX, y: this.ui.camY, wasX: turned.camX, wasY: turned.camY };
     const surface = new Surface(cells, this.glyphs, this.theme, this.palette);
     surface.mode = this.display;
     surface.mapCursor = this.compositor.cursorAt;
@@ -2028,6 +2038,47 @@ export class Game {
     if (live) this.checkTutorial();
     this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
     return { cells, surface, view };
+  }
+
+  /**
+   * Glyph mode, before the frame is composed: the sidebar opening or shutting keeps the view's centre
+   * (23 § Viewport and camera). The camera moves by half the change of the map view's columns, or,
+   * when the sidebar's last opening or shutting left it where it is, goes back to where that found
+   * it, so a panel opened and shut any number of times leaves the camera where it was. A view against
+   * an edge of the map stays against it (the edge is what it was showing: a wagon at the map's edge
+   * stays in view). While the
+   * primary button is held (a press that opened a panel may be dragging a selection) the view keeps
+   * its top left, so the map does not move under the pointer, and moves on the release. Returns the
+   * camera before the move when the sidebar opened or shut this frame; null otherwise, and in
+   * graphics mode, whose view keeps its own centre (`IsoMapView`).
+   */
+  private sidebarTurn(open: boolean): { camX: number; camY: number } | null {
+    const was = this.sidebarWas;
+    if (this.isoView !== null) this.sidebarCamera = null;
+    if (was !== null && was !== open && this.isoView === null && this.uiPointer?.down === true) return null;
+    this.sidebarWas = open;
+    if (was === null || was === open || this.isoView !== null) return null;
+    const before = { camX: this.ui.camX, camY: this.ui.camY };
+    const back = this.sidebarCamera;
+    if (back !== null && back.x === before.camX && back.y === before.camY) {
+      this.ui.camX = back.wasX;
+      this.ui.camY = back.wasY;
+      return before;
+    }
+    const shut = computeLayout(this.cols, this.rows, false).map;
+    const shown = computeLayout(this.cols, this.rows, true).map;
+    const size = this.host.started ? this.host.readers.map : null;
+    // One axis: the shift that keeps the centre, or, against an edge, what keeps the view against it.
+    const turn = (cam: number, shutN: number, openN: number, extent: number): number => {
+      const from = open ? shutN : openN;
+      const to = open ? openN : shutN;
+      if (cam <= 0) return cam;
+      if (cam >= extent - from) return Math.max(0, extent - to);
+      return cam + Math.floor(from / 2) - Math.floor(to / 2);
+    };
+    this.ui.camX = turn(this.ui.camX, shut.cols, shown.cols, size?.w ?? Infinity);
+    this.ui.camY = turn(this.ui.camY, shut.rows, shown.rows, size?.h ?? Infinity);
+    return before;
   }
 
   /**
@@ -2321,10 +2372,15 @@ export class Game {
 
   /**
    * The graphics view's map rect in cells: the last frame's, or when the grid has been fitted again
-   * since (a display switch, whose `Auto` cell may differ), the same layout on the grid now.
+   * since (a display switch, whose `Auto` cell may differ), the same layout on the grid now. After a
+   * load, until the fortress is composed, the layout its frame will have: the last frame may be none
+   * (Continue on a new page) or the main menu's, and a centre taken through another rect would move
+   * when the first frame's rect replaced it (23 § Graphical mode › Camera: a load opens on the centre
+   * it was saved on).
    */
   private mapGrid(): Rect {
     const layout = this.compositor.layout;
+    if (this.layoutPending) return computeLayout(this.cols, this.rows, this.ui.panel !== null && this.ui.sidebar).map;
     const fitted = layout.cols > 0 && (layout.cols !== this.cols || layout.rows !== this.rows);
     if (!fitted) return { ...layout.map, cols: this.mapCols(), rows: this.mapRows() };
     return computeLayout(this.cols, this.rows, layout.sidebar !== null).map;

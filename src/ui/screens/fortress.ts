@@ -2377,9 +2377,10 @@ export class FortressScreen implements Screen {
   }
 
   /**
-   * A panel opened by a click on the map (24 § Panels), once the frame has laid the panel out: a
-   * clicked tile under the panel or within `PANEL_REVEAL_MARGIN` tiles of its edge moves sideways to
-   * the middle of the map view, keeping the level and the turn. Once, at the open; true when the
+   * A panel opened by a click on the map (24 § Panels), once the frame has laid the panel out (the
+   * view keeping its centre): a clicked tile under the panel, left of the map view, or within
+   * `PANEL_REVEAL_MARGIN` tiles of either edge moves sideways to the middle of the map view, keeping
+   * the level and the turn. Once, at the open; true when the
    * view moved, and the frame is composed again.
    */
   revealClicked(): boolean {

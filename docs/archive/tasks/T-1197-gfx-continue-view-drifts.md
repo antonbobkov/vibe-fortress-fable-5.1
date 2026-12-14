@@ -1,5 +1,7 @@
 # T-1197 — Continue after a reload opens the graphics view two or three tiles from where the game was saved
 
+**Closed:** 2026-12-14, in 8977d0ab.
+
 **Source:** play-test 11 (`reports/audits/2026-12-14-playtest-11.md`, finding 4) · **Size:** S · **Needs:** none · **Status:** open
 
 ## Why

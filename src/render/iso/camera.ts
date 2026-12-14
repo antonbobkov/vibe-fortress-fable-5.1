@@ -134,9 +134,9 @@ export class IsoCamera {
    * `centerOn`'s framing (23 § Graphical mode › Camera): centres on tile `(x, y)` of level `z`, then
    * moves the centre toward the map's middle as far as it must for the map's diamond to fill the
    * view, but no farther than keeps the tile inside the middle half of the view (Look's follow box).
-   * `keepW` (screen px), when given, is the width of the view's left part that stays in view when a
-   * sidebar opens (the picture keeps its place against the top left): the tile is not moved right of
-   * the centre past three quarters of it. Of the centres that keep the tile so, the one nearest to
+   * `keepW` (screen px), when given, is the width of the view's middle that stays in view when a
+   * sidebar opens (the view keeps its centre): the tile is not moved out of its middle three
+   * quarters either side of the centre. Of the centres that keep the tile so, the one nearest to
    * filling the view is taken, and of those the nearest to the tile. A tile far enough from the
    * map's edges is centred exactly. Free moves (the arrows, a drag, a zoom) are not framed.
    */
@@ -153,9 +153,9 @@ export class IsoCamera {
       extent <= 2 * reach ? [extent / 2 - at, extent / 2 - at] : [reach - at, extent - reach - at];
     const [u0, u1] = range(t.u, proj.viewW);
     const [v0, v1] = range(t.v, proj.viewH);
-    // Where the tile may lie, world px from the view's centre: the middle half, and left of the kept part's three quarters.
-    const keep = keepW === undefined ? hw / 2 : Math.max(0, Math.min(hw / 2, (keepW * 0.75) / this.zoom - hw));
-    const move = bestMove({ u0, u1, v0, v1 }, { x0: -hw / 2, x1: keep, y0: -hh / 2, y1: hh / 2 });
+    // Where the tile may lie, world px from the view's centre: the middle half, and the kept part's middle three quarters.
+    const keep = keepW === undefined ? hw / 2 : Math.max(0, Math.min(hw / 2, (keepW * 3) / 8 / this.zoom));
+    const move = bestMove({ u0, u1, v0, v1 }, { x0: -keep, x1: keep, y0: -hh / 2, y1: hh / 2 });
     if (move.du === 0 && move.dv === 0) return;
     const c = proj.worldOfC(t.u + move.du, t.v + move.dv);
     this.fx = c.x;
