@@ -92,7 +92,7 @@ export const ISO_WET_GRASS_DARK = 0.3;
 /** One wet grass tile in this many, by tile hash, shows the mud's puddles. */
 export const ISO_PUDDLE_ONE_IN = 3;
 
-/** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass. */
+/** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass, and how many wet grass ones make that grass wet. */
 export const ISO_PLANT_GRASS_SIDES = 2;
 
 /** How far a bare rock floor in a lichen or moss patch leans toward its tint. */
