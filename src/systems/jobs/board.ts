@@ -80,6 +80,13 @@ export class JobBoard implements JobsApi, JobSink {
    * created triggers once a stack (T-1161). Derived from the jobs; rebuilt on load, never saved.
    */
   private readonly blockedBy = new Map<string, Set<number>>();
+  /**
+   * Counts every write to a blocked job's state, reason, retry tick or failed walk but a trigger's own; with the tick,
+   * what a trigger of a reason for the whole map last met (`triggered`). A trigger is done at once when nothing it reads
+   * has changed since one of the same reason this tick: every job it would touch already retries now. Derived.
+   */
+  private blockWrites = 0;
+  private readonly triggered = new Map<string, { readonly now: number; readonly writes: number }>();
   private readonly byKeyMap = new Map<string, number>();
   private readonly byEntityTarget = new Map<EntityId, Set<number>>();
   private readonly unsubscribeDestroyed: () => void;
@@ -655,6 +662,7 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   private noteBlocked(id: number, reason: string): void {
+    this.blockWrites += 1;
     let ids = this.blockedBy.get(reason);
     if (ids === undefined) {
       ids = new Set();
@@ -664,6 +672,7 @@ export class JobBoard implements JobsApi, JobSink {
   }
 
   block(job: Job, reason: string): void {
+    this.blockWrites += 1;
     this.invalidateWorkAvailability();
     job.state = 'blocked';
     job.blockedReason = reason;
@@ -690,6 +699,7 @@ export class JobBoard implements JobsApi, JobSink {
     if (reason === 'unreachable' && fetched !== 0) job.data['unreachableItem'] = fetched;
     this.block(job, reason);
     if (job.failedWalk === true) job.retryTick = this.now + FAILED_WALK_RETRY_TICKS;
+    this.blockWrites += 1;
   }
 
   /** Whether the labels, or a pocket of the forbidden set (T-530), now keep a worker from a tile its walk was bound for. */
@@ -705,6 +715,12 @@ export class JobBoard implements JobsApi, JobSink {
     const map = this.world.map;
     const ids = this.blockedBy.get(reason);
     if (ids === undefined) return;
+    // Each item created triggers `missing_input` and `no_tool`: a caravan's goods or a raid's gear, hundreds in one tick.
+    if (chunks === null) {
+      const last = this.triggered.get(reason);
+      if (last !== undefined && last.now === this.now && last.writes === this.blockWrites) return;
+      this.triggered.set(reason, { now: this.now, writes: this.blockWrites });
+    }
     // Each blocked job is touched alone, so the order the set gives does not matter.
     for (const id of ids) {
       const job = this.jobs.get(id);
@@ -746,6 +762,7 @@ export class JobBoard implements JobsApi, JobSink {
     for (let k = 0; k < n; k += 1) {
       const id = due[(start + k) % due.length] as number;
       const job = this.jobs.get(id) as Job;
+      this.blockWrites += 1;
       this.blockedRetryCursor = id;
       // A failed walk that no trigger cleared is retried as any other block once its longer wait is over.
       delete job.failedWalk;
@@ -1714,6 +1731,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.byKeyMap.clear();
     this.byEntityTarget.clear();
     this.blockedBy.clear();
+    this.triggered.clear();
     this.ids.length = 0;
     for (const j of state.jobs) {
       const job = structuredCopy(j);
