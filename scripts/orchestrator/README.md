@@ -1,0 +1,31 @@
+# Orchestrator tools
+
+Helpers the orchestrating session uses to dispatch task agents, merge their branches and gate master.
+They are not part of the game or its build. Run them from the main checkout's root, in Git Bash.
+
+| File | What it does |
+|---|---|
+| [agent-brief.md](agent-brief.md) | The common brief every task agent reads: setup (worktree, node_modules junction), rules, gates, final commit format, report format, mock-up method. |
+| [mrg.sh](mrg.sh) | Merges one finished agent branch into the local master without committing: numbers `T-NEW` files, closes tasks, adds backlog rows, writes the merge message to the notes folder. |
+| [gate-gh.sh](gate-gh.sh) | The gate: runs the static checks locally, runs `ci.yml` on a throwaway `gate/<sha>` branch and pushes master only if it is green. |
+| [fixnums.py](fixnums.py) | Rewrites `T-NEW-<slug>` references to numbered task ids (called by `mrg.sh`). |
+| [addrows.py](addrows.py) | Adds backlog rows for numbered open tasks (called by `mrg.sh`). |
+
+The scripts keep their scratch output (merge messages, gate logs) in a notes folder outside the repo:
+`$ORCH_NOTES`, by default `../<repo folder name>-notes`.
+
+## A merge, start to finish
+
+```bash
+AT="on top of master <sha>; render, ui and golden tests on the combined tree." \
+  bash scripts/orchestrator/mrg.sh <branch> <head sha> "T-1181 T-1182" "" new-slug:1189
+git grep -l '^<<<<<<< '            # must print nothing; resolve conflicts first
+npm run -s typecheck && npm run -s lint && npm run -s strings:check && npm run -s interface:check
+npx vitest run test/golden test/unit/render test/unit/ui   # add sim folders for sim changes
+git commit -q -F ../vibe-fortress-fable-5.1-notes/tmp/m-<branch>.txt
+bash scripts/orchestrator/gate-gh.sh 2>&1 | tail -3          # in the background; never commit while it runs
+```
+
+After the gate prints `pushed`: unlink the worktree's `node_modules` junction
+(`cmd //c rmdir "<repo>\.claude\worktrees\<branch>\node_modules"`), `git worktree remove --force` it, check the
+main `node_modules` is intact, then in a separate command delete the branch locally and on origin.
