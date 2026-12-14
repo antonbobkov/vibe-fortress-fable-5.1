@@ -14,22 +14,34 @@ interface KeyboardHook extends Hook {
     map: { w: number; h: number; index(x: number, y: number, z: number): number };
     buildings: {
       byType(type: string): number[];
+      wagon(): number;
       get(id: number): { origin: number; state: string } | undefined;
       ghost(type: string, origin: number, orientation: number): { reason: string | null };
     };
   };
 }
 
-/** A tile in view where the type's footprint centred on it is valid; for a 3x3 type the origin is one up and left. */
+/** A tile in view, nearest the wagon, where the type's footprint centred on it is valid; for a 3x3 type the origin is one up and left. */
 async function findSite(page: Page, type: string, size: number): Promise<{ x: number; y: number } | null> {
   return page.evaluate(({ type, size }) => {
     const hook = (window as unknown as { __deepholm: KeyboardHook }).__deepholm;
     const u = hook.readers.ui;
     const map = hook.readers.map;
     const half = Math.floor(size / 2);
-    for (let y = u.camY + 8; y < u.camY + 30; y += 1) {
-      for (let x = u.camX + 8; x < u.camX + 30; x += 1) {
-        if (hook.readers.buildings.ghost(type, map.index(x - half, y - half, u.z), 0).reason === null) return { x, y };
+    // Ring by ring round the wagon, which the view is centred on (at the map's centre since T-1191).
+    const b = hook.readers.buildings;
+    const wagon = b.get(b.wagon());
+    if (wagon === undefined) return null;
+    const wx = (wagon.origin % map.w) + 1;
+    const wy = (Math.floor(wagon.origin / map.w) % map.h) + 1;
+    for (let r = 3; r <= 16; r += 1) {
+      for (let y = wy - r; y <= wy + r; y += 1) {
+        for (let x = wx - r; x <= wx + r; x += 1) {
+          if (Math.max(Math.abs(x - wx), Math.abs(y - wy)) !== r) continue;
+          // Left of the Build panel, which covers the view's right half from about forty columns in.
+          if (x - half < u.camX + 2 || x + half > u.camX + 38 || y - half < u.camY + 2 || y + half > u.camY + 38) continue;
+          if (b.ghost(type, map.index(x - half, y - half, u.z), 0).reason === null) return { x, y };
+        }
       }
     }
     return null;
@@ -79,6 +91,15 @@ test('keyboard-build', async ({ page }) => {
   await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.locator('canvas#screen').click();
+  // The view with the wagon at its left, so the sites east of it are left of the panels, which cover
+  // the view's right half: the wagon stands near the map's centre since T-1191, the view centred on it.
+  await page.evaluate(() => {
+    const hook = (window as unknown as { __deepholm: { readers: { ui: { camX: number; camY: number }; map: { w: number; h: number }; buildings: { wagon(): number; get(id: number): { origin: number } | undefined } } } }).__deepholm;
+    const { ui, map, buildings } = hook.readers;
+    const origin = buildings.get(buildings.wagon())?.origin ?? 0;
+    ui.camX = Math.max(0, (origin % map.w) - 12);
+    ui.camY = Math.max(0, (Math.floor(origin / map.w) % map.h) - 18);
+  });
 
   const workshopAt = await findSite(page, 'carpenter', 3);
   expect(workshopAt).not.toBeNull();
@@ -90,7 +111,9 @@ test('keyboard-build', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('Enter pick');
   await pickRow(page, "Carpenter's workshop");
   await cursorTo(page, shop.x, shop.y);
-  await expect.poll(() => textOf(page)).toContain("Carpenter's workshop · click to place");
+  // A shrub on the site is cleared (the status row says so): the ground round the map's centre, where
+  // the wagon stands since T-1191, has shrubs.
+  await expect.poll(() => textOf(page)).toMatch(/Carpenter's workshop · (clears a shrub · )?click to place/);
   await page.keyboard.press('Enter');
   await page.evaluate(() => (window as unknown as { __deepholm: KeyboardHook }).__deepholm.step(2));
   const placed = await page.evaluate(({ x, y }) => {

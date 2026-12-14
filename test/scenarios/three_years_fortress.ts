@@ -32,6 +32,7 @@ import type { DwarvesReader } from '@systems/dwarves';
 import { CRITICAL, WANT } from '@systems/dwarves/needs';
 import type { JobsReader } from '@systems/jobs';
 import { TestWorld } from './test-world';
+import { edgeSite } from '@systems/embark/edge-site';
 import { command, isKeptOff } from './script-commands';
 import { ambushFromDay, armingSquad, assignBroker, BUILD, cavePlotTiles, dedicate, specialistCandidates, checkEconomy, stepTrading, KIT_FIRST, METAL_BUILD, owned, placeEconomyBuilding, ROUTINE, SQUAD_KIT, SQUAD_SIZE, HUNT_KIT, type EconomyState } from './three_years_economy';
 import { attachThreeYearsMeasurements, note, observeImmigration, stepThreeYears, type ThreeYearsMeasurements } from './three_years_measurements';
@@ -616,13 +617,27 @@ export function siteTiles(w: TestWorld, zoneType: string, x: number, y: number, 
   return best;
 }
 
+/**
+ * T-1191: where the script lays its fortress out. The wagon stood at the arrival edge until
+ * T-1191 and the script's plan (its gate window, its halls, the caravan road north) was drawn
+ * from it; the wagon now lands near the centre, and the script keeps its fortress by the edge
+ * where it was, at the old wagon site (`edgeSite`). The founders walk to it from the wagon.
+ */
+export function fortressAnchor(w: TestWorld): { x: number; y: number; z: number } {
+  const site = edgeSite(w.map, w.readers.of<TerrainReader>('03').spec()?.arrivalEdge ?? 'n', false);
+  if (site === null) throw new Error('three_years: no fortress anchor by the arrival edge');
+  return { x: site.x, y: site.y, z: site.z };
+}
+
 export function setupThreeYearsFortress(w: TestWorld): FortressState {
   const arrival = w.game.arrival;
   if (!arrival) throw new Error('three_years: no arrival');
-  let { x: cx, y: cy } = arrival.wagon;
-  // T-448: the fortress's levels come from the map: the surface is the wagon's level, and the
+  // T-1191: the plan is drawn from the old wagon site by the arrival edge, not the wagon.
+  const anchor = fortressAnchor(w);
+  let { x: cx, y: cy } = anchor;
+  // T-448: the fortress's levels come from the map: the surface is the anchor's level, and the
   // gate site is chosen among tiles of that level, so the hall lies SURFACE_TO_HALL below its column.
-  const z = arrival.wagon.z;
+  const z = anchor.z;
   const hallZ = z - SURFACE_TO_HALL;
   const map = w.map;
   // Choose a gate site clear of shrubs and saplings, as a player picks open ground first.

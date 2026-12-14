@@ -5,6 +5,7 @@
  * hunting, fishing, gathering, crafting, and farming.
  */
 
+import { edgeWagonSite } from '@systems/embark/edge-site';
 import { expect } from 'vitest';
 import { HeadlessGame, regionSpec } from '@app/headless';
 import { C } from '@core/components';
@@ -88,6 +89,8 @@ export function homesteadYearWorld(seed: string = 'homestead-year'): TestWorld {
     spec,
     systems,
     embark: { session },
+    // T-1191: the homestead's plan (the farms north of the brook) was laid out round the wagon by the north edge.
+    wagonSite: edgeWagonSite(spec.arrivalEdge),
   });
 }
 

@@ -681,9 +681,12 @@ test('panels-act', async ({ page }) => {
     if (dwarf === undefined) throw new Error('no dwarf');
     h.host.world.emit({ type: 'DamageDealt', defenderId: dwarf.id, attackerId: 0, part: 'left_arm', damageType: 'edge', amount: 20 });
     h.step(20);
+    // Where the dwarf stands after the steps (T-1191: the party starts round the wagon at the
+    // map's centre, among the work this test sets up, and may have moved in them).
+    const now = h.dwarves().find((d) => d.id === dwarf.id) ?? dwarf;
     const ui = h.readers.ui as unknown as { cursor: { x: number; y: number } | null; z: number };
-    ui.cursor = { x: dwarf.x, y: dwarf.y };
-    ui.z = dwarf.z;
+    ui.cursor = { x: now.x, y: now.y };
+    ui.z = now.z;
     return dwarf.id;
   });
   expect(wounded).toBeGreaterThan(0);
