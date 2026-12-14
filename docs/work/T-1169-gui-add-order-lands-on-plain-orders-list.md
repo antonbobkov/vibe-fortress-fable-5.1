@@ -52,3 +52,4 @@ Built on branch `t1169-orders` (game code; the mock-up code stays on `t1169-mock
 - Spec: `panels.md` §§ Orders, Add order, Workshop; 24 § Graphical interface › Marks (Icon) and › Graphical layouts (Orders).
 - Tests: `test/unit/ui/graphical/t1169-orders-cards.test.ts`; `test/unit/ui/t-new-orders-esc-to-workshop.test.ts` (Enter now goes back to the workshop); e2e `test/e2e/graphics-workshop-orders.spec.ts`.
 - Pictures: `out/t1169-shots/` (before-* and after-*, 1920 × 1080, Interface size 1 and 1.5).
+- Gates: lint, typecheck, docs/strings/interface checks; local test/unit/render + test/golden (781 passed, goldens unchanged); CI run 49357774658 green, e2e: 62 passed.
