@@ -280,6 +280,8 @@ export class FortressScreen implements Screen {
   lookFollow = false;
   /** The tile a click on the map has just opened a panel on, for the frame that lays the panel out to move the view off it (24 § Panels). */
   private clickedOpen: TilePoint | null = null;
+  /** A side panel was opened by a key since the last frame (24 § Panels): the frame keeps the map cursor in the map view. */
+  private keyOpened = false;
   /** A press that was the click ladder's click: its tile, kept out from under the panel on the release unless the press dragged a selection. */
   private pressOpen: TilePoint | null = null;
   /** A tame grazer's pasture picker in its view (24 § Inspection, `[p]`). */
@@ -2397,8 +2399,10 @@ export class FortressScreen implements Screen {
    * and the frame is composed again.
    */
   keepCursorInView(): boolean {
+    const opened = this.keyOpened;
+    this.keyOpened = false;
     const c = this.ui.cursor;
-    if (c === null || this.ui.panel === null || !this.ui.sidebar) return false;
+    if (!opened || c === null || this.ui.panel === null || !this.ui.sidebar) return false;
     const pan = this.mapView().marginPan({ x: c.x, y: c.y, z: this.ui.z }, CURSOR_SCROLL_MARGIN);
     if (pan.dx === 0 && pan.dy === 0) return false;
     this.host.pan(pan.dx, pan.dy);
@@ -2926,8 +2930,11 @@ export class FortressScreen implements Screen {
 
   key(press: KeyPress): boolean {
     this.syncCursor();
+    const shown = this.ui.panel !== null && this.ui.sidebar;
     const handled = this.keyPress(press);
     this.syncCursor();
+    // A side panel this key opened: the next frame keeps the map cursor in the map view it leaves ({@link keepCursorInView}).
+    if (!shown && this.ui.panel !== null && this.ui.sidebar) this.keyOpened = true;
     return handled;
   }
 

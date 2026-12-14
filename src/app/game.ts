@@ -210,8 +210,6 @@ export class Game {
    * camera nothing else has moved goes back to exactly where it was. Presentation only.
    */
   private sidebarWas: boolean | null = null;
-  /** Whether the sidebar was open in the last fortress frame, both modes: a panel opened by a key keeps the map cursor in view (24 § Panels). */
-  private panelShownWas = false;
   private sidebarCamera: { x: number; y: number; wasX: number; wasY: number } | null = null;
   /**
    * Glyph mode: the centre a resize kept (`x`, `y`) and the camera it left (`camX`, `camY`). A
@@ -2002,9 +2000,6 @@ export class Game {
   private fortressFrame(live: boolean): { cells: CellBuffer; surface: Surface; view: ViewState } | null {
     if (!this.host.started) return null;
     const sidebarOpen = this.ui.panel !== null && this.ui.sidebar;
-    // A panel opening with no press held (a key, a hotkey button let go): the cursor is kept in the view it leaves, below.
-    const keyOpened = sidebarOpen && !this.panelShownWas && this.uiPointer?.down !== true;
-    if (this.uiPointer?.down !== true) this.panelShownWas = sidebarOpen;
     const turned = this.sidebarTurn(sidebarOpen);
     // 24 § Inspection: follow moves the view with the thing in Look before the frame is composed.
     this.fortress.followView();
@@ -2041,7 +2036,7 @@ export class Game {
     // A panel a click opened is laid out now: a clicked tile it would cover moves into view, and the frame is composed again (24 § Panels).
     if (this.fortress.revealClicked()) return this.fortressFrame(live);
     // A panel opened by a key, laid out now: a map cursor it left outside the map view, or near its edge, comes in as an arrow would bring it (24 § Panels).
-    if (keyOpened && this.fortress.keepCursorInView()) return this.fortressFrame(live);
+    if (this.fortress.keepCursorInView()) return this.fortressFrame(live);
     if (live) this.checkTutorial();
     this.tutorial?.draw(surface, this.compositor.layout.map, (name) => this.fortress.landmarks.get(name) ?? null);
     return { cells, surface, view };
