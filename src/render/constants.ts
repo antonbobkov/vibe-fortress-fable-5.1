@@ -320,9 +320,6 @@ export const ISO_FIRE_LIGHT_NIGHT_LIFT = 0.85;
 /** Outdoors by day a fire's warmth is this share of its light. */
 export const ISO_FIRE_LIGHT_DAY = 0.4;
 
-/** Lighting steps the underground is darkened by outside every fire's light. */
-export const ISO_UNDERGROUND_SHADE = 0.5;
-
 /**
  * A cut top is lit as the outdoors when the open sky lies over it within this many levels, through
  * blocks: the cut of a hill this tall or less darkens with the land round it at night.

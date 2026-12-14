@@ -372,7 +372,8 @@ describe('T-1188 the cut under a hill two levels tall darkens at night as the hi
 
   it('takes none under a dug hall’s floor, or deeper than ISO_CUT_SKY_LEVELS under the sky: the night leaves them as the day', () => {
     expect(tint(nightList, HALL)).toBe(tint(dayList, HALL));
-    expect(bright(tint(dayList, HALL))).toBeLessThan(bright(tint(dayList, HILL)));
+    // The underground is never darkened (T-1183's decision A): by day the hall's cut is drawn as the hill's.
+    expect(tint(dayList, HALL)).toBe(tint(dayList, HILL));
     expect(tint(nightList, TALL)).toBe(tint(dayList, TALL));
     expect(tint(dayList, TALL)).toBe(tint(dayList, HALL));
   });
