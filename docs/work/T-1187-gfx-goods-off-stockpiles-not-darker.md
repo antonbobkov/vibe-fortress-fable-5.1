@@ -35,6 +35,10 @@ Drawn by the game: `node test/mockups/t1187/run.mjs` on branch `t1187-mockups` (
 
 **D.** Keep the stockpile-only shade. Dark goods such as coal (colour luminance under `CREATURE_RIM_LUMINANCE`, as `rimColor` decides for creatures) are not shaded on a stockpile and get a lit rim wherever they lie, using the sprite op's `rim` the backends already draw for dark creatures (no new op).
 
+## Progress
+
+Built on `t-gfx-items` (items layer's `onFloor`, the sprite op's `rim`); test `test/unit/render/iso/t1187-t1199-items-on-floor.test.ts`. No golden moved (none draws coal or charcoal). Before/after: `out/t-gfx-items-shots/t1187-before-after.png`.
+
 ## Spec
 
 23 § Graphical mode › Items (the stockpile goods' sentence).

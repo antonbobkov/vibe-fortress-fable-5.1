@@ -34,6 +34,10 @@ Drawn by the game: `node test/mockups/t1200/run.mjs` on branch `t1200-mockups` (
 
 **D.** No body is drawn through a picture for a sleeper, only its whole `z` over it. A fallen or unconscious creature keeps today's silhouette, so a wounded dwarf can still be found. Builder's notes under the decision: the `z` is handed to the renderer as the sleeper's silhouette frame (`fx:sleep_z`, its three strokes, at the `z`'s place, in `dwarf_asleep`, drawn whatever share is hidden), so the renderer and the backends draw it with the silhouette op they already have and nothing in them changes; the sleeper Look shows keeps its body silhouette as well, as the focus always has one.
 
+## Progress
+
+Built on `t-gfx-items` (`fx:sleep_z`, creatures layer); test `test/unit/render/iso/t1200-sleeper-z.test.ts`. No golden moved. Before/after: `out/t-gfx-items-shots/t1200-before-after.png`.
+
 ## Spec
 
 23 § Graphical mode › Creatures (the silhouette sentence).

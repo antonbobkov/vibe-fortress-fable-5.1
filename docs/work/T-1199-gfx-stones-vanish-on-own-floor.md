@@ -35,6 +35,10 @@ Drawn by the game: `node test/mockups/t1199/run.mjs` on branch `t1199-mockups` (
 
 **A.** An item drawn in its floor's own colour is drawn lighter, at `ISO_OWN_FLOOR_ITEM_LIFT` (1.3) of that colour, worked out when the items layer is built (no new op, no frame cost). Builder's note under the decision: on a stockpile's tile the T-1182 shade (0.66) already sets goods apart from the floor, and lift and shade together (0.86) would draw the item back toward the floor's colour, so the lift applies off stockpiles only.
 
+## Progress
+
+Built on `t-gfx-items` (items layer's `onFloor`, `ISO_OWN_FLOOR_ITEM_LIFT`); test `test/unit/render/iso/t1187-t1199-items-on-floor.test.ts`. Seven graphics goldens moved, every changed pixel an item on a floor of its own colour (checked by re-running them with the lift at 1: none moved). Before/after: `out/t-gfx-items-shots/t1199-before-after.png`.
+
 ## Spec
 
 23 § Graphical mode › Items.
