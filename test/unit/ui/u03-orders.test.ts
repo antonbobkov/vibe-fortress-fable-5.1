@@ -192,10 +192,10 @@ describe('U-03 work orders have a quantity (D-U5, M2, Q2)', () => {
     expect(f.screen.orders.picker.open).toBe(true);
     for (let k = 0; k < 3; k += 1) f.screen.key(press('Backspace'));
     expect(f.screen.orders.picker.filter).toBe('');
-    // Esc closes the picker and leaves the panel open.
+    // Esc closes the picker: opened from the workshop (`Enter` went back there, T-1169), back to the workshop.
     f.screen.key(press('Esc'));
     expect(f.screen.orders.picker.open).toBe(false);
-    expect(f.screen.ui.panel).toBe('orders');
+    expect(f.screen.ui.panel).toBe('workshop');
   });
 
   it('the picker toggles once N / keep ≥ N and picks a material with Tab and the arrows', () => {
@@ -416,6 +416,9 @@ describe('U-03 work orders have a quantity (D-U5, M2, Q2)', () => {
     f.screen.key(press('2'));
     f.screen.key(press('Enter'));
     f.w.step(1);
+    // `Enter` went back to the workshop (T-1169); `[o]` lists its orders, the new one selected.
+    f.screen.key(press('O', { shift: true }));
+    expect(f.screen.ui.panel).toBe('orders');
     // Repeat the live order: a second order with the same recipe and count.
     expect(f.screen.key(press('r'))).toBe(true);
     f.w.step(1);

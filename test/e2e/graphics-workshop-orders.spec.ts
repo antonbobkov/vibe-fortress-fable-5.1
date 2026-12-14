@@ -42,6 +42,7 @@ test('T-1169 graphics-workshop-orders', async ({ page }) => {
       const system = world.scheduler.byId('14');
       const id = system.lastPlacedBuilding;
       system.completeNow(id, 1, 0);
+      h.step(1);
       for (const recipeId of ['make_chair_wood', 'make_table_wood', 'make_bucket']) {
         const r = world.applyCommand({ type: 'AddWorkOrder', workshopId: id, order: { recipeId, mode: 'once', remaining: 1, threshold: 0, priority: 5, materialFilter: null } });
         if (!r.ok) throw new Error(recipeId + ': ' + r.reason);
