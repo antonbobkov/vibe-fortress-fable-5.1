@@ -28,7 +28,6 @@
 
 import { FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, TileFlag, TileKind } from '@core/map3d';
 import { ISO_PLANT_GRASS_SIDES, ISO_PUDDLE_ONE_IN, ISO_WET_GRASS_DARK } from '../../constants';
-import { ISO_MUD_PUDDLE_ONE_IN } from '../../constants';
 import type { Registry } from '@core/registry';
 import { PaletteMemo, type Palette, type Rgb } from '../../palette';
 import type { Mutable } from '../../scene/scene';
@@ -37,6 +36,7 @@ import { SceneTerrainFlag } from '../../scene/types';
 import type { SpriteAtlas } from '../../sprites/atlas';
 import { CUT_VEIN_CLASSES, refinedTileKeys, SNOW_SIDE, snowMaskAnim } from '../../sprites/art/tiles';
 import { shownTerrain, shownTileFlags } from '../snow-stagger';
+import { ISO_MUD_PUDDLE_ONE_IN } from '../../constants';
 import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
 import { blockAbove, CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDER_SEEN, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
 import { viewDelta } from '../projection';
