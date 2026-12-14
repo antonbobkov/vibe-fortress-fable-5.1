@@ -42,3 +42,4 @@ Branch `t1196-mockups` (not for master): `node test/mockups/t1196/run.mjs [outDi
 ## Progress
 
 - Built: the renderer gives a cut top (`CUT_SECTION`, `CUT_UNDER_SEEN`) whose tile has fire light its steps with none (`LayerTile.cutSteps`), and the terrain layer draws the cut (and a vein's marks, and T-1194's ghost) with them and no warmth; the faces keep the light. Unit test on the played halls' hearth hall.
+- `iso-halls` re-recorded (all ten views: the cut round the lit halls keeps the rock's shade). Before/after in `out/t-gfx-hill-shots/` (`t1196-sheet.png`: the kiln at zoom 3, the shops at zoom 1).
