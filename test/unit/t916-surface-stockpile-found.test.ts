@@ -3,7 +3,7 @@ import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
 import { TileKind } from '@core/map3d';
 import { keepSeedBelow, keepWorkBelow } from '../scenarios/three_years_economy';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { edgeFortressGate, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 
 /**
  * T-916: every routine of the three-year script that changes what the surface stockpile by the gate
@@ -15,7 +15,7 @@ import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_yea
 describe('T-916 the three-year script finds its surface stockpile by its id', () => {
   it('three-years-p2-2: the surface stockpile, made without (cx − 1, cy + 6), gives up its food, drink and seed', () => {
     const w = threeYearsWorld('three-years-p2-2', 2);
-    const state = setupThreeYearsFortress(w);
+    const state = setupThreeYearsFortress(w, edgeFortressGate(w)); // T-1203: laid out by the edge, as pinned
     const buildings = w.readers.of<BuildingsReader>('14');
     const items = w.readers.of<ItemsReader>('13');
     // The general stockpile is the first stockpile setup made: on this seed it does not cover the tile the routines looked at.

@@ -165,6 +165,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       jobIdByKey: (key) => (readers.has('11') ? (readers.of<{ byKey(k: string): { id: number } | undefined }>('11').byKey(key)?.id ?? 0) : 0),
     });
     this.buildingsRef = store;
+    store.alertAsHandled();
     // 03's `remove` and collapses return the item a construction was built from (D-050).
     world.services.terrain.setConstructionItemSource?.((tile) => store.constructionItemAt(tile));
     // `14` § Registrations: panels `build` and `zones`; the announcements.
@@ -427,5 +428,6 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
     }
     this.racks.day = state.rackDay === undefined ? null : { ...state.rackDay };
     this.rng?.setState(state.rng);
+    this.buildings.alertAsHandled();
   }
 }

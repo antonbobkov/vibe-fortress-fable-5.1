@@ -1681,6 +1681,7 @@ export class BuildingStore {
   onAlertChanged(): void {
     const alert = this.host.alert();
     const isHearth = alert === 'hearth';
+    this.alertHandled = alert;
     const held: EntityId[] = [];
     const cleared: EntityId[] = [];
     for (const id of this.all()) {
@@ -1737,9 +1738,25 @@ export class BuildingStore {
     return b.footprint.some((t) => this.host.creaturesAt(t).length !== 0);
   }
 
-  /** A hearth door stays open while civilians pass, up to ALERT_LOCK_GRACE_TICKS. */
+  /**
+   * The alert level whose `AlertChanged` 14 has handled (`onAlertChanged`). Derived, never saved: a new or loaded
+   * store takes the alert as it stands (`alertAsHandled`), since a game is saved between ticks, after their events.
+   */
+  private alertHandled: string | null = null;
+
+  /** A new or loaded store (the fortress's state is loaded before the systems'): the alert as it stands is handled. */
+  alertAsHandled(): void {
+    this.alertHandled = this.host.alert();
+  }
+
+  /**
+   * A hearth door stays open while civilians pass, up to ALERT_LOCK_GRACE_TICKS. A `hearth` alert raised on 14's
+   * tick is not looked at before its `AlertChanged` is handled, which starts the grace: the door tick comes before
+   * the tick's events, and found every door with no grace yet, as one whose lock waits only on its doorway, and
+   * locked it at once on every dwarf outside (one alert in ten, every alert at some script cadences).
+   */
   tickAlertDoors(): void {
-    if (this.host.alert() !== 'hearth') return;
+    if (this.host.alert() !== 'hearth' || this.alertHandled !== 'hearth') return;
     let locking = false;
     for (const id of this.all()) {
       const b = this.get(id) as Building;
