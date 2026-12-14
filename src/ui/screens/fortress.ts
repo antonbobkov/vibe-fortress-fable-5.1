@@ -2016,6 +2016,8 @@ export class FortressScreen implements Screen {
       this.openPanel('depot');
     } else if (this.host.readers.entities.has(buildingId, C.Workshop)) {
       this.workshopId = buildingId;
+      // A workshop opened afresh lights no order (T-1169: the one Add order placed is lit until then).
+      this.orders.added = null;
       this.openPanel('workshop');
     } else {
       this.openPanel('building');
