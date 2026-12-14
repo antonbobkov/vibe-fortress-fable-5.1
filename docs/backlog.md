@@ -25,5 +25,12 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1191 | [The wagon lands near the middle of the map, not at its edge](work/T-1191-wagon-site-near-centre.md) | owner 2026-12-14 | — | open |
 | T-1192 | [The farm screen marks crops that cannot grow there](work/T-1192-farm-crops-that-cannot-grow.md) | owner 2026-12-14 | — | open |
 | T-1193 | [The main screen shows how much food, drink, wood and other key stock is left](work/T-1193-hud-stock-summary.md) | owner 2026-12-14 | — | open |
+| T-1194 | [A hill above the view's level is one blank grey slab: by day a car park, by night a black hole again](work/T-1194-gfx-hill-cut-blank-slab.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
+| T-1195 | [After rain every tree and shrub stands on a bright dry diamond in a dark wet meadow](work/T-1195-gfx-dry-diamonds-under-plants.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
+| T-1196 | [A fire's light falls on the cut rock round its hall: warm smudges on solid stone](work/T-1196-gfx-fire-light-on-rock-cut.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
+| T-1197 | [Continue after a reload opens the graphics view two or three tiles from where the game was saved](work/T-1197-gfx-continue-view-drifts.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
+| T-1198 | [The puddles on wet grass read as brown dirt or blood, not water](work/T-1198-gfx-puddles-read-as-dirt.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
+| T-1199 | [Stones dug from a hall lie on its floor as hollow black outlines](work/T-1199-gfx-stones-vanish-on-own-floor.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
+| T-1200 | [A dwarf asleep behind the wagon shows through it as a blue-rimmed pill](work/T-1200-gfx-sleeper-silhouette-pill.md) | [play-test 11](../reports/audits/2026-12-14-playtest-11.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
