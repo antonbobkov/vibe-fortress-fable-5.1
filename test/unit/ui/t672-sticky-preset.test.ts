@@ -42,6 +42,9 @@ function embarkScreen(g: Game): EmbarkScreen {
 
 async function embark(g: Game): Promise<void> {
   embarkScreen(g).confirm();
+  // T-1190: "Embark now?" asks before every embark; Enter answers its default, Yes.
+  expect(g.screen).toBe('confirm');
+  g.handleKey({ key: 'Enter', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
   await vi.waitFor(() => expect(g.screen).toBe('fortress'), { timeout: 60_000 });
   await g.settled();
 }

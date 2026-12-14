@@ -4,7 +4,7 @@
  * (24 § Inspection).
  */
 import { test, expect, type Page } from '@playwright/test';
-import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, tilePixel, ui } from './helpers';
+import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, tilePixel, ui, embarkNow } from './helpers';
 
 const TILE_FLOOR = 2;
 const TILE_WALL = 1;
@@ -89,7 +89,7 @@ test('T-442 items-on-a-tile: a dug-out stone is seen where it lies', async ({ pa
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   const tiles = await faceTiles(page);

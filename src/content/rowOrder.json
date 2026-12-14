@@ -2342,5 +2342,9 @@
   {
     "table": "sounds",
     "id": "drink"
+  },
+  {
+    "table": "confirmations",
+    "id": "c_embark"
   }
 ]

@@ -4,7 +4,7 @@
  * says the top lies above, and the wheel over the panel scrolls it back (24 § Inspection).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface SkillsHook extends Hook {
   host: { world: { entities: { componentTypes(): { name: string }[]; get(id: number, type: unknown): { level: Uint8Array } | undefined } } };
@@ -28,7 +28,7 @@ test('T-627 look-creature-scroll: the dwarf view scrolls to its relations and ba
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   // The first dwarf knows a little of every skill: a long Skills list.

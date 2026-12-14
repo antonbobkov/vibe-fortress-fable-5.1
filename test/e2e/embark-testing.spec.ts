@@ -5,7 +5,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { findEmbarkableRegion, focusMenu, generateWorld, screenOf, textOf } from './helpers';
+import { findEmbarkableRegion, focusMenu, generateWorld, screenOf, textOf, embarkNow } from './helpers';
 import { TICKS_PER_DAY } from '../../src/core/constants';
 
 interface TestingHook {
@@ -77,7 +77,7 @@ test('embark-testing', async ({ page }) => {
   const items = await page.evaluate(() => (window as unknown as { __deepholm: TestingHook }).__deepholm.screenshotName('embark-testing-items'));
   await page.screenshot({ path: items });
 
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 90_000 }).toBe('fortress');
 
   const arrived = await page.evaluate(() => {

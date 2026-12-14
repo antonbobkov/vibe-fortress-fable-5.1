@@ -75,6 +75,11 @@
     "default": "no"
   },
   {
+    "id": "c_embark",
+    "text": "Embark now? {summary}.",
+    "default": "yes"
+  },
+  {
     "id": "c_load_loadout",
     "text": "Load {loadout}? It replaces the skills and supplies you have set.",
     "default": "no"

@@ -8,7 +8,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, tilePixel, type Hook } from './helpers';
+import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, tilePixel, type Hook, embarkNow } from './helpers';
 
 const TILE_FLOOR = 2;
 const TILE_WALL = 1;
@@ -37,7 +37,7 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   const initialTick = await page.evaluate(() => (window as unknown as { __deepholm: BuildHook }).__deepholm.readers.calendar.tick);
 

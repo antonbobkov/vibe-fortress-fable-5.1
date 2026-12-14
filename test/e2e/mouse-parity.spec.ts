@@ -5,7 +5,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { clickText, findEmbarkableRegion, generateWorld, screenOf, textCell, textOf, type Hook } from './helpers';
+import { clickText, findEmbarkableRegion, generateWorld, screenOf, textCell, textOf, type Hook, embarkNow } from './helpers';
 
 interface MouseHook extends Hook {
   readers: { ui: { panel: string | null; z: number } };
@@ -21,7 +21,7 @@ test('mouse-parity', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   const state = (): Promise<{ panel: string | null; z: number }> => page.evaluate(() => {
     const u = (window as unknown as { __deepholm: MouseHook }).__deepholm.readers.ui;

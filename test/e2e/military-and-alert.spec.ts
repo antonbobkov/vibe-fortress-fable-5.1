@@ -1,6 +1,6 @@
 /** T-M6-16: real keyboard and map click military controls, with a hearth retreat fixture. */
 import { expect, test } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface MilitaryHook extends Hook {
   readers: { ui: { camX: number; camY: number; z: number; panel: string | null }; map: { w: number; h: number; index(x: number, y: number, z: number): number }; buildings: { mechanismState(id: number): string }; of<T>(id: string): T };
@@ -19,7 +19,7 @@ test('military-and-alert', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.locator('canvas#screen').click();
 

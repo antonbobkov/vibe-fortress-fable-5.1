@@ -9,7 +9,7 @@
  */
 
 import { test, expect, type Page } from '@playwright/test';
-import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, type Hook } from './helpers';
+import { generateWorld, hilliestRegion, moveCursorTo, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface FluidHook extends Hook {
   host: {
@@ -69,7 +69,7 @@ test('fluid-overlay', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   const tiles = await pourChannel(page);

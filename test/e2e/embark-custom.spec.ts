@@ -5,7 +5,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface CustomEmbarkHook extends Hook {
   readers: {
@@ -100,7 +100,7 @@ test('embark-custom', async ({ page }) => {
 
   // 6. Embark:
   // Focus returns to items list; Enter embarks.
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   // Screenshot.

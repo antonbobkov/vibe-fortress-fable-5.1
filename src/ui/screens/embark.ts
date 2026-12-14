@@ -354,10 +354,57 @@ export class EmbarkScreen implements Screen {
     return this.tab === 1 && (this.filter.value.trim().length > 0 || this.category === CHOSEN_VIEW);
   }
 
-  /** The skills the Dwarves tab lists: all that can be chosen at embark, or the find field's matches. */
+  /**
+   * The skills the Dwarves tab lists: all that can be chosen at embark, or the find field's matches;
+   * the selected dwarf's trained skills first (highest first, then A to Z), then the untrained A to Z.
+   */
   visibleSkills(): readonly SkillRow[] {
+    return this.skillGroups().rows;
+  }
+
+  /** {@link visibleSkills} and how many of them lead as the selected dwarf's trained skills. */
+  skillGroups(): { rows: readonly SkillRow[]; trained: number } {
     const needle = this.skillFind.value.trim();
-    return needle.length === 0 ? this.skillRows : this.skillRows.filter((row) => findMatches(needle, row.name));
+    const found = needle.length === 0 ? this.skillRows : this.skillRows.filter((row) => findMatches(needle, row.name));
+    const skills = this.session.party[this.party.selected]?.skills ?? {};
+    const level = (row: SkillRow): number => skills[row.id] ?? 0;
+    // The rows are A to Z already, and the sort keeps that order between equal levels.
+    const trained = found.filter((row) => level(row) > 0).sort((a, b) => level(b) - level(a));
+    return { rows: [...trained, ...found.filter((row) => level(row) === 0)], trained: trained.length };
+  }
+
+  /**
+   * The skill list's rows as drawn: the skills, with the rule between the trained and the untrained
+   * when both are there. `at(row)` is the skill on a drawn row (null on the rule); `rowOf(index)` the
+   * drawn row of a skill.
+   */
+  private skillLines(): { rows: readonly SkillRow[]; count: number; rule: number; at(row: number): number | null; rowOf(index: number): number } {
+    const { rows, trained } = this.skillGroups();
+    const rule = trained > 0 && trained < rows.length ? trained : -1;
+    return {
+      rows,
+      count: rows.length + (rule < 0 ? 0 : 1),
+      rule,
+      at: (row) => (row === rule ? null : rule >= 0 && row > rule ? row - 1 : row),
+      rowOf: (index) => (rule >= 0 && index >= rule ? index + 1 : index),
+    };
+  }
+
+  /**
+   * Run a key, click or wheel notch so the skill cursor stays on its skill when the list's order
+   * changes under it: a skill given its first point moves up into the trained group, another dwarf
+   * orders the list by its own skills. A move of the cursor, or a new find, is left as it is.
+   */
+  private followSkill<T>(action: () => T): T {
+    const index = this.skills.selected;
+    const find = this.skillFind.value;
+    const before = this.visibleSkills()[index]?.id;
+    const result = action();
+    if (before !== undefined && this.skills.selected === index && this.skillFind.value === find) {
+      const at = this.visibleSkills().findIndex((row) => row.id === before);
+      if (at >= 0) this.skills.selected = at;
+    }
+    return result;
   }
 
   available(row: CatalogRow): boolean {
@@ -552,27 +599,37 @@ export class EmbarkScreen implements Screen {
   /**
    * `Enter` Embark. A party with no pick, no axe, no food item or no drink item is asked first, one
    * question for each ("Embark without a pick?", "Embark without an axe?", "Embark with no food?",
-   * "Embark with no drink?"), the safe answer being No.
+   * "Embark with no drink?"), the safe answer being No; then every embark asks "Embark now?" with
+   * the party, the spent and the budget (`c_embark`, default Yes), so a stray `Enter` starts nothing.
    */
   confirm(): void {
     if (this.reason() !== null) return;
     const missing = this.missing();
-    const asks: string[] = [];
-    if (missing.pick) asks.push('c_embark_no_pick');
-    if (missing.axe) asks.push('c_embark_no_axe');
-    if (missing.food) asks.push('c_embark_no_food');
-    if (missing.drink) asks.push('c_embark_no_drink');
+    const asks: [string, Readonly<Record<string, string | number>>][] = [];
+    if (missing.pick) asks.push(['c_embark_no_pick', {}]);
+    if (missing.axe) asks.push(['c_embark_no_axe', {}]);
+    if (missing.food) asks.push(['c_embark_no_food', {}]);
+    if (missing.drink) asks.push(['c_embark_no_drink', {}]);
+    asks.push(['c_embark', { summary: this.embarkSummary() }]);
     const ask = (k: number): void => {
-      const id = asks[k];
-      if (id === undefined || this.host.confirm === undefined) {
+      const next = asks[k];
+      if (next === undefined || this.host.confirm === undefined) {
         this.embarkNow();
         return;
       }
-      this.host.confirm(id, {}, (yes) => {
+      this.host.confirm(next[0], next[1], (yes) => {
         if (yes) ask(k + 1);
       });
     };
     ask(0);
+  }
+
+  /** "7 dwarves, spent 1,486 of 1,500 ☼": the party and its cost, for "Embark now?". */
+  embarkSummary(): string {
+    const n = this.session.party.length;
+    const spent = marks(this.session.total());
+    if (this.testing) return this.strings.get('ui.embark.confirm_summary_testing', { n, spent });
+    return this.strings.get('ui.embark.confirm_summary', { n, spent, budget: marks(this.session.budget()) });
   }
 
   private embarkNow(): void {
@@ -759,13 +816,25 @@ export class EmbarkScreen implements Screen {
       button(surface, narrow ? c : surface.cols - Array.from(`[/] ${caption}`).length - 3, row, '/', caption, () => this.setFocus('filter'));
     }
     row += 1;
-    const skills = this.visibleSkills();
+    // The dwarf's trained skills first, then a rule, then the untrained (`skillLines`): the list
+    // scrolls by drawn rows, the selection is a skill's index.
+    const lines = this.skillLines();
+    const skills = lines.rows;
     const skillHeight = Math.max(1, top + height - keys.length - row);
     this.shown.skills = skillHeight;
-    clampList(this.skills, skills.length, skillHeight);
+    this.skills.selected = Math.max(0, Math.min(skills.length - 1, this.skills.selected));
+    const view = { selected: lines.rowOf(this.skills.selected), scroll: this.skills.scroll };
+    clampList(view, lines.count, skillHeight);
+    this.skills.scroll = view.scroll;
     if (skills.length === 0) label(surface, c, row, s.get('ui.embark.no_match', { text: this.skillFind.value.trim() }), { fg: t.dim, width: surface.cols - c - 1 });
     for (let r = 0; r < skillHeight; r += 1) {
-      const index = this.skills.scroll + r;
+      const line = this.skills.scroll + r;
+      if (line >= lines.count) break;
+      const index = lines.at(line);
+      if (index === null) {
+        separator(surface, c, row + r, surface.cols - c - 1, s.get('ui.embark.untrained'));
+        continue;
+      }
       const skill = skills[index];
       if (skill === undefined) break;
       const level = d.skills[skill.id] ?? 0;
@@ -1041,6 +1110,10 @@ export class EmbarkScreen implements Screen {
   }
 
   key(press: KeyPress): boolean {
+    return this.followSkill(() => this.keyPress(press));
+  }
+
+  private keyPress(press: KeyPress): boolean {
     this.flash = null;
     if (this.pendingPreset !== null) {
       if (press.key === 'y') this.applyPreset(this.pendingPreset);
@@ -1211,18 +1284,30 @@ export class EmbarkScreen implements Screen {
 
   pointerDown(p: CellPointer): void {
     this.flash = null;
-    clickHit(this.last, p);
+    this.followSkill(() => clickHit(this.last, p));
   }
 
   /** The wheel scrolls the list under the pointer, three rows a notch; the selection stays in view. */
   wheel(w: CellWheel): void {
+    this.followSkill(() => this.wheelNotch(w));
+  }
+
+  private wheelNotch(w: CellWheel): void {
     const step = Math.sign(w.dy) * EMBARK_WHEEL_ROWS;
     const scroll = (list: ListState, size: number, page: number): void => {
       list.scroll = Math.max(0, Math.min(Math.max(0, size - page), list.scroll + step));
       list.selected = Math.max(list.scroll, Math.min(list.scroll + page - 1, list.selected));
     };
     if (this.tab === 0 && w.col < 30) scroll(this.party, this.session.party.length, this.shown.party);
-    else if (this.tab === 0) scroll(this.skills, this.visibleSkills().length, this.shown.skills);
+    else if (this.tab === 0) {
+      // The skill list scrolls by drawn rows (its rule is one); the selection stays on a skill in view.
+      const lines = this.skillLines();
+      const page = this.shown.skills;
+      this.skills.scroll = Math.max(0, Math.min(Math.max(0, lines.count - page), this.skills.scroll + step));
+      const first = lines.at(this.skills.scroll) ?? lines.rule;
+      const last = lines.at(Math.min(lines.count, this.skills.scroll + page) - 1) ?? lines.rule - 1;
+      this.skills.selected = Math.max(first, Math.min(last, this.skills.selected));
+    }
     // The Items tab draws its form and lines whole: the wheel moves the selection.
     else if (this.tab === 3) this.items.selected = Math.max(0, Math.min(this.draft.rowCount(this.session) - 1, this.items.selected + step));
     else scroll(this.items, this.rows().length, this.shown.items);

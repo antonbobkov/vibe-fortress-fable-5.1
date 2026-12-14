@@ -258,7 +258,8 @@ describe('T-278 embark with no food or drink', () => {
     drop('food');
     drop('drink');
     s.key(press('Enter'));
-    expect(asked).toEqual(['c_embark_no_food', 'c_embark_no_drink']);
+    // T-1190: then "Embark now?", as before every embark.
+    expect(asked).toEqual(['c_embark_no_food', 'c_embark_no_drink', 'c_embark']);
     expect(strings.get('confirm.c_embark_no_food')).toBe('Embark with no food?');
     expect(strings.get('confirm.c_embark_no_drink')).toBe('Embark with no drink?');
   });

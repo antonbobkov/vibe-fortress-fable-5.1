@@ -5,7 +5,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface U06Hook extends Hook {
   readers: { ui: { panel: string | null }; entities: { get(id: number, component: unknown): { name?: string } | undefined }; of<T>(id: string): T };
@@ -26,7 +26,7 @@ test('labor-manager', async ({ page }) => {
   await expect.poll(() => screenOf(page)).toBe('embark');
   await page.keyboard.press('p');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.locator('canvas#screen').click();
   const step = (n: number): Promise<void> => page.evaluate((ticks) => (window as unknown as { __deepholm: U06Hook }).__deepholm.step(ticks), n);

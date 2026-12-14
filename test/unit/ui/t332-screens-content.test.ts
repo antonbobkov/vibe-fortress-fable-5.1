@@ -93,9 +93,12 @@ describe('T-332 screens: what each outside screen says', () => {
     expect(r[5]).toMatch(/│ Wil [▓░]{5} \d+ Wit [▓░]{5} \d+ Cha [▓░]{5} \d+$/);
     expect(r[6]).toMatch(/│ \w+ · \w+ · \w+$/);
     expect(r[7]).toMatch(/│ ─+ Skills \(points left: 0\) ─+/);
-    expect(r[8]).toMatch(/│ ► Animal care +\[-\] 0 \[\+\]$/);
-    expect(r[12]).toMatch(/│ {3}Axe +\[-\] 2 \[\+\]/);
-    expect(r[15]).toMatch(/│ {3}Building +\[-\] 3 \[\+\]/);
+    // T-1189: the dwarf's trained skills first, highest first, then a rule and the untrained A to Z.
+    expect(r[8]).toMatch(/│ ► Mining +\[-\] 5 \[\+\]/);
+    expect(r[9]).toMatch(/│ {3}Building +\[-\] 3 \[\+\]/);
+    expect(r[10]).toMatch(/│ {3}Axe +\[-\] 2 \[\+\]/);
+    expect(r[11]).toMatch(/│ ─+ Untrained ─+/);
+    expect(r[12]).toMatch(/│ {3}Animal care +\[-\] 0 \[\+\]$/);
   });
 
   it('the Supplies tab lists the items with price and count, shows the cost of each chosen line, and gives the hint', () => {

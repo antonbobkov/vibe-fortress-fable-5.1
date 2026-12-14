@@ -1,6 +1,6 @@
 /** T-M4-17: a cave farm and a still's maintain order through the browser UI. */
 import { expect, test, type Page } from '@playwright/test';
-import { generateWorld, moveCursorTo, screenOf, textOf, ui as view, tilePixel as pixel, textCell, type Hook } from './helpers';
+import { generateWorld, moveCursorTo, screenOf, textOf, ui as view, tilePixel as pixel, textCell, type Hook, embarkNow } from './helpers';
 
 interface FarmHook extends Hook {
   step(n: number): void;
@@ -114,7 +114,7 @@ test('U-02 farm-plot-and-orders', async ({ page }) => {
   const flaxSeeds = await textCell(page, '10 flax seeds');
   await page.mouse.click(flaxSeeds.x, flaxSeeds.y);
   await page.keyboard.press('-');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
   await page.evaluate(() => {
     const h = (window as unknown as { __deepholm: FarmHook & { cropHarvested?: boolean } }).__deepholm;

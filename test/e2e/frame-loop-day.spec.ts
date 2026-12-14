@@ -7,7 +7,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { findEmbarkableRegion, generateWorld, screenOf, textOf } from './helpers';
+import { findEmbarkableRegion, generateWorld, screenOf, textOf, embarkNow } from './helpers';
 import { TICKS_PER_DAY } from '../../src/core/constants';
 
 interface FrameLoopHook {
@@ -29,7 +29,7 @@ test('frame-loop-day', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('Balanced');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('Spent 1,486');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   const read = (): Promise<{ speed: number; tick: number; dayOfYear: number }> =>

@@ -491,6 +491,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.embark.category.chosen': 'Chosen',
   // Finding things and saying why a key did nothing (`ui-screens/embark.md` § Finding things).
   'ui.embark.find_skill': 'find',
+  'ui.embark.untrained': 'Untrained',
   'ui.embark.no_match': 'Nothing matches "{text}".',
   'ui.embark.none_chosen': 'Nothing chosen yet.',
   'ui.embark.no_skills': 'no skills yet',
@@ -513,6 +514,9 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.embark.too_many_points': '{name} has more than {max} skill points.',
   'ui.embark.skill_over_max': '{name} has a skill above {max}.',
   'ui.embark.no_name': 'The fortress needs a name.',
+  // "Embark now?" (`c_embark`): the party and what it cost.
+  'ui.embark.confirm_summary': '{n|dwarf|dwarves}, spent {spent} of {budget} ☼',
+  'ui.embark.confirm_summary_testing': '{n|dwarf|dwarves}, spent {spent} ☼ in testing mode',
   'ui.embark.replace': 'Replace your changes with {preset}?  [y] Yes  [n] No',
   // 02 § Testing mode (T-532): the testing start and its Items tab.
   'ui.embark.title_testing': 'Embark at {region} (testing)',

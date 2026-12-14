@@ -7,7 +7,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { generateWorld, moveCursorTo, screenOf, textOf, clickTile, dragTiles, textCell, clickText, type Hook } from './helpers';
+import { generateWorld, moveCursorTo, screenOf, textOf, clickTile, dragTiles, textCell, clickText, type Hook, embarkNow } from './helpers';
 import { CARAVAN_DAY_MAX, CARAVAN_DAY_MIN } from '../../src/systems/trade/constants';
 import { CARAVAN_SEASON } from '../../src/systems/trade/schedule';
 import { GUARANTEED_SIZE_MAX, GUARANTEED_SIZE_MIN } from '../../src/systems/immigration/constants';
@@ -498,7 +498,7 @@ test('full-year', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('Balanced');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('Spent 1,486');
-  await page.keyboard.press('Enter');
+  await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
 
   // 4. The fortress opens paused and stays paused: every UI command below takes effect at once
