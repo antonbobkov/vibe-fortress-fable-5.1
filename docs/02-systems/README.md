@@ -74,7 +74,7 @@ Creature behavior is split by owner: dwarves are driven by 10 (which defers to 1
 - Each dwarf has `EMBARK_SKILL_POINTS_PER_DWARF` points, at most `EMBARK_SKILL_MAX_PER_SKILL` in one skill; attributes and personality are rolled and shown, and can be re-rolled at a small cost in marks.
 - Supplies are priced from item value; animals from creature value; the list is limited to the embark catalog in the content tables.
 - Presets fill the party and supplies to fit the budget; custom editing is always allowed.
-- Arrival is on the surface at the map edge nearest the Mountainhome, on a walkable tile cluster; the wagon is a building that can be deconstructed for logs.
+- Arrival is on the surface near the centre of the map, on a walkable tile cluster that visitors can walk to from the edges (T-1191); migrants, caravans and raids still come in at the map's edges; the wagon is a building that can be deconstructed for logs.
 
 **Reads.** 01 (region), content: items, creatures, skills. **Emits.** `Embarked`.
 

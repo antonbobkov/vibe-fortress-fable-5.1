@@ -11,8 +11,10 @@ export const EMBARK_AGE_MAX = 65;
 export const EMBARK_REROLL_COST = 25;
 /** Added to item value for catalog price. */
 export const EMBARK_MARKUP_PERCENT = 20;
-/** Tiles inward from the edge to search for a wagon site. */
-export const ARRIVAL_SEARCH_DEPTH = 20;
+/** Tiles from the map's centre within which a clear wagon site is preferred to clearing trees (T-1191). */
+export const ARRIVAL_SEARCH_RADIUS = 20;
+/** Columns from a wagon site's centre that hold no magma (a volcano's open pipe; T-1191). */
+export const ARRIVAL_MAGMA_CLEARANCE = 6;
 /** Logs from deconstructing the wagon. */
 export const WAGON_LOGS = 3;
 /** Elevation difference to a neighbour per relief level above 1 (`relief = 1 + floor(maxDiff / RELIEF_DIFF_STEP)`). */

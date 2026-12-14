@@ -10,9 +10,19 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
+import { pixelSwitch } from './look-switch';
 
 /** The step a shelf's height is rounded up to, px. */
 const SHELF_STEP = 8;
+
+/**
+ * The columns a page's top shelf leaves clear at its left: no picture lies at a page's top-left
+ * pixel. A browser (Chrome) blends a picture drawn at less than full opacity, unscaled, from a
+ * canvas's top-left pixel on another path than from anywhere else, rounding some pixels the other
+ * way; two backends' pages hold a picture at different places, so the composed frame and the one
+ * drawn op by op would differ by one there (T-1160).
+ */
+export const ORIGIN_SKIP = 1;
 
 interface Shelf {
   readonly y: number;
@@ -68,9 +78,9 @@ export class CanvasPages {
     return spot.page.gen === spot.gen;
   }
 
-  /** Room for a box `w × h`: on the page being filled, else the next (made, or emptied when not placed on this frame); null when there is none. */
+  /** Room for a box `w × h` (narrower than a page): on the page being filled, else the next (made, or emptied when not placed on this frame); null when there is none. */
   place(w: number, h: number): PageSpot | null {
-    if (w > this.side || h > this.side || w <= 0 || h <= 0) return null;
+    if (w + ORIGIN_SKIP > this.side || h > this.side || w <= 0 || h <= 0) return null;
     const sh = Math.ceil(h / SHELF_STEP) * SHELF_STEP;
     for (let tries = 0; tries <= this.count; tries += 1) {
       const page = this.pages[this.at] ?? this.made();
@@ -81,12 +91,14 @@ export class CanvasPages {
         page.frame = this.frame;
         return { page, gen: page.gen, x, y: shelf.y };
       }
+      // The top shelf begins one pixel in: nothing lies at a page's top left (see ORIGIN_SKIP).
+      const x = page.free === 0 && !pixelSwitch.off ? ORIGIN_SKIP : 0;
       if (page.free + sh <= this.side) {
-        const shelf: Shelf = { y: page.free, h: sh, x: w };
+        const shelf: Shelf = { y: page.free, h: sh, x: x + w };
         page.shelves.push(shelf);
         page.free += sh;
         page.frame = this.frame;
-        return { page, gen: page.gen, x: 0, y: shelf.y };
+        return { page, gen: page.gen, x, y: shelf.y };
       }
       this.at = (this.at + 1) % this.count;
       const next = this.pages[this.at];

@@ -11,6 +11,7 @@ import { contentRegistry } from '@content/loader';
 import { regionSpec } from '@app/headless';
 import { TileFlag, TileKind, type Map3D } from '@core/map3d';
 import { findWagonSite } from '@systems/embark/arrival';
+import { ARRIVAL_SEARCH_RADIUS } from '@systems/embark/constants';
 import type { LocalMapSpec } from '@systems/embark';
 import { generateLocalMap, type LocalMapResult } from '@systems/terrain/generate';
 import { COL_LAKE, COL_RIVER } from '@systems/terrain/generate/common';
@@ -130,13 +131,16 @@ describe('T-436 relief, slopes and cover on the local map', () => {
     expect(forest.trees).toBeGreaterThan(9216 * 0.22 * 0.6);
   });
 
-  it('every biome at every relief still has a wagon site near its arrival edge', () => {
+  it('every biome at every relief still has a wagon site near its centre', () => {
     for (const biome of BIOMES) {
       for (const relief of [0, 1, 2, 3] as const) {
         for (const seed of ['a', 'b']) {
           const s = spec(biome, relief, `t436-wagon-${biome}-${seed}`);
           const { map } = generateLocalMap(s, registry);
-          expect(findWagonSite(map, s.arrivalEdge), `${biome} relief ${relief} ${seed}`).not.toBeNull();
+          const site = findWagonSite(map);
+          expect(site, `${biome} relief ${relief} ${seed}`).not.toBeNull();
+          // T-1191: within the search radius of the centre.
+          expect(Math.hypot((site?.x ?? 0) - map.w / 2, (site?.y ?? 0) - map.h / 2), `${biome} relief ${relief} ${seed}`).toBeLessThanOrEqual(ARRIVAL_SEARCH_RADIUS);
         }
       }
     }

@@ -71,14 +71,14 @@ describe('T-1090 tinted frames on shared pages', () => {
 
   it('when the pages are full, the next one not written this frame is emptied and its frames forgotten', () => {
     const sheet = new TintSheet(pixelCanvasFactory);
-    // One frame of 512 × 300 fills a page.
-    const spots = Array.from({ length: 6 }, (_, k) => sheet.put(source(k, 512, 300), 0xffffff, null));
+    // One frame of 511 × 300 fills a page (T-1160: the top shelf begins one pixel in).
+    const spots = Array.from({ length: 6 }, (_, k) => sheet.put(source(k, 511, 300), 0xffffff, null));
     expect(spots.every((s) => s !== null)).toBe(true);
     expect(new Set(spots.map((s) => s?.page)).size).toBe(6);
     // Every page written this frame: no room.
-    expect(sheet.put(source(6, 512, 300), 0xffffff, null)).toBeNull();
+    expect(sheet.put(source(6, 511, 300), 0xffffff, null)).toBeNull();
     sheet.nextFrame();
-    const seventh = sheet.put(source(6, 512, 300), 0xffffff, null);
+    const seventh = sheet.put(source(6, 511, 300), 0xffffff, null);
     expect(seventh).not.toBeNull();
     expect(sheet.get(6, 0xffffff, null)).toBe(seventh);
     const emptied = spots.findIndex((s) => s?.page === seventh?.page);

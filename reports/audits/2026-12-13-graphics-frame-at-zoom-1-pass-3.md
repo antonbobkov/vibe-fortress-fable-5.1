@@ -31,7 +31,7 @@ The second run's atlas build case failed its budget in Node (1,501 ms against 1,
 
 Pixels: 0 differ on every unprofiled run, and the picture goldens are unchanged. The fluids golden's readers now list the tiles they call flowing and burning, as the real readers do.
 
-Tried and not kept: holding the zoom-1 case still until the levels next to the view were built ahead. With the game at 4× the layers keep changing, so about 0.7 ms a frame is still built ahead. It also made the profiled runs differ by one in some pixels, as did every profiled run of the pass (T-NEW, [the profiled frame's pixels](../../docs/work/T-1160-profiled-frame-pixels-off-by-one.md)).
+Tried and not kept: holding the zoom-1 case still until the levels next to the view were built ahead. With the game at 4× the layers keep changing, so about 0.7 ms a frame is still built ahead. It also made the profiled runs differ by one in some pixels, as did every profiled run of the pass (T-NEW, [the profiled frame's pixels](../../docs/archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md)).
 
 ## Next suspects
 

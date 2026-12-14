@@ -10,16 +10,16 @@
  */
 
 import { START_HOUR, TICKS_PER_HOUR, TICKS_PER_YEAR } from '@core/constants';
-import { isSolidBottomed, TileFlag, TileKind, type Map3D } from '@core/map3d';
+import { FluidType, isSolidBottomed, TileFlag, TileKind, type Map3D } from '@core/map3d';
 import type { Registry } from '@core/registry';
 import type { World } from '@core/world';
-import type { EntityId, Edge, TileIndex } from '@core/types';
+import type { EntityId, TileIndex } from '@core/types';
 import type { DwarfRecord } from '@systems/dwarves/rules/make-dwarf';
 import { dwarfComponents } from '@systems/dwarves/rules/components';
 import { LIKES_STREAM } from '@systems/dwarves/rules/likes';
 import { equipStartingClothes } from '@systems/dwarves/clothing';
 import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
-import { ARRIVAL_SEARCH_DEPTH, WAGON_LOGS } from './constants';
+import { ARRIVAL_MAGMA_CLEARANCE, ARRIVAL_SEARCH_RADIUS, WAGON_LOGS } from './constants';
 import { TREE_LOGS_MAX, TREE_LOGS_MIN } from '@systems/terrain/constants';
 import type { SpawnEntry } from '@systems/terrain/generate/common';
 import type { RuinBuilding, RuinWreck } from '@systems/worldgen';
@@ -47,33 +47,16 @@ export interface WagonSite {
   readonly clearedSpecies?: readonly number[];
 }
 
-/** The midpoint of an edge of the local map. */
-export function edgeMidpoint(map: Map3D, edge: Edge): { x: number; y: number } {
-  const mx = Math.floor(map.w / 2);
-  const my = Math.floor(map.h / 2);
-  switch (edge) {
-    case 'n':
-      return { x: mx, y: 0 };
-    case 's':
-      return { x: mx, y: map.h - 1 };
-    case 'w':
-      return { x: 0, y: my };
-    case 'e':
-      return { x: map.w - 1, y: my };
-    default:
-      return { x: mx, y: 0 };
-  }
+/** The centre column of the local map, where the wagon search starts (`02` § Arrival step 2, T-1191). */
+export function mapCentre(map: Map3D): { x: number; y: number } {
+  return { x: Math.floor(map.w / 2), y: Math.floor(map.h / 2) };
 }
 
-/** Distance of a tile from an edge, in tiles (0 on the edge row or column). */
-function inward(map: Map3D, edge: Edge, x: number, y: number): number {
-  return edge === 'n' ? y : edge === 's' ? map.h - 1 - y : edge === 'w' ? x : map.w - 1 - x;
-}
-
-function patchState(map: Map3D, cx: number, cy: number): { z: number; clear: boolean; treeTiles: TileIndex[] } | null {
+function patchState(map: Map3D, cx: number, cy: number): { z: number; clear: boolean; treeTiles: TileIndex[]; tiles: TileIndex[] } | null {
   const z = map.columnSurfaceZ(cx, cy);
   if (z < 0) return null;
   const trees: TileIndex[] = [];
+  const tiles: TileIndex[] = [];
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
       const x = cx + dx;
@@ -84,48 +67,108 @@ function patchState(map: Map3D, cx: number, cy: number): { z: number; clear: boo
       const kind = map.kindAt(i);
       if (kind === TileKind.Tree) trees.push(i);
       else if (kind !== TileKind.Floor) return null;
+      tiles.push(i);
     }
   }
-  return { z, clear: trees.length === 0, treeTiles: trees };
+  return { z, clear: trees.length === 0, treeTiles: trees, tiles };
 }
 
-/**
- * Step 2: "the 3×3 patch of walkable surface tiles with no trees, nearest to the midpoint of the
- * `arrivalEdge`, searching inward up to `ARRIVAL_SEARCH_DEPTH` tiles; if none, clear trees from the
- * first candidate patch". A patch is nine `Floor` tiles on one surface level with no fluid (a
- * `Tree` tile counts as a candidate to clear); nearest is by squared distance of the centre, ties
- * by `(y, x)`. Returns `null` when no patch exists at all.
- */
-export function findWagonSite(map: Map3D, edge: Edge): WagonSite | null {
-  const mid = edgeMidpoint(map, edge);
-  let best: { x: number; y: number; z: number; d: number } | null = null;
-  let firstCandidate: { x: number; y: number; z: number; d: number; trees: TileIndex[] } | null = null;
-  for (let cy = 1; cy < map.h - 1; cy += 1) {
-    for (let cx = 1; cx < map.w - 1; cx += 1) {
-      if (inward(map, edge, cx, cy) > ARRIVAL_SEARCH_DEPTH) continue;
-      const state = patchState(map, cx, cy);
-      if (state === null) continue;
-      const d = (cx - mid.x) * (cx - mid.x) + (cy - mid.y) * (cy - mid.y);
-      if (state.clear) {
-        if (best === null || d < best.d) best = { x: cx, y: cy, z: state.z, d };
-      } else if (firstCandidate === null || d < firstCandidate.d) {
-        firstCandidate = { x: cx, y: cy, z: state.z, d, trees: state.treeTiles };
+/** Magma within `ARRIVAL_MAGMA_CLEARANCE` columns of a patch's centre, on its level or the two below (a volcano's open pipe). */
+function magmaNear(map: Map3D, cx: number, cy: number, z: number): boolean {
+  const r = ARRIVAL_MAGMA_CLEARANCE;
+  for (let y = Math.max(0, cy - r); y <= Math.min(map.h - 1, cy + r); y += 1) {
+    for (let x = Math.max(0, cx - r); x <= Math.min(map.w - 1, cx + r); x += 1) {
+      for (let k = z - 2; k <= z; k += 1) {
+        if (k < 0) continue;
+        const i = map.index(x, y, k);
+        if (map.fluidLevelAt(i) > 0 && map.fluidTypeAt(i) === FluidType.Magma) return true;
       }
     }
   }
+  return false;
+}
+
+/**
+ * Whether a surface tile is joined on foot to the map's border (`02` § Arrival step 2): a
+ * predicate over tiles, built by {@link onFootFromBorder}; a map with no labels has none.
+ */
+export type OnFoot = (i: TileIndex) => boolean;
+
+/**
+ * 22's walker labels of the surface tiles on the map's border, as an {@link OnFoot}: a tile is
+ * joined when its label is one of them, so the wagon is where visitors from any edge can walk to.
+ */
+export function onFootFromBorder(map: Map3D, labelOf: (i: TileIndex) => number): OnFoot {
+  const labels = new Set<number>();
+  const add = (x: number, y: number): void => {
+    const z = map.columnSurfaceZ(x, y);
+    if (z < 0) return;
+    const l = labelOf(map.index(x, y, z));
+    if (l > 0) labels.add(l);
+  };
+  for (let x = 0; x < map.w; x += 1) {
+    add(x, 0);
+    add(x, map.h - 1);
+  }
+  for (let y = 1; y < map.h - 1; y += 1) {
+    add(0, y);
+    add(map.w - 1, y);
+  }
+  return (i) => {
+    const l = labelOf(i);
+    return l > 0 && labels.has(l);
+  };
+}
+
+/**
+ * Step 2 (T-1191): "the 3×3 patch of walkable surface tiles with no trees nearest to the centre
+ * of the local map, within `ARRIVAL_SEARCH_RADIUS` tiles of it; if none, the nearest patch with
+ * trees, which are cleared". A patch is nine `Floor` (or `Tree`) tiles on one surface level with no
+ * fluid, no magma within `ARRIVAL_MAGMA_CLEARANCE` columns of its centre, and, when `onFoot` is
+ * given, a tile joined on foot to the map's border. Nearest is by squared distance of the centre,
+ * ties by `(y, x)`. With no patch joined to the border the search runs again without that rule,
+ * then without the magma rule, so a site is always found where a patch exists. Returns `null`
+ * when no patch exists at all.
+ */
+export function findWagonSite(map: Map3D, onFoot?: OnFoot): WagonSite | null {
+  return findSite(map, onFoot, true) ?? (onFoot === undefined ? null : findSite(map, undefined, true)) ?? findSite(map, undefined, false);
+}
+
+function findSite(map: Map3D, onFoot: OnFoot | undefined, avoidMagma: boolean): WagonSite | null {
+  const mid = mapCentre(map);
+  const reach = ARRIVAL_SEARCH_RADIUS * ARRIVAL_SEARCH_RADIUS;
+  let best: { x: number; y: number; z: number; d: number } | null = null;
+  let nearest: { x: number; y: number; z: number; d: number; trees: TileIndex[] } | null = null;
+  for (let cy = 1; cy < map.h - 1; cy += 1) {
+    for (let cx = 1; cx < map.w - 1; cx += 1) {
+      const d = (cx - mid.x) * (cx - mid.x) + (cy - mid.y) * (cy - mid.y);
+      // Nothing beyond the best clear patch, or beyond the nearest patch once no clear one is in reach.
+      if (best !== null && d >= best.d) continue;
+      if (nearest !== null && d >= nearest.d && d > reach) continue;
+      const state = patchState(map, cx, cy);
+      if (state === null) continue;
+      if (onFoot !== undefined && !state.tiles.some((i) => map.kindAt(i) !== TileKind.Tree && onFoot(i))) continue;
+      if (avoidMagma && magmaNear(map, cx, cy, state.z)) continue;
+      if (state.clear && d <= reach) best = { x: cx, y: cy, z: state.z, d };
+      if (nearest === null || d < nearest.d) nearest = { x: cx, y: cy, z: state.z, d, trees: state.treeTiles };
+    }
+  }
   if (best !== null) return { x: best.x, y: best.y, z: best.z, cleared: [] };
-  if (firstCandidate === null) return null;
-  const species = firstCandidate.trees.map((i) => map.materialAt(i));
-  for (const i of firstCandidate.trees) {
+  if (nearest === null) return null;
+  const species = nearest.trees.map((i) => map.materialAt(i));
+  for (const i of nearest.trees) {
     // A felled tree leaves floor (grass on soil), as `chop` does; `arrive` drops its logs.
     map.setKind(i, TileKind.Floor, map.materialAt(map.below(i)));
     map.setFlag(i, TileFlag.Grass, true);
   }
-  return { x: firstCandidate.x, y: firstCandidate.y, z: firstCandidate.z, cleared: firstCandidate.trees, clearedSpecies: species };
+  return { x: nearest.x, y: nearest.y, z: nearest.z, cleared: nearest.trees, clearedSpecies: species };
 }
 
-/** Walkable tiles around the wagon, ring by ring outward, each ring in `(y, x)` order. */
-export function tilesAroundWagon(map: Map3D, site: WagonSite, want: number): TileIndex[] {
+/**
+ * Walkable tiles around the wagon, ring by ring outward, each ring in `(y, x)` order; with
+ * `joined`, only tiles joined on foot to the wagon (T-1191: never across a cliff or a river).
+ */
+export function tilesAroundWagon(map: Map3D, site: WagonSite, want: number, joined?: (i: TileIndex) => boolean): TileIndex[] {
   const out: TileIndex[] = [];
   const half = Math.floor(WAGON_SIZE / 2);
   for (let ring = half + 1; out.length < want && ring < Math.max(map.w, map.h); ring += 1) {
@@ -137,6 +180,7 @@ export function tilesAroundWagon(map: Map3D, site: WagonSite, want: number): Til
         if (z < 0) continue;
         const i = map.index(x, y, z);
         if (!isSolidBottomed(map.kindAt(i)) || map.fluidLevelAt(i) > 0) continue;
+        if (joined !== undefined && !joined(i)) continue;
         out.push(i);
         if (out.length === want) return out;
       }
@@ -269,6 +313,11 @@ export interface ArrivalOptions {
   readonly items?: readonly TestingItemLine[];
   /** A testing embark: the fortress is marked `testing` (`02` § Testing mode). */
   readonly testing?: boolean;
+  /**
+   * A test fixture's own wagon site in place of step 2's (T-1191: a fixture whose plan was drawn
+   * around the wagon at the arrival edge keeps it there); `null` falls back to step 2.
+   */
+  readonly site?: (map: Map3D) => WagonSite | null;
 }
 
 export interface ArrivalResult {
@@ -419,9 +468,21 @@ export function spawnTraitItems(world: World, spawns: readonly SpawnEntry[]): En
 export function arrive(world: World, spec: LocalMapSpec, party: readonly DwarfRecord[], options: ArrivalOptions): ArrivalResult {
   const map = world.map;
   const registry = world.registry;
-  const wagon = findWagonSite(map, spec.arrivalEdge);
-  if (wagon === null) throw new Error(`arrival: no wagon site within ${ARRIVAL_SEARCH_DEPTH} tiles of edge ${spec.arrivalEdge}`);
+  // T-1191: 22's walker labels of the bare map (a world without 22 has none: any patch will do).
+  const labelOf = world.readers.has('pathing') ? (i: TileIndex): number => world.readers.pathing.labelOf(i, 'walker') : null;
+  const wagon = options.site?.(map) ?? findWagonSite(map, labelOf === null ? undefined : onFootFromBorder(map, labelOf));
+  if (wagon === null) throw new Error('arrival: no wagon site on the map');
   const centre = map.index(wagon.x, wagon.y, wagon.z);
+  // The party and the animals stand where they can walk to the wagon: the label of a patch tile
+  // that was no tree (the labels are the bare map's until the tick ends).
+  let wagonLabel = 0;
+  for (let dy = -1; dy <= 1 && wagonLabel === 0; dy += 1) {
+    for (let dx = -1; dx <= 1 && wagonLabel === 0; dx += 1) {
+      const i = map.index(wagon.x + dx, wagon.y + dy, wagon.z);
+      if (!wagon.cleared.includes(i)) wagonLabel = labelOf?.(i) ?? 0;
+    }
+  }
+  const joined = labelOf === null || wagonLabel === 0 ? undefined : (i: TileIndex): boolean => labelOf(i) === wagonLabel;
   // Step 7's calendar first, so that everything the arrival makes is made at the arrival's tick.
   const tick = START_HOUR * TICKS_PER_HOUR;
   world.calendar.setTick(tick);
@@ -439,7 +500,7 @@ export function arrive(world: World, spec: LocalMapSpec, party: readonly DwarfRe
   spawnSupplies(world, supplies, wagonId, centre);
   spawnTestingItems(world, options.items ?? [], wagonId, centre, SUPPLY_CONTAINER_MATERIAL['barrel'] ?? WAGON_WOOD);
   const animalsWanted = supplyAnimals(registry, supplies);
-  const tiles = tilesAroundWagon(map, wagon, party.length + animalsWanted.length);
+  const tiles = tilesAroundWagon(map, wagon, party.length + animalsWanted.length, joined);
   if (tiles.length < party.length) throw new Error('arrival: not enough walkable tiles around the wagon');
   const species = registry.table('creatures');
   const animals = animalsWanted.map((a, k) => {

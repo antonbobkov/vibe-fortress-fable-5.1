@@ -14,7 +14,7 @@ import { TileKind } from '@core/map3d';
 import { hash64 } from '@core/noise';
 import { RngStream } from '@core/rng';
 import { dayOfSeasonOf, hourOf, seasonOf, yearOf } from '@core/calendar';
-import { HeadlessGame, FLAT_TEST_SPEC } from '@app/headless';
+import { HeadlessGame } from '@app/headless';
 import {
   ATTRIBUTE_KEYS,
   makeDwarf,
@@ -29,7 +29,7 @@ import {
   EmbarkSession,
   applyPreset,
   canEmbark,
-  edgeMidpoint,
+  mapCentre,
   embarkBudget,
   findWagonSite,
   generateParty,
@@ -46,7 +46,7 @@ const registry = contentRegistry();
 describe('T-M1-04 embark: tuning constants', () => {
   it('every numeric row of 02 § Tuning constants is in constants.ts with its value', () => {
     const rows = tuningConstants('02-systems/02-embark-and-loadout.md');
-    expect(rows.length).toBe(18);
+    expect(rows.length).toBe(19);
     const code = E as unknown as Record<string, number>;
     for (const row of rows) expect([row.name, code[row.name]]).toEqual([row.name, row.value]);
   });
@@ -259,9 +259,9 @@ describe('T-M1-04 embark: arrival', () => {
     expect(game.world.fortress.name).toBe('Emberhall');
     expect(game.world.fortress.embarkTick).toBe(tick);
 
-    // The wagon is the patch nearest the middle of the north edge.
-    const mid = edgeMidpoint(game.map, FLAT_TEST_SPEC.arrivalEdge);
-    expect([arrival.wagon.x, arrival.wagon.y]).toEqual([mid.x, 1]);
+    // The wagon is the patch nearest the centre of the map (T-1191).
+    const mid = mapCentre(game.map);
+    expect([arrival.wagon.x, arrival.wagon.y]).toEqual([mid.x, mid.y]);
     const charms = arrival.dwarves.map((id) => e.get(id, C.Attributes)?.cha as number);
     const best = Math.max(...charms);
     const thane = arrival.dwarves[charms.indexOf(best)];
@@ -296,7 +296,7 @@ describe('T-M1-04 embark: arrival', () => {
     for (let y = 0; y < map.h; y += 1) {
       for (let x = 0; x < map.w; x += 1) if ((x + y) % 5 === 0) map.setKind(map.index(x, y, z), TileKind.Tree, 1);
     }
-    const site = findWagonSite(map, 'n');
+    const site = findWagonSite(map);
     expect(site).not.toBeNull();
     expect(site?.cleared.length).toBeGreaterThan(0);
     for (const i of site?.cleared ?? []) expect(map.kindAt(i)).toBe(TileKind.Floor);

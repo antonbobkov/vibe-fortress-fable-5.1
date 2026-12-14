@@ -5,6 +5,9 @@
  * drawn in another order, or composed in another grouping, comes out different, as a browser's can.
  * T-1185: a blit also composes `copy` (the source replaces the destination), `destination-in` (the
  * destination keeps the source's opacity) and `lighter` (the source added on), as the flash does.
+ * T-1160: a canvas made with `originPath` blends as Chrome does a blit at less than full opacity,
+ * unscaled, from its source's top-left pixel: on another path, which rounds otherwise (here the
+ * opacity is cut to a byte first), so where a picture lies on its canvas shows in the pixels.
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D, ImageDataLike } from '@platform/canvas';
@@ -160,13 +163,14 @@ export class PixelCtx implements Ctx2D {
     const src = image as PixelCanvas;
     const zx = dw / sw;
     const zy = dh / sh;
+    const alpha = this.canvas.originPath && this.globalAlpha < 1 && sx === 0 && sy === 0 && zx === 1 && zy === 1 ? Math.floor(this.globalAlpha * 255) / 255 : this.globalAlpha;
     for (let j = 0; j < sh; j += 1) {
       for (let i = 0; i < sw; i += 1) {
         const x = sx + i;
         const y = sy + j;
         if (x < 0 || y < 0 || x >= src.width || y >= src.height) continue;
         const at = (y * src.width + x) * 4;
-        const a = ((src.data[at + 3] as number) / 255) * this.globalAlpha;
+        const a = ((src.data[at + 3] as number) / 255) * alpha;
         if (a === 0 && this.globalCompositeOperation !== 'copy' && this.globalCompositeOperation !== 'destination-in') continue;
         for (let v = 0; v < zy; v += 1) for (let u = 0; u < zx; u += 1) this.blend(dx + i * zx + u, dy + j * zy + v, src.data[at] as number, src.data[at + 1] as number, src.data[at + 2] as number, a);
       }
@@ -181,6 +185,8 @@ export class PixelCanvas implements CanvasLike {
   constructor(
     readonly width: number,
     readonly height: number,
+    /** Whether it blends a blit from a source's top-left pixel on another path, as Chrome does (T-1160). */
+    readonly originPath = false,
   ) {
     this.data = new Uint8ClampedArray(width * height * 4);
     this.ctx = new PixelCtx(this);
@@ -192,3 +198,6 @@ export class PixelCanvas implements CanvasLike {
 }
 
 export const pixelCanvasFactory: CanvasFactory = (w, h) => new PixelCanvas(w, h);
+
+/** Canvases that blend a blit from a source's top-left pixel on another path, as Chrome does (T-1160). */
+export const originPathCanvasFactory: CanvasFactory = (w, h) => new PixelCanvas(w, h, true);
