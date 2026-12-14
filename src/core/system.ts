@@ -104,6 +104,8 @@ export interface JobsApi {
   create(key: string, spec: Readonly<Record<string, unknown>>): number;
   cancel(jobId: number, reason: string): void;
   exists(key: string): boolean;
+  /** Whether any job names the entity as its target (`target.ref`, of an entity, building or zone target); absent: ask by key. */
+  targeted?(ref: EntityId): boolean;
   /**
    * The worker side (`11` § Assignment, § Job steps): 10 queues a worker during behavior selection
    * (`jobs.assign(id)`); 11 answers in its own tick of the same tick, in id order.

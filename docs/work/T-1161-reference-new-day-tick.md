@@ -167,3 +167,43 @@ Not met: 20 ms on every runner. On a 4 ms runner the drink search's tick 1300 ca
 2. **Tick 800** (26.6 ms): the path queue's budget of expansion (`PATH_NODES_PER_TICK`, 9.5 ms) and 13's items tick (7.8 ms).
 3. **The new day (799)** (25.9 ms): 18's `DayPassed` 6.8 ms (renown and arrivals), 20's `DayPassed` 5.5 ms (the caravan's goods made, their rot records about half), 13's `HourPassed` 3.3 ms (`sweepForeign`).
 4. **The drink search** (tick 1300): 10's tick 7.4 ms with 13's 8.8.
+
+Pass 6 (branch `t1161-pass6`; every decision as before, world hash `d16745d7c81b0cb5` unchanged, and master's is still `d16745d7c81b0cb5` after T-1208). What the hours and the new day were (a local probe of each named tick replayed from a save, and the counts behind them):
+
+- **The hours' items ticks** are not the thousand goods without a home coming back: no review of `noHome` happens before tick 2,520. Ticks 450 to 550 walk the save's backlog of 24,000 goods in `wants` (2,000 to 4,500 judged an items tick, nearly all without a home, until 20 are moved aside), and each hour after `sweepForeign` sends back the ~500 goods lying on a stockpile they do not belong on, judged again the next items tick. Reviews come at 2,520, 2,720 and 2,780.
+- **Tick 800**'s path queue is 15 caravan searches of about 1,000 nodes each, 16,000 in all.
+
+Cut:
+
+- **The path queue:** an expanded node's place is read once a node, and an edge on its level reaches its far tile's place by the step (`EdgeSink`'s `dx`, `dy`), not by three divisions an edge; the path constants are module constants. Tick 800's searches replayed alone: 9.7 to 6.6 ms locally, the same paths.
+- **13's goods judged on the items ticks:** a haul or dump key is asked only of an item some job names as its target (11's `targeted`, the board's target index); the counts a waiting item is compared with are read only when a waiting item comes up; `bestFor`'s kept answers are found by number, not by a string made for each good; a stockpile filter's answer is kept by stockpile and kind (`spFilterAccepts`, read by `accepts`, `belongs` and `isStored`) while no stockpile or zone is written.
+- **13's tiles out of the way:** a chunk's tiles that its kind, designation, stockpiles, zones and buildings leave out of the way are kept while those stand; when its loose items change only the items on those tiles are read again, and the tests run cheapest first.
+- **The new day:** a good with no job naming it skips the cancel's three key reads (the caravan's goods), and `sweepForeign`'s goods leave `noHome` in one walk.
+
+`test/unit/t1161-pass6.test.ts` checks each against the full read.
+
+`reference_ticks` (`REFERENCE_TICKS=3000`):
+
+| Run | Commit | Average | Worst | Slowest ticks |
+|---|---|---|---|---|
+| 49340575739 | `t1161-newday` (base) | 5.05 ms | 23.7 ms | 799 23.7, 800 23.5, 500 23.3 |
+| 49340581849 | `t1161-newday` (base) | 4.52 ms | 21.7 ms | 800 21.7, 500 19.9, 799 19.2 |
+| 49374606561 | wip (e817d1c3) | 4.40 ms | 21.2 ms | 799 21.2, 800 19.1, 500 16.7 |
+| 49374618787 | wip (e817d1c3) | 4.39 ms | 20.4 ms | 799 20.4, 800 18.6, 500 17.9 |
+| 49385248827 | head, master merged in | 5.07 ms | 25.4 ms | 799 25.4, 800 20.6, 500 18.8 |
+
+Ticks 800 and 500 fell by 2 to 5 ms on runners of the same speed; the hours after 2500 are at most 18 ms. The new day (799) did not move and is now the worst tick on every runner.
+
+Not met: 20 ms on the slow runners (4.4 to 5.1 ms average).
+
+Next steps, largest first:
+
+1. **The new day (799)** (19.5 ms locally, warm, replayed from a save; profiled):
+   - 20's `DayPassed` (5.1 ms): `spawnCaravan`'s goods made one by one (`createOne` 4.2 ms with its listeners, `putStacks` 2.2).
+   - 13's `HourPassed` (2.9 ms): `sweepForeign` reads every item on the 275 stockpile tiles (`eachItemOn`, 1.3 ms) to find the ~500 foreign goods, then `examine`s them (1.4). A list of the goods without a home kept by the stockpile they lie on would drop the tile walk.
+   - 18's `DayPassed` (2.3 ms): renown's `portableWealth` is the first after a load and builds every slot's term, then sums them in a second walk (about 2 ms under the profiler); one walk would do both. The arrivals (`arrive`, `arriveParty`) take the rest.
+   - 04's tick (2.2 ms, hourly).
+2. **Tick 800** (18.6 to 20.6 ms): the path queue's budget (`PATH_NODES_PER_TICK`) and 13's items tick with the foreign goods `sweepForeign` sent back.
+3. **Tick 500** (16.7 to 18.8 ms): the save's backlog of 24,000 goods in `wants`.
+
+The drink search (tick 1300, 15 to 17 ms) was left alone: T-1168 is changing which drink a dwarf picks.
