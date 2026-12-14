@@ -28,7 +28,8 @@ describe('T-978 sprite atlas build', () => {
     const before = probeMs(() => performance.now());
     const r = measureAtlasBuild(batches, { registry, palette: new Palette(registry), masks: fontGlyphMasks(font, glyphChars(registry)), factory: null, now: () => performance.now() });
     const after = probeMs(() => performance.now());
-    console.log(`probe ${before.toFixed(1)} / ${after.toFixed(1)} ms`);
+    const packed = probeMs(() => performance.now(), 5, true);
+    console.log(`probe ${before.toFixed(1)} / ${after.toFixed(1)} ms, packed ${packed.toFixed(1)} ms`);
     console.log(atlasBuildLines('Node', r).join('\n'));
     const out = process.env['ATLAS_BUILD_OUT'];
     if (out !== undefined && out !== '') {

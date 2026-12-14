@@ -49,7 +49,7 @@ function hash01(a: number, b: number, c: number): number {
 interface Pt { readonly x: number; readonly y: number }
 
 /** One sprite's worth of drawing: a shaded diamond with a noisy face, its outline as points. */
-function drawSprite(seed: number, size: number): number {
+function drawSprite(seed: number, size: number): ProbeRaster {
   const r = new ProbeRaster(size, size);
   const shader = (u: number, v: number, px: number, py: number): number => {
     const n = hash01(seed, px, py);
@@ -68,35 +68,51 @@ function drawSprite(seed: number, size: number): number {
     }
   }
   for (const p of outline) r.set(p.x, p.y + 1, 0x202020, 0.5);
-  let sum = 0;
-  for (let k = 3; k < r.data.length; k += 64) sum += r.data[k] as number;
-  return sum;
+  return r;
 }
 
-/** The probe's work once: sprites drawn and filed by key, as an atlas build does. */
-export function probeWork(): number {
+/** The side of a page the sprites are packed into, px. */
+const PAGE_PX = 1024;
+
+/** The probe's work once: sprites drawn, filed by key and, with `pack`, copied row by row into pages as an atlas build packs its frames. */
+export function probeWork(pack = false): number {
   const filed = new Map<string, number>();
+  const kept: ProbeRaster[] = [];
+  const pages: Uint8ClampedArray[] = [];
+  let page = new Uint8ClampedArray(0);
+  let x = PAGE_PX;
+  let y = 0;
+  let row = 0;
   let check = 0;
   for (let s = 0; s < 1200; s += 1) {
     const size = 24 + (s % 5) * 8;
     const key = `probe/${s % 37}/${size}/${s}`;
-    const v = drawSprite(s, size);
+    const r = drawSprite(s, size);
+    let v = 0;
+    for (let k = 3; k < r.data.length; k += 64) v += r.data[k] as number;
     filed.set(key, v);
     check += filed.get(`probe/${(s * 7) % 37}/${size}/${s}`) ?? 0;
+    if (!pack) continue;
+    kept.push(r);
+    if (x + size > PAGE_PX) { x = 0; y += row; row = 0; }
+    if (pages.length === 0 || y + size > PAGE_PX) { page = new Uint8ClampedArray(PAGE_PX * PAGE_PX * 4); pages.push(page); x = 0; y = 0; row = 0; }
+    for (let j = 0; j < size; j += 1) page.set(r.data.subarray(j * size * 4, (j + 1) * size * 4), ((y + j) * PAGE_PX + x) * 4);
+    x += size;
+    row = Math.max(row, size);
   }
-  return check + filed.size;
+  return check + filed.size + kept.length + pages.length;
 }
 
 /** How many times the probe's work is timed; the least is the runner's speed. */
 export const PROBE_RUNS = 5;
 
 /** The probe's least time over `runs` runs of its work, ms (one more run first, to compile it). */
-export function probeMs(now: () => number, runs = PROBE_RUNS): number {
-  let sink = probeWork();
+export function probeMs(now: () => number, runs = PROBE_RUNS, pack = false): number {
+  let sink = probeWork(pack);
   let least = Infinity;
   for (let k = 0; k < runs; k += 1) {
     const t0 = now();
-    sink += probeWork();
+    sink += probeWork(pack);
     least = Math.min(least, now() - t0);
   }
   if (sink < 0) throw new Error('runner probe: impossible sum');
