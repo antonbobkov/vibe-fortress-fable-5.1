@@ -35,6 +35,12 @@ export interface ActivityPlan {
   hall?: true;
   /** A thirsty dwarf's last resort: a drinkable plant (a cactus) eaten for its water. Absent on every other plan. */
   plant?: true;
+  /**
+   * 10 § Eating and drinking, § Sleeping: the tiles walked on the errand's way, before its `use`
+   * phase, and the tile last counted from. Absent on a plan of an older save (counted from its next step).
+   */
+  walked?: number;
+  walkTile?: TileIndex;
 }
 
 export interface DwarvesStateV1 {

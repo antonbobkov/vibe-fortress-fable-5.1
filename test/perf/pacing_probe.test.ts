@@ -29,6 +29,7 @@ import { C } from '@core/components';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { CRITICAL } from '@systems/dwarves/needs';
 import type { ActivityPlan } from '@systems/dwarves/state';
+import type { ItemsReader } from '@systems/items';
 import type { TestWorld } from '../scenarios/test-world';
 import {
   checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld,
@@ -41,6 +42,8 @@ const SEEDS = (process.env['PACE_SEEDS'] ?? 'three-years,three-years-p0-2,three-
 const OUT = process.env['PACE_OUT'] ?? 'out/pace';
 const DAYS = Number(process.env['PACE_DAYS'] ?? 112);
 const FROM = Number(process.env['PACE_FROM'] ?? 28);
+/** With `PACE_PATHS=1`, each meal or drink errand also measures, by legal steps, its item and the nearest it could have taken. */
+const PATHS = process.env['PACE_PATHS'] === '1';
 
 type Bucket = 'sleep' | 'eat' | 'drink' | 'leisure' | 'work' | 'other';
 type Kind = 'sleep' | 'eat' | 'drink' | 'body';
@@ -49,6 +52,8 @@ const KINDS: readonly Kind[] = ['sleep', 'eat', 'drink', 'body'];
 interface Walk {
   bucket: Bucket; start: number; from: number; item: number; seat: number; tiles: number; ticks: number;
   last: number; fromWork: boolean; critical: boolean; table: boolean;
+  /** `PACE_PATHS`: steps to the item taken, to the nearest edible (drinkable) item, to the nearest meal; -1 beyond the search. */
+  steps?: [number, number, number];
 }
 
 interface Track {
@@ -109,6 +114,35 @@ function measure(seed: string): void {
     : Math.max(Math.abs(map.xOf(a) - map.xOf(b)), Math.abs(map.yOf(a) - map.yOf(b))) + Math.abs(map.zOf(a) - map.zOf(b)) * 4;
   const movement = w.game.world.services.movement;
   const walks: Walk[] = [];
+  const pathing = w.game.world.readers.pathing;
+  const itemsReader = w.game.world.readers.of<ItemsReader>('13');
+  const stepsFrom = (start: number): Map<number, number> => {
+    const seen = new Map<number, number>([[start, 0]]);
+    let frontier = [start];
+    while (frontier.length > 0 && seen.size < 30_000) {
+      const next: number[] = [];
+      for (const at of frontier) for (const [to] of pathing.edges(at, 'walker', { faction: 'fortress' })) {
+        if (!seen.has(to)) { seen.set(to, (seen.get(at) as number) + 1); next.push(to); }
+      }
+      frontier = next;
+    }
+    return seen;
+  };
+  const nearestSteps = (dist: Map<number, number>, ids: readonly number[]): number => {
+    let best = -1;
+    for (const item of ids) {
+      const d = dist.get(itemsReader.tileOf(item));
+      if (d !== undefined && (best < 0 || d < best)) best = d;
+    }
+    return best;
+  };
+  const pathSteps = (from: number, plan: ActivityPlan): [number, number, number] => {
+    const dist = stepsFrom(from);
+    const filter = plan.need === 'hunger' ? { edible: true } : { drinkable: true };
+    const all = itemsReader.findItems(filter, 400, from, 'walker', { reservable: true });
+    const meals = plan.need === 'hunger' ? itemsReader.findItems({ edible: true, category: 'food/meal' }, 400, from, 'walker', { reservable: true }) : all;
+    return [dist.get(plan.target) ?? -1, nearestSteps(dist, all), nearestSteps(dist, meals)];
+  };
   const closeWalk = (t: Track): void => { if (t.walk !== null) walks.push(t.walk); t.walk = null; };
   const tracks = new Map<number, Track>();
   const share: Record<Bucket, number> = { sleep: 0, eat: 0, drink: 0, leisure: 0, work: 0, other: 0 };
@@ -153,7 +187,8 @@ function measure(seed: string): void {
           const mark = CRITICAL[need];
           const critical = n !== undefined && mark !== undefined && n[need] >= mark;
           t.walk = { bucket: errand, start: w.tick, from: here, item: plan.target, seat: -1, tiles: 0, ticks: 0, last: here,
-            fromWork: t.prev === 'work', critical, table: false };
+            fromWork: t.prev === 'work', critical, table: false,
+            ...(PATHS && (errand === 'eat' || errand === 'drink') ? { steps: pathSteps(here, plan) } : {}) };
         }
         // The errand that ended closes its stretches; the one that starts opens a gap.
         const ended = t.errand;
@@ -193,6 +228,13 @@ function measure(seed: string): void {
     legToSeat: r1(mean(list.filter((x) => x.table).map((x) => dist(x.item, x.seat)))),
     atTable: r2(list.filter((x) => x.table).length / Math.max(1, list.length)),
     critical: r2(list.filter((x) => x.critical).length / Math.max(1, list.length)),
+    ...(PATHS ? (() => {
+      const measured = list.filter((x) => x.steps !== undefined && x.steps[0] >= 0);
+      return { pathTaken: r1(mean(measured.map((x) => x.steps![0]))),
+        pathNearest: r1(mean(measured.map((x) => x.steps![1] >= 0 ? Math.min(x.steps![1], x.steps![0]) : x.steps![0]))),
+        pathNearestMeal: r1(mean(measured.map((x) => x.steps![2] >= 0 ? Math.min(x.steps![2], x.steps![0]) : x.steps![0]))),
+        nearerThanTaken: measured.filter((x) => x.steps![1] >= 0 && x.steps![1] < x.steps![0]).length };
+    })() : {}),
   });
   const walkSummary: Record<string, unknown> = {};
   for (const bucket of ['sleep', 'eat', 'drink', 'leisure'] as const) {
