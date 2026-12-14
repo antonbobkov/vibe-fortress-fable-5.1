@@ -211,6 +211,11 @@ export class Game {
    * camera, the next resize centres on it again. Presentation only.
    */
   private resizeCentre: { x: number; y: number; camX: number; camY: number } | null = null;
+  /**
+   * A game was loaded and the fortress has not been composed since: the compositor's last layout is
+   * none (a new page) or another screen's, so the map rect is the one the fortress frame will have.
+   */
+  private layoutPending = false;
   /** The fortress screen's tools, panels, log and status bar (T-M1-14). */
   readonly fortress: FortressScreen;
   /** The music (24 § Music): it follows the events always, and plays once {@link boot} gives it an output. */
@@ -1248,6 +1253,7 @@ export class Game {
   enterLoaded(loaded: LoadedGame): void {
     this.fortress.tool.clearHistory();
     this.widenedCamera = null;
+    this.layoutPending = true;
     this.subscribe();
     this.finished = loaded.header.kind === 'final';
     this.finalEnd = loaded.header.kind === 'final' ? finalEndOf(loaded.header) : null;
@@ -2010,6 +2016,7 @@ export class Game {
       ...(this.mapPainter === null ? {} : { holeMap: true }),
     };
     let cells = this.compositor.compose(this.host.readers, view, this.cols, this.rows);
+    this.layoutPending = false;
     // A frame whose map view is wider than the last one's (the sidebar has shut) could show past the
     // map's edge: "the camera is clamped so the viewport never shows outside the map".
     const camX = this.ui.camX;
@@ -2321,10 +2328,15 @@ export class Game {
 
   /**
    * The graphics view's map rect in cells: the last frame's, or when the grid has been fitted again
-   * since (a display switch, whose `Auto` cell may differ), the same layout on the grid now.
+   * since (a display switch, whose `Auto` cell may differ), the same layout on the grid now. After a
+   * load, until the fortress is composed, the layout its frame will have: the last frame may be none
+   * (Continue on a new page) or the main menu's, and a centre taken through another rect would move
+   * when the first frame's rect replaced it (23 § Graphical mode › Camera: a load opens on the centre
+   * it was saved on).
    */
   private mapGrid(): Rect {
     const layout = this.compositor.layout;
+    if (this.layoutPending) return computeLayout(this.cols, this.rows, this.ui.panel !== null && this.ui.sidebar).map;
     const fitted = layout.cols > 0 && (layout.cols !== this.cols || layout.rows !== this.rows);
     if (!fitted) return { ...layout.map, cols: this.mapCols(), rows: this.mapRows() };
     return computeLayout(this.cols, this.rows, layout.sidebar !== null).map;
