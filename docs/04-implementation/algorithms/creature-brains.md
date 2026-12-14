@@ -39,9 +39,8 @@ select(id):
        if crit = highest need over its critical threshold and startNeed(id, crit): shelterLeft = true; return
        if want = highest of hunger, thirst, rest over its want threshold and startNeed(id, want, targets in shelterArea(target), rest only where a bed is free there, or on its floor past rest's hold mark or when stretchOut): shelterLeft = true; return
        if want = highest of hunger, thirst past its hold mark and (startNeed(id, want, targets not outdoor and safe) or startNeed(id, want, safe targets)): shelterLeft = true; return   // safe: outside the remembered danger
-       if stretchOut and want = highest of hunger, thirst over its want threshold and startNeed(id, want, targets not outdoor and safe): shelterLeft = true; return
-       if stretchOut and not shelterLeft and no hunger, thirst or rest over its want and shelterTurn(id): shelterLeft = true; return
-                                                                // shelterTurn: drink or meal (nearer its want first, thirst on a tie) from safe targets not outdoor, else startHallErrand(seats in shelterArea(target), safe)
+       if stretchOut and not shelterLeft and shelterTurn(id): shelterLeft = true; return
+                                                                // shelterTurn: drink or meal (nearer its want first, thirst on a tie) from safe targets in shelterArea(target), else startHallErrand(seats in shelterArea(target), safe)
        if jobs.holdsShelterWork(id) or (able to work and not day off and jobs.hasUrgent(id, PRIORITY_MAX)):   // under the alert 11 offers a sheltering civilian patient-care jobs, pulls of levers inside its shelter and jobs done wholly inside it
          jobs.assign(id) unless it holds the job; b.behavior = 'work'; shelterLeft = true; return   // back to 'retreat' when the job ends; a retreating dwarf looks for such a job every tick
        if shelterLeft or stretchOut: shelterSince = tick; shelterLeft = absent   // back from a need or a job, or nothing to take: a new stretch

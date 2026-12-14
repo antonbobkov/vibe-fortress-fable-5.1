@@ -120,9 +120,8 @@ function shelterAreaOf(ctx: TickContext, shelter: TileIndex): (tile: TileIndex) 
  * want-level hunger, thirst or rest is served only from a target inside the shelter, except that a
  * hunger or thirst past its hold mark that nothing inside serves is served as a critical one is
  * (T-1178), outside the remembered danger of step 1 (`safeTarget`). At the end of a stretch in
- * shelter (`stretchOut`, T-1178) the shelter holds no want: rest sleeps on the shelter's floor, and
- * hunger and thirst are served from a target that is not outdoors; with no want, and `turn`, the
- * dwarf takes a turn (`shelterTurn`).
+ * shelter (`stretchOut`, T-1178) a rest over its want sleeps on the shelter's floor, and the dwarf,
+ * when `turn`, takes a turn inside its shelter (`shelterTurn`).
  * Returns whether the dwarf started a need activity (it returns to `retreat` when it ends).
  */
 function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, shelter: TileIndex,
@@ -168,18 +167,11 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
       return true;
     }
   }
-  if (!stretchOut) return false;
-  // T-1178: a stretch in shelter has a length, as a soldier's watch does (T-1176). At its end a hunger or
-  // thirst over its want is served from indoors, below its hold mark too; the hold mark alone left a dwarf
-  // that drank just before the alert standing two days in the hall with its thirst short of the mark.
-  for (const want of wants) {
-    if (want !== 'hunger' && want !== 'thirst') continue;
-    if (host.activities.start(ctx, id, want, b, host.idleGoal(id), host.dwarfIds(), indoorsSafe)) {
-      host.setCombatTarget(id, 0);
-      return true;
-    }
-  }
-  if (turn && shelterTurn(host, ctx, id, b, n, inside, indoorsSafe, safeTarget)) {
+  // T-1178: a stretch in shelter has a length, as a soldier's watch does (T-1176). At its end the dwarf takes
+  // a turn inside its shelter; the hold mark alone left a dwarf that drank just before the alert standing
+  // two days in the hall with its thirst short of the mark. The turn does not leave the shelter: what the
+  // shelter lacks waits for the hold mark, so the stretch adds no walk past the alert's party.
+  if (stretchOut && turn && shelterTurn(host, ctx, id, b, n, inside, safeTarget)) {
     host.setCombatTarget(id, 0);
     return true;
   }
@@ -187,18 +179,19 @@ function leaveShelterForNeed(host: BrainHost, ctx: TickContext, id: EntityId, b:
 }
 
 /**
- * T-1178: a sheltering civilian at the end of its stretch with no hunger, thirst or rest over its want
- * takes a turn, as a relieved soldier does (`reliefTurn`), and does not leave the indoors for it: a
- * drink or a meal from a target that is not outdoors, whichever need stands nearer its want threshold
- * (thirst first on a tie), else a sit in the hearth hall inside its shelter.
+ * T-1178: a sheltering civilian at the end of its stretch takes a turn, as a relieved soldier does
+ * (`reliefTurn`), without leaving its shelter: a drink or a meal from a target inside the shelter,
+ * whichever need stands nearer its want threshold (thirst first on a tie), else a sit in the hearth
+ * hall inside its shelter.
  */
 function shelterTurn(host: BrainHost, ctx: TickContext, id: EntityId, b: Brain, n: Needs, inside: (tile: TileIndex) => boolean,
-  indoorsSafe: (tile: TileIndex) => boolean, safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean {
+  safeTarget: ((tile: TileIndex) => boolean) | undefined): boolean {
+  const here = (tile: TileIndex): boolean => inside(tile) && (safeTarget === undefined || safeTarget(tile));
   const order: NeedName[] = n.thirst - WANT.thirst >= n.hunger - WANT.hunger ? ['thirst', 'hunger'] : ['hunger', 'thirst'];
   for (const need of order) {
-    if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), indoorsSafe)) return true;
+    if (host.activities.start(ctx, id, need, b, host.idleGoal(id), host.dwarfIds(), here)) return true;
   }
-  return host.activities.startHallErrand(ctx, id, b, (tile) => inside(tile) && (safeTarget === undefined || safeTarget(tile)));
+  return host.activities.startHallErrand(ctx, id, b, here);
 }
 
 /**
