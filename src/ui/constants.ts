@@ -104,7 +104,7 @@ export const HINT_ALERT_REPEAT_DAYS = 28;
  * `hint_walk_beds`, `hint_walk_food`: shown when the fortress's last `WALK_HINT_ERRANDS` sleeps (or meals
  * and drinks) were walked to over `WALK_HINT_TILES` tiles on average (10's `walked`).
  */
-export const WALK_HINT_TILES = 25;
+export const WALK_HINT_TILES = 20;
 export const WALK_HINT_ERRANDS = 20;
 
 /** The embark screen's hint line turns over after this many seconds of real time. */

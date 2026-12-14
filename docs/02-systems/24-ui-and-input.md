@@ -450,7 +450,7 @@ This entire document.
 | `HINT_CHECK_HOURS` | 1 | *unmeasured* |
 | `QUALITY_HINT_TIER` | 2 | `hint_quality` shows at the first item made of this quality tier (fine) or better |
 | `HINT_ALERT_REPEAT_DAYS` | 28 | `hint_alert` shows again for a raid at a Calm fortress, but not within this many days (a season) of its last showing, so a warning and its raid the next day show it once (*unmeasured*) |
-| `WALK_HINT_TILES` | 25 | `hint_walk_beds`, `hint_walk_food`: the average walk, in tiles, at which the hint shows. Measured with 10's `walked` over days 8 to 224 of the three-year fixture: sleeps 22–29 tiles on average, meals and drinks together 22–25 on `pt9-a` and `three-years-p0-3`, against 11 and 15 on the reference fortress, whose beds and stores are built beside its work |
+| `WALK_HINT_TILES` | 20 | `hint_walk_beds`, `hint_walk_food`: the average walk, in tiles, at which the hint shows. Measured with 10's `walked` over days 8 to 224 of the three-year fixture, whose beds and stores lie a level or two from its workshops: sleeps 21 and 25 tiles on average on `three-years-p0-3` and `pt9-a`, meals and drinks together 20 and 18 (a meal 27 and 22, a drink 15), against 11 and 14 on the reference fortress, whose beds and stores are built beside its work. So the hint shows for the first and not the second |
 | `WALK_HINT_ERRANDS` | 20 | The latest walks of a kind that average is taken over (*unmeasured*) |
 | `HINT_FOOD_DAYS` | 5 | `hint_food`: the edible stock is below this many days of eating for the population: time to set up fishing, gathering or a slaughter before the stores run out (*unmeasured*) |
 | `HINT_FOOD_DAYS_PER_ITEM` | 4 | Days one edible unit is counted to feed one dwarf, by the UI's food lines (*unmeasured*) |

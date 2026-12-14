@@ -42,3 +42,15 @@ C plus a rule change. No change to how often leisure comes, nor to the walk's sp
 
 - The pacing probe (`test/perf/pacing_probe.test.ts`) now measures the walks: for each need, the tiles walked before its `use`, the hours a dwarf-day on the way, and for a meal or drink its legs (to the item, to the seat); `PACE_PATHS=1` also measures the legal steps to the item taken and to the nearest it could have taken; the seed `reference` plays the reference fortress.
 - What the search did (master, `three-years-p0-3` days 100–130, `PACE_PATHS=1`): a meal's item lay 20.2 steps away where the nearest edible one lay 16.6 (125 of 158 meals had a nearer one by the walk); a drink's 20.0 where the nearest drink lay 14.3 (145 of 261). The straight line with a level counted as four tiles ranks stores on other levels wrongly. The seat leg is the dining hall's: 19–20 tiles from where the food was taken, over days 8–224.
+- Hours a dwarf-day on the way to needs, before (master's rule, run 49362608468 / 49362614451) and after (run 49369973226 / 49369988538), the pacing probe over days 8–224 (the reference fortress: 14 days after its load):
+
+  | | `pt9-a` before | after | `three-years-p0-3` before | after | reference before | after |
+  |---|---|---|---|---|---|---|
+  | All needs, h/dwarf-day | 5.98 | 5.18 | 5.46 | 4.81 | 3.56 | 3.57 |
+  | Sleep: h, mean tiles | 2.50, 28.6 | 2.23, 25.1 | 1.93, 22.3 | 1.90, 21.1 | 1.04, 10.7 | 1.08, 11.1 |
+  | Meal: h, tiles (to item + to seat, straight line) | 0.93, 30.2 (18.1 + 19.2) | 0.70, 22.4 (12.7 + 9.2) | 1.04, 34.3 (17.9 + 19.6) | 0.81, 26.5 (12.5 + 9.4) | 0.93, 26.9 | 0.88, 25.4 |
+  | Drink: h, tiles | 0.85, 17.5 | 0.76, 15.4 | 0.88, 18.3 | 0.75, 15.4 | 0.44, 7.6 | 0.42, 7.2 |
+  | Share: work / other | 35.2 / 21.3% | 33.3 / 25.3% | 32.8 / 23.4% | 29.2 / 29.2% | 6.7 / 55.6% | 6.7 / 55.5% |
+
+  The walks to food and drink fall by a quarter on the three-year fixture (meals 30–34 → 22–27 tiles: the stores nearest by the walk lie nearer the dining hall too, so the carry to the seat halves). The hours saved went to `other` (idle, duty) more than to work: the fixture's work is short of jobs, not of hours. The reference fortress, built compact, does not move.
+- `WALK_HINT_TILES` is 20, between the compact reference fortress (beds 11, food and drink 14) and the three-year fixture after this rule (beds 21–25, food and drink 18–20).
