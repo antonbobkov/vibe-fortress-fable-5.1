@@ -88,7 +88,7 @@ squadDuties(): for sq in squads: mode = alert != 'calm' ? 'active' : sq.mode
     if not onDuty: continue
     order = sq.orders[0]
     if order.kind == 'kill': if target in perception: setTarget(m, order.targetId) else walkTo(m, tile(target), 'combat') (cleared when dead → orders.shift)
-    else if hostile in perception: setTarget(m, nearest hostile (archers prefer soldiers))
+    else if hostile in perception and sight that soldierReaches(m, h): setTarget(m, nearest such) // walk label, or in its launcher's range and line of fire; others do not stop positioning
     else if mode == 'active': goal = order.station ?? sq.station ?? nextPatrolTile(sq, m) ?? barracksTile(sq); walkTo(m, goal, 'job')
     else if mode == 'train': shiftTrainOrStation(sq, m) // swap at floor(tick / (TRAIN_SHIFT_HOURS * TICKS_PER_HOUR)) % 2
 on ZoneChanged for barracks settings: refresh each squad’s barracksZoneId from its explicit zone setting, else the first barracks
