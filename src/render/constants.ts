@@ -317,6 +317,12 @@ export const ISO_FIRE_LIGHT_DAY = 0.4;
 /** Lighting steps the underground is darkened by outside every fire's light. */
 export const ISO_UNDERGROUND_SHADE = 0.5;
 
+/**
+ * A cut top is lit as the outdoors when the open sky lies over it within this many levels, through
+ * blocks: the cut of a hill this tall or less darkens with the land round it at night.
+ */
+export const ISO_CUT_SKY_LEVELS = 2;
+
 /** One outdoor ground tile in this many carries a raindrop at a time, in rain. */
 export const ISO_RAIN_ONE_IN = 6;
 

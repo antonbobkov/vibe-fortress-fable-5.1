@@ -1066,9 +1066,12 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   else if (seated && seat.table !== null) faceTile(ctx, tile, m, seat.table);
   else if (seated && seat.fire !== null) faceTile(ctx, tile, m, seat.fire);
   else if (needy && need.face !== null) faceTile(ctx, tile, m, need.face);
+  else if (needy && need.glance !== undefined) [m.fx, m.fy] = need.glance;
   // A member of a caravan waiting at its depot faces the depot while it stands there.
   const stall = anim === 'idle' || anim === 'asleep' ? towardStall(ctx, st, tile, c.entity) : null;
-  const facing = stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
+  // T-1186: a huddler by the fire glances toward the danger on its shiver (the huddle's second frame).
+  const glance = needy && need.glance !== undefined && Math.floor(tMs / ISO_FRAME_MS) === 1 ? need.glance : null;
+  const facing = glance !== null ? facingOf(glance[0], glance[1], ctx.turn) : stall === null ? facingOf(m.fx, m.fy, ctx.turn) : facingOf(stall[0], stall[1], ctx.turn);
   // The weapon hand: the swung tool at a swing, empty at any other work, in the seat and at its needs.
   const hold = atWork ? (work.verb === 'swing' ? (work.item !== 0 ? work.item : null) : 0) : seated || needy ? 0 : null;
   const layers = pictureOf(ctx, st, c, anim, hold);

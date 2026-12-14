@@ -1,9 +1,9 @@
 /**
- * T-1059, T-1060, T-1066, T-1070: the graphical map's light and weather (23 § Graphical mode › The
- * cut, Fluids, fire and weather). Dusk and dawn darken the outdoors in parts of a step over an hour,
- * not in one frame; a gloomy day darkens it too; rain and snow fall thick enough to read, and a
- * flake reads on snow; fog lies in soft banks, not a dot grid; a cut top under the open sky darkens
- * with the land round it at night, one deeper does not.
+ * T-1059, T-1060, T-1066, T-1070, T-1188: the graphical map's light and weather (23 § Graphical
+ * mode › The cut, Fluids, fire and weather). Dusk and dawn darken the outdoors in parts of a step
+ * over an hour, not in one frame; a gloomy day darkens it too; rain and snow fall thick enough to
+ * read, and a flake reads on snow; fog lies in soft banks, not a dot grid; a cut top under a hill,
+ * one level tall or more, darkens with the land round it at night, one under a hall's floor does not.
  */
 
 import { readFileSync } from 'node:fs';
@@ -46,6 +46,12 @@ const HILL = [16, 6] as const;
 const DEEP = [16, 16] as const;
 /** Open ground. */
 const GROUND = [8, 8] as const;
+/** In the hill two levels tall: a hall dug on level 3 under its floor (`hall` scenes). */
+const HALL = [17, 17] as const;
+/** In the hill two levels tall: an undiscovered block on level 2 under its discovered rock (`hall` scenes). */
+const HIDDEN = [15, 16] as const;
+/** Rock three levels under the open sky, a floor on level 5 (`hall` scenes): deeper than `ISO_CUT_SKY_LEVELS`. */
+const TALL = [4, 16] as const;
 
 /** 06 as the light reads it: a weather state and a daylight window. */
 interface Sky {
@@ -65,9 +71,10 @@ interface Scene {
 /**
  * Granite rock with an outdoor floor on level 2, open air above; at `HILL` the rock rises a level
  * (a block on level 2 under a floor on level 3), at `DEEP` two (a floor on level 4). Outdoor flags as
- * 03 sets them: each column's tiles down to its first that is not open.
+ * 03 sets them: each column's tiles down to its first that is not open. With `hall`, a hall dug under
+ * the floor at `HALL`, the rock at `HIDDEN` undiscovered, and the rock round `TALL` three levels tall.
  */
-function scene(zoom = 1, size: readonly [number, number] = [640, 480]): Scene {
+function scene(zoom = 1, size: readonly [number, number] = [640, 480], hall = false): Scene {
   const map = new Map3D(W, W, 6);
   for (let i = 0; i < map.tileCount; i += 1) {
     map.kind[i] = TileKind.Wall;
@@ -76,11 +83,17 @@ function scene(zoom = 1, size: readonly [number, number] = [640, 480]): Scene {
   }
   for (let y = 0; y < W; y += 1) {
     for (let x = 0; x < W; x += 1) {
-      const top = x >= 14 && x <= 18 && y >= 4 && y <= 8 ? Z + 1 : x >= 14 && x <= 18 && y >= 14 && y <= 18 ? Z + 2 : Z;
+      const tall = hall && x >= 2 && x <= 6 && y >= 14 && y <= 18;
+      const top = x >= 14 && x <= 18 && y >= 4 && y <= 8 ? Z + 1 : x >= 14 && x <= 18 && y >= 14 && y <= 18 ? Z + 2 : tall ? Z + 3 : Z;
       map.setKind(map.index(x, y, top), TileKind.Floor, granite);
       for (let z = top + 1; z < map.d; z += 1) map.setKind(map.index(x, y, z), TileKind.Open, 0);
       for (let z = top; z < map.d; z += 1) map.setFlag(map.index(x, y, z), TileFlag.Outdoor, true);
     }
+  }
+  if (hall) {
+    map.setKind(map.index(HALL[0], HALL[1], Z + 1), TileKind.Floor, granite);
+    const h = map.index(HIDDEN[0], HIDDEN[1], Z);
+    map.flags[h] = (map.flags[h] as number) & ~TileFlag.Discovered;
   }
   const world = new World({ seed: 't1059', registry, map, startTick: 0 });
   world.init();
@@ -328,15 +341,39 @@ describe('T-1066 fog lies in soft banks', () => {
 });
 
 describe('T-1070 a cut top under the open sky darkens at night', () => {
-  it('draws a hill cut by the view darker at night than by day, and a deeper cut the same', () => {
+  it('draws a hill cut by the view darker at night than by day', () => {
     const s = scene();
     s.at(12, 0);
     const dayList = s.build();
     const hillDay = bright(terrainOp(s, dayList, HILL[0], HILL[1]).tint);
-    const deepDay = bright(terrainOp(s, dayList, DEEP[0], DEEP[1]).tint);
     s.at(23, 0);
     const nightList = s.build();
     expect(bright(terrainOp(s, nightList, HILL[0], HILL[1]).tint)).toBeLessThan(hillDay);
-    expect(bright(terrainOp(s, nightList, DEEP[0], DEEP[1]).tint)).toBe(deepDay);
+  });
+});
+
+describe('T-1188 the cut under a hill two levels tall darkens at night as the hill round it', () => {
+  const s = scene(1, [640, 480], true);
+  s.at(12, 0);
+  const dayList = s.build();
+  s.at(23, 0);
+  const nightList = s.build();
+  const tint = (list: DrawList, at: readonly [number, number]): Rgb | null => terrainOp(s, list, at[0], at[1]).tint;
+
+  it('takes the light steps of the cut under a hill one level tall, by night and by day', () => {
+    expect(bright(tint(nightList, DEEP))).toBeLessThan(bright(tint(dayList, DEEP)));
+    expect(tint(nightList, DEEP)).toBe(tint(nightList, HILL));
+    expect(tint(dayList, DEEP)).toBe(tint(dayList, HILL));
+  });
+
+  it('lights an undiscovered block drawn as the cut there the same', () => {
+    expect(tint(nightList, HIDDEN)).toBe(tint(nightList, HILL));
+  });
+
+  it('takes none under a dug hall’s floor, or deeper than ISO_CUT_SKY_LEVELS under the sky: the night leaves them as the day', () => {
+    expect(tint(nightList, HALL)).toBe(tint(dayList, HALL));
+    expect(bright(tint(dayList, HALL))).toBeLessThan(bright(tint(dayList, HILL)));
+    expect(tint(nightList, TALL)).toBe(tint(dayList, TALL));
+    expect(tint(dayList, TALL)).toBe(tint(dayList, HALL));
   });
 });

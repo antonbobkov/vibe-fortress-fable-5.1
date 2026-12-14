@@ -263,6 +263,10 @@ export class SceneLayers {
   private workingIds: Set<EntityId> | null = null;
   /** The built hearth's middle this frame (null: none); undefined until first asked. */
   private hearthMiddle: TileIndex | null | undefined = undefined;
+  /** The shown hostiles' tiles this frame, for a huddler's glance (T-1186); null until first asked. */
+  private dangerTiles: { id: EntityId; x: number; y: number; z: number }[] | null = null;
+  /** The glance from the hearth's middle this frame (null: none); undefined until first asked. */
+  private hearthGlance: readonly [number, number] | null | undefined = undefined;
 
   private readonly attackedPairs = new Set<string>();
   private readonly flashUntil = new Map<EntityId, number>();
@@ -322,6 +326,8 @@ export class SceneLayers {
     this.zoneTypes.clear();
     this.workingIds = null;
     this.hearthMiddle = undefined;
+    this.dangerTiles = null;
+    this.hearthGlance = undefined;
     this.fluidSet = undefined;
     this.indexProjectiles(readers);
     this.indexGlow(readers);
@@ -943,8 +949,9 @@ export class SceneLayers {
    * with no path to walk, on 10's `need` errand at its errand's tile, drinking (`thirst`, facing the
    * water beside it, if any), eating (`hunger`), warming itself (`comfort` within `ISO_HEARTH_REACH`
    * of the hearth's middle, facing it) or talking (`social`, facing the dwarf it talks to); or
-   * sheltering (`retreat`), facing the hearth's middle when within reach of it. Asked by the
-   * graphical map of the dwarves it draws, after {@link work} and {@link seat}.
+   * sheltering (`retreat`), facing the hearth's middle when within reach of it, with the side of the
+   * danger it glances at ({@link glanceFrom}). Asked by the graphical map of the dwarves it draws,
+   * after {@link work} and {@link seat}.
    */
   need(id: EntityId): SceneNeed | null {
     const readers = this.frameReaders;
@@ -956,7 +963,11 @@ export class SceneLayers {
     const p = entities.get(id, C.Position);
     if (p === undefined) return null;
     const at = readers.map.index(p.x, p.y, p.z);
-    if (brain.behavior === 'retreat') return { pose: 'huddle', face: this.hearthNear(readers, at) };
+    if (brain.behavior === 'retreat') {
+      const face = this.hearthNear(readers, at);
+      const glance = this.glanceFrom(readers, at);
+      return glance === null ? { pose: 'huddle', face } : { pose: 'huddle', face, glance };
+    }
     if (brain.targetTile !== at) return null;
     switch (brain.activity) {
       case 'thirst': return { pose: 'drink', face: this.waterBeside(readers, at) };
@@ -968,6 +979,56 @@ export class SceneLayers {
       case 'social': return { pose: 'chat', face: this.talkPartner(readers, id, at) };
       default: return null;
     }
+  }
+
+  /**
+   * T-1186: the side a sheltering dwarf glances at, one of the four world directions, or null: toward
+   * the nearest hostile the map shows (a creature of a hostile or `deep` faction, conscious, a
+   * stealthed one only once spotted), on any level, from the built hearth's middle, so every huddler
+   * of a frame glances the same way (worked out once a frame); with no hearth built, from the dwarf's
+   * own tile. Nearest by straight distance, ties to the lowest id; the side is along the axis it lies
+   * farther along (x on a tie); none when it is straight over or under.
+   */
+  private glanceFrom(readers: ReaderSet, at: TileIndex): readonly [number, number] | null {
+    if (this.hearthMiddle === undefined) this.hearthNear(readers, at);
+    const mid = this.hearthMiddle ?? null;
+    if (mid !== null && this.hearthGlance !== undefined) return this.hearthGlance;
+    const danger = this.dangerOf(readers);
+    const from = readers.map.unpack(mid ?? at);
+    let best: (typeof danger)[number] | null = null;
+    let bestD = Infinity;
+    for (const d of danger) {
+      const dist = (d.x - from.x) ** 2 + (d.y - from.y) ** 2 + (d.z - from.z) ** 2;
+      if (dist < bestD || (dist === bestD && best !== null && d.id < best.id)) {
+        best = d;
+        bestD = dist;
+      }
+    }
+    let glance: readonly [number, number] | null = null;
+    if (best !== null) {
+      const dx = best.x - from.x;
+      const dy = best.y - from.y;
+      if (dx !== 0 || dy !== 0) glance = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+    }
+    if (mid !== null) this.hearthGlance = glance;
+    return glance;
+  }
+
+  /** The hostiles the map shows this frame, with their tiles (for {@link glanceFrom}). */
+  private dangerOf(readers: ReaderSet): readonly { id: EntityId; x: number; y: number; z: number }[] {
+    if (this.dangerTiles !== null) return this.dangerTiles;
+    const found: { id: EntityId; x: number; y: number; z: number }[] = [];
+    const entities = readers.entities;
+    for (const id of entities.with(C.Creature)) {
+      if (this.rankOf(readers, id) !== CreatureRank.Hostile) continue;
+      const hostile = entities.get(id, C.Hostile);
+      if (hostile?.stealthed === true && hostile.spotted !== true) continue;
+      if (entities.get(id, C.Body)?.conscious === false) continue;
+      const p = entities.get(id, C.Position);
+      if (p !== undefined) found.push({ id, x: p.x, y: p.y, z: p.z });
+    }
+    this.dangerTiles = found;
+    return found;
   }
 
   /** The built hearth's middle when it is on `at`'s level within `ISO_HEARTH_REACH` of it, else null. */
