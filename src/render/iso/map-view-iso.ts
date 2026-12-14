@@ -52,6 +52,12 @@ export interface IsoViewSource {
    */
   occluded?(): PxRect | null;
   /**
+   * Whether the primary button is held: a press that opened a panel may be dragging a selection, so
+   * while it is held a change of the map rect keeps the picture against the rect's top left, and the
+   * centre comes back on the release.
+   */
+  held?(): boolean;
+  /**
    * The map view's width with the sidebar open, device px, while it is shut (null when open): the
    * middle of the view that stays in view when a panel opens (the view keeps its centre), which
    * `centerOn`'s framing keeps the tile in.
@@ -72,6 +78,8 @@ export class IsoMapView implements MapView {
   private seen: { camX: number; camY: number } | null = null;
   /** The map rect's size at the last question: when a panel narrows it, the view keeps its centre, as in glyph mode. */
   private size: { w: number; h: number } | null = null;
+  /** The pan a rect change made while the button was held, to keep the picture still under the pointer, undone on the release. */
+  private owed: { x: number; y: number } | null = null;
   /** The whole grid at the last question ({@link IsoViewSource.grid}): when it changes, the window was resized and the centre is kept. */
   private grid: { cols: number; rows: number; cellPx: number } | null = null;
 
@@ -103,12 +111,26 @@ export class IsoMapView implements MapView {
     if (this.seen === null || this.seen.camX !== g.camX || this.seen.camY !== g.camY) {
       const c = this.source.cells();
       cam.fromGlyph(g.camX, g.camY, c.cols, c.rows);
+      this.owed = null;
     } else if (resized || (this.size !== null && (this.size.w !== r.w || this.size.h !== r.h))) {
       // The window was resized, or the sidebar opened or shut: the centre stays (23 § Graphical mode ›
       // Camera), so what the view showed in its middle is in the middle of the map view it leaves,
-      // and the glyph camera follows it on the new rect.
+      // and the glyph camera follows it on the new rect. A sidebar turned under a held press keeps
+      // the picture still until the release.
+      if (!resized && this.size !== null && this.source.held?.() === true) {
+        const dx = (this.size.w - r.w) / 2;
+        const dy = (this.size.h - r.h) / 2;
+        cam.panPx(dx, dy);
+        this.owed = { x: (this.owed?.x ?? 0) - dx, y: (this.owed?.y ?? 0) - dy };
+      }
       this.size = { w: r.w, h: r.h };
       cam.clamp();
+      this.writeBack();
+    }
+    if (this.owed !== null && this.source.held?.() !== true) {
+      const owed = this.owed;
+      this.owed = null;
+      if (owed.x !== 0 || owed.y !== 0) cam.panPx(owed.x, owed.y);
       this.writeBack();
     }
     this.size = { w: r.w, h: r.h };

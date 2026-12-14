@@ -746,6 +746,7 @@ export class Game {
       },
       creatureBoxes: () => this.mapPainter?.creatureBoxes() ?? [],
       occluded: () => this.minimapPx(),
+      held: () => this.uiPointer?.down === true,
       keepWidth: () => {
         const open = computeLayout(this.cols, this.rows, true).map.cols;
         return this.mapGrid().cols > open ? open * this.atlas.cellPx : null;
@@ -2036,14 +2037,17 @@ export class Game {
    * Glyph mode, before the frame is composed: the sidebar opening or shutting keeps the view's centre
    * (23 § Viewport and camera). The camera moves by half the change of the map view's columns, or,
    * when the sidebar's last opening or shutting left it where it is, goes back to where that found
-   * it, so a panel opened and shut any number of times leaves the camera where it was. Returns the
+   * it, so a panel opened and shut any number of times leaves the camera where it was. While the
+   * primary button is held (a press that opened a panel may be dragging a selection) the view keeps
+   * its top left, so the map does not move under the pointer, and moves on the release. Returns the
    * camera before the move when the sidebar opened or shut this frame; null otherwise, and in
    * graphics mode, whose view keeps its own centre (`IsoMapView`).
    */
   private sidebarTurn(open: boolean): { camX: number; camY: number } | null {
     const was = this.sidebarWas;
-    this.sidebarWas = open;
     if (this.isoView !== null) this.sidebarCamera = null;
+    if (was !== null && was !== open && this.isoView === null && this.uiPointer?.down === true) return null;
+    this.sidebarWas = open;
     if (was === null || was === open || this.isoView !== null) return null;
     const before = { camX: this.ui.camX, camY: this.ui.camY };
     const back = this.sidebarCamera;

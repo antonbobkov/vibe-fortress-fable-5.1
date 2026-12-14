@@ -40,15 +40,19 @@ describe('T-1120 a window resize keeps the view centre', () => {
     }
   }, 180_000);
 
-  it('graphics: a panel opening still keeps the picture against the top left, not the centre', async () => {
+  it('graphics: a panel opening keeps the centre too (T-1204), the picture moving left by half the panel', async () => {
     const { game } = await screenOfSave(blob, { registry, font, display: 'graphics' });
     const z = game.ui.z;
     game.mapView.centreOn({ ...WAGON, z }, true);
     renderSettled(game);
     const at = game.mapView.screenOf({ ...WAGON, z });
+    if (at === null) throw new Error('not in view');
+    const shut = game.compositor.layout.map.cols * game.atlas.cellPx;
     game.fortress.openPanel('units');
     renderSettled(game);
-    expect(game.mapView.screenOf({ ...WAGON, z })).toEqual(at);
+    const open = game.compositor.layout.map.cols * game.atlas.cellPx;
+    expect(game.mapView.screenOf({ ...WAGON, z })).toEqual({ x: at.x - (shut - open) / 2, y: at.y });
+    expect(game.mapView.centre()).toEqual({ ...WAGON, z });
   }, 180_000);
 
   it('glyphs: the centre tile stays through the same resizes, and comes back after a window wider than the map', async () => {

@@ -23,8 +23,6 @@ import { PANEL_REVEAL_MARGIN } from '@ui/constants';
 const registry = loadContent();
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const blob = new Uint8Array(readFileSync(resolve('test/fixtures/played-fortress.deepholm')));
-/** The played fortress's wagon. */
-const WAGON = { x: 49, y: 77 };
 
 /** Interface size 1 and 1.5: on 1280 × 800 and 1920 × 1080 in glyph mode, and graphics mode's large-text grid at 1.5 on 1280 × 800 too. */
 const SIZES = [
@@ -62,7 +60,9 @@ describe('T-1204 a side panel keeps what the view was centred on in the middle o
         const g = await game(mode, size.zoom, size.w, size.h);
         expect(g.atlas.cellPx).toBe(size.cell);
         const z = g.ui.z;
-        const tile = { ...WAGON, z };
+        // The map's middle, far from its edges (the camera's clamp does not hold it).
+        const map = g.host.readers.map;
+        const tile = { x: Math.floor(map.w / 2), y: Math.floor(map.h / 2), z };
         g.centerOn(tile.x, tile.y, z, true);
         renderSettled(g);
         expect(g.mapView.centre()).toEqual(tile);
@@ -119,11 +119,12 @@ describe('T-1204 a side panel keeps what the view was centred on in the middle o
     }
   }, 120_000);
 
-  it('a tile clicked at the view\'s left opens its panel with the tile in view, in the middle; one clicked in the middle stays where the panel puts it', async () => {
+  it('a tile clicked at the view\'s left opens its panel with the tile in view, in the middle of the map view', async () => {
     for (const mode of ['glyphs', 'graphics'] as const) {
       const g = await game(mode, 1, 1280, 800);
       const z = g.ui.z;
-      g.centerOn(WAGON.x, WAGON.y, z, true);
+      const map = g.host.readers.map;
+      g.centerOn(Math.floor(map.w / 2), Math.floor(map.h / 2), z, true);
       renderSettled(g);
       const cell = g.atlas.cellPx;
       const rows = g.compositor.layout.map.rows;
@@ -138,7 +139,9 @@ describe('T-1204 a side panel keeps what the view was centred on in the middle o
       const at = placeOf(g, clicked);
       const tileW = mode === 'glyphs' ? cell : ISO_TILE_W * (g.isoViewState()?.zoom ?? 1);
       expect(at.x, mode).toBeGreaterThan(PANEL_REVEAL_MARGIN * tileW);
-      expect(Math.abs(at.x - at.w / 2), mode).toBeLessThanOrEqual(tileW);
+      expect(at.x, mode).toBeLessThan(at.w - PANEL_REVEAL_MARGIN * tileW);
+      // In the middle, as near as the map's west edge lets it (the glyph camera's clamp).
+      if (mode === 'graphics' || g.ui.camX > 0) expect(Math.abs(at.x - at.w / 2), mode).toBeLessThanOrEqual(tileW);
       g.fortress.openPanel(null);
       renderSettled(g);
     }

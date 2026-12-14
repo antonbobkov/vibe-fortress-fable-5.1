@@ -176,15 +176,18 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect({ x: g.ui.camX, y: g.ui.camY }).toEqual({ x: Math.min(cam.x + shift, Math.max(0, world.w - (map.cols - 36))), y: cam.y });
     shut(g);
     expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
-    // A press that drags a selection from a tile by the panel's edge does not move the view under the drag.
+    // A press that drags a selection from a tile by the panel's edge does not move the view under the
+    // drag; on the release the view keeps its centre for the panel the press opened, and no more.
     const from = { x: (map.cols - 37 + 0.5) * cell, y: 20.5 * cell };
     expect(g.mapView.tileAt(from.x, from.y)).not.toBeNull();
     g.pointerDown(click(from.x, from.y));
     g.pointerMove(click(from.x - 3 * cell, from.y + 2 * cell));
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
     g.pointerUp(click(from.x - 3 * cell, from.y + 2 * cell));
     expect(g.fortress.selection).not.toBeNull();
-    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual({ x: Math.min(cam.x + shift, Math.max(0, world.w - (map.cols - 36))), y: cam.y });
     shut(g);
+    expect({ x: g.ui.camX, y: g.ui.camY }).toEqual(cam);
     // The save's map is narrower than the shut view: its east edge is on screen, and the panel covers it.
     const p = { x: world.w - 2, y: g.ui.camY + 20, z: g.ui.z };
     const at = g.mapView.screenOf(p);
