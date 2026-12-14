@@ -49,11 +49,15 @@ describe('graphics play-test 5: designating while paused', () => {
     // The Designate panel open on Chop trees, the view where it stands: the picture before the box.
     press('d');
     press('t');
-    const c = game.mapView.centre();
+    // The view and the box's first corner where they stood before T-1204 (the view kept its top left
+    // as the panel opened). Centred where the view stands now, the box falls on trees whose chop
+    // marks a paused box never draws (T-NEW-gfx-paused-chop-marks-stale).
+    const c = { x: 29, y: 32, z: 32 };
     game.centerOn(c.x, c.y, c.z, true);
     renderSettled(game);
     const before = map();
     const designated = count();
+    game.ui.cursor = { x: 38, y: 23 };
     for (const k of ['Enter', 'S-→', 'S-↓', 'Enter']) press(k);
     expect(game.host.speed()).toBe(0);
     expect(count()).toBeGreaterThan(designated);

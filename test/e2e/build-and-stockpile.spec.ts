@@ -39,15 +39,6 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
   await page.keyboard.press('Enter');
   await embarkNow(page);
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
-  // The view with the wagon at its left, so the sites east of it are left of the panels, which cover
-  // the view's right half: the wagon stands near the map's centre since T-1191, the view centred on it.
-  await page.evaluate(() => {
-    const hook = (window as unknown as { __deepholm: { readers: { ui: { camX: number; camY: number }; map: { w: number; h: number }; buildings: { wagon(): number; get(id: number): { origin: number } | undefined } } } }).__deepholm;
-    const { ui, map, buildings } = hook.readers;
-    const origin = buildings.get(buildings.wagon())?.origin ?? 0;
-    ui.camX = Math.max(0, (origin % map.w) - 12);
-    ui.camY = Math.max(0, (Math.floor(origin / map.w) % map.h) - 18);
-  });
   const initialTick = await page.evaluate(() => (window as unknown as { __deepholm: BuildHook }).__deepholm.readers.calendar.tick);
 
   // The view: centred on the wagon at the surface. Pick, in view: a 3×3 patch of free floor for the
@@ -65,10 +56,11 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
       const wx = wagon.origin % map.w;
       const wy = Math.floor(wagon.origin / map.w) % map.h;
       const z = u.z;
-      // In view left of the panels, which cover the view's right half from about forty columns in;
-      // the view is centred on the wagon (at the map's centre since T-1191), so its left.
+      // In the view a panel leaves: a panel takes 36 of the 80 columns and the view keeps its centre
+      // (T-1204), so the shut view's middle columns, round the wagon the view is centred on.
+      const inView = (x: number, y: number): boolean => x >= u.camX + 20 && y >= u.camY + 2 && x < u.camX + 60 && y < u.camY + 41;
       const free = (x: number, y: number): boolean =>
-        x >= u.camX + 1 && y >= u.camY + 1 && x < u.camX + 40 && y < u.camY + 40 && map.kindAt(map.index(x, y, z)) === FLOOR && b.zoneAt(map.index(x, y, z)) === 0 && !(x >= wx - 1 && x <= wx + 3 && y >= wy - 1 && y <= wy + 3);
+        inView(x, y) && map.kindAt(map.index(x, y, z)) === FLOOR && b.zoneAt(map.index(x, y, z)) === 0 && !(x >= wx - 1 && x <= wx + 3 && y >= wy - 1 && y <= wy + 3);
       let pile: { x: number; y: number } | null = null;
       let wall: { x: number; y: number } | null = null;
       let rock: { x: number; y: number } | null = null;
@@ -91,9 +83,9 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
           }
         }
       }
-      for (let y = u.camY + 2; y < u.camY + 38 && rock === null; y += 1) {
-        for (let x = u.camX + 2; x < u.camX + 40 && rock === null; x += 1) {
-          if (map.kindAt(map.index(x, y, z)) !== WALL) continue;
+      for (let y = u.camY + 2; y < u.camY + 41 && rock === null; y += 1) {
+        for (let x = u.camX + 2; x < u.camX + 80 && rock === null; x += 1) {
+          if (!inView(x, y) || map.kindAt(map.index(x, y, z)) !== WALL) continue;
           let ok = true;
           for (let a = -1; a <= 1 && ok; a += 1) for (let c = -1; c <= 1 && ok; c += 1) ok = terrain.inspect(map.index(x + c, y + a, z)).discovered;
           if (ok) rock = { x, y };
@@ -131,7 +123,9 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
   await expect.poll(() => textOf(page)).toContain('Stockpile #1 · 9 tiles');
   await page.evaluate(() => (window as unknown as { __deepholm: BuildHook }).__deepholm.step(1));
   await page.keyboard.press('Escape');
-  await page.mouse.click(a.x, a.y);
+  // Where the stockpile is now: a panel shut moves the view back by half its width (T-1204).
+  const again = await tilePixel(page, pile.x, pile.y);
+  await page.mouse.click(again.x, again.y);
   await expect.poll(() => textOf(page)).toContain('Stockpile #1 · 9 tiles');
   const presetCell = await page.evaluate(() => {
     const hook = (window as unknown as { __deepholm: BuildHook }).__deepholm;

@@ -157,7 +157,8 @@ export class GlyphMapView implements MapView {
   reveal(p: TilePoint, margin: number): boolean {
     const r = this.source.rect();
     const cam = this.source.cam;
-    if (p.z !== cam.z || p.x - cam.camX < r.cols - margin) return false;
+    const col = p.x - cam.camX;
+    if (p.z !== cam.z || (col >= margin && col < r.cols - margin)) return false;
     const was = cam.camX;
     cam.camX = p.x - Math.floor(r.cols / 2);
     this.clamp();

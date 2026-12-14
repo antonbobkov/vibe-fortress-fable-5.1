@@ -211,6 +211,7 @@ test('panels-act', async ({ page }) => {
       dwarf0,
       ironBarId,
       groundItemId,
+      groundItemAt: { x: camX + 20, y: camY + 20 },
     };
   });
 
@@ -643,14 +644,21 @@ test('panels-act', async ({ page }) => {
   }).toBe(true);
 
   // 8c. Rectangle selection forbids items
-  // Drag selection rectangle over col 20, row 20 to col 21, row 20 covering groundItemId
+  // Drag selection rectangle over the ground item's tile and the one east of it, where the camera is
+  // now (T-1204: a panel the last press opened keeps the view's centre, which moves the camera).
+  const cam8c = await page.evaluate(() => {
+    const u = (window as unknown as { __deepholm: PanelsActHook }).__deepholm.readers.ui;
+    return { camX: u.camX, camY: u.camY };
+  });
+  const itemCol = setupInfo.groundItemAt.x - cam8c.camX;
+  const itemRow = setupInfo.groundItemAt.y - cam8c.camY;
   const itemSelA = await page.evaluate(
     ([c, r]) => (window as unknown as { __deepholm: PanelsActHook }).__deepholm.cellCenter(c as number, r as number),
-    [20, 20],
+    [itemCol, itemRow],
   );
   const itemSelB = await page.evaluate(
     ([c, r]) => (window as unknown as { __deepholm: PanelsActHook }).__deepholm.cellCenter(c as number, r as number),
-    [21, 20],
+    [itemCol + 1, itemRow],
   );
 
   await page.mouse.move(canvasBox.x + itemSelA.x, canvasBox.y + itemSelA.y);
