@@ -5,10 +5,11 @@
  * plain milliseconds then fails a slow runner on its speed alone. The probe is work that never changes with the game,
  * written here and not imported, so that neither a faster nor a slower game makes the probe faster or slower with it.
  *
- * Of the kinds of work tried on GitHub's five kinds of runner (a raster's pixels set and blended, integer work on typed
+ * Of the kinds of work tried on GitHub's kinds of runner (a raster's pixels set and blended, integer work on typed
  * arrays, floating-point arithmetic, and small objects made and filed by string keys), the last tracked the atlas build
- * best: the build took 49 to 60 times it on every kind, where it took 11 to 17.5 times the raster's and 125 to 190 times
- * the arithmetic's. The build makes and files thousands of small frames and pictures; so does the probe.
+ * best; the raster's ratio to the build moved from 10.4 to 17.5 by runner. The build makes and files thousands of small
+ * frames and pictures; so does the probe. Over eight runs on seven kinds of runner the warm build took 12.3 to 15.1 times
+ * this probe (T-1202's work file).
  */
 
 interface Thing {

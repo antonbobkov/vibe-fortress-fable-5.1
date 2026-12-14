@@ -108,3 +108,48 @@ describe('T-1161 pass 5: the new day and the tick after it, deciding as before',
     }
   });
 });
+
+describe('T-1161 pass 5: the hours\' goods without a home, deciding as before', () => {
+  it("bestFor's answers kept in a pass are those it gives with nothing kept", async () => {
+    const { Hauling } = await import('@systems/items');
+    const { rect } = await import('../scenarios/m1-helpers');
+    const w = new TestWorld({ seed: 't1161-outcomes', world: 'flat-test', embark: 'none' });
+    const apply = (cmd: Record<string, unknown>): void => { w.game.world.applyCommand(cmd as never); };
+    // A full wood stockpile, a stone one with room, a drink one that wants a barrel, and goods of each kind about.
+    const wood = w.zone('stockpile', rect(w, 10, 10, Z, 2, 2));
+    apply({ type: 'SetStockpileFilter', zoneId: wood, filter: 'wood' });
+    for (let x = 10; x < 12; x += 1) for (let y = 10; y < 12; y += 1) w.spawnItem('log', 'oak', w.index(x, y, Z));
+    const stone = w.zone('stockpile', rect(w, 20, 10, Z, 3, 3));
+    apply({ type: 'SetStockpileFilter', zoneId: stone, filter: 'stone' });
+    const drink = w.zone('stockpile', rect(w, 30, 10, Z, 2, 2));
+    apply({ type: 'SetStockpileFilter', zoneId: drink, filter: 'drink' });
+    apply({ type: 'SetStockpileContainers', zoneId: drink, wants: { barrel: 1 } });
+    const goods: EntityId[] = [];
+    for (let k = 0; k < 60; k += 1) {
+      const at = w.index(40 + (k % 12), 30 + Math.floor(k / 12), Z);
+      goods.push(k % 3 === 0 ? w.spawnItem('log', 'oak', at) : k % 3 === 1 ? w.spawnItem('drink', 'ale', at) : w.spawnItem('raw_stone', 'granite', at, 1 + (k % 2)));
+    }
+    // Goods on the full stockpile's own tiles, and on another stockpile's.
+    for (let x = 10; x < 12; x += 1) goods.push(w.spawnItem('log', 'oak', w.index(x, 10, Z)));
+    goods.push(w.spawnItem('log', 'oak', w.index(20, 10, Z)));
+    const hauling = (w.game.world.scheduler.byId('13') as unknown as { hauling: InstanceType<typeof Hauling> }).hauling;
+    const outcomes = (): Map<string, unknown> | undefined => (hauling as unknown as { passCache: { outcomes: Map<string, unknown> } | null }).passCache?.outcomes;
+    const kept = goods.map((id) => JSON.stringify(hauling.bestFor(id)));
+    expect((outcomes()?.size ?? 0)).toBeGreaterThan(0);
+    const fresh = goods.map((id) => {
+      outcomes()?.clear();
+      return JSON.stringify(hauling.bestFor(id));
+    });
+    expect(kept).toEqual(fresh);
+    // The answers cover a slot found, a full stockpile, a wait for a container and no stockpile.
+    expect(new Set(fresh.map((s) => (s.startsWith('{') ? 'slot' : s)))).toEqual(new Set(['slot', '"full"', '"wait"', 'null']));
+    // `notStored`, given when `wantsHauling` read the item in no accepting stockpile slot, answers as the read it stands for.
+    const wants = (id: EntityId): number => (hauling as unknown as { wantsHaulingRead(id: EntityId): number }).wantsHaulingRead(id);
+    expect(goods.filter((id) => wants(id) === 1).length).toBeGreaterThan(50);
+    for (const id of goods) {
+      if (wants(id) !== 1) continue;
+      outcomes()?.clear();
+      expect(JSON.stringify(hauling.bestFor(id, true))).toBe(JSON.stringify(hauling.bestFor(id)));
+    }
+  });
+});
