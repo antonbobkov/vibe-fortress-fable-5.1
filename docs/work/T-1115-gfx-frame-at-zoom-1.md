@@ -126,6 +126,22 @@ Left to do, largest first:
 - **Part times in the browser mislead.** The canvas defers its work, so the time shows where it is flushed. Profile with a one-pixel read after each part (in the probe, not the game) before acting on a part's time.
 - T-1160: the paired cases show the run-against-layers rounding 60 frames further into the game, which is very likely what the profiled runs hit.
 
+## Progress (2026-12-14, branch t1115-pass9)
+
+Still open; no code change kept. On three runs with master merged, the zoom-1 frame took 8.02 ms (49455160855, still frame 4.09 ms), 10.39 ms (49455173863, still 5.22) and, before the merge, 7.71 ms (49453956186, still 4.42); 0 pixels differ in every case. The frame stays about twice the still frame, so whether it is under 8 ms depends on the runner. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-9.md).
+
+Tried and not kept:
+
+- **Building ahead only in the time a frame has to spare** (ISO_FRAME_BUDGET_MS less the frame's own build and the last frame's draw, as `IsoFrame.drawMs`). Measured both ways round, it was 0.22 ms worse (49453956186): the building ahead it puts off falls into the measured frames.
+- **The zoom-1 case timed apart**, with no static-only frame and no compare between its timed frames (as the pairs are since T-1201): 7.26 against 7.71, 7.73 against 8.02 and 11.03 against 10.39 ms. That is no steady bias, so the case is measured as before.
+- **Fewer draw calls or a smaller blit.** A creature's layers are already one cached run, and the composer already skips unchanged pictures. The map and the UI share the screen canvas, so the frame must be blitted whole. In a local software-canvas bench a 1920 × 1080 blit takes about 0.9 ms whatever its mode.
+
+Left to do:
+
+- The build's script, about 4 ms on GitHub, is spread thin. In Node, the creatures layer takes 1.5 ms (`drawOne` 0.9, the creatures' ranking 0.3), the silhouettes 0.8, `level` 0.5, `movingTiles` 0.45 and the redraws 0.2. The buried levels' liquid overlays call `drawOverlays` about 640 times a frame and draw nothing.
+- The draw: native canvas work about 2.6 ms (drawImage 3.1, the read 1.4 in a profiled run), and its script about 1.6 ms (silhouettes 0.7, the composer's hashes and ink boxes 0.5, changed boxes 0.3).
+- Runner speed: 7.7–8.0 ms on runners whose still frame is 4.1–4.4 ms, 10.4 on one at 5.2.
+
 ## Progress (2026-12-14, branch t1115-pass8)
 
 Still open. Measured after master's new lighting (T-1208): the base took 9.17 ms (49416135755, still frame 5.03 ms). This pass took 9.36 ms (49431262288, still 4.91) and 8.50 ms (49431295918, still 4.42) on the final runs, 8.23 ms (49426942249, still 4.92) before master's merge; 0 pixels differ in every pair. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-8.md).
