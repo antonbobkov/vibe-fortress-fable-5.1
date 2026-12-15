@@ -20,16 +20,16 @@ Every budget in the table below was measured on the furniture fixture, and `per-
 | System | Budget (ms) | Dominant cost | Mitigation |
 |---|---|---|---|
 | 03 terrain | 0.10 | Designation scans | Designations kept in a sorted list, not scanned from the grid |
-| 04 fluids | 1.25 | Active tiles | Active set per chunk; settle after `FLUID_SETTLE_STEPS`; water at cadence 2, magma 4; batch `FluidsChanged` per chunk |
+| 04 fluids | 1.25 | Active tiles | Active set per chunk; settle after `FLUID_SETTLE_STEPS`; water at cadence 2, magma 4; batch `FluidsChanged` per chunk; the pressure search reads the fluid bytes directly and a tile looks for magma contact only when magma lies beside it |
 | 05 materials | 0.15 | Fire spread, freeze checks | Only burning tiles and outdoor water tiles are visited |
 | 06 weather | 0.02 | Snow cover updates | Only outdoor chunks |
 | 07 plants | 0.15 | Growth timers | Per-hour accumulation; crops and saplings in lists |
 | 08 animals | 0.80 | Behavior and movement | Bounded perception radius; wild animals far from dwarves think every 10 ticks |
 | 09 foraging | 0.05 | Target search | Candidate lists cached per species |
-| 10 dwarves | 0.50 | Needs, behavior selection, movement | Behavior selection only when idle or on need threshold; movement is a cheap step; the water search reads the fluid bytes of a row four at a time and skips the empty ones |
-| 11 jobs | 0.60 | Assignment | Idle workers only; candidate set bounded to 32 jobs by labor and connectivity; hauling batched |
+| 10 dwarves | 0.50 | Needs, behavior selection, movement | Behavior selection only when idle or on need threshold; movement is a cheap step; the water search reads the fluid bytes of a row four at a time and skips the empty ones, the rows nearest the dwarf first and only the tiles the best found so far leaves in reach; a barrelled drink's candidates are ranked once for a dwarf's next search from the same tile |
+| 11 jobs | 0.60 | Assignment | Idle workers only; candidate set bounded to 32 jobs by labor and connectivity; hauling batched; the calls for patients read only the jobs that may call |
 | 12 workshops | 0.10 | Timers | Only active workshops |
-| 13 items | 0.30 | Decay, stock counts, hauling's searches | Rot only for items with a rot timer, kept in a bucket queue by expiry; stock counts incremental; a hauling pass asks each stockpile once per kind of good and scans again only the stockpile its last haul reserved in; the tiles out of the way kept by block while its tiles, stockpiles, zones and buildings stand, only their items read again; the waiting goods grouped by kind for the hauls' turns; the goods without a home sent back to the set `NO_HOME_RETURNS_PER_TICK` an items tick, not all at once, when a full stockpile gains room |
+| 13 items | 0.30 | Decay, stock counts, hauling's searches | Rot only for items with a rot timer, kept in a bucket queue by expiry; stock counts incremental; a hauling pass asks each stockpile once per kind of good and scans again only the stockpile its last haul reserved in; the tiles out of the way kept by block while its tiles, stockpiles, zones and buildings stand, only their items read again; the waiting goods grouped by kind for the hauls' turns; the goods without a home sent back to the set `NO_HOME_RETURNS_PER_TICK` an items tick, not all at once, when a full stockpile gains room; the hourly sweep reads only the goods without a home that were found loose on a stockpile while the stockpiles' tiles stand, and a new good is written straight into its container |
 | 14 buildings | 0.10 | Room detection | Only rooms whose zone or tiles changed |
 | 15 morale | 0.20 | Thought decay, mood | Per-hour; thoughts as small arrays |
 | 16 combat | 0.20 | Attack resolution | Only creatures with a target |

@@ -279,28 +279,10 @@ export class ItemSearch {
     } else if (spatial !== null && contained !== undefined) {
       // The acceptable item of the nearest ring, then the nearest, then the lowest id: the candidates are ranked first
       // (the ring and distance read only where each lies) and asked whether they are acceptable in that order.
-      const map = core.host.map;
-      const ranked: { readonly id: EntityId; readonly ring: number; readonly d: number }[] = [];
-      for (const id of contained) {
-        const item = core.get(id);
-        if (item === undefined) continue;
-        // The old spatial expansion offers ground items and one level of an item container's
-        // contents. Building containers (wagon) participate only in the stock fallback.
-        const holder = core.host.entities.has(id, C.Position) ? id : item.containerId;
-        if (!core.isItem(holder) || (holder !== id && !core.container(holder)?.contents.includes(id))) continue;
-        const pos = core.host.entities.get(holder, C.Position);
-        if (pos === undefined || !map.inBounds(pos.x, pos.y, pos.z)) continue;
-        const radius = Math.max(Math.abs(map.xOf(from) - pos.x), Math.abs(map.yOf(from) - pos.y), Math.abs(map.zOf(from) - pos.z));
-        const ring = FIND_RADII.findIndex((r) => radius <= r);
-        if (ring < 0) continue;
-        // `acceptable` answers the item's tile, `tileOf`, when it takes the item.
-        const t = core.tileOf(id);
-        if (t < 0) continue;
-        ranked.push({ id, ring, d: distance(core, from, t) });
-      }
-      ranked.sort((a, b) => a.ring - b.ring || a.d - b.d || a.id - b.id);
+      const ranked = this.rankedFrom(contained, from);
       for (const c of ranked) {
-        if (this.acceptable(c.id, filter, opts, fromLabel, cls) >= 0) return c.id;
+        // (`acceptable` takes no item whose tile the call's test refuses: that test is asked first, of the tile it reads.)
+        if ((opts.allowedTile === undefined || opts.allowedTile(c.t)) && this.acceptable(c.id, filter, opts, fromLabel, cls) >= 0) return c.id;
         rejected.add(c.id);
       }
     }
@@ -318,6 +300,43 @@ export class ItemSearch {
     }
     return 0;
   }
+
+  /**
+   * The contained candidates ranked by ring, distance and id from `from` (reading only where each lies), kept for the
+   * next call with the same list from the same tile while no item, container or position changes: a dwarf's drink
+   * search asks for the nearest barrels one after another (T-1161).
+   */
+  private rankedFrom(contained: readonly EntityId[], from: TileIndex): readonly { readonly id: EntityId; readonly ring: number; readonly d: number; readonly t: TileIndex }[] {
+    const core = this.host.core;
+    const e = core.host.entities;
+    const key = core.placeNotices + e.revision(C.Item) + e.revision(C.Container) + e.revision(C.Position);
+    const kept = this.rankedKept;
+    if (kept !== null && kept.from === from && kept.list === contained && kept.key === key) return kept.ranked;
+    const map = core.host.map;
+    const ranked: { readonly id: EntityId; readonly ring: number; readonly d: number; readonly t: TileIndex }[] = [];
+    for (const id of contained) {
+      const item = core.get(id);
+      if (item === undefined) continue;
+      // The old spatial expansion offers ground items and one level of an item container's
+      // contents. Building containers (wagon) participate only in the stock fallback.
+      const holder = core.host.entities.has(id, C.Position) ? id : item.containerId;
+      if (!core.isItem(holder) || (holder !== id && !core.container(holder)?.contents.includes(id))) continue;
+      const pos = core.host.entities.get(holder, C.Position);
+      if (pos === undefined || !map.inBounds(pos.x, pos.y, pos.z)) continue;
+      const radius = Math.max(Math.abs(map.xOf(from) - pos.x), Math.abs(map.yOf(from) - pos.y), Math.abs(map.zOf(from) - pos.z));
+      const ring = FIND_RADII.findIndex((r) => radius <= r);
+      if (ring < 0) continue;
+      // `acceptable` answers the item's tile, `tileOf`, when it takes the item.
+      const t = core.tileOf(id);
+      if (t < 0) continue;
+      ranked.push({ id, ring, d: distance(core, from, t), t });
+    }
+    ranked.sort((a, b) => a.ring - b.ring || a.d - b.d || a.id - b.id);
+    this.rankedKept = { key, from, list: contained, ranked };
+    return ranked;
+  }
+
+  private rankedKept: { readonly key: number; readonly from: TileIndex; readonly list: readonly EntityId[]; readonly ranked: readonly { readonly id: EntityId; readonly ring: number; readonly d: number; readonly t: TileIndex }[] } | null = null;
 
   /**
    * `items.findItems(filter, count, fromTile, movementClass)`: what `findItem` returns when repeated with `excludeIds`

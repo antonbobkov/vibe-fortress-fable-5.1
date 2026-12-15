@@ -15,6 +15,7 @@ import { ADULT_AGE_YEARS } from '@systems/dwarves/constants';
 import type { PathingReader } from '@core/readers';
 import { PERCEPTION_RADIUS } from './constants';
 import { isCreatureHostile } from './factions';
+import { soldierReaches } from './threats';
 import type { TargetManager } from './targets';
 import { soldierTrigger } from '@systems/magic/draughts';
 import { getBarracksForSquad, isOnStationShift } from './training';
@@ -607,7 +608,10 @@ export function stepSquads(
         continue;
       }
 
-      // Perception scan: look for hostiles within PERCEPTION_RADIUS
+      // Perception scan: the nearest hostile within PERCEPTION_RADIUS and sight that the soldier can come
+      // at (§ Squads): walk to, or strike from where it stands. One it cannot come at (archers across a
+      // trench) is passed over, so positioning takes the soldier to its post (T-NEW soldier takes
+      // unreachable target).
       let closestHostile = 0;
       let closestDist = Infinity;
 
@@ -630,8 +634,8 @@ export function stepSquads(
         const dist = Math.max(dx, dy);
         if (dist > PERCEPTION_RADIUS) continue;
         const tileO = map.index(posO.x, posO.y, posO.z);
-        if (!losFn(tileM, tileO)) continue;
-        if (dist < closestDist) {
+        if (dist >= closestDist || !losFn(tileM, tileO)) continue;
+        if (soldierReaches(ctx.readers, entities, ctx.registry, m, tileM, tileO)) {
           closestDist = dist;
           closestHostile = otherId;
         }
@@ -642,7 +646,7 @@ export function stepSquads(
         continue;
       }
 
-      // No hostile in perception: execute squad positioning
+      // No hostile in perception that it can come at: execute squad positioning
 
       let destTile: TileIndex | null = null;
       if (currentOrder?.kind === 'patrol') {

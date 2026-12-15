@@ -78,6 +78,11 @@ function band(f: number): number {
 }
 
 /** The tile kinds fluid may enter (`04` § Concepts, "Passable for fluid"). */
+/** A fluid byte that holds magma (`hasMagma`). */
+function holdsMagma(f: number): boolean {
+  return (f & FLUID_LEVEL_MASK) > 0 && (f & FLUID_TYPE_BIT) !== 0;
+}
+
 function fluidKind(kind: TileKind): boolean {
   switch (kind) {
     case TileKind.Open:
@@ -689,29 +694,42 @@ export class FluidSim {
     this.seen[t] = stamp;
     let head = 0;
     let n = 0;
+    // T-1161: the six face neighbours in `neighbors6`'s order (-x, +x, -y, +y, -z, +z), read from the fluid byte here.
+    const fluid = map.fluid;
+    const w = map.w;
+    const wh = w * map.h;
+    const top = map.d - 1;
     while (head < queue.length && n < PRESSURE_SEARCH_LIMIT) {
       if (this.budget <= 0) return RETRY;
       const x = queue[head] as number;
       head += 1;
       n += 1;
       this.budget -= 1;
-      if (map.zOf(x) > targetZ && this.level(x) === FLUID_MAX_LEVEL) return x;
-      const up = map.above(x);
-      const down = map.below(x);
-      const ns = map.neighbors6(x, this.scratch);
-      for (let k = 0; k < ns.length; k += 1) {
-        const y = ns[k] as number;
-        if (this.seen[y] === stamp) continue;
-        if (this.level(y) !== FLUID_MAX_LEVEL || this.isMagma(y) !== magma || this.isFrozen(y) || !this.passable(y, magma)) continue;
-        // D-088: vertical neighbours are joined through the upper tile's open bottom.
-        if (y === up && isSolidBottomed(map.kindAt(y))) continue;
-        if (y === down && isSolidBottomed(map.kindAt(x))) continue;
-        this.seen[y] = stamp;
-        queue.push(y);
-      }
-      this.scratch.length = 0;
+      const z = (x / wh) | 0;
+      if (z > targetZ && ((fluid[x] as number) & FLUID_LEVEL_MASK) === FLUID_MAX_LEVEL) return x;
+      const inLevel = x - z * wh;
+      const yy = (inLevel / w) | 0;
+      const xx = inLevel - yy * w;
+      if (xx > 0) this.headStep(x - 1, stamp, magma, queue);
+      if (xx < w - 1) this.headStep(x + 1, stamp, magma, queue);
+      if (yy > 0) this.headStep(x - w, stamp, magma, queue);
+      if (yy < map.h - 1) this.headStep(x + w, stamp, magma, queue);
+      // D-088: vertical neighbours are joined through the upper tile's open bottom.
+      if (z > 0 && !isSolidBottomed(map.kindAt(x))) this.headStep(x - wh, stamp, magma, queue);
+      if (z < top && !isSolidBottomed(map.kindAt(x + wh))) this.headStep(x + wh, stamp, magma, queue);
     }
     return -1;
+  }
+
+  /** {@link bfsHead}'s test of a neighbour: a full, unfrozen tile of the fluid searched, that fluid may pass, not yet seen. */
+  private headStep(y: TileIndex, stamp: number, magma: boolean, queue: number[]): void {
+    if (this.seen[y] === stamp) return;
+    const f = this.map.fluid[y] as number;
+    if ((f & FLUID_LEVEL_MASK) !== FLUID_MAX_LEVEL || ((f & FLUID_TYPE_BIT) !== 0) !== magma || (f & FLUID_FROZEN_BIT) !== 0) return;
+    // `passable`'s remaining tests (its fluid and frozen tests are met above).
+    if (!fluidKind(this.map.kindAt(y)) || this.host.blocksFluidAt(y)) return;
+    this.seen[y] = stamp;
+    queue.push(y);
   }
 
   /**
@@ -741,6 +759,8 @@ export class FluidSim {
   protected contact(t: TileIndex): void {
     const map = this.map;
     if (this.isMagma(t) || this.level(t) === 0 || this.isFrozen(t)) return;
+    // T-1161: most water touches no magma; the neighbour list is made only when one of the six holds some.
+    if (!this.magmaBeside(t)) return;
     const ns = map.neighbors6(t);
     for (let k = 0; k < ns.length; k += 1) {
       const y = ns[k] as number;
@@ -762,6 +782,21 @@ export class FluidSim {
       this.host.emit({ type: 'ObsidianFormed', tile: y });
       if (this.level(t) === 0) return;
     }
+  }
+
+  /** Whether one of the six face neighbours of `t` holds magma (`hasMagma`), allocating nothing. */
+  private magmaBeside(t: TileIndex): boolean {
+    const map = this.map;
+    const fluid = map.fluid;
+    const w = map.w;
+    const wh = w * map.h;
+    const z = (t / wh) | 0;
+    const inLevel = t - z * wh;
+    const y = (inLevel / w) | 0;
+    const x = inLevel - y * w;
+    return (x > 0 && holdsMagma(fluid[t - 1] as number)) || (x < w - 1 && holdsMagma(fluid[t + 1] as number))
+      || (y > 0 && holdsMagma(fluid[t - w] as number)) || (y < map.h - 1 && holdsMagma(fluid[t + w] as number))
+      || (z > 0 && holdsMagma(fluid[t - wh] as number)) || (z < map.d - 1 && holdsMagma(fluid[t + wh] as number));
   }
 
   /** Called before each step: the pressure search budget is refilled. */

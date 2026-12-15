@@ -207,3 +207,37 @@ Next steps, largest first:
 3. **Tick 500** (16.7 to 18.8 ms): the save's backlog of 24,000 goods in `wants`.
 
 The drink search (tick 1300, 15 to 17 ms) was left alone: T-1168 is changing which drink a dwarf picks.
+
+Pass 7 (branch `t1161-pass7`, from master `34d77105`; every decision as before, world hash `bd4c8343281dd8ed` unchanged). The base on GitHub: `reference_ticks` 49422262771 (4.16 ms average) worst 22.6 ms at 1300 (the drink search), then 800 17.5, 799 16.9, 500 16.5; the breakdown 49424090345 on a slow runner (6.16 ms average): 1300 26.5 ms (10's tick 14, 13's 8.5), 500 24.7 (13's tick 17.5), 800 24.2 (the path queue 6.6, 13's 5.2), 799 23.6 (20's `DayPassed` 6.9, 18's 4.2, 13's `HourPassed` 2.7, 04 2.4).
+
+Cut:
+
+- **The caravan's goods** (20's `DayPassed`): a new good is written straight into the container it is made in (`createOne`, `fitsNew`): one `Item` write, one count and the container's contents once, not made loose and moved in. Hauling's `onChange` for a new good does only the join (a new good is in no set and no job names it), and looks at its holder only when the holder is an item.
+- **The hourly sweep** (13's `HourPassed`, `sweepForeign`): the goods without a home found loose on a stockpile are kept (`foreignMaybe`, filled where `examine`, the hauling pass and `createDump` leave a good in `noHome`), and the sweep reads only those while the stockpiles' tiles stand (`store.tiles` and its change count), not every item on the 275 stockpile tiles. A changed tile set walks them all again, as before.
+- **Renown's wealth** (18's `DayPassed`): `portableWealth` builds each slot's term and sums in one walk.
+- **04's hourly tick**: the pressure search (`bfsHead`) reads the fluid bytes and the six neighbours inline, in `neighbors6`'s order; `contact` looks for magma contact only when magma lies beside the tile; the host's `blocksFluidAt` and `blocksFallAt` ask the building only of a tile with one.
+- **The calls for patients** (11, tick 500): the board keeps the jobs that may call (`mayCall`: a summons or a health job), ascending, and `summonForPatients` reads only those in the order the full walk met them; `remove` finds a job by binary search.
+- **The drink search** (10, tick 1300): the water scan reads the rows nearest the dwarf first and of each row only the tiles the best found so far leaves in reach; a barrelled drink's candidates ranked by ring, distance and id are kept for the next search from the same tile while no item, container or position changes.
+
+`test/unit/t1161-pass7.test.ts` checks each against the full read (and `t416-drink-search-scan` the water scan against the tile-by-tile one).
+
+Local probe (each tick replayed from a save 60 ticks before, warm, least of ten; base / branch, same hashes): 799 22.7 / 21.2 ms (20's `DayPassed` 4.6 / 4.1, 18's 2.6 / 2.0, 04's tick 2.5 / 1.6, 13's `HourPassed` 3.1 / 3.0); 1300 21.5 / 18.5 (10's tick 5.8 / 4.5); 500 20.5 / 20.6; 800 27.5 / 29.3 (the path queue 10.3 / 10.7, untouched).
+
+On GitHub (head `6399bb34`):
+
+| Run | What | Runner average | Slowest ticks |
+|---|---|---|---|
+| 49422262771 | base, `reference_ticks` 3000 | 4.16 ms | 1300 22.6, 800 17.5, 799 16.9, 500 16.5 |
+| 49437168900 | pass 7, `reference_ticks` 3000 | 3.57 ms | 799 16.2, 800 15.6, 500 13.7, 2600 12.6 (1300 not among the ten) |
+| 49424090345 | base, breakdown (pass 3) | 6.16 ms | 1300 26.5, 500 24.7, 800 24.2, 799 23.6 |
+| 49437183987 | pass 7, breakdown (pass 3) | 4.61 ms | 800 22.1, 799 21.4, 500 16.8, 810 16.7 (1300 under 12) |
+
+World hash `bd4c8343281dd8ed` in both `reference_ticks` runs. The drink search (1300) is gone from the slow ticks: it was the worst on every runner. Ticks 799 and 800 moved by about a tenth for the runner's speed and are now the worst.
+
+Not met: 20 ms on slow runners (799 and 800 reach 21 to 22 ms on a 4.6 ms runner).
+
+Next steps, largest first:
+
+1. **Tick 800** (22.1 ms): the path queue's budget (`advance`, 6.4 ms, most of it in `forEachEdgeMemo`) and 13's items tick (4.4 ms).
+2. **The new day (799)** (21.4 ms): 20's `DayPassed` 6.8 ms. Of `createOne`'s 5.8 ms under the profiler, about 2.5 ms is the entity store's `write`/`set`. A likely cause is `SortedIndexStore.set`: it splices each new index into the store's sorted list (about 25,000 items), and a reused slot lands mid-list, about 4 µs a splice in a microbenchmark. A batched or lazily merged index list in `src/core/entities.ts` would cut it; iteration order must stay ascending. 18's `DayPassed` 4.8 ms (the arrivals; `portableWealth` is now 0.5).
+3. **Tick 500** (16.8 ms): 13's items tick, about 9 to 10 ms (the save's backlog of goods in `wants`; `clearAside` 2.6, `bestFor` 1.7).
