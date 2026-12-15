@@ -157,6 +157,16 @@ export class ZoneTool {
     return env.readers.of<BuildingsReader>('14').zone(this.selected) !== undefined;
   }
 
+  /**
+   * Whether the panel lays itself out in fewer rows than it needs, its lists scrolling (24 § Fortress
+   * screen layout: a panel cut above the corner boxes): the menu's zone list, the owner list and a
+   * stockpile's editor do; the settings of another zone do not.
+   */
+  scrollsWhenCut(env: Pick<PanelContext, 'readers'>): boolean {
+    if (this.ownerOpen || !this.inspects(env)) return true;
+    return env.readers.of<BuildingsReader>('14').zone(this.selected)?.type === 'stockpile';
+  }
+
   /** Back to the menu (`[y]`, `Esc` from a zone's settings): no tool, no zone, the map's clicks pick zones again. */
   menu(): void {
     this.cancel();

@@ -1250,12 +1250,26 @@ export class FortressScreen implements Screen {
   }
 
   /**
+   * Whether the open panel lays itself out in fewer rows than it needs, its lists or its whole body
+   * scrolling, so that it may be cut above the corner boxes (24 § Fortress screen layout). Those
+   * that do not (fixed lines, or lists that stop at the panel's last row) stand beside the map
+   * instead: Designate, Calendar, Civilizations, Overlays, Population, the panel list, and a zone's
+   * settings other than a stockpile's.
+   */
+  private scrollsWhenCut(): boolean {
+    const id = this.ui.panel;
+    if (id === 'zones') return this.zones.scrollsWhenCut(this.ctx);
+    return !(id === 'designate' || id === 'calendar' || id === 'civilizations' || id === 'overlays' || id === 'population' || id === 'panels');
+  }
+
+  /**
    * Graphics mode: the rows the open panel takes (`panelFit`), and whether it is laid over the map:
    * when they fit in `GUI_PANEL_OVER_SHARE` of the map view's rows under the stock bar. A panel
    * drawn over the map is cut to them, the map showing below it. One whose rows would reach the row
    * above the corner boxes is cut to the cap ({@link panelCap}) and, while it shows the same thing,
    * drawn into the cap's rows (`cut`), its lists scrolling as on a short window; one that draws
-   * past those rows (`past`: it cannot lay itself out in them) stands beside the map instead. The
+   * past those rows (`past`: it cannot lay itself out in them), or that does not scroll
+   * ({@link scrollsWhenCut}), stands beside the map instead. The
    * frame lays the sidebar out by {@link sidebarOver}, composing again when it has changed.
    */
   private fitOver(surface: Surface, rect: Rect, records: PanelRecords, under: CellsSaved | null, cut: boolean, key: string, past: boolean): void {
@@ -1285,6 +1299,12 @@ export class FortressScreen implements Screen {
     const most = Math.floor(GUI_PANEL_OVER_SHARE * Math.max(0, map.rows - 1));
     const cap = this.panelCap(surface);
     if (fit.rows <= most && cap !== null && fit.rows > cap) {
+      // One that does not scroll would lose its last lines there: it stands beside the map while it shows the same thing.
+      if (!this.scrollsWhenCut()) {
+        this.cut = { key, rows: cap, beside: true };
+        this.overRows = null;
+        return;
+      }
       // Its title row and its foot at the least; else it stands beside the map.
       this.overRows = cap >= 2 ? cap : null;
       if (this.overRows === null) return;
