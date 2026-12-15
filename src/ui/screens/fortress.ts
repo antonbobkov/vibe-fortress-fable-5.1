@@ -1659,7 +1659,13 @@ export class FortressScreen implements Screen {
   mapView(): MapView {
     const given = this.host.mapView?.();
     if (given !== undefined) return given;
-    this.glyphView ??= new GlyphMapView({ cam: this.ui, rect: () => this.host.layout().map, cellPx: () => 1, size: () => this.host.readers.map });
+    this.glyphView ??= new GlyphMapView({
+      cam: this.ui,
+      rect: () => this.host.layout().map,
+      cellPx: () => 1,
+      size: () => this.host.readers.map,
+      coveredTop: () => (stockBarRect(this.host.layout().map) === null ? 0 : 1),
+    });
     return this.glyphView;
   }
 

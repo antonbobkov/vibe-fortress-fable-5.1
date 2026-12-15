@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1051 | [The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item](work/T-1051-iso-new-view-frames.md) | [T-968](archive/tasks/T-968-iso-frame-budget.md) | — | open |
 | T-1115 | [Measure the graphical frame at zoom 1 over a big fortress](work/T-1115-gfx-frame-at-zoom-1.md) | [src](../reports/audits/2026-12-10-graphics-playtest-4.md) | — | open |
 | T-1161 | [The reference fortress's new day and hours still take 20 to 50 ms a tick at 4×](work/T-1161-reference-new-day-tick.md) | [src](archive/tasks/T-1154-full-stockpiles-return-hitch.md) | — | open |
-| T-1209 | [In glyph mode the stock bar hides the map's northmost row when the view is at the map's north edge](work/T-1209-glyph-view-row-under-stock-bar.md) | [src](archive/tasks/T-1192-farm-crops-that-cannot-grow.md) | — | open |
 | T-1211 | [A gate door lost two days before the end, with no breaker or blast seen, fails "gate doors built"](work/T-1211-gate-door-lost-at-end-witness.md) | [src](archive/tasks/T-1203-three-year-script-builds-round-wagon.md) | — | open |
 | T-1213 | [On the three-year fixture an hour saved from the walks goes to idling, not to work](work/T-1213-fixture-idle-share.md) | [src](archive/tasks/T-1168-walks-to-needs-pacing.md) | — | open |
 
