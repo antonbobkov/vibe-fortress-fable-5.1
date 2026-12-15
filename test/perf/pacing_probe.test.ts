@@ -34,7 +34,8 @@
  * jobs by state (mean jobs a sample), the blocked jobs by type and reason (mean jobs a sample), and
  * the open jobs of its labors the idle passed over, by type (% of them), and for `barred` the first
  * eligibility check each reachable one failed (`barredWhy`, % of the `barred` samples). `work`
- * is split by the job type held, and `months` gives the work, idle and duty shares by 28 days.
+ * is split by the job type held, `idleHands` gives the three-year script's tiles waiting for idle hands
+ * at the samples with an idle dwarf (mean, and % of those samples with none waiting), and `months` gives the work, idle and duty shares by 28 days.
  */
 import { describe, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -43,6 +44,7 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '@core/constants';
 import { CRITICAL } from '@systems/dwarves/needs';
 import type { ActivityPlan } from '@systems/dwarves/state';
 import type { ItemsReader } from '@systems/items';
+import type { TerrainReader } from '@systems/terrain/reader';
 import type { JobBoard } from '@systems/jobs';
 import type { TestWorld } from '../scenarios/test-world';
 import {
@@ -118,6 +120,8 @@ function measure(seed: string): void {
   let w: TestWorld;
   let play: (until: number) => void;
   let base = 0;
+  /** The three-year script's tiles waiting for idle hands (T-1213, `keepIdleHandsBusy`), or null. */
+  let busyWaiting: (() => number) | null = null;
   if (seed === 'reference') {
     w = buildScriptedReference();
     base = w.tick;
@@ -129,6 +133,8 @@ function measure(seed: string): void {
     const peril = Number(/-p(\d)-/.exec(seed)?.[1] ?? 0);
     w = threeYearsWorld(seed, peril);
     const state = setupThreeYearsFortress(w);
+    const terrain = w.readers.of<TerrainReader>('03');
+    busyWaiting = () => (state.economy.busy ?? []).filter((t) => terrain.designationAt(t) !== null).length;
     play = (until) => {
       while (w.tick < until) {
         playThreeYears(w, state, Math.min(w.tick < 20 * TICKS_PER_DAY ? 100 : 300, until - w.tick));
@@ -222,6 +228,8 @@ function measure(seed: string): void {
   };
   const blockedWhy = new Map<string, number>();
   let samples = 0;
+  /** Samples with an idle dwarf: the idle hands' tiles waiting, summed, and the samples with none waiting. */
+  const busy = { samples: 0, waiting: 0, none: 0 };
   let idleSamples = 0;
   const boardSum = { open: 0, active: 0, blocked: 0, dwarves: 0, idle: 0 };
   /** Per 28 days: dwarf-ticks, work, idle, duty, ticks. */
@@ -261,6 +269,10 @@ function measure(seed: string): void {
     }
     boardSum.open += openJobs.length; boardSum.active += active; boardSum.blocked += blocked; boardSum.dwarves += dwarves; boardSum.idle += idle.length;
     for (const id of idle) { idleSamples += 1; why[classify(id, openJobs, active, blocked)] += 1; }
+    if (idle.length > 0 && busyWaiting !== null) {
+      const waiting = busyWaiting();
+      busy.samples += 1; busy.waiting += waiting; if (waiting === 0) busy.none += 1;
+    }
   };
   const watch = (): void => {
     if (w.tick < from || w.tick > end) return;
@@ -385,6 +397,7 @@ function measure(seed: string): void {
       barredWhy: top(barredWhy, Math.max(1, why.barred), 10),
       blockedWhy: Object.fromEntries([...blockedWhy.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 10).map(([k, v]) => [k, r1(v / Math.max(1, samples))])), passedOver: top(passedOver, Math.max(1, why.labor + why.unreachable + why.barred), 10) },
     workByType: top(workByType, share.work, 15),
+    idleHands: { waiting: r1(busy.waiting / Math.max(1, busy.samples)), noneWaiting: r1(100 * busy.none / Math.max(1, busy.samples)) },
     months: [...months.entries()].sort((a, b) => a[0] - b[0]).map(([m, [n, wk, idl, duty, ticks]]) => ({ day: m * 28, work: pct2(wk, n), idle: pct2(idl, n), duty: pct2(duty, n), dwarves: r1(n / Math.max(1, ticks)) })),
     walks: walkSummary,
     betweenSleeps: stretch('sleep'), betweenMeals: stretch('eat'), betweenDrinks: stretch('drink'), betweenBodyNeeds: stretch('body'),

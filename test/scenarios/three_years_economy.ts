@@ -154,9 +154,9 @@ export const PICKS_KEPT = 2;
  * 30.1% of the dwarves' day, the board offering most of them no job they might take.
  */
 export const IDLE_HANDS = 2;
-export const BUSY_PER_IDLE = 4;
+export const BUSY_PER_IDLE = 6;
 export const BUSY_PRIORITY = 7;
-export const BUSY_RADIUS = 24;
+export const BUSY_RADIUS = 32;
 export const BUSY_LEVELS = 6;
 
 /** The founder who is Broker from the first day: the mason, who works beside the depot. */
