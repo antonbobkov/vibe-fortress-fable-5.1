@@ -6,7 +6,7 @@
 
 ## Why
 
-A level change on the graphical map holds the view last drawn while the new view's layers are built and drawn into the canvas backend's keeping ([T-1051](../../work/T-1051-iso-new-view-frames.md)): on the reference fortress the new view shows from frame 24 (0.4 s at 60 Hz), longer on a slower machine. A level visited before shows at once, since its layers are kept. Every layer is keyed by the view's level, so the nine levels a view draws are all built again for a level next to it, though a probe of the reference and played fixtures (zoom 2, levels 24–31) found that only the view's level and the one under it come out different: every level further down draws the same pictures from both views, and with the view above the hill every layer is the same.
+A level change on the graphical map holds the view last drawn while the new view's layers are built and drawn into the canvas backend's keeping ([T-1051](T-1051-iso-new-view-frames.md)): on the reference fortress the new view shows from frame 24 (0.4 s at 60 Hz), longer on a slower machine. A level visited before shows at once, since its layers are kept. Every layer is keyed by the view's level, so the nine levels a view draws are all built again for a level next to it, though a probe of the reference and played fixtures (zoom 2, levels 24–31) found that only the view's level and the one under it come out different: every level further down draws the same pictures from both views, and with the view above the hill every layer is the same.
 
 ## What to do
 

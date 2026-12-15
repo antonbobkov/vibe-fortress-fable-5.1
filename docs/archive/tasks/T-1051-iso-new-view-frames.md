@@ -1,6 +1,8 @@
 # T-1051 — The frames after a turn, a level change or a light step within 8 ms, with margin for a hauled item
 
-**Source:** [the frame budget's measurement](../../reports/audits/2026-12-08-graphics-frame-budget.md) (T-968) · **Size:** M · **Needs:** T-968 · **Status:** open
+**Closed:** 2026-12-14, in 52f71a2d.
+
+**Source:** [the frame budget's measurement](../../../reports/audits/2026-12-08-graphics-frame-budget.md) (T-968) · **Size:** M · **Needs:** T-968 · **Status:** open
 
 ## Why
 
@@ -30,9 +32,16 @@ lint, typecheck, docs:check; the iso unit tests; every iso and render golden byt
 
 The graphics frame budgets are judged on a runner-normalised figure, not raw ms, because GitHub's runners differ in speed by about 25 % and a frame is about twice the still frame of its own run. Normalised frame = frame ms × (4.0 / the same run's still-frame ms), what the frame would take on a runner whose still frame is 4.0 ms. The budget stays 8 ms on that figure, on two runs. (Recorded in performance-budget.md § Rendering budget and 23 § Graphical mode › Performance.) A run of frames after a change (a turn, a level change, a new season) is judged by every frame of it.
 
+## Decision (orchestrator, 2026-12-14, second)
+
+1. **The turn.** After a quarter turn, frames 38 and 40 (readying the held-back view's base, up to `ISO_READY_LAYERS_PER_FRAME` = 32 layers a frame) run 14 and 25–29 ms normalised. Spread that readying by time, as the held frames already are, so no frame after a turn goes over 8 ms normalised; the turn may show about 0.1 s later. The pixels of each shown frame must not change (0 pixels differ against the reference backend). Unit tests for the time-spread readying.
+2. **One-off frames.** A frame over 8 ms normalised fails only if it recurs in the same case on both runs. A one-off frame that a trace shows is garbage collection is noted, not failed; but if a trace shows a repeatable allocation burst behind it (such as the new season's frames 23, 29 and 59), cut the allocation where that is cheap. The rule goes in performance-budget.md § Rendering budget and in the measurement's verdict logic.
+
+Measured on two runs; T-1051 closes when every case meets the rule on both.
+
 ## Progress (2026-12-09, branch t1051-iso-render)
 
-Left open: the frames are much shorter but not all within 8 ms ([the measurement](../../reports/audits/2026-12-09-graphics-view-change-frames.md)). Done:
+Left open: the frames are much shorter but not all within 8 ms ([the measurement](../../../reports/audits/2026-12-09-graphics-view-change-frames.md)). Done:
 
 - **Turns and level changes.** The game's map holds the view it last drew while the new view's layers are built, and shows the new view once they are all built. On the reference fortress in Chromium that takes 26 frames after a turn and 22 after a level down. The first frame after a turn takes 21 ms, down from 95 ms.
 - **Budgets.** `ISO_LAYER_REDRAWS_PER_FRAME` is now 4 and `ISO_LAYER_BUILD_OPS_PER_FRAME` 500. A new season's frames take 6.7–11 ms, down from 9.5–21 ms.
@@ -47,7 +56,7 @@ Left to do:
 
 ## Progress (2026-12-10, branch t1051-render-frames)
 
-Still open: on the reference fortress the frames after a view change are shorter but many still take more than 8 ms ([the measurement](../../reports/audits/2026-12-10-graphics-held-frames-and-layer-bytes.md)). Done:
+Still open: on the reference fortress the frames after a view change are shorter but many still take more than 8 ms ([the measurement](../../../reports/audits/2026-12-10-graphics-held-frames-and-layer-bytes.md)). Done:
 
 - **Held views.** A layer is built a tile at a time, 300 ops a frame, a large one over several frames. The canvas backend draws a held view's layers into their canvases 300 ops a frame, and the view stays held until they are drawn. The held frames after a turn take 5.5–13.0 ms, down from 6.7–23.5 ms. The turn shows from frame 47 instead of 27.
 - **The moving pass** visits only the tiles each moving layer names, not every tile in view.
@@ -61,7 +70,7 @@ Left to do:
 
 ## Progress (2026-12-10, branch t1051-frames)
 
-Still open: on the reference fortress one or two frames of a run still take 8–9.5 ms ([the measurement](../../reports/audits/2026-12-10-graphics-view-change-ahead.md)). Done:
+Still open: on the reference fortress one or two frames of a run still take 8–9.5 ms ([the measurement](../../../reports/audits/2026-12-10-graphics-view-change-ahead.md)). Done:
 
 - **Held frames** draw the list last drawn, as it was, with no moving pass. They build 480 ops and draw 400 a frame. After a turn they take 1.9–9.4 ms (1 of 40 over 8 ms), and the turn shows from frame 41, not 47.
 - **The frame that shows a turn** takes 4.8–5.8 ms, down from 24 ms. The backend makes the new view's tinted frames, base and a frame of it ahead, while the view is held.
@@ -74,7 +83,7 @@ Left to do:
 
 ## Progress (2026-12-10, branch t1051-moving)
 
-Still open: a run's new season can have 1–2 frames of 8.4–8.7 ms, and single frames of 15–350 ms come on both branches ([the measurement](../../reports/audits/2026-12-10-graphics-moving-pass-and-snow.md)). Done:
+Still open: a run's new season can have 1–2 frames of 8.4–8.7 ms, and single frames of 15–350 ms come on both branches ([the measurement](../../../reports/audits/2026-12-10-graphics-moving-pass-and-snow.md)). Done:
 
 - **The moving pass** takes 1.1–1.6 ms, down from 1.9–2.9 ms. It asks the overlays only where liquid lies and the plants only on their crops and stumps, keeps each mover's redraws while nothing changes, and keeps each dwarf's pictures.
 - **Held frames are weighed by time** on the game's clock: building stops after `ISO_HELD_BUILD_MS` (a step at least), and the backend draws as many ops as fit in `ISO_HELD_DRAW_MS`. No held frame went over 8 ms in four runs.
@@ -83,11 +92,11 @@ Left to do:
 
 - Find the single long frames (a still or hauled frame of 15–350 ms, on the base too): a pause of the page, or a garbage collection the frame's allocations cause.
 - The new season's frames of 8.4–8.7 ms.
-- The frame at 4× is [its own follow-up](../archive/tasks/T-1090-iso-frame-at-4x.md).
+- The frame at 4× is [its own follow-up](T-1090-iso-frame-at-4x.md).
 
 ## Progress (2026-12-10, branch t1090-frame-4x)
 
-Still open: on GitHub's slower runners a new season, a turn or a level change can still have 1–3 frames over 8 ms ([the measurement](../../reports/audits/2026-12-10-graphics-frame-at-4x.md)). Done:
+Still open: on GitHub's slower runners a new season, a turn or a level change can still have 1–3 frames over 8 ms ([the measurement](../../../reports/audits/2026-12-10-graphics-frame-at-4x.md)). Done:
 
 - **The long single frames, traced.** The page marks each frame over 8 ms; `measure.yml -f perf_env=GRAPHICS_TRACE=1` traces Chromium and reports the garbage collections and the longest other events within each. The long pauses are major collections: a hauled item's frame of 157 ms was 150 ms of one, a session frame of 35 ms 29 ms, a level change's 17.5 ms 14 ms. Frames of 15–20 ms with no collection come at the same frame numbers every run (the played fixture at 4×, a lighting step's layers built again with about 150 tinted frames made): frame work.
 
@@ -108,10 +117,10 @@ Left to do:
 
 ## Progress (2026-12-10, branch t1051-alloc)
 
-Still open, at low priority: the remaining frames over 8 ms are within what GitHub's runners differ by ([the measurement](../../reports/audits/2026-12-10-graphics-frame-allocations.md)). In one set of runs started together the still frame took 2.3–4.9 ms (about 1.5×), more than any change here moves a case. Done:
+Still open, at low priority: the remaining frames over 8 ms are within what GitHub's runners differ by ([the measurement](../../../reports/audits/2026-12-10-graphics-frame-allocations.md)). In one set of runs started together the still frame took 2.3–4.9 ms (about 1.5×), more than any change here moves a case. Done:
 
 - **Fewer objects a frame.** The renderer's moving ops, the composer's bookkeeping and the bounds work reuse arrays and buffers from frame to frame: a third fewer bytes allocated in most cases (the reference still frames 159 → 104 MB over 60 frames, a session 354 → 266 MB).
-- **Major collections are not rarer for it** (12–16 a run in the base, 13–14 in the change). Within the measured frames they land in 3–6 cases a run, at different places each run, in the base and the change alike. Minor collections cost 0.0–0.3 ms a frame. The rest of the page sets when the major ones come: canvases, the measurement's full-frame reads, and the simulation (the item search's spatial queries, [a follow-up](../archive/tasks/T-1103-spatial-query-allocations.md)).
+- **Major collections are not rarer for it** (12–16 a run in the base, 13–14 in the change). Within the measured frames they land in 3–6 cases a run, at different places each run, in the base and the change alike. Minor collections cost 0.0–0.3 ms a frame. The rest of the page sets when the major ones come: canvases, the measurement's full-frame reads, and the simulation (the item search's spatial queries, [a follow-up](T-1103-spatial-query-allocations.md)).
 - **A lighting step's tinted frames are made over the frames its layers are built in.** A paced frame counts a tinted frame asked for first as `ISO_LAYER_TINT_OPS` ops and hands the ops for the backend to make then.
 
 | Run (still frame) | After a turn | After a level down | After a new season |
@@ -124,11 +133,11 @@ Left to do: nothing that a measurement on these runners can tell from noise. A r
 
 ## Progress (2026-12-12, branch t-level-lag-mouse)
 
-- A settled view now builds and draws the views a level up and down ahead ([T-NEW level-first-visit](../archive/tasks/T-1136-level-first-visit.md)): a level change from a view still a while shows from frame 6–9 on the reference fortress, not 25–37 ([the measurement](../../reports/audits/2026-12-12-graphics-level-ahead.md)). Turns are still built when they happen. The 8 ms margin is not wholly met yet (one frame of 8.3–10.3 ms in some runs), so T-1051 stays open.
+- A settled view now builds and draws the views a level up and down ahead ([T-NEW level-first-visit](T-1136-level-first-visit.md)): a level change from a view still a while shows from frame 6–9 on the reference fortress, not 25–37 ([the measurement](../../../reports/audits/2026-12-12-graphics-level-ahead.md)). Turns are still built when they happen. The 8 ms margin is not wholly met yet (one frame of 8.3–10.3 ms in some runs), so T-1051 stays open.
 
 ## Progress (2026-12-14, branch t-frame-ratio): measured on the normalised frame
 
-Still open: the turn misses the budget on every run, in two frames just before the new view shows; a new season meets it on one run of two. The level changes and the hauled item meet it. Measured on the reference fortress on two runs and a third traced one, with no renderer change; 0 pixels differ in every case. See the [report](../../reports/audits/2026-12-14-graphics-frame-normalised.md).
+Still open: the turn misses the budget on every run, in two frames just before the new view shows; a new season meets it on one run of two. The level changes and the hauled item meet it. Measured on the reference fortress on two runs and a third traced one, with no renderer change; 0 pixels differ in every case. See the [report](../../../reports/audits/2026-12-14-graphics-frame-normalised.md).
 
 | Case (reference fortress) | 49463525565 (still 4.36 ms) | 49463530653 (still 4.36 ms) | 49464410037, traced (still 4.32 ms) |
 |---|---|---|---|
@@ -149,3 +158,16 @@ Proposal (not done; the code is unchanged):
 - **Spread the base's readying by time, not by a count of layers.** Held frames already weigh their building and drawing by `ISO_HELD_BUILD_MS` and `ISO_HELD_DRAW_MS`. Weigh the base's 32 layers a frame the same way, and the two spikes become ~5–8 frames of the held view's usual cost, with the turn shown about 0.1 s later. That would meet the budget with one rule. Its cost to see first: how much later the turn shows.
 - **Or give a turn its own budget.** A turn is not a steady frame: one comes when the player turns the camera, and the view is held, so nothing on screen moves badly when a frame is late. If the owner prefers the turn to show as soon as it does now, a turn's frames could be judged by their own budget, for example no frame over 33 ms normalised (two display frames at 60 Hz) and at most two frames over 8 ms a turn. Today's frames would meet it (29.4 ms at most). I prefer the first: it keeps one rule, and the delay is small.
 - **The new season's long frames are collections.** Under the rule as written they count. Weigh them by whether the frames' own allocations bring the collections on (t1051-alloc found the page's other work sets when they come), or judge a run of frames after a change on its frames with no major collection in them, as traced.
+
+## Progress (2026-12-14, branch t1051-turn): done
+
+Every case meets the budget under the rule of two runs (the second decision above) on both fixtures, with 0 pixels differing. See the [report](../../../reports/audits/2026-12-14-graphics-turn-ready-by-time.md).
+
+- **What made the turn's spikes.** The profile put them in the frame drawn ahead from the base, not in the base's layers. It was drawn twice, once for each time the list is handed over, and the first was thrown away. Each made the new view's creatures' runs on their pages in its midst, and each draw from a page just drawn on waited for it.
+- **The frame ahead once.** The renderer marks the list's last handing (`DrawList.nextShows`), and only that one gets a frame drawn ahead.
+- **The runs first.** Its runs go on their pages first, in frames of their own, as many a frame as any frame makes.
+- **By time.** The base and the frame ahead are drawn in steps, `ISO_READY_STEPS_PER_FRAME` before a frame is timed, then as many as fit in `ISO_READY_DRAW_MS` on the clock (`ISO_READY_STEPS_MIN` to `ISO_READY_STEPS_MAX`). The frames that make the view ready now stay under 6.1 ms normalised.
+- **When the turn shows.** From frame 48 on the faster run, not 41: 0.12 s later. On a slow runner it shows from frame 54.
+- **The budget over two runs.** `twoRunVerdict` (`test/perf/graphics-frame.ts`) and `test/perf/graphics_budget_verdict.test.ts` judge two runs' results. The rule is in performance-budget.md § Rendering budget.
+- **The one-offs left.** On the slow run: the frame that shows a turn (8.52 ms normalised, its first moving pass over the new view) and a new season's frame 51 on the played fixture (8.97).
+- **The new season's long frames.** A trace with allocations found no burst of the new season's own, so nothing was cut.
