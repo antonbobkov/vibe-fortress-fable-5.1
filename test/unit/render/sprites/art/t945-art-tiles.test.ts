@@ -109,6 +109,8 @@ describe('T-945 art: every tile, wall, floor and fluid variant', () => {
       if (k.startsWith('tile:wall/') || k.startsWith('tile:fortification/') || k.startsWith('tile:undiscovered/')) expect(Object.keys(def.frames).sort(), k).toEqual(['top', 'u', 'v']);
       else if (k.startsWith('tile:ramp/')) expect(Object.keys(def.frames).sort(), k).toEqual(['mu', 'mv', 'pu', 'pv']);
       else if (k === 'tile:floor/snow-edge' || k === 'tile:floor/snow-fringe') expect(Object.keys(def.frames), k).toEqual(Array.from({ length: 15 }, (_v, m) => `m${m + 1}`));
+      // T-1223: a pool of rain water and its glint, tinted apart.
+      else if (k === 'tile:floor/puddles') expect(Object.keys(def.frames), k).toEqual(['idle', 'glint']);
       else expect(Object.keys(def.frames), k).toEqual(['idle']);
       if (k.startsWith('tile:wall/') || k.startsWith('tile:cut/') || k.startsWith('tile:ramp/') || k.startsWith('tile:stair/')) expect([def.size, def.anchor], k).toEqual([{ w: 32, h: 34 }, { x: 16, y: 22 }]);
       if (k.startsWith('tile:floor/')) expect([def.size, def.anchor], k).toEqual([{ w: 32, h: 24 }, { x: 16, y: 12 }]);

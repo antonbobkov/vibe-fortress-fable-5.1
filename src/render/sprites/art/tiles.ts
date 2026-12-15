@@ -16,7 +16,8 @@
  *   the layer tints with the cut's colour leaning toward the material's;
  * - floors (`tile:floor/<finish or surface>`): the floor diamond, variants as frames; the surfaces
  *   `moss`, `snow`, `mud` and `ash` are drawn over what they cover, in the surface's colour;
- *   `tile:floor/puddles`, a pool of rain water alone, over wet grass and mud; `tile:floor/foot`, a small patch
+ *   `tile:floor/puddles`, a pool of rain water alone, over wet grass and mud (`idle` the flat pool,
+ *   `glint` its glint alone, each tinted apart); `tile:floor/foot`, a small patch
  *   of bare ground fraying into the grass, at a plant's foot on a meadow; the snow's feathering at its
  *   edge, `tile:floor/snow-edge` (a snowed tile's cover thinning toward the unsnowed sides) and
  *   `tile:floor/snow-fringe` (an unsnowed tile's ragged fringe of snow along the snowed sides),
@@ -624,18 +625,27 @@ function inPool(a: number, b: number, variant: number): boolean {
   return false;
 }
 
+/** A pool's body: one flat shade, darker than the ground it lies on (T-1223), so it reads as a wet patch, not an object. */
+export const POOL_LEVEL = 0.46;
+
+/** Whether (a, b) is on the pool's glint: the row in from its far edge, across the middle half of the pool. */
+function onGlint(a: number, b: number, variant: number): boolean {
+  if (!inPool(a, b, variant) || inPool(a - 2 * POOL_PIXEL, b - 2 * POOL_PIXEL, variant) || !inPool(a - POOL_PIXEL, b - POOL_PIXEL, variant)) return false;
+  const { ca, cb, r } = poolOf(variant);
+  return Math.abs(a - b - (ca - cb)) < 0.5 * r;
+}
+
 /**
- * A pool of rain water (T-1198): one uneven pool, its far edge a pixel darker (the bank's shadow), a
- * one-pixel glint the row in from it across its middle at full light (the tint, the water's
- * shallowest colour); below 0 off it.
+ * A pool of rain water (T-1198, flat since T-1223): one uneven pool in one shade, `POOL_LEVEL`, with
+ * no lip (an outline reads as a thing lying there); below 0 off it. Its glint is {@link poolGlint}.
  */
 function puddles(a: number, b: number, _px: number, _py: number, variant: number): number {
-  if (!inPool(a, b, variant)) return -1;
-  if (!inPool(a - POOL_PIXEL, b - POOL_PIXEL, variant)) return 0.38;
-  // The glint: the row in from the far edge, across the pool's middle.
-  const { ca, cb, r } = poolOf(variant);
-  if (Math.abs(a - b - (ca - cb)) < 0.6 * r && !inPool(a - 2 * POOL_PIXEL, b - 2 * POOL_PIXEL, variant)) return 1;
-  return 0.62;
+  return inPool(a, b, variant) ? POOL_LEVEL : -1;
+}
+
+/** A pool's glint alone (T-1223): a short one-pixel line the row in from its far edge, at full light; below 0 elsewhere. */
+function poolGlint(a: number, b: number, _px: number, _py: number, variant: number): number {
+  return onGlint(a, b, variant) ? 1 : -1;
 }
 
 /** Mud: wet earth churned into ridges (a pool of rain water lies on some, `tile:floor/puddles`). */
@@ -789,7 +799,7 @@ defineFloor('tile:floor/grass', grass, VARIANTS);
 defineFloor('tile:floor/moss', moss, VARIANTS);
 defineFloor('tile:floor/snow', snow, VARIANTS);
 defineFloor('tile:floor/mud', mud, VARIANTS);
-definePartialFloor('tile:floor/puddles', { idle: puddles }, VARIANTS);
+definePartialFloor('tile:floor/puddles', { idle: puddles, glint: poolGlint }, VARIANTS);
 definePartialFloor('tile:floor/foot', { idle: plantFoot }, VARIANTS);
 definePartialFloor('tile:floor/snow-edge', Object.fromEntries(MASKS.map((m) => [snowMaskAnim(m), snowEdge(m)])), VARIANTS);
 definePartialFloor('tile:floor/snow-fringe', Object.fromEntries(MASKS.map((m) => [snowMaskAnim(m), snowFringe(m)])), VARIANTS);

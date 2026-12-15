@@ -89,11 +89,20 @@ export const ISO_GRASS_TONE_STEPS = 6;
 /** How far the graphical map darkens wet grass (grass under mud) toward black. */
 export const ISO_WET_GRASS_DARK = 0.3;
 
-/** One wet grass tile in this many, by tile hash, shows a pool of rain water. */
-export const ISO_PUDDLE_ONE_IN = 8;
+/** One wet grass tile in this many, by tile hash, shows a pool of rain water (T-1223: fewer, from 8). */
+export const ISO_PUDDLE_ONE_IN = 24;
 
-/** One mud tile in this many, by tile hash, shows a pool of rain water. */
-export const ISO_MUD_PUDDLE_ONE_IN = 3;
+/** One mud tile in this many, by tile hash, shows a pool of rain water (T-1223: fewer, from 3). */
+export const ISO_MUD_PUDDLE_ONE_IN = 9;
+
+/** How far a pool of rain water on wet grass leans from the grass's colour toward the water's shallowest (`water_1`). */
+export const ISO_PUDDLE_WATER_MIX = 0.3;
+
+/** A pool's opacity over its ground. */
+export const ISO_PUDDLE_ALPHA = 0.85;
+
+/** How far a pool's glint leans from the water's shallowest colour toward white. */
+export const ISO_PUDDLE_GLINT_LIGHT = 0.35;
 
 /** Of a plant's or boulder's four side neighbours, how many outdoor grass ones put it on the meadow's grass, and how many wet grass ones make that grass wet. */
 export const ISO_PLANT_GRASS_SIDES = 2;

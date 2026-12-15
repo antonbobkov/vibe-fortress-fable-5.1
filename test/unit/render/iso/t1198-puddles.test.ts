@@ -1,8 +1,9 @@
 /**
  * T-1198: the rain's pools read as water, not as dirt or blood (23 § Graphical mode › Terrain
  * pictures). A wet grass tile in `ISO_PUDDLE_ONE_IN` and a mud tile in `ISO_MUD_PUDDLE_ONE_IN` show
- * one uneven pool in the water ramp's shallowest colour (`water_1`), its far edge darker and a
- * one-pixel glint at full light; the mud picture has no dark puddles of its own.
+ * one uneven pool; the mud picture has no dark puddles of its own. T-1223 made the pool flat and
+ * darker than its ground (`t1223-flat-puddles.test.ts`): on wet grass the grass leaning toward
+ * `water_1`, on mud the mud's own colour, with a glint lightened from `water_1`.
  */
 
 import { readFileSync } from 'node:fs';
@@ -94,6 +95,9 @@ function namesAt(b: { list: DrawList; camera: IsoCamera }, x: number, y: number)
 
 const red = (c: Rgb): number => (c >> 16) & 255;
 const blue = (c: Rgb): number => c & 255;
+const GLINT = new Set<number>();
+for (let k = 0; k < (SPRITES.get('tile:floor/puddles')?.frames['glint'] ?? 0); k += 1) GLINT.add(atlas.frame(atlas.resolve('tile:floor/puddles'), 'glint', k * 125, 0).id);
+const isGlint = (op: SpriteOp): boolean => GLINT.has(op.frame.id);
 
 describe('T-1198 the rain\'s pools are water', () => {
   const b = field();
@@ -106,47 +110,20 @@ describe('T-1198 the rain\'s pools are water', () => {
   const mud = pools(W / 2 + 2, W - 2);
   const tiles = (W / 2 - 4) * (W - 4);
 
-  it('draws a pool in the water ramp\'s shallowest colour, blue and not the mud\'s brown', () => {
-    const water = palette.color('water_1');
+  it('draws a pool\'s glint in the water\'s colour lightened, blue and not the mud\'s brown', () => {
     expect(grass.length).toBeGreaterThan(0);
-    for (const op of [...grass, ...mud]) {
-      expect(op.tint).toBe(water);
-      expect(blue(op.tint as Rgb)).toBeGreaterThan(red(op.tint as Rgb) + 64);
-    }
+    const glints = [...grass, ...mud].filter(isGlint);
+    expect(glints.length).toBe([...grass, ...mud].length / 2);
+    for (const op of glints) expect(blue(op.tint as Rgb)).toBeGreaterThan(red(op.tint as Rgb) + 64);
   });
 
   it('shows a pool on about one wet grass tile in ISO_PUDDLE_ONE_IN and one mud tile in ISO_MUD_PUDDLE_ONE_IN', () => {
-    expect(grass.length).toBeGreaterThan(tiles / ISO_PUDDLE_ONE_IN / 2);
-    expect(grass.length).toBeLessThan((tiles / ISO_PUDDLE_ONE_IN) * 1.5);
-    expect(mud.length).toBeGreaterThan(tiles / ISO_MUD_PUDDLE_ONE_IN / 2);
-    expect(mud.length).toBeLessThan((tiles / ISO_MUD_PUDDLE_ONE_IN) * 1.5);
-  });
-
-  it('draws one pool a tile, with a darker far edge and a glint at full light', () => {
-    const s = atlas.resolve('tile:floor/puddles');
-    for (let k = 0; k < (SPRITES.get('tile:floor/puddles')?.frames['idle'] ?? 0); k += 1) {
-      const r = atlas.pixels(atlas.frame(s, 'idle', k * 125, 0));
-      const levels = new Map<number, number>();
-      let top = Infinity;
-      let topLevel = -1;
-      for (let y = 0; y < r.height; y += 1) {
-        for (let x = 0; x < r.width; x += 1) {
-          if (r.alphaAt(x, y) === 0) continue;
-          const c = r.get(x, y).c & 255;
-          levels.set(c, (levels.get(c) ?? 0) + 1);
-          if (y < top) {
-            top = y;
-            topLevel = c;
-          }
-        }
-      }
-      const shades = [...levels.keys()].sort((p, q) => p - q);
-      // Three shades: the far edge darkest (its topmost pixel), the body, the glint at full light.
-      expect(shades.length, `frame ${k}`).toBe(3);
-      expect(topLevel, `frame ${k}`).toBe(shades[0]);
-      expect(shades[2], `frame ${k}`).toBe(255);
-      expect(levels.get(shades[1] as number) as number, `frame ${k}`).toBeGreaterThan(levels.get(255) as number);
-    }
+    const g = grass.filter((op) => !isGlint(op)).length;
+    const m = mud.filter((op) => !isGlint(op)).length;
+    expect(g).toBeGreaterThan(tiles / ISO_PUDDLE_ONE_IN / 2);
+    expect(g).toBeLessThan((tiles / ISO_PUDDLE_ONE_IN) * 1.5);
+    expect(m).toBeGreaterThan(tiles / ISO_MUD_PUDDLE_ONE_IN / 2);
+    expect(m).toBeLessThan((tiles / ISO_MUD_PUDDLE_ONE_IN) * 1.5);
   });
 
   it('draws the mud picture with no dark puddles of its own', () => {
