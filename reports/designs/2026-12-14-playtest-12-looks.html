@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play-test 12: four looks, mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h2 .num { color: var(--accent); margin-right: 8px; }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .card img.px { image-rendering: pixelated; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .strip figure { margin: 0; }
+  .strip img { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; border: 1px solid var(--rule); }
+  .strip figcaption { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .grid, .strip { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-14</div>
+<h1>Play-test 12: four looks, mocked up</h1>
+<p class="lede">Play-test 12 filed four look findings in graphics mode at 1920 × 1080. Each is mocked up here with 2–4 options beside the game as it is now, every picture drawn by the game itself.</p>
+<p class="meta">How: play-test 12's day-5 save (seed <code>pt12-a</code>, Coldford) played on with master after T-1214, then the whole screen drawn by the game at 1920 × 1080 in graphics mode, with the renderer's source patched as Vite loads it for each option (mock-up code on branch <code>t-pt12-look-mockups</code>, not for master). Full screens here are scaled to 1280 × 720; click any picture for its own size. The PNGs are in <code>out/t-pt12-look-mockups/</code>. Report: <code>reports/audits/2026-12-14-playtest-12.md</code>.</p>
+</div>
+
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Finding</th><th>Recommendation</th><th>What it does</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>1 · Hill ghost's dark bands (<code>T-NEW-gfx-hill-ghost-dark-bands</code>)</td><td><b>C</b></td><td>The slope's steps ghost like the rest of the hill; the rims become grassy banks</td><td>S: two small rules in <code>terrain.ts</code>; hill goldens</td></tr>
+<tr><td>2 · Side panel wide and empty (<code>T-NEW-gfx-side-panel-wide-and-empty</code>)</td><td><b>D</b> (C first)</td><td>Interface size 1 at 1920 × 1080, then short panels laid over the map</td><td>C: S (one rule); B: M (layout)</td></tr>
+<tr><td>3 · Puddles read as gems (<code>T-NEW-gfx-puddles-read-as-gems</code>)</td><td><b>C</b></td><td>A flat, dark wet patch with a glint, and a third as many</td><td>S: a texture, a tint, two constants</td></tr>
+<tr><td>4 · Wagon crowd marks (<code>T-NEW-gfx-wagon-crowd-marks</code>)</td><td><b>B</b></td><td>The day case is gone after T-1214; sleepers get one <code>z ×5</code> mark and a 5 px <code>z</code></td><td>S: the <code>z</code>'s art and a count path</td></tr>
+</tbody></table></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">1</span>The hill-top ghost's dark bands</h2>
+<div class="prose">
+<p>T-1194 ghosts a hill's top over the cut where the view's level runs under it. Play-test 12 saw near-black hatched bands inside the ghost and, at zoom 1, long ridges with striped rims that read as roads.</p>
+<p><b>What the marks are</b> (probed on the save): the black bands are cut tops whose column reaches a <b>ramp</b> first, where the hill's slope steps up a level; the ghost takes only a floor or a plant's ground, so those tiles keep the bare slate hatch. The striped rims are the <b>outdoor ramps on the view's level</b>, the slope from the meadow up onto the hill, each drawn as bare ground in its own soil (loam, sand, clay).</p>
+<p class="meta">Scenes: day 7 at noon, zoom 1 at the wagon (full screen and a crop of the north-east ridge at 1.5×) and zoom 2 south-east of the wagon (a crop of the bands at 2×).</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">Black bands along the slope's steps; rims striped brown, tan and red tile by tile.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-14-playtest-12-looks/hill-z1-now.webp"><img src="2026-12-14-playtest-12-looks/hill-z1-now.webp" alt="Now, zoom 1"></a><figcaption>Zoom 1, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z1-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z1-now-crop.webp" alt=""></a><figcaption>Zoom 1, the ridge, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z2-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z2-now-crop.webp" alt=""></a><figcaption>Zoom 2, the bands, 2×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">A · the slope's steps ghosted</div>
+    <p class="what">A ramp over the cut ghosts as the hill's ground (the meadow's grass): the bands go, the ghost is one area.</p>
+    <p class="cost">Cost: <code>hillGround</code> takes an outdoor ramp; its ground gets the grass flag; one clause in spec 23; hill goldens.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/hill-z1-A.webp"><img src="2026-12-14-playtest-12-looks/hill-z1-A.webp" alt="A, zoom 1"></a><figcaption>Zoom 1, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z1-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z1-A-crop.webp" alt=""></a><figcaption>Zoom 1, the ridge, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z2-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z2-A-crop.webp" alt=""></a><figcaption>Zoom 2, the bands, 2×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">B · A, rims in one soil brown</div>
+    <p class="what">As A, and the outdoor ramps in one brown: no stripes, but the ridges read even more as dirt roads with kerbs.</p>
+    <p class="cost">Cost: as A, plus the ramp's tint.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/hill-z1-B.webp"><img src="2026-12-14-playtest-12-looks/hill-z1-B.webp" alt="B, zoom 1"></a><figcaption>Zoom 1, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z1-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z1-B-crop.webp" alt=""></a><figcaption>Zoom 1, the ridge, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z2-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z2-B-crop.webp" alt=""></a><figcaption>Zoom 2, the bands, 2×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">C · A, rims as grassy banks<span class="tag">pick</span></div>
+    <p class="what">As A, and an outdoor ramp takes its grassy neighbours' grass (<code>tile:ramp/grass</code> exists): the hill reads as raised meadow.</p>
+    <p class="cost">Cost: small (a meadow-grass rule for ramps, as plants have); every surface ramp turns green, so goldens with outdoor ramps change.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/hill-z1-C.webp"><img src="2026-12-14-playtest-12-looks/hill-z1-C.webp" alt="C, zoom 1"></a><figcaption>Zoom 1, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z1-C-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z1-C-crop.webp" alt=""></a><figcaption>Zoom 1, the ridge, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z2-C-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z2-C-crop.webp" alt=""></a><figcaption>Zoom 2, the bands, 2×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">D · C, the ghost stronger</div>
+    <p class="what">As C, and the ghost's ground at 0.7, its plants at 0.5 (now 0.45 and 0.3).</p>
+    <p class="cost">Cost: two constants; the cut's hatching shows less, so the hill reads a little more like the view's own ground.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/hill-z1-D.webp"><img src="2026-12-14-playtest-12-looks/hill-z1-D.webp" alt="D, zoom 1"></a><figcaption>Zoom 1, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z1-D-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z1-D-crop.webp" alt=""></a><figcaption>Zoom 1, the ridge, 1.5×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/hill-z2-D-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/hill-z2-D-crop.webp" alt=""></a><figcaption>Zoom 2, the bands, 2×</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Recommendation: C.</b> A alone removes the bands, the main fault, for a few lines; C also turns the striped rims into grassy banks, so a hill reads as raised meadow and not as a road with kerbs. B makes the road look worse. D's stronger ghost blurs the "this is above your level" cue T-1194 chose 0.45 for, for little gain once the bands and stripes are gone.</p></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">2</span>The side panel: wide and mostly empty</h2>
+<div class="prose">
+<p>Every panel opens 864 px wide at 1920 × 1080 and most fill a few rows. The cause: graphics mode's Auto Interface size is 1.5 there (24 px cells, the 80 × 45 grid of the 1280 × 800 layout), and the sidebar is <code>SIDEBAR_COLS</code> = 36 of those 80 columns.</p>
+<p class="meta">Scenes: day 7 at noon, zoom 2 at the wagon, with Designate (<code>d</code>), Build (<code>b</code>) and the carpenter's workshop (a click on it) open. Under each option, the panel's top-left at its own pixels, to judge the text's size.</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">36 of 80 columns (45%); Designate fills 12 rows, Build 8.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-now.webp"><img src="2026-12-14-playtest-12-looks/panel-dig-now.webp" alt="Now, Designate"></a><figcaption>Designate</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/panel-build-now.webp"><img src="2026-12-14-playtest-12-looks/panel-build-now.webp" alt="Now, Build"></a><figcaption>Build</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/panel-workshop-now.webp"><img src="2026-12-14-playtest-12-looks/panel-workshop-now.webp" alt="Now, workshop"></a><figcaption>Carpenter's workshop</figcaption></figure>
+    </div>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/panel-dig-now-crop.webp" alt=""></a><figcaption>Designate's corner, 1:1</figcaption></figure>
+  </div>
+  <div class="card">
+    <div class="label">A · a narrower panel</div>
+    <p class="what">The panel 30 columns (720 px, 38%) in graphics mode.</p>
+    <p class="cost">Cost: panels are laid out for 36 columns, so Designate's right column and the workshop's keys are cut (<code>»</code>); each panel's graphics layout would have to reflow (M–L) for 6 columns.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-A.webp"><img src="2026-12-14-playtest-12-looks/panel-dig-A.webp" alt="A, Designate"></a><figcaption>Designate</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/panel-build-A.webp"><img src="2026-12-14-playtest-12-looks/panel-build-A.webp" alt="A, Build"></a><figcaption>Build</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/panel-workshop-A.webp"><img src="2026-12-14-playtest-12-looks/panel-workshop-A.webp" alt="A, workshop"></a><figcaption>Carpenter's workshop</figcaption></figure>
+    </div>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/panel-dig-A-crop.webp" alt=""></a><figcaption>Designate's corner, 1:1</figcaption></figure>
+  </div>
+  <div class="card">
+    <div class="label">B · sized to its content, over the map</div>
+    <p class="what">The panel as tall as its content, under the stock bar, laid over the map, which keeps the whole width. A panel as tall as the view (the workshop) stays as now.</p>
+    <p class="cost">Cost: M. <code>computeLayout</code> and the iso view's rect; each panel reports its rows; the minimap and camera bar step left only when a panel reaches them.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-B.webp"><img src="2026-12-14-playtest-12-looks/panel-dig-B.webp" alt="B, Designate"></a><figcaption>Designate</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/panel-build-B.webp"><img src="2026-12-14-playtest-12-looks/panel-build-B.webp" alt="B, Build"></a><figcaption>Build</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/panel-workshop-B.webp"><img src="2026-12-14-playtest-12-looks/panel-workshop-B.webp" alt="B, workshop"></a><figcaption>Carpenter's workshop (as now)</figcaption></figure>
+    </div>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/panel-dig-B-crop.webp" alt=""></a><figcaption>Designate's corner, 1:1</figcaption></figure>
+  </div>
+  <div class="card">
+    <div class="label">C · Interface size 1 at 1920 × 1080</div>
+    <p class="what">Auto picks Interface size 1 (16 px cells, a 120 × 67 grid): the panel 576 px (30%), all text and widgets at 16 px; the workshop shows its whole recipe list.</p>
+    <p class="cost">Cost: S. <code>graphicsAutoZoom</code>'s rule and spec 23's sentence on the grid growing with the window. Text as large as glyph mode's at 1280 × 800.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-C.webp"><img src="2026-12-14-playtest-12-looks/panel-dig-C.webp" alt="C, Designate"></a><figcaption>Designate</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/panel-build-C.webp"><img src="2026-12-14-playtest-12-looks/panel-build-C.webp" alt="C, Build"></a><figcaption>Build</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/panel-workshop-C.webp"><img src="2026-12-14-playtest-12-looks/panel-workshop-C.webp" alt="C, workshop"></a><figcaption>Carpenter's workshop</figcaption></figure>
+    </div>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-C-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/panel-dig-C-crop.webp" alt=""></a><figcaption>Designate's corner, 1:1</figcaption></figure>
+  </div>
+  <div class="card pick">
+    <div class="label">D · C and B<span class="tag">pick</span></div>
+    <p class="what">Interface size 1, and short panels laid over a full-width map.</p>
+    <p class="cost">Cost: both; C can land first on its own.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-D.webp"><img src="2026-12-14-playtest-12-looks/panel-dig-D.webp" alt="D, Designate"></a><figcaption>Designate</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/panel-build-D.webp"><img src="2026-12-14-playtest-12-looks/panel-build-D.webp" alt="D, Build"></a><figcaption>Build</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/panel-workshop-D.webp"><img src="2026-12-14-playtest-12-looks/panel-workshop-D.webp" alt="D, workshop"></a><figcaption>Carpenter's workshop (as C)</figcaption></figure>
+    </div>
+    <figure><a href="2026-12-14-playtest-12-looks/panel-dig-D-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/panel-dig-D-crop.webp" alt=""></a><figcaption>Designate's corner, 1:1</figcaption></figure>
+  </div>
+</div>
+<div class="callout"><p><b>Recommendation: D, with C first.</b> C is a one-rule change that gives the map 70% of the width with every panel at once and shows a workshop's whole recipe list; B then gives short panels (Designate, Military, the Wild tab, Look) back the rest of the map. A costs a reflow of every panel for six columns. If the owner wants to keep the large text, B alone is the option.</p></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">3</span>Puddles that read as gems</h2>
+<div class="prose">
+<p>After the thaw the meadow carried hundreds of hard blue ovals for days. Each pool is drawn whole in the brook's palest blue with a darker lip along its far edge, so it is a light, saturated oval with an outline, the way an item is drawn; one wet grass tile in 8 has one, one mud tile in 3.</p>
+<p class="meta">Scenes: day 7 at noon, four days after the thaw. Zoom 2 at the wagon (full screen; a crop of the farm plots at 2×) and zoom 1 (a crop of the meadow at 1.5×).</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">Hard light-blue ovals with a dark lip; a sprinkle of blue dots at zoom 1.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-now.webp"><img src="2026-12-14-playtest-12-looks/puddles-z2-now.webp" alt="Now, zoom 2"></a><figcaption>Zoom 2, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z2-now-crop.webp" alt=""></a><figcaption>Zoom 2, the farm plots, 2×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z1-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z1-now-crop.webp" alt=""></a><figcaption>Zoom 1, the meadow, 1.5×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">A · a flat wet patch with a glint</div>
+    <p class="what">No lip; the pool darker than the ground (its colour 30% toward the water), see-through, with a short light glint.</p>
+    <p class="cost">Cost: the pool's texture and a glint frame in <code>tiles.ts</code>, the tint in <code>floor()</code>; wet-meadow goldens.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-A.webp"><img src="2026-12-14-playtest-12-looks/puddles-z2-A.webp" alt="A, zoom 2"></a><figcaption>Zoom 2, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z2-A-crop.webp" alt=""></a><figcaption>Zoom 2, the farm plots, 2×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z1-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z1-A-crop.webp" alt=""></a><figcaption>Zoom 1, the meadow, 1.5×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">B · fewer</div>
+    <p class="what">One wet grass tile in 24, one mud tile in 9 (now 8 and 3). Drying sooner after a thaw is a weather change, not mocked up.</p>
+    <p class="cost">Cost: two constants.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-B.webp"><img src="2026-12-14-playtest-12-looks/puddles-z2-B.webp" alt="B, zoom 2"></a><figcaption>Zoom 2, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z2-B-crop.webp" alt=""></a><figcaption>Zoom 2, the farm plots, 2×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z1-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z1-B-crop.webp" alt=""></a><figcaption>Zoom 1, the meadow, 1.5×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">C · A and B<span class="tag">pick</span></div>
+    <p class="what">Flat wet patches with a glint, a third as many.</p>
+    <p class="cost">Cost: both, still small.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-C.webp"><img src="2026-12-14-playtest-12-looks/puddles-z2-C.webp" alt="C, zoom 2"></a><figcaption>Zoom 2, 1920 × 1080</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z2-C-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z2-C-crop.webp" alt=""></a><figcaption>Zoom 2, the farm plots, 2×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/puddles-z1-C-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/puddles-z1-C-crop.webp" alt=""></a><figcaption>Zoom 1, the meadow, 1.5×</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Recommendation: C.</b> A alone stops them reading as objects (a dark patch with a glint reads as water on the ground); B takes the sprinkle off the zoom 1 meadow. On a farm plot's mud A's pool is a dark grey patch and still a little stone-like: the build should try the mud's own colour, darkened, under the glint.</p></div>
+
+<!-- ================================================================== -->
+<h2><span class="num">4</span>The wagon's crowd marks</h2>
+<div class="prose">
+<p><b>Recheck after T-1214: the day case is gone.</b> At 8 a.m., noon and 3 p.m. on day 7 the founders stand round the wagon, each on a tile of its own: no <code>×N</code> and no white-rimmed cut-outs. Only the sleepers' marks are left.</p>
+</div>
+<div class="strip">
+  <figure><a href="2026-12-14-playtest-12-looks/wagonday-h8-now-crop.webp"><img src="2026-12-14-playtest-12-looks/wagonday-h8-now-crop.webp" alt=""></a><figcaption>Day 7, 8 a.m., zoom 4 (1:1)</figcaption></figure>
+  <figure><a href="2026-12-14-playtest-12-looks/wagonday-h12-now.webp"><img src="2026-12-14-playtest-12-looks/wagonday-h12-now-crop.webp" alt=""></a><figcaption>Noon (click for the whole screen)</figcaption></figure>
+  <figure><a href="2026-12-14-playtest-12-looks/wagonday-h15-now-crop.webp"><img src="2026-12-14-playtest-12-looks/wagonday-h15-now-crop.webp" alt=""></a><figcaption>3 p.m.: one asleep in the wagon, its <code>z</code> a blue <code>I</code></figcaption></figure>
+</div>
+<div class="prose">
+<p>The night case stands, a little earlier now: on day 6 at 5 p.m. five founders sleep in the wagon's tile (probed hour by hour), shown as a white <code>×5</code> and three 3 px <code>z</code>s, each a blue <code>I</code> at zoom 4: the 3 × 3 <code>z</code> is literally <code>###/.#./###</code>. A lone sleeper shows the same <code>I</code>.</p>
+<p class="meta">Scenes: day 6 at 5 p.m. at zoom 4 (full screen; crop 2×) and zoom 2 (crop 3×); day 7 at 10 p.m., three asleep, at zoom 4 (crop 2×).</p>
+</div>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now (C · keep it)</div>
+    <p class="what">A white <code>×5</code> and 3 px <code>z</code>s that read as <code>I</code>s.</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-14-playtest-12-looks/wagon-eve4-now.webp"><img src="2026-12-14-playtest-12-looks/wagon-eve4-now.webp" alt="Now"></a><figcaption>Day 6, 5 p.m., zoom 4, 1920 × 1080</figcaption></figure>
+    <figure><a href="2026-12-14-playtest-12-looks/wagon-eve4-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-eve4-now-crop.webp" alt=""></a><figcaption>Zoom 4, five asleep, 2×</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/wagon-night4-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-night4-now-crop.webp" alt=""></a><figcaption>10 p.m., zoom 4, three asleep, 2×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/wagon-eve2-now-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-eve2-now-crop.webp" alt=""></a><figcaption>5 p.m., zoom 2, 3×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card">
+    <div class="label">A · stacked z's, no count</div>
+    <p class="what">Each sleeper's <code>z</code> drawn as two stacked <code>z</code>s, 4 and 5 px, rising; no count over a tile whose creatures all sleep.</p>
+    <p class="cost">Cost: the <code>fx:sleep_z</code> art and <code>sleepMark</code>'s pixels; <code>drawCount</code> skips a sleeping crowd. How many are inside is lost.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/wagon-eve4-A.webp"><img src="2026-12-14-playtest-12-looks/wagon-eve4-A.webp" alt="A"></a><figcaption>Day 6, 5 p.m., zoom 4, 1920 × 1080</figcaption></figure>
+    <figure><a href="2026-12-14-playtest-12-looks/wagon-eve4-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-eve4-A-crop.webp" alt=""></a><figcaption>Zoom 4, five asleep, 2×</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/wagon-night4-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-night4-A-crop.webp" alt=""></a><figcaption>10 p.m., zoom 4, three asleep, 2×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/wagon-eve2-A-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-eve2-A-crop.webp" alt=""></a><figcaption>5 p.m., zoom 2, 3×</figcaption></figure>
+    </div>
+  </div>
+  <div class="card pick">
+    <div class="label">B · one mark: z ×5<span class="tag">pick</span></div>
+    <p class="what">A tile of sleepers shows one mark, a 5 px <code>z</code> and <code>×5</code> in the <code>z</code>'s blue, and no <code>z</code>s of its own; any other sleeper's <code>z</code> is 5 px.</p>
+    <p class="cost">Cost: the same art change plus a count path in <code>drawCount</code>.</p>
+    <figure><a href="2026-12-14-playtest-12-looks/wagon-eve4-B.webp"><img src="2026-12-14-playtest-12-looks/wagon-eve4-B.webp" alt="B"></a><figcaption>Day 6, 5 p.m., zoom 4, 1920 × 1080</figcaption></figure>
+    <figure><a href="2026-12-14-playtest-12-looks/wagon-eve4-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-eve4-B-crop.webp" alt=""></a><figcaption>Zoom 4, five asleep, 2×</figcaption></figure>
+    <div class="pair">
+      <figure><a href="2026-12-14-playtest-12-looks/wagon-night4-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-night4-B-crop.webp" alt=""></a><figcaption>10 p.m., zoom 4, three asleep, 2×</figcaption></figure>
+      <figure><a href="2026-12-14-playtest-12-looks/wagon-eve2-B-crop.webp"><img class="px" src="2026-12-14-playtest-12-looks/wagon-eve2-B-crop.webp" alt=""></a><figcaption>5 p.m., zoom 2, 3×</figcaption></figure>
+    </div>
+  </div>
+</div>
+<div class="callout"><p><b>Recommendation: B.</b> It keeps the count (how many are in there) and says what they are doing in one mark, and the 5 px <code>z</code> reads as a <code>z</code> at every zoom. A's stacked <code>z</code>s look lively but cover the roof with marks and drop the number. The day's silhouettes need nothing: T-1214 took them away.</p></div>
+
+</main>
+</body>
+</html>

@@ -28,3 +28,21 @@ And for the day: the silhouette of a standing dwarf thinner-rimmed and tinted (s
 ## Tests
 
 Goldens of the wagon scene if a change is picked.
+
+## Options
+
+Mock-ups 2026-12-14 (branch `t-pt12-look`): `reports/designs/2026-12-14-playtest-12-looks.html` § 4, pictures `out/t-pt12-look-mockups/wagon*.png`. Play-test 12's `pt12a-d5` save played on with master after T-1214, the wagon at zoom 4 and 2, each drawn by the game at 1920 × 1080 with `src/render/iso/layers/creatures.ts` and `src/render/sprites/art/sleep.ts` patched as Vite loads them (mock-up code on branch `t-pt12-look-mockups`).
+
+**Recheck after T-1214: the day case is gone.** At 8 a.m., noon and 3 p.m. on day 7 the founders stand round the wagon each on a tile of its own: no `×N`, no white-rimmed cut-outs (`wagonday-h8/h12/h15`). Only the sleepers' marks are left:
+
+- In the evening (day 6 at 5 p.m., probed hour by hour) five founders sleep in the wagon's tile: a white `×5` and three 3 px `z`s, each of which reads as a blue `I` (the 3 × 3 `z` is literally `###/.#./###`).
+- A lone sleeper (day 7 at 10 p.m., three in the wagon; 3 p.m., one) shows the same `I`.
+
+| | What changes | Cost |
+|---|---|---|
+| Now | `×5` in white plus 3 px `z`s that read as `I`s | — |
+| A | Each sleeper's `z` drawn as two stacked `z`s (4 and 5 px, rising); no count over a tile whose creatures are all asleep | `fx:sleep_z` art and `sleepMark`'s pixels; `drawCount` skips a sleeping crowd; the count of sleepers is lost |
+| B | A tile of sleepers shows one mark, a 5 px `z` and `×5`, in the `z`'s blue; the sleepers' own `z`s are left off; any other sleeper's `z` is 5 px | the same art change plus a count path in `drawCount` |
+| C | Keep it | — |
+
+**Recommendation: B.** It keeps the count (how many are in there) and says what they are doing in one mark, and the 5 px `z` reads as a `z` at every zoom; A's stacked `z`s look lively but cover the roof with marks and drop the number.

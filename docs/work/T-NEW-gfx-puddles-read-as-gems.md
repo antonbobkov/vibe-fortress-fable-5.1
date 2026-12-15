@@ -21,3 +21,18 @@ Mock-ups of the same views, then a pick:
 ## Tests
 
 Goldens of a wet meadow if a change is picked.
+
+## Options
+
+Mock-ups 2026-12-14 (branch `t-pt12-look`): `reports/designs/2026-12-14-playtest-12-looks.html` § 3, pictures `out/t-pt12-look-mockups/puddles-*.png`. Play-test 12's `pt12a-d5` save played on to day 7 at noon (four days after the thaw) on master, zoom 2 at the wagon and the farm plots and zoom 1, each drawn by the game at 1920 × 1080 with `src/render/iso/layers/terrain.ts` and `src/render/sprites/art/tiles.ts` patched as Vite loads them (mock-up code on branch `t-pt12-look-mockups`).
+
+Why they read as pebbles: the pool is drawn whole in `water_1`, the brook's palest blue, with a darker lip along its far edge, so it is a lighter, saturated oval with an outline, the way an item is drawn; on wet grass one tile in 8 has one, on mud one in 3.
+
+| | What changes | Cost |
+|---|---|---|
+| Now | Hard light-blue ovals with a dark lip; hundreds of blue dots at zoom 1 | — |
+| A | A flat pool: no lip, the body darker than the ground (its colour 30% of the way to the water), see-through at 0.85, and a short light glint (the water lightened) over it: a wet patch catching the light | the pool's texture and a glint frame in `tiles.ts`, the tint in `floor()`; wet-meadow goldens |
+| B | Fewer: one wet grass tile in 24, one mud tile in 9 | two constants (`ISO_PUDDLE_ONE_IN`, `ISO_MUD_PUDDLE_ONE_IN`); drying sooner after a thaw is a weather change (07), not mocked up |
+| C | A and B | both |
+
+**Recommendation: C.** A alone stops them reading as objects (a dark patch with a glint reads as water standing on the ground); B takes the sprinkle off the zoom 1 meadow. On a farm plot's mud A's pool is a dark grey patch: still a little stone-like, so the build should try the mud's own colour, darkened, under the glint.
