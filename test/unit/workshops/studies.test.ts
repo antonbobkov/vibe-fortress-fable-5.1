@@ -2,6 +2,8 @@
  * Four Benches (`12-workshops-and-professions.md` § Studies; `workshops-and-recipes.md` § Studies):
  * the studies table, what a fortress knows, ordering a study, its trials, the level-5 rule, saves.
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { roundTrip } from '@app/game-save';
 import { contentRegistry, loadContent } from '@content/loader';
@@ -99,8 +101,9 @@ describe('Four Benches: the studies table', () => {
     }
     expect(constants.CRAFT_KNOWN_LEVEL).toBe(EMBARK_SKILL_MAX_PER_SKILL);
     expect(constants.CRAFT_KNOWN_LEVEL).toBe(COVERAGE_SKILL);
-    // The new game path is not switched on in this version: a new fortress knows everything.
-    expect(constants.STUDIES_AT_EMBARK).toBe(false);
+    // The switch for new games is the spec's tuning row, `on` or `off`.
+    const spec = readFileSync(fileURLToPath(new URL('../../../docs/02-systems/12-workshops-and-professions.md', import.meta.url)), 'utf8');
+    expect(/\| `STUDIES_AT_EMBARK` \| (on|off) \|/.exec(spec)?.[1]).toBe(constants.STUDIES_AT_EMBARK ? 'on' : 'off');
   });
 });
 

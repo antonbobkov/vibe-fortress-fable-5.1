@@ -17,3 +17,23 @@ Studies are built and tested but stay off: `STUDIES_AT_EMBARK` in `src/systems/w
 ## Tests
 
 `st_sites`. The three-year run measured with studies on, against its run with studies off. The embark presets' brought workshops (`st_brought_at_embark`) with the switch on.
+
+## Decision
+
+- **Who studies.** A new game begins the study state at its arrival when `STUDIES_AT_EMBARK` is on (the app's new game passes the headless option `studies`), not on every `Embarked`: a scenario world, a unit test's world and the world-hashes golden still know everything, as 12 § Studies says. The three-year fortress (`threeYearsWorld`) stands for a new game and follows the switch; `DEEPHOLM_STUDIES=1` or `0` forces it for a measurement.
+- **The script's player** (`test/scenarios/script-studies.ts`, through `command`): a workshop or recipe the script asks for and the hall has not worked out has its study ordered first in a built host's list (a global order while none stands); a refused recipe order is given again once its study is done.
+- **The six professions and the splints move change play with the switch off**: every wave is drawn from 18 professions, so the long runs' timelines move from their first wave (day 29). Bone splints and crutches at the mason's change no script's play.
+- **st_sites** reaches all 18 workshops on every embark biome and the Glasslands with the Balanced party (it brings flax thread, cloth, leather and meals), so no trial or supply was changed.
+- **The switch flip** is the branch's last commit, kept separate, to merge after T-1226 (the build menu and workshop panel).
+
+## Progress
+
+Measured on GitHub (`test/perf/t1227_studies_probe.test.ts`, three years, [data](../../reports/data/2026-12-15-t1227-studies-three-years.json)), studies on against off:
+
+| Seed | Living / deaths on | off | Idle % on / off | Work % on / off |
+|---|---|---|---|---|
+| three-years-p0-3 | 80 / 0 | 80 / 0 | 4.4 / 4.5 | 52.8 / 52.8 |
+| three-years-p0-1 | 76 / 1 | 75 / 0 | 3.5 / 3.6 | 53.9 / 54.6 |
+| three-years-p2-3 | 80 / 1 | 80 / 8 | 5.0 / 3.3 | 47.2 / 44.3 |
+
+Day each workshop opened (p0-3 / p0-1 / p2-3; b brought, s studied): craftsdwarf b1/b1/b1 and jeweler b1/b1/b1 (the founders' crafting and gem cutting at 5); wood furnace s33/s35/s20; smelter s39/s39/s44; butcher b57/b169/b85; kennel b141/b29/s88; mechanic's b113/b57/b29; forge b113/b113/b29; kiln b113/b85/s118; loom b113/s127/b85; leatherworks b113/b197/b57; clothier s116/s117/s122. Never asked for by the script: the laboratory, bowyer, farmer's workshop, runeforge, smokehouse and tannery. Recipe studies done: 8 to 11 a fortress (the first, Fittings, on days 8 to 21; steel on days 241 to 250). Trials used 9 to 10 ore, 12 to 13 logs, 15 to 41 bars and 30 to 50 drinks, by 18 to 27 dwarves.

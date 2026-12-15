@@ -1,0 +1,1856 @@
+{
+ "studies-0-three-years-p0-3": {
+  "seed": "three-years-p0-3",
+  "peril": 0,
+  "studies": false,
+  "days": 336,
+  "workshops": [
+   {
+    "type": "alchemist",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "bowyer",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "butcher",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "clothier",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 113,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "craftdwarf",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 3,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "farmers_workshop",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "forge",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 125,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "jeweler",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 38,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kennel",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kiln",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 113,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "leatherworks",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "loom",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 113,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "mechanic",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "runeforge",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smelter",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 32,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smokehouse",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "tannery",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "wood_furnace",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 32,
+    "points": 0,
+    "size": 60
+   }
+  ],
+  "recipeStudies": {},
+  "recipeStudiesOrdered": [],
+  "trials": {},
+  "trialDwarves": 0,
+  "trialsSpent": {},
+  "asked": {},
+  "refused": {},
+  "idlePct": 4.5,
+  "workPct": 52.8,
+  "byYear": [
+   {
+    "idlePct": 6.5,
+    "workPct": 53.3
+   },
+   {
+    "idlePct": 4.2,
+    "workPct": 54.4
+   },
+   {
+    "idlePct": 4.3,
+    "workPct": 51.8
+   }
+  ],
+  "living": 80,
+  "deaths": 0,
+  "deathCauses": [],
+  "waves": [
+   {
+    "day": 29,
+    "count": 4
+   },
+   {
+    "day": 57,
+    "count": 3
+   },
+   {
+    "day": 85,
+    "count": 5
+   },
+   {
+    "day": 113,
+    "count": 12
+   },
+   {
+    "day": 141,
+    "count": 12
+   },
+   {
+    "day": 169,
+    "count": 12
+   },
+   {
+    "day": 225,
+    "count": 12
+   },
+   {
+    "day": 253,
+    "count": 12
+   },
+   {
+    "day": 281,
+    "count": 1
+   }
+  ]
+ },
+ "studies-0-three-years-p0-1": {
+  "seed": "three-years-p0-1",
+  "peril": 0,
+  "studies": false,
+  "days": 336,
+  "workshops": [
+   {
+    "type": "alchemist",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "bowyer",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "butcher",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "clothier",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 117,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "craftdwarf",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 3,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "farmers_workshop",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "forge",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 124,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "jeweler",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 31,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kennel",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kiln",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 116,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "leatherworks",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "loom",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 117,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "mechanic",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "runeforge",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smelter",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 32,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smokehouse",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "tannery",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "wood_furnace",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 31,
+    "points": 0,
+    "size": 60
+   }
+  ],
+  "recipeStudies": {},
+  "recipeStudiesOrdered": [],
+  "trials": {},
+  "trialDwarves": 0,
+  "trialsSpent": {},
+  "asked": {},
+  "refused": {},
+  "idlePct": 3.6,
+  "workPct": 54.6,
+  "byYear": [
+   {
+    "idlePct": 5.5,
+    "workPct": 50.3
+   },
+   {
+    "idlePct": 4.2,
+    "workPct": 55.2
+   },
+   {
+    "idlePct": 2.9,
+    "workPct": 55.1
+   }
+  ],
+  "living": 75,
+  "deaths": 0,
+  "deathCauses": [],
+  "waves": [
+   {
+    "day": 29,
+    "count": 4
+   },
+   {
+    "day": 57,
+    "count": 3
+   },
+   {
+    "day": 85,
+    "count": 3
+   },
+   {
+    "day": 113,
+    "count": 10
+   },
+   {
+    "day": 169,
+    "count": 12
+   },
+   {
+    "day": 197,
+    "count": 6
+   },
+   {
+    "day": 225,
+    "count": 12
+   },
+   {
+    "day": 253,
+    "count": 12
+   },
+   {
+    "day": 309,
+    "count": 6
+   }
+  ]
+ },
+ "studies-0-three-years-p2-3": {
+  "seed": "three-years-p2-3",
+  "peril": 2,
+  "studies": false,
+  "days": 336,
+  "workshops": [
+   {
+    "type": "alchemist",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "bowyer",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "butcher",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "clothier",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 123,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "craftdwarf",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 4,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "farmers_workshop",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "forge",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 6,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "jeweler",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 37,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kennel",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 21,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kiln",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 114,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "leatherworks",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "loom",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 113,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "mechanic",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "runeforge",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smelter",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 5,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smokehouse",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "tannery",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "wood_furnace",
+    "known": true,
+    "day": null,
+    "how": "known from the start",
+    "ordered": null,
+    "trials": 0,
+    "built": 5,
+    "points": 0,
+    "size": 60
+   }
+  ],
+  "recipeStudies": {},
+  "recipeStudiesOrdered": [],
+  "trials": {},
+  "trialDwarves": 0,
+  "trialsSpent": {},
+  "asked": {},
+  "refused": {},
+  "idlePct": 3.3,
+  "workPct": 44.3,
+  "byYear": [
+   {
+    "idlePct": 6,
+    "workPct": 54
+   },
+   {
+    "idlePct": 3.3,
+    "workPct": 43.2
+   },
+   {
+    "idlePct": 2.7,
+    "workPct": 43.1
+   }
+  ],
+  "living": 80,
+  "deaths": 8,
+  "deathCauses": [
+   "70:bled_out",
+   "140:bled_out",
+   "225:bled_out",
+   "231:infection",
+   "238:bled_out",
+   "262:bled_out",
+   "263:bled_out",
+   "270:infection"
+  ],
+  "waves": [
+   {
+    "day": 29,
+    "count": 4
+   },
+   {
+    "day": 57,
+    "count": 4
+   },
+   {
+    "day": 85,
+    "count": 5
+   },
+   {
+    "day": 113,
+    "count": 12
+   },
+   {
+    "day": 143,
+    "count": 9
+   },
+   {
+    "day": 169,
+    "count": 12
+   },
+   {
+    "day": 197,
+    "count": 6
+   },
+   {
+    "day": 226,
+    "count": 12
+   },
+   {
+    "day": 253,
+    "count": 12
+   },
+   {
+    "day": 281,
+    "count": 5
+   }
+  ]
+ },
+ "studies-1-three-years-p0-3": {
+  "seed": "three-years-p0-3",
+  "peril": 0,
+  "studies": true,
+  "days": 336,
+  "workshops": [
+   {
+    "type": "alchemist",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "bowyer",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "butcher",
+    "known": true,
+    "day": 57,
+    "how": "brought (butchery)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "clothier",
+    "known": true,
+    "day": 116,
+    "how": "studied",
+    "ordered": 113,
+    "trials": 6,
+    "built": 125,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "craftdwarf",
+    "known": true,
+    "day": 1,
+    "how": "brought (crafting)",
+    "ordered": null,
+    "trials": 0,
+    "built": 3,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "farmers_workshop",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "forge",
+    "known": true,
+    "day": 113,
+    "how": "brought (weaponsmithing)",
+    "ordered": null,
+    "trials": 0,
+    "built": 125,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "jeweler",
+    "known": true,
+    "day": 1,
+    "how": "brought (gem_cutting)",
+    "ordered": null,
+    "trials": 0,
+    "built": 31,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kennel",
+    "known": true,
+    "day": 141,
+    "how": "brought (animal_training)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kiln",
+    "known": true,
+    "day": 113,
+    "how": "brought (pottery)",
+    "ordered": 113,
+    "trials": 0,
+    "built": 114,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "leatherworks",
+    "known": true,
+    "day": 113,
+    "how": "brought (leatherworking)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "loom",
+    "known": true,
+    "day": 113,
+    "how": "brought (weaving)",
+    "ordered": 113,
+    "trials": 0,
+    "built": 114,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "mechanic",
+    "known": true,
+    "day": 113,
+    "how": "brought (mechanics)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "runeforge",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smelter",
+    "known": true,
+    "day": 39,
+    "how": "studied",
+    "ordered": 31,
+    "trials": 10,
+    "built": 40,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smokehouse",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "tannery",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "wood_furnace",
+    "known": true,
+    "day": 33,
+    "how": "studied",
+    "ordered": 31,
+    "trials": 6,
+    "built": 35,
+    "points": 0,
+    "size": 60
+   }
+  ],
+  "recipeStudies": {
+   "carp_arms": 7,
+   "carp_fittings": 10,
+   "kit_fine": 18,
+   "mason_statuary": 84,
+   "kiln_ash": 116,
+   "still_spirits": 117,
+   "forge_wares": 131,
+   "forge_blades": 134,
+   "forge_mail": 138,
+   "smelt_steel": 250,
+   "cloth_bedding": 274
+  },
+  "recipeStudiesOrdered": [
+   "carp_fittings",
+   "carp_arms",
+   "kit_fine",
+   "mason_statuary",
+   "still_spirits",
+   "kiln_ash",
+   "forge_mail",
+   "forge_blades",
+   "forge_wares",
+   "smelt_steel",
+   "cloth_bedding"
+  ],
+  "trials": {
+   "carp_arms": 4,
+   "carp_fittings": 3,
+   "kit_fine": 4,
+   "ws_wood_furnace": 6,
+   "ws_smelter": 10,
+   "mason_statuary": 9,
+   "still_spirits": 10,
+   "ws_clothier": 6,
+   "kiln_ash": 3,
+   "forge_blades": 7,
+   "forge_wares": 4,
+   "forge_mail": 7,
+   "smelt_steel": 9,
+   "cloth_bedding": 6
+  },
+  "trialDwarves": 18,
+  "trialsSpent": {
+   "log": 13,
+   "ingredient": 8,
+   "ore": 10,
+   "raw_stone": 9,
+   "drink": 50,
+   "cloth|thread|fiber|wool_raw|reed": 6,
+   "log|bone_pile": 3,
+   "bar": 41,
+   "fuel": 9,
+   "cloth": 6
+  },
+  "asked": {
+   "make_chest_wood": 1,
+   "make_buckler_wood": 1,
+   "cook_fine_meal": 1,
+   "wood_furnace": 3,
+   "smelter": 9,
+   "make_statue": 24,
+   "kiln": 1,
+   "loom": 1,
+   "clothier": 4,
+   "distill": 1,
+   "crush_fossil": 1,
+   "burn_potash": 1,
+   "forge_mail_shirt": 1,
+   "forge_shield": 1,
+   "forge_short_sword": 1,
+   "forge_crafts": 3,
+   "forge_greaves": 1,
+   "forge_gauntlets": 1,
+   "forge_metal_boots": 1,
+   "alloy_steel": 26,
+   "make_bedding": 4,
+   "make_pillow": 4
+  },
+  "refused": {
+   "AddWorkOrder:not_known": 73,
+   "PlaceBuilding:not_known": 18
+  },
+  "idlePct": 4.4,
+  "workPct": 52.8,
+  "byYear": [
+   {
+    "idlePct": 6.4,
+    "workPct": 53.5
+   },
+   {
+    "idlePct": 4.1,
+    "workPct": 54.3
+   },
+   {
+    "idlePct": 4.2,
+    "workPct": 51.8
+   }
+  ],
+  "living": 80,
+  "deaths": 0,
+  "deathCauses": [],
+  "waves": [
+   {
+    "day": 29,
+    "count": 4
+   },
+   {
+    "day": 57,
+    "count": 3
+   },
+   {
+    "day": 85,
+    "count": 5
+   },
+   {
+    "day": 113,
+    "count": 12
+   },
+   {
+    "day": 141,
+    "count": 12
+   },
+   {
+    "day": 169,
+    "count": 12
+   },
+   {
+    "day": 225,
+    "count": 12
+   },
+   {
+    "day": 253,
+    "count": 12
+   },
+   {
+    "day": 281,
+    "count": 1
+   }
+  ]
+ },
+ "studies-1-three-years-p0-1": {
+  "seed": "three-years-p0-1",
+  "peril": 0,
+  "studies": true,
+  "days": 336,
+  "workshops": [
+   {
+    "type": "alchemist",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "bowyer",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "butcher",
+    "known": true,
+    "day": 169,
+    "how": "brought (butchery)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "clothier",
+    "known": true,
+    "day": 117,
+    "how": "studied",
+    "ordered": 113,
+    "trials": 6,
+    "built": 119,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "craftdwarf",
+    "known": true,
+    "day": 1,
+    "how": "brought (crafting)",
+    "ordered": null,
+    "trials": 0,
+    "built": 3,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "farmers_workshop",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "forge",
+    "known": true,
+    "day": 113,
+    "how": "brought (weaponsmithing)",
+    "ordered": null,
+    "trials": 0,
+    "built": 124,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "jeweler",
+    "known": true,
+    "day": 1,
+    "how": "brought (gem_cutting)",
+    "ordered": null,
+    "trials": 0,
+    "built": 31,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kennel",
+    "known": true,
+    "day": 29,
+    "how": "brought (animal_training)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kiln",
+    "known": true,
+    "day": 85,
+    "how": "brought (pottery)",
+    "ordered": null,
+    "trials": 0,
+    "built": 114,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "leatherworks",
+    "known": true,
+    "day": 197,
+    "how": "brought (leatherworking)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "loom",
+    "known": true,
+    "day": 127,
+    "how": "studied",
+    "ordered": 113,
+    "trials": 6,
+    "built": 128,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "mechanic",
+    "known": true,
+    "day": 57,
+    "how": "brought (mechanics)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "runeforge",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smelter",
+    "known": true,
+    "day": 39,
+    "how": "studied",
+    "ordered": 31,
+    "trials": 10,
+    "built": 41,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smokehouse",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "tannery",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "wood_furnace",
+    "known": true,
+    "day": 35,
+    "how": "studied",
+    "ordered": 31,
+    "trials": 6,
+    "built": 36,
+    "points": 0,
+    "size": 60
+   }
+  ],
+  "recipeStudies": {
+   "carp_arms": 18,
+   "carp_fittings": 21,
+   "kit_fine": 24,
+   "mason_statuary": 88,
+   "still_spirits": 115,
+   "kiln_ash": 116,
+   "forge_wares": 131,
+   "forge_blades": 135,
+   "forge_mail": 140
+  },
+  "recipeStudiesOrdered": [
+   "carp_fittings",
+   "carp_arms",
+   "kit_fine",
+   "mason_statuary",
+   "still_spirits",
+   "kiln_ash",
+   "forge_mail",
+   "forge_blades",
+   "forge_wares",
+   "smelt_steel"
+  ],
+  "trials": {
+   "carp_arms": 4,
+   "carp_fittings": 3,
+   "kit_fine": 3,
+   "ws_smelter": 10,
+   "ws_wood_furnace": 6,
+   "mason_statuary": 9,
+   "still_spirits": 8,
+   "ws_clothier": 6,
+   "kiln_ash": 3,
+   "ws_loom": 6,
+   "forge_blades": 7,
+   "forge_wares": 4,
+   "forge_mail": 7,
+   "smelt_steel": 4
+  },
+  "trialDwarves": 19,
+  "trialsSpent": {
+   "log": 13,
+   "ingredient": 6,
+   "ore": 10,
+   "raw_stone": 9,
+   "drink": 40,
+   "cloth|thread|fiber|wool_raw|reed": 6,
+   "log|bone_pile": 3,
+   "fiber|wool_raw|reed|thread": 6,
+   "bar": 36,
+   "fuel": 4
+  },
+  "asked": {
+   "make_chest_wood": 1,
+   "make_buckler_wood": 1,
+   "cook_fine_meal": 1,
+   "wood_furnace": 5,
+   "smelter": 9,
+   "make_statue": 24,
+   "loom": 15,
+   "clothier": 5,
+   "distill": 1,
+   "crush_fossil": 1,
+   "burn_potash": 1,
+   "forge_mail_shirt": 1,
+   "forge_shield": 1,
+   "forge_short_sword": 1,
+   "forge_crafts": 3,
+   "forge_greaves": 1,
+   "forge_gauntlets": 1,
+   "forge_metal_boots": 1,
+   "alloy_steel": 113
+  },
+  "refused": {
+   "AddWorkOrder:not_known": 152,
+   "PlaceBuilding:not_known": 34
+  },
+  "idlePct": 3.5,
+  "workPct": 53.9,
+  "byYear": [
+   {
+    "idlePct": 4.8,
+    "workPct": 49.6
+   },
+   {
+    "idlePct": 4.4,
+    "workPct": 54.9
+   },
+   {
+    "idlePct": 2.8,
+    "workPct": 54.1
+   }
+  ],
+  "living": 76,
+  "deaths": 1,
+  "deathCauses": [
+   "263:bled_out"
+  ],
+  "waves": [
+   {
+    "day": 29,
+    "count": 4
+   },
+   {
+    "day": 57,
+    "count": 3
+   },
+   {
+    "day": 85,
+    "count": 4
+   },
+   {
+    "day": 113,
+    "count": 12
+   },
+   {
+    "day": 169,
+    "count": 12
+   },
+   {
+    "day": 197,
+    "count": 6
+   },
+   {
+    "day": 225,
+    "count": 12
+   },
+   {
+    "day": 253,
+    "count": 12
+   },
+   {
+    "day": 309,
+    "count": 5
+   }
+  ]
+ },
+ "studies-1-three-years-p2-3": {
+  "seed": "three-years-p2-3",
+  "peril": 2,
+  "studies": true,
+  "days": 336,
+  "workshops": [
+   {
+    "type": "alchemist",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "bowyer",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "butcher",
+    "known": true,
+    "day": 85,
+    "how": "brought (butchery)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "clothier",
+    "known": true,
+    "day": 122,
+    "how": "studied",
+    "ordered": 113,
+    "trials": 6,
+    "built": 125,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "craftdwarf",
+    "known": true,
+    "day": 1,
+    "how": "brought (crafting)",
+    "ordered": null,
+    "trials": 0,
+    "built": 5,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "farmers_workshop",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 30
+   },
+   {
+    "type": "forge",
+    "known": true,
+    "day": 29,
+    "how": "brought (weaponsmithing)",
+    "ordered": 1,
+    "trials": 0,
+    "built": 29,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "jeweler",
+    "known": true,
+    "day": 1,
+    "how": "brought (gem_cutting)",
+    "ordered": null,
+    "trials": 0,
+    "built": 37,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kennel",
+    "known": true,
+    "day": 88,
+    "how": "studied",
+    "ordered": 28,
+    "trials": 6,
+    "built": 90,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "kiln",
+    "known": true,
+    "day": 118,
+    "how": "studied",
+    "ordered": 113,
+    "trials": 6,
+    "built": 122,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "leatherworks",
+    "known": true,
+    "day": 57,
+    "how": "brought (leatherworking)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "loom",
+    "known": true,
+    "day": 85,
+    "how": "brought (weaving)",
+    "ordered": null,
+    "trials": 0,
+    "built": 113,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "mechanic",
+    "known": true,
+    "day": 29,
+    "how": "brought (mechanics)",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "runeforge",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smelter",
+    "known": true,
+    "day": 44,
+    "how": "studied",
+    "ordered": 1,
+    "trials": 10,
+    "built": 45,
+    "points": 0,
+    "size": 100
+   },
+   {
+    "type": "smokehouse",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "tannery",
+    "known": false,
+    "day": null,
+    "how": "never",
+    "ordered": null,
+    "trials": 0,
+    "built": null,
+    "points": 0,
+    "size": 60
+   },
+   {
+    "type": "wood_furnace",
+    "known": true,
+    "day": 20,
+    "how": "studied",
+    "ordered": 1,
+    "trials": 6,
+    "built": 20,
+    "points": 0,
+    "size": 60
+   }
+  ],
+  "recipeStudies": {
+   "carp_arms": 6,
+   "carp_fittings": 8,
+   "kit_fine": 14,
+   "mason_statuary": 77,
+   "still_spirits": 114,
+   "kiln_ash": 124,
+   "smelt_steel": 241,
+   "cloth_bedding": 269
+  },
+  "recipeStudiesOrdered": [
+   "carp_fittings",
+   "carp_arms",
+   "kit_fine",
+   "forge_mail",
+   "forge_blades",
+   "mason_statuary",
+   "still_spirits",
+   "kiln_ash",
+   "smelt_steel",
+   "cloth_bedding"
+  ],
+  "trials": {
+   "ws_wood_furnace": 6,
+   "ws_smelter": 10,
+   "carp_arms": 3,
+   "carp_fittings": 3,
+   "kit_fine": 3,
+   "mason_statuary": 10,
+   "ws_kennel": 6,
+   "still_spirits": 6,
+   "ws_kiln": 6,
+   "ws_clothier": 6,
+   "kiln_ash": 3,
+   "smelt_steel": 15,
+   "cloth_bedding": 6
+  },
+  "trialDwarves": 27,
+  "trialsSpent": {
+   "log": 12,
+   "ore": 10,
+   "ingredient": 6,
+   "raw_stone": 10,
+   "easy_meal|raw_meat|raw_fish": 6,
+   "drink": 30,
+   "soil_load|stone_block": 6,
+   "cloth|thread|fiber|wool_raw|reed": 6,
+   "log|bone_pile": 3,
+   "bar": 15,
+   "fuel": 15,
+   "cloth": 6
+  },
+  "asked": {
+   "wood_furnace": 38,
+   "smelter": 232,
+   "forge": 261,
+   "make_chest_wood": 1,
+   "make_buckler_wood": 1,
+   "cook_fine_meal": 1,
+   "kennel": 4751,
+   "forge_mail_shirt": 1,
+   "forge_shield": 1,
+   "forge_short_sword": 1,
+   "forge_greaves": 1,
+   "make_statue": 12,
+   "kiln": 6,
+   "clothier": 10,
+   "distill": 1,
+   "crush_fossil": 1,
+   "burn_potash": 1,
+   "alloy_steel": 17,
+   "make_bedding": 1,
+   "make_pillow": 1
+  },
+  "refused": {
+   "PlaceBuilding:not_known": 5298,
+   "AddWorkOrder:not_known": 41
+  },
+  "idlePct": 5,
+  "workPct": 47.2,
+  "byYear": [
+   {
+    "idlePct": 7,
+    "workPct": 48.8
+   },
+   {
+    "idlePct": 3.7,
+    "workPct": 47.7
+   },
+   {
+    "idlePct": 5.5,
+    "workPct": 46.7
+   }
+  ],
+  "living": 80,
+  "deaths": 1,
+  "deathCauses": [
+   "219:killed"
+  ],
+  "waves": [
+   {
+    "day": 29,
+    "count": 4
+   },
+   {
+    "day": 57,
+    "count": 4
+   },
+   {
+    "day": 85,
+    "count": 2
+   },
+   {
+    "day": 113,
+    "count": 12
+   },
+   {
+    "day": 143,
+    "count": 12
+   },
+   {
+    "day": 169,
+    "count": 12
+   },
+   {
+    "day": 197,
+    "count": 6
+   },
+   {
+    "day": 228,
+    "count": 12
+   },
+   {
+    "day": 253,
+    "count": 10
+   }
+  ]
+ }
+}
