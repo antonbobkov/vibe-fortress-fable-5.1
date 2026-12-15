@@ -804,7 +804,9 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     grouped.push({ heading: strings.get('ui.build.to_work_out') });
     for (const listed of studies.listed) {
       kinds.push({ study: listed });
-      grouped.push({ lines: (width) => buildStudyLines(ctx, tool, listed, width, gfx ? 0 : 2) });
+      // Graphics mode: a study row is a card with a blank line under it, so one study's three lines
+      // do not run into the next's.
+      grouped.push({ lines: (width) => (gfx ? [...buildStudyLines(ctx, tool, listed, width, 0), ''] : buildStudyLines(ctx, tool, listed, width, 2)) });
     }
     if (studies.more > 0) {
       kinds.push(null);
@@ -830,7 +832,16 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
       const kind = kinds[k];
       if (kind === null || kind === undefined) return;
       const card = { col: cells.col - BUILD_PICTURE, row: cells.row, cols: cells.cols + BUILD_PICTURE, rows: cells.rows };
-      rowMark(s, card, selected);
+      if ('study' in kind) {
+        // The card stops above the study's blank line (the list's edge may have cut that line already).
+        const lines = buildStudyLines(ctx, tool, kind.study, cells.cols, 0).length;
+        const framed = { ...card, rows: Math.min(card.rows, lines) };
+        if (selected) {
+          rowMark(s, framed, true);
+          // The list lit the whole row: its blank line goes back to the panel's ground.
+          if (cells.rows > lines) s.fill({ col: cells.col, row: cells.row + lines, cols: cells.cols, rows: cells.rows - lines }, s.theme.black);
+        } else s.mark({ kind: 'card', rect: framed, tone: 'trade' });
+      } else rowMark(s, card, selected);
       const id = 'building' in kind ? kind.building.id : kind.study.row.workshop ?? kind.study.row.at;
       drawIcon(s, card.col, cells.row, buildingIcon(ctx.registry, id), BUILD_PICTURE, Math.min(BUILD_PICTURE, cells.rows));
       const index = 'building' in kind ? rows.indexOf(kind.building) : rows.length + studies.listed.indexOf(kind.study);

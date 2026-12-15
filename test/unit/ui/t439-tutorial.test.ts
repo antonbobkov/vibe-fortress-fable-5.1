@@ -27,7 +27,7 @@ const steps = registry.derived<readonly TutorialStep[]>('tutorial');
 function facts(over: Partial<{
   camX: number; camY: number; z: number; canPan: boolean; lookTile: number | null; lookDwarf: boolean;
   speed: 0 | 1 | 2 | 4; saves: number; dig: number; stairs: number; down: number; stockpiles: number; sown: number;
-  workshops: number; orders: number; labors: string;
+  workshops: number; orders: number; studyOrders: number; labors: string;
 }> = {}): TutorialFacts {
   return {
     camX: over.camX ?? 10, camY: over.camY ?? 10, z: over.z ?? 30, canPan: over.canPan ?? true,
@@ -39,6 +39,7 @@ function facts(over: Partial<{
     farmPlotsSown: () => over.sown ?? 0,
     workshops: () => over.workshops ?? 0,
     orders: () => over.orders ?? 0,
+    studyOrders: () => over.studyOrders ?? 0,
     labors: () => over.labors ?? 'a',
   };
 }
@@ -71,9 +72,9 @@ async function settle(g: Game): Promise<void> {
 }
 
 describe('T-439 tutorial: the content table', () => {
-  it('lists the eleven steps of the work file in order, each with a known check, a highlight and its string', () => {
+  it('lists the twelve steps of the work file in order, each with a known check, a highlight and its string', () => {
     // T-755: speed is third, so time is known from the first job on.
-    expect(steps.map((s) => s.id)).toEqual(['view', 'look', 'speed', 'dig', 'stairs', 'stockpile', 'workshop', 'order', 'farm', 'labors', 'save']);
+    expect(steps.map((s) => s.id)).toEqual(['view', 'look', 'speed', 'dig', 'stairs', 'stockpile', 'workshop', 'study', 'order', 'farm', 'labors', 'save']);
     expect(steps.map((s) => s.check)).toEqual([...TUTORIAL_CHECKS]);
     const panels = new Set([...uiPanels(strings).map((p) => p.id), ...FORTRESS_PANEL_KEYS.map((p) => p.id)]);
     for (const step of steps) {
@@ -113,8 +114,12 @@ describe('T-439 tutorial: the step checks', () => {
     expect(run('workshop_placed', [facts(), facts({ workshops: 1 })])).toEqual([false, true]);
   });
 
-  it('order_queued: a work order exists', () => {
-    expect(run('order_queued', [facts(), facts({ orders: 1 })])).toEqual([false, true]);
+  it('order_queued: a work order of a recipe exists; a study\'s order is not one (T-1228)', () => {
+    expect(run('order_queued', [facts(), facts({ studyOrders: 1 }), facts({ studyOrders: 1, orders: 1 })])).toEqual([false, false, true]);
+  });
+
+  it('study_ordered: a study\'s order exists (T-1228)', () => {
+    expect(run('study_ordered', [facts(), facts({ orders: 1 }), facts({ studyOrders: 1 })])).toEqual([false, false, true]);
   });
 
   it('farm_plot_made: a farm plot with a crop for the season exists (T-755)', () => {
@@ -166,7 +171,7 @@ describe('T-439 tutorial: the box', () => {
     const s = surface(80, 40);
     t.draw(s, map, none);
     const lines = s.lines();
-    expect(lines[0]).toContain('Tutorial · step 1 of 11');
+    expect(lines[0]).toContain('Tutorial · step 1 of 12');
     expect(lines.join('\n')).toContain('Welcome to your hall.');
     expect(lines.join('\n')).toContain('[F1] skip step  [Shift+F1] end tutorial');
     expect(t.boxRect).toMatchObject({ col: 0, row: 0, cols: TUTORIAL_BOX_COLS });
@@ -177,7 +182,7 @@ describe('T-439 tutorial: the box', () => {
     expect(t.step?.id).toBe('look');
     // A step whose check already holds goes by at once: here dig to farm all hold, labors waits for its start.
     t.index = 3;
-    expect(t.update(facts({ dig: 1, stairs: 1, stockpiles: 1, sown: 1, workshops: 1, orders: 1 }))).toBe(6);
+    expect(t.update(facts({ dig: 1, stairs: 1, stockpiles: 1, sown: 1, workshops: 1, studyOrders: 1, orders: 1 }))).toBe(7);
     expect(t.step?.id).toBe('labors');
   });
 
@@ -196,7 +201,7 @@ describe('T-439 tutorial: the box', () => {
     expect(s.lines()[37]?.slice(50, 54)).toBe('z 31');
     expect(s.cells.get(50, 37).bg).toEqual(s.theme.key);
     expect(s.cells.get(50, 37).fg).toEqual(s.theme.black);
-    t.index = 11;
+    t.index = 12;
     expect(t.highlight((n) => landmarks.get(n) ?? null)).toBeNull();
   });
 
@@ -287,9 +292,9 @@ describe('T-439 tutorial: the app', () => {
     for (let k = 0; k < 200 && g.screen !== 'fortress'; k += 1) await new Promise((resolve) => setTimeout(resolve, 10));
     expect(g.screen).toBe('fortress');
     expect(g.host.speed()).toBe(0);
-    expect(g.tutorialState()).toEqual({ step: 'view', index: 0, total: 11 });
+    expect(g.tutorialState()).toEqual({ step: 'view', index: 0, total: 12 });
     g.render();
-    expect(g.textRows().join('\n')).toContain('Tutorial · step 1 of 11');
+    expect(g.textRows().join('\n')).toContain('Tutorial · step 1 of 12');
     // The z field is highlighted: drawn on the key colour.
     const z = g.fortress.landmarks.get('z');
     expect(z).toBeDefined();

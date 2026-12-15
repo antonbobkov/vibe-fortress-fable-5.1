@@ -245,7 +245,7 @@ Job producer `workshops` (`craft`); panel `orders`; inspector section `building 
 - Opening the material picker selects the current filter, resolving an in-memory material index to its content id.
 - Material filters list relevant input material classes and their materials, falling back to output classes when inputs provide none; brewing lists brewable plants; a transform recipe lists the classes of input 0's alternatives.
 - A selected transform order (setting a stone) has a `set in: any` action beside its material: each click steps the target type through input 0's alternatives and back to any. Its mode cannot become `keep ≥ N` ("Setting a stone is a once order: there is nothing to keep in stock."), and the picker adds it as `once`.
-- Hints: "Smelters and forges need fuel: a wood furnace makes charcoal", "Build a forge next to magma to skip fuel".
+- Hints: "Smelters and forges need fuel: a wood furnace makes charcoal", "Build a forge next to magma to skip fuel". A fortress that studies has four more (`hint_study`, `hint_study_done`, `hint_brought`, `hint_butcher_unknown`; 03-content/ui-keymap-and-screens.md § Hints): how a workshop is worked out, how trials go faster and a craft at level 5 brings its workshop, and that the butcher's shop is worked out at the kitchen.
 
 ## Tuning constants
 

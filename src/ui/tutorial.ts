@@ -44,7 +44,7 @@ export interface TutorialStep {
 /** The fixed set of checks a step may name (§ Tutorial, The steps). */
 export const TUTORIAL_CHECKS = [
   'view_moved', 'looked', 'paused_and_sped', 'dig_designated', 'stairs_designated', 'stockpile_made',
-  'workshop_placed', 'order_queued', 'farm_plot_made', 'labors_changed', 'saved',
+  'workshop_placed', 'study_ordered', 'order_queued', 'farm_plot_made', 'labors_changed', 'saved',
 ] as const;
 
 /** The fields of status row 1 a step may highlight; any other highlight is a panel id. */
@@ -79,8 +79,10 @@ export interface TutorialFacts {
   farmPlotsSown(): number;
   /** Workshops in any state: planned, under construction or built. */
   workshops(): number;
-  /** Work orders, at a workshop or for the fortress. */
+  /** Work orders of a recipe, at a workshop or for the fortress; a study's order is not one. */
   orders(): number;
+  /** Orders of a study (12 § Studies), at a workshop or for the fortress. */
+  studyOrders(): number;
   /** Every dwarf's labors, as one string that changes when any labor does. */
   labors(): string;
 }
@@ -113,6 +115,8 @@ export function tutorialCheck(check: string, f: TutorialFacts, memo: TutorialMem
       return f.stockpilesTaking() > 0;
     case 'workshop_placed':
       return f.workshops() > 0;
+    case 'study_ordered':
+      return f.studyOrders() > 0;
     case 'order_queued':
       return f.orders() > 0;
     case 'farm_plot_made':
@@ -175,6 +179,12 @@ export function readTutorialFacts(v: TutorialView): TutorialFacts {
     return c !== undefined && readers.entities.alive(id) && c.faction === 'fortress' && c.species === dwarf;
   };
   const buildings = readers.has('14') ? readers.of<BuildingsReader>('14') : null;
+  // A study's order runs its trial recipe, which names the study (12 § Studies).
+  const orderCount = (study: boolean): number => {
+    if (!readers.has('12')) return 0;
+    const workshops = readers.of<WorkshopsReader>('12');
+    return workshops.allOrders().filter(({ order }) => (workshops.recipe(order.recipe)?.study !== undefined) === study).length;
+  };
   return {
     camX: v.camX,
     camY: v.camY,
@@ -209,7 +219,8 @@ export function readTutorialFacts(v: TutorialView): TutorialFacts {
         return type !== undefined && types.byId(type)?.category === 'workshop';
       }).length;
     },
-    orders: () => (readers.has('12') ? readers.of<WorkshopsReader>('12').allOrders().length : 0),
+    orders: () => orderCount(false),
+    studyOrders: () => orderCount(true),
     labors: () => readers.entities.with(C.Labors).filter(isDwarf).sort((a, b) => a - b)
       .map((id) => `${id}:${Array.from(readers.entities.get(id, C.Labors)?.enabled ?? []).join(',')}`).join(';'),
   };

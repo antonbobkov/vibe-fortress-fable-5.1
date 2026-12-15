@@ -579,8 +579,11 @@ export class OrdersPanel {
     if (at >= 0) p.list.selected = at;
   }
 
-  private pickerFields(): PickerField[] {
-    return this.picker.fixed ? ['recipe', 'quantity', 'mode', 'material'] : ['recipe', 'quantity', 'mode', 'material', 'where'];
+  /** The fields `Tab` steps through; a study has no quantity, mode or material, so only where it goes (12 § Studies). */
+  private pickerFields(ctx: PanelContext): PickerField[] {
+    const study = this.pickerRecipe(ctx)?.study !== undefined;
+    const own: PickerField[] = study ? [] : ['quantity', 'mode', 'material'];
+    return this.picker.fixed ? ['recipe', ...own] : ['recipe', ...own, 'where'];
   }
 
   /** Change the focused field (`←`/`→`, or a click on it). */
@@ -616,7 +619,7 @@ export class OrdersPanel {
     if (k === 'Esc' || k === 'Escape') { this.closePicker(ctx); return true; }
     if (k === 'Enter') { this.pickerAdd(ctx); return true; }
     if (k === 'Tab') {
-      const fields = this.pickerFields();
+      const fields = this.pickerFields(ctx);
       const at = fields.indexOf(p.field);
       p.field = fields[(at + (press.shift ? -1 : 1) + fields.length) % fields.length] as PickerField;
       return true;
@@ -1533,8 +1536,17 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
     rowMark(s, { col, row, cols: width, rows }, p.field === field);
     return label(s, col, row, `${p.field === field && !gfx ? '▶' : ' '} ${name.padEnd(9)}`, { width, fg: p.field === field ? t.value : t.text });
   };
+  // A study is ordered once, of its trials (12 § Studies): its quantity, mode and material give way to one
+  // dim note in their rows, so the list keeps its height as the choice moves between a recipe and a study.
+  const study = recipe?.study !== undefined;
+  if (study) {
+    const note = wrapText(strings.get('ui.orders.picker.study'), width - 2, 3);
+    note.forEach((line, k) => label(s, col + 2, row + k, line, { fg: t.dim, width: width - 2, keys: false }));
+    row += 3;
+  }
   for (const field of fields) {
     if (row >= rect.row + rect.rows - 1) break;
+    if (study && field !== 'where') continue;
     if (field === 'quantity') {
       const n = caption(field, p.mode === 'maintain' ? strings.get('ui.orders.picker.keep') : strings.get('ui.orders.picker.quantity'));
       numberField(s, col + n, row, p.quantity, (delta) => { p.field = 'quantity'; panel.pickerAdjust(ctx, 'quantity', delta); }, { min: ORDER_COUNT_MIN, max: ORDER_COUNT_MAX, width: 3 });
