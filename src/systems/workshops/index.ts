@@ -10,12 +10,15 @@ import { applyOrderCommand, applyWorkerCommand } from './orders';
 import { makeReader, type WorkshopsReader } from './reader';
 import { keepTombOrders } from './tomb-orders';
 import type { WorkshopsStateV1 } from './state';
+import { bringWorkshops, fortressDwarves } from './bring';
+import { STUDIES_AT_EMBARK } from './constants';
 
 export { qualityForRoll, rollQuality } from './quality';
 export { civilianProfession, militaryTitle } from './professions';
 export { mealName } from './meals';
 export { CLOTH_KEPT, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
-export type { WorkshopsReader } from './reader';
+export type { WorkshopsReader, StudyView } from './reader';
+export { TRIAL_PREFIX, type StudyRow } from './studies';
 
 export const WORKSHOPS_ID = '12';
 
@@ -23,7 +26,7 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
   readonly id = WORKSHOPS_ID;
   readonly order = 12;
   override readonly ownsCommands: readonly CommandType[] = ['AddWorkOrder', 'EditWorkOrder', 'RemoveWorkOrder', 'ReorderWorkOrder', 'SetWorkshopWorker', 'SuspendWorkshop'];
-  override readonly subscribes: readonly EventType[] = ['BuildingCompleted', 'BuildingRemoved', 'JobCancelled', 'JobCompleted', 'SkillLevelUp', 'CreatureDied', 'BuildingStateChanged', 'DayPassed'];
+  override readonly subscribes: readonly EventType[] = ['BuildingCompleted', 'BuildingRemoved', 'JobCancelled', 'JobCompleted', 'SkillLevelUp', 'CreatureDied', 'BuildingStateChanged', 'DayPassed', 'Embarked', 'ImmigrantsArrived'];
   private op: WorkshopOperator | null = null;
   private readerRef: WorkshopsReader | null = null;
   private ticked = false;
@@ -45,6 +48,23 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     ctx.register.announcement('WorkOrderSkipped', { severity: 'note', stringKey: 'announce.order_skipped' });
     // 25 § The burst rune: a runesmith under skill 3 spoiled the stone.
     ctx.register.announcement('RecipeSpoiled', { severity: 'note', stringKey: 'announce.recipe_spoiled' });
+    // 12 § Studies: a study done, and a workshop a dwarf's craft brings.
+    ctx.register.announcement('StudyCompleted', { severity: 'alert', stringKey: 'announce.study_completed.workshop', oneOf: { field: 'opens', values: ['workshop'] } });
+    ctx.register.announcement('StudyCompleted', { severity: 'alert', stringKey: 'announce.study_completed.recipes', oneOf: { field: 'opens', values: ['recipes'] } });
+    ctx.register.announcement('WorkshopBrought', { severity: 'alert', stringKey: 'announce.workshop_brought' });
+  }
+
+  /**
+   * 12 § Studies, Which fortresses study: the fortress begins with no study done (the scenario
+   * option `studies`, and `Embarked` while `STUDIES_AT_EMBARK` is on); its dwarves' crafts bring
+   * their workshops at once. No change when it has begun already.
+   */
+  beginStudies(): void {
+    const op = this.operator;
+    op.mergeRegistered();
+    if (op.studies.on) return;
+    op.studies.begin();
+    bringWorkshops(op, fortressDwarves(op), (event) => op.ctx.world.emit(event));
   }
 
   override tick(_ctx: TickContext): void {
@@ -52,7 +72,7 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     this.operator.mergeRegistered();
   }
 
-  override handle(event: GameEvent, _ctx: TickContext): void {
+  override handle(event: GameEvent, ctx: TickContext): void {
     const op = this.operator;
     if (event.type === 'BuildingCompleted') op.ensure(event['id'] as number);
     else if (event.type === 'BuildingRemoved') {
@@ -67,7 +87,16 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
           applyWorkerCommand(op, { type: 'SetWorkshopWorker', workshopId: id, dwarfId: 0 });
       }
     }
-    else if (event.type === 'SkillLevelUp') op.professionCache.delete(event['id'] as number);
+    else if (event.type === 'SkillLevelUp') {
+      op.professionCache.delete(event['id'] as number);
+      bringWorkshops(op, [event['id'] as number], (e) => ctx.emit(e));
+    }
+    // 12 § Studies: a new fortress may begin studying; a party or a wave brings what its crafts know.
+    else if (event.type === 'Embarked') {
+      if (STUDIES_AT_EMBARK && !op.studies.on && op.ctx.world.fortress.testing !== true) op.studies.begin();
+      bringWorkshops(op, fortressDwarves(op), (e) => ctx.emit(e));
+    }
+    else if (event.type === 'ImmigrantsArrived') bringWorkshops(op, (event['ids'] as number[] | undefined) ?? [], (e) => ctx.emit(e));
     // 12 § Operation 2: a door, hatch or bridge that changes may bring inputs back within reach.
     else if (event.type === 'BuildingStateChanged') op.clearOutOfReach();
     // 12 § Work orders, Coffins for a tomb: the tombs' standing coffin orders, once a day.
@@ -85,9 +114,11 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
 
   serialize(): WorkshopsStateV1 {
     const op = this.operator;
+    const studies = op.studies.serialize();
     return { stateVersion: 1, globalOrders: op.globalOrders.map((o) => ({ ...o })),
       ...(op.nextOrderSerial === 0 ? {} : { nextOrderSerial: op.nextOrderSerial }),
-      professionCache: Array.from(op.professionCache.entries()).sort((a, b) => a[0] - b[0]), rng: op.ctx.rng.state(), ticked: this.ticked };
+      professionCache: Array.from(op.professionCache.entries()).sort((a, b) => a[0] - b[0]), rng: op.ctx.rng.state(), ticked: this.ticked,
+      ...(studies === undefined ? {} : { studies }) };
   }
 
   deserialize(state: WorkshopsStateV1, ctx: InitContext): void {
@@ -99,6 +130,8 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
     for (const [id, title] of state.professionCache) op.professionCache.set(id, title);
     op.ctx.rng.setState(state.rng);
     this.ticked = state.ticked;
+    // An older save has no study state: it knows everything (save-format.md).
+    op.studies.load(state.studies);
     if (this.ticked) op.mergeRegistered();
   }
 }

@@ -314,6 +314,9 @@ describe('T-M1-14 announcements', () => {
       WorkOrderSkipped: 'note',
       // T-833: 12 § Registrations (a burst rune's stone spoiled under skill 3).
       RecipeSpoiled: 'note',
+      // Four Benches: 12 § Registrations (a study done; a workshop a dwarf's craft brings).
+      StudyCompleted: 'alert',
+      WorkshopBrought: 'alert',
       FishPoolDepleted: 'note',
       MoodTierChanged: 'note',
       SulkHappened: 'alert',

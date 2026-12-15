@@ -383,6 +383,25 @@ export class AnnouncementLog {
       out['workshop'] = buildingName({ readers, registry: this.registry }, e['workshopId']);
       out['input'] = typeof e['input'] === 'string' ? matchName(this.registry, e['input'], 1, this.strings) : this.strings.get('ui.workshop.input_unspecified');
     }
+    // 12 § Studies: a study done names the workshop it opens, or its recipes, and where it was done;
+    // a workshop brought names the workshop with its article.
+    if (event.type === 'StudyCompleted' || event.type === 'WorkshopBrought') {
+      const buildings = this.registry.table<NamedRow>('buildings');
+      const typeName = (type: unknown): string => typeof type === 'string' ? (buildings.byId(type)?.name ?? type.replace(/_/g, ' ')).toLowerCase() : '';
+      if (event.type === 'WorkshopBrought') {
+        out['workshop'] = withArticle(this.strings, typeName(e['workshopType']));
+        out['skill'] = String(out['skill'] ?? '').toLowerCase();
+      } else {
+        const study = this.registry.hasTable('studies')
+          ? this.registry.table<{ id: string; name: string; at: string; recipes?: readonly string[] }>('studies').byId(String(e['studyId'])) : undefined;
+        const recipes = this.registry.table<NamedRow>('recipes');
+        out['workshop'] = typeName(e['workshopType']);
+        // A study this content does not hold (an old save's, a test's) still reads as a sentence.
+        out['host'] = typeName(study?.at) || 'workshop';
+        out['study'] = study?.name ?? String(e['studyId'] ?? '').replace(/_/g, ' ');
+        out['recipes'] = (study?.recipes ?? []).map((id) => (recipes.byId(id)?.name ?? id).toLowerCase()).join(', ') || 'its recipes';
+      }
+    }
     // 12 § Registrations: a skipped order is named by its recipe ("its make steel order").
     const recipeId = e['recipeId'];
     if (event.type === 'WorkOrderSkipped' && (typeof recipeId === 'string' || typeof recipeId === 'number')) {

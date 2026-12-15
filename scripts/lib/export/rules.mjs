@@ -503,3 +503,44 @@ export function exportRecipes() {
   }
   return byId(out);
 }
+
+/** "weaponsmithing, armorsmithing or metalcrafting" → the skill ids, in order; `—` → none. */
+function skillList(cell) {
+  if (isBlank(cell)) return [];
+  return plain(cell).split(/,|\bor\b/).map((part) => part.trim()).filter((part) => /^[a-z_]+$/.test(part));
+}
+
+/**
+ * workshops-and-recipes.md § Studies: the workshop studies, then the recipe studies, one table of
+ * rows (12 § Studies). A trial is written as a recipe's inputs are.
+ */
+export function exportStudies() {
+  const tables = readTables(join(CONTENT_DIR, 'workshops-and-recipes.md'));
+  const out = [];
+  for (const row of asObjects(findTable(tables, 'Workshop studies', 'opens'))) {
+    const broughtBy = skillList(row['brought by']);
+    out.push(compact({
+      id: id(row.id),
+      name: plain(row.name),
+      at: id(row.at),
+      skill: skillList(row.skill),
+      size: int(row.size),
+      trial: recipeInputs(row.trial).inputs,
+      workshop: id(row.opens),
+      broughtBy: broughtBy.length > 0 ? broughtBy : undefined,
+    }));
+  }
+  for (const row of asObjects(findTable(tables, 'Recipe studies', 'recipes'))) {
+    out.push(compact({
+      id: id(row.id),
+      name: plain(row.name),
+      at: id(row.at),
+      skill: skillList(row.skill),
+      size: int(row.size),
+      trial: recipeInputs(row.trial).inputs,
+      after: id(row.after) ?? undefined,
+      recipes: ticked(row.recipes),
+    }));
+  }
+  return byId(out);
+}

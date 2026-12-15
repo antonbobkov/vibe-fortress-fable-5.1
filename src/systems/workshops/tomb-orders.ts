@@ -10,7 +10,7 @@ import type { BuildingsReader } from '@systems/buildings/reader';
 import { applyOrderCommand } from './orders';
 import type { RecipeRow, WorkshopOperator } from './operate';
 
-/** The recipes that make the item a coffin building is placed from, burning no fuel, in table order. */
+/** The recipes the fortress knows that make the item a coffin building is placed from, burning no fuel, in table order. */
 function coffinRecipes(op: WorkshopOperator, buildings: BuildingsReader): RecipeRow[] {
   const match = buildings.types().find((row) => row.tags.includes('coffin'))?.inputs[0]?.match;
   if (match === undefined) return [];
@@ -19,7 +19,8 @@ function coffinRecipes(op: WorkshopOperator, buildings: BuildingsReader): Recipe
   const out: RecipeRow[] = [];
   for (const type of [...op.byWorkshop.keys()].sort()) {
     for (const recipe of op.byWorkshop.get(type) ?? []) {
-      if (!recipe.fuel && recipe.outputs.some((o) => items.has(o.item) && types.has(items.index(o.item)))) out.push(recipe);
+      // 12 § Studies: only a recipe the fortress knows (the coffins of wood, stone and bone always are).
+      if (!recipe.fuel && op.studies.knowsRecipe(recipe.id) && recipe.outputs.some((o) => items.has(o.item) && types.has(items.index(o.item)))) out.push(recipe);
     }
   }
   return out.sort((a, b) => op.recipeIndex(a.id) - op.recipeIndex(b.id));

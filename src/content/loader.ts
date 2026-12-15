@@ -104,6 +104,7 @@ import reputationEventsJson from './reputationEvents.json';
 import roomTiersJson from './roomTiers.json';
 import rowOrderJson from './rowOrder.json';
 import skillsJson from './skills.json';
+import studiesJson from './studies.json';
 import spellsJson from './spells.json';
 import stringsJson from './strings.json';
 import thoughtsJson from './thoughts.json';
@@ -183,6 +184,7 @@ export function rawTables(): Record<string, unknown> {
     roomTiers: roomTiersJson,
     rowOrder: rowOrderJson,
     skills: skillsJson,
+    studies: studiesJson,
     spells: spellsJson,
     strings: stringsJson,
     thoughts: thoughtsJson,

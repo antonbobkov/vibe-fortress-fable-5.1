@@ -3,6 +3,16 @@ import type { EntityId } from '@core/types';
 import { outputFilter, type WorkshopOperator, type RecipeRow } from './operate';
 import { civilianProfession, militaryTitle } from './professions';
 import { mealName } from './meals';
+import { Studies } from './studies';
+
+/** `workshops.study(studyId)` (12 § Interfaces). */
+export interface StudyView {
+  readonly points: number;
+  readonly size: number;
+  readonly done: boolean;
+  /** The workshop whose order names the study, 0 for a global order, null for none. */
+  readonly orderedAt: EntityId | 0 | null;
+}
 
 export interface WorkshopsReader {
   ordersOf(id: EntityId): readonly WorkOrder[];
@@ -24,6 +34,20 @@ export interface WorkshopsReader {
   orderStock(order: WorkOrder): number;
   isMagmaPowered(id: EntityId): boolean;
   mealName(itemId: EntityId): string | null;
+  /** 12 § Studies: the fortress has a study state (it does not know everything). */
+  studying(): boolean;
+  /** A workshop type the fortress may place (its magma variant goes by its base); always, when it knows everything. */
+  knowsWorkshop(workshopType: string): boolean;
+  /** A recipe the fortress may order; always, when it knows everything. */
+  knowsRecipe(recipeId: string): boolean;
+  /** A study's points, size, whether it is done, and where it is ordered; undefined for no such study. */
+  study(studyId: string): StudyView | undefined;
+  /** The ids of the studies done at a workshop type (its magma variant goes by its base) that are not done yet, in table order. */
+  studiesAt(workshopType: string): readonly string[];
+  /** The trials this dwarf would need at its present levels to finish the study (0 when it is done). */
+  trialsLeft(studyId: string, dwarfId: EntityId): number;
+  /** The workshop types a skill at a level brings (12 § Studies, Brought), from the content alone. */
+  bringsOf(skillId: string, level: number): readonly string[];
 }
 
 export function makeReader(op: WorkshopOperator): WorkshopsReader {
@@ -57,5 +81,27 @@ export function makeReader(op: WorkshopOperator): WorkshopsReader {
     },
     isMagmaPowered: (id) => op.isMagmaPowered(id),
     mealName: (id) => mealName(entities, registry, id),
+    studying: () => op.studies.on,
+    knowsWorkshop: (type) => op.studies.knowsWorkshop(type),
+    knowsRecipe: (id) => op.studies.knowsRecipe(id),
+    study: (id) => {
+      const row = op.studies.row(id);
+      if (row === undefined) return undefined;
+      const recipe = -op.studies.number(id);
+      const local = entities.with(C.Workshop).find((ws) => op.workshop(ws)?.orders.some((order) => order.recipe === recipe) === true);
+      const orderedAt = local !== undefined ? local : op.globalOrders.some((order) => order.recipe === recipe) ? 0 : null;
+      return { points: op.studies.pointsOf(id), size: row.size, done: op.studies.isDone(id), orderedAt };
+    },
+    studiesAt: (type) => {
+      const base = registry.table<{ id: string; magmaVariantOf?: string }>('buildings').byId(type)?.magmaVariantOf ?? type;
+      return op.studies.rows.filter((row) => row.at === base && !op.studies.isDone(row.id)).map((row) => row.id);
+    },
+    trialsLeft: (id, dwarf) => {
+      const row = op.studies.row(id);
+      if (row === undefined || op.studies.isDone(id)) return 0;
+      const per = Studies.pointsFor(op.studies.bestSkill(row, entities, dwarf).level);
+      return Math.ceil(Math.max(0, row.size - op.studies.pointsOf(id)) / per);
+    },
+    bringsOf: (skill, level) => op.studies.bringsOf(skill, level),
   };
 }

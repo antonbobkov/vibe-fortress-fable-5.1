@@ -26,6 +26,7 @@ Content is data. The Markdown tables in `03-content/` are the source of truth; t
 | `zoneTypes` | `ZoneTypeDef` | buildings |
 | `workshops` | `WorkshopDef` (extends building) | workshops |
 | `recipes` | `RecipeDef` | workshops |
+| `studies` | `StudyDef` | workshops (what a fortress knows, 12 § Studies) |
 | `biomes` | `BiomeDef` | worldgen, terrain, weather, plants, animals |
 | `regionTraits` | `RegionTraitDef` | worldgen, terrain, threats |
 | `signatures` | `SignatureDef` (what a biome, geology or trait has and lacks) | embark (site summary), trade (scarcity price) |

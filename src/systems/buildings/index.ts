@@ -344,7 +344,12 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       PlaceBuilding: () =>
         buildings.place(cmd, (id) => {
           this.lastPlacedBuilding = id;
-        }, (type) => !_ctx.readers.has('12') || workshopHasWork(_ctx.registry, type, (_ctx.readers.of<{ recipesFor(workshopType: string): readonly unknown[] }>('12')).recipesFor(type).length)),
+        }, (type) => {
+          // 12 § Studies: a workshop the fortress has not worked out is not placed either.
+          if (!_ctx.readers.has('12')) return true;
+          const workshops = _ctx.readers.of<{ recipesFor(workshopType: string): readonly unknown[]; knowsWorkshop(workshopType: string): boolean }>('12');
+          return workshopHasWork(_ctx.registry, type, workshops.recipesFor(type).length) && workshops.knowsWorkshop(type);
+        }),
       CancelBuilding: () => buildings.cancel(cmd),
       DeconstructBuilding: () => buildings.deconstruct(cmd),
       SetBuildingPriority: () => buildings.setPriority(cmd),

@@ -18,6 +18,8 @@ import { jobXp } from '@systems/dwarves/rules/skills';
 import { ALCHEMY_MISHAP_PERMILLE, RUNE_SPOIL_PERMILLE } from '@systems/magic/constants';
 import { keptDressings, type HospitalZones } from '@systems/health/supplies';
 import { distillable } from './spirits';
+import { Studies } from './studies';
+import { STUDY_TRIAL_XP } from './constants';
 
 export interface RecipeRow {
   readonly id: string;
@@ -61,6 +63,8 @@ export interface RecipeRow {
   readonly spoilable?: boolean;
   /** Under this skill the work spoils `RUNE_SPOIL_PERMILLE` of the time, and nothing is made (`25` § The burst rune). */
   readonly spoilsUnder?: number;
+  /** A study's trial recipe (`12` § Studies): the study's id. Never among its workshop's recipes. */
+  readonly study?: string;
 }
 
 interface BuildingRow { readonly id: string; readonly category: string; readonly tags: readonly string[]; readonly magmaVariantOf?: string; readonly workTile?: number; readonly outputTile?: number }
@@ -272,12 +276,24 @@ export class WorkshopOperator {
   readonly globalOrders: WorkOrder[] = [];
   nextOrderSerial = 0;
   readonly professionCache = new Map<EntityId, string>();
+  /** What the fortress knows (`12` § Studies). */
+  readonly studies: Studies;
   private registered = false;
 
   constructor(ctx: InitContext) {
     this.ctx = ctx;
     const table = ctx.registry.table<RecipeRow>('recipes');
     for (const id of table.ids()) this.addRecipe(table.byId(id) as RecipeRow, table.index(id));
+    // 12 § Studies: each study's trial recipe, numbered the negative of its study's row, so an order
+    // runs it as any recipe; it is not among its workshop's recipes.
+    this.studies = new Studies(ctx.registry);
+    for (const row of this.studies.rows) {
+      const trial = this.studies.trialRecipe(row);
+      const index = -this.studies.number(row.id);
+      this.recipes.set(trial.id, trial);
+      this.recipeNumbers.set(trial.id, index);
+      this.numberRecipes.set(index, trial);
+    }
   }
 
   private addRecipe(row: RecipeRow, index: number): void {
@@ -378,6 +394,8 @@ export class WorkshopOperator {
     const recipe = this.recipe(order.recipe);
     if (ws === undefined || recipe === undefined || recipe.workshop !== this.typeOf(id)) return 'not_found';
     if (ws.suspended) return 'workshop_suspended';
+    // 12 § Studies: a study done (or its workshop brought) has nothing left to try.
+    if (recipe.study !== undefined && this.studies.isDone(recipe.study)) return 'complete';
     if (order.mode === 'once' && order.remaining <= 0) return 'complete';
     if (order.mode === 'maintain' && this.items.countAvailable(outputFilter(this.ctx.registry, recipe, order)) >= order.threshold) return 'stocked';
     if (ws.assignedWorker !== 0 && !this.ctx.world.entities.alive(ws.assignedWorker)) return 'no_worker';
@@ -1188,8 +1206,44 @@ export class WorkshopOperator {
     this.finishOrder(job, ctx, recipe, id, ws);
   }
 
+  /**
+   * `12` § Studies, Trials and Done: a trial adds `STUDY_POINTS_BASE + STUDY_POINTS_PER_LEVEL × level`
+   * (the worker's best of the study's skills as the job ends) and `STUDY_TRIAL_XP` in that skill; at
+   * the study's size the study is done, its order removed, and what it opens known.
+   */
+  private finishTrial(job: Job, ctx: TickContext, recipe: RecipeRow, id: EntityId, ws: Workshop): void {
+    const study = this.studies.row(recipe.study as string);
+    const global = job.data['globalOrder'] === true;
+    const index = global ? this.globalOrderIndex(job) : job.data['orderIndex'] as number;
+    const orders = global ? this.globalOrders : ws.orders;
+    if (study !== undefined && this.studies.on && !this.studies.isDone(study.id)) {
+      const entities = ctx.world.entities;
+      const best = this.studies.bestSkill(study, entities, job.workerId);
+      const added = Studies.pointsFor(best.level);
+      const points = this.studies.addPoints(study.id, added);
+      ctx.emit({ type: 'StudyAdvanced', studyId: study.id, workshopId: id, dwarfId: job.workerId, added, points });
+      const attrs = entities.get(job.workerId, C.Attributes);
+      grantXp(entities, ctx.registry, job.workerId, best.skill, jobXp(STUDY_TRIAL_XP, attrs?.wit ?? 0), (e) => ctx.emit(e));
+      if (points >= study.size) {
+        this.studies.complete(study.id);
+        if (orders[index]?.recipe === this.recipeIndex(recipe.id)) {
+          orders.splice(index, 1);
+          ctx.emit({ type: 'WorkOrderCompleted', workshopId: id, recipeId: recipe.id });
+        }
+        ctx.emit({ type: 'StudyCompleted', studyId: study.id, workshopId: id, dwarfId: job.workerId,
+          opens: study.workshop === undefined ? 'recipes' : 'workshop', workshopType: study.workshop ?? study.at });
+      }
+    }
+    if (global) this.reindexGlobalJobs();
+    this.save(id, { ...ws, orders: ws.orders.slice(), currentJobId: 0 });
+  }
+
   /** Experience for the work, and the order counted down (removed when a `once` order is done). */
   private finishOrder(job: Job, ctx: TickContext, recipe: RecipeRow, id: EntityId, ws: Workshop): void {
+    if (recipe.study !== undefined) {
+      this.finishTrial(job, ctx, recipe, id, ws);
+      return;
+    }
     const attrs = ctx.world.entities.get(job.workerId, C.Attributes);
     grantXp(ctx.world.entities, ctx.registry, job.workerId, recipe.skill, jobXp(recipe.xp, attrs?.wit ?? 0), (e) => ctx.emit(e));
     const global = job.data['globalOrder'] === true;

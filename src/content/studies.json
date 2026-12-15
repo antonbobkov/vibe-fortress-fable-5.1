@@ -1,0 +1,1357 @@
+[
+  {
+    "id": "bow_crossbow",
+    "name": "Crossbow",
+    "at": "bowyer",
+    "skill": [
+      "carpentry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_crossbow_wood"
+    ]
+  },
+  {
+    "id": "bow_fine",
+    "name": "Fine archery",
+    "at": "bowyer",
+    "skill": [
+      "carpentry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_horn_bow",
+      "set_ammo_fletched",
+      "set_ammo_fire_tipped"
+    ]
+  },
+  {
+    "id": "carp_animals",
+    "name": "Animal keeping",
+    "at": "carpenter",
+    "skill": [
+      "carpentry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_cage_wood",
+      "make_nest_box",
+      "make_hive_wood"
+    ]
+  },
+  {
+    "id": "carp_arms",
+    "name": "Wooden arms",
+    "at": "carpenter",
+    "skill": [
+      "carpentry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_bolts_wood",
+      "make_buckler_wood",
+      "make_club",
+      "make_shield_wood",
+      "make_spike_wood"
+    ]
+  },
+  {
+    "id": "carp_drill",
+    "name": "Drill yard",
+    "at": "carpenter",
+    "skill": [
+      "carpentry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_archery_target",
+      "make_armor_stand_wood",
+      "make_training_axe",
+      "make_training_spear",
+      "make_training_sword",
+      "make_weapon_rack_wood"
+    ]
+  },
+  {
+    "id": "carp_fittings",
+    "name": "Fittings",
+    "at": "carpenter",
+    "skill": [
+      "carpentry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_cabinet_wood",
+      "make_chest_wood",
+      "make_hatch_wood"
+    ]
+  },
+  {
+    "id": "cloth_bedding",
+    "name": "Bedding",
+    "at": "clothier",
+    "skill": [
+      "clothesmaking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "cloth",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_bedding",
+      "make_pillow"
+    ]
+  },
+  {
+    "id": "cloth_warm",
+    "name": "Warm and padded",
+    "at": "clothier",
+    "skill": [
+      "clothesmaking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "cloth",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_cloak",
+      "make_gambeson"
+    ]
+  },
+  {
+    "id": "craft_carving",
+    "name": "Fine carving",
+    "at": "craftdwarf",
+    "skill": [
+      "crafting"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "bone_pile|shell_piece|horn|tusk",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "craft_shell",
+      "make_totem",
+      "make_mug_horn",
+      "craft_ivory",
+      "carve_fossil",
+      "carve_ivory_statue"
+    ]
+  },
+  {
+    "id": "craft_chandlery",
+    "name": "Chandlery",
+    "at": "craftdwarf",
+    "skill": [
+      "crafting"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "tallow|beeswax",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_candles_wax",
+      "make_candles_tallow",
+      "make_firebrand"
+    ]
+  },
+  {
+    "id": "craft_knapping",
+    "name": "Knapping and bone points",
+    "at": "craftdwarf",
+    "skill": [
+      "crafting"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "bone_pile|raw_stone",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_arrows_bone",
+      "make_bolts_bone",
+      "knap_dagger_obsidian",
+      "knap_short_sword_obsidian",
+      "knap_dagger_bone",
+      "knap_short_sword_bone"
+    ]
+  },
+  {
+    "id": "craft_wicker",
+    "name": "Wickerwork",
+    "at": "craftdwarf",
+    "skill": [
+      "crafting"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "reed",
+        "count": 3
+      }
+    ],
+    "recipes": [
+      "weave_wicker_shield",
+      "weave_hive"
+    ]
+  },
+  {
+    "id": "farm_dairy",
+    "name": "Dairy and honey",
+    "at": "farmers_workshop",
+    "skill": [
+      "animal_care"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "milk|honeycomb",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_cheese",
+      "press_honeycomb"
+    ]
+  },
+  {
+    "id": "forge_blades",
+    "name": "Blades and hammers",
+    "at": "forge",
+    "skill": [
+      "weaponsmithing"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "forge_mace",
+      "forge_short_sword",
+      "forge_warhammer"
+    ]
+  },
+  {
+    "id": "forge_furniture",
+    "name": "Metal furniture",
+    "at": "forge",
+    "skill": [
+      "metalcrafting"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "forge_cabinet",
+      "forge_chair",
+      "forge_chest",
+      "forge_coffin",
+      "forge_door",
+      "forge_floodgate",
+      "forge_hatch",
+      "forge_statue",
+      "forge_table"
+    ]
+  },
+  {
+    "id": "forge_great",
+    "name": "Great weapons",
+    "at": "forge",
+    "skill": [
+      "weaponsmithing"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 2
+      }
+    ],
+    "after": "forge_blades",
+    "recipes": [
+      "forge_great_axe",
+      "forge_maul",
+      "forge_pike"
+    ]
+  },
+  {
+    "id": "forge_heavy",
+    "name": "Heavy castings",
+    "at": "forge",
+    "skill": [
+      "metalcrafting"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "forge_anvil",
+      "forge_cage",
+      "forge_metal_block"
+    ]
+  },
+  {
+    "id": "forge_mail",
+    "name": "Mail and shield",
+    "at": "forge",
+    "skill": [
+      "armorsmithing"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "forge_mail_shirt",
+      "forge_metal_boots",
+      "forge_shield"
+    ]
+  },
+  {
+    "id": "forge_missiles",
+    "name": "Missiles",
+    "at": "forge",
+    "skill": [
+      "weaponsmithing"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "forge_arrows",
+      "forge_bolts",
+      "forge_crossbow",
+      "forge_spikes"
+    ]
+  },
+  {
+    "id": "forge_plate",
+    "name": "Plate",
+    "at": "forge",
+    "skill": [
+      "armorsmithing"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 2
+      }
+    ],
+    "after": "forge_mail",
+    "recipes": [
+      "forge_breastplate",
+      "forge_gauntlets",
+      "forge_greaves"
+    ]
+  },
+  {
+    "id": "forge_wares",
+    "name": "Metal wares",
+    "at": "forge",
+    "skill": [
+      "metalcrafting"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "forge_barrel",
+      "forge_bin",
+      "forge_bucket",
+      "forge_crafts",
+      "forge_mug",
+      "forge_crutch"
+    ]
+  },
+  {
+    "id": "jewel_lamp",
+    "name": "Glowstone lamp",
+    "at": "jeweler",
+    "skill": [
+      "gem_cutting"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "rough_gem",
+        "count": 1,
+        "material": "glowstone"
+      }
+    ],
+    "recipes": [
+      "make_glowstone_lamp"
+    ]
+  },
+  {
+    "id": "kiln_ash",
+    "name": "Ash and potash",
+    "at": "kiln",
+    "skill": [
+      "pottery"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "log|bone_pile",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "burn_potash",
+      "burn_bone_ash",
+      "crush_fossil"
+    ]
+  },
+  {
+    "id": "kiln_glass",
+    "name": "Glass",
+    "at": "kiln",
+    "skill": [
+      "pottery"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "soil_load",
+        "count": 2,
+        "material": "sand"
+      }
+    ],
+    "recipes": [
+      "make_glass_block",
+      "make_glass_block_potash",
+      "make_mugs_glass",
+      "make_lantern"
+    ]
+  },
+  {
+    "id": "kit_curing",
+    "name": "Curing",
+    "at": "kitchen",
+    "skill": [
+      "cooking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "raw_meat|raw_fish",
+        "count": 1
+      },
+      {
+        "match": "salt|nitre",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "salt_meat",
+      "salt_fish",
+      "cure_meat_nitre",
+      "cure_fish_nitre"
+    ]
+  },
+  {
+    "id": "kit_feast",
+    "name": "Feast",
+    "at": "kitchen",
+    "skill": [
+      "cooking"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "ingredient",
+        "count": 3
+      }
+    ],
+    "after": "kit_fine",
+    "recipes": [
+      "cook_feast"
+    ]
+  },
+  {
+    "id": "kit_fine",
+    "name": "Fine cooking",
+    "at": "kitchen",
+    "skill": [
+      "cooking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "ingredient",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "cook_fine_meal",
+      "cook_lavish_meal"
+    ]
+  },
+  {
+    "id": "kit_soap",
+    "name": "Soap",
+    "at": "kitchen",
+    "skill": [
+      "cooking"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "tallow",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_soap"
+    ]
+  },
+  {
+    "id": "lab_deep",
+    "name": "Deep draughts",
+    "at": "alchemist",
+    "skill": [
+      "alchemy"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "rune_vial",
+        "count": 2
+      }
+    ],
+    "after": "lab_draughts",
+    "recipes": [
+      "brew_hollowsight_draught",
+      "brew_wyrmblood_draught"
+    ]
+  },
+  {
+    "id": "lab_draughts",
+    "name": "Draughts",
+    "at": "alchemist",
+    "skill": [
+      "alchemy"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "rune_vial",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "brew_mending_draught",
+      "brew_stout_draught",
+      "brew_quick_draught",
+      "brew_calm_draught"
+    ]
+  },
+  {
+    "id": "lab_powder",
+    "name": "Blasting powder",
+    "at": "alchemist",
+    "skill": [
+      "alchemy"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "nitre|ore",
+        "count": 1,
+        "materials": [
+          "nitre",
+          "brimstone"
+        ]
+      }
+    ],
+    "recipes": [
+      "grind_powder",
+      "fill_powder_keg"
+    ]
+  },
+  {
+    "id": "lab_sources",
+    "name": "Rune sources",
+    "at": "alchemist",
+    "skill": [
+      "alchemy"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "glowcap",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "grind_glowstone",
+      "quench_deepsilver",
+      "render_ichor"
+    ]
+  },
+  {
+    "id": "leather_archer",
+    "name": "Archer's kit",
+    "at": "leatherworks",
+    "skill": [
+      "leatherworking"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "leather_piece",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_quiver",
+      "make_sling"
+    ]
+  },
+  {
+    "id": "leather_armour",
+    "name": "Leather armour",
+    "at": "leatherworks",
+    "skill": [
+      "leatherworking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "leather_piece",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_bracers",
+      "make_cap",
+      "make_leather_boots",
+      "make_leather_jerkin",
+      "make_leggings"
+    ]
+  },
+  {
+    "id": "leather_scale",
+    "name": "Scale armour",
+    "at": "leatherworks",
+    "skill": [
+      "leatherworking"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "shell_piece|bone_pile|horn",
+        "count": 2
+      }
+    ],
+    "after": "leather_armour",
+    "recipes": [
+      "make_scale_shirt",
+      "make_scale_skirt"
+    ]
+  },
+  {
+    "id": "mason_fittings",
+    "name": "Fittings",
+    "at": "mason",
+    "skill": [
+      "masonry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "raw_stone",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_cabinet_stone",
+      "make_chest_stone",
+      "make_floodgate",
+      "make_hatch_stone",
+      "make_nest_box_stone"
+    ]
+  },
+  {
+    "id": "mason_statuary",
+    "name": "Statuary",
+    "at": "mason",
+    "skill": [
+      "masonry"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "raw_stone",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_statue",
+      "make_statue_bone",
+      "mount_skull"
+    ]
+  },
+  {
+    "id": "mech_metal",
+    "name": "Metal mechanism",
+    "at": "mechanic",
+    "skill": [
+      "mechanics"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_mechanism_metal"
+    ]
+  },
+  {
+    "id": "rune_ammo",
+    "name": "Ammunition settings",
+    "at": "runeforge",
+    "skill": [
+      "runesmithing"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "rune_vial",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "set_ammo_ember_ammo",
+      "set_ammo_rime_ammo",
+      "set_ammo_seeking",
+      "set_ammo_ember_ammo_brimstone"
+    ]
+  },
+  {
+    "id": "rune_armor",
+    "name": "Armour settings",
+    "at": "runeforge",
+    "skill": [
+      "runesmithing"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "rune_vial",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "set_armor_stout",
+      "set_armor_emberward",
+      "set_armor_rimeward",
+      "set_armor_adamant",
+      "set_armor_glowing",
+      "set_armor_wyrmhide",
+      "set_armor_hollowsight",
+      "set_armor_calm",
+      "set_armor_emberward_brimstone"
+    ]
+  },
+  {
+    "id": "rune_burst",
+    "name": "Burst rune",
+    "at": "runeforge",
+    "skill": [
+      "runesmithing"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "stone_block",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "inscribe_burst_rune"
+    ]
+  },
+  {
+    "id": "rune_staffs",
+    "name": "Staffs",
+    "at": "runeforge",
+    "skill": [
+      "runesmithing"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      },
+      {
+        "match": "bar",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "make_staff_garnet",
+      "make_staff_amethyst",
+      "make_staff_quartz",
+      "make_staff_emerald",
+      "make_staff_sapphire",
+      "make_staff_ruby",
+      "make_staff_diamond",
+      "make_staff_glowstone",
+      "make_staff_brimstone"
+    ]
+  },
+  {
+    "id": "rune_weapon",
+    "name": "Weapon settings",
+    "at": "runeforge",
+    "skill": [
+      "runesmithing"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "rune_vial",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "set_weapon_keen",
+      "set_weapon_ember",
+      "set_weapon_rime",
+      "set_weapon_sure",
+      "set_weapon_fearsome",
+      "set_weapon_blaze",
+      "set_weapon_sunder",
+      "set_weapon_deep",
+      "set_weapon_hollowbane",
+      "set_weapon_venomed",
+      "set_weapon_ember_gland",
+      "set_weapon_ember_brimstone"
+    ]
+  },
+  {
+    "id": "rune_wear",
+    "name": "Rune-wear",
+    "at": "runeforge",
+    "skill": [
+      "runesmithing"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "rune_vial",
+        "count": 2
+      }
+    ],
+    "recipes": [
+      "make_rune_robe",
+      "make_circlet"
+    ]
+  },
+  {
+    "id": "smelt_alloys",
+    "name": "Alloys",
+    "at": "smelter",
+    "skill": [
+      "smelting"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1
+      }
+    ],
+    "recipes": [
+      "alloy_bismuth_bronze",
+      "alloy_brass",
+      "alloy_bronze",
+      "alloy_electrum",
+      "alloy_pewter"
+    ]
+  },
+  {
+    "id": "smelt_steel",
+    "name": "Steel",
+    "at": "smelter",
+    "skill": [
+      "smelting"
+    ],
+    "size": 150,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1,
+        "material": "iron"
+      },
+      {
+        "match": "fuel",
+        "count": 1,
+        "material": "fuel"
+      }
+    ],
+    "recipes": [
+      "alloy_steel",
+      "make_steel_shell",
+      "make_steel_bone_ash"
+    ]
+  },
+  {
+    "id": "still_hops",
+    "name": "Hops and honey",
+    "at": "still",
+    "skill": [
+      "brewing"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "plant_food|honey",
+        "count": 1,
+        "materials": [
+          "hops",
+          "honey"
+        ]
+      }
+    ],
+    "recipes": [
+      "brew_hopped",
+      "brew_mead"
+    ]
+  },
+  {
+    "id": "still_spirits",
+    "name": "Spirits",
+    "at": "still",
+    "skill": [
+      "brewing"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "drink",
+        "count": 5
+      }
+    ],
+    "recipes": [
+      "distill"
+    ]
+  },
+  {
+    "id": "ws_alchemist",
+    "name": "Laboratory",
+    "at": "still",
+    "skill": [
+      "alchemy"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "glowcap|ore",
+        "count": 1,
+        "materials": [
+          "glowcap",
+          "brimstone"
+        ]
+      }
+    ],
+    "workshop": "alchemist"
+  },
+  {
+    "id": "ws_bowyer",
+    "name": "Bowyer's workshop",
+    "at": "carpenter",
+    "skill": [
+      "carpentry"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "workshop": "bowyer"
+  },
+  {
+    "id": "ws_butcher",
+    "name": "Butcher's shop",
+    "at": "kitchen",
+    "skill": [
+      "butchery"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "raw_meat|raw_fish|easy_meal",
+        "count": 1
+      }
+    ],
+    "workshop": "butcher",
+    "broughtBy": [
+      "butchery"
+    ]
+  },
+  {
+    "id": "ws_clothier",
+    "name": "Clothier's shop",
+    "at": "carpenter",
+    "skill": [
+      "clothesmaking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "cloth|thread|fiber|wool_raw|reed",
+        "count": 1
+      }
+    ],
+    "workshop": "clothier",
+    "broughtBy": [
+      "clothesmaking"
+    ]
+  },
+  {
+    "id": "ws_craftdwarf",
+    "name": "Craftsdwarf's workshop",
+    "at": "mason",
+    "skill": [
+      "crafting"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "raw_stone",
+        "count": 1
+      }
+    ],
+    "workshop": "craftdwarf",
+    "broughtBy": [
+      "crafting"
+    ]
+  },
+  {
+    "id": "ws_farmers_workshop",
+    "name": "Farmer's workshop",
+    "at": "kitchen",
+    "skill": [
+      "farming"
+    ],
+    "size": 30,
+    "trial": [
+      {
+        "match": "plant_food",
+        "count": 1
+      }
+    ],
+    "workshop": "farmers_workshop"
+  },
+  {
+    "id": "ws_forge",
+    "name": "Forge",
+    "at": "mason",
+    "skill": [
+      "weaponsmithing",
+      "armorsmithing",
+      "metalcrafting"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1
+      }
+    ],
+    "workshop": "forge",
+    "broughtBy": [
+      "weaponsmithing",
+      "armorsmithing",
+      "metalcrafting"
+    ]
+  },
+  {
+    "id": "ws_jeweler",
+    "name": "Jeweler's workshop",
+    "at": "mason",
+    "skill": [
+      "gem_cutting"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "rough_gem",
+        "count": 1
+      }
+    ],
+    "workshop": "jeweler",
+    "broughtBy": [
+      "gem_cutting"
+    ]
+  },
+  {
+    "id": "ws_kennel",
+    "name": "Kennel",
+    "at": "kitchen",
+    "skill": [
+      "animal_training"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "easy_meal|raw_meat|raw_fish",
+        "count": 1
+      }
+    ],
+    "workshop": "kennel",
+    "broughtBy": [
+      "animal_training"
+    ]
+  },
+  {
+    "id": "ws_kiln",
+    "name": "Kiln",
+    "at": "mason",
+    "skill": [
+      "pottery"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "soil_load|stone_block",
+        "count": 1
+      }
+    ],
+    "workshop": "kiln",
+    "broughtBy": [
+      "pottery"
+    ]
+  },
+  {
+    "id": "ws_leatherworks",
+    "name": "Leatherworks",
+    "at": "kitchen",
+    "skill": [
+      "leatherworking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "raw_hide|leather_piece",
+        "count": 1
+      }
+    ],
+    "workshop": "leatherworks",
+    "broughtBy": [
+      "leatherworking"
+    ]
+  },
+  {
+    "id": "ws_loom",
+    "name": "Loom",
+    "at": "carpenter",
+    "skill": [
+      "weaving"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "fiber|wool_raw|reed|thread",
+        "count": 1
+      }
+    ],
+    "workshop": "loom",
+    "broughtBy": [
+      "weaving"
+    ]
+  },
+  {
+    "id": "ws_mechanic",
+    "name": "Mechanic's workshop",
+    "at": "mason",
+    "skill": [
+      "mechanics"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "raw_stone",
+        "count": 1
+      }
+    ],
+    "workshop": "mechanic",
+    "broughtBy": [
+      "mechanics"
+    ]
+  },
+  {
+    "id": "ws_runeforge",
+    "name": "Runeforge",
+    "at": "mason",
+    "skill": [
+      "runesmithing"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "bar",
+        "count": 1
+      },
+      {
+        "match": "rough_gem",
+        "count": 1
+      }
+    ],
+    "workshop": "runeforge"
+  },
+  {
+    "id": "ws_smelter",
+    "name": "Smelter",
+    "at": "mason",
+    "skill": [
+      "smelting"
+    ],
+    "size": 100,
+    "trial": [
+      {
+        "match": "ore",
+        "count": 1
+      }
+    ],
+    "workshop": "smelter",
+    "broughtBy": [
+      "smelting"
+    ]
+  },
+  {
+    "id": "ws_smokehouse",
+    "name": "Smokehouse",
+    "at": "kitchen",
+    "skill": [
+      "cooking"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "raw_meat|raw_fish",
+        "count": 1
+      }
+    ],
+    "workshop": "smokehouse"
+  },
+  {
+    "id": "ws_tannery",
+    "name": "Tannery",
+    "at": "kitchen",
+    "skill": [
+      "tanning"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "raw_hide",
+        "count": 1
+      }
+    ],
+    "workshop": "tannery",
+    "broughtBy": [
+      "tanning"
+    ]
+  },
+  {
+    "id": "ws_wood_furnace",
+    "name": "Wood furnace",
+    "at": "carpenter",
+    "skill": [
+      "smelting"
+    ],
+    "size": 60,
+    "trial": [
+      {
+        "match": "log",
+        "count": 1
+      }
+    ],
+    "workshop": "wood_furnace",
+    "broughtBy": [
+      "smelting"
+    ]
+  }
+]

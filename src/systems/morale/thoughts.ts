@@ -266,6 +266,8 @@ export function eventTargets(def: ThoughtDef, event: GameEvent, ctx: TickContext
   if (def.id === 'argued') return [n(event, 'id'), n(event, 'partnerId')].filter((id) => all.includes(id));
   const target = def.id === 'made_masterwork' || def.id === 'made_fine_item' || def.id === 'masterwork_lost' || def.id === 'forged_the_star' ? n(event, 'crafterId')
     : def.id === 'first_vein' ? n(event, 'finderId')
+      // 12 § Studies: the dwarf whose trial finished the study.
+      : def.id === 'worked_out_craft' ? n(event, 'dwarfId')
       : def.id === 'first_fossil' ? n(event, 'dwarfId')
       : def.id === 'set_a_fire' ? n(event, 'dwarfId')
       : def.id === 'harvest_in' ? n(event, 'farmerId')

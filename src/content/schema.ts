@@ -239,6 +239,20 @@ const materialConstraint = oneOf(
   ref('materials', { allowWords: ['flux', 'fuel'] }),
 );
 
+/** A recipe input, and a study's trial (workshops-and-recipes.md § Recipe columns). */
+const recipeInput = obj({
+  match: itemMatch,
+  count: int,
+  material: opt(materialConstraint),
+  materials: opt(arr(materialRef)),
+  materialProperty: opt(enumOf(['magma_safe', 'brewable', 'ale_or_wine'])),
+  sameMaterial: opt(bool),
+  // workshops-and-recipes.md § Recipe columns: "(empty)" takes a container that holds nothing.
+  empty: opt(bool),
+  flagged: opt(enumOf(['melt'])),
+  distinct: opt(bool),
+});
+
 // ---------- music scores (03-content/music.md § Scores) ----------
 
 /** One note of a score: when it starts and how long it lasts, in steps, and its pitches as MIDI numbers (A4 = 69). */
@@ -933,20 +947,7 @@ export const SCHEMAS: Record<string, TableSchema> = {
     name: str,
     workshop: ref('buildings'),
     skill: skillRef,
-    inputs: arr(
-      obj({
-        match: itemMatch,
-        count: int,
-        material: opt(materialConstraint),
-        materials: opt(arr(materialRef)),
-        materialProperty: opt(enumOf(['magma_safe', 'brewable', 'ale_or_wine'])),
-        sameMaterial: opt(bool),
-        // workshops-and-recipes.md § Recipe columns: "(empty)" takes a container that holds nothing.
-        empty: opt(bool),
-        flagged: opt(enumOf(['melt'])),
-        distinct: opt(bool),
-      }),
-    ),
+    inputs: arr(recipeInput),
     outputs: arr(
       obj({
         item: itemOrTag,
@@ -972,6 +973,21 @@ export const SCHEMAS: Record<string, TableSchema> = {
     spoilable: opt(bool),
     // workshops-and-recipes.md § Runeforge `spoils`: under this skill the stone spoils (25 § The burst rune).
     spoilsUnder: opt(int),
+  }),
+
+  // workshops-and-recipes.md § Studies (12 § Studies): a workshop study names the workshop it
+  // opens and the crafts that bring it; a recipe study names its recipes and may wait on another.
+  studies: rows({
+    id: nonEmptyStr,
+    name: str,
+    at: ref('buildings'),
+    skill: arr(skillRef),
+    size: int,
+    trial: arr(recipeInput),
+    after: opt(ref('studies')),
+    workshop: opt(ref('buildings')),
+    broughtBy: opt(arr(skillRef)),
+    recipes: opt(arr(ref('recipes'))),
   }),
 
   // items.md § Drying: what a drying rack turns its items into (14 § The drying rack).
@@ -1473,6 +1489,46 @@ export function validateAll(data: Readonly<Record<string, unknown>>): Validation
     if ((r.transform === true) !== (r.enchant !== undefined)) issues.push({ table: 'recipes', row: r.id, field: 'enchant', message: 'a transform recipe names its enchantment, and only a transform recipe does' });
     if (r.transform === true && outputs > 0) issues.push({ table: 'recipes', row: r.id, field: 'outputs', message: 'a transform recipe has no outputs' });
     if (r.transform !== true && outputs === 0) issues.push({ table: 'recipes', row: r.id, field: 'outputs', message: 'expected at least 1 entries, got 0' });
+  }
+
+  // 12 § Studies: a study opens one workshop or some recipes of its own workshop; the workshop
+  // studies are done at a workshop no study opens (the tree is flat); `after` names a study at the
+  // same workshop; a study's skills share one labor; only a workshop study names bringing crafts.
+  const buildingRows = new Map(((data['buildings'] ?? []) as { id: string; category?: string; magmaVariantOf?: string }[]).map((b) => [b.id, b]));
+  const recipeAt = new Map(((data['recipes'] ?? []) as { id: string; workshop: string }[]).map((r) => [r.id, r.workshop]));
+  const laborOf = new Map(((data['skills'] ?? []) as { id: string; labor?: string | null }[]).map((k) => [k.id, k.labor ?? null]));
+  const studyRows = (data['studies'] ?? []) as { id: string; at: string; skill: string[]; size: number; after?: string; workshop?: string; recipes?: string[]; broughtBy?: string[] }[];
+  const studyById = new Map(studyRows.map((st) => [st.id, st]));
+  const opened = new Set(studyRows.flatMap((st) => st.workshop === undefined ? [] : [st.workshop]));
+  const studied = new Map<string, string>();
+  for (const st of studyRows) {
+    const issue = (field: string, message: string): void => { issues.push({ table: 'studies', row: st.id, field, message }); };
+    if ((st.workshop === undefined) === (st.recipes === undefined || st.recipes.length === 0)) issue('workshop', 'a study opens one workshop or at least one recipe, never both');
+    if (st.size <= 0) issue('size', 'a study has a positive size');
+    if (buildingRows.get(st.at)?.category !== 'workshop' || buildingRows.get(st.at)?.magmaVariantOf !== undefined) issue('at', `"${st.at}" is not a workshop type of its own`);
+    if (new Set(st.skill.map((k) => laborOf.get(k) ?? null)).size !== 1 || laborOf.get(st.skill[0] ?? '') === null) issue('skill', 'a study names one or more skills of one labor');
+    if (st.workshop !== undefined) {
+      const row = buildingRows.get(st.workshop);
+      if (row?.category !== 'workshop' || row.magmaVariantOf !== undefined) issue('workshop', `"${st.workshop}" is not a workshop type of its own`);
+      if (opened.has(st.at)) issue('at', 'a workshop study is done at a workshop no study opens');
+      if (studyRows.filter((other) => other.workshop === st.workshop).length > 1) issue('workshop', `"${st.workshop}" is opened by more than one study`);
+      if (st.after !== undefined) issue('after', 'a workshop study waits on no other study');
+    } else if (st.broughtBy !== undefined) issue('broughtBy', 'only a workshop study names bringing crafts');
+    for (const recipe of st.recipes ?? []) {
+      if (recipeAt.get(recipe) !== st.at) issue('recipes', `"${recipe}" is not made at ${st.at}`);
+      const twice = studied.get(recipe);
+      if (twice !== undefined) issue('recipes', `"${recipe}" is opened by ${twice} too`);
+      studied.set(recipe, st.id);
+    }
+    if (st.after !== undefined) {
+      const first = studyById.get(st.after);
+      if (first === undefined || first.at !== st.at || first.recipes === undefined) issue('after', 'after names a recipe study at the same workshop');
+      const seen = new Set([st.id]);
+      for (let next = first; next?.after !== undefined; next = studyById.get(next.after)) {
+        if (seen.has(next.id)) { issue('after', 'the studies wait on each other in a circle'); break; }
+        seen.add(next.id);
+      }
+    }
   }
 
   // 13 § Corpses: a species' remains are made of the material that shares the item's id.

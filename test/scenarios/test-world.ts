@@ -16,6 +16,7 @@ import type { WeatherStateId, WeatherSystem } from '@systems/weather';
 import type { PlantsSystem } from '@systems/plants';
 import { AnimalsSystem } from '@systems/animals';
 import type { DwarvesSystem } from '@systems/dwarves';
+import type { WorkshopsSystem } from '@systems/workshops';
 import { NotYetImplementedError } from '@core/system';
 import { C } from '@core/components';
 import { cumulativeXp } from '@systems/dwarves/rules/skills';
@@ -393,6 +394,31 @@ export class TestWorld {
     const system = this.game.world.scheduler.byId('08') as AnimalsSystem | undefined;
     if (system === undefined) throw new Error('TestWorld.animals: no animal system in this world');
     return system;
+  }
+
+  /** 12 workshops. */
+  get workshops(): WorkshopsSystem {
+    const system = this.game.world.scheduler.byId('12') as WorkshopsSystem | undefined;
+    if (system === undefined) throw new Error('TestWorld.workshops: no workshops system in this world');
+    return system;
+  }
+
+  /**
+   * `12` § Studies: the scenario option `studies`. The fortress begins with no study done, knowing the
+   * four starting workshops and the recipes no study names; its dwarves' crafts bring their workshops.
+   */
+  studies(): void {
+    this.workshops.beginStudies();
+  }
+
+  /** A study done at once, as its last trial would leave it, for setup. */
+  completeStudy(studyId: string): void {
+    this.workshops.operator.studies.complete(studyId);
+  }
+
+  /** A study's points so far. */
+  studyPoints(studyId: string): number {
+    return this.workshops.operator.studies.pointsOf(studyId);
   }
 
   /** 10 dwarves (T-M4-05). */

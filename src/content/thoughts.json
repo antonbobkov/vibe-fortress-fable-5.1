@@ -2050,5 +2050,20 @@
       "condition": "sulk weep"
     },
     "announce": false
+  },
+  {
+    "id": "worked_out_craft",
+    "name": "worked out craft",
+    "text": "I worked out something new for the hall.",
+    "value": 5,
+    "hours": 72,
+    "decay": "linear",
+    "cap": 1,
+    "group": "pride",
+    "trigger": {
+      "event": "StudyCompleted",
+      "target": "the dwarf of its last trial (12 § Studies)"
+    },
+    "announce": false
   }
 ]
