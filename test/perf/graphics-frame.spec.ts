@@ -328,7 +328,6 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  at 4× (T-1075)', r.played),
         line('  at 4× in a snowfall (T-1075)', r.snowfall),
         line('  at 4× at zoom 1 (T-1115)', r.playedZoom1),
-        line('  at 4× at zoom 1, apart (T-1115 pass 9: nothing drawn or compared between its timed frames)', r.playedZoom1Apart),
         line('  at 4× at zoom 4 (T-1090)', r.playedZoom4),
         ...r.changes.map((t) => `  at 4× at zoom 1, ${t.name}, both ways round (half the difference of the two pairs' b less a): frame ${ms(t.by.frame)} ms, build ${ms(t.by.build)}, draw ${ms(t.by.draw)}`),
         ...r.trials.flatMap((t) => [`  at 4× at zoom 1, ${t.name}: b less a frame by frame (median): frame ${ms(t.by.frame)} ms, build ${ms(t.by.build)}, draw ${ms(t.by.draw)}`, line(`  at 4× at zoom 1, ${t.name}: a`, t.a), line(`  at 4× at zoom 1, ${t.name}: b`, t.b)]),
