@@ -24,8 +24,8 @@ const registry = contentRegistry();
 const likes = registry.table<LikeDef>('likes');
 const Z = 32;
 
-/** The flat-test world hashes (seed `deepholm`, the default embark) with the likes taken out: `world-hashes.json`'s values as they would be without T-848 (re-taken at T-1191, the wagon at the centre). */
-const BEFORE: Readonly<Record<number, string>> = { 1000: '63624fbf08e049fe', 5000: 'f9b984b4e5eeeaa5' };
+/** The flat-test world hashes (seed `deepholm`, the default embark) with the likes taken out: `world-hashes.json`'s values as they would be without T-848 (re-taken at T-1191, the wagon at the centre, and at T-1168, the walks a need errand's plan counts). */
+const BEFORE: Readonly<Record<number, string>> = { 1000: '824a8a5c7691a9dc', 5000: 'c703f7ef8d4f2a3a' };
 
 /** The world hash with the likes taken out: no `Personality.likes`, no `10.likes` stream, no `welcomed`. */
 function hashWithoutLikes(game: HeadlessGame): string {

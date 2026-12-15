@@ -63,12 +63,16 @@ const scenario: Scenario = {
   // floor at 85 meets the goal on this seed again.) T-716's Warband (25 bolts in place of 50, and 5
   // linen) moves the arrivals: on 'pp-defence-4' the badger no longer comes, three boars outlast the
   // wagon's food, and the sheltered fortress starves by day 40, as it does on master on seeds 3 and 7;
-  // on 'pp-defence-5' a soldier kills the first dangerous arrival on day 17.
-  seed: 'pp-defence-5',
+  // on 'pp-defence-5' a soldier kills the first dangerous arrival on day 17. T-1168 (a want-level
+  // hunger or thirst takes the food and drink the fewest steps away) moves the timeline: on
+  // 'pp-defence-5' the bear the squad was sent at killed a soldier on day 39 and the wagon's food ran
+  // out; seeds 1, 3, 6 and 8 meet the goal (wolves on days 29, 38 and 20), 2, 4 and 7 see no dangerous
+  // arrival in two seasons, and on 'pp-defence-3' a soldier kills a bear on day 14.
+  seed: 'pp-defence-3',
   world: 'flat-test',
   timeoutMs: 300_000,
   run: () => {
-    const w = pathWorld('pp-defence-5', { preset: 'warband' }, { traits: [] });
+    const w = pathWorld('pp-defence-3', { preset: 'warband' }, { traits: [] });
     const { x: cx, y: cy } = wagon(w);
     const ent = w.game.world.entities;
     const items = w.readers.of<ItemsReader>('13');

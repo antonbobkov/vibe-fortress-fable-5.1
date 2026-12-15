@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TileKind } from '@core/map3d';
 import type { JobsSystem } from '@systems/jobs';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { edgeFortressGate, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 import { keepWaterInside } from '../scenarios/three_years_cistern';
 import { feedSeal } from '../scenarios/cistern-well';
 
@@ -16,7 +16,7 @@ import { feedSeal } from '../scenarios/cistern-well';
 describe('T-694 the feed seal leaves the stair above the water open', () => {
   it('forbids the tunnel and the stair up to the brook water and no higher, so the bank ramp is no pocket', () => {
     const w = threeYearsWorld('three-years-p2-7', 2);
-    const state = setupThreeYearsFortress(w);
+    const state = setupThreeYearsFortress(w, edgeFortressGate(w)); // T-1203: laid out by the edge, as pinned
     keepWaterInside(w, state);
     const plan = state.cistern!.plan;
     const { bz, cisternZ: L, tops } = plan;

@@ -2346,5 +2346,13 @@
   {
     "table": "confirmations",
     "id": "c_embark"
+  },
+  {
+    "table": "hints",
+    "id": "hint_walk_beds"
+  },
+  {
+    "table": "hints",
+    "id": "hint_walk_food"
   }
 ]

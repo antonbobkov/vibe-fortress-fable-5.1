@@ -16,12 +16,24 @@ import { HAULER_WARNING_MIN_WORKERS, IDLE_HAULER_WARNING } from '@systems/jobs/c
 import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
-import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER } from './constants';
+import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
 import { itemName, withArticle } from './messages';
 import { raidArrival } from './raid-lines';
 import { foodAtHand } from './food-at-hand';
 import { starvingShutIn } from './shut-in';
 import { anyPowderPileNearFire } from './powder-warning';
+
+/** 10's events that end a sleep, a meal or a drink, each with the tiles `walked` to it (`hint_walk_beds`, `hint_walk_food`). */
+const WALK_EVENTS: Readonly<Record<string, 'beds' | 'food'>> = { Slept: 'beds', MealEaten: 'food', DrankAlcohol: 'food', DrankWater: 'food', DrankFromPlant: 'food' };
+
+/**
+ * The mean of the latest walks of one kind once there are `WALK_HINT_ERRANDS` of them, else -1
+ * (`hint_walk_beds`, `hint_walk_food`).
+ */
+export function walkMean(walks: readonly number[]): number {
+  if (walks.length < WALK_HINT_ERRANDS) return -1;
+  return walks.reduce((sum, n) => sum + n, 0) / walks.length;
+}
 
 /** The string key the miserable line is filled from (`announce.mood_tier`, `_why`, `_many`, `_many_why`). */
 const MISERABLE_KEY = 'announce.mood_tier';
@@ -87,6 +99,9 @@ export interface HintFacts {
   pausedOrder?: boolean;
   /** 21 § Population cap: the living dwarves of the fortress have reached its cap. */
   populationCapped?: boolean;
+  /** Shown on 10's sleep (`walkBeds`) or meal and drink (`walkFood`) events when the latest walks run long (`onEvents`), never by the hourly facts. */
+  walkBeds?: boolean;
+  walkFood?: boolean;
   /** `hint_quality`: the first item of fine quality or better was made (shown on its `ItemCrafted`). */
   qualityMade?: boolean;
 }
@@ -150,6 +165,8 @@ export function hintPredicate(id: string, f: HintFacts): boolean {
     case 'hint_paused': return f.pausedOrder === true;
     case 'hint_cap': return f.populationCapped === true;
     case 'hint_quality': return f.qualityMade === true;
+    case 'hint_walk_beds': return f.walkBeds === true;
+    case 'hint_walk_food': return f.walkFood === true;
     default: return false;
   }
 }
@@ -207,6 +224,9 @@ export class HintEngine {
       if (event.type === 'ItemCrafted' && Number(event['quality'] ?? 0) >= QUALITY_HINT_TIER && !this.ui.hintsShown.includes('hint_quality')) {
         this.show('hint_quality', readers.calendar.tick, true, this.qualityText(readers, event as Readonly<Record<string, unknown>>));
       }
+      // A long average walk to bed, or to food and drink, says where to put them.
+      const walk = WALK_EVENTS[event.type];
+      if (walk !== undefined && typeof event['walked'] === 'number') this.walked(walk, event['walked'], readers.calendar.tick);
       // The first miserable line of the fortress says where to read what helps, after it.
       if (event.type === 'MoodTierChanged' && !this.ui.hintsShown.includes('hint_mood') && this.log.lines.some((line) => line.key?.startsWith(MISERABLE_KEY) === true)) {
         this.show('hint_mood', readers.calendar.tick);
@@ -219,6 +239,20 @@ export class HintEngine {
       }
       if (event.type === 'HourPassed' && readers.calendar.hour % HINT_CHECK_HOURS === 0) this.evaluate(readers);
     }
+  }
+
+  /**
+   * `hint_walk_beds` or `hint_walk_food`: the latest `WALK_HINT_ERRANDS` walks of the kind are kept, and
+   * the hint shows, naming their mean, once that mean reaches `WALK_HINT_TILES`.
+   */
+  private walked(kind: 'beds' | 'food', tiles: number, tick: number): void {
+    const id = kind === 'beds' ? 'hint_walk_beds' : 'hint_walk_food';
+    if (this.ui.hintsShown.includes(id)) return;
+    const list = this.ui.hintWalks[kind];
+    list.push(tiles);
+    if (list.length > WALK_HINT_ERRANDS) list.splice(0, list.length - WALK_HINT_ERRANDS);
+    const mean = walkMean(list);
+    if (mean >= WALK_HINT_TILES && this.show(id, tick, true, this.log.strings.get(`hint.${id}`, { tiles: Math.round(mean) }))) list.length = 0;
   }
 
   /**

@@ -27,7 +27,8 @@ describe('T-538 a bear is answered only at the gate', () => {
       for (let x = 2; x < w.map.w - 6 && far === undefined; x += 1) {
         if (dist(x, y) < 22) continue;
         const row = [ground(x, y), ground(x + 2, y), ground(x + 4, y)];
-        if (row.every((t) => t >= 0)) far = row;
+        // On the surface for the script: at the fortress's level or above (T-1203: its gate may stand above the far ground).
+        if (row.every((t) => t >= 0 && w.map.zOf(t) >= state.z)) far = row;
       }
     }
     let near = -1;

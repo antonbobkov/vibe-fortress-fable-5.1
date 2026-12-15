@@ -618,62 +618,144 @@ export function siteTiles(w: TestWorld, zoneType: string, x: number, y: number, 
 }
 
 /**
- * T-1191: where the script lays its fortress out. The wagon stood at the arrival edge until
- * T-1191 and the script's plan (its gate window, its halls, the caravan road north) was drawn
- * from it; the wagon now lands near the centre, and the script keeps its fortress by the edge
- * where it was, at the old wagon site (`edgeSite`). The founders walk to it from the wagon.
+ * T-1203: where the script wants its gate stair, from the wagon: east of it and north of it, so
+ * the wagon stands by the south side of the surface stockpile (x cx − 5 … cx + 2, y cy + 4 …
+ * cy + 9, the gate at cx + 6, cy + 6) and the founders carry its goods a few tiles, as a player
+ * lays a fortress out round the wagon. Until T-1203 the plan stayed at the wagon site by the
+ * arrival edge of before T-1191, some twenty tiles from the wagon at the centre, and the founders
+ * carried the wagon's goods there across open ground.
  */
-export function fortressAnchor(w: TestWorld): { x: number; y: number; z: number } {
-  const site = edgeSite(w.map, w.readers.of<TerrainReader>('03').spec()?.arrivalEdge ?? 'n', false);
-  if (site === null) throw new Error('three_years: no fortress anchor by the arrival edge');
+export const GATE_FROM_WAGON = { dx: 8, dy: -5 } as const;
+/**
+ * T-1203: the columns and rows the gate is kept within where a site there will do: the plan runs
+ * from the gate to the east by nine tiles (the hearth hall and the cave farm) and to the west by
+ * twenty (the corridor, the fields, the smelters), and its bedroom pairs run south of the gate
+ * from nine rows below it, so a gate north of row 21 leaves five pairs of the eight on the 48-tile
+ * map (seven by the edge).
+ */
+export const GATE_COLUMNS = { min: 22, max: 35 } as const;
+export const GATE_ROWS = { min: 8, max: 20 } as const;
+/**
+ * T-1203: a level of the surface between the wagon's and a gate site's counts as this many tiles
+ * of distance: on relief the wagon may stand on a hilltop too small for the plan, and the gate
+ * then goes to the ground beside the hill, not to a far patch of the hilltop's level.
+ */
+const GATE_LEVEL_TILES = 4;
+/**
+ * T-1203: the tiles of the surface stockpile's 8×6 rectangle that a gate site must leave at its
+ * level, where a site that does will do: on relief the rectangle may run off the gate's level.
+ */
+const GATE_PILE_TILES = 16;
+/** T-1203: the caravan road's columns, west and east of cx: the trade depot's (cx − 9) and the gate's (cx + 6), with room for a caravan beside them. */
+const ROAD_WEST = 12;
+const ROAD_EAST = 10;
+
+/** T-1203: the surface rectangles of the plan from its gate (x0, y0, x1, y1 from the gate): the stockpiles, the meeting alley, the field and the pasture. */
+const SURFACE_PLAN: readonly (readonly [number, number, number, number])[] = [
+  [-11, -2, -4, 3], [-6, 7, -4, 8], [-3, 4, -3, 7], [-14, 10, -11, 13], [-4, 10, 0, 13],
+];
+
+/**
+ * T-1203: the gate stair of the plan and the plan's surface level. A site is a 3×3 of open ground
+ * or trees at its column's surface, with the tiles outside its two doors the same, off the wagon,
+ * joined on foot to the wagon, with the wagon off the plan's surface rectangles and
+ * `GATE_PILE_TILES` of the stockpile's at its level; the one
+ * nearest `GATE_FROM_WAGON` from the wagon (kept within `GATE_COLUMNS` and `GATE_ROWS`), each
+ * level away from the wagon's counted as `GATE_LEVEL_TILES`, among those within the columns and
+ * rows; else among all; else (T-448) any site on the map, the wagon on the plan or not.
+ */
+export function fortressGate(w: TestWorld): { x: number; y: number; z: number } {
+  const wagon = w.game.arrival?.wagon;
+  if (!wagon) throw new Error('three_years: no wagon');
+  const map = w.map;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const want = {
+    x: Math.min(GATE_COLUMNS.max, Math.max(GATE_COLUMNS.min, wagon.x + GATE_FROM_WAGON.dx)),
+    y: Math.min(GATE_ROWS.max, Math.max(GATE_ROWS.min, wagon.y + GATE_FROM_WAGON.dy)),
+  };
+  // Choose a gate site clear of shrubs and saplings, as a player picks open ground first.
+  const open = (x: number, y: number, z: number): boolean => {
+    const t = w.index(x, y, z);
+    const kind = map.kindAt(t);
+    return (kind === TileKind.Floor || kind === TileKind.Tree) && buildings.at(t) === 0;
+  };
+  const onPlan = (x: number, y: number): boolean => SURFACE_PLAN.some(([x0, y0, x1, y1]) =>
+    wagon.x + 1 >= x + x0 && wagon.x - 1 <= x + x1 && wagon.y + 1 >= y + y0 && wagon.y - 1 <= y + y1);
+  const pile = (x: number, y: number, z: number): number => {
+    let n = 0;
+    for (let yy = y - 2; yy <= y + 3; yy += 1) for (let xx = x - 11; xx <= x - 4; xx += 1) {
+      if (xx >= 1 && xx < map.w - 1 && yy >= 1 && yy < map.h - 1 && buildings.zoneTileQualifies('stockpile', w.index(xx, yy, z))) n += 1;
+    }
+    return n;
+  };
+  const sites: { x: number; y: number; z: number; distance: number; within: boolean; clear: boolean }[] = [];
+  for (let y = 3; y <= map.h - 4; y += 1) for (let x = 2; x <= map.w - 3; x += 1) {
+    const z = map.columnSurfaceZ(x, y);
+    if (z < 0) continue;
+    let usable = true;
+    for (let dy = -1; dy <= 1 && usable; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (!open(x + dx, y + dy, z)) usable = false;
+    // Both tiles outside the future doors must also be clearable before enclosing the stair.
+    if (!usable || !open(x, y - 2, z) || !open(x, y + 2, z) || !onWagonSide(w, w.index(x, y + 2, z))) continue;
+    sites.push({ x, y, z, distance: Math.abs(x - want.x) + Math.abs(y - want.y) + GATE_LEVEL_TILES * Math.abs(z - wagon.z),
+      within: x >= GATE_COLUMNS.min && x <= GATE_COLUMNS.max && y >= GATE_ROWS.min && y <= GATE_ROWS.max, clear: !onPlan(x, y) && pile(x, y, z) >= GATE_PILE_TILES });
+  }
+  sites.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x);
+  const site = sites.find((s) => s.within && s.clear) ?? sites.find((s) => s.clear) ?? sites[0];
+  if (!site) throw new Error('three_years: no usable gate site');
   return { x: site.x, y: site.y, z: site.z };
 }
 
-export function setupThreeYearsFortress(w: TestWorld): FortressState {
-  const arrival = w.game.arrival;
-  if (!arrival) throw new Error('three_years: no arrival');
-  // T-1191: the plan is drawn from the old wagon site by the arrival edge, not the wagon.
-  const anchor = fortressAnchor(w);
-  let { x: cx, y: cy } = anchor;
-  // T-448: the fortress's levels come from the map: the surface is the anchor's level, and the
-  // gate site is chosen among tiles of that level, so the hall lies SURFACE_TO_HALL below its column.
-  const z = anchor.z;
-  const hallZ = z - SURFACE_TO_HALL;
+/**
+ * T-1203: the gate stair the plan had before T-1203, drawn from the wagon site by the arrival edge
+ * of before T-1191 (`edgeSite`): in the window x 28 … 35, y 8 … 13 at that site's level, the site
+ * nearest six tiles east and south of it; else (T-448) any on the map at that level. For the unit
+ * tests pinned on a fortress laid out there (`setupThreeYearsFortress(w, edgeFortressGate(w))`);
+ * the script itself lays its fortress out round the wagon (`fortressGate`).
+ */
+export function edgeFortressGate(w: TestWorld): { x: number; y: number; z: number } {
+  const site = edgeSite(w.map, w.readers.of<TerrainReader>('03').spec()?.arrivalEdge ?? 'n', false);
+  if (site === null) throw new Error('three_years: no fortress anchor by the arrival edge');
+  const { z } = site;
   const map = w.map;
-  // Choose a gate site clear of shrubs and saplings, as a player picks open ground first.
-  const sites: { x: number; y: number; distance: number }[] = [];
-  for (let y = 8; y <= 13; y += 1) for (let x = 28; x <= 35; x += 1) {
-    let usable = true;
+  const usable = (x: number, y: number): boolean => {
     for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
       const kind = map.kindAt(w.index(x + dx, y + dy, z));
-      if (kind !== TileKind.Floor && kind !== TileKind.Tree) usable = false;
+      if (kind !== TileKind.Floor && kind !== TileKind.Tree) return false;
     }
-    // Both tiles outside the future doors must also be clearable before enclosing the stair.
     for (const dy of [-2, 2]) {
       const kind = map.kindAt(w.index(x, y + dy, z));
-      if (kind !== TileKind.Floor && kind !== TileKind.Tree) usable = false;
+      if (kind !== TileKind.Floor && kind !== TileKind.Tree) return false;
     }
-    if (usable) sites.push({ x, y, distance: Math.abs(x - cx - 6) + Math.abs(y - cy - 6) });
+    return true;
+  };
+  const sites: { x: number; y: number; distance: number }[] = [];
+  for (let y = 8; y <= 13; y += 1) for (let x = 28; x <= 35; x += 1) {
+    if (usable(x, y)) sites.push({ x, y, distance: Math.abs(x - site.x - 6) + Math.abs(y - site.y - 6) });
   }
-  // T-448: on a map with relief the window may hold no site at the wagon's level; then any on the map.
   if (sites.length === 0) {
     for (let y = 3; y <= map.h - 4; y += 1) for (let x = 2; x <= map.w - 3; x += 1) {
-      let usable = true;
-      for (let dy = -1; dy <= 1 && usable; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        const kind = map.kindAt(w.index(x + dx, y + dy, z));
-        if (kind !== TileKind.Floor && kind !== TileKind.Tree) usable = false;
-      }
-      for (const dy of [-2, 2]) {
-        const kind = map.kindAt(w.index(x, y + dy, z));
-        if (kind !== TileKind.Floor && kind !== TileKind.Tree) usable = false;
-      }
-      if (usable) sites.push({ x, y, distance: Math.abs(x - cx - 6) + Math.abs(y - cy - 6) });
+      if (usable(x, y)) sites.push({ x, y, distance: Math.abs(x - site.x - 6) + Math.abs(y - site.y - 6) });
     }
   }
   sites.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x);
   if (!sites[0]) throw new Error('three_years: no usable gate site');
-  cx = sites[0].x - 6;
-  cy = sites[0].y - 6;
+  return { x: sites[0].x, y: sites[0].y, z };
+}
+
+/**
+ * Lays the fortress out from its gate stair (`gate`, at cx + 6, cy + 6 of the plan, on the
+ * fortress's surface level): T-1203, round the wagon (`fortressGate`) unless a test gives another.
+ */
+export function setupThreeYearsFortress(w: TestWorld, gate: { x: number; y: number; z: number } = fortressGate(w)): FortressState {
+  const arrival = w.game.arrival;
+  if (!arrival) throw new Error('three_years: no arrival');
+  const cx = gate.x - 6;
+  const cy = gate.y - 6;
+  const { z } = gate;
+  // T-448: the fortress's levels come from the map: the surface is the gate's level, so the hall
+  // lies SURFACE_TO_HALL below its column.
+  const hallZ = z - SURFACE_TO_HALL;
+  const map = w.map;
 
   // F-17g/F-17i: the founders keep their professions, as a player sets them in the labor manager,
   // instead of every job being made urgent: the two miners mine, the woodcutter
@@ -702,8 +784,11 @@ export function setupThreeYearsFortress(w: TestWorld): FortressState {
       }
     }
   }
+  // The caravan road: from the north edge to the plan's top row, between the depot's columns and the
+  // gate's. T-1203: by the edge it was every column of the few rows above the plan; with the plan
+  // round the wagon the rows are many, and a road the map's width would fell twice the trees.
   const roadTrees: number[] = [];
-  for (let y = 0; y <= cy + 3; y += 1) for (let x = 0; x < map.w; x += 1) {
+  for (let y = 0; y <= cy + 3; y += 1) for (let x = Math.max(0, cx - ROAD_WEST); x <= Math.min(map.w - 1, cx + ROAD_EAST); x += 1) {
     const t = surfaceTree(w, x, y, z);
     if (t >= 0) roadTrees.push(t);
   }
