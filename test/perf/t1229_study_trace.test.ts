@@ -13,6 +13,7 @@ import { TICKS_PER_DAY } from '@core/constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
 import type { JobsReader } from '@systems/jobs';
+import { studyLog } from '../scenarios/script-studies';
 import { recipeInputFilter, type RecipeRow, type StudyRow, type WorkshopsReader } from '@systems/workshops';
 import {
   checkFortressCaveFarm, checkFortressDefense, checkFortressRooms, checkFortressWorkOrders, playThreeYears, setupThreeYearsFortress, threeYearsWorld,
@@ -22,6 +23,8 @@ const SEED = process.env['PROBE_SEED'] ?? 'three-years-p4-6';
 const PERIL = Number(process.env['PROBE_PERIL'] ?? (/-p(\d)-/.exec(SEED)?.[1] ?? '0'));
 const SHIFT = Number(process.env['PROBE_SHIFT'] ?? '0');
 const DAYS = Number(process.env['PROBE_DAYS'] ?? '120');
+/** PROBE_SQUAD=1: every ten days, the forge's orders, the bars, the armed dwarves and the script's asks. */
+const SQUAD = process.env['PROBE_SQUAD'] === '1';
 
 describe('T-1229 trace: the studies that wait', () => {
   it(`${SEED} shift ${SHIFT}, ${DAYS} days`, () => {
@@ -43,6 +46,18 @@ describe('T-1229 trace: the studies that wait', () => {
       const day = Math.floor(w.tick / TICKS_PER_DAY) + 1;
       if (day === lastDay) return;
       lastDay = day;
+      if (SQUAD && day % 10 === 0) {
+        const forge = state.placedIds['forge'] ?? 0;
+        const fstate = forge === 0 ? 'none' : entities.get(forge, C.Building)?.state ?? 'gone';
+        const orders = forge === 0 ? '' : reader.ordersOf(forge).map((o) => `${label(o.recipe)}x${o.remaining}${o.mode === 'maintain' ? 'm' : ''}`).join(' ');
+        const bar = registry.table('items').index('bar');
+        const mats = registry.table<{ id: string }>('materials');
+        const bars = ['iron', 'steel', 'copper', 'bronze'].map((m) => `${m}:${items.countAvailable({ type: bar, materialId: mats.index(m) } as never)}`).join(',');
+        const armed = entities.with(C.Equipment).filter((id) => entities.get(id, C.Creature)?.faction === 'fortress' && (entities.get(id, C.Equipment)?.weapon ?? 0) !== 0).length;
+        const strong = state.strong === undefined ? 'no strong' : `strong owed ${String((state.strong as { steelOwed?: boolean }).steelOwed)} paused ${(state.strong as { pausedOrders?: unknown[] }).pausedOrders?.length ?? 0}`;
+        const asks = [...studyLog(w).asked].filter(([k]) => k.startsWith('forge') || k === 'alloy_steel').map(([k, n]) => `${k}:${n}`).join(',');
+        console.log(`[t1229sq] d${day} forge ${forge} ${fstate} [${orders}] bars ${bars} armed ${armed} squad ${state.squadId} ${strong} asks ${asks}`);
+      }
       const adults = w.readers.of<DwarvesReader>('10').adults().filter((id) => entities.get(id, C.Creature)?.faction === 'fortress');
       for (const row of rows) {
         const view = reader.study(row.id);
