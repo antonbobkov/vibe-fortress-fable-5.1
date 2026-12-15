@@ -437,8 +437,35 @@ export class StockpileStore {
     return cat;
   }
 
+  /**
+   * `spFilterAccepts`' answers by stockpile and by the item's kind (type, material, quality, whether rotted), which is all
+   * it reads of the item, kept while no stockpile and no zone is written.
+   */
+  private filterKept: { readonly key: number; readonly bySp: Map<EntityId, Map<number, boolean>> } | null = null;
+
   /** The filter part of `accept` for a stockpile: its filter, and a hospital's supplies added after its record was made. */
   private spFilterAccepts(spId: EntityId, filter: StockpileFilter, it: Item): boolean {
+    // (Kept only for the stockpile's own filter, and for a kind one number holds apart.)
+    if (it.material < 0 || it.material >= 65536 || it.quality < 0 || it.quality >= 8 || this.stockpile(spId)?.filter !== filter) {
+      return this.spFilterAccepts1(spId, filter, it);
+    }
+    const key = this.entities.revision(C.Stockpile) + this.entities.revision(C.Zone);
+    if (this.filterKept === null || this.filterKept.key !== key) this.filterKept = { key, bySp: new Map() };
+    let answers = this.filterKept.bySp.get(spId);
+    if (answers === undefined) {
+      answers = new Map();
+      this.filterKept.bySp.set(spId, answers);
+    }
+    const kind = ((it.type * 65536 + it.material) * 8 + it.quality) * 2 + (it.rotStage >= 2 ? 1 : 0);
+    let ok = answers.get(kind);
+    if (ok === undefined) {
+      ok = this.spFilterAccepts1(spId, filter, it);
+      answers.set(kind, ok);
+    }
+    return ok;
+  }
+
+  private spFilterAccepts1(spId: EntityId, filter: StockpileFilter, it: Item): boolean {
     if (this.filterAccepts(filter, it)) return true;
     if (!this.isHospital(spId)) return false;
     const cat = this.categoryOf(it);

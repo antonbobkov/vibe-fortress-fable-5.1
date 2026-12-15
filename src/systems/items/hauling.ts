@@ -126,9 +126,15 @@ export interface NoHomeReview {
 }
 
 /** One chunk's tiles out of the way, and the chunk's counts they were read at. */
+/** `bestFor`'s kept answers hold an item's age and count as `age × OUTCOME_COUNT_LIMIT + count`, exact below these. */
+const OUTCOME_COUNT_LIMIT = 1 << 20;
+const OUTCOME_AGE_LIMIT = 2 ** 32;
+
 interface AsideBlock {
   readonly writes: number;
   readonly items: number;
+  /** The tiles out of the way but for the items on them, ascending. */
+  readonly still: readonly TileIndex[];
   readonly tiles: readonly TileIndex[];
 }
 
@@ -139,10 +145,10 @@ interface PassCache {
   readonly byKind: Map<number, readonly EntityId[]>;
   readonly bySp: Map<EntityId, StockpileCache>;
   /**
-   * `bestFor`'s answers that found no slot, by what it read of the item (`outcomeKey`), for the kinds whose stockpiles
+   * `bestFor`'s answers that found no slot, by what it read of the item (its kind, the stockpile it lies on, its age and its units), for the kinds whose stockpiles
    * all answer by kind from the shared scans (`sharedKinds`). Forgotten with any reservation (`reserving`).
    */
-  readonly outcomes: Map<string, 'wait' | 'full' | null>;
+  readonly outcomes: Map<number, Map<number, Map<number, 'wait' | 'full' | null>>>;
   readonly sharedKinds: Map<number, boolean>;
 }
 
@@ -514,6 +520,8 @@ export class Hauling {
 
   private hasJob(id: EntityId): boolean {
     const jobs = this.host.jobs();
+    // Every haul and dump job names its item as its target: an item no job names has neither, and no key is made.
+    if (jobs.targeted !== undefined && !jobs.targeted(id)) return false;
     let keys = this.jobKeys.get(id);
     if (keys === undefined) {
       if (this.jobKeys.size >= JOB_KEYS_KEPT) this.jobKeys.clear();
@@ -525,6 +533,9 @@ export class Hauling {
 
   /** The item is gone (or stops wanting hauling): its haul jobs go too (Decision F-01d, D-154). */
   private cancelFor(id: EntityId, onlyUnclaimed = false): void {
+    // Its haul, dump and strip jobs all name it as their target: with no job naming it there is none to cancel.
+    const jobs = this.host.jobs();
+    if (jobs.targeted !== undefined && !jobs.targeted(id)) return;
     const view = this.host.jobsView();
     for (const key of [haulKey(id), dumpKey(id), stripKey(id)]) {
       const job = view?.byKey(key);
@@ -708,10 +719,26 @@ export class Hauling {
     // found before it in this pass, while no reservation has been made: when its stockpiles answer by kind from the shared
     // scans (no hospital or compost heap, no linked sources), the loop below reads nothing else of it but where a slot is
     // found, which is not kept. Hundreds of goods without a home go back to the set together.
-    let outcomeKey: string | null = null;
-    if (kind >= 0 && it.containerId === 0 && (it.flags & ItemFlag.Forbidden) === 0 && this.sharedKind(cache, kind, list)) {
-      outcomeKey = `${kind}|${it.count}|${it.age ?? 0}|${store.stockpileAt(tile)}|${stored ? 1 : 0}|${holds === undefined ? 0 : 1}`;
-      const kept = cache.outcomes.get(outcomeKey);
+    // (Kept by the kind, then the stockpile it lies on with whether it is stored and holds a container, then its age and
+    // units, as numbers: an age or a count past what one number holds apart is not kept.)
+    let outcomes: Map<number, 'wait' | 'full' | null> | null = null;
+    let unitsKey = 0;
+    const age = it.age ?? 0;
+    if (kind >= 0 && it.containerId === 0 && (it.flags & ItemFlag.Forbidden) === 0 && Number.isInteger(age) && age >= 0 && age < OUTCOME_AGE_LIMIT &&
+      Number.isInteger(it.count) && it.count >= 0 && it.count < OUTCOME_COUNT_LIMIT && this.sharedKind(cache, kind, list)) {
+      let bySp = cache.outcomes.get(kind);
+      if (bySp === undefined) {
+        bySp = new Map();
+        cache.outcomes.set(kind, bySp);
+      }
+      const placeKey = store.stockpileAt(tile) * 4 + (stored ? 2 : 0) + (holds === undefined ? 0 : 1);
+      outcomes = bySp.get(placeKey) ?? null;
+      if (outcomes === null) {
+        outcomes = new Map();
+        bySp.set(placeKey, outcomes);
+      }
+      unitsKey = age * OUTCOME_COUNT_LIMIT + it.count;
+      const kept = outcomes.get(unitsKey);
       if (kept !== undefined) return kept;
     }
     for (const sp of list) {
@@ -736,7 +763,7 @@ export class Hauling {
     if (best !== null) return { sp: best.sp, slot: best.slot };
     // A wanted container is on its way (or will be asked for): the item waits in the set.
     const outcome = waiting ? 'wait' : accepted ? 'full' : null;
-    if (outcomeKey !== null && this.passCache === cache) cache.outcomes.set(outcomeKey, outcome);
+    if (outcomes !== null && this.passCache === cache) outcomes.set(unitsKey, outcome);
     return outcome;
   }
 
@@ -824,13 +851,14 @@ export class Hauling {
     try {
       for (const id of this.wants.slice()) {
         if (created >= HAUL_JOBS_PER_TICK) break;
-        if (worked) {
-          epoch = this.epoch();
-          roomKey = this.roomKey(epoch);
-          worked = false;
-        }
         const waiting = this.parked.get(id);
         if (waiting !== undefined) {
+          // (Read again only when a waiting item is compared with them: nothing else reads them.)
+          if (worked) {
+            epoch = this.epoch();
+            roomKey = this.roomKey(epoch);
+            worked = false;
+          }
           if (waiting.epoch === epoch && waiting.needs > this.freeRoom(waiting.cls, roomKey) &&
             !(hospitals.length > 0 && this.host.store.hospitalHasSlot(hospitals, id))) continue;
           this.parked.delete(id);
@@ -1013,18 +1041,10 @@ export class Hauling {
   }
 
   /**
-   * A tile out of the way but for what is read when it is asked for (no haul bound for it, a dwarf may walk it, it is
-   * reached from the item): a floor with no designation, in no zone or stockpile, with no building and no item.
+   * The tiles out of the way in one chunk of a level, ascending, but for what is read when a tile is asked for (no haul
+   * bound for it, a dwarf may walk it, it is reached from the item): a floor with no designation, in no zone or
+   * stockpile, with no building and no item.
    */
-  private outOfTheWay(t: TileIndex): boolean {
-    const map = this.core.host.map;
-    const store = this.host.store;
-    if (map.kindAt(t) !== TileKind.Floor || map.designationAt(t) !== Designation.None) return false;
-    if (store.stockpileAt(t) !== 0 || this.host.zoneTypeAt(t) !== '' || map.buildingAtTile(t) !== 0) return false;
-    return !store.anyItemOn(t);
-  }
-
-  /** The tiles out of the way (`outOfTheWay`) in one chunk of a level, ascending. */
   private asideBlock(cx: number, cy: number, z: number): readonly TileIndex[] {
     const map = this.core.host.map;
     const key = this.asideKey();
@@ -1035,14 +1055,28 @@ export class Hauling {
     const items = this.core.looseItemsStamp(first);
     let block = this.asideBlocks.blocks.get(c);
     if (block === undefined || block.writes !== writes || block.items !== items) {
-      const tiles: TileIndex[] = [];
-      for (let y = cy * CHUNK_SIZE; y < Math.min(map.h, (cy + 1) * CHUNK_SIZE); y += 1) {
-        for (let x = cx * CHUNK_SIZE; x < Math.min(map.w, (cx + 1) * CHUNK_SIZE); x += 1) {
-          const t = map.index(x, y, z);
-          if (this.outOfTheWay(t)) tiles.push(t);
+      // The tiles the chunk's tiles (`Map3D.chunkWrites`), zones and stockpiles leave out of the way are kept while those
+      // stand; only the items on them are read again when the chunk's loose items change.
+      let still = block !== undefined && block.writes === writes ? block.still : null;
+      if (still === null) {
+        const found: TileIndex[] = [];
+        // A floor with no designation, in no stockpile, building or zone (the cheapest tests first).
+        const store = this.host.store;
+        const floor = TileKind.Floor;
+        const none = Designation.None;
+        for (let y = cy * CHUNK_SIZE; y < Math.min(map.h, (cy + 1) * CHUNK_SIZE); y += 1) {
+          for (let x = cx * CHUNK_SIZE; x < Math.min(map.w, (cx + 1) * CHUNK_SIZE); x += 1) {
+            const t = map.index(x, y, z);
+            if (map.kindAt(t) !== floor || map.designationAt(t) !== none) continue;
+            if (store.stockpileAt(t) !== 0 || map.buildingAtTile(t) !== 0 || this.host.zoneTypeAt(t) !== '') continue;
+            found.push(t);
+          }
         }
+        still = found;
       }
-      block = { writes, items, tiles };
+      const store = this.host.store;
+      const tiles = still.length === 0 ? still : still.filter((t) => !store.anyItemOn(t));
+      block = { writes, items, still, tiles };
       this.asideBlocks.blocks.set(c, block);
     }
     return block.tiles;
@@ -1050,7 +1084,7 @@ export class Hauling {
 
   /**
    * The nearest tile, ring by ring on the item's level within `ASIDE_RADIUS` of it (each ring in `(y, x)` order), that is
-   * out of the way (`outOfTheWay`), that no haul is bound for, that a dwarf may walk and that is reached from where the
+   * out of the way (`asideBlock`), that no haul is bound for, that a dwarf may walk and that is reached from where the
    * item lies; or -1.
    */
   private asideTile(from: TileIndex): TileIndex {
@@ -1149,11 +1183,16 @@ export class Hauling {
     }
     if (found.length === 0) return;
     found.sort((a, b) => entityIndex(a.sp) - entityIndex(b.sp) || a.t - b.t || a.id - b.id);
-    const leaving = new Set(found.map((f) => f.id));
+    // They leave `noHome` in one walk beside their ids in ascending order (each is in `noHome` once).
+    const leaving = found.map((f) => f.id).sort((a, b) => a - b);
     let kept = 0;
-    for (const id of this.noHome) if (!leaving.has(id)) this.noHome[kept++] = id;
+    let next = 0;
+    for (const id of this.noHome) {
+      if (next < leaving.length && id === leaving[next]) next += 1;
+      else this.noHome[kept++] = id;
+    }
     this.noHome.length = kept;
-    for (const id of leaving) this.waiting.remove(id);
+    for (const { id } of found) this.waiting.remove(id);
     for (const { id } of found) this.examine(id);
   }
 

@@ -745,7 +745,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better, `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, and `hint_panel_letters` and `hint_paused` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better, `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, and `hint_panel_letters` and `hint_paused` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|
@@ -805,6 +805,8 @@ Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly
 | `hint_quality` | the first item of fine quality or better made in the fortress (`ItemCrafted`), naming its maker and the item | "{dwarf} made {what}. Quality comes from skill: a dwarf who works one craft gets better at it, and from Talented (13) can make a masterwork. Give a workshop one worker [w]." |
 | `hint_cap` | the living dwarves of the fortress reach its population cap (21), hourly | "The fortress has reached its population cap: [p] raises it. The idle wait in the hearth hall. For more to do, put a squad on Train [m], dig down to the caverns and what the deep holds, or build a runeforge [b > Workshops] for runecraft." |
 | `hint_powder_fire` | a stockpile that takes blasting powder or kegs has a tile within 2 tiles of a fire (a burning tile, or a forge, furnace, kiln, kitchen, still, smokehouse or hearth), hourly | "Powder goes off near fire and heat. Keep its stockpile 3 tiles or more from forges, furnaces, kitchens, stills, the hearth, magma and burning ground; a powder keg goes up as a blast, and takes the kegs beside it." |
+| `hint_walk_beds` | the last `WALK_HINT_ERRANDS` sleeps of the fortress (`Slept`) were walked to over `WALK_HINT_TILES` tiles on average (10's `walked`); `{tiles}` is that average | "Dwarves walk {tiles} tiles to bed on average. Beds near the workshops save long walks." |
+| `hint_walk_food` | the last `WALK_HINT_ERRANDS` meals and drinks of the fortress (`MealEaten`, `DrankAlcohol`, `DrankWater`, `DrankFromPlant`) were walked to over `WALK_HINT_TILES` tiles on average; `{tiles}` is that average | "Dwarves walk {tiles} tiles to their food and drink on average. Food and drink near the workshops save long walks." |
 
 `hint_starving`'s `{food}` is what the fortress could eat now, read when the hint shows, as clauses joined by "; " in this order and only those that hold (`ui.starving_hint.*`, § Announcement strings):
 

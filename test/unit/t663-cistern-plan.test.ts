@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TileKind } from '@core/map3d';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { edgeFortressGate, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 import { HALL_TUNNEL_MAX, keepWaterInside } from '../scenarios/three_years_cistern';
 import { cisternKeepOff } from '../scenarios/cistern-well';
 import { command, isKeptOff } from '../scenarios/script-commands';
@@ -12,7 +12,7 @@ import { command, isKeptOff } from '../scenarios/script-commands';
 describe('T-663 the three-year script plans water inside the gate', () => {
   it('plans a well room by the brook and keeps the rock about the cistern undug', () => {
     const w = threeYearsWorld('three-years-p2-2', 2);
-    const state = setupThreeYearsFortress(w);
+    const state = setupThreeYearsFortress(w, edgeFortressGate(w)); // T-1203: laid out by the edge, as pinned
     state.waterInside = true;
     keepWaterInside(w, state);
     const work = state.cistern;
@@ -35,7 +35,7 @@ describe('T-663 the three-year script plans water inside the gate', () => {
 
   it('T-694 plans the cistern under the hearth hall where the tunnel is as long as the twenty maps take', () => {
     const w = threeYearsWorld('three-years-p4-5', 4);
-    const state = setupThreeYearsFortress(w);
+    const state = setupThreeYearsFortress(w, edgeFortressGate(w)); // T-1203: laid out by the edge, as pinned
     state.waterInside = true;
     keepWaterInside(w, state);
     const work = state.cistern;

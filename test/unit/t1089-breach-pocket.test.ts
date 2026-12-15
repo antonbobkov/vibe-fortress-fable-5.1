@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TileKind } from '@core/map3d';
 import type { EntityId } from '@core/types';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { edgeFortressGate, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
 import { keepWaterInside } from '../scenarios/three_years_cistern';
 import { feedSeal } from '../scenarios/cistern-well';
 import type { TestWorld } from '../scenarios/test-world';
@@ -21,7 +21,7 @@ const firstStep = (w: TestWorld, tile: number): number =>
 describe('T-1089 the cistern\'s breach leaves its miner no pocket to step into', () => {
   it('the miner who opens the bank steps onto the stair, not into the nook, and walks away', () => {
     const w = threeYearsWorld('three-years-p4-1', 4);
-    const state = setupThreeYearsFortress(w);
+    const state = setupThreeYearsFortress(w, edgeFortressGate(w)); // T-1203: laid out by the edge, as pinned
     keepWaterInside(w, state);
     const plan = state.cistern!.plan;
     const { bz, cisternZ: L, tops } = plan;

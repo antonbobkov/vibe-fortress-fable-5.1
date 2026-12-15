@@ -24,6 +24,11 @@ export interface UiState {
   hintPending: string[];
   hintBareSince: [number, number][];
   hintUnreachableSince: [number, number][];
+  /**
+   * The tiles walked on the fortress's latest errands to bed and to food or drink, at most
+   * `WALK_HINT_ERRANDS` of each, oldest first (`hint_walk_beds`, `hint_walk_food`).
+   */
+  hintWalks: { beds: number[]; food: number[] };
   /** The tick `hint_alert` last showed, -1 when never or not known (an older save): it shows again for a raid on Calm. */
   hintAlertTick: number;
   workshopIdleNotes: number[];
@@ -58,6 +63,7 @@ export interface SavedUiState {
   readonly hintBareSince: readonly [number, number][];
   readonly hintUnreachableSince?: readonly [number, number][];
   readonly hintAlertTick?: number;
+  readonly hintWalks?: { readonly beds?: readonly number[]; readonly food?: readonly number[] };
   readonly workshopIdleNotes?: readonly number[];
   readonly wildlifeAlerted?: boolean;
   readonly deepFound?: boolean;
@@ -69,7 +75,7 @@ export interface SavedUiState {
 
 export function defaultUiState(z: number): UiState {
   return { camX: 0, camY: 0, z, zoom: 1, panel: null, sidebar: true, overlays: ['designations', 'zones'],
-    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintAlertTick: -1, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, breaches: [], cursor: null, mark: null };
+    hintsShown: [], hintPending: [], hintBareSince: [], hintUnreachableSince: [], hintWalks: { beds: [], food: [] }, hintAlertTick: -1, workshopIdleNotes: [], wildlifeAlerted: false, deepFound: false, miasmaAdvised: false, patientSeen: false, breaches: [], cursor: null, mark: null };
 }
 
 /** The saved form: the state's persistent fields and the last `LOG_SAVED_LINES` log lines. */
@@ -87,6 +93,7 @@ export function toSaved(ui: UiState, log: readonly LogLine[]): SavedUiState {
     hintBareSince: ui.hintBareSince.map(([id, tick]) => [id, tick]),
     ...(ui.hintUnreachableSince.length === 0 ? {} : { hintUnreachableSince: ui.hintUnreachableSince.map(([id, tick]): [number, number] => [id, tick]) }),
     ...(ui.hintAlertTick < 0 ? {} : { hintAlertTick: ui.hintAlertTick }),
+    ...(ui.hintWalks.beds.length === 0 && ui.hintWalks.food.length === 0 ? {} : { hintWalks: { beds: [...ui.hintWalks.beds], food: [...ui.hintWalks.food] } }),
     ...(ui.workshopIdleNotes.length === 0 ? {} : { workshopIdleNotes: [...ui.workshopIdleNotes] }),
     ...(ui.wildlifeAlerted ? { wildlifeAlerted: true } : {}),
     deepFound: ui.deepFound,
@@ -117,6 +124,8 @@ export function fromSaved(ui: UiState, saved: SavedUiState): LogLine[] {
   ui.hintPending = [...(saved.hintPending ?? [])];
   ui.hintBareSince = (saved.hintBareSince ?? []).map(([id, tick]) => [id, tick]);
   ui.hintUnreachableSince = (saved.hintUnreachableSince ?? []).map(([id, tick]) => [id, tick]);
+  const walks = (list: readonly number[] | undefined): number[] => Array.isArray(list) ? list.filter((n) => typeof n === 'number' && Number.isFinite(n)) : [];
+  ui.hintWalks = { beds: walks(saved.hintWalks?.beds), food: walks(saved.hintWalks?.food) };
   ui.hintAlertTick = typeof saved.hintAlertTick === 'number' && Number.isInteger(saved.hintAlertTick) && saved.hintAlertTick >= 0 ? saved.hintAlertTick : -1;
   ui.workshopIdleNotes = [...(saved.workshopIdleNotes ?? [])];
   ui.wildlifeAlerted = saved.wildlifeAlerted === true;

@@ -595,3 +595,5 @@ Every new row of every table goes at the end of this table, including generated 
 | sounds | eat |
 | sounds | drink |
 | confirmations | c_embark |
+| hints | hint_walk_beds |
+| hints | hint_walk_food |

@@ -14,24 +14,7 @@ import { FLUID_DEEP_LEVEL, FLUID_WADE_LEVEL } from './constants';
 import { Connectivity, type ConnectivityGraph } from './connectivity';
 import { FluidType, Map3D, TileFlag, TileKind } from './map3d';
 import { LOAD_SHEDDING_PATH_DIVISOR } from './performance-constants';
-import {
-  DIAGONAL_COST_NUMERATOR,
-  DOOR_COST_PENALTY,
-  FLUID_MAX_LEVEL,
-  LOS_MAX,
-  PATH_CACHE_SIZE,
-  PATH_CACHE_SPLICE_NODE_LIMIT,
-  PATH_CONCURRENT,
-  PATH_NODES_PER_TICK,
-  PATH_NODE_LIMIT,
-  RESTRICTED_COST_MULTIPLIER,
-  SNOW_MOVE_COST_PERCENT,
-  STEP_COST,
-  WADE_COST_MULTIPLIER,
-  WADE_LARGE_SIZE,
-  WEB_COST_MULTIPLIER,
-  Z_HEURISTIC_COST,
-} from './path-constants';
+import * as PC from './path-constants';
 import type { ChunkIndex, EntityId, MovementClass, TileIndex } from './types';
 
 // ---------- hooks for the parts that belong to later milestones ----------
@@ -93,6 +76,22 @@ export interface MoverOptions {
  * The kinds, flags and constants the hot paths read, copied once into module constants: a plain
  * constant is cheaper to read in the inner loops than an imported binding.
  */
+const DIAGONAL_COST_NUMERATOR = PC.DIAGONAL_COST_NUMERATOR;
+const DOOR_COST_PENALTY = PC.DOOR_COST_PENALTY;
+const FLUID_MAX_LEVEL = PC.FLUID_MAX_LEVEL;
+const LOS_MAX = PC.LOS_MAX;
+const PATH_CACHE_SIZE = PC.PATH_CACHE_SIZE;
+const PATH_CACHE_SPLICE_NODE_LIMIT = PC.PATH_CACHE_SPLICE_NODE_LIMIT;
+const PATH_CONCURRENT = PC.PATH_CONCURRENT;
+const PATH_NODES_PER_TICK = PC.PATH_NODES_PER_TICK;
+const PATH_NODE_LIMIT = PC.PATH_NODE_LIMIT;
+const RESTRICTED_COST_MULTIPLIER = PC.RESTRICTED_COST_MULTIPLIER;
+const SNOW_MOVE_COST_PERCENT = PC.SNOW_MOVE_COST_PERCENT;
+const STEP_COST = PC.STEP_COST;
+const WADE_COST_MULTIPLIER = PC.WADE_COST_MULTIPLIER;
+const WADE_LARGE_SIZE = PC.WADE_LARGE_SIZE;
+const WEB_COST_MULTIPLIER = PC.WEB_COST_MULTIPLIER;
+const Z_HEURISTIC_COST = PC.Z_HEURISTIC_COST;
 const K_BOULDER = TileKind.Boulder;
 const K_FORTIFICATION = TileKind.Fortification;
 const K_OPEN = TileKind.Open;
@@ -146,7 +145,11 @@ const HORIZONTALS: readonly (readonly [number, number])[] = [
   [1, 1],
 ];
 
-export type EdgeSink = (to: TileIndex, stepCost: number) => void;
+/**
+ * Told each edge: its far tile and step cost, and for an edge on the same level (from `forEachEdgeMemo`) the step's
+ * `dx` and `dy`, so the far tile's place is read from the near one's without a division.
+ */
+export type EdgeSink = (to: TileIndex, stepCost: number, dx?: number, dy?: number) => void;
 
 // ---------- the tile graph ----------
 
@@ -507,9 +510,9 @@ export class TileGraph implements ConnectivityGraph {
             if (southBlocks < 0) southBlocks = this.memoCorner(i + w, cls, mover, memo);
             if (southBlocks === 1) continue;
           }
-          fn(j, Math.trunc((this.memoCost(j, bits, cls, mover, memo) * DIAGONAL_COST_NUMERATOR) / STEP_COST));
+          fn(j, Math.trunc((this.memoCost(j, bits, cls, mover, memo) * DIAGONAL_COST_NUMERATOR) / STEP_COST), dx, dy);
         } else {
-          fn(j, this.memoCost(j, bits, cls, mover, memo));
+          fn(j, this.memoCost(j, bits, cls, mover, memo), dx, dy);
         }
       }
       // Most tiles have no stairs or ramp edge: once found to have none, they are not asked again.
@@ -1087,13 +1090,24 @@ export class Pathfinder {
     const tz = map.zOf(target);
     let g = 0;
     let cur = 0;
-    const sink: EdgeSink = (to, stepCost) => {
+    // The expanded node's place, read once a node: an edge on its level reaches `(cx + dx, cy + dy, cz)`.
+    let cx = 0;
+    let cy = 0;
+    let hz = 0;
+    const sink: EdgeSink = (to, stepCost, sx, sy) => {
       const ng = g + stepCost;
       if (ng >= scratch.gOf(to)) return;
       scratch.relax(to, ng, cur);
-      const dx = Math.abs(map.xOf(to) - tx);
-      const dy = Math.abs(map.yOf(to) - ty);
-      const h = (dx > dy ? dx : dy) * STEP_COST + Math.abs(map.zOf(to) - tz) * Z_HEURISTIC_COST;
+      let h: number;
+      if (sx !== undefined && sy !== undefined) {
+        const dx = Math.abs(cx + sx - tx);
+        const dy = Math.abs(cy + sy - ty);
+        h = (dx > dy ? dx : dy) * STEP_COST + hz;
+      } else {
+        const dx = Math.abs(map.xOf(to) - tx);
+        const dy = Math.abs(map.yOf(to) - ty);
+        h = (dx > dy ? dx : dy) * STEP_COST + Math.abs(map.zOf(to) - tz) * Z_HEURISTIC_COST;
+      }
       open.push(to, ng + h);
       if (h < r.bestH || (h === r.bestH && to < r.bestNode)) {
         r.bestH = h;
@@ -1116,6 +1130,9 @@ export class Pathfinder {
         return used;
       }
       g = scratch.gOf(cur);
+      cx = map.xOf(cur);
+      cy = map.yOf(cur);
+      hz = Math.abs(map.zOf(cur) - tz) * Z_HEURISTIC_COST;
       this.graph.forEachEdgeMemo(cur, r.cls, sink, r.mover, memo);
     }
     if (open.size === 0) {

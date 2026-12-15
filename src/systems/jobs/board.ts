@@ -556,6 +556,10 @@ export class JobBoard implements JobsApi, JobSink {
     return this.byKeyMap.has(key);
   }
 
+  targeted(ref: EntityId): boolean {
+    return this.byEntityTarget.has(ref);
+  }
+
   keysWithPrefix(prefix: string): string[] {
     return Array.from(this.byKeyMap.keys()).filter((key) => key.startsWith(prefix)).sort();
   }
