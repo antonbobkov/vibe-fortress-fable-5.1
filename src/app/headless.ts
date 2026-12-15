@@ -296,6 +296,12 @@ export interface HeadlessOptions {
   readonly deferLabels?: boolean;
   /** A test fixture's own wagon site (`ArrivalOptions.site`, T-1191); omitted, 02's. */
   readonly wagonSite?: ArrivalOptions['site'];
+  /**
+   * `12` § Studies, Which fortresses study: the arrival begins the empty study state, unless it is a
+   * testing embark (a new game's is `STUDIES_AT_EMBARK`). Omitted, the fortress knows everything, as
+   * a scenario world does.
+   */
+  readonly studies?: boolean;
   /** Bootstrap a saved world without initial populations or their map side effects. */
   readonly loading?: boolean;
   /**
@@ -408,6 +414,10 @@ export class HeadlessGame {
     const species = this.registry.table<{ id: string; flags?: { opensDoors?: boolean } }>('creatures');
     this.movement.speciesOpensDoors = (s) => species.byIndex(s)?.flags?.opensDoors === true;
     this.arrival = options.loading === true ? null : this.embark(options.embark ?? 'none', options.spec ?? FLAT_TEST_SPEC, options.fortressName, options.wagonSite);
+    // 12 § Studies: a fortress that studies has the empty study state from its arrival; its party's
+    // crafts bring their workshops when 12 hears `Embarked`.
+    if (this.arrival !== null && options.studies === true && this.world.fortress.testing !== true)
+      (systems.find((s) => s instanceof WorkshopsSystem) as WorkshopsSystem | undefined)?.beginStudiesAtArrival();
     // The arrival set the calendar to its hour after 06's `init`: 06 reads the hour again (D-103).
     if (this.arrival !== null) (systems.find((s) => s instanceof WeatherSystem) as WeatherSystem | undefined)?.refresh();
     // The idle anchor until there is a hearth hall: the wagon tile (`creature-brains.md`; D-057).

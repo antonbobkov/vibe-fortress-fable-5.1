@@ -11,7 +11,6 @@ import { makeReader, type WorkshopsReader } from './reader';
 import { keepTombOrders } from './tomb-orders';
 import type { WorkshopsStateV1 } from './state';
 import { bringWorkshops, fortressDwarves } from './bring';
-import { STUDIES_AT_EMBARK } from './constants';
 
 export { qualityForRoll, rollQuality } from './quality';
 export { civilianProfession, militaryTitle } from './professions';
@@ -55,9 +54,18 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
   }
 
   /**
+   * 12 § Studies, Which fortresses study: a new fortress that studies has the empty study state from
+   * its arrival (a new game's when `STUDIES_AT_EMBARK` is on, not a testing one); the bringing check
+   * for its party runs when this system hears `Embarked`.
+   */
+  beginStudiesAtArrival(): void {
+    this.operator.studies.begin();
+  }
+
+  /**
    * 12 § Studies, Which fortresses study: the fortress begins with no study done (the scenario
-   * option `studies`, and `Embarked` while `STUDIES_AT_EMBARK` is on); its dwarves' crafts bring
-   * their workshops at once. No change when it has begun already.
+   * option `studies`); its dwarves' crafts bring their workshops at once. No change when it has
+   * begun already.
    */
   beginStudies(): void {
     const op = this.operator;
@@ -91,11 +99,8 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
       op.professionCache.delete(event['id'] as number);
       bringWorkshops(op, [event['id'] as number], (e) => ctx.emit(e));
     }
-    // 12 § Studies: a new fortress may begin studying; a party or a wave brings what its crafts know.
-    else if (event.type === 'Embarked') {
-      if (STUDIES_AT_EMBARK && !op.studies.on && op.ctx.world.fortress.testing !== true) op.studies.begin();
-      bringWorkshops(op, fortressDwarves(op), (e) => ctx.emit(e));
-    }
+    // 12 § Studies: a party or a wave brings what its crafts know (nothing while the fortress knows everything).
+    else if (event.type === 'Embarked') bringWorkshops(op, fortressDwarves(op), (e) => ctx.emit(e));
     else if (event.type === 'ImmigrantsArrived') bringWorkshops(op, (event['ids'] as number[] | undefined) ?? [], (e) => ctx.emit(e));
     // 12 § Operation 2: a door, hatch or bridge that changes may bring inputs back within reach.
     else if (event.type === 'BuildingStateChanged') op.clearOutOfReach();

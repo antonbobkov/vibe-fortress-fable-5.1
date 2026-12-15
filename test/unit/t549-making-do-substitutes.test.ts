@@ -65,7 +65,9 @@ describe('T-549 the rows', () => {
     const reader = new TestWorld({ seed: 't549-rows', world: 'flat-test', embark: 'none' }).readers.of<WorkshopsReader>('12');
     const at = (id: string): string | undefined => reader.recipe(id)?.workshop;
     expect(at('spin_coarse_thread')).toBe('loom');
-    for (const id of ['weave_basket', 'twist_reed_rope', 'weave_wicker_shield', 'make_splint_bone', 'make_crutch_bone']) expect(at(id), id).toBe('craftdwarf');
+    for (const id of ['weave_basket', 'twist_reed_rope', 'weave_wicker_shield']) expect(at(id), id).toBe('craftdwarf');
+    // T-1227: bone splints and crutches are the mason's, so a hall splints before it works out the craftsdwarf's.
+    for (const id of ['make_splint_bone', 'make_crutch_bone']) expect(at(id), id).toBe('mason');
     expect(at('cut_leather_rope')).toBe('leatherworks');
     expect(at('forge_crutch')).toBe('forge');
     expect(reader.recipe('forge_crutch')).toMatchObject({ fuel: true, quality: false });
@@ -153,9 +155,12 @@ describe('T-549 workshops of stone', () => {
     expect(w.readers.of<ItemsReader>('13').countAvailable({ emptyContainer: 'bin' })).toBe(1);
     expect(w.game.world.entities.get(basket, C.Item)?.material).toBe(materials.index('reed'));
 
-    // Bone splints, and a medic sets a broken leg with one.
+    // Bone splints at the mason's, and a medic sets a broken leg with one.
+    const mason = w.build('mason', w.index(30, 15, Z));
+    w.setSkill(crafter, 'masonry', 4);
+    w.step(1);
     w.spawnItem('bone_pile', 'bone', w.index(22, 18, Z), 1);
-    order(w, craft, 'make_splint_bone');
+    order(w, mason, 'make_splint_bone');
     w.until(() => crafted(w, 'make_splint_bone') > 0, 3000);
     expect(units(w, 'splint', 'bone')).toBe(2);
 

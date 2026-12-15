@@ -45,4 +45,11 @@ export const KEY_PROFESSIONS = [
   { id: 'hunter', primary: 'hunting', secondary: 'crossbow', tool: 'crossbow' },
   { id: 'mechanic', primary: 'mechanics', secondary: 'building' },
   { id: 'weaver', primary: 'weaving', secondary: 'clothesmaking' },
+  // The craft professions whose main skill at COVERAGE_SKILL brings a workshop (12 § Studies, Brought).
+  { id: 'crafter', primary: 'crafting', secondary: 'masonry' },
+  { id: 'potter', primary: 'pottery', secondary: 'crafting' },
+  { id: 'gem_cutter', primary: 'gem_cutting', secondary: 'crafting' },
+  { id: 'butcher', primary: 'butchery', secondary: 'tanning' },
+  { id: 'animal_trainer', primary: 'animal_training', secondary: 'animal_care' },
+  { id: 'leatherworker', primary: 'leatherworking', secondary: 'tanning' },
 ] as const;

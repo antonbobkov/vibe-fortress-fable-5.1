@@ -51,6 +51,8 @@ describe('T-M7-04 immigration waves', () => {
       const second = planWave(registry, rng, size, covered, taken);
       if ([...first, ...second].some((member) => member.profession === 'medic')) successes += 1;
     }
-    expect(successes).toBeGreaterThanOrEqual(18);
+    // T-1227: one of 18 professions, the medic drawn at weight 3 of 20: about 16.6 of 20 seeds draw one
+    // (17 do), against about 9.4 with no weight for being uncovered.
+    expect(successes).toBeGreaterThanOrEqual(15);
   });
 });
