@@ -67,6 +67,7 @@ import { browserFiles, type FileBridge } from '@platform/files';
 import { bytesToBase64 } from '@core/serialize';
 import { SIM_TICKS_PER_SECOND, STATUS_ROWS } from '@core/constants';
 import { BUNDLED_FONT_FAMILY, FLUID_ANIM_MS, LOG_ROWS } from '@render/constants';
+import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 import { ConfirmScreen } from '@ui/screens/confirm';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
@@ -152,6 +153,12 @@ export interface GameOptions {
    * app does; a test build only with `?tutorial=offer`, and the unit tests when they ask.
    */
   readonly offerTutorial?: boolean;
+  /**
+   * Whether a new game on a generated site studies (12 § Studies): `STUDIES_AT_EMBARK` by default;
+   * a test build sets it with `?studies=on` or `?studies=off`. The embark screen says what the party
+   * brings while it does.
+   */
+  readonly studies?: boolean;
 }
 
 /** `persistence.md` § What is saved: "thumbnail (a 48×27 cell ASCII snapshot of the surface)". */
@@ -302,6 +309,8 @@ export class Game {
   /** Manual and quick saves written in this session, for the tutorial's `saved` check. */
   private manualSaves = 0;
   private readonly offerTutorial: boolean;
+  /** A new game on a generated site studies (12 § Studies): {@link GameOptions.studies}. */
+  private readonly studies: boolean;
 
   constructor(options: GameOptions) {
     this.forceReducedMotion = options.reducedMotion === true;
@@ -309,6 +318,7 @@ export class Game {
     this.systemReducedMotion = (options.systemReducedMotion ?? prefersReducedMotion)();
     this.userSettings.reducedMotion = this.systemReducedMotion;
     this.offerTutorial = options.offerTutorial === true;
+    this.studies = options.studies ?? STUDIES_AT_EMBARK;
     this.userSettings.colorblind = options.colorblind === true;
     this.seed = options.seed;
     this.registry = options.registry ?? contentRegistry();
@@ -1746,6 +1756,7 @@ export class Game {
             this.persistSettings();
           },
           history: this.embarkHistory(world),
+          studies: this.studies,
           loadouts: {
             list: () => this.loadouts.list(),
             put: (loadout) => void this.track(this.loadouts.put(loadout)),
@@ -1769,7 +1780,7 @@ export class Game {
     await this.working(this.strings.get('ui.busy.site'));
     try {
       const spec = localMapSpec(world, regionId, this.registry);
-      await this.host.newGame({ seed: world.seed, world: 'local', spec, embark, worldMap: world });
+      await this.host.newGame({ seed: world.seed, world: 'local', spec, embark, worldMap: world, studies: this.studies });
       this.lastSaveCommands = 0;
       this.subscribe();
     } finally {
@@ -2583,6 +2594,8 @@ export async function boot(options: BootOptions = {}): Promise<Game> {
     reducedMotion: import.meta.env.MODE === 'test',
     // The tutorial is offered on the first New world; a test build offers it only with `?tutorial=offer`.
     offerTutorial: !testBuild || query?.get('tutorial') === 'offer',
+    // 12 § Studies: a test build may turn studies on or off for its new games (`?studies=on`, `=off`).
+    ...(query?.get('studies') === 'on' ? { studies: true } : query?.get('studies') === 'off' ? { studies: false } : {}),
   });
   // A new player starts in graphics mode, a stored display is kept. A test build starts in glyph
   // mode whatever the store says; `?display=graphics` starts it in graphics mode, and

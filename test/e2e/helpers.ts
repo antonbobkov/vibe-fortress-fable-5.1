@@ -29,9 +29,12 @@ export async function focusMenu(page: Page): Promise<void> {
   await page.locator('canvas#screen').click({ position: { x: 4, y: 4 } });
 }
 
-/** Main menu → New world → the seed typed into the field → Generate → the world map. */
-export async function generateWorld(page: Page, seed: string): Promise<void> {
-  await page.goto('/');
+/**
+ * Main menu → New world → the seed typed into the field → Generate → the world map. `path` is the
+ * page opened first, with its test-build options (`/?studies=on`).
+ */
+export async function generateWorld(page: Page, seed: string, path = '/'): Promise<void> {
+  await page.goto(path);
   await page.waitForFunction(() => (window as unknown as { __deepholm?: unknown }).__deepholm !== undefined);
   await expect.poll(() => screenOf(page)).toBe('main_menu');
   await focusMenu(page);

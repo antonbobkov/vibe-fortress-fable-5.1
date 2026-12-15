@@ -19,3 +19,11 @@ Only while new games study (`STUDIES_AT_EMBARK`), and not in testing mode.
 ## Tests
 
 UI unit tests of the three places; the e2e embark-custom spec raises a skill to 5 and sees the line.
+
+## Decision
+
+- **The switch reaches the screen through its host** (`EmbarkHost.studies`): the app passes `STUDIES_AT_EMBARK`; a test build may set it, and the new game's studies with it, by `?studies=on` or `?studies=off`, so the e2e and the screenshots see the screen with studies on while the switch is still off on master.
+- **Strings take a list** (`{workshops}`, not the design's `{workshop}`): smelting brings two. "the smelter and the wood furnace", named in the buildings table's order everywhere (skill row, party section, presets).
+- **Below "The party brings"**, "nothing more" when it brings none, then "Every hall can build the carpenter's workshop, kitchen, mason's workshop and still." (the workshop types no study opens), one line at 1920 × 1080.
+- **The presets menu** gives a bringing preset a second row (the dropdown's option `note`, with the workshops' pictures in graphics mode).
+- **Found:** a brought workshop is known only from the first tick (12 hears `Embarked` then), not on the paused arrival: [T-NEW-brought-at-arrival](T-NEW-brought-at-arrival.md).

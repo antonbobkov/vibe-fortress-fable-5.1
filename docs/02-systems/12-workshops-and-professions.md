@@ -212,7 +212,7 @@ A recipe that stands in for a regular one when its input is missing (shells for 
 - `workshops.study(studyId)` — `{ points, size, done, orderedAt }`, `orderedAt` the workshop whose order names it, 0 for a global order, null for none
 - `workshops.studiesAt(workshopType)` — the ids of the studies done at that workshop type (its magma variant goes by its base) that are not done, in table order
 - `workshops.trialsLeft(studyId, dwarfId)` — the trials that dwarf would need at its present levels to finish the study
-- `workshops.bringsOf(skillId, level)` — the workshop types that skill brings at that level, from the content alone (the embark screen reads it before a world exists)
+- `workshops.bringsOf(skillId, level)` — the workshop types that skill brings at that level, from the content alone (the embark screen, before a world exists, reads the same from the content, with the workshop types no study opens: those every hall can build)
 
 ### Commands
 

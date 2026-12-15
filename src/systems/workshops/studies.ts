@@ -163,8 +163,7 @@ export class Studies {
 
   /** The workshop types a skill brings at a level, from the content alone (12 § Interfaces `bringsOf`). */
   bringsOf(skill: string, level: number): string[] {
-    if (level < CRAFT_KNOWN_LEVEL) return [];
-    return this.rows.filter((row) => row.workshop !== undefined && row.broughtBy?.includes(skill) === true).map((row) => row.workshop as string);
+    return bringsOfRows(this.rows, skill, level);
   }
 
   /** The trial recipe of a study: its trial as inputs, no outputs, never listed among its workshop's recipes. */
@@ -193,4 +192,36 @@ export class Studies {
     for (const id of state.done) this.done.add(id);
     for (const [id, points] of state.points) this.points.set(id, points);
   }
+}
+
+/** The study rows of the content, in table order; none when it has no `studies` table. */
+function studyRows(registry: Registry): readonly StudyRow[] {
+  if (!registry.hasTable('studies')) return [];
+  const table = registry.table<StudyRow>('studies');
+  return table.ids().map((id) => table.byId(id) as StudyRow).sort((a, b) => table.index(a.id) - table.index(b.id));
+}
+
+function bringsOfRows(rows: readonly StudyRow[], skill: string, level: number): string[] {
+  if (level < CRAFT_KNOWN_LEVEL) return [];
+  return rows.filter((row) => row.workshop !== undefined && row.broughtBy?.includes(skill) === true).map((row) => row.workshop as string);
+}
+
+/**
+ * 12 § Studies, Brought: the workshop types a skill brings at a level, in table order, from the
+ * content alone; the reader's `bringsOf`, for the embark screen before a world exists.
+ */
+export function bringsOf(registry: Registry, skill: string, level: number): string[] {
+  return bringsOfRows(studyRows(registry), skill, level);
+}
+
+/**
+ * 12 § Studies: the workshop types a fortress that studies knows from its start, those no study
+ * opens (magma variants left out: each goes by its base), in table order.
+ */
+export function startingWorkshops(registry: Registry): string[] {
+  const opened = new Set(studyRows(registry).map((row) => row.workshop).filter((w): w is string => w !== undefined));
+  const buildings = registry.table<{ id: string; category: string; magmaVariantOf?: string }>('buildings');
+  return buildings.ids().map((id) => buildings.byId(id) as { id: string; category: string; magmaVariantOf?: string })
+    .filter((row) => row.category === 'workshop' && row.magmaVariantOf === undefined && !opened.has(row.id))
+    .map((row) => row.id);
 }

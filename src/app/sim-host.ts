@@ -50,6 +50,8 @@ export interface NewGameSpec {
   readonly embark?: HeadlessEmbark;
   /** The generated world the region belongs to; kept for the world-level readers. */
   readonly worldMap?: WorldMap;
+  /** A new game on a generated site studies (12 § Studies); `STUDIES_AT_EMBARK` when absent. */
+  readonly studies?: boolean;
 }
 
 export interface SimulationHost {
@@ -159,7 +161,7 @@ export class InProcessHost implements SimulationHost {
       ...(this.wagonAtEdge ? { wagonSite: edgeWagonSite(spec.spec?.arrivalEdge ?? FLAT_TEST_SPEC.arrivalEdge) } : {}),
       // 12 § Studies: a new game on a generated site begins studying at its arrival while the
       // switch is on; the test build's `flat-test` start knows everything, as a scenario world does.
-      ...(STUDIES_AT_EMBARK && spec.world === 'local' ? { studies: true } : {}),
+      ...((spec.studies ?? STUDIES_AT_EMBARK) && spec.world === 'local' ? { studies: true } : {}),
       // 02 § Ruins (T-686): the ended fortresses' ruins on the chosen site.
       ...(spec.spec === undefined || spec.worldMap?.ruins === undefined ? {} : { ruins: ruinsOf(spec.worldMap, spec.spec.regionId) }),
     };
