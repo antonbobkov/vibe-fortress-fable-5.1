@@ -84,7 +84,7 @@ describe('T-1205: a hostile out of reach holds a soldier only as an order does',
     const left = w.until(() => brain(w, id).behavior !== 'duty', (WATCH_HOURS + 1) * TICKS_PER_HOUR + 10);
     expect(left, 'relieved within its watch and an hour').toBeGreaterThanOrEqual(0);
     expect(w.tick - start, 'not before its watch is out').toBeGreaterThanOrEqual(WATCH_HOURS * TICKS_PER_HOUR - TICKS_PER_HOUR);
-    // Back on duty (16 holds it where it sees the archer again, a target it cannot reach: not at its post).
+    // Back on duty: 16 takes no target it cannot come at, so positioning walks it back to its post.
     expect(w.until(() => brain(w, id).behavior === 'duty', 8 * TICKS_PER_HOUR), 'back on duty').toBeGreaterThanOrEqual(0);
     w.step(Math.max(0, start + 3 * TICKS_PER_DAY - w.tick));
     stop();

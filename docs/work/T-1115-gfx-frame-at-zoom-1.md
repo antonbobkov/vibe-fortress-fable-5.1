@@ -126,6 +126,28 @@ Left to do, largest first:
 - **Part times in the browser mislead.** The canvas defers its work, so the time shows where it is flushed. Profile with a one-pixel read after each part (in the probe, not the game) before acting on a part's time.
 - T-1160: the paired cases show the run-against-layers rounding 60 frames further into the game, which is very likely what the profiled runs hit.
 
+## Progress (2026-12-14, branch t1115-pass8)
+
+Still open. Measured after master's new lighting (T-1208): the base took 9.17 ms (49416135755, still frame 5.03 ms). This pass took 9.36 ms (49431262288, still 4.91) and 8.50 ms (49431295918, still 4.42) on the final runs, 8.23 ms (49426942249, still 4.92) before master's merge; 0 pixels differ in every pair. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-8.md).
+
+Done, each measured both ways round (`pass8Switch` in `look-switch.ts`):
+
+- **The keys kept, and the cache's lookups.** A layer's whole key (with its overlays') is kept with its names and made only when the overlays change, not joined anew for each lookup. With no weather, the weather layer gives a set of no tiles the renderer can list, so it is not asked of every tile. The layer cache stamps a layer it hands out with a count, not moving it to its map's end (a delete and a set for each layer in view, each frame); past 1024 layers it lets go of the lowest stamp, the same layer as before. Frame −0.23, +0.16, −0.08, −0.12 ms over four runs.
+- **The composer's bookkeeping.** The cells' rows are walked within their marked columns, and the moved pictures' hash chains from their first unmatched picture. Frame +0.09, −0.35, −0.18, −0.19 ms.
+- **The buried pictures kept.** The pictures below the last level with a layer in view, with what is under and over them, are kept on a canvas of their own, cell by cell as frames need them. They are drawn again only where they, the base or the low base changed. A cell they reach is copied from that canvas, not drawn from the low base up. The buried cells' mean fell from 0.7 to 0.3–0.4 ms in each pair, but the frame's median did not move (draw −0.02, −0.03, −0.01).
+
+Tried and not kept:
+
+- **The base copied into the cells box by box** before the clip, not as one part under it: frame +0.19 ms.
+- **A creature's run kept by a number** worked out from its layers, not a string: +0.06 ms.
+
+Left to do, largest first:
+
+- **The moving pass, 3.0–3.7 ms** (build 4.0–4.3). It is spread thin: in Node, the creatures layer is 1.35 of 7 ms (`drawOne` 0.6, the creatures' ranking 0.5), the silhouettes 0.66, `level`'s own work 0.65 and `movingTiles`' 0.5. No part is over 0.7 ms.
+- **The composer, 3.3–3.6 ms**: the cells 0.6–0.8 ms, the buried cells 0.7–0.8, and the blit 0.9–1.1. The browser's raster work shows up in whichever part flushes it.
+- **Building ahead, about 0.5 ms a frame.** This is the first build of the levels above and below over the measured frames, not churn: in Node the cache grows by about one layer a frame, and none are let go.
+- The runners vary by about 1 ms. The case is 8.2–8.5 ms on runners whose still frame is 4.4–4.9 ms, and 9.4 ms on one at 4.9 ms.
+
 ## Progress (2026-12-14, branch t1115-pass7)
 
 Still open. Zoom 1 at 4× on the reference fortress took 7.67 ms on one run (49329706858, still frame 4.21 ms) and 8.99 ms on the other (49329879167, still frame 4.85 ms, a slower runner); 0 pixels differ. Pass 6 took 9.66–11.60 ms on runners at 4.40–5.74 ms. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-7.md).

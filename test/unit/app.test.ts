@@ -213,7 +213,8 @@ describe('T-M0-13 game: the fortress screen', () => {
     for (let n = 0; n < 20; n += 1) {
       game.handleKey({ key: '↑', repeat: false, shift: true, ctrl: false, alt: false, meta: false });
     }
-    expect(game.ui.camY).toBe(0);
+    // One row north of the map: the row the stock bar covers (T-1209), so the map's row 0 sits under it.
+    expect(game.ui.camY).toBe(-1);
     for (let n = 0; n < 40; n += 1) {
       game.handleKey({ key: '↓', repeat: false, shift: true, ctrl: false, alt: false, meta: false });
     }

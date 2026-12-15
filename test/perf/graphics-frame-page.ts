@@ -33,6 +33,7 @@
  * T-1115 (pass 7): the pairs of the tasks before measured (their figures are in their reports) give way
  * to this pass's change, both ways round: the cells a picture reaches marked by the box of the pixels
  * it can draw or by its frame's (`inkSwitch`).
+ * T-1115 (pass 8): pass 7's pair gives way to this pass's changes, each both ways round (`pass8Switch`).
  */
 
 import { loadGame } from '@app/game-save';
@@ -42,7 +43,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
-import { inkSwitch } from '@render/iso/look-switch';
+import { pass8Switch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -448,10 +449,16 @@ export async function run(fixture: string): Promise<PageResult> {
     const half = (k: 'build' | 'draw' | 'frame'): number => (two.by[k] - one.by[k]) / 2;
     changes.push({ name, by: { build: half('build'), draw: half('draw'), frame: half('frame') } });
   };
-  // T-1115 pass 7: the cells marked by the pictures' ink, not their frames' boxes.
-  await allocMark(`${fixture} at 4× at zoom 1, pass 7 paired`);
-  bothWays('the cells by the pictures\' ink', (b) => {
-    inkSwitch.off = b;
+  // T-1115 pass 8: the layers' keys kept whole and no weather asked of every tile; the composer's cells and hashes walked shorter; the buried pictures kept with what is under and over them.
+  await allocMark(`${fixture} at 4× at zoom 1, pass 8 paired`);
+  bothWays('the keys kept', (b) => {
+    pass8Switch.keysOff = b;
+  });
+  bothWays('the composer\'s bookkeeping', (b) => {
+    pass8Switch.composerOff = b;
+  });
+  bothWays('the buried pictures kept', (b) => {
+    pass8Switch.buriedOff = b;
   });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   await allocMark(null);

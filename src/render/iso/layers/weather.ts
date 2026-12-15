@@ -71,6 +71,7 @@ import type { SceneLayers } from '../../scene/scene';
 import { WEATHER_FX } from '../../sprites/art/effects';
 import { fluidHeightPx } from '../../sprites/art/fluids';
 import { registerEventRule } from '../layer-events';
+import { pass8Switch } from '../look-switch';
 import type { LayerContext, LayerPass, LayerTile, TileSet } from '../renderer';
 import { veil } from './fluids';
 
@@ -172,7 +173,9 @@ export function stormStrikes(slot: number): boolean {
   return weatherHash(0, 0, 0, slot) % ISO_STORM_ONE_IN === 0;
 }
 
-const NOWHERE: TileSet = { has: () => false };
+/** No tile: a set the renderer can list (T-1115), so with no weather it asks none of the cut's tiles. */
+const NOWHERE: ReadonlySet<TileIndex> = new Set();
+const NOWHERE_ASKED: TileSet = { has: () => false };
 
 /**
  * Where this layer may draw in the moving pass (`MovingTilesFn`): the ground in view while the
@@ -182,7 +185,7 @@ export function weatherTiles(ctx: LayerContext): TileSet | null {
   const sky = strikesNow(ctx);
   const state = ctx.scene.weather;
   const keys = state === null ? undefined : WEATHER_FX[state];
-  return (keys === undefined || keys.length === 0) && sky.strikes.size === 0 ? NOWHERE : null;
+  return (keys === undefined || keys.length === 0) && sky.strikes.size === 0 ? (pass8Switch.keysOff ? NOWHERE_ASKED : NOWHERE) : null;
 }
 
 export function drawWeather(ctx: LayerContext, tile: LayerTile, pass: LayerPass): void {

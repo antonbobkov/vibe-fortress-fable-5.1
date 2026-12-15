@@ -34,7 +34,7 @@ import { Renderer } from '@render/renderer';
 import type { MapMark } from '@render/map-marks';
 import type { DisplayMode, MapView, TilePoint } from '@render/map-view';
 import type { ReaderSet } from '@core/readers';
-import { GlyphMapView } from '@render/map-view-glyph';
+import { clampCam, GlyphMapView } from '@render/map-view-glyph';
 import type { IsoMapPainter } from '@render/iso/painter';
 import type { AtlasStats, SpriteAtlas } from '@render/sprites/atlas';
 import type { IsoMapView } from '@render/iso/map-view-iso';
@@ -71,7 +71,7 @@ import { ConfirmScreen } from '@ui/screens/confirm';
 import { LoadScreen, type SaveListing } from '@ui/screens/load';
 import { TradeSessionScreen } from '@ui/screens/trade_session';
 import { LaborManagerScreen, type LaborManagerOpen } from '@ui/screens/labor_manager';
-import { underStockBar } from '@ui/stock-bar';
+import { stockBarRect, underStockBar } from '@ui/stock-bar';
 import { TextInputScreen, type TextInputSpec } from '@ui/screens/text_input';
 import { SettingsScreen } from '@ui/screens/settings';
 import { LegendScreen } from '@ui/screens/legend';
@@ -243,6 +243,7 @@ export class Game {
     cellPx: () => this.atlas.cellPx,
     size: () => (this.host.started ? this.host.readers.map : null),
     zoomCells: (delta) => this.zoomBy(delta),
+    coveredTop: () => (stockBarRect(this.compositor.layout.map) === null ? 0 : 1),
   });
   private isoView: IsoMapView | null = null;
   /**
@@ -1887,8 +1888,8 @@ export class Game {
       if (after.cols !== before.cols || after.rows !== before.rows) {
         // Clamped on the new grid ("the viewport never shows outside the map"); the last frame's layout is the old one's.
         const map = this.host.readers.map;
-        this.ui.camX = Math.max(0, Math.min(Math.max(0, map.w - after.cols), centre.x - Math.floor(after.cols / 2)));
-        this.ui.camY = Math.max(0, Math.min(Math.max(0, map.h - after.rows), centre.y - Math.floor(after.rows / 2)));
+        this.ui.camX = clampCam(centre.x - Math.floor(after.cols / 2), after.cols, map.w);
+        this.ui.camY = clampCam(centre.y - Math.floor(after.rows / 2), after.rows, map.h, stockBarRect(after) === null ? 0 : 1);
         this.resizeCentre = { ...centre, camX: this.ui.camX, camY: this.ui.camY };
         return;
       }
