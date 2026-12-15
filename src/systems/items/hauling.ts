@@ -197,7 +197,13 @@ export class Hauling {
    * `asideTile`'s answer by the tile asked from, kept within a tick while no reservation, zone, stockpile tile, building
    * or item place changes: the items on one stockpile tile with no tile out of the way near ask it once.
    */
-  private asideAnswers: { readonly key: readonly number[]; readonly byTile: Map<TileIndex, TileIndex>; readonly free: Map<number, readonly TileIndex[]> } | null = null;
+  private asideAnswers: { readonly key: readonly number[]; readonly byTile: Map<TileIndex, TileIndex> } | null = null;
+  /**
+   * The tiles of a chunk out of the way that a dwarf may walk, by area (`asideFree`), kept within a tick while no zone,
+   * stockpile tile, building or item place changes: a reservation, which each job made aside writes, is read when a
+   * tile is asked for, so the lists outlast it.
+   */
+  private asideFreeKept: { readonly key: readonly number[]; readonly free: Map<number, readonly TileIndex[]> } | null = null;
   /** `noHome` by the goods' kinds as a filter sees them (`filterKind`), for the turns (`takeTurns`). */
   private readonly waiting: WaitingIndex;
   /**
@@ -301,6 +307,7 @@ export class Hauling {
     this.passCache = null;
     this.asideBlocks = null;
     this.asideAnswers = null;
+    this.asideFreeKept = null;
     this.kindAnswersKept = null;
     this.waiting.reset();
   }
@@ -1140,28 +1147,34 @@ export class Hauling {
    */
   private asideTile(from: TileIndex): TileIndex {
     const store = this.host.store;
-    const key = [this.core.host.tick(), store.reservations.changes, this.asideKey(), this.core.host.entities.revision(C.Building), this.core.placeNotices];
+    const tick = this.core.host.tick();
+    const asideKey = this.asideKey();
+    const buildings = this.core.host.entities.revision(C.Building);
+    const places = this.core.placeNotices;
+    const key = [tick, store.reservations.changes, asideKey, buildings, places];
     const was = this.asideAnswers?.key;
-    if (this.asideAnswers === null || was === undefined || key.some((v, k) => v !== was[k])) this.asideAnswers = { key, byTile: new Map(), free: new Map() };
+    if (this.asideAnswers === null || was === undefined || key.some((v, k) => v !== was[k])) this.asideAnswers = { key, byTile: new Map() };
     let answer = this.asideAnswers.byTile.get(from);
     if (answer === undefined) {
-      answer = this.asideTileAfresh(from, this.asideAnswers.free);
+      const freeKey = [tick, asideKey, buildings, places];
+      const kept = this.asideFreeKept?.key;
+      if (this.asideFreeKept === null || kept === undefined || freeKey.some((v, k) => v !== kept[k])) this.asideFreeKept = { key: freeKey, free: new Map() };
+      answer = this.asideTileAfresh(from, this.asideFreeKept.free);
       this.asideAnswers.byTile.set(from, answer);
     }
     return answer;
   }
 
   /**
-   * The tiles of a chunk out of the way (`asideBlock`) that no haul is bound for, that a dwarf may walk and that lie in
-   * the area, ascending; kept in `free` with `asideTile`'s answers.
+   * The tiles of a chunk out of the way (`asideBlock`) that a dwarf may walk and that lie in the area, ascending; kept in
+   * `free` (`asideFreeKept`). Whether a haul is bound for one is read when it is asked for.
    */
   private asideFree(cx: number, cy: number, z: number, area: number, free: Map<number, readonly TileIndex[]>, areaOf: (t: TileIndex) => number): readonly TileIndex[] {
     const map = this.core.host.map;
     const at = area * map.chunkWrites.length + map.chunkAt(cx, cy, z);
     let tiles = free.get(at);
     if (tiles === undefined) {
-      const store = this.host.store;
-      tiles = this.asideBlock(cx, cy, z).filter((t) => !store.reservations.has(`t${t}`) && this.host.walkable(t) && areaOf(t) === area);
+      tiles = this.asideBlock(cx, cy, z).filter((t) => this.host.walkable(t) && areaOf(t) === area);
       free.set(at, tiles);
     }
     return tiles;
@@ -1191,7 +1204,9 @@ export class Hauling {
             const r = Math.max(Math.abs(map.xOf(t) - x0), Math.abs(map.yOf(t) - y0));
             if (r < 1 || r > ASIDE_RADIUS) continue;
             const key = r * tiles + t;
-            if (best < 0 || key < best) best = key;
+            if (best >= 0 && key >= best) continue;
+            if (store.reservations.has(`t${t}`)) continue;
+            best = key;
           }
           continue;
         }
