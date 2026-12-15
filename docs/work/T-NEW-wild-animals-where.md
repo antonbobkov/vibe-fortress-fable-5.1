@@ -1,6 +1,6 @@
 # T-NEW — The beast hint says the Wild tab shows where it is; it does not
 
-**Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
+**Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** done (branch t-pt12-ui)
 
 ## Why
 
@@ -19,3 +19,18 @@ Give a wild row a way to the animal, as other lists have (24 § Centre and follo
 ## Tests
 
 A UI test: a wild animal out of view; `n`, `2`, `Enter` puts it in view (or opens its Look).
+
+## Decision (orchestrator, 2026-12-14)
+
+each row of the Wild tab names where the animal is (direction and distance from the hearth or wagon) and clicking it moves the view to it (and selects it, as clicking a dwarf in a list does); the beast hint's text matches.
+
+## Progress (2026-12-14, branch t-pt12-ui)
+
+Done.
+
+- The Wild tab has a `Where` column (`src/ui/panels/animals.ts`, `wildWhere`): the first animal's distance in tiles from the hearth (the wagon with no hearth) and its compass point, north up the map, then the levels above (`↑`) or below (`↓`): `29 SW ↑3`, `here`.
+- A click on a Wild row, or `Enter`, chooses the row and centres the view on the animal, on its level (`goTo`); the key line reads `[h] hunt toggle  [Enter] go to it`.
+- `hint_predator` and `hint_predator_open` end "[n] then [2] says where it is; a click on its row shows it."
+- Specs: `panels.md` § Animals, 08 § Player-facing behavior, the hints in `ui-keymap-and-screens.md`.
+- Test `test/unit/ui/t-new-wild-animals-where.test.ts` (the row's words, the compass, `n` `2` `Enter` and a click put an out-of-view bear in view, the hints' words). `t332-panels-orders-animals.test.ts` expects the new header.
+- Shots: `out/t-pt12-ui-shots/before-4a-wild-tab.png`, `before-4b-wild-enter.png`, `after-4a-wild-tab.png`, `after-4b-wild-enter.png`.

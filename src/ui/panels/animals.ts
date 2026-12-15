@@ -33,6 +33,38 @@ export function fedLevel(r: AnimalsReader, id: EntityId, species: number): numbe
 /** How many levels the Fed column's bar shows: 0 starving to 3 fed. */
 const FED_LEVELS = 3;
 
+/** The Wild tab's Species, Hunt and Where columns, in cells: the Doing column takes the rest. */
+const WILD_SPECIES_COLS = 12;
+const WILD_HUNT_COLS = 5;
+const WILD_WHERE_COLS = 10;
+
+/** The compass points, clockwise from north, as `ui.compass.<point>` names them. */
+const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
+
+/**
+ * Where a wild animal is, as its Wild row says it (`panels.md` § Animals): its distance in tiles from
+ * the hearth (the wagon with no hearth; '' with neither) and the compass point it lies toward, north
+ * up the map, and the levels it lies above or below ("31 SW", "12 N ↓3", "here").
+ */
+export function wildWhere(ctx: PanelContext, id: EntityId): string {
+  const p = ctx.readers.entities.get(id, C.Position);
+  const b = buildings(ctx);
+  if (p === undefined || b === null) return '';
+  const home = b.hearth() !== 0 ? b.hearth() : b.wagon();
+  const origin = home === 0 ? undefined : b.get(home)?.origin;
+  if (origin === undefined) return '';
+  const h = ctx.readers.map.unpack(origin);
+  const dx = p.x - h.x;
+  const dy = p.y - h.y;
+  const n = Math.round(Math.hypot(dx, dy));
+  const s = ctx.strings;
+  // Eight points of 45°, north at −y: the point whose half-sector holds the bearing.
+  const point = COMPASS[(Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) + 8) % 8] as string;
+  const where = n === 0 ? s.get('ui.animals.where_here') : s.get('ui.animals.where', { n, dir: s.get(`ui.compass.${point}`) });
+  const dz = p.z - h.z;
+  return dz === 0 ? where : s.get(dz > 0 ? 'ui.animals.where_up' : 'ui.animals.where_down', { where, dz: Math.abs(dz) });
+}
+
 /** The Tame tab's Animal and Pasture columns, in cells: the Fed column starts after them. */
 const ANIMAL_COLS = 13;
 const PASTURE_COLS = 8;
@@ -115,6 +147,19 @@ export class AnimalsPanel {
   selectedGroup(ctx: PanelContext): EntityId[] { return this.groups(ctx)[this.list.selected] ?? []; }
   selected(ctx: PanelContext): EntityId { return this.rows(ctx)[this.list.selected] ?? 0; }
   move(delta: number, ctx: PanelContext): void { this.list.selected = Math.max(0, Math.min(Math.max(0, this.rows(ctx).length - 1), this.list.selected + delta)); }
+  /**
+   * The Wild tab's go-to: a click on a row or `Enter` chooses the row and centres the view on its
+   * animal, on its level (`panels.md` § Animals); false when there is none to go to.
+   */
+  goTo(ctx: PanelContext, index = this.list.selected): boolean {
+    if (this.tab !== 1) return false;
+    const id = this.rows(ctx)[index];
+    const p = id === undefined ? undefined : ctx.readers.entities.get(id, C.Position);
+    if (p === undefined || !ctx.readers.map.inBounds(p.x, p.y, p.z)) return false;
+    this.list.selected = index;
+    ctx.focusOn(ctx.readers.map.index(p.x, p.y, p.z));
+    return true;
+  }
   /**
    * `[p]`: the row's animals to the next pasture, every animal of a group together. The status row
    * says what it did, and in the alert colour when the pasture's grass feeds fewer grazers than it
@@ -323,7 +368,8 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
   table(s, { col, row: rect.row + 1, cols: width, rows: height },
     panel.tab === 0
       ? [{ title: str.get('ui.animals.col.animal'), width: ANIMAL_COLS, mark: true }, { title: str.get('ui.animals.col.pasture'), width: PASTURE_COLS }, { title: str.get('ui.animals.col.fed'), width: FED_LEVELS + 1 }, { title: str.get('ui.animals.col.trained'), width: 9 }]
-      : [{ title: str.get('ui.animals.col.species'), width: 14, mark: true }, { title: str.get('ui.animals.col.hunt'), width: 6 }, { title: str.get('ui.animals.col.state'), width: 14 }],
+      : [{ title: str.get('ui.animals.col.species'), width: WILD_SPECIES_COLS, mark: true }, { title: str.get('ui.animals.col.hunt'), width: WILD_HUNT_COLS },
+        { title: str.get('ui.animals.col.where'), width: WILD_WHERE_COLS }, { title: str.get('ui.animals.col.state'), width: 8 }],
     groups.map((ids) => {
       const id = ids[0] as EntityId;
       const creature = ctx.readers.entities.get(id, C.Creature);
@@ -333,13 +379,17 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       if (tame === undefined) {
         const count = r.bySpecies(creature?.species ?? 0, true).length;
         const hunt = ctx.readers.has('09') && ctx.readers.of<ForagingReader>('09').isHuntable(creature?.species ?? 0);
-        return [`${species} ×${count}`, str.get(hunt ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off'), r.state(id)];
+        return [`${species} ×${count}`, str.get(hunt ? 'ui.animals.hunt_on' : 'ui.animals.hunt_off'), wildWhere(ctx, id), r.state(id)];
       }
       // A wounded row starts with the status bar's wounded mark, where no cut reaches it.
       const mark = hurtLevel(ctx.readers, id) > 0 ? str.get('ui.animals.hurt_mark') : '';
       const animal = mark + (named(creature?.name ?? '', def) ? `${species} ${creature?.name ?? ''}` : ids.length > 1 ? `${species} ×${ids.length}` : species);
       return [animal, pastureText(id), fedBar(fedLevel(r, id, creature?.species ?? 0)), trainStatus(ctx, id, tame.trained)];
-    }), panel.list, (i) => { panel.list.selected = i; });
+    }), panel.list, (i) => {
+      // A Wild row goes to its animal, as a click on a dwarf's row in a list chooses it.
+      panel.list.selected = i;
+      if (panel.tab === 1) panel.goTo(ctx, i);
+    });
   // Graphics mode: each row's species as a picture in the blank cell before it.
   listIcons(s, rect.col, rect.row + 2, height - 1, panel.list.scroll, groups.length,
     (index) => creatureIcon(ctx.registry, ctx.readers.entities.get(groups[index]?.[0] ?? 0, C.Creature)?.species ?? -1));
@@ -409,6 +459,6 @@ export function drawAnimalsPanel(s: Surface, rect: Rect, panel: AnimalsPanel, ct
       if (panel.name.focused) textField(s, col + 6, row, Math.max(1, width - 10), panel.name);
     }
   } else {
-    captionButtons(s, col, row, ctx.strings.get('ui.animals.hunt_keys'), [panel.selected(ctx) !== 0 ? ownKeyRun(ctx, 'h') : null], { width });
+    captionButtons(s, col, row, ctx.strings.get('ui.animals.wild_keys'), [panel.selected(ctx) !== 0 ? ownKeyRun(ctx, 'h') : null, () => { panel.goTo(ctx); }], { width });
   }
 }

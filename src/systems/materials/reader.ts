@@ -18,6 +18,8 @@ export type MaterialProperty = 'value' | 'density' | 'hardness' | 'sharpness' | 
 
 export interface MaterialsReader {
   temperatureAt(i: TileIndex): number;
+  /** The tile's temperature at the coldest and the warmest hour of a clear day this season (06's `seasonDayTempsC`); a pinned tile's both ends are its pin. */
+  seasonTempRangeAt(i: TileIndex): readonly [number, number];
   /** The surface temperature this system is using (06's, or D-093's fallback). */
   surfaceTempC(): number;
   isBurning(i: TileIndex): boolean;

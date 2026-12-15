@@ -63,7 +63,7 @@ describe('T-1192 the crop list marks crops that cannot grow', () => {
     expect(option).toMatchObject({ label: ash.name, detail: 'needs ash', dim: true, detailBad: true });
   });
 
-  it('on the current season\'s row, a crop no tile of the plot is warm enough for is "too cold", and too warm for "too hot"', async () => {
+  it('on the current season\'s row, a crop no tile of the plot is warm enough for over the season\'s day is "too cold", and too warm for "too hot"', async () => {
     const { g } = await plot();
     const now = g.host.readers.calendar.season;
     const materials = g.host.readers.of<MaterialsReader>('05');
@@ -72,11 +72,11 @@ describe('T-1192 the crop list marks crops that cannot grow', () => {
     const before = growing(now);
     expect(before.length).toBeGreaterThan(0);
     const nextBefore = growing(next);
-    const spy = vi.spyOn(materials, 'temperatureAt').mockReturnValue(-40);
+    const spy = vi.spyOn(materials, 'seasonTempRangeAt').mockReturnValue([-40, -40]);
     for (const id of before) expect(g.fortress.zones.farmOptions(g.fortress.ctx, now).find((o) => o.id === id)?.detail, id).toBe('too cold');
     // The plot's temperature now says nothing of another season.
     expect(growing(next)).toEqual(nextBefore);
-    spy.mockReturnValue(60);
+    spy.mockReturnValue([60, 60]);
     for (const id of before) expect(g.fortress.zones.farmOptions(g.fortress.ctx, now).find((o) => o.id === id)?.detail, id).toBe('too hot');
     spy.mockRestore();
     expect(growing(now)).toEqual(before);

@@ -707,13 +707,17 @@ function drawFarmSettings(s: Surface, rect: Rect, tool: ZoneTool, ctx: PanelCont
   return row;
 }
 
-/** What the crop list's reasons read of a farm plot: its kind and light, its temperature now, whether it is all ash. */
+/** What the crop list's reasons read of a farm plot: its kind and light, its temperature over a day of the season, whether it is all ash. */
 interface FarmPlotFacts {
   /** Every tile under a skylight: the plot keeps no seasons (07 § Under a skylight). */
   readonly covered: boolean;
   /** A surface plot not under glass: its crops must ripen before their seasons end. */
   readonly seasonal: boolean;
-  /** The plot's coldest and warmest tile now, °C; null with no temperature reader. */
+  /**
+   * The plot's coldest tile at the season's coldest hour and its warmest tile at the warmest hour,
+   * °C (05's `seasonTempRangeAt`: a clear day of the current season, so the same at 4 am and at
+   * noon); null with no temperature reader.
+   */
   readonly minC: number | null;
   readonly maxC: number | null;
   /** Every tile is an ash tile (07 § Ash). */
@@ -730,9 +734,9 @@ function farmPlotFacts(ctx: PanelContext, zone: ZoneView): FarmPlotFacts {
   if (ctx.readers.has('05')) {
     const materials = ctx.readers.of<MaterialsReader>('05');
     for (const tile of zone.tiles) {
-      const c = materials.temperatureAt(tile);
-      minC = minC === null ? c : Math.min(minC, c);
-      maxC = maxC === null ? c : Math.max(maxC, c);
+      const [low, high] = materials.seasonTempRangeAt(tile);
+      minC = minC === null ? low : Math.min(minC, low);
+      maxC = maxC === null ? high : Math.max(maxC, high);
     }
   }
   const materials = ctx.registry.table<{ id: string }>('materials');
@@ -747,7 +751,8 @@ function farmPlotFacts(ctx: PanelContext, zone: ZoneView): FarmPlotFacts {
  * Why a crop cannot grow on a farm plot in a season, short, for its crop list (`panels.md` § Zones),
  * or null when it can. The first that applies, by the rules the plants system grows by: not in the
  * season (`seasonAllows`; a cave crop or a plot all under glass keeps no seasons); too cold or too
- * hot (the current season's row only: no tile of the plot is in the crop's range now); it needs ash
+ * hot (the current season's row only: no tile of the plot comes into the crop's range at any hour of
+ * a clear day of the season, the test growth makes each hour; not the hour's reading); it needs ash
  * (a crop tagged `ash` on a plot not all ash, which `SetPlotCrop` refuses); too late (a surface crop
  * that cannot ripen before its seasons end, `ripeningOutlook`, sown today in the current season and
  * on the first day in the others).
