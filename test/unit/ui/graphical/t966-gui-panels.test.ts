@@ -59,6 +59,16 @@ function hitRects(s: Surface, box: Rect): Rect[] {
   return s.hits.map((h) => h.rect).filter((r) => inside(r, box));
 }
 
+/**
+ * Rects with their rows numbered in order, top first: graphics lays a short panel over the map under
+ * the stock bar (T-1222), a row lower than glyph mode, a band of keys at its foot moved up; the
+ * order of its rows stays.
+ */
+function ranked(rs: readonly Rect[]): Rect[] {
+  const rows = [...new Set(rs.map((r) => r.row))].sort((p, q) => p - q);
+  return rs.map((r) => ({ ...r, row: rows.indexOf(r.row) }));
+}
+
 /** The sprites of the icon marks inside a box. */
 function icons(s: Surface, box: Rect): string[] {
   return s.marks.filter((m): m is Extract<UiMark, { kind: 'icon' }> => m.kind === 'icon' && inside(m.rect, box)).map((m) => m.sprite);
@@ -135,14 +145,15 @@ describe('T-966 the remaining panels in graphics mode', () => {
       expect(pictures(a, box), panel.id).toEqual([]);
       const aHits = hitRects(a, box);
       const b = frame(gfx.game, open(gfx.game));
-      const sprites = icons(b, box);
+      const shown = gfx.game.compositor.layout.sidebar as Rect;
+      const sprites = icons(b, shown);
       // The panel's own picture before its title.
       const own = panelIcon(panel.id);
       if (own !== null) expect(sprites, panel.id).toContain(own);
-      panel.expect(sprites, b, box);
-      if (panel.moves !== true) expect(hitRects(b, box), panel.id).toEqual(aHits);
+      panel.expect(sprites, b, shown);
+      if (panel.moves !== true) expect(ranked(hitRects(b, shown)), panel.id).toEqual(ranked(aHits));
       const shape = (rs: Rect[]): string[] => rs.map((r) => `${r.cols}x${r.rows}`);
-      if (panel.sameShape === true) expect(shape(hitRects(b, box)), panel.id).toEqual(shape(aHits));
+      if (panel.sameShape === true) expect(shape(hitRects(b, shown)), panel.id).toEqual(shape(aHits));
     }
   }, 120000);
 

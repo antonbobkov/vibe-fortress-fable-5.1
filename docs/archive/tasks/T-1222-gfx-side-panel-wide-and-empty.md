@@ -1,5 +1,7 @@
 # T-1222 — At 1920 × 1080 the side panel takes 45% of the screen and is mostly empty
 
+**Closed:** 2026-12-15, in 41177e50.
+
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 7) · **Size:** M · **Needs:** mock-ups, then a look decision (owner) · **Status:** open
 
 ## Why
@@ -48,4 +50,6 @@ Why it is so wide: at 1920 × 1080 graphics mode's Auto Interface size is 1.5 (2
 
 CI run 49519232331 green (e2e 64 passed).
 
-**Next: step B** (not started): short panels sized to their content and laid over the full-width map, the map's widgets kept clear of them (Options, B). The task stays open for it.
+2026-12-15 (branch `t-panel-overlay`): **step B landed.** In graphics mode a panel whose rows (title included) fit in `GUI_PANEL_OVER_SHARE` (0.75) of the map view's rows under the stock bar is laid over the full-width map under the bar, as tall as its rows plus a blank row for its frame; a band of keys kept at its foot under 3 or more blank rows moves up to a blank row under the rest. Taller panels (a workshop, a category's Build list) stand beside the map as before. A panel's rows are measured from what it draws (`ui/graphical/panel-over.ts`), so no panel's code changed; the frame is composed again when they change. The panel covers the map (hover, clicks, the wheel); the raid banner, tags and feed cards keep left of it; the minimap, gauge and camera bar step left only when it reaches the row above them; the keyboard cursor, Look's follow and a click's reveal keep clear of it. Glyph mode is unchanged. Spec 23 (Layout, Camera), 24 (§ Fortress screen layout, Panels, Rules, the minimap, Tuning constants), `graphical-mode.md`, `compositor.md`, `panels.md`. Screenshots at 1920 × 1080, before and after: `out/t-panel-overlay-shots/{dig,build,buildlist,military,wild,look,stocks,workshop,none}-{before,after}.png`.
+
+CI run 49548801573 green (e2e 64 passed). T-1222 closed.

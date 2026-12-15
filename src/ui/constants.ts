@@ -411,6 +411,13 @@ export const GUI_GAUGE_COLS = 5;
 /** The longest the minimap's picture is kept before it is drawn anew, ms (*unmeasured*). */
 export const GUI_MINIMAP_REFRESH_MS = 500;
 
+/**
+ * Graphics mode: the share of the map view's rows under the stock bar that a panel, its title row
+ * included, may take and still be laid over the map; a taller panel stands beside the map (24 §
+ * Fortress screen layout; *unmeasured*).
+ */
+export const GUI_PANEL_OVER_SHARE = 0.75;
+
 /** The seed of a playground's site, with its terrain's id after a bar (24 § Playground). */
 export const PLAYGROUND_SEED = 'playground';
 

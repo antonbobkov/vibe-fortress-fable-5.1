@@ -127,24 +127,39 @@ export interface Layout {
   readonly sidebar: Rect | null;
   readonly log: Rect;
   readonly status: Rect;
+  /**
+   * Graphics mode: the sidebar is laid over the map, which keeps the whole width, under the stock
+   * bar and as tall as its panel (24 § Fortress screen layout). Omitted or false: beside the map.
+   */
+  readonly over?: boolean;
 }
 
 /**
  * `algorithms/compositor.md` § Layout: `sidebarCols = open ? SIDEBAR_COLS : 0`;
  * `mapCols = cols − sidebarCols`; `mapRows = rows − STATUS_ROWS − LOG_ROWS`. The log strip and the
- * status bar span the full width (24 § Fortress screen layout).
+ * status bar span the full width (24 § Fortress screen layout). `overRows` (graphics mode, a panel
+ * short enough to lie over the map): the map keeps every column, and the sidebar is laid over its
+ * right edge under the stock bar (the map's top row), `overRows` rows tall.
  */
-export function computeLayout(cols: number, rows: number, sidebarOpen: boolean): Layout {
+export function computeLayout(cols: number, rows: number, sidebarOpen: boolean, overRows: number | null = null): Layout {
   const sidebarCols = sidebarOpen ? Math.min(SIDEBAR_COLS, cols) : 0;
-  const mapCols = Math.max(0, cols - sidebarCols);
   const mapRows = Math.max(0, rows - STATUS_ROWS - LOG_ROWS);
+  const log = { col: 0, row: mapRows, cols, rows: Math.min(LOG_ROWS, Math.max(0, rows - STATUS_ROWS)) };
+  const status = { col: 0, row: Math.max(0, rows - STATUS_ROWS), cols, rows: Math.min(STATUS_ROWS, rows) };
+  if (sidebarOpen && overRows !== null) {
+    // The stock bar is the map's top row when the map has two rows or more (`ui/stock-bar.ts`).
+    const top = mapRows > 1 ? 1 : 0;
+    const sidebar = { col: cols - sidebarCols, row: top, cols: sidebarCols, rows: Math.max(0, Math.min(overRows, mapRows - top)) };
+    return { cols, rows, map: { col: 0, row: 0, cols, rows: mapRows }, sidebar, log, status, over: true };
+  }
+  const mapCols = Math.max(0, cols - sidebarCols);
   return {
     cols,
     rows,
     map: { col: 0, row: 0, cols: mapCols, rows: mapRows },
     sidebar: sidebarOpen ? { col: mapCols, row: 0, cols: sidebarCols, rows: mapRows } : null,
-    log: { col: 0, row: mapRows, cols, rows: Math.min(LOG_ROWS, Math.max(0, rows - STATUS_ROWS)) },
-    status: { col: 0, row: Math.max(0, rows - STATUS_ROWS), cols, rows: Math.min(STATUS_ROWS, rows) },
+    log,
+    status,
   };
 }
 

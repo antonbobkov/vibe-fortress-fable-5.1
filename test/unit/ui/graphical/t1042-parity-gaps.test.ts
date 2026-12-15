@@ -88,7 +88,10 @@ describe('T-1042 six small gaps from the parity audit', () => {
     for (const p of pendingSpawns) spawnHostileMember(world as never, registry, rng, p.partyId, p.species, p.role, p.tile, p.gearTier, p.isCaptain);
     game.host.step(1);
     const s = frame(game);
-    const map = underStockBar(game.compositor.layout.map); // T-1193: the banner lies under the stock bar.
+    // T-1193: the banner lies under the stock bar; T-1222: left of a panel laid over the map.
+    const layout = game.compositor.layout;
+    const under = underStockBar(layout.map);
+    const map = layout.over === true && layout.sidebar !== null ? { ...under, cols: layout.sidebar.col - under.col } : under;
     const card = marksOf(s, 'card').find((m) => m.tone === 'danger' && m.rect.row === map.row + 1 && m.rect.cols === map.cols - 2);
     expect(card).toBeDefined();
     const rows = s.lines().slice((card as Of<'card'>).rect.row + 1, (card as Of<'card'>).rect.row + 3).map((l) => Array.from(l).slice(map.col + 3, map.col + map.cols - 2).join('').trim());

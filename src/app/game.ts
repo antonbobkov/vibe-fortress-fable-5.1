@@ -742,7 +742,7 @@ export class Game {
         return { x: r.col * cell, y: r.row * cell, w: r.cols * cell, h: r.rows * cell };
       },
       cells: () => {
-        const r = this.mapGrid();
+        const r = this.glyphGrid();
         return { cols: r.cols, rows: r.rows };
       },
       autoWidth: () => this.cols * this.atlas.cellPx,
@@ -753,6 +753,12 @@ export class Game {
       },
       creatureBoxes: () => this.mapPainter?.creatureBoxes() ?? [],
       occluded: () => this.minimapPx(),
+      panel: () => {
+        const l = this.compositor.layout;
+        const side = l.over === true ? l.sidebar : null;
+        const cell = this.atlas.cellPx;
+        return side === null ? null : { x: side.col * cell, y: side.row * cell, w: side.cols * cell, h: side.rows * cell };
+      },
       held: () => this.uiPointer?.down === true,
       keepWidth: () => {
         const open = computeLayout(this.cols, this.rows, true).map.cols;
@@ -1999,9 +2005,11 @@ export class Game {
    * them. `live` is the fortress on top, which also moves the tutorial on; under a dialog it is a
    * picture only. Null before a world runs.
    */
-  private fortressFrame(live: boolean): { cells: CellBuffer; surface: Surface; view: ViewState } | null {
+  private fortressFrame(live: boolean, laidOut = 0): { cells: CellBuffer; surface: Surface; view: ViewState } | null {
     if (!this.host.started) return null;
     const sidebarOpen = this.ui.panel !== null && this.ui.sidebar;
+    // Graphics mode: a panel short enough lies over the map, as tall as its last drawing took (24 § Fortress screen layout).
+    const over = this.mapPainter === null ? null : this.fortress.sidebarOver();
     const turned = this.sidebarTurn(sidebarOpen);
     // 24 § Inspection: follow moves the view with the thing in Look before the frame is composed.
     this.fortress.followView();
@@ -2019,6 +2027,7 @@ export class Game {
       reducedMotion: this.userSettings.reducedMotion || this.forceReducedMotion,
       // Graphics mode: the map rect is the hole the map painter paints (23 § Graphical mode).
       ...(this.mapPainter === null ? {} : { holeMap: true }),
+      ...(over === null ? {} : { sidebarOver: over }),
     };
     let cells = this.compositor.compose(this.host.readers, view, this.cols, this.rows);
     this.layoutPending = false;
@@ -2035,6 +2044,8 @@ export class Game {
     surface.mode = this.display;
     surface.mapCursor = this.compositor.cursorAt;
     this.fortress.draw(surface);
+    // The panel took other rows than the frame laid it out for (it opened, changed or grew): the frame is composed again for them, once or twice.
+    if (this.mapPainter !== null && laidOut < 2 && this.fortress.sidebarOver() !== over) return this.fortressFrame(live, laidOut + 1);
     // A panel a click opened is laid out now: a clicked tile it would cover moves into view, and the frame is composed again (24 § Panels).
     if (this.fortress.revealClicked()) return this.fortressFrame(live);
     // A panel opened by a key, laid out now: a map cursor it left outside the map view, or near its edge, comes in as an arrow would bring it (24 § Panels).
@@ -2372,7 +2383,10 @@ export class Game {
   }
 
   private mapCols(): number {
-    return this.compositor.layout.map.cols > 0 ? this.compositor.layout.map.cols : this.cols;
+    const layout = this.compositor.layout;
+    // A panel graphics mode laid over the map stands beside it once glyph mode is back.
+    if (layout.over === true && this.mapPainter === null) return computeLayout(this.cols, this.rows, true).map.cols;
+    return layout.map.cols > 0 ? layout.map.cols : this.cols;
   }
 
   /**
@@ -2385,10 +2399,21 @@ export class Game {
    */
   private mapGrid(): Rect {
     const layout = this.compositor.layout;
-    if (this.layoutPending) return computeLayout(this.cols, this.rows, this.ui.panel !== null && this.ui.sidebar).map;
+    if (this.layoutPending) return computeLayout(this.cols, this.rows, this.ui.panel !== null && this.ui.sidebar, this.mapPainter === null ? null : this.fortress.sidebarOver()).map;
     const fitted = layout.cols > 0 && (layout.cols !== this.cols || layout.rows !== this.rows);
     if (!fitted) return { ...layout.map, cols: this.mapCols(), rows: this.mapRows() };
-    return computeLayout(this.cols, this.rows, layout.sidebar !== null).map;
+    const over = this.mapPainter !== null && layout.over === true && layout.sidebar !== null ? layout.sidebar.rows : null;
+    return computeLayout(this.cols, this.rows, layout.sidebar !== null, over).map;
+  }
+
+  /**
+   * The glyph view's map rect in cells: the graphics view's, or with a panel laid over the map the
+   * rect the sidebar beside the map leaves, so the saved camera (`camX`, `camY`, its top left) is
+   * the one glyph mode draws with the same panel open (graphical-mode.md § The camera).
+   */
+  private glyphGrid(): Rect {
+    const over = this.layoutPending ? this.mapPainter !== null && this.fortress.sidebarOver() !== null : this.compositor.layout.over === true;
+    return over ? computeLayout(this.cols, this.rows, true).map : this.mapGrid();
   }
 
   private mapRows(): number {

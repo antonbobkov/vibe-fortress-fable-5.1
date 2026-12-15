@@ -37,9 +37,21 @@ interface PictureGolden {
 /** The picture of the game's canvas, the map rect zeroed when the fortress is showing. */
 function picture(game: Game, canvas: RasterCanvas, withMap: boolean): RasterCanvas {
   if (withMap) {
-    const rect = game.compositor.layout.map;
+    const layout = game.compositor.layout;
+    const rect = layout.map;
     const cell = game.atlas.cellPx;
-    canvas.ctx.clearRect(rect.col * cell, rect.row * cell, rect.cols * cell, rect.rows * cell);
+    const clear = (r: { col: number; row: number; cols: number; rows: number }): void => {
+      if (r.cols > 0 && r.rows > 0) canvas.ctx.clearRect(r.col * cell, r.row * cell, r.cols * cell, r.rows * cell);
+    };
+    // A panel laid over the map (24 § Fortress screen layout) is kept: the map round it is cleared.
+    const side = layout.over === true ? layout.sidebar : null;
+    if (side === null) clear(rect);
+    else {
+      const end = rect.col + rect.cols;
+      clear({ col: rect.col, row: rect.row, cols: side.col - rect.col, rows: rect.rows });
+      clear({ col: side.col, row: rect.row, cols: end - side.col, rows: side.row - rect.row });
+      clear({ col: side.col, row: side.row + side.rows, cols: end - side.col, rows: rect.row + rect.rows - side.row - side.rows });
+    }
   }
   return canvas;
 }

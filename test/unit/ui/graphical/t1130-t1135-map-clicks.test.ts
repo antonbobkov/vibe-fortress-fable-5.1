@@ -136,10 +136,24 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect(g.mapView.screenOf(forge)).toEqual({ x: before.x - (1280 - panelLeft(g)) / 2, y: before.y });
   }, 120_000);
 
-  it('graphics: a right click (Look) at the right moves the tile into view; `k` over the same tile does not move the view', async () => {
+  it('graphics: a right click (Look) under the panel moves the tile into view; one below it, and `k`, do not move the view', async () => {
     const g = await hallsGame('graphics');
     const forge = workshop(g);
-    const at = place(g, forge, 900, 300);
+    const cell = g.atlas.cellPx;
+    // Look is short: it lies over the map, under the stock bar at its right (T-1222).
+    const first = place(g, forge, 900, 500);
+    g.pointerDown(click(first.x, first.y, 2));
+    g.pointerUp(click(first.x, first.y, 2));
+    expect(g.ui.panel).toBe('look');
+    expect(g.compositor.layout.over).toBe(true);
+    const side = g.compositor.layout.sidebar;
+    if (side === null) throw new Error('no sidebar');
+    // A tile below the panel is in view: nothing moves.
+    expect(g.mapView.screenOf(forge)).toEqual(first);
+
+    // A tile under the panel comes out from under it, left of it.
+    shut(g);
+    const at = place(g, forge, side.col * cell + 100, (side.row + 3) * cell);
     g.pointerDown(click(at.x, at.y, 2));
     g.pointerUp(click(at.x, at.y, 2));
     expect(g.ui.panel).toBe('look');
@@ -149,15 +163,15 @@ describe('T-1130 a click that opens a panel keeps the clicked thing in view', ()
     expect(shown).not.toBeNull();
     expect((shown as { x: number }).x).toBeLessThan(panelLeft(g) - PANEL_REVEAL_MARGIN * 64);
 
-    // A key opens Look at the pointer's tile and nothing was clicked: the view keeps its centre (the
-    // picture moves left by half the panel's width) and no more.
+    // A key opens Look at the pointer's tile and nothing was clicked: the panel lies over the map
+    // and the view does not move.
     shut(g);
     const again = place(g, forge, 900, 300);
     g.pointerMove(click(again.x, again.y));
     g.handleKey(press('k'));
     g.render();
     expect(g.ui.panel).toBe('look');
-    expect(g.mapView.screenOf(forge)).toEqual({ x: again.x - (1280 - panelLeft(g)) / 2, y: again.y });
+    expect(g.mapView.screenOf(forge)).toEqual(again);
   }, 120_000);
 
   it('glyph mode: a tile clicked in the map view\'s last columns opens Look with the tile in view, as near the middle as the map\'s edge lets it', async () => {
