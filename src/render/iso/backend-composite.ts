@@ -115,6 +115,28 @@ interface Base extends Surface {
   changes: { readonly from: number; readonly boxes: readonly Bounds[] } | null;
 }
 
+/**
+ * T-1115: the frame's buried pictures with what is under and over them, kept: the low base, then from
+ * the lowest level with buried pictures up to the last with a layer in view, each level's layers and
+ * the buried pictures (those of the levels below that last), in order; what a cell a buried picture
+ * reaches is drawn again over, but the pictures of the levels from that last up. Drawn cell by cell as
+ * the frames need them (`have`), and kept while its base, its low base and its buried pictures are the
+ * same, a cell drawn again where they changed.
+ */
+interface Under extends Base {
+  fw: number;
+  fh: number;
+  lowest: number;
+  last: number;
+  levels: number;
+  baseStamp: number;
+  lowStamp: number;
+  /** The buried pictures it holds. */
+  ops: DrawnOps;
+  /** Each cell of the frame's grid: 1 when it holds the cell as it is now. */
+  have: Uint8Array;
+}
+
 const idOf = (l: DrawLayer): string => `${l.key}@${l.version}`;
 
 /** A layer drawn over the base's copy each frame (above the base's levels): its key, its version and its bounds. */
@@ -303,12 +325,6 @@ class DrawnOps {
     if (top) for (let j = 0; j < list.top.length; j += 1) k = this.put(k, list.top[j] as DrawOp, -1);
     this.n = k;
     return this;
-  }
-
-  /** Whether op `k`'s box reaches a box (world px). */
-  reaches(k: number, b: Bounds): boolean {
-    const x = this.box;
-    return (x[k * 4] as number) < b.x1 && b.x0 < (x[k * 4 + 2] as number) && (x[k * 4 + 1] as number) < b.y1 && b.y0 < (x[k * 4 + 3] as number);
   }
 
   private put(k: number, op: DrawOp, level: number): number {
@@ -650,6 +666,10 @@ export class FrameComposer {
    * buried pictures).
    */
   private low: Base | null = null;
+  /** The buried pictures kept with what is under and over them (null until a frame draws a cell they reach); its pictures' next list, and the boxes where it changed. */
+  private under: Under | null = null;
+  private spareUnderOps: DrawnOps | null = null;
+  private readonly underChanged = new Boxes();
   /** The base of a view not drawn yet (`DrawList.next`), drawn ahead; taken as the base by the first frame that draws most of its layers. */
   private ready: Ready | null = null;
   private frame: Surface | null = null;
@@ -784,7 +804,12 @@ export class FrameComposer {
         this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn);
         // The cells a buried picture reaches: from the low base, then the levels from the lowest with buried pictures up.
         if (low === null) this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
-        else this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
+        else if (pass8Switch.buriedOff) this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
+        else {
+          // T-1115: copied from the buried pictures kept with what is under and over them, then the pictures from the last level up, as the other cells.
+          const under = this.underFor(list, cells, base, low, lowest, Math.max(0, last), inView, at, drawn);
+          this.cellsAgain(f, cells, 2, under, list, levels.length, Math.max(0, last), inView, at, drawn);
+        }
       } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
     } else if (boxes !== null) this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
     else {
@@ -945,7 +970,7 @@ export class FrameComposer {
    * then, level by level, the layers in view of the levels from `layersFrom` and the moving pictures
    * of the levels from `movingFrom` that reach those cells, in order; then the top ops that do.
    */
-  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): void {
+  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps, movingTo = list.levels.length, top = true): void {
     const rects = this.rects;
     rects.clear();
     cellBoxes(cells, kind, rects);
@@ -1024,19 +1049,97 @@ export class FrameComposer {
           }
         }
       }
-      if (n < movingFrom) continue;
+      if (n < movingFrom || n >= movingTo) continue;
       const first = drawn.starts[n] as number;
       this.drawOps(f, level.moving, at, (k) => {
         const b = (first + k) * 4;
         return reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind);
       });
     }
-    const top = drawn.starts[levels.length] as number;
-    for (let k = 0; k < list.top.length; k += 1) {
-      const b = (top + k) * 4;
+    const tops = drawn.starts[levels.length] as number;
+    for (let k = 0; top && k < list.top.length; k += 1) {
+      const b = (tops + k) * 4;
       if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, list.top[k] as DrawOp, at);
     }
     f.restore?.();
+  }
+
+  /**
+   * The kept buried pictures ({@link Under}) brought up to this frame where its cells marked 2 need
+   * them: a cell is drawn again (from the low base) when its base, its low base or its buried pictures
+   * changed there since it was drawn, and all of them when the frame's place or levels moved.
+   */
+  private underFor(list: DrawList, cells: Cells, base: Base, low: Base, lowest: number, last: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): Base {
+    const { fx0, fy0, fw, fh, gw, gh } = cells;
+    const ops = (this.spareUnderOps ?? new DrawnOps()).fillBelow(list, last);
+    this.spareUnderOps = null;
+    let u = this.under;
+    let whole = u === null || u.x0 !== fx0 || u.y0 !== fy0 || u.fw !== fw || u.fh !== fh || u.lowest !== lowest || u.last !== last || u.levels !== list.levels.length;
+    const changed = this.underChanged;
+    changed.clear();
+    if (u !== null && !whole) {
+      if (u.baseStamp !== base.stamp) {
+        if (base.changes !== null && base.changes.from === u.baseStamp) for (const b of base.changes.boxes) changed.pushBounds(b);
+        else whole = true;
+      }
+      if (u.lowStamp !== low.stamp) {
+        if (low.changes !== null && low.changes.from === u.lowStamp) for (const b of low.changes.boxes) changed.pushBounds(b);
+        else whole = true;
+      }
+      if (!whole && !changedBoxes(u.ops, ops, changed)) whole = true;
+    }
+    if (u === null || u.canvas.width !== fw || u.canvas.height !== fh || u.have.length < gw * gh) {
+      const sf = this.surface(fw, fh, u);
+      u = { ...sf, stamp: 0, x0: fx0, y0: fy0, background: list.background, drawn: [], changes: null, fw, fh, lowest, last, levels: list.levels.length, baseStamp: base.stamp, lowStamp: low.stamp, ops, have: new Uint8Array(gw * gh) };
+      this.under = u;
+      whole = true;
+    } else {
+      this.spareUnderOps = u.ops;
+      u.x0 = fx0;
+      u.y0 = fy0;
+      u.fw = fw;
+      u.fh = fh;
+      u.lowest = lowest;
+      u.last = last;
+      u.levels = list.levels.length;
+      u.baseStamp = base.stamp;
+      u.lowStamp = low.stamp;
+      u.ops = ops;
+    }
+    const have = u.have;
+    if (whole) have.fill(0);
+    else {
+      const r = changed.xs;
+      for (let k = 0; k < changed.n * 4; k += 4) {
+        if (!cellRange(cells, r[k] as number, r[k + 1] as number, r[k + 2] as number, r[k + 3] as number)) continue;
+        const cx0 = range[0] as number;
+        const cx1 = range[2] as number;
+        const cy1 = range[3] as number;
+        for (let cy = range[1] as number; cy <= cy1; cy += 1) have.fill(0, cy * gw + cx0, cy * gw + cx1 + 1);
+      }
+    }
+    // The cells this frame needs that it does not hold, marked 3 and drawn.
+    const mark = cells.mark;
+    let any = false;
+    for (let cy = 0; cy < gh; cy += 1) {
+      if (cells.rows[cy] === 0) continue;
+      const end = cy * gw + (cells.hi[cy] as number);
+      for (let k = cy * gw + (cells.lo[cy] as number); k <= end; k += 1) {
+        if (mark[k] !== 2 || have[k] === 1) continue;
+        mark[k] = 3;
+        have[k] = 1;
+        any = true;
+      }
+    }
+    if (any) {
+      this.cellsAgain(u.ctx, cells, 3, low, list, lowest + 1, lowest, inView, at, drawn, last, false);
+      for (let cy = 0; cy < gh; cy += 1) {
+        if (cells.rows[cy] === 0) continue;
+        const end = cy * gw + (cells.hi[cy] as number);
+        for (let k = cy * gw + (cells.lo[cy] as number); k <= end; k += 1) if (mark[k] === 3) mark[k] = 2;
+      }
+    }
+    return u;
   }
 
   /**

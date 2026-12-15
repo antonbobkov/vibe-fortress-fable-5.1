@@ -33,7 +33,7 @@ export const inkSwitch = { off: false };
  * turning a part of the pass off, as before it: `keysOff`, the renderer makes a layer's whole key anew
  * for each lookup, and with no weather the weather layer is asked of every tile; `composerOff`, the
  * composer walks every column of a row with a marked cell and each hash's whole chain of pictures;
- * `backendOff`, the canvas backend keys a creature's run by a string made of its layers (made once
- * a list). The game never sets them.
+ * `buriedOff`, a cell a buried picture reaches is drawn from the low base up each time, the
+ * buried pictures with what is under and over them not kept. The game never sets them.
  */
-export const pass8Switch = { keysOff: false, composerOff: false, backendOff: false };
+export const pass8Switch = { keysOff: false, composerOff: false, buriedOff: false };
