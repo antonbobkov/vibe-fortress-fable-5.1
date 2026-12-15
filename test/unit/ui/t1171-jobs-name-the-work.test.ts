@@ -18,8 +18,8 @@ const registry = loadContent();
 const font = new Uint8Array(readFileSync(resolve('src/assets/unscii-8.ttf')));
 const blob = new Uint8Array(readFileSync(resolve('test/fixtures/played-fortress.deepholm')));
 
-async function screen(display: 'graphics' | 'glyphs', keys: string[]): Promise<Surface> {
-  const options = display === 'graphics' ? { registry, font, display, keys } : { registry, keys };
+async function screen(display: 'graphics' | 'glyphs', keys: string[], size: { width?: number; height?: number } = {}): Promise<Surface> {
+  const options = display === 'graphics' ? { registry, font, display, keys, ...size } : { registry, keys };
   const { game } = await screenOfSave(blob, options);
   renderSettled(game);
   return game.uiSurface as Surface;
@@ -28,7 +28,8 @@ async function screen(display: 'graphics' | 'glyphs', keys: string[]): Promise<S
 describe('T-1171 Jobs names a recipe\'s job by what it makes', () => {
   for (const display of ['glyphs', 'graphics'] as const) {
     it(`${display}: no row reads a bare "Craft"; the recipe rows name the recipe, the workshop in the tooltip`, async () => {
-      const s = await screen(display, ['j']);
+      // Graphics at 1920 × 1080: at 1280 × 800 the list is cut to end above the corner boxes and scrolls (T-1233).
+      const s = await screen(display, ['j'], display === 'graphics' ? { width: 1920, height: 1080 } : {});
       const lines = s.lines();
       const rows = lines.flatMap((line, row) => /│\s+\d\s{2}\S/u.test(line) ? [{ row, job: (line.split('│')[1] ?? '').slice(5, 20).trim() }] : []);
       expect(rows.length).toBeGreaterThan(4);

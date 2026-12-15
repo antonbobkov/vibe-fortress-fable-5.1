@@ -1,5 +1,7 @@
 # T-1233 — A laid-over panel that reaches the minimap moves the corner boxes into the middle of the map
 
+**Closed:** 2026-12-15, in 1ecdadf4.
+
 **Source:** play-test 13 (`reports/audits/2026-12-15-playtest-13.md`, finding 3) · **Size:** S · **Needs:** — · **Status:** open · look (mock-ups before a change)
 
 ## Why
@@ -46,3 +48,12 @@ What the mock-ups measured:
 ## Decision
 
 2026-12-15 (orchestrator, a play-test finding): **A**. A panel laid over the map stops two rows above the corner boxes and is drawn within them. The boxes never move, and the step-left rule goes. The stockpile grid scrolls to its hidden rows.
+
+## Build (branch `t-1233-build`)
+
+- `FortressScreen.panelCap`: the rows a laid-over panel may take, down to two rows above the boxes' top (a row of map between); null when the boxes are not drawn.
+- `fitOver`: a panel whose rows fit `GUI_PANEL_OVER_SHARE` but pass the cap is laid out at the cap and, from the next composition, drawn into the cap's rows (`cut`, its foot row kept blank) while it shows the same thing (`cutKey`: the panel, its zone, workshop, building or Look's subject, and the cap). Its lists then scroll as on a short window; the drawing is fitted as usual within those rows. A panel that does not pass the cap draws as before.
+- `boxesArea`: the step-left branch is gone; the boxes always lay out in the view under the stock bar.
+- A cut panel that draws past the cap's rows (cells or records under them: it cannot lay itself out in them, e.g. Military with a squad at 1280 × 800) stands beside the map instead while it shows the same thing (`cut.beside`).
+- At 1280 × 800 the cap is 23 rows (40 at 1920 × 1080), so panels of 24–32 rows are cut there too: Orders' list and Jobs scroll; Threats, which stops drawing at its last row without scrolling, loses its last lines (the golden `gui-alert`: caverns 2 and 3). Follow-up: `T-1239-gfx-cut-panels-that-do-not-scroll.md`.
+- Kept as is: a panel cut so stays laid over while it shows the same thing, even if it grows past `GUI_PANEL_OVER_SHARE` (a new stockpile filling up); it is measured again when it closes or shows another thing.

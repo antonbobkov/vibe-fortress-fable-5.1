@@ -98,7 +98,8 @@ const PANELS: readonly { id: string; keys?: readonly string[]; moves?: boolean; 
     expect(s.marks.filter((m) => m.kind === 'portrait' && inside(m.rect, box))).toHaveLength(7);
   } },
   { id: 'orders', moves: true, expect: (sprites, s, box) => {
-    expect(sprites).toEqual(expect.arrayContaining(['item:bed', 'item:bucket']));
+    // At 1280 × 800 the list is cut to end above the corner boxes and scrolls (T-1233): the bucket's row is below the fold.
+    expect(sprites).toEqual(expect.arrayContaining(['item:bed', 'item:log']));
     expect(s.marks.filter((m) => m.kind === 'toggle' && inside(m.rect, box)).length).toBeGreaterThan(3);
   } },
   { id: 'stocks', expect: (sprites) => {
