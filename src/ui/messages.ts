@@ -69,7 +69,8 @@ export function studyHostName(registry: Registry, workshopType: string): string 
   if (!registry.hasTable('studies')) return '';
   const buildings = registry.table<{ id: string; name: string; magmaVariantOf?: string }>('buildings');
   const base = buildings.byId(workshopType)?.magmaVariantOf ?? workshopType;
-  const study = registry.table<{ id: string; at: string; workshop?: string }>('studies').rows.find((row) => row.workshop === base);
+  const studies = registry.table<{ id: string; at: string; workshop?: string }>('studies');
+  const study = studies.ids().map((id) => studies.byId(id)).find((row) => row?.workshop === base);
   return study === undefined ? '' : (buildings.byId(study.at)?.name ?? study.at.replace(/_/g, ' ')).toLowerCase();
 }
 

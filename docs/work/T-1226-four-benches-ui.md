@@ -21,3 +21,9 @@ Test with studies on (`TestWorld.studies()` or a dev toggle). The game is unchan
 ## Tests
 
 UI unit tests for each panel. Render goldens with studies on, in both modes. A failing-without-fix test for the ghost reason.
+
+## Progress
+
+- Done: the `not_known` reason (ghost and `PlaceBuilding`) with its messages; Build › Workshops lists known workshops and "To work out" (Enter orders a study at its host); the Workshop panel lists known recipes and its studies, explains the chosen one, `[t] work it out`; Orders shows study orders ("Study: …") and keeps their count; Add order lists studies and, under a filter, the recipes not worked out yet. Spec: 12 § Studies and Player-facing behavior, `fortress-screen.md` § Build tool, `panels.md` §§ Orders, Add order, Workshop, the keymap, the command catalog. Tests: `test/unit/ui/t1226-studies-ui.test.ts`.
+- Following the design's mock-ups, the Build list folds the workshops nothing could be tried for into one line, and does not name who would bring each (the design: "the 18 names would bring back the long list"); the embark screen says what a craft brings (T-1227).
+- Goldens with studies on: `test/golden/render/t1226-studies` (glyph) and `test/golden/iso/gui-studies-*` (graphics, four pictures). Every existing golden unchanged. Screenshots at 1920 × 1080 in both modes checked.

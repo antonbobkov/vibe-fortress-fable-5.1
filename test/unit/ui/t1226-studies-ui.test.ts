@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { FLAT_TEST_SURFACE_Z } from '@app/headless';
 import { computeLayout } from '@render/cellbuffer';
 import type { EntityId } from '@core/types';
+import type { BuildingsReader } from '@systems/buildings';
 import type { WorkshopsReader } from '@systems/workshops';
+import { blockedText, rejectionText } from '@ui/messages';
 import { FortressScreen, type FortressHost } from '@ui/screens/fortress';
 import { defaultUiState } from '@ui/ui-state';
 import { TestWorld } from '../../scenarios/test-world';
@@ -83,8 +85,18 @@ describe('T-1226 the Build list', () => {
 
   it('a workshop not worked out ghosts red, saying where it is studied', () => {
     const f = setup('t1226-ghost');
-    const result = f.w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'craftdwarf', origin: f.w.index(30, 30, z), orientation: 0, materialChoice: 0 });
+    const origin = f.w.index(30, 30, z);
+    // The ghost gives the reason of its own, so the whole ghost is red, and the status names the host.
+    const ghost = f.w.readers.of<BuildingsReader>('14').ghost('craftdwarf', origin, 0);
+    expect(ghost.reason).toBe('not_known');
+    expect(ghost.bad).toEqual([]);
+    expect(blockedText(f.screen.ctx, 'craftdwarf', ghost)).toBe("not worked out yet: studied at the mason's workshop");
+    const result = f.w.game.world.applyCommand({ type: 'PlaceBuilding', buildingType: 'craftdwarf', origin, orientation: 0, materialChoice: 0 });
     expect(result).toEqual({ ok: false, reason: 'not_known' });
+    expect(rejectionText(f.screen.ctx, { type: 'PlaceBuilding', buildingType: 'craftdwarf', origin, orientation: 0, materialChoice: 0 }, 'not_known'))
+      .toBe("Craftsdwarf's workshop is not worked out yet: it is studied at the mason's workshop.");
+    // A workshop it knows ghosts as before.
+    expect(f.w.readers.of<BuildingsReader>('14').ghost('carpenter', origin, 0).reason).toBeNull();
   });
 });
 
@@ -94,14 +106,14 @@ describe('T-1226 the Workshop panel', () => {
     f.workshop();
     let text = f.draw();
     expect(text).toContain('To work out');
-    expect(text).toMatch(/[●•] Craftsdwarf's workshop +30/);
+    expect(text).toMatch(/[●•] Craftsdwarf's workshop +30 /);
     expect(text).toContain('[t] work it out');
     const recipes = f.screen.orders.workshopRecipes(f.screen.ctx, f.mason).length;
     const studies = f.screen.orders.workshopStudies(f.screen.ctx, f.mason);
     f.screen.orders.workshopList(f.mason).selected = recipes + studies.findIndex((s) => s.row.id === 'ws_craftdwarf');
     text = f.draw();
     expect(text).toContain('Lets the hall build a');
-    expect(text).toMatch(/adds 10 points/);
+    expect(text).toMatch(/adds 10\./);
     expect(text).toContain('Urist');
     f.screen.key(press('t'));
     f.w.step(1);

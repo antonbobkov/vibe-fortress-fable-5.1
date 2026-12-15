@@ -1946,9 +1946,9 @@ function studyGroupRows(s: Surface, ctx: PanelContext, studies: readonly Worksho
   return out;
 }
 
-/** `left` and `right` on one row of `width` cells, `right` at its end, when both fit; else one after the other. */
+/** `left` and `right` on one row of `width` cells, `right` one cell short of its end (clear of a scrollbar), when both fit; else one after the other. */
 function besideRight(left: string, right: string, width: number): string {
-  const gap = width - Array.from(left).length - Array.from(right).length;
+  const gap = width - 1 - Array.from(left).length - Array.from(right).length;
   return gap >= 1 ? `${left}${' '.repeat(gap)}${right}` : `${left} ${right}`;
 }
 

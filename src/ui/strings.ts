@@ -1750,7 +1750,7 @@ export const UI_STRINGS: Readonly<Record<string, string>> = Object.freeze({
   'ui.study.after': '{study} must be worked out first.',
   'ui.study.opens_workshop': 'Lets the hall build {workshop}.',
   'ui.study.opens_recipes': 'Opens {recipes}.',
-  'ui.study.explain': 'A trial uses {stuff} and adds {points} points. {dwarf} would need {n|!one more|# more}.',
+  'ui.study.explain': 'A trial uses {stuff} and adds {points}. {dwarf} needs {n|!one more|# more}.',
   'ui.study.explain_nobody': 'A trial uses {stuff}. Nobody has {labor} enabled.',
   'ui.study.ordered_at': 'Ordered at {workshop}: {points}/{size}.',
   // Animals, mood and depot actions (D-253: the panel's letters first).

@@ -220,8 +220,8 @@ export class BuildTool {
   /** Units placed on this tick that the stock covers: the count does not know of them yet. */
   private tally: { tick: number; covered: number } | null = null;
   private cache: { key: string; materials: MaterialChoice[] } | null = null;
-  /** The studies the list offers, taken once a tick and again after a study is ordered. */
-  private studyCache: { tick: number; list: { listed: BuildStudy[]; more: number } } | null = null;
+  /** The studies the list offers, taken again on a new tick or when a study is ordered or done (a paused game's orders). */
+  private studyCache: { key: string; list: { listed: BuildStudy[]; more: number } } | null = null;
   private readonly counts = { tick: -1, byRow: new Map<string, number>() };
 
   /** A category's list is open, with or without a building picked. */
@@ -310,9 +310,9 @@ export class BuildTool {
     if (this.category !== 'workshop' || b === null || !ctx.readers.has('12')) return none;
     const reader = ctx.readers.of<WorkshopsReader>('12');
     if (!reader.studying() || !ctx.registry.hasTable('studies')) return none;
-    const tick = ctx.readers.calendar.tick;
-    if (this.studyCache?.tick === tick) return this.studyCache.list;
     const table = ctx.registry.table<StudyRow>('studies');
+    const key = `${ctx.readers.calendar.tick}:${table.ids().map((id) => { const v = reader.study(id); return v === undefined ? '' : `${v.done ? 1 : 0}${v.orderedAt ?? '-'}`; }).join(',')}`;
+    if (this.studyCache?.key === key) return this.studyCache.list;
     const types = b.types();
     const dwarves = dwarvesOf(ctx);
     const listed: BuildStudy[] = [];
@@ -331,7 +331,7 @@ export class BuildTool {
       listed.push({ row, view, hostId: hosts[0] ?? 0, trials });
     }
     const list = { listed, more };
-    this.studyCache = { tick, list };
+    this.studyCache = { key, list };
     return list;
   }
 
