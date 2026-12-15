@@ -399,7 +399,7 @@ export class AnnouncementLog {
         // A study this content does not hold (an old save's, a test's) still reads as a sentence.
         out['host'] = typeName(study?.at) || 'workshop';
         out['study'] = study?.name ?? String(e['studyId'] ?? '').replace(/_/g, ' ');
-        out['recipes'] = (study?.recipes ?? []).map((id) => (recipes.byId(id)?.name ?? id).toLowerCase()).join(', ') || 'its recipes';
+        out['recipes'] = (study?.recipes ?? []).map((id) => (recipes.byId(id)?.name ?? id).toLowerCase()).join(', ') || String(out['study']);
       }
     }
     // 12 § Registrations: a skipped order is named by its recipe ("its make steel order").
