@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T-1233: the corner boxes and a laid-over panel, mock-ups</title>
+<style>
+  :root {
+    --bg: #f6f3ee; --fg: #23201c; --muted: #6b645a; --rule: #ddd5c8;
+    --panel: #fffdf9; --panel-2: #efe9df; --accent: #9a4a1c; --accent-soft: #f3e2d6;
+    --ok: #3f6b3a; --warn: #8a5a00; --code-bg: #ece5d9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17150f; --fg: #ebe5da; --muted: #a69d8f; --rule: #3a352c;
+      --panel: #1f1c16; --panel-2: #29251d; --accent: #e08a52; --accent-soft: #3a2517;
+      --ok: #8cc083; --warn: #e0b45a; --code-bg: #2c2820;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.55; }
+  main { max-width: 1500px; margin: 0 auto; padding: 40px 24px 80px; }
+  .prose { max-width: 920px; }
+  h1, h2, h3, th, .eyebrow, .label { font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 6px 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 54px 0 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .lede { font-size: 17px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .callout { background: var(--accent-soft); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; margin: 18px 0; max-width: 920px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); max-width: 1100px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel-2); }
+  tr:last-child td { border-bottom: 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+  .card.pick { border: 2px solid var(--ok); }
+  .card .label { font-size: 15px; font-weight: 700; }
+  .card .label .tag { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 7px; margin-left: 8px; vertical-align: 2px; background: var(--ok); color: var(--panel); }
+  .card .what { font-size: 14px; margin: 4px 0 2px; }
+  .card .cost { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .card figure { margin: 8px 0 0; }
+  .card figcaption { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+  .strip figure { margin: 0; }
+  .strip img { display: block; width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--rule); }
+  .strip figcaption { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .grid, .strip { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+<div class="eyebrow">Design · mock-ups · 2026-12-15 · T-1233</div>
+<h1>The corner boxes and a laid-over panel</h1>
+<p class="lede">In graphics mode, a new stockpile's panel lies over the map and reaches just below the top of the camera bar. Then the camera bar, the level gauge and the minimap jump about 580 px left, into the middle of the map, over the zone just made. Here are four ways to stop the jump, each drawn by the game.</p>
+<p class="meta">How: play-test 12's day-29 save (seed <code>pt12-a</code>, Coldford), loaded with master <code>dbad31b1</code>. Each whole screen is drawn by the game at 1920 × 1080 in graphics mode, at Interface size 1 (16 px cells) and map zoom 2. For each option the source is patched as Vite loads it. The mock-up code is on branch <code>t-1233-look-mockups</code> (<code>test/mockups/t-1233-look/</code>, not for master). The stockpile scene repeats play-test 13's step: <code>z</code>, <code>s</code>, then a drag. Its panel reads the same, "Stockpile #2 · 17 tiles … 3 left out". Click any picture to see it at its own size. Play-test: <code>reports/audits/2026-12-15-playtest-13.md</code>, finding 3.</p>
+</div>
+
+<div class="callout">
+<p><b>Pick: A.</b> The panel stops two rows above the boxes, and the stockpile's category list scrolls. Nothing else changes: A's pictures are identical to Now for every panel that does not reach the boxes (the farm plot, Look, a full stockpile). The boxes never move. The change is small and touches one place (<code>fitOver</code>).</p>
+</div>
+
+<h2>What happens now, in numbers</h2>
+<div class="prose">
+<ul>
+<li>The map view at 1920 × 1080 has 61 rows. Under the stock bar, a panel may lie over the map if it takes at most 75% of the rows (<code>GUI_PANEL_OVER_SHARE</code>): 45 rows, ending at row 45.</li>
+<li>The boxes' top is the camera bar's top, at row 42 (y 672). The minimap and the gauge start at row 46. So at this size a laid-over panel can only ever reach the <b>camera bar</b>, never the minimap.</li>
+<li>The jump happens only for panels of 41 to 45 rows. The new stockpile's panel has 44 rows (it reaches row 45), so the three boxes step from x 1590–1900 to x 1010–1320.</li>
+<li><b>The farm plot does not do it here.</b> Its panel has 15 rows, and 26 with the crop list open. Play-test 13's "the same with a farm plot" did not happen at this size.</li>
+<li>A <b>full</b> stockpile's panel lists its goods ("Holds") and is too tall to lie over the map, so it stands beside it. The boxes then sit in the narrower map's corner, which is again x 1010–1320. That is the edge of the map there, so it is fine, but it shows that "where the boxes are" already changes with the panel in every option except C.</li>
+</ul>
+</div>
+
+<h2>Picks at a glance</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Option</th><th>What it does</th><th>Other panels</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td><b>A</b> (pick)</td><td>The laid-over panel stops two rows above the boxes, and its list scrolls. The boxes stay in the corner.</td><td>Identical to Now</td><td>S: a cap in <code>fitOver</code>, the panel drawn into the capped rows; delete the step-left branch of <code>boxesArea</code>; one sentence in 24</td></tr>
+<tr><td><b>B</b></td><td>The boxes stay in the corner. The panel lies over them, so the camera bar is hidden behind it.</td><td>Identical to Now</td><td>XS: draw the panel after the boxes, and drop the boxes' clicks under it. A panel that ends inside the bar shows a sliver of it.</td></tr>
+<tr><td><b>C</b></td><td>The boxes live in the bottom-left corner, always.</td><td>Every screen changes</td><td>S in code (mirror <code>minimapLayout</code>). M in churn: every graphics golden with the boxes, spec 24 § The minimap, and the feed's cards stack down the same side.</td></tr>
+<tr><td><b>D</b></td><td>The camera bar moves down beside the gauge, so the boxes are one low band (top at row 46). A laid-over panel ends at row 45 at most, so the boxes never move.</td><td>The camera bar is lower on every screen</td><td>S in code (<code>cameraBar</code>'s place, and "never step left"). Goldens with the camera bar change.</td></tr>
+</tbody></table></div>
+
+<h2>The new stockpile: Now and the four options</h2>
+<div class="grid">
+  <div class="card">
+    <div class="label">Now</div>
+    <p class="what">The 44-row panel reaches row 45, and the boxes step left onto the map, under the new stockpile (the blue zone).</p>
+    <p class="cost">—</p>
+    <figure><a href="2026-12-15-corner-boxes/stockpile-now.webp"><img src="2026-12-15-corner-boxes/stockpile-now.webp" alt="Now: the boxes over the map's middle"></a><figcaption>Stockpile #2 just made, 1920 × 1080</figcaption></figure>
+  </div>
+  <div class="card pick">
+    <div class="label">A · the panel stops above the boxes<span class="tag">pick</span></div>
+    <p class="what">The panel is drawn into the 40 rows above the boxes (a row of map between). The category grid shows 8 of its 11 rows and scrolls with the cursor, as it does on a short window. The settings and the keys at its foot stay. The boxes keep the corner.</p>
+    <p class="cost">Cost: S. <code>fitOver</code> caps the rows at the boxes' top − 2, and a panel between that cap and the 75% share is drawn into the cap. Panels already lay themselves out in fewer rows (a smaller window), and the stockpile tree keeps its own scroll. Tall panels still stand beside the map as now. The step-left branch of <code>boxesArea</code> goes. Test: the stockpile editor at 1920 × 1080, the boxes in the corner, the panel ending above row 41.</p>
+    <figure><a href="2026-12-15-corner-boxes/stockpile-A.webp"><img src="2026-12-15-corner-boxes/stockpile-A.webp" alt="A"></a><figcaption>A: Textile/Craft, Farm/Medical and Refuse/Powder are below the fold</figcaption></figure>
+  </div>
+  <div class="card">
+    <div class="label">B · the boxes go under the panel</div>
+    <p class="what">The boxes keep the corner and the panel is drawn over them. Here it covers the whole camera bar. The gauge and the minimap show below it. The bar's turn and zoom are still on <code>Ctrl+arrows</code>.</p>
+    <p class="cost">Cost: XS. Draw the sidebar after the boxes, and drop the boxes' marks, clicks and tooltips under the panel. Con: the bar disappears whenever a 41–45 row panel is open, and a 41–43 row panel would show a cut-off strip of it.</p>
+    <figure><a href="2026-12-15-corner-boxes/stockpile-B.webp"><img src="2026-12-15-corner-boxes/stockpile-B.webp" alt="B"></a><figcaption>B: the camera bar is behind the panel's last rows</figcaption></figure>
+  </div>
+  <div class="card">
+    <div class="label">C · the boxes in the bottom-left corner</div>
+    <p class="what">The minimap sits outermost in the bottom-left corner, with the gauge to its right and the camera bar above both. No right-hand panel ever reaches them, laid over or beside.</p>
+    <p class="cost">Cost: S in code (mirror the layout; the camera bar spans either order). M in churn: every graphics golden that shows the boxes is re-recorded, and spec 24 is rewritten. The feed's cards (top-left, half the width, stacking down) and the tutorial's box now share that side. It also moves the boxes away from where the eye has learnt them for a problem only 41–45 row panels have.</p>
+    <figure><a href="2026-12-15-corner-boxes/stockpile-C.webp"><img src="2026-12-15-corner-boxes/stockpile-C.webp" alt="C"></a><figcaption>C</figcaption></figure>
+  </div>
+  <div class="card">
+    <div class="label">D · the camera bar beside the gauge</div>
+    <p class="what">The camera bar is 15 cells wide (turn and zoom pairs), left of the gauge on the minimap's bottom rows. The boxes' top drops from row 42 to row 46, below the lowest row a laid-over panel can reach (45), so they never need to step. As drawn, the step-left rule is also removed.</p>
+    <p class="cost">Cost: S. <code>cameraBar</code>'s place changes, and the step-left branch goes (a 45-row panel would otherwise touch row 46). Goldens that show the camera bar change. This is the owner's "the minimap hides" idea taken one step on: the minimap is never reached at this size, so the camera bar is the only box that has to move.</p>
+    <figure><a href="2026-12-15-corner-boxes/stockpile-D.webp"><img src="2026-12-15-corner-boxes/stockpile-D.webp" alt="D"></a><figcaption>D</figcaption></figure>
+  </div>
+</div>
+
+<h2>The other scenes</h2>
+<div class="prose">
+<p>For the farm plot (crop list open), a full stockpile (panel beside the map) and Look (a short panel), <b>A and B draw exactly the same pixels as Now</b>, so they are not repeated here. C and D change the corner on every screen. They are shown below beside Now.</p>
+</div>
+<h3>Farm plot #1, crop list open (26 rows; it does not reach the boxes)</h3>
+<div class="strip">
+  <figure><a href="2026-12-15-corner-boxes/farm-now.webp"><img src="2026-12-15-corner-boxes/farm-now.webp" alt="Farm, Now"></a><figcaption>Now (and A, B)</figcaption></figure>
+  <figure><a href="2026-12-15-corner-boxes/farm-C.webp"><img src="2026-12-15-corner-boxes/farm-C.webp" alt="Farm, C"></a><figcaption>C</figcaption></figure>
+  <figure><a href="2026-12-15-corner-boxes/farm-D.webp"><img src="2026-12-15-corner-boxes/farm-D.webp" alt="Farm, D"></a><figcaption>D</figcaption></figure>
+</div>
+<h3>Stockpile #1, full (its panel stands beside the map)</h3>
+<div class="strip">
+  <figure><a href="2026-12-15-corner-boxes/full-now.webp"><img src="2026-12-15-corner-boxes/full-now.webp" alt="Full stockpile, Now"></a><figcaption>Now (and A, B): the boxes in the narrower map's corner</figcaption></figure>
+  <figure><a href="2026-12-15-corner-boxes/full-C.webp"><img src="2026-12-15-corner-boxes/full-C.webp" alt="Full stockpile, C"></a><figcaption>C</figcaption></figure>
+  <figure><a href="2026-12-15-corner-boxes/full-D.webp"><img src="2026-12-15-corner-boxes/full-D.webp" alt="Full stockpile, D"></a><figcaption>D</figcaption></figure>
+</div>
+<h3>Look at a shrub (3 rows)</h3>
+<div class="strip">
+  <figure><a href="2026-12-15-corner-boxes/look-now.webp"><img src="2026-12-15-corner-boxes/look-now.webp" alt="Look, Now"></a><figcaption>Now (and A, B)</figcaption></figure>
+  <figure><a href="2026-12-15-corner-boxes/look-C.webp"><img src="2026-12-15-corner-boxes/look-C.webp" alt="Look, C"></a><figcaption>C</figcaption></figure>
+  <figure><a href="2026-12-15-corner-boxes/look-D.webp"><img src="2026-12-15-corner-boxes/look-D.webp" alt="Look, D"></a><figcaption>D</figcaption></figure>
+</div>
+
+<h2>Why A</h2>
+<div class="prose">
+<ul>
+<li>It fixes the one case that goes wrong (a laid-over panel of 41–45 rows) where it happens, and leaves every other screen pixel for pixel as it is.</li>
+<li>The boxes have one home on a laid-over map: the corner. The step-left rule and its hit-testing branch go away.</li>
+<li>The price is a few rows of the stockpile's category grid below the fold. That grid already scrolls, and the settings and the foot keys stay in view.</li>
+<li>D is the runner-up. It is just as stable and gives the map a little more room, but it moves the camera bar for everyone and re-records goldens for a 5-row problem. B hides a control. C is the biggest change for the smallest gain.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>
