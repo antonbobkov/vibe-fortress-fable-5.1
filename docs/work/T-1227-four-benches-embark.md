@@ -24,7 +24,8 @@ Studies are built and tested but stay off: `STUDIES_AT_EMBARK` in `src/systems/w
 - **The script's player** (`test/scenarios/script-studies.ts`, through `command`): a workshop or recipe the script asks for and the hall has not worked out has its study ordered first in a built host's list (a global order while none stands); a refused recipe order is given again once its study is done.
 - **The six professions and the splints move change play with the switch off**: every wave is drawn from 18 professions, so the long runs' timelines move from their first wave (day 29). Bone splints and crutches at the mason's change no script's play.
 - **st_sites** reaches all 18 workshops on every embark biome and the Glasslands with the Balanced party (it brings flax thread, cloth, leather and meals), so no trial or supply was changed.
-- **The switch flip** is the branch's last commit, kept separate, to merge after T-1226 (the build menu and workshop panel).
+- **The test build's `flat-test` start knows everything**, as a scenario world does: only a new game on a generated site studies. The e2e tests and the UI unit tests that open `flat-test` play as before with the switch on.
+- **The switch flip** is the branch's last commit, kept separate, to merge after T-1226 (the build menu and workshop panel). Its re-pins: the tests that replay one piece of the three-year script and place workshops themselves build the fortress with `threeYearsWorldKnowingAll` (t588, t602, t604, t620, t642, t816, t817, t855, t910, t914). With it, CI is green but for the tutorial e2e (`test/e2e/tutorial.spec.ts`, step 7): the tutorial's "a workshop from the Build list" takes the list's first workshop, which a new game has not worked out. That waits on T-1226's build menu (unknown workshops greyed): at the rebase after T-1226, the tutorial (its text or the e2e's pick) should take a known workshop.
 
 ## Progress
 
