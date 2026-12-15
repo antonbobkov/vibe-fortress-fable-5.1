@@ -63,6 +63,24 @@ export const RETRY_TRIGGERS: Readonly<Record<string, readonly string[]>> = Objec
 
 const FORTRESS_WALKER = Object.freeze({ faction: 'fortress' });
 
+/** The first place in an ascending list whose value is not below `value`, found by halves. */
+function ascendingFrom(list: readonly number[], value: number): number {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((list[mid] as number) < value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** The place of `value` in an ascending list; -1 when it is not there. */
+function ascendingIndex(list: readonly number[], value: number): number {
+  const at = ascendingFrom(list, value);
+  return at < list.length && list[at] === value ? at : -1;
+}
+
 /** Jobs sharing a reachable connectivity label and labor. Only unusual worker rules need jobs. */
 interface WorkAvailability {
   plain: boolean;
@@ -74,6 +92,12 @@ export class JobBoard implements JobsApi, JobSink {
   readonly jobs = new Map<number, Job>();
   /** Every job id, ascending (creation order). */
   readonly ids: number[] = [];
+  /**
+   * T-1161: the ids of the jobs that may call a worker off its work (`summons`: one marked `summon`, or one of 15's,
+   * which calls while its patient is one at `PATIENT_SUMMON_PRIORITY`), ascending, so the call reads those and not
+   * every job each tick. Derived from the jobs; rebuilt on load, never saved.
+   */
+  private readonly mayCall: number[] = [];
   /**
    * By reason, the id of every job blocked for it, and perhaps some that have since left the state or
    * the reason (dropped when {@link trigger} meets them): what a trigger looks through, as an item
@@ -608,6 +632,7 @@ export class JobBoard implements JobsApi, JobSink {
     this.indexTarget(job);
     this.invalidateWorkAvailability();
     this.ids.push(id);
+    if (this.mayCallOf(job)) this.mayCall.push(id);
     this.byKeyMap.set(key, id);
     this.notify(job, { type: 'JobCreated', jobId: id, jobType: row.id, target: job.target.ref });
     const reason = this.openProblem(job);
@@ -646,8 +671,16 @@ export class JobBoard implements JobsApi, JobSink {
     this.unindexTarget(job);
     this.jobs.delete(job.id);
     this.byKeyMap.delete(job.key);
-    const at = this.ids.indexOf(job.id);
+    // (Ascending: found by halves.)
+    const at = ascendingIndex(this.ids, job.id);
     if (at >= 0) this.ids.splice(at, 1);
+    const call = ascendingIndex(this.mayCall, job.id);
+    if (call >= 0) this.mayCall.splice(call, 1);
+  }
+
+  /** Whether a job may ever call a worker (`summons`): its producer and its `summon` mark are set when it is made. */
+  private mayCallOf(job: Job): boolean {
+    return job.data['summon'] === true || job.producer === 'health';
   }
 
   // ---------- blocking ----------
@@ -1207,7 +1240,14 @@ export class JobBoard implements JobsApi, JobSink {
     const entities = this.world.entities;
     const onDuty = this.readers.has('16') ? this.readers.of<{ onDuty(id: EntityId): boolean }>('16') : null;
     let workers: EntityId[] | null = null;
-    for (const id of this.ids) {
+    // Only a job that may call can (`mayCall`). They are read as a walk over every job in id order reads them: `next` is
+    // that walk's place in `ids`, which a job ended on the way (a hauled item dropped by an interrupted worker) shifts.
+    let next = 0;
+    while (next < this.ids.length) {
+      const k = ascendingFrom(this.mayCall, this.ids[next] as number);
+      if (k >= this.mayCall.length) break;
+      const id = this.mayCall[k] as number;
+      next = ascendingIndex(this.ids, id) + 1;
       const job = this.jobs.get(id);
       if (job === undefined || job.state !== 'open' || !this.summons(job)) continue;
       if (this.assignQueue.some((w) => this.workerOf(w).jobId === 0 && !this.isDown(w) && this.eligible(job, w))) continue;
@@ -1737,15 +1777,18 @@ export class JobBoard implements JobsApi, JobSink {
     this.blockedBy.clear();
     this.triggered.clear();
     this.ids.length = 0;
+    this.mayCall.length = 0;
     for (const j of state.jobs) {
       const job = structuredCopy(j);
       this.jobs.set(job.id, job);
       if (job.state === 'blocked' && job.blockedReason !== null) this.noteBlocked(job.id, job.blockedReason);
       this.indexTarget(job);
       this.ids.push(job.id);
+      if (this.mayCallOf(job)) this.mayCall.push(job.id);
       this.byKeyMap.set(job.key, job.id);
     }
     this.ids.sort((a, b) => a - b);
+    this.mayCall.sort((a, b) => a - b);
     this.nextJobId = state.nextJobId;
     for (let k = 0; k < state.laborPriorities.length; k += 1) this.laborPriorities[k] = state.laborPriorities[k] as number;
     Object.assign(this.standingOrders, state.standingOrders);

@@ -197,6 +197,19 @@ export class Hauling {
   private asideAnswers: { readonly key: readonly number[]; readonly byTile: Map<TileIndex, TileIndex>; readonly free: Map<number, readonly TileIndex[]> } | null = null;
   /** `noHome` by the goods' kinds as a filter sees them (`filterKind`), for the turns (`takeTurns`). */
   private readonly waiting: WaitingIndex;
+  /**
+   * T-1161: the goods in `noHome` that may lie loose on a stockpile's tile (a superset: each is read again by the hourly
+   * sweep, `sweepForeign`), so the sweep reads them and not every item on every stockpile tile. A good is put here when
+   * it joins `noHome` lying loose on a stockpile tile and when it changes while in `noHome` lying so; null (after a load)
+   * or kept for other stockpile tiles (`foreignTiles`, `foreignTilesKey`) than stand: the sweep reads the tiles again.
+   * Derived, never saved.
+   */
+  private foreignMaybe: Set<EntityId> | null = null;
+  private foreignTiles: unknown = null;
+  private foreignTilesKey = -1;
+  /** The last item `foreignOn` read lying loose, and the stockpile it lies on (0: none): the pass notes it in `foreignMaybe`. */
+  private looseId: EntityId = 0;
+  private looseSp: EntityId = 0;
   /** By stockpile, its filter's answer by kind (`kindAnswers`). */
   private kindAnswersKept: { readonly key: number; readonly bySp: Map<EntityId, Map<number, boolean>> } | null = null;
 
@@ -261,12 +274,14 @@ export class Hauling {
 
   /** After a load, the goods without a home are read by kind again (`noHome` restored). */
   restored(): void {
+    this.foreignMaybe = null;
     this.waiting.sync(this.noHome);
   }
 
   /** After a load every waiting item is looked at again. */
   forgetParked(): void {
     this.parked.clear();
+    this.foreignMaybe = null;
     this.roomCache = null;
     this.passCache = null;
     this.asideBlocks = null;
@@ -285,10 +300,22 @@ export class Hauling {
       if (id !== this.completing) this.cancelFor(id);
       return;
     }
-    this.examine(id);
-    // A container's contents decide whether it is accepted: look at the container too.
+    if (change === 'created') {
+      // T-1161: a new item is in no set and no job names it, so of `examine` only the join is left to do (a caravan's
+      // hundreds of goods, which want no hauling).
+      this.parked.delete(id);
+      if (this.wantsHauling(id) && !this.inNoHome(id)) {
+        this.left.delete(id);
+        sortedInsert(this.wants, id);
+      }
+      this.waiting.touch(id);
+    } else {
+      this.examine(id);
+    }
+    // A container's contents decide whether it is accepted: look at the container too (a creature that holds it, a
+    // pack animal's load, is in no set and wants no hauling).
     const holder = this.core.get(id)?.containerId ?? 0;
-    if (holder !== 0) this.examine(holder);
+    if (holder !== 0 && this.core.isItem(holder)) this.examine(holder);
   }
 
   /** Whether an item wants hauling now (13 § The "wants hauling" set). */
@@ -409,6 +436,8 @@ export class Hauling {
       if (!this.inNoHome(id)) {
         this.left.delete(id);
         sortedInsert(this.wants, id);
+      } else if (this.foreignMaybe !== null) {
+        this.noteForeign(id);
       }
     } else {
       this.leaveWants(id);
@@ -890,6 +919,8 @@ export class Hauling {
             continue;
           }
           this.passLeaves(id, true);
+          // (`clearAside` read where it lies.)
+          if (this.foreignMaybe !== null && this.looseId === id && this.looseSp !== 0) this.foreignMaybe.add(id);
           // A container with no tile to go to: its goods may still go by their stack.
           for (const inner of this.core.container(id)?.contents ?? []) this.examine(inner);
           continue;
@@ -1001,9 +1032,14 @@ export class Hauling {
   private foreignOn(id: EntityId): EntityId {
     const it = this.core.get(id);
     // In the wagon or another building's container, the building decides; in an item container, the container does.
-    if (it === undefined || it.containerId !== 0 || it.carriedBy !== 0) return 0;
+    if (it === undefined || it.containerId !== 0 || it.carriedBy !== 0) {
+      this.looseId = 0;
+      return 0;
+    }
     const store = this.host.store;
     const sp = store.stockpileAt(this.core.tileOf(id));
+    this.looseId = id;
+    this.looseSp = sp;
     if (sp === 0 || store.isHospital(sp) || store.belongs(sp, id)) return 0;
     // A stockpile whose filter selects nothing (a new one, before the player picks what it takes) clears nothing.
     if ((store.stockpile(sp)?.filter.categories.length ?? 0) === 0) return 0;
@@ -1176,10 +1212,27 @@ export class Hauling {
     // those tiles are read instead (the same items, sorted below, so the order the tiles are read in does not matter).
     const store = this.host.store;
     const each = store.host.eachItemOn;
-    if (each !== undefined && store.tiles.size < this.noHome.length) {
-      for (const t of Array.from(store.tiles.keys())) each(t, (id) => { if (sortedHas(this.noHome, id)) visit(id); });
+    const maybe = this.foreignMaybe;
+    if (maybe !== null && this.foreignTiles === store.tiles && this.foreignTilesKey === store.tiles.changes) {
+      // T-1161: only the goods that may lie so are read; those that no longer do are forgotten.
+      for (const id of maybe) {
+        if (!sortedHas(this.noHome, id) || !this.looseOnStockpile(id)) maybe.delete(id);
+        else visit(id);
+      }
     } else {
-      for (const id of this.noHome) visit(id);
+      const kept = new Set<EntityId>();
+      const note = (id: EntityId): void => {
+        if (this.looseOnStockpile(id)) kept.add(id);
+        visit(id);
+      };
+      if (each !== undefined && store.tiles.size < this.noHome.length) {
+        for (const t of Array.from(store.tiles.keys())) each(t, (id) => { if (sortedHas(this.noHome, id)) note(id); });
+      } else {
+        for (const id of this.noHome) note(id);
+      }
+      this.foreignMaybe = kept;
+      this.foreignTiles = store.tiles;
+      this.foreignTilesKey = store.tiles.changes;
     }
     if (found.length === 0) return;
     found.sort((a, b) => entityIndex(a.sp) - entityIndex(b.sp) || a.t - b.t || a.id - b.id);
@@ -1194,6 +1247,17 @@ export class Hauling {
     this.noHome.length = kept;
     for (const { id } of found) this.waiting.remove(id);
     for (const { id } of found) this.examine(id);
+  }
+
+  /** The item lies loose (in no container, carried by none) on a stockpile's tile. */
+  private looseOnStockpile(id: EntityId): boolean {
+    const it = this.core.get(id);
+    return it !== undefined && it.containerId === 0 && it.carriedBy === 0 && this.host.store.stockpileAt(this.core.tileOf(id)) !== 0;
+  }
+
+  /** A good in `noHome` that lies loose on a stockpile tile is one the hourly sweep reads (`foreignMaybe`). */
+  private noteForeign(id: EntityId): void {
+    if (this.foreignMaybe !== null && this.looseOnStockpile(id)) this.foreignMaybe.add(id);
   }
 
   /** `containersWanted` "produces haul jobs for empty containers from wherever they are": one per class per tick. */
@@ -1257,6 +1321,7 @@ export class Hauling {
     }
     if (best === null) {
       this.passLeaves(id, true);
+      if (this.foreignMaybe !== null) this.noteForeign(id);
       return false;
     }
     jobs.create(dumpKey(id), {

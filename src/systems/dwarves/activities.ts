@@ -318,14 +318,20 @@ export function water(ctx: TickContext, from: TileIndex, allowed: (tile: TileInd
     const z = fz + dz;
     if (z < 0 || z >= m.d) continue;
 
-    for (let dy = -DRINK_SEARCH_RADIUS; dy <= DRINK_SEARCH_RADIUS; dy += 1) {
-      if (Math.abs(dy) - 1 + near * Z_DISTANCE_WEIGHT > bestDistance) continue;
+    // T-1161: the rows nearest the dwarf first (dy = 0, -1, +1, ...), and of each row only the tiles the best found so
+    // far leaves in reach; a farther row or tile could only be dropped by the pruning below.
+    for (let k = 0; k <= 2 * DRINK_SEARCH_RADIUS; k += 1) {
+      const dy = (k & 1) === 0 ? k >> 1 : -((k + 1) >> 1);
+      if (Math.abs(dy) - 1 + near * Z_DISTANCE_WEIGHT > bestDistance) break;
       const wy = fy + dy;
       if (wy < 0 || wy >= m.h) continue;
       const row = m.index(0, wy, z);
-      for (let wx = x0; wx <= x1; wx += 1) {
+      const reach = bestDistance + 1 - near * Z_DISTANCE_WEIGHT;
+      const lo = reach < DRINK_SEARCH_RADIUS ? Math.max(x0, fx - reach) : x0;
+      const hi = reach < DRINK_SEARCH_RADIUS ? Math.min(x1, fx + reach) : x1;
+      for (let wx = lo; wx <= hi; wx += 1) {
         const at = row + wx;
-        if (words !== null && (at & 3) === 0 && wx + 3 <= x1 && words[at >>> 2] === 0) { wx += 3; continue; }
+        if (words !== null && (at & 3) === 0 && wx + 3 <= hi && words[at >>> 2] === 0) { wx += 3; continue; }
         const f = fluid[at] as number;
         // Drinkable: level at least 1, water (not magma), not frozen.
         if ((f & FLUID_LEVEL_MASK) === 0 || (f & UNDRINKABLE) !== 0) continue;
