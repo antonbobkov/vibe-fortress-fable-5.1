@@ -123,11 +123,28 @@ function statueInHall(w: TestWorld, state: FortressState, another: boolean): boo
   const standing = corners.map((t) => buildings.get(buildings.at(t))).filter((b) => b?.typeId === 'statue');
   if (standing.some((b) => b?.state !== 'built')) return false;
   if (!another && standing.length > 0) return false;
-  const free = corners.find((t) => buildings.at(t) === 0 && buildings.ghost('statue', t, 0).reason === null);
+  const free = corners.find((t) => buildings.at(t) === 0 && buildings.ghost('statue', t, 0).reason === null && !cutsAWay(w, t));
   if (free === undefined) return false;
   if (w.readers.of<ItemsReader>('13').available('statue') === 0) return true;
   placePiece(w, state, 'statue', free, []);
   return false;
+}
+
+/**
+ * Whether a statue on `tile` would cut a way: the tiles round it a walker may stand on, taken in turn
+ * round it (each beside the next), fall into more than one run, so a walk that went through the tile
+ * may have no way round it. On `defence-year` the hall's corner (13, 4) was where the corridor to the
+ * east bedrooms came in: a statue there (day 125) shut a dwarf asleep in its bed out of the halls, and
+ * it died of thirst three weeks later with 333 drinks in stock.
+ */
+function cutsAWay(w: TestWorld, tile: number): boolean {
+  const map = w.map;
+  const x = map.xOf(tile), y = map.yOf(tile), z = map.zOf(tile);
+  const ring: readonly (readonly [number, number])[] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const open = ring.map(([dx, dy]) => map.inBounds(x + dx, y + dy, z) && w.readers.pathing.passable(map.index(x + dx, y + dy, z), 'walker'));
+  let runs = 0;
+  for (let k = 0; k < open.length; k += 1) if (open[k] && !open[(k + open.length - 1) % open.length]) runs += 1;
+  return runs > 1;
 }
 
 /**

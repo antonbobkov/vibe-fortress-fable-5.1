@@ -416,6 +416,25 @@ export interface KitPool {
   readonly items: readonly EntityId[];
   /** Living items when the pool was made: a pass that creates or destroys one remakes the pool. */
   readonly total: number;
+  /**
+   * The pool less the items a merchant, the depot, a building or a forbid holds (`kitFree`), in the same order: no
+   * claim or drop of a pass over the soldiers clears those flags, so `isAvailableItem` refuses each of them throughout.
+   */
+  free?: readonly EntityId[];
+}
+
+/** Flags no claim or drop clears, any of which makes an item unavailable (`isAvailableItem`). */
+const HELD_ELSEWHERE = ItemFlag.Forbidden | ItemFlag.Merchant | ItemFlag.AtDepot | ItemFlag.Installed;
+
+/**
+ * T-1161: the pool's items with none of `HELD_ELSEWHERE`, made once a pool. The loops that skip an item `isAvailableItem`
+ * refuses read these instead of a caravan's hundreds of goods at each soldier and slot.
+ */
+function kitFree(entities: EntityStore, pool: KitPool): readonly EntityId[] {
+  if (pool.free === undefined) {
+    pool.free = pool.items.filter((id) => ((entities.get(id, C.Item)?.flags ?? 0) & HELD_ELSEWHERE) === 0);
+  }
+  return pool.free;
 }
 
 const kitTypeFlags = new WeakMap<Registry, readonly boolean[]>();
@@ -490,6 +509,8 @@ export function reequipSoldier(
   // The pool is remade when a claim or a drop of this soldier's kit has created or destroyed an item.
   let current = pooled;
   const pool = (): readonly EntityId[] => (current = kitPool(ctx, current)).items;
+  /** The pool for a loop that skips every item `isAvailableItem` refuses. */
+  const free = (): readonly EntityId[] => kitFree(entities, (current = kitPool(ctx, current)));
 
   let equip = entities.get(soldierId, C.Equipment);
   if (!equip) {
@@ -521,7 +542,7 @@ export function reequipSoldier(
   let bestWeaponId = equip.weapon;
   let bestWeaponScore = currentWeaponScore;
 
-  for (const itemId of holdsChannel ? [] : pool()) {
+  for (const itemId of holdsChannel ? [] : free()) {
     if (!isAvailableItem(entities, itemId) || neededCivilianTool(ctx, itemId) || !canWieldWeapon(ctx, soldierId, itemId)) continue;
     const sc = scoreWeapon(registry, entities, itemId, preferredWeaponClass, isRanged, drill);
     if (sc > bestWeaponScore) {
@@ -570,7 +591,7 @@ export function reequipSoldier(
     let bestShieldId = equip.shield;
     let bestShieldScore = currentShieldScore;
 
-    for (const itemId of pool()) {
+    for (const itemId of free()) {
       if (!isAvailableItem(entities, itemId)) continue;
       const sc = scoreShield(registry, entities, itemId);
       if (sc > bestShieldScore) {
@@ -604,7 +625,7 @@ export function reequipSoldier(
     // slot first, past the squad's armor preference; with none held or free, the ordinary rule.
     let runeBest = holdsChannel && held ? runePieceScore(registry, entities, currentPieceId, slot) : -1;
     let runeBestId = runeBest >= 0 ? currentPieceId : 0;
-    for (const itemId of holdsChannel ? pool() : []) {
+    for (const itemId of holdsChannel ? free() : []) {
       if (!isAvailableItem(entities, itemId)) continue;
       const sc = runePieceScore(registry, entities, itemId, slot);
       if (sc > runeBest) {
@@ -618,7 +639,7 @@ export function reequipSoldier(
     let bestPieceId = runeBestId !== 0 ? runeBestId : currentPieceId;
     let bestScore = currentScore;
 
-    for (const itemId of runeBestId !== 0 ? [] : pool()) {
+    for (const itemId of runeBestId !== 0 ? [] : free()) {
       if (!isAvailableItem(entities, itemId)) continue;
       const sc = scoreArmorPiece(registry, entities, itemId, slot, armorPreference);
       if (sc > bestScore) {
@@ -640,7 +661,7 @@ export function reequipSoldier(
   if (isRanged) {
     // Quiver
     if (equip.quiver === 0 || !entities.alive(equip.quiver)) {
-      for (const itemId of pool()) {
+      for (const itemId of free()) {
         if (!isAvailableItem(entities, itemId)) continue;
         const item = entities.get(itemId, C.Item);
         if (item) {
@@ -675,7 +696,7 @@ export function reequipSoldier(
         const needed = SOLDIER_AMMO - currentAmmoCount;
         if (needed > 0) {
           let toClaim = needed;
-          for (const itemId of pool()) {
+          for (const itemId of free()) {
             if (toClaim <= 0) break;
             if (!isAvailableItem(entities, itemId)) continue;
             const it = entities.get(itemId, C.Item);

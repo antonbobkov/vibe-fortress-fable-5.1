@@ -1,6 +1,8 @@
 # T-1213 — On the three-year fixture an hour saved from the walks goes to idling, not to work
 
-**Source:** [T-1168](../archive/tasks/T-1168-walks-to-needs-pacing.md) (its measurements, Progress) · **Size:** S (a measurement first) · **Status:** open
+**Closed:** 2026-12-14, in 2f158d4c.
+
+**Source:** [T-1168](T-1168-walks-to-needs-pacing.md) (its measurements, Progress) · **Size:** S (a measurement first) · **Status:** open
 
 ## Why
 
@@ -16,7 +18,7 @@ The probe's split figures on `pt9-a` and `three-years-p0-3`.
 
 ## Decision (agent, 2026-12-14)
 
-The three-year script under-orders work for its population; no game rule keeps jobs from the idle. The rules that do (a workshop's job held for its assigned worker, 12 § Operation; a dig or a felling left to the dwarves who hold the picks and axes, 11 § Assignment) work as specified, and both follow from the script's own choices: workshops with dedicated workers, and one pick for six miners (`MINERS_PER_PICK`). A script change, batched: `keepIdleHandsBusy` (`test/scenarios/three_years_economy.ts`) gives idle masons the fortress's rough stone to smooth and then engrave, nearest the hearth first, at priority 7 (below routine work): at a look with 2 or more idle, 6 tiles waiting for each, within 32 tiles and 6 levels of the hall. It lifts work by 6–7 points but the fortress's rough stone runs out from about day 140 on `three-years-p0-3`; the rest needs the script to grow the fortress for its population, filed as a follow-up ([T-NEW](T-NEW-fixture-grows-for-its-population.md)).
+The three-year script under-orders work for its population; no game rule keeps jobs from the idle. The rules that do (a workshop's job held for its assigned worker, 12 § Operation; a dig or a felling left to the dwarves who hold the picks and axes, 11 § Assignment) work as specified, and both follow from the script's own choices: workshops with dedicated workers, and one pick for six miners (`MINERS_PER_PICK`). A script change, batched: `keepIdleHandsBusy` (`test/scenarios/three_years_economy.ts`) gives idle masons the fortress's rough stone to smooth and then engrave, nearest the hearth first, at priority 7 (below routine work): at a look with 2 or more idle, 6 tiles waiting for each, within 32 tiles and 6 levels of the hall. It lifts work by 6–7 points but the fortress's rough stone runs out from about day 140 on `three-years-p0-3`; the rest needs the script to grow the fortress for its population, filed as a follow-up ([T-NEW](../../work/T-1215-fixture-grows-for-its-population.md)).
 
 ## Progress
 

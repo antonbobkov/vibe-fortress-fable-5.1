@@ -1,6 +1,6 @@
-# T-NEW — From day 140 the three-year fixture's dwarves stand idle a third of the day
+# T-1215 — From day 140 the three-year fixture's dwarves stand idle a third of the day
 
-**Source:** [T-1213](T-1213-fixture-idle-share.md) (its probe figures) · **Size:** M · **Status:** open
+**Source:** [T-1213](../archive/tasks/T-1213-fixture-idle-share.md) (its probe figures) · **Size:** M · **Status:** open
 
 ## Why
 
