@@ -426,7 +426,9 @@ Everything visible, in the display mode the player chose. The overlay menu (24) 
 | `ISO_TINT_MADE_OPS` | 5 | What a tinted frame made while drawing them counts for in `ISO_LAYER_DRAW_OPS_PER_FRAME` |
 | `ISO_READY_TINTS_PER_FRAME` | 48 | Tinted frames of the held-back view's moving pictures the canvas backend makes in one frame |
 | `ISO_READY_LAYERS_PER_FRAME` | 32 | Layers of the held-back view's base the canvas backend draws in one frame |
-| `ISO_AHEAD_BUILD_MS` | 1 | On the game's clock, the ms a settled frame builds the views a level up and down for at most (past its first step), within `ISO_HELD_BUILD_OPS_PER_FRAME` (*unmeasured*) |
+| `ISO_AHEAD_BUILD_MS` | 1 | On the game's clock, the ms a settled frame builds the views a level up and down for at most (past its first step), within `ISO_HELD_BUILD_OPS_PER_FRAME`, and within what is left of `ISO_FRAME_BUDGET_MS` once the frame's own build and the last frame's draw are counted (*unmeasured*) |
+| `ISO_FRAME_BUDGET_MS` | 8 | The graphical map's frame on the game's clock ([performance-budget.md](../01-architecture/performance-budget.md)): what a settled frame counts its build and the last frame's draw against before it builds ahead (T-1115) |
+| `ISO_AHEAD_MIN_MS` | 0.25 | A settled frame with less than this left of `ISO_FRAME_BUDGET_MS` builds nothing ahead (*unmeasured*) |
 | `ISO_AHEAD_DRAW_MS` | 1 | On the game's clock, the ms of ops (as the frames before drew them) the canvas backend draws of those layers in a settled frame (*unmeasured*) |
 | `ISO_AHEAD_CANVAS_SHARE` | 0.75 | The share of `ISO_LAYER_CANVAS_BYTES` the kept canvases may come to with a layer built ahead drawn: one past it waits for its view (*unmeasured*) |
 | `ISO_LAYER_CANVAS_BYTES` | 60 MB | Layer canvases the canvas backend keeps, width × height × 4: with the atlas and the composer's canvases, within the presentation's 100 MB |

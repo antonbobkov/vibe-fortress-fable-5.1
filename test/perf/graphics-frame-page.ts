@@ -34,6 +34,8 @@
  * to this pass's change, both ways round: the cells a picture reaches marked by the box of the pixels
  * it can draw or by its frame's (`inkSwitch`).
  * T-1115 (pass 8): pass 7's pair gives way to this pass's changes, each both ways round (`pass8Switch`).
+ * T-1115 (pass 9): pass 8's pairs give way to this pass's (`pass9Switch`), and the zoom-1 case is
+ * measured a second time as a pair's sides are, nothing drawn or compared between its timed frames.
  */
 
 import { loadGame } from '@app/game-save';
@@ -43,7 +45,7 @@ import { glyphChars } from '@render/atlas';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { type DrawList, type DrawOp, opBounds } from '@render/iso/draw-list';
-import { pass8Switch } from '@render/iso/look-switch';
+import { pass9Switch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { Palette } from '@render/palette';
 import { SpriteAtlas } from '@render/sprites/atlas';
@@ -86,6 +88,8 @@ export interface PageResult {
   readonly played: PageTimes;
   /** T-1115: the game at 4× at zoom 1, the whole fortress in view. */
   readonly playedZoom1: PageTimes;
+  /** T-1115 (pass 9): the same with nothing drawn or compared between its timed frames (`runCase`'s `apart`). */
+  readonly playedZoom1Apart: PageTimes;
   /** T-1090: the game at 4× at zoom 4, the most zoomed-in view. */
   readonly playedZoom4: PageTimes;
   /** T-1115: the zoom-1 case two ways frame for frame on one world: with and without building ahead, and the trials of pass 5. */
@@ -244,7 +248,7 @@ export async function run(fixture: string): Promise<PageResult> {
   const deps = { registry, palette, atlas };
   const one = (b: FrameBench, backend: CanvasBackend): [number, number, DrawList] => {
     const a = performance.now();
-    const list = b.build(backend.behind);
+    const list = b.build(backend.behind, backend.lastDrawMs);
     const m = performance.now();
     backend.draw(ctx as unknown as IsoCtx, list, 0, 0);
     read();
@@ -255,7 +259,11 @@ export async function run(fixture: string): Promise<PageResult> {
     return [m - a, end - m, list];
   };
   const backends: CanvasBackend[] = [];
-  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number): PageTimes => {
+  /**
+   * A case's frames, timed. T-1115 (pass 9): `apart`, as a pair's sides are (T-1201): no frame of the
+   * static layers alone drawn between the timed frames and no compare among them, each after them.
+   */
+  const runCase = (name: string, each: (b: FrameBench) => void, zoom?: number, apart = false): PageTimes => {
     caseName = `${fixture} ${name}`;
     caseFrame = 0;
     const b = frameBench(game, c, deps, zoom);
@@ -270,6 +278,14 @@ export async function run(fixture: string): Promise<PageResult> {
     let list: DrawList | null = null;
     const probes: Probe[] = [];
     let differ = 0;
+    const lists: DrawList[] = [];
+    const drawBare = (l: DrawList): void => {
+      const bare: DrawList = { ...l, levels: l.levels.map((v) => ({ ...v, moving: [] })), top: [] };
+      const s0 = performance.now();
+      bareBackend.draw(ctx as unknown as IsoCtx, bare, 0, 0);
+      read();
+      statics.push(performance.now() - s0);
+    };
     for (let f = 0; f < FRAMES; f += 1) {
       const w0 = performance.now();
       each(b);
@@ -280,12 +296,17 @@ export async function run(fixture: string): Promise<PageResult> {
       builds.push(bt);
       draws.push(dt);
       list = l;
+      if (apart) {
+        lists.push(l);
+        continue;
+      }
       if (f % 10 === 9) differ += compare(refBackend, l);
-      const bare: DrawList = { ...l, levels: l.levels.map((v) => ({ ...v, moving: [] })), top: [] };
-      const s0 = performance.now();
-      bareBackend.draw(ctx as unknown as IsoCtx, bare, 0, 0);
-      read();
-      statics.push(performance.now() - s0);
+      drawBare(l);
+    }
+    if (apart) {
+      backend.draw(ctx as unknown as IsoCtx, list as DrawList, 0, 0);
+      differ += compare(refBackend, list as DrawList);
+      for (const l of lists) drawBare(l);
     }
     const s = statsOf(list as DrawList);
     const parts = probeLine(meanProbe(probes.slice(-KEPT)));
@@ -432,6 +453,9 @@ export async function run(fixture: string): Promise<PageResult> {
   const snowfall = runCase('at 4× in a snowfall', (b) => b.snowfall());
   await allocMark(`${fixture} at 4× at zoom 1`);
   const playedZoom1 = runCase('at 4× at zoom 1', (b) => b.snowfall(false), 1);
+  // T-1115 (pass 9): the same measured as a pair's sides are, nothing drawn or compared between its timed frames.
+  await allocMark(`${fixture} at 4× at zoom 1, apart`);
+  const playedZoom1Apart = runCase('at 4× at zoom 1, apart', (b) => b.snowfall(false), 1, true);
   await allocMark(`${fixture} at 4× at zoom 4`);
   const playedZoom4 = runCase('at 4× at zoom 4', (b) => b.snowfall(false), 4);
   // T-1115: the zoom-1 case with no building ahead of the levels next to the view, frame for frame beside the case as it is (one world, stepped once a pair).
@@ -449,18 +473,12 @@ export async function run(fixture: string): Promise<PageResult> {
     const half = (k: 'build' | 'draw' | 'frame'): number => (two.by[k] - one.by[k]) / 2;
     changes.push({ name, by: { build: half('build'), draw: half('draw'), frame: half('frame') } });
   };
-  // T-1115 pass 8: the layers' keys kept whole and no weather asked of every tile; the composer's cells and hashes walked shorter; the buried pictures kept with what is under and over them.
-  await allocMark(`${fixture} at 4× at zoom 1, pass 8 paired`);
-  bothWays('the keys kept', (b) => {
-    pass8Switch.keysOff = b;
-  });
-  bothWays('the composer\'s bookkeeping', (b) => {
-    pass8Switch.composerOff = b;
-  });
-  bothWays('the buried pictures kept', (b) => {
-    pass8Switch.buriedOff = b;
+  // T-1115 pass 9: building ahead only in the time a frame has to spare.
+  await allocMark(`${fixture} at 4× at zoom 1, pass 9 paired`);
+  bothWays('building ahead in the time to spare', (b) => {
+    pass9Switch.aheadOff = b;
   });
   trials.push({ name: 'building ahead (a) or not (b)', ...pairCase('building ahead or not', false) });
   await allocMark(null);
-  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom4, trials, changes, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
+  return { fixture, atlasMs, readMs: stats(reads)[0], still, moved, snowfall, played, playedZoom1, playedZoom1Apart, playedZoom4, trials, changes, turn: turn.times, level: level.times, season, turnShown: turn.shown, levelShown: level.shown, compared, differing, memory, turnParts: turn.parts, levelParts: level.parts, levelStill: levelStill.times, levelUpStill: levelUpStill.times, levelStillShown: levelStill.shown, levelUpStillShown: levelUpStill.shown, levelStillParts: levelStill.parts, levelUpStillParts: levelUpStill.parts, seasonParts: seasonAfter.parts, seasonSettled: seasonAfter.settled };
 }
