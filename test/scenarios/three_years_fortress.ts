@@ -134,7 +134,7 @@ export function threeYearsStudies(): boolean {
   return forced === '1' ? true : forced === '0' ? false : STUDIES_AT_EMBARK;
 }
 
-export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none', relief: 0 | 1 | 2 | 3 = THREE_YEARS_RELIEF): TestWorld {
+export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none', relief: 0 | 1 | 2 | 3 = THREE_YEARS_RELIEF, studies = threeYearsStudies()): TestWorld {
   const registry = contentRegistry();
   const spec = regionSpec(seed, { peril, wealth: 2, biome: 'temperate_forest', geology: 'mixed', traits: peril === 0 ? ['serene_vale'] : [], relief,
     river: { class: 'brook', inflow: ['w'], outflow: 's' } }, registry);
@@ -146,10 +146,19 @@ export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none
   const w = new TestWorld({ seed, registry, map, spec,
     systems,
     ...(surfaceWildlife === undefined ? {} : { surfaceWildlife }),
-    ...(threeYearsStudies() ? { studies: true } : {}),
+    ...(studies ? { studies: true } : {}),
     embark: threeYearsEmbark(registry, seed, peril) });
   instrument = attachThreeYearsMeasurements(w, seed);
   return w;
+}
+
+/**
+ * The three-year fortress knowing every workshop and recipe whatever `STUDIES_AT_EMBARK` says (12 §
+ * Studies): for a test that replays one piece of the script on the fortress as it played before the
+ * Four Benches, and places its workshops itself.
+ */
+export function threeYearsWorldKnowingAll(seed: string, peril = 0, surfaceWildlife?: 'none', relief: 0 | 1 | 2 | 3 = THREE_YEARS_RELIEF): TestWorld {
+  return threeYearsWorld(seed, peril, surfaceWildlife, relief, false);
 }
 
 /**

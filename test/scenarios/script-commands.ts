@@ -87,11 +87,8 @@ export function command(w: TestWorld, given: Command, expected: readonly string[
     return r;
   });
   const studied = studyInstead(w, cmd);
-  if (studied !== null) {
-    const key = `${cmd.type}:not_known`;
-    record.rejected.set(key, (record.rejected.get(key) ?? 0) + 1);
-    return studied;
-  }
+  // Not a refusal of the script's: the study log counts it (studyLog).
+  if (studied !== null) return studied;
   const result = w.game.world.applyCommand(cmd);
   if (result.ok) {
     record.accepted.set(cmd.type, (record.accepted.get(cmd.type) ?? 0) + 1);

@@ -1,12 +1,13 @@
 /**
  * T-1227 (`12` § Studies, Which fortresses study): with `STUDIES_AT_EMBARK` on, a new game begins
- * studying at its arrival and its party brings the workshops of its crafts at level 5; a testing
+ * studying at its arrival on a generated site and its party brings the workshops of its crafts at level 5; a testing
  * embark and a scenario world still know everything. The switch is forced on in this file only.
  */
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@systems/workshops/constants', async (importOriginal) => ({ ...(await importOriginal<object>()), STUDIES_AT_EMBARK: true }));
 
+import { regionSpec } from '@app/headless';
 import { InProcessHost } from '@app/sim-host';
 import { contentRegistry } from '@content/loader';
 import type { GameEvent } from '@core/events';
@@ -15,9 +16,10 @@ import type { WorkshopsReader } from '@systems/workshops';
 import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 import { TestWorld } from '../../scenarios/test-world';
 
-async function newGame(embark: ConstructorParameters<typeof TestWorld>[0]['embark']): Promise<{ host: InProcessHost; events: GameEvent[] }> {
+async function newGame(embark: ConstructorParameters<typeof TestWorld>[0]['embark'], world: 'local' | 'flat-test' = 'local'): Promise<{ host: InProcessHost; events: GameEvent[] }> {
   const host = new InProcessHost(() => 0);
-  await host.newGame({ seed: 't1227-switch', world: 'flat-test', ...(embark === undefined ? {} : { embark }) });
+  const spec = world === 'local' ? { spec: regionSpec('t1227-switch', { biome: 'temperate_forest', geology: 'mixed', relief: 1 }) } : {};
+  await host.newGame({ seed: 't1227-switch', world, ...spec, ...(embark === undefined ? {} : { embark }) });
   const events: GameEvent[] = [];
   host.onEvents((batch) => { events.push(...batch); });
   host.step(2);
@@ -44,6 +46,12 @@ describe('T-1227 STUDIES_AT_EMBARK on', () => {
     expect(host.headless.world.fortress.testing).toBe(true);
     const reader = host.readers.of<WorkshopsReader>('12');
     expect(reader.knowsWorkshop('craftdwarf')).toBe(true);
+    expect(events.filter((e) => e.type === 'WorkshopBrought')).toHaveLength(0);
+  });
+
+  it('the test build\'s flat-test start knows everything, as a scenario world does', async () => {
+    const { host, events } = await newGame({ preset: 'warband' }, 'flat-test');
+    expect(host.readers.of<WorkshopsReader>('12').knowsWorkshop('craftdwarf')).toBe(true);
     expect(events.filter((e) => e.type === 'WorkshopBrought')).toHaveLength(0);
   });
 
