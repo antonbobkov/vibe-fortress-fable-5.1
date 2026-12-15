@@ -13,3 +13,12 @@ Trace the seed from day 225 (`THREE_YEARS_WATCH` on the soldier): which squad an
 ## Tests
 
 The seed at shift 0 passes; a unit test of whatever rule or script line changes.
+
+## Progress (branch t-p24-soldier)
+
+- On master `3dd2aaa1` the seed at shift 0 passes (run 49521573917): the timeline has moved (T-1161, T-1051 and T-1215 since `2f158d4c`) and Oskar Wolfcrown's id is no longer that dwarf. Traced on `2f158d4c` (branch `t-p24-soldier-trace`, not for master; runs 49524220563 and 49527954999) with a probe of what the soldier could reach and of its shot.
+- **Why he did not leave to drink: the drink was out of reach.** Oskar was a marksdwarf (squad "Bolts", crossbow 11) at the gate's gallery (station 34,12,32) under a raid's `hearth` alert from tick 274820 to 280000. The script locks the gallery's hatch once its marksdwarves stand in the room (`keepGalleryHatch`, T-835), and the gate doors and the second line were locked too: his walker region held no drink, well or water, with 700 drinks in the halls below. A critical need wins (step 4) but its search found nothing, so by 10 § Eating and drinking he stayed (as T-1155's soldier on the gatehouse stair). Not the post order, not a path fault: the player's lock.
+- **A second, rule-side fault:** from tick 276600 to 278250 both marksdwarves had shot their last bolt and held the ram's trollkin as their target (16 lets a launcher hold a target without ammunition). Step 5 counted that as a fight: it held their wants until critical (rest 88 unslept) and never relieved them at a watch's end. Then bolts the forge made reached their quivers through the locked hatch (16's kit claim attaches gear where the soldier stands).
+- Fixes: rule (10 § Behavior selection step 5, `canComeAt` in `dwarves/brain.ts`, `hasShotToHand` in `combat/threats.ts`): from range a soldier comes at a hostile only with a shot to hand. Script (`keepGalleryHatch`): the hatch opens while a marksdwarf in the room has hunger or thirst past its hold mark, and stays open `GALLERY_HATCH_TICKS` after for his way back.
+- The invariant should not excuse a soldier shut in by the locks: it found a real fault of the player's posting.
+- Tests: `test/unit/dwarves/t1224-empty-quiver.test.ts`, `test/unit/t898-gallery-shut.test.ts` (T-1224 case). Both fail without their fix.
