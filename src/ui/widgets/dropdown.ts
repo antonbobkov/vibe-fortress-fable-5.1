@@ -16,6 +16,18 @@ export interface DropdownOption {
   readonly dim?: boolean;
   /** The detail in the bad colour, saying why, in place of the dim of a plain detail. */
   readonly detailBad?: boolean;
+  /**
+   * A second row under the option, in the good colour, two cells in: what the option adds (a preset
+   * that brings workshops). The option's mark, hit and highlight cover both rows.
+   */
+  readonly note?: string;
+  /** Graphics mode: pictures (sprite ids) one cell each before the note, in its first cells. */
+  readonly noteIcons?: readonly string[];
+}
+
+/** The rows an option takes in an open dropdown: two with a note. */
+function optionRows(option: DropdownOption): number {
+  return option.note === undefined ? 1 : 2;
 }
 
 export interface DropdownState {
@@ -46,7 +58,7 @@ export function dropdownKey(state: DropdownState, options: readonly DropdownOpti
   return null;
 }
 
-/** Draw the dropdown; returns the rows used (1 closed, 1 + options open). The open list may be wider than the field. */
+/** Draw the dropdown; returns the rows used (1 closed, 1 + the options' rows open). The open list may be wider than the field. */
 export function dropdown(
   s: Surface,
   col: number,
@@ -72,15 +84,24 @@ export function dropdown(
   if (!state.open) return 1;
   // The open list lies over what the screen drew under it: none of that shows through; in graphics
   // mode it is framed and shadowed as a tooltip box is, so its end shows over a panel (24 › Marks).
-  s.mark({ kind: s.mode === 'graphics' ? 'tooltip' : 'cover', rect: { col, row: row + 1, cols: listWidth, rows: options.length } });
+  const listRows = options.reduce((sum, option) => sum + optionRows(option), 0);
+  s.mark({ kind: s.mode === 'graphics' ? 'tooltip' : 'cover', rect: { col, row: row + 1, cols: listWidth, rows: listRows } });
+  let r = row + 1;
   options.forEach((option, index) => {
-    const r = row + 1 + index;
-    s.fill({ col, row: r, cols: listWidth, rows: 1 }, t.panelBg);
+    const rows = optionRows(option);
+    s.fill({ col, row: r, cols: listWidth, rows }, t.panelBg);
     const mark = index === state.highlighted ? '▶ ' : '  ';
-    s.mark({ kind: 'row', rect: { col, row: r, cols: listWidth, rows: 1 }, selected: index === state.highlighted, marked: false });
+    s.mark({ kind: 'row', rect: { col, row: r, cols: listWidth, rows }, selected: index === state.highlighted, marked: false });
     const n = label(s, col, r, `${mark}${option.label}`, { bg: t.panelBg, width: listWidth, ...(option.dim === true ? { fg: t.dim } : {}) });
     if (option.detail !== undefined) label(s, col + n + 1, r, option.detail, { fg: option.detailBad === true ? t.bad : t.dim, bg: t.panelBg, width: Math.max(1, listWidth - n - 1), keys: false });
-    s.hit({ col, row: r, cols: listWidth, rows: 1 }, () => onChoose(option.id));
+    if (option.note !== undefined) {
+      const icons = s.mode === 'graphics' ? option.noteIcons ?? [] : [];
+      icons.forEach((sprite, k) => s.mark({ kind: 'icon', rect: { col: col + 2 + k, row: r + 1, cols: 1, rows: 1 }, sprite }));
+      const noteCol = col + 2 + (icons.length > 0 ? icons.length + 1 : 0);
+      label(s, noteCol, r + 1, option.note, { fg: t.good, bg: t.panelBg, width: Math.max(1, listWidth - (noteCol - col)), keys: false });
+    }
+    s.hit({ col, row: r, cols: listWidth, rows }, () => onChoose(option.id));
+    r += rows;
   });
-  return 1 + options.length;
+  return 1 + listRows;
 }

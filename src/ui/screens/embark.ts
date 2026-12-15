@@ -28,6 +28,8 @@ import {
 } from '@systems/embark';
 import { DRAFT_ROWS, TestingDraft, testingStep } from './embark-testing';
 import { applyLoadout, loadoutOf, loadoutTotal, type LoadoutResult, type SavedLoadout } from '@systems/embark';
+import { bringsOf, startingWorkshops } from '@systems/workshops';
+import { CRAFT_KNOWN_LEVEL } from '@systems/workshops/constants';
 import { EMBARK_DEFAULT_PRESET, EMBARK_HINT_SECONDS, EMBARK_PRESET_SPACING, EMBARK_PRESETS_WIDTH, EMBARK_WHEEL_ROWS, UI_NORMAL_SPACING, UI_COMPACT_SPACING } from '../constants';
 import type { KeyContext, Keymap } from '../keymap';
 import { clickHit, type CellPointer, type CellWheel, type Screen } from '../screen';
@@ -57,7 +59,8 @@ import {
 import { LoadoutsPanel, type LoadoutLibrary } from './embark_loadouts';
 import { findMatches, linePicture, markDwarfPortrait, markLinePicture, markRow, presetSummary, skillSummary } from './embark_lists';
 import type { TextInputSpec } from './text_input';
-import { wrapText } from '../messages';
+import { capitalize, wrapText } from '../messages';
+import { buildingIcon, drawIcon } from '../panels/building';
 
 /** One row of `embarkCatalog` as the screen reads it (`category` and `note`: docs/03-content/embark-catalog.md). */
 export interface CatalogRow {
@@ -157,6 +160,18 @@ export interface EmbarkHost {
   rememberPreset?(id: string): void;
   /** The fortresses that have ended on the world (`02` § Party generation); without it, none. */
   history?: EmbarkHistory;
+  /**
+   * The new game studies (12 § Studies, `STUDIES_AT_EMBARK`): the screen says what a skill at
+   * `CRAFT_KNOWN_LEVEL` brings and what the party and each preset bring (`02` § Player-facing
+   * behavior). Without it, and in testing mode, it says nothing of studies.
+   */
+  studies?: boolean;
+}
+
+/** A workshop type the party brings, and the dwarves who bring it, in the party's order. */
+export interface PartyBrings {
+  readonly workshop: string;
+  readonly dwarves: readonly string[];
 }
 
 /** The presets menu's last option, which opens the saved loadouts panel. */
@@ -271,6 +286,64 @@ export class EmbarkScreen implements Screen {
   /** Testing mode (`02` § Testing mode): no budget, any dwarves, skills and items. */
   get testing(): boolean {
     return this.session.testing;
+  }
+
+  /** The screen says what skills bring (12 § Studies, Brought): a new game that studies, outside testing mode. */
+  get showsBrings(): boolean {
+    return this.host.studies === true && !this.testing;
+  }
+
+  /** A workshop type's name ("mechanic's workshop"). */
+  private workshopName(id: string): string {
+    return this.registry.table<{ id: string; name: string }>('buildings').byId(id)?.name ?? id;
+  }
+
+  /** Workshop types as a list: "the smelter and the wood furnace", or without `the` "carpenter's workshop, kitchen and still". */
+  workshopList(ids: readonly string[], the = true): string {
+    const s = this.strings;
+    const names = ids.map((id) => (the ? s.get('ui.embark.the', { name: this.workshopName(id) }) : this.workshopName(id)));
+    if (names.length <= 1) return names[0] ?? '';
+    return `${names.slice(0, -1).join(s.get('ui.embark.list_comma'))}${s.get('ui.embark.list_and')}${names[names.length - 1] as string}`;
+  }
+
+  /**
+   * What a skill at a level says beside its bar while the screen {@link showsBrings}: "brings the
+   * mechanic's workshop" at `CRAFT_KNOWN_LEVEL` or more, "at 5: the kennel" below it, the workshops
+   * in the buildings table's order; null for a skill that brings nothing.
+   */
+  skillBrings(skill: string, level: number): { text: string; brings: boolean; workshops: readonly string[] } | null {
+    if (!this.showsBrings) return null;
+    const buildings = this.registry.table('buildings');
+    const workshops = bringsOf(this.registry, skill, Math.max(level, CRAFT_KNOWN_LEVEL)).sort((x, y) => buildings.index(x) - buildings.index(y));
+    if (workshops.length === 0) return null;
+    const list = this.workshopList(workshops);
+    return level >= CRAFT_KNOWN_LEVEL
+      ? { text: this.strings.get('ui.embark.brings', { workshops: list }), brings: true, workshops }
+      : { text: this.strings.get('ui.embark.would_bring', { level: CRAFT_KNOWN_LEVEL, workshops: list }), brings: false, workshops };
+  }
+
+  /** The workshop types the skills bring, in the buildings table's order (`dwarf` groups a preset's skills). */
+  private brought(skills: readonly { readonly dwarf: string; readonly skill: string; readonly level: number }[]): PartyBrings[] {
+    const by = new Map<string, string[]>();
+    for (const { dwarf, skill, level } of skills) {
+      for (const workshop of bringsOf(this.registry, skill, level)) {
+        const dwarves = by.get(workshop) ?? [];
+        if (!dwarves.includes(dwarf)) dwarves.push(dwarf);
+        by.set(workshop, dwarves);
+      }
+    }
+    const buildings = this.registry.table('buildings');
+    return [...by].sort((a, b) => buildings.index(a[0]) - buildings.index(b[0])).map(([workshop, dwarves]) => ({ workshop, dwarves }));
+  }
+
+  /** What the party brings as it stands (12 § Studies, Brought): each workshop type and its dwarves. */
+  partyBrings(): PartyBrings[] {
+    return this.brought(this.session.party.flatMap((d) => Object.entries(d.skills).map(([skill, level]) => ({ dwarf: d.name, skill, level }))));
+  }
+
+  /** What a preset's party brings: the workshop types, in the buildings table's order. */
+  presetBrings(preset: EmbarkPresetRow): string[] {
+    return this.brought(preset.skills.map((k) => ({ dwarf: String(k.dwarf), skill: k.skill, level: k.level }))).map((b) => b.workshop);
   }
 
   /** The skills the Dwarves tab lists: every skill in testing mode, the embark skills otherwise. */
@@ -480,11 +553,19 @@ export class EmbarkScreen implements Screen {
     const loadoutsLabel = this.strings.get('ui.embark.loadouts.option');
     // The normal presets' totals and descriptions line up; the testing preset and the loadouts option are short.
     const width = Math.max(...this.presetRows.map((p) => Array.from(p.name).length));
-    const options: DropdownOption[] = this.presetRows.map((p) => ({
-      id: p.id,
-      label: p.name.padEnd(width),
-      detail: `${marks(suppliesTotal(this.registry, p.supplies)).padStart(5)} ☼ ${presetSummary(p.skills, this.embarkSkillRows)}`,
-    }));
+    // While the new game studies, a preset whose party brings workshops names them on a second row.
+    const options: DropdownOption[] = this.presetRows.map((p) => {
+      const brings = this.showsBrings ? this.presetBrings(p) : [];
+      return {
+        id: p.id,
+        label: p.name.padEnd(width),
+        detail: `${marks(suppliesTotal(this.registry, p.supplies)).padStart(5)} ☼ ${presetSummary(p.skills, this.embarkSkillRows)}`,
+        ...(brings.length === 0 ? {} : {
+          note: this.strings.get('ui.embark.brings', { workshops: this.workshopList(brings) }),
+          noteIcons: brings.map((w) => buildingIcon(this.registry, w).sprite),
+        }),
+      };
+    });
     options.push({ id: TESTING_PRESET_ID, label: TESTING_PRESET.name, detail: this.strings.get('ui.embark.testing_preset_detail') });
     if (library !== undefined) {
       options.push({ id: LOADOUTS_OPTION, label: loadoutsLabel, detail: this.strings.get('ui.embark.loadouts.count', { n: library.list().length }) });
@@ -830,7 +911,13 @@ export class EmbarkScreen implements Screen {
     // scrolls by drawn rows, the selection is a skill's index.
     const lines = this.skillLines();
     const skills = lines.rows;
-    const skillHeight = Math.max(1, top + height - keys.length - row);
+    // While the new game studies, "The party brings" stands under the list: the list ends above it.
+    const detailCols = surface.cols - c - 1;
+    const brought = this.showsBrings ? this.partyBrings() : null;
+    const starts = brought === null ? [] : wrapText(s.get('ui.embark.hall_starts', { workshops: this.workshopList(startingWorkshops(this.registry), false) }), Math.max(1, detailCols - 2), 3);
+    const sectionRows = brought === null ? 0 : 1 + Math.max(1, brought.length) + starts.length;
+    const listRows = Math.max(1, top + height - keys.length - row);
+    const skillHeight = brought === null ? listRows : Math.max(1, Math.min(Math.max(1, lines.count), listRows - sectionRows));
     this.shown.skills = skillHeight;
     this.skills.selected = Math.max(0, Math.min(skills.length - 1, this.skills.selected));
     const view = { selected: lines.rowOf(this.skills.selected), scroll: this.skills.scroll };
@@ -871,6 +958,45 @@ export class EmbarkScreen implements Screen {
       const barCol = c + 19 + w + 2;
       const barWidth = Math.max(0, Math.min(level, surface.cols - barCol - 1));
       if (level > 0) bar(surface, barCol, y, level, level, barWidth);
+      // What the skill brings, past the longest bar: in graphics mode each workshop's picture before "brings".
+      const note = this.skillBrings(skill.id, level);
+      if (note !== null) {
+        let col = barCol + EMBARK_SKILL_MAX_PER_SKILL + 2;
+        if (note.brings && surface.mode === 'graphics') {
+          note.workshops.forEach((workshop, k) => drawIcon(surface, col + k, y, buildingIcon(this.registry, workshop)));
+          col += note.workshops.length + 1;
+        }
+        label(surface, col, y, note.text, { fg: note.brings ? t.good : t.dim, width: Math.max(1, surface.cols - col - 1), keys: false });
+      }
+    }
+    if (brought !== null) this.drawPartyBrings(surface, c, row + skillHeight, detailCols, brought, starts);
+  }
+
+  /**
+   * "The party brings" (`ui-screens/embark.md`): a rule, each workshop type the party brings with the
+   * dwarves who bring it (in graphics mode its picture before it), or "nothing more", then the
+   * workshops the hall starts with.
+   */
+  private drawPartyBrings(surface: Surface, c: number, top: number, cols: number, brought: readonly PartyBrings[], starts: readonly string[]): void {
+    const s = this.strings;
+    const t = surface.theme;
+    let row = top;
+    separator(surface, c, row, cols, s.get('ui.embark.party_brings'));
+    row += 1;
+    if (brought.length === 0) {
+      label(surface, c + 2, row, s.get('ui.embark.party_brings_none'), { fg: t.dim, width: cols - 2, keys: false });
+      row += 1;
+    }
+    for (const { workshop, dwarves } of brought) {
+      if (surface.mode === 'graphics') drawIcon(surface, c + 1, row, buildingIcon(this.registry, workshop));
+      const n = label(surface, c + 2, row, capitalize(this.workshopName(workshop)), { fg: t.good, width: cols - 2, keys: false });
+      const by = s.get('ui.embark.brought_by', { dwarves: dwarves.join(s.get('ui.embark.list_comma')) });
+      if (n + 1 < cols - 2) label(surface, c + 2 + n + 1, row, by, { fg: t.dim, width: cols - 2 - n - 1, keys: false });
+      row += 1;
+    }
+    for (const line of starts) {
+      label(surface, c + 2, row, line, { fg: t.dim, width: cols - 2, keys: false });
+      row += 1;
     }
   }
 

@@ -29,6 +29,28 @@ Each dwarf takes two lines in the party list: the name and points spent, then th
 
 The skill list holds every skill offered at embark. The selected dwarf's trained skills (those with points) come first, highest first and A to Z among equals; then a rule titled "Untrained"; then the untrained skills A to Z. A dwarf with no skills, or none untrained, has no rule. The cursor stays on its skill when the order changes under it: a skill given its first point moves up into the trained group with the cursor on it, one lowered to 0 moves down with it, and selecting another dwarf keeps the cursor on the same skill in that dwarf's order. A click on a skill's `[-]` or `[+]` puts the cursor on that skill, so a clicked skill that moves stays in view. The rule is a row of the list (the wheel and the scrollbar count it) that the cursor passes over. A find (`/`) narrows both groups and keeps them in this order. In graphics mode the rule is a rule as the skills heading is; on the large-text grid it is the detail's width.
 
+**What the party brings.** While a new game studies (`02-systems/12-workshops-and-professions.md` § Studies: `STUDIES_AT_EMBARK`) and the screen is not in testing mode, the Dwarves tab says what the crafts bring, from the content alone (a skill's workshops through 12's `bringsOf`):
+
+```
+│ ── Skills (points left: 0) ─────────────────── [/] find ─
+│ ▶ Masonry         [-] 5 [+]  ▓▓▓▓▓
+│   Mechanics       [-] 5 [+]  ▓▓▓▓▓  brings the mechanic's workshop
+│ ── Untrained ────────────────────────────────────────────
+│   Animal care     [-] 0 [+]
+│   Animal training [-] 0 [+]         at 5: the kennel
+│   …
+│ ── The party brings ─────────────────────────────────────
+│   Mechanic's workshop · Ulf Darkbeard
+│   Every hall can build the carpenter's workshop, kitchen, mason's workshop and still.
+```
+
+- Beside a skill's bar, two cells past the longest bar an embark skill can have, a skill at `CRAFT_KNOWN_LEVEL` or more that brings workshops says "brings the {workshops}" in the good colour; one below it that would says "at 5: the {workshops}" in dim. The workshops are named in the buildings table's order, "the smelter and the wood furnace". A skill that brings nothing says nothing.
+- Under the skill list, the rule "The party brings", then a row for each workshop type the party brings, in the buildings table's order: its name in the good colour and, dim, the dwarves who bring it ("Mechanic's workshop · Ulf Darkbeard"); with none, "nothing more" in dim. Then, dim, "Every hall can build the carpenter's workshop, kitchen, mason's workshop and still.": the workshop types no study opens, wrapped to the detail's width (three lines at most). The section follows the last skill when the list fits above it; a longer list ends above it and scrolls.
+- In the presets menu each preset whose party brings workshops has a second row under it, two cells in, in the good colour: "brings the mechanic's workshop, the smelter and the wood furnace" (Miner's Guild), "brings the forge" (Warband). Balanced and Farmstead bring nothing and keep one row. The row is part of its option: the mark, the highlight and a click cover both.
+- In graphics mode each workshop's picture (`building:<type>`, one cell) stands before "brings", one a workshop with a blank after them; a workshop row of "The party brings" has its picture in the cell after the mark's, where a skill has its icon; a preset's second row has its workshops' pictures before its text.
+
+A new game on the test site, a fortress that knows everything and testing mode show none of it, and the screen is drawn as it is without studies.
+
 Supplies tab:
 
 ```

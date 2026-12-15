@@ -1,13 +1,16 @@
 /**
  * E2E `embark-custom` (T-155): on the embark screen, change a skill, reroll and rename a dwarf,
  * change a supply count and an animal count, rename the fortress, embark; assert the arrived party
- * and stock through the readers.
+ * and stock through the readers. With new games studying (`?studies=on`, 12 § Studies), raising the
+ * mason's mechanics to 5 says "brings the mechanic's workshop" beside the skill and under "The party
+ * brings" (T-1230), and the fortress knows the mechanic's workshop on arrival.
  */
 
 import { test, expect } from '@playwright/test';
 import { findEmbarkableRegion, generateWorld, screenOf, textOf, type Hook, embarkNow } from './helpers';
 
 interface CustomEmbarkHook extends Hook {
+  step(n: number): void;
   readers: {
     fortress: { state: { name: string } };
     items: { count(id: string): number };
@@ -29,6 +32,10 @@ interface DwarvesReader {
   skill(id: number, skillId: string): number;
 }
 
+interface WorkshopsReader {
+  knowsWorkshop(type: string): boolean;
+}
+
 interface AnimalsReader {
   bySpecies(species: number | string, wild?: boolean): number[];
 }
@@ -38,7 +45,9 @@ test('embark-custom', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await generateWorld(page, 'e2e-custom');
+  // A large window (1920 × 1080), where a skill's row has room for what it brings.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await generateWorld(page, 'e2e-custom', '/?studies=on');
   await findEmbarkableRegion(page);
   await page.keyboard.press('Enter');
   await expect.poll(() => screenOf(page)).toBe('embark');
@@ -72,6 +81,28 @@ test('embark-custom', async ({ page }) => {
   await page.keyboard.type('Urist Custom');
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain('Urist Custom');
+
+  // 2b. Raise the mason's (dwarf 3: Masonry 5, Mechanics 3 and a third skill at 2) mechanics to 5:
+  // the third skill gives its two points, and the screen says what mechanics 5 brings.
+  for (let k = 0; k < 2; k += 1) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  const cursorTo = async (name: string): Promise<void> => {
+    for (let k = 0; k < 60 && !(await textOf(page)).includes(`► ${name}`); k += 1) await page.keyboard.press('ArrowUp');
+    for (let k = 0; k < 60 && !(await textOf(page)).includes(`► ${name}`); k += 1) await page.keyboard.press('ArrowDown');
+    expect(await textOf(page)).toContain(`► ${name}`);
+  };
+  await cursorTo('Mechanics');
+  expect(await textOf(page)).toContain("at 5: the mechanic's workshop");
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('-');
+  await page.keyboard.press('-');
+  await cursorTo('Mechanics');
+  await page.keyboard.press('+');
+  await page.keyboard.press('+');
+  await expect.poll(() => textOf(page)).toContain("brings the mechanic's workshop");
+  expect(await textOf(page)).toContain('The party brings');
+  expect(await textOf(page)).toMatch(/Mechanic's workshop · \S/);
+  await page.keyboard.press('Shift+Tab');
 
   // 3. Change a supply count:
   // Switch to tab 2 (Supplies).
@@ -117,6 +148,8 @@ test('embark-custom', async ({ page }) => {
 
   const arrived = await page.evaluate(() => {
     const h = (window as unknown as { __deepholm: CustomEmbarkHook }).__deepholm;
+    // 12 brings the party's workshops when it hears `Embarked`, on the first tick.
+    h.step(1);
     const dwarves = h.readers.of<DwarvesReader>('10');
     const animals = h.readers.of<AnimalsReader>('08');
     const ids = dwarves.list();
@@ -124,6 +157,8 @@ test('embark-custom', async ({ page }) => {
     if (!creatureType) throw new Error('Creature component type not found');
 
     const dwarf0Axe = dwarves.skill(ids[0] ?? 0, 'axe');
+    const dwarf3Mechanics = dwarves.skill(ids[3] ?? 0, 'mechanics');
+    const workshops = h.readers.of<WorkshopsReader>('12');
     const dwarf0AnimalCare = dwarves.skill(ids[0] ?? 0, 'animal_care');
     const dwarf1 = h.host.world.entities.get<{ name: string }>(ids[1] ?? 0, creatureType);
 
@@ -132,6 +167,9 @@ test('embark-custom', async ({ page }) => {
       dwarf0Axe,
       dwarf0AnimalCare,
       dwarf1Name: dwarf1?.name ?? '',
+      dwarf3Mechanics,
+      knowsMechanic: workshops.knowsWorkshop('mechanic'),
+      knowsForge: workshops.knowsWorkshop('forge'),
       picks: h.readers.items.count('pick'),
       cats: animals.bySpecies('cat', false).length,
     };
@@ -141,6 +179,10 @@ test('embark-custom', async ({ page }) => {
   expect(arrived.dwarf0Axe).toBe(1);
   expect(arrived.dwarf0AnimalCare).toBe(1);
   expect(arrived.dwarf1Name).toBe('Urist Custom');
+  // The new game studies: the mason at mechanics 5 brought the mechanic's workshop; the forge is still to work out.
+  expect(arrived.dwarf3Mechanics).toBe(5);
+  expect(arrived.knowsMechanic).toBe(true);
+  expect(arrived.knowsForge).toBe(false);
   expect(arrived.picks).toBe(1);
   expect(arrived.cats).toBe(2);
 

@@ -17,7 +17,7 @@ export { civilianProfession, militaryTitle } from './professions';
 export { mealName } from './meals';
 export { CLOTH_KEPT, MATERIAL_KEPT, recipeInputFilter, outputFilter, resolveMaterial, resolveOutputMaterial, WorkshopOperator, type RecipeRow } from './operate';
 export type { WorkshopsReader, StudyView } from './reader';
-export { TRIAL_PREFIX, type StudyRow } from './studies';
+export { TRIAL_PREFIX, bringsOf, startingWorkshops, type StudyRow } from './studies';
 
 export const WORKSHOPS_ID = '12';
 
