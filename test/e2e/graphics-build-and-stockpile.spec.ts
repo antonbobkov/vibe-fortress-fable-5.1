@@ -96,7 +96,8 @@ test('T-967 graphics-build-and-stockpile', async ({ page }) => {
   const preset = await call<{ x: number; y: number }>(page, `const rows = h.text(); const r = rows.findIndex((l) => l.includes('Preset [')); return h.cellCenter(rows[r].indexOf('Preset [') + 2, r);`);
   await page.mouse.click(box.x + preset.x, box.y + preset.y);
   await expect.poll(() => text(page)).toContain('Everything');
-  const wood = await call<{ x: number; y: number }>(page, `const rows = h.text(); const r = rows.findIndex((l) => l.includes('Wood') && !l.includes('Preset')); return h.cellCenter(rows[r].indexOf('Wood') + 1, r);`);
+  // The dropdown's Wood, not the stock bar's (row 0, across the whole width over a panel laid over the map, T-1222).
+  const wood = await call<{ x: number; y: number }>(page, `const rows = h.text(); const r = rows.findIndex((l, i) => i > 0 && l.includes('Wood') && !l.includes('Preset')); return h.cellCenter(rows[r].indexOf('Wood') + 1, r);`);
   await page.mouse.click(box.x + wood.x, box.y + wood.y);
   await call(page, 'h.step(1);');
   await expect.poll(() => text(page)).toContain('Preset [Wood');

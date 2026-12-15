@@ -39,7 +39,11 @@ test('T-967 graphics-switch', async ({ page }) => {
   const glyph = await call<Glyph>(page, 'const u = h.readers.ui; return { camX: u.camX, camY: u.camY, z: u.z, panel: u.panel };');
   expect(glyph.z).toBe(view.z);
   expect(glyph.panel).toBe('log');
-  expect(glyph.camX + Math.floor(rect.cols / 2)).toBe(view.centre.x);
+  // The log panel lay over the full-width map in graphics mode (T-1222); in glyph mode it stands
+  // beside the map, which is the rest of the width.
+  const glyphCols = (await call<{ cols: number }>(page, 'return h.cells();')).cols - 36;
+  expect(rect.cols).toBe(glyphCols + 36);
+  expect(glyph.camX + Math.floor(glyphCols / 2)).toBe(view.centre.x);
   expect(glyph.camY + Math.floor(rect.rows / 2)).toBe(view.centre.y);
   expect(await call<string>(page, 'return h.hash();')).toBe(hash);
   expect(await call<unknown>(page, 'return h.isoView();')).toBeNull();
