@@ -87,6 +87,8 @@ export interface EconomyState {
   famine?: { day: number; hands: number[] };
   /** T-1213: the tiles given to idle hands to smooth and then engrave (`keepIdleHandsBusy`), until engraved. */
   busy?: number[];
+  /** T-1215: the halls dug for idle hands (`growHalls`), with the day each was designated; the day the levels were last found with no block for one. */
+  halls?: { halls: { tiles: number[]; day: number }[]; lookedDay: number };
 }
 
 /**
@@ -139,8 +141,11 @@ const RAISED_JOB_TYPES: ReadonlySet<string> = new Set(['craft', 'build', 'rearm_
 export const DIG_RAISE_AFTER_DAYS = 20;
 
 /**
- * T-923: the miners outside the squads for each pick the player keeps for digging (*unmeasured*);
- * at least PICKS_KEPT, and never more picks than miners.
+ * T-923: the miners outside the squads for each pick the player keeps for digging; at least
+ * PICKS_KEPT, and never more picks than miners. Measured with the halls the fortress grows for its
+ * idle hands (`growHalls`, the pacing probe over days 8–224): one pick for three miners instead of six
+ * left the work share (53.2% against 53.3% on `three-years-p0-3`, 54.9% against 54.6% on `pt9-a`), the
+ * idle share and the pace of the halls' digging as they were, the picks not what holds the digs back.
  */
 export const MINERS_PER_PICK = 6;
 export const PICKS_KEPT = 2;
@@ -159,6 +164,23 @@ export const BUSY_PER_IDLE = 6;
 export const BUSY_PRIORITY = 7;
 export const BUSY_RADIUS = 32;
 export const BUSY_LEVELS = 6;
+
+/**
+ * T-1215: the fortress grows halls for its idle hands (`growHalls`): a hall GROW_HALL_W by
+ * GROW_HALL_H is dug when fewer than GROW_WHEN_LEFT rough floors are left in the idle hands' reach,
+ * the next once it is dug or GROW_STALL_DAYS after it was designated, on the hall level or one of the
+ * BUSY_LEVELS below it above the first cavern; a smaller one, GROW_SMALL_W by GROW_SMALL_H, once no
+ * block of the hall's size is left. Over days 140–224 (the pacing probe) idle fell from
+ * 33.0% to 4.7% of the day on `three-years-p0-3` (44–56 dwarves, 31 halls dug from day 144, one every
+ * two or three days) and from 13.2% to 4.4% on `pt9-a`, and work rose from 25.5% to 53.1% and from
+ * 46.4% to 55.6%. The halls' sizes, GROW_WHEN_LEFT and GROW_STALL_DAYS are *unmeasured*.
+ */
+export const GROW_HALL_W = 8;
+export const GROW_HALL_H = 6;
+export const GROW_SMALL_W = 4;
+export const GROW_SMALL_H = 3;
+export const GROW_WHEN_LEFT = 24;
+export const GROW_STALL_DAYS = 28;
 
 /** The founder who is Broker from the first day: the mason, who works beside the depot. */
 const BROKER_FOUNDER = 3;
@@ -2100,7 +2122,7 @@ export function raiseWaitingWork(w: TestWorld, state: FortressState): void {
 export function raiseWaitingDigs(w: TestWorld): void {
   const jobs = w.readers.of<JobsReader>('11');
   for (const job of jobs.list('open')) {
-    if (job.priority <= ROUTINE - 1 || w.tick - job.createdTick < DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY || jobs.typeOf(job.id) !== 'dig') continue;
+    if (job.priority <= ROUTINE - 1 || job.priority >= BUSY_PRIORITY || w.tick - job.createdTick < DIG_RAISE_AFTER_DAYS * TICKS_PER_DAY || jobs.typeOf(job.id) !== 'dig') continue;
     command(w, { type: 'SetJobPriority', jobId: job.id, priority: ROUTINE - 1 });
   }
 }
@@ -2152,7 +2174,8 @@ export function keepPicks(w: TestWorld, state: FortressState): void {
  * the board taken. At each look with IDLE_HANDS or more idle masons, the tiles this keeps (`busy`)
  * are topped up to BUSY_PER_IDLE waiting a dwarf: first its smoothed tiles are engraved, then the rough
  * stone floors nearest the hearth that a dwarf there walks to, with the walls around them, are smoothed,
- * all at BUSY_PRIORITY.
+ * all at BUSY_PRIORITY. T-1215: and when fewer than GROW_WHEN_LEFT rough floors are left in reach, the
+ * fortress grows a hall for them (`growHalls`).
  */
 export function keepIdleHandsBusy(w: TestWorld, state: FortressState): void {
   const hearth = state.hearthHallTiles?.[0];
@@ -2176,35 +2199,92 @@ export function keepIdleHandsBusy(w: TestWorld, state: FortressState): void {
     const engrave = busy.filter((t) => map.hasFlag(t, TileFlag.Smoothed) && terrain.designationAt(t) === null).slice(0, want - waiting);
     if (engrave.length > 0 && command(w, { type: 'Designate', kind: 'engrave', priority: BUSY_PRIORITY, tiles: engrave }).ok) waiting += engrave.length;
   }
-  if (waiting < want) {
-    const pathing = w.readers.pathing;
-    const buildings = w.readers.of<BuildingsReader>('14');
-    const label = pathing.labelOf(hearth, 'walker');
-    const hx = map.xOf(hearth);
-    const hy = map.yOf(hearth);
-    const hz = map.zOf(hearth);
-    const fresh = (t: number): boolean => rough(t) && !map.hasFlag(t, TileFlag.Smoothed) && !map.hasFlag(t, TileFlag.Outdoor) &&
-      !map.hasFlag(t, TileFlag.Restricted) && terrain.designationAt(t) === null;
-    const floors: { t: number; d: number }[] = [];
-    for (let z = Math.max(0, hz - BUSY_LEVELS); z <= Math.min(map.d - 1, hz + BUSY_LEVELS); z += 1) {
-      for (let y = Math.max(0, hy - BUSY_RADIUS); y <= Math.min(map.h - 1, hy + BUSY_RADIUS); y += 1) {
-        for (let x = Math.max(0, hx - BUSY_RADIUS); x <= Math.min(map.w - 1, hx + BUSY_RADIUS); x += 1) {
-          const t = map.index(x, y, z);
-          if (map.kindAt(t) !== TileKind.Floor || !fresh(t) || buildings.at(t) !== 0 || pathing.labelOf(t, 'walker') !== label) continue;
-          floors.push({ t, d: Math.max(Math.abs(x - hx), Math.abs(y - hy)) + Math.abs(z - hz) * 4 });
-        }
+  const pathing = w.readers.pathing;
+  const buildings = w.readers.of<BuildingsReader>('14');
+  const label = pathing.labelOf(hearth, 'walker');
+  const hx = map.xOf(hearth);
+  const hy = map.yOf(hearth);
+  const hz = map.zOf(hearth);
+  const fresh = (t: number): boolean => rough(t) && !map.hasFlag(t, TileFlag.Smoothed) && !map.hasFlag(t, TileFlag.Outdoor) &&
+    !map.hasFlag(t, TileFlag.Restricted) && terrain.designationAt(t) === null;
+  const floors: { t: number; d: number }[] = [];
+  for (let z = Math.max(0, hz - BUSY_LEVELS); z <= Math.min(map.d - 1, hz + BUSY_LEVELS); z += 1) {
+    for (let y = Math.max(0, hy - BUSY_RADIUS); y <= Math.min(map.h - 1, hy + BUSY_RADIUS); y += 1) {
+      for (let x = Math.max(0, hx - BUSY_RADIUS); x <= Math.min(map.w - 1, hx + BUSY_RADIUS); x += 1) {
+        const t = map.index(x, y, z);
+        if (map.kindAt(t) !== TileKind.Floor || !fresh(t) || buildings.at(t) !== 0 || pathing.labelOf(t, 'walker') !== label) continue;
+        floors.push({ t, d: Math.max(Math.abs(x - hx), Math.abs(y - hy)) + Math.abs(z - hz) * 4 });
       }
     }
+  }
+  let given = 0;
+  if (waiting < want) {
     floors.sort((a, b) => a.d - b.d || a.t - b.t);
     const smooth = new Set<number>();
     for (const { t } of floors) {
       if (waiting + smooth.size >= want) break;
       smooth.add(t);
+      given += 1;
       for (const n of map.neighbors8(t)) if (map.kindAt(n) === TileKind.Wall && fresh(n)) smooth.add(n);
     }
     if (smooth.size > 0 && command(w, { type: 'Designate', kind: 'smooth', priority: BUSY_PRIORITY, tiles: [...smooth] }).ok) busy.push(...smooth);
   }
   state.economy.busy = busy;
+  growHalls(w, state, floors.length - given);
+}
+
+/**
+ * T-1215: a fortress grows with its people. A player whose idle hands have finished the stone in
+ * reach digs new halls for them: at a look of `keepIdleHandsBusy` that leaves fewer than
+ * GROW_WHEN_LEFT rough stone floors in its reach unclaimed, a block of rock GROW_HALL_W by
+ * GROW_HALL_H nearest the hearth, on the hall level or one of the BUSY_LEVELS below it above the
+ * first cavern, over rock and off a corridor or an earlier hall the halls reach (`hallBlockSite`), is
+ * dug at BUSY_PRIORITY (spare work, which `raiseWaitingDigs` leaves where it
+ * is), within BUSY_RADIUS of the hearth so the idle hands then smooth and engrave it. One hall at a
+ * time: the next waits until the last is dug, or GROW_STALL_DAYS have passed since it was
+ * designated. Once no block of that size is left, a smaller one (GROW_SMALL_W by GROW_SMALL_H) is dug
+ * in the rock between. The halls are left unzoned, so the next hall may open off them.
+ */
+export function growHalls(w: TestWorld, state: FortressState, left: number): void {
+  if (left >= GROW_WHEN_LEFT) return;
+  const map = w.map;
+  const day = Math.floor(w.tick / TICKS_PER_DAY);
+  const grown = (state.economy.halls ??= { halls: [], lookedDay: -1 });
+  const last = grown.halls[grown.halls.length - 1];
+  if (last !== undefined && day - last.day < GROW_STALL_DAYS) {
+    const rock = last.tiles.filter((t) => map.kindAt(t) === TileKind.Wall);
+    if (rock.length > 0) {
+      // A designation lost before it was dug is asked for again.
+      const lost = rock.filter((t) => map.designationAt(t) === 0 && !map.hasFlag(t, TileFlag.Constructed) && !isKeptOff(w, t));
+      if (lost.length > 0) designateDig(w, lost, BUSY_PRIORITY);
+      return;
+    }
+  }
+  // Levels with no block left are looked at again the next day, not at every look.
+  if (grown.lookedDay === day) return;
+  const hearth = state.hearthHallTiles[0]!;
+  const hx = map.xOf(hearth);
+  const hy = map.yOf(hearth);
+  const hz = map.zOf(hearth);
+  // The hall level and the levels below it, down to BUSY_LEVELS and above the first cavern:
+  // the nearest block, a level counting as 4 tiles as the idle hands count it.
+  // Once no block of the hall's size is left, a smaller one (GROW_SMALL_W by GROW_SMALL_H) in the rock between.
+  let tiles: number[] | null = null;
+  for (const [width, height] of [[GROW_HALL_W, GROW_HALL_H], [GROW_SMALL_W, GROW_SMALL_H]] as const) {
+    let best = Infinity;
+    for (let z = hz; z >= Math.max(hz - BUSY_LEVELS, CAVERN_1_Z_MAX + 1, 1); z -= 1) {
+      const site = hallBlockSite(w, state, width, height, { x: hx, y: hy }, 0, z, true);
+      if (site === null || site.some((t) => Math.max(Math.abs(map.xOf(t) - hx), Math.abs(map.yOf(t) - hy)) > BUSY_RADIUS)) continue;
+      const cx = site.reduce((n, t) => n + map.xOf(t), 0) / site.length;
+      const cy = site.reduce((n, t) => n + map.yOf(t), 0) / site.length;
+      const d = Math.abs(cx - hx) + Math.abs(cy - hy) + (hz - z) * 4;
+      if (d < best) { best = d; tiles = site; }
+    }
+    if (tiles !== null) break;
+  }
+  if (tiles === null || !command(w, { type: 'Designate', kind: 'dig', priority: BUSY_PRIORITY, tiles }).ok) { grown.lookedDay = day; return; }
+  grown.halls.push({ tiles, day });
+  note('three_years_halls', { day, hall: grown.halls.length, x: map.xOf(tiles[0]!), y: map.yOf(tiles[0]!), left });
 }
 
 /**

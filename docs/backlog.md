@@ -11,10 +11,10 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
-| T-1215 | [From day 140 the three-year fixture's dwarves stand idle a third of the day](work/T-1215-fixture-grows-for-its-population.md) | [src](archive/tasks/T-1213-fixture-idle-share.md) | — | open |
 | T-1220 | [The hill-top ghost is broken by dark hatched bands and reads as roads](work/T-1220-gfx-hill-ghost-dark-bands.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
 | T-1221 | [At the wagon the dwarves read as stickers: cut-outs, a count and blue bars](work/T-1221-gfx-wagon-crowd-marks.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
 | T-1222 | [At 1920 × 1080 the side panel takes 45% of the screen and is mostly empty](work/T-1222-gfx-side-panel-wide-and-empty.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
 | T-1223 | [After rain or a thaw the meadow is dotted with blue pebbles](work/T-1223-gfx-puddles-read-as-gems.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
+| T-1224 | [On `three-years-p2-4` at shift 0 a soldier stands two days at a surface post with thirst 100](work/T-1224-p2-4-soldier-frozen-at-surface-post.md) | [src](archive/tasks/T-1215-fixture-grows-for-its-population.md) | — | open |
 
 The latest balance evidence is in [balance-status.md](balance-status.md). Walking speed is ×1.5 since T-140's measurement. Of B-008 to B-012, read against T-145's peril-0 sweep (2026-10-17): B-009, B-011 and B-012 are closed; B-008 (year-1 wealth above the model) is T-380 and B-010 (raid sizes at peril 2) is T-381. Their older measurement journal is in the [decision archive](archive/decisions-archive.md).
