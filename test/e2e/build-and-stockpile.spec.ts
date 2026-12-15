@@ -168,8 +168,8 @@ test('U-02 M1/S2 and U-07 M7 build-and-stockpile', async ({ page }) => {
   // T-680: over the stockpile's settings the zone kinds are no keys, so `b` opens Build at once.
   await page.keyboard.press('b');
   await page.keyboard.press('w');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
+  // T-1227: a new game studies, so the list holds the workshops it knows (the carpenter's first)
+  // and the rest come under "To work out".
   await page.keyboard.press('Enter');
   await expect.poll(() => textOf(page)).toContain("Carpenter's workshop");
   const rock = sites.rock as { x: number; y: number };

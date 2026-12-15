@@ -3,7 +3,7 @@ import { C } from '@core/components';
 import { Designation, TileKind } from '@core/map3d';
 import type { BuildingsReader } from '@systems/buildings/reader';
 import { COAL_STOCK, FUEL_SHORT, growWorkHall, keepCoal, keepOreStore, ORE_STORE_TILES } from '../scenarios/three_years_economy';
-import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 
 /**
  * T-642: with the coal smelted, the strong squad's steel waited on iron bars while the iron ore lay
@@ -13,7 +13,7 @@ import { setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_yea
  */
 describe('T-642 the three-year script keeps the iron coming to the smelter', () => {
   const setup = () => {
-    const w = threeYearsWorld('three-years-p2-1', 2);
+    const w = threeYearsWorldKnowingAll('three-years-p2-1', 2);
     const state = setupThreeYearsFortress(w);
     // A small workshop hall below the halls: two sites side by side, a lane around them.
     const z = state.hallZ - 1;

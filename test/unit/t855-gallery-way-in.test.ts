@@ -4,7 +4,7 @@ import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { TerrainReader } from '@systems/terrain/reader';
 import { TestWorld } from '../scenarios/test-world';
-import { HALL_Z, Z, keepKennel, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { HALL_Z, Z, keepKennel, setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 import { galleryReserved, keepGallery, type GalleryHost } from '../scenarios/three_years_army';
 
 /**
@@ -58,7 +58,7 @@ describe('T-855 the gate gallery\'s way in stays open', () => {
   });
 
   it('three-years-p2-3: the kennel\'s corners are forbidden while it is built and open once it stands', () => {
-    const w = threeYearsWorld('three-years-p2-3', 2);
+    const w = threeYearsWorldKnowingAll('three-years-p2-3', 2);
     const state = setupThreeYearsFortress(w);
     w.step(1);
     keepKennel(w, state, true);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
-import { checkFortressWorkOrders, HALL_Z, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { checkFortressWorkOrders, HALL_Z, setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 import { checkDefenceWorks, createDefenceYear } from '../scenarios/defence_year_fortress';
 
 /**
@@ -12,7 +12,7 @@ import { checkDefenceWorks, createDefenceYear } from '../scenarios/defence_year_
  */
 describe('T-910 the defence script raises the archery target order', () => {
   it('puts the archery target ahead of the carpenter\'s standing barrel order', () => {
-    const w = threeYearsWorld('defence-year', 2, 'none', 0);
+    const w = threeYearsWorldKnowingAll('defence-year', 2, 'none', 0);
     const fortress = setupThreeYearsFortress(w);
     const state = createDefenceYear(w, fortress);
     // A finished carpenter's workshop in a room of its own, as the fixture's own would stand.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { C } from '@core/components';
 import { Designation, TileKind } from '@core/map3d';
 import { COAL_STOCK, keepCoal } from '../scenarios/three_years_economy';
-import { opensToHillside, setupThreeYearsFortress, threeYearsWorld } from '../scenarios/three_years_fortress';
+import { opensToHillside, setupThreeYearsFortress, threeYearsWorldKnowingAll } from '../scenarios/three_years_fortress';
 
 /**
  * T-620: charcoal bound the strong squad's steel, while every peril-2 and peril-4 map of the sweep
@@ -12,7 +12,7 @@ import { opensToHillside, setupThreeYearsFortress, threeYearsWorld } from '../sc
  */
 describe('T-620 the three-year script digs and smelts the coal for the steel', () => {
   it('three-years-p2-1: smelts coal (first, with no fuel), and drifts to coal above the halls, shut from the hillside', () => {
-    const w = threeYearsWorld('three-years-p2-1', 2);
+    const w = threeYearsWorldKnowingAll('three-years-p2-1', 2);
     const state = setupThreeYearsFortress(w);
     const map = w.map;
     const recipes = w.game.registry.table<{ id: string }>('recipes');
