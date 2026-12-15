@@ -165,7 +165,6 @@ export class CanvasBackend {
   private flashCut: CanvasLike | null = null;
   /** The game's clock, ms; null counts the held view's ops alone (the tests). */
   private readonly clock: (() => number) | null;
-  private drawMs: number | null = null;
   /** What drawing an op of a held view's layers has taken on the clock, ms, over the frames before (null before the first). */
   private msPerOp: number | null = null;
 
@@ -206,21 +205,6 @@ export class CanvasBackend {
 
   /** Draw a list into the rect of `ctx` whose top left is `(x, y)`, device px. */
   draw(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
-    const t0 = this.clock?.() ?? 0;
-    this.drawOn(ctx, list, x, y);
-    if (this.clock !== null) this.drawMs = this.clock() - t0;
-  }
-
-  /**
-   * T-1115: the last frame's draw, ms on the game's clock (null without a clock, or before the first):
-   * what the renderer counts of a frame before it builds ahead (`IsoFrame.drawMs`). A canvas draws what
-   * it records when it is next used, so this is the drawing's script and the work it waited for.
-   */
-  get lastDrawMs(): number | null {
-    return this.drawMs;
-  }
-
-  private drawOn(ctx: IsoCtx, list: DrawList, x: number, y: number): void {
     this.stacksMade = 0;
     // The silhouettes the frame lists, those not kept written to their pages and put on them at once; and the runs not kept, the
     // frame's share, drawn on theirs: a page drawn from between draws on it waits for them each time.

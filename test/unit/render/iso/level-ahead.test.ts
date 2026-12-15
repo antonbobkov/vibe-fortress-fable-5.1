@@ -17,12 +17,11 @@ import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_AHEAD_MIN_MS, ISO_FRAME_BUDGET_MS, ISO_HELD_BUILD_OPS_PER_FRAME } from '@render/constants';
+import { ISO_HELD_BUILD_OPS_PER_FRAME } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { IsoCamera } from '@render/iso/camera';
 import type { DrawLayer, DrawList } from '@render/iso/draw-list';
-import { pass9Switch } from '@render/iso/look-switch';
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoRenderer } from '@render/iso/renderer';
 import { Palette } from '@render/palette';
@@ -170,27 +169,5 @@ describe('T-NEW (level-ahead) the levels next to a settled view are built ahead'
     const was = new Set(before.levels.flatMap((l) => l.layers));
     const shared = shown.list.levels.flatMap((l) => l.layers).filter((l) => l.ops.length > 0 && was.has(l));
     expect(shared.length).toBeGreaterThan(0);
-  });
-
-  it('T-1115: with a clock, builds ahead only in the time a frame has to spare: none once its build and the last draw leave less than ISO_AHEAD_MIN_MS of ISO_FRAME_BUDGET_MS', () => {
-    // A clock that moves on a little each time it is read.
-    let now = 0;
-    const clock = (): number => (now += 0.001);
-    const aheadOver = (drawMs: number, frames: number): number => {
-      const s = scene();
-      const r = new IsoRenderer({ registry, palette, atlas, paced: true, ahead: true, clock });
-      let ahead = 0;
-      for (let f = 0; f < frames; f += 1) ahead += r.build({ readers: s.w.readers, view: { reducedMotion: true }, camera: s.camera, marks: [], animMs: 0, drawMs }).ahead?.length ?? 0;
-      return ahead;
-    };
-    expect(aheadOver(0, 20)).toBeGreaterThan(0);
-    expect(aheadOver(ISO_FRAME_BUDGET_MS - ISO_AHEAD_MIN_MS / 2, 20)).toBe(0);
-    // As before the pass: ISO_AHEAD_BUILD_MS whatever the frame has taken.
-    pass9Switch.aheadOff = true;
-    try {
-      expect(aheadOver(ISO_FRAME_BUDGET_MS, 20)).toBeGreaterThan(0);
-    } finally {
-      pass9Switch.aheadOff = false;
-    }
   });
 });

@@ -141,8 +141,8 @@ export function itemToMove(game: HeadlessGame, cx: number, cy: number, z: number
 }
 
 export interface FrameBench {
-  /** Build one frame and return its list (timed by the caller); `behind`: the backend has not drawn every pending layer yet; `drawMs`: its last draw (T-1115). */
-  build(behind?: boolean, drawMs?: number | null): DrawList;
+  /** Build one frame and return its list (timed by the caller); `behind`: the backend has not drawn every pending layer yet. */
+  build(behind?: boolean): DrawList;
   /** Move the measured item to its other tile. */
   move(): void;
   turn(): void;
@@ -207,10 +207,10 @@ export function frameBench(game: HeadlessGame, c: FrameCase, deps: { registry: R
   return {
     item,
     renderer,
-    build: (behind = false, drawMs = null) => {
+    build: (behind = false) => {
       frame += 1;
       const animMs = Math.round(frame * FRAME_MS);
-      return renderer.build({ readers, view: { reducedMotion: false, animFrame: Math.floor(animMs / 500) }, camera, marks: [], animMs, behind, ...(drawMs === null ? {} : { drawMs }) });
+      return renderer.build({ readers, view: { reducedMotion: false, animFrame: Math.floor(animMs / 500) }, camera, marks: [], animMs, behind });
     },
     move: () => {
       if (item === null) return;

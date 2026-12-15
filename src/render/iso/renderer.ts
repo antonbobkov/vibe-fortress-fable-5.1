@@ -21,7 +21,7 @@ import type { Registry } from '@core/registry';
 import { CHUNK_SIZE } from '@core/constants';
 import { TileKind } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import { ISO_AHEAD_BUILD_MS, ISO_AHEAD_MIN_MS, ISO_CUT_SKY_LEVELS, ISO_FRAME_BUDGET_MS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
+import { ISO_AHEAD_BUILD_MS, ISO_CUT_SKY_LEVELS, ISO_FRAME_MS, ISO_HELD_BUILD_MS, ISO_HELD_BUILD_OPS_PER_FRAME, ISO_LAYER_BEGIN_OPS, ISO_LAYER_BUILD_OPS_PER_FRAME, ISO_LAYER_REDRAWS_PER_FRAME, ISO_LAYER_TINT_OPS, ISO_LEVELS_BELOW, ISO_LIGHT_PARTS, ISO_SILHOUETTE_MIN_HIDDEN, ISO_TILE_H, ISO_TILE_W, SPRITE_TINT_CACHE } from '../constants';
 import type { MapMark } from '../map-marks';
 import type { Palette, Rgb } from '../palette';
 import { type Mutable, SceneLayers } from '../scene/scene';
@@ -46,7 +46,7 @@ import { drawOverlays, overlayKey, overlayTiles } from './layers/overlays';
 import { drawPlants, plantTiles } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
 import { drawWeather, flashNow, groundY, isGround, weatherTiles } from './layers/weather';
-import { pass8Switch, pass9Switch } from './look-switch';
+import { pass8Switch } from './look-switch';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
 import { ISO_TILE_BASIS, viewDelta, type IsoProjection, type Turn } from './projection';
 import { bodySolidBox, hiddenShare, type SilhouettePixels, silhouetteArea, silhouettePixels, solidCount } from './silhouette';
@@ -66,8 +66,6 @@ export interface IsoFrame {
    * view stays held until it has (the canvas backend's `behind`).
    */
   readonly behind?: boolean;
-  /** T-1115: the last frame's draw, ms on the game's clock, as the backend timed it (the canvas backend's `lastDrawMs`): what a settled frame counts before it builds ahead. */
-  readonly drawMs?: number;
 }
 
 /** The pass a layer is called in: the static pictures of a chunk's layer, or the moving ones of the frame. */
@@ -370,8 +368,6 @@ interface Spent {
   held?: boolean;
   /** Whether the layers built are built ahead (a settled frame's spare time): ISO_AHEAD_BUILD_MS, not ISO_HELD_BUILD_MS. */
   ahead?: boolean;
-  /** T-1115: the ms built ahead may take, when less than ISO_AHEAD_BUILD_MS is left of the frame's budget. */
-  aheadMs?: number;
   /** Whether the build begun in an earlier frame went on in this one. */
   resumed?: boolean;
   /** The clock's time when the frame began, ms (with a clock). */
@@ -1068,11 +1064,7 @@ export class IsoRenderer {
     // A settled frame's spare time, from the second in a row: the views a level up and down built ahead, and listed for the backend to draw.
     const quiet = this.ahead && settled && drawn === want && frozen === null && spent.builds === 0 && pending.length === 0 && next === undefined && warm.length === 0 && frame.behind !== true && this.partial === null;
     this.quiet = quiet ? this.quiet + 1 : 0;
-    if (this.quiet > 1) {
-      // T-1115: within the frame's spare time, its own build and the last frame's draw counted (with a clock).
-      const left = this.clock === null || spent.t0 === undefined || pass9Switch.aheadOff ? ISO_AHEAD_BUILD_MS : ISO_FRAME_BUDGET_MS - (this.clock() - spent.t0) - (frame.drawMs ?? 0);
-      if (left >= ISO_AHEAD_MIN_MS) return { ...list, ahead: this.buildAhead(frame, camera, light, Math.min(ISO_AHEAD_BUILD_MS, left)) };
-    }
+    if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, light) };
     return pending.length === 0 && next === undefined && warm.length === 0
       ? list
       : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }), ...(warm.length > 0 ? { warm } : {}) };
@@ -1080,18 +1072,18 @@ export class IsoRenderer {
 
   /**
    * The layers of the views a level up and a level down (the way the level last changed first) that
-   * no layer of their places stands in for, built a tile at a time within `ms` (ISO_AHEAD_BUILD_MS, or the frame's spare time when less: T-1115) (a step at
+   * no layer of their places stands in for, built a tile at a time within ISO_AHEAD_BUILD_MS (a step at
    * least) and ISO_HELD_BUILD_OPS_PER_FRAME, nearest the view's centre first, going on in the next
    * settled frame: the layers finished in this one. Once both views are found built for the camera's
    * view, nothing more is asked until it changes.
    */
-  private buildAhead(frame: IsoFrame, camera: IsoCamera, light: number, ms: number): DrawLayer[] {
+  private buildAhead(frame: IsoFrame, camera: IsoCamera, light: number): DrawLayer[] {
     const out: DrawLayer[] = [];
     const map = this.map as CutMap;
     const origin = camera.origin();
     const done = `${camera.turn},${camera.z},${light},${camera.zoom},${camera.viewW},${camera.viewH},${origin.x},${origin.y}`;
     if (this.aheadDone === done) return out;
-    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ahead: true, aheadMs: ms } : { builds: 0, ops: 0, held: true, ahead: true, aheadMs: ms, t0: this.clock() };
+    const spent: Spent = this.clock === null ? { builds: 0, ops: 0, held: true, ahead: true } : { builds: 0, ops: 0, held: true, ahead: true, t0: this.clock() };
     this.aheadCut ??= new IsoCut(map);
     let left = false;
     for (const dz of this.lastDz > 0 ? [1, -1] : [-1, 1]) {
@@ -1313,7 +1305,7 @@ export class IsoRenderer {
 
   /** Whether a held view's frame has spent ISO_HELD_BUILD_MS (with a clock), past its first step of a build: each frame builds some. */
   private heldTimeSpent(spent: Spent): boolean {
-    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= (spent.ahead === true ? (spent.aheadMs ?? ISO_AHEAD_BUILD_MS) : ISO_HELD_BUILD_MS);
+    return this.clock !== null && spent.t0 !== undefined && spent.ops > 0 && this.clock() - spent.t0 >= (spent.ahead === true ? ISO_AHEAD_BUILD_MS : ISO_HELD_BUILD_MS);
   }
 
   /** Slots with the one whose build an earlier frame began first (it goes on before another begins). */

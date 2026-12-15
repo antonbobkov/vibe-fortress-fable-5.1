@@ -196,14 +196,6 @@ export const ISO_LAYER_DRAW_OPS_MIN = 60;
  * nothing else to draw of layers, while they fit within ISO_AHEAD_CANVAS_SHARE of ISO_LAYER_CANVAS_BYTES.
  */
 export const ISO_AHEAD_BUILD_MS = 1;
-
-/**
- * T-1115: the graphical map's frame budget on the game's clock, ms (performance-budget.md § Rendering
- * budget): a settled frame builds ahead only within what is left of it once its own build and the last
- * frame's draw are counted, at most ISO_AHEAD_BUILD_MS, and not at all with less than ISO_AHEAD_MIN_MS left.
- */
-export const ISO_FRAME_BUDGET_MS = 8;
-export const ISO_AHEAD_MIN_MS = 0.25;
 export const ISO_AHEAD_DRAW_MS = 1;
 export const ISO_AHEAD_CANVAS_SHARE = 0.75;
 

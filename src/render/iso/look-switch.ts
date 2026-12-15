@@ -38,11 +38,3 @@ export const inkSwitch = { off: false };
  * buried pictures with what is under and over them not kept. The game never sets them.
  */
 export const pass8Switch = { keysOff: false, composerOff: false, buriedOff: false };
-
-/**
- * The frame measurement's switches for T-1115's ninth pass (`test/perf/graphics-frame-page.ts`), each
- * turning a part of the pass off, as before it: `aheadOff`, a settled frame builds the views a level up
- * and down ahead for ISO_AHEAD_BUILD_MS whatever the frame has taken, not only in the time it has to
- * spare within ISO_FRAME_BUDGET_MS. The game never sets them.
- */
-export const pass9Switch = { aheadOff: false };
