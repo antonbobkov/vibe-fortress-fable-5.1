@@ -24,3 +24,26 @@ Mock-ups of the arrival view at zoom 1 and 2 (the `pt12-a` save `out/playtest-12
 ## Tests
 
 Goldens of the arrival view if a change is picked; the frame budget at zoom 1 as T-1194 measured it.
+
+## Options
+
+Mock-ups 2026-12-14 (branch `t-pt12-look`): `reports/designs/2026-12-14-playtest-12-looks.html` § 1, pictures `out/t-pt12-look-mockups/hill-*.png`. Play-test 12's `pt12a-d5` save played on to day 7 at noon on master after T-1214, zoom 2 (the hill south-east of the wagon) and zoom 1 (the arrival view), each drawn by the game at 1920 × 1080 with `src/render/iso/layers/terrain.ts` patched as Vite loads it (mock-up code on branch `t-pt12-look-mockups`, not for master).
+
+What the marks are (probed on the save):
+
+- The near-black bands are cut tops whose column reaches a **ramp** first: the hill's slope steps up a level there, and `hillGround` takes only a floor or a plant's or boulder's ground, so those tiles keep the bare slate hatch. They follow the hill's steps, so they run in saw-tooth lines.
+- The striped rims are the **outdoor ramps on the view's level** (the slope from the meadow up onto the hill), drawn as bare ground in each tile's own soil (loam, sand, clay), so they alternate brown, tan and red, tile by tile.
+
+| | What changes | Cost |
+|---|---|---|
+| Now | Black bands in the ghost; striped rims; long ridges read as roads at zoom 1 | — |
+| A | A ramp over the cut ghosts as the hill's ground (the meadow's grass): the bands go, the ghost is one area | `hillGround` takes an outdoor ramp; its ground gets the grass flag; spec 23 one clause; hill goldens |
+| B | A, and the outdoor ramps in one soil brown | as A plus the ramp's tint; at zoom 1 the ridges read even more as dirt roads with kerbs |
+| C | A, and an outdoor ramp takes its grassy neighbours' grass (`tile:ramp/grass`, which exists): the rims become green banks | small (a meadow-grass rule for ramps, as plants have); every surface ramp turns green (goldens with outdoor ramps) |
+| D | C, and the ghost stronger (ground 0.7, plants 0.5, from 0.45 and 0.3) | two constants; the cut's hatching shows less, so a ghost reads a little more like the view's own ground |
+
+**Recommendation: C.** A alone removes the bands (the main fault) for a few lines; C also turns the striped rims into grassy banks, so a hill reads as raised meadow and not as a road with kerbs. B makes the road look worse. D's stronger ghost blurs the "this is above your level" cue T-1194 chose 0.45 for, for little gain once the bands and stripes are gone.
+
+## Decision
+
+2026-12-15 (orchestrator, a play-test finding): **C**. Ramps under the hill ghost are drawn as grass, and outdoor ramps take their neighbours' grass, so the rims read as green banks. Hill goldens and any golden with surface ramps change.

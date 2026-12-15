@@ -21,3 +21,23 @@ Mock-ups at 1920 × 1080 of three panels (Designate, Build, a workshop), then th
 ## Tests
 
 UI layout tests at 1920 × 1080 for the pick.
+
+## Options
+
+Mock-ups 2026-12-14 (branch `t-pt12-look`): `reports/designs/2026-12-14-playtest-12-looks.html` § 2, pictures `out/t-pt12-look-mockups/panel-*.png`. Play-test 12's `pt12a-d5` save played on to day 7 at noon on master, the whole screen drawn by the game at 1920 × 1080 in graphics mode with Designate (`d`), Build (`b`) and the carpenter's workshop (a click on it) open; `src/render/cellbuffer.ts`'s `computeLayout` patched as Vite loads it, C and D by the Interface size setting (mock-up code on branch `t-pt12-look-mockups`).
+
+Why it is so wide: at 1920 × 1080 graphics mode's Auto Interface size is 1.5 (24 px cells, the 80 × 45 grid of the 1280 × 800 layout, 23 § Canvas and cells), and the sidebar is `SIDEBAR_COLS` = 36 of those 80 columns: 864 px.
+
+| | What changes | Cost |
+|---|---|---|
+| Now | 36 of 80 columns (45%); Designate fills 12 rows, Build 8 | — |
+| A | The panel 30 columns (720 px, 38%) in graphics mode | panels are laid out for 36 columns: Designate's right column and the workshop's keys are cut (`»`); each panel's graphics layout would have to reflow (M–L) and the gain is 6 columns |
+| B | The panel as tall as its content, under the stock bar, laid over the map, which keeps the whole width; a panel as tall as the view (a workshop, the Build list) is laid out as now, the map's widgets left of it | `computeLayout` and the iso view's rect; each panel reports its rows (the world map already does); the minimap and camera bar step left only when a panel reaches them (M) |
+| C | Auto Interface size picks 1 at 1920 × 1080 (16 px cells, a 120 × 67 grid): the panel 576 px (30%), every text and widget at 16 px | `graphicsAutoZoom`'s rule (S); spec 23's sentence on the grid growing with the window; the text is as large as glyph mode's at 1280 × 800 |
+| D | C and B | both |
+
+**Recommendation: D, C first.** C is a one-rule change that gives the map 70% of the width on every panel at once and shows the whole recipe list in a workshop; B then gives short panels (Designate, Military, the Wild tab, Look) back the rest of the map. A costs a reflow of every panel for little.
+
+## Decision
+
+2026-12-15 (orchestrator, a play-test finding): **D, in two steps.** First C: Auto Interface size picks 1 at 1920 × 1080, with spec 23 updated. Then B: short panels sized to their content and laid over the full-width map. Land C first and check it in a screenshot before starting B.
