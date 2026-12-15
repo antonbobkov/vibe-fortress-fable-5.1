@@ -3,6 +3,7 @@ name: Measure
 #   gh workflow run measure.yml --ref <branch> -f suite=sweep           (twenty seeds at shifts 0, 50, 100, 150 in parallel, then the verdict)
 #   gh workflow run measure.yml --ref <branch> -f suite=sweep -f base=<run id>      (the same, and the verdict pairs it with that sweep by seed and shift)
 #   gh workflow run measure.yml --ref <branch> -f suite=sweep -f rejudge=<run id>   (no seed jobs: the verdict job alone, over that sweep's results)
+#   gh workflow run measure.yml --ref <branch> -f suite=sweep -f perf_env="DEEPHOLM_STUDIES=0"   (T-1229: the seeds with these env vars, e.g. the fortress knowing everything)
 #   gh workflow run measure.yml --ref <branch> -f suite=scenario -f scenario=defence_year
 #   gh workflow run measure.yml --ref <branch> -f suite=instrument      (eight shifts in parallel, then the verdict)
 #   gh workflow run measure.yml --ref <branch> -f suite=year_one        (T-820: year_one at sixteen shifts, four to a job, then the verdict)
@@ -55,7 +56,7 @@ on:
         type: string
         default: ''
       perf_env:
-        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl); for suite=graphics, the browser half's (GRAPHICS_TRACE=1: the garbage collections in the long frames; GRAPHICS_PROFILE=1: the functions the frames at 4× spend their time in; GRAPHICS_ALLOC=1: the functions that allocate the most)"
+        description: "For suite=perf, the file's env vars, space-separated KEY=VALUE (e.g. T824_ARENA=1 T824_OUT=out/arena.jsonl); for suite=sweep, the seeds' (DEEPHOLM_STUDIES=0); for suite=graphics, the browser half's (GRAPHICS_TRACE=1: the garbage collections in the long frames; GRAPHICS_PROFILE=1: the functions the frames at 4× spend their time in; GRAPHICS_ALLOC=1: the functions that allocate the most)"
         type: string
         default: ''
       perf_filter:
@@ -95,7 +96,8 @@ jobs:
         env:
           THREE_YEARS_SEEDS_OUT: out/shift-${{ matrix.shift }}
           THREE_YEARS_SHIFT: ${{ matrix.shift }}
-        run: mkdir -p out/shift-${{ matrix.shift }} && npx vitest run -c vitest.perf.config.ts test/perf/three_years_seeds.test.ts -t "'three-years-${{ matrix.seed }}'" 2>&1 | tee out-log.txt; exit ${PIPESTATUS[0]}
+          PERF_ENV: ${{ inputs.perf_env }}
+        run: mkdir -p out/shift-${{ matrix.shift }} && env $PERF_ENV npx vitest run -c vitest.perf.config.ts test/perf/three_years_seeds.test.ts -t "'three-years-${{ matrix.seed }}'" 2>&1 | tee out-log.txt; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
         run: mv out-log.txt out/shift-${{ matrix.shift }}/three-years-${{ matrix.seed }}.log
