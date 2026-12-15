@@ -14,7 +14,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | T-1228 | [Four Benches, step 5: hints and the tutorial for studies](work/T-1228-four-benches-hints.md) | [src](archive/tasks/T-1225-four-benches-core.md) | — | open |
 | T-1229 | [Four Benches, step 6: a measured three-year run with studies, and tuning the numbers](work/T-1229-four-benches-measure.md) | [src](archive/tasks/T-1225-four-benches-core.md) | — | open |
 | T-1231 | [A party's brought workshops are known from the arrival, not from the first tick](work/T-1231-brought-at-arrival.md) | [src](archive/tasks/T-1230-four-benches-embark-screen.md) | — | open |
-| T-1232 | [In graphics mode a designation made while paused is not drawn until the tool is left](work/T-1232-gfx-designations-hidden-while-paused.md) | [play-test 13](../reports/audits/2026-12-15-playtest-13.md) | — | open |
 | T-1233 | [A laid-over panel that reaches the minimap moves the corner boxes into the middle of the map](work/T-1233-gfx-corner-boxes-jump-over-map.md) | [play-test 13](../reports/audits/2026-12-15-playtest-13.md) | — | open |
 | T-1235 | [The workshop panel's `t work it out` says "Choose a study" while the studies are out of sight](work/T-1235-workshop-work-it-out-key.md) | [play-test 13](../reports/audits/2026-12-15-playtest-13.md) | — | open |
 | T-1236 | [A study is counted in trials in one place and in points in another](work/T-1236-study-wording-trials-and-points.md) | [play-test 13](../reports/audits/2026-12-15-playtest-13.md) | — | open |

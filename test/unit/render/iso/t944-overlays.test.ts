@@ -5,11 +5,11 @@
  * when it is switched on, on the topmost drawn surface of the column (a wall's top a level up, a
  * floor, a liquid, the floor seen below an open tile); a designation under a dwarf is drawn under
  * the dwarf; a still frame (`animFrame` 0) shows every designation steady, the odd phase blinks a
- * queued one off and an assigned one brighter, and Reduced motion never blinks; the cached layers
- * are kept while nothing changes, a blink alternates between two kept layers, and a selected zone
- * changes the keys of its own chunks only. The overlays the hall cannot show (squad stations,
- * light, jobs, paths, a heard tunnel, an undiscovered designation) are drawn from a scene that
- * names them.
+ * queued one to its outline alone (T-1232) and an assigned one brighter, and Reduced motion never
+ * blinks; the cached layers are kept while nothing changes, a blink alternates between two kept
+ * layers, and a selected zone changes the keys of its own chunks only. The overlays the hall
+ * cannot show (squad stations, light, jobs, paths, a heard tunnel, an undiscovered designation)
+ * are drawn from a scene that names them.
  */
 
 import { readFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ import { DESIGNATION_TINTS } from '@render/compositor';
 import { fontGlyphMasks } from '@render/font-masks';
 import { IsoCamera } from '@render/iso/camera';
 import type { DiamondOp, DrawLayer, DrawList, DrawOp, LineOp, SpriteOp } from '@render/iso/draw-list';
-import { DESIGNATION_ALPHA, drawOverlays, EDGE_DASH_PX, lifted, TINT_LIFT, TUNNEL_TO_DIG_ALPHA } from '@render/iso/layers/overlays';
+import { DESIGNATION_ALPHA, DESIGNATION_EDGE_ALPHA, drawOverlays, EDGE_DASH_PX, lifted, TINT_LIFT, TUNNEL_TO_DIG_ALPHA } from '@render/iso/layers/overlays';
 import { ART_MODULES } from '@render/iso/painter';
 import { IsoProjection } from '@render/iso/projection';
 import { IsoRenderer, type LayerContext, type LayerTile } from '@render/iso/renderer';
@@ -214,13 +214,15 @@ describe('T-944 the overlays layer of the graphical map', () => {
     expect(creature).toBeGreaterThan(at);
   });
 
-  it('a still frame shows every designation steady; the odd phase blinks a queued one off; Reduced motion never blinks', () => {
+  it('a still frame shows every designation steady; the odd phase blinks a queued one to its outline (T-1232); Reduced motion never blinks', () => {
     const h = new Hall();
     expect(h.w.game.world.applyCommand({ type: 'Designate', kind: 'dig', tiles: [h.at(WALL)] }).ok).toBe(true);
     const top = h.middle(WALL, Z + 1);
     const dig = designationTint(Designation.Dig);
     expect(fillsAt(allOps(h.build({ animFrame: 0 })), top, dig)).toHaveLength(1);
     expect(fillsAt(allOps(h.build({ animFrame: 1 })), top)).toHaveLength(0);
+    // T-1232: in that phase its outline stays, so a still frame (a box made while paused) shows it.
+    expect(lines(allOps(h.build({ animFrame: 1 }))).filter((l) => l.color === dig && Math.abs(l.y0 - top.sy) <= ISO_TILE_H / 2)).toHaveLength(4);
     expect(fillsAt(allOps(h.build({ animFrame: 2 })), top, dig)).toHaveLength(1);
     expect(fillsAt(allOps(h.build({ animFrame: 1, reducedMotion: true })), top, dig)).toHaveLength(1);
   });
@@ -357,7 +359,7 @@ describe('T-944 the overlays a scene names', () => {
     }
   });
 
-  it('an assigned designation blinks brighter, a blocked one is steady, a queued one shows the bare tile', () => {
+  it('an assigned designation blinks brighter, a blocked one is steady, a queued one shows its outline alone (T-1232)', () => {
     const ov = new Map<TileIndex, readonly SceneOverlay[]>();
     const r0 = rig(ov);
     const at = (x: number, y: number): TileIndex => r0.map.index(x, y, 2);
@@ -371,6 +373,11 @@ describe('T-944 the overlays a scene names', () => {
     };
     for (const x of [1, 3, 5]) expect(fills(0, false, x)).toEqual([smooth]);
     expect(fills(1, false, 1)).toEqual([]);
+    // T-1232: the queued one's hidden phase keeps its outline in its tint, so a still frame shows it.
+    const edges = (animFrame: number, x: number): [Rgb, number, number][] =>
+      lines(rig(ov, { animFrame, reducedMotion: false }).draw(x, 1, 'static')).map((l) => [l.color, l.alpha, l.dash]);
+    expect(edges(1, 1)).toEqual(Array(4).fill([smooth, DESIGNATION_EDGE_ALPHA, 0]));
+    expect(edges(0, 1)).toEqual(edges(1, 1));
     expect(fills(1, false, 3)).toEqual([brighten(smooth, DESIGNATION_PULSE_FACTOR)]);
     expect(fills(1, false, 5)).toEqual([smooth]);
     for (const x of [1, 3, 5]) expect(fills(1, true, x)).toEqual([smooth]);
