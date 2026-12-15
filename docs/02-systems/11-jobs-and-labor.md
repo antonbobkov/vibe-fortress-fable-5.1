@@ -167,6 +167,7 @@ Priority 1 jobs are done before a want-level need; priority ≥ 3 jobs yield to 
 
 - `jobs.list(state?)`, `jobs.get(id)`, `jobs.byKey(key)`, `jobs.forWorker(dwarfId)`
 - `jobs.stateByKey(key)` — the state of the job with that key, or null, without a copy of the job (read each frame by the map)
+- `jobs.peek(id)` — the job with that id, or undefined, without a copy: read only, within the call that asked (13 reads the job of each of its reservations every items tick)
 - `jobs.blockedReason(id)`, `jobs.counts()` (open, claimed, blocked by reason)
 - `jobs.unfoundInput(id)` — the index of the first input a job still needs whose units its blocked retry does not find from the job's retry origin (§ Blocked jobs: labels only, no path search, nothing reserved), or -1 when every one is found or there is no such job (the Jobs panel's "out of reach")
 - `jobs.laborEnabled(dwarfId, labor)`, `jobs.laborPriority(labor)`, `jobs.workersWithLabor(labor)`

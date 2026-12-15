@@ -42,6 +42,8 @@ export interface JobsView {
     readonly priority?: number; readonly createdTick?: number; readonly claimedTick?: number; readonly target?: { readonly ref: number };
     readonly data: Readonly<Record<string, unknown>>;
   } | undefined;
+  /** `get` without the copy, read within the call (11's `jobs.peek`). */
+  peek?(id: number): ReturnType<JobsView['get']>;
   byKey(key: string): { readonly id: number; readonly state?: string } | undefined;
   list(): readonly { readonly id: number; readonly producer: string; readonly workTile: unknown; readonly target?: { readonly ref: number }; readonly data: Readonly<Record<string, unknown>> }[];
 }
@@ -1489,7 +1491,8 @@ export class Hauling {
     const due: { jobId: number; item: EntityId; sp: EntityId }[] = [];
     const now = this.core.host.tick();
     for (const key of Array.from(store.reservations.keys())) {
-      const job = view.get(store.reservations.get(key) as number);
+      const jobId = store.reservations.get(key) as number;
+      const job = view.peek !== undefined ? view.peek(jobId) : view.get(jobId);
       if (job === undefined) store.releaseKey(key);
       else if (key.startsWith('c') && this.containerMoved(job)) this.host.jobs().cancel(job.id, 'target_invalid');
       else if (this.turnUp(job, key, now)) due.push({ jobId: job.id, item: job.target?.ref ?? 0, sp: job.data['stockpile'] as EntityId });

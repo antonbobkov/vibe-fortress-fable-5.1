@@ -8,6 +8,11 @@ import { DenseComponentStore, ENTITY_KINDS, MapComponentStore, SortedIndexList, 
 import { RngStream } from '@core/rng';
 import type { EntityId, TileIndex } from '@core/types';
 import { rect } from '../scenarios/m1-helpers';
+import { HeadlessGame } from '@app/headless';
+import { loadGame, saveGame } from '@app/game-save';
+import type { ItemsReader } from '@systems/items';
+import type { JobsReader } from '@systems/jobs/reader';
+import { RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
 import { TestWorld } from '../scenarios/test-world';
 
 describe('T-1161 pass 8: the sorted index lists', () => {
@@ -167,5 +172,31 @@ describe('T-1161 pass 8: the tiles out of the way kept across the reservations o
     }
     expect(reserved.length).toBeGreaterThan(5);
     for (const key of reserved) reservations.delete(key);
+  });
+});
+
+describe("T-1161 pass 8: renown's portable terms written at the load", () => {
+  it('a loaded game holds the terms at the cap and reads the wealth the saved one read', async () => {
+    const a = new HeadlessGame({ seed: 't1161-pass8-load', world: 'flat-test', embark: 'default' });
+    a.step(50);
+    const before = a.world.readers.of<ItemsReader>('13').portableWealth(RENOWN_PORTABLE_CAP);
+    const b = (await loadGame(await saveGame(a, { kind: 'manual' }))).game;
+    const core = (b.world.scheduler.byId('13') as unknown as { core: { termsCap: number | null } }).core;
+    expect(core.termsCap).toBe(RENOWN_PORTABLE_CAP);
+    expect(b.world.readers.of<ItemsReader>('13').portableWealth(RENOWN_PORTABLE_CAP)).toEqual(before);
+    a.step(200);
+    b.step(200);
+    expect(b.hash()).toBe(a.hash());
+  });
+});
+
+describe("T-1161 pass 8: 11's jobs read without a copy", () => {
+  it('peek gives the job get copies, and nothing a copy would not', () => {
+    const w = new TestWorld({ seed: 't1161-pass8-peek', world: 'flat-test', embark: 'none', surfaceWildlife: 'none' });
+    const board = w.game.world.services.jobs as unknown as { create(key: string, spec: Record<string, unknown>): number };
+    const reader = w.readers.of<JobsReader>('11');
+    const ids = Array.from({ length: 5 }, (_, k) => board.create(`test:${k}`, { type: 'haul_to_stockpile', target: { kind: 'tile', ref: w.index(5 + k, 5, 32) }, workTile: w.index(5 + k, 6, 32), inputs: [], data: { slotKey: `t${k}` } }));
+    for (const id of [...ids, 99_999]) expect(reader.peek(id)).toEqual(reader.get(id));
+    expect(reader.peek(ids[0] as number)).toBe(reader.peek(ids[0] as number));
   });
 });
