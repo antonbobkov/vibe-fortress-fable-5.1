@@ -105,7 +105,9 @@ export function idsToStrings(component: string, value: unknown, registry: Regist
     const f = fields[k] as IdField;
     const table = registry.table(f.table);
     mapPath(copy, f.path.split('.'), (leaf) => {
-      if (typeof leaf !== 'number') return leaf;
+      // A negative index is no row of the table: a study order's `recipe` names its study by the
+      // negative of the study's row number, and is saved as that number (12 § Studies).
+      if (typeof leaf !== 'number' || leaf < 0) return leaf;
       return leaf === 0 ? null : table.idOf(leaf);
     });
   }

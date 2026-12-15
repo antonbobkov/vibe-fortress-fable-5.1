@@ -167,6 +167,10 @@ describe('Four Benches: what a fortress knows', () => {
     expect(w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: kitchen, index: 0, patch: { priority: 7 } })).toEqual({ ok: true });
     expect(reader(w).ordersOf(kitchen)[0]?.priority).toBe(7);
     expect(w.game.world.applyCommand({ type: 'EditWorkOrder', workshopId: kitchen, index: 0, patch: { recipeId: 'cook_easy_meal' } }).ok).toBe(false);
+    // T-1229: a game saved with study orders standing (a workshop's and a global one) loads with them.
+    const loaded = roundTrip(w.game).game.world.readers.of<WorkshopsReader>('12');
+    expect(loaded.study('kit_fine')).toEqual({ points: 0, size: 60, done: false, orderedAt: kitchen });
+    expect(loaded.study('ws_butcher')?.orderedAt).toBe(0);
     const all = world('benches-order-all', false);
     const k2 = built(all, 'kitchen', all.index(10, 10, Z));
     expect(order(all, k2, { studyId: 'kit_fine' }).ok).toBe(false);

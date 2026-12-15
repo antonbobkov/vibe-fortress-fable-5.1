@@ -5,8 +5,15 @@
  * ordered its study and the trials made; for each recipe study, the day ordered and done; the trials'
  * dwarves, and what the trials used up, by the trial's input. A fortress that knows everything
  * (studies off) has `studying: false` and empty records.
+ *
+ * Beds, studies on and off alike (play-test 13: no bed until the farmer's workshop was worked out):
+ * the day the first building tagged `sleep` was completed and its type, the day the fortress first
+ * had as many as its adults, and the share of the nights slept on the floor in each 28-day season of
+ * the first year.
  */
+import { C } from '@core/components';
 import { TICKS_PER_DAY } from '@core/constants';
+import type { DwarvesReader } from '@systems/dwarves';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import type { TestWorld } from '../scenarios/test-world';
 import { studyLog } from '../scenarios/script-studies';
@@ -23,6 +30,8 @@ export interface StudyFigures {
   readonly spent: Record<string, number>;
   /** Refused script commands by what they asked for (a workshop type or a recipe id). */
   readonly asked: Record<string, number>;
+  /** The first sleep building completed (day, type), the day beds first matched the adults, floor nights by season of year 1. */
+  readonly beds: { first: number | null; firstType: string | null; enough: number | null; floorPct: number[]; nights: number[] };
 }
 
 export class StudyWatch {
@@ -30,10 +39,16 @@ export class StudyWatch {
   private readonly recipesDone = new Map<string, number>();
   private readonly trials = new Map<string, number>();
   private readonly dwarves = new Set<number>();
+  private firstBed: { day: number; type: string } | null = null;
+  private enoughBeds: number | null = null;
+  private sleepBuildings = 0;
+  private readonly floor = [0, 0, 0, 0];
+  private readonly nights = [0, 0, 0, 0];
   private readonly unsub: () => void;
 
   constructor(private readonly w: TestWorld) {
     const day = (): number => Math.floor(w.tick / TICKS_PER_DAY) + 1;
+    const buildingRows = w.game.registry.table<{ id: string; tags?: string[] }>('buildings');
     this.unsub = w.game.world.onEvents((events) => {
       for (const e of events) {
         if (e.type === 'WorkshopBrought') {
@@ -46,6 +61,20 @@ export class StudyWatch {
           const id = String(e['studyId']);
           this.trials.set(id, (this.trials.get(id) ?? 0) + 1);
           this.dwarves.add(Number(e['dwarfId']));
+        } else if (e.type === 'BuildingCompleted') {
+          const b = w.game.world.entities.get(Number(e['id']), C.Building);
+          const row = b === undefined ? undefined : buildingRows.byIndex(b.type);
+          if (row?.tags?.includes('sleep') === true) {
+            this.sleepBuildings += 1;
+            this.firstBed ??= { day: day(), type: row.id };
+            if (this.enoughBeds === null && this.sleepBuildings >= w.readers.of<DwarvesReader>('10').adults().length) this.enoughBeds = day();
+          }
+        } else if (e.type === 'Slept') {
+          const season = Math.floor((day() - 1) / 28);
+          if (season < 4) {
+            this.nights[season] = (this.nights[season] ?? 0) + 1;
+            if (e['onFloor'] === true) this.floor[season] = (this.floor[season] ?? 0) + 1;
+          }
         }
       }
     });
@@ -77,6 +106,8 @@ export class StudyWatch {
         recipes[row.id] = { ordered: orderedDay(row.id), done: this.recipesDone.get(row.id) ?? null, trials, size: row.size };
       }
     }
-    return { studying: reader.studying(), workshops, recipes, trials: total, trialDwarves: this.dwarves.size, spent, asked: Object.fromEntries(log.asked) };
+    const beds = { first: this.firstBed?.day ?? null, firstType: this.firstBed?.type ?? null, enough: this.enoughBeds,
+      floorPct: this.floor.map((f, i) => Math.round((1000 * f) / Math.max(1, this.nights[i] ?? 0)) / 10), nights: [...this.nights] };
+    return { studying: reader.studying(), workshops, recipes, trials: total, trialDwarves: this.dwarves.size, spent, asked: Object.fromEntries(log.asked), beds };
   }
 }
