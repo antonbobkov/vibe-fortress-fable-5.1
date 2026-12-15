@@ -46,6 +46,7 @@ import { drawOverlays, overlayKey, overlayTiles } from './layers/overlays';
 import { drawPlants, plantTiles } from './layers/plants';
 import { drawTerrain } from './layers/terrain';
 import { drawWeather, flashNow, groundY, isGround, weatherTiles } from './layers/weather';
+import { pass8Switch } from './look-switch';
 import { DrawOrder, REACH_SIDE_PX, REACH_UP_LEVELS, REDRAW_REACH, TileLayer } from './order';
 import { ISO_TILE_BASIS, viewDelta, type IsoProjection, type Turn } from './projection';
 import { bodySolidBox, hiddenShare, type SilhouettePixels, silhouetteArea, silhouettePixels, solidCount } from './silhouette';
@@ -340,6 +341,9 @@ interface LayerNames {
   viewZ: number;
   key: string;
   place: string;
+  /** T-1115: the overlays' part of the key last added and the whole key made of them, kept so a frame of the same overlays makes no string (a string made anew is hashed again by each lookup). */
+  overlay: string | null;
+  full: string;
 }
 
 /** A view a frame draws or builds for: a camera's turn and level, its cut, and its layers in view by level. */
@@ -1227,7 +1231,12 @@ export class IsoRenderer {
         const distance = chunk[2];
         const version = cache.levelVersion(cx, cy, k);
         const names = this.namesOf(cx, cy, k, camera.turn, light, camera.z);
-        const key = names.key + overlayKey(frame, cx, cy, k);
+        const overlay = overlayKey(frame, cx, cy, k);
+        if (names.overlay !== overlay) {
+          names.overlay = overlay;
+          names.full = names.key + overlay;
+        }
+        const key = pass8Switch.keysOff ? names.key + overlay : names.full;
         const layer = cache.get(key, version);
         const place = names.place;
         const slot: Slot = { cx, cy, k, key, version, distance, place, older: layer === undefined ? cache.standIn(place) : undefined, layer };
@@ -1250,13 +1259,14 @@ export class IsoRenderer {
     const at = (((k * 4 + turn) * cache.rows + cy) * cache.cols + cx) * (ISO_LEVELS_BELOW + 1) + Math.max(0, Math.min(ISO_LEVELS_BELOW, viewZ - k));
     let n = this.names.get(at);
     if (n === undefined) {
-      n = { light, viewZ, key: layerKey(cx, cy, k, turn, light, viewZ), place: layerPlace(cx, cy, k, turn, viewZ) };
+      n = { light, viewZ, key: layerKey(cx, cy, k, turn, light, viewZ), place: layerPlace(cx, cy, k, turn, viewZ), overlay: null, full: '' };
       this.names.set(at, n);
     } else if (n.light !== light || n.viewZ !== viewZ) {
       if (n.viewZ !== viewZ) n.place = layerPlace(cx, cy, k, turn, viewZ);
       n.light = light;
       n.viewZ = viewZ;
       n.key = layerKey(cx, cy, k, turn, light, viewZ);
+      n.overlay = null;
     }
     return n;
   }

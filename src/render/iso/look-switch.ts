@@ -27,3 +27,14 @@ export const lightSwitch = { off: false };
  * the box of the pixels it can draw. The game never sets it.
  */
 export const inkSwitch = { off: false };
+
+/**
+ * The frame measurement's switches for T-1115's eighth pass (`test/perf/graphics-frame-page.ts`), each
+ * turning a part of the pass off, as before it: `keysOff`, the renderer makes a layer's whole key anew
+ * for each lookup, the layer cache moves each layer asked for to the end of its map, and with no
+ * weather the weather layer is asked of every tile; `composerOff`, the
+ * composer walks every column of a row with a marked cell and each hash's whole chain of pictures;
+ * `buriedOff`, a cell a buried picture reaches is drawn from the low base up each time, the
+ * buried pictures with what is under and over them not kept. The game never sets them.
+ */
+export const pass8Switch = { keysOff: false, composerOff: false, buriedOff: false };

@@ -23,6 +23,7 @@ import type { ReaderSet } from '@core/readers';
 import { C } from '@core/components';
 import { CHUNK_SIZE } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
+import { pass8Switch } from './look-switch';
 
 /** What a dirty rule may mark. */
 export interface DirtyMarks {
@@ -104,6 +105,12 @@ export interface Versioned {
   readonly version: number;
 }
 
+/** A layer kept, with when it was last asked for or kept (the cache's count of both). */
+interface Kept<T> {
+  readonly layer: T;
+  used: number;
+}
+
 export class LayerCache<T extends Versioned = Versioned> {
   /** Chunk columns along x and y. */
   readonly cols: number;
@@ -112,7 +119,13 @@ export class LayerCache<T extends Versioned = Versioned> {
   /** Per chunk column and level, `(z * rows + cy) * cols + cx`: the marks of that level alone, and those of them that are not of its items alone. */
   private readonly levelVersions: Uint32Array;
   private readonly levelRedraws: Uint32Array;
-  private readonly built = new Map<string, T>();
+  /**
+   * The layers kept by key. T-1115: one asked for is stamped with the count, not moved to the end of
+   * the map (a delete and a set each frame for every layer in view); the least recently asked for or
+   * kept is the one with the lowest stamp, looked for when one has to go.
+   */
+  private readonly built = new Map<string, Kept<T>>();
+  private used = 0;
   /** The layer last put for each place, and each kept key's place: what stands in for a layer not yet built again. */
   private readonly latest = new Map<string, T>();
   private readonly placeOf = new Map<string, string>();
@@ -239,10 +252,14 @@ export class LayerCache<T extends Versioned = Versioned> {
   /** The layer built for `key`, if it is still at `version`. */
   get(key: string, version: number): T | undefined {
     const hit = this.built.get(key);
-    if (hit === undefined || hit.version !== version) return undefined;
-    this.built.delete(key);
-    this.built.set(key, hit);
-    return hit;
+    if (hit === undefined || hit.layer.version !== version) return undefined;
+    this.used += 1;
+    hit.used = this.used;
+    if (pass8Switch.keysOff) {
+      this.built.delete(key);
+      this.built.set(key, hit);
+    }
+    return hit.layer;
   }
 
   /**
@@ -251,20 +268,33 @@ export class LayerCache<T extends Versioned = Versioned> {
    */
   put(layer: T, place?: string): void {
     this.built.delete(layer.key);
-    this.built.set(layer.key, layer);
+    this.used += 1;
+    this.built.set(layer.key, { layer, used: this.used });
     if (place !== undefined) {
       this.latest.set(place, layer);
       this.placeOf.set(layer.key, place);
     }
     if (this.built.size > LAYERS_KEPT) {
-      const oldest = this.built.keys().next();
-      if (oldest.done !== true) this.forget(oldest.value);
+      const oldest = pass8Switch.keysOff ? this.built.keys().next().value : this.leastUsed();
+      if (oldest !== undefined) this.forget(oldest);
     }
+  }
+
+  /** The key of the layer least recently asked for or kept. */
+  private leastUsed(): string | undefined {
+    let key: string | undefined;
+    let least = Infinity;
+    for (const [k, e] of this.built) {
+      if (e.used >= least) continue;
+      least = e.used;
+      key = k;
+    }
+    return key;
   }
 
   /** The layer kept for `key` at whatever version, without touching its place in the queue. */
   peek(key: string): T | undefined {
-    return this.built.get(key);
+    return this.built.get(key)?.layer;
   }
 
   /** The layer last built for a place under any key and version, while it is kept: drawn until the place's layer is built again. */
@@ -273,7 +303,7 @@ export class LayerCache<T extends Versioned = Versioned> {
   }
 
   private forget(key: string): void {
-    const layer = this.built.get(key);
+    const layer = this.built.get(key)?.layer;
     this.built.delete(key);
     const place = this.placeOf.get(key);
     this.placeOf.delete(key);

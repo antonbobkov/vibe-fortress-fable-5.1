@@ -37,7 +37,7 @@ import type { IsoCtx } from './backend-canvas';
 import type { FrameRef } from '../sprites/atlas';
 import { ISO_FLASH_GAIN } from '../constants';
 import { type Bounds, type DrawLayer, type DrawList, type DrawOp, flashMask, inkBoundsInto, opBounds, opBoundsInto } from './draw-list';
-import { inkSwitch } from './look-switch';
+import { inkSwitch, pass8Switch } from './look-switch';
 
 /** Where the ops of one call land: world px `(x, y)` at `(ox + x × zoom, oy + y × zoom)`. */
 export interface Placement {
@@ -113,6 +113,28 @@ interface Base extends Surface {
   drawn: readonly Drawn[];
   /** Where its last drawing changed its pixels (world px) and its stamp before it; null when it was drawn whole. */
   changes: { readonly from: number; readonly boxes: readonly Bounds[] } | null;
+}
+
+/**
+ * T-1115: the frame's buried pictures with what is under and over them, kept: the low base, then from
+ * the lowest level with buried pictures up to the last with a layer in view, each level's layers and
+ * the buried pictures (those of the levels below that last), in order; what a cell a buried picture
+ * reaches is drawn again over, but the pictures of the levels from that last up. Drawn cell by cell as
+ * the frames need them (`have`), and kept while its base, its low base and its buried pictures are the
+ * same, a cell drawn again where they changed.
+ */
+interface Under extends Base {
+  fw: number;
+  fh: number;
+  lowest: number;
+  last: number;
+  levels: number;
+  baseStamp: number;
+  lowStamp: number;
+  /** The buried pictures it holds. */
+  ops: DrawnOps;
+  /** Each cell of the frame's grid: 1 when it holds the cell as it is now. */
+  have: Uint8Array;
 }
 
 const idOf = (l: DrawLayer): string => `${l.key}@${l.version}`;
@@ -272,9 +294,18 @@ class DrawnOps {
 
   /** Filled from a list. */
   fill(list: DrawList): this {
+    return this.fillUpTo(list, list.levels.length, true);
+  }
+
+  /** T-1115: filled with the moving pictures of a list's levels below `upTo` alone (the buried pictures a base holds), no top ops. */
+  fillBelow(list: DrawList, upTo: number): this {
+    return this.fillUpTo(list, upTo, false);
+  }
+
+  private fillUpTo(list: DrawList, upTo: number, top: boolean): this {
     const levels = list.levels;
-    let count = list.top.length;
-    for (let n = 0; n < levels.length; n += 1) count += (levels[n] as DrawList['levels'][number]).moving.length;
+    let count = top ? list.top.length : 0;
+    for (let n = 0; n < upTo; n += 1) count += (levels[n] as DrawList['levels'][number]).moving.length;
     if (count > this.level.length) {
       const cap = Math.max(count, this.level.length * 2);
       this.level = new Int32Array(cap);
@@ -286,11 +317,12 @@ class DrawnOps {
     let k = 0;
     for (let n = 0; n < levels.length; n += 1) {
       this.starts[n] = k;
+      if (n >= upTo) continue;
       const moving = (levels[n] as DrawList['levels'][number]).moving;
       for (let j = 0; j < moving.length; j += 1) k = this.put(k, moving[j] as DrawOp, n);
     }
     this.starts[levels.length] = k;
-    for (let j = 0; j < list.top.length; j += 1) k = this.put(k, list.top[j] as DrawOp, -1);
+    if (top) for (let j = 0; j < list.top.length; j += 1) k = this.put(k, list.top[j] as DrawOp, -1);
     this.n = k;
     return this;
   }
@@ -314,6 +346,8 @@ class DrawnOps {
 
 /** {@link changedBoxes}' table of hashes (open addressing: each slot the index + 1 of the first op of its hash) and its chains. */
 let hashTable = new Int32Array(1024);
+/** T-1115: each slot's first index + 1 not yet matched (0: none left): the chain is walked from it, not past the matched ones. */
+let hashHead = new Int32Array(1024);
 let hashNext = new Int32Array(256);
 let hashUsed = new Uint8Array(256);
 
@@ -326,12 +360,17 @@ let hashUsed = new Uint8Array(256);
 function changedBoxes(was: DrawnOps, now: DrawnOps, out: Boxes): boolean {
   let size = 1024;
   while (size < was.n * 2) size *= 2;
-  if (hashTable.length < size) hashTable = new Int32Array(size);
+  if (hashTable.length < size) {
+    hashTable = new Int32Array(size);
+    hashHead = new Int32Array(size);
+  }
   if (hashNext.length < was.n) {
     hashNext = new Int32Array(was.n * 2);
     hashUsed = new Uint8Array(was.n * 2);
   }
   const table = hashTable;
+  const head = hashHead;
+  const heads = !pass8Switch.composerOff;
   const next = hashNext;
   const used = hashUsed;
   const mask = size - 1;
@@ -345,6 +384,7 @@ function changedBoxes(was: DrawnOps, now: DrawnOps, out: Boxes): boolean {
     next[n] = (table[s] as number) - 1;
     table[s] = n + 1;
   }
+  if (heads) head.set(table.subarray(0, size));
   const start = out.n;
   let last = -1;
   for (let d = 0; d < now.n; d += 1) {
@@ -355,14 +395,23 @@ function changedBoxes(was: DrawnOps, now: DrawnOps, out: Boxes): boolean {
     while (table[s] !== 0 && was.hash[(table[s] as number) - 1] !== h) s = (s + 1) & mask;
     // The earliest unused picture of `was` that draws the same at the same level.
     let match = -1;
-    for (let n = (table[s] as number) - 1; n >= 0; n = next[n] as number) {
+    const first = (heads ? (head[s] as number) : (table[s] as number)) - 1;
+    for (let n = first; n >= 0; n = next[n] as number) {
       if (used[n] === 1) continue;
       if (was.level[n] === level && sameDraw(was.ops[n] as DrawOp, op)) {
         match = n;
         break;
       }
     }
-    if (match >= 0) used[match] = 1;
+    if (match >= 0) {
+      used[match] = 1;
+      // The chain's first unmatched moves past it, and past any matched after it.
+      if (heads && match === first) {
+        let h = next[match] as number;
+        while (h >= 0 && used[h] === 1) h = next[h] as number;
+        head[s] = h + 1;
+      }
+    }
     // New, or drawn before a picture it was drawn after: its box is drawn again, in the new order (its old place drew the same pixels).
     if (match < 0 || match < last) {
       now.pushWhole(d, out);
@@ -403,6 +452,21 @@ interface Cells {
   readonly mark: Uint8Array;
   /** Whether a row has a marked cell (a row with none is passed over whole). */
   readonly rows: Uint8Array;
+  /** T-1115: a marked row's first and last marked columns (a row's cells outside them are passed over). */
+  readonly lo: Int32Array;
+  readonly hi: Int32Array;
+}
+
+/** A row's marked columns widened to `cx0 … cx1`: set when the row was not marked yet. */
+function markRow(c: Cells, cy: number, cx0: number, cx1: number): void {
+  if (c.rows[cy] === 0) {
+    c.rows[cy] = 1;
+    c.lo[cy] = cx0;
+    c.hi[cy] = cx1;
+    return;
+  }
+  if (cx0 < (c.lo[cy] as number)) c.lo[cy] = cx0;
+  if (cx1 > (c.hi[cy] as number)) c.hi[cy] = cx1;
 }
 
 /** The cells {@link cellRange} found: `cx0, cy0, cx1, cy1`, inclusive. */
@@ -423,12 +487,12 @@ function cellRange(c: Cells, bx0: number, by0: number, bx1: number, by1: number)
 }
 
 /** The cells of a frame `fw × fh` from `(fx0, fy0)` that boxes reach, marked in `mark` (cleared first); null when they cover more than `MOST_REDRAWN_AREA` of it. */
-function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: number, mark: Uint8Array, rows: Uint8Array): Cells | null {
+function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: number, mark: Uint8Array, rows: Uint8Array, lo: Int32Array, hi: Int32Array): Cells | null {
   const gw = Math.ceil(fw / CELL);
   const gh = Math.ceil(fh / CELL);
   mark.fill(0, 0, gw * gh);
   rows.fill(0, 0, gh);
-  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows };
+  const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows, lo, hi };
   let covered = 0;
   const xs = boxes.xs;
   for (let b = 0; b < boxes.n; b += 1) {
@@ -437,7 +501,7 @@ function dirtyCells(boxes: Boxes, fx0: number, fy0: number, fw: number, fh: numb
     const cx1 = range[2] as number;
     const cy1 = range[3] as number;
     for (let cy = range[1] as number; cy <= cy1; cy += 1) {
-      rows[cy] = 1;
+      markRow(c, cy, cx0, cx1);
       for (let cx = cx0; cx <= cx1; cx += 1) {
         const k = cy * gw + cx;
         if (mark[k] !== 0) continue;
@@ -496,10 +560,12 @@ function cellBoxes(c: Cells, kind: number, out: Boxes): void {
     }
     let nextN = 0;
     let p = 0;
-    for (let cx = 0; cy < c.gh && cx < c.gw; cx += 1) {
+    // T-1115: only the row's marked columns.
+    const end = cy < c.gh && !pass8Switch.composerOff ? (c.hi[cy] as number) + 1 : c.gw;
+    for (let cx = cy < c.gh && !pass8Switch.composerOff ? (c.lo[cy] as number) : 0; cy < c.gh && cx < end; cx += 1) {
       if (c.mark[cy * c.gw + cx] !== kind) continue;
       const x0 = cx;
-      while (cx + 1 < c.gw && c.mark[cy * c.gw + cx + 1] === kind) cx += 1;
+      while (cx + 1 < end && c.mark[cy * c.gw + cx + 1] === kind) cx += 1;
       // The open runs that began left of this one end above it.
       while (p < openN && (open[p * 3] as number) < x0) close(p++, cy);
       if (p < openN && open[p * 3] === x0 && open[p * 3 + 1] === cx) {
@@ -600,6 +666,10 @@ export class FrameComposer {
    * buried pictures).
    */
   private low: Base | null = null;
+  /** The buried pictures kept with what is under and over them (null until a frame draws a cell they reach); its pictures' next list, and the boxes where it changed. */
+  private under: Under | null = null;
+  private spareUnderOps: DrawnOps | null = null;
+  private readonly underChanged = new Boxes();
   /** The base of a view not drawn yet (`DrawList.next`), drawn ahead; taken as the base by the first frame that draws most of its layers. */
   private ready: Ready | null = null;
   private frame: Surface | null = null;
@@ -616,11 +686,15 @@ export class FrameComposer {
   private readonly changed = new Boxes();
   private marks = new Uint8Array(0);
   private markedRows = new Uint8Array(0);
+  private markedLo = new Int32Array(0);
+  private markedHi = new Int32Array(0);
   private readonly rects = new Boxes();
   private readonly box = { x0: 0, y0: 0, x1: 0, y1: 0 };
   /** {@link buriedBoxes}' cells' marks, their boxes, and an op's box. */
   private buriedMarks = new Uint8Array(0);
   private buriedRows = new Uint8Array(0);
+  private buriedLo = new Int32Array(0);
+  private buriedHi = new Int32Array(0);
   private readonly buriedRects = new Boxes();
   private readonly opBox = new Float64Array(4);
 
@@ -715,8 +789,12 @@ export class FrameComposer {
         const gw = Math.ceil(fw / CELL);
         const gh = Math.ceil(fh / CELL);
         if (this.marks.length < gw * gh) this.marks = new Uint8Array(gw * gh);
-        if (this.markedRows.length < gh) this.markedRows = new Uint8Array(gh);
-        cells = dirtyCells(changed, fx0, fy0, fw, fh, this.marks, this.markedRows);
+        if (this.markedRows.length < gh) {
+          this.markedRows = new Uint8Array(gh);
+          this.markedLo = new Int32Array(gh);
+          this.markedHi = new Int32Array(gh);
+        }
+        cells = dirtyCells(changed, fx0, fy0, fw, fh, this.marks, this.markedRows, this.markedLo, this.markedHi);
       }
     }
     if (cells !== null) {
@@ -726,7 +804,12 @@ export class FrameComposer {
         this.cellsAgain(f, cells, 1, base, list, levels.length, Math.max(0, last), inView, at, drawn);
         // The cells a buried picture reaches: from the low base, then the levels from the lowest with buried pictures up.
         if (low === null) this.cellsAgain(f, cells, 2, null, list, 0, 0, inView, at, drawn);
-        else this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
+        else if (pass8Switch.buriedOff) this.cellsAgain(f, cells, 2, low, list, lowest + 1, lowest, inView, at, drawn);
+        else {
+          // T-1115: copied from the buried pictures kept with what is under and over them, then the pictures from the last level up, as the other cells.
+          const under = this.underFor(list, cells, base, low, lowest, Math.max(0, last), inView, at, drawn);
+          this.cellsAgain(f, cells, 2, under, list, levels.length, Math.max(0, last), inView, at, drawn);
+        }
       } else this.cellsAgain(f, cells, 1, base, list, split + 1, split, inView, at, drawn);
     } else if (boxes !== null) this.wholeFrame(f, base, list, fx0, fy0, fw, fh, boxes, last, inView);
     else {
@@ -754,9 +837,14 @@ export class FrameComposer {
       ctx.fillStyle = this.draws.fill(list.background);
       ctx.fillRect(x, y, list.viewW, list.viewH);
     }
-    ctx.drawImage(frame.canvas, 0, 0, fw, fh, ox + fx0 * z, oy + fy0 * z, fw * z, fh * z);
+    this.blit(ctx, frame, fw, fh, ox + fx0 * z, oy + fy0 * z, z);
     if (list.flash !== undefined && list.flash.length > 0) this.flash(ctx, list.flash, frame, fx0, fy0, fw, fh, ox, oy, z);
     ctx.restore?.();
+  }
+
+  /** The frame canvas blitted to the view (its own method, so the measurement's probe times it apart). */
+  private blit(ctx: IsoCtx, frame: Surface, fw: number, fh: number, dx: number, dy: number, z: number): void {
+    ctx.drawImage(frame.canvas, 0, 0, fw, fh, dx, dy, fw * z, fh * z);
   }
 
   /**
@@ -813,11 +901,15 @@ export class FrameComposer {
     const gh = Math.ceil(fh / CELL);
     if (this.buriedMarks.length < gw * gh) this.buriedMarks = new Uint8Array(gw * gh);
     if (this.buriedRows.length < gh) this.buriedRows = new Uint8Array(gh);
+    if (this.buriedLo.length < gh) {
+      this.buriedLo = new Int32Array(gh);
+      this.buriedHi = new Int32Array(gh);
+    }
     const mark = this.buriedMarks;
     const rows = this.buriedRows;
     mark.fill(0, 0, gw * gh);
     rows.fill(0, 0, gh);
-    const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows };
+    const c: Cells = { fx0, fy0, fw, fh, gw, gh, mark, rows, lo: this.buriedLo, hi: this.buriedHi };
     const b = this.opBox;
     let covered = 0;
     for (let n = 0; n < last; n += 1) {
@@ -830,7 +922,7 @@ export class FrameComposer {
         const cx1 = range[2] as number;
         const cy1 = range[3] as number;
         for (let cy = range[1] as number; cy <= cy1; cy += 1) {
-          rows[cy] = 1;
+          markRow(c, cy, cx0, cx1);
           for (let cx = cx0; cx <= cx1; cx += 1) {
             const at = cy * gw + cx;
             if (mark[at] !== 0) continue;
@@ -878,7 +970,7 @@ export class FrameComposer {
    * then, level by level, the layers in view of the levels from `layersFrom` and the moving pictures
    * of the levels from `movingFrom` that reach those cells, in order; then the top ops that do.
    */
-  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): void {
+  private cellsAgain(f: IsoCtx, cells: Cells, kind: number, from: Base | null, list: DrawList, layersFrom: number, movingFrom: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps, movingTo = list.levels.length, top = true): void {
     const rects = this.rects;
     rects.clear();
     cellBoxes(cells, kind, rects);
@@ -957,19 +1049,97 @@ export class FrameComposer {
           }
         }
       }
-      if (n < movingFrom) continue;
+      if (n < movingFrom || n >= movingTo) continue;
       const first = drawn.starts[n] as number;
       this.drawOps(f, level.moving, at, (k) => {
         const b = (first + k) * 4;
         return reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind);
       });
     }
-    const top = drawn.starts[levels.length] as number;
-    for (let k = 0; k < list.top.length; k += 1) {
-      const b = (top + k) * 4;
+    const tops = drawn.starts[levels.length] as number;
+    for (let k = 0; top && k < list.top.length; k += 1) {
+      const b = (tops + k) * 4;
       if (reaches(cells, box[b] as number, box[b + 1] as number, box[b + 2] as number, box[b + 3] as number, kind)) this.draws.op(f, list.top[k] as DrawOp, at);
     }
     f.restore?.();
+  }
+
+  /**
+   * The kept buried pictures ({@link Under}) brought up to this frame where its cells marked 2 need
+   * them: a cell is drawn again (from the low base) when its base, its low base or its buried pictures
+   * changed there since it was drawn, and all of them when the frame's place or levels moved.
+   */
+  private underFor(list: DrawList, cells: Cells, base: Base, low: Base, lowest: number, last: number, inView: (l: DrawLayer) => boolean, at: Placement, drawn: DrawnOps): Base {
+    const { fx0, fy0, fw, fh, gw, gh } = cells;
+    const ops = (this.spareUnderOps ?? new DrawnOps()).fillBelow(list, last);
+    this.spareUnderOps = null;
+    let u = this.under;
+    let whole = u === null || u.x0 !== fx0 || u.y0 !== fy0 || u.fw !== fw || u.fh !== fh || u.lowest !== lowest || u.last !== last || u.levels !== list.levels.length;
+    const changed = this.underChanged;
+    changed.clear();
+    if (u !== null && !whole) {
+      if (u.baseStamp !== base.stamp) {
+        if (base.changes !== null && base.changes.from === u.baseStamp) for (const b of base.changes.boxes) changed.pushBounds(b);
+        else whole = true;
+      }
+      if (u.lowStamp !== low.stamp) {
+        if (low.changes !== null && low.changes.from === u.lowStamp) for (const b of low.changes.boxes) changed.pushBounds(b);
+        else whole = true;
+      }
+      if (!whole && !changedBoxes(u.ops, ops, changed)) whole = true;
+    }
+    if (u === null || u.canvas.width !== fw || u.canvas.height !== fh || u.have.length < gw * gh) {
+      const sf = this.surface(fw, fh, u);
+      u = { ...sf, stamp: 0, x0: fx0, y0: fy0, background: list.background, drawn: [], changes: null, fw, fh, lowest, last, levels: list.levels.length, baseStamp: base.stamp, lowStamp: low.stamp, ops, have: new Uint8Array(gw * gh) };
+      this.under = u;
+      whole = true;
+    } else {
+      this.spareUnderOps = u.ops;
+      u.x0 = fx0;
+      u.y0 = fy0;
+      u.fw = fw;
+      u.fh = fh;
+      u.lowest = lowest;
+      u.last = last;
+      u.levels = list.levels.length;
+      u.baseStamp = base.stamp;
+      u.lowStamp = low.stamp;
+      u.ops = ops;
+    }
+    const have = u.have;
+    if (whole) have.fill(0);
+    else {
+      const r = changed.xs;
+      for (let k = 0; k < changed.n * 4; k += 4) {
+        if (!cellRange(cells, r[k] as number, r[k + 1] as number, r[k + 2] as number, r[k + 3] as number)) continue;
+        const cx0 = range[0] as number;
+        const cx1 = range[2] as number;
+        const cy1 = range[3] as number;
+        for (let cy = range[1] as number; cy <= cy1; cy += 1) have.fill(0, cy * gw + cx0, cy * gw + cx1 + 1);
+      }
+    }
+    // The cells this frame needs that it does not hold, marked 3 and drawn.
+    const mark = cells.mark;
+    let any = false;
+    for (let cy = 0; cy < gh; cy += 1) {
+      if (cells.rows[cy] === 0) continue;
+      const end = cy * gw + (cells.hi[cy] as number);
+      for (let k = cy * gw + (cells.lo[cy] as number); k <= end; k += 1) {
+        if (mark[k] !== 2 || have[k] === 1) continue;
+        mark[k] = 3;
+        have[k] = 1;
+        any = true;
+      }
+    }
+    if (any) {
+      this.cellsAgain(u.ctx, cells, 3, low, list, lowest + 1, lowest, inView, at, drawn, last, false);
+      for (let cy = 0; cy < gh; cy += 1) {
+        if (cells.rows[cy] === 0) continue;
+        const end = cy * gw + (cells.hi[cy] as number);
+        for (let k = cy * gw + (cells.lo[cy] as number); k <= end; k += 1) if (mark[k] === 3) mark[k] = 2;
+      }
+    }
+    return u;
   }
 
   /**
