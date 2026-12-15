@@ -1,5 +1,5 @@
 /**
- * T-NEW wild-animals-where (play-test 12): each row of the Animals panel's Wild tab says where its
+ * T-1219 (play-test 12): each row of the Animals panel's Wild tab says where its
  * animal is, its distance and compass point from the hearth (the wagon with no hearth) and the
  * levels between them, and a click on the row or `Enter` chooses it and centres the view on the
  * animal, on its level (`panels.md` § Animals). The beast hints say what the tab does.
@@ -54,7 +54,7 @@ function wildRows(g: Game): string[] {
   return s.lines().map((line) => line.trimEnd().replace(/^ /, ''));
 }
 
-describe('T-NEW wild-animals-where the Wild tab says where each animal is and goes to it', () => {
+describe('T-1219 the Wild tab says where each animal is and goes to it', () => {
   it('a row names its distance and compass point from the wagon, and the levels between', async () => {
     const { g, bear, at } = await withBear(-20, 20);
     const wagonZ = g.host.readers.map.unpack(g.host.readers.of<BuildingsReader>('14').get(g.host.readers.of<BuildingsReader>('14').wagon())?.origin ?? 0).z;

@@ -32,5 +32,5 @@ Done.
 
 - `drawTooltip` (`src/ui/widgets/label.ts`) takes the open panel's rectangle: a box for a cell of the panel stands left of the panel, over the map under the stock bar, at the hovered row (the close button's on the row under it), wrapped to the columns left of the panel. Elsewhere the box keeps the row above (below on the top rows). Both modes.
 - 24 § Hover says so.
-- Test `test/unit/ui/graphical/t-new-gui-hover-box-covers-next-row.test.ts` (the unit rule in both modes, a long caption, a cell off the panel; at 1920×1080 the Animals panel's close button and a carpenter's recipe card: the box is left of the panel and the panel's text is drawn whole). The two 1920×1080 tests fail on the old call site.
+- Test `test/unit/ui/graphical/t1217-gui-hover-box-covers-next-row.test.ts` (the unit rule in both modes, a long caption, a cell off the panel; at 1920×1080 the Animals panel's close button and a carpenter's recipe card: the box is left of the panel and the panel's text is drawn whole). The two 1920×1080 tests fail on the old call site.
 - Shots: `out/t-pt12-ui-shots/before-2a-hover-recipe.png`, `before-2b-hover-close.png`, `after-2a-hover-recipe.png`, `after-2b-hover-close.png`.

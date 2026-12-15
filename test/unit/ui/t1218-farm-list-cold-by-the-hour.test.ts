@@ -1,5 +1,5 @@
 /**
- * T-NEW farm-list-cold-by-the-hour (play-test 12): a farm plot's crop list judges "too cold" and
+ * T-1218 (play-test 12): a farm plot's crop list judges "too cold" and
  * "too hot" by the season's growing temperature, the plot's temperature at the coldest and the
  * warmest hour of a clear day of the season (the test growth makes each hour), not by the hour's
  * reading: at 4 am and at 3 pm the list says the same (`panels.md` § Zones).
@@ -33,7 +33,7 @@ function stepTo(g: Game, hour: number): void {
   expect(g.host.readers.calendar.hour).toBe(hour);
 }
 
-describe('T-NEW farm-list-cold-by-the-hour the crop list judges the season, not the hour', () => {
+describe('T-1218 the crop list judges the season, not the hour', () => {
   it('at the day\'s coldest and warmest hour the current season\'s list marks the same crops; one too cold at 4 am alone is not marked', async () => {
     const { g, tile } = await plot();
     const ctx = g.fortress.ctx;

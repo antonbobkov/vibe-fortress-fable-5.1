@@ -1,5 +1,5 @@
 /**
- * T-NEW gui-hover-box-covers-next-row (play-test 12): a hover box of an open panel's cell stands
+ * T-1217 (play-test 12): a hover box of an open panel's cell stands
  * beside the panel, against its left edge over the map, from the hovered row down, never over a
  * control of the panel; the close button's box, on the title row, stands below-left of it (24 §
  * Rules, Hover). A box of any other cell keeps the rows above or below it.
@@ -77,7 +77,7 @@ function hover(g: Game, at: { col: number; row: number }): { before: string[]; a
   return { before, after: textOf(last(g), side), box: boxes[0] as Rect, side };
 }
 
-describe('T-NEW gui-hover-box-covers-next-row a panel\'s hover box stands beside the panel', () => {
+describe('T-1217 a panel\'s hover box stands beside the panel', () => {
   const caption = 'Buckler · 1 log of oak';
   const panel = { col: 40, row: 0, cols: 20, rows: 20 };
 

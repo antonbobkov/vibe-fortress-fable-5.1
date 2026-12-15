@@ -32,5 +32,5 @@ Done.
 - A click on a Wild row, or `Enter`, chooses the row and centres the view on the animal, on its level (`goTo`); the key line reads `[h] hunt toggle  [Enter] go to it`.
 - `hint_predator` and `hint_predator_open` end "[n] then [2] says where it is; a click on its row shows it."
 - Specs: `panels.md` § Animals, 08 § Player-facing behavior, the hints in `ui-keymap-and-screens.md`.
-- Test `test/unit/ui/t-new-wild-animals-where.test.ts` (the row's words, the compass, `n` `2` `Enter` and a click put an out-of-view bear in view, the hints' words). `t332-panels-orders-animals.test.ts` expects the new header.
+- Test `test/unit/ui/t1219-wild-animals-where.test.ts` (the row's words, the compass, `n` `2` `Enter` and a click put an out-of-view bear in view, the hints' words). `t332-panels-orders-animals.test.ts` expects the new header.
 - Shots: `out/t-pt12-ui-shots/before-4a-wild-tab.png`, `before-4b-wild-enter.png`, `after-4a-wild-tab.png`, `after-4b-wild-enter.png`.

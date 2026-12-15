@@ -35,7 +35,7 @@ function words(w: TestWorld, reason: string): string {
   return new Strings(w.game.registry).get(spec?.spec.stringKey ?? '', { hunter: 'Ulf' });
 }
 
-describe('T-NEW hunt alert cause: the alert says what the hunter lacks', () => {
+describe('Play-test 12 hunt alert cause: the alert says what the hunter lacks', () => {
   it('bolts lost, crossbow held: no_ammo, "carries no ammunition"', () => {
     const { w, hunter, target } = hunt('t-new-hunt-ammo', 'bolts');
     expect(w.events('HuntAbandoned')[0]).toMatchObject({ hunterId: hunter, targetId: target, reason: 'no_ammo' });

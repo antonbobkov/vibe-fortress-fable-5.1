@@ -1,5 +1,5 @@
 /**
- * T-NEW gfx-box-drag-diagonal-strip (play-test 12): in graphics mode a box dragged with a tool is
+ * T-1216 (play-test 12): in graphics mode a box dragged with a tool is
  * the map-aligned rectangle whose opposite corners are the tiles under the press and under the
  * release, whatever way the drag runs on the screen; the box drawn while dragging is that rectangle
  * (23 § Graphical mode › Keyboard and mouse). On the diagonal view a drag down the screen gives a
@@ -52,7 +52,7 @@ function drag(g: Game, x0: number, y0: number, x1: number, y1: number): { drawn:
   return { drawn, sent: traffic === undefined ? [] : [...traffic.tiles].sort((p, q) => p - q) };
 }
 
-describe('T-NEW gfx-box-drag-diagonal-strip a graphics drag is the box between the tiles under its ends', () => {
+describe('T-1216 a graphics drag is the box between the tiles under its ends', () => {
   const drags: readonly [string, number, number, number, number][] = [
     ['top-left to bottom-right', 250, 240, 830, 660],
     ['bottom-right to top-left', 830, 660, 250, 240],
