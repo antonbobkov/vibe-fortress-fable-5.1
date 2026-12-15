@@ -669,13 +669,18 @@ export class ItemCore implements ItemsApi {
   private createOne(type: number, material: number, at: TileIndex | { containerId: EntityId }, count: number, quality: number, flags: number): EntityId {
     const facts = this.host.facts;
     const id = this.entities.create('item');
+    const cls = facts.containerClassOf(type);
+    // T-1161: a new item that fits the container it is made in is written in it from the start (a caravan's hundreds of
+    // goods), as `putInto` would leave it: nothing to take it from, and the counts and the wealth, which do not read the
+    // holder, accounted once.
+    const into = typeof at === 'number' ? 0 : this.fitsNew(at.containerId, cls !== '', count);
     const it: Item = {
       type,
       material,
       quality: Math.max(0, Math.min(5, quality)) as Quality,
       wear: 0,
       count,
-      containerId: 0,
+      containerId: into,
       ownerId: 0,
       flags,
       crafterId: 0,
@@ -686,12 +691,18 @@ export class ItemCore implements ItemsApi {
     };
     this.entities.add(id, C.Item, it);
     this.account(id, it, 1);
-    const cls = facts.containerClassOf(type);
     if (cls !== '') {
       this.entities.add(id, C.Container, { contents: [], capacity: facts.capacityOf(type), classId: cls as Container['classId'] });
     }
     if (typeof at === 'number') {
       this.place(id, at);
+    } else if (into !== 0) {
+      const fresh = this.container(into) as Container;
+      const contents = fresh.contents.slice();
+      withOne(contents, id);
+      this.entities.add(into, C.Container, { ...fresh, contents });
+      this.markDrawn(into, this.get(into));
+      this.markDrawn(id, it);
     } else if (!this.putInto(id, at.containerId, false)) {
       // A full or missing container: the item lands where the container is.
       const tile = this.tileOf(at.containerId);
@@ -754,6 +765,18 @@ export class ItemCore implements ItemsApi {
   /** `items.putIn(itemId, containerId)`; false when there is no room or the target is no container. */
   putIn(itemId: EntityId, containerId: EntityId): boolean {
     return this.putInto(itemId, containerId, true);
+  }
+
+  /**
+   * The container a new item of `count` units (itself a container when `isContainer`) goes into when made in
+   * `containerId`, as `putInto` decides it: 0 when it is no container, an item container would take a container, or
+   * there is no room.
+   */
+  private fitsNew(containerId: EntityId, isContainer: boolean, count: number): EntityId {
+    const c = this.container(containerId);
+    if (c === undefined || (isContainer && this.isItem(containerId))) return 0;
+    const needs = this.host.facts.countsUnits(c.classId) ? count : 1;
+    return this.room(containerId) < needs ? 0 : containerId;
   }
 
   /** `putIn`; a new item (`notify` false) is told of once, as created, and not first as contained. */
@@ -1107,16 +1130,27 @@ export class ItemCore implements ItemsApi {
     let goods = 0;
     let food = 0;
     const kinds = this.portableKind;
-    if (this.termsCap !== cap || this.portableTerms.length !== kinds.length) {
-      this.portableTerms = new Float64Array(kinds.length);
-      this.termsCap = cap;
-      for (let i = 0; i < kinds.length; i += 1) {
-        if (kinds[i] !== PORTABLE_NONE) this.portableTerms[i] = portableValue(this.portableValues[i] as number, this.portableWeights[i] as number, cap);
+    const n = kinds.length;
+    // In entity order, as a scan of the items adds them. The first read at a cap (the first after a load) writes each
+    // slot's term in the same walk that sums them (T-1161).
+    if (this.termsCap !== cap || this.portableTerms.length !== n) {
+      const terms = new Float64Array(n);
+      const values = this.portableValues;
+      const weights = this.portableWeights;
+      for (let i = 0; i < n; i += 1) {
+        const kind = kinds[i] as number;
+        if (kind === PORTABLE_NONE) continue;
+        const term = portableValue(values[i] as number, weights[i] as number, cap);
+        terms[i] = term;
+        if (kind === PORTABLE_FOOD) food += term;
+        else goods += term;
       }
+      this.portableTerms = terms;
+      this.termsCap = cap;
+      return { goods, food };
     }
     const terms = this.portableTerms;
-    // In entity order, as a scan of the items adds them.
-    for (let i = 0; i < kinds.length; i += 1) {
+    for (let i = 0; i < n; i += 1) {
       const kind = kinds[i] as number;
       if (kind === PORTABLE_NONE) continue;
       if (kind === PORTABLE_FOOD) food += terms[i] as number;

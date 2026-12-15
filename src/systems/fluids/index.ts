@@ -82,8 +82,9 @@ export class FluidsSystem extends BaseSystem<FluidsStateV1> {
       map: world.map,
       rng: ctx.rng,
       terrain: () => world.services.terrain,
-      blocksFluidAt: (i) => buildingsReader()?.blocksFluidAt(i) === true,
-      blocksFallAt: (i) => buildingsReader()?.blocksFallAt(i) === true,
+      // 14 answers from the building on the tile (T-1161: a tile with none, nearly every one, asks no further).
+      blocksFluidAt: (i) => world.map.buildingAtTile(i) !== 0 && buildingsReader()?.blocksFluidAt(i) === true,
+      blocksFallAt: (i) => world.map.buildingAtTile(i) !== 0 && buildingsReader()?.blocksFallAt(i) === true,
       mudMaterial: (m) => mudClass[m] === true,
       // `04` § Water and magma contact names the material.
       obsidian: materials.has('obsidian') ? materials.index('obsidian') : 0,
