@@ -93,3 +93,36 @@ describe('T-846 the gate doors witness', () => {
     expect(fortressWitnesses(taken.w, taken.state, 0)).toContain('gate doors built');
   });
 });
+
+describe('T-1211 a gate door lost any other way', () => {
+  it('excuses a door a blast of any cause took, for GATE_WALL_REBUILD_TICKS', () => {
+    // On `three-years-p4-6` at shift 150 a Gloam porter's keg went off by a fire as its blaster packed the north door: cause `fire`, not `hostile`.
+    const g = crewed('t1211-fire');
+    checkFortressDefense(g.w, g.state);
+    (g.w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.remove(g.north);
+    (g.w as unknown as { seen: GameEvent[] }).seen.push({ type: 'Blasted', tile: g.w.index(sx - 1, sy - 2, Z),
+      tiles: [g.w.index(sx - 1, sy - 1, Z), g.w.index(sx, sy - 1, Z)], kegs: 1, cause: 'fire', byId: 0 } as unknown as GameEvent);
+    checkFortressDefense(g.w, g.state);
+    expect(g.state.gateDoorBrokenTick).toBe(g.w.tick);
+    expect(fortressWitnesses(g.w, g.state, 0)).not.toContain('gate doors built');
+    g.state.gateDoorBrokenTick = g.w.tick - GATE_WALL_REBUILD_TICKS;
+    expect(fortressWitnesses(g.w, g.state, 0)).toContain('gate doors built');
+  });
+
+  it('excuses a door that stood and went with no event the script knows, and not one it took down itself', () => {
+    const lost = crewed('t1211-lost');
+    checkFortressDefense(lost.w, lost.state);
+    (lost.w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.remove(lost.south);
+    checkFortressDefense(lost.w, lost.state);
+    expect(fortressWitnesses(lost.w, lost.state, 0)).not.toContain('gate doors built');
+
+    const swapped = crewed('t1211-swapped');
+    checkFortressDefense(swapped.w, swapped.state);
+    swapped.state.economy.phases.add(`gate down ${swapped.south}`);
+    swapped.state.gateDoorSwapTick = swapped.w.tick - GATE_WALL_REBUILD_TICKS;
+    (swapped.w.game.world.scheduler.byId('14') as BuildingsSystem).buildings.remove(swapped.south);
+    checkFortressDefense(swapped.w, swapped.state);
+    expect(swapped.state.gateDoorBrokenTick ?? 0).toBe(0);
+    expect(fortressWitnesses(swapped.w, swapped.state, 0)).toContain('gate doors built');
+  });
+});
