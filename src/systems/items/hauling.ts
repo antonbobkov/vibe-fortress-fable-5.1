@@ -172,6 +172,9 @@ export class Hauling {
    * pass and everything it calls sees is what the arrays alone would hold.
    */
   private readonly left = new Set<EntityId>();
+  /** The lowest and highest ids put in `left`: no id outside them has left `wants`, so `settle` reads only those between. */
+  private leftMin = Number.MAX_SAFE_INTEGER;
+  private leftMax = 0;
   private readonly homeless = new Set<EntityId>();
   private readonly homelessList: EntityId[] = [];
   /**
@@ -236,10 +239,20 @@ export class Hauling {
   /** Apply what a pass has held back to `wants` and `noHome`. */
   private settle(): void {
     if (this.left.size > 0) {
-      let kept = 0;
-      for (const id of this.wants) if (!this.left.has(id)) this.wants[kept++] = id;
-      this.wants.length = kept;
+      const wants = this.wants;
+      const cut = lowerBound(wants, this.leftMax + 1);
+      let kept = lowerBound(wants, this.leftMin);
+      for (let k = kept; k < cut; k += 1) {
+        const id = wants[k] as EntityId;
+        if (!this.left.has(id)) wants[kept++] = id;
+      }
+      if (kept < cut) {
+        wants.copyWithin(kept, cut);
+        wants.length -= cut - kept;
+      }
       this.left.clear();
+      this.leftMin = Number.MAX_SAFE_INTEGER;
+      this.leftMax = 0;
     }
     if (this.homelessList.length > 0) {
       const joined = this.homelessList.filter((id) => this.homeless.has(id));
@@ -265,6 +278,8 @@ export class Hauling {
   private passLeaves(id: EntityId, homeless: boolean): void {
     this.parked.delete(id);
     this.left.add(id);
+    if (id > this.leftMax) this.leftMax = id;
+    if (id < this.leftMin) this.leftMin = id;
     if (!homeless) return;
     const last = this.homelessList[this.homelessList.length - 1];
     if (last !== undefined && id <= last) this.settle();

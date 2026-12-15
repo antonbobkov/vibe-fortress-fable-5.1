@@ -133,6 +133,10 @@ const CARDINALS: readonly (readonly [number, number])[] = [
   [0, 1],
 ];
 
+/** `HORIZONTALS`' offsets apart, for the search's inner loop. */
+const HORIZONTAL_DX = Int8Array.of(-1, 0, 1, -1, 1, -1, 0, 1);
+const HORIZONTAL_DY = Int8Array.of(-1, -1, -1, 0, 0, 1, 1, 1);
+
 /** The eight horizontal offsets, in ascending (dy, dx) order so edge order is fixed. */
 const HORIZONTALS: readonly (readonly [number, number])[] = [
   [-1, -1],
@@ -168,10 +172,11 @@ const MEMO_VERTICAL_NONE = 64;
  * up to eight times, once from each neighbour it expands. Generation-stamped, so `begin` forgets it all.
  */
 export class EdgeMemo {
-  private readonly stamp: Int32Array;
-  private readonly flags: Uint8Array;
+  /** Read directly by `forEachEdgeMemo` (`known` inline). */
+  readonly stamp: Int32Array;
+  readonly flags: Uint8Array;
   private readonly costs: Int32Array;
-  private gen = 0;
+  gen = 0;
 
   constructor(tiles: number) {
     this.stamp = new Int32Array(tiles);
@@ -477,21 +482,23 @@ export class TileGraph implements ConnectivityGraph {
       let eastBlocks = -1;
       let northBlocks = -1;
       let southBlocks = -1;
-      for (let k = 0; k < HORIZONTALS.length; k += 1) {
-        const d = HORIZONTALS[k] as readonly [number, number];
-        const dx = d[0];
-        const dy = d[1];
+      const mstamp = memo.stamp;
+      const mflags = memo.flags;
+      const mgen = memo.gen;
+      for (let k = 0; k < 8; k += 1) {
+        const dx = HORIZONTAL_DX[k] as number;
+        const dy = HORIZONTAL_DY[k] as number;
         let j: TileIndex;
         if (inside) j = i + dy * w + dx;
         else {
           if (!map.inBounds(x + dx, y + dy, z)) continue;
           j = map.index(x + dx, y + dy, z);
         }
-        let bits = memo.known(j);
+        let bits = mstamp[j] === mgen ? (mflags[j] as number) : 0;
         if ((bits & MEMO_PASSABLE_KNOWN) === 0) {
           const pass = this.passable(j, cls, mover);
           memo.set(j, pass ? MEMO_PASSABLE_KNOWN | MEMO_PASSABLE : MEMO_PASSABLE_KNOWN);
-          bits = memo.known(j);
+          bits = mflags[j] as number;
         }
         if ((bits & MEMO_PASSABLE) === 0) continue;
         if (dx !== 0 && dy !== 0) {

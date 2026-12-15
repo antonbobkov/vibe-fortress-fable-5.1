@@ -248,6 +248,39 @@ export class MapComponentStore<T> extends SortedIndexStore<T> {
 }
 
 /**
+ * The same storage as {@link MapComponentStore}, the values held in an array by entity index rather than a `Map`: for
+ * the components a pass over every good reads several times a good (`Item`, `Container`), where a `Map` lookup was the
+ * largest part of each read (T-1161). A value is never `undefined`.
+ */
+export class DenseComponentStore<T> extends SortedIndexStore<T> {
+  private values: (T | undefined)[] = [];
+
+  override has(index: number): boolean {
+    return this.values[index] !== undefined;
+  }
+
+  override get(index: number): T | undefined {
+    return this.values[index];
+  }
+
+  protected override write(index: number, value: T): void {
+    const values = this.values;
+    // Grown with explicit holes filled, so the array keeps its fast elements.
+    while (values.length < index) values.push(undefined);
+    values[index] = value;
+  }
+
+  protected override erase(index: number): void {
+    this.values[index] = undefined;
+  }
+
+  override clear(): void {
+    this.values = [];
+    this.order.clear();
+  }
+}
+
+/**
  * Structure-of-arrays storage for a hot component. Fields live in parallel typed arrays indexed
  * by entity index; `get` materialises an object, `set` writes the fields.
  */
