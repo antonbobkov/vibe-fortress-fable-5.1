@@ -10,7 +10,7 @@
  * - **Looks.** Each tint (its palette colour {@link lifted}) is a diamond over the surface at {@link ZONE_TINT_ALPHA} (the selected
  *   zone at {@link ZONE_SELECTED_ALPHA_FACTOR} times it); a designation at
  *   {@link DESIGNATION_ALPHA} with its kind's outline, blinking as 23 § Animation says (queued:
- *   tint and bare tile; assigned: tint and the tint brightened; blocked: steady; never with Reduced
+ *   tint and its outline alone; assigned: tint and the tint brightened; blocked: steady; never with Reduced
  *   motion, and phase 0 steady); an undiscovered designation a dashed outline in its tint, steady;
  *   a zone a dashed border on its edge, in its tint. Then the small marks: a priority digit
  *   (`priority_digits`) and a fluid level as numerals (`render/sprites/art/marks.ts`), the stockpile
@@ -376,7 +376,12 @@ function draw(ctx: LayerContext, tile: LayerTile, s: Surface, ov: readonly Scene
       case 'designation': {
         const tint = c.designation.get(o.designation);
         if (tint === undefined || s.undiscovered) break;
-        if (odd && o.work === 'queued') break;
+        // T-1232: a queued one's hidden phase keeps its outline, so a still frame (a designation
+        // made while paused, a screenshot) never shows it gone.
+        if (odd && o.work === 'queued') {
+          outlineAll(ctx, s, lit(ctx, tint, steps), DESIGNATION_EDGE_ALPHA, 0);
+          break;
+        }
         const shown = odd && o.work === 'assigned' ? brighten(tint, DESIGNATION_PULSE_FACTOR) : tint;
         fill(ctx, s, shown, DESIGNATION_ALPHA, steps);
         outlineAll(ctx, s, lit(ctx, shown, steps), DESIGNATION_EDGE_ALPHA, 0);
