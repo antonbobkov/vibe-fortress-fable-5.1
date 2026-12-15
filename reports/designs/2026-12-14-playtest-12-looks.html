@@ -75,14 +75,14 @@
 <div class="table-wrap"><table>
 <thead><tr><th>Finding</th><th>Recommendation</th><th>What it does</th><th>Cost</th></tr></thead>
 <tbody>
-<tr><td>1 · Hill ghost's dark bands (<code>T-NEW-gfx-hill-ghost-dark-bands</code>)</td><td><b>C</b></td><td>The slope's steps ghost like the rest of the hill; the rims become grassy banks</td><td>S: two small rules in <code>terrain.ts</code>; hill goldens</td></tr>
-<tr><td>2 · Side panel wide and empty (<code>T-NEW-gfx-side-panel-wide-and-empty</code>)</td><td><b>D</b> (C first)</td><td>Interface size 1 at 1920 × 1080, then short panels laid over the map</td><td>C: S (one rule); B: M (layout)</td></tr>
-<tr><td>3 · Puddles read as gems (<code>T-NEW-gfx-puddles-read-as-gems</code>)</td><td><b>C</b></td><td>A flat, dark wet patch with a glint, and a third as many</td><td>S: a texture, a tint, two constants</td></tr>
-<tr><td>4 · Wagon crowd marks (<code>T-NEW-gfx-wagon-crowd-marks</code>)</td><td><b>B</b></td><td>The day case is gone after T-1214; sleepers get one <code>z ×5</code> mark and a 5 px <code>z</code></td><td>S: the <code>z</code>'s art and a count path</td></tr>
+<tr><td>1 · Hill ghost's dark bands (T-1220)</td><td><b>C</b></td><td>The slope's steps ghost like the rest of the hill; the rims become grassy banks</td><td>S: two small rules in <code>terrain.ts</code>; hill goldens</td></tr>
+<tr><td>2 · Side panel wide and empty (T-1222)</td><td><b>D</b> (C first)</td><td>Interface size 1 at 1920 × 1080, then short panels laid over the map</td><td>C: S (one rule); B: M (layout)</td></tr>
+<tr><td>3 · Puddles read as gems (T-1223)</td><td><b>C</b></td><td>A flat, dark wet patch with a glint, and a third as many</td><td>S: a texture, a tint, two constants</td></tr>
+<tr><td>4 · Wagon crowd marks (T-1221)</td><td><b>B</b></td><td>The day case is gone after T-1214; sleepers get one <code>z ×5</code> mark and a 5 px <code>z</code></td><td>S: the <code>z</code>'s art and a count path</td></tr>
 </tbody></table></div>
 
 <!-- ================================================================== -->
-<h2><span class="num">1</span>The hill-top ghost's dark bands</h2>
+<h2><span class="num">1</span>T-1220 · The hill-top ghost's dark bands</h2>
 <div class="prose">
 <p>T-1194 ghosts a hill's top over the cut where the view's level runs under it. Play-test 12 saw near-black hatched bands inside the ghost and, at zoom 1, long ridges with striped rims that read as roads.</p>
 <p><b>What the marks are</b> (probed on the save): the black bands are cut tops whose column reaches a <b>ramp</b> first, where the hill's slope steps up a level; the ghost takes only a floor or a plant's ground, so those tiles keep the bare slate hatch. The striped rims are the <b>outdoor ramps on the view's level</b>, the slope from the meadow up onto the hill, each drawn as bare ground in its own soil (loam, sand, clay).</p>
@@ -143,7 +143,7 @@
 <div class="callout"><p><b>Recommendation: C.</b> A alone removes the bands, the main fault, for a few lines; C also turns the striped rims into grassy banks, so a hill reads as raised meadow and not as a road with kerbs. B makes the road look worse. D's stronger ghost blurs the "this is above your level" cue T-1194 chose 0.45 for, for little gain once the bands and stripes are gone.</p></div>
 
 <!-- ================================================================== -->
-<h2><span class="num">2</span>The side panel: wide and mostly empty</h2>
+<h2><span class="num">2</span>T-1222 · The side panel: wide and mostly empty</h2>
 <div class="prose">
 <p>Every panel opens 864 px wide at 1920 × 1080 and most fill a few rows. The cause: graphics mode's Auto Interface size is 1.5 there (24 px cells, the 80 × 45 grid of the 1280 × 800 layout), and the sidebar is <code>SIDEBAR_COLS</code> = 36 of those 80 columns.</p>
 <p class="meta">Scenes: day 7 at noon, zoom 2 at the wagon, with Designate (<code>d</code>), Build (<code>b</code>) and the carpenter's workshop (a click on it) open. Under each option, the panel's top-left at its own pixels, to judge the text's size.</p>
@@ -208,7 +208,7 @@
 <div class="callout"><p><b>Recommendation: D, with C first.</b> C is a one-rule change that gives the map 70% of the width with every panel at once and shows a workshop's whole recipe list; B then gives short panels (Designate, Military, the Wild tab, Look) back the rest of the map. A costs a reflow of every panel for six columns. If the owner wants to keep the large text, B alone is the option.</p></div>
 
 <!-- ================================================================== -->
-<h2><span class="num">3</span>Puddles that read as gems</h2>
+<h2><span class="num">3</span>T-1223 · Puddles that read as gems</h2>
 <div class="prose">
 <p>After the thaw the meadow carried hundreds of hard blue ovals for days. Each pool is drawn whole in the brook's palest blue with a darker lip along its far edge, so it is a light, saturated oval with an outline, the way an item is drawn; one wet grass tile in 8 has one, one mud tile in 3.</p>
 <p class="meta">Scenes: day 7 at noon, four days after the thaw. Zoom 2 at the wagon (full screen; a crop of the farm plots at 2×) and zoom 1 (a crop of the meadow at 1.5×).</p>
@@ -258,7 +258,7 @@
 <div class="callout"><p><b>Recommendation: C.</b> A alone stops them reading as objects (a dark patch with a glint reads as water on the ground); B takes the sprinkle off the zoom 1 meadow. On a farm plot's mud A's pool is a dark grey patch and still a little stone-like: the build should try the mud's own colour, darkened, under the glint.</p></div>
 
 <!-- ================================================================== -->
-<h2><span class="num">4</span>The wagon's crowd marks</h2>
+<h2><span class="num">4</span>T-1221 · The wagon's crowd marks</h2>
 <div class="prose">
 <p><b>Recheck after T-1214: the day case is gone.</b> At 8 a.m., noon and 3 p.m. on day 7 the founders stand round the wagon, each on a tile of its own: no <code>×N</code> and no white-rimmed cut-outs. Only the sleepers' marks are left.</p>
 </div>
