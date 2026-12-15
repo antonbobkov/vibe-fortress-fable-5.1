@@ -62,7 +62,7 @@ select(id):
     relieved = ordered and tick - watchSince >= WATCH_HOURS hours
     if ordered and watchLeft and not relieved: watchSince = tick; watchLeft = absent   // back from a need: a new watch
     seen = active ? hostilesInSight(id) : []                        // scanned lazily, only when nothing else decides; a held combat target is not sight
-    engaged = some h in seen: comesAt(id, h)                         // 16 hostileReaches with the soldier coming: its walker label at h's tile or beside it, or a launcher's line of fire
+    engaged = some h in seen: comesAt(id, h)                         // 16 soldierReaches: its walker label at h's tile or beside it, or h in its launcher's range and line of fire
     dutyHolds = (health.isPatient(id) and hostileInSight(id)) or (want and ((((ordered and not relieved) or (not ordered and seen)) and not pressing) or engaged))
     if dutyHolds:                                               b.behavior = 'duty'; return
     safe = targets outside remembered danger, and while seen: none within PERCEPTION_RADIUS (two levels) of an h in seen that hostileReaches(h, tile)

@@ -199,12 +199,14 @@ describe('T-493 a dread hexer', () => {
       expect(brain.activity).not.toBe(DREAD_FLEE_ACTIVITY);
       expect(brain.behavior).not.toBe('flee');
     }
-    // The soldiers are back on duty, their squad's again, and with the cell opened they close on the hexer.
+    // The soldiers are back on duty, their squad's again. A hexer shut in its cell is no target they can
+    // come at (16 § Squads), so they hold their posts; with the cell opened they take it and close on it.
     for (const id of soldiers) {
       expect(w.game.world.entities.get(id, C.Brain)!.behavior).toBe('duty');
-      expect(w.readers.of<CombatReader>('16').targetOf(id)).toBe(h);
+      expect(w.readers.of<CombatReader>('16').targetOf(id)).toBe(0);
     }
     w.carve(w.index(40, 49, Z), TileKind.Floor);
+    expect(w.until(() => soldiers.every((id) => w.readers.of<CombatReader>('16').targetOf(id) === h), 60)).toBeGreaterThanOrEqual(0);
     w.until(() => !w.game.world.entities.alive(h) || soldiers.every((id) => dist(w, id, h) <= 2), 600);
   });
 
