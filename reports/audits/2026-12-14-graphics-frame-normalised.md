@@ -1,6 +1,6 @@
 # The graphics frame on the normalised figure — 2026-12-14
 
-**Tasks:** T-1115 (closed), T-1051 (still open) · **Branch:** t-frame-ratio · **Measured with:** `measure.yml -f suite=graphics` (Chromium on GitHub's runners, SwiftShader), runs 49463525565 and 49463530653, and 49464410037 with `GRAPHICS_TRACE=1`. No renderer change: only the measurement's report and the budget's rule.
+**Tasks:** T-1115 (closed), T-1051 (still open) · **Branch:** t-frame-ratio (CI 49465393054) · **Measured with:** `measure.yml -f suite=graphics` (Chromium on GitHub's runners, SwiftShader), runs 49463525565 and 49463530653, and 49464410037 with `GRAPHICS_TRACE=1`. No renderer change: only the measurement's report and the budget's rule.
 
 ## The rule
 
