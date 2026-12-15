@@ -13,3 +13,8 @@ Run the party's bringing check at the arrival itself, when the study state begin
 ## Tests
 
 A unit test: a new game with studies and a party member at mechanics 5 knows the mechanic's workshop before any tick. The world hashes and goldens of new games with studies on may move (the event's tick); re-pin them on purpose.
+
+## Decision
+
+- **The check runs at the arrival.** `WorkshopsSystem.beginStudiesAtArrival` begins the study state and runs the party's bringing check at once, as `beginStudies` does for a scenario; the check on `Embarked` finds the types known and does nothing more.
+- **The alerts stay.** The `WorkshopBrought` events are queued at the arrival with `Embarked`, so they are dispatched, and shown in the log, with the first tick, as the arrival's own lines are: the player who unpauses reads "Kadol knows mechanics…" beside the arrival, and the Build list already agreed with the embark screen before that.

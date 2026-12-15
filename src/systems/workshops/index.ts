@@ -55,11 +55,16 @@ export class WorkshopsSystem extends BaseSystem<WorkshopsStateV1> {
 
   /**
    * 12 § Studies, Which fortresses study: a new fortress that studies has the empty study state from
-   * its arrival (a new game's when `STUDIES_AT_EMBARK` is on, not a testing one); the bringing check
-   * for its party runs when this system hears `Embarked`.
+   * its arrival (a new game's when `STUDIES_AT_EMBARK` is on, not a testing one), and the bringing
+   * check for its party runs then, so the paused arrival knows its brought workshops. Their
+   * `WorkshopBrought` alerts are queued with `Embarked`, for the first tick's dispatch; the check on
+   * `Embarked` then finds them known.
    */
   beginStudiesAtArrival(): void {
-    this.operator.studies.begin();
+    const op = this.operator;
+    if (op.studies.on) return;
+    op.studies.begin();
+    bringWorkshops(op, fortressDwarves(op), (event) => op.ctx.world.emit(event));
   }
 
   /**
