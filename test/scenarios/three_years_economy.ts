@@ -20,6 +20,7 @@ import { merchantPrice, requiredValue } from '@systems/trade/valuation';
 import { designateDig, designateEngraveTiles, hallBlockSite, onWagonSide, opensToHillside, siteTiles, treesBeyondPlan, type FortressState } from './three_years_fortress';
 import type { TestWorld } from './test-world';
 import { command, isKeptOff } from './script-commands';
+import { waitsOnStudy } from './script-studies';
 import { note, stepThreeYears, threeYearsMeasurements } from './three_years_measurements';
 import { checkMakingDo, keepThanesShare, makingDoPurchases, makingDoWant } from './three_years_making_do';
 import { galleryReserved } from './three_years_army';
@@ -495,7 +496,7 @@ function reprioritised(job: { state: string }): boolean {
 function order(w: TestWorld, workshopId: number, recipeId: string, threshold: number, materialFilter?: string, priority = ROUTINE): void {
   const result = command(w, { type: 'AddWorkOrder', workshopId,
     order: { recipeId, mode: 'maintain', threshold, priority, ...(materialFilter ? { materialFilter } : {}) } });
-  if (!result.ok) throw new Error(`economy order ${recipeId}: ${result.reason}`);
+  if (!result.ok && !waitsOnStudy(result)) throw new Error(`economy order ${recipeId}: ${result.reason}`);
 }
 
 /** T-616: the material is a flux stone (`flux` tag, 05). */
@@ -3120,8 +3121,8 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
     // never fill: a piece a soldier wears is no longer stock.
     const first = command(w, { type: 'AddWorkOrder', workshopId: forge,
       order: { recipeId: 'forge_crafts', mode: 'once', remaining: FIRST_IRON_CRAFTS, materialFilter: 'iron', priority: ROUTINE } });
-    if (!first.ok) throw new Error(`economy iron crafts: ${first.reason}`);
-    command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: (w.game.world.entities.get(forge, C.Workshop)?.orders.length ?? 1) - 1, to: 0 });
+    if (!first.ok && !waitsOnStudy(first)) throw new Error(`economy iron crafts: ${first.reason}`);
+    if (first.ok) command(w, { type: 'ReorderWorkOrder', workshopId: forge, from: (w.game.world.entities.get(forge, C.Workshop)?.orders.length ?? 1) - 1, to: 0 });
     order(w, forge, 'forge_pick', 2, 'iron');
     order(w, forge, 'forge_battle_axe', 3, 'iron');
     for (const recipe of ['forge_helm', 'forge_greaves', 'forge_gauntlets', 'forge_metal_boots']) order(w, forge, recipe, 3, 'iron');
@@ -3137,7 +3138,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
     if (ws && !ws.orders.some((o) => o.recipe === alloy)) {
       const result = command(w, { type: 'AddWorkOrder', workshopId: smelter,
         order: { recipeId: 'alloy_steel', mode: 'once', remaining: STEEL_BATCH, priority: ROUTINE } });
-      if (!result.ok) throw new Error(`economy steel: ${result.reason}`);
+      if (!result.ok && !waitsOnStudy(result)) throw new Error(`economy steel: ${result.reason}`);
       // The smelter takes its first runnable order (12 § Operation), and the iron orders below
       // 40 bars are always runnable: the steel goes first, and runs whenever flux is in stock.
       // A reorder cancels no job: an iron job already open finishes before the first steel job.

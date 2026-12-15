@@ -23,6 +23,22 @@ import type { TestWorld } from './test-world';
 /** The orders given again when their recipe's study is done, per world. */
 const waiting = new WeakMap<TestWorld, Command[]>();
 
+/** The refusals `studyInstead` returned: a script that throws on a refused order lets these pass. */
+const refusals = new WeakSet<CommandResult>();
+
+/** The command was refused because its study is ordered in its place: the script goes on. */
+export function waitsOnStudy(result: CommandResult): boolean {
+  return refusals.has(result);
+}
+
+/** The script gives an order itself that waits to be given again: it is no longer waiting. */
+export function forgetWaiting(w: TestWorld, cmd: Command): void {
+  const list = waiting.get(w);
+  if (list === undefined || cmd.type !== 'AddWorkOrder') return;
+  const key = JSON.stringify(cmd);
+  waiting.set(w, list.filter((c) => JSON.stringify(c) !== key));
+}
+
 /** Per world: when each study was ordered, done or brought, for the measurements (tick). */
 export interface StudyLog {
   readonly ordered: Map<string, number>;
@@ -143,5 +159,7 @@ export function studyInstead(w: TestWorld, cmd: Command): CommandResult | null {
   const log = studyLog(w);
   log.asked.set(asked, (log.asked.get(asked) ?? 0) + 1);
   orderStudy(w, row, priorityOf(cmd));
-  return reject('precondition_failed');
+  const refused = reject('precondition_failed');
+  refusals.add(refused);
+  return refused;
 }
