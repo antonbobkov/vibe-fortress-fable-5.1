@@ -1593,7 +1593,7 @@ export function dormitorySite(w: TestWorld, state: FortressState): number[] | nu
  * T-582: a block of rock `width` by `height`, either way round, chosen as `dormitorySite` chooses a
  * dormitory's; T-619: nearest `near` (where the block's centre is measured to) when given, else the
  * stair's foot, and entered through the room of zone `through` as through a corridor when given.
- * T-NEW: on level `z` (the hall level unless given), and with `solid`, only over rock (no tile below
+ * T-1215: on level `z` (the hall level unless given), and with `solid`, only over rock (no tile below
  * it open, so a block dug below the halls never opens into a cavern or a room under it).
  */
 export function hallBlockSite(w: TestWorld, state: FortressState, width: number, height: number, near?: { readonly x: number; readonly y: number }, through = 0,

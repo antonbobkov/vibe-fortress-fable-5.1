@@ -1,5 +1,5 @@
 /**
- * T-NEW (the fixture grows for its population): on `three-years-p0-3` from about day 140 the
+ * T-1215 (the fixture grows for its population): on `three-years-p0-3` from about day 140 the
  * fixture's 44–56 dwarves stood idle a third of the day, as the idle hands (`keepIdleHandsBusy`) had
  * smoothed and engraved all the rough stone in their reach and the script dug no more. When fewer
  * than GROW_WHEN_LEFT rough floors are left in reach, the script now digs a hall for them
@@ -52,7 +52,7 @@ function digs(w: TestWorld): number[] {
   return out;
 }
 
-describe('T-NEW the three-year fortress grows halls for its idle hands', () => {
+describe('T-1215 the three-year fortress grows halls for its idle hands', () => {
   it('digs a hall beside the halls when the rough stone in reach runs out, one at a time', () => {
     const w = rockWithHall('tnew-grow-hall', 5);
     [0, 1, 2].map((k) => w.spawnDwarf({ at: w.index(HEARTH.x - 1 + k, HEARTH.y - 1, HALL_Z) }));

@@ -1,6 +1,6 @@
 # T-NEW — On `three-years-p2-4` at shift 0 a soldier stands two days at a surface post with thirst 100
 
-**Source:** [T-NEW](T-NEW-fixture-grows-for-its-population.md) (its seed runs) · **Size:** S (a trace first) · **Status:** open
+**Source:** [T-1215](T-1215-fixture-grows-for-its-population.md) (its seed runs) · **Size:** S (a trace first) · **Status:** open
 
 ## Why
 

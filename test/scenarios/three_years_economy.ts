@@ -87,7 +87,7 @@ export interface EconomyState {
   famine?: { day: number; hands: number[] };
   /** T-1213: the tiles given to idle hands to smooth and then engrave (`keepIdleHandsBusy`), until engraved. */
   busy?: number[];
-  /** T-NEW: the halls dug for idle hands (`growHalls`), with the day each was designated; the day the levels were last found with no block for one. */
+  /** T-1215: the halls dug for idle hands (`growHalls`), with the day each was designated; the day the levels were last found with no block for one. */
   halls?: { halls: { tiles: number[]; day: number }[]; lookedDay: number };
 }
 
@@ -166,7 +166,7 @@ export const BUSY_RADIUS = 32;
 export const BUSY_LEVELS = 6;
 
 /**
- * T-NEW: the fortress grows halls for its idle hands (`growHalls`): a hall GROW_HALL_W by
+ * T-1215: the fortress grows halls for its idle hands (`growHalls`): a hall GROW_HALL_W by
  * GROW_HALL_H is dug when fewer than GROW_WHEN_LEFT rough floors are left in the idle hands' reach,
  * the next once it is dug or GROW_STALL_DAYS after it was designated, on the hall level or one of the
  * BUSY_LEVELS below it above the first cavern; a smaller one, GROW_SMALL_W by GROW_SMALL_H, once no
@@ -2174,7 +2174,7 @@ export function keepPicks(w: TestWorld, state: FortressState): void {
  * the board taken. At each look with IDLE_HANDS or more idle masons, the tiles this keeps (`busy`)
  * are topped up to BUSY_PER_IDLE waiting a dwarf: first its smoothed tiles are engraved, then the rough
  * stone floors nearest the hearth that a dwarf there walks to, with the walls around them, are smoothed,
- * all at BUSY_PRIORITY. T-NEW: and when fewer than GROW_WHEN_LEFT rough floors are left in reach, the
+ * all at BUSY_PRIORITY. T-1215: and when fewer than GROW_WHEN_LEFT rough floors are left in reach, the
  * fortress grows a hall for them (`growHalls`).
  */
 export function keepIdleHandsBusy(w: TestWorld, state: FortressState): void {
@@ -2234,7 +2234,7 @@ export function keepIdleHandsBusy(w: TestWorld, state: FortressState): void {
 }
 
 /**
- * T-NEW: a fortress grows with its people. A player whose idle hands have finished the stone in
+ * T-1215: a fortress grows with its people. A player whose idle hands have finished the stone in
  * reach digs new halls for them: at a look of `keepIdleHandsBusy` that leaves fewer than
  * GROW_WHEN_LEFT rough stone floors in its reach unclaimed, a block of rock GROW_HALL_W by
  * GROW_HALL_H nearest the hearth, on the hall level or one of the BUSY_LEVELS below it above the
