@@ -25,6 +25,7 @@ import type { Registry } from '@core/registry';
 import type { EntityId, TileIndex } from '@core/types';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '@core/constants';
 import type { BuildingsReader } from '@systems/buildings';
+import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import { MAGMA_POWER_LEVEL } from '@systems/workshops/constants';
 import { MINING_STONE_DROP_PERMILLE } from '@systems/terrain/constants';
 import { CLOTH_KEPT, qualityForRoll, recipeInputFilter, type RecipeRow as WorkshopRecipe } from '@systems/workshops';
@@ -436,7 +437,7 @@ export function whimProgressText(strings: Strings, registry: Registry, whimId: s
  * Where a whim's item is made (`10` § The Thane's whim): the workshops of the recipes that make its
  * item type, of its material when it names one; '' for any item, or none or more than three.
  */
-export function whimWhereMade(registry: Registry, whimId: string, strings: Strings): string {
+export function whimWhereMade(registry: Registry, whimId: string, strings: Strings, readers?: ReaderSet): string {
   const row = whimRow(registry, whimId);
   if (row === undefined || row.item === undefined || row.item === 'any') return '';
   const recipes = registry.table<{ id: string; workshop: string; outputs: readonly { item: string; material?: { fixed?: string } }[] }>('recipes');
@@ -446,30 +447,62 @@ export function whimWhereMade(registry: Registry, whimId: string, strings: Strin
     if (recipe?.outputs.some((o) => o.item === row.item && (row.material === undefined || o.material?.fixed === row.material)) === true) workshops.add(recipe.workshop);
   }
   const buildings = registry.table<NamedRow>('buildings');
-  return workshopList(buildings.ids().filter((id) => workshops.has(id)).map((id) => buildings.byId(id)?.name ?? id), strings);
+  return workshopList(registry, buildings.ids().filter((id) => workshops.has(id)), strings, readers);
 }
 
-/** "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three. */
-function workshopList(names: readonly string[], strings: Strings): string {
-  if (names.length === 0 || names.length > 3) return '';
-  return listText(strings, names.map((n) => withArticle(strings, n)), 'or');
+/**
+ * "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three.
+ * With `readers`, a workshop the fortress has not worked out says where it is worked out (12 § Studies):
+ * "a farmer's workshop (worked out at the kitchen)".
+ */
+function workshopList(registry: Registry, types: readonly string[], strings: Strings, readers?: ReaderSet): string {
+  if (types.length === 0 || types.length > 3) return '';
+  const buildings = registry.table<NamedRow>('buildings');
+  return listText(strings, types.map((type) => {
+    const name = withArticle(strings, buildings.byId(type)?.name ?? type);
+    const host = readers === undefined ? null : studyHostOf(registry, readers, type, strings);
+    return host === null ? name : strings.get('ui.study.worked_out_at', { workshop: name, host });
+  }), 'or');
 }
 
-/** The building types whose recipes make an item type, in the buildings table's order. */
-export function producersOf(registry: Registry, itemId: string): string[] {
+/**
+ * 12 § Studies: where a fortress that studies works out a workshop type it does not know yet, "the
+ * carpenter's workshop"; null when it knows it, has no study for it, or does not study.
+ */
+export function studyHostOf(registry: Registry, readers: ReaderSet, type: string, strings: Strings): string | null {
+  if (!readers.has('12') || !registry.hasTable('studies')) return null;
+  const workshops = readers.of<WorkshopsReader>('12');
+  if (!workshops.studying() || workshops.knowsWorkshop(type)) return null;
+  const studies = registry.table<StudyRow>('studies');
+  const row = studies.ids().map((id) => studies.byId(id)).find((study) => study?.workshop === type);
+  if (row === undefined) return null;
+  const host = registry.table<NamedRow>('buildings').byId(row.at)?.name ?? row.at.replace(/_/g, ' ');
+  return strings.get('ui.study.the', { name: host.toLowerCase() });
+}
+
+/** The building types whose recipes make an item type, in the buildings table's order: their ids. */
+function producerTypesOf(registry: Registry, itemId: string): string[] {
   const recipes = registry.table<RecipeRow>('recipes');
   const workshops = new Set<string>();
   for (const id of recipes.ids()) {
     const recipe = recipes.byId(id);
     if (recipe !== undefined && recipe.outputs.some((o) => o.item === itemId)) workshops.add(recipe.workshop);
   }
-  const buildings = registry.table<NamedRow>('buildings');
-  return buildings.ids().filter((id) => workshops.has(id)).map((id) => buildings.byId(id)?.name ?? id);
+  return registry.table<NamedRow>('buildings').ids().filter((id) => workshops.has(id));
 }
 
-/** "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three. */
-export function whereMade(registry: Registry, itemIds: readonly string[], strings: Strings): string {
-  return workshopList(Array.from(new Set(itemIds.flatMap((id) => producersOf(registry, id)))), strings);
+/** The building types whose recipes make an item type, in the buildings table's order: their names. */
+export function producersOf(registry: Registry, itemId: string): string[] {
+  const buildings = registry.table<NamedRow>('buildings');
+  return producerTypesOf(registry, itemId).map((id) => buildings.byId(id)?.name ?? id);
+}
+
+/**
+ * "a carpenter's workshop", "a carpenter's workshop or a forge"; empty for none or more than three.
+ * With `readers`, one the fortress has not worked out says where it is worked out ({@link studyHostOf}).
+ */
+export function whereMade(registry: Registry, itemIds: readonly string[], strings: Strings, readers?: ReaderSet): string {
+  return workshopList(registry, Array.from(new Set(itemIds.flatMap((id) => producerTypesOf(registry, id)))), strings, readers);
 }
 
 /** A building row's inputs as the buildings table gives them. */
@@ -610,7 +643,7 @@ export function sourceOf(env: MessageEnv, itemIds: readonly string[]): { where: 
     .filter((row): row is BuildingInputsRow => row !== undefined && (!takes(row) || built(row) || buildable(row)));
   const stone = itemIds.some((id) => /^stone\/(raw|block)$/.test(items.byId(id)?.category ?? ''));
   if (stone && !listed.some((row) => built(row) || buildable(row))) return { where: '', count: 0, advice: stoneAdvice(env) };
-  return { where: workshopList(listed.map((row) => row.name), env.strings), count: listed.length, advice: '' };
+  return { where: workshopList(env.registry, listed.map((row) => row.id), env.strings, env.readers), count: listed.length, advice: '' };
 }
 
 /** The tile a command is about, for the log line's focus (24 § Announcements: "jumps to the focus"). */
@@ -1074,7 +1107,7 @@ export function workshopBlockText(env: MessageEnv, reason: string | null): strin
   if (reason === 'missing_input') {
     const items = env.registry.table<NamedRow>('items');
     const fuels = items.ids().filter((id) => items.byId(id)?.tags?.includes('fuel') === true);
-    const where = whereMade(env.registry, fuels, s);
+    const where = whereMade(env.registry, fuels, s, env.readers);
     return where === '' ? s.get('ui.block.fuel') : s.get('ui.block.order_at', { text: s.get('ui.block.fuel'), where });
   }
   return s.has(`ui.block.${reason}`) ? s.get(`ui.block.${reason}`) : s.get('ui.jobs.reason.other');

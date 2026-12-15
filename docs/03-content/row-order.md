@@ -664,3 +664,7 @@ Every new row of every table goes at the end of this table, including generated 
 | studies | lab_deep |
 | studies | lab_powder |
 | thoughts | worked_out_craft |
+| hints | hint_study |
+| hints | hint_study_done |
+| hints | hint_brought |
+| hints | hint_butcher_unknown |

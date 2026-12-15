@@ -1,5 +1,7 @@
 # T-1235 — The workshop panel's `t work it out` says "Choose a study" while the studies are out of sight
 
+**Closed:** 2026-12-15, in 3754296a.
+
 **Source:** play-test 13 (`reports/audits/2026-12-15-playtest-13.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
 
 ## Why
@@ -18,3 +20,12 @@ A carpenter's workshop panel opens on its recipes, and the foot shows `t work it
 ## Tests
 
 A UI test: a carpenter's panel open with the cursor on a recipe. `t` puts the cursor on the first startable study and it is in view; `t` again queues that study.
+
+## Decision
+
+- `[t]` with the cursor off To work out moves it to the first study that can start (not ordered, its `after` done, a trial runnable here), else the first open one, else the first; the list scrolls it into view and the rows under the orders explain it. The status row says "[t] again works out the bowyer's workshop."; a second `[t]` orders it. If the study it lands on is ordered already or waits for another, it says so as before.
+- A workshop with nothing left to work out drops `[t]` from its action rows; `t` there still says "Nothing is left to work out here."
+
+## Progress
+
+- Done with T-1228 on its branch: `src/ui/panels/orders.ts` (`orderStudy`, the action rows), 12 § Player-facing, `panels.md` § Workshop, `ui-keymap-and-screens.md` § Workshop. Test: `test/unit/ui/t1235-study-playtest.test.ts`. Shots: `out/t-benches-hints-shots/{before,after}-{glyphs,graphics}-12..14-workshop-*.png`.

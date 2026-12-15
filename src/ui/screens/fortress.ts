@@ -699,6 +699,27 @@ export class FortressScreen implements Screen {
   }
 
   /**
+   * Status row 2 while a Build list is open and nothing is picked: what `Enter` does on the highlighted
+   * row. A building is picked; a study under "To work out" is ordered (12 § Studies), and one ordered
+   * already has nothing for `Enter` to do.
+   */
+  private buildChooseLine(): string {
+    const study = this.build.currentStudy(this.ctx);
+    if (study === undefined) return this.strings.get('ui.status.build_choose');
+    return this.strings.get(study.view.orderedAt === null ? 'ui.status.build_study' : 'ui.status.build_study_ordered');
+  }
+
+  /**
+   * 24 § Hints: the first time Build › Workshops shows a fortress that studies with some workshop it
+   * does not know (under "To work out", or counted by its last line), `hint_study` says how one is worked out.
+   */
+  private noteStudyList(): void {
+    if (this.ui.panel !== 'build' || this.build.category !== 'workshop' || this.ui.hintsShown.includes('hint_study')) return;
+    const studies = this.build.studies(this.ctx);
+    if (studies.listed.length + studies.more > 0) this.hints.show('hint_study', this.host.readers.calendar.tick, this.hintsOn);
+  }
+
+  /**
    * A new or loaded fortress keeps nothing of the one before it: the log and the orders panel's
    * finished and recent rows belong to the fortress they were made in (24 § Announcements and the log).
    */
@@ -935,6 +956,7 @@ export class FortressScreen implements Screen {
 
   private drawScreen(surface: Surface): void {
     this.ensureRegistered();
+    this.noteStudyList();
     this.last = surface;
     this.landmarks.clear();
     // A turn, a zoom, a level or a centring moves the map under a still pointer: the hover is the tile under it now.
@@ -1584,7 +1606,7 @@ export class FortressScreen implements Screen {
     if (this.ui.panel === 'building' && this.building.linking) {
       return s.get('ui.status.link', { building: buildingName(this.ctx, this.building.id), kinds: s.get('ui.building.linkable') });
     }
-    if (this.build.listing && !this.build.active && this.ui.panel === 'build') return s.get('ui.status.build_choose');
+    if (this.build.listing && !this.build.active && this.ui.panel === 'build') return this.buildChooseLine();
     if (this.picking() && this.ui.panel === 'military') {
       return s.get(this.military.settingKill ? 'ui.status.pick_kill' : this.military.settingFollow ? 'ui.status.pick_follow' : this.military.settingPatrol ? 'ui.status.pick_patrol' : 'ui.status.pick_station');
     }
@@ -3831,7 +3853,7 @@ export class FortressScreen implements Screen {
     if (this.pickAt(at, false)) return;
     if (this.ui.panel === 'build' && this.build.listing && !this.build.active) {
       // A list is open and nothing is picked: the map places nothing.
-      this.notice(this.strings.get('ui.status.build_choose'));
+      this.notice(this.buildChooseLine());
       return;
     }
     if (this.build.active) {

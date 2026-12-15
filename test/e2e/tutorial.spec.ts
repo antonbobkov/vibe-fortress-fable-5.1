@@ -16,7 +16,7 @@ interface TutorialHook extends Hook {
   dwarves(): { id: number; x: number; y: number; z: number }[];
   settled(): Promise<void>;
   readers: {
-    of(id: '12'): { studying(): boolean; knowsWorkshop(type: string): boolean };
+    of(id: '12'): { studying(): boolean; knowsWorkshop(type: string): boolean; study(id: string): { orderedAt: number | null } | undefined };
     ui: { camX: number; camY: number; z: number; panel: string | null; cursor: { x: number; y: number } | null };
     map: { w: number; h: number; d: number; kindAt(i: number): number; index(x: number, y: number, z: number): number };
     entities: { at(i: number): readonly number[] };
@@ -98,8 +98,8 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   await startTutorial(page);
   await page.keyboard.press('t');
   await expect.poll(() => screenOf(page), { timeout: 60_000 }).toBe('fortress');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: 'view', index: 0, total: 11 });
-  await expect.poll(() => textOf(page)).toContain('Tutorial · step 1 of 11');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: 'view', index: 0, total: 12 });
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 1 of 12');
   await page.screenshot({ path: 'reports/screenshots/t439-tutorial-1-view.png' });
 
   // 1. Move the view and change the level.
@@ -134,7 +134,7 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   await expect.poll(() => step(page)).toBe('speed');
 
   // 3. T-755: time is taught third, from where the look leaves the player. Run, faster, and pause again.
-  await expect.poll(() => textOf(page)).toContain('Tutorial · step 3 of 11');
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 3 of 12');
   await page.keyboard.press('Space');
   await page.keyboard.press('+');
   await page.keyboard.press('Space');
@@ -142,7 +142,7 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
 
   // 4. T-755: a dig box on a rock face of the surface level, no level change: Enter twice on a wall.
   await page.keyboard.press('d');
-  await expect.poll(() => textOf(page)).toContain('Tutorial · step 4 of 11');
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 4 of 12');
   await page.screenshot({ path: 'reports/screenshots/t439-tutorial-2-dig.png' });
   const rock = await patchNear(page, 2, 1, 'wall');
   await cursorTo(page, rock.x, rock.y);
@@ -185,18 +185,20 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   await page.keyboard.press('b');
   expect(await panelNow()).toBe('build');
   await page.keyboard.press('w');
+  // T-1228: the tutorial's fortress is a new game and studies; as the text says, the mason's workshop,
+  // the third of the four it knows (the carpenter's, the kitchen, the mason's, the still).
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  // T-1227: the tutorial's fortress is a new game and studies; Enter takes the list's first
-  // workshop, one it knows (those under "To work out" come after the known ones).
   const picked = await page.evaluate(() => {
     const k = (window as unknown as { __deepholm: TutorialHook }).__deepholm;
     const rows = k.text();
     const status = (rows[rows.length - 2] ?? '').toLowerCase();
     const table = k.host.headless.registry.table('buildings');
     const type = table.ids().find((id) => table.byId(id)?.category === 'workshop' && status.includes((table.byId(id)?.name ?? '?').toLowerCase()));
-    return { studying: k.readers.of('12').studying(), known: type !== undefined && k.readers.of('12').knowsWorkshop(type) };
+    return { studying: k.readers.of('12').studying(), type, known: type !== undefined && k.readers.of('12').knowsWorkshop(type) };
   });
-  expect(picked).toEqual({ studying: true, known: true });
+  expect(picked).toEqual({ studying: true, type: 'mason', known: true });
   const origin = await page.evaluate(() => {
     const k = (window as unknown as { __deepholm: TutorialHook }).__deepholm;
     const rows = k.text();
@@ -228,18 +230,29 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   expect(origin).not.toBeNull();
   await cursorTo(page, (origin as { x: number }).x, (origin as { y: number }).y);
   await page.keyboard.press('Enter');
-  await expect.poll(() => step(page)).toBe('order');
+  await expect.poll(() => step(page)).toBe('study');
 
-  // 8. An order: Orders, Shift+N, part of a recipe's name typed, Enter. T-755: `o` straight from
-  // Build, as the text says.
+  // 8. T-1228: the craftsdwarf's study: Orders straight from Build, Shift+N, "craftsdwarf" typed,
+  // Enter on the study under "To work out": a global order, made at the mason's workshop.
+  await expect.poll(() => textOf(page)).toContain('Tutorial · step 8 of 12');
   await page.keyboard.press('o');
+  expect(await panelNow()).toBe('orders');
+  await page.keyboard.press('Shift+N');
+  await page.keyboard.type('craftsdwarf');
+  await expect.poll(() => textOf(page)).toContain('A study is ordered once');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => step(page)).toBe('order');
+  expect(await page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.readers.of('12').study('ws_craftdwarf')?.orderedAt)).toBe(0);
+
+  // 9. An order: Shift+N in Orders, part of a recipe's name typed, Enter. The study's order before
+  // it does not count.
   expect(await panelNow()).toBe('orders');
   await page.keyboard.press('Shift+N');
   await page.keyboard.type('bed');
   await page.keyboard.press('Enter');
   await expect.poll(() => step(page)).toBe('farm');
 
-  // 9. A farm plot over soil, by a drag of the mouse. T-755: `z` straight from Orders; the step
+  // 10. A farm plot over soil, by a drag of the mouse. T-755: `z` straight from Orders; the step
   // waits for this season's crop, chosen in the plot's settings by Enter, ↓ and Enter.
   await page.keyboard.press('z');
   expect(await panelNow()).toBe('zones');
@@ -261,16 +274,16 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   await expect.poll(() => step(page)).toBe('labors');
   await page.screenshot({ path: 'reports/screenshots/t755-tutorial-farm-crop.png' });
 
-  // 10. Labors: the whole row of the first dwarf, `l` straight from the plot's settings.
+  // 11. Labors: the whole row of the first dwarf, `l` straight from the plot's settings.
   await page.keyboard.press('l');
   expect(await panelNow()).toBe('labors');
   await page.keyboard.press('Shift+A');
   await expect.poll(() => step(page)).toBe('save');
 
-  // 11. A quick save.
+  // 12. A quick save.
   await page.keyboard.press('F5');
   await page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.settled());
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: null, index: 11, total: 11 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.tutorial())).toEqual({ step: null, index: 12, total: 12 });
   await expect.poll(() => textOf(page)).toContain('Tutorial · done');
   await page.screenshot({ path: 'reports/screenshots/t439-tutorial-3-done.png' });
   await page.keyboard.press('F1');
@@ -297,7 +310,7 @@ test('T-439 tutorial: offered on the first New world, skipped and ended by the b
   await page.keyboard.press('F1');
   await expect.poll(() => step(page)).toBe('speed');
   // A click on the box away from its buttons does nothing, and opens no look panel under it.
-  const title = await textCell(page, 'Tutorial · step 3 of 11', 2);
+  const title = await textCell(page, 'Tutorial · step 3 of 12', 2);
   await page.mouse.click(title.x, title.y);
   expect(await step(page)).toBe('speed');
   expect(await page.evaluate(() => (window as unknown as { __deepholm: TutorialHook }).__deepholm.readers.ui.panel)).toBeNull();

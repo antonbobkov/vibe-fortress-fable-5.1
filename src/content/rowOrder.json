@@ -2622,5 +2622,21 @@
   {
     "table": "thoughts",
     "id": "worked_out_craft"
+  },
+  {
+    "table": "hints",
+    "id": "hint_study"
+  },
+  {
+    "table": "hints",
+    "id": "hint_study_done"
+  },
+  {
+    "table": "hints",
+    "id": "hint_brought"
+  },
+  {
+    "table": "hints",
+    "id": "hint_butcher_unknown"
   }
 ]

@@ -39,13 +39,19 @@
     "id": "workshop",
     "check": "workshop_placed",
     "highlight": "build",
-    "text": "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. Choose one with ↑↓ and Enter (those under To work out are not known yet: a study opens them), then click a free spot, or Enter at the cursor. Dwarves build it once time runs."
+    "text": "Close Zones with Esc (twice from a zone's settings), then open Build with [b] and [w] for the workshops. A new hall knows four of them: choose the mason's workshop with ↑↓ and Enter, then click a free spot, or Enter at the cursor. Dwarves build it once time runs."
+  },
+  {
+    "id": "study",
+    "check": "study_ordered",
+    "highlight": "orders",
+    "text": "The hall works out its other workshops at the ones it knows. Open Orders with [o]; [n] adds an order. Type craftsdwarf, and Enter orders the craftsdwarf's workshop listed under To work out. Crafters then make trials of stone at the mason's workshop until the hall knows it."
   },
   {
     "id": "order",
     "check": "order_queued",
     "highlight": "orders",
-    "text": "Workshops make what is ordered. Open Orders with [o]: [n] adds an order, type part of a recipe's name and press Enter. An order waits for a workshop that can make it."
+    "text": "Workshops make what is ordered. In Orders, [n] adds another order: type part of a recipe's name, such as bed, and press Enter. An order waits for a workshop that can make it."
   },
   {
     "id": "farm",
