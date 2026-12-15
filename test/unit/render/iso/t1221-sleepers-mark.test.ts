@@ -51,7 +51,7 @@ function tileOf(asleep: number, awake = 0, night = false): DrawList {
   const at = w.index(20, 20, Z);
   const e = w.game.world.entities;
   for (let k = 0; k < asleep + awake; k += 1) {
-    const dwarf = w.spawnDwarf({ at, name: NAMES[k] });
+    const dwarf = w.spawnDwarf({ at, name: NAMES[k] as string });
     if (k >= asleep) continue;
     const brain = e.get(dwarf, C.Brain);
     if (brain === undefined) throw new Error('no brain');
@@ -130,7 +130,8 @@ describe('T-1221 a tile of sleepers shows one z×N mark', () => {
     const list = tileOf(4, 1);
     const count = countOps(list);
     expect(count.map((op) => op.frame.id)).toEqual([frameOf(TIMES_KEY), frameOf(digitKey(5))]);
-    for (const op of count) expect(op.tint).toBe(palette.color('white'));
+    // White: the overlays' numerals (a white tint by day is no tint at all).
+    for (const op of count) expect(op.tint ?? palette.color('white')).toBe(palette.color('white'));
     expect(zs(list).length).toBeGreaterThan(0);
   });
 });
