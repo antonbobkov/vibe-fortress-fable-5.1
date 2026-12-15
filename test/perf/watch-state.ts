@@ -9,6 +9,8 @@ import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves/reader';
 import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
+import { findAmmoForShooter, lineOfSightRanged, bresenham2D } from '@systems/combat/ranged';
+import { weaponOf } from '@systems/combat/melee';
 import type { TestWorld } from '../scenarios/test-world';
 
 /** A watched dwarf's squad: its mode and standing orders (16 § Squads), for the frozen-soldier traces. */
@@ -71,6 +73,26 @@ export class WatchState {
       isDwarf ? `end ${e.get(id, C.Attributes)?.end ?? '-'} alert ${this.w.game.world.fortress.alert}` : '',
       isDwarf ? squadText(combat?.squadOf(id)) : '',
     ].filter((s) => s !== '');
+    // T-1224 trace 2: a soldier holding a target: its ammunition, the shot's line and who stands on the ray, each 50 ticks.
+    if (isDwarf && sol !== undefined && target !== 0 && this.w.tick % 50 === 0 && p) {
+      const here = map.index(p.x, p.y, p.z);
+      const q = e.get(target, C.Position);
+      const there = q === undefined ? -1 : map.index(q.x, q.y, q.z);
+      const reg = this.w.game.registry;
+      const wd = weaponOf(e, reg, id);
+      const launcher = wd?.weaponDef.launcher as { ammo?: string; range?: number } | undefined;
+      const ammo = launcher?.ammo === undefined ? -1 : findAmmoForShooter(e, reg, id, launcher.ammo);
+      const ammoCount = ammo > 0 ? e.get(ammo, C.Item)?.count ?? 0 : ammo;
+      const bld = this.w.readers.of<BuildingsReader>('14');
+      const losR = there < 0 ? false : lineOfSightRanged(map, here, there, launcher?.range ?? 12, bld);
+      const lof = there < 0 ? false : this.w.readers.pathing.lineOfFire(here, there);
+      const ray = q === undefined ? [] : bresenham2D(p.x, p.y, q.x, q.y).slice(1, -1).map((pt) => {
+        const t = map.index(pt.x, pt.y, p.z);
+        const on = this.w.readers.spatial.at(t).filter((o) => o !== id);
+        return `${pt.x},${pt.y}k${map.kindAt(t)}${on.length > 0 ? `[${on.join('/')}]` : ''}`;
+      });
+      console.log(`[t1224s] t${this.w.tick} ${id} @${p.x},${p.y},${p.z} tgt ${target}@${there < 0 ? '-' : tileXYZ(there)} launcher ${launcher?.ammo ?? '-'} ammo ${ammoCount} losR ${losR} lof ${lof} ray ${ray.join(' ')} beh ${brain?.behavior}/${brain?.activity}`);
+    }
     // T-1224 trace: what a thirsty soldier could reach, each 300 ticks.
     if (isDwarf && needs !== undefined && Number((needs as unknown as Record<string, number>)['thirst']) >= 60 && this.w.tick % 300 === 0 && p) {
       const here = map.index(p.x, p.y, p.z);
