@@ -21,3 +21,16 @@ Show mock-ups of two or three ways and let the owner pick. For example:
 ## Tests
 
 A UI test: the stockpile editor open at 1920 × 1080, Interface size 1. Whatever the pick, the boxes do not cover the zone that was just made (or they stay in the view's bottom right corner).
+
+## Decision: A
+
+The orchestrator decided A on 2026-12-15 (a play-test finding): a panel laid over the map stops two rows above the corner boxes (camera bar, level gauge, minimap) and is drawn within those rows; the boxes never move. The options and mock-ups are on branch `t-1233-look` (`reports/designs/2026-12-15-corner-boxes.html`).
+
+## Build (branch `t-1233-build`)
+
+- `FortressScreen.panelCap`: the rows a laid-over panel may take, down to two rows above the boxes' top (a row of map between); null when the boxes are not drawn.
+- `fitOver`: a panel whose rows fit `GUI_PANEL_OVER_SHARE` but pass the cap is laid out at the cap and, from the next composition, drawn into the cap's rows (`cut`, its foot row kept blank) while it shows the same thing (`cutKey`: the panel, its zone, workshop, building or Look's subject, and the cap). Its lists then scroll as on a short window; the drawing is fitted as usual within those rows. A panel that does not pass the cap draws as before.
+- `boxesArea`: the step-left branch is gone; the boxes always lay out in the view under the stock bar.
+- A cut panel that draws past the cap's rows (cells or records under them: it cannot lay itself out in them, e.g. Military with a squad at 1280 × 800) stands beside the map instead while it shows the same thing (`cut.beside`).
+- At 1280 × 800 the cap is 23 rows (40 at 1920 × 1080), so panels of 24–32 rows are cut there too: Orders' list and Jobs scroll; Threats, which stops drawing at its last row without scrolling, loses its last lines (the golden `gui-alert`: caverns 2 and 3). Follow-up: `T-NEW-gfx-cut-panels-that-do-not-scroll.md`.
+- Kept as is: a panel cut so stays laid over while it shows the same thing, even if it grows past `GUI_PANEL_OVER_SHARE` (a new stockpile filling up); it is measured again when it closes or shows another thing.

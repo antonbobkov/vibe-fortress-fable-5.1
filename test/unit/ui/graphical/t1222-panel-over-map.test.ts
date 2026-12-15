@@ -3,8 +3,8 @@
  * keeps the whole width; it stands under the stock bar at the right edge, as tall as its rows, and
  * the map shows below it. A panel as tall as the view stands beside the map as before. The panel
  * covers the map: a pointer on it is off the map and a click on it never reaches the map. The
- * minimap and the camera bar step left only when the panel reaches them (24 § Fortress screen
- * layout). Glyph mode keeps the sidebar beside the map.
+ * minimap and the camera bar keep the corner: a panel that would reach them stops above them
+ * (T-1233; 24 § Fortress screen layout). Glyph mode keeps the sidebar beside the map.
  */
 // Graphics mode's code from the start, so a switch to graphics is made at once (graphical-mode.md § Loading).
 import '@app/graphics-kit';
@@ -191,17 +191,19 @@ describe('T-1222 a short panel lies over the full-width map at 1920 × 1080', ()
     expect(l?.camera?.box).toEqual(shut?.camera?.box);
   });
 
-  it('they step left of the panel when it reaches down to them', async () => {
-    // A short window: Designate's rows reach the row above the camera bar.
+  it('they never step left of a laid-over panel: one that would reach them and cannot lay itself out above them stands beside the map (T-1233)', async () => {
+    // A short window: Designate's rows would reach the row above the camera bar, and the five rows
+    // above the boxes are too few for it (before T-1233 it lay over the map and they stepped left).
     const g = await forest('graphics', 520);
     open(g, 'd');
     const lay = g.compositor.layout;
-    expect(lay.over).toBe(true);
+    expect(lay.over).toBeUndefined();
     const side = lay.sidebar as Rect;
+    expect(side.rows).toBe(lay.map.rows);
     const l = g.fortress.minimap.layout();
     expect(l).not.toBeNull();
-    const top = Math.min(l?.box.row ?? 0, l?.camera?.box.row ?? Infinity);
-    expect(side.row + side.rows).toBeGreaterThanOrEqual(top);
+    // At the bottom right of the map view it leaves.
+    expect((l?.box.col ?? 0) + (l?.box.cols ?? 0)).toBe(lay.map.cols - 1);
     for (const b of [l?.box, l?.gauge, l?.camera?.box]) if (b !== undefined) expect(b.col + b.cols).toBeLessThan(side.col);
   });
 

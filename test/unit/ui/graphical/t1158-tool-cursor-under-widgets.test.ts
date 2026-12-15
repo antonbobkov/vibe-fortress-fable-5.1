@@ -119,12 +119,18 @@ describe('T-1158 the tool cursor and a drag stay off the boxes over the graphica
 
   it('right after a panel opens or closes (no draw between), the boxes are where the next draw puts them', async () => {
     const g = await hallsGraphics();
-    // A short window: Designate, laid over the map, reaches down to the boxes, which step left of it (T-1222).
+    // A short window: Orders stands beside the map, and the boxes keep the narrower map view's corner
+    // (a panel laid over the map leaves them in place since T-1233, so it no longer moves them).
     g.resize(1280, 520, 1);
     g.render();
+    const orders = (): void => {
+      g.handleKey(press('o'));
+      expect(g.ui.panel).toBe('orders');
+    };
     // Where the boxes sit beside the panel, and where they sit with no panel.
-    digArmed(g);
-    expect(g.compositor.layout.over).toBe(true);
+    orders();
+    g.render();
+    expect(g.compositor.layout.over).toBeUndefined();
     const beside = g.fortress.minimap.layout();
     closePanel(g);
     g.render();
@@ -136,7 +142,8 @@ describe('T-1158 the tool cursor and a drag stay off the boxes over the graphica
     // Closed: a pointer move onto a cell the boxes covered beside the panel, before any draw, is a map move.
     const was = mid(g, beside.picture);
     expect(g.mapView.tileAt(was.x, was.y)).not.toBeNull();
-    digArmed(g);
+    orders();
+    g.render();
     closePanel(g);
     expect(g.ui.panel).toBeNull();
     g.pointerMove(at(was.x, was.y));
@@ -144,15 +151,11 @@ describe('T-1158 the tool cursor and a drag stay off the boxes over the graphica
     expect(g.fortress.hoverPoint()).toEqual(g.mapView.tileAt(was.x, was.y));
     g.render();
 
-    // Opened: the boxes move beside the panel at once, so a pointer there moves no cursor.
-    g.pointerMove(at(420, 300));
-    g.handleKey(press('d'));
-    expect(g.fortress.tool.active).toBe(true);
-    g.pointerMove(at(420, 300));
-    const cursor = g.ui.cursor;
-    expect(cursor).not.toBeNull();
+    // Opened: the boxes move beside the panel at once, so the pointer there is off the map.
+    g.pointerMove(at(120, 300));
+    expect(g.fortress.hoverPoint()).not.toBeNull();
+    orders();
     g.pointerMove(at(was.x, was.y));
     expect(g.fortress.hoverPoint()).toBeNull();
-    expect(g.ui.cursor).toEqual(cursor);
   }, 120_000);
 });
