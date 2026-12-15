@@ -150,8 +150,9 @@ export const PICKS_KEPT = 2;
  * idle with the masonry labor, the player keeps BUSY_PER_IDLE tiles each waiting to be smoothed or
  * engraved, at BUSY_PRIORITY (a step below routine work, which goes first): the rough stone floors
  * nearest the hearth, within BUSY_RADIUS tiles and BUSY_LEVELS levels of the hall level, and the walls
- * around them. All *unmeasured* but for the reason: over days 8–224 of `three-years-p0-3` idle was
- * 30.1% of the dwarves' day, the board offering most of them no job they might take.
+ * around them. Over days 8–224 it lifts the work share from 28.5% to 34.8% of the day on
+ * `three-years-p0-3` and from 40.8% to 48.2% on `pt9-a`; 4 tiles each within 24 measured the same,
+ * as the stone in reach runs out from about day 140 (T-1213's pacing probe).
  */
 export const IDLE_HANDS = 2;
 export const BUSY_PER_IDLE = 6;
