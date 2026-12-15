@@ -28,3 +28,13 @@ A new player cannot tell that 3 trials and 0/60 are the same thing, or what "nee
 ## Tests
 
 UI tests on the Build list's study row before and after ordering, the workshop panel's study row, and its foot. They should all use the same unit.
+
+## Decision
+
+- Points are the unit, said with the figure: "0/60 points", "Bowyer's workshop · 60 points", "Study: Fittings 50/60 points · in progress". Trials alone would not do: a trial adds more points for a more skilled dwarf, so a study's progress has no fixed count of trials. Trials are a count of items for a dwarf, always with the word: the Build list row reads "60 points: 6 trials of 1 log, 5 in stock", the foot "A trial uses 1 plant and adds 20 points. Melkorka Grimhold would need 2 more trials."
+- The bracketed stock on a study row became "N in stock".
+- The Build list's last lines split: "N more at workshops not built yet" (host not built), then "N more with nothing in stock for a trial" (host stands, no trial's stuff).
+
+## Progress
+
+- Done with T-1228 on its branch: strings `ui.build.study_*`, `ui.workshop.study_points`/`study_size`, `ui.study.explain`, `ui.study.ordered_at`, `ui.orders.study_row`; 12 § Player-facing, `fortress-screen.md` § Build tool, `panels.md` §§ Orders, Workshop. Tests: `test/unit/ui/t1235-study-playtest.test.ts`, `t1226-studies-ui.test.ts`; goldens `render/t1226-studies`, `iso/gui-studies-{build,orders,workshop}`. Shots: `out/t-benches-hints-shots/after-*-1-build-list.png`, `after-*-16-build-points.png`, `after-*-13-workshop-t.png`.
