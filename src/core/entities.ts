@@ -89,9 +89,106 @@ function lowerBound(list: readonly number[], value: number): number {
   return lo;
 }
 
+/** Above this many changes since the last read, the list is rebuilt in one merge rather than spliced change by change. */
+const SPLICE_LIMIT = 32;
+
+/**
+ * A list of indices kept sorted ascending for its readers, whose additions and removals are merged in at the next
+ * read rather than spliced in one by one (T-1161: a caravan's goods each spliced their index into lists of 25,000).
+ * `member` says whether an index belongs now; the owner calls {@link add} when one comes to belong and
+ * {@link delete} when one stops. What {@link read} returns is always the members, ascending, each once.
+ */
+export class SortedIndexList {
+  private list: number[] = [];
+  private readonly added: number[] = [];
+  private readonly removed: number[] = [];
+  private n = 0;
+
+  constructor(private readonly member: (index: number) => boolean) {}
+
+  /** `index` has just come to belong. */
+  add(index: number): void {
+    this.added.push(index);
+    this.n += 1;
+  }
+
+  /** `index` has just stopped belonging. */
+  delete(index: number): void {
+    this.removed.push(index);
+    this.n -= 1;
+  }
+
+  /** How many indices belong, without settling the list. */
+  get size(): number {
+    return this.n;
+  }
+
+  /** Sorted ascending; the list's own array, which callers must not mutate. */
+  read(): readonly number[] {
+    if (this.added.length > 0 || this.removed.length > 0) this.settle();
+    return this.list;
+  }
+
+  /** Appends an index above every one in the list (a load restoring the list in order). */
+  pushAscending(index: number): void {
+    this.list.push(index);
+    this.n += 1;
+  }
+
+  clear(): void {
+    this.list = [];
+    this.added.length = 0;
+    this.removed.length = 0;
+    this.n = 0;
+  }
+
+  private settle(): void {
+    const added = this.added;
+    const removed = this.removed;
+    const list = this.list;
+    const member = this.member;
+    if (added.length + removed.length <= SPLICE_LIMIT) {
+      for (let i = 0; i < removed.length; i += 1) {
+        const index = removed[i] as number;
+        if (member(index)) continue;
+        const at = lowerBound(list, index);
+        if (list[at] === index) list.splice(at, 1);
+      }
+      for (let i = 0; i < added.length; i += 1) {
+        const index = added[i] as number;
+        if (!member(index)) continue;
+        const at = lowerBound(list, index);
+        if (list[at] !== index) list.splice(at, 0, index);
+      }
+    } else {
+      added.sort((a, b) => a - b);
+      const out: number[] = [];
+      let i = 0;
+      let j = 0;
+      let last = -1;
+      while (i < list.length || j < added.length) {
+        let index: number;
+        if (j >= added.length || (i < list.length && (list[i] as number) <= (added[j] as number))) {
+          index = list[i] as number;
+          i += 1;
+        } else {
+          index = added[j] as number;
+          j += 1;
+        }
+        if (index === last || !member(index)) continue;
+        out.push(index);
+        last = index;
+      }
+      this.list = out;
+    }
+    added.length = 0;
+    removed.length = 0;
+  }
+}
+
 /** Shared bookkeeping of the sorted index list. */
 abstract class SortedIndexStore<T> implements ComponentStore<T> {
-  protected readonly order: number[] = [];
+  protected readonly order = new SortedIndexList((index) => this.has(index));
 
   abstract has(index: number): boolean;
   abstract get(index: number): T | undefined;
@@ -101,25 +198,26 @@ abstract class SortedIndexStore<T> implements ComponentStore<T> {
 
   set(index: number, value: T): void {
     if (!this.has(index)) {
-      this.order.splice(lowerBound(this.order, index), 0, index);
+      this.write(index, value);
+      this.order.add(index);
+      return;
     }
     this.write(index, value);
   }
 
   remove(index: number): boolean {
     if (!this.has(index)) return false;
-    const at = lowerBound(this.order, index);
-    if (this.order[at] === index) this.order.splice(at, 1);
     this.erase(index);
+    this.order.delete(index);
     return true;
   }
 
   indices(): readonly number[] {
-    return this.order;
+    return this.order.read();
   }
 
   get size(): number {
-    return this.order.length;
+    return this.order.size;
   }
 }
 
@@ -145,7 +243,7 @@ export class MapComponentStore<T> extends SortedIndexStore<T> {
 
   override clear(): void {
     this.values.clear();
-    this.order.length = 0;
+    this.order.clear();
   }
 }
 
@@ -194,7 +292,7 @@ export abstract class SoaComponentStore<T> extends SortedIndexStore<T> {
     this.grow(index);
     if (this.present[index] !== 1) {
       this.present[index] = 1;
-      this.order.splice(lowerBound(this.order, index), 0, index);
+      this.order.add(index);
     }
     this.writeField(index, value);
   }
@@ -210,7 +308,7 @@ export abstract class SoaComponentStore<T> extends SortedIndexStore<T> {
 
   override clear(): void {
     this.present.fill(0);
-    this.order.length = 0;
+    this.order.clear();
   }
 }
 
@@ -278,7 +376,7 @@ export class EntityStore {
   private readonly free: number[] = [];
   private readonly stores: ComponentStore<unknown>[];
   private readonly types: readonly ComponentType<unknown>[];
-  private readonly byKind: number[][];
+  private readonly byKind: SortedIndexList[];
   private destroyListener: DestroyListener | null = null;
   private readonly destroySubscribers = new Set<DestroyListener>();
   private readonly beforeDestroySubscribers = new Set<DestroyListener>();
@@ -291,7 +389,7 @@ export class EntityStore {
   constructor(types: readonly ComponentType<unknown>[]) {
     this.types = types;
     this.stores = types.map((t) => t.makeStore());
-    this.byKind = ENTITY_KINDS.map(() => []);
+    this.byKind = ENTITY_KINDS.map((_, k) => new SortedIndexList((index) => this.aliveFlags[index] === true && this.kindOf[index] === k));
   }
 
   /** The component types this store knows, in declaration order. */
@@ -343,8 +441,7 @@ export class EntityStore {
     }
     this.aliveFlags[index] = true;
     this.kindOf[index] = k;
-    const bucket = this.byKind[k] as number[];
-    bucket.splice(lowerBound(bucket, index), 0, index);
+    (this.byKind[k] as SortedIndexList).add(index);
     this.liveCount += 1;
     return makeEntityId(index, this.generations[index] as number);
   }
@@ -358,10 +455,8 @@ export class EntityStore {
     for (let c = 0; c < this.stores.length; c += 1) {
       if ((this.stores[c] as ComponentStore<unknown>).remove(index)) this.revisions[c] = (this.revisions[c] ?? 0) + 1;
     }
-    const bucket = this.byKind[k] as number[];
-    const at = lowerBound(bucket, index);
-    if (bucket[at] === index) bucket.splice(at, 1);
     this.aliveFlags[index] = false;
+    (this.byKind[k] as SortedIndexList).delete(index);
     this.liveCount -= 1;
     const nextGen = ((this.generations[index] as number) + 1) & ENTITY_GENERATION_MASK;
     this.generations[index] = nextGen === 0 ? 1 : nextGen;
@@ -417,7 +512,7 @@ export class EntityStore {
 
   /** Every living entity of a kind, ascending. */
   each(kind: EntityKind, fn: (id: EntityId) => void): void {
-    const bucket = this.byKind[entityKindIndex(kind)] as number[];
+    const bucket = (this.byKind[entityKindIndex(kind)] as SortedIndexList).read();
     // A copy, so that the callback may create or destroy entities.
     const snapshot = bucket.slice();
     for (let i = 0; i < snapshot.length; i += 1) {
@@ -429,12 +524,12 @@ export class EntityStore {
 
   /** How many living entities of a kind there are, without walking them. */
   countOfKind(kind: EntityKind): number {
-    return (this.byKind[entityKindIndex(kind)] as number[]).length;
+    return (this.byKind[entityKindIndex(kind)] as SortedIndexList).size;
   }
 
   /** The ids of every living entity of a kind, ascending. */
   ofKind(kind: EntityKind): EntityId[] {
-    const bucket = this.byKind[entityKindIndex(kind)] as number[];
+    const bucket = (this.byKind[entityKindIndex(kind)] as SortedIndexList).read();
     return bucket.map((index) => this.idOfIndex(index));
   }
 
@@ -517,7 +612,7 @@ export class EntityStore {
       this.aliveFlags.push(slot.alive);
       this.kindOf.push(k);
       if (slot.alive) {
-        (this.byKind[k] as number[]).push(index);
+        (this.byKind[k] as SortedIndexList).pushAscending(index);
         this.liveCount += 1;
       }
     }
@@ -534,7 +629,7 @@ export class EntityStore {
     this.aliveFlags.length = 0;
     this.kindOf.length = 0;
     this.free.length = 0;
-    for (let k = 0; k < this.byKind.length; k += 1) (this.byKind[k] as number[]).length = 0;
+    for (let k = 0; k < this.byKind.length; k += 1) (this.byKind[k] as SortedIndexList).clear();
     this.liveCount = 0;
   }
 }
