@@ -389,6 +389,9 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 1 (2[1-9]|[3-5]\d|60)$/).join('\n'));
     // T-1090: the same at zoom 4, the most zoomed-in view.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 4 (2[1-9]|[3-5]\d|60)$/).join('\n'));
+    // T-1051: the frames after a turn that make the held-back view ready and show it (frames 30–60), each on its own when over 8 ms.
+    if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm turn (3\d|[45]\d|60)$/).join('\n'));
+    if (profile) for (const k of [38, 40]) console.log(profileOf(events, new RegExp(`^reference-fortress\\.deepholm turn ${k}$`)).join('\n'));
   }
   if (cdp !== null) console.log(allocations.lines(60, 15).join('\n'));
   expect(errors).toEqual([]);
