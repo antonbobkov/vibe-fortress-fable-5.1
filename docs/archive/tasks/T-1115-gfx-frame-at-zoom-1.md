@@ -1,6 +1,8 @@
 # T-1115 — Measure the graphical frame at zoom 1 over a big fortress
 
-**Source:** the fourth graphics play-test of 2026-12-10 ([report](../../reports/audits/2026-12-10-graphics-playtest-4.md)) · **Size:** S · **Needs:** T-1090 · **Status:** open
+**Closed:** 2026-12-14, in f5efdc73.
+
+**Source:** the fourth graphics play-test of 2026-12-10 ([report](../../../reports/audits/2026-12-10-graphics-playtest-4.md)) · **Size:** S · **Needs:** T-1090 · **Status:** open
 
 ## Why
 
@@ -24,9 +26,13 @@ That is the renderer's part only, before the composer draws a pixel. At zoom 1 i
 
 The frame measurement's zoom-1 case within 8 ms on two runs on GitHub, or a work file with what is left.
 
+## Decision (orchestrator, 2026-12-14)
+
+The graphics frame budgets are judged on a runner-normalised figure, not raw ms, because GitHub's runners differ in speed by about 25 % and a frame is about twice the still frame of its own run. Normalised frame = frame ms × (4.0 / the same run's still-frame ms), what the frame would take on a runner whose still frame is 4.0 ms. The budget stays 8 ms on that figure, on two runs. (Recorded in performance-budget.md § Rendering budget and 23 § Graphical mode › Performance.)
+
 ## Progress (2026-12-10, branch t1115-zoom1-frame)
 
-Still open: zoom 1 on the reference fortress with the game at 4× takes 13.9 and 15.1 ms on two runs on GitHub (the zoom-3 frame of the same runs 6.8 and 7.5 ms), past 8 ms ([the measurement](../../reports/audits/2026-12-10-graphics-frame-at-zoom-1.md)). Done:
+Still open: zoom 1 on the reference fortress with the game at 4× takes 13.9 and 15.1 ms on two runs on GitHub (the zoom-3 frame of the same runs 6.8 and 7.5 ms), past 8 ms ([the measurement](../../../reports/audits/2026-12-10-graphics-frame-at-zoom-1.md)). Done:
 
 - **The measurement's zoom-1 case**: `at 4× at zoom 1` in `test/perf/graphics-frame-page.ts`, after the zoom-3 cases, both fixtures; with `GRAPHICS_PROFILE` its V8 profile too.
 - **The composer draws the frame at every zoom**, zoom 1 too (it drew only above 1): the base of layers kept, a frame drawn over the last where it changed. The played fixture at zoom 1 at 4×: 5.24 → 3.3–4.3 ms.
@@ -54,7 +60,7 @@ Left to do (the zoom-1 frame's profile on GitHub, `measure.yml -f suite=graphics
 
 ## Progress (2026-12-12, branch t1115-zoom1-pass2)
 
-Still open: zoom 1 at 4× on the reference fortress takes 11.53 and 14.23 ms on two runs (still frames 3.21 and 3.92 ms; the first pass 13.9–15.1 ms on runners at 3.41–3.73 ms), 0 pixels differ ([the measurement](../../reports/audits/2026-12-12-graphics-frame-at-zoom-1-pass-2.md)). Done:
+Still open: zoom 1 at 4× on the reference fortress takes 11.53 and 14.23 ms on two runs (still frames 3.21 and 3.92 ms; the first pass 13.9–15.1 ms on runners at 3.41–3.73 ms), 0 pixels differ ([the measurement](../../../reports/audits/2026-12-12-graphics-frame-at-zoom-1-pass-2.md)). Done:
 
 - **Every level in the base however many pictures are buried**: buried pictures marked by 8 px cell, the base stopping below them only when their cells cover more than a quarter of the frame (the rule of 64 is gone; holding every level was the faster way on the same runner, 8.35–8.78 against 9.16–10.57 ms).
 - **Silhouettes and runs on shared page canvases** (`canvas-pages.ts`), made before the frame draws from them: no canvas made a silhouette or a run, and no wait for a page between draws.
@@ -70,7 +76,7 @@ Left to do (by the profile of the pass):
 
 ## Progress (2026-12-13, branch t1115-zoom1)
 
-Still open: zoom 1 at 4× on the reference fortress takes 12.23 and 13.49 ms on two runs (still frames 6.04 and 5.62 ms; 14.82 ms before the pass on a runner at 6.00 ms), 0 pixels differ ([the measurement](../../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-3.md)). Done:
+Still open: zoom 1 at 4× on the reference fortress takes 12.23 and 13.49 ms on two runs (still frames 6.04 and 5.62 ms; 14.82 ms before the pass on a runner at 6.00 ms), 0 pixels differ ([the measurement](../../../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-3.md)). Done:
 
 - **A low base for the buried pictures' cells**: the background and the layers of the levels up to the lowest with buried pictures, kept as the base is; those cells copy it and draw only the levels above.
 - **A layer drawn under those cells only where its ops reach** (a map of its 8 px blocks, worked out once for its ops): the layers drawn there 2.5 ms in 103 draws → 1.0–1.1 ms in 65.
@@ -81,7 +87,7 @@ Left to do (by the pass's profile):
 - The moving pass, 3.6–4.2 ms: the creatures layer, and the silhouettes' pixels for shapes new each frame (0.8 ms).
 - The buried cells, 2.8–3.1 ms: the low base's copy and three levels' moving ops under a clip of a few hundred cells.
 - The composer's bookkeeping and the blit, about 1.8 ms.
-- The profiled measurement finds pixels off by one at zoom 1 (T-NEW, [the profiled frame's pixels](../archive/tasks/T-1160-profiled-frame-pixels-off-by-one.md)).
+- The profiled measurement finds pixels off by one at zoom 1 (T-NEW, [the profiled frame's pixels](T-1160-profiled-frame-pixels-off-by-one.md)).
 
 ## Progress (2026-12-13, branch t1115-pass4)
 
@@ -108,7 +114,7 @@ Left to do:
 
 ## Progress (2026-12-13, branch t1115-pass5)
 
-Still open. Zoom 1 at 4× on the reference fortress took 11.63 and 10.26 ms on the two final runs (49119527417, 49119537861; still frames 4.82 and 4.26 ms; 0 pixels differ), and 9.52 ms one commit earlier (49118512522, still frame 4.80). Parts: build 3.9–4.4 + draw 6.2–7.3 (compose 4.8–5.6: cells 0.7–0.9, buried cells 2.6–2.9, layers in part 0.9–1.0 in 65 draws). See the [report](../../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-5.md).
+Still open. Zoom 1 at 4× on the reference fortress took 11.63 and 10.26 ms on the two final runs (49119527417, 49119537861; still frames 4.82 and 4.26 ms; 0 pixels differ), and 9.52 ms one commit earlier (49118512522, still frame 4.80). Parts: build 3.9–4.4 + draw 6.2–7.3 (compose 4.8–5.6: cells 0.7–0.9, buried cells 2.6–2.9, layers in part 0.9–1.0 in 65 draws). See the [report](../../../reports/audits/2026-12-13-graphics-frame-at-zoom-1-pass-5.md).
 
 Done:
 
@@ -126,9 +132,20 @@ Left to do, largest first:
 - **Part times in the browser mislead.** The canvas defers its work, so the time shows where it is flushed. Profile with a one-pixel read after each part (in the probe, not the game) before acting on a part's time.
 - T-1160: the paired cases show the run-against-layers rounding 60 frames further into the game, which is very likely what the profiled runs hit.
 
+## Progress (2026-12-14, branch t-frame-ratio): closed on the normalised frame
+
+Closed. The measurement now prints every case raw and normalised, and ends each fixture with the budget's cases against 8 ms normalised (`graphics-frame.spec.ts`, `normalisedMs` and `budgetRows` in `graphics-frame.ts`). On two runs with no renderer change, zoom 1 at 4× on the reference fortress:
+
+| Run | Still frame | Zoom 1 at 4× = build + draw | Normalised | Pixels differ |
+|---|---|---|---|---|
+| 49463525565 | 4.36 ms | 8.39 = 3.80 + 4.35 ms | 7.68 ms | 0 |
+| 49463530653 | 4.36 ms | 8.52 = 4.33 + 3.99 ms | 7.82 ms | 0 |
+
+Both within 8 ms normalised. The earlier passes' final runs read the same way: pass 8's 9.36 and 8.50 ms are 7.62 and 7.69 normalised, pass 9's 8.02 and 10.39 ms 7.84 and 7.96. The margin is thin (0.2–0.3 ms normalised); the next change that adds to the zoom-1 frame should be measured against it. See the [report](../../../reports/audits/2026-12-14-graphics-frame-normalised.md).
+
 ## Progress (2026-12-14, branch t1115-pass9)
 
-Still open; no code change kept. On three runs with master merged, the zoom-1 frame took 8.02 ms (49455160855, still frame 4.09 ms), 10.39 ms (49455173863, still 5.22) and, before the merge, 7.71 ms (49453956186, still 4.42); 0 pixels differ in every case. The frame stays about twice the still frame, so whether it is under 8 ms depends on the runner. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-9.md).
+Still open; no code change kept. On three runs with master merged, the zoom-1 frame took 8.02 ms (49455160855, still frame 4.09 ms), 10.39 ms (49455173863, still 5.22) and, before the merge, 7.71 ms (49453956186, still 4.42); 0 pixels differ in every case. The frame stays about twice the still frame, so whether it is under 8 ms depends on the runner. See the [report](../../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-9.md).
 
 Tried and not kept:
 
@@ -144,7 +161,7 @@ Left to do:
 
 ## Progress (2026-12-14, branch t1115-pass8)
 
-Still open. Measured after master's new lighting (T-1208): the base took 9.17 ms (49416135755, still frame 5.03 ms). This pass took 9.36 ms (49431262288, still 4.91) and 8.50 ms (49431295918, still 4.42) on the final runs, 8.23 ms (49426942249, still 4.92) before master's merge; 0 pixels differ in every pair. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-8.md).
+Still open. Measured after master's new lighting (T-1208): the base took 9.17 ms (49416135755, still frame 5.03 ms). This pass took 9.36 ms (49431262288, still 4.91) and 8.50 ms (49431295918, still 4.42) on the final runs, 8.23 ms (49426942249, still 4.92) before master's merge; 0 pixels differ in every pair. See the [report](../../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-8.md).
 
 Done, each measured both ways round (`pass8Switch` in `look-switch.ts`):
 
@@ -166,7 +183,7 @@ Left to do, largest first:
 
 ## Progress (2026-12-14, branch t1115-pass7)
 
-Still open. Zoom 1 at 4× on the reference fortress took 7.67 ms on one run (49329706858, still frame 4.21 ms) and 8.99 ms on the other (49329879167, still frame 4.85 ms, a slower runner); 0 pixels differ. Pass 6 took 9.66–11.60 ms on runners at 4.40–5.74 ms. See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-7.md).
+Still open. Zoom 1 at 4× on the reference fortress took 7.67 ms on one run (49329706858, still frame 4.21 ms) and 8.99 ms on the other (49329879167, still frame 4.85 ms, a slower runner); 0 pixels differ. Pass 6 took 9.66–11.60 ms on runners at 4.40–5.74 ms. See the [report](../../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-7.md).
 
 Done:
 
@@ -185,7 +202,7 @@ Left to do, largest first (by the runs above):
 
 ## Progress (2026-12-14, branch t1115-pass6)
 
-Still open. Zoom 1 at 4× on the reference fortress took 11.41 and 11.60 ms on the two final runs (49272172073, 49272176785; still frames 5.74 and 4.96 ms, slow runners; 0 pixels differ), and 10.77 and 9.66 ms on the first two runs of the kept change (49268868986, 49268875389; still frames 4.90 and 4.40). Master before the pass took 13.16 ms on a runner at 5.95 ms (49249750430). See the [report](../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-6.md).
+Still open. Zoom 1 at 4× on the reference fortress took 11.41 and 11.60 ms on the two final runs (49272172073, 49272176785; still frames 5.74 and 4.96 ms, slow runners; 0 pixels differ), and 10.77 and 9.66 ms on the first two runs of the kept change (49268868986, 49268875389; still frames 4.90 and 4.40). Master before the pass took 13.16 ms on a runner at 5.95 ms (49249750430). See the [report](../../../reports/audits/2026-12-14-graphics-frame-at-zoom-1-pass-6.md).
 
 Done:
 
