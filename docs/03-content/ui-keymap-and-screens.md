@@ -284,7 +284,7 @@ The count keys take precedence over the speed keys only while an order is select
 
 ### Workshop panel
 
-A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an order for it. In a fortress that studies (12 § Studies), the list ends with the studies done at the workshop, under "To work out": `Enter` or `[t]` on one orders it here.
+A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an order for it. In a fortress that studies (12 § Studies), the list ends with the studies done at the workshop, under "To work out": `Enter` or `[t]` on one orders it here; `[t]` elsewhere in the list moves to the first study that can start.
 
 | Key | Action |
 |---|---|
@@ -746,7 +746,7 @@ Each entry of the hotkey strip on status row 2 and each field of status row 1 is
 
 ## Hints
 
-Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better, `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). Ids and triggers:
+Shown once, as notes prefixed with `☼`, when the trigger holds (checked hourly, except the hauling shortage on DayPassed, `hint_starving` on its `Starving` event, `hint_quality` on the `ItemCrafted` of the first item of fine quality or better, `hint_mood` on the `MoodTierChanged` event that made the first miserable line, `hint_alert`'s repeat on the raid's event, `hint_walk_beds` and `hint_walk_food` on 10's sleep, meal and drink events, `hint_study_done` on the first `StudyCompleted` and `hint_brought` on the first `WorkshopBrought`, and `hint_panel_letters`, `hint_paused` and `hint_study` at the player's action that triggers them). `hint_alert` alone shows again (24 § Hints). In a fortress that studies, a hint that names a workshop the hall has not worked out adds, for each, "The hall works out the clothier's shop at the carpenter's workshop before it can build one." (`ui.hint.study_where`): `hint_containers` the clothier's shop, `hint_fuel` the wood furnace, `hint_cage` the kennel, `hint_magma` the forge, `hint_glowcap` the jeweler's workshop, `hint_cap` the runeforge. Ids and triggers:
 
 | id | Trigger | Text |
 |---|---|---|

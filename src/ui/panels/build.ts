@@ -221,7 +221,7 @@ export class BuildTool {
   private tally: { tick: number; covered: number } | null = null;
   private cache: { key: string; materials: MaterialChoice[] } | null = null;
   /** The studies the list offers, taken again on a new tick or when a study is ordered or done (a paused game's orders). */
-  private studyCache: { key: string; list: { listed: BuildStudy[]; more: number } } | null = null;
+  private studyCache: { key: string; list: { listed: BuildStudy[]; more: number; unbuilt: number } } | null = null;
   private readonly counts = { tick: -1, byRow: new Map<string, number>() };
 
   /** A category's list is open, with or without a building picked. */
@@ -302,10 +302,11 @@ export class BuildTool {
   /**
    * 12 § Studies, the Build list's "To work out" (`fortress-screen.md` § Build tool): in the Workshops
    * list of a fortress that studies, each workshop not yet known whose study is ordered, or whose host
-   * stands with a trial's stuff in stock, in the studies table's order; and how many others there are.
+   * stands with a trial's stuff in stock, in the studies table's order; and how many others there are,
+   * `unbuilt` of them at a host not built yet (the rest wait for a trial's stuff).
    */
-  studies(ctx: PanelContext): { listed: BuildStudy[]; more: number } {
-    const none = { listed: [], more: 0 };
+  studies(ctx: PanelContext): { listed: BuildStudy[]; more: number; unbuilt: number } {
+    const none = { listed: [], more: 0, unbuilt: 0 };
     const b = buildings(ctx);
     if (this.category !== 'workshop' || b === null || !ctx.readers.has('12')) return none;
     const reader = ctx.readers.of<WorkshopsReader>('12');
@@ -317,6 +318,7 @@ export class BuildTool {
     const dwarves = dwarvesOf(ctx);
     const listed: BuildStudy[] = [];
     let more = 0;
+    let unbuilt = 0;
     for (const id of table.ids()) {
       const row = table.byId(id) as StudyRow;
       const opens = row.workshop === undefined ? undefined : types.find((r) => r.id === row.workshop);
@@ -326,11 +328,11 @@ export class BuildTool {
       const hosts = b.byType(row.at).filter((h) => b.get(h)?.state === 'built').sort((x, y) => x - y);
       // A trial's stuff is in stock when the host waits for none of it (it may wait for a worker or be suspended).
       const stocked = hosts.some((h) => waitingFor(ctx, reader.isRunnable(`study:${id}`, h).reason) === null);
-      if (view.orderedAt === null && !stocked) { more += 1; continue; }
+      if (view.orderedAt === null && !stocked) { more += 1; if (hosts.length === 0) unbuilt += 1; continue; }
       const trials = dwarves.length === 0 ? reader.trialsLeft(id, 0) : Math.min(...dwarves.map((d) => reader.trialsLeft(id, d)));
       listed.push({ row, view, hostId: hosts[0] ?? 0, trials });
     }
-    const list = { listed, more };
+    const list = { listed, more, unbuilt };
     this.studyCache = { key, list };
     return list;
   }
@@ -808,9 +810,14 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
       // do not run into the next's.
       grouped.push({ lines: (width) => (gfx ? [...buildStudyLines(ctx, tool, listed, width, 0), ''] : buildStudyLines(ctx, tool, listed, width, 2)) });
     }
-    if (studies.more > 0) {
+    // The others: those whose host is not built yet, then those with no trial's stuff in stock.
+    if (studies.unbuilt > 0) {
       kinds.push(null);
-      grouped.push({ text: () => strings.get('ui.build.study_more', { n: studies.more }), fg: t.dim, inert: true });
+      grouped.push({ text: () => strings.get('ui.build.study_more', { n: studies.unbuilt }), fg: t.dim, inert: true });
+    }
+    if (studies.more > studies.unbuilt) {
+      kinds.push(null);
+      grouped.push({ text: () => strings.get('ui.build.study_more_stock', { n: studies.more - studies.unbuilt }), fg: t.dim, inert: true });
     }
   }
   // A click picks a building; on a study it chooses the row, and a click on the chosen study orders it.
@@ -906,10 +913,13 @@ export function buildStudyLines(ctx: PanelContext, tool: BuildTool, study: Build
   const name = capitalize(names.byId(study.row.workshop ?? '')?.name ?? study.row.name);
   const host = (names.byId(study.row.at)?.name ?? study.row.at.replace(/_/g, ' ')).toLowerCase();
   const first = study.row.trial[0];
-  const stock = first === undefined || ctx.playground !== undefined ? '' : ` (${tool.units(ctx, first.match)})`;
+  // 12 § Studies: a study is counted in points; the trials are the likeliest worker's, the stock the first input's.
+  const stuff = trialText(ctx.registry, s, study.row.trial);
   const cost = study.view.orderedAt !== null
     ? s.get('ui.build.study_ordered', { points: study.view.points, size: study.view.size })
-    : s.get('ui.build.study_cost', { n: study.trials, stuff: trialText(ctx.registry, s, study.row.trial), stock });
+    : first === undefined || ctx.playground !== undefined
+      ? s.get('ui.build.study_cost', { size: study.view.size, n: study.trials, stuff })
+      : s.get('ui.build.study_cost_stock', { size: study.view.size, n: study.trials, stuff, have: tool.units(ctx, first.match) });
   const pad = ' '.repeat(indent);
   const lines = [...wrapHang(name, width, indent), ...wrapHang(`${pad}${s.get('ui.build.study_at', { host })}`, width, indent),
     ...wrapHang(`${pad}${cost}`, width, indent)];

@@ -18,7 +18,7 @@ import type { WorkshopsReader } from '@systems/workshops';
 import type { UiState } from './ui-state';
 import type { AnnouncementLog } from './announcements';
 import { HINT_ALERT_REPEAT_DAYS, HINT_CHECK_HOURS, HINT_FOOD_DAYS, HINT_FOOD_DAYS_PER_ITEM, QUALITY_HINT_TIER, WALK_HINT_ERRANDS, WALK_HINT_TILES } from './constants';
-import { itemName, withArticle } from './messages';
+import { itemName, studyHostOf, withArticle } from './messages';
 import { raidArrival } from './raid-lines';
 import { foodAtHand } from './food-at-hand';
 import { starvingShutIn } from './shut-in';
@@ -193,6 +193,19 @@ export function fuelShort(readers: ReaderSet, workshopId: number): boolean {
     return recipe !== undefined && reader.isRunnable(recipe.id, workshopId).reason === 'missing_input';
   });
 }
+
+/**
+ * 12 § Studies, 24 § Hints: the workshop types a hint's text names. In a fortress that studies, the
+ * hint adds, for each it has not worked out, where the hall works it out (`ui.hint.study_where`).
+ */
+export const HINT_WORKSHOPS: Readonly<Record<string, readonly string[]>> = {
+  hint_containers: ['clothier'],
+  hint_fuel: ['wood_furnace'],
+  hint_cage: ['kennel'],
+  hint_magma: ['forge'],
+  hint_glowcap: ['jeweler'],
+  hint_cap: ['runeforge'],
+};
 
 export class HintEngine {
   readonly registered: HintRow[] = [];
@@ -459,7 +472,24 @@ export class HintEngine {
 
   private evaluate(readers: ReaderSet): void {
     const f = this.facts(readers);
-    for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick);
+    for (const row of this.registered) if (hintPredicate(row.id, f)) this.show(row.id, readers.calendar.tick, true, this.studyWhere(row, readers));
+  }
+
+  /**
+   * A hint's text with a sentence for each workshop it names ({@link HINT_WORKSHOPS}) that the fortress
+   * has not worked out: "The hall works out the clothier's shop at the carpenter's workshop before it
+   * can build one." Undefined (the row's own text) when there is none.
+   */
+  private studyWhere(row: HintRow, readers: ReaderSet): string | undefined {
+    const strings = this.log.strings;
+    const buildings = this.registry.table<{ id: string; name: string }>('buildings');
+    const notes = (HINT_WORKSHOPS[row.id] ?? []).flatMap((type) => {
+      const host = studyHostOf(this.registry, readers, type, strings);
+      if (host === null) return [];
+      const workshop = strings.get('ui.study.the', { name: (buildings.byId(type)?.name ?? type).toLowerCase() });
+      return [strings.get('ui.hint.study_where', { workshop, host })];
+    });
+    return notes.length === 0 ? undefined : [row.text, ...notes].join(' ');
   }
 
   /** True when a living fortress dwarf has the labor's bit set in its `Labors.enabled` bitset. */

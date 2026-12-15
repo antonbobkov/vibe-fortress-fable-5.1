@@ -28,7 +28,7 @@ import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
 } from '../constants';
 import { jobLabor, jobWait } from '../job-wait';
-import { alternativesName, buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, studyHostOf, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
@@ -148,7 +148,7 @@ function missingNote(ctx: PanelContext, reason: string | null, recipe?: RecipeRo
  * recipe's own inputs lack and where they come from ("(needs fat from butchering)"); several recipes
  * make it: "· no thread: made at a loom"; none does: "· no fat (from butchering)". Nothing two steps away.
  */
-function chainNote(ctx: PanelContext, recipe: RecipeRow, reason: string | null): string {
+export function chainNote(ctx: PanelContext, recipe: RecipeRow, reason: string | null): string {
   const s = ctx.strings;
   const waiting = waitingFor(ctx, reason);
   const lack = lackWords(ctx, reason, recipe);
@@ -167,12 +167,14 @@ function chainNote(ctx: PanelContext, recipe: RecipeRow, reason: string | null):
     return from === null ? s.get('ui.orders.pick.no_input', { lack: lack.text }) : s.get('ui.orders.pick.no_input_from', { lack: lack.text, source: from });
   }
   if (makers.length > 1) {
-    const where = whereMade(ctx.registry, parts, s);
+    const where = whereMade(ctx.registry, parts, s, ctx.readers);
     return where === '' ? s.get('ui.orders.pick.no_input', { lack: lack.text }) : s.get('ui.orders.pick.made_at', { lack: lack.text, where });
   }
   const maker = makers[0] as RecipeRow;
   const workshop = (ctx.registry.table<{ id: string; name: string }>('buildings').byId(maker.workshop)?.name ?? maker.workshop.replace(/_/g, ' ')).toLowerCase();
-  const where = withArticle(s, workshop);
+  // 12 § Studies: a workshop the fortress has not worked out says where it is worked out.
+  const host = studyHostOf(ctx.registry, ctx.readers, maker.workshop, s);
+  const where = host === null ? withArticle(s, workshop) : s.get('ui.study.worked_out_at', { workshop: withArticle(s, workshop), host });
   const name = maker.name.charAt(0).toLowerCase() + maker.name.slice(1);
   // What the maker's own inputs lack, as the whim's "at hand" counts stock: the units in stock (available).
   const items = ctx.readers.has('13') ? ctx.readers.of<ItemsReader>('13') : null;
@@ -1117,11 +1119,21 @@ export class OrdersPanel {
   /**
    * `[t]` (and `Enter` or a second click on a study row): `AddWorkOrder { studyId }` at this workshop, the
    * order then lit in its Orders rows. A study already ordered, or one whose `after` study is not done,
-   * says so instead.
+   * says so instead. `[t]` with the cursor off "To work out" moves it to the first study that can start
+   * (or the first one), which the list then scrolls into view; a second `[t]` orders it.
    */
   orderStudy(ctx: PanelContext, id: EntityId, study: WorkshopStudy | undefined = this.selectedStudy(ctx, id)): Command | null {
     const s = ctx.strings;
-    if (study === undefined) { ctx.notice?.(s.get(this.workshopStudies(ctx, id).length === 0 ? 'ui.workshop.no_studies' : 'ui.workshop.study_choose')); return null; }
+    if (study === undefined) {
+      const studies = this.workshopStudies(ctx, id);
+      const open = (x: WorkshopStudy): boolean => x.view.orderedAt === null && x.after === null;
+      const first = studies.find((x) => open(x) && x.runnable) ?? studies.find(open) ?? studies[0];
+      if (first === undefined) { ctx.notice?.(s.get('ui.workshop.no_studies')); return null; }
+      this.workshopList(id).selected = this.workshopRecipes(ctx, id).length + studies.indexOf(first);
+      if (open(first)) ctx.notice?.(s.get('ui.workshop.study_again', { study: studyName(ctx, first.row) }));
+      else this.orderStudy(ctx, id, first);
+      return null;
+    }
     if (study.view.orderedAt !== null) {
       const where = study.view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt);
       ctx.notice?.(s.get('ui.study.already', { workshop: where }));
@@ -1904,7 +1916,8 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     about.forEach((line, k) => label(s, col, actions + k, line, { fg: t.dim, width, keys: false }));
     actions += WORKSHOP_STUDY_EXPLAIN;
     actionRow(s, col, actions, width, [part(strings.get('ui.workshop.new'), 'new'), part(strings.get('ui.workshop.its_orders'), 'orders')]);
-    actionRow(s, col, actions + 1, width, [part(strings.get('ui.workshop.study'), 'study'), part(strings.get('ui.workshop.worker_action'), 'worker')]);
+    // `[t]` only where something is left to work out.
+    actionRow(s, col, actions + 1, width, [...(studies.length === 0 ? [] : [part(strings.get('ui.workshop.study'), 'study')]), part(strings.get('ui.workshop.worker_action'), 'worker')]);
     actionRow(s, col, actions + 2, width, [part(strings.get('ui.workshop.material'), 'material')]);
     actions += 1;
   } else {
@@ -1935,7 +1948,7 @@ function studyGroupRows(s: Surface, ctx: PanelContext, studies: readonly Worksho
   const out: GroupRow[] = [{ heading: t.get('ui.workshop.to_work_out') }];
   studies.forEach((study, k) => {
     const note = study.runnable ? '' : study.after !== null ? t.get('ui.workshop.study_after', { study: study.after.name }) : missingNote(ctx, study.reason, study.trial);
-    const figure = study.view.points > 0 ? t.get('ui.workshop.study_points', { points: study.view.points, size: study.view.size }) : String(study.view.size);
+    const figure = study.view.points > 0 ? t.get('ui.workshop.study_points', { points: study.view.points, size: study.view.size }) : t.get('ui.workshop.study_size', { size: study.view.size });
     const left = `${study.runnable ? '●' : '○'} ${study.row.name}`;
     const fg = study.runnable ? s.theme.good : s.theme.dim;
     if (!graphics(s)) {
