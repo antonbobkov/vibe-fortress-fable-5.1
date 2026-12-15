@@ -20,14 +20,16 @@ import type { Rgb } from '@render/palette';
 import type { KeyPress } from '@platform/input';
 import type { BuildingsReader } from '@systems/buildings';
 import type { ItemsReader } from '@systems/items';
-import { CLOTH_KEPT, type RecipeRow, type WorkshopsReader } from '@systems/workshops';
+import { CLOTH_KEPT, type RecipeRow, type StudyRow, type StudyView, type WorkshopsReader } from '@systems/workshops';
 import type { JobsReader } from '@systems/jobs';
 import { STANDING_ORDERS } from '@systems/jobs/constants';
+import { STUDY_POINTS_BASE, STUDY_POINTS_PER_LEVEL } from '@systems/workshops/constants';
 import {
   ORDER_COUNT_BIG_STEP, ORDER_COUNT_MAX, ORDER_COUNT_MIN, ORDER_FINISHED_MAX, ORDER_KEEP_DEFAULT, ORDER_RECENT_MAX,
 } from '../constants';
 import { jobLabor, jobWait } from '../job-wait';
-import { buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import { alternativesName, buildingName, capitalize, clothInStock, inputLack, itemName, jobBlockText, keepCounts, lackHeld, lackText, matchName, materialKept, outOfReach, waitingFor, whereMade, withArticle, workshopBlockText, wrapHang, wrapText, zoneName } from '../messages';
+import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import type { CardTone } from '../ui-marks';
 import { asWritten, captionButtons, label, list, numberField, separator, textField, type ListState } from '../widgets';
@@ -41,6 +43,20 @@ import type { DwarvesReader } from '@systems/dwarves';
 import type { CombatReader } from '@systems/combat';
 
 export interface OrderEntry { workshopId: EntityId; index: number; order: WorkOrder }
+
+/**
+ * A study as the Workshop panel lists it under "To work out" (12 § Studies): its row, its trial recipe,
+ * its points, and whether a trial could run here now (`reason` as `isRunnable` gives it; `after` the
+ * study that must be worked out first, when it is not).
+ */
+export interface WorkshopStudy {
+  readonly row: StudyRow;
+  readonly trial: RecipeRow;
+  readonly view: StudyView;
+  readonly runnable: boolean;
+  readonly reason: string | null;
+  readonly after: StudyRow | null;
+}
 
 /** A finished `once` order, kept as a `done` row so `[r]` can order it again. */
 export interface FinishedOrder { workshopId: EntityId; recipeId: string; count: number; materialFilter: WorkOrder['materialFilter'] }
@@ -92,7 +108,11 @@ export class OrderPicker {
   field: PickerField = 'recipe';
 }
 
-type PickerRow = { readonly heading: string } | { readonly recipe: RecipeRow };
+/** A row of Add order: a heading, a recipe or study to order, or a recipe not worked out yet, read only (12 § Studies). */
+type PickerRow = RecipeGroupRow | { readonly unknown: RecipeRow; readonly study: StudyRow };
+
+/** A row of a recipe list grouped by what it makes: a heading or a recipe. */
+type RecipeGroupRow = { readonly heading: string } | { readonly recipe: RecipeRow };
 
 function clampCount(n: number): number {
   return Math.max(ORDER_COUNT_MIN, Math.min(ORDER_COUNT_MAX, n));
@@ -330,16 +350,35 @@ export class OrdersPanel {
     return (ctx.readers.entities.with(C.Workshop) as EntityId[]).filter((id) => b.get(id)?.typeId === type).sort((x, y) => x - y);
   }
 
-  /** The recipes the picker offers: the workshop's own, or every recipe some workshop type runs. */
-  private candidates(ctx: PanelContext): RecipeRow[] {
+  /**
+   * The recipes the picker could offer: the workshop's own, or every recipe some workshop type runs;
+   * `known` true those the fortress knows, false those it has not worked out (12 § Studies).
+   */
+  private candidates(ctx: PanelContext, known = true): RecipeRow[] {
     const reader = this.reader(ctx);
     if (reader === null) return [];
-    if (this.picker.fixed) {
-      const type = this.buildings(ctx)?.get(this.picker.workshopId)?.typeId ?? '';
-      return reader.recipesFor(type).slice();
-    }
-    return ctx.registry.table<{ id: string }>('recipes').ids().map((id) => reader.recipe(id))
-      .filter((r): r is RecipeRow => r !== undefined && reader.recipesFor(r.workshop).some((allowed) => allowed.id === r.id));
+    const all = this.picker.fixed
+      ? reader.recipesFor(this.buildings(ctx)?.get(this.picker.workshopId)?.typeId ?? '').slice()
+      : ctx.registry.table<{ id: string }>('recipes').ids().map((id) => reader.recipe(id))
+        .filter((r): r is RecipeRow => r !== undefined && reader.recipesFor(r.workshop).some((allowed) => allowed.id === r.id));
+    return all.filter((r) => reader.knowsRecipe(r.id) === known);
+  }
+
+  /** The studies the picker offers (12 § Studies): those not done, of the workshop's type or of every type, as their trial recipes. */
+  private studyCandidates(ctx: PanelContext): RecipeRow[] {
+    const reader = this.reader(ctx);
+    if (reader === null || !reader.studying() || !ctx.registry.hasTable('studies')) return [];
+    const type = this.picker.fixed ? this.buildings(ctx)?.get(this.picker.workshopId)?.typeId ?? '' : null;
+    const ids = type !== null ? reader.studiesAt(type) : ctx.registry.table<StudyRow>('studies').ids().filter((id) => reader.study(id)?.done === false);
+    return ids.map((id) => reader.recipe(`study:${id}`)).filter((r): r is RecipeRow => r !== undefined);
+  }
+
+  /** A study's `after` study when it is not done yet, else null. */
+  private studyAfter(ctx: PanelContext, recipe: RecipeRow): StudyRow | null {
+    const row = this.studyOf(ctx, recipe.id);
+    const reader = this.reader(ctx);
+    if (row?.after === undefined || reader === null || reader.study(row.after)?.done !== false) return null;
+    return ctx.registry.table<StudyRow>('studies').byId(row.after) ?? null;
   }
 
   /** A recipe's group: the top category of what it makes ("Furniture", "Food"). */
@@ -350,18 +389,34 @@ export class OrdersPanel {
     return top === undefined || top === '' ? ctx.strings.get('ui.orders.picker.other') : capitalize(top.replace(/_/g, ' '));
   }
 
-  /** The picker's rows: "Recent" first, then one group per output category, the filter applied. */
+  /**
+   * The picker's rows: "Recent" first, then one group per output category, the filter applied; in a
+   * fortress that studies, then its studies under "To work out", and, while a filter is typed, the
+   * recipes it matches that are not worked out yet, each naming the study that opens it (12 § Studies).
+   */
   pickerRows(ctx: PanelContext): PickerRow[] {
     const needle = this.picker.filter;
-    const matches = this.candidates(ctx).filter((r) => needle === '' || r.name.toLowerCase().replace(/[^a-z]/g, '').includes(needle));
+    const match = (r: RecipeRow): boolean => needle === '' || r.name.toLowerCase().replace(/[^a-z]/g, '').includes(needle);
     // Within a filter's matches: what a built workshop can make now, then what lacks an input, then what has no workshop.
-    const all = needle === '' ? matches : matches.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r);
-    return this.groupRecipes(ctx, all, this.recent);
+    const ranked = (rows: RecipeRow[]): RecipeRow[] => (needle === '' ? rows
+      : rows.map((r, k) => ({ r, k, rank: this.rank(ctx, r) })).sort((a, b) => a.rank - b.rank || a.k - b.k).map((x) => x.r));
+    const out: PickerRow[] = this.groupRecipes(ctx, ranked(this.candidates(ctx).filter(match)), this.recent);
+    const studies = ranked(this.studyCandidates(ctx).filter(match));
+    if (studies.length > 0) out.push({ heading: ctx.strings.get('ui.orders.picker.to_work_out') }, ...studies.map((recipe) => ({ recipe })));
+    if (needle !== '' && this.reader(ctx)?.studying() === true) {
+      const table = ctx.registry.hasTable('studies') ? ctx.registry.table<StudyRow>('studies') : null;
+      const unknown = this.candidates(ctx, false).filter(match).flatMap((recipe) => {
+        const study = table?.ids().map((id) => table.byId(id) as StudyRow).find((row) => row.recipes?.includes(recipe.id) === true);
+        return study === undefined ? [] : [{ unknown: recipe, study }];
+      });
+      if (unknown.length > 0) out.push({ heading: ctx.strings.get('ui.orders.picker.not_worked_out') }, ...unknown);
+    }
+    return out;
   }
 
   /** Shared category headings and ordering for the picker and finished workshop. */
-  groupRecipes(ctx: PanelContext, all: readonly RecipeRow[], recentIds: readonly string[] = []): PickerRow[] {
-    const out: PickerRow[] = [];
+  groupRecipes(ctx: PanelContext, all: readonly RecipeRow[], recentIds: readonly string[] = []): RecipeGroupRow[] {
+    const out: RecipeGroupRow[] = [];
     const recent = recentIds.map((id) => all.find((r) => r.id === id)).filter((r): r is RecipeRow => r !== undefined);
     if (recent.length > 0) {
       out.push({ heading: ctx.strings.get('ui.orders.picker.recent') });
@@ -416,6 +471,11 @@ export class OrdersPanel {
    */
   pickerNote(ctx: PanelContext, recipe: RecipeRow): string {
     const s = ctx.strings;
+    // A study (12 § Studies): ordered already, or waiting for another to be worked out first.
+    const study = this.studyOf(ctx, recipe.id);
+    if (study !== undefined && this.reader(ctx)?.study(study.id)?.orderedAt !== null) return s.get('ui.orders.pick.study_ordered');
+    const after = this.studyAfter(ctx, recipe);
+    if (after !== null) return s.get('ui.workshop.study_after', { study: after.name });
     const workshop = (ctx.registry.table<{ id: string; name: string }>('buildings').byId(recipe.workshop)?.name ?? recipe.workshop.replace(/_/g, ' ')).toLowerCase();
     const rank = this.rank(ctx, recipe);
     if (rank === 2) {
@@ -468,10 +528,10 @@ export class OrdersPanel {
     return s.get(`ui.orders.pick.build_wait.${why.reason}`, { workshop, days, labor });
   }
 
-  /** Whether some workshop the order could go to can run the recipe now. */
+  /** Whether some workshop the order could go to can run the recipe now; a study's `after` worked out first. */
   makeable(ctx: PanelContext, recipe: RecipeRow): boolean {
     const reader = this.reader(ctx);
-    if (reader === null) return false;
+    if (reader === null || this.studyAfter(ctx, recipe) !== null) return false;
     const where = this.picker.workshopId !== 0 ? [this.picker.workshopId] : this.workshopsOfType(ctx, recipe.workshop);
     return where.some((id) => reader.isRunnable(recipe.id, id).runnable);
   }
@@ -527,6 +587,9 @@ export class OrdersPanel {
   pickerAdjust(ctx: PanelContext, field: PickerField, delta: number): void {
     const p = this.picker;
     p.typing = false;
+    // A study is ordered once, of nothing: only where it goes changes.
+    const picked = this.pickerRecipe(ctx);
+    if (field !== 'where' && field !== 'recipe' && picked?.study !== undefined) { ctx.notice?.(ctx.strings.get('ui.orders.study_fixed')); return; }
     if (field === 'quantity') p.quantity = clampCount(p.quantity + delta);
     else if (field === 'mode') p.mode = p.mode === 'once' ? 'maintain' : 'once';
     else if (field === 'material') {
@@ -613,6 +676,7 @@ export class OrdersPanel {
       ctx.notice?.(ctx.strings.get('ui.orders.choose_first'));
       return null;
     }
+    if (recipe.study !== undefined) return this.pickerAddStudy(ctx, recipe);
     // A transform recipe's order is `once` only (12 § Work orders).
     const maintain = p.mode === 'maintain' && recipe.transform !== true;
     const materialFilter = p.material === '' ? null : p.material;
@@ -624,6 +688,35 @@ export class OrdersPanel {
     if (!maintain) this.ask(p.workshopId, recipe.id, p.quantity, materialFilter);
     const qty = ctx.strings.get(maintain ? 'ui.orders.qty.keep' : 'ui.orders.qty.once', { n: p.quantity });
     ctx.notice?.(this.addedText(ctx, recipe, qty, p.workshopId));
+    const back = p.fromWorkshop && ctx.readers.entities.has(p.workshopId, C.Workshop);
+    this.added = { workshopId: p.workshopId, recipeId: recipe.id };
+    this.selectAdded = !back;
+    p.open = false;
+    p.fromWorkshop = false;
+    if (back) ctx.openPanel('workshop');
+    else this.settleSelection(ctx);
+    return cmd;
+  }
+
+  /**
+   * Add order's `Enter` on a study (12 § Studies, Ordering): `AddWorkOrder { studyId }` at the chosen
+   * workshop, or for any of its type; one ordered already, or waiting for another study, says so.
+   */
+  private pickerAddStudy(ctx: PanelContext, recipe: RecipeRow): Command | null {
+    const p = this.picker;
+    const s = ctx.strings;
+    const study = this.studyOf(ctx, recipe.id);
+    const view = study === undefined ? undefined : this.reader(ctx)?.study(study.id);
+    if (study === undefined || view === undefined) return null;
+    if (view.orderedAt !== null) {
+      ctx.notice?.(s.get('ui.study.already', { workshop: view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, view.orderedAt) }));
+      return null;
+    }
+    const after = this.studyAfter(ctx, recipe);
+    if (after !== null) { ctx.notice?.(s.get('ui.study.after', { study: after.name })); return null; }
+    const cmd: Command = { type: 'AddWorkOrder', workshopId: p.workshopId, order: { studyId: study.id, priority: PRIORITY_DEFAULT } };
+    ctx.submit(cmd);
+    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study), where: this.whereName(ctx, p.workshopId, recipe) }));
     const back = p.fromWorkshop && ctx.readers.entities.has(p.workshopId, C.Workshop);
     this.added = { workshopId: p.workshopId, recipeId: recipe.id };
     this.selectAdded = !back;
@@ -674,11 +767,25 @@ export class OrdersPanel {
     return this.reader(ctx)?.recipe(recipe)?.name ?? '';
   }
 
+  /** The study an order or a finished order makes trials for (12 § Studies), or undefined for a recipe's. */
+  studyOf(ctx: PanelContext, recipe: string | number): StudyRow | undefined {
+    const study = this.reader(ctx)?.recipe(recipe)?.study;
+    return study === undefined || !ctx.registry.hasTable('studies') ? undefined : ctx.registry.table<StudyRow>('studies').byId(study);
+  }
+
+  /** A study's order has no count, mode, material or repeat: the key says so, and true. */
+  private studyFixed(ctx: PanelContext, row: OrderRow | undefined): boolean {
+    if (row === undefined || this.studyOf(ctx, row.kind === 'done' ? row.done.recipeId : row.entry.order.recipe) === undefined) return false;
+    ctx.notice?.(ctx.strings.get('ui.orders.study_fixed'));
+    return true;
+  }
+
   /** `+`/`-`: the selected order's count: `remaining`, or the threshold of a `keep ≥ N` order. */
   adjust(ctx: PanelContext, delta: number): void {
     const s = ctx.strings;
     const row = this.selectedRow(ctx);
     if (row === undefined) { ctx.notice?.(s.get('ui.orders.no_selection')); return; }
+    if (this.studyFixed(ctx, row)) return;
     if (row.kind === 'done') { ctx.notice?.(s.get('ui.orders.done_fixed')); return; }
     const order = row.entry.order;
     const maintain = order.mode === 'maintain';
@@ -697,6 +804,7 @@ export class OrdersPanel {
     const reader = this.reader(ctx);
     const row = this.selectedRow(ctx) ?? (this.finished[0] === undefined ? undefined : { kind: 'done' as const, done: this.finished[0] });
     if (row === undefined || reader === null) { ctx.notice?.(s.get('ui.orders.nothing_to_repeat')); return null; }
+    if (this.studyFixed(ctx, row)) return null;
     let cmd: Command;
     let qty: string;
     let recipe: RecipeRow | undefined;
@@ -815,6 +923,7 @@ export class OrdersPanel {
   toggleMode(ctx: PanelContext): void {
     const order = this.selected(ctx)?.order;
     if (order === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
+    if (this.studyFixed(ctx, this.selectedRow(ctx))) return;
     // A transform recipe makes nothing to keep in stock: its order is `once` only (12 § Work orders).
     if (this.reader(ctx)?.recipe(order.recipe)?.transform === true) { ctx.notice?.(ctx.strings.get('ui.orders.once_only')); return; }
     this.patch(ctx, order.mode === 'once' ? { mode: 'maintain', threshold: Math.max(ORDER_COUNT_MIN, order.threshold || ORDER_KEEP_DEFAULT) } : { mode: 'once', threshold: 0 });
@@ -957,16 +1066,78 @@ export class OrdersPanel {
       ctx.openPanel('orders');
     } else if (action === 'worker') {
       this.openWorkerPick(ctx, id);
+    } else if (action === 'study') {
+      this.orderStudy(ctx, id);
     } else if (action === 'suspend') {
       if (ws.suspended) ctx.submit({ type: 'SuspendWorkshop', workshopId: id, on: false });
       else confirmThen(ctx, 'c_suspend_workshop', { workshop: buildingName(ctx, id) }, () => ctx.submit({ type: 'SuspendWorkshop', workshopId: id, on: true }));
     } else takeApart();
   }
 
+  /** The recipes the Workshop panel lists: its workshop type's, those the fortress knows (12 § Studies). */
+  workshopRecipes(ctx: PanelContext, id: EntityId): RecipeRow[] {
+    const reader = this.reader(ctx);
+    const type = this.buildings(ctx)?.get(id)?.typeId;
+    if (reader === null || type === undefined) return [];
+    return reader.recipesFor(type).filter((recipe) => reader.knowsRecipe(recipe.id));
+  }
+
+  /**
+   * The studies the Workshop panel lists under "To work out" (12 § Studies, `panels.md` § Workshop): those
+   * done at its type and not done yet, those a trial could run for here now first, each part in table order.
+   */
+  workshopStudies(ctx: PanelContext, id: EntityId): WorkshopStudy[] {
+    const reader = this.reader(ctx);
+    const type = this.buildings(ctx)?.get(id)?.typeId;
+    if (reader === null || type === undefined || !reader.studying() || !ctx.registry.hasTable('studies')) return [];
+    const table = ctx.registry.table<StudyRow>('studies');
+    const out: WorkshopStudy[] = [];
+    for (const studyId of reader.studiesAt(type)) {
+      const row = table.byId(studyId);
+      const trial = reader.recipe(`study:${studyId}`);
+      const view = reader.study(studyId);
+      if (row === undefined || trial === undefined || view === undefined) continue;
+      const after = row.after === undefined || reader.study(row.after)?.done !== false ? null : table.byId(row.after) ?? null;
+      const r = reader.isRunnable(trial.id, id);
+      out.push({ row, trial, view, runnable: r.runnable && after === null, reason: r.reason, after });
+    }
+    return [...out.filter((x) => x.runnable), ...out.filter((x) => !x.runnable)];
+  }
+
+  /** The Workshop panel's selected study, when its cursor is under "To work out". */
+  selectedStudy(ctx: PanelContext, id: EntityId): WorkshopStudy | undefined {
+    const recipes = this.workshopRecipes(ctx, id).length;
+    const selected = this.workshopList(id).selected;
+    return selected < recipes ? undefined : this.workshopStudies(ctx, id)[selected - recipes];
+  }
+
+  /**
+   * `[t]` (and `Enter` or a second click on a study row): `AddWorkOrder { studyId }` at this workshop, the
+   * order then lit in its Orders rows. A study already ordered, or one whose `after` study is not done,
+   * says so instead.
+   */
+  orderStudy(ctx: PanelContext, id: EntityId, study: WorkshopStudy | undefined = this.selectedStudy(ctx, id)): Command | null {
+    const s = ctx.strings;
+    if (study === undefined) { ctx.notice?.(s.get(this.workshopStudies(ctx, id).length === 0 ? 'ui.workshop.no_studies' : 'ui.workshop.study_choose')); return null; }
+    if (study.view.orderedAt !== null) {
+      const where = study.view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt);
+      ctx.notice?.(s.get('ui.study.already', { workshop: where }));
+      return null;
+    }
+    if (study.after !== null) { ctx.notice?.(s.get('ui.study.after', { study: study.after.name })); return null; }
+    const cmd: Command = { type: 'AddWorkOrder', workshopId: id, order: { studyId: study.row.id, priority: PRIORITY_DEFAULT } };
+    ctx.submit(cmd);
+    this.added = { workshopId: id, recipeId: study.trial.id };
+    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study.row), where: buildingName(ctx, id) }));
+    return cmd;
+  }
+
   /** The workshop panel's keys. */
   workshopKey(ctx: PanelContext, id: EntityId, press: KeyPress, takeApart: () => void): boolean {
     const building = this.buildings(ctx)?.get(id);
-    const rows = this.groupRecipes(ctx, building === undefined ? [] : this.reader(ctx)?.recipesFor(building.typeId) ?? []).flatMap((row) => 'recipe' in row ? [row.recipe] : []);
+    const recipes = this.groupRecipes(ctx, this.workshopRecipes(ctx, id)).flatMap((row) => 'recipe' in row ? [row.recipe] : []);
+    const studies = this.workshopStudies(ctx, id);
+    const rows = [...recipes, ...studies];
     const state = this.workshopList(id);
     // The input layer spells the arrows `↑` `↓` (`platform/input.ts`); a test may send the DOM names.
     const up = press.key === '↑' || press.key === 'ArrowUp';
@@ -985,15 +1156,18 @@ export class OrdersPanel {
       return true;
     }
     if (press.key === 'Enter') {
-      const recipe = rows[state.selected];
+      const recipe = recipes[state.selected];
       if (recipe !== undefined) this.workshopAction(ctx, id, 'new', takeApart, recipe.id);
+      else this.orderStudy(ctx, id, studies[state.selected - recipes.length]);
       return true;
     }
     const letter = accel(ctx, press);
     const action = WORKSHOP_KEYS[letter];
     if (action === undefined) return false;
+    // `[t]` is a key of a fortress that studies only.
+    if (action === 'study' && this.reader(ctx)?.studying() !== true) return false;
     // With no recipes there is only the one action.
-    if (building !== undefined && !workshopHasWork(ctx.registry, building.typeId, rows.length) && action !== 'deconstruct') return true;
+    if (building !== undefined && !workshopHasWork(ctx.registry, building.typeId, this.reader(ctx)?.recipesFor(building.typeId).length ?? 0) && action !== 'deconstruct') return true;
     this.workshopAction(ctx, id, action, takeApart);
     return true;
   }
@@ -1039,6 +1213,7 @@ export class OrdersPanel {
   }
   openMaterials(ctx: PanelContext): void {
     if (this.selected(ctx) === undefined) { ctx.notice?.(ctx.strings.get('ui.orders.no_selection')); return; }
+    if (this.studyFixed(ctx, this.selectedRow(ctx))) return;
     const options = this.materialOptions(ctx);
     if (options.length === 0) return;
     const current = this.selected(ctx)?.order.materialFilter;
@@ -1119,8 +1294,14 @@ export class OrdersPanel {
     const order = row.entry.order;
     return order.mode === 'maintain' ? ctx.strings.get('ui.orders.qty.keep', { n: order.threshold }) : ctx.strings.get('ui.orders.qty.once', { n: order.remaining });
   }
-  /** One order as a list row: "×5 Door · waiting for log (0)". */
+  /** One order as a list row: "×5 Door · waiting for log (0)"; a study's "Study: Kiln 20/60 · in progress". */
   rowText(ctx: PanelContext, row: OrderRow): string {
+    const study = this.studyOf(ctx, row.kind === 'done' ? row.done.recipeId : row.entry.order.recipe);
+    if (study !== undefined) {
+      if (row.kind === 'done') return ctx.strings.get('ui.orders.study_done', { study: study.name });
+      const view = this.reader(ctx)?.study(study.id);
+      return ctx.strings.get('ui.orders.study_row', { study: study.name, points: view?.points ?? 0, size: study.size, status: this.status(ctx, row).short });
+    }
     const name = this.recipeName(ctx, row.kind === 'done' ? row.done.recipeId : row.entry.order.recipe);
     // 12 § Work orders, Coffins for a tomb: a tomb's standing coffin order names its tomb.
     const zoneId = row.kind === 'done' ? undefined : row.entry.order.forZoneId;
@@ -1129,12 +1310,19 @@ export class OrdersPanel {
   }
 }
 
-export type WorkshopAction = 'new' | 'orders' | 'material' | 'worker' | 'suspend' | 'deconstruct';
+export type WorkshopAction = 'new' | 'orders' | 'material' | 'worker' | 'suspend' | 'deconstruct' | 'study';
 
 /** The workshop panel's accelerators; suspend stays on `Shift` (`[S-s]`, D-253). */
 const WORKSHOP_KEYS: Readonly<Record<string, WorkshopAction>> = Object.freeze({
-  n: 'new', o: 'orders', f: 'material', w: 'worker', s: 'suspend', x: 'deconstruct',
+  n: 'new', o: 'orders', f: 'material', w: 'worker', s: 'suspend', x: 'deconstruct', t: 'study',
 });
+
+/** A study as the panels name it: "the craftsdwarf's workshop" for a workshop's, its own name ("Fittings") for recipes'. */
+export function studyName(ctx: Pick<PanelContext, 'registry' | 'strings'>, row: StudyRow): string {
+  if (row.workshop === undefined) return row.name;
+  const name = ctx.registry.table<{ id: string; name: string }>('buildings').byId(row.workshop)?.name ?? row.name;
+  return ctx.strings.get('ui.study.the', { name: name.toLowerCase() });
+}
 
 // ---------- drawing ----------
 
@@ -1144,6 +1332,8 @@ export interface GroupRow {
   /** The row's lines at a width, in place of its text wrapped with a hanging indent (a recipe card). */
   readonly lines?: (width: number) => string[];
   readonly fg?: Rgb;
+  /** A line that is read and never chosen (a folded count, a recipe not worked out): no highlight, no click. */
+  readonly inert?: boolean;
 }
 
 /**
@@ -1157,7 +1347,7 @@ export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], s
   /** Called for each row drawn that is not a heading, with its cells and whether it is the selected row, after its text. */
   decorate?: (k: number, cells: Rect, selected: boolean) => void): boolean {
   const items: number[] = [];
-  rows.forEach((row, k) => { if (row.heading === undefined) items.push(k); });
+  rows.forEach((row, k) => { if (row.heading === undefined && row.inert !== true) items.push(k); });
   state.selected = Math.max(0, Math.min(items.length - 1, state.selected));
   const at = items[state.selected] ?? 0;
   const memo = new Map<string, string[]>();
@@ -1196,11 +1386,12 @@ export function wrappedList(s: Surface, rect: Rect, rows: readonly GroupRow[], s
     const cells = { col: rect.col, row: y, cols: width, rows: lines.length };
     s.fill(cells, s.theme.black);
     lines.forEach((line, n) => label(s, rect.col, y + n, line, { width, keys: false, ...(row.fg === undefined ? {} : { fg: row.fg }) }));
+    y += lines.length;
+    if (row.inert === true) continue;
     if (k === at && items.length > 0) s.invert(cells);
     decorate?.(k, cells, k === at && items.length > 0);
     const index = items.indexOf(k);
     s.hit(cells, () => onSelect(index));
-    y += lines.length;
   }
   if (!scrollbar) return false;
   const shown = Math.max(1, k - state.scroll);
@@ -1293,13 +1484,18 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
     seen.set(row.recipe.name, row.recipe.id);
   }
   const workshopOf = (recipe: RecipeRow): string => ctx.registry.table<{ id: string; name: string }>('buildings').byId(recipe.workshop)?.name ?? recipe.workshop.replace(/_/g, ' ');
-  if (!rows.some((row) => 'recipe' in row)) {
+  if (rows.every((row) => 'heading' in row)) {
     label(s, col, rect.row + 2, p.filter === '' ? strings.get('ui.orders.no_recipes') : strings.get('ui.orders.no_recipe', { filter: p.filter }), { fg: t.dim, width, keys: false });
   } else {
     // Graphics mode: each recipe a card as the Workshop panel draws it, its output's and inputs' pictures (`recipeCard`).
     const cards = new Map<number, (width: number) => RecipeCard>();
     wrappedList(s, { col, row: top, cols: width, rows: height }, rows.map((row, k): GroupRow => {
       if ('heading' in row) return { heading: row.heading };
+      // A recipe not worked out yet is read, never chosen: it names the study that opens it and where.
+      if ('unknown' in row) {
+        const where = workshopOf(row.unknown).toLowerCase();
+        return { text: () => strings.get('ui.orders.pick.unknown', { recipe: row.unknown.name, study: row.study.name, workshop: where }), fg: t.dim, inert: true };
+      }
       const recipe = row.recipe;
       // A twin whose note is its missing workshop ("· no forge") is named by that note alone.
       const named = `${row.recipe.name}${twins.has(recipe.name) && panel.rank(ctx, recipe) !== 2 ? ` · ${workshopOf(recipe)}` : ''}`;
@@ -1316,7 +1512,8 @@ function drawPickerFields(s: Surface, rect: Rect, panel: OrdersPanel, ctx: Panel
         let found = memo.get(cols);
         if (found === undefined) {
           const full = panel.pickerNote(ctx, recipe);
-          found = recipeCard(ctx, recipe, panel.makeable(ctx, recipe), text(), `${dot()} ${named}${full === '' ? '' : ` ${full}`}`, cols);
+          const study = panel.studyOf(ctx, recipe.id);
+          found = recipeCard(ctx, recipe, panel.makeable(ctx, recipe), text(), `${dot()} ${named}${full === '' ? '' : ` ${full}`}`, cols, study === undefined ? undefined : studyIcon(ctx, study));
           memo.set(cols, found);
         }
         return found;
@@ -1448,7 +1645,17 @@ export function drawOrdersPanel(s: Surface, rect: Rect, panel: OrdersPanel, ctx:
     const lines = wrapText(status.long, width, 2);
     label(s, col, row, lines[0] ?? '', { fg: statusColor(s, status.kind), width });
     label(s, col, row + 1, lines[1] ?? '', { fg: statusColor(s, status.kind), width });
-    if (selected.kind === 'live') {
+    const study = selected.kind === 'live' ? panel.studyOf(ctx, selected.entry.order.recipe) : undefined;
+    if (study !== undefined && selected.kind === 'live') {
+      // A study's order (12 § Studies): its points and its trial, then its priority, removal and place.
+      const order = selected.entry.order;
+      label(s, col, row + 2, strings.get('ui.orders.study_line', { stuff: trialText(ctx.registry, strings, study.trial) }), { fg: t.dim, width, keys: false });
+      actionRow(s, col, row + 3, width, [{ text: strings.get('ui.orders.priority', { n: order.priority }), run: () => panel.nextPriority(ctx) }]);
+      actionRow(s, col, row + 5, width, [
+        { text: strings.get('ui.orders.actions.remove'), run: () => panel.remove(ctx) },
+        { text: strings.get('ui.orders.actions.move'), run: () => void panel.reorder(ctx, ctx.shiftClick() ? -1 : 1) },
+      ], 1);
+    } else if (selected.kind === 'live') {
       const order = selected.entry.order;
       const maintain = order.mode === 'maintain';
       const name = strings.get(maintain ? 'ui.orders.keep' : 'ui.orders.count');
@@ -1577,7 +1784,10 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   const worker = workshop.assignedWorker === 0 ? strings.get('ui.workshop.any_worker') : ctx.readers.entities.get(workshop.assignedWorker, C.Creature)?.name ?? '?';
   label(s, col, rect.row + 1, strings.get('ui.workshop.worker', { name: worker }), { width });
   const state = [workshop.suspended ? strings.get('ui.workshop.suspended') : '', reader.isMagmaPowered(id) ? strings.get('ui.workshop.magma') : ''].filter((x) => x !== '').join(' · ');
-  const recipes = reader.recipesFor(building.typeId);
+  const recipes = panel.workshopRecipes(ctx, id);
+  const studies = panel.workshopStudies(ctx, id);
+  // 12 § Studies: a fortress that studies keeps rows under the orders for the chosen study and `[t]`.
+  const studying = reader.studying();
   const runnable = new Map(recipes.map((recipe) => [recipe.id, reader.isRunnable(recipe.id, id)]));
   // What every `○` recipe lacks alike is said once, on the state row when it is free, and each row keeps "· no log".
   const shared = sharedNote(ctx, recipes.flatMap((recipe) => {
@@ -1590,7 +1800,7 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
   said.forEach((line, n) => label(s, col, top + n, line, { fg: t.dim, width, keys: false }));
   const rule = Math.max(rect.row + 3, top + said.length);
   separator(s, col, rule, width, strings.get('ui.workshop.recipes'));
-  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS;
+  const foot = rect.row + rect.rows - WORKSHOP_FOOT_ROWS - (studying ? WORKSHOP_STUDY_ROWS : 0);
   const grouped = panel.groupRecipes(ctx, recipes);
   const ordered = grouped.flatMap((row) => 'recipe' in row ? [row.recipe] : []);
   const stateList = panel.workshopList(id);
@@ -1620,10 +1830,13 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     };
     cards.set(k, card);
     return { text, lines: (cols) => card(cols).lines, fg: can ? t.good : t.dim };
-  }), stateList, (index) => {
+  }).concat(studyGroupRows(s, ctx, studies, grouped.length, cards)), stateList, (index) => {
+    const again = index === stateList.selected;
     stateList.selected = index;
     const recipe = ordered[index];
     if (recipe !== undefined) run('new', recipe.id)?.();
+    // A study row is chosen by a click, and ordered by a click on it chosen.
+    else if (again && act !== undefined) act('study');
   }, graphics ? (k, cells, selected) => { const card = cards.get(k); if (card !== undefined) drawRecipeCard(s, cells, card(cells.cols), selected); } : undefined);
   // Clicking the scrollbar browses later recipes without opening an order.
   if (scrollbar) for (let r = 0; r < recipeRect.rows; r += 1) {
@@ -1671,13 +1884,134 @@ export function drawWorkshopPanel(s: Surface, rect: Rect, id: EntityId, panel: O
     const click = run('orders');
     if (click !== undefined) s.hit({ col, row: more, cols: width, rows: 1 }, click);
   }
-  const actions = foot + 1 + WORKSHOP_ORDER_ROWS;
-  actionRow(s, col, actions, width, [part(strings.get('ui.workshop.new'), 'new'), part(strings.get('ui.workshop.its_orders'), 'orders')]);
-  actionRow(s, col, actions + 1, width, [part(strings.get('ui.workshop.material'), 'material'), part(strings.get('ui.workshop.worker_action'), 'worker')]);
+  let actions = foot + 1 + WORKSHOP_ORDER_ROWS;
+  if (studying) {
+    // The chosen study: what it opens, what a trial costs and how many its likely worker still needs.
+    const chosen = panel.selectedStudy(ctx, id);
+    const about = chosen === undefined ? [] : wrapText(studyExplain(ctx, chosen), width, WORKSHOP_STUDY_EXPLAIN);
+    about.forEach((line, k) => label(s, col, actions + k, line, { fg: t.dim, width, keys: false }));
+    actions += WORKSHOP_STUDY_EXPLAIN;
+    actionRow(s, col, actions, width, [part(strings.get('ui.workshop.new'), 'new'), part(strings.get('ui.workshop.its_orders'), 'orders')]);
+    actionRow(s, col, actions + 1, width, [part(strings.get('ui.workshop.study'), 'study'), part(strings.get('ui.workshop.worker_action'), 'worker')]);
+    actionRow(s, col, actions + 2, width, [part(strings.get('ui.workshop.material'), 'material')]);
+    actions += 1;
+  } else {
+    actionRow(s, col, actions, width, [part(strings.get('ui.workshop.new'), 'new'), part(strings.get('ui.workshop.its_orders'), 'orders')]);
+    actionRow(s, col, actions + 1, width, [part(strings.get('ui.workshop.material'), 'material'), part(strings.get('ui.workshop.worker_action'), 'worker')]);
+  }
   actionRow(s, col, actions + 2, width, [part(strings.get(workshop.suspended ? 'ui.workshop.resume' : 'ui.workshop.suspend'), 'suspend'), part(strings.get('ui.workshop.deconstruct'), 'deconstruct')]);
   const why = wrapText(workshopBlockText(ctx, workshopWaiting(reader, id, workshop)), width, 2);
   label(s, col, actions + 3, why[0] ?? '', { fg: t.alert, width, keys: false });
   label(s, col, actions + 4, why[1] ?? '', { fg: t.alert, width, keys: false });
+}
+
+/** A study's rows under the chosen one's explanation: at most this many. */
+const WORKSHOP_STUDY_EXPLAIN = 4;
+/** Rows a fortress that studies adds under the recipe list: the explanation and the row of `[t]`. */
+const WORKSHOP_STUDY_ROWS = WORKSHOP_STUDY_EXPLAIN + 1;
+
+/**
+ * The Workshop panel's "To work out" (12 § Studies, `panels.md` § Workshop): a heading, then each study
+ * as a recipe is listed, `●` when a trial could run now, its points out of its size once begun and its
+ * size before; `○` with the first thing missing, as a recipe row names it, or the study to work out
+ * first. In graphics mode each is a card, with the picture of what it opens and its trial's inputs.
+ * `cards` takes each card by its row's index, the rows counted from `from`.
+ */
+function studyGroupRows(s: Surface, ctx: PanelContext, studies: readonly WorkshopStudy[], from: number, cards: Map<number, (width: number) => RecipeCard>): GroupRow[] {
+  if (studies.length === 0) return [];
+  const t = ctx.strings;
+  const out: GroupRow[] = [{ heading: t.get('ui.workshop.to_work_out') }];
+  studies.forEach((study, k) => {
+    const note = study.runnable ? '' : study.after !== null ? t.get('ui.workshop.study_after', { study: study.after.name }) : missingNote(ctx, study.reason, study.trial);
+    const figure = study.view.points > 0 ? t.get('ui.workshop.study_points', { points: study.view.points, size: study.view.size }) : String(study.view.size);
+    const left = `${study.runnable ? '●' : '○'} ${study.row.name}`;
+    const fg = study.runnable ? s.theme.good : s.theme.dim;
+    if (!graphics(s)) {
+      out.push({ lines: (width) => wrapHang(note !== '' ? `${left} ${note}` : besideRight(left, figure, width), width, 2), fg });
+      return;
+    }
+    const memo = new Map<number, RecipeCard>();
+    const card = (cols: number): RecipeCard => {
+      let found = memo.get(cols);
+      if (found === undefined) {
+        const head = note === '' ? `${left} · ${figure}` : `${left} ${note}`;
+        found = recipeCard(ctx, study.trial, study.runnable, head, head, cols, studyIcon(ctx, study.row));
+        memo.set(cols, found);
+      }
+      return found;
+    };
+    cards.set(from + 1 + k, card);
+    out.push({ lines: (cols) => card(cols).lines, fg });
+  });
+  return out;
+}
+
+/** `left` and `right` on one row of `width` cells, `right` at its end, when both fit; else one after the other. */
+function besideRight(left: string, right: string, width: number): string {
+  const gap = width - Array.from(left).length - Array.from(right).length;
+  return gap >= 1 ? `${left}${' '.repeat(gap)}${right}` : `${left} ${right}`;
+}
+
+/** A trial's inputs as the Build list and the panels say them: "1 stone", "1 bar+1 rough gem". */
+export function trialText(registry: Registry, strings: Strings, trial: StudyRow['trial']): string {
+  return trial.map((input) => `${input.count} ${alternativesName(registry, input.match, input.count, strings)}`).join('+');
+}
+
+/**
+ * What the Workshop panel says of its chosen study: what it opens ("Lets the hall build a craftsdwarf's
+ * workshop.", "Opens hatch, cabinet, chest."), what a trial uses and adds by the dwarf likely to make it
+ * (the best at the study's craft of those with its labor) and how many more that dwarf would need; or
+ * that no dwarf has the labor; and where it is ordered, or the study to work out first.
+ */
+export function studyExplain(ctx: PanelContext, study: WorkshopStudy): string {
+  const s = ctx.strings;
+  const names = ctx.registry.table<{ id: string; name: string }>('buildings');
+  const recipes = ctx.registry.table<{ id: string; name: string }>('recipes');
+  const opens = study.row.workshop !== undefined
+    ? s.get('ui.study.opens_workshop', { workshop: withArticle(s, (names.byId(study.row.workshop)?.name ?? study.row.name).toLowerCase()) })
+    : s.get('ui.study.opens_recipes', { recipes: (study.row.recipes ?? []).map((r) => (recipes.byId(r)?.name ?? r).toLowerCase()).join(', ') });
+  const stuff = trialText(ctx.registry, s, study.row.trial);
+  const worker = studyWorker(ctx, study.row);
+  const reader = ctx.readers.of<WorkshopsReader>('12');
+  const cost = worker === null
+    ? s.get('ui.study.explain_nobody', { stuff, labor: studyLabor(ctx, study.row) })
+    : s.get('ui.study.explain', { stuff, points: worker.points, dwarf: nameOf(ctx, worker.id), n: reader.trialsLeft(study.row.id, worker.id) });
+  const where = study.view.orderedAt === null ? '' : ` ${s.get('ui.study.ordered_at', {
+    workshop: study.view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt), points: study.view.points, size: study.view.size })}`;
+  const after = study.after === null ? '' : ` ${s.get('ui.study.after', { study: study.after.name })}`;
+  return `${opens} ${cost}${after}${where}`;
+}
+
+/** The labor of a study's first craft, lower case ("crafts"). */
+function studyLabor(ctx: PanelContext, row: StudyRow): string {
+  const skill = ctx.registry.table<{ id: string; labor: string | null }>('skills').byId(row.skill[0] ?? '');
+  return (ctx.registry.table<{ id: string; name: string }>('labors').byId(skill?.labor ?? '')?.name ?? skill?.id ?? '').toLowerCase();
+}
+
+/**
+ * The dwarf likely to make a study's trials: of the fortress's dwarves with the labor of one of its
+ * crafts, the best at them (the first listed of equals), with the points a trial of theirs adds.
+ */
+function studyWorker(ctx: PanelContext, row: StudyRow): { id: EntityId; points: number } | null {
+  if (!ctx.readers.has('10') || !ctx.readers.has('11')) return null;
+  const jobs = ctx.readers.of<JobsReader>('11');
+  const dwarves = ctx.readers.of<DwarvesReader>('10');
+  const skills = ctx.registry.table<{ id: string; labor: string | null }>('skills');
+  let best: { id: EntityId; level: number } | null = null;
+  for (const id of dwarvesOf(ctx)) {
+    if (!row.skill.some((sk) => { const labor = skills.byId(sk)?.labor; return typeof labor === 'string' && jobs.laborEnabled(id, labor); })) continue;
+    const level = Math.max(...row.skill.map((sk) => dwarves.skill(id, sk)));
+    if (best === null || level > best.level) best = { id, level };
+  }
+  return best === null ? null : { id: best.id, points: STUDY_POINTS_BASE + STUDY_POINTS_PER_LEVEL * best.level };
+}
+
+/** A study's picture: the workshop it opens, else the first thing its recipes make. */
+export function studyIcon(ctx: Pick<PanelContext, 'registry'>, row: StudyRow): IconCell {
+  if (row.workshop !== undefined) return buildingIcon(ctx.registry, row.workshop);
+  const recipes = ctx.registry.table<{ id: string; outputs: readonly { item: string }[] }>('recipes');
+  const item = (row.recipes ?? []).map((id) => recipes.byId(id)?.outputs[0]?.item).find((x): x is string => x !== undefined);
+  return (item === undefined ? null : itemIcon(ctx.registry, item)) ?? buildingIcon(ctx.registry, row.at);
 }
 
 // ---------- graphics mode (24 § Graphical interface › Graphical layouts) ----------
@@ -1734,9 +2068,9 @@ export function inputIcon(registry: Registry, input: CardInput): IconCell {
  * under them, on two lines of their own, each input's picture two cells square with its count past
  * one on the picture's first line.
  */
-export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boolean, text: string, full: string, width: number): RecipeCard {
+export function recipeCard(ctx: PanelContext, recipe: RecipeRow, makeable: boolean, text: string, full: string, width: number, picture?: IconCell): RecipeCard {
   const output = recipe.outputs[0]?.item;
-  const outIcon = (output === undefined ? null : itemIcon(ctx.registry, output)) ?? matchIcon(ctx.registry, recipe.inputs[0]?.match ?? output ?? '');
+  const outIcon = picture ?? (output === undefined ? null : itemIcon(ctx.registry, output)) ?? matchIcon(ctx.registry, recipe.inputs[0]?.match ?? output ?? '');
   const head = `${' '.repeat(CARD_TEXT)}${text}`;
   // The inputs as `<picture><count>` groups one blank apart; the pictures' cells are blanks in the text.
   const groups = recipe.inputs.map((input) => ({ icon: inputIcon(ctx.registry, input), count: input.count > 1 ? String(input.count) : '' }));
@@ -1783,7 +2117,9 @@ function drawRecipeCard(s: Surface, cells: Rect, card: RecipeCard, selected: boo
 export function orderCard(ctx: PanelContext, panel: OrdersPanel, row: OrderRow, recipe: RecipeRow, width: number): RecipeCard {
   const kind = panel.status(ctx, row).kind;
   const text = panel.rowText(ctx, row);
-  return recipeCard(ctx, recipe, kind === 'in_progress' || kind === 'queued', keepCounts(text), text, width);
+  // A study's order has the picture of what the study opens.
+  const study = panel.studyOf(ctx, recipe.id);
+  return recipeCard(ctx, recipe, kind === 'in_progress' || kind === 'queued', keepCounts(text), text, width, study === undefined ? undefined : studyIcon(ctx, study));
 }
 
 /** An order card's edge: brass while it is queued or in progress, grey stocked or done, red while it waits. */

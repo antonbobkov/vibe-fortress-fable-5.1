@@ -303,6 +303,7 @@ export const ACTION_IDS: Readonly<Record<string, string>> = Object.freeze({
   "this workshop's orders": 'workshop_orders',
   'the material of the orders here': 'workshop_material',
   'the next worker': 'workshop_worker',
+  'work out the chosen study here (a fortress that studies)': 'workshop_study',
   'suspend (confirm) or resume': 'workshop_suspend',
   'take the workshop apart (confirm)': 'take_apart',
   "a planned building's build priority": 'build_priority',

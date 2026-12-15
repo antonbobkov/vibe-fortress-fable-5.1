@@ -152,6 +152,8 @@ export interface BuildHost {
   waterBelow?(i: TileIndex, maxDepth: number): number | null;
   /** The walker region (connectivity label) of a tile, 0 when nobody can stand there. */
   regionOf?(i: TileIndex): number;
+  /** 12's `knowsWorkshop`: a workshop type the fortress may place (12 § Studies); every type without 12. */
+  knowsWorkshop?(workshopType: string): boolean;
 }
 
 /**
@@ -642,6 +644,11 @@ export class BuildingStore {
     return b.footprint.some((t) => this.map.kindAt(t) === TileKind.Open && !supported(this.map, t));
   }
 
+  /** A building the fortress may place: anything but a workshop it has not worked out (12 § Studies). */
+  private knows(row: BuildingRow): boolean {
+    return row.category !== 'workshop' || this.host.knowsWorkshop?.(row.id) !== false;
+  }
+
   /**
    * The build tool's ghost (`fortress-screen.md` § Build tool: "green ok, red blocked" with the
    * reason): the footprint at an origin, the tiles that fail, and the first reason `PlaceBuilding`
@@ -661,6 +668,8 @@ export class BuildingStore {
     }
     const tiles = this.footprint(row, origin, orientation, width, height);
     if (tiles === null) return { tiles: [], bad: [], clears: [], fells: [], reason: 'out_of_bounds', rule };
+    // 12 § Studies: a workshop the fortress has not worked out is refused wherever it stands.
+    if (!this.knows(row)) return { tiles, bad: [], clears: [], fells: [], reason: 'not_known', rule };
     const trees = fellsTrees(row.category);
     const bad: TileIndex[] = [];
     let reason: string | null = null;
@@ -696,6 +705,8 @@ export class BuildingStore {
     const row = this.row(type);
     // A workshop that no recipe names makes nothing, so it is not built (12: reserved workshops).
     if (row.category === 'workshop' && hasRecipes !== undefined && !hasRecipes(row.id)) return reject('precondition_failed');
+    // 12 § Studies: nor is a workshop the fortress has not worked out.
+    if (!this.knows(row)) return reject('not_known');
     const origin = cmd['origin'];
     if (typeof origin !== 'number' || !map.validIndex(origin)) return reject('out_of_bounds');
     const orientation = typeof cmd['orientation'] === 'number' ? cmd['orientation'] : 0;

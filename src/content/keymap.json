@@ -731,6 +731,11 @@
   },
   {
     "context": "workshop_panel",
+    "key": "[t]",
+    "action": "work out the chosen study here (a fortress that studies)"
+  },
+  {
+    "context": "workshop_panel",
     "key": "[S-s]",
     "action": "suspend (confirm) or resume"
   },

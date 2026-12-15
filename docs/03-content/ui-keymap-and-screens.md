@@ -284,7 +284,7 @@ The count keys take precedence over the speed keys only while an order is select
 
 ### Workshop panel
 
-A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an order for it.
+A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an order for it. In a fortress that studies (12 § Studies), the list ends with the studies done at the workshop, under "To work out": `Enter` or `[t]` on one orders it here.
 
 | Key | Action |
 |---|---|
@@ -292,6 +292,7 @@ A click on a workshop opens it; `↑` `↓` choose a recipe and `Enter` adds an 
 | `[o]` | this workshop's orders |
 | `[f]` | the material of the orders here |
 | `[w]` | the next worker |
+| `[t]` | work out the chosen study here (a fortress that studies) |
 | `[S-s]` | suspend (confirm) or resume |
 | `[x]` | take the workshop apart (confirm) |
 

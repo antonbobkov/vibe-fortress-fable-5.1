@@ -16,19 +16,20 @@ import { PRIORITY_DEFAULT } from '@core/constants';
 import type { EntityId, TileIndex } from '@core/types';
 import type { Rect } from '@render/cellbuffer';
 import { buildTicksOf, inputsOf, LAMP_BUILDING, LAMP_MATERIAL, mayBeOfBlocks, onRuleOf, type BuildingRow } from '@systems/buildings';
-import type { WorkshopsReader } from '@systems/workshops';
+import type { StudyRow, StudyView, WorkshopsReader } from '@systems/workshops';
 import type { Registry } from '@core/registry';
 import { workshopHasWork } from '@core/workshop-use';
 import { acceleratorLabel } from '../keymap';
-import { alternativesName, blockedText, capitalize, itemName, sourceOf, wrapHang } from '../messages';
+import { alternativesName, blockedText, buildingName, capitalize, itemName, sourceOf, waitingFor, wrapHang, wrapText } from '../messages';
 import type { Strings } from '../strings';
 import type { Surface } from '../surface';
 import { drawnCols, label, separator, type ListState } from '../widgets';
 import { buildings, items, type PanelContext } from './context';
 import { rectTiles, type TilePoint } from './designate';
-import { wrappedList, type GroupRow } from './orders';
+import { studyName, trialText, wrappedList, type GroupRow } from './orders';
 import { buildingIcon, drawIcon } from './building';
 import { graphics, rowMark } from './gfx';
+import { dwarvesOf } from './units';
 
 /** Graphics mode: the side of a category's and a building's picture, in cells, its words past it (24 › Marks, Icon). */
 const BUILD_PICTURE = 2;
@@ -45,9 +46,15 @@ export const BUILD_CATEGORIES: readonly { readonly key: string; readonly id: Bui
 
 /**
  * The wagon is "placed at embark only": it is not in the menu. A workshop is listed only if a recipe
- * names it or a job is worked at it (`workshopHasWork`), so a workshop reserved for a later version is not offered.
+ * names it or a job is worked at it ({@link offered}), and the fortress knows it (12 § Studies): one it
+ * has not worked out is offered under "To work out" instead.
  */
 function listed(row: BuildingRow, ctx: PanelContext): boolean {
+  return offered(row, ctx) && (row.category !== 'workshop' || !ctx.readers.has('12') || ctx.readers.of<WorkshopsReader>('12').knowsWorkshop(row.id));
+}
+
+/** Not the wagon, and a workshop only if a recipe names it or a job is worked at it (`workshopHasWork`). */
+function offered(row: BuildingRow, ctx: PanelContext): boolean {
   if (row.id === 'wagon') return false;
   if (row.category !== 'workshop') return true;
   return ctx.readers.has('12') && workshopHasWork(ctx.registry, row.id, ctx.readers.of<WorkshopsReader>('12').recipesFor(row.id).length);
@@ -122,6 +129,18 @@ export function twoColumnWidths(s: Surface, captions: readonly string[], width: 
 export function twoColumnsFit(s: Surface, captions: readonly string[], width: number): boolean {
   const need = (j: number): number => Math.max(0, ...captions.filter((_, k) => k % 2 === j).map((c) => drawnCols(s, c) + 1));
   return need(0) + need(1) <= width;
+}
+
+/**
+ * A workshop the Build list offers to work out (12 § Studies, `fortress-screen.md` § Build tool): its
+ * study, the built workshop its order goes to, and the trials the hall's best dwarf at the craft needs.
+ */
+export interface BuildStudy {
+  readonly row: StudyRow;
+  readonly view: StudyView;
+  /** The first built workshop of the study's host type, or 0 when none stands. */
+  readonly hostId: EntityId;
+  readonly trials: number;
 }
 
 /** The material choice "blocks": a workshop of blocks in place of its logs (14 § Placement, Workshops of stone). */
@@ -201,6 +220,8 @@ export class BuildTool {
   /** Units placed on this tick that the stock covers: the count does not know of them yet. */
   private tally: { tick: number; covered: number } | null = null;
   private cache: { key: string; materials: MaterialChoice[] } | null = null;
+  /** The studies the list offers, taken once a tick and again after a study is ordered. */
+  private studyCache: { tick: number; list: { listed: BuildStudy[]; more: number } } | null = null;
   private readonly counts = { tick: -1, byRow: new Map<string, number>() };
 
   /** A category's list is open, with or without a building picked. */
@@ -219,9 +240,16 @@ export class BuildTool {
     this.resetRow();
   }
 
-  /** `Enter` or a click on a row of the list: the highlighted building becomes the tool. */
-  arm(): boolean {
+  /**
+   * `Enter` or a click on a row of the list: the highlighted building becomes the tool. On a row under
+   * "To work out" (with `ctx`) the study is ordered at its host instead, and the list stays open.
+   */
+  arm(ctx?: PanelContext): boolean {
     if (this.category === null) return false;
+    if (ctx !== undefined && this.currentStudy(ctx) !== undefined) {
+      this.orderStudy(ctx);
+      return true;
+    }
     this.armed = true;
     this.resetRow();
     return true;
@@ -271,8 +299,71 @@ export class BuildTool {
     return this.rows(ctx)[this.list.selected];
   }
 
-  move(delta: number, ctx: PanelContext): void {
+  /**
+   * 12 § Studies, the Build list's "To work out" (`fortress-screen.md` § Build tool): in the Workshops
+   * list of a fortress that studies, each workshop not yet known whose study is ordered, or whose host
+   * stands with a trial's stuff in stock, in the studies table's order; and how many others there are.
+   */
+  studies(ctx: PanelContext): { listed: BuildStudy[]; more: number } {
+    const none = { listed: [], more: 0 };
+    const b = buildings(ctx);
+    if (this.category !== 'workshop' || b === null || !ctx.readers.has('12')) return none;
+    const reader = ctx.readers.of<WorkshopsReader>('12');
+    if (!reader.studying() || !ctx.registry.hasTable('studies')) return none;
+    const tick = ctx.readers.calendar.tick;
+    if (this.studyCache?.tick === tick) return this.studyCache.list;
+    const table = ctx.registry.table<StudyRow>('studies');
+    const types = b.types();
+    const dwarves = dwarvesOf(ctx);
+    const listed: BuildStudy[] = [];
+    let more = 0;
+    for (const id of table.ids()) {
+      const row = table.byId(id) as StudyRow;
+      const opens = row.workshop === undefined ? undefined : types.find((r) => r.id === row.workshop);
+      const view = reader.study(id);
+      if (opens === undefined || view === undefined || view.done || !offered(opens, ctx)) continue;
+      // A workshop study is done at a starting workshop, which has no magma variant.
+      const hosts = b.byType(row.at).filter((h) => b.get(h)?.state === 'built').sort((x, y) => x - y);
+      // A trial's stuff is in stock when the host waits for none of it (it may wait for a worker or be suspended).
+      const stocked = hosts.some((h) => waitingFor(ctx, reader.isRunnable(`study:${id}`, h).reason) === null);
+      if (view.orderedAt === null && !stocked) { more += 1; continue; }
+      const trials = dwarves.length === 0 ? reader.trialsLeft(id, 0) : Math.min(...dwarves.map((d) => reader.trialsLeft(id, d)));
+      listed.push({ row, view, hostId: hosts[0] ?? 0, trials });
+    }
+    const list = { listed, more };
+    this.studyCache = { tick, list };
+    return list;
+  }
+
+  /** The study of the highlighted row, when it is one under "To work out". */
+  currentStudy(ctx: PanelContext): BuildStudy | undefined {
     const n = this.rows(ctx).length;
+    return this.list.selected < n ? undefined : this.studies(ctx).listed[this.list.selected - n];
+  }
+
+  /**
+   * `Enter` on a study row (12 § Studies, Ordering): `AddWorkOrder { studyId }` at the first built
+   * workshop of its host type, the shortcut for the order that workshop's panel places with `[t]`.
+   */
+  orderStudy(ctx: PanelContext): Command | null {
+    const study = this.currentStudy(ctx);
+    if (study === undefined) return null;
+    const s = ctx.strings;
+    if (study.view.orderedAt !== null) {
+      const where = study.view.orderedAt === 0 ? s.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt);
+      ctx.notice?.(s.get('ui.study.already', { workshop: where }));
+      return null;
+    }
+    if (study.hostId === 0) return null;
+    const cmd: Command = { type: 'AddWorkOrder', workshopId: study.hostId, order: { studyId: study.row.id, priority: PRIORITY_DEFAULT } };
+    ctx.submit(cmd);
+    this.studyCache = null;
+    ctx.notice?.(s.get('ui.study.ordered', { study: studyName(ctx, study.row), where: buildingName(ctx, study.hostId) }));
+    return cmd;
+  }
+
+  move(delta: number, ctx: PanelContext): void {
+    const n = this.rows(ctx).length + this.studies(ctx).listed.length;
     if (n === 0) return;
     this.list.selected = Math.max(0, Math.min(n - 1, this.list.selected + delta));
     this.resetRow();
@@ -684,6 +775,8 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   separator(s, rect.col + 1, row, rect.cols - 2, strings.get(`ui.build.category.${tool.category}`));
   row += 1;
   const rows = tool.rows(ctx);
+  const studies = tool.studies(ctx);
+  const study = tool.currentStudy(ctx);
   const height = Math.max(1, rect.rows - (row - rect.row) - (tool.current(ctx)?.footprint.variable === undefined ? 4 : 5));
   // A row whose inputs do not fit beside its name wraps them under it, as the Workshop panel's recipes do.
   // Graphics mode: each row two lines at least, its name and under it its inputs, two cells in past its picture.
@@ -693,35 +786,63 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
     const figure = tool.countText(ctx, r);
     return { name: tool.rowName(ctx, r), inputs: inputText(r, ctx.registry, ctx.strings), count: figure === '' ? '' : ` (${figure})` };
   };
-  wrappedList(
-    s,
-    { col: listCol, row, cols: listCols, rows: height },
-    rows.map((r): GroupRow => gfx ? { lines: (width) => {
+  // What each drawn row is: a building, a study under "To work out", or neither (a heading, the folded count).
+  const kinds: ({ readonly building: BuildingRow } | { readonly study: BuildStudy } | null)[] = [];
+  const grouped: GroupRow[] = rows.map((r): GroupRow => {
+    kinds.push({ building: r });
+    return gfx ? { lines: (width) => {
       const { name, inputs, count } = rowParts(r);
       return buildRowCard(name, inputs, count, width);
     } } : { text: () => {
       const { name, inputs, count } = rowParts(r);
       return buildRowLines(name, inputs, count, rect.cols - 3);
-    } }),
+    } };
+  });
+  // 12 § Studies: the workshops a trial could be made for now, then how many others there are.
+  if (studies.listed.length > 0 || studies.more > 0) {
+    kinds.push(null);
+    grouped.push({ heading: strings.get('ui.build.to_work_out') });
+    for (const listed of studies.listed) {
+      kinds.push({ study: listed });
+      grouped.push({ lines: (width) => buildStudyLines(ctx, tool, listed, width, gfx ? 0 : 2) });
+    }
+    if (studies.more > 0) {
+      kinds.push(null);
+      grouped.push({ text: () => strings.get('ui.build.study_more', { n: studies.more }), fg: t.dim, inert: true });
+    }
+  }
+  // A click picks a building; on a study it chooses the row, and a click on the chosen study orders it.
+  const choose = (index: number): void => {
+    const again = index === tool.list.selected;
+    tool.list.selected = index;
+    if (index < rows.length || again) tool.arm(ctx);
+  };
+  wrappedList(
+    s,
+    { col: listCol, row, cols: listCols, rows: height },
+    grouped,
     tool.list,
-    (index) => {
-      tool.list.selected = index;
-      tool.arm();
-    },
+    choose,
     // Graphics mode: each building's picture two cells square before its row (one row where the list's
     // edge cuts it), the row and its picture on brass when chosen; a click on the picture picks the row.
+    // A study has the picture of the workshop it opens.
     gfx ? (k, cells, selected) => {
+      const kind = kinds[k];
+      if (kind === null || kind === undefined) return;
       const card = { col: cells.col - BUILD_PICTURE, row: cells.row, cols: cells.cols + BUILD_PICTURE, rows: cells.rows };
       rowMark(s, card, selected);
-      const r = rows[k];
-      if (r !== undefined) drawIcon(s, card.col, cells.row, buildingIcon(ctx.registry, r.id), BUILD_PICTURE, Math.min(BUILD_PICTURE, cells.rows));
-      s.hit({ col: card.col, row: cells.row, cols: BUILD_PICTURE, rows: cells.rows }, () => {
-        tool.list.selected = k;
-        tool.arm();
-      });
+      const id = 'building' in kind ? kind.building.id : kind.study.row.workshop ?? kind.study.row.at;
+      drawIcon(s, card.col, cells.row, buildingIcon(ctx.registry, id), BUILD_PICTURE, Math.min(BUILD_PICTURE, cells.rows));
+      const index = 'building' in kind ? rows.indexOf(kind.building) : rows.length + studies.listed.indexOf(kind.study);
+      s.hit({ col: card.col, row: cells.row, cols: BUILD_PICTURE, rows: cells.rows }, () => choose(index));
     } : undefined,
   );
   row += height;
+  // A study row has no material or footprint: its rows say what working it out takes, and how to order it.
+  if (study !== undefined && !tool.active) {
+    drawStudyHelp(s, { col: rect.col + 1, row, cols: rect.cols - 2, rows: rect.rows - (row - rect.row) }, tool, study, ctx);
+    return;
+  }
   const mats = tool.materials(ctx);
   const choice = mats[tool.materialIndex] ?? mats[0];
   const matName = choice === undefined || choice.material === 0 ? strings.get('ui.build.any')
@@ -760,4 +881,49 @@ export function drawBuildPanel(s: Surface, rect: Rect, tool: BuildTool, ctx: Pan
   }
   label(s, rect.col + 1, row, strings.get('ui.build.help1'), { fg: t.dim, width: rect.cols - 2 });
   label(s, rect.col + 1, row + 1, strings.get(tool.multi(ctx) ? 'ui.build.help2_drag' : 'ui.build.help2'), { fg: t.dim, width: rect.cols - 2 });
+}
+
+/**
+ * A row under "To work out" (12 § Studies): the workshop it opens, the workshop it is worked out at,
+ * then the trials the hall's best dwarf at its craft would need, what each uses up and how much of the
+ * first is in stock ("3 trials · 1 stone each (14)"), or its points while it is ordered. In glyph mode
+ * the later lines stand `indent` cells in; in graphics mode they stand under the name, past the picture.
+ */
+export function buildStudyLines(ctx: PanelContext, tool: BuildTool, study: BuildStudy, width: number, indent: number): string[] {
+  const s = ctx.strings;
+  const names = ctx.registry.table<{ id: string; name: string }>('buildings');
+  const name = capitalize(names.byId(study.row.workshop ?? '')?.name ?? study.row.name);
+  const host = (names.byId(study.row.at)?.name ?? study.row.at.replace(/_/g, ' ')).toLowerCase();
+  const first = study.row.trial[0];
+  const stock = first === undefined || ctx.playground !== undefined ? '' : ` (${tool.units(ctx, first.match)})`;
+  const cost = study.view.orderedAt !== null
+    ? s.get('ui.build.study_ordered', { points: study.view.points, size: study.view.size })
+    : s.get('ui.build.study_cost', { n: study.trials, stuff: trialText(ctx.registry, s, study.row.trial), stock });
+  const pad = ' '.repeat(indent);
+  const lines = [...wrapHang(name, width, indent), ...wrapHang(`${pad}${s.get('ui.build.study_at', { host })}`, width, indent),
+    ...wrapHang(`${pad}${cost}`, width, indent)];
+  return lines;
+}
+
+/**
+ * Under the list, for a chosen study row: who makes its trials and where, and `[Enter] work it out`, or
+ * where it is being worked out already.
+ */
+function drawStudyHelp(s: Surface, rect: Rect, tool: BuildTool, study: BuildStudy, ctx: PanelContext): void {
+  const t = s.theme;
+  const strings = ctx.strings;
+  const names = ctx.registry.table<{ id: string; name: string }>('buildings');
+  const skill = ctx.registry.table<{ id: string; labor: string | null }>('skills').byId(study.row.skill[0] ?? '');
+  const labor = (ctx.registry.table<{ id: string; name: string }>('labors').byId(skill?.labor ?? '')?.name ?? skill?.id ?? '').toLowerCase();
+  const host = (names.byId(study.row.at)?.name ?? study.row.at.replace(/_/g, ' ')).toLowerCase();
+  const help = wrapText(strings.get('ui.build.study_help', { labor, host }), rect.cols, Math.max(1, rect.rows - 1));
+  help.forEach((line, k) => label(s, rect.col, rect.row + k, line, { fg: t.dim, width: rect.cols, keys: false }));
+  const at = rect.row + help.length;
+  if (study.view.orderedAt !== null) {
+    const where = study.view.orderedAt === 0 ? strings.get('ui.orders.group.global') : buildingName(ctx, study.view.orderedAt);
+    label(s, rect.col, at, strings.get('ui.build.study_being', { workshop: where }), { fg: t.dim, width: rect.cols, keys: false });
+    return;
+  }
+  const n = label(s, rect.col, at, strings.get('ui.build.order_study'), { width: rect.cols });
+  s.hit({ col: rect.col, row: at, cols: n, rows: 1 }, () => void tool.orderStudy(ctx));
 }

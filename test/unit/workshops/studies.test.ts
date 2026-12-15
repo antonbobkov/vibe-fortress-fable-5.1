@@ -127,7 +127,7 @@ describe('Four Benches: what a fortress knows', () => {
     for (const row of rows.filter((s) => s.workshop !== undefined)) expect(r.knowsWorkshop(row.workshop as string), row.workshop).toBe(false);
     expect(r.knowsWorkshop('magma_forge')).toBe(false);
     expect(place(w, 'mason', 10).ok).toBe(true);
-    expect(place(w, 'smelter', 20)).toEqual({ ok: false, reason: 'precondition_failed' });
+    expect(place(w, 'smelter', 20)).toEqual({ ok: false, reason: 'not_known' });
     expect(r.knowsRecipe('make_stone_block')).toBe(true);
     expect(r.knowsRecipe('make_statue')).toBe(false);
     w.completeStudy('ws_forge');

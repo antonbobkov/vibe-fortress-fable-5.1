@@ -163,6 +163,7 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
       waterBelow: (i, depth) =>
         readers.has('04') ? readers.of<{ waterBelow(i: number, d: number): number }>('04').waterBelow(i, depth) : null,
       jobIdByKey: (key) => (readers.has('11') ? (readers.of<{ byKey(k: string): { id: number } | undefined }>('11').byKey(key)?.id ?? 0) : 0),
+      knowsWorkshop: (type) => !readers.has('12') || readers.of<{ knowsWorkshop(workshopType: string): boolean }>('12').knowsWorkshop(type),
     });
     this.buildingsRef = store;
     store.alertAsHandled();
@@ -345,10 +346,9 @@ export class BuildingsSystem extends BaseSystem<BuildingsStateV1> {
         buildings.place(cmd, (id) => {
           this.lastPlacedBuilding = id;
         }, (type) => {
-          // 12 § Studies: a workshop the fortress has not worked out is not placed either.
           if (!_ctx.readers.has('12')) return true;
-          const workshops = _ctx.readers.of<{ recipesFor(workshopType: string): readonly unknown[]; knowsWorkshop(workshopType: string): boolean }>('12');
-          return workshopHasWork(_ctx.registry, type, workshops.recipesFor(type).length) && workshops.knowsWorkshop(type);
+          const workshops = _ctx.readers.of<{ recipesFor(workshopType: string): readonly unknown[] }>('12');
+          return workshopHasWork(_ctx.registry, type, workshops.recipesFor(type).length);
         }),
       CancelBuilding: () => buildings.cancel(cmd),
       DeconstructBuilding: () => buildings.deconstruct(cmd),

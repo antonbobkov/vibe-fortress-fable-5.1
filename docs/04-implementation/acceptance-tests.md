@@ -191,7 +191,7 @@ These scenarios set `studies: true`: the world begins with the empty study state
 
 | id | Scenario | Expected |
 |---|---|---|
-| `st_four_benches` | Balanced embark, studies on; place each workshop type | the carpenter's, mason's, kitchen and still are placed; the other 18 workshop types are refused (`precondition_failed`) and each has its study at its host; the party brings none |
+| `st_four_benches` | Balanced embark, studies on; place each workshop type | the carpenter's, mason's, kitchen and still are placed; the other 18 workshop types are refused (`not_known`) and each has its study at its host; the party brings none |
 | `st_work_out_workshop` | a mason's, a dwarf with no crafting, 5 stone; order the craftsdwarf's study | three trials by that dwarf, one `StudyCompleted`; the order is gone, 2 stone are left, and a craftsdwarf's workshop may be placed |
 | `st_skill_counts` | a mason's, a dwarf at mechanics 3, a novice off the mechanics labor; order the mechanic's study | the reader gives 4 trials for the mechanic and 6 for the novice; the first trial adds 16; 3–4 trials, all by the mechanic, make it known |
 | `st_brought_at_embark` | each embark preset, studies on | Balanced and Farmstead bring nothing; Miner's Guild brings the wood furnace, the smelter and the mechanic's; Warband brings the forge; one `WorkshopBrought` each |
