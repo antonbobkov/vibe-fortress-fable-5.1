@@ -169,13 +169,16 @@ export const BUSY_LEVELS = 6;
  * T-NEW: the fortress grows halls for its idle hands (`growHalls`): a hall GROW_HALL_W by
  * GROW_HALL_H is dug when fewer than GROW_WHEN_LEFT rough floors are left in the idle hands' reach,
  * the next once it is dug or GROW_STALL_DAYS after it was designated, on the hall level or one of the
- * BUSY_LEVELS below it above the first cavern. Over days 140–224 (the pacing probe) idle fell from
+ * BUSY_LEVELS below it above the first cavern; a smaller one, GROW_SMALL_W by GROW_SMALL_H, once no
+ * block of the hall's size is left. Over days 140–224 (the pacing probe) idle fell from
  * 33.0% to 4.7% of the day on `three-years-p0-3` (44–56 dwarves, 31 halls dug from day 144, one every
  * two or three days) and from 13.2% to 4.4% on `pt9-a`, and work rose from 25.5% to 53.1% and from
- * 46.4% to 55.6%. The hall's size, GROW_WHEN_LEFT and GROW_STALL_DAYS are *unmeasured*.
+ * 46.4% to 55.6%. The halls' sizes, GROW_WHEN_LEFT and GROW_STALL_DAYS are *unmeasured*.
  */
 export const GROW_HALL_W = 8;
 export const GROW_HALL_H = 6;
+export const GROW_SMALL_W = 4;
+export const GROW_SMALL_H = 3;
 export const GROW_WHEN_LEFT = 24;
 export const GROW_STALL_DAYS = 28;
 
@@ -2239,7 +2242,8 @@ export function keepIdleHandsBusy(w: TestWorld, state: FortressState): void {
  * dug at BUSY_PRIORITY (spare work, which `raiseWaitingDigs` leaves where it
  * is), within BUSY_RADIUS of the hearth so the idle hands then smooth and engrave it. One hall at a
  * time: the next waits until the last is dug, or GROW_STALL_DAYS have passed since it was
- * designated. The halls are left unzoned, so the next hall may open off them.
+ * designated. Once no block of that size is left, a smaller one (GROW_SMALL_W by GROW_SMALL_H) is dug
+ * in the rock between. The halls are left unzoned, so the next hall may open off them.
  */
 export function growHalls(w: TestWorld, state: FortressState, left: number): void {
   if (left >= GROW_WHEN_LEFT) return;
@@ -2264,15 +2268,19 @@ export function growHalls(w: TestWorld, state: FortressState, left: number): voi
   const hz = map.zOf(hearth);
   // The hall level and the levels below it, down to BUSY_LEVELS and above the first cavern:
   // the nearest block, a level counting as 4 tiles as the idle hands count it.
+  // Once no block of the hall's size is left, a smaller one (GROW_SMALL_W by GROW_SMALL_H) in the rock between.
   let tiles: number[] | null = null;
-  let best = Infinity;
-  for (let z = hz; z >= Math.max(hz - BUSY_LEVELS, CAVERN_1_Z_MAX + 1, 1); z -= 1) {
-    const site = hallBlockSite(w, state, GROW_HALL_W, GROW_HALL_H, { x: hx, y: hy }, 0, z, true);
-    if (site === null || site.some((t) => Math.max(Math.abs(map.xOf(t) - hx), Math.abs(map.yOf(t) - hy)) > BUSY_RADIUS)) continue;
-    const cx = site.reduce((n, t) => n + map.xOf(t), 0) / site.length;
-    const cy = site.reduce((n, t) => n + map.yOf(t), 0) / site.length;
-    const d = Math.abs(cx - hx) + Math.abs(cy - hy) + (hz - z) * 4;
-    if (d < best) { best = d; tiles = site; }
+  for (const [width, height] of [[GROW_HALL_W, GROW_HALL_H], [GROW_SMALL_W, GROW_SMALL_H]] as const) {
+    let best = Infinity;
+    for (let z = hz; z >= Math.max(hz - BUSY_LEVELS, CAVERN_1_Z_MAX + 1, 1); z -= 1) {
+      const site = hallBlockSite(w, state, width, height, { x: hx, y: hy }, 0, z, true);
+      if (site === null || site.some((t) => Math.max(Math.abs(map.xOf(t) - hx), Math.abs(map.yOf(t) - hy)) > BUSY_RADIUS)) continue;
+      const cx = site.reduce((n, t) => n + map.xOf(t), 0) / site.length;
+      const cy = site.reduce((n, t) => n + map.yOf(t), 0) / site.length;
+      const d = Math.abs(cx - hx) + Math.abs(cy - hy) + (hz - z) * 4;
+      if (d < best) { best = d; tiles = site; }
+    }
+    if (tiles !== null) break;
   }
   if (tiles === null || !command(w, { type: 'Designate', kind: 'dig', priority: BUSY_PRIORITY, tiles }).ok) { grown.lookedDay = day; return; }
   grown.halls.push({ tiles, day });
