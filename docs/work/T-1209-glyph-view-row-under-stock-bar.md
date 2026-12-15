@@ -13,3 +13,12 @@ Let the glyph camera's north clamp allow one row past the edge (`camY ≥ −1` 
 ## Spec
 
 23 § Viewport and camera (the glyph camera's clamp); 24 § Fortress screen layout (the stock bar).
+
+## Decision
+
+The first way: the glyph camera's north clamp lets it stand one row north of the map (`camY = −1`) while the stock bar shows, that row drawn as the void under the bar, so the map's first row sits just under the bar. It is the smaller change, and the only one that alone works: the cursor's margin counting the bar would still need the view to scroll further north than the map, which the clamp forbids. It lives in the glyph view's clamp (`clampCam` in `src/render/map-view-glyph.ts`, the rows a bar covers given by the view's source, `coveredTop`), which the follow box and the app's resize clamp share; the pan, the cursor's scroll margin, Look's follow and the sidebar's turn go through it. Graphics mode is untouched (its camera pans freely and writes the glyph camera back clamped as before), and so are the screens that are not the fortress's map view: the world map, the screenshot crops and the save thumbnail keep their own clamps. A map shorter than the view (the small test maps, `played-halls`' 48 × 48 at 1920 × 1080) now starts under the bar, one row lower than before. Spec: 23 § Viewport and camera, 24 § Fortress screen layout.
+
+## Progress
+
+- Built: `clampCam` and `GlyphViewSource.coveredTop` (`src/render/map-view-glyph.ts`), set from `stockBarRect` by the app's and the fortress screen's glyph views; the resize clamp uses it. Test: `test/unit/ui/t1209-north-row.test.ts`.
+
