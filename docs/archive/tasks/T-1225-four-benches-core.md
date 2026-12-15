@@ -51,7 +51,7 @@ What this task does differently from the design, or settles where the design lef
 - Content, schema checks, the system, saves, unit tests and the six scenarios are done.
 - Every scenario and world from before the change plays the same. A fortress with no study state has no `studies` key in 12's save, so world hashes and goldens do not move.
 - Follow-ups:
-  - [T-1226-four-benches-ui](../../work/T-1226-four-benches-ui.md) (step 3)
+  - [T-1226-four-benches-ui](T-1226-four-benches-ui.md) (step 3)
   - [T-1227-four-benches-embark](T-1227-four-benches-embark.md) (step 4)
   - [T-1228-four-benches-hints](../../work/T-1228-four-benches-hints.md) (step 5)
   - [T-1229-four-benches-measure](../../work/T-1229-four-benches-measure.md) (step 6)

@@ -23,7 +23,7 @@ const scenario: Scenario = {
     });
     for (const row of locked) {
       expect(reader.knowsWorkshop(row.workshop as string), row.id).toBe(false);
-      expect(place(row.workshop as string, 40), row.id).toEqual({ ok: false, reason: 'precondition_failed' });
+      expect(place(row.workshop as string, 40), row.id).toEqual({ ok: false, reason: 'not_known' });
       expect(reader.studiesAt(row.at), row.id).toContain(row.id);
     }
   },

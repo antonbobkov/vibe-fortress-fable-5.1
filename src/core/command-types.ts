@@ -339,6 +339,7 @@ export const REJECT_REASONS = [
   'caravan_absent',
   'not_on_ash',
   'not_traded',
+  'not_known',
 ] as const;
 
 export type RejectReason = (typeof REJECT_REASONS)[number];

@@ -3444,7 +3444,7 @@ export class FortressScreen implements Screen {
           this.build.move(up ? -1 : 1, ctx);
           return true;
         }
-        if (k === 'Enter' && !press.shift && this.build.listing && !this.build.active) return this.build.arm();
+        if (k === 'Enter' && !press.shift && this.build.listing && !this.build.active) return this.build.arm(ctx);
         if (k === 'Backspace' && this.build.active) return this.build.disarm();
         return letter !== '' && letter !== 'r' && letter !== 'x' && this.build.choose(letter);
         case 'zones':

@@ -12,7 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1222 | [At 1920 × 1080 the side panel takes 45% of the screen and is mostly empty](work/T-1222-gfx-side-panel-wide-and-empty.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
-| T-1226 | [Four Benches, step 3: studies in the build menu and the workshop panel, in both modes](work/T-1226-four-benches-ui.md) | [src](archive/tasks/T-1225-four-benches-core.md) | — | open |
 | T-1228 | [Four Benches, step 5: hints and the tutorial for studies](work/T-1228-four-benches-hints.md) | [src](archive/tasks/T-1225-four-benches-core.md) | — | open |
 | T-1229 | [Four Benches, step 6: a measured three-year run with studies, and tuning the numbers](work/T-1229-four-benches-measure.md) | [src](archive/tasks/T-1225-four-benches-core.md) | — | open |
 | T-1230 | [Four Benches: the embark screen says what the party brings](work/T-1230-four-benches-embark-screen.md) | [src](archive/tasks/T-1227-four-benches-embark.md) | — | open |

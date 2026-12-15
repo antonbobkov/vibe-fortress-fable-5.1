@@ -61,6 +61,19 @@ export function withArticle(strings: Strings, noun: string): string {
   return strings.get(/^[aeiou]/i.test(noun) ? 'ui.article.an' : 'ui.article.a', { noun });
 }
 
+/**
+ * 12 § Studies: the workshop type a workshop type is worked out at, lower case ("mason's workshop"), or
+ * '' for one no study opens. A magma variant goes by its base.
+ */
+export function studyHostName(registry: Registry, workshopType: string): string {
+  if (!registry.hasTable('studies')) return '';
+  const buildings = registry.table<{ id: string; name: string; magmaVariantOf?: string }>('buildings');
+  const base = buildings.byId(workshopType)?.magmaVariantOf ?? workshopType;
+  const studies = registry.table<{ id: string; at: string; workshop?: string }>('studies');
+  const study = studies.ids().map((id) => studies.byId(id)).find((row) => row?.workshop === base);
+  return study === undefined ? '' : (buildings.byId(study.at)?.name ?? study.at.replace(/_/g, ' ')).toLowerCase();
+}
+
 /** What the message helpers read. A {@link PanelContext} is one. */
 export interface MessageEnv {
   readonly readers: ReaderSet;
@@ -675,6 +688,13 @@ export function rejectionText(env: MessageEnv, command: Command | undefined, rea
     const rule = placementRule(env, command);
     if (rule !== null) return rule;
   }
+  // 12 § Studies: a workshop not worked out names where it is.
+  if (reason === 'not_known' && type === 'PlaceBuilding' && typeof command?.['buildingType'] === 'string') {
+    const typeId = command['buildingType'];
+    const host = studyHostName(env.registry, typeId);
+    const name = capitalize(env.registry.table<NamedRow>('buildings').byId(typeId)?.name ?? typeId.replace(/_/g, ' '));
+    if (host !== '') return s.get('ui.reject.not_known.building', { name, host });
+  }
   if (reason === 'not_found') {
     const subject = NOT_FOUND_SUBJECT[type];
     if (subject !== undefined && s.has(`ui.reject.not_found.${subject}`)) return s.get(`ui.reject.not_found.${subject}`);
@@ -716,6 +736,10 @@ export function blockedText(env: MessageEnv, typeId: string, ghost: { reason: st
       if (tags.includes('bridge')) return s.get('ui.build.rule.hinge');
     }
     if (s.has(`ui.build.rule.${ghost.rule}`)) return s.get(`ui.build.rule.${ghost.rule}`);
+  }
+  if (reason === 'not_known') {
+    const host = studyHostName(env.registry, typeId);
+    if (host !== '') return s.get('ui.build.reason.not_known_at', { host });
   }
   if (s.has(`ui.build.reason.${reason}`)) return s.get(`ui.build.reason.${reason}`);
   return s.has(`reject.${reason}`) ? s.get(`reject.${reason}`) : s.get('ui.reject.unknown');
