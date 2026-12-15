@@ -35,13 +35,13 @@ Convert materials into goods. Own workshop operation, recipes, work orders, qual
 | `alchemist` | alchemy | the laboratory: rune vials from glowcap and glowstone, and draughts ([25](25-runecraft.md) § Draughts) |
 | `runeforge` | smithing | wands and staffs, one recipe of each per stone that carries a spell ([25](25-runecraft.md) § Channels); the runed robe and the circlet; a setting recipe per enchantment (25 § Setting stones) |
 | `forge` | smithing | weapons, armor, picks, axes, anvils, chains, metal cages, bolts, metal blocks, metal furniture, metal crutches |
-| `kitchen` | cooking | meals (easy 2 ingredients, fine 3, lavish 4), tallow from fat, soap |
+| `kitchen` | cooking | meals (easy 2 ingredients, fine 3, lavish 4), tallow from fat, soap, fiber from flax and sporecloth plants (so a bed's stuffing waits on no study) |
 | `still` | brewing | drinks from brewable plants (needs an empty barrel) |
 | `tannery` | leather | leather from raw hide |
 | `leatherworks` | leather | leather armor, bags, quivers, backpacks, leather rope |
 | `loom` | textiles | thread from fiber (flax, sporecloth, wool); coarse thread from reed, cactus and nettle fiber, two to a thread; cloth from thread |
 | `clothier` | textiles | clothing, cloth bags, ropes, padded armor |
-| `farmers_workshop` | animal_care / farming | milking and shearing (08), cheese from milk, fiber from flax and sporecloth plants |
+| `farmers_workshop` | animal_care / farming | milking and shearing (08), cheese from milk, flour, honey and wax |
 | `butcher` | butchery | corpse processing (09) |
 | `kennel` | animal_training | training and taming (08) |
 | `bowyer` | carpentry | bows and crossbows from wood; arrows from wood |

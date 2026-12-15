@@ -5153,8 +5153,8 @@
   {
     "id": "process_flax",
     "name": "Process flax",
-    "workshop": "farmers_workshop",
-    "skill": "farming",
+    "workshop": "kitchen",
+    "skill": "cooking",
     "inputs": [
       {
         "match": "plant_food",
@@ -5179,8 +5179,8 @@
   {
     "id": "process_sporecloth",
     "name": "Process sporecloth",
-    "workshop": "farmers_workshop",
-    "skill": "farming",
+    "workshop": "kitchen",
+    "skill": "cooking",
     "inputs": [
       {
         "match": "plant_food",

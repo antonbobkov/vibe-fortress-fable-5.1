@@ -498,9 +498,10 @@ export function runHomesteadYear(w: TestWorld): void {
         workshopId: workshopIds['farmers_workshop']!,
         order: { recipeId: 'make_cheese', mode: 'once', remaining: 2 },
       });
+      // T-1229: flax is processed at the kitchen, so a bed's stuffing waits on no study.
       command(w, {
         type: 'AddWorkOrder',
-        workshopId: workshopIds['farmers_workshop']!,
+        workshopId: workshopIds['kitchen']!,
         order: { recipeId: 'process_flax', mode: 'once', remaining: 4 },
       });
       command(w, {

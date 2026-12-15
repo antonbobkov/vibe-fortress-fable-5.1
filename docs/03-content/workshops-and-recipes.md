@@ -244,6 +244,8 @@ Wooden crossbows, bows and shields are made at the bowyer and carpenter. Leather
 | `cure_meat_nitre` | Cure meat with nitre | 5 raw_meat (same material) + 1 nitre | 5 cured_meat (from_input) | 100 | no | 5 |
 | `cure_fish_nitre` | Cure fish with nitre | 5 raw_fish (same material) + 1 nitre | 5 cured_fish (from_input) | 100 | no | 5 |
 | `make_soap` | Soap | 1 tallow + 1 potash | 2 soap (`soap`) | 100 | no | 4 |
+| `process_flax` | Process flax | 1 plant_food (flax) | 2 fiber (flax_fiber) | 100 | no | 4 |
+| `process_sporecloth` | Process sporecloth | 1 plant_food (sporecloth) | 2 fiber (sporecloth_fiber) | 100 | no | 4 |
 | `cook_feast` | Feast | 1 salt or honey or plant_food (salt, honey, wyrmtongue) + 6 ingredient (distinct stacks) | 20 feast (a stack of servings; from input 2) | 400 | yes | 20 |
 
 A feast is a stack of 20 servings of the first of its six ingredients, seasoned with salt, honey or wyrmtongue; the seasoning is named first so that the six ingredients are fetched from what is left ([12](../02-systems/12-workshops-and-professions.md) § Feasts). Ingredients: the items tagged `ingredient` ([items.md](items.md) § Meal ingredients), which leaves out meals, tallow and milk. Each recipe consumes one unit from each input stack. A meal with salt among its ingredients is salted: "salted boar stew", and `ate_salted_meal` beside its own thought ([12](../02-systems/12-workshops-and-professions.md) § Smoke, salt and the smokehouse). Salting meat or fish burns no fuel: the desert's way of keeping meat. Nitre from a nitre bed cures it as salt does, one for five, for a fortress with no salt.
@@ -373,8 +375,6 @@ Silk needs no recipe of its own: `weave_cloth` takes 2 `silk_web` thread to 1 `s
 
 | id | name | skill | inputs | outputs | ticks | Q | xp |
 |---|---|---|---|---|---|---|---|
-| `process_flax` | Process flax | farming | 1 plant_food (flax) | 2 fiber (flax_fiber) | 100 | no | 4 |
-| `process_sporecloth` | Process sporecloth | farming | 1 plant_food (sporecloth) | 2 fiber (sporecloth_fiber) | 100 | no | 4 |
 | `mill_flour` | Mill flour | farming | 2 plant_food (barley, cavewheat or rye) + container bag | 3 flour in the bag | 120 | no | 5 |
 | `make_cheese` | Make cheese | animal_care | 3 milk | 2 cheese | 150 | yes | 6 |
 | `press_honeycomb` | Press honeycomb | animal_care | 1 honeycomb | 1 honey + 1 beeswax (`beeswax`) | 80 | no | 4 |
@@ -435,7 +435,7 @@ A fortress knows the workshops and recipes it can build and order ([12](../02-sy
 
 `at` is the workshop type the study is done at (its magma variant too); `skill` the craft the study uses: the job's labor is its labor, and when the row names several (one labor between them), the worker's highest of them counts; `size` the points that finish the study; `trial` what one trial uses up, written as a recipe's inputs are; `after` a study at the same workshop that must be done first; `opens` the workshop type the study makes known; `recipes` the recipes it makes known, every one of them made at `at`. `brought by`: the crafts that make the workshop known when a dwarf of the fortress has one of them at `CRAFT_KNOWN_LEVEL` (12 § Studies); `—`, a workshop only a study opens.
 
-Every workshop study is done at one of the four starting workshops, picked by what the new workshop works: wood, thread and charcoal at the carpenter's, stone and metal at the mason's, beasts and food at the kitchen, mixtures at the still. No workshop study waits on another. A trial takes something the new workshop works, as raw as can be had: the leatherworks' a raw hide or a leather piece, so it does not wait for the tannery; the butcher's and the kennel's a meal of the embark's own food, so neither waits for a kill. The forge's trial takes a bar and the runeforge's a bar and a gem, as their work does. The sizes are 30 (the three workshops a first-year fortress wants within weeks, and small side studies), 60, 100 (the smelter, the forge, the laboratory, the runeforge, and middle studies) and 150 (the last study of a line). Sizes and trials are *unmeasured*.
+Every workshop study is done at one of the four starting workshops, picked by what the new workshop works: wood, thread and charcoal at the carpenter's, stone and metal at the mason's, beasts and food at the kitchen, mixtures at the still. No workshop study waits on another. A trial takes something the new workshop works, as raw as can be had: the leatherworks' a raw hide or a leather piece, so it does not wait for the tannery; the butcher's and the kennel's a meal of the embark's own food, so neither waits for a kill. The forge's trial takes a bar and the runeforge's a bar and a gem, as their work does. No need waits on a study: flax and sporecloth are processed into fiber at the kitchen, so a new hall stuffs its beds and pallets from the start, and bone splints and crutches are made at the mason's. The sizes are 30 (the three workshops a first-year fortress wants within weeks, and small side studies), 60, 100 (the smelter, the forge, the laboratory, the runeforge, and middle studies) and 150 (the last study of a line). Sizes and trials are *unmeasured*.
 
 ### Workshop studies
 
@@ -516,7 +516,7 @@ Every workshop study is done at one of the four starting workshops, picked by wh
 
 ## Recipe counts
 
-Carpenter 29, mason 24, craftsdwarf 24, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 11, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 5, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277: 106 known with their workshop, 171 opened by the 48 recipe studies (§ Studies).
+Carpenter 29, mason 24, craftsdwarf 24, jeweler 2, mechanic 2, wood furnace 1, smelter (generated: 18 ores + 6 alloys + 1 melt = 25; authored 2), forge 41, kitchen 13, still 4, tannery 1, leatherworks 14, loom 3, clothier 10, farmer's workshop 3, bowyer 4 (and generated: 1 fletching and 1 fire arrows), kiln 12, smokehouse 2, laboratory 13 (6 of them draughts), runeforge 3 (and generated: 2 per spell = 18, and 1 per enchantment with no workshop = 25). Total 277: 106 known with their workshop, 171 opened by the 48 recipe studies (§ Studies).
 
 ## Time arithmetic
 

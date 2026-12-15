@@ -122,6 +122,16 @@ describe('Four Benches: what a fortress knows', () => {
     expect(loaded.world.readers.of<WorkshopsReader>('12').studying()).toBe(false);
   });
 
+  it('no bed waits on a study: a new hall processes flax into fiber at the kitchen (T-1229)', () => {
+    const w = world('benches-flax');
+    const kitchen = built(w, 'kitchen', w.index(10, 10, Z));
+    for (const [id, at] of [['process_flax', 'kitchen'], ['process_sporecloth', 'kitchen'], ['make_bed_straw', 'carpenter']] as const) {
+      expect(recipes.byId(id)?.workshop, id).toBe(at);
+      expect(reader(w).knowsRecipe(id), id).toBe(true);
+    }
+    expect(order(w, kitchen, { recipeId: 'process_flax', mode: 'once', remaining: 1 })).toEqual({ ok: true });
+  });
+
   it('a new hall knows the four starting workshops and refuses the rest, a magma variant with its base', () => {
     const w = world('benches-four');
     const r = reader(w);
