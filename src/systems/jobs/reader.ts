@@ -18,6 +18,8 @@ export interface JobCounts {
 export interface JobsReader {
   list(state?: JobState): Job[];
   get(id: number): Job | undefined;
+  /** The job with that id, or undefined, not copied: read only, and only within the call that asked (13's sweep of its reservations each items tick). */
+  peek(id: number): Readonly<Job> | undefined;
   byKey(key: string): Job | undefined;
   /** The state of the job with that key, or null; no copy of the job (the map reads it each frame). */
   stateByKey(key: string): JobState | null;
@@ -78,6 +80,7 @@ export function makeReader(board: JobBoard): JobsReader {
         .filter((j) => state === undefined || j.state === state)
         .map((j) => copy(j) as Job),
     get: (id) => copy(board.jobs.get(id)),
+    peek: (id) => board.jobs.get(id),
     byKey: (key) => copy(board.byKey(key) as Job | undefined),
     stateByKey: (key) => board.byKey(key)?.state ?? null,
     forWorker: (dwarfId) => {

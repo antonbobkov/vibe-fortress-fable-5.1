@@ -644,6 +644,16 @@ function overlaps(a: Bounds, b: Bounds): boolean {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
 
+/** A frame drawn ahead from a base over frames (T-1051): its canvas, the list's geometry, and how far it is drawn (the base's copy and the buried boxes; the level and op of the moving pictures; the marks). */
+interface FrameAhead {
+  readonly surface: Surface;
+  readonly g: Geometry;
+  begun: boolean;
+  level: number;
+  op: number;
+  top: number;
+}
+
 /** A base drawn ahead for a list, a few layers a frame, from the background up. */
 interface Ready {
   /** The list it is drawn for: a list handed again for the same base (the same layers at the same place) takes its place. */
@@ -652,8 +662,10 @@ interface Ready {
   readonly layers: readonly DrawLayer[];
   readonly loose: Set<DrawLayer>;
   at: number;
-  /** The frame drawn whole from it, once it is drawn (in the frame after its last layers), and what it drew; null while it is not. */
+  /** The frame drawn whole from it, once it is drawn (from the frame after its last layers, over as many frames as its steps take), and what it drew; null while it is not. */
   frame: { readonly surface: Surface; readonly shown: Shown } | null;
+  /** The frame being drawn ahead, while it is not whole. */
+  drawing: FrameAhead | null;
   /** Whether nothing is left to draw ahead (a list whose base stops below a level, as with many buried pictures, has no frame drawn ahead). */
   done: boolean;
 }
@@ -672,6 +684,8 @@ export class FrameComposer {
   private readonly underChanged = new Boxes();
   /** The base of a view not drawn yet (`DrawList.next`), drawn ahead; taken as the base by the first frame that draws most of its layers. */
   private ready: Ready | null = null;
+  /** The steps {@link prepare} took in its last call. */
+  readySteps = 0;
   private frame: Surface | null = null;
   /** The canvases a base and a frame drawn ahead gave way to (or one drawn ahead and not taken), drawn over again for the next view drawn ahead. */
   private spareBase: Surface | null = null;
@@ -1186,17 +1200,24 @@ export class FrameComposer {
   }
 
   /**
-   * Draw ahead, `layers` of them a frame, the base of a list not drawn yet (a held-back view's), each
-   * frame's drawing finished there (a one-pixel read: a canvas draws what it records when first used):
-   * whether it is drawn whole. The first frame that draws most of its layers takes it as its base.
+   * Draw ahead the base of a list not drawn yet (a held-back view's), then, with `frame`, a frame of
+   * it (`frame` false: the base alone, for a list that will be handed again), at most `steps` steps
+   * this frame: a layer of the base, or a picture (a run drawn as one), a mark, the base's copy or a
+   * buried box of the frame. Each frame's drawing is finished there (a one-pixel read: a canvas draws
+   * what it records when first used), and the frame is begun in a frame after the base's last layers.
+   * Whether it is all drawn, and the steps taken (in {@link readySteps}). The first frame that draws
+   * most of its layers takes it as its base.
    */
-  prepare(list: DrawList, layers: number): boolean {
+  prepare(list: DrawList, steps: number, frame = true): boolean {
+    this.readySteps = 0;
     let r = this.ready;
     if (r !== null && r.list !== list && r.at === r.layers.length && this.sameBase(r, list)) {
       // The same base for a list handed again: only its frame is drawn again (on the same canvas).
       r.list = list;
       if (r.frame !== null) this.spareFrame = r.frame.surface;
+      if (r.drawing !== null) this.spareFrame = r.drawing.surface;
       r.frame = null;
+      r.drawing = null;
       r.done = false;
     }
     if (r === null || r.list !== list) {
@@ -1208,14 +1229,15 @@ export class FrameComposer {
       s.ctx.globalAlpha = 1;
       s.ctx.fillStyle = this.draws.fill(list.background);
       s.ctx.fillRect(0, 0, s.canvas.width, s.canvas.height);
-      r = { list, base, layers: g.baseLayers, loose: new Set(), at: 0, frame: null, done: false };
+      r = { list, base, layers: g.baseLayers, loose: new Set(), at: 0, frame: null, drawing: null, done: false };
       this.ready = r;
     }
     if (r.done) return true;
     if (r.at < r.layers.length) {
       const c = r.base.ctx;
       const at: Placement = { ox: -r.base.x0, oy: -r.base.y0, zoom: 1 };
-      const end = Math.min(r.layers.length, r.at + layers);
+      const end = Math.min(r.layers.length, r.at + Math.max(1, steps));
+      this.readySteps = end - r.at;
       for (; r.at < end; r.at += 1) {
         const l = r.layers[r.at] as DrawLayer;
         if (!this.draws.layer(c, l, at)) r.loose.add(l);
@@ -1224,31 +1246,79 @@ export class FrameComposer {
       if (typeof c.getImageData === 'function') c.getImageData(0, 0, 1, 1);
       if (r.at < r.layers.length) return false;
       r.base.drawn = this.drawnOf(r.layers, r.loose);
-      // The frame from it in a frame of its own.
-      return false;
+      if (!frame) r.done = true;
+      // The frame from it in frames of its own.
+      return r.done;
     }
-    const g = this.geometry(list);
-    if (g.boxes !== null) {
-      const s = this.surface(g.fw, g.fh, r.frame?.surface ?? this.spareFrame);
-      if (s === this.spareFrame) this.spareFrame = null;
-      this.wholeFrame(s.ctx, r.base, list, g.fx0, g.fy0, g.fw, g.fh, g.boxes, g.last, g.inView);
-      if (typeof s.ctx.getImageData === 'function') s.ctx.getImageData(0, 0, 1, 1);
-      r.frame = { surface: s, shown: { fx0: g.fx0, fy0: g.fy0, fw: g.fw, fh: g.fh, stamp: r.base.stamp, split: g.split, last: g.last, above: [], drawn: new DrawnOps().fill(list) } };
+    if (!frame) {
+      r.done = true;
+      return true;
     }
+    this.readySteps = this.frameAhead(r, list, Math.max(1, steps));
+    return r.done;
+  }
+
+  /**
+   * The frame of a base drawn ahead, `steps` steps of it this frame, going on where the frame before
+   * stopped: the base's copy and the buried pictures' boxes from the background up (a step each), then
+   * the pictures over every layer (a step a picture, or a run drawn as one), then the marks, in the
+   * order {@link wholeFrame} draws them, so the frame comes out as one drawn whole. The steps taken.
+   */
+  private frameAhead(r: Ready, list: DrawList, steps: number): number {
+    let p = r.drawing;
+    if (p === null) {
+      const g = this.geometry(list);
+      if (g.boxes === null) {
+        r.done = true;
+        return 0;
+      }
+      const surface = this.surface(g.fw, g.fh, this.spareFrame);
+      if (surface === this.spareFrame) this.spareFrame = null;
+      p = { surface, g, begun: false, level: Math.max(0, g.last), op: 0, top: 0 };
+      r.drawing = p;
+    }
+    const g = p.g;
+    const f = p.surface.ctx;
+    const levels = list.levels;
+    const at: Placement = { ox: -g.fx0, oy: -g.fy0, zoom: 1 };
+    f.globalAlpha = 1;
+    let used = 0;
+    if (!p.begun) {
+      f.drawImage(r.base.canvas, g.fx0 - r.base.x0, g.fy0 - r.base.y0, g.fw, g.fh, 0, 0, g.fw, g.fh);
+      for (const box of g.boxes as readonly Bounds[]) this.boxed(f, box, levels, g.last, null, list.background, g.inView, at);
+      p.begun = true;
+      used += 1 + (g.boxes as readonly Bounds[]).length;
+    }
+    while (used < steps && p.level < levels.length) {
+      const moving = (levels[p.level] as DrawList['levels'][number]).moving;
+      if (p.op >= moving.length) {
+        p.level += 1;
+        p.op = 0;
+        continue;
+      }
+      const n = this.draws.run(moving, p.op);
+      if (n === 1) this.draws.op(f, moving[p.op] as DrawOp, at);
+      else this.draws.stack(f, moving, p.op, n, at);
+      p.op += n;
+      used += 1;
+    }
+    if (p.level >= levels.length) {
+      for (; used < steps && p.top < list.top.length; p.top += 1, used += 1) this.draws.op(f, list.top[p.top] as DrawOp, at);
+    }
+    f.globalAlpha = 1;
+    if (typeof f.getImageData === 'function') f.getImageData(0, 0, 1, 1);
+    if (p.level < levels.length || p.top < list.top.length) return used;
+    r.frame = { surface: p.surface, shown: { fx0: g.fx0, fy0: g.fy0, fw: g.fw, fh: g.fh, stamp: r.base.stamp, split: g.split, last: g.last, above: [], drawn: new DrawnOps().fill(list) } };
+    r.drawing = null;
     r.done = true;
-    return true;
+    return used;
   }
 
   /** A view drawn ahead and not taken: its canvases kept for the next. */
   private spare(r: Ready): void {
     this.spareBase = { canvas: r.base.canvas, ctx: r.base.ctx };
     if (r.frame !== null) this.spareFrame = r.frame.surface;
-  }
-
-  /** Whether a base drawn ahead whole is a list's. */
-  readyFor(list: DrawList): boolean {
-    const r = this.ready;
-    return r !== null && r.at === r.layers.length && this.sameBase(r, list);
+    else if (r.drawing !== null) this.spareFrame = r.drawing.surface;
   }
 
   /** Whether a list's base is the one drawn ahead: the same layers at the same place. */

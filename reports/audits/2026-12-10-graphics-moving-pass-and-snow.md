@@ -1,6 +1,6 @@
 # Measurement: the graphical map's moving pass, held frames by time, and the staggered snow
 
-**Tasks:** T-1051, T-1075 · **Date:** 2026-12-10 · **Commits measured:** base `ec1de255` (master; branch `t1051-moving-base`), change `0781d098` (t1051-moving) and `0af5d057` (the same with a 4× case without snow) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/work/T-1051-iso-new-view-frames.md), [the T-1075 work file](../../docs/archive/tasks/T-1075-iso-snow-stagger.md), [the last measurement](2026-12-10-graphics-view-change-ahead.md)
+**Tasks:** T-1051, T-1075 · **Date:** 2026-12-10 · **Commits measured:** base `ec1de255` (master; branch `t1051-moving-base`), change `0781d098` (t1051-moving) and `0af5d057` (the same with a 4× case without snow) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/archive/tasks/T-1051-iso-new-view-frames.md), [the T-1075 work file](../../docs/archive/tasks/T-1075-iso-snow-stagger.md), [the last measurement](2026-12-10-graphics-view-change-ahead.md)
 
 ## The answer
 

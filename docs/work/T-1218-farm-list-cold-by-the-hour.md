@@ -1,4 +1,4 @@
-# T-NEW — The farm plot's crop list calls every crop too cold at night
+# T-1218 — The farm plot's crop list calls every crop too cold at night
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 3) · **Size:** S · **Needs:** — · **Status:** done (branch t-pt12-ui)
 

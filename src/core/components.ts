@@ -10,6 +10,7 @@
  */
 
 import {
+  DenseComponentStore,
   EntityStore,
   MapComponentStore,
   SoaComponentStore,
@@ -915,8 +916,8 @@ const SPECS: Spec[] = [
   { name: 'Soldier', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API"] },
   { name: 'Squad', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API"] },
   { name: 'Projectile', owner: '16', alsoWrittenBy: ["09 sets the hunter's quiver through 16's API"] },
-  { name: 'Item', owner: '13', alsoWrittenBy: ['flags through the item API'] },
-  { name: 'Container', owner: '13', alsoWrittenBy: ['flags through the item API'] },
+  { name: 'Item', owner: '13', alsoWrittenBy: ['flags through the item API'], make: () => new DenseComponentStore<unknown>() },
+  { name: 'Container', owner: '13', alsoWrittenBy: ['flags through the item API'], make: () => new DenseComponentStore<unknown>() },
   { name: 'Corpse', owner: '13', alsoWrittenBy: ['flags through the item API'] },
   { name: 'Stockpile', owner: '13', alsoWrittenBy: ['flags through the item API'] },
   {

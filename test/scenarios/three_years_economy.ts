@@ -5,6 +5,7 @@ import { TileFlag, TileKind } from '@core/map3d';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import type { CombatReader } from '@systems/combat/reader';
 import { THREAT_RADIUS } from '@systems/dwarves/constants';
+import { NO_JOB } from '@systems/dwarves/brain';
 import { HAUL_PRIORITY_FOOD } from '@systems/jobs/constants';
 import type { DwarvesReader } from '@systems/dwarves';
 import type { ItemsReader } from '@systems/items';
@@ -84,6 +85,8 @@ export interface EconomyState {
   timberBeyond?: number[];
   /** T-664: a famine the player answers (`keepFoodFirst`): its first day and the dwarves given farming for it. */
   famine?: { day: number; hands: number[] };
+  /** T-1213: the tiles given to idle hands to smooth and then engrave (`keepIdleHandsBusy`), until engraved. */
+  busy?: number[];
 }
 
 /**
@@ -141,6 +144,21 @@ export const DIG_RAISE_AFTER_DAYS = 20;
  */
 export const MINERS_PER_PICK = 6;
 export const PICKS_KEPT = 2;
+
+/**
+ * T-1213: idle hands (`keepIdleHandsBusy`). At a look that finds at least IDLE_HANDS dwarves standing
+ * idle with the masonry labor, the player keeps BUSY_PER_IDLE tiles each waiting to be smoothed or
+ * engraved, at BUSY_PRIORITY (a step below routine work, which goes first): the rough stone floors
+ * nearest the hearth, within BUSY_RADIUS tiles and BUSY_LEVELS levels of the hall level, and the walls
+ * around them. Over days 8–224 it lifts the work share from 28.5% to 34.8% of the day on
+ * `three-years-p0-3` and from 40.8% to 48.2% on `pt9-a`; 4 tiles each within 24 measured the same,
+ * as the stone in reach runs out from about day 140 (T-1213's pacing probe).
+ */
+export const IDLE_HANDS = 2;
+export const BUSY_PER_IDLE = 6;
+export const BUSY_PRIORITY = 7;
+export const BUSY_RADIUS = 32;
+export const BUSY_LEVELS = 6;
 
 /** The founder who is Broker from the first day: the mason, who works beside the depot. */
 const BROKER_FOUNDER = 3;
@@ -2128,6 +2146,68 @@ export function keepPicks(w: TestWorld, state: FortressState): void {
 }
 
 /**
+ * T-1213: a player with dwarves standing idle gives them the fortress's stone to finish. The
+ * pacing probe found the fixture's idle dwarves short of a job they might take, not of hours: the
+ * workshops' jobs held for their assigned workers, the digs left to the pick holders, or every job on
+ * the board taken. At each look with IDLE_HANDS or more idle masons, the tiles this keeps (`busy`)
+ * are topped up to BUSY_PER_IDLE waiting a dwarf: first its smoothed tiles are engraved, then the rough
+ * stone floors nearest the hearth that a dwarf there walks to, with the walls around them, are smoothed,
+ * all at BUSY_PRIORITY.
+ */
+export function keepIdleHandsBusy(w: TestWorld, state: FortressState): void {
+  const hearth = state.hearthHallTiles?.[0];
+  if (hearth === undefined || w.map.kindAt(hearth) !== TileKind.Floor) return;
+  const ent = w.game.world.entities;
+  const jobs = w.readers.of<JobsReader>('11');
+  const idle = fortressDwarves(w).filter((id) => {
+    const brain = ent.get(id, C.Brain);
+    return brain?.behavior === 'idle' && brain.activity === NO_JOB && jobs.laborEnabled(id, 'masonry');
+  }).length;
+  if (idle < IDLE_HANDS) return;
+  const map = w.map;
+  const terrain = w.readers.of<TerrainReader>('03');
+  const stone = (t: number): boolean => w.game.registry.table<{ id: string; class: string }>('materials').byIndex(map.materialAt(t))?.class === 'stone';
+  const rough = (t: number): boolean => (map.kindAt(t) === TileKind.Floor || map.kindAt(t) === TileKind.Wall) &&
+    !map.hasFlag(t, TileFlag.Constructed) && !map.hasFlag(t, TileFlag.Engraved) && stone(t);
+  const busy = (state.economy.busy ?? []).filter(rough);
+  const want = idle * BUSY_PER_IDLE;
+  let waiting = busy.filter((t) => terrain.designationAt(t) !== null).length;
+  if (waiting < want) {
+    const engrave = busy.filter((t) => map.hasFlag(t, TileFlag.Smoothed) && terrain.designationAt(t) === null).slice(0, want - waiting);
+    if (engrave.length > 0 && command(w, { type: 'Designate', kind: 'engrave', priority: BUSY_PRIORITY, tiles: engrave }).ok) waiting += engrave.length;
+  }
+  if (waiting < want) {
+    const pathing = w.readers.pathing;
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const label = pathing.labelOf(hearth, 'walker');
+    const hx = map.xOf(hearth);
+    const hy = map.yOf(hearth);
+    const hz = map.zOf(hearth);
+    const fresh = (t: number): boolean => rough(t) && !map.hasFlag(t, TileFlag.Smoothed) && !map.hasFlag(t, TileFlag.Outdoor) &&
+      !map.hasFlag(t, TileFlag.Restricted) && terrain.designationAt(t) === null;
+    const floors: { t: number; d: number }[] = [];
+    for (let z = Math.max(0, hz - BUSY_LEVELS); z <= Math.min(map.d - 1, hz + BUSY_LEVELS); z += 1) {
+      for (let y = Math.max(0, hy - BUSY_RADIUS); y <= Math.min(map.h - 1, hy + BUSY_RADIUS); y += 1) {
+        for (let x = Math.max(0, hx - BUSY_RADIUS); x <= Math.min(map.w - 1, hx + BUSY_RADIUS); x += 1) {
+          const t = map.index(x, y, z);
+          if (map.kindAt(t) !== TileKind.Floor || !fresh(t) || buildings.at(t) !== 0 || pathing.labelOf(t, 'walker') !== label) continue;
+          floors.push({ t, d: Math.max(Math.abs(x - hx), Math.abs(y - hy)) + Math.abs(z - hz) * 4 });
+        }
+      }
+    }
+    floors.sort((a, b) => a.d - b.d || a.t - b.t);
+    const smooth = new Set<number>();
+    for (const { t } of floors) {
+      if (waiting + smooth.size >= want) break;
+      smooth.add(t);
+      for (const n of map.neighbors8(t)) if (map.kindAt(n) === TileKind.Wall && fresh(n)) smooth.add(n);
+    }
+    if (smooth.size > 0 && command(w, { type: 'Designate', kind: 'smooth', priority: BUSY_PRIORITY, tiles: [...smooth] }).ok) busy.push(...smooth);
+  }
+  state.economy.busy = busy;
+}
+
+/**
  * The immigrants free to become the builder or the fuel worker: no founder, specialist or broker,
  * and (T-524) not the brewer, whose dedication to the still the new one would override.
  */
@@ -2683,6 +2763,7 @@ export function checkEconomy(w: TestWorld, state: FortressState): void {
   keepThanesShare(w, state);
   clearDepot(w);
   keepDrinkBarrels(w, state);
+  keepIdleHandsBusy(w, state);
   if (state.economy.lastDay === day) return;
   const first = state.economy.lastDay < 0;
   state.economy.lastDay = day;

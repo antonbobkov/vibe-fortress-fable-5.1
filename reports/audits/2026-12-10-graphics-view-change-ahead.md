@@ -1,6 +1,6 @@
 # Measurement: the graphical map's view changes made ready ahead
 
-**Task:** T-1051 · **Date:** 2026-12-10 · **Commits measured:** base `fa49ce89` (master; branch `t1051-frames-base`), change `9308234c` (t1051-frames; the later commits change only the memory probe and the docs) · **Kind:** the frame and the memory of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/work/T-1051-iso-new-view-frames.md), [the last measurement](2026-12-10-graphics-held-frames-and-layer-bytes.md)
+**Task:** T-1051 · **Date:** 2026-12-10 · **Commits measured:** base `fa49ce89` (master; branch `t1051-frames-base`), change `9308234c` (t1051-frames; the later commits change only the memory probe and the docs) · **Kind:** the frame and the memory of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/archive/tasks/T-1051-iso-new-view-frames.md), [the last measurement](2026-12-10-graphics-held-frames-and-layer-bytes.md)
 
 ## The answer
 

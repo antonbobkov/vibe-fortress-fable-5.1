@@ -13,6 +13,9 @@
  * frames; with `GRAPHICS_ALLOC` set, V8's sampling heap profiler runs through each case (the objects
  * collected counted too), and what each case allocated and the functions that allocated the most are
  * reported. T-1115: the game at 4× at zoom 1 too, and with `GRAPHICS_PROFILE` its profile.
+ * The frame budget (2026-12-14): every case's frame is printed raw and normalised to the run
+ * (`normalisedMs`: × 4.0 / the reference fortress's still frame in the same run), and each fixture
+ * ends with the budget's cases against 8 ms on the normalised frame; the JSON has them as `budget`.
  *
  *   npx playwright test -c playwright.perf.config.ts
  */
@@ -21,6 +24,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { PageResult } from './graphics-frame-page';
+import { budgetCases, budgetRows, FRAME_BUDGET_MS, normalisedMs, STILL_REFERENCE_MS } from './graphics-frame';
 import { type BackendBytes, backendTotal, mb } from './graphics-memory';
 
 // T-1194: with GRAPHICS_HALLS set, the played halls too, on their land's level with a hill over it (the hill ghost's paired trial).
@@ -301,6 +305,7 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     });
   }
   const results: PageResult[] = [];
+  const budgets: ReturnType<typeof budgetRows>[] = [];
   for (const fixture of FIXTURES) {
     // The page imports the module from the dev server, which compiles it as it does the game's.
     const r = await page.evaluate(async ({ f, url }) => {
@@ -308,6 +313,11 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
       return m.run(f);
     }, { f: fixture, url: '/test/perf/graphics-frame-page.ts' });
     results.push(r);
+    // The run's still frame: the reference fortress's, the first fixture's (its median).
+    const stillMs = (results[0] as PageResult).still.frame[0];
+    const n = (t: number): string => ms(normalisedMs(t, stillMs));
+    const nRange = (t: readonly [number, number, number]): string => `${n(t[0])} (${n(t[1])}–${n(t[2])})`;
+    const seq = (ts: readonly number[]): string => ts.map((t) => `${ms(t)} [${n(t)}]`).join(', ');
     // T-1160: the first compared frames that differ, their pixels saved beside the log.
     r.differing.forEach((d, k) => {
       console.log(`${r.fixture}: compared frame differs: ${d.at}: ${d.pixels} pixels in x ${d.box[0]}–${d.box[2]}, y ${d.box[1]}–${d.box[3]}${d.ops.map((o) => `\n    ${o}`).join('')}`);
@@ -318,8 +328,15 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     const line = (label: string, t: PageResult['still'] | null): string =>
       t === null
         ? `${label}: none`
-        : `${label}: ${t.differ} pixels differ; frame ${range(t.frame)} ms = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}${t.sim[2] > 0.05 ? `; the world's ticks before it ${range(t.sim)}, with the frame ${range(t.withSim)}` : ''}`;
-    const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms: ${ps[k] ?? ''}`)].join('\n');
+        : `${label}: ${t.differ} pixels differ; frame ${range(t.frame)} ms, normalised ${nRange(t.frame)} = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}${t.sim[2] > 0.05 ? `; the world's ticks before it ${range(t.sim)}, with the frame ${range(t.withSim)}` : ''}`;
+    const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms [${n(t)} normalised]: ${ps[k] ?? ''}`)].join('\n');
+    const cases = budgetCases(r);
+    const budget = budgetRows(cases, stillMs);
+    budgets.push(budget);
+    const budgetLine = (b: (typeof budget)[number]): string =>
+      b.at === 0
+        ? `    ${b.name}: median ${ms(b.raw)} ms, normalised ${ms(b.normalised)}: ${b.within ? 'within' : 'over'} on this run`
+        : `    ${b.name}: the longest frame ${b.at}, ${ms(b.raw)} ms, normalised ${ms(b.normalised)} (${ms(b.normalised / FRAME_BUDGET_MS)}× the budget); ${b.over} of ${b.of} frames over normalised${b.over === 0 ? '' : ` (${b.overFrames.map((f) => `${f.at}: ${ms(f.normalised)}`).join(', ')})`}; the longest after the first ${ms(b.restNormalised)}: ${b.within ? 'within' : 'over'} on this run`;
     console.log(
       [
         `${fixture} (atlas ${ms(r.atlasMs)} ms; a one-pixel read ${ms(r.readMs)} ms, in each draw)`,
@@ -331,11 +348,11 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         line('  at 4× at zoom 4 (T-1090)', r.playedZoom4),
         ...r.changes.map((t) => `  at 4× at zoom 1, ${t.name}, both ways round (half the difference of the two pairs' b less a): frame ${ms(t.by.frame)} ms, build ${ms(t.by.build)}, draw ${ms(t.by.draw)}`),
         ...r.trials.flatMap((t) => [`  at 4× at zoom 1, ${t.name}: b less a frame by frame (median): frame ${ms(t.by.frame)} ms, build ${ms(t.by.build)}, draw ${ms(t.by.draw)}`, line(`  at 4× at zoom 1, ${t.name}: a`, t.a), line(`  at 4× at zoom 1, ${t.name}: b`, t.b)]),
-        `  after a turn: ${r.turn.map(ms).join(', ')} ms; the new view shown from frame ${r.turnShown}`,
-        `  after a level down: ${r.level.map(ms).join(', ')} ms; the new view shown from frame ${r.levelShown}`,
-        `  after a level down from a view still 3 s: ${r.levelStill.map(ms).join(', ')} ms; the new view shown from frame ${r.levelStillShown}`,
-        `  after a level up from a view still 3 s: ${r.levelUpStill.map(ms).join(', ')} ms; the new view shown from frame ${r.levelUpStillShown}`,
-        `  after a new season (as after a lighting step): ${r.season.map(ms).join(', ')} ms; every layer built again from frame ${r.seasonSettled}`,
+        `  after a turn: ${seq(r.turn)} ms [normalised]; the new view shown from frame ${r.turnShown}`,
+        `  after a level down: ${seq(r.level)} ms [normalised]; the new view shown from frame ${r.levelShown}`,
+        `  after a level down from a view still 3 s: ${seq(r.levelStill)} ms [normalised]; the new view shown from frame ${r.levelStillShown}`,
+        `  after a level up from a view still 3 s: ${seq(r.levelUpStill)} ms [normalised]; the new view shown from frame ${r.levelUpStillShown}`,
+        `  after a new season (as after a lighting step): ${seq(r.season)} ms [normalised]; every layer built again from frame ${r.seasonSettled}`,
         `  composed against every layer's own blit: ${r.compared.pixels} pixels differ in ${r.compared.frames} frames (at most by ${r.compared.maxDelta})`,
         `  memory: atlas ${r.memory.atlas.pages} pages, ${mb(r.memory.atlas.pageBytes)} MB of bytes + ${mb(r.memory.atlas.pageCanvasBytes)} MB of canvases`,
         `  ${backendLine('memory, the largest case backend', r.memory.caseMax)}`,
@@ -346,6 +363,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         parts('after a level down from a still view', r.levelStill, r.levelStillParts),
         parts('after a level up from a still view', r.levelUpStill, r.levelUpStillParts),
         parts('after a new season', r.season, r.seasonParts),
+        `  the budget, ${FRAME_BUDGET_MS} ms on the frame normalised to a still frame of ${ms(STILL_REFERENCE_MS)} ms (this run's: ${ms(stillMs)} ms, the reference fortress's; × ${(STILL_REFERENCE_MS / stillMs).toFixed(3)}):`,
+        ...budget.map(budgetLine),
       ].join('\n'),
     );
   }
@@ -358,6 +377,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 1 (2[1-9]|[3-5]\d|60)$/).join('\n'));
     // T-1090: the same at zoom 4, the most zoomed-in view.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 4 (2[1-9]|[3-5]\d|60)$/).join('\n'));
+    // T-1051: the frames after a turn that make the held-back view ready and show it (frames 30–60).
+    if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm turn (3\d|[45]\d|60)$/).join('\n'));
   }
   if (cdp !== null) console.log(allocations.lines(60, 15).join('\n'));
   expect(errors).toEqual([]);
@@ -369,6 +390,6 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
   const out = process.env['GRAPHICS_FRAME_OUT'];
   if (out !== undefined && out !== '') {
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, `${JSON.stringify(results, null, 2)}\n`, 'utf8');
+    writeFileSync(out, `${JSON.stringify(results.map((r, k) => ({ ...r, budget: budgets[k] })), null, 2)}\n`, 'utf8');
   }
 });

@@ -1,6 +1,6 @@
 # Measurement: the graphical map's held frames, and its kept layers by bytes
 
-**Task:** T-1051, T-1054 · **Date:** 2026-12-10 · **Commits measured:** base `91d36e65` (master and the frame probe; branch `t1051-render-frames-base`), change `71804513` (t1051-render-frames) · **Kind:** the frame and the memory of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/work/T-1051-iso-new-view-frames.md), [the T-1054 work file](../../docs/archive/tasks/T-1054-iso-layer-canvas-bytes.md)
+**Task:** T-1051, T-1054 · **Date:** 2026-12-10 · **Commits measured:** base `91d36e65` (master and the frame probe; branch `t1051-render-frames-base`), change `71804513` (t1051-render-frames) · **Kind:** the frame and the memory of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/archive/tasks/T-1051-iso-new-view-frames.md), [the T-1054 work file](../../docs/archive/tasks/T-1054-iso-layer-canvas-bytes.md)
 
 ## The answer
 

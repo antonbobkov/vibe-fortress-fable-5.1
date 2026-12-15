@@ -39,7 +39,7 @@ import { snapshot, snapshotsOn } from './snapshot';
 import type { TestWorld } from './test-world';
 
 /** The seeds the loop is played on. */
-export const RUNECRAFT_SEEDS = ['pp-runecraft', 'pp-runecraft-2'] as const;
+export const RUNECRAFT_SEEDS = ['pp-runecraft', 'pp-runecraft-3'] as const;
 /** Long enough for one glowcap harvest (24 days), the vials, an apprenticeship and a raid. */
 const MAX_DAYS = 48;
 

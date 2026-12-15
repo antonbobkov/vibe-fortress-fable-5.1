@@ -1,6 +1,6 @@
 # Measurement: the graphical map's frame, fewer objects made and tinted frames spread
 
-**Tasks:** T-1051, T-1090 · **Date:** 2026-12-10 · **Commits measured:** base `9740653b` (master `09401c76` with the measurement's tooling only; branch `t1051-alloc-base`), change `2938bc08` (t1051-alloc; allocations also at `8e2b5b60`) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/work/T-1051-iso-new-view-frames.md), [the T-1090 work file](../../docs/archive/tasks/T-1090-iso-frame-at-4x.md), [the last measurement](2026-12-10-graphics-frame-at-4x.md)
+**Tasks:** T-1051, T-1090 · **Date:** 2026-12-10 · **Commits measured:** base `9740653b` (master `09401c76` with the measurement's tooling only; branch `t1051-alloc-base`), change `2938bc08` (t1051-alloc; allocations also at `8e2b5b60`) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1051 work file](../../docs/archive/tasks/T-1051-iso-new-view-frames.md), [the T-1090 work file](../../docs/archive/tasks/T-1090-iso-frame-at-4x.md), [the last measurement](2026-12-10-graphics-frame-at-4x.md)
 
 ## The answer
 

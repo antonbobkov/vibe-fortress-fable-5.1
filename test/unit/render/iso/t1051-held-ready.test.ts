@@ -8,7 +8,7 @@
  * - A paced renderer draws a held view's frames as the list it last drew (its moving pictures
  *   still), and once every layer of the new view is built hands the backend that view's list as
  *   `next`, and again once the backend has made that ready. The canvas backend makes ready the tinted frames it draws,
- *   `ISO_READY_TINTS_PER_FRAME` a frame, then its base, `ISO_READY_LAYERS_PER_FRAME` layers a frame,
+ *   `ISO_READY_TINTS_PER_FRAME` a frame, then its base and a frame of it ahead, `ISO_READY_STEPS_PER_FRAME` steps a frame,
  *   and a frame drawn from the list handed again; it is behind until then. The frame that shows the new view makes
  *   no tinted frame and draws no layer into its base.
  */
@@ -21,7 +21,7 @@ import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME } from '@render/constants';
+import { ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { FrameComposer } from '@render/iso/backend-composite';
@@ -118,12 +118,15 @@ describe('T-1051 the composer draws again only what changed', () => {
     // The view held back: other layers (another turn), its pictures one frame on when it shows.
     const turned = (frame: number): DrawList => ({ ...list(movers(frame), [3, 3, 3]), levels: list(movers(frame), [3, 3, 3]).levels.map((v) => ({ ...v, layers: v.layers.map((l) => ({ ...l, key: `t${l.key}` })) })) });
     expect(both(composed, reference, held).differ).toBe(0);
-    expect(both(composed, reference, { ...held, next: turned(0) }).differ).toBe(0);
+    // Handed to make ready, then again the last time (`nextShows`), as the renderer hands it: the frame ahead is drawn for the second.
     let frames = 0;
-    while (composed.behind) {
-      expect(both(composed, reference, held).differ).toBe(0);
-      frames += 1;
-      expect(frames).toBeLessThan(20);
+    for (const handed of [{ ...held, next: turned(0) }, { ...held, next: turned(0), nextShows: true }]) {
+      expect(both(composed, reference, handed).differ).toBe(0);
+      while (composed.behind) {
+        expect(both(composed, reference, held).differ).toBe(0);
+        frames += 1;
+        expect(frames).toBeLessThan(40);
+      }
     }
     const priv = FrameComposer.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
     const whole = vi.spyOn(priv as { whole: (...a: unknown[]) => unknown }, 'whole');
@@ -216,7 +219,7 @@ describe('T-1051 a held view drawn as it was, the new one made ready', () => {
     const whole = new IsoRenderer({ registry, palette, atlas }).build({ readers: w.readers, view: { reducedMotion: true }, camera, marks: [], animMs: 0 });
     expect(drawn(next as DrawList)).toEqual(drawn(whole));
     expect(drawn(list)).toEqual(drawn(whole));
-    expect(ISO_READY_LAYERS_PER_FRAME).toBeGreaterThan(0);
+    expect(ISO_READY_STEPS_PER_FRAME).toBeGreaterThan(0);
   });
 
   it('the frame that shows the new view makes no tinted frame and draws no layer into its base', () => {

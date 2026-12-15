@@ -1,4 +1,5 @@
 import { UNBURIED_DAYS } from '@systems/morale/constants';
+import { RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
 /**
  * 13 Items & storage: the system. `02-systems/13-items-and-storage.md`, `04-implementation/
  * tick-order.md` (13 items runs at `(tick − 1) % 10`: "haul job creation, rot queue, miasma,
@@ -549,6 +550,9 @@ export class ItemsSystem extends BaseSystem<ItemsStateV1> {
     if (this.coreRef === null) this.init(ctx);
     const core = this.core;
     core.rebuildStockCounts();
+    // T-1161: each item's portable term at renown's cap is written at the load, not by the first new day's renown (18),
+    // which read 25,000 items in a loop run once.
+    core.portableWealth(RENOWN_PORTABLE_CAP);
     core.resetSearchIndex();
     core.counts.dirty.length = 0;
     core.counts.dirty.push(...state.dirtyTypes);

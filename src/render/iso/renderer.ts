@@ -991,6 +991,7 @@ export class IsoRenderer {
     const held = this.shown;
     if (held !== null && held.z !== camera.z) this.lastDz = camera.z > held.z ? 1 : -1;
     let next: DrawList | undefined;
+    let nextShows = false;
     let frozen: DrawList | null = null;
     const wanted = `${want.turn},${want.z}`;
     // Held too until the new view's list has been handed to the backend (`next`), made ready, handed again and made ready again.
@@ -1016,7 +1017,8 @@ export class IsoRenderer {
           for (const slot of want.missing) slot.layer ??= slot.older;
           this.use(want);
           next = this.listOf(want, frame);
-          if (this.nextOf === wanted) this.freshOf = wanted;
+          nextShows = this.nextOf === wanted;
+          if (nextShows) this.freshOf = wanted;
           this.nextOf = wanted;
         }
         drawn = old;
@@ -1067,7 +1069,7 @@ export class IsoRenderer {
     if (this.quiet > 1) return { ...list, ahead: this.buildAhead(frame, camera, light) };
     return pending.length === 0 && next === undefined && warm.length === 0
       ? list
-      : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : { next }), ...(warm.length > 0 ? { warm } : {}) };
+      : { ...list, ...(pending.length > 0 ? { pending } : {}), ...(next === undefined ? {} : nextShows ? { next, nextShows } : { next }), ...(warm.length > 0 ? { warm } : {}) };
   }
 
   /**
