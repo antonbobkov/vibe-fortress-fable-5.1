@@ -87,7 +87,7 @@ export interface EconomyState {
   famine?: { day: number; hands: number[] };
   /** T-1213: the tiles given to idle hands to smooth and then engrave (`keepIdleHandsBusy`), until engraved. */
   busy?: number[];
-  /** T-NEW: the halls dug for idle hands (`growHalls`), with the day each was designated; the day the hall level was last looked at for one. */
+  /** T-NEW: the halls dug for idle hands (`growHalls`), with the day each was designated; the day the levels were last found with no block for one. */
   halls?: { halls: { tiles: number[]; day: number }[]; lookedDay: number };
 }
 
@@ -165,7 +165,8 @@ export const BUSY_LEVELS = 6;
 /**
  * T-NEW: the fortress grows halls for its idle hands (`growHalls`): a hall GROW_HALL_W by
  * GROW_HALL_H is dug when fewer than GROW_WHEN_LEFT rough floors are left in the idle hands' reach,
- * the next once it is dug or GROW_STALL_DAYS after it was designated (*unmeasured*).
+ * the next once it is dug or GROW_STALL_DAYS after it was designated, on the hall level or one of the
+ * BUSY_LEVELS below it above the first cavern (*unmeasured*).
  */
 export const GROW_HALL_W = 8;
 export const GROW_HALL_H = 6;
@@ -2227,8 +2228,9 @@ export function keepIdleHandsBusy(w: TestWorld, state: FortressState): void {
  * T-NEW: a fortress grows with its people. A player whose idle hands have finished the stone in
  * reach digs new halls for them: at a look of `keepIdleHandsBusy` that leaves fewer than
  * GROW_WHEN_LEFT rough stone floors in its reach unclaimed, a block of rock GROW_HALL_W by
- * GROW_HALL_H on the hall level nearest the hearth, off a corridor or an earlier hall
- * (`hallBlockSite`), is dug at BUSY_PRIORITY (spare work, which `raiseWaitingDigs` leaves where it
+ * GROW_HALL_H nearest the hearth, on the hall level or one of the BUSY_LEVELS below it above the
+ * first cavern, over rock and off a corridor or an earlier hall the halls reach (`hallBlockSite`), is
+ * dug at BUSY_PRIORITY (spare work, which `raiseWaitingDigs` leaves where it
  * is), within BUSY_RADIUS of the hearth so the idle hands then smooth and engrave it. One hall at a
  * time: the next waits until the last is dug, or GROW_STALL_DAYS have passed since it was
  * designated. The halls are left unzoned, so the next hall may open off them.
@@ -2248,15 +2250,25 @@ export function growHalls(w: TestWorld, state: FortressState, left: number): voi
       return;
     }
   }
-  // A level with no block left is looked at again the next day, not at every look.
+  // Levels with no block left are looked at again the next day, not at every look.
   if (grown.lookedDay === day) return;
-  grown.lookedDay = day;
   const hearth = state.hearthHallTiles[0]!;
   const hx = map.xOf(hearth);
   const hy = map.yOf(hearth);
-  const tiles = hallBlockSite(w, state, GROW_HALL_W, GROW_HALL_H, { x: hx, y: hy });
-  if (tiles === null || tiles.some((t) => Math.max(Math.abs(map.xOf(t) - hx), Math.abs(map.yOf(t) - hy)) > BUSY_RADIUS)) return;
-  if (!command(w, { type: 'Designate', kind: 'dig', priority: BUSY_PRIORITY, tiles }).ok) return;
+  const hz = map.zOf(hearth);
+  // The hall level and the levels below it, down to BUSY_LEVELS and above the first cavern:
+  // the nearest block, a level counting as 4 tiles as the idle hands count it.
+  let tiles: number[] | null = null;
+  let best = Infinity;
+  for (let z = hz; z >= Math.max(hz - BUSY_LEVELS, CAVERN_1_Z_MAX + 1, 1); z -= 1) {
+    const site = hallBlockSite(w, state, GROW_HALL_W, GROW_HALL_H, { x: hx, y: hy }, 0, z, true);
+    if (site === null || site.some((t) => Math.max(Math.abs(map.xOf(t) - hx), Math.abs(map.yOf(t) - hy)) > BUSY_RADIUS)) continue;
+    const cx = site.reduce((n, t) => n + map.xOf(t), 0) / site.length;
+    const cy = site.reduce((n, t) => n + map.yOf(t), 0) / site.length;
+    const d = Math.abs(cx - hx) + Math.abs(cy - hy) + (hz - z) * 4;
+    if (d < best) { best = d; tiles = site; }
+  }
+  if (tiles === null || !command(w, { type: 'Designate', kind: 'dig', priority: BUSY_PRIORITY, tiles }).ok) { grown.lookedDay = day; return; }
   grown.halls.push({ tiles, day });
   note('three_years_halls', { day, hall: grown.halls.length, x: map.xOf(tiles[0]!), y: map.yOf(tiles[0]!), left });
 }
