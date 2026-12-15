@@ -1,6 +1,6 @@
 # The turn made ready by time, and the budget over two runs — 2026-12-14
 
-**Task:** T-1051 (closed) · **Branch:** t1051-turn · **Measured with:** `measure.yml -f suite=graphics` (Chromium on GitHub's runners, SwiftShader), runs 49474947350 and 49474970664; a profile (49468553514, `GRAPHICS_PROFILE=1`) and a trace with allocations (49473394284, `GRAPHICS_TRACE=1 GRAPHICS_ALLOC=1`) on the way.
+**Task:** T-1051 (closed) · **Branch:** t1051-turn (CI 49477698324) · **Measured with:** `measure.yml -f suite=graphics` (Chromium on GitHub's runners, SwiftShader), runs 49474947350 and 49474970664; a profile (49468553514, `GRAPHICS_PROFILE=1`) and a trace with allocations (49473394284, `GRAPHICS_TRACE=1 GRAPHICS_ALLOC=1`) on the way.
 
 ## What made the turn's two long frames
 
