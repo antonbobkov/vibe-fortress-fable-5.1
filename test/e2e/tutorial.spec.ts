@@ -16,6 +16,7 @@ interface TutorialHook extends Hook {
   dwarves(): { id: number; x: number; y: number; z: number }[];
   settled(): Promise<void>;
   readers: {
+    of(id: '12'): { studying(): boolean; knowsWorkshop(type: string): boolean };
     ui: { camX: number; camY: number; z: number; panel: string | null; cursor: { x: number; y: number } | null };
     map: { w: number; h: number; d: number; kindAt(i: number): number; index(x: number, y: number, z: number): number };
     entities: { at(i: number): readonly number[] };
@@ -185,6 +186,17 @@ test('T-439 tutorial: every step played through by keyboard and mouse', async ({
   expect(await panelNow()).toBe('build');
   await page.keyboard.press('w');
   await page.keyboard.press('Enter');
+  // T-1227: the tutorial's fortress is a new game and studies; Enter takes the list's first
+  // workshop, one it knows (those under "To work out" come after the known ones).
+  const picked = await page.evaluate(() => {
+    const k = (window as unknown as { __deepholm: TutorialHook }).__deepholm;
+    const rows = k.text();
+    const status = (rows[rows.length - 2] ?? '').toLowerCase();
+    const table = k.host.headless.registry.table('buildings');
+    const type = table.ids().find((id) => table.byId(id)?.category === 'workshop' && status.includes((table.byId(id)?.name ?? '?').toLowerCase()));
+    return { studying: k.readers.of('12').studying(), known: type !== undefined && k.readers.of('12').knowsWorkshop(type) };
+  });
+  expect(picked).toEqual({ studying: true, known: true });
   const origin = await page.evaluate(() => {
     const k = (window as unknown as { __deepholm: TutorialHook }).__deepholm;
     const rows = k.text();
