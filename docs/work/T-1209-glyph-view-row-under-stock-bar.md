@@ -22,3 +22,4 @@ The first way: the glyph camera's north clamp lets it stand one row north of the
 
 - Built: `clampCam` and `GlyphViewSource.coveredTop` (`src/render/map-view-glyph.ts`), set from `stockBarRect` by the app's and the fortress screen's glyph views; the resize clamp uses it. Test: `test/unit/ui/t1209-north-row.test.ts`.
 
+- Gates: CI run 49448336061 green (e2e: 64 passed). No golden changed. Before/after pictures at 1920 × 1080: `out/t1209-bar-row-shots/` (`before-glyph-1920*.png`: the Designate cursor at row 0 hidden under the bar; `after-glyph-1920*.png`: row 0 under the bar, the cursor on it).
