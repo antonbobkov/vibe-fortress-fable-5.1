@@ -15,7 +15,8 @@ import type { TestWorld } from './test-world';
  *   placement is refused; the script places it again at its next look, as it does a placement
  *   whose site was taken;
  * - a recipe not known: its study is ordered, the order is refused, and the player gives the same
- *   order again once the study is done (the script would not ask twice).
+ *   order again once the study is done (the script would not ask twice), at a built workshop of
+ *   its kind if the script has moved the one it named meanwhile.
  *
  * A study is ordered at a built workshop of its kind (its magma variant too), first in that
  * workshop's list, so that its trials run next; with none built, as a global order, which the
@@ -132,8 +133,21 @@ export function giveWaitingOrders(w: TestWorld, apply: (cmd: Command) => Command
     const recipe = String((cmd['order'] as Record<string, unknown>)['recipeId'] ?? (cmd['order'] as Record<string, unknown>)['recipe']);
     (reader.knowsRecipe(recipe) ? now : still).push(cmd);
   }
-  waiting.set(w, still);
-  for (const cmd of now) apply(cmd);
+  // T-1229: an order for a workshop the script has since moved (taken down, and its new one placed)
+  // goes to a built workshop of the recipe's kind, as a player would give it there; none built, it waits.
+  const entities = w.game.world.entities;
+  for (const cmd of now) {
+    const at = Number(cmd['workshopId'] ?? 0);
+    if (at === 0 || (entities.alive(at) && entities.get(at, C.Workshop) !== undefined)) {
+      apply(cmd);
+      continue;
+    }
+    const order = cmd['order'] as Record<string, unknown>;
+    const kind = reader.recipe(String(order['recipeId'] ?? order['recipe']))?.workshop;
+    const there = kind === undefined ? 0 : host(w, kind);
+    if (there === 0) still.push(cmd);
+    else apply({ ...cmd, workshopId: there });
+  }
 }
 
 /**

@@ -2,11 +2,13 @@
  * T-1229: the long scripts' player keeps its studies going (`keepStudies`, `script-studies.ts`).
  * Traced on the three-year fortress: a global study order stood behind the carpenter's own orders
  * for three years; a study order behind the script's own orders waited; a study order that went
- * with a workshop the script moved was never given again.
+ * with a workshop the script moved was never given again; and an order waiting on a study, given
+ * again once it was done, went to the forge the script had moved since, so the squad's kit was
+ * never forged.
  */
 import { describe, expect, it } from 'vitest';
 import type { EntityId } from '@core/types';
-import type { WorkshopsReader } from '@systems/workshops';
+import type { WorkshopsReader, WorkshopsSystem } from '@systems/workshops';
 import { command } from '../scenarios/script-commands';
 import { keepStudies } from '../scenarios/script-studies';
 import { TestWorld } from '../scenarios/test-world';
@@ -72,5 +74,21 @@ describe('T-1229 the script keeps its studies going', () => {
     w.step(100);
     keepStudies(w, apply(w));
     expect(reader.study(recipe.id)?.orderedAt).toBe(carpenter);
+  });
+
+  it('gives an order waiting on a study to the workshop that stands now, once the study is done', () => {
+    const w = world('t1229-keep-moved');
+    const reader = w.readers.of<WorkshopsReader>('12');
+    const studies = (w.game.world.scheduler.byId('12') as WorkshopsSystem).operator.studies;
+    studies.complete('ws_forge');
+    const old = built(w, 'forge', w.index(10, 10, Z));
+    const kit = { type: 'AddWorkOrder' as const, workshopId: old, order: { recipeId: 'forge_short_sword', mode: 'maintain', threshold: 3, materialFilter: 'iron', priority: 2 } };
+    expect(command(w, kit, ['precondition_failed']).ok).toBe(false);
+    // The script moves the forge: the old one goes, a new one stands.
+    w.game.world.entities.destroy(old);
+    const moved = built(w, 'forge', w.index(20, 10, Z));
+    studies.complete('forge_blades');
+    command(w, { type: 'SetTraffic', tiles: [w.index(1, 1, Z)], mode: 'normal' });
+    expect(reader.ordersOf(moved).some((o) => o.recipe === w.game.registry.table('recipes').index('forge_short_sword'))).toBe(true);
   });
 });
