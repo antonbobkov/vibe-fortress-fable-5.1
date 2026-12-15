@@ -144,7 +144,7 @@ export const DIG_RAISE_AFTER_DAYS = 20;
  * T-923: the miners outside the squads for each pick the player keeps for digging (*unmeasured*);
  * at least PICKS_KEPT, and never more picks than miners.
  */
-export const MINERS_PER_PICK = 6;
+export const MINERS_PER_PICK = 3;
 export const PICKS_KEPT = 2;
 
 /**
