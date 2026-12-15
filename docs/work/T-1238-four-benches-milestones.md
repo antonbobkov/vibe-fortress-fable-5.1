@@ -14,3 +14,15 @@ The design gives studies two legend milestones, and no step of its split built t
 ## Tests
 
 The legend record of a studying world that finishes a study, and of one that comes to know every workshop; neither in a world that knows everything.
+
+## Decision
+
+- **`m_study`** is the fortress's first `StudyCompleted`, a workshop study's or a recipe study's (the design says the first `StudyCompleted`); a workshop brought by a dwarf's craft is no study done and gives none.
+- **`m_benches`** is checked by the legend journal (24) on each `StudyCompleted` and `WorkshopBrought`: once 12's `knowsWorkshop` holds for every `workshop` building of the content (the magma variants go by their bases), it is awarded, dated that tick. Recipe studies left undone do not matter: the line is about workshops.
+- **Neither in a fortress that knows everything:** the journal asks 12's `studying()` first, so a forged or replayed event in such a world awards nothing.
+- Spec text in 24 § The legend record and 12 § Studies (Done, Brought); the event catalog lists 24 as a consumer of both events.
+- The milestones show only in the legend record. Shots at 1920 × 1080, graphics then glyphs, of a record composed from a real studying world: `out/t-benches-milestones-shots/after-graphics-legend.png`, `after-glyphs-legend.png`.
+
+## Progress
+
+- Done: rows, export, journal, spec, tests (`test/unit/ui/t1238-study-milestones.test.ts`).

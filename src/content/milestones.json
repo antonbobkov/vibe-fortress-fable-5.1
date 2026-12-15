@@ -98,5 +98,15 @@
     "id": "m_black_day",
     "trigger": "the day the most fortress dwarves died, when at least LEGEND_BLACK_DAY_DEATHS",
     "text": "The blackest day: {n} dwarves fell."
+  },
+  {
+    "id": "m_study",
+    "trigger": "first StudyCompleted",
+    "text": "The hall first worked out a craft."
+  },
+  {
+    "id": "m_benches",
+    "trigger": "every workshop type known, in a fortress that studies",
+    "text": "The hall knew every workshop."
   }
 ]
