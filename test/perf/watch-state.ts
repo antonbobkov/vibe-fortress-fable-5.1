@@ -7,6 +7,8 @@ import { C } from '@core/components';
 import type { EntityId } from '@core/types';
 import type { CombatReader } from '@systems/combat';
 import type { DwarvesReader } from '@systems/dwarves/reader';
+import type { ItemsReader } from '@systems/items';
+import type { BuildingsReader } from '@systems/buildings';
 import type { TestWorld } from '../scenarios/test-world';
 
 /** A watched dwarf's squad: its mode and standing orders (16 § Squads), for the frozen-soldier traces. */
@@ -69,6 +71,27 @@ export class WatchState {
       isDwarf ? `end ${e.get(id, C.Attributes)?.end ?? '-'} alert ${this.w.game.world.fortress.alert}` : '',
       isDwarf ? squadText(combat?.squadOf(id)) : '',
     ].filter((s) => s !== '');
+    // T-1224 trace: what a thirsty soldier could reach, each 300 ticks.
+    if (isDwarf && needs !== undefined && Number((needs as unknown as Record<string, number>)['thirst']) >= 60 && this.w.tick % 300 === 0 && p) {
+      const here = map.index(p.x, p.y, p.z);
+      const pathing = this.w.readers.pathing;
+      const myLabel = pathing.labelOf(here, 'walker');
+      const items = this.w.readers.of<ItemsReader>('13');
+      const bld = this.w.readers.of<BuildingsReader>('14');
+      const drink = items.findItem({ drinkable: true }, here, 'walker', { reservable: true });
+      const drinkAny = items.findItem({ drinkable: true }, here, 'walker', { reservable: true, anywhere: true } as never);
+      const tileOf = (it: number): string => { const t = it === 0 ? -1 : items.tileOf(it); return t < 0 ? '-' : `${tileXYZ(t)} L${pathing.labelOf(t, 'walker')}`; };
+      const wells = bld.wells().map((wid) => { const o = bld.get(wid)?.origin ?? -1; return `${wid}:${bld.wellWorking(wid) ? 'w' : 'dry'}@${tileXYZ(o)}`; });
+      const doors = bld.byTag('door').filter((d) => { const o = bld.get(d)?.origin ?? -1; return o >= 0 && Math.abs(map.zOf(o) - p.z) <= 6 && Math.max(Math.abs(map.xOf(o) - p.x), Math.abs(map.yOf(o) - p.y)) <= 14; })
+        .map((d) => `${d}@${tileXYZ(bld.get(d)!.origin)}:${bld.mechanismState(d)}`);
+      const sq = combat?.squadOf(id);
+      const b2 = brain as unknown as Record<string, unknown>;
+      const ns: Record<string, number> = {};
+      for (const [k, v] of Object.entries(needs)) ns[k] = Math.round(Number(v));
+      console.log(`[t1224] t${this.w.tick} ${id} @${p.x},${p.y},${p.z} L${myLabel} alert ${this.w.game.world.fortress.alert} beh ${brain?.behavior}/${brain?.activity} watchSince ${String(b2['watchSince'])} watchLeft ${String(b2['watchLeft'])}` +
+        ` squad ${JSON.stringify(sq === undefined ? null : { id: sq.id, name: (sq as unknown as { name?: string }).name, mode: sq.mode, station: sq.station === null ? null : tileXYZ(sq.station), orders: sq.orders })}` +
+        ` drink ${drink}:${tileOf(drink)} any ${drinkAny}:${tileOf(drinkAny)} avail ${items.countAvailable({ drinkable: true })} wells ${wells.join(',')} doors ${doors.join(',')} needs ${JSON.stringify(ns)} onDuty ${combat?.onDuty(id)}`);
+    }
     const sig = parts.join(' | ');
     // Needs and the harmless count move all the time; a still state is logged again after 1200 ticks.
     const still = sig.replace(/harmless \S+ |needs \S+/g, '');
