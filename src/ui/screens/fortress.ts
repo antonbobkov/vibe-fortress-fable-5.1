@@ -30,7 +30,7 @@ import { paintMapMarkCells } from '../map-marks-cells';
 import { AnnouncementLog, creatureWords, type LogLine } from '../announcements';
 import { creatureNameOf, hasOwnName } from '../creature-name';
 import { HintEngine, type HintRow } from '../hints';
-import { CURSOR_SCROLL_MARGIN, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
+import { CURSOR_SCROLL_MARGIN, GUI_PANEL_OVER_SHARE, LOOK_BACK_MAX, MAP_DRAG_PX, PANEL_REVEAL_MARGIN, STATUS_HINT_SECONDS } from '../constants';
 import { acceleratorOf, FORTRESS_PANEL_KEYS, keyLabel, PANEL_CONTEXTS, tokenSpec, type KeyContext, type Keymap, type KeySpec } from '../keymap';
 import { cubeSize } from '@systems/terrain/blast';
 import { BLAST_KNOCK_RADIUS, BURST_RUNE_LENGTH } from '@systems/terrain/constants';
@@ -66,6 +66,7 @@ import { NotificationFeed } from '../graphical/feed';
 import { RaidBanner, type BannerScene } from '../graphical/banner';
 import { raidArrival } from '../raid-lines';
 import { Minimap, minimapLayout, type MinimapActions, type MinimapFrame } from '../graphical/minimap';
+import { CellsSaved, fitPanel, panelFit, recordsAt, type PanelRecords } from '../graphical/panel-over';
 import { drawStockBar, stockBarRect, stockEntries, underStockBar } from '../stock-bar';
 import { drawCalendarPanel, weatherColor, weatherField, weatherGlyph, weatherOf } from '../panels/calendar';
 import { drawOverlaysPanel, OVERLAY_ROWS, OverlayMenu } from '../panels/overlays';
@@ -164,6 +165,17 @@ export type LookSelection =
   | { readonly kind: 'creature' | 'item'; readonly id: EntityId; name: string; last: TileIndex | null; sub?: string; holder?: EntityId };
 
 export { followBox } from '@render/map-view-glyph';
+
+/** The rects the boxes over the map lay out in ({@link FortressScreen}'s `boxesArea`). */
+interface BoxesArea {
+  readonly under: Rect;
+  readonly left: Rect;
+  readonly boxes: Rect;
+}
+
+function sameRect(a: Rect, b: Rect): boolean {
+  return a.col === b.col && a.row === b.row && a.cols === b.cols && a.rows === b.rows;
+}
 
 /**
  * Look's view keys (24 § Inspection): centre and follow, Look's own only in a creature's or an item's
@@ -908,8 +920,10 @@ export class FortressScreen implements Screen {
     }
   }
 
-  /** The map rect the boxes over the map (minimap, gauge, camera bar, banner, feed) were laid out for at the last draw. */
-  private boxesMap: Rect | null = null;
+  /** The rects the boxes over the map (minimap, gauge, camera bar, banner, feed) were laid out in at the last draw. */
+  private boxesDrawn: BoxesArea | null = null;
+  /** Graphics mode: the rows the open panel took at its last drawing when it is laid over the map; null when it stands beside it. */
+  private overRows: number | null = null;
 
   /** The marks the last draw put on the map, in the order they were painted. */
   private marks: readonly MapMark[] = [];
@@ -948,9 +962,10 @@ export class FortressScreen implements Screen {
     // The stock bar across the map view's top row; the boxes over the map lay out under it.
     drawStockBar(surface, layout.map, stockEntries(this.host.readers, this.host.registry, this.strings), this.strings, () => this.openPanel('stocks'));
     const under = underStockBar(layout.map);
-    this.minimap.draw(surface, under, boxes ? this.minimapFrame() : null);
-    this.feed.draw(surface, this.banner.draw(surface, under, this.bannerScene()), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
-    this.boxesMap = { ...layout.map };
+    const area = this.boxesArea(layout);
+    this.minimap.draw(surface, area.boxes, boxes ? this.minimapFrame() : null);
+    this.feed.draw(surface, this.banner.draw(surface, area.left, this.bannerScene(), under), this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx);
+    this.boxesDrawn = area;
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
@@ -1111,8 +1126,15 @@ export class FortressScreen implements Screen {
     return [{ kind: 'ghost', at: origin === null ? p : m.unpack(origin), building: row.id, orientation: this.build.orientation, tiles }];
   }
 
-  private drawSidebar(surface: Surface, rect: Rect): void {
+  private drawSidebar(surface: Surface, shown: Rect): void {
     const t = surface.theme;
+    // Graphics mode, a panel laid over the map: it draws into the map view's whole height under the
+    // stock bar, then keeps the rows it takes and gives the rest back to the map (24 § Fortress screen layout).
+    const layout = this.host.layout();
+    const over = layout.over === true;
+    const rect = over ? { ...shown, rows: Math.max(shown.rows, layout.map.row + layout.map.rows - shown.row) } : shown;
+    const under = over ? new CellsSaved(surface, rect) : null;
+    const records = recordsAt(surface);
     surface.fill(rect, t.black);
     const rule = surface.glyphs.index('│');
     for (let r = 0; r < rect.rows; r += 1) surface.put(rect.col, rect.row + r, rule, t.border, t.black);
@@ -1175,6 +1197,34 @@ export class FortressScreen implements Screen {
     (filter) => ctx.ownKey?.(String(filter + 1)));
     if (panel.id !== 'help') this.drawShiftNote(surface, body);
     cutPast(surface, rect, drawn);
+    this.fitOver(surface, rect, records, under);
+  }
+
+  /**
+   * Graphics mode: the rows the open panel takes (`panelFit`), and whether it is laid over the map:
+   * when they fit in `GUI_PANEL_OVER_SHARE` of the map view's rows under the stock bar. A panel
+   * drawn over the map is cut to them, the map showing below it. The frame lays the sidebar out by
+   * {@link sidebarOver}, composing again when it has changed.
+   */
+  private fitOver(surface: Surface, rect: Rect, records: PanelRecords, under: CellsSaved | null): void {
+    if (surface.mode !== 'graphics') {
+      this.overRows = null;
+      return;
+    }
+    const fit = panelFit(surface, rect, records, surface.theme.black);
+    const map = this.host.layout().map;
+    const most = Math.floor(GUI_PANEL_OVER_SHARE * Math.max(0, map.rows - 1));
+    this.overRows = fit.rows <= most ? fit.rows : null;
+    if (under !== null && this.overRows !== null) fitPanel(surface, rect, records, fit, records.marks, under);
+  }
+
+  /**
+   * Graphics mode: the rows of the open panel when it is laid over the map, as its last drawing
+   * took them; null when it stands beside the map (a panel as tall as the view), in glyph mode and
+   * with no panel shown.
+   */
+  sidebarOver(): number | null {
+    return this.ui.panel !== null && this.ui.sidebar ? this.overRows : null;
   }
 
   /**
@@ -1672,10 +1722,14 @@ export class FortressScreen implements Screen {
 
   /** The tile of the view's level under a pointer on the map rect: by its pixel when it has one (graphics picks the drawn surface), else by its cell. */
   private pointOfCell(p: { readonly col: number; readonly row: number; readonly px?: number | undefined; readonly py?: number | undefined }): TilePoint | null {
-    const rect = this.host.layout().map;
+    const layout = this.host.layout();
+    const rect = layout.map;
     if (p.col < rect.col || p.row < rect.row || p.col >= rect.col + rect.cols || p.row >= rect.row + rect.rows) return null;
     // The stock bar covers the map view's top row: a pointer on it is off the map, in either mode.
     if (stockBarRect(rect)?.row === p.row) return null;
+    // A panel laid over the map (graphics mode) covers it: a pointer on the panel is off the map.
+    const side = layout.over === true ? layout.sidebar : null;
+    if (side !== null && p.col >= side.col && p.row >= side.row && p.col < side.col + side.cols && p.row < side.row + side.rows) return null;
     const view = this.mapView();
     const at = p.px !== undefined && p.py !== undefined ? view.tileAt(p.px, p.py) : view.tileAtCell(p.col, p.row);
     return at === null || this.tileOf(at) === null ? null : at;
@@ -1715,12 +1769,15 @@ export class FortressScreen implements Screen {
    */
   private overMapBox(col: number, row: number): boolean {
     const within = (r: Rect): boolean => col >= r.col && row >= r.row && col < r.col + r.cols && row < r.row + r.rows;
-    const view = this.host.layout().map;
+    const layout = this.host.layout();
+    const view = layout.map;
     const bar = stockBarRect(view);
     if (bar !== null && within(bar)) return true;
-    const map = underStockBar(view);
-    const drawn = this.boxesMap === null ? null : underStockBar(this.boxesMap);
-    if (drawn === null || (drawn.col === map.col && drawn.row === map.row && drawn.cols === map.cols && drawn.rows === map.rows)) {
+    // A panel laid over the map hides the map under it.
+    if (layout.over === true && layout.sidebar !== null && within(layout.sidebar)) return true;
+    const area = this.boxesArea(layout);
+    const drawn = this.boxesDrawn;
+    if (drawn === null || (sameRect(drawn.boxes, area.boxes) && sameRect(drawn.left, area.left))) {
       const l = this.minimap.layout();
       const boxes = l === null ? [] : [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])];
       if (boxes.some(within)) return true;
@@ -1729,12 +1786,32 @@ export class FortressScreen implements Screen {
     const surface = this.last;
     const world = this.host.readers.map;
     const shown = surface !== null && surface.mode === 'graphics' && this.settings.minimap !== false && !(this.host.layout().sidebar !== null && surface.cols < MIN_VIEW_COLS);
-    const l = shown ? minimapLayout(map, world.w, world.h, this.host.interfaceScale?.() ?? 1) : null;
+    const l = shown ? minimapLayout(area.boxes, world.w, world.h, this.host.interfaceScale?.() ?? 1) : null;
     if (l !== null && [l.box, l.gauge, ...(l.camera === null ? [] : [l.camera.box])].some(within)) return true;
+    const map = area.left;
     const banner = this.banner.rectOver(map);
     if (banner !== null && within(banner)) return true;
     const rest = banner === null ? map : { col: map.col, row: banner.row + banner.rows, cols: map.cols, rows: map.row + map.rows - banner.row - banner.rows };
     return this.feed.cardRects('graphics', rest, this.banner.feedLines(this.log.lines), this.host.now(), this.strings, this.ctx).some(within);
+  }
+
+  /**
+   * Where the boxes over the map lay out (24 § Fortress screen layout): in the map view under the
+   * stock bar (`under`). With a panel laid over the map, the raid banner, its tags and the feed's
+   * cards keep to the part left of the panel (`left`), and the minimap, the gauge and the camera bar
+   * (`boxes`) too once the panel reaches down to the row above the highest of them; else they keep
+   * the view's bottom right corner.
+   */
+  private boxesArea(layout: Layout): BoxesArea {
+    const under = underStockBar(layout.map);
+    const side = layout.sidebar;
+    if (layout.over !== true || side === null) return { under, left: under, boxes: under };
+    const left = { ...under, cols: Math.max(0, side.col - under.col) };
+    const world = this.host.readers.map;
+    const l = minimapLayout(under, world.w, world.h, this.host.interfaceScale?.() ?? 1);
+    if (l === null) return { under, left, boxes: under };
+    const top = Math.min(l.box.row, l.gauge.row, ...(l.camera === null ? [] : [l.camera.box.row]));
+    return { under, left, boxes: side.row + side.rows >= top ? left : under };
   }
 
   /**

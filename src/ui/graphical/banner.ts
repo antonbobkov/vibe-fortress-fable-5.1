@@ -312,9 +312,11 @@ export class RaidBanner {
 
   /**
    * Draw the alert moment over `map` in graphics mode: the edges, the tags and the banner. Returns
-   * the map rect left under the banner (all of `map` with none), where the feed's cards go.
+   * the map rect left under the banner (all of `map` with none), where the feed's cards go. `edges`
+   * is the rect the red edges wash (the whole map view under the stock bar, when a panel laid over
+   * the map leaves the banner and its tags `map`, the part left of it); `map` by default.
    */
-  draw(s: Surface, map: Rect, scene: BannerScene): Rect {
+  draw(s: Surface, map: Rect, scene: BannerScene, edges: Rect = map): Rect {
     this.drawn = false;
     this.rect = null;
     this.buttons = [];
@@ -322,7 +324,7 @@ export class RaidBanner {
     const readers = scene.readers;
     const hearth = readers.has('16') && readers.of<CombatReader>('16').alert() === 'hearth';
     const raiders = raidersShown(readers);
-    if (hearth || raiders.length > 0) drawEdges(s, map);
+    if (hearth || raiders.length > 0) drawEdges(s, edges);
     const inner = { col: map.col + 1, row: map.row + 1, cols: map.cols - 2, rows: map.rows - 2 };
     const card = this.drawCard(s, inner, scene, hearth);
     // The tags last, kept off the banner and the feed's cards that the fortress draws after it.

@@ -52,13 +52,20 @@ export interface IsoViewSource {
    */
   occluded?(): PxRect | null;
   /**
+   * The panel laid over the map's top right corner (graphics mode, a short panel: 24 § Fortress
+   * screen layout), device px of the canvas; null when none is. The keyboard cursor, Look's follow
+   * and a click that opens a panel treat it as outside the view, as they treat the boxes.
+   */
+  panel?(): PxRect | null;
+  /**
    * Whether the primary button is held: a press that opened a panel may be dragging a selection, so
    * while it is held a change of the map rect keeps the picture against the rect's top left, and the
    * centre comes back on the release.
    */
   held?(): boolean;
   /**
-   * The map view's width with the sidebar open, device px, while it is shut (null when open): the
+   * The map view's width with the sidebar beside it, device px, while it is shut or laid over the
+   * map (null while it stands beside the map): the
    * middle of the view that stays in view when a panel opens (the view keeps its centre), which
    * `centerOn`'s framing keeps the tile in.
    */
@@ -279,24 +286,29 @@ export class IsoMapView implements MapView {
     const clear = this.clearOfBoxes(s.x - dx * stepX, s.y - dy * stepY, mx, my);
     if (clear === null) return { dx, dy };
     const ux = Math.ceil(clear.x / stepX);
-    const uy = Math.ceil(clear.y / stepY);
-    return ux <= uy ? { dx: dx + ux, dy } : { dx, dy: dy + uy };
+    const uy = Math.sign(clear.y) * Math.ceil(Math.abs(clear.y) / stepY);
+    return ux <= Math.abs(uy) ? { dx: dx + ux, dy } : { dx, dy: dy + uy };
   }
 
   /**
-   * The px a point of the map rect (relative to it) must move left (`x`) or up (`y`) to lie at least
-   * `(mx, my)` from the boxes over the map; null when it does already, or when no box is drawn.
+   * The px a point of the map rect (relative to it) must move left (`x`) or up (`y`; down where
+   * negative) to lie at least `(mx, my)` from the boxes over the map and the panel laid over it;
+   * null when it does already, or when none is drawn. The boxes at the view's foot are left by
+   * going up, the panel under the stock bar by going down.
    */
   private clearOfBoxes(x: number, y: number, mx: number, my: number): { x: number; y: number } | null {
-    const o = this.source.occluded?.() ?? null;
-    if (o === null || o.w <= 0 || o.h <= 0) return null;
     const r = this.source.rect();
-    const x0 = o.x - r.x - mx;
-    const y0 = o.y - r.y - my;
-    const x1 = o.x - r.x + o.w + mx;
-    const y1 = o.y - r.y + o.h + my;
-    if (x <= x0 || y <= y0 || x >= x1 || y >= y1) return null;
-    return { x: x - x0, y: y - y0 };
+    const boxes = this.source.occluded?.() ?? null;
+    for (const o of [boxes, this.source.panel?.() ?? null]) {
+      if (o === null || o.w <= 0 || o.h <= 0) continue;
+      const x0 = o.x - r.x - mx;
+      const y0 = o.y - r.y - my;
+      const x1 = o.x - r.x + o.w + mx;
+      const y1 = o.y - r.y + o.h + my;
+      if (x <= x0 || y <= y0 || x >= x1 || y >= y1) continue;
+      return { x: x - x0, y: o === boxes ? y - y0 : y - y1 };
+    }
+    return null;
   }
 
   /**
@@ -322,7 +334,7 @@ export class IsoMapView implements MapView {
     let dy = out(s.y, r.h);
     const clear = this.clearOfBoxes(s.x - dx, s.y - dy, (ISO_TILE_W * cam.zoom) / 2, (ISO_TILE_H * cam.zoom) / 2);
     if (clear !== null) {
-      if (clear.x <= clear.y) dx += clear.x;
+      if (clear.x <= Math.abs(clear.y)) dx += clear.x;
       else dy += clear.y;
     }
     if (dx !== 0 || dy !== 0) cam.panPx(-dx, -dy);
@@ -332,9 +344,9 @@ export class IsoMapView implements MapView {
   /**
    * A tile a click opened a panel on, past the map rect's right or left edge or with its diamond
    * within `margin` diamond widths of it (the panel covers the right, and the view keeping its
-   * centre as the rect narrows leaves the left): the picture moves sideways until the tile is in
-   * the middle of the rect's width, then up or left (whichever is shorter) when the boxes over the
-   * map lie there.
+   * centre as the rect narrows leaves the left), or under the panel laid over the map or within the
+   * margin of its left edge: the picture moves sideways until the tile is in the middle of the
+   * rect's width, then up or left (whichever is shorter) when the boxes over the map lie there.
    */
   reveal(p: TilePoint, margin: number): boolean {
     const cam = this.camera();
@@ -343,12 +355,15 @@ export class IsoMapView implements MapView {
     const s = cam.screenOf(p.x + 0.5, p.y + 0.5, p.z);
     const tileW = ISO_TILE_W * cam.zoom;
     const edge = (margin + 0.5) * tileW;
-    if (s.x >= edge && s.x <= r.w - edge) return false;
+    const panel = this.source.panel?.() ?? null;
+    // Under the panel laid over the map, or within the margin of it.
+    const under = panel !== null && s.x >= panel.x - r.x - edge && s.y >= panel.y - r.y && s.y < panel.y - r.y + panel.h + (ISO_TILE_H * cam.zoom) / 2;
+    if (s.x >= edge && s.x <= r.w - edge && !under) return false;
     let dx = s.x - r.w / 2;
     let dy = 0;
     const clear = this.clearOfBoxes(s.x - dx, s.y, tileW / 2, (ISO_TILE_H * cam.zoom) / 2);
     if (clear !== null) {
-      if (clear.x <= clear.y) dx += clear.x;
+      if (clear.x <= Math.abs(clear.y)) dx += clear.x;
       else dy += clear.y;
     }
     cam.panPx(-dx, -dy);

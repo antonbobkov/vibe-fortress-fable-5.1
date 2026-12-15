@@ -94,6 +94,11 @@ export interface ViewState {
   readonly z: number;
   /** The sidebar is open when a panel is open (24 § Fortress screen layout). */
   readonly sidebarOpen: boolean;
+  /**
+   * Graphics mode: the open panel's rows when it is laid over the map (24 § Fortress screen layout),
+   * the map keeping its whole width. Omitted: the sidebar stands beside the map.
+   */
+  readonly sidebarOver?: number;
   /** The map cursor, the tile's glyph in `black` on `world_cursor`, blinking (23 § Compositor step 10). */
   readonly cursor?: { readonly x: number; readonly y: number } | null;
   /**
@@ -340,7 +345,7 @@ export class Compositor {
 
   /** `render.compose(readers, uiState) → CellBuffer` (23 § Interfaces). */
   compose(readers: ReaderSet, ui: ViewState, cols: number, rows: number): CellBuffer {
-    const layout = computeLayout(cols, rows, ui.sidebarOpen);
+    const layout = computeLayout(cols, rows, ui.sidebarOpen, ui.sidebarOver ?? null);
     this.lastLayout = layout;
     this.cursorCell = null;
     if (this.buffer.cols !== cols || this.buffer.rows !== rows) {
