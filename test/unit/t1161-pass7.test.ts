@@ -7,7 +7,8 @@ import { C } from '@core/components';
 import { FLUID_MAX_LEVEL } from '@core/constants';
 import { TileKind, isSolidBottomed, FLUID_FROZEN_BIT, FLUID_LEVEL_MASK, FLUID_TYPE_BIT } from '@core/map3d';
 import type { EntityId, TileIndex } from '@core/types';
-import type { ItemsReader } from '@systems/items';
+import type { ItemsReader, ItemsSystem } from '@systems/items';
+import { ItemSearch, type ItemFilter, type SearchHost, type SearchOptions } from '@systems/items/search';
 import type { StockpileStore } from '@systems/items/stockpiles';
 import { PRESSURE_SEARCH_LIMIT } from '@systems/fluids/constants';
 import type { FluidSim } from '@systems/fluids';
@@ -16,6 +17,7 @@ import { RENOWN_PORTABLE_CAP } from '@systems/threats/constants';
 import { TestWorld } from '../scenarios/test-world';
 import { rect } from '../scenarios/m1-helpers';
 import { harness } from './fluids/harness';
+import { ItemSearch as LegacySearch } from './items/legacy-search';
 
 const Z = 32;
 
@@ -230,5 +232,56 @@ describe('T-1161 pass 7: the jobs that may call a worker', () => {
     expect(board.mayCall).toEqual(expected);
     expect(board.ids).toEqual([...board.ids].sort((a, b) => a - b));
     expect(board.ids.length).toBe(board.jobs.size);
+  });
+});
+
+describe('T-1161 pass 7: the barrelled drinks ranked once from a tile', () => {
+  it('finds what the oracle finds through reservations, a barrel moved and a new barrel, from the same tile', () => {
+    const w = world('t1161-p7-ranked');
+    const system = w.game.world.scheduler.byId('13') as unknown as ItemsSystem;
+    const core = system.core;
+    w.zone('stockpile', rect(w, 10, 10, Z, 6, 5));
+    w.zone('stockpile', rect(w, 40, 30, Z, 6, 5));
+    w.zone('stockpile', rect(w, 28, 18, Z, 2, 2));
+    const barrels: EntityId[] = [];
+    const drinks: EntityId[] = [];
+    const barrelAt = (x: number, y: number): void => {
+      const barrel = w.spawnItem('barrel', 'oak', w.index(x, y, Z));
+      barrels.push(barrel);
+      drinks.push(w.spawnItem('drink', 'ale', { containerId: barrel }, 5));
+    };
+    for (let k = 0; k < 12; k += 1) barrelAt(10 + (k % 6), 10 + Math.floor(k / 6));
+    for (let k = 0; k < 12; k += 1) barrelAt(40 + (k % 6), 30 + Math.floor(k / 6));
+    w.step(2);
+    const host: SearchHost = { core, entities: w.readers.entities, spatial: () => w.readers.spatial,
+      pathing: () => w.readers.pathing, stockpileAt: (t) => system.stockpiles.stockpileAt(t) };
+    const search = new ItemSearch(host);
+    const legacy = new LegacySearch(host);
+    const filter: ItemFilter = { drinkable: true };
+    const opts: SearchOptions = { reservable: true, stockpiledContainerClass: 'barrel' };
+    const from = w.index(30, 20, Z);
+    const both = (): EntityId => {
+      const id = search.findItem(filter, from, 'walker', opts);
+      expect(id).toBe(legacy.findItem(filter, from, 'walker', opts));
+      return id;
+    };
+    const seen: EntityId[] = [];
+    for (let k = 0; k < 6; k += 1) {
+      const id = both();
+      expect(id).not.toBe(0);
+      seen.push(id);
+      // Twice from the kept ranking, then the drink is taken.
+      expect(both()).toBe(id);
+      core.reserve(id, 99);
+    }
+    expect(new Set(seen).size).toBe(6);
+    // The nearest free barrel moved beside the tile, and a new one put nearer still: each is found.
+    const next = both();
+    core.dropAt(barrels[drinks.indexOf(next)] as EntityId, w.index(29, 19, Z));
+    expect(both()).toBe(next);
+    core.dropAt(barrels[drinks.indexOf(next)] as EntityId, w.index(15, 14, Z));
+    expect(both()).not.toBe(next);
+    barrelAt(28, 18);
+    expect(both()).toBe(drinks[drinks.length - 1]);
   });
 });
