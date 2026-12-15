@@ -4,7 +4,8 @@
  * smoothed and engraved all the rough stone in their reach and the script dug no more. When fewer
  * than GROW_WHEN_LEFT rough floors are left in reach, the script now digs a hall for them
  * (`growHalls`): a block of rock GROW_HALL_W by GROW_HALL_H nearest the hearth, off a corridor the
- * halls reach, at BUSY_PRIORITY, one at a time; and `raiseWaitingDigs` leaves such a dig where it is.
+ * halls reach, at BUSY_PRIORITY, one at a time, and a smaller one once no block of that size is left;
+ * and `raiseWaitingDigs` leaves such a dig where it is.
  */
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY } from '@core/constants';
@@ -12,7 +13,7 @@ import { Designation, TileFlag, TileKind } from '@core/map3d';
 import type { JobsReader } from '@systems/jobs';
 import type { TerrainReader } from '@systems/terrain/reader';
 import {
-  BUSY_PRIORITY, BUSY_RADIUS, DIG_RAISE_AFTER_DAYS, GROW_HALL_H, GROW_HALL_W, GROW_WHEN_LEFT, growHalls, keepIdleHandsBusy, raiseWaitingDigs, type EconomyState,
+  BUSY_PRIORITY, BUSY_RADIUS, DIG_RAISE_AFTER_DAYS, GROW_HALL_H, GROW_HALL_W, GROW_SMALL_H, GROW_SMALL_W, GROW_WHEN_LEFT, growHalls, keepIdleHandsBusy, raiseWaitingDigs, type EconomyState,
 } from '../scenarios/three_years_economy';
 import { Z, type FortressState } from '../scenarios/three_years_fortress';
 import { TestWorld } from '../scenarios/test-world';
@@ -79,6 +80,22 @@ describe('T-NEW the three-year fortress grows halls for its idle hands', () => {
     const next = digs(w);
     expect(next.length, 'the next hall').toBe(GROW_HALL_W * GROW_HALL_H);
     expect(next.some((t) => hall.includes(t))).toBe(false);
+  });
+
+  it('digs a smaller hall once no block of the hall\'s size is left', () => {
+    const w = rockWithHall('tnew-grow-small', 5);
+    const state = fortress(w);
+    // Every tile of the levels in reach belongs to another plan of the script but a 4 by 3 pocket of rock beside the hall.
+    const pocket = new Set<number>();
+    for (let y = HEARTH.y - 1; y <= HEARTH.y + 1; y += 1) for (let x = HEARTH.x + 3; x <= HEARTH.x + 6; x += 1) pocket.add(w.index(x, y, HALL_Z));
+    const planned = state.economy.workings as Set<number>;
+    for (let z = HALL_Z - 6; z <= HALL_Z; z += 1) for (let y = 0; y < w.map.h; y += 1) for (let x = 0; x < w.map.w; x += 1) {
+      const t = w.index(x, y, z);
+      if (!pocket.has(t)) planned.add(t);
+    }
+    growHalls(w, state, 0);
+    expect(new Set(digs(w))).toEqual(pocket);
+    expect(GROW_SMALL_W * GROW_SMALL_H).toBe(pocket.size);
   });
 
   it('digs nothing while the rough stone in reach lasts, or with fewer than two idle', () => {
