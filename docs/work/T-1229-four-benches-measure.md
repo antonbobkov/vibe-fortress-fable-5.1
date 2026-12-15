@@ -27,3 +27,11 @@ Compare the result with the design's intended pace (the first season's workshops
 ## Tests
 
 The measured runs, recorded in a report under `reports/`. Any tuning change keeps `test/unit/workshops/studies.test.ts` in step with the spec's tuning table.
+
+## Progress
+
+- `test/perf/study_watch.ts` records each sweep seed's studies (day each workshop became known and how, recipe studies ordered and done, trials and what they used up) in its result file; the sweep job passes `perf_env`, so `-f perf_env="DEEPHOLM_STUDIES=0"` plays the matched baseline knowing everything.
+- Baseline, studies off: sweep 49576697173 (at 6ff08150).
+- First studies-on sweep (49576675436, cancelled after 24 seed-shifts) found the three-year script never ordering a workshop study once T-1226 made the ghost of an unknown workshop say `not_known`: its site checks took that for a bad site. No seed had a wood furnace or a smelter in three years. Fixed in the script (3140d5fc, `test/unit/t1229-script-studies-workshops.test.ts`).
+- Studies-on sweep with the fixed script: 49582859352 (paired with the baseline); three_years_main 49582877640.
+- Next: `analyze.py`-style summary of the two sweeps (pacing table by workshop and recipe study, waits from order to done, never-done, trials' cost, deaths and population paired), tune where the pacing is off, re-sweep, report to `reports/data/`.
