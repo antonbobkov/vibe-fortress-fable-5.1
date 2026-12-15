@@ -290,9 +290,12 @@ export interface FortressState {
   gateDoorPlaced2: boolean;
   /**
    * T-846: the tick a gate door was found broken by breakers, moved on to each later tick the alert
-   * is raised while a gate door is down; 0 (or absent) once both doors stand.
+   * is raised while a gate door is down; 0 (or absent) once both doors stand. T-1211: any gate door
+   * lost that the script did not take down itself.
    */
   gateDoorBrokenTick?: number;
+  /** T-1211: the gate doors the script has seen standing built (a door lost after that was taken from it). */
+  gateDoorsStood?: number[];
   /**
    * T-902: the tick the script last took a gate door down to hang it again (the iron swap, a worn
    * door); absent before the first. The witness reads it.
@@ -3442,11 +3445,23 @@ export function checkFortressDefense(w: TestWorld, state: FortressState): void {
   // T-846: a gate door broken by breakers, and how long since (counted again from each alert while it
   // is down); the witness reads it.
   // T-826: and one a Gloam charge blew away (a hostile blast whose tiles held the gate door's).
+  // T-1211: and one lost any other way: a blast of any cause whose tiles held it, or a door that
+  // stood and is gone without the script taking it down (`gate down <id>`). On `three-years-p4-6` at
+  // shift 150 (9bd2ffe4) a Gloam porter's keg went off by a fire as its blaster packed the north
+  // door, a blast of cause `fire`, on day 334 under the raid's alert, and took the door and two gate
+  // walls with it; the walls were excused while they went up again and the door, waiting for them, was not.
+  const stood = (state.gateDoorsStood ??= []);
   for (const [id, placed, row] of [[state.gateDoorId, state.gateDoorPlaced, state.cy + 7], [state.gateDoorId2, state.gateDoorPlaced2, state.cy + 5]] as const) {
-    if (!placed || id === 0 || buildings.get(id) !== undefined) continue;
+    if (!placed || id === 0) continue;
+    const door = buildings.get(id);
+    if (door !== undefined) {
+      if (door.state === 'built' && !stood.includes(id)) stood.push(id);
+      continue;
+    }
     const doorTile = w.index(state.cx + 6, row, state.z);
     if (w.events('DoorBroken').some((e) => e['id'] === id) ||
-      w.events('Blasted').some((e) => e['cause'] === 'hostile' && Array.isArray(e['tiles']) && (e['tiles'] as number[]).includes(doorTile))) state.gateDoorBrokenTick = w.tick;
+      w.events('Blasted').some((e) => Array.isArray(e['tiles']) && (e['tiles'] as number[]).includes(doorTile)) ||
+      (stood.includes(id) && !state.economy.phases.has(`gate down ${id}`))) state.gateDoorBrokenTick = w.tick;
   }
   if (state.gateDoorPlaced && state.gateDoorId !== 0 && buildings.get(state.gateDoorId) === undefined) state.gateDoorPlaced = false;
   if (state.gateDoorPlaced2 && state.gateDoorId2 !== 0 && buildings.get(state.gateDoorId2) === undefined) state.gateDoorPlaced2 = false;
@@ -5242,7 +5257,8 @@ export function fortressWitnesses(w: TestWorld, state: FortressState, peril: num
   // hang it again), may still be going up. T-902: so may a door the script itself took down to hang
   // again (the iron swap) within GATE_WALL_REBUILD_TICKS: on `three-years-p4-3` at shift 50 the swap
   // began on Year 3's last day, calm, and the run ended before the door hung. A swap that stalls
-  // longer is not excused.
+  // longer is not excused. T-1211: a door lost any other way (any blast, fire, a door that stood and
+  // went) is excused as a broken one.
   const brokenTick = state.gateDoorBrokenTick ?? 0;
   const swapTick = state.gateDoorSwapTick ?? 0;
   const doorGoingUp = (brokenTick !== 0 && w.tick - brokenTick < GATE_WALL_REBUILD_TICKS) || (swapTick !== 0 && w.tick - swapTick < GATE_WALL_REBUILD_TICKS);

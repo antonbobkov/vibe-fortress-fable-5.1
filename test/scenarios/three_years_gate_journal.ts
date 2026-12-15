@@ -1,7 +1,8 @@
 /**
  * T-844, T-846: the gate's journal. With `THREE_YEARS_GATE_JOURNAL=1` the three-year script notes
  * its two gate doors (`three_years_gate`) whenever one changes: its building, state, material, the
- * break work on it, and its `build:` and `deconstruct:` jobs. While a gate door's job stays open for
+ * break work on it, and its `build:` and `deconstruct:` jobs (T-1211: a door gone, what broke it or
+ * the cause of the blast that took it). While a gate door's job stays open for
  * more than a day, once a day it notes why no worker takes it: the workers with its labor, how many
  * are idle, sheltered from it, kept off by a remembered threat or with no stand tile they reach.
  * T-872, T-874: it also notes the gate's ground (`three_years_gate_ground`): each tile of the 5 by 5
@@ -62,7 +63,11 @@ export function journalGate(w: TestWorld, state: GateJournalState): void {
     if (journal.last[slot] !== key) {
       journal.last[slot] = key;
       const broken = b === undefined ? w.events('DoorBroken').filter((e) => e['id'] === id).at(-1) : undefined;
-      note('three_years_gate', { day, slot, door: text, ...(broken ? { broken: broken['by'] } : {}), alert: w.game.world.fortress.alert });
+      // T-1211: and the cause of the last blast whose tiles held the door's tile.
+      const doorTile = w.index(state.cx + 6, slot === 'S' ? state.cy + 7 : state.cy + 5, state.z);
+      const blast = b === undefined && id !== 0 ? w.events('Blasted').filter((e) => Array.isArray(e['tiles']) && (e['tiles'] as number[]).includes(doorTile)).at(-1) : undefined;
+      note('three_years_gate', { day, slot, door: text, ...(broken ? { broken: broken['by'] } : {}), ...(blast ? { blasted: blast['cause'] } : {}),
+        alert: w.game.world.fortress.alert });
     }
     for (const k of [`build:${id}`, `deconstruct:${id}`]) {
       const j = jobs.byKey(k);

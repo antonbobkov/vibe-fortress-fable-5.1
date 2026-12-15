@@ -38,18 +38,35 @@ export interface GlyphViewSource {
   size(): { readonly w: number; readonly h: number; readonly d: number } | null;
   /** `Ctrl` + wheel and `Ctrl+↑↓` in glyph mode: one cell zoom step (the app's). */
   zoomCells?(delta: 1 | -1): void;
+  /**
+   * The rows at the map rect's top that something drawn over the map covers (the stock bar, 24 §
+   * Fortress screen layout): the camera may stand that many rows north of the map, the rows above it
+   * drawn as the void, so the map's first row can sit just under them (T-1209). None when absent.
+   */
+  coveredTop?(): number;
+}
+
+/**
+ * The glyph camera on one axis clamped to a map `extent` wide in a view of `size` cells: from `-before`
+ * (the rows a bar over the view's top covers, which the camera may stand north of the map) to the
+ * last place that still shows the map's far edge.
+ */
+export function clampCam(cam: number, size: number, extent: number, before = 0): number {
+  const lo = 0 - before;
+  return Math.max(lo, Math.min(Math.max(lo, extent - size), cam));
 }
 
 /**
  * The follow box (24 § Inspection) on one axis: the camera moves only as far as it must to keep `pos`
- * inside the middle half of a view of `size` cells, clamped to a map `extent` wide.
+ * inside the middle half of a view of `size` cells, clamped to a map `extent` wide (`before`: as
+ * {@link clampCam}).
  */
-export function followBox(pos: number, cam: number, size: number, extent: number): number {
+export function followBox(pos: number, cam: number, size: number, extent: number, before = 0): number {
   const margin = Math.floor(size / 4);
   const lo = cam + margin;
   const hi = cam + size - 1 - margin;
   const moved = pos < lo ? cam - (lo - pos) : pos > hi ? cam + (pos - hi) : cam;
-  return Math.max(0, Math.min(Math.max(0, extent - size), moved));
+  return clampCam(moved, size, extent, before);
 }
 
 export class GlyphMapView implements MapView {
@@ -149,7 +166,7 @@ export class GlyphMapView implements MapView {
     const size = this.source.size();
     if (size !== null) {
       cam.camX = followBox(p.x, cam.camX, r.cols, size.w);
-      cam.camY = followBox(p.y, cam.camY, r.rows, size.h);
+      cam.camY = followBox(p.y, cam.camY, r.rows, size.h, this.coveredTop());
     }
     cam.z = p.z;
   }
@@ -165,13 +182,21 @@ export class GlyphMapView implements MapView {
     return cam.camX !== was;
   }
 
-  /** "The camera is clamped so the viewport never shows outside the map"; nothing before a world. */
+  /**
+   * "The camera is clamped so the viewport never shows outside the map", but for the rows a bar
+   * covers at the view's top, which may lie north of the map (T-1209); nothing before a world.
+   */
   clamp(): void {
     const size = this.source.size();
     if (size === null) return;
     const r = this.source.rect();
     const cam = this.source.cam;
-    cam.camX = Math.max(0, Math.min(Math.max(0, size.w - r.cols), cam.camX));
-    cam.camY = Math.max(0, Math.min(Math.max(0, size.h - r.rows), cam.camY));
+    cam.camX = clampCam(cam.camX, r.cols, size.w);
+    cam.camY = clampCam(cam.camY, r.rows, size.h, this.coveredTop());
+  }
+
+  /** The rows a bar covers at the map rect's top (`GlyphViewSource.coveredTop`). */
+  private coveredTop(): number {
+    return Math.max(0, this.source.coveredTop?.() ?? 0);
   }
 }
