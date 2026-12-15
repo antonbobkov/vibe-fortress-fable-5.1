@@ -4,8 +4,9 @@
  *
  * - The canvas backend draws the held-back view's base and the frame of it ahead
  *   `ISO_READY_STEPS_PER_FRAME` steps a frame (a layer of the base, or a picture, a mark, the base's
- *   copy or a buried box of the frame), and on the game's clock as many as the frames before took in
- *   `ISO_READY_DRAW_MS`, at least `ISO_READY_STEPS_MIN`: a slow machine takes more frames, none longer.
+ *   copy or a buried box of the frame), and on the game's clock, once a frame is timed, as many as the
+ *   frames before took in `ISO_READY_DRAW_MS`, `ISO_READY_STEPS_MIN` to `ISO_READY_STEPS_MAX`: a slow
+ *   machine takes more frames, none longer; a fast one fewer.
  * - It draws the frame ahead only for the list handed the last time (`DrawList.nextShows`): the first
  *   handing's frame would be drawn again.
  * - For that list it puts the runs of its moving pictures (a creature's layers drawn as one) on their
@@ -21,7 +22,7 @@ import { loadContent } from '@content/loader';
 import { START_HOUR, TICKS_PER_HOUR } from '@core/constants';
 import type { Registry } from '@core/registry';
 import { glyphChars } from '@render/atlas';
-import { ISO_READY_DRAW_MS, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME } from '@render/constants';
+import { ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME } from '@render/constants';
 import { fontGlyphMasks } from '@render/font-masks';
 import { CanvasBackend, type IsoCtx } from '@render/iso/backend-canvas';
 import { FrameComposer } from '@render/iso/backend-composite';
@@ -158,9 +159,9 @@ describe('T-1051 a held-back view made ready by time', () => {
     const madeReady = slow.steps.filter((n) => n > 0);
     expect(madeReady[0]).toBeGreaterThan(most);
     expect(Math.max(...madeReady.slice(1))).toBeLessThanOrEqual(most);
-    // A fast clock takes ISO_READY_STEPS_PER_FRAME a frame: fewer frames.
-    expect(Math.max(...fast.steps)).toBeLessThanOrEqual(ISO_READY_STEPS_PER_FRAME);
-    expect(Math.max(...fast.steps)).toBeGreaterThan(most);
+    // A fast clock takes more a frame, up to ISO_READY_STEPS_MAX (past ISO_READY_STEPS_PER_FRAME, the count before any frame is timed): fewer frames.
+    expect(Math.max(...fast.steps)).toBeLessThanOrEqual(ISO_READY_STEPS_MAX);
+    expect(Math.max(...fast.steps)).toBeGreaterThan(ISO_READY_STEPS_PER_FRAME);
     expect(slow.steps.length).toBeGreaterThan(fast.steps.length);
     expect(fast.differ).toBe(0);
   });

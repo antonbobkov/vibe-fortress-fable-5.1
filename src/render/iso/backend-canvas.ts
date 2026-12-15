@@ -28,7 +28,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_DRAW_MS, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_DRAW_MS, ISO_READY_STEPS_MAX, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TINT_CANVAS_LEFT, TintCache } from '../sprites/tint';
@@ -501,8 +501,9 @@ export class CanvasBackend {
    * The held-back view made ready, once its layers are drawn: the tinted frames its moving pictures
    * and marks draw, ISO_READY_TINTS_PER_FRAME made a frame; for the list handed the last time, its
    * runs' pictures on their pages, as many a frame as any frame makes; then its base, and for that list
-   * a frame of it ahead, ISO_READY_STEPS_PER_FRAME steps a frame (with a clock, as many as the frames
-   * before took in ISO_READY_DRAW_MS, at least ISO_READY_STEPS_MIN), each part from the next frame on
+   * a frame of it ahead, ISO_READY_STEPS_PER_FRAME steps a frame (with a clock, once a frame has been
+   * timed, as many as the frames before took in ISO_READY_DRAW_MS, ISO_READY_STEPS_MIN to
+   * ISO_READY_STEPS_MAX), each part from the next frame on
    * when this one made any of the part before. Then the backend is no longer behind, and the frame that
    * shows the view finds them made.
    */
@@ -524,7 +525,7 @@ export class CanvasBackend {
     if (r.frame && !this.readyRuns(r)) return;
     const clock = this.clock;
     const rate = this.readyMsPerStep;
-    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_PER_FRAME, Math.floor(ISO_READY_DRAW_MS / rate)));
+    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_MAX, Math.floor(ISO_READY_DRAW_MS / rate)));
     const t0 = clock === null ? 0 : clock();
     const done = composer.prepare(r.list, steps, r.frame);
     const used = composer.readySteps;
