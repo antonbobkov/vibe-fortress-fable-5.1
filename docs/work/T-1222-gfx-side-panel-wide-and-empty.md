@@ -1,4 +1,4 @@
-# T-NEW — At 1920 × 1080 the side panel takes 45% of the screen and is mostly empty
+# T-1222 — At 1920 × 1080 the side panel takes 45% of the screen and is mostly empty
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 7) · **Size:** M · **Needs:** mock-ups, then a look decision (owner) · **Status:** open
 

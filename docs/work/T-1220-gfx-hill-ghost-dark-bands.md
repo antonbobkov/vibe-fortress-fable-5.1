@@ -1,4 +1,4 @@
-# T-NEW — The hill-top ghost is broken by dark hatched bands and reads as roads
+# T-1220 — The hill-top ghost is broken by dark hatched bands and reads as roads
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 5) · **Size:** S · **Needs:** mock-ups, then a look decision (owner or orchestrator) · **Status:** open
 

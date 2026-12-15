@@ -1,4 +1,4 @@
-# T-NEW — After rain or a thaw the meadow is dotted with blue pebbles
+# T-1223 — After rain or a thaw the meadow is dotted with blue pebbles
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 8) · **Size:** S · **Needs:** mock-ups, then a look decision (owner or orchestrator) · **Status:** open
 

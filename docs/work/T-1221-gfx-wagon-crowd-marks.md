@@ -1,4 +1,4 @@
-# T-NEW — At the wagon the dwarves read as stickers: cut-outs, a count and blue bars
+# T-1221 — At the wagon the dwarves read as stickers: cut-outs, a count and blue bars
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 6) · **Size:** S · **Needs:** mock-ups, then a look decision (owner or orchestrator) · **Status:** open
 

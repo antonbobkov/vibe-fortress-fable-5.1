@@ -18,7 +18,8 @@ import {
   type DwarvesReader,
 } from '@systems/dwarves';
 import type { JobsReader, JobSink } from '@systems/jobs';
-import { IDLE_TICKS } from '@systems/dwarves/constants';
+import { IDLE_TICKS, WAGON_STAND_RADIUS } from '@systems/dwarves/constants';
+import type { BuildingsReader } from '@systems/buildings';
 import { TestWorld } from '../../scenarios/test-world';
 
 /** `skills-and-professions.md` § Skill levels, read from the document. */
@@ -250,10 +251,12 @@ describe('F-11 idle responsiveness', () => {
     expect(brainNextCadence?.behavior).toBe('idle');
     expect(brainNextCadence?.behaviorUntil).toBe(initialUntil + IDLE_TICKS + 1);
 
-    // And dwarf walks toward or remains at the idle goal (wagon tile).
+    // And dwarf walks toward or remains at the idle goal: a stand tile round the wagon, off its footprint (step 9).
     const arrival = w.game.arrival;
-    const wagonTile = w.index(arrival?.wagon.x ?? 0, arrival?.wagon.y ?? 0, arrival?.wagon.z ?? 0);
-    expect(goalTile).toBe(wagonTile);
-    expect(w.movement.tileOf(miner)).toBe(wagonTile);
+    const map = w.map;
+    expect(w.readers.of<BuildingsReader>('14').at(goalTile)).toBe(0);
+    expect(map.zOf(goalTile)).toBe(arrival?.wagon.z);
+    expect(Math.max(Math.abs(map.xOf(goalTile) - (arrival?.wagon.x ?? 0)), Math.abs(map.yOf(goalTile) - (arrival?.wagon.y ?? 0)))).toBeLessThanOrEqual(WAGON_STAND_RADIUS);
+    expect(w.movement.tileOf(miner)).toBe(goalTile);
   });
 });

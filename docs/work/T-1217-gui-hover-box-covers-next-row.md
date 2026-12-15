@@ -1,4 +1,4 @@
-# T-NEW — A panel's hover box covers the row next to what is hovered
+# T-1217 — A panel's hover box covers the row next to what is hovered
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 2) · **Size:** S · **Needs:** — · **Status:** open
 

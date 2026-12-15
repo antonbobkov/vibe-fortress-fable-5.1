@@ -1,4 +1,4 @@
-# T-NEW — In graphics mode a box dragged corner to corner on the screen designates a one-tile strip
+# T-1216 — In graphics mode a box dragged corner to corner on the screen designates a one-tile strip
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 1) · **Size:** S · **Needs:** mock-ups, then a pick (owner or orchestrator) · **Status:** open
 

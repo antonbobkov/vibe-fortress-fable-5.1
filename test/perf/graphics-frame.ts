@@ -27,6 +27,8 @@
  *   staggered snow builds each chunk's level again at its stages; `played` the same with no snow, its
  *   reference (at 4× the creatures move every frame); T-1115: `played` at zoom 1 too, where the whole
  *   fortress is in view.
+ *
+ * The budget is judged on each frame normalised to its run's still frame ({@link normalisedMs}).
  */
 
 import type { HeadlessGame } from '@app/headless';
@@ -71,6 +73,63 @@ export const AFTER = 60;
 /** The frames a view is still before the level changes in the `levelStill` cases: 3 s at 60 Hz. */
 export const STILL_BEFORE = 180;
 const FRAME_MS = 1000 / 60;
+
+/**
+ * The graphical frame's budget, ms (performance-budget.md § Rendering budget). Since 2026-12-14 it is
+ * judged on the normalised frame ({@link normalisedMs}), not on the raw time, on two runs.
+ */
+export const FRAME_BUDGET_MS = 8;
+/** The still frame of the runner the budget is set for, ms: a frame is normalised to a run whose still frame takes this. */
+export const STILL_REFERENCE_MS = 4.0;
+
+/**
+ * A frame's time normalised to the runner (the orchestrator's decision of 2026-12-14): `ms × (4.0 / still)`,
+ * `still` the median still frame of the reference fortress in the same run. GitHub's runners differ by
+ * about a quarter in speed and a frame moves with its run's still frame, so this is what the frame would
+ * take on a runner whose still frame takes {@link STILL_REFERENCE_MS}.
+ */
+export function normalisedMs(ms: number, stillMs: number): number {
+  if (!(stillMs > 0)) throw new Error(`no still frame to normalise by: ${stillMs}`);
+  return (ms * STILL_REFERENCE_MS) / stillMs;
+}
+
+/**
+ * A case the budget is judged on: a steady case by its median frame, a run of frames after a change
+ * (a turn, a level change, a new season) by every frame of it.
+ */
+export type BudgetCase = { readonly name: string; readonly median: number } | { readonly name: string; readonly frames: readonly number[] };
+
+/** A case's verdict: its raw and normalised figure (the median, or the longest frame and which), and the frames over budget normalised. */
+export interface BudgetRow {
+  readonly name: string;
+  readonly raw: number;
+  readonly normalised: number;
+  /** The longest frame's number (1 is the first) for a run of frames; 0 for a median. */
+  readonly at: number;
+  /** For a run of frames: how many are over the budget normalised, of how many, and the longest after the first. */
+  readonly over: number;
+  readonly of: number;
+  readonly restNormalised: number;
+  readonly within: boolean;
+}
+
+/** Each case against {@link FRAME_BUDGET_MS} on the normalised frame. */
+export function budgetRows(cases: readonly BudgetCase[], stillMs: number): BudgetRow[] {
+  return cases.map((c) => {
+    if ('median' in c) {
+      const n = normalisedMs(c.median, stillMs);
+      return { name: c.name, raw: c.median, normalised: n, at: 0, over: n > FRAME_BUDGET_MS ? 1 : 0, of: 1, restNormalised: n, within: n <= FRAME_BUDGET_MS };
+    }
+    let at = 0;
+    c.frames.forEach((t, k) => {
+      if (t > (c.frames[at] as number)) at = k;
+    });
+    const ns = c.frames.map((t) => normalisedMs(t, stillMs));
+    const over = ns.filter((n) => n > FRAME_BUDGET_MS).length;
+    const rest = ns.slice(1).reduce((a, n) => Math.max(a, n), 0);
+    return { name: c.name, raw: c.frames[at] ?? 0, normalised: ns[at] ?? 0, at: at + 1, over, of: ns.length, restNormalised: rest, within: over === 0 };
+  });
+}
 
 /** What one frame's list holds. */
 export interface ListStats {

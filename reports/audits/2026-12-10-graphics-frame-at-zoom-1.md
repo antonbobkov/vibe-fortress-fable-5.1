@@ -1,6 +1,6 @@
 # Measurement: the graphical map's frame at zoom 1, the game at 4×
 
-**Task:** T-1115 · **Date:** 2026-12-10 · **Commits measured:** base `3a0af743` (master `d4b74114` with the zoom-1 case added to the measurement), change `159c0ba6` (t1115-zoom1-frame) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1115 work file](../../docs/work/T-1115-gfx-frame-at-zoom-1.md), [the fourth graphics play-test](2026-12-10-graphics-playtest-4.md)
+**Task:** T-1115 · **Date:** 2026-12-10 · **Commits measured:** base `3a0af743` (master `d4b74114` with the zoom-1 case added to the measurement), change `159c0ba6` (t1115-zoom1-frame) · **Kind:** the frame of [`performance-budget.md`](../../docs/01-architecture/performance-budget.md) § Rendering budget, built and drawn in Chromium on GitHub's runners · **Source:** [the T-1115 work file](../../docs/archive/tasks/T-1115-gfx-frame-at-zoom-1.md), [the fourth graphics play-test](2026-12-10-graphics-playtest-4.md)
 
 ## The answer
 

@@ -1,4 +1,4 @@
-# T-NEW — The beast hint says the Wild tab shows where it is; it does not
+# T-1219 — The beast hint says the Wild tab shows where it is; it does not
 
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 4) · **Size:** S · **Needs:** — · **Status:** open
 

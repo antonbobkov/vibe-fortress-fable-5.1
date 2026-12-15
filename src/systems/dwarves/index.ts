@@ -27,7 +27,7 @@ import type { ItemsReader } from '@systems/items';
 import type { BuildingsReader } from '@systems/buildings';
 import { CRITICAL, NEED_NAMES, advanceNeeds, crossed, firstCritical, pastHoldMark, type NeedName } from './needs';
 import { ADULT_AGE_YEARS, DEHYDRATE_DAYS, GIVE_UP_TICKS, SLEEP_NEED_MIN, STARVE_DAYS, HEAVY_ITEM_DENSITY, THREAT_RADIUS, TIPSY_SLOW_PERCENT } from './constants';
-import { Activities, hallStand } from './activities';
+import { Activities, hallStand, wagonStand } from './activities';
 import { wagonOutOfCold } from './shelter';
 import { SMOKE_RADIUS } from '@systems/materials/constants';
 import { TALLOW_SMOKE_PERMILLE } from '@systems/buildings/constants';
@@ -436,30 +436,38 @@ export class DwarvesSystem extends BaseSystem<DwarvesStateV1> {
       },
       (id) => (ctx.world.entities.get(id, C.Soldier)?.onDuty || this.threatTile(id) < 0 ? 0 : this.threatened.get(id)?.hostileId ?? 0));
     const jobTypes = ctx.registry.table<JobTypeRow>('jobTypes');
+    // § Behavior selection, step 9: the hearth hall tile nearest the dwarf, else the wagon (or its stand-in out of the cold).
+    const idleGoal = (id: EntityId): TileIndex => {
+      if (!ctx.readers.has('14')) return this.wagonTile;
+      const from = ctx.world.services.movement?.tileOf(id) ?? -1;
+      if (from < 0) return this.wagonTile;
+      // § Behavior selection, step 9, Out of the cold: the wagon's stand-in, found once a tick.
+      const wagon = (): TileIndex => {
+        const tick = ctx.world.calendar.tick;
+        const warmth = this.wagonWarmth?.tick === tick ? this.wagonWarmth : { tick, tile: wagonOutOfCold(ctx.world.map, ctx.readers, this.wagonTile) };
+        this.wagonWarmth = warmth;
+        const tile = warmth.tile;
+        return tile !== this.wagonTile && ctx.readers.pathing.reachable(from, tile, 'walker') ? tile : this.wagonTile;
+      };
+      const map = ctx.world.map;
+      const hall = ctx.readers.of<BuildingsReader>('14').hearthHallTiles()
+        .filter((tile) => ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker'));
+      hall.sort((a, b) => Math.max(Math.abs(map.xOf(from) - map.xOf(a)), Math.abs(map.yOf(from) - map.yOf(a)))
+        - Math.max(Math.abs(map.xOf(from) - map.xOf(b)), Math.abs(map.yOf(from) - map.yOf(b))) || a - b);
+      return hall[0] ?? wagon();
+    };
     this.host = {
       get hasJobs(): boolean {
         return ctx.readers.has('11');
       },
-        idleGoal: (id) => {
-          if (!ctx.readers.has('14')) return this.wagonTile;
-          const from = ctx.world.services.movement?.tileOf(id) ?? -1;
-          if (from < 0) return this.wagonTile;
-          // § Behavior selection, step 9, Out of the cold: the wagon's stand-in, found once a tick.
-          const wagon = (): TileIndex => {
-            const tick = ctx.world.calendar.tick;
-            const warmth = this.wagonWarmth?.tick === tick ? this.wagonWarmth : { tick, tile: wagonOutOfCold(ctx.world.map, ctx.readers, this.wagonTile) };
-            this.wagonWarmth = warmth;
-            const tile = warmth.tile;
-            return tile !== this.wagonTile && ctx.readers.pathing.reachable(from, tile, 'walker') ? tile : this.wagonTile;
-          };
-          const map = ctx.world.map;
-          const hall = ctx.readers.of<BuildingsReader>('14').hearthHallTiles()
-            .filter((tile) => ctx.readers.pathing.passable(tile, 'walker') && ctx.readers.pathing.reachable(from, tile, 'walker'));
-          hall.sort((a, b) => Math.max(Math.abs(map.xOf(from) - map.xOf(a)), Math.abs(map.yOf(from) - map.yOf(a)))
-            - Math.max(Math.abs(map.xOf(from) - map.xOf(b)), Math.abs(map.yOf(from) - map.yOf(b))) || a - b);
-          return hall[0] ?? wagon();
-        },
-        idleStand: (id) => hallStand(ctx, id),
+      idleGoal,
+      // § Behavior selection, step 9: a stand tile of its own in the hearth hall, else round the wagon when the wagon is the goal.
+      idleStand: (id) => {
+        const hall = hallStand(ctx, id);
+        if (hall >= 0) return hall;
+        const goal = idleGoal(id);
+        return goal >= 0 && goal === this.wagonTile ? wagonStand(ctx, id, goal) : -1;
+      },
       jobName: (id) => {
         if (!ctx.readers.has('11')) return '';
         const t = ctx.readers.of<{ forWorker(id: EntityId): { type: number } | undefined }>('11').forWorker(id);
