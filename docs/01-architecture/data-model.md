@@ -140,7 +140,7 @@ each(kind, fn)                          // ascending slot index order
 with(a, b?, c?)                         // ascending slot index order over entities having all listed components
 ```
 
-Hot components (`Position`, `Motion`) are stored as structure-of-arrays typed arrays indexed by entity index; all others as `Map<index, T>` iterated through a sorted index list maintained on add and remove. Iteration through `each` and `with` follows ascending slot index, which is the entity-table order the world hash uses. For entities that have never been destroyed, slot index order and numeric id order are identical. `Motion` is stored as structure-of-arrays with `movementClass` held as a `Uint8` code into `MOVEMENT_CLASSES`; `get` decodes it back to the documented string, keeping the component's public shape.
+Hot components (`Position`, `Motion`) are stored as structure-of-arrays typed arrays indexed by entity index; `Item` and `Container` as an array by slot index, and all others as `Map<index, T>`; each store, and each kind's list of living entities, is iterated through a sorted index list whose adds and removes since the last read are merged in at the next read (T-1161). Iteration through `each` and `with` follows ascending slot index, which is the entity-table order the world hash uses. For entities that have never been destroyed, slot index order and numeric id order are identical. `Motion` is stored as structure-of-arrays with `movementClass` held as a `Uint8` code into `MOVEMENT_CLASSES`; `get` decodes it back to the documented string, keeping the component's public shape.
 
 ### Components and their owners
 

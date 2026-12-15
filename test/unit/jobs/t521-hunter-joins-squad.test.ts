@@ -30,7 +30,15 @@ describe('T-521 a hunter who joins a squad and takes an axe puts the crossbow do
 
     // A dwarf hunts and keeps the crossbow and its bolts.
     const crossbow = ent.with(C.Item).find((id) => typeId(id) === 'crossbow') as EntityId;
-    expect(playUntil(w, () => w.events('ProjectileFired').length > 0, 10 * TICKS_PER_DAY), 'a dwarf hunts').toBe(true);
+    // Wild game comes by on the timeline's days, and on some none comes within ten (the founders idle
+    // round the wagon, so a herd that wanders near flees them as it would anyone): a deer comes by each
+    // day without a shot, so that a hunt is offered.
+    const hunted = (): boolean => w.events('ProjectileFired').length > 0;
+    for (let day = 0; day < 10 && !hunted(); day += 1) {
+      comesByDeer(w, cx, cy);
+      playUntil(w, hunted, TICKS_PER_DAY);
+    }
+    expect(hunted(), 'a dwarf hunts').toBe(true);
     const hunter = Number(w.events('ProjectileFired')[0]!['shooterId']) as EntityId;
     expect(items.get(crossbow)?.carriedBy, 'the hunter holds the crossbow').toBe(hunter);
     playUntil(w, () => ent.get(hunter, C.Worker)?.jobId === 0, 2 * TICKS_PER_DAY);
