@@ -13,3 +13,29 @@ Have the script grow the fortress for its population as a player does: dig new r
 ## Tests
 
 A unit test of the new script rule, the probe's figures before and after, and the scenario runs.
+
+## Decision (agent, 2026-12-14)
+
+The fortress grows halls for its idle hands; no second craftsdwarf's workshop and no change to `MINERS_PER_PICK`. A script change, batched (no game rule changes). `growHalls` (`test/scenarios/three_years_economy.ts`), called from `keepIdleHandsBusy`: at a look with two or more idle masons that leaves fewer than `GROW_WHEN_LEFT` (24) rough stone floors unclaimed in the idle hands' reach, a block of rock `GROW_HALL_W` × `GROW_HALL_H` (8 × 6) nearest the hearth, on the hall level or one of the `BUSY_LEVELS` below it above the first cavern, over rock (no open tile below it) and off a corridor or an earlier hall the halls reach (`hallBlockSite`, now with a level and that check), is dug at `BUSY_PRIORITY` (7, spare work), one hall at a time (the next once it is dug, or `GROW_STALL_DAYS`, 28, after it was designated; a lost designation is asked for again). The idle hands then smooth and engrave it. `raiseWaitingDigs` leaves a dig at `BUSY_PRIORITY` where it is: raised to a step ahead of routine work it would take the miners from the ore drifts. The halls are left unzoned, so the next may open off them.
+
+- With the halls, idle is under 6% of the day in every 28 days from day 140 on both seeds, so the second craftsdwarf's workshop was not needed: it would add one worker at a time and more crafts (portable wealth, renown) where the fortress needed some ten more dwarves at work.
+- `MINERS_PER_PICK` measured: one pick for three miners instead of six changed nothing the probe sees (work 53.2% against 53.3% on `three-years-p0-3`, 54.9% against 54.6% on `pt9-a`; idle and the halls' pace the same), so it stays 6 and its *unmeasured* mark is replaced by that measurement.
+
+## Progress
+
+- Pacing probe, days 8–224 (`PACE_FROM=8 PACE_DAYS=224`), before (T-1213's head, runs 49460346580 / 49460343238) and after (runs 49468285547 / 49468300630); `MINERS_PER_PICK` = 3 on top (scratch branch `t-fixture-grows-mpp3`, not for master: runs 49468314838 / 49468322727):
+
+  | | `three-years-p0-3` before | after | picks ×2 | `pt9-a` before | after | picks ×2 |
+  |---|---|---|---|---|---|---|
+  | Work, days 8–224 | 34.8% | 53.3% | 53.2% | 48.2% | 54.6% | 54.9% |
+  | Other (all idle) | 24.1% | 5.3% | 5.3% | 10.7% | 4.5% | 4.6% |
+  | Work / idle, days 140–224 | 25.5 / 33.0% | 53.1 / 4.7% | 53.1 / 4.8% | 46.4 / 13.2% | 55.6 / 4.4% | 55.9 / 4.6% |
+  | Idle by 28 days from day 140 | 24.4, 36.8, 37.7 | 3.4, 5.0, 5.8 | 3.6, 4.8, 5.9 | 4.0, 11.3, 24.2 | 4.0, 5.1, 4.2 | 4.3, 5.3, 4.1 |
+  | Smooth + engrave, % of work | 9.6 + 13.0 | 16.1 + 25.2 | 16.7 + 25.8 | 6.1 + 8.1 | 8.7 + 12.8 | 8.9 + 12.8 |
+  | Dig, % of work | 2.7 | 7.5 | 7.6 | 1.5 | 2.6 | 2.9 |
+  | Idle samples with no idle-hands tile waiting | 71.3% | 32.8% | 31.3% | 70.6% | 50.9% | 51.8% |
+  | Halls dug by day 224 | | 31 (from day 144) | 31 | | 8 (from day 182) | 9 |
+
+  The idle that is left is mostly dwarves with no labor for the open jobs (the specialists, 45–54% of the idle samples) and children (14–20%).
+- A first try on the hall level alone (runs 49466644739 / 49466652108) ran out of sites on `three-years-p0-3` after ten halls (day 169), and idle came back to 28–33% from day 168: hence the levels below.
+- Tests: `test/unit/t-new-fixture-grows.test.ts` (a hall nearest the hearth off the halls at `BUSY_PRIORITY` when the rough floors in reach run short, none while they last or with one idle, one at a time; a dig at `BUSY_PRIORITY` is not raised).

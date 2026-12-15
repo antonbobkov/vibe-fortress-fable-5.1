@@ -141,8 +141,11 @@ const RAISED_JOB_TYPES: ReadonlySet<string> = new Set(['craft', 'build', 'rearm_
 export const DIG_RAISE_AFTER_DAYS = 20;
 
 /**
- * T-923: the miners outside the squads for each pick the player keeps for digging (*unmeasured*);
- * at least PICKS_KEPT, and never more picks than miners.
+ * T-923: the miners outside the squads for each pick the player keeps for digging; at least
+ * PICKS_KEPT, and never more picks than miners. Measured with the halls the fortress grows for its
+ * idle hands (`growHalls`, the pacing probe over days 8–224): one pick for three miners instead of six
+ * left the work share (53.2% against 53.3% on `three-years-p0-3`, 54.9% against 54.6% on `pt9-a`), the
+ * idle share and the pace of the halls' digging as they were, the picks not what holds the digs back.
  */
 export const MINERS_PER_PICK = 6;
 export const PICKS_KEPT = 2;
@@ -166,7 +169,10 @@ export const BUSY_LEVELS = 6;
  * T-NEW: the fortress grows halls for its idle hands (`growHalls`): a hall GROW_HALL_W by
  * GROW_HALL_H is dug when fewer than GROW_WHEN_LEFT rough floors are left in the idle hands' reach,
  * the next once it is dug or GROW_STALL_DAYS after it was designated, on the hall level or one of the
- * BUSY_LEVELS below it above the first cavern (*unmeasured*).
+ * BUSY_LEVELS below it above the first cavern. Over days 140–224 (the pacing probe) idle fell from
+ * 33.0% to 4.7% of the day on `three-years-p0-3` (44–56 dwarves, 31 halls dug from day 144, one every
+ * two or three days) and from 13.2% to 4.4% on `pt9-a`, and work rose from 25.5% to 53.1% and from
+ * 46.4% to 55.6%. The hall's size, GROW_WHEN_LEFT and GROW_STALL_DAYS are *unmeasured*.
  */
 export const GROW_HALL_W = 8;
 export const GROW_HALL_H = 6;
