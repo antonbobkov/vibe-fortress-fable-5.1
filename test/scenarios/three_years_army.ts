@@ -42,6 +42,7 @@ import { command } from './script-commands';
 import { note } from './three_years_measurements';
 import { KIT_FIRST } from './three_years_economy';
 import { C, ItemFlag } from '@core/components';
+import { pastHoldMark } from '@systems/dwarves/needs';
 
 /** The part of the fortress's state the gallery reads. */
 export interface GalleryHost {
@@ -55,6 +56,8 @@ export interface GalleryHost {
   gallery?: Gallery | null;
   /** The day a site was last looked for. */
   galleryLooked?: number;
+  /** T-1224: the last tick the hatch was opened under the alert for a marksdwarf's hunger or thirst. */
+  galleryRelief?: number;
 }
 
 /** T-835: where no site fits, one is looked for again this many days later (a tree felled, a workshop moved below). */
@@ -530,6 +533,12 @@ export function askGalleryHatch(w: TestWorld, host: GalleryHost, shops: HatchSho
  * room, so the room is shut off from the halls for the alert whoever holds it: on
  * `three-years-p4-2` (peril 4, day 372) a siege walked into the room through two of its walls and
  * down the stair, and 52 died behind the locked second line.
+ * T-1224: the room holds no drink or food, and a hatch locked under a marksdwarf shuts him in with
+ * nothing (10 § Eating and drinking). While one in the room has a hunger or a thirst past its hold
+ * mark (10 § Behavior selection step 5: past it a soldier at its post goes to serve it), the hatch
+ * stands open, and it stays open `GALLERY_HATCH_TICKS` after, for his way down to the halls and
+ * back. On `three-years-p2-4` a marksdwarf stood two days in the locked gallery of a four-day raid
+ * alert, thirst 100 from tick 278100, with 700 drinks in the halls below.
  */
 export const GALLERY_HATCH_TICKS = 600;
 export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean, manned: boolean, marks: readonly number[], since: number): void {
@@ -543,7 +552,14 @@ export function keepGalleryHatch(w: TestWorld, host: GalleryHost, alert: boolean
   // Not manned, it waits for everybody of the fortress in the room to go down (the marksdwarves
   // leaving it for a lit fuse, a builder at its walls).
   const nobodyIn = (): boolean => !ent.with(C.Labors).some((d) => ent.alive(d) && ent.get(d, C.Creature)?.faction === 'fortress' && at(d));
-  const lock = alert && (manned ? inRoom || w.tick - since >= GALLERY_HATCH_TICKS : nobodyIn());
+  const wanting = (m: number): boolean => {
+    const n = ent.get(m, C.Needs);
+    return n !== undefined && (pastHoldMark(n, 'thirst') || pastHoldMark(n, 'hunger'));
+  };
+  const relief = alert && manned && marks.some((m) => ent.alive(m) && at(m) && wanting(m));
+  if (relief) host.galleryRelief = w.tick;
+  const opened = Math.max(since, host.galleryRelief ?? since);
+  const lock = alert && !relief && (manned ? inRoom || w.tick - opened >= GALLERY_HATCH_TICKS : nobodyIn());
   const buildings = w.readers.of<BuildingsReader>('14');
   const mode = lock ? 'locked' : 'open';
   if (buildings.get(id)?.mode !== mode) command(w, { type: 'SetHatchMode', buildingId: id, mode }, ['occupied']);

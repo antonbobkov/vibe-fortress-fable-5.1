@@ -29,7 +29,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { fleeSource, stepFled } from '@systems/combat/fled';
-import { hostileReaches, soldierReaches } from '@systems/combat/threats';
+import { hasShotToHand, hostileReaches, soldierReaches, walksTo } from '@systems/combat/threats';
 
 /** "Idle dwarves are shown as 'No job' in the units panel." */
 export const NO_JOB = 'No job';
@@ -525,13 +525,19 @@ function hostilesInSight(ctx: TickContext, id: EntityId, first = false): EntityI
  * T-1205: whether creature `id` can come at creature `other`, by 16 § Squads' test (`soldierReaches`,
  * the one its perception step takes a target by): its walker label reaches `other`'s tile or a tile
  * beside it, or it attacks from range, `other` within its range, with a clear line of fire to it.
+ * T-1224: from range only with a shot to hand: a marksdwarf out of bolts that cannot walk to the
+ * hostile is in no fight, though 16 lets it hold the hostile as its target.
  */
 function canComeAt(ctx: TickContext, id: EntityId, other: EntityId): boolean {
   const map = ctx.world.map;
   const p = ctx.world.entities.get(id, C.Position);
   const q = ctx.world.entities.get(other, C.Position);
   if (p === undefined || q === undefined || !ctx.world.entities.alive(other)) return false;
-  return soldierReaches(ctx.readers, ctx.world.entities, ctx.registry, id, map.index(p.x, p.y, p.z), map.index(q.x, q.y, q.z));
+  const from = map.index(p.x, p.y, p.z);
+  const to = map.index(q.x, q.y, q.z);
+  if (!soldierReaches(ctx.readers, ctx.world.entities, ctx.registry, id, from, to)) return false;
+  return hasShotToHand(ctx.readers, ctx.world.entities, ctx.registry, id) || !ctx.readers.has('pathing') ||
+    walksTo(ctx.readers, ctx.world.entities, id, from, to);
 }
 
 /**

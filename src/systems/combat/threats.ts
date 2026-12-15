@@ -48,7 +48,7 @@ export function hostileReaches(
  * § Threat detection's walk: whether creature `id` on `from` can walk to `to` or to a tile beside it on
  * its level (its walker label, in its own movement class). On a tile its class has no label for, it can.
  */
-function walksTo(readers: ReaderSetLike, entities: EntityStore, id: EntityId, from: TileIndex, to: TileIndex): boolean {
+export function walksTo(readers: ReaderSetLike, entities: EntityStore, id: EntityId, from: TileIndex, to: TileIndex): boolean {
   const pathing = readers.pathing;
   const cls = (entities.get(id, C.Motion)?.movementClass ?? 'walker') as MovementClass;
   const label = pathing.labelOf(from, cls);
@@ -97,6 +97,25 @@ function rangeOf(entities: EntityStore, registry: Registry, id: EntityId): numbe
   if (creature === undefined) return undefined;
   const row = registry.table<{ id: string; attacks?: { range?: number }[] }>('creatures').byIndex(creature.species);
   return row?.attacks?.find((x) => typeof x.range === 'number' && x.range > 0)?.range;
+}
+
+/**
+ * 10 § Behavior selection step 5 (T-1224): whether creature `id` has a shot to hand: it holds no launcher
+ * that shoots ammunition (a channel's bolt and a natural ranged attack need none), or it has ammunition
+ * for its launcher in its quiver or carried. A marksdwarf out of bolts has none.
+ */
+export function hasShotToHand(readers: ReaderSetLike, entities: EntityStore, registry: Registry, id: EntityId): boolean {
+  const ammo = weaponOf(entities, registry, id)?.weaponDef.launcher?.ammo;
+  if (ammo === undefined) return true;
+  const types = registry.table<{ id: string }>('items');
+  const isAmmo = (item: EntityId): boolean => {
+    const it = entities.get(item, C.Item);
+    return it !== undefined && it.count > 0 && types.byIndex(it.type)?.id === ammo;
+  };
+  const quiver = entities.get(id, C.Equipment)?.quiver ?? 0;
+  if (quiver !== 0 && entities.alive(quiver) && isAmmo(quiver)) return true;
+  if (!readers.has('13')) return false;
+  return readers.of<{ carriedItems(id: EntityId): EntityId[] }>('13').carriedItems(id).some(isAmmo);
 }
 
 export function threatScan(

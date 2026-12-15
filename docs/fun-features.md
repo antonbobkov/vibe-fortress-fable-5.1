@@ -131,6 +131,8 @@ Sources: the [flavour report](../reports/audits/2026-11-03-flavour-left-out.md) 
 | The long procession | Arrivals walk half the map to the centre wagon in a long procession (T-1191) | [10](02-systems/10-dwarves.md) | Kept |
 | Up for a drink, then back | Sheltering dwarves get up for a sit or a drink, then huddle by the fire again (T-1178) | [10](02-systems/10-dwarves.md) | Kept |
 | The indoor barrel first | Thirsty dwarves sneak to an indoor barrel before the yard's (T-1178) | [10](02-systems/10-dwarves.md) | Kept |
+| Bolts through the locked hatch | Two marksdwarves locked into the gate's gallery shot their last bolts at the ram's trollkin and stood a day and a half glaring at it with empty crossbows; then the forge made bolts, and 43 were in a quiver behind the hatch that was still locked: a soldier's kit is claimed from stock wherever it stands (`three-years-p2-4`, T-1224) | [16](02-systems/16-combat.md) § Equipment | Keep (T-1224's view): it is what keeps a shut gallery shooting; to remove, make the claim a haul to the soldier |
+| Locked in with the crossbows | The three-year player locked its gallery's hatch over its marksdwarves through a four-day raid alert: one stood two days in there at a thirst of 100, with 700 drinks in the halls below (`three-years-p2-4`, T-1224) | The player's, not the game's: a locked hatch shuts everyone in, 10 § Eating and drinking | Fixed in the script (T-1224): the hatch opens for a marksdwarf whose hunger or thirst is past its hold mark |
 
 ## Candidates, not yet planned
 

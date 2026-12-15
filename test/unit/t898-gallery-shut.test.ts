@@ -6,7 +6,7 @@ import { contentRegistry } from '@content/loader';
 import type { BuildingsReader, BuildingsSystem } from '@systems/buildings';
 import { TestWorld } from '../scenarios/test-world';
 import { HALL_Z, Z } from '../scenarios/three_years_fortress';
-import { GALLERY_WALL_WAIT_TICKS, askGalleryHatch, fireproofWallMaterial, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
+import { GALLERY_HATCH_TICKS, GALLERY_WALL_WAIT_TICKS, askGalleryHatch, fireproofWallMaterial, galleryHatch, galleryShut, keepGallery, keepGalleryHatch, type GalleryHost, type HatchShops } from '../scenarios/three_years_army';
 import type { WorkshopsReader } from '@systems/workshops';
 
 /**
@@ -183,5 +183,60 @@ describe('T-898 the three-year script keeps the gallery shut', () => {
     w.step(1);
     expect(buildings.at(wall) === 0 || buildings.get(buildings.at(wall))?.state !== 'built').toBe(true);
     expect(galleryShut(w, host)).toBe(false);
+  });
+});
+
+/**
+ * T-1224: the gallery holds no drink or food, and its hatch locked under the marksdwarves shut them
+ * in with nothing (10 § Eating and drinking). On `three-years-p2-4` a marksdwarf stood two days in the
+ * locked gallery of a four-day raid alert, thirst 100, with 700 drinks in the halls below. The hatch
+ * stands open while a marksdwarf in the room has a hunger or a thirst past its hold mark, and for
+ * `GALLERY_HATCH_TICKS` after, for his way down to the halls and back.
+ */
+describe('T-1224 the gallery lets a thirsty marksdwarf down', () => {
+  it('opens the locked hatch for a marksdwarf past his hold mark, and locks it again once he is back or the time is out', () => {
+    const { w, host } = closedGallery('t1224-relief');
+    const item = w.spawnItem('hatch', 'granite', w.index(sx + 4, sy - 2, Z));
+    const buildings = w.readers.of<BuildingsReader>('14');
+    const system = w.game.world.scheduler.byId('14') as BuildingsSystem;
+    system.completeNow(buildings.at(host.gallery!.stair), 0, item);
+    const hatch = galleryHatch(w, host);
+    expect(hatch).not.toBe(0);
+    const mark = w.spawnDwarf({ at: w.index(sx + 4, sy - 1, Z) });
+    w.setNeed(mark, 'thirst', 30);
+    w.step(1);
+    // The alert rose long ago and the marksdwarf holds the gallery: locked.
+    const since = w.tick - 2 * GALLERY_HATCH_TICKS;
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'manned, thirst 30: locked').toBe('locked');
+    // His thirst past its hold mark (67.5): open, for him to go down and drink.
+    w.setNeed(mark, 'thirst', 70);
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'thirst 70: open').toBe('open');
+    // Gone down and drunk: it stays open for his way back.
+    w.movement.teleport(mark, w.index(sx + 4, sy, HALL_Z));
+    w.setNeed(mark, 'thirst', 0);
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'below, on his way back: open').toBe('open');
+    // Back in the room: locked.
+    w.movement.teleport(mark, w.index(sx + 4, sy - 1, Z));
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'back: locked').toBe('locked');
+    // A hunger past its mark opens it too; a marksdwarf who does not come back is locked out once the time is out.
+    w.setNeed(mark, 'hunger', 70);
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'hunger 70: open').toBe('open');
+    w.movement.teleport(mark, w.index(sx + 4, sy, HALL_Z));
+    w.setNeed(mark, 'hunger', 0);
+    w.step(GALLERY_HATCH_TICKS);
+    w.movement.teleport(mark, w.index(sx + 4, sy, HALL_Z));
+    keepGalleryHatch(w, host, true, true, [mark], since);
+    w.step(1);
+    expect(buildings.get(hatch)?.mode, 'away past the time: locked').toBe('locked');
   });
 });
