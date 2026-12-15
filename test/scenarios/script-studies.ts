@@ -1,0 +1,147 @@
+import { reject, type Command, type CommandResult } from '@core/commands';
+import { C } from '@core/components';
+import type { StudyRow, WorkshopsReader } from '@systems/workshops';
+import type { TestWorld } from './test-world';
+
+/**
+ * T-1227: the player of a long script in a fortress that studies (`12` § Studies). The script asks
+ * for workshops and recipes as it always has; when the fortress has not worked one out, `command`
+ * hands the command here and the player orders its study in its place, as a player who finds a
+ * workshop greyed in the Build menu or a recipe locked in a workshop's list would:
+ *
+ * - a workshop not known: its study (and the study it waits on, `after`) is ordered, and the
+ *   placement is refused; the script places it again at its next look, as it does a placement
+ *   whose site was taken;
+ * - a recipe not known: its study is ordered, the order is refused, and the player gives the same
+ *   order again once the study is done (the script would not ask twice).
+ *
+ * A study is ordered at a built workshop of its kind (its magma variant too), first in that
+ * workshop's list, so that its trials run next; with none built, as a global order, which the
+ * first such workshop takes. A fortress that knows everything is never touched.
+ */
+
+/** The orders given again when their recipe's study is done, per world. */
+const waiting = new WeakMap<TestWorld, Command[]>();
+
+/** Per world: when each study was ordered, done or brought, for the measurements (tick). */
+export interface StudyLog {
+  readonly ordered: Map<string, number>;
+  /** Refused commands by what they asked for (a workshop type or a recipe id). */
+  readonly asked: Map<string, number>;
+}
+const logs = new WeakMap<TestWorld, StudyLog>();
+
+export function studyLog(w: TestWorld): StudyLog {
+  let log = logs.get(w);
+  if (log === undefined) {
+    log = { ordered: new Map(), asked: new Map() };
+    logs.set(w, log);
+  }
+  return log;
+}
+
+function studyRows(w: TestWorld): StudyRow[] {
+  const table = w.game.registry.table<StudyRow>('studies');
+  return table.ids().map((id) => table.byId(id) as StudyRow);
+}
+
+/** The study that opens a workshop type (its magma variant goes by its base), or a recipe. */
+function studyOf(w: TestWorld, what: { workshop?: string; recipe?: string }): StudyRow | undefined {
+  if (what.workshop !== undefined) {
+    const base = w.game.registry.table<{ id: string; magmaVariantOf?: string }>('buildings').byId(what.workshop)?.magmaVariantOf ?? what.workshop;
+    return studyRows(w).find((row) => row.workshop === base);
+  }
+  return studyRows(w).find((row) => row.recipes?.includes(what.recipe as string) === true);
+}
+
+/** A built workshop of the study's kind (its magma variant too), the first in entity order, or 0. */
+function host(w: TestWorld, at: string): number {
+  const entities = w.game.world.entities;
+  const buildings = w.game.registry.table<{ id: string; magmaVariantOf?: string }>('buildings');
+  for (const id of entities.with(C.Workshop)) {
+    const b = entities.get(id, C.Building);
+    if (b === undefined || b.state !== 'built') continue;
+    const type = buildings.byIndex(b.type)?.id;
+    if (type === at || (type !== undefined && buildings.byId(type)?.magmaVariantOf === at)) return id;
+  }
+  return 0;
+}
+
+/** Orders the study (its `after` first), unless it is done or ordered already. */
+function orderStudy(w: TestWorld, row: StudyRow, priority: number): void {
+  const reader = w.readers.of<WorkshopsReader>('12');
+  const view = reader.study(row.id);
+  if (view === undefined || view.done || view.orderedAt !== null) return;
+  if (row.after !== undefined && reader.study(row.after)?.done !== true) {
+    const after = w.game.registry.table<StudyRow>('studies').byId(row.after) as StudyRow;
+    orderStudy(w, after, priority);
+    return;
+  }
+  const at = host(w, row.at);
+  const result = w.game.world.applyCommand({ type: 'AddWorkOrder', workshopId: at, order: { studyId: row.id, priority } });
+  if (!result.ok) return;
+  studyLog(w).ordered.set(row.id, w.tick);
+  if (at === 0) return;
+  const last = reader.ordersOf(at).length - 1;
+  if (last > 0) w.game.world.applyCommand({ type: 'ReorderWorkOrder', workshopId: at, from: last, to: 0 });
+}
+
+function priorityOf(cmd: Command): number {
+  const order = cmd['order'] as Record<string, unknown> | undefined;
+  const p = order?.['priority'] ?? cmd['priority'];
+  return typeof p === 'number' && Number.isInteger(p) ? p : 5;
+}
+
+/**
+ * Gives again the orders whose study is done. `apply` is `command`'s own application, so the order
+ * is counted as the script's.
+ */
+export function giveWaitingOrders(w: TestWorld, apply: (cmd: Command) => CommandResult): void {
+  const list = waiting.get(w);
+  if (list === undefined || list.length === 0) return;
+  const reader = w.readers.of<WorkshopsReader>('12');
+  const still: Command[] = [];
+  const now: Command[] = [];
+  for (const cmd of list) {
+    const recipe = String((cmd['order'] as Record<string, unknown>)['recipeId'] ?? (cmd['order'] as Record<string, unknown>)['recipe']);
+    (reader.knowsRecipe(recipe) ? now : still).push(cmd);
+  }
+  waiting.set(w, still);
+  for (const cmd of now) apply(cmd);
+}
+
+/**
+ * The player's answer to a command the fortress cannot carry out until it has worked something out:
+ * the study is ordered and the command refused (`precondition_failed`, as 12 and 14 refuse it), or
+ * null for a command that is not of that kind, which `command` applies as ever.
+ */
+export function studyInstead(w: TestWorld, cmd: Command): CommandResult | null {
+  const scheduler = w.game.world.scheduler;
+  if (scheduler.byId('12') === undefined) return null;
+  const reader = w.readers.of<WorkshopsReader>('12');
+  if (!reader.studying()) return null;
+  let row: StudyRow | undefined;
+  let asked = '';
+  if (cmd.type === 'PlaceBuilding') {
+    const type = String(cmd['buildingType']);
+    if (reader.knowsWorkshop(type)) return null;
+    row = studyOf(w, { workshop: type });
+    asked = type;
+  } else if (cmd.type === 'AddWorkOrder') {
+    const order = cmd['order'] as Record<string, unknown> | undefined;
+    const ref = order?.['recipeId'] ?? order?.['recipe'];
+    if (order === undefined || order['studyId'] !== undefined || ref === undefined) return null;
+    const recipe = reader.recipe(ref as string | number);
+    if (recipe === undefined || reader.knowsRecipe(recipe.id)) return null;
+    row = studyOf(w, { recipe: recipe.id });
+    asked = recipe.id;
+    const list = waiting.get(w) ?? [];
+    if (!list.some((c) => JSON.stringify(c) === JSON.stringify(cmd))) list.push(cmd);
+    waiting.set(w, list);
+  } else return null;
+  if (row === undefined) return null;
+  const log = studyLog(w);
+  log.asked.set(asked, (log.asked.get(asked) ?? 0) + 1);
+  orderStudy(w, row, priorityOf(cmd));
+  return reject('precondition_failed');
+}

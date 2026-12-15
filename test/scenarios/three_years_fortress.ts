@@ -42,6 +42,7 @@ import { askGalleryHatch, galleryColumn, galleryFloor, galleryPost, galleryShut,
 import { GATE_JOURNAL, journalGate } from './three_years_gate_journal';
 import { SAPPER_DEPTH, SAPPER_START_RADIUS } from '@systems/threats/constants';
 import { keepMasonStone, stoneInReach } from './three_years_mason';
+import { STUDIES_AT_EMBARK } from '@systems/workshops/constants';
 
 export const Z = FLAT_TEST_SURFACE_Z;
 // Six levels below the surface puts rooms below Serene Vale's deeper soil.
@@ -123,6 +124,16 @@ const FIRST_BARRELS = 6;
  */
 export const THREE_YEARS_RELIEF = 1;
 
+/**
+ * T-1227: the three-year fortress stands for a new game, so it studies (`12` § Studies) when
+ * `STUDIES_AT_EMBARK` is on; `DEEPHOLM_STUDIES=1` or `0` forces it either way, for a measurement
+ * made before the switch. Its script orders the studies it needs (`script-studies.ts`).
+ */
+export function threeYearsStudies(): boolean {
+  const forced = process.env['DEEPHOLM_STUDIES'];
+  return forced === '1' ? true : forced === '0' ? false : STUDIES_AT_EMBARK;
+}
+
 export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none', relief: 0 | 1 | 2 | 3 = THREE_YEARS_RELIEF): TestWorld {
   const registry = contentRegistry();
   const spec = regionSpec(seed, { peril, wealth: 2, biome: 'temperate_forest', geology: 'mixed', traits: peril === 0 ? ['serene_vale'] : [], relief,
@@ -135,6 +146,7 @@ export function threeYearsWorld(seed: string, peril = 0, surfaceWildlife?: 'none
   const w = new TestWorld({ seed, registry, map, spec,
     systems,
     ...(surfaceWildlife === undefined ? {} : { surfaceWildlife }),
+    ...(threeYearsStudies() ? { studies: true } : {}),
     embark: threeYearsEmbark(registry, seed, peril) });
   instrument = attachThreeYearsMeasurements(w, seed);
   return w;
