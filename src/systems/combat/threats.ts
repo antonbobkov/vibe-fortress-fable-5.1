@@ -40,8 +40,17 @@ export function hostileReaches(
   to: TileIndex,
 ): boolean {
   if (!readers.has('pathing')) return true;
+  if (walksTo(readers, entities, hostileId, from, to)) return true;
+  return attacksFromRange(entities, registry, hostileId) && readers.pathing.lineOfFire(from, to);
+}
+
+/**
+ * § Threat detection's walk: whether creature `id` on `from` can walk to `to` or to a tile beside it on
+ * its level (its walker label, in its own movement class). On a tile its class has no label for, it can.
+ */
+function walksTo(readers: ReaderSetLike, entities: EntityStore, id: EntityId, from: TileIndex, to: TileIndex): boolean {
   const pathing = readers.pathing;
-  const cls = (entities.get(hostileId, C.Motion)?.movementClass ?? 'walker') as MovementClass;
+  const cls = (entities.get(id, C.Motion)?.movementClass ?? 'walker') as MovementClass;
   const label = pathing.labelOf(from, cls);
   if (label === 0) return true;
   if (pathing.labelOf(to, cls) === label) return true;
@@ -52,7 +61,42 @@ export function hostileReaches(
       if ((dx !== 0 || dy !== 0) && map.inBounds(at.x + dx, at.y + dy, at.z) && pathing.labelOf(map.index(at.x + dx, at.y + dy, at.z), cls) === label) return true;
     }
   }
-  return attacksFromRange(entities, registry, hostileId) && pathing.lineOfFire(from, to);
+  return false;
+}
+
+/**
+ * § Squads (T-NEW soldier takes unreachable target): whether soldier `id` on `from` can come at a
+ * creature on `to`: walk to it as § Threat detection's test has it, or strike it from where it stands,
+ * with a launcher or channel in hand (or a natural ranged attack) whose range takes in the distance
+ * (§ Targeting's: the larger horizontal offset plus twice the levels) and a clear line of fire.
+ */
+export function soldierReaches(
+  readers: ReaderSetLike,
+  entities: EntityStore,
+  registry: Registry,
+  id: EntityId,
+  from: TileIndex,
+  to: TileIndex,
+): boolean {
+  if (!readers.has('pathing')) return true;
+  if (walksTo(readers, entities, id, from, to)) return true;
+  const range = rangeOf(entities, registry, id);
+  if (range === undefined) return false;
+  const map = readers.map;
+  const a = map.unpack(from);
+  const b = map.unpack(to);
+  if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) + Math.abs(a.z - b.z) * 2 > range) return false;
+  return readers.pathing.lineOfFire(from, to);
+}
+
+/** The range a creature attacks from, as § Targeting's attack step takes it: its launcher's (12 unset), else its natural ranged attack's. */
+function rangeOf(entities: EntityStore, registry: Registry, id: EntityId): number | undefined {
+  const launcher = weaponOf(entities, registry, id)?.weaponDef.launcher;
+  if (launcher !== undefined) return launcher.range ?? 12;
+  const creature = entities.get(id, C.Creature);
+  if (creature === undefined) return undefined;
+  const row = registry.table<{ id: string; attacks?: { range?: number }[] }>('creatures').byIndex(creature.species);
+  return row?.attacks?.find((x) => typeof x.range === 'number' && x.range > 0)?.range;
 }
 
 export function threatScan(

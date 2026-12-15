@@ -29,7 +29,7 @@ import type { JobsReader } from '@systems/jobs';
 import type { CombatReader } from '@systems/combat/reader';
 import { HARMLESS_FIGHT_TICKS, PERCEPTION_RADIUS } from '@systems/combat/constants';
 import { fleeSource, stepFled } from '@systems/combat/fled';
-import { hostileReaches } from '@systems/combat/threats';
+import { hostileReaches, soldierReaches } from '@systems/combat/threats';
 
 /** "Idle dwarves are shown as 'No job' in the units panel." */
 export const NO_JOB = 'No job';
@@ -522,16 +522,16 @@ function hostilesInSight(ctx: TickContext, id: EntityId, first = false): EntityI
 }
 
 /**
- * T-1205: whether creature `id` can come at creature `other`, by 16 § Threat detection's test with
- * `id` as the one coming (`hostileReaches`): its walker label reaches `other`'s tile or a tile beside
- * it, or it attacks from range and has a clear line of fire to it.
+ * T-1205: whether creature `id` can come at creature `other`, by 16 § Squads' test (`soldierReaches`,
+ * the one its perception step takes a target by): its walker label reaches `other`'s tile or a tile
+ * beside it, or it attacks from range, `other` within its range, with a clear line of fire to it.
  */
 function canComeAt(ctx: TickContext, id: EntityId, other: EntityId): boolean {
   const map = ctx.world.map;
   const p = ctx.world.entities.get(id, C.Position);
   const q = ctx.world.entities.get(other, C.Position);
   if (p === undefined || q === undefined || !ctx.world.entities.alive(other)) return false;
-  return hostileReaches(ctx.readers, ctx.world.entities, ctx.registry, id, map.index(p.x, p.y, p.z), map.index(q.x, q.y, q.z));
+  return soldierReaches(ctx.readers, ctx.world.entities, ctx.registry, id, map.index(p.x, p.y, p.z), map.index(q.x, q.y, q.z));
 }
 
 /**
