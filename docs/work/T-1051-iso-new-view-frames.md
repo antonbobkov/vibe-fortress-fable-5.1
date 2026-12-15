@@ -30,6 +30,13 @@ lint, typecheck, docs:check; the iso unit tests; every iso and render golden byt
 
 The graphics frame budgets are judged on a runner-normalised figure, not raw ms, because GitHub's runners differ in speed by about 25 % and a frame is about twice the still frame of its own run. Normalised frame = frame ms × (4.0 / the same run's still-frame ms), what the frame would take on a runner whose still frame is 4.0 ms. The budget stays 8 ms on that figure, on two runs. (Recorded in performance-budget.md § Rendering budget and 23 § Graphical mode › Performance.) A run of frames after a change (a turn, a level change, a new season) is judged by every frame of it.
 
+## Decision (orchestrator, 2026-12-14, second)
+
+1. **The turn.** After a quarter turn, frames 38 and 40 (readying the held-back view's base, up to `ISO_READY_LAYERS_PER_FRAME` = 32 layers a frame) run 14 and 25–29 ms normalised. Spread that readying by time, as the held frames already are, so no frame after a turn goes over 8 ms normalised; the turn may show about 0.1 s later. The pixels of each shown frame must not change (0 pixels differ against the reference backend). Unit tests for the time-spread readying.
+2. **One-off frames.** A frame over 8 ms normalised fails only if it recurs in the same case on both runs. A one-off frame that a trace shows is garbage collection is noted, not failed; but if a trace shows a repeatable allocation burst behind it (such as the new season's frames 23, 29 and 59), cut the allocation where that is cheap. The rule goes in performance-budget.md § Rendering budget and in the measurement's verdict logic.
+
+Measured on two runs; T-1051 closes when every case meets the rule on both.
+
 ## Progress (2026-12-09, branch t1051-iso-render)
 
 Left open: the frames are much shorter but not all within 8 ms ([the measurement](../../reports/audits/2026-12-09-graphics-view-change-frames.md)). Done:

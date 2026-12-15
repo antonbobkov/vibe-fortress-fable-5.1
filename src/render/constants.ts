@@ -204,10 +204,17 @@ export const ISO_TINT_MADE_OPS = 5;
 
 /**
  * Once a held view's layers are drawn, the canvas backend makes ready what the frame that shows it
- * draws: this many tinted frames of its moving pictures a frame, then its base, this many layers a frame.
+ * draws: this many tinted frames of its moving pictures a frame; for the list handed the last time,
+ * its creatures' layered pictures (as many a frame as any frame makes); then its base and a frame of
+ * it ahead, at most ISO_READY_STEPS_PER_FRAME steps a frame (a layer of the base, or a picture or
+ * mark of the frame) and, on the game's clock, as many as the frames before did in ISO_READY_DRAW_MS,
+ * at least ISO_READY_STEPS_MIN (T-1051: so no frame after a turn is long, the turn showing a few
+ * frames later).
  */
 export const ISO_READY_TINTS_PER_FRAME = 48;
-export const ISO_READY_LAYERS_PER_FRAME = 32;
+export const ISO_READY_STEPS_PER_FRAME = 32;
+export const ISO_READY_DRAW_MS = 2;
+export const ISO_READY_STEPS_MIN = 4;
 
 /**
  * The bytes (width × height × 4) of the static layers' canvases the canvas backend keeps at most,

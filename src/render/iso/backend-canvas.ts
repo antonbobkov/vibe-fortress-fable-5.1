@@ -28,7 +28,7 @@
  */
 
 import type { CanvasFactory, CanvasLike, Ctx2D } from '@platform/canvas';
-import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_LAYERS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
+import { ISO_AHEAD_CANVAS_SHARE, ISO_AHEAD_DRAW_MS, ISO_FLASH_GAIN, ISO_HELD_DRAW_MS, ISO_LAYER_CANVAS_BYTES, ISO_LAYER_DRAW_OPS_MIN, ISO_LAYER_DRAW_OPS_PER_FRAME, ISO_READY_DRAW_MS, ISO_READY_STEPS_MIN, ISO_READY_STEPS_PER_FRAME, ISO_READY_TINTS_PER_FRAME, ISO_TINT_MADE_OPS } from '../constants';
 import type { Palette, Rgb } from '../palette';
 import type { FrameRef, SpriteAtlas } from '../sprites/atlas';
 import { TINT_CANVAS_LEFT, TintCache } from '../sprites/tint';
@@ -132,8 +132,14 @@ export class CanvasBackend {
   private readonly drawing = new Map<string, Drawing>();
   /** The layers built ahead not yet drawn into their canvases, the first handed first: drawn in settled frames. */
   private readonly aheadDrawing = new Map<string, Drawing>();
-  /** The held-back view's list (`DrawList.next`), made ready over the frames after its layers are drawn: its pictures' tinted frames (`at`), then its base. */
-  private readying: { readonly list: DrawList; readonly ops: readonly DrawOp[]; at: number } | null = null;
+  /**
+   * The held-back view's list (`DrawList.next`), made ready over the frames after its layers are drawn:
+   * its pictures' tinted frames (`at`); handed the last time (`frame`), its runs' pictures (from
+   * `level`'s op `op`); then its base, and with `frame` a frame of it ahead.
+   */
+  private readying: { readonly list: DrawList; readonly ops: readonly DrawOp[]; at: number; readonly frame: boolean; level: number; op: number } | null = null;
+  /** What a step of making a held-back view ready has taken on the clock, ms, over the frames before (null before the first). */
+  private readyMsPerStep: number | null = null;
   /** The bytes of the kept layers' canvases, and the most they may come to. */
   private keptBytes = 0;
   private readonly keptCap: number;
@@ -255,10 +261,9 @@ export class CanvasBackend {
       }
     }
     // The frame that hands over the held-back view's list (its moving pass made it) draws none of the held work.
-    // A list handed again for the base made ready makes no tinted frames ahead: the frame drawn ahead from it, in the next frame, makes the few it lacks.
+    // A list handed again for the base made ready makes the few tinted frames it lacks ahead too, and its frame is drawn ahead.
     if (list.next !== undefined) {
-      const again = this.composer !== null && this.composer.readyFor(list.next);
-      this.readying = { list: list.next, ops: again ? [] : [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0 };
+      this.readying = { list: list.next, ops: [...list.next.levels.flatMap((l) => l.moving), ...list.next.top], at: 0, frame: list.nextShows === true, level: 0, op: 0 };
       // Its layers built ahead and not drawn yet are drawn first, over the frames after, as a held view's.
       if (this.aheadDrawing.size > 0) {
         for (const level of list.next.levels) {
@@ -494,9 +499,12 @@ export class CanvasBackend {
 
   /**
    * The held-back view made ready, once its layers are drawn: the tinted frames its moving pictures
-   * and marks draw, ISO_READY_TINTS_PER_FRAME made a frame, then its base, ISO_READY_LAYERS_PER_FRAME
-   * layers a frame (from the next frame on, when this one made tinted frames). Then the backend is
-   * no longer behind, and the frame that shows the view finds them made.
+   * and marks draw, ISO_READY_TINTS_PER_FRAME made a frame; for the list handed the last time, its
+   * runs' pictures on their pages, as many a frame as any frame makes; then its base, and for that list
+   * a frame of it ahead, ISO_READY_STEPS_PER_FRAME steps a frame (with a clock, as many as the frames
+   * before took in ISO_READY_DRAW_MS, at least ISO_READY_STEPS_MIN), each part from the next frame on
+   * when this one made any of the part before. Then the backend is no longer behind, and the frame that
+   * shows the view finds them made.
    */
   private readyNext(): void {
     const r = this.readying;
@@ -508,8 +516,46 @@ export class CanvasBackend {
     }
     this.tintSheet.flush();
     if (r.at < r.ops.length || made > 0) return;
-    if (this.composer !== null && !this.composer.prepare(r.list, ISO_READY_LAYERS_PER_FRAME)) return;
-    this.readying = null;
+    const composer = this.composer;
+    if (composer === null) {
+      this.readying = null;
+      return;
+    }
+    if (r.frame && !this.readyRuns(r)) return;
+    const clock = this.clock;
+    const rate = this.readyMsPerStep;
+    const steps = clock === null || rate === null || rate <= 0 ? ISO_READY_STEPS_PER_FRAME : Math.max(ISO_READY_STEPS_MIN, Math.min(ISO_READY_STEPS_PER_FRAME, Math.floor(ISO_READY_DRAW_MS / rate)));
+    const t0 = clock === null ? 0 : clock();
+    const done = composer.prepare(r.list, steps, r.frame);
+    const used = composer.readySteps;
+    if (clock !== null && used > 0) {
+      const now = (clock() - t0) / used;
+      this.readyMsPerStep = rate === null ? now : (rate + now) / 2;
+    }
+    if (done) this.readying = null;
+  }
+
+  /**
+   * The runs of the held-back view's moving pictures (a creature's layers drawn as one) put on the
+   * runs' pages, the frame's share (STACKS_MADE_PER_FRAME) a frame: whether they all are and none was
+   * made this frame. The frame drawn ahead then draws each from its page; one made in its midst, on a
+   * page it has drawn from, would wait for those draws each time.
+   */
+  private readyRuns(r: NonNullable<CanvasBackend['readying']>): boolean {
+    const levels = r.list.levels;
+    const made = this.stacksMade;
+    for (; r.level < levels.length; r.level += 1, r.op = 0) {
+      const moving = (levels[r.level] as DrawList['levels'][number]).moving;
+      while (r.op < moving.length) {
+        const n = this.runAt(moving, r.op);
+        if (n > 1) {
+          if (this.stacksMade >= STACKS_MADE_PER_FRAME) return false;
+          this.keptStack(moving, r.op, n);
+        }
+        r.op += n;
+      }
+    }
+    return this.stacksMade === made;
   }
 
   /** The tinted frames (and a silhouette's canvas) an op draws, made now: how many were made. */

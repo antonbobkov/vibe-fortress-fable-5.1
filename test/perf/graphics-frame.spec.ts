@@ -24,7 +24,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { PageResult } from './graphics-frame-page';
-import { type BudgetCase, budgetRows, FRAME_BUDGET_MS, normalisedMs, STILL_REFERENCE_MS } from './graphics-frame';
+import { budgetCases, budgetRows, FRAME_BUDGET_MS, normalisedMs, STILL_REFERENCE_MS } from './graphics-frame';
 import { type BackendBytes, backendTotal, mb } from './graphics-memory';
 
 // T-1194: with GRAPHICS_HALLS set, the played halls too, on their land's level with a hill over it (the hill ghost's paired trial).
@@ -330,25 +330,13 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
         ? `${label}: none`
         : `${label}: ${t.differ} pixels differ; frame ${range(t.frame)} ms, normalised ${nRange(t.frame)} = build ${range(t.build)} + draw ${range(t.draw)} (the static layers alone ${range(t.drawStatic)}); ${t.layers} layers, ${t.moving} moving ops; mean parts: ${t.parts}${t.slow.length === 0 ? '' : `; over 8 ms: ${t.slow.join('; ')}`}${t.sim[2] > 0.05 ? `; the world's ticks before it ${range(t.sim)}, with the frame ${range(t.withSim)}` : ''}`;
     const parts = (label: string, ts: readonly number[], ps: readonly string[]): string => [`  ${label}, by frame:`, ...ts.map((t, k) => `    ${k + 1}: ${ms(t)} ms [${n(t)} normalised]: ${ps[k] ?? ''}`)].join('\n');
-    const cases: BudgetCase[] = [
-      { name: 'still', median: r.still.frame[0] },
-      ...(r.moved === null ? [] : [{ name: 'one item moved a tile each frame', median: r.moved.frame[0] }]),
-      { name: 'at 4×', median: r.played.frame[0] },
-      { name: 'at 4× in a snowfall', median: r.snowfall.frame[0] },
-      { name: 'at 4× at zoom 1', median: r.playedZoom1.frame[0] },
-      { name: 'at 4× at zoom 4', median: r.playedZoom4.frame[0] },
-      { name: 'after a turn', frames: r.turn },
-      { name: 'after a level down', frames: r.level },
-      { name: 'after a level down from a still view', frames: r.levelStill },
-      { name: 'after a level up from a still view', frames: r.levelUpStill },
-      { name: 'after a new season', frames: r.season },
-    ];
+    const cases = budgetCases(r);
     const budget = budgetRows(cases, stillMs);
     budgets.push(budget);
     const budgetLine = (b: (typeof budget)[number]): string =>
       b.at === 0
-        ? `    ${b.name}: median ${ms(b.raw)} ms, normalised ${ms(b.normalised)}: ${b.within ? 'within' : 'over'}`
-        : `    ${b.name}: the longest frame ${b.at}, ${ms(b.raw)} ms, normalised ${ms(b.normalised)} (${ms(b.normalised / FRAME_BUDGET_MS)}× the budget); ${b.over} of ${b.of} frames over normalised; the longest after the first ${ms(b.restNormalised)}: ${b.within ? 'within' : 'over'}`;
+        ? `    ${b.name}: median ${ms(b.raw)} ms, normalised ${ms(b.normalised)}: ${b.within ? 'within' : 'over'} on this run`
+        : `    ${b.name}: the longest frame ${b.at}, ${ms(b.raw)} ms, normalised ${ms(b.normalised)} (${ms(b.normalised / FRAME_BUDGET_MS)}× the budget); ${b.over} of ${b.of} frames over normalised${b.over === 0 ? '' : ` (${b.overFrames.map((f) => `${f.at}: ${ms(f.normalised)}`).join(', ')})`}; the longest after the first ${ms(b.restNormalised)}: ${b.within ? 'within' : 'over'} on this run`;
     console.log(
       [
         `${fixture} (atlas ${ms(r.atlasMs)} ms; a one-pixel read ${ms(r.readMs)} ms, in each draw)`,
@@ -389,9 +377,8 @@ test('T-968 graphics frame in the browser', async ({ page, browser }) => {
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 1 (2[1-9]|[3-5]\d|60)$/).join('\n'));
     // T-1090: the same at zoom 4, the most zoomed-in view.
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm at 4× at zoom 4 (2[1-9]|[3-5]\d|60)$/).join('\n'));
-    // T-1051: the frames after a turn that make the held-back view ready and show it (frames 30–60), each on its own when over 8 ms.
+    // T-1051: the frames after a turn that make the held-back view ready and show it (frames 30–60).
     if (profile) console.log(profileOf(events, /^reference-fortress\.deepholm turn (3\d|[45]\d|60)$/).join('\n'));
-    if (profile) for (const k of [38, 40]) console.log(profileOf(events, new RegExp(`^reference-fortress\\.deepholm turn ${k}$`)).join('\n'));
   }
   if (cdp !== null) console.log(allocations.lines(60, 15).join('\n'));
   expect(errors).toEqual([]);
