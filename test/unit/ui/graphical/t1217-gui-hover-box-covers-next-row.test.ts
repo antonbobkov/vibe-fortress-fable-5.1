@@ -117,7 +117,7 @@ describe('T-1217 a panel\'s hover box stands beside the panel', () => {
     expect(boxesOf(s)[0]).toEqual({ col: 4, row: 5, cols: Array.from(caption).length + 2, rows: 1 });
   });
 
-  it('graphics, 1920 × 1080: the Animals panel\'s close button: its box stands below-left of it, the tabs and `2 Wild` still drawn', async () => {
+  it('graphics, 1920 × 1080: the Animals panel\'s close button: its box stands left of it, under the stock bar, the tabs and `2 Wild` still drawn', async () => {
     const g = await halls();
     g.handleKey({ key: 'n', repeat: false, shift: false, ctrl: false, alt: false, meta: false });
     g.render();
@@ -126,9 +126,12 @@ describe('T-1217 a panel\'s hover box stands beside the panel', () => {
     const { before, after, box, side } = hover(g, close);
     expect(overlaps(box, side)).toBe(false);
     expect(box.col + box.cols).toBe(side.col);
-    // Below-left: the row under the close button's, under the stock bar.
+    // From the hovered row down, under the stock bar: the panel lies over the map under the bar
+    // (T-1222), so the box stands left of the button on its row; beside the map the title row is the
+    // bar's and the box stood below-left.
     expect(close.row).toBe(side.row);
-    expect(box.row).toBe(close.row + 1);
+    expect(g.compositor.layout.over).toBe(true);
+    expect(box.row).toBe(close.row);
     expect(after).toEqual(before);
     expect(after.join('\n')).toMatch(/Wild \(\d+\)/u);
   }, 120_000);

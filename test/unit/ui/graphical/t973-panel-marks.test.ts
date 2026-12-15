@@ -56,6 +56,16 @@ const marksOf = <K extends UiMark['kind']>(s: Surface, kind: K, box?: Rect): Of<
   s.marks.filter((m): m is Of<K> => m.kind === kind && (box === undefined || inside(m.rect, box)));
 const hitRects = (s: Surface, box: Rect): Rect[] => s.hits.map((h) => h.rect).filter((r) => inside(r, box));
 
+/**
+ * Rects with their rows numbered in order, top first: graphics lays a short panel over the map under
+ * the stock bar (T-1222), a row lower than glyph mode, a band of keys at its foot moved up; the
+ * order of its rows stays.
+ */
+function ranked(rs: readonly Rect[]): Rect[] {
+  const rows = [...new Set(rs.map((r) => r.row))].sort((p, q) => p - q);
+  return rs.map((r) => ({ ...r, row: rows.indexOf(r.row) }));
+}
+
 describe('T-973 the sidebar, the marked rows and the world generation box', () => {
   it('the sidebar is one panel over its cells, titled as its title row, recorded before the title row\'s key caps', async () => {
     const game = await fortress('graphics');
@@ -110,8 +120,9 @@ describe('T-973 the sidebar, the marked rows and the world generation box', () =
     expect(rows.length).toBeGreaterThanOrEqual(2);
     expect(rows.filter((m) => m.marked)).toHaveLength(1);
     expect(rows.filter((m) => m.selected)).toHaveLength(1);
-    expect(marksOf(a, 'row', side).filter((m) => m.rect.row > side.row + 6)).toEqual([]);
-    expect(hitRects(b, side)).toEqual(hitRects(a, side));
+    const aside = glyph.compositor.layout.sidebar as Rect;
+    expect(marksOf(a, 'row', aside).filter((m) => m.rect.row > aside.row + 6)).toEqual([]);
+    expect(ranked(hitRects(b, side))).toEqual(ranked(hitRects(a, aside)));
   }, 60000);
 
   it('the world generation preview\'s box is a panel over its lines', async () => {
@@ -160,8 +171,8 @@ describe('T-1023 the labor grids\' one-cell boxes', () => {
       // The glyph under the mark is the box's state as glyph mode draws it.
       expect(b.lines()[m.rect.row]?.charAt(m.rect.col)).toBe(m.on ? '■' : '□');
     }
-    // The graphics head is three rows (T-1080), so the clicks move down, but there are as many.
-    expect(hitRects(b, side).length).toBe(hitRects(a, side).length);
+    // The graphics head is three rows (T-1080), so the clicks move down, but there are as many (each in its own sidebar: graphics lays it over the map, T-1222).
+    expect(hitRects(b, side).length).toBe(hitRects(a, glyph.compositor.layout.sidebar as Rect).length);
   }, 60000);
 
   it('the labor manager draws each box as a lamp of its state across its column (T-1079), its tint kept in the cell, its clicks kept', async () => {

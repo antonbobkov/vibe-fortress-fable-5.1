@@ -122,11 +122,19 @@ describe('T-929 the display key', () => {
     const rect = underStockBar(g.compositor.layout.map);
     expect(cells).not.toBeNull();
     // Every map cell the interface does not write over is a hole, and a hole reads as a space.
+    // Zones, short, lies over the map (T-1222): its cells are not the map's.
+    const side = g.compositor.layout.over === true ? g.compositor.layout.sidebar : null;
+    const panel = (col: number, row: number): boolean => side !== null && col >= side.col && row >= side.row && row < side.row + side.rows;
     let holes = 0;
+    let open = 0;
     for (let row = rect.row; row < rect.row + rect.rows; row += 1) {
-      for (let col = rect.col; col < rect.col + rect.cols; col += 1) if (cells?.glyph[row * cells.cols + col] === GLYPH_MAP_HOLE) holes += 1;
+      for (let col = rect.col; col < rect.col + rect.cols; col += 1) {
+        if (panel(col, row)) continue;
+        open += 1;
+        if (cells?.glyph[row * cells.cols + col] === GLYPH_MAP_HOLE) holes += 1;
+      }
     }
-    expect(holes).toBeGreaterThan(rect.cols * rect.rows * 0.9);
+    expect(holes).toBeGreaterThan(open * 0.9);
     expect(mapText(g).join('\n')).not.toEqual(glyphMap.join('\n'));
     expect({ hash: g.host.headless.hash(), camX: g.ui.camX, camY: g.ui.camY, z: g.ui.z, panel: g.ui.panel, tick: g.host.readers.calendar.tick }).toEqual(before);
 

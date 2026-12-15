@@ -40,7 +40,8 @@ describe('T-1039 the Labors panel\'s column heads keep their names', () => {
     expect(heads.every((m) => m.rect.row === row)).toBe(true);
     // The glyph head row: the name column's blanks, then `AnC AnT Bre …`, each head at its column's
     // first cell; in graphics mode the same row under the icons (T-1080).
-    const glyphRow = Array.from(glyph.s.lines()[row] ?? '');
+    // Graphics lays the short panel over the map under the stock bar, a row lower than beside it (T-1222).
+    const glyphRow = Array.from(glyph.s.lines()[row - (box.row - glyph.box.row)] ?? '');
     const letterRow = row + (heads[0] as UiMark).rect.rows;
     const gfxRow = Array.from(gfx.s.lines()[letterRow] ?? '');
     for (const m of heads) {
@@ -52,6 +53,6 @@ describe('T-1039 the Labors panel\'s column heads keep their names', () => {
       const id = m.sprite.slice('icon:labor/'.length);
       expect(gfx.s.tooltipAt(m.rect.col, row)?.text).toBe(registry.table<{ id: string; name: string }>('labors').byId(id)?.name);
     }
-    expect(glyph.s.marks.some((m) => m.kind === 'icon' && m.rect.row === row)).toBe(false);
+    expect(glyph.s.marks.some((m) => m.kind === 'icon' && m.rect.row === row - (box.row - glyph.box.row))).toBe(false);
   }, 60000);
 });

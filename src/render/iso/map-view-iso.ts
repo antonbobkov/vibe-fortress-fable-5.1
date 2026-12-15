@@ -35,7 +35,10 @@ export interface IsoViewSource {
   map(): MapReader | null;
   /** The map rect, device px of the canvas. */
   rect(): PxRect;
-  /** The map rect in cells: the glyph view whose top-left tile `camX`, `camY` is. */
+  /**
+   * The glyph view's map rect in cells, whose top-left tile `camX`, `camY` is: the map rect, or with
+   * a panel laid over the map (graphics mode alone lays one so) the map rect with the sidebar beside it.
+   */
   cells(): { readonly cols: number; readonly rows: number };
   /** The map view's width with the sidebar shut, device px: what the `Auto` zoom measures, so a panel opening does not change it. */
   autoWidth(): number;
@@ -89,6 +92,8 @@ export class IsoMapView implements MapView {
   private owed: { x: number; y: number } | null = null;
   /** The whole grid at the last question ({@link IsoViewSource.grid}): when it changes, the window was resized and the centre is kept. */
   private grid: { cols: number; rows: number; cellPx: number } | null = null;
+  /** The glyph view's cells the glyph camera was last written back on. */
+  private glyphCells: { cols: number; rows: number } | null = null;
 
   constructor(private readonly source: IsoViewSource) {}
 
@@ -115,9 +120,11 @@ export class IsoMapView implements MapView {
     const was = this.grid;
     const resized = grid !== null && was !== null && (grid.cols !== was.cols || grid.rows !== was.rows || grid.cellPx !== was.cellPx);
     if (grid !== null && (was === null || resized)) this.grid = { cols: grid.cols, rows: grid.rows, cellPx: grid.cellPx };
+    const cells = this.source.cells();
+    const glyphMoved = this.glyphCells !== null && (this.glyphCells.cols !== cells.cols || this.glyphCells.rows !== cells.rows);
     if (this.seen === null || this.seen.camX !== g.camX || this.seen.camY !== g.camY) {
-      const c = this.source.cells();
-      cam.fromGlyph(g.camX, g.camY, c.cols, c.rows);
+      cam.fromGlyph(g.camX, g.camY, cells.cols, cells.rows);
+      this.glyphCells = { cols: cells.cols, rows: cells.rows };
       this.owed = null;
     } else if (resized || (this.size !== null && (this.size.w !== r.w || this.size.h !== r.h))) {
       // The window was resized, or the sidebar opened or shut: the centre stays (23 § Graphical mode ›
@@ -132,6 +139,9 @@ export class IsoMapView implements MapView {
       }
       this.size = { w: r.w, h: r.h };
       cam.clamp();
+      this.writeBack();
+    } else if (glyphMoved) {
+      // A panel laid over the map opened or shut: the map rect is the same, the glyph view's is not; the glyph camera follows the centre.
       this.writeBack();
     }
     if (this.owed !== null && this.source.held?.() !== true) {
@@ -153,6 +163,7 @@ export class IsoMapView implements MapView {
     const c = this.source.cells();
     // Not clamped: the glyph view clamps its own when it draws, and a load in graphics mode gets this centre back whole.
     const g = cam.toGlyph(c.cols, c.rows, false);
+    this.glyphCells = { cols: c.cols, rows: c.rows };
     const glyph = this.source.glyph;
     glyph.camX = g.camX;
     glyph.camY = g.camY;
@@ -178,7 +189,7 @@ export class IsoMapView implements MapView {
   tileAtCell(col: number, row: number): TilePoint | null {
     const r = this.source.rect();
     const c = this.source.cells();
-    const cell = c.cols > 0 ? r.w / c.cols : 1;
+    const cell = this.source.grid?.().cellPx ?? (c.cols > 0 ? r.w / c.cols : 1);
     return this.tileAt((col + 0.5) * cell, (row + 0.5) * cell);
   }
 
@@ -263,7 +274,9 @@ export class IsoMapView implements MapView {
    * rect: a cursor step moves a diamond half its width across and half its height down. The boxes
    * over the map (the minimap and the level gauge, {@link IsoViewSource.occluded}) count as outside
    * it: a diamond that would lie within the margin of them is moved up or left, whichever takes
-   * fewer steps, until it is clear.
+   * fewer steps, until it is clear; so does a panel laid over the map ({@link IsoViewSource.panel}),
+   * left by moving the diamond down or left. A way that would bring it onto the other box is not
+   * taken while the other way leaves it clear of both.
    */
   marginPan(p: TilePoint, margin: number): { dx: number; dy: number } {
     const cam = this.camera();
@@ -287,7 +300,11 @@ export class IsoMapView implements MapView {
     if (clear === null) return { dx, dy };
     const ux = Math.ceil(clear.x / stepX);
     const uy = Math.sign(clear.y) * Math.ceil(Math.abs(clear.y) / stepY);
-    return ux <= Math.abs(uy) ? { dx: dx + ux, dy } : { dx, dy: dy + uy };
+    const left = { dx: dx + ux, dy };
+    const vertical = { dx, dy: dy + uy };
+    const free = (p: { dx: number; dy: number }): boolean => this.clearOfBoxes(s.x - p.dx * stepX, s.y - p.dy * stepY, mx, my) === null;
+    if (ux <= Math.abs(uy)) return free(left) || !free(vertical) ? left : vertical;
+    return free(vertical) || !free(left) ? vertical : left;
   }
 
   /**
@@ -346,7 +363,7 @@ export class IsoMapView implements MapView {
    * within `margin` diamond widths of it (the panel covers the right, and the view keeping its
    * centre as the rect narrows leaves the left), or under the panel laid over the map or within the
    * margin of its left edge: the picture moves sideways until the tile is in the middle of the
-   * rect's width, then up or left (whichever is shorter) when the boxes over the map lie there.
+   * rect's width (of the part left of that panel, for a tile under it), then up or left (whichever is shorter) when the boxes over the map lie there.
    */
   reveal(p: TilePoint, margin: number): boolean {
     const cam = this.camera();
@@ -359,7 +376,8 @@ export class IsoMapView implements MapView {
     // Under the panel laid over the map, or within the margin of it.
     const under = panel !== null && s.x >= panel.x - r.x - edge && s.y >= panel.y - r.y && s.y < panel.y - r.y + panel.h + (ISO_TILE_H * cam.zoom) / 2;
     if (s.x >= edge && s.x <= r.w - edge && !under) return false;
-    let dx = s.x - r.w / 2;
+    // To the middle of the rect's width, or of the part left of the panel laid over it.
+    let dx = s.x - (under && panel !== null ? (panel.x - r.x) / 2 : r.w / 2);
     let dy = 0;
     const clear = this.clearOfBoxes(s.x - dx, s.y, tileW / 2, (ISO_TILE_H * cam.zoom) / 2);
     if (clear !== null) {

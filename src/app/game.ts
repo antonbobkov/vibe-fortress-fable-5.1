@@ -742,7 +742,7 @@ export class Game {
         return { x: r.col * cell, y: r.row * cell, w: r.cols * cell, h: r.rows * cell };
       },
       cells: () => {
-        const r = this.mapGrid();
+        const r = this.glyphGrid();
         return { cols: r.cols, rows: r.rows };
       },
       autoWidth: () => this.cols * this.atlas.cellPx,
@@ -2383,7 +2383,10 @@ export class Game {
   }
 
   private mapCols(): number {
-    return this.compositor.layout.map.cols > 0 ? this.compositor.layout.map.cols : this.cols;
+    const layout = this.compositor.layout;
+    // A panel graphics mode laid over the map stands beside it once glyph mode is back.
+    if (layout.over === true && this.mapPainter === null) return computeLayout(this.cols, this.rows, true).map.cols;
+    return layout.map.cols > 0 ? layout.map.cols : this.cols;
   }
 
   /**
@@ -2399,7 +2402,18 @@ export class Game {
     if (this.layoutPending) return computeLayout(this.cols, this.rows, this.ui.panel !== null && this.ui.sidebar, this.mapPainter === null ? null : this.fortress.sidebarOver()).map;
     const fitted = layout.cols > 0 && (layout.cols !== this.cols || layout.rows !== this.rows);
     if (!fitted) return { ...layout.map, cols: this.mapCols(), rows: this.mapRows() };
-    return computeLayout(this.cols, this.rows, layout.sidebar !== null, layout.over === true && layout.sidebar !== null ? layout.sidebar.rows : null).map;
+    const over = this.mapPainter !== null && layout.over === true && layout.sidebar !== null ? layout.sidebar.rows : null;
+    return computeLayout(this.cols, this.rows, layout.sidebar !== null, over).map;
+  }
+
+  /**
+   * The glyph view's map rect in cells: the graphics view's, or with a panel laid over the map the
+   * rect the sidebar beside the map leaves, so the saved camera (`camX`, `camY`, its top left) is
+   * the one glyph mode draws with the same panel open (graphical-mode.md § The camera).
+   */
+  private glyphGrid(): Rect {
+    const over = this.layoutPending ? this.mapPainter !== null && this.fortress.sidebarOver() !== null : this.compositor.layout.over === true;
+    return over ? computeLayout(this.cols, this.rows, true).map : this.mapGrid();
   }
 
   private mapRows(): number {

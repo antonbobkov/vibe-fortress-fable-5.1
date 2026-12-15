@@ -119,8 +119,12 @@ describe('T-1158 the tool cursor and a drag stay off the boxes over the graphica
 
   it('right after a panel opens or closes (no draw between), the boxes are where the next draw puts them', async () => {
     const g = await hallsGraphics();
+    // A short window: Designate, laid over the map, reaches down to the boxes, which step left of it (T-1222).
+    g.resize(1280, 520, 1);
+    g.render();
     // Where the boxes sit beside the panel, and where they sit with no panel.
     digArmed(g);
+    expect(g.compositor.layout.over).toBe(true);
     const beside = g.fortress.minimap.layout();
     closePanel(g);
     g.render();

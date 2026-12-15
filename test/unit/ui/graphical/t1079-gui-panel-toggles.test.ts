@@ -151,8 +151,9 @@ describe('T-1080 the Labors panel\'s head in graphics mode', () => {
         expect(icons.some((o) => o !== m && (o.rect.col === m.rect.col + 2 || o.rect.col + 1 === m.rect.col - 1))).toBe(false);
       }
     }
-    // The letters row is the glyph head row, two rows lower.
-    const glyphHead = a.lines()[top] ?? '';
+    // The letters row is the glyph head row, two rows lower (the panel laid over the map under the stock bar a row lower than beside it, T-1222).
+    const shift = side.row - (glyph.compositor.layout.sidebar as Rect).row;
+    const glyphHead = a.lines()[top - shift] ?? '';
     expect((lines[top + 2] ?? '').slice(side.col, side.col + side.cols)).toBe(glyphHead.slice(side.col, side.col + side.cols));
     expect(marksOf(a, 'icon', side).some((m) => m.sprite.startsWith('icon:labor/'))).toBe(false);
     // The boxes sit under their icons' first cells.
