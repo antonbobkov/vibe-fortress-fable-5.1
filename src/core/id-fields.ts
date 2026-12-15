@@ -50,6 +50,21 @@ export const ID_FIELDS: readonly IdField[] = Object.freeze([
   { component: 'Crop', path: 'plant', table: 'plants', orString: false },
 ]);
 
+/**
+ * Id fields whose negative numbers name a row of another table. Not generated: `schemas/components.md`
+ * says it in a comment, "a study order: minus its Idx<StudyDef>" (12 § Studies). A negative number
+ * is saved as `prefix` and that row's id (a study order as its trial recipe's id, `study:ws_kiln`,
+ * the prefix `TRIAL_PREFIX` of `systems/workshops/studies.ts`), and read back to the negative number
+ * (`save-format.md` § Versions, T-1234).
+ */
+export const NEGATED_ID_FIELDS: readonly { readonly component: string; readonly path: string; readonly table: string; readonly prefix: string }[] = Object.freeze([
+  { component: 'Workshop', path: 'orders[].recipe', table: 'studies', prefix: 'study:' },
+]);
+
+function negatedOf(f: IdField): { readonly table: string; readonly prefix: string } | undefined {
+  return NEGATED_ID_FIELDS.find((n) => n.component === f.component && n.path === f.path);
+}
+
 /** The id fields of one component. */
 export function idFieldsOf(component: string): readonly IdField[] {
   return ID_FIELDS.filter((f) => f.component === component);
@@ -104,8 +119,10 @@ export function idsToStrings(component: string, value: unknown, registry: Regist
   for (let k = 0; k < fields.length; k += 1) {
     const f = fields[k] as IdField;
     const table = registry.table(f.table);
+    const negated = negatedOf(f);
     mapPath(copy, f.path.split('.'), (leaf) => {
       if (typeof leaf !== 'number') return leaf;
+      if (leaf < 0 && negated !== undefined) return `${negated.prefix}${registry.table(negated.table).idOf(-leaf)}`;
       return leaf === 0 ? null : table.idOf(leaf);
     });
   }
@@ -122,9 +139,13 @@ export function stringsToIds(component: string, value: unknown, registry: Regist
   for (let k = 0; k < fields.length; k += 1) {
     const f = fields[k] as IdField;
     const table = registry.table(f.table);
+    const negated = negatedOf(f);
     mapPath(value, f.path.split('.'), (leaf) => {
       if (leaf === null) return f.orString ? null : 0;
       if (typeof leaf !== 'string') return leaf;
+      if (negated !== undefined && leaf.startsWith(negated.prefix) && !table.has(leaf)) {
+        return -registry.table(negated.table).index(leaf.slice(negated.prefix.length));
+      }
       if (f.orString && !table.has(leaf)) return leaf;
       return table.index(leaf);
     });
@@ -150,8 +171,16 @@ export function referencedIds(
       const row = rows[r] as readonly [number, unknown];
       for (let k = 0; k < fields.length; k += 1) {
         const f = fields[k] as IdField;
+        const negated = negatedOf(f);
         const copy = clonePlain(row[1]);
         mapPath(copy, f.path.split('.'), (leaf) => {
+          // A negated id names a row of its own table; one that table lacks is referenced whole
+          // (`study:ws_gone`), which no table has, so the soft match refuses it.
+          if (negated !== undefined && typeof leaf === 'string' && leaf.startsWith(negated.prefix)) {
+            const id = leaf.slice(negated.prefix.length);
+            out.add(isId === undefined || isId(negated.table, id) ? id : leaf);
+            return leaf;
+          }
           if (typeof leaf === 'string' && (!f.orString || isId === undefined || isId(f.table, leaf))) out.add(leaf);
           return leaf;
         });
