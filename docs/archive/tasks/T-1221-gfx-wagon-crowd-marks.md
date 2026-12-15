@@ -1,5 +1,7 @@
 # T-1221 — At the wagon the dwarves read as stickers: cut-outs, a count and blue bars
 
+**Closed:** 2026-12-15, in af5e7763.
+
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 6) · **Size:** S · **Needs:** mock-ups, then a look decision (owner or orchestrator) · **Status:** open
 
 ## Why
@@ -50,3 +52,7 @@ Mock-ups 2026-12-14 (branch `t-pt12-look`): `reports/designs/2026-12-14-playtest
 ## Decision
 
 2026-12-15 (orchestrator, a play-test finding): **B**. A tile of sleepers shows one blue "z×N" mark, and a lone sleeper a 5 px z. The daytime crowd is already gone since T-1214.
+
+## Done
+
+2026-12-15 (branch `t-pt12-looks-build`): B built. The sleeper's `z` is 5 px (`fx:sleep_z`, its bottom where the 3 px one's was). A tile of sleepers shows one `z×N` in `dwarf_asleep`, not darkened by the night (the count's numerals were lit as the tile, so at night they sank into the roof while the `z` stayed bright), and its sleepers draw no `z` of their own. "A tile of sleepers" is two or more, every one asleep (the mock-up's was more than three: three sleepers still drew three `z`s); a crowd with one awake keeps the white count and each shown sleeper's `z`. Spec 23 § Creatures. Test `t1221-sleepers-mark.test.ts`; `t1200-sleeper-z.test.ts`'s `z` place moved with its size. Before/after at 1920 × 1080: `out/t-pt12-looks-build-shots/wagon-eve4-*-crop.png`, `wagon-night4-*-crop.png`, `wagon-eve2-*-crop.png`.

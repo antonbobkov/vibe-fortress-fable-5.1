@@ -46,7 +46,7 @@ import { chiselBite, dwarfLayers, HUMANOID_FRAMES, workBite } from '../../sprite
 import { spellKey, WARD_SHELL_KEY } from '../../sprites/art/effects';
 import { gearStack, toolKey } from '../../sprites/art/gear-layers';
 import { SHADOW_KEY, SHADOW_OP_ALPHA } from '../../sprites/art/ground-shadow';
-import { SLEEP_Z_KEY } from '../../sprites/art/sleep';
+import { SLEEP_Z_KEY, SLEEP_Z_RUNS, SLEEP_Z_SIZE } from '../../sprites/art/sleep';
 import type { FrameRef, ResolvedSprite, SpriteAtlas } from '../../sprites/atlas';
 import type { SpriteKey } from '../../sprites/keys';
 import type { Raster } from '../../sprites/raster';
@@ -928,22 +928,24 @@ function drawRaiderRing(ctx: LayerContext, tile: LayerTile, c: SceneCreature, x:
 /** The outer raider ring's opacity on each frame of its beat. */
 const RAIDER_GLOW: readonly number[] = [0.6, 0.45, 0.3, 0.45];
 
-/** Where a sleeper's `z` lies, world px of its top left: over the sleeper's anchor `(x, y)`, rising a pixel a step on the fast clock (23 § Animation). */
+/**
+ * Where a sleeper's `z` lies, world px of its top left: over the sleeper's anchor `(x, y)`, its
+ * bottom row 10 px over it, rising a pixel a step on the fast clock (23 § Animation).
+ */
 function sleepAt(ctx: LayerContext, x: number, y: number): readonly [number, number] {
   const rise = ctx.reducedMotion ? 0 : Math.floor(ctx.animMs / FLUID_ANIM_MS) % 3;
-  return [x + 5, y - 12 - rise];
+  return [x + 4, y - 10 - (SLEEP_Z_SIZE - 1) - rise];
 }
 
-/** A small `z` above a sleeper. */
+/** The `z` (`fx:sleep_z`'s pixels, 5 px since T-1221) with its top left at world px `(x0, y0)`, drawn as lines. */
+function drawZ(ctx: LayerContext, x0: number, y0: number, color: Rgb): void {
+  for (const [a, b, y] of SLEEP_Z_RUNS) ctx.push({ kind: 'line', x0: x0 + a, y0: y0 + y, x1: x0 + b, y1: y0 + y, color, alpha: 1, dash: 0 });
+}
+
+/** A `z` above a sleeper. */
 function sleepMark(ctx: LayerContext, x: number, y: number, color: Rgb): void {
   const [x0, y0] = sleepAt(ctx, x, y);
-  for (const [ax, ay, bx, by] of [
-    [0, 0, 2, 0],
-    [2, 0, 0, 2],
-    [0, 2, 2, 2],
-  ] as const) {
-    ctx.push({ kind: 'line', x0: x0 + ax, y0: y0 + ay, x1: x0 + bx, y1: y0 + by, color, alpha: 1, dash: 0 });
-  }
+  drawZ(ctx, x0, y0, color);
 }
 
 /** What a reader of 10 gives the crown: a title's holder. */
@@ -1053,7 +1055,7 @@ interface Drawn {
  * Standing in a liquid it wades, cut at the surface with a ripple round it; in deep water it swims,
  * its head and shoulders over the surface.
  */
-function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCreature, m: Memory, x: number, floorY: number, small: boolean): Drawn {
+function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCreature, m: Memory, x: number, floorY: number, small: boolean, sleepers = false): Drawn {
   const awake = c.rank === CreatureRank.Dwarf && !c.unconscious && !c.asleep;
   const work = awake ? ctx.scene.work(c.entity) : null;
   const seat = awake && work === null ? ctx.scene.seat(c.entity) : null;
@@ -1131,8 +1133,10 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   wardShell(ctx, tile, c, m, x, y + limp);
   st.crownTop = Infinity;
   const sulking = anim !== 'asleep' && anim !== 'lying' && c.rank === CreatureRank.Dwarf && sulkOf(ctx.readers, ctx.registry, c.entity) !== null;
-  if (anim === 'asleep') sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
-  else if (sulking) sulkMark(ctx, tile, body, x, y + limp);
+  // T-1221: on a tile of sleepers the tile's one mark (`sleepersMark`) stands for every `z`.
+  if (anim === 'asleep') {
+    if (!sleepers) sleepMark(ctx, x, y, ctx.palette.color('dwarf_asleep'));
+  } else if (sulking) sulkMark(ctx, tile, body, x, y + limp);
   // The Thane wears its crown, standing (the sulk's cloud, the sleeper's `z` and a fallen body go without).
   else if (anim !== 'lying' && crowned(ctx, c)) st.crownTop = crownMark(ctx, tile, body, x, y + limp);
   // A talker's puff over its head on the beat its hand is up (held there with Reduced motion); a sulker's cloud wins.
@@ -1141,7 +1145,7 @@ function drawOne(ctx: LayerContext, st: LayerState, tile: LayerTile, c: SceneCre
   const outline = silhouetteColor(ctx, c) ?? (focused ? (ring ?? ctx.palette.color('world_cursor')) : c.rank === CreatureRank.Tame ? ctx.palette.color('text_dim') : null);
   // T-1200: a sleeper is not drawn through what hides it (but the one Look shows): its whole `z` is, over it.
   if (outline !== null && body.length > 0 && (anim !== 'asleep' || focused)) ctx.silhouette?.(body, x, y + limp, tile.steps > 0 ? ctx.palette.dim(outline, tile.steps) : outline, focused);
-  if (outline !== null && anim === 'asleep') {
+  if (outline !== null && anim === 'asleep' && !sleepers) {
     const [zx, zy] = sleepAt(ctx, x, y);
     ctx.silhouette?.(sleepZ(ctx), zx, zy, ctx.palette.color('dwarf_asleep'), true);
   }
@@ -1309,6 +1313,8 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
   const memory = all.map((c) => remember(st, ctx, st.away.get(c.entity) ?? tile.i, c, combat));
   const shown = shownCreatures(ctx.scene, all);
   const slots = TILE_SLOTS[shown.length] as readonly (readonly [number, number])[];
+  // T-1221: a tile of sleepers (two or more, every one asleep) shows one mark for them all, `z×N`.
+  const sleepers = all.length > 1 && all.every((c) => c.asleep);
   const order = st.order as DrawOrder;
   const base = order.thing(tile.u, tile.v, tile.z, TileLayer.Creature);
   let top = Infinity;
@@ -1320,7 +1326,7 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
     const slide = slideOffset(ctx, tile, c, m);
     const x = Math.round(tile.sx + ox + slide.dx);
     const y = Math.round(tile.sy + oy + slide.dy);
-    const drawn = drawOne(ctx, st, tile, c, m, x, y, shown.length > 1);
+    const drawn = drawOne(ctx, st, tile, c, m, x, y, shown.length > 1, sleepers);
     const frames = drawn.body;
     const first = frames[0];
     if (first === undefined) continue;
@@ -1337,7 +1343,30 @@ export function drawCreatures(ctx: LayerContext, tile: LayerTile, pass: LayerPas
       opaqueAt: (dx, dy) => frames.some((f) => pixelsOf(atlas, f).alphaAt(dx - first.anchor.x + f.anchor.x, dy - first.anchor.y + f.anchor.y) > 0),
     });
   }
-  if (all.length > CREATURES_PER_TILE && top !== Infinity) drawCount(ctx, tile, all.length, top);
+  if (top === Infinity) return;
+  if (sleepers) sleepersMark(ctx, tile, all.length, top);
+  else if (all.length > CREATURES_PER_TILE) drawCount(ctx, tile, all.length, top);
+}
+
+/**
+ * T-1221: the one mark over a tile of sleepers (23 › Creatures): a `z` and the count beside it,
+ * `z×5`, in `dwarf_asleep`, centred on the tile, the numerals where a crowd's count stands (their
+ * bottom a pixel over the highest head drawn there) and the `z` level with them, neither darkened by
+ * the night. It stands for the sleepers' own `z`s, which they do not draw.
+ */
+function sleepersMark(ctx: LayerContext, tile: LayerTile, n: number, top: number): void {
+  const color = ctx.palette.color('dwarf_asleep');
+  const keys = [TIMES_KEY, ...[...String(n)].map((d) => digitKey(Number(d)))];
+  const step = DIGIT_W - 1;
+  // The `z`, a column of the times sign's outline, then the numerals: their first anchor 7 px in from the `z`'s left.
+  const first = SLEEP_Z_SIZE + 2;
+  const w = first + (keys.length - 1) * step + 2;
+  const x0 = Math.round(tile.sx - w / 2);
+  const y = top - 1 - (DIGIT_H - Math.floor(DIGIT_H / 2));
+  // The numerals' own pixels start a row under their frame's outline.
+  drawZ(ctx, x0, y - Math.floor(DIGIT_H / 2) + 1, color);
+  // Not darkened by the night, as the `z` (a line) is not: the mark is read at night above all.
+  keys.forEach((key, k) => ctx.sprite(tile, key, x0 + first + k * step, y, { tint: color, steps: 0 }));
 }
 
 /**

@@ -178,19 +178,15 @@ export function autoZoom(widthPx: number, heightPx: number): number {
 }
 
 /**
- * `23` § Canvas and cells, the automatic zoom in graphics mode (the interface's scale): the largest
- * level of `ZOOM_LEVELS` that is at least 1 and keeps the whole least grid, `MIN_VIEW_COLS` x
- * `MIN_VIEW_ROWS` cells, else 1. The interface keeps its 1280 × 800 layout and grows with the
- * window: 1920 × 1080 draws 24 px cells, 2560 × 1440 32 px ones.
+ * `23` § Canvas and cells, the automatic zoom in graphics mode (the interface's scale): since T-1222
+ * the glyph rule's, {@link autoZoom}: the largest level of 1 or more that leaves a grid of
+ * `AUTO_ZOOM_MIN_COLS` x `AUTO_ZOOM_MIN_ROWS` cells or more, else 1. So a larger window shows more of
+ * the map and a narrower share of panel: 1920 × 1080 draws 16 px cells (120 × 67, the sidebar 30% of
+ * the width, not 45% at 24 px), 2560 × 1440 24 px ones. (T-1083 had grown the 1280 × 800 layout with
+ * the window, the least grid at the largest level, which left most of a panel empty.)
  */
 export function graphicsAutoZoom(widthPx: number, heightPx: number): number {
-  let best = 1;
-  for (const zoom of ZOOM_LEVELS) {
-    if (zoom < 1) continue;
-    const cellPx = cellPxFor(zoom);
-    if (Math.floor(widthPx / cellPx) >= MIN_VIEW_COLS && Math.floor(heightPx / cellPx) >= MIN_VIEW_ROWS) best = zoom;
-  }
-  return best;
+  return autoZoom(widthPx, heightPx);
 }
 
 export function cellPxFor(zoom: number): number {

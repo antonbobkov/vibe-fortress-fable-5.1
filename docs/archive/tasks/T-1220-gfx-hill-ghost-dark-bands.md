@@ -1,5 +1,7 @@
 # T-1220 — The hill-top ghost is broken by dark hatched bands and reads as roads
 
+**Closed:** 2026-12-15, in af5e7763.
+
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 5) · **Size:** S · **Needs:** mock-ups, then a look decision (owner or orchestrator) · **Status:** open
 
 ## Why
@@ -47,3 +49,7 @@ What the marks are (probed on the save):
 ## Decision
 
 2026-12-15 (orchestrator, a play-test finding): **C**. Ramps under the hill ghost are drawn as grass, and outdoor ramps take their neighbours' grass, so the rims read as green banks. Hill goldens and any golden with surface ramps change.
+
+## Done
+
+2026-12-15 (branch `t-pt12-looks-build`): C built. `hillGround` takes a ramp, and the ghost draws a ramp's ground as the ramp's own surface grassed by the ramps' rule; an outdoor ramp with no grass of its own takes the grass (dry, wet) of the first outdoor grass among its side neighbours on its level, then on the level above, then its diagonal neighbours (a ramp between trees has no grass at its sides; the mock-up's fallback of grass for every outdoor ramp would also green a desert's). A ramp with no grass round it stays bare. Spec 23 § The cut and § Terrain pictures. Test `t1220-ramp-grass.test.ts`. Before/after at 1920 × 1080: `out/t-pt12-looks-build-shots/hill-z1-before.png`, `hill-z1-after.png`, `hill-z2-before-crop.png`, `hill-z2-after-crop.png`.

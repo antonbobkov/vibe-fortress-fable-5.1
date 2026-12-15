@@ -87,7 +87,7 @@ const LYING = (): Set<number> => framesOf('dwarf:body/adult', ['asleep', 'lying'
 const Z_FRAME = (): number => atlas.frame(atlas.resolve(SLEEP_Z_KEY), 'idle', 0, 0).id;
 
 describe('T-1200 a sleeper behind a picture shows its z, not its body', () => {
-  it('its `z` frame is the three lines the creatures layer draws', () => {
+  it('its `z` frame is the lines the creatures layer draws', () => {
     const f = atlas.frame(atlas.resolve(SLEEP_Z_KEY), 'idle', 0, 0);
     const px = atlas.pixels(f);
     const solid: [number, number][] = [];
@@ -109,11 +109,12 @@ describe('T-1200 a sleeper behind a picture shows its z, not its body', () => {
     const body = list.levels.flatMap((l) => l.moving).find((op): op is SpriteOp => op.kind === 'sprite' && LYING().has(op.frame.id));
     expect(body).toBeDefined();
     const { x, y } = body as SpriteOp;
-    expect(ops.every((op) => op.x === x + 5 && op.y === y - 12)).toBe(true);
+    // T-1221: the 5 px `z`'s bottom row 10 px over the anchor, as the 3 px one's was.
+    expect(ops.every((op) => op.x === x + 4 && op.y === y - 14)).toBe(true);
     const out = new RasterBackend(atlas).draw(list);
     for (const [dx, dy] of SLEEP_Z_PIXELS) {
-      const sx = Math.round((x + 5 + dx) * list.zoom + list.originX);
-      const sy = Math.round((y - 12 + dy) * list.zoom + list.originY);
+      const sx = Math.round((x + 4 + dx) * list.zoom + list.originX);
+      const sy = Math.round((y - 14 + dy) * list.zoom + list.originY);
       expect(out.get(sx, sy).c, `z pixel ${dx},${dy}`).toBe(asleep);
     }
   });

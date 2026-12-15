@@ -6,11 +6,12 @@
  * an undiscovered block plain in `undiscovered`, but as the cut in the material of a discovered
  * block straight above it on the view's level; a floor by its finish and surface (grass, cave moss,
  * mud, snow, ash; the outdoor surface varied as the glyph map varies it, but outdoor grass in its
- * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with a pool of rain water
- * (`tile:floor/puddles`, in the water's shallowest colour) on one tile in `ISO_PUDDLE_ONE_IN`, and on
- * one mud tile in `ISO_MUD_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}, and its coming and
+ * smooth tone, `SurfaceVariety.grassTone`, darkened where mud lies on it, with a flat pool of rain
+ * water (`tile:floor/puddles`: flat, darker than its ground, with a glint) on one tile in `ISO_PUDDLE_ONE_IN`,
+ * and on one mud tile in `ISO_MUD_PUDDLE_ONE_IN`; snow feathered at its edge, {@link snowSides}, and its coming and
  * going staggered tile by tile (`snow-stagger.ts`); a glass floor at
- * half opacity); a ramp rising toward its wall; stairs; the ground under a plant or a boulder, and the
+ * half opacity); a ramp rising toward its wall, outdoors grassed as its grassy neighbours
+ * ({@link rampGrass}); stairs; the ground under a plant or a boulder, and the
  * boulder; a web over the terrain of a tile that has one; and, where an open column runs below the
  * lowest level drawn, the sky outdoors. Floors, the ground and the sky lie flat (`flat`); every other
  * picture stands. Every picture but the web is tinted by
@@ -37,7 +38,7 @@ import { SceneTerrainFlag } from '../../scene/types';
 import type { SpriteAtlas } from '../../sprites/atlas';
 import { CUT_VEIN_CLASSES, refinedTileKeys, SNOW_SIDE, snowMaskAnim } from '../../sprites/art/tiles';
 import { shownTerrain, shownTileFlags } from '../snow-stagger';
-import { ISO_MUD_PUDDLE_ONE_IN } from '../../constants';
+import { ISO_MUD_PUDDLE_ONE_IN, ISO_PUDDLE_ALPHA, ISO_PUDDLE_GLINT_LIGHT, ISO_PUDDLE_WATER_MIX } from '../../constants';
 import { CUT_COLOR, CUT_TINT, CUT_TINT_VEIN, CUT_VEIN_LIGHT, mix } from '../../sprites/raster';
 import { blockAbove, CUT_BLOCK, CUT_SECTION, CUT_SEEN, CUT_TOP, CUT_U_FACE, CUT_UNDER_SEEN, CUT_UNDISCOVERED, CUT_V_FACE } from '../cut';
 import { hillGhost } from '../hill-ghost';
@@ -59,6 +60,8 @@ interface Colors {
   readonly mud: Rgb;
   /** A pool of rain water: the water ramp's shallowest colour, the brook's. */
   readonly puddle: Rgb;
+  /** A pool's glint: that colour lightened `ISO_PUDDLE_GLINT_LIGHT` toward white. */
+  readonly puddleGlint: Rgb;
   readonly snow: Rgb;
   readonly ash: Rgb;
 }
@@ -76,6 +79,7 @@ function colors(palette: Palette): Colors {
       moss: palette.color('moss_teal'),
       mud: palette.color('mud_brown'),
       puddle: palette.color('water_1'),
+      puddleGlint: mix(palette.color('water_1'), 0xffffff, ISO_PUDDLE_GLINT_LIGHT),
       snow: palette.color('snow_white'),
       ash: palette.color('ash_gray'),
     };
@@ -236,8 +240,11 @@ function terrain(ctx: LayerContext, tile: LayerTile, t: SceneTerrain): void {
       const [dx, dy] = RAMP_STEP[t.ramp ?? 'w'] ?? [-1, 0];
       const { du, dv } = viewDelta(dx, dy, ctx.turn);
       const anim = du > 0 ? 'pu' : du < 0 ? 'mu' : dv > 0 ? 'pv' : 'mv';
-      const s = surfaceColor(ctx, tile, t);
-      ctx.sprite(tile, rampKey(ctx, t, s), tile.sx, tile.sy, { anim, tint: s.color });
+      // T-1220: an outdoor ramp takes its grassy neighbours' grass, so a hill's rim is a green bank.
+      const grass = rampGrass(ctx, tile.x, tile.y, tile.z, t);
+      const r = grass === 0 ? t : { ...t, flags: t.flags | grass };
+      const s = surfaceColor(ctx, tile, r);
+      ctx.sprite(tile, rampKey(ctx, r, s), tile.sx, tile.sy, { anim, tint: s.color });
       return;
     }
     case TileKind.StairsUp:
@@ -307,7 +314,8 @@ function block(ctx: LayerContext, tile: LayerTile): void {
  * The ground of a hill's top over a cut top: walking up its column from the tile above through blocks
  * (an undiscovered tile counts as one, so a hidden cave gives nothing away), within
  * `ISO_CUT_SKY_LEVELS` levels, the first tile that is no block, when it is outdoor ground (a floor,
- * or the ground under a plant or a boulder); else null (a taller hill, a building's floor, a hall).
+ * a ramp (T-1220: the hill's slope stepping up a level), or the ground under a plant or a boulder);
+ * else null (a taller hill, a building's floor, a hall).
  * Only discovered tiles are read, and the walk is the cut's night light's, so the ground found lies
  * under the open sky that darkens the cut.
  */
@@ -318,7 +326,7 @@ export function hillGround(map: LayerContext['readers']['map'], x: number, y: nu
     const kind = map.kindAt(a);
     if (kind === TileKind.Wall || kind === TileKind.Fortification) continue;
     if (!map.isOutdoor(a)) return null;
-    return kind === TileKind.Floor || kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub || kind === TileKind.Boulder ? a : null;
+    return kind === TileKind.Floor || kind === TileKind.Ramp || kind === TileKind.Tree || kind === TileKind.Sapling || kind === TileKind.Shrub || kind === TileKind.Boulder ? a : null;
   }
   return null;
 }
@@ -350,7 +358,8 @@ export function landLevel(map: LayerContext['readers']['map'], z: number, tick: 
 
 /**
  * The hill's top ghosted on a cut top (23 § Graphical mode › The cut): its ground, its surface as a
- * floor's (grass, snow, mud, ash, bare ground; the meadow's grass under a plant), at
+ * floor's (grass, snow, mud, ash, bare ground; the meadow's grass under a plant, a ramp's grass by
+ * {@link rampGrass}), at
  * `ISO_HILL_GHOST_ALPHA`, and its tree, sapling or shrub fainter, at `ISO_HILL_GHOST_PLANT_ALPHA`,
  * on the cut's plane and lit as the cut (`steps`); no flowers, puddles, snow edges or boulder. Only on
  * the land's level ({@link landLevel}).
@@ -366,10 +375,15 @@ function hillTop(ctx: LayerContext, tile: LayerTile, steps: number): void {
   const t = shownTerrain(ctx.scene, map, a, ctx.readers.calendar.tick, ctx.scene.terrainAt(map, a));
   let ground = t;
   if (t.kind !== TileKind.Floor) {
-    // The ground under a plant or a boulder: the meadow's grass, else the bare ground of the block under it, when it is discovered.
-    const below = a - map.w * map.h;
-    const material = (map.flagsAt(below) & TileFlag.Discovered) !== 0 && map.kindAt(below) !== TileKind.Open ? map.materialAt(below) : t.material;
-    ground = { ...t, material, finish: 'rough', flags: t.flags | meadowGrass(ctx, tile.x, tile.y, Math.floor(a / (map.w * map.h)), t) };
+    // The ground under a plant or a boulder: the meadow's grass, else the bare ground of the block under it, when it is discovered;
+    // a ramp's: its own material, grassed as its grassy neighbours (T-1220), as the ramp on its own level is drawn.
+    const az = Math.floor(a / (map.w * map.h));
+    if (t.kind === TileKind.Ramp) ground = { ...t, flags: t.flags | rampGrass(ctx, tile.x, tile.y, az, t) };
+    else {
+      const below = a - map.w * map.h;
+      const material = (map.flagsAt(below) & TileFlag.Discovered) !== 0 && map.kindAt(below) !== TileKind.Open ? map.materialAt(below) : t.material;
+      ground = { ...t, material, finish: 'rough', flags: t.flags | meadowGrass(ctx, tile.x, tile.y, az, t) };
+    }
   }
   const s = surfaceColor(ctx, tile, ground);
   ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, ground.material) : s.key, x, y, { variant: variantOf(ground), tint: s.color, alpha: ISO_HILL_GHOST_ALPHA, steps });
@@ -465,7 +479,25 @@ function floor(ctx: LayerContext, tile: LayerTile, t: SceneTerrain, alpha: numbe
   const s = surfaceColor(ctx, tile, t);
   ctx.sprite(tile, s.bare ? refinedKey(ctx, s.key, t.material) : s.key, tile.sx, tile.sy, { variant: variantOf(t), tint: s.color, alpha });
   if (s.flower !== null && !meadow) ctx.sprite(tile, 'tile:flowers/small', tile.sx, tile.sy, { variant: t.variant >>> 20, tint: s.wet === true ? wetGrass(s.flower) : s.flower, alpha });
-  if (puddled(s, t, meadow)) ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: colors(ctx.palette).puddle, alpha });
+  if (puddled(s, t, meadow)) {
+    // T-1223: a flat pool darker than its ground (on wet grass the grass leaning toward the water; on mud the mud's own colour), and a glint.
+    const c = colors(ctx.palette);
+    const body = s.wet === true ? poolOnGrass(s.color, c.puddle) : s.color;
+    ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { variant: variantOf(t), tint: body, alpha: alpha * ISO_PUDDLE_ALPHA });
+    ctx.sprite(tile, 'tile:floor/puddles', tile.sx, tile.sy, { anim: 'glint', variant: variantOf(t), tint: c.puddleGlint, alpha });
+  }
+}
+
+/** A pool's colour on wet grass: the grass's leaning `ISO_PUDDLE_WATER_MIX` toward the water's; kept by the two colours. */
+const poolOf = new Map<number, Rgb>();
+function poolOnGrass(grass: Rgb, water: Rgb): Rgb {
+  const key = grass * 0x1000000 + water;
+  let p = poolOf.get(key);
+  if (p === undefined) {
+    p = mix(grass, water, ISO_PUDDLE_WATER_MIX);
+    poolOf.set(key, p);
+  }
+  return p;
 }
 
 /** Whether a tile shows snow: snowed and not ashen (ash covers snow). */
@@ -592,4 +624,41 @@ function meadowGrass(ctx: LayerContext, tx: number, ty: number, tz: number, t: S
   }
   if (sides < ISO_PLANT_GRASS_SIDES) return 0;
   return wet >= ISO_PLANT_GRASS_SIDES ? flags | SceneTerrainFlag.Mud : flags;
+}
+
+/** The world steps to a tile's four diagonal neighbours. */
+const CORNERS: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+  [1, -1],
+];
+
+/**
+ * T-1220: the grass flags an outdoor ramp takes from its neighbours: those (`Grass`, with `Dry` and
+ * `Mud` as it has them) of the first outdoor grass among its four side neighbours on its level, else
+ * the four on the level above (the ground it climbs to), else the four diagonal ones on its level,
+ * else those above; 0 when none is, or the ramp is not outdoor or has grass or moss of its own. So a
+ * hill's rim, the slope up from the meadow, is a green bank in the meadow's grass and not bare soil
+ * striped tile by tile (a ramp between trees, with no grass at its sides, finds it at a corner), and
+ * a ramp in a land with no grass stays bare. A tile's change dirties every level of its column and
+ * the chunk across a side; a diagonal neighbour's grass changing across a chunk's corner shows at
+ * the ramp's chunk's next build.
+ */
+function rampGrass(ctx: LayerContext, tx: number, ty: number, tz: number, t: SceneTerrain): number {
+  if ((t.flags & SceneTerrainFlag.Outdoor) === 0 || (t.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Moss)) !== 0) return 0;
+  const map = ctx.readers.map;
+  for (const steps of [STEPS, CORNERS]) {
+    for (let z = tz; z <= tz + 1; z += 1) {
+      for (const [dx, dy] of steps) {
+        const x = tx + dx;
+        const y = ty + dy;
+        if (!map.inBounds(x, y, z)) continue;
+        const s = ctx.scene.terrainInto(map, map.index(x, y, z), SIDE, false);
+        if ((s.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Outdoor)) !== (SceneTerrainFlag.Grass | SceneTerrainFlag.Outdoor)) continue;
+        return s.flags & (SceneTerrainFlag.Grass | SceneTerrainFlag.Dry | SceneTerrainFlag.Mud);
+      }
+    }
+  }
+  return 0;
 }

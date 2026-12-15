@@ -41,3 +41,11 @@ Why it is so wide: at 1920 × 1080 graphics mode's Auto Interface size is 1.5 (2
 ## Decision
 
 2026-12-15 (orchestrator, a play-test finding): **D, in two steps.** First C: Auto Interface size picks 1 at 1920 × 1080, with spec 23 updated. Then B: short panels sized to their content and laid over the full-width map. Land C first and check it in a screenshot before starting B.
+
+## Progress
+
+2026-12-15 (branch `t-pt12-looks-build`): **step C landed.** `graphicsAutoZoom` is the glyph rule's (`autoZoom`: the largest level leaving 100 × 56 cells), so Auto picks 1 at 1920 × 1080 (120 × 67 cells of 16 px, the sidebar 576 px, 30%) and 1.5 at 2560 × 1440. Spec 23 § Canvas and cells, `graphical-mode.md` (a switch's fit), `tooling.md` (`--crop`'s cell size). Checked in a 1920 × 1080 screenshot: `out/t-pt12-looks-build-shots/panel-dig-before.png` / `panel-dig-after.png`, `panel-workshop-before.png` / `panel-workshop-after.png`.
+
+CI run 49519232331 green (e2e 64 passed).
+
+**Next: step B** (not started): short panels sized to their content and laid over the full-width map, the map's widgets kept clear of them (Options, B). The task stays open for it.

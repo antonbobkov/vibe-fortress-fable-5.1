@@ -1,5 +1,7 @@
 # T-1223 — After rain or a thaw the meadow is dotted with blue pebbles
 
+**Closed:** 2026-12-15, in af5e7763.
+
 **Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 8) · **Size:** S · **Needs:** mock-ups, then a look decision (owner or orchestrator) · **Status:** open
 
 ## Why
@@ -40,3 +42,7 @@ Why they read as pebbles: the pool is drawn whole in `water_1`, the brook's pale
 ## Decision
 
 2026-12-15 (orchestrator, a play-test finding): **C**. A flat pool with no lip, darker than its ground, with a small glint, and fewer puddles (1 in 24 on grass, 1 in 9 on mud). On farm-plot mud, use the mud's own colour, darkened.
+
+## Done
+
+2026-12-15 (branch `t-pt12-looks-build`): C built. `tile:floor/puddles` is the flat pool (`idle`, one shade, `POOL_LEVEL` 0.46, no lip) and its glint (`glint`, a short line the row in from the far edge across the middle half), tinted apart: on wet grass the grass's colour 30% toward `water_1` (`ISO_PUDDLE_WATER_MIX`), on mud the mud's own colour (the level darkens it), at 0.85 (`ISO_PUDDLE_ALPHA`); the glint `water_1` 35% toward white (`ISO_PUDDLE_GLINT_LIGHT`). One wet grass tile in 24, one mud tile in 9. Spec 23 § Terrain pictures and the constants. Tests `t1223-flat-puddles.test.ts`; `t1198-puddles.test.ts` reads the glint for the blue and the pool for the counts. Before/after at 1920 × 1080: `out/t-pt12-looks-build-shots/puddles-z2-*-crop.png`, `puddles-z1-*.png`.
