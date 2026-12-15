@@ -337,7 +337,9 @@ function stepHunt(board: JobBoard, job: Job, workerId: EntityId, ctx: TickContex
 
   // Case 2: Target is alive
   if (!board.items.hasTool(workerId, 'ranged')) {
-    ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason: 'no_ammo' });
+    // `09` § Hunting: the reason is what the hunter lacks, its launcher or ammunition for the launcher it holds.
+    const reason = (board.items.heldTool?.(workerId, 'ranged') ?? 0) === 0 ? 'no_weapon' : 'no_ammo';
+    ctx.emit({ type: 'HuntAbandoned', hunterId: workerId, targetId, reason });
     board.unclaim(job, 'no_tool');
     return;
   }

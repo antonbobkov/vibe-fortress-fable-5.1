@@ -954,7 +954,8 @@ export class FortressScreen implements Screen {
     // A pinned danger line is dismissed by a click on it, as by the first key.
     if (this.pinned !== null && layout.log.rows > 0) surface.hit({ col: layout.log.col, row: layout.log.row + layout.log.rows - 1, cols: layout.log.cols, rows: 1 }, () => { this.pinned = null; });
     this.drawStatus(surface, layout.status);
-    drawTooltip(surface, this.pointer, layout.map.rows, layout.map.row + layout.map.rows);
+    // A box for a cell of the open panel stands beside it, over the map under the stock bar (24 § Rules, Hover).
+    drawTooltip(surface, this.pointer, layout.map.rows, layout.map.row + layout.map.rows, layout.sidebar === null ? null : { rect: layout.sidebar, top: under.row });
   }
 
   /** The world columns the map shows on the view's level. */
@@ -3597,6 +3598,8 @@ export class FortressScreen implements Screen {
           if (letter === 't') { this.animals.startTrain(ctx); return true; }
         } else {
           if (letter === 'h') return submit(this.animals.hunt(ctx));
+          // `panels.md` § Animals: `Enter` on a Wild row goes to its animal.
+          if (k === 'Enter') { this.animals.goTo(ctx); return true; }
         }
         return false;
       }

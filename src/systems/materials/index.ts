@@ -31,6 +31,7 @@ export const MATERIALS_ID = '05';
 /** 06's reader as far as 05 reads it. */
 interface WeatherLike {
   surfaceTempC(): number;
+  seasonDayTempsC?(): readonly [number, number];
   state?(): string;
 }
 
@@ -224,6 +225,20 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
     const forced = this.forced.get(i);
     if (forced !== undefined) return forced;
     return temperatureOf(this.map, i, this.surfaceTempC()) + (this.hearthLightAt(i) ? HEARTH_WARMTH_C : 0);
+  }
+
+  /**
+   * A tile's temperature at the coldest and at the warmest hour of a clear day this season: as
+   * `temperatureAt`, with 06's `seasonDayTempsC()` for the surface's (the surface's now, or the
+   * fallback, while no weather system exists); a pinned tile's both ends are its pin.
+   */
+  seasonTempRangeAt(i: TileIndex): readonly [number, number] {
+    const forced = this.forced.get(i);
+    if (forced !== undefined) return [forced, forced];
+    const now = this.surfaceTempC();
+    const [low, high] = this.weather()?.seasonDayTempsC?.() ?? [now, now];
+    const hearth = this.hearthLightAt(i) ? HEARTH_WARMTH_C : 0;
+    return [temperatureOf(this.map, i, low) + hearth, temperatureOf(this.map, i, high) + hearth];
   }
 
   /** `TestWorld.forceTemperature(tile, c)`: pin a tile's temperature (null releases it). D-093. */
@@ -465,6 +480,7 @@ export class MaterialsSystem extends BaseSystem<MaterialsStateV1> {
   private makeReader(): MaterialsReader {
     return {
       temperatureAt: (i) => this.temperatureAt(i),
+      seasonTempRangeAt: (i) => this.seasonTempRangeAt(i),
       surfaceTempC: () => this.surfaceTempC(),
       isBurning: (i) => this.burning.has(i),
       burningTiles: () => Array.from(this.burning.keys()).sort((a, b) => a - b),

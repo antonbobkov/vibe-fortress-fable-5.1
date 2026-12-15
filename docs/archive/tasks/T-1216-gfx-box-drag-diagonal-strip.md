@@ -1,6 +1,8 @@
 # T-1216 — In graphics mode a box dragged corner to corner on the screen designates a one-tile strip
 
-**Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 1) · **Size:** S · **Needs:** mock-ups, then a pick (owner or orchestrator) · **Status:** open
+**Closed:** 2026-12-15, in ce2b1ea8.
+
+**Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 1) · **Size:** S · **Needs:** mock-ups, then a pick (owner or orchestrator) · **Status:** done (branch t-pt12-ui)
 
 ## Why
 
@@ -26,3 +28,16 @@ Mock-ups first (the drag above at zoom 2, before and after), then a pick:
 ## Tests
 
 A UI test: in graphics mode, a drag from screen (x1, y1) to (x2, y2) gives the box the pick says; a hint test for A.
+
+## Decision (orchestrator, 2026-12-14)
+
+a drag designates the map-aligned rectangle whose opposite corners are the tiles under the drag's start and end (whatever screen direction), and the outline drawn while dragging shows exactly that rectangle on the ground. ASCII mode unchanged.
+
+## Progress (2026-12-14, branch t-pt12-ui)
+
+Done.
+
+- No code change was needed: the graphics drag already sent, and drew, the rectangle between the tiles under its press and its release (the play-test's top-left to bottom-right drag runs along one world axis, so its tiles are 50,47 and 68,47: a 19×1 strip, drawn as that strip on the ground). The decision keeps that rule and rejects a screen-space box.
+- 23 § Graphical mode › Keyboard and mouse now says it: a box dragged with a tool is the map's rectangle between the tiles under the press and the release, whichever way the drag runs, and the box drawn while dragging is that rectangle; a drag down the screen makes a diamond, one along a tile edge a strip.
+- Test `test/unit/ui/graphical/t1216-gfx-box-drag-diagonal-strip.test.ts` pins it at 1920×1080 for drags in four screen directions (the box drawn before the release and the tiles sent both equal the rectangle of the tiles under the two ends). It passes before and after, as the rule was already kept; it guards the decision.
+- Shots: `out/t-pt12-ui-shots/before-1-drag-diagonal.png`, `after-1-drag-diagonal.png` (the same, as nothing changed).

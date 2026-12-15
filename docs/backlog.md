@@ -12,10 +12,6 @@ Every open item, and nothing else. A row is added when an item is accepted and d
 | Id | Title | Source | Needs | Status |
 |---|---|---|---|---|
 | T-1215 | [From day 140 the three-year fixture's dwarves stand idle a third of the day](work/T-1215-fixture-grows-for-its-population.md) | [src](archive/tasks/T-1213-fixture-idle-share.md) | — | open |
-| T-1216 | [In graphics mode a box dragged corner to corner on the screen designates a one-tile strip](work/T-1216-gfx-box-drag-diagonal-strip.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
-| T-1217 | [A panel's hover box covers the row next to what is hovered](work/T-1217-gui-hover-box-covers-next-row.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
-| T-1218 | [The farm plot's crop list calls every crop too cold at night](work/T-1218-farm-list-cold-by-the-hour.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
-| T-1219 | [The beast hint says the Wild tab shows where it is; it does not](work/T-1219-wild-animals-where.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
 | T-1220 | [The hill-top ghost is broken by dark hatched bands and reads as roads](work/T-1220-gfx-hill-ghost-dark-bands.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
 | T-1221 | [At the wagon the dwarves read as stickers: cut-outs, a count and blue bars](work/T-1221-gfx-wagon-crowd-marks.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |
 | T-1222 | [At 1920 × 1080 the side panel takes 45% of the screen and is mostly empty](work/T-1222-gfx-side-panel-wide-and-empty.md) | [play-test 12](../reports/audits/2026-12-14-playtest-12.md) | — | open |

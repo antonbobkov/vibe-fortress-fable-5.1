@@ -1,6 +1,8 @@
 # T-1217 — A panel's hover box covers the row next to what is hovered
 
-**Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 2) · **Size:** S · **Needs:** — · **Status:** open
+**Closed:** 2026-12-15, in ce2b1ea8.
+
+**Source:** play-test 12 (`reports/audits/2026-12-14-playtest-12.md`, finding 2) · **Size:** S · **Needs:** — · **Status:** done (branch t-pt12-ui)
 
 ## Why
 
@@ -21,3 +23,16 @@ Place a panel hover box where it covers no other control: at the panel's foot (t
 ## Tests
 
 UI tests: hover the close button of a panel with tabs, a stockpile category and a recipe card; the next row's text is still drawn.
+
+## Decision (orchestrator, 2026-12-14)
+
+a hover box is placed beside its control on the side with room (prefer left of the panel's controls / above), never over a control of the same panel; a close button's box goes below-left.
+
+## Progress (2026-12-14, branch t-pt12-ui)
+
+Done.
+
+- `drawTooltip` (`src/ui/widgets/label.ts`) takes the open panel's rectangle: a box for a cell of the panel stands left of the panel, over the map under the stock bar, at the hovered row (the close button's on the row under it), wrapped to the columns left of the panel. Elsewhere the box keeps the row above (below on the top rows). Both modes.
+- 24 § Hover says so.
+- Test `test/unit/ui/graphical/t1217-gui-hover-box-covers-next-row.test.ts` (the unit rule in both modes, a long caption, a cell off the panel; at 1920×1080 the Animals panel's close button and a carpenter's recipe card: the box is left of the panel and the panel's text is drawn whole). The two 1920×1080 tests fail on the old call site.
+- Shots: `out/t-pt12-ui-shots/before-2a-hover-recipe.png`, `before-2b-hover-close.png`, `after-2a-hover-recipe.png`, `after-2b-hover-close.png`.

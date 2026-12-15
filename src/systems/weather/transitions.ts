@@ -9,6 +9,8 @@ import {
   DAYLIGHT_HARSH_TEMPER,
   DAYLIGHT_HOURS,
   DAY_CURVE_C,
+  DAY_CURVE_MAX_C,
+  DAY_CURVE_MIN_C,
   FOG_VISIBILITY_PERCENT,
   FROSTMARROW_SUMMER_GROWTH_PERCENT,
   HEATWAVE_THIRST_PERCENT,
@@ -70,6 +72,15 @@ export function temperSpread(season: number, climate: Climate): number {
 /** `surfaceTempC(hour) = seasonBase + dayCurve(hour) + weatherDelta + temperSpread`. */
 export function surfaceTemp(season: number, hour: number, state: WeatherStateId, climate: Climate): number {
   return seasonBase(season, climate) + (DAY_CURVE_C[hour] ?? 0) + WEATHER_DELTA_C[state] + temperSpread(season, climate);
+}
+
+/**
+ * The season's day: the surface temperature at the coldest and at the warmest hour of a clear day
+ * of the season (`surfaceTempC` with the day curve at `DAY_CURVE_MIN_C` and `DAY_CURVE_MAX_C`).
+ */
+export function seasonDayTemps(season: number, climate: Climate): readonly [number, number] {
+  const mid = seasonBase(season, climate) + WEATHER_DELTA_C.clear + temperSpread(season, climate);
+  return [mid + DAY_CURVE_MIN_C, mid + DAY_CURVE_MAX_C];
 }
 
 /** `06` § Seasons: the daylight window `[sunrise, sunset)` of the season and the temper band. */

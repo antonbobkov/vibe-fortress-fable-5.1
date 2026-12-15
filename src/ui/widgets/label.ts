@@ -314,42 +314,77 @@ export function labelRow(s: Surface, col: number, row: number, width: number, te
   label(s, col, row, text, { ...options, width });
 }
 
+/** A box's lines in `rows` rows of a box `cols` wide: the rest joined onto the last, cut with `»` where it does not fit. */
+function cutRows(lines: readonly string[], rows: number, cols: number): string[] {
+  const shown = lines.slice(0, rows);
+  if (lines.length > rows) {
+    const rest = Array.from(lines.slice(rows - 1).join(' '));
+    shown[rows - 1] = rest.length > cols - 2 ? `${rest.slice(0, cols - 3).join('')}»` : rest.join('');
+  }
+  return shown;
+}
+
+/** Where a tooltip box of an open panel's cell stands: beside the panel, in the rows from `top` (24 § Rules, Hover). */
+export interface TooltipPanel {
+  /** The open panel (the sidebar). */
+  readonly rect: { readonly col: number; readonly row: number; readonly cols: number; readonly rows: number };
+  /** The first row a box beside it may take: the map view's first row under the stock bar. */
+  readonly top: number;
+}
+
 /**
  * Draw a tooltip overlay if the pointer hovers over a truncated cell (24 § Input model): a box
  * `[…]` with the whole text, one row when it fits the window's width, otherwise wrapped over as
  * many rows as it needs and at most `maxRows` (the map view's height on the fortress screen),
  * above the hovered cell when there is room and below it otherwise. The box lies above row `floor`
  * (the fortress screen's map bottom, so a box over the status row or the key bar stands above the
- * bars). Graphics mode writes no brackets: the box is a `tooltip` mark, a framed panel.
+ * bars). A box for a cell of the open panel (`panel`) stands beside the panel instead, against its
+ * left edge over the map, from the hovered row down (from `panel.top` at the highest, so a box of the
+ * panel's title row, its close button's, stands below-left of it), wrapped to the cells left of the
+ * panel: it never covers a control of the panel (with no cells left of the panel, as above). Graphics mode writes no brackets: the box is a
+ * `tooltip` mark, a framed panel.
  */
-export function drawTooltip(s: Surface, pointer: { col: number; row: number } | null, maxRows = s.rows, floor = s.rows): void {
+export function drawTooltip(s: Surface, pointer: { col: number; row: number } | null, maxRows = s.rows, floor = s.rows, panel: TooltipPanel | null = null): void {
   if (pointer === null) return;
   const tip = s.tooltipAt(pointer.col, pointer.row);
   if (tip === null || tip.box === false || s.cols < 3) return;
   const t = s.theme;
   const length = (text: string): number => Array.from(text).length;
-  const lines = length(tip.text) + 2 <= s.cols ? [tip.text] : wrapHang(tip.text, s.cols - 2, 0);
   const end = Math.max(0, Math.min(s.rows, floor));
-  const above = Math.min(pointer.row, end);
-  const below = Math.max(0, end - pointer.row - 1);
-  let rows = Math.min(lines.length, Math.max(1, maxRows));
-  let boxRow: number;
-  if (rows <= above) boxRow = above - rows;
-  else if (rows <= below) boxRow = pointer.row + 1;
-  else {
-    // Neither side holds it: the side with more room, its last row cut with `»`.
-    rows = Math.max(above, below);
-    boxRow = above >= below ? 0 : pointer.row + 1;
+  const p = panel?.rect;
+  const inPanel = p !== undefined && pointer.col >= p.col && pointer.row >= p.row && pointer.col < p.col + p.cols && pointer.row < p.row + p.rows;
+  let box: { col: number; row: number; cols: number; rows: number };
+  let shown: string[];
+  if (inPanel && p !== undefined && panel !== null && p.col >= 3) {
+    // Beside the panel: as wide as the text, at most the cells left of it, from the hovered row down.
+    const room = p.col;
+    const lines = length(tip.text) + 2 <= room ? [tip.text] : wrapHang(tip.text, room - 2, 0);
+    const top = Math.max(0, Math.min(panel.top, end - 1));
+    const rows = Math.max(1, Math.min(lines.length, maxRows, end - top));
+    shown = cutRows(lines, rows, room);
+    const width = Math.min(room, Math.max(...shown.map(length)) + 2);
+    const row = Math.max(top, Math.min(pointer.row, end - rows));
+    box = { col: p.col - width, row, cols: width, rows };
+  } else {
+    const lines = length(tip.text) + 2 <= s.cols ? [tip.text] : wrapHang(tip.text, s.cols - 2, 0);
+    const above = Math.min(pointer.row, end);
+    const below = Math.max(0, end - pointer.row - 1);
+    let rows = Math.min(lines.length, Math.max(1, maxRows));
+    let boxRow: number;
+    if (rows <= above) boxRow = above - rows;
+    else if (rows <= below) boxRow = pointer.row + 1;
+    else {
+      // Neither side holds it: the side with more room, its last row cut with `»`.
+      rows = Math.max(above, below);
+      boxRow = above >= below ? 0 : pointer.row + 1;
+    }
+    if (rows <= 0) return;
+    shown = cutRows(lines, rows, s.cols);
+    const width = Math.min(s.cols, Math.max(...shown.map(length)) + 2);
+    const boxCol = Math.max(0, Math.min(s.cols - width, tip.rect.col));
+    box = { col: boxCol, row: boxRow, cols: width, rows };
   }
-  if (rows <= 0) return;
-  const shown = lines.slice(0, rows);
-  if (lines.length > rows) {
-    const rest = Array.from(lines.slice(rows - 1).join(' '));
-    shown[rows - 1] = rest.length > s.cols - 2 ? `${rest.slice(0, s.cols - 3).join('')}»` : rest.join('');
-  }
-  const width = Math.min(s.cols, Math.max(...shown.map(length)) + 2);
-  const boxCol = Math.max(0, Math.min(s.cols - width, tip.rect.col));
-  const box = { col: boxCol, row: boxRow, cols: width, rows };
+  const { col: boxCol, row: boxRow, cols: width, rows } = box;
   const graphics = s.mode === 'graphics';
   s.fill(box, t.panelBg);
   s.mark({ kind: graphics ? 'tooltip' : 'cover', rect: box });
