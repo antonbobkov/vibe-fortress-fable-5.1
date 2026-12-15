@@ -32,7 +32,8 @@
  * threat, a fire, a skill or another worker's job), or no open job at all (`allClaimed`: every job
  * on the board taken, `blockedOnly` / `empty` with none taken). The sample also counts the board's
  * jobs by state (mean jobs a sample), the blocked jobs by type and reason (mean jobs a sample), and
- * the open jobs of its labors the idle passed over, by type (% of them). `work`
+ * the open jobs of its labors the idle passed over, by type (% of them), and for `barred` the first
+ * eligibility check each reachable one failed (`barredWhy`, % of the `barred` samples). `work`
  * is split by the job type held, and `months` gives the work, idle and duty shares by 28 days.
  */
 import { describe, it } from 'vitest';
@@ -200,6 +201,25 @@ function measure(seed: string): void {
   const why: Record<IdleWhy, number> = Object.fromEntries(IDLE_WHYS.map((k) => [k, 0])) as Record<IdleWhy, number>;
   const workByType = new Map<string, number>();
   const passedOver = new Map<string, number>();
+  /** For a `barred` idle sample: the first check of 11's eligibility that the reachable open jobs of its labors failed, by type. */
+  const barredWhy = new Map<string, number>();
+  const priv = board as unknown as {
+    avoidedThreatTile(id: number): number; nearFire(job: unknown, id: number): boolean; toolHeldElsewhere(job: unknown, id: number, labor: number): boolean;
+  };
+  const barredReason = (job: Parameters<JobBoard['jobLabor']>[0], id: number): string => {
+    if (board.shelteredFrom(job, id)) return 'shelter';
+    const threat = priv.avoidedThreatTile(id);
+    if (threat >= 0 && board.avoidsThreat(job, threat)) return 'threat';
+    if (priv.nearFire(job, id)) return 'fire';
+    const assigned = job.data['assignedWorker'];
+    if (typeof assigned === 'number' && assigned !== 0 && assigned !== id) return 'heldForAnother';
+    if (job.data['excludeWorker'] === id) return 'excluded';
+    const minSkill = job.data['minSkill'];
+    if (typeof minSkill === 'number' && board.skillFor(id, job) < minSkill) return 'minSkill';
+    if (priv.toolHeldElsewhere(job, id, board.jobLabor(job))) return 'toolHeldElsewhere';
+    if (job.tool === 'ranged') return 'ranged';
+    return 'eligible';
+  };
   const blockedWhy = new Map<string, number>();
   let samples = 0;
   let idleSamples = 0;
@@ -214,15 +234,18 @@ function measure(seed: string): void {
     if (board.hasWork(id)) return 'jobOpen';
     if (openJobs.length === 0) return active > 0 ? 'allClaimed' : blocked > 0 ? 'blockedOnly' : 'empty';
     let mine = 0;
-    let reach = 0;
+    const reached: { job: Parameters<JobBoard['jobLabor']>[0]; type: string }[] = [];
     for (const o of openJobs) {
       const job = o.job as Parameters<JobBoard['jobLabor']>[0];
       if (!board.laborEnabled(id, board.jobLabor(job))) continue;
       mine += 1;
       tally(passedOver, o.type);
-      if (board.hasReachableStand(job, id)) reach += 1;
+      if (board.hasReachableStand(job, id)) reached.push({ job, type: o.type });
     }
-    return mine === 0 ? 'labor' : reach === 0 ? 'unreachable' : 'barred';
+    if (mine === 0) return 'labor';
+    if (reached.length === 0) return 'unreachable';
+    for (const r of reached) tally(barredWhy, `${r.type}:${barredReason(r.job, id)}`);
+    return 'barred';
   };
   const sampleIdle = (idle: readonly number[], dwarves: number): void => {
     samples += 1;
@@ -359,6 +382,7 @@ function measure(seed: string): void {
     idleWhy: { samples: idleSamples, ...Object.fromEntries(IDLE_WHYS.map((k) => [k, r1(100 * why[k] / Math.max(1, idleSamples))])) },
     board: { open: r1(boardSum.open / Math.max(1, samples)), active: r1(boardSum.active / Math.max(1, samples)), blocked: r1(boardSum.blocked / Math.max(1, samples)),
       dwarves: r1(boardSum.dwarves / Math.max(1, samples)), idle: r1(boardSum.idle / Math.max(1, samples)),
+      barredWhy: top(barredWhy, Math.max(1, why.barred), 10),
       blockedWhy: Object.fromEntries([...blockedWhy.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 10).map(([k, v]) => [k, r1(v / Math.max(1, samples))])), passedOver: top(passedOver, Math.max(1, why.labor + why.unreachable + why.barred), 10) },
     workByType: top(workByType, share.work, 15),
     months: [...months.entries()].sort((a, b) => a[0] - b[0]).map(([m, [n, wk, idl, duty, ticks]]) => ({ day: m * 28, work: pct2(wk, n), idle: pct2(idl, n), duty: pct2(duty, n), dwarves: r1(n / Math.max(1, ticks)) })),
