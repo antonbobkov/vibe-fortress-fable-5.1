@@ -1,5 +1,7 @@
 import { reject, type Command, type CommandResult } from '@core/commands';
 import { C } from '@core/components';
+import type { DwarvesReader } from '@systems/dwarves';
+import type { JobsReader } from '@systems/jobs';
 import type { StudyRow, WorkshopsReader } from '@systems/workshops';
 import type { TestWorld } from './test-world';
 
@@ -18,6 +20,11 @@ import type { TestWorld } from './test-world';
  * A study is ordered at a built workshop of its kind (its magma variant too), first in that
  * workshop's list, so that its trials run next; with none built, as a global order, which the
  * first such workshop takes. A fortress that knows everything is never touched.
+ *
+ * T-1229: and the player keeps its studies going (`keepStudies`), as one who looks at the Orders
+ * panel would: a global study order, which a workshop reaches only after its own orders, is moved
+ * to the head of a built workshop of its kind; and a study whose labor no adult has (the script
+ * keeps its specialists to their labors) has it given to the adult best at its craft.
  */
 
 /** The orders given again when their recipe's study is done, per world. */
@@ -163,4 +170,51 @@ export function studyInstead(w: TestWorld, cmd: Command): CommandResult | null {
   const refused = reject('precondition_failed');
   refusals.add(refused);
   return refused;
+}
+
+/** The tick of each world's last `keepStudies` look. */
+const keptAt = new WeakMap<TestWorld, number>();
+/** `keepStudies` looks at most once in this many ticks. */
+const KEEP_STUDIES_TICKS = 100;
+
+/**
+ * T-1229: the player keeps its ordered studies going (see the file's comment). `apply` is
+ * `command`'s own application, so the commands are counted as the script's.
+ */
+export function keepStudies(w: TestWorld, apply: (cmd: Command) => CommandResult): void {
+  const scheduler = w.game?.world?.scheduler as { byId?: (id: string) => unknown } | undefined;
+  if (scheduler?.byId?.('12') === undefined) return;
+  const reader = w.readers.of<WorkshopsReader>('12');
+  if (!reader.studying()) return;
+  const last = keptAt.get(w);
+  if (last !== undefined && w.tick - last < KEEP_STUDIES_TICKS) return;
+  keptAt.set(w, w.tick);
+  const registry = w.game.registry;
+  const table = registry.table<StudyRow>('studies');
+  const skills = registry.table<{ id: string; labor: string }>('skills');
+  const entities = w.game.world.entities;
+  const jobs = w.readers.of<JobsReader>('11');
+  const adults = w.readers.of<DwarvesReader>('10').adults().filter((id) => entities.get(id, C.Creature)?.faction === 'fortress').sort((a, b) => a - b);
+  for (const row of studyRows(w)) {
+    const view = reader.study(row.id);
+    if (view === undefined || view.done || view.orderedAt === null) continue;
+    // A global order: to the head of a built workshop of its kind.
+    const at = view.orderedAt === 0 ? host(w, row.at) : 0;
+    if (at !== 0) {
+      const globals = reader.globalOrders();
+      const index = globals.findIndex((o) => o.recipe === -table.index(row.id));
+      const priority = globals[index]?.priority ?? 5;
+      if (index >= 0 && apply({ type: 'RemoveWorkOrder', workshopId: 0, index }).ok &&
+        apply({ type: 'AddWorkOrder', workshopId: at, order: { studyId: row.id, priority } }).ok) {
+        const lastIndex = reader.ordersOf(at).length - 1;
+        if (lastIndex > 0) apply({ type: 'ReorderWorkOrder', workshopId: at, from: lastIndex, to: 0 });
+      }
+    }
+    // Its labor, to the adult best at its craft when no adult has it.
+    const labor = skills.byId(row.skill[0] as string)?.labor;
+    if (labor === undefined || adults.length === 0 || adults.some((id) => jobs.laborEnabled(id, labor))) continue;
+    const level = (id: number): number => Math.max(...row.skill.map((k) => entities.get(id, C.Skills)?.level[skills.index(k)] ?? 0));
+    const best = adults.reduce((a, b) => (level(b) > level(a) ? b : a));
+    apply({ type: 'SetLabor', dwarfId: best, labor, on: true });
+  }
 }
