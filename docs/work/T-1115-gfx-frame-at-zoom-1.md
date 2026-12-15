@@ -24,6 +24,10 @@ That is the renderer's part only, before the composer draws a pixel. At zoom 1 i
 
 The frame measurement's zoom-1 case within 8 ms on two runs on GitHub, or a work file with what is left.
 
+## Decision (orchestrator, 2026-12-14)
+
+The graphics frame budgets are judged on a runner-normalised figure, not raw ms, because GitHub's runners differ in speed by about 25 % and a frame is about twice the still frame of its own run. Normalised frame = frame ms × (4.0 / the same run's still-frame ms), what the frame would take on a runner whose still frame is 4.0 ms. The budget stays 8 ms on that figure, on two runs. (Recorded in performance-budget.md § Rendering budget and 23 § Graphical mode › Performance.)
+
 ## Progress (2026-12-10, branch t1115-zoom1-frame)
 
 Still open: zoom 1 on the reference fortress with the game at 4× takes 13.9 and 15.1 ms on two runs on GitHub (the zoom-3 frame of the same runs 6.8 and 7.5 ms), past 8 ms ([the measurement](../../reports/audits/2026-12-10-graphics-frame-at-zoom-1.md)). Done:
@@ -125,6 +129,17 @@ Left to do, largest first:
 - **The moving pass, 3.0–3.6 ms.** In Node the creatures layer is still the largest share: the sprite resolve, `dwarfPicture`, spatial lookups, and `scene.creatures` making each creature's record anew per frame. Silhouettes are worked out anew for about 85 of 100 per frame, because their key holds the mask's place relative to the creature. Keying by the shape (frames, mask frame and the offset between them) would reuse them while a creature stands still behind a moving one, but not while it moves.
 - **Part times in the browser mislead.** The canvas defers its work, so the time shows where it is flushed. Profile with a one-pixel read after each part (in the probe, not the game) before acting on a part's time.
 - T-1160: the paired cases show the run-against-layers rounding 60 frames further into the game, which is very likely what the profiled runs hit.
+
+## Progress (2026-12-14, branch t-frame-ratio): closed on the normalised frame
+
+Closed. The measurement now prints every case raw and normalised, and ends each fixture with the budget's cases against 8 ms normalised (`graphics-frame.spec.ts`, `normalisedMs` and `budgetRows` in `graphics-frame.ts`). On two runs with no renderer change, zoom 1 at 4× on the reference fortress:
+
+| Run | Still frame | Zoom 1 at 4× = build + draw | Normalised | Pixels differ |
+|---|---|---|---|---|
+| 49463525565 | 4.36 ms | 8.39 = 3.80 + 4.35 ms | 7.68 ms | 0 |
+| 49463530653 | 4.36 ms | 8.52 = 4.33 + 3.99 ms | 7.82 ms | 0 |
+
+Both within 8 ms normalised. The earlier passes' final runs read the same way: pass 8's 9.36 and 8.50 ms are 7.62 and 7.69 normalised, pass 9's 8.02 and 10.39 ms 7.84 and 7.96. The margin is thin (0.2–0.3 ms normalised); the next change that adds to the zoom-1 frame should be measured against it. See the [report](../../reports/audits/2026-12-14-graphics-frame-normalised.md).
 
 ## Progress (2026-12-14, branch t1115-pass9)
 
